@@ -36,6 +36,12 @@ export const DEVICE_SETTINGS = [
   },
 ];
 
+// One row = the checkbox and its label on ONE line, checkbox first (Fred 2026-10-20 approved changing the two existing rows
+// too: the checkbox used to sit above a centred label). The declared `.cad-label-inline` class (styles/base.css) turns the
+// label's default column into a row; the whole label is the touch target, at least 28 px high.
+const ROW_CLASS = 'cad-label cad-label-inline';
+const ROW_STYLE = 'display:flex; align-items:center; gap:8px; min-height:32px; cursor:pointer;';
+
 const _byId = (id) => {
   const s = DEVICE_SETTINGS.find((x) => x.id === id);
   if (!s) throw new Error(`unknown device setting '${id}'`);
@@ -66,8 +72,8 @@ export function writeDeviceSetting(id, value) {
 }
 
 /**
- * Paint every declared row into `container`, in table order. The markup is exactly the hand-written Haptic / Job timeline
- * rows' (a `.cad-panel-section` holding a flex `.cad-label` with the checkbox and a `<span>`). `onChange[id]`, when given,
+ * Paint every declared row into `container`, in table order. The three rows share ONE markup (a `.cad-panel-section` holding a
+ * flex-row `.cad-label` with the checkbox, then a `<span>`). `onChange[id]`, when given,
  * runs after the value is written (the Job timeline re-renders its strip at once).
  */
 export function renderDeviceSettings(container, { onChange = {} } = {}) {
@@ -77,8 +83,8 @@ export function renderDeviceSettings(container, { onChange = {} } = {}) {
     const section = doc.createElement('div');
     section.className = 'cad-panel-section';
     const label = doc.createElement('label');
-    label.className = 'cad-label';
-    label.setAttribute('style', 'display:flex; align-items:center; gap:8px;');
+    label.className = ROW_CLASS;
+    label.setAttribute('style', ROW_STYLE);
     if (s.title) label.title = s.title;
     const box = doc.createElement('input');
     box.type = 'checkbox';

@@ -1,4 +1,8 @@
 /**
+ * FRED APPROVED THE LAYOUT CHANGE (2026-10-20): the checkbox sits NEXT TO its label on one line, for ALL THREE rows
+ * (Haptic feedback and Job timeline used to show the checkbox above a centred label); changed once, in the renderer. Their
+ * storage keys, defaults and behaviour are unchanged and pinned below.
+ *
  * core/device-settings.js (Fred 2026-10-20: "the new row is not the same style as the other right above"): the Settings
  * panel's per-device switches are DECLARED ONCE and painted by ONE renderer -- Haptic feedback, Job timeline and the new
  * "Send centrelines to Fusion". Their storage keys and defaults are PINNED here: a device that saved either before
@@ -65,8 +69,9 @@ describe('the declared table: ids, keys and defaults are pinned', () => {
 
 describe('ONE renderer: every row has exactly the markup the hand-written Haptic / Job timeline rows had', () => {
   const paint = (opts) => { const c = document.createElement('div'); renderDeviceSettings(c, opts); return c; };
-  const ROW = (id, label) => `<div class="cad-panel-section"><label class="cad-label" style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="${id}"><span>${label}</span></label></div>`;
-  it('Haptic feedback and Job timeline are byte-identical to the old hand-written markup (title-free)', () => {
+  const STYLE = 'display:flex; align-items:center; gap:8px; min-height:32px; cursor:pointer;';
+  const ROW = (id, label) => `<div class="cad-panel-section"><label class="cad-label cad-label-inline" style="${STYLE}"><input type="checkbox" id="${id}"><span>${label}</span></label></div>`;
+  it('Haptic feedback and Job timeline: the NEW one-line markup, identical apart from id and label', () => {
     window.matchMedia = () => ({ matches: false });
     const rows = [...paint().children].map((r) => r.outerHTML);
     expect(rows[0]).toBe(ROW('hapticEnabled', 'Haptic feedback'));
@@ -77,8 +82,8 @@ describe('ONE renderer: every row has exactly the markup the hand-written Haptic
     expect(row.className).toBe('cad-panel-section');
     expect(row.children.length).toBe(1);
     const label = row.firstElementChild;
-    expect(label.className).toBe('cad-label');
-    expect(label.getAttribute('style')).toBe('display:flex; align-items:center; gap:8px;');
+    expect(label.className).toBe('cad-label cad-label-inline');
+    expect(label.getAttribute('style')).toBe(STYLE);
     expect([...label.children].map((c) => c.tagName)).toEqual(['INPUT', 'SPAN']);
     expect(label.querySelector('span').textContent).toBe('Send centrelines to Fusion');
     expect(label.title).toMatch(/only that sketch/);
