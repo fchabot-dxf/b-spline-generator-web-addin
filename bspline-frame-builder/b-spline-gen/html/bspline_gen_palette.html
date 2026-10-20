@@ -1615,26 +1615,10 @@
 
         <div class="cad-status-divider" style="margin: 12px 0;"></div>
 
-        <!-- H13 HAPTICS: default ON on touch devices, persisted
-             (core/haptics.js's own localStorage key) -- main/header-
-             controls.js reads the checked default from isHapticEnabled()
-             and writes back through setHapticEnabled() on change. -->
-        <div class="cad-panel-section">
-          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="hapticEnabled">
-            <span>Haptic feedback</span>
-          </label>
-        </div>
-
-        <!-- Fred 2026-10-16: DEFAULT OFF, a per-device preference (core/job-timeline-enabled.js's own localStorage
-             key, same pattern as Haptic feedback above) -- main/header-controls.js reads/writes it. Off: the strip
-             is hidden and the canvas keeps its full height; the saved timeline itself is untouched. -->
-        <div class="cad-panel-section">
-          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="jobTimelineEnabled">
-            <span>Job timeline</span>
-          </label>
-        </div>
+        <!-- The per-device switches (Haptic feedback, Job timeline, Send centrelines): ONE declared table
+             (core/device-settings.js DEVICE_SETTINGS), painted by ONE renderer (main/header-controls.js), so every row
+             has the same markup. Device-only values; a saved project is never changed by them. -->
+        <div id="deviceSettings"></div>
 
         <div class="cad-status-divider" style="margin: 12px 0;"></div>
 
