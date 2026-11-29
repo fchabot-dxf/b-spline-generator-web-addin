@@ -285,4 +285,41 @@ async function runBrickLayers() {
   checkRow('layers', 'Bricks row > Delete: every brick + brick layer goes; one undo brings them back',
     m === 'ok' && d === 'ok' && b0.wallN > 0 && b1.wallN === 0 && !b1.layers.some((l) => l.brickKind) && b2.wallN === b0.wallN && b2.layers.filter((l) => l.brickKind).length === b0.layers.filter((l) => l.brickKind).length,
     `menu ${m}, Delete ${d}; wall bricks ${b0.wallN} -> ${b1.wallN} -> undo ${b2.wallN}; brick layers ${b0.layers.filter((l) => l.brickKind).length} -> ${b1.layers.filter((l) => l.brickKind).length} -> ${b2.layers.filter((l) => l.brickKind).length}`);
+  // 11. the FEATURE stack's one card (Fred 2026-11-27, main/layer-stack.js stackCard): the editor's SELECTED Bricks row
+  // expands its own fields; a REAL tap on its Carved writes the bricks' own field (the Brick panel's setInvert), Raised puts
+  // it back; the Brick panel's own Relief is never on screen beside it (one control per field)
+  await openEditorTab('row:brick'); await sleep(800);
+  const exp = await jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="bricks"]');
+    const rows=c ? [...c.querySelectorAll('.ed-stack-body [data-card-row-wrap]')].map((r)=>r.dataset.cardRowWrap) : [];
+    const twin=document.getElementById('brickReliefToggle'); const twinShown=!!twin && twin.getClientRects().length > 0;
+    return { expanded: !!c && c.classList.contains('is-expanded'), rows, twinShown }; })())`);
+  const inv = () => js(`import('./core/state.js').then((m) => !!(m.P.brickSettings && m.P.brickSettings.invert))`);
+  const i0 = await inv();
+  const t1 = await realTap('edStackCardRow_relief_bricks_carved'); await sleep(1500);
+  const i1 = await inv();
+  const t2 = await realTap('edStackCardRow_relief_bricks_raised'); await sleep(1500);
+  const i2 = await inv();
+  checkRow('layers', 'Feature stack: the selected row expands its fields; a tap writes the field',
+    exp.expanded && exp.rows.join() === 'relief,strength,zOffset,soften,ground' && !exp.twinShown && t1 === 'ok' && t2 === 'ok' && i0 === false && i1 === true && i2 === false,
+    `expanded ${exp.expanded}, rows ${exp.rows.join('/')}, Brick panel Relief on screen ${exp.twinShown}; Carved tap ${t1} invert ${i0} -> ${i1}; Raised tap ${t2} -> ${i2}`);
+  if (await editorOpen()) await apply();
+  // 12. the sidebar: the Wood frame row first (no drag handle, a gap under it); the Bricks feature's chevron (a REAL tap)
+  // folds / unfolds its inner layers, the card itself stays closed; nothing is written (the stack order stays absent)
+  await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
+  const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild; const b=l.querySelector(':scope > [data-stack-key="bricks"]');
+    const c=b && b.querySelector('[data-ed-caret]'); if (c) c.id='__mxSideCaret';
+    return { first: f ? (f.dataset.stackFixed || f.dataset.stackKey) : null, handle: !!(f && f.querySelector('.layer-card-handle')), gap: !!(f && f.classList.contains('stack-fixed-gap')),
+      open: !!b && b.classList.contains('subs-open'), collapsed: !!b && b.classList.contains('collapsed'),
+      subs: b ? [...b.querySelectorAll('.ed-stack-sub')].filter((s)=>s.getClientRects().length).length : 0, caret: !!c }; })())`);
+  const s0s = await side();
+  const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
+  const tA = s0s.caret ? await realTap('__mxSideCaret') : 'no caret'; await sleep(500);
+  const s1s = await side();
+  const tB = s1s.caret ? await realTap('__mxSideCaret') : 'no caret'; await sleep(500);
+  const s2s = await side();
+  const order1 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
+  checkRow('layers', 'Feature stack: the Wood frame on top; a chevron folds the inner layers (sidebar)',
+    s0s.first === 'frame' && !s0s.handle && s0s.gap && tA === 'ok' && tB === 'ok' && s1s.open !== s0s.open && s2s.open === s0s.open
+      && (s1s.open ? s1s.subs > 0 && s2s.subs === 0 : s2s.subs > 0 && s1s.subs === 0) && s1s.collapsed && s2s.collapsed && order0 === order1,
+    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); chevron taps ${tA}/${tB}: open ${s0s.open} -> ${s1s.open} -> ${s2s.open}, inner rows shown ${s0s.subs} -> ${s1s.subs} -> ${s2s.subs}; card closed ${s1s.collapsed}/${s2s.collapsed}; order ${order0} -> ${order1}`);
 }
