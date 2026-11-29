@@ -1149,6 +1149,7 @@ function rowControls(item, sub, name) {
 }
 
 let _edLastSig = null; // what the editor's rows show (a field being typed in / dragged is never rebuilt under the user)
+let _edLastScrollSel = null; // the selection the list last scrolled for (a new one brings its row + fields into view)
 
 /** Re-reads the board and rebuilds the editor's list. The selected row's fields (FEATURE_CARD_ROWS) are the only inputs in
  *  it: while one of them has the focus and the rows are the same, only their values are re-read (as the sidebar does). */
@@ -1198,8 +1199,15 @@ export function refreshEditorStack() {
   const row = sel.key ? byId(edRowId(sel.key, sel.sub)) || byId(edRowId(sel.key)) : null;
   if (row && !folded && typeof row.scrollIntoView === 'function' && listEl.scrollHeight > listEl.clientHeight) {
     const r = row.getBoundingClientRect(), b = listEl.getBoundingClientRect();
-    if (r.top < b.top || r.bottom > b.bottom) listEl.scrollTop += r.top < b.top ? r.top - b.top : r.bottom - b.bottom;
+    // a NEWLY selected row with its fields: its head to the list's top, so its fields show below it (a later redraw of the
+    // same selection leaves the user's own scroll alone)
+    const exp = row.closest('.is-expanded');
+    const fresh = exp && _edLastScrollSel !== `${sel.key}|${sel.sub ?? ''}|open`;
+    if (fresh) listEl.scrollTop += exp.getBoundingClientRect().top - b.top;
+    else if (r.top < b.top || r.bottom > b.bottom) listEl.scrollTop += r.top < b.top ? r.top - b.top : r.bottom - b.bottom;
   }
+  // (the phone's list unfolding to an expanded row counts as new: its fields come into view then)
+  _edLastScrollSel = `${sel.key}|${sel.sub ?? ''}|${listEl.querySelector(':scope > .is-expanded') ? 'open' : 'closed'}`;
   syncSuperseded(); // the expanded row's fields: the same controls in the editor's panels give way (one control per field)
 }
 /** A chevron tapped (either view): that feature's inner rows fold / unfold. */
@@ -1341,6 +1349,6 @@ let _docWired = false;
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
   _lastSig = null; _openKey = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
-  _edFolded = true; _edStlKey = null; _edRenaming = false; _edLastSig = null;
+  _edFolded = true; _edStlKey = null; _edRenaming = false; _edLastSig = null; _edLastScrollSel = null;
   for (const v of Object.keys(_subsOpen)) { _subsOpen[v].clear(); _subSeen[v].clear(); }
 }
