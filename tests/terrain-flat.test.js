@@ -264,7 +264,8 @@ describe('Flat (no hills): the Shape rows that no longer act are greyed, not hid
           const rows = document.querySelectorAll(`[data-shape-flat-row="${r.row}"]`);
           expect(rows.length, r.row).toBe(1);
           const row = rows[0];
-          for (const k of r.params) expect(row.contains($(k)), `${k} in row ${r.row}`).toBe(true);
+          // a param's control: its field, or its button group (TERRAIN TEXTURE's Relief: #textureReliefGroup)
+          for (const k of r.params) expect(row.contains($(k) || $(`${k}Group`)), `${k} in row ${r.row}`).toBe(true);
           expect(row.classList.contains('shape-flat-greyed'), `${r.row} with the switch ${on}`).toBe(on === r.greysWhen);
           expect(row.style.display, r.row).not.toBe('none');
           expect(row.hidden, r.row).toBe(false);

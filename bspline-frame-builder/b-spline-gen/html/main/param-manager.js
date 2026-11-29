@@ -18,7 +18,7 @@ const immediateRebuildParams = [
   'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn',
   'edgeMarginIn', 'stampDepth', 'stampBlur', 'stampSmoothingRadius',
   'stampEdgeFilletRadius', 'stampFilletPower', 'stampProfile',
-  'isolateSkeleton', 'shapeFlat', 'surfaceHeightIn',
+  'isolateSkeleton', 'shapeFlat', 'surfaceHeightIn', 'textureRelief',
   'bandEnabled', 'bandAppliesTo', 'bandHeightIn', 'bandWidthIn', 'bandInnerFeatherIn', 'bandOuterFeatherIn', // FLATTEN BAND
 ];
 

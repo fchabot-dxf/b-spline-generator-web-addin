@@ -183,7 +183,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 5. Sidebar / header / theme / project manager.
     bindControls(preview);
-    bindShapeFlat(); // TERRAIN SHAPE's Flat (no hills): greys the rows it no longer reads (after the generic binder writes P)
+    // TERRAIN SHAPE's Flat (no hills): greys the rows it no longer reads (after the generic binder writes P); TERRAIN TEXTURE's
+    // Relief buttons (a pick = one undo step, the same scheduler as the band's Applies to)
+    bindShapeFlat(document, { applyParam, snapshot: _bandUndoStep });
     // Surface > FLATTEN BAND: its Applies-to buttons, the Flat height's travel, the frame it follows, the Flat Border's row
     bindFlattenBand({ applyParam, snapshot: _bandUndoStep, scheduleHeights: () => scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0) });
     bindProjectManager(preview);
