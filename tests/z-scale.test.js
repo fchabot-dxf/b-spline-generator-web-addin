@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { exactSideView, zStepFor, zLabelled, zTicks, zLabel, ZScale, SIDE_VIEW_TOLERANCE_DEG } from '../bspline-frame-builder/b-spline-gen/html/core/preview/z-scale.js';
+import { exactSideView, zStepFor, zLabelled, zTicks, zLabel, zRuler, Z_RULER_HEADROOM, ZScale, SIDE_VIEW_TOLERANCE_DEG } from '../bspline-frame-builder/b-spline-gen/html/core/preview/z-scale.js';
 
 
 // A camera at (theta, phi) the way the ViewCube / orbit builds it: Euler(phi, 0, theta, 'ZXY'); view dir = -(R * +Z)
@@ -102,7 +102,19 @@ describe('ZScale group visibility', () => {
     const z = make();
     const l = labelsOf(z.group).map(Number);
     expect(l).toContain(0); expect(Math.min(...l)).toBeLessThanOrEqual(0); expect(Math.max(...l)).toBeGreaterThanOrEqual(0.8);
-    expect(labelsOf(z.group)).toEqual(['0', '0.2', '0.4', '0.6', '0.8']); // ticks every 0.1, a number on every 2nd
+    // ticks every 0.1, a number on every 2nd (the model's own step), up to 3x the model's top (0.9 -> 2.7)
+    expect(labelsOf(z.group)).toEqual(['0', '0.2', '0.4', '0.6', '0.8', '1', '1.2', '1.4', '1.6', '1.8', '2', '2.2', '2.4', '2.6']);
+  });
+  it('the ruler stands about 3x the model height (Fred 2026-11-30); its step stays the model one', () => {
+    expect(Z_RULER_HEADROOM).toBe(3);
+    const z = make();
+    const pos = z.group.children.find(c => c.geometry).geometry.position.array;
+    expect([pos[2], pos[5]]).toEqual([expect.closeTo(-0.1, 6), expect.closeTo(2.7, 6)]); // the line: model bottom .. 3 x 0.9
+    const plate = zRuler(0, 0.25); // a 0.25 in plate: 0.1 ticks up to 0.75
+    expect(plate.top).toBeCloseTo(0.75, 9);
+    expect(plate.ticks).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]);
+    expect(plate.labelled).toEqual([0, 0.2, 0.4, 0.6]);
+    expect(zRuler(-0.3, 0).top).toBe(0); // nothing above 0: no headroom invented
   });
 });
 

@@ -75,6 +75,22 @@ export function zTicks(minZ, maxZ) {
 
 export const zLabel = v => String(Number(v.toFixed(3)));
 
+/** How far the ruler stands above the model (Fred 2026-11-30: "a ruler should go above height by about 3x"): its top is
+ *  this many times the model's highest point, so there is a scale to read above the board. Display only. */
+export const Z_RULER_HEADROOM = 3;
+
+/** The drawn ruler for a model spanning [minZ, maxZ]: it runs from the model's lowest point (or 0) up to `top` =
+ *  Z_RULER_HEADROOM x its highest; the tick step and the labelled ticks stay the MODEL's own (Z_STEPS by its span), so the
+ *  headroom never coarsens the scale on the board itself. */
+export function zRuler(minZ, maxZ) {
+  const lo = Math.min(minZ, 0), hi = Math.max(maxZ, 0);
+  const top = hi * Z_RULER_HEADROOM;
+  const row = Z_STEPS.find(r => hi - lo <= r.upTo);
+  const ticks = [];
+  for (let k = Math.ceil(lo / row.step - 1e-9); k <= Math.floor(top / row.step + 1e-9); k++) ticks.push(Math.round(k * row.step * 1e4) / 1e4 + 0);
+  return { lo, top, ticks, labelled: ticks.filter(t => Math.abs(Math.round(t / row.step)) % row.labelEvery === 0) };
+}
+
 export class ZScale {
   /** @param makeSprite (text) => THREE.Sprite  -- the ground grid's axis-number sprite, so the look is the same */
   constructor(THREE, scene, makeSprite) {
@@ -95,15 +111,14 @@ export class ZScale {
     this._built = key;
     this._clear();
     const THREE = this._THREE;
-    const ticks = zTicks(minZ, maxZ);
-    const lo = Math.min(minZ, 0), hi = Math.max(maxZ, 0);
+    const { lo, top, ticks, labelled } = zRuler(minZ, maxZ);
     const X = 0; // the ruler line at the origin; ticks + labels go to local -X = screen left
-    const v = [X, 0, lo, X, 0, hi];
+    const v = [X, 0, lo, X, 0, top];
     for (const t of ticks) v.push(X - 0.15, 0, t, X, 0, t);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
     this._group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x7a7a7a, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })));
-    for (const t of zLabelled(minZ, maxZ)) {
+    for (const t of labelled) {
       const s = this._makeSprite(zLabel(t));
       s.position.set(X - 0.5, 0, t);
       s.scale.set(0.6, 0.3, 1);
