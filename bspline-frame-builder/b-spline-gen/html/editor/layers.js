@@ -354,7 +354,7 @@ function _nextLayerId(editor) {
 /** EDITOR LAYER STACK (Fred 2026-11-23): a NEW layer is named by its TYPE -- 'Draw 1', 'Draw 2', ... (a first drawing
  *  on a board with a Wall and a Frame part was 'Layer 3'). The type's name for a plain drawing layer (main/layer-stack.js
  *  LAYER_TYPES draw.label); a saved layer keeps the name it has (only a new one is named here). */
-export const NEW_LAYER_TYPE_NAME = 'Draw';
+export const NEW_LAYER_TYPE_NAME = 'Vector';
 /** Pure: '<type> N' with N one past the highest '<type> N' already in `layers` (never reuses a number on screen). */
 export function typedLayerName(layers, type = NEW_LAYER_TYPE_NAME) {
   const re = new RegExp(`^${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (\\d+)$`);
@@ -497,7 +497,8 @@ export function flashLayerGeometry(editor, layerId) {
   }, LAYER_FLASH_DURATION_MS);
 }
 
-export function removeLayer(editor, id) {
+/** opts.commit === false: the caller makes the ONE commit (the Bricks row's Delete removes several layers in one undo step). */
+export function removeLayer(editor, id, opts = {}) {
   if (!Array.isArray(editor._layers)) return;
   const idx = editor._layers.findIndex(l => String(l.id) === String(id));
   if (idx === -1) return;
@@ -523,7 +524,7 @@ export function removeLayer(editor, id) {
   }
   renderLayersPanel(editor);
   applyLayerState(editor);
-  commitEdit(editor); // audit batch 3: the one commit
+  if (opts.commit !== false) commitEdit(editor); // audit batch 3: the one commit
 }
 
 export function renameLayer(editor, id, newName) {
@@ -659,6 +660,22 @@ export function setLayerPlacement(editor, id, placement) {
   renderLayersPanel(editor);
   commitEdit(editor); // the one commit: persist + remask + rebuild
   _notifyLayerToolingCommit('placement');
+}
+
+/** A layer's optional STAMP field (Fred 2026-11-27, the layer stack's card rows, main/layer-stack.js LAYER_CARD_ROWS: e.g.
+ *  `strength`, core/stamp/strength.js): `value` undefined deletes it (its default = the layer as before; a board never
+ *  touched keeps no field, AGENTS.md rule 3). The same commit + undo route as setLayerPlacement. `id` may be a list (the
+ *  Bricks card writes every brick layer's field): all written, ONE commit. */
+export function setLayerStampField(editor, id, field, value) {
+  if (!editor || !Array.isArray(editor._layers)) return false;
+  const ids = new Set((Array.isArray(id) ? id : [id]).map(String));
+  const layers = editor._layers.filter(l => l && ids.has(String(l.id)));
+  if (!layers.length) return false;
+  for (const layer of layers) { if (value === undefined) delete layer[field]; else layer[field] = value; }
+  renderLayersPanel(editor);
+  commitEdit(editor); // the one commit: persist + remask + rebuild
+  _notifyLayerToolingCommit(field);
+  return true;
 }
 
 /** T27: the palette (showColor) toggle — never disabled. Applies as a
@@ -1255,16 +1272,8 @@ function _makeLayerRow(editor, layer, isActive, { compact = false } = {}) {
   del.type = 'button';
   del.className = 'layer-delete';
   del.textContent = '×';
-  // Disable delete when this is the only layer — removing the last layer
-  // would leave the editor in an invalid state with no editable target
-  // until the user manually adds one back. See BUG-12.
-  const isOnlyLayer = (Array.isArray(editor._layers) && editor._layers.length <= 1);
-  if (isOnlyLayer) {
-    del.disabled = true;
-    del.title = 'Cannot delete the only remaining layer';
-    del.style.opacity = '0.4';
-    del.style.cursor = 'not-allowed';
-  } else if (lockedNow) { // a locked layer is never deleted (Fred 2026-10-18)
+  // Fred 2026-11-27: the only layer may be deleted too (the editor can hold no layer; ensureActiveLayer makes one at the next draw).
+  if (lockedNow) { // a locked layer is never deleted (Fred 2026-10-18)
     del.disabled = true;
     del.title = 'Locked: unlock this layer to delete it';
     del.style.opacity = '0.4';
@@ -1367,22 +1376,10 @@ export function initLayerControls(editor) {
   if (!Array.isArray(editor._layers)) editor._layers = [];
   if (editor._activeLayer === undefined) editor._activeLayer = null;
 
-  // Pre-create "Layer 1" synchronously so the legacy <select
-  // id="editorLayerSelect"> has an option from the moment the editor
-  // opens. Without this, callers (incl. external tooling) that read
-  // .options on the first DOM tick saw an empty list — the previous
-  // design lazily added Layer 1 on first draw via ensureActiveLayer().
-  // See BUG-10.
-  //
-  // Safe alongside open()/restore: editor-io.js explicitly resets
-  // `_layers = []` and rebuilds the roster from the loaded SVG, so this
-  // placeholder is simply replaced when a saved project is opened.
-  // skipUndo:true prevents the auto-create from polluting the undo stack
-  // with a noop snapshot before the user has done anything.
-  if (editor._layers.length === 0) {
-    const layer = addLayer(editor, { skipUndo: true });
-    editor._activeLayer = layer.id;
-  }
+  // Fred 2026-11-23 (a new file has no layers) + 2026-11-27 (draw can't be deleted, can we open with none?): the editor
+  // starts with NO layer. It used to pre-create an empty Draw 1 here (BUG-10: a legacy <select> option for tooling that read
+  // .options on the first tick) -- that empty layer showed in the stack on every fresh start and, being the only one, could
+  // not be deleted. The first drawing action makes its layer (ensureActiveLayer); open()/restore rebuild the roster anyway.
 
   const addBtn = document.getElementById('editorAddLayer');
   if (addBtn) {
