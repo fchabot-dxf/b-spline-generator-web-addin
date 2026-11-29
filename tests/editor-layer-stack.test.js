@@ -16,10 +16,10 @@ import { readFileSync } from 'node:fs';
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import {
-  initLayerStack, stackSequence, STACK_VIEWS, EDITOR_FIXED_ROWS, EDITOR_STACK_LAYOUTS, ADD_PICKERS, LAYER_ADD_TYPES, LAYER_TYPES,
+  initLayerStack, stackSequence, STACK_VIEWS, STACK_FIXED_ROWS, EDITOR_STACK_LAYOUTS, ADD_PICKERS, FEATURE_ADD_TYPES, FEATURE_TYPES,
   selectEditorRow, editorSelection, refreshEditorStack, edRowId, THICKEN_LINE_KEY, _resetLayerStackForTests,
   EDITOR_ROW_MENU, EDITOR_ROW_EYE, rowSubject, rowMenuItems, openRowMenu, stackItems, applyStackDrop, drawOrderForStack,
-  STACK_DISPLAY, refreshLayerStack, addStackLayer,
+  STACK_DISPLAY, refreshLayerStack, addStackFeature,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { EDITOR_TABS, getEditorTab, setEditorTab, SHARED_PEEK_ESSENTIALS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { typedLayerName, addLayer, isUserLocked, syncLayerZOrder } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
@@ -89,7 +89,7 @@ describe('the editor view: one data with the sidebar, a locked Frame row (the ba
     expect(stackSequence($('editorLayerStackList'))).toEqual(stackSequence($('layerStackList')));
     expect(stackSequence($('editorLayerStackList'))).toEqual(['layer:0', 'layer:1', 'bricks', 'stl:s1', THICKEN_LINE_KEY]);
     const first = rows().at(-1); // the Frame: the base, at the bottom (STACK_DISPLAY)
-    expect(first.dataset.stackFixed).toBe(EDITOR_FIXED_ROWS[0].key);
+    expect(first.dataset.stackFixed).toBe(STACK_FIXED_ROWS[0].key);
     expect(first.dataset.stackKey).toBeUndefined();
     expect(first.querySelector('.ed-stack-lock')).toBeTruthy();
     expect(first.querySelector('.layer-card-handle').textContent).not.toBe('≡');
@@ -101,7 +101,7 @@ describe('the editor view: one data with the sidebar, a locked Frame row (the ba
     mount();
     const bricks = rows().find((r) => r.dataset.stackKey === 'bricks');
     expect([...bricks.querySelectorAll('.ed-stack-sub .ed-stack-sub-name')].map((b) => b.textContent)).toEqual(['Brick frame', 'Wall']);
-    expect(LAYER_TYPES.height.subRows({ ref: { id: 'h', raster: { cols: 1, rows: 1 } } }).map((s) => s.name)).toEqual(['Paint 1']);
+    expect(FEATURE_TYPES.height.subRows({ ref: { id: 'h', raster: { cols: 1, rows: 1 } } }).map((s) => s.name)).toEqual(['Paint 1']);
   });
 });
 
@@ -183,12 +183,12 @@ describe('per breakpoint: the phone folds the list to the selected row', () => {
 });
 
 describe('+ Add layer in the editor: the same picker', () => {
-  it('an inEditor ADD_PICKERS entry: the same LAYER_ADD_TYPES tiles through mountIconGrid', () => {
+  it('an inEditor ADD_PICKERS entry: the same FEATURE_ADD_TYPES tiles through mountIconGrid', () => {
     mount();
     const p = ADD_PICKERS.find((x) => x.inEditor);
     expect(p.grid).toBe('editorLayerStackAddGrid');
     expect($('editorLayerStackAdd').classList.contains('icon-grid-picker')).toBe(true);
-    expect([...$('editorLayerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(LAYER_ADD_TYPES.map((t) => `editorLayerStackAdd_${t}`));
+    expect([...$('editorLayerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(FEATURE_ADD_TYPES.map((t) => `editorLayerStackAdd_${t}`));
   });
 });
 
@@ -387,7 +387,7 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
   it('+ Add layer: a new layer keeps today\'s stored placement (the body) and lands at the top of the body, just BELOW the line', async () => {
     withDrawing();
     window.svgEditor._onChange = vi.fn();
-    const key = await addStackLayer('draw');
+    const key = await addStackFeature('draw');
     expect(window.svgEditor._layers.at(-1)).not.toHaveProperty('placement');
     const s = shown('editorLayerStackList');
     expect(s[s.indexOf(THICKEN_LINE_KEY) + 1]).toBe(key);

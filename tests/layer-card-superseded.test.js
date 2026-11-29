@@ -1,6 +1,6 @@
 /**
  * One control per field in an open layer card (advisor 2026-11-27; Fred rejects duplicated controls): the card's rows
- * (main/layer-stack.js LAYER_CARD_ROWS) declare which hosted controls they supersede, and syncSuperseded hides those while
+ * (main/layer-stack.js FEATURE_CARD_ROWS) declare which hosted controls they supersede, and syncSuperseded hides those while
  * they sit in an open card that shows the row -- the Draw / Lattice card's #stampLayerSettings (Relief, Smooth the terrain,
  * Edge fillet), the Brick card's Relief, the STL card's Relief / Z / Edge softness. Parked, or in the 2D editor's Draw tab
  * (no card rows there), they show as before. The REAL palette markup, the REAL stack and STL panel.
@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { LAYER_CARD_ROWS, initLayerStack, openLayerStackItem, refreshLayerStack, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { FEATURE_CARD_ROWS, initLayerStack, openLayerStackItem, refreshLayerStack, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { renderStlPanel, bindStlPanel, _resetStlPanelForTests } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -50,7 +50,7 @@ const SUPERSEDED = {
 
 describe('an open card shows ONE control per field', () => {
   it('declared on the rows: Relief, Z offset, Soften edges and Ground name what they supersede per type', () => {
-    const named = Object.fromEntries(LAYER_CARD_ROWS.map((r) => [r.id, Object.fromEntries(Object.entries(r.supersedes || {}).map(([t, s]) => [t, s.map((x) => x.id)]))]));
+    const named = Object.fromEntries(FEATURE_CARD_ROWS.map((r) => [r.id, Object.fromEntries(Object.entries(r.supersedes || {}).map(([t, s]) => [t, s.map((x) => x.id)]))]));
     expect(named).toEqual({
       relief: { draw: ['stampReliefToggle'], lattice: ['stampReliefToggle'], brick: ['brickReliefToggle'], stl: ['stl_raiseField'] },
       strength: {},

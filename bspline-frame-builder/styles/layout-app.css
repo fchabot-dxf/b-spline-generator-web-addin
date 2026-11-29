@@ -1147,7 +1147,7 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
 .layer-card-summary { font-size: 12px; }
 .layer-card-note { font-size: 11px; opacity: 0.7; }
 .layer-card-door { width: 100%; min-height: 32px; font-size: 12px; }
-/* the open card's setting rows (main/layer-stack.js LAYER_CARD_ROWS): the app's slider + number pair, one per row; the
+/* the open card's setting rows (main/layer-stack.js FEATURE_CARD_ROWS): the app's slider + number pair, one per row; the
    range is 28 px tall (its 4 px track drawn centred) so the whole row is a touch target, 32 px on a coarse pointer */
 .layer-card-row .cad-label { margin: 0 0 2px; }
 .layer-card-row .cad-slider-row { gap: 8px; }

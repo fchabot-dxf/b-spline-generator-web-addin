@@ -20,8 +20,8 @@ import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/ter
 import { createStlLayer } from '../bspline-frame-builder/b-spline-gen/html/core/stl/layer.js';
 import { defaultStackKeys, effectiveOrder, orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/order.js';
 import {
-  LAYER_TYPES, LAYER_ADD_TYPES, THICKEN_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
-  addStackLayer, stackSequence, _resetLayerStackForTests,
+  FEATURE_TYPES, FEATURE_ADD_TYPES, THICKEN_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
+  addStackFeature, stackSequence, _resetLayerStackForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { SIDEBAR_TABS, branchSections } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
@@ -166,7 +166,7 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     expect(P.layerOrder).toBeNull(); // nothing written by showing it
     // the display reads like the piece (STACK_DISPLAY, Fred 2026-11-25): the stamp order reversed, top-only detail on top
     expect(cards().map((c) => c.dataset.stackType || 'line')).toEqual(['stl', 'line', 'height', 'stl', 'draw', 'brick', 'lattice', 'lattice', 'draw']);
-    for (const [type, T] of Object.entries(LAYER_TYPES)) {
+    for (const [type, T] of Object.entries(FEATURE_TYPES)) {
       expect(SECTION_THEMES[T.theme], type).toBeTruthy();
       expect(T.icon, type).toBeTruthy();
     }
@@ -262,15 +262,15 @@ describe('reorder by the handle; the Thicken line splits body / top only', () =>
 describe('+ Add layer: the declared icon-grid picker', () => {
   it('Brick, Draw, Lattice, Pixel, Mesh (no Photo) as tiles of mountIconGrid\'s picker', () => {
     mount();
-    expect(LAYER_ADD_TYPES).toEqual(['brick', 'draw', 'lattice', 'height', 'stl']);
+    expect(FEATURE_ADD_TYPES).toEqual(['brick', 'draw', 'lattice', 'height', 'stl']);
     expect($('layerStackAdd').classList.contains('icon-grid-picker')).toBe(true);
     expect($('layerStackAddBtn').textContent).toContain('Add feature');
-    expect([...$('layerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(LAYER_ADD_TYPES.map((t) => `layerStackAdd_${t}`));
+    expect([...$('layerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(FEATURE_ADD_TYPES.map((t) => `layerStackAdd_${t}`));
   });
   it('Draw: a new editor layer through the app\'s own addLayer, landed just above the line (behind the patch), open', async () => {
     mount();
     window.svgEditor._onChange = vi.fn();
-    const key = await addStackLayer('draw');
+    const key = await addStackFeature('draw');
     const made = window.svgEditor._layers[window.svgEditor._layers.length - 1];
     expect(key).toBe(`layer:${made.id}`);
     const seq = stackSequence();

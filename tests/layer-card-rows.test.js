@@ -1,6 +1,6 @@
 /**
  * The layer stack's CARD ROWS beyond Strength (Fred 2026-11-27, advisor scope add): Raised / Carved, Z offset, Soften edges,
- * Ground under it -- main/layer-stack.js LAYER_CARD_ROWS + each type's `rows`, ONE row component, shown while the layer
+ * Ground under it -- main/layer-stack.js FEATURE_CARD_ROWS + each type's `rows`, ONE row component, shown while the layer
  * carves. Where a type had the field the row edits THAT field (Draw depth sign / edge fillet / suppression, Bricks invert /
  * suppression, STL raise / position.z / softness, Height raise / zOffset); the fields a type lacked are new
  * (core/stamp/pass-fields.js: art + bricks zOffset, STL + Height suppression, Height + Bricks softness through the STL's own
@@ -23,7 +23,7 @@ import { createStlLayer, stlPass, _resetStlCachesForTests } from '../bspline-fra
 import { heightPass } from '../bspline-frame-builder/b-spline-gen/html/core/height/layer.js';
 import { encodeRaster } from '../bspline-frame-builder/b-spline-gen/html/core/height/raster.js';
 import { ensurePatchDecoded } from '../bspline-frame-builder/b-spline-gen/html/core/height/compose.js';
-import { LAYER_TYPES, LAYER_CARD_ROWS, initLayerStack, openLayerStackItem, cardRowId, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { FEATURE_TYPES, FEATURE_CARD_ROWS, initLayerStack, openLayerStackItem, cardRowId, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { renderStlPanel, bindStlPanel, _resetStlPanelForTests } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 
 const NX = 24, NZ = 20, N = NX * NZ;
@@ -182,11 +182,11 @@ describe('the card rows in each type\'s open card', () => {
   afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
   it('declared once, in order; every type declares all five; each open card shows the five rows in that order', () => {
-    expect(LAYER_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'ground']);
+    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'ground']);
     for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['brick', 'bricks'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
-      expect(Object.keys(LAYER_TYPES[type].rows).sort(), type).toEqual(['ground', 'relief', 'soften', 'strength', 'zOffset']);
+      expect(Object.keys(FEATURE_TYPES[type].rows).sort(), type).toEqual(['ground', 'relief', 'soften', 'strength', 'zOffset']);
       openLayerStackItem(key);
-      expect([...card(key).querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap), type).toEqual(LAYER_CARD_ROWS.map((r) => r.id));
+      expect([...card(key).querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap), type).toEqual(FEATURE_CARD_ROWS.map((r) => r.id));
     }
   });
   it('Raised / Carved: Draw flips the sign of its depth; Bricks the Brick panel\'s setInvert; Height and STL their raise', async () => {

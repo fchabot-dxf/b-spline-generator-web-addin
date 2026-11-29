@@ -1308,7 +1308,7 @@ export function removeHeightPatch(id) {
   syncHeightOverlay();
 }
 /** An optional stamp field of patch `id` with no HEIGHT_CONTROLS entry (the layer stack's card rows, main/layer-stack.js
- *  LAYER_CARD_ROWS, e.g. `strength`): `value` undefined REMOVES the field (absent = its default, the patch as before). One step. */
+ *  FEATURE_CARD_ROWS, e.g. `strength`): `value` undefined REMOVES the field (absent = its default, the patch as before). One step. */
 export function setHeightStampField(id, field, value) {
   if (!find(id)) return false;
   dropHeightMove();

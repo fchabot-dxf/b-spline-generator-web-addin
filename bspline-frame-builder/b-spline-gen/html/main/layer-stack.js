@@ -1,20 +1,24 @@
 /**
- * main/layer-stack.js -- the unified LAYER STACK, step 1 (Fred 2026-11-23; memory project_layer_stack_design, the clickable
- * mockup mock-layer-stack.html): the main panel's LAYERS section lists every layer of the board as a card, READ LIKE THE
+ * main/layer-stack.js -- the unified stack of FEATURES (Fred 2026-11-23, renamed 2026-11-27; memory project_layer_stack_design,
+ * the clickable mockup mock-layer-stack.html). GLOSSARY (AGENTS.md section 6): a main row is a FEATURE (FEATURE_TYPES: Vector,
+ * Lattice, Bricks, Pixel, Mesh); a row inside one is a LAYER (a Pixel's paint layers, the Bricks' Wall / band layers); a drawn
+ * thing is an SVG element / shape. The code keeps the word 'layer' where it names a STORED record (P.stlLayers, rec.layers,
+ * P.layerOrder, an editor layer) or a long-lived id (the file name, #layerStackList, layerCardName_*: the matrix reads them).
+ * The main panel's FEATURES section lists every feature of the board as a card, READ LIKE THE
  * PIECE (Fred 2026-11-25, STACK_DISPLAY: the top row is stamped LAST and drawn on top; the display is the stamp order
- * reversed), split by the THICKEN LINE -- below it a layer is part of the body (the back follows it, 'withSurface'),
+ * reversed), split by the THICKEN LINE -- below it a feature is part of the body (the back follows it, 'withSurface'),
  * above it only the top carries it ('afterBack', core/stamp/placement.js).
  *
  *   - The cards are the sidebar's own panel cards (.panel + .panel-header + .panel-body, tinted by SECTION_THEMES through
  *     section-themes.js themeSectionEl): a fold-open header with the type's icon and colour, several per type.
- *   - LAYER_TYPES declares each kind once: where its layers come from, its card's name / summary / body, its Thicken field
+ *   - FEATURE_TYPES declares each kind once: where its features come from, its card's name / summary / body, its Thicken field
  *     (the engine's own one: an editor layer's `placement`, P.brickSettings.placement, the STL / height record's
- *     `placement`), its Stamp switch and how '+ Add layer' makes one (its app's existing create path).
+ *     `placement`), its Stamp switch and how '+ Add feature' makes one (its app's existing create path).
  *   - Reorder ONLY by dragging a card's ≡ handle (pointer events, touch-action none on the handle alone: the card body still
  *     scrolls the panel). The Thicken line drags the same way. A drop writes each crossed layer's placement; the order is
  *     written (P.layerOrder, core/stamp/order.js) only when the stamp order within a side really changed -- a board never
  *     reordered keeps no order and stamps exactly as before.
- *   - Photo is not a layer here yet (Fred defers it): Surface > Photo stays as it is.
+ *   - Photo is not a feature here yet (Fred defers it): Surface > Photo stays as it is.
  * Move, don't duplicate: this replaced Board > Layers' list, Vector stamping's layer list and the STL panel's cards; the
  * Thicken panel retired into the Thicken line (its settings, #thickenSettings, open from it).
  */
@@ -68,7 +72,7 @@ const round3 = (v) => Math.round(v * 1000) / 1000;
 const unlessZero = (v) => (v === 0 ? undefined : v);
 
 /**
- * Each type's CARD ROWS (LAYER_CARD_ROWS ids): { get(item), set(item, v) } -- the value in the row's own unit (Raised /
+ * Each type's CARD ROWS (FEATURE_CARD_ROWS ids): { get(item), set(item, v) } -- the value in the row's own unit (Raised /
  * Carved: 'raised' | 'carved'; % / in). Where the type ALREADY has the field, the row edits THAT field through the type's
  * existing write (no second copy); only the fields a type lacked are new (core/stamp/strength.js, pass-fields.js).
  *   relief    Draw / Lattice: the sign of layer.depth; Bricks: P.brickSettings.invert (the Brick panel's setInvert);
@@ -144,15 +148,15 @@ const STL_ROWS = Object.freeze({
 });
 
 /**
- * The layer kinds, declared once (step 1 of the stack; their sub-layers are step 2, the editor's layer tabs step 3):
+ * The FEATURE kinds, declared once (step 1 of the stack; their sub-layers are step 2, the editor's layer tabs step 3):
  *   theme / icon    the card's colour and glyph (SECTION_THEMES / SECTION_ICONS ids)
  *   editorTab       the editor tab its 'Open in the … tab' opens (main/editor-tabs.js EDITOR_TABS id); none = no such button
  *   name(item) / summary(item)   the header's name and the open card's read-only summary line
  *   placement(item) / setPlacement(item, v)   its Thicken side, through the engine's own field
  *   enabled         { get(item), set(item, on), title }: the header's Stamp switch (absent: none)
  *   remove(item)    the header's trash (absent: none)
- *   add()           '+ Add layer': its app's existing create path; resolves to the new item's key (or null)
- *   rows            { <LAYER_CARD_ROWS id>: { get(item), set(item, v) } }: the open card's setting rows (Raised / Carved,
+ *   add()           '+ Add feature': its app's existing create path; resolves to the new item's key (or null)
+ *   rows            { <FEATURE_CARD_ROWS id>: { get(item), set(item, v) } }: the open card's setting rows (Raised / Carved,
  *                   Strength, Z offset, Soften edges, Ground under it), each through the type's own write; shown while the
  *                   layer carves (cardCarves). EDITOR_LAYER_ROWS / BRICK_ROWS / HEIGHT_ROWS / STL_ROWS above.
  *  The EDITOR view (STACK_VIEWS.editor, Fred 2026-11-23: the editor's layer tabs became this same stack):
@@ -160,7 +164,7 @@ const STL_ROWS = Object.freeze({
  *   pick(item, sub) make the row the one the editor edits (its app's own active-layer / active-patch call; UI state only)
  *   subRows(item)   its sub-layers, top first: [{ id, name, icon }] (indented fold-open rows; none = no fold)
  */
-export const LAYER_TYPES = Object.freeze({
+export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
     label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick',
     name: () => 'Bricks',
@@ -264,10 +268,10 @@ export const LAYER_TYPES = Object.freeze({
     add() { _pendingAdd = { type: 'stl', before: new Set((P.stlLayers || []).filter(Boolean).map((r) => r.id)) }; openStlAddSheet(); return null; },
   }),
 });
-/** '+ Add layer's tiles, in Fred's order (no Photo: deferred). */
-export const LAYER_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'height', 'stl']);
+/** '+ Add feature's tiles, in Fred's order (no Photo: deferred). */
+export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'height', 'stl']);
 /** The open card's SETTING ROWS (Fred 2026-11-27: "can some show at least a general strength override, 0-100%?"), declared
- *  once and rendered by ONE row component (cardRow) for every type that declares the row's id in LAYER_TYPES (its get / set).
+ *  once and rendered by ONE row component (cardRow) for every type that declares the row's id in FEATURE_TYPES (its get / set).
  *  A row shows only while its layer carves 3D (cardCarves: the type's Stamp box on; a type without one -- the Bricks --
  *  always). The slider commits on RELEASE (its 'change'; the number box on its own 'change'): one write, one undo step, one
  *  rebuild through the type's own commit path; a drag only moves the number. min / max are the slider's travel only. */
@@ -283,7 +287,7 @@ const EDITOR_STAMP = (blocks) => ({ draw: blocks, lattice: blocks }); // Draw + 
  * While an open card shows this row they are hidden (syncSuperseded); anywhere else -- parked, or #stampLayerSettings in the
  * 2D editor's Draw tab (no card rows there) -- they show as before.
  */
-export const LAYER_CARD_ROWS = Object.freeze([
+export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
     title: 'Raised: the feature stands out of the surface; Carved: it is cut into it',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), brick: [rowBlock('brickReliefToggle')], stl: [selfBlock('stl_raiseField')] }) }),
@@ -314,7 +318,7 @@ function supersededEls(spec) {
  *  open card of its type that shows the row superseding it, shown everywhere else (parked, or in the 2D editor). */
 export function syncSuperseded() {
   const by = new Map(); // element -> the row hiding it (null: none). One block may be declared for several types (Draw + Lattice)
-  for (const r of LAYER_CARD_ROWS) {
+  for (const r of FEATURE_CARD_ROWS) {
     for (const [type, specs] of Object.entries(r.supersedes || {})) {
       for (const spec of specs) {
         for (const e of supersededEls(spec)) {
@@ -331,11 +335,11 @@ export function syncSuperseded() {
   }
 }
 /** The layer stamps into the 3D right now (its card's rows show): the type's Stamp box, else always. */
-export const cardCarves = (item) => { const T = LAYER_TYPES[item.type]; return !T.enabled || !!T.enabled.get(item); };
+export const cardCarves = (item) => { const T = FEATURE_TYPES[item.type]; return !T.enabled || !!T.enabled.get(item); };
 /** Fred (2026-11-23, "are layers expandable into their full previous panel fields?"): the blocks of the old panels an OPEN
  *  card shows, after its summary and its editor door -- MOVED in, parked back (never copied, every id stays unique).
  *    content  the block's id;  park  where it lives while no card shows it;  hide  hide it while parked
- *    hosts    the card types (LAYER_TYPES ids) / stack keys that show it;  none = its own panel moves it in (the STL settings:
+ *    hosts    the card types (FEATURE_TYPES ids) / stack keys that show it;  none = its own panel moves it in (the STL settings:
  *             main/stl-panel.js syncStlPanel hosts #stlActive in the open STL card; the stack only parks it on a re-render)
  *    editorHome  its park IS its place in the 2D editor (the Draw tab's Stamp branch): while the editor is open it stays there
  *  A Height patch card hosts none: a patch has no sidebar fields (they are all in the editor's Height tab). */
@@ -379,7 +383,7 @@ export function stackItems() {
   const keys = effectiveOrder(defaultStackKeys(layers, P.stlLayers, P.heightLayers, hasBricks), P.layerOrder);
   return keys.filter((k) => byKey.has(k)).map((k) => byKey.get(k));
 }
-export const itemPlacement = (item) => LAYER_TYPES[item.type].placement(item);
+export const itemPlacement = (item) => FEATURE_TYPES[item.type].placement(item);
 
 /** Pure: the keys of each side of the line, in order, for a key sequence and a placement rule. */
 const sides = (keys, side) => ['withSurface', 'afterBack'].map((z) => keys.filter((k) => side(k) === z));
@@ -403,7 +407,7 @@ export async function applyStackDrop(seq) {
   let order = false;
   if (!sameSides(sides(keys, side), sides(items.map((i) => i.key), side))) { P.layerOrder = [...keys]; order = true; }
   const moved = keys.filter((k) => itemPlacement(byKey.get(k)) !== want.get(k));
-  for (const k of moved) { const it = byKey.get(k); await LAYER_TYPES[it.type].setPlacement(it, want.get(k)); }
+  for (const k of moved) { const it = byKey.get(k); await FEATURE_TYPES[it.type].setPlacement(it, want.get(k)); }
   // ONE order everywhere (Fred 2026-11-25, as the old Layers list did): a new stack order is also the 2D drawing order --
   // a row higher in the stack draws ON TOP. The roster follows (editor layers bottom first), the drawing's nodes with it;
   // ONE editor step holds both (the 'layerOrder' undo part below rides in it), so Undo puts both back.
@@ -481,7 +485,7 @@ let _openKey = null;   // the open non-STL card (or the Thicken line); an STL ca
 let _drag = null;      // the card being dragged: renders wait for its drop
 let _dirty = false;
 let _rendering = false;
-let _pendingAdd = null; // an STL picked from '+ Add layer' (it arrives after a download)
+let _pendingAdd = null; // a Mesh picked from '+ Add feature' (it arrives after a download)
 let _lastSig = null;    // what the cards on screen show (refreshLayerStack: unchanged = text only, no rebuild)
 
 const el = (tag, attrs = {}, kids = []) => {
@@ -506,7 +510,7 @@ function parkHosted() {
 }
 
 function cardFor(item, after) {
-  const T = LAYER_TYPES[item.type];
+  const T = FEATURE_TYPES[item.type];
   const open = isOpen(item);
   const stl = item.type === 'stl';
   const card = el('div', {
@@ -538,7 +542,7 @@ function cardFor(item, after) {
 
 /** An open card's body (not STL: its own panel hosts its settings): the summary + the editor door. */
 function fillBody(item, body) {
-  const T = LAYER_TYPES[item.type];
+  const T = FEATURE_TYPES[item.type];
   const text = T.summary(item);
   if (text) body.appendChild(el('div', { class: 'layer-card-summary', text }));
   if (T.enabled && !T.enabled.get(item)) body.appendChild(el('div', { class: 'layer-card-note', text: 'Not stamped (its box is off).' }));
@@ -550,18 +554,18 @@ function fillBody(item, body) {
   }
 }
 
-/** The card's LAYER_CARD_ROWS its type declares, while the layer carves 3D. */
+/** The card's FEATURE_CARD_ROWS its type declares, while the layer carves 3D. */
 function fillRows(item, body) {
   if (!cardCarves(item)) return;
-  const T = LAYER_TYPES[item.type];
-  for (const row of LAYER_CARD_ROWS) if (T.rows && T.rows[row.id]) body.appendChild(cardRow(item, row));
+  const T = FEATURE_TYPES[item.type];
+  for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id]) body.appendChild(cardRow(item, row));
 }
 /** A card row's ids: layerCardRow_<row>_<key> (the slider) / layerCardRowNum_<row>_<key> (its number box), ':' as '_'. */
 export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === 'number' ? 'RowNum' : 'Row'}_${rowId}_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;
 /** ONE row component: the app's slider + number pair (.cad-slider-row / .cad-slider / .cad-stepper, as Texture Strength),
  *  or for a 'choice' row its segmented pair (.relief-toggle, as the panels' own Relief). */
 function cardRow(item, row) {
-  const spec = LAYER_TYPES[item.type].rows[row.id];
+  const spec = FEATURE_TYPES[item.type].rows[row.id];
   const v = String(spec.get(item));
   if (row.kind === 'choice') {
     const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': row.label, title: row.title },
@@ -592,9 +596,9 @@ function cardRow(item, row) {
 }
 /** The rows on screen re-read their layer (an undo, a load, a write elsewhere): only their values change. */
 function syncRows(card, item) {
-  const T = LAYER_TYPES[item.type];
+  const T = FEATURE_TYPES[item.type];
   const focused = typeof document !== 'undefined' ? document.activeElement : null;
-  for (const row of LAYER_CARD_ROWS) {
+  for (const row of FEATURE_CARD_ROWS) {
     if (!T.rows || !T.rows[row.id]) continue;
     const v = String(T.rows[row.id].get(item));
     if (row.kind === 'choice') {
@@ -610,7 +614,7 @@ function syncRows(card, item) {
 }
 
 async function openItemInEditor(item) {
-  const T = LAYER_TYPES[item.type];
+  const T = FEATURE_TYPES[item.type];
   const ed = editor();
   if ((item.type === 'draw' || item.type === 'lattice') && ed) setActiveLayer(ed, item.ref.id);
   if (T.select) await T.select(item);
@@ -666,12 +670,12 @@ export function refreshLayerStack() {
     if (_openKey && _openKey !== THICKEN_LINE_KEY && !items.some((i) => i.key === _openKey)) _openKey = null;
     // the same cards as on screen (keys, names, sides, Stamp boxes, the open one, the editor up or not): only their text is
     // refreshed -- a rebuild would move the hosted fields out from under a slider being dragged or a box being typed in
-    const sig = JSON.stringify([items.map((i) => [i.key, i.type, LAYER_TYPES[i.type].name(i), itemPlacement(i),
-      LAYER_TYPES[i.type].enabled ? !!LAYER_TYPES[i.type].enabled.get(i) : null, isOpen(i)]), _openKey, editorUp()]);
+    const sig = JSON.stringify([items.map((i) => [i.key, i.type, FEATURE_TYPES[i.type].name(i), itemPlacement(i),
+      FEATURE_TYPES[i.type].enabled ? !!FEATURE_TYPES[i.type].enabled.get(i) : null, isOpen(i)]), _openKey, editorUp()]);
     if (sig === _lastSig && listEl.childElementCount) {
       for (const c of listEl.children) {
         const it = items.find((i) => i.key === c.dataset.stackKey), line = c.querySelector(':scope > .layer-card-body > .layer-card-summary');
-        if (it && line) line.textContent = LAYER_TYPES[it.type].summary(it);
+        if (it && line) line.textContent = FEATURE_TYPES[it.type].summary(it);
         if (it) syncRows(c, it);
       }
       const st = byId('layerStackThickenState'); if (st) st.textContent = thickenState();
@@ -794,10 +798,10 @@ function startDrag(e, handle) {
   doc.addEventListener('pointercancel', cancel);
 }
 
-// ── + Add layer ────────────────────────────────────────────────────────────────────────────────────────────────────
-/** '+ Add layer': the type's own create path, then the new layer lands just above the Thicken line with its card open. */
-export async function addStackLayer(type) {
-  const T = LAYER_TYPES[type];
+// ── + Add feature ──────────────────────────────────────────────────────────────────────────────────────────────────
+/** '+ Add feature': the type's own create path, then the new feature lands just above the Thicken line with its card open. */
+export async function addStackFeature(type) {
+  const T = FEATURE_TYPES[type];
   if (!T) return null;
   const key = await T.add();
   if (!key) { refreshLayerStack(); return null; }
@@ -805,19 +809,19 @@ export async function addStackLayer(type) {
   return openLayerStackItem(key) ? key : null;
 }
 
-/** Where the '+ Add layer' picker is (Fred 2026-11-23: the sidebar's Layers branch, and the editor's tab row "with the same
- *  modal"): the same LAYER_ADD_TYPES tiles, the same mountIconGrid call, the same pickAddType. `ids` = its tiles' prefix and
+/** Where the '+ Add feature' picker is (Fred 2026-11-23: the sidebar's Features branch, and the editor's tab row "with the same
+ *  modal"): the same FEATURE_ADD_TYPES tiles, the same mountIconGrid call, the same pickAddType. `ids` = its tiles' prefix and
  *  its picker's ids; `inEditor` = the editor stays open and then shows the new layer's tab. */
 export const ADD_PICKERS = Object.freeze([
   Object.freeze({ grid: 'layerStackAddGrid', prefix: 'layerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'layerStackAdd', chip: 'layerStackAddBtn' }), inEditor: false }),
-  // the editor layer stack's head (Fred 2026-11-23: '+ Add layer' in the editor with the same picker)
+  // the editor stack's head (Fred 2026-11-23: '+ Add feature' in the editor with the same picker)
   Object.freeze({ grid: 'editorLayerStackAddGrid', prefix: 'editorLayerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'editorLayerStackAdd', chip: 'editorLayerStackAddBtn' }), inEditor: true }),
 ]);
 
-/** A picker's tile picked: THE add (addStackLayer); from the editor, the new layer's row is then selected (the editor stays
+/** A picker's tile picked: THE add (addStackFeature); from the editor, the new layer's row is then selected (the editor stays
  *  open and shows its type's tools; the new Draw / Lattice layer is already the active one, a new patch the active patch). */
 export async function pickAddType(type, picker = ADD_PICKERS[0]) {
-  const key = await addStackLayer(type);
+  const key = await addStackFeature(type);
   if (picker.inEditor && key && editorUp()) await selectEditorRow(key);
   return key;
 }
@@ -826,13 +830,13 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
 /** The stack's views: ONE data (stackItems), ONE card look, ONE drag; each view its list and what a header tap does.
  *    sidebar  tap = the card expands inline (its summary, its editor door, its HOSTED blocks)
  *    editor   tap = the row is SELECTED: the editor shows that layer's tools + settings below the list (no card body);
- *             a fixed, locked first row (EDITOR_FIXED_ROWS), sub-layers as indented fold-open rows (LAYER_TYPES subRows) */
+ *             a fixed, locked first row (STACK_FIXED_ROWS), sub-layers as indented fold-open rows (FEATURE_TYPES subRows) */
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ list: 'layerStackList', pane: null, tap: 'expand' }),
   editor: Object.freeze({ list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select' }),
 });
 /** The editor view's fixed rows, above every layer: never dragged, never removed (the Frame: the board's wood frame). */
-export const EDITOR_FIXED_ROWS = Object.freeze([
+export const STACK_FIXED_ROWS = Object.freeze([
   Object.freeze({ key: 'frame', theme: 'frame', icon: SECTION_ICONS.frame, name: () => FRAME_LABELS.wood, type: 'locked', stackTab: 'frame' }),
 ]);
 /** Per breakpoint (Fred 2026-11-24: "think mobile and desktop"), first match wins -- ONE component, its arrangement declared:
@@ -845,7 +849,7 @@ export const EDITOR_STACK_LAYOUTS = Object.freeze([
   Object.freeze({ id: 'phone', query: `${EDITOR_MOBILE_QUERY}, ${EDITOR_LANDSCAPE_PHONE_QUERY}`, fold: true, maxRows: 5 }),
   Object.freeze({ id: 'desktop', query: null, fold: false, maxRows: 6 }),
 ]);
-const FRAME_ROW_KEY = EDITOR_FIXED_ROWS[0].key;
+const FRAME_ROW_KEY = STACK_FIXED_ROWS[0].key;
 let _edFolded = true;          // the phone layout's fold (UI state)
 const _edSubsOpen = new Set(); // rows whose sub-layers are folded open (the selected row's open when it is picked)
 let _edSubSelSig = null;       // the sub-layer selection last opened its row: a NEW one opens it once; the caret may then fold it
@@ -881,11 +885,11 @@ export function editorSelection(items = stackItems()) {
 /** Select a row: its type's pick (the app's own active-layer / patch call), then the editor shows its type's tab. */
 export async function selectEditorRow(key, sub = null) {
   let tab;
-  if (key === FRAME_ROW_KEY) tab = EDITOR_FIXED_ROWS[0].stackTab;
+  if (key === FRAME_ROW_KEY) tab = STACK_FIXED_ROWS[0].stackTab;
   else {
     const item = stackItems().find((i) => i.key === key);
     if (!item) return false;
-    const T = LAYER_TYPES[item.type];
+    const T = FEATURE_TYPES[item.type];
     if (T.pick) await T.pick(item, sub);
     if (T.subRows && sub != null) _edSubsOpen.add(key);
     tab = T.stackTab;
@@ -1049,7 +1053,7 @@ function rowControls(item, sub, name) {
 }
 
 function editorCard(item, after, sel) {
-  const T = LAYER_TYPES[item.type];
+  const T = FEATURE_TYPES[item.type];
   const selected = sel.key === item.key;
   const subs = T.subRows ? T.subRows(item) : [];
   const open = subs.length > 0 && _edSubsOpen.has(item.key);
@@ -1103,7 +1107,7 @@ export function refreshEditorStack() {
   for (const i of displayOrder(items, 'afterBack')) listEl.appendChild(editorCard(i, true, sel));
   listEl.appendChild(thickenLine({ edit: true }));
   for (const i of displayOrder(items, 'withSurface')) listEl.appendChild(editorCard(i, false, sel));
-  for (const f of EDITOR_FIXED_ROWS) listEl.appendChild(fixedRow(f, sel)); // the Frame: the base, at the bottom
+  for (const f of STACK_FIXED_ROWS) listEl.appendChild(fixedRow(f, sel)); // the Frame: the base, at the bottom
   listEl.scrollTop = scroll;
   if (pane) {
     pane.classList.toggle('is-folded', folded);
@@ -1112,10 +1116,10 @@ export function refreshEditorStack() {
     pane.style.setProperty('--ed-stack-max-rows', String(L.maxRows));
   }
   const count = byId('editorLayerStackCount');
-  if (count) count.textContent = `${items.length + EDITOR_FIXED_ROWS.length}`;
+  if (count) count.textContent = `${items.length + STACK_FIXED_ROWS.length}`;
   const stl = sel.key && sel.key.startsWith('stl:') ? items.find((i) => i.key === sel.key) : null;
   const stlName = byId('editorStlName');
-  if (stlName) stlName.textContent = stl ? LAYER_TYPES.stl.name(stl) : '';
+  if (stlName) stlName.textContent = stl ? FEATURE_TYPES.stl.name(stl) : '';
   // the selected row in view (a long list scrolls to it)
   const row = sel.key ? byId(edRowId(sel.key, sel.sub)) || byId(edRowId(sel.key)) : null;
   if (row && !folded && typeof row.scrollIntoView === 'function' && listEl.scrollHeight > listEl.clientHeight) {
@@ -1164,7 +1168,7 @@ function initEditorStack() {
     const box = e.target.closest('.layer-card-enable');
     if (!box) return;
     const item = stackItems().find((i) => i.key === box.closest('[data-stack-key]').dataset.stackKey);
-    if (item && LAYER_TYPES[item.type].enabled) LAYER_TYPES[item.type].enabled.set(item, box.checked);
+    if (item && FEATURE_TYPES[item.type].enabled) FEATURE_TYPES[item.type].enabled.set(item, box.checked);
   });
   byId('editorLayerStackFold')?.addEventListener('click', () => { _edFolded = true; refreshEditorStack(); });
   if (typeof document !== 'undefined' && !_edDocWired) {
@@ -1179,8 +1183,8 @@ function renderAddPickers() {
   for (const picker of ADD_PICKERS) {
     const grid = byId(picker.grid);
     if (!grid || grid.childElementCount) continue;
-    for (const type of LAYER_ADD_TYPES) {
-      const T = LAYER_TYPES[type];
+    for (const type of FEATURE_ADD_TYPES) {
+      const T = FEATURE_TYPES[type];
       const b = el('button', { type: 'button', class: 'cad-btn layer-add-option', id: `${picker.prefix}${type}`, title: `Add a ${T.label} feature`, 'aria-label': `Add a ${T.label} feature` },
         [el('span', { class: 'layer-add-icon', 'aria-hidden': 'true', text: T.icon }), el('span', { class: 'layer-add-label', text: T.label })]);
       b.addEventListener('click', () => { pickAddType(type, picker); });
@@ -1204,7 +1208,7 @@ export function initLayerStack(hooks = {}) {
     const del = e.target.closest('.layer-card-del');
     if (del) {
       const item = stackItems().find((i) => i.key === card.dataset.stackKey);
-      if (item && LAYER_TYPES[item.type].remove) LAYER_TYPES[item.type].remove(item); // one write, one undo step; it opens nothing
+      if (item && FEATURE_TYPES[item.type].remove) FEATURE_TYPES[item.type].remove(item); // one write, one undo step; it opens nothing
       return;
     }
     toggleItem(card.dataset.stackKey);
@@ -1213,7 +1217,7 @@ export function initLayerStack(hooks = {}) {
     const box = e.target.closest('.layer-card-enable');
     if (!box) return;
     const item = stackItems().find((i) => i.key === box.closest('[data-stack-key]').dataset.stackKey);
-    if (item && LAYER_TYPES[item.type].enabled) LAYER_TYPES[item.type].enabled.set(item, box.checked);
+    if (item && FEATURE_TYPES[item.type].enabled) FEATURE_TYPES[item.type].enabled.set(item, box.checked);
   });
   initEditorStack();
   const t = byId('thickenSettings');
