@@ -50,12 +50,11 @@ const SUPERSEDED = {
 
 describe('an open card shows ONE control per field', () => {
   it('declared on the rows: Relief, Z offset, Soften edges and Ground name what they supersede per type', () => {
-    const named = Object.fromEntries(FEATURE_CARD_ROWS.map((r) => [r.id, Object.fromEntries(Object.entries(r.supersedes || {}).map(([t, s]) => [t, s.map((x) => x.id || x.sel)]))]));
+    const named = Object.fromEntries(FEATURE_CARD_ROWS.map((r) => [r.id, Object.fromEntries(Object.entries(r.supersedes || {}).map(([t, s]) => [t, s.map((x) => x.id)]))]));
     expect(named).toEqual({
-      // height: the editor's Height panel (a Pixel's sidebar card hosts nothing; its editor row expands its fields)
-      relief: { draw: ['stampReliefToggle'], lattice: ['stampReliefToggle'], brick: ['brickReliefToggle'], stl: ['stl_raiseField'], height: ['#heightPanelBody [data-height-control="raise"]'] },
+      relief: { draw: ['stampReliefToggle'], lattice: ['stampReliefToggle'], brick: ['brickReliefToggle'], stl: ['stl_raiseField'] },
       strength: {},
-      zOffset: { stl: ['stl_posZField'], height: ['#heightPanelBody [data-height-control="zOffset"]'] },
+      zOffset: { stl: ['stl_posZField'] },
       soften: { draw: ['stampEdgeFilletRadius'], lattice: ['stampEdgeFilletRadius'], stl: ['stl_softnessField'] },
       ground: { draw: ['stampTextureSuppression'], lattice: ['stampTextureSuppression'] },
     });
@@ -83,23 +82,12 @@ describe('an open card shows ONE control per field', () => {
     expect(card('layer:0').querySelector('[data-card-row-wrap]')).toBeNull();
     expect(shown($('stampReliefToggle'))).toBe(true);
   });
-  it('in the 2D editor\'s Draw tab: the SELECTED row expands its own fields and the Draw tab\'s same controls give way (one per field); with no expanded row they show as before', () => {
+  it('parked, or in the 2D editor\'s Draw tab (no card rows), the Draw stamp controls show as before', () => {
     openLayerStackItem('layer:0');
     expect(shown($('stampEdgeFilletRadius'))).toBe(false);
     $('svgEditorModal').style.display = 'block'; // the editor up: #stampLayerSettings goes home to the Draw tab
     document.dispatchEvent(new CustomEvent('editorModeChanged'));
     expect($('drawStampBody').contains($('stampLayerSettings'))).toBe(true);
-    // the editor's selected row (the active layer 0) shows the rows (Fred 2026-11-27: "each layer should expand its own form
-    // fields like main"); the controls of the same fields in the Draw tab are hidden meanwhile
-    const row = () => document.querySelector('#editorLayerStackList [data-stack-key="layer:0"]');
-    expect(row().classList.contains('is-expanded')).toBe(true);
-    expect([...row().querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'ground']);
-    for (const id of SUPERSEDED['layer:0']) expect(block(id).getAttribute('data-card-superseded'), id).toBeTruthy();
-    expect(shown($('stampHeight'))).toBe(true); // the Height magnitude has no row: it stays in the Draw tab
-    // its Stamp box off: no rows on the row, the Draw tab's controls show again
-    editor._layers[0].carve = false;
-    refreshLayerStack();
-    expect(row().querySelector('[data-card-row-wrap]')).toBeNull();
     for (const id of SUPERSEDED['layer:0']) expect(block(id).hasAttribute('data-card-superseded'), id).toBe(false);
     expect(block('stampEdgeFilletRadius').hidden).toBe(false);
   });

@@ -178,62 +178,58 @@ describe('the Wood frame row: fixed at the TOP of both stacks, no handle / pin /
   });
 });
 
-describe('the editor rows expand their own fields (the sidebar card\'s rows), one control per field', () => {
+describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields stay in the editor\'s panel below', () => {
   const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
     .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
-  /** the elements of a declared block that are on screen (no hidden ancestor) */
-  const shown = (e) => { for (let n = e; n; n = n.parentElement) if (n.hidden) return false; return true; };
-  it('the selected Vector row shows Relief .. Ground; the Draw tab\'s same controls hide; a Pixel row hides the Height panel\'s', async () => {
-    window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  const ctl = (c) => document.querySelector(`#heightPanelBody [data-height-control="${c}"]`);
+  const twin = (id) => $(id).closest('.relief-toggle, .cad-slider-row');
+  async function mountEditorPage(phone = false) {
+    window.matchMedia = (q) => ({ matches: phone && q.includes('max-width: 767px'), media: q, addEventListener() {}, removeEventListener() {} });
     document.body.innerHTML = BODY;
     $('svgEditorModal').style.display = 'block'; // the editor up
-    window.svgEditor = { _layers: [{ id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'flat', angle: 90, suppression: 0.15, edgeFilletRadius: 0 }],
-      _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
+    window.svgEditor = { _layers: [{ id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'flat', angle: 90, suppression: 0.15, edgeFilletRadius: 0 },
+      { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' }], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
     P.stlLayers = []; P.layerOrder = null;
     P.heightLayers = [{ id: 'h1', name: 'Pixel 1', layers: [paint('a', 'Paint 1')] }];
     const hp = await import('../bspline-frame-builder/b-spline-gen/html/main/height-panel.js');
     hp.renderHeightPanel($('heightPanelBody'));
     initLayerStack();
-    await selectEditorRow('layer:0');
-    const vec = ed('layer:0');
-    expect(vec.classList.contains('is-expanded')).toBe(true);
-    expect([...vec.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id));
-    // ONE visible control per field: the row's own, the Draw tab's twin hidden (its declared block, syncSuperseded)
-    for (const [field, id] of [['relief', 'stampReliefToggle'], ['soften', 'stampEdgeFilletRadius'], ['ground', 'stampTextureSuppression']]) {
-      const twin = $(id).closest('.relief-toggle, .cad-slider-row');
-      expect(twin.getAttribute('data-card-superseded'), id).toBe(field);
-      expect(shown(twin), id).toBe(false);
-      expect(shown(vec.querySelector(`[data-card-row-wrap="${field}"]`)), field).toBe(true);
+  }
+  it('a selected Vector / Pixel / Bricks row shows no card rows; the Draw tab\'s and the Height panel\'s own Relief + Z offset stay, never superseded', async () => {
+    await mountEditorPage();
+    for (const key of ['layer:0', 'height:h1', 'bricks']) {
+      await selectEditorRow(key);
+      expect(ed(key).classList.contains('is-selected'), key).toBe(true);
+      expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length, key).toBe(0);
+      expect(document.querySelectorAll('#editorLayerStackList .layer-card-body').length, key).toBe(0);
+      for (const id of ['stampReliefToggle', 'stampEdgeFilletRadius', 'stampTextureSuppression']) {
+        expect(twin(id).hasAttribute('data-card-superseded'), `${key}: ${id}`).toBe(false);
+        expect(twin(id).hidden, `${key}: ${id}`).toBe(false);
+      }
+      for (const c of ['raise', 'zOffset']) {
+        expect(ctl(c).hasAttribute('data-card-superseded'), `${key}: ${c}`).toBe(false);
+        expect(ctl(c).hidden, `${key}: ${c}`).toBe(false);
+      }
     }
-    expect(document.querySelectorAll('#editorLayerStackList .ed-stack-body').length).toBe(1); // only the selected row expands
-    expect(ed('frame').querySelector('.ed-stack-body')).toBeNull();
-    // the row's field writes the layer's own field (the sidebar card's write)
-    vec.querySelector('[data-card-choice="carved"]').click();
-    expect(window.svgEditor._layers[0].depth).toBe(-0.25);
-    // a Pixel row: its Relief + Z offset in the row; the Height panel's own two hide; the Draw tab's show again
-    await selectEditorRow('height:h1');
-    const pix = ed('height:h1');
-    expect(pix.classList.contains('is-expanded')).toBe(true);
-    expect(ed('layer:0').classList.contains('is-expanded')).toBe(false);
-    // (the Height panel's own branches may be folded in this page: read the declared hiding itself, not the ancestors)
-    const ctl = (c) => document.querySelector(`#heightPanelBody [data-height-control="${c}"]`);
-    for (const c of ['raise', 'zOffset']) { expect(ctl(c).getAttribute('data-card-superseded'), c).toBeTruthy(); expect(ctl(c).hidden, c).toBe(true); }
-    expect(ctl('blend').hasAttribute('data-card-superseded')).toBe(false); // no row: it stays
-    expect(ctl('blend').hidden).toBe(false);
-    expect(shown($('stampReliefToggle').closest('.relief-toggle'))).toBe(true);
-    expect($('stampReliefToggle').closest('.relief-toggle').hasAttribute('data-card-superseded')).toBe(false);
-    expect(cardRowId('relief', 'height:h1', 'slider', 'editor')).toBe('edStackCardRow_relief_height_h1');
-    expect($(cardRowId('relief', 'height:h1', 'slider', 'editor'))).toBeTruthy();
-    // the phone: the drawer's list FOLDED to the selected row (its peek keeps the canvas in view) shows the row alone -- the
-    // fields stay in the panel below (never none on screen); a tap unfolds the list and the row expands them
-    window.matchMedia = (q) => ({ matches: q.includes('max-width: 767px'), media: q, addEventListener() {}, removeEventListener() {} });
+    expect(cardRowId('relief', 'layer:0')).toBe('layerCardRow_relief_layer_0'); // one id scheme: the sidebar card's
+  });
+  it('the phone: folded or unfolded, the selected row has no fields (the drawer\'s panel holds them)', async () => {
+    await mountEditorPage(true);
     await selectEditorRow('height:h1');
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
-    expect(ed('height:h1').querySelector('.ed-stack-body')).toBeNull();
-    for (const c of ['raise', 'zOffset']) expect(ctl(c).hasAttribute('data-card-superseded'), c).toBe(false);
     ed('height:h1').querySelector('.layer-card-name').click(); // unfold
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(false);
-    expect(ed('height:h1').querySelector('.ed-stack-body [data-card-row-wrap="relief"]')).toBeTruthy();
-    for (const c of ['raise', 'zOffset']) expect(ctl(c).hasAttribute('data-card-superseded'), c).toBe(true);
+    expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);
+    for (const c of ['raise', 'zOffset']) expect(ctl(c).hasAttribute('data-card-superseded'), c).toBe(false);
+  });
+  it('the SIDEBAR card still expands its rows through the same builder: an open Vector card shows the five, its hosted twins hide', async () => {
+    await mountEditorPage();
+    $('svgEditorModal').style.display = 'none'; // the editor closed: the card hosts #stampLayerSettings
+    document.dispatchEvent(new CustomEvent('editorModeChanged'));
+    side('layer:0').querySelector('.layer-card-name').click();
+    expect([...side('layer:0').querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id));
+    expect(side('layer:0').contains($('stampReliefToggle'))).toBe(true);
+    expect(twin('stampReliefToggle').getAttribute('data-card-superseded')).toBe('relief');
+    expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);
   });
 });

@@ -285,23 +285,26 @@ async function runBrickLayers() {
   checkRow('layers', 'Bricks row > Delete: every brick + brick layer goes; one undo brings them back',
     m === 'ok' && d === 'ok' && b0.wallN > 0 && b1.wallN === 0 && !b1.layers.some((l) => l.brickKind) && b2.wallN === b0.wallN && b2.layers.filter((l) => l.brickKind).length === b0.layers.filter((l) => l.brickKind).length,
     `menu ${m}, Delete ${d}; wall bricks ${b0.wallN} -> ${b1.wallN} -> undo ${b2.wallN}; brick layers ${b0.layers.filter((l) => l.brickKind).length} -> ${b1.layers.filter((l) => l.brickKind).length} -> ${b2.layers.filter((l) => l.brickKind).length}`);
-  // 11. the FEATURE stack's one card (Fred 2026-11-27, main/layer-stack.js stackCard): the editor's SELECTED Bricks row
-  // expands its own fields; a REAL tap on its Carved writes the bricks' own field (the Brick panel's setInvert), Raised puts
-  // it back; the Brick panel's own Relief is never on screen beside it (one control per field)
+  // 11. the FEATURE stack's one card (main/layer-stack.js stackCard) -- owner 2026-11-28: the editor's rows do NOT expand
+  // their fields; the shared fields stay in the editor's panel below. With the Bricks row selected the stack holds no card
+  // row; with a Vector row selected the Draw tab's OWN Relief (its Stamp branch) is on screen, never superseded, and REAL
+  // taps on it write the layer's own field (Carved: depth below 0; Raised: back above 0). (The Brick tab has no Relief
+  // control of its own in the editor -- on origin/main neither: the bricks' Relief is the sidebar Bricks card's.)
   await openEditorTab('row:brick'); await sleep(800);
-  const exp = await jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="bricks"]');
-    const rows=c ? [...c.querySelectorAll('.ed-stack-body [data-card-row-wrap]')].map((r)=>r.dataset.cardRowWrap) : [];
-    const twin=document.getElementById('brickReliefToggle'); const twinShown=!!twin && twin.getClientRects().length > 0;
-    return { expanded: !!c && c.classList.contains('is-expanded'), rows, twinShown }; })())`);
-  const inv = () => js(`import('./core/state.js').then((m) => !!(m.P.brickSettings && m.P.brickSettings.invert))`);
-  const i0 = await inv();
-  const t1 = await realTap('edStackCardRow_relief_bricks_carved'); await sleep(1500);
-  const i1 = await inv();
-  const t2 = await realTap('edStackCardRow_relief_bricks_raised'); await sleep(1500);
-  const i2 = await inv();
-  checkRow('layers', 'Feature stack: the selected row expands its fields; a tap writes the field',
-    exp.expanded && exp.rows.join() === 'relief,strength,zOffset,soften,ground' && !exp.twinShown && t1 === 'ok' && t2 === 'ok' && i0 === false && i1 === true && i2 === false,
-    `expanded ${exp.expanded}, rows ${exp.rows.join('/')}, Brick panel Relief on screen ${exp.twinShown}; Carved tap ${t1} invert ${i0} -> ${i1}; Raised tap ${t2} -> ${i2}`);
+  const bk = await jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="bricks"]');
+    return { selected: !!c && c.classList.contains('is-selected'), cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
+  await openEditorTab('row:draw'); await sleep(800);
+  const head = await js(`(()=>{ const h=document.getElementById('drawBranch_stamp_head'); const b=document.getElementById('drawBranch_stamp_body'); return h && b && !b.getClientRects().length ? 'closed' : (h ? 'open' : 'none'); })()`);
+  if (head === 'closed') { await realTap('drawBranch_stamp_head'); await sleep(600); }
+  const depth = () => js(`(()=>{ const ed=window.svgEditor; const l=(ed._layers||[]).find((x)=>String(x.id)===String(ed._activeLayer)); return l ? Number(l.depth) : null; })()`);
+  const tw = await jsJSON(`JSON.stringify((()=>{ const t=document.getElementById('stampReliefToggle'); return { onScreen: !!t && t.getClientRects().length > 0, superseded: !!t && t.hasAttribute('data-card-superseded'),
+    cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
+  const d0 = await depth();
+  const c1 = await realTap('stampBtnReliefCarved'); await sleep(1500); const d1 = await depth();
+  const c2 = await realTap('stampBtnReliefRaised'); await sleep(1500); const d2 = await depth();
+  checkRow('layers', 'Feature stack: editor rows keep no fields; the panel\'s own Relief shows and works',
+    bk.selected && bk.cardRows === 0 && tw.cardRows === 0 && tw.onScreen && !tw.superseded && c1 === 'ok' && c2 === 'ok' && d0 > 0 && d1 < 0 && d2 > 0,
+    `Bricks row selected ${bk.selected}, card rows in the stack ${bk.cardRows}; Vector row: card rows ${tw.cardRows}, Draw tab Relief on screen ${tw.onScreen} (superseded ${tw.superseded}, Stamp branch ${head}); Carved tap ${c1} depth ${d0} -> ${d1}; Raised tap ${c2} -> ${d2}`);
   if (await editorOpen()) await apply();
   // 12. the sidebar: the Wood frame row first (no drag handle, a gap under it); the Bricks feature's chevron (a REAL tap)
   // folds / unfolds its inner layers, the card itself stays closed; nothing is written (the stack order stays absent)
