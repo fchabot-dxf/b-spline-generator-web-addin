@@ -256,4 +256,33 @@ async function runBrickLayers() {
     vis.above && vis.shown && vis.rows >= 3 && vis.bricksSelected && vis.active === pick && !!wallKind && on.length === 1 && on[0] === wallKind.id && wallKind.id !== pick,
     `stack above the Brick panel ${vis.above}, shown ${vis.shown}, rows ${vis.rows}, Bricks selected ${vis.bricksSelected}; active ${vis.active} (picked ${pick}): wall on ${on} (Wall = ${wallKind ? wallKind.id : 'none'})`);
   if (await editorOpen()) await apply();
+  // 9. Fred 2026-11-27 (draw cant be deleted ... can we open with none?): a fresh board's stack has NO Draw row; a lone Draw layer
+  // added by hand offers Delete in its menu, and deleting it leaves no layer (nothing re-creates one)
+  await reloadWithStorage({});
+  if (!(await editorOpen())) await click('viewMode_2d', 2500);
+  const drawRows = () => js(`document.querySelectorAll('[id^="edStackRow_layer_"]').length`);
+  const fresh = await drawRows();
+  await addDrawLayer();
+  const lone = (await layersRead()).layers.filter((l) => !l.brickKind);
+  const loneId = lone.length === 1 ? lone[0].id : '';
+  const del = loneId ? await layerMenu(loneId, 'Delete') : 'no lone layer';
+  await sleep(600);
+  const after = await layersRead();
+  checkRow('layers', 'Draw layer: a fresh board has none; the only one can be deleted, leaving none',
+    fresh === 0 && !!loneId && del === 'ok' && after.layers.length === 0 && (await drawRows()) === 0,
+    `fresh Draw rows ${fresh}; lone layer ${loneId || 'none'}; Delete tap ${del}; layers after ${after.layers.length}`);
+  // 10. Fred 2026-11-27 (bricks cant be deleted): the Bricks row's menu > Delete removes every brick + brick layer; one Ctrl+Z restores
+  await reloadWithStorage({});
+  await openEditorTab('row:brick');
+  await click('brickTool_wall', 800); await click('brickGenerate', 2000);
+  const b0 = await layersRead();
+  const m = await realTap('edStackMenu_bricks'); await sleep(600);
+  const item = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()==='Delete'); if(!b) return ''; b.id='__mxMenuRow'; return b.id; })()`);
+  const d = item ? await realTap(item) : 'no Delete item'; await sleep(1200);
+  const b1 = await layersRead();
+  await key('z'); await sleep(1500);
+  const b2 = await layersRead();
+  checkRow('layers', 'Bricks row > Delete: every brick + brick layer goes; one undo brings them back',
+    m === 'ok' && d === 'ok' && b0.wallN > 0 && b1.wallN === 0 && !b1.layers.some((l) => l.brickKind) && b2.wallN === b0.wallN && b2.layers.filter((l) => l.brickKind).length === b0.layers.filter((l) => l.brickKind).length,
+    `menu ${m}, Delete ${d}; wall bricks ${b0.wallN} -> ${b1.wallN} -> undo ${b2.wallN}; brick layers ${b0.layers.filter((l) => l.brickKind).length} -> ${b1.layers.filter((l) => l.brickKind).length} -> ${b2.layers.filter((l) => l.brickKind).length}`);
 }
