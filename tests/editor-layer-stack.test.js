@@ -82,19 +82,18 @@ describe('the palette: the stack above the selected layer\'s settings; the tab s
   });
 });
 
-describe('the editor view: one data with the sidebar, a locked Frame row (the base, last)', () => {
-  it('the same keys in the same order as the sidebar\'s cards, the Frame row last (never draggable, no stack key)', () => {
+describe('the editor view: one data with the sidebar, the fixed Wood frame row on top', () => {
+  it('the same keys in the same order as the sidebar\'s cards, the Frame row first (never draggable, no stack key)', () => {
     mount();
     expect(STACK_VIEWS.editor.list).toBe('editorLayerStackList');
     expect(stackSequence($('editorLayerStackList'))).toEqual(stackSequence($('layerStackList')));
     expect(stackSequence($('editorLayerStackList'))).toEqual(['layer:0', 'layer:1', 'bricks', 'stl:s1', THICKEN_LINE_KEY]);
-    const first = rows().at(-1); // the Frame: the base, at the bottom (STACK_DISPLAY)
+    const first = rows()[0]; // the Frame: on top (STACK_DISPLAY fixedRows, Fred 2026-11-27)
     expect(first.dataset.stackFixed).toBe(STACK_FIXED_ROWS[0].key);
     expect(first.dataset.stackKey).toBeUndefined();
-    expect(first.querySelector('.ed-stack-lock')).toBeTruthy();
-    expect(first.querySelector('.layer-card-handle').textContent).not.toBe('≡');
-    // a sidebar card's id is never reused (the brick matrix opens a card by its id)
-    expect(document.querySelectorAll('[id^="layerCardName_"]').length).toBe(rows().length - 1);
+    expect(first.querySelector('.layer-card-handle')).toBeNull(); // no drag handle, no lock
+    // a sidebar card's id is never reused (the brick matrix opens a card by its id): the sidebar has the same rows
+    expect(document.querySelectorAll('[id^="layerCardName_"]').length).toBe(rows().length);
     expect($(edRowId('layer:0'))).toBeTruthy();
   });
   it('Brick parts are indented sub-rows of the ONE Bricks row (top first)', () => {
@@ -303,15 +302,15 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
   const pe = (el, type, clientY) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, clientX: 5, clientY }));
   const layoutRows = (id) => [...$(id).children].forEach((c, i) => { c.getBoundingClientRect = () => ({ top: i * 40, bottom: i * 40 + 40, height: 40, left: 0, right: 300, width: 300 }); });
 
-  it('the display is the stamp order REVERSED, in both views: top-only detail on top, the line, the body, the Frame (the base) last', () => {
+  it('the display is the stamp order REVERSED, in both views: the Frame on top, then top-only detail, the line, the body', () => {
     mount();
     P.stlLayers = [{ id: 's1', name: 'Lion', placement: 'withSurface' }, { id: 's2', name: 'Rose', placement: 'afterBack' }];
     refreshLayerStack();
-    expect(STACK_DISPLAY).toEqual({ topRow: 'stampedLast', aboveLine: 'afterBack', belowLine: 'withSurface', fixedRows: 'bottom' });
+    expect(STACK_DISPLAY).toEqual({ topRow: 'stampedLast', aboveLine: 'afterBack', belowLine: 'withSurface', fixedRows: 'top' });
     // stamp order (stackSequence reads the rows bottom to top): unchanged
     expect(stackSequence($('layerStackList'))).toEqual(['layer:0', 'layer:1', 'bricks', 'stl:s1', THICKEN_LINE_KEY, 'stl:s2']);
-    expect(shown('layerStackList')).toEqual(['stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0']);
-    expect(shown('editorLayerStackList')).toEqual(['stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0', 'fixed:frame']);
+    expect(shown('layerStackList')).toEqual(['fixed:frame', 'stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0']);
+    expect(shown('editorLayerStackList')).toEqual(['fixed:frame', 'stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0']);
     // above the line = top-only detail (dashed), below = the body
     const card = (key) => [...$('layerStackList').children].find((c) => c.dataset.stackKey === key);
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
@@ -336,39 +335,44 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
   });
   it('a drag UP = stamped later + drawn on top; ONE editor step; the placement stays (a move within the body)', async () => {
     const { ed, g } = withDrawing();
-    expect(shown('editorLayerStackList')).toEqual([THICKEN_LINE_KEY, 'stl:s1', 'layer:5', 'bricks', 'layer:1', 'layer:0', 'fixed:frame']); // nothing top-only: the line on top
+    expect(shown('editorLayerStackList')).toEqual(['fixed:frame', THICKEN_LINE_KEY, 'stl:s1', 'layer:5', 'bricks', 'layer:1', 'layer:0']); // nothing top-only: the line under the Frame
     expect(drawn(g)).toEqual(['0', '5']);
     const steps = ed.pushState.mock.calls.length;
     layoutRows('editorLayerStackList');
-    // Draw 1 (row 5) dragged UP above Draw 2 (row 2)
-    const h = [...$('editorLayerStackList').children][5].querySelector('.layer-card-handle');
-    pe(h, 'pointerdown', 5 * 40 + 10); pe(h, 'pointermove', 2 * 40 + 10); pe(h, 'pointerup', 2 * 40 + 10);
+    // Draw 1 (row 6) dragged UP above Draw 2 (row 3)
+    const h = [...$('editorLayerStackList').children][6].querySelector('.layer-card-handle');
+    pe(h, 'pointerdown', 6 * 40 + 10); pe(h, 'pointermove', 3 * 40 + 10); pe(h, 'pointerup', 3 * 40 + 10);
     for (let i = 0; i < 5; i++) await settle();
     expect(P.layerOrder).toEqual(['layer:1', 'bricks', 'layer:5', 'layer:0', 'stl:s1']); // Draw 1 stamped after Draw 2
     expect(drawn(g)).toEqual(['5', '0']); // Draw 1 on top
     expect(ed._layers.map((l) => l.id)).toEqual(['1', '3', '4', '5', '0']); // the roster = the stamp order
     expect(ed._layers.find((l) => l.id === '0')).not.toHaveProperty('placement');
     expect(ed.pushState.mock.calls.length).toBe(steps + 1);
-    expect(shown('editorLayerStackList').slice(0, 4)).toEqual([THICKEN_LINE_KEY, 'stl:s1', 'layer:0', 'layer:5']);
+    expect(shown('editorLayerStackList').slice(0, 5)).toEqual(['fixed:frame', THICKEN_LINE_KEY, 'stl:s1', 'layer:0', 'layer:5']);
   });
   it('a drag ABOVE the line = top-only (afterBack), BELOW = the body (withSurface): the stored field, as before', async () => {
     withDrawing();
     layoutRows('editorLayerStackList');
     const rowsNow = () => [...$('editorLayerStackList').children];
-    const h = rowsNow()[5].querySelector('.layer-card-handle'); // Draw 1, at the bottom of the body
-    pe(h, 'pointerdown', 5 * 40 + 10); pe(h, 'pointermove', 10); pe(h, 'pointerup', 10); // above the line (row 0)
+    const h = rowsNow()[6].querySelector('.layer-card-handle'); // Draw 1, at the bottom of the body
+    pe(h, 'pointerdown', 6 * 40 + 10); pe(h, 'pointermove', 10); pe(h, 'pointerup', 10); // above the line (over the Frame row: under it)
     for (let i = 0; i < 5; i++) await settle();
     expect(window.svgEditor._layers.find((l) => l.id === '0').placement).toBe('afterBack');
-    expect(shown('editorLayerStackList').slice(0, 3)).toEqual(['layer:0', THICKEN_LINE_KEY, 'stl:s1']);
+    expect(shown('editorLayerStackList').slice(0, 4)).toEqual(['fixed:frame', 'layer:0', THICKEN_LINE_KEY, 'stl:s1']);
   });
-  it('a drop never lands below the Frame row (the base stays last)', async () => {
+  it('a drop never lands above the Frame row (it stays first); past the last row = the end of the list', async () => {
     withDrawing();
     layoutRows('editorLayerStackList');
-    const h = [...$('editorLayerStackList').children][2].querySelector('.layer-card-handle'); // Draw 2
-    pe(h, 'pointerdown', 2 * 40 + 10); pe(h, 'pointermove', 20 * 40); pe(h, 'pointerup', 20 * 40);
+    const h = [...$('editorLayerStackList').children][3].querySelector('.layer-card-handle'); // Draw 2
+    pe(h, 'pointerdown', 3 * 40 + 10); pe(h, 'pointermove', -40); pe(h, 'pointerup', -40); // above everything
     for (let i = 0; i < 5; i++) await settle();
-    expect(shown('editorLayerStackList').at(-1)).toBe('fixed:frame');
-    expect(shown('editorLayerStackList').at(-2)).toBe('layer:5');
+    expect(shown('editorLayerStackList').slice(0, 2)).toEqual(['fixed:frame', 'layer:5']);
+    layoutRows('editorLayerStackList');
+    const h2 = [...$('editorLayerStackList').children].find((c) => c.dataset.stackKey === 'layer:5').querySelector('.layer-card-handle');
+    pe(h2, 'pointerdown', 1 * 40 + 10); pe(h2, 'pointermove', 20 * 40); pe(h2, 'pointerup', 20 * 40);
+    for (let i = 0; i < 5; i++) await settle();
+    expect(shown('editorLayerStackList')[0]).toBe('fixed:frame');
+    expect(shown('editorLayerStackList').at(-1)).toBe('layer:5');
   });
   it('Undo puts both back: the stamp order rides in the editor step (undo part), the roster + nodes are the step\'s own', async () => {
     const { ed, g } = withDrawing();
