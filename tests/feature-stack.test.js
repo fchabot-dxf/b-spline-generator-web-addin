@@ -92,8 +92,8 @@ const kinds = (card) => [...card.querySelector(':scope > .layer-card-head').chil
       : k.classList.contains('layer-card-enable') ? 'box' : k.classList.contains('layer-card-name') ? 'name' : 'other'));
 const subNames = (card) => [...card.querySelectorAll(':scope > .ed-stack-subs .ed-stack-sub-name')].map((n) => n.textContent);
 
-describe('ONE card for both stacks: handle, chevron, icon, name; the inner layers under each feature', () => {
-  it('every feature row of the sidebar and of the editor: the same component, the same head order, the same inner rows', () => {
+describe('ONE card for both stacks: handle, chevron, icon, name -- inner layers in the EDITOR only', () => {
+  it('every feature row of the sidebar and of the editor: the same component, the same head order', () => {
     mountStacks();
     for (const key of ['bricks', 'height:h1', 'layer:0']) {
       for (const card of [side(key), ed(key)]) {
@@ -103,47 +103,44 @@ describe('ONE card for both stacks: handle, chevron, icon, name; the inner layer
         expect(card.classList.contains('layer-card') && card.classList.contains('section-themed'), key).toBe(true);
       }
     }
-    // the same inner layers, top first, in both stacks (the Bricks' Wall / band layers, the Pixel's paint layers)
-    expect(subNames(side('bricks'))).toEqual(['Brick frame', 'Wall']);
-    expect(subNames(side('bricks'))).toEqual(subNames(ed('bricks')));
-    expect(subNames(side('height:h1'))).toEqual(['Paint 2', 'Paint 1']);
-    expect(subNames(side('height:h1'))).toEqual(subNames(ed('height:h1')));
-    // a feature with inner layers has a real chevron; one without keeps its room only
-    expect(side('bricks').querySelector('[data-ed-caret]')).toBeTruthy();
-    expect(side('layer:0').querySelector('[data-ed-caret]')).toBeNull();
     // the sidebar keeps its own ids (the matrix opens a card by its name id); the editor its own
     expect(side('bricks').querySelector('.layer-card-name').id).toBe('layerCardName_bricks');
     expect(ed('bricks').querySelector('.layer-card-name').id).toBe('edStackRow_bricks');
-    expect(document.querySelectorAll('#layerCardSub_bricks__3').length + document.querySelectorAll('#edStackRow_bricks__3').length).toBe(2);
   });
-  it('the sidebar: a feature\'s chevron folds / unfolds its inner layers (per feature); its card body stays as it is', () => {
-    mountStacks();
-    const caret = () => side('bricks').querySelector('[data-ed-caret]');
-    expect(side('bricks').classList.contains('subs-open')).toBe(false);
-    caret().click();
-    expect(side('bricks').classList.contains('subs-open')).toBe(true);
-    expect(caret().getAttribute('aria-expanded')).toBe('true');
-    expect(side('bricks').classList.contains('collapsed')).toBe(true); // folding the layers never opens the card
-    expect(side('layer:0').classList.contains('subs-open')).toBe(false); // per feature
-    caret().click();
-    expect(side('bricks').classList.contains('subs-open')).toBe(false);
-  });
-  it('the sidebar: a NEW active inner layer opens its feature once; a feature the user folded stays folded; an inner row tap picks it', async () => {
+  it('owner 2026-11-28: the SIDEBAR shows no inner layers (the editor still lists them, top first)', async () => {
     mountStacks();
     const { setActiveLayer } = await import('../bspline-frame-builder/b-spline-gen/html/editor/layers.js');
-    setActiveLayer(window.svgEditor, '3'); // the Wall's layer becomes the active one (elsewhere: the Brick tab, the editor stack)
+    setActiveLayer(window.svgEditor, '3'); // an inner layer active: it never opens anything in the sidebar
     refreshLayerStack();
-    expect(side('bricks').classList.contains('subs-open')).toBe(true);
-    expect(side('bricks').querySelector('[data-ed-sub-row="3"]').classList.contains('is-selected')).toBe(true);
-    side('bricks').querySelector('[data-ed-caret]').click(); // the user folds it
-    refreshLayerStack(); refreshLayerStack();
-    expect(side('bricks').classList.contains('subs-open')).toBe(false); // was it re-opened by a redraw? no
-    side('bricks').querySelector('[data-ed-caret]').click();
-    side('bricks').querySelector('#layerCardSub_bricks__4').click(); // a tap on 'Brick frame': the type's own pick
-    await new Promise((r) => setTimeout(r, 0));
-    expect(window.svgEditor._activeLayer).toBe('4');
-    expect(side('bricks').querySelector('[data-ed-sub-row="4"]').classList.contains('is-selected')).toBe(true);
-    expect(P.layerOrder).toBeNull(); // UI state only
+    expect(document.querySelectorAll('#layerStackList .ed-stack-subs, #layerStackList .ed-stack-sub, #layerStackList [data-ed-caret]').length).toBe(0);
+    expect(subNames(ed('bricks'))).toEqual(['Brick frame', 'Wall']);
+    expect(subNames(ed('height:h1'))).toEqual(['Paint 2', 'Paint 1']);
+  });
+  it('the sidebar chevron of EVERY row (Vector, Lattice, Pixel, Mesh, Bricks, the Wood frame) opens / closes its card and shows ▸ / ▾; nothing is written', () => {
+    mountStacks();
+    window.svgEditor._layers.push({ id: '5', name: 'Rails', visible: true, carve: true, depth: 0.15, profile: 'vbit', angle: 90, pattern: { id: 'lat1', layers: { rails: '5' } } });
+    P.stlLayers = [{ id: 's1', name: 'Lion', placement: 'withSurface' }];
+    refreshLayerStack();
+    const layersBefore = JSON.stringify(window.svgEditor._layers);
+    const keys = ['layer:0', 'layer:5', 'height:h1', 'stl:s1', 'bricks', 'frame'];
+    expect(keys.map((k) => side(k).dataset.stackType || 'fixed')).toEqual(['draw', 'lattice', 'height', 'stl', 'brick', 'fixed']);
+    const fold = (k) => side(k).querySelector(':scope > .layer-card-head > .layer-card-fold');
+    const isOpenCard = (k) => (side(k).dataset.stackType === 'stl' ? side(k).classList.contains('stl-card-open') : !side(k).classList.contains('collapsed'));
+    for (const k of keys) {
+      expect(kinds(side(k))[1], k).toBe('chevron');
+      expect(fold(k).tagName, k).toBe('BUTTON'); // a real chevron on every row: no empty room
+      expect([fold(k).textContent, fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
+      fold(k).click();
+      expect([fold(k).textContent, fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▾', 'true', true]);
+      if (k === 'frame') expect(side(k).querySelector('.layer-card-door').textContent).toBe('Open in the Wood frame tab ›');
+      fold(k).click();
+      expect([fold(k).textContent, fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
+    }
+    // the name still opens the card (the same toggle)
+    side('layer:0').querySelector('.layer-card-name').click();
+    expect(fold('layer:0').textContent).toBe('▾');
+    expect(P.layerOrder).toBeNull();
+    expect(JSON.stringify(window.svgEditor._layers.map(({ id, placement }) => ({ id, placement })))).toBe(JSON.stringify(JSON.parse(layersBefore).map(({ id, placement }) => ({ id, placement }))));
   });
 });
 

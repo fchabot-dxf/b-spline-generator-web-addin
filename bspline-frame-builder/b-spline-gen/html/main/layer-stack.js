@@ -163,7 +163,6 @@ const STL_ROWS = Object.freeze({
  *   stackTab        the editor tab (main/editor-tabs.js EDITOR_TABS id) whose tools + settings a selected row shows
  *   pick(item, sub) make the row the one the editor edits (its app's own active-layer / active-patch call; UI state only)
  *   subRows(item)   its inner layers, top first: [{ id, name, icon }] (indented fold-open rows, in BOTH stacks; none = no fold)
- *   activeSub(item) the id of its ACTIVE inner layer (the app's own state, read: the sidebar marks that inner row), or null
  */
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
@@ -185,7 +184,6 @@ export const FEATURE_TYPES = Object.freeze({
     // a part row = its layer becomes the active one (bricks land on the ACTIVE layer, item 22 slice 3)
     pick: (_item, sub) => { const ed = editor(); if (ed && sub != null) { setActiveLayer(ed, sub); flashLayerGeometry(ed, sub); } },
     subRows: (item) => item.ref.map((l) => ({ id: l.id, name: l.name || 'Bricks', icon: '▪' })).reverse(),
-    activeSub: (item) => { const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && item.ref.some((l) => String(l.id) === String(id)) ? id : null; },
     // a new board's bricks start on the Wall's own layer (layers.js BRICK_KIND_LAYERS); they are laid in the Brick tab
     add() {
       const ed = editor();
@@ -253,8 +251,6 @@ export const FEATURE_TYPES = Object.freeze({
     async pick(item, sub) { const hp = await lazy.heightPanel(); hp.pickHeightPatch(item.ref.id); if (sub != null) hp.selectPatchLayer(sub); },
     // its paint / image layers (core/height/compose.js patchLayers, bottom first): top first, as the Height panel lists them
     subRows: (item) => patchLayers(item.ref).map((l) => ({ id: l.id, name: l.name || 'Layer', icon: l.kind === 'image' ? '🖼' : '🖌' })).reverse(),
-    // the active patch's active paint layer (main/height-panel.js, once loaded: initEditorStack)
-    activeSub: (item) => { const hp = _edMods.height, rec = hp && hp.activeHeightLayer(); const l = rec && rec.id === item.ref.id ? hp.activePatchLayer() : null; return l ? l.id : null; },
     async add() { const rec = await (await lazy.heightPanel()).newHeightPatch(); return rec ? `height:${rec.id}` : null; },
   }),
   stl: Object.freeze({
@@ -526,15 +522,17 @@ const NO_SEL = Object.freeze({ key: null, sub: null });
 /**
  * THE stack card (Fred 2026-11-27: "one component" for both stacks): every row of the sidebar's and of the editor's stack
  * -- each feature, and the fixed Wood frame row -- is built here; what differs between the two is declared in STACK_VIEWS
- * (V). Its head, in this order in both views: the ≡ drag handle (a fixed row: none, only its room), the CHEVRON that folds the
- * feature's inner layers (a feature without any keeps its room, so the icons line up), the type's icon, then the name.
+ * (V). Its head, in this order in both views: the ≡ drag handle (a fixed row: none, only its room), the CHEVRON, the type's
+ * icon, then the name. What the chevron folds is the view's (V.chevron, owner 2026-11-28):
+ *   'cardFold'   the sidebar: the card's OWN body (its settings) -- every feature row and the Wood frame row has one, ▸ closed
+ *                / ▾ open, the same toggle as a tap on the name
+ *   'innerFold'  the editor: the feature's inner layers (FEATURE_TYPES subRows, per feature: _subsOpen); a feature without
+ *                any keeps its room, so the icons line up
  *   after   the row sits above the Thicken line (top-only detail: the dashed edge)
- *   sel     { key, sub }: the selected row / inner layer (the editor: editorSelection; the sidebar: the feature's active
- *           inner layer, FEATURE_TYPES activeSub)
- * Its inner layers (FEATURE_TYPES subRows) are fold-open rows under the head, per feature (_subsOpen); its FIELDS
- * (FEATURE_CARD_ROWS) fill its body in a view that declares `fields: 'openCard'` (the sidebar), while the card is open (with
- * its summary, its editor door and its HOSTED blocks). The editor's rows have no body (owner 2026-11-28): the shared fields
- * stay in the editor's panel below the list.
+ *   sel     { key, sub }: the selected row / inner layer (the editor: editorSelection)
+ * Inner layers show only in a view that declares `innerRows` (the editor). Its FIELDS (FEATURE_CARD_ROWS) fill its body in a
+ * view that declares `fields: 'openCard'` (the sidebar), while the card is open (with its summary, its editor door and its
+ * HOSTED blocks). The editor's rows have no body (owner 2026-11-28): the shared fields stay in the editor's panel below.
  */
 function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
   const T = typeOf(item);
@@ -543,7 +541,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
   const stl = side && item.type === 'stl'; // the sidebar's STL card keeps main/stl-panel.js's own hooks (data-stl-*)
   const selected = V.select && sel.key === item.key;
   const open = V.fields === 'openCard' && (stl ? isOpen(item) : _openKey === item.key); // the card's body shows (V.fields)
-  const subs = !fixed && T.subRows ? T.subRows(item) : [];
+  const subs = V.innerRows && !fixed && T.subRows ? T.subRows(item) : [];
   const subsOpen = subs.length > 0 && _subsOpen[V.id].has(item.key);
   const cls = ['panel', 'layer-card', ...V.cardClass, stl && 'stl-card', stl && open && 'stl-card-open', side && !open && 'collapsed',
     after && 'layer-card-after', subsOpen && 'subs-open', selected && 'is-selected', selected && sel.sub != null && 'sub-selected',
@@ -561,8 +559,10 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
   const head = el('div', { class: `panel-header layer-card-head${stl ? ' stl-row' : ''}` }, [
     fixed ? el('span', { class: 'layer-card-handle-space', 'aria-hidden': 'true' })
       : el('span', { class: 'layer-card-handle', title: 'Drag to move (stamp order; across the Thicken line: body or top only)', 'aria-label': `Move ${name}`, role: 'button', text: '≡' }),
-    subs.length ? el('button', { type: 'button', class: 'ed-stack-caret', 'data-ed-caret': item.key, 'aria-expanded': String(subsOpen), 'aria-label': `${subsOpen ? 'Fold' : 'Unfold'} the layers of ${name}`, text: subsOpen ? '▾' : '▸' })
-      : el('span', { class: 'ed-stack-caret ed-stack-caret-none', 'aria-hidden': 'true' }),
+    V.chevron === 'cardFold'
+      ? el('button', { type: 'button', class: 'ed-stack-caret layer-card-fold', 'data-stack-fold': item.key, 'aria-expanded': String(open), 'aria-label': `${open ? 'Close' : 'Open'} ${name}`, text: open ? '▾' : '▸' })
+      : subs.length ? el('button', { type: 'button', class: 'ed-stack-caret', 'data-ed-caret': item.key, 'aria-expanded': String(subsOpen), 'aria-label': `${subsOpen ? 'Fold' : 'Unfold'} the layers of ${name}`, text: subsOpen ? '▾' : '▸' })
+        : el('span', { class: 'ed-stack-caret ed-stack-caret-none', 'aria-hidden': 'true' }),
     el('span', { class: 'layer-card-icon', 'aria-hidden': 'true', text: T.icon }),
     V.enableBox && T.enabled ? el('input', { type: 'checkbox', class: 'layer-card-enable', title: T.enabled.title, 'aria-label': T.enabled.title, ...(stl ? { 'data-stl-enable': item.ref.id } : {}) }) : null,
     // one row at any width: the name truncates (ellipsis); its title is the full name + type (Fred 2026-11-23)
@@ -726,16 +726,10 @@ export function refreshLayerStack() {
     const items = stackItems();
     const V = STACK_VIEWS.sidebar;
     if (_openKey && _openKey !== THICKEN_LINE_KEY && !isFixedKey(_openKey) && !items.some((i) => i.key === _openKey)) _openKey = null;
-    // each feature's active inner layer (FEATURE_TYPES activeSub): the row shows it selected, and a NEW one opens its
-    // feature's inner rows once (openForSub: never again while the user keeps it folded)
-    const subSel = new Map(items.map((i) => [i.key, activeSubOf(i)]));
-    for (const i of items) openForSub(V, i.key, subSel.get(i.key));
-    // the same cards as on screen (keys, names, sides, Stamp boxes, the open one, the editor up or not, the inner rows: their
-    // names, folds and selection): only their text is refreshed -- a rebuild would move the hosted fields out from under a
+    // the same cards as on screen (keys, names, sides, Stamp boxes, the open one, the editor up or not): only their text is refreshed -- a rebuild would move the hosted fields out from under a
     // slider being dragged or a box being typed in
-    const subsSig = (i) => { const T = FEATURE_TYPES[i.type]; return T.subRows ? [T.subRows(i).map((s) => `${s.id}:${s.name}`), _subsOpen.sidebar.has(i.key), subSel.get(i.key) ?? null] : null; };
     const sig = JSON.stringify([items.map((i) => [i.key, i.type, FEATURE_TYPES[i.type].name(i), itemPlacement(i),
-      FEATURE_TYPES[i.type].enabled ? !!FEATURE_TYPES[i.type].enabled.get(i) : null, isOpen(i), subsSig(i)]), _openKey, editorUp()]);
+      FEATURE_TYPES[i.type].enabled ? !!FEATURE_TYPES[i.type].enabled.get(i) : null, isOpen(i)]), _openKey, editorUp()]);
     if (sig === _lastSig && listEl.childElementCount) {
       for (const c of listEl.children) {
         const it = items.find((i) => i.key === c.dataset.stackKey), line = c.querySelector(':scope > .layer-card-body > .layer-card-summary');
@@ -750,10 +744,9 @@ export function refreshLayerStack() {
       // the fixed rows on top (STACK_DISPLAY fixedRows), then -- read like the piece -- the top-only detail, the line, the
       // body; each side's order reversed: the top row is stamped LAST
       for (const f of fixedItems()) listEl.appendChild(stackCard(V, f));
-      const sel = (i) => ({ key: i.key, sub: subSel.get(i.key) ?? null });
-      for (const i of displayOrder(items, 'afterBack')) listEl.appendChild(stackCard(V, i, { after: true, sel: sel(i) }));
+      for (const i of displayOrder(items, 'afterBack')) listEl.appendChild(stackCard(V, i, { after: true }));
       listEl.appendChild(thickenLine());
-      for (const i of displayOrder(items, 'withSurface')) listEl.appendChild(stackCard(V, i, { after: false, sel: sel(i) }));
+      for (const i of displayOrder(items, 'withSurface')) listEl.appendChild(stackCard(V, i, { after: false }));
       hostOpen(listEl, items);
       const sum = byId('layerStackSummary');
       if (sum) sum.textContent = `${items.length} feature${items.length === 1 ? '' : 's'}`;
@@ -903,6 +896,9 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    cardClass        the view's card classes;  fixedClass  a fixed row's
  *    fields           'openCard': an open card's body holds its fields (FEATURE_CARD_ROWS), summary, door, HOSTED blocks;
  *                     null: the rows have no body
+ *    chevron          'cardFold': it opens / closes the card's own body (every row has one; owner 2026-11-28, "every feature
+ *                     card can collapse"); 'innerFold': it folds the feature's inner layers
+ *    innerRows        the feature's inner layers show as fold-open rows (the editor only: the sidebar shows none)
  *    select           the view highlights the SELECTED row (is-selected / aria-pressed)
  *    enableBox        the header's Stamp box (the editor: the row's ⋯ menu holds Stamp)
  *    controls         the eye + ⋯ menu on each row and inner row (rowControls)
@@ -911,10 +907,10 @@ const safeId = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, '_');
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ id: 'sidebar', list: 'layerStackList', pane: null, tap: 'expand',
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
-    cardClass: Object.freeze([]), fixedClass: null, fields: 'openCard', select: false, enableBox: true, controls: false, unfoldMark: false }),
+    cardClass: Object.freeze([]), fixedClass: null, fields: 'openCard', chevron: 'cardFold', innerRows: false, select: false, enableBox: true, controls: false, unfoldMark: false }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
-    cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, select: true, enableBox: false, controls: true, unfoldMark: true }),
+    cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: true, unfoldMark: true }),
 });
 /** The fixed rows, on TOP of both stacks (STACK_DISPLAY fixedRows): never dragged, never removed, no lock icon and no
  *  'locked' word (Fred 2026-11-27: the gap and the missing drag handle say it). The Wood frame: the board's wood frame,
@@ -925,18 +921,17 @@ export const STACK_FIXED_ROWS = Object.freeze([
 const isFixedKey = (key) => STACK_FIXED_ROWS.some((f) => f.key === key);
 /** The fixed rows as stack rows; the last one carries the gap to the draggable rows. */
 const fixedItems = () => STACK_FIXED_ROWS.map((f, i) => ({ ...fixedItem(f), gap: i === STACK_FIXED_ROWS.length - 1 }));
-/** Per view: the features whose inner rows are folded open, and the inner layer that last opened each one. A NEW selected
- *  inner layer opens its feature's rows ONCE so it shows; every redraw used to re-open it, so the chevron could never fold
- *  a row holding the selected layer (Fred 2026-11-27: "thats confusing"). */
-const _subsOpen = { sidebar: new Set(), editor: new Set() };
-const _subSeen = { sidebar: new Map(), editor: new Map() };
+/** Per view that shows inner rows (STACK_VIEWS innerRows: the editor): the features whose inner rows are folded open, and
+ *  the inner layer that last opened each one. A NEW selected inner layer opens its feature's rows ONCE so it shows; every
+ *  redraw used to re-open it, so the chevron could never fold a row holding the selected layer (Fred 2026-11-27: "thats
+ *  confusing"). */
+const _subsOpen = { editor: new Set() };
+const _subSeen = { editor: new Map() };
 function openForSub(V, key, sub) {
   const seen = _subSeen[V.id];
   if (sub == null) { seen.delete(key); return; }
   if (seen.get(key) !== String(sub)) { _subsOpen[V.id].add(key); seen.set(key, String(sub)); }
 }
-/** A feature's ACTIVE inner layer (the sidebar's selected inner row), derived from the app's own state: FEATURE_TYPES activeSub. */
-const activeSubOf = (item) => { const T = FEATURE_TYPES[item.type]; try { return T.activeSub ? T.activeSub(item) ?? null : null; } catch (_) { return null; } };
 /** Per breakpoint (Fred 2026-11-24: "think mobile and desktop"), first match wins -- ONE component, its arrangement declared:
  *    fold     the list folds to the selected row (tap it to unfold; picking a row folds it again)
  *    maxRows  rows the list shows before it scrolls on its own (the settings below always scroll separately)
@@ -1172,11 +1167,11 @@ export function refreshEditorStack() {
     if (r.top < b.top || r.bottom > b.bottom) listEl.scrollTop += r.top < b.top ? r.top - b.top : r.bottom - b.bottom;
   }
 }
-/** A chevron tapped (either view): that feature's inner rows fold / unfold. */
+/** The editor's chevron tapped (STACK_VIEWS chevron 'innerFold'): that feature's inner rows fold / unfold. */
 function toggleSubs(V, key) {
   const open = _subsOpen[V.id];
   if (open.has(key)) open.delete(key); else open.add(key);
-  if (V.id === 'editor') refreshEditorStack(); else refreshLayerStack();
+  refreshEditorStack();
 }
 
 let _edDocWired = false;
@@ -1253,17 +1248,7 @@ export function initLayerStack(hooks = {}) {
   renderAddPickers();
   listEl.addEventListener('pointerdown', (e) => { const h = e.target.closest('.layer-card-handle'); if (h) startDrag(e, h); });
   listEl.addEventListener('click', (e) => {
-    // the chevron: the feature's inner rows fold / unfold (its card stays as it is)
-    const caret = e.target.closest('[data-ed-caret]');
-    if (caret) { toggleSubs(STACK_VIEWS.sidebar, caret.dataset.edCaret); return; }
-    // an inner row: it becomes the feature's active inner layer (the type's own pick: UI state only, as in the editor)
-    const subPick = e.target.closest('.ed-stack-sub-pick');
-    if (subPick) {
-      const item = stackItems().find((i) => i.key === subPick.dataset.edSelect);
-      const T = item && FEATURE_TYPES[item.type];
-      if (T && T.pick) Promise.resolve(T.pick(item, subPick.dataset.edSub)).then(() => refreshLayerStack());
-      return;
-    }
+    // (the chevron sits in the head: a tap on it opens / closes the card, as a tap on the name does -- STACK_VIEWS chevron)
     const head = e.target.closest('.layer-card-head');
     if (!head || e.target.closest('.layer-card-handle, .layer-card-enable')) return;
     const card = head.closest('[data-stack-key], [data-stack-fixed]');

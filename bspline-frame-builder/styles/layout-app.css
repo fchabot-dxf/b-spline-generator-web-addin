@@ -1135,22 +1135,14 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 .layer-card-name::before { content: '\25B8'; display: inline-block; width: 12px; text-align: center; opacity: 0.6; }
 .layer-card:not(.collapsed) > .layer-card-head .layer-card-name::before { content: '\25BE'; }
-/* the FEATURE stack's one card (main/layer-stack.js stackCard, Fred 2026-11-27): one chevron per row, BEFORE the icon (it
-   folds the feature's inner layers, as in the editor): the name's own glyph stays on the Thicken line only */
+/* the FEATURE stack's one card (main/layer-stack.js stackCard): one chevron per row, BEFORE the icon -- in the sidebar it
+   opens / closes the card's own body (owner 2026-11-28, STACK_VIEWS chevron 'cardFold'): the name's own glyph stays on the
+   Thicken line only (no second arrow) */
 .layer-card:not(.layer-thicken-line) > .layer-card-head .layer-card-name::before { display: none; }
 /* a fixed row (the Wood frame, on top): no drag handle -- its room only, so the icons line up -- and a small gap under the
    last one, between the fixed rows and the draggable ones (STACK_FIXED_GAP_CLASS) */
 .layer-card-handle-space { flex: 0 0 auto; display: inline-block; min-width: 28px; min-height: 28px; }
 .layer-card.stack-fixed-gap { margin-bottom: 10px !important; }
-/* the inner layers under a feature (a Pixel's paint layers, the Bricks' Wall / band layers): fold-open rows, the editor's
-   own .ed-stack-sub rows (styles/editor.css), shown while the feature's chevron is open */
-.cad-sidebar .layer-card { --ed-stack-sub-h: 30px; }
-.layer-card.subs-open > .ed-stack-subs { display: flex; }
-/* inside the card: its stripe and pale body colour run down the inner rows (the .section-themed panel-body's own edge) */
-.cad-sidebar .layer-card.section-themed > .ed-stack-subs {
-  margin: 0; padding: 3px 6px 5px 30px; box-sizing: border-box; background: var(--section-body);
-  border-left: calc(var(--section-stripe-w) + var(--panel-edge-gap)) solid var(--section-stripe); }
-.cad-sidebar .layer-card-after.section-themed > .ed-stack-subs { border-left-style: dashed; }
 .layer-card-title { font-weight: 700; }
 .layer-card-type { font-weight: 400; font-size: 10px; opacity: 0.7; margin-left: 6px; }
 .layer-card-state { font-size: 11px; font-weight: 600; opacity: 0.8; margin-left: 6px; }
@@ -1187,7 +1179,6 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
   .layer-card-enable { min-width: 28px; min-height: 28px; }
   .layer-card-handle, .layer-card-handle-space { min-width: 32px; min-height: 32px; }
   .layer-card-row input[type="range"].cad-slider, .layer-card-row input[type="number"] { min-height: 32px; height: 32px; }
-  .cad-sidebar .layer-card { --ed-stack-sub-h: 36px; }
 }
 
 /* SMITHSONIAN-BROWSER (SMITHSONIAN-BROWSER-DESIGN.md): the full-screen library sheet (main/stl-library-sheet.js). The grid's

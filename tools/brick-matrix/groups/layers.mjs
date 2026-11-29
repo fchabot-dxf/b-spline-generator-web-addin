@@ -300,29 +300,36 @@ async function runBrickLayers() {
   const tw = await jsJSON(`JSON.stringify((()=>{ const t=document.getElementById('stampReliefToggle'); return { onScreen: !!t && t.getClientRects().length > 0, superseded: !!t && t.hasAttribute('data-card-superseded'),
     cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
   const d0 = await depth();
-  const c1 = await realTap('stampBtnReliefCarved'); await sleep(1500); const d1 = await depth();
-  const c2 = await realTap('stampBtnReliefRaised'); await sleep(1500); const d2 = await depth();
+  const rc1 = await realTap('stampBtnReliefCarved'); await sleep(1500); const d1 = await depth();
+  const rc2 = await realTap('stampBtnReliefRaised'); await sleep(1500); const d2 = await depth();
   checkRow('layers', 'Feature stack: editor rows keep no fields; the panel\'s own Relief shows and works',
-    bk.selected && bk.cardRows === 0 && tw.cardRows === 0 && tw.onScreen && !tw.superseded && c1 === 'ok' && c2 === 'ok' && d0 > 0 && d1 < 0 && d2 > 0,
-    `Bricks row selected ${bk.selected}, card rows in the stack ${bk.cardRows}; Vector row: card rows ${tw.cardRows}, Draw tab Relief on screen ${tw.onScreen} (superseded ${tw.superseded}, Stamp branch ${head}); Carved tap ${c1} depth ${d0} -> ${d1}; Raised tap ${c2} -> ${d2}`);
+    bk.selected && bk.cardRows === 0 && tw.cardRows === 0 && tw.onScreen && !tw.superseded && rc1 === 'ok' && rc2 === 'ok' && d0 > 0 && d1 < 0 && d2 > 0,
+    `Bricks row selected ${bk.selected}, card rows in the stack ${bk.cardRows}; Vector row: card rows ${tw.cardRows}, Draw tab Relief on screen ${tw.onScreen} (superseded ${tw.superseded}, Stamp branch ${head}); Carved tap ${rc1} depth ${d0} -> ${d1}; Raised tap ${rc2} -> ${d2}`);
   if (await editorOpen()) await apply();
-  // 12. the sidebar: the Wood frame row first (no drag handle, a gap under it); the Bricks feature's chevron (a REAL tap)
-  // folds / unfolds its inner layers, the card itself stays closed; nothing is written (the stack order stays absent)
+  // 12. the sidebar (owner 2026-11-28, "every feature card can collapse"): the Wood frame row first (no drag handle, a gap
+  // under it); NO inner layers in the sidebar; every row's chevron (a REAL tap) opens its card (▾, aria-expanded true) and
+  // closes it again (▸); nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
-  const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild; const b=l.querySelector(':scope > [data-stack-key="bricks"]');
-    const c=b && b.querySelector('[data-ed-caret]'); if (c) c.id='__mxSideCaret';
+  const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
+    const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
     return { first: f ? (f.dataset.stackFixed || f.dataset.stackKey) : null, handle: !!(f && f.querySelector('.layer-card-handle')), gap: !!(f && f.classList.contains('stack-fixed-gap')),
-      open: !!b && b.classList.contains('subs-open'), collapsed: !!b && b.classList.contains('collapsed'),
-      subs: b ? [...b.querySelectorAll('.ed-stack-sub')].filter((s)=>s.getClientRects().length).length : 0, caret: !!c }; })())`);
-  const s0s = await side();
+      inner: l.querySelectorAll('.ed-stack-sub, .ed-stack-subs').length,
+      rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxFold' + i;
+        const open = c.dataset.stackType === 'stl' ? c.classList.contains('stl-card-open') : !c.classList.contains('collapsed');
+        return { key: c.dataset.stackFixed || c.dataset.stackKey, fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open }; }) }; })())`);
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
-  const tA = s0s.caret ? await realTap('__mxSideCaret') : 'no caret'; await sleep(500);
-  const s1s = await side();
-  const tB = s1s.caret ? await realTap('__mxSideCaret') : 'no caret'; await sleep(500);
-  const s2s = await side();
+  const s0s = await side();
+  const per = [];
+  for (const r of s0s.rows) {
+    const tA = r.fold ? await realTap(r.fold) : 'no chevron'; await sleep(500);
+    const a = (await side()).rows.find((x) => x.key === r.key) || {};
+    const tB = a.fold ? await realTap(a.fold) : 'no chevron'; await sleep(500);
+    const b = (await side()).rows.find((x) => x.key === r.key) || {};
+    per.push({ key: r.key, ok: !r.open && r.glyph === '▸' && tA === 'ok' && a.open && a.glyph === '▾' && a.exp === 'true' && tB === 'ok' && !b.open && b.glyph === '▸' && b.exp === 'false',
+      txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}->${tB === 'ok' ? b.glyph : tB}` });
+  }
   const order1 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
-  checkRow('layers', 'Feature stack: the Wood frame on top; a chevron folds the inner layers (sidebar)',
-    s0s.first === 'frame' && !s0s.handle && s0s.gap && tA === 'ok' && tB === 'ok' && s1s.open !== s0s.open && s2s.open === s0s.open
-      && (s1s.open ? s1s.subs > 0 && s2s.subs === 0 : s2s.subs > 0 && s1s.subs === 0) && s1s.collapsed && s2s.collapsed && order0 === order1,
-    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); chevron taps ${tA}/${tB}: open ${s0s.open} -> ${s1s.open} -> ${s2s.open}, inner rows shown ${s0s.subs} -> ${s1s.subs} -> ${s2s.subs}; card closed ${s1s.collapsed}/${s2s.collapsed}; order ${order0} -> ${order1}`);
+  checkRow('layers', 'Feature stack: the Wood frame on top; no inner layers; every chevron opens / closes its card (sidebar)',
+    s0s.first === 'frame' && !s0s.handle && s0s.gap && s0s.inner === 0 && per.length >= 3 && per.some((p) => p.key === 'bricks') && per.every((p) => p.ok) && order0 === order1,
+    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); inner rows ${s0s.inner}; chevrons: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
 }
