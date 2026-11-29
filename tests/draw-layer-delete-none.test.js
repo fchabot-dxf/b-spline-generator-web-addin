@@ -99,12 +99,12 @@ describe('the editor opens with no layer', () => {
 });
 
 describe('a drawing action with no layer creates one', () => {
-  it('ensureActiveLayer (what a rect / line / text / paste calls first) makes "Draw 1" and activates it', () => {
+  it('ensureActiveLayer (what a rect / line / text / paste calls first) makes "Vector 1" and activates it', () => {
     const ed = mkEditor([]);
     const id = ensureActiveLayer(ed);
     expect(ed._layers.map((l) => l.id)).toEqual([id]);
     expect(getActiveLayer(ed)).toBe(id);
-    expect(ed._layers[0].name).toMatch(/^(Draw|Layer) 1$/);
+    expect(ed._layers[0].name).toMatch(/^Vector 1$/);
   });
 
   it('after the last layer is deleted, the next drawing action creates a fresh one', () => {
