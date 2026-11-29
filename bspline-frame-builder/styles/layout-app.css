@@ -1135,6 +1135,14 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 .layer-card-name::before { content: '\25B8'; display: inline-block; width: 12px; text-align: center; opacity: 0.6; }
 .layer-card:not(.collapsed) > .layer-card-head .layer-card-name::before { content: '\25BE'; }
+/* the FEATURE stack's one card (main/layer-stack.js stackCard): one chevron per row, BEFORE the icon -- in the sidebar it
+   opens / closes the card's own body (owner 2026-11-28, STACK_VIEWS chevron 'cardFold'): the name's own glyph stays on the
+   Thicken line only (no second arrow) */
+.layer-card:not(.layer-thicken-line) > .layer-card-head .layer-card-name::before { display: none; }
+/* a fixed row (the Wood frame, on top): no drag handle -- its room only, so the icons line up -- and a small gap under the
+   last one, between the fixed rows and the draggable ones (STACK_FIXED_GAP_CLASS) */
+.layer-card-handle-space { flex: 0 0 auto; display: inline-block; min-width: 28px; min-height: 28px; }
+.layer-card.stack-fixed-gap { margin-bottom: 10px !important; }
 .layer-card-title { font-weight: 700; }
 .layer-card-type { font-weight: 400; font-size: 10px; opacity: 0.7; margin-left: 6px; }
 .layer-card-state { font-size: 11px; font-weight: 600; opacity: 0.8; margin-left: 6px; }
@@ -1147,7 +1155,7 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
 .layer-card-summary { font-size: 12px; }
 .layer-card-note { font-size: 11px; opacity: 0.7; }
 .layer-card-door { width: 100%; min-height: 32px; font-size: 12px; }
-/* the open card's setting rows (main/layer-stack.js LAYER_CARD_ROWS): the app's slider + number pair, one per row; the
+/* the open card's setting rows (main/layer-stack.js FEATURE_CARD_ROWS): the app's slider + number pair, one per row; the
    range is 28 px tall (its 4 px track drawn centred) so the whole row is a touch target, 32 px on a coarse pointer */
 .layer-card-row .cad-label { margin: 0 0 2px; }
 .layer-card-row .cad-slider-row { gap: 8px; }
@@ -1169,7 +1177,7 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
 @media (pointer: coarse) {
   .cad-sidebar .layer-card > .layer-card-head { min-height: 44px; }
   .layer-card-enable { min-width: 28px; min-height: 28px; }
-  .layer-card-handle { min-width: 32px; min-height: 32px; }
+  .layer-card-handle, .layer-card-handle-space { min-width: 32px; min-height: 32px; }
   .layer-card-row input[type="range"].cad-slider, .layer-card-row input[type="number"] { min-height: 32px; height: 32px; }
 }
 

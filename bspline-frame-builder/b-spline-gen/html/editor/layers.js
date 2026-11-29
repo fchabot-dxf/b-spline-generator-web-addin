@@ -256,7 +256,7 @@ export function isOnUserLockedLayer(editor, node) {
 }
 /** The toast every refused edit shows -- one wording, naming the layer. */
 export function toastLayerLocked(layer) {
-  showToast(`"${layer && layer.name}" is locked \u2014 unlock it in Layers to change it`, 'warn');
+  showToast(`"${layer && layer.name}" is locked \u2014 unlock it in Features to change it`, 'warn');
 }
 /** Generate / Regenerate leave a locked layer exactly as it is (Fred's answer 3); say so, naming each. */
 export function toastLayersLeftAsIs(layers) {
@@ -353,7 +353,7 @@ function _nextLayerId(editor) {
 
 /** EDITOR LAYER STACK (Fred 2026-11-23): a NEW layer is named by its TYPE -- 'Draw 1', 'Draw 2', ... (a first drawing
  *  on a board with a Wall and a Frame part was 'Layer 3'). The type's name for a plain drawing layer (main/layer-stack.js
- *  LAYER_TYPES draw.label); a saved layer keeps the name it has (only a new one is named here). */
+ *  FEATURE_TYPES draw.label); a saved layer keeps the name it has (only a new one is named here). */
 export const NEW_LAYER_TYPE_NAME = 'Vector';
 /** Pure: '<type> N' with N one past the highest '<type> N' already in `layers` (never reuses a number on screen). */
 export function typedLayerName(layers, type = NEW_LAYER_TYPE_NAME) {
@@ -662,7 +662,7 @@ export function setLayerPlacement(editor, id, placement) {
   _notifyLayerToolingCommit('placement');
 }
 
-/** A layer's optional STAMP field (Fred 2026-11-27, the layer stack's card rows, main/layer-stack.js LAYER_CARD_ROWS: e.g.
+/** A layer's optional STAMP field (Fred 2026-11-27, the layer stack's card rows, main/layer-stack.js FEATURE_CARD_ROWS: e.g.
  *  `strength`, core/stamp/strength.js): `value` undefined deletes it (its default = the layer as before; a board never
  *  touched keeps no field, AGENTS.md rule 3). The same commit + undo route as setLayerPlacement. `id` may be a list (the
  *  Bricks card writes every brick layer's field): all written, ONE commit. */

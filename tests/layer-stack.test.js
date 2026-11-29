@@ -20,8 +20,8 @@ import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/ter
 import { createStlLayer } from '../bspline-frame-builder/b-spline-gen/html/core/stl/layer.js';
 import { defaultStackKeys, effectiveOrder, orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/order.js';
 import {
-  LAYER_TYPES, LAYER_ADD_TYPES, THICKEN_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
-  addStackLayer, stackSequence, _resetLayerStackForTests,
+  FEATURE_TYPES, FEATURE_ADD_TYPES, THICKEN_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
+  addStackFeature, stackSequence, _resetLayerStackForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { SIDEBAR_TABS, branchSections } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
@@ -165,19 +165,21 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     expect(stackSequence()).toEqual(['layer:0', 'layer:1', 'layer:2', 'bricks', 'layer:5', 'stl:s1', 'height:h1', THICKEN_LINE_KEY, 'stl:s2']);
     expect(P.layerOrder).toBeNull(); // nothing written by showing it
     // the display reads like the piece (STACK_DISPLAY, Fred 2026-11-25): the stamp order reversed, top-only detail on top
-    expect(cards().map((c) => c.dataset.stackType || 'line')).toEqual(['stl', 'line', 'height', 'stl', 'draw', 'brick', 'lattice', 'lattice', 'draw']);
-    for (const [type, T] of Object.entries(LAYER_TYPES)) {
+    // the fixed Wood frame row on top (STACK_DISPLAY fixedRows, Fred 2026-11-27), never a stack key
+    expect(cards().map((c) => c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'))).toEqual(['fixed', 'stl', 'line', 'height', 'stl', 'draw', 'brick', 'lattice', 'lattice', 'draw']);
+    for (const [type, T] of Object.entries(FEATURE_TYPES)) {
       expect(SECTION_THEMES[T.theme], type).toBeTruthy();
       expect(T.icon, type).toBeTruthy();
     }
     for (const c of cards()) {
       expect(c.classList.contains('panel'), c.dataset.stackKey).toBe(true); // the sidebar's own panel card
       expect(c.classList.contains('section-themed'), c.dataset.stackKey).toBe(true);
-      expect(c.querySelector(':scope > .panel-header .layer-card-handle').textContent).toBe('≡');
+      if (c.dataset.stackKey) expect(c.querySelector(':scope > .panel-header .layer-card-handle').textContent).toBe('≡');
+      else expect(c.querySelector('.layer-card-handle')).toBeNull(); // the fixed row: no drag handle
     }
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
     expect(card('bricks').querySelector('.layer-card-title').textContent).toBe('Bricks');
-    expect($('layerStackSummary').textContent).toBe('8 layers');
+    expect($('layerStackSummary').textContent).toBe('8 features');
   });
   it('a card opens inline (one at a time): a Draw card shows its stamp summary + its editor door and makes its layer active', () => {
     mount();
@@ -214,15 +216,15 @@ describe('reorder by the handle; the Thicken line splits body / top only', () =>
     mount();
     layout();
     const h = card('layer:0').querySelector('.layer-card-handle'); // the bottom row (STACK_DISPLAY: stamped first)
-    pe(h, 'pointerdown', 8 * 40 + 10);
-    pe(h, 'pointermove', 1 * 40 + 10); // just ABOVE the Thicken line (row 1), under Rose: top-only
-    pe(h, 'pointerup', 1 * 40 + 10);
+    pe(h, 'pointerdown', 9 * 40 + 10); // (row 0: the fixed Wood frame row)
+    pe(h, 'pointermove', 2 * 40 + 10); // just ABOVE the Thicken line (row 2), under Rose: top-only
+    pe(h, 'pointerup', 2 * 40 + 10);
     await new Promise((r) => setTimeout(r, 0));
     expect(window.svgEditor._layers[0].placement).toBe('afterBack');
     expect(P.layerOrder).toBeNull(); // Lines stays first among the top-only layers: no order to write
     expect(stackSequence().slice(-3)).toEqual([THICKEN_LINE_KEY, 'layer:0', 'stl:s2']);
     expect(card('layer:0').classList.contains('layer-card-after')).toBe(true);
-    expect(scheduleUndoSnapshot).toHaveBeenCalledWith('layerStack', 'Layers');
+    expect(scheduleUndoSnapshot).toHaveBeenCalledWith('layerStack', 'Features');
   });
   it('a press on the card body never starts a drag (the panel still scrolls)', () => {
     mount();
@@ -262,15 +264,15 @@ describe('reorder by the handle; the Thicken line splits body / top only', () =>
 describe('+ Add layer: the declared icon-grid picker', () => {
   it('Brick, Draw, Lattice, Pixel, Mesh (no Photo) as tiles of mountIconGrid\'s picker', () => {
     mount();
-    expect(LAYER_ADD_TYPES).toEqual(['brick', 'draw', 'lattice', 'height', 'stl']);
+    expect(FEATURE_ADD_TYPES).toEqual(['brick', 'draw', 'lattice', 'height', 'stl']);
     expect($('layerStackAdd').classList.contains('icon-grid-picker')).toBe(true);
-    expect($('layerStackAddBtn').textContent).toContain('Add layer');
-    expect([...$('layerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(LAYER_ADD_TYPES.map((t) => `layerStackAdd_${t}`));
+    expect($('layerStackAddBtn').textContent).toContain('Add feature');
+    expect([...$('layerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(FEATURE_ADD_TYPES.map((t) => `layerStackAdd_${t}`));
   });
   it('Draw: a new editor layer through the app\'s own addLayer, landed just above the line (behind the patch), open', async () => {
     mount();
     window.svgEditor._onChange = vi.fn();
-    const key = await addStackLayer('draw');
+    const key = await addStackFeature('draw');
     const made = window.svgEditor._layers[window.svgEditor._layers.length - 1];
     expect(key).toBe(`layer:${made.id}`);
     const seq = stackSequence();

@@ -285,4 +285,59 @@ async function runBrickLayers() {
   checkRow('layers', 'Bricks row > Delete: every brick + brick layer goes; one undo brings them back',
     m === 'ok' && d === 'ok' && b0.wallN > 0 && b1.wallN === 0 && !b1.layers.some((l) => l.brickKind) && b2.wallN === b0.wallN && b2.layers.filter((l) => l.brickKind).length === b0.layers.filter((l) => l.brickKind).length,
     `menu ${m}, Delete ${d}; wall bricks ${b0.wallN} -> ${b1.wallN} -> undo ${b2.wallN}; brick layers ${b0.layers.filter((l) => l.brickKind).length} -> ${b1.layers.filter((l) => l.brickKind).length} -> ${b2.layers.filter((l) => l.brickKind).length}`);
+  // 11. the FEATURE stack's one card (main/layer-stack.js stackCard) -- owner 2026-11-28: the editor's rows do NOT expand
+  // their fields; the shared fields stay in the editor's panel below. With the Bricks row selected the stack holds no card
+  // row; with a Vector row selected the Draw tab's OWN Relief (its Stamp branch) is on screen, never superseded, and REAL
+  // taps on it write the layer's own field (Carved: depth below 0; Raised: back above 0). (The Brick tab has no Relief
+  // control of its own in the editor -- on origin/main neither: the bricks' Relief is the sidebar Bricks card's.)
+  await openEditorTab('row:brick'); await sleep(800);
+  const bk = await jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="bricks"]');
+    return { selected: !!c && c.classList.contains('is-selected'), cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
+  await openEditorTab('row:draw'); await sleep(800);
+  const head = await js(`(()=>{ const h=document.getElementById('drawBranch_stamp_head'); const b=document.getElementById('drawBranch_stamp_body'); return h && b && !b.getClientRects().length ? 'closed' : (h ? 'open' : 'none'); })()`);
+  if (head === 'closed') { await realTap('drawBranch_stamp_head'); await sleep(600); }
+  const depth = () => js(`(()=>{ const ed=window.svgEditor; const l=(ed._layers||[]).find((x)=>String(x.id)===String(ed._activeLayer)); return l ? Number(l.depth) : null; })()`);
+  const tw = await jsJSON(`JSON.stringify((()=>{ const t=document.getElementById('stampReliefToggle'); return { onScreen: !!t && t.getClientRects().length > 0, superseded: !!t && t.hasAttribute('data-card-superseded'),
+    cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
+  const d0 = await depth();
+  // centred in its panel first: at 'nearest' the panel's sticky tool row (#editorToolbarArtwork) covers it
+  const centre = (id) => js(`(()=>{ document.getElementById(${JSON.stringify(id)})?.scrollIntoView({ block: 'center' }); return 1; })()`);
+  await centre('stampBtnReliefCarved'); await sleep(400);
+  const rc1 = await realTap('stampBtnReliefCarved'); await sleep(1500); const d1 = await depth();
+  await centre('stampBtnReliefRaised'); await sleep(400);
+  const rc2 = await realTap('stampBtnReliefRaised'); await sleep(1500); const d2 = await depth();
+  checkRow('layers', 'Feature stack: editor rows keep no fields; the panel\'s own Relief shows and works',
+    bk.selected && bk.cardRows === 0 && tw.cardRows === 0 && tw.onScreen && !tw.superseded && rc1 === 'ok' && rc2 === 'ok' && d0 > 0 && d1 < 0 && d2 > 0,
+    `Bricks row selected ${bk.selected}, card rows in the stack ${bk.cardRows}; Vector row: card rows ${tw.cardRows}, Draw tab Relief on screen ${tw.onScreen} (superseded ${tw.superseded}, Stamp branch ${head}); Carved tap ${rc1} depth ${d0} -> ${d1}; Raised tap ${rc2} -> ${d2}`);
+  if (await editorOpen()) await apply();
+  // 12. the sidebar (owner 2026-11-28, "every feature card can collapse"): the Wood frame row first (no drag handle, a gap
+  // under it); NO inner layers in the sidebar; every row's chevron (a REAL tap) flips its card -- open <-> closed, whatever
+  // it started as (a feature just added lands with its card open) -- its glyph and aria-expanded saying which (▾ / ▸), and a
+  // second tap puts it back; nothing is written (the stack order stays as it was)
+  await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
+  const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
+    const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
+    return { first: f ? (f.dataset.stackFixed || f.dataset.stackKey) : null, handle: !!(f && f.querySelector('.layer-card-handle')), gap: !!(f && f.classList.contains('stack-fixed-gap')),
+      inner: l.querySelectorAll('.ed-stack-sub, .ed-stack-subs').length,
+      rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxFold' + i;
+        const open = c.dataset.stackType === 'stl' ? c.classList.contains('stl-card-open') : !c.classList.contains('collapsed');
+        return { key: c.dataset.stackFixed || c.dataset.stackKey, fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open }; }) }; })())`);
+  const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
+  const s0s = await side();
+  const per = [];
+  for (const r0 of s0s.rows) {
+    // re-read right before its taps: one card is open at a time, so an earlier row's tap may have closed this one
+    const r = (await side()).rows.find((x) => x.key === r0.key) || r0;
+    const tA = r.fold ? await realTap(r.fold) : 'no chevron'; await sleep(500);
+    const a = (await side()).rows.find((x) => x.key === r.key) || {};
+    const tB = a.fold ? await realTap(a.fold) : 'no chevron'; await sleep(500);
+    const b = (await side()).rows.find((x) => x.key === r.key) || {};
+    const says = (x) => x.glyph === (x.open ? '▾' : '▸') && x.exp === String(!!x.open); // the chevron shows the card's state
+    per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b),
+      txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}->${tB === 'ok' ? b.glyph : tB}` });
+  }
+  const order1 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
+  checkRow('layers', 'Feature stack: the Wood frame on top; no inner layers; every chevron opens / closes its card (sidebar)',
+    s0s.first === 'frame' && !s0s.handle && s0s.gap && s0s.inner === 0 && per.length >= 3 && per.some((p) => p.key === 'bricks') && per.every((p) => p.ok) && order0 === order1,
+    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); inner rows ${s0s.inner}; chevrons: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
 }

@@ -1,6 +1,6 @@
 /**
  * core/stamp/strength.js -- the ONE per-layer STRENGTH every stamp source reads (Fred 2026-11-27: "can some show at least a
- * general strength override, 0-100%?" -- the layer stack's open card, main/layer-stack.js LAYER_TYPES strength).
+ * general strength override, 0-100%?" -- the layer stack's open card, main/layer-stack.js FEATURE_TYPES strength).
  *
  * A HEIGHT scale (0..1), not a fade: core/engine/apply-stamp-layers.js multiplies the layer's own height (art depth, the
  * bricks' depth, the STL's height, a height patch's +/-1), its fillet and its suppression by it BEFORE the layer's rule runs;

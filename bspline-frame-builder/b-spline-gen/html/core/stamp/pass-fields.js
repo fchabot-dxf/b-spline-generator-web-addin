@@ -1,6 +1,6 @@
 /**
  * core/stamp/pass-fields.js -- the per-layer stamp fields the layer stack's card rows added where a type had none (Fred
- * 2026-11-27; main/layer-stack.js LAYER_CARD_ROWS). Each is STORED only once set (absent = the layer exactly as before,
+ * 2026-11-27; main/layer-stack.js FEATURE_CARD_ROWS). Each is STORED only once set (absent = the layer exactly as before,
  * AGENTS.md rule 3) and copied onto the layer's pass by its builder; core/engine/apply-stamp-layers.js reads the pass.
  *
  *   zOffset      art + bricks (an editor layer's `zOffset`; P.brickSettings.zOffset): inches, the SAME meaning the STL /

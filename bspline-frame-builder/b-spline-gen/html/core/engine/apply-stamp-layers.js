@@ -127,7 +127,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
 
     dbg('STAMP DEBUG', `Applying stamp layer ${layerIdx} name=${layer.name} depth=${effectiveDepth} profile=${effectiveProfile} suppress=${effectiveSuppression}`);
 
-    // LAYER STRENGTH (Fred 2026-11-27, the layer stack's Strength slider, main/layer-stack.js LAYER_TYPES strength): a HEIGHT
+    // LAYER STRENGTH (Fred 2026-11-27, the layer stack's Strength slider, main/layer-stack.js FEATURE_TYPES strength): a HEIGHT
     // scale, set on the pass by whoever builds it (core/stamp/strength.js). The layer's own height (art depth, the bricks' depth, the
     // STL's height, a height patch's +/-1), its fillet and its suppression are multiplied by it BEFORE its rule runs; the rule
     // itself is untouched (zOffset, the Level base, a Flat brick's plane: never scaled). Absent / 1 = no arithmetic at all.

@@ -208,7 +208,7 @@ describe('layer lock: a locked Frame layer refuses', () => {
     await tick();
     expect(P.brickSettings.frameBlocks).toEqual([{ id: 'b1', x: 3.5, y: 0.3 }]);
     expect(blocksRefusal).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith('"Frame" is locked — unlock it in Layers to change it', 'warn');
+    expect(showToast).toHaveBeenCalledWith('"Frame" is locked — unlock it in Features to change it', 'warn');
     $('brickBlocksClearAll').click();
     await tick();
     expect(P.brickSettings.frameBlocks).toHaveLength(1);

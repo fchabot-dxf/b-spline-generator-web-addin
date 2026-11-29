@@ -59,7 +59,7 @@ export function initLayer(ctx) {
 
     // the layer list moved to the LAYERS stack (main/layer-stack.js, Fred 2026-11-23): this line names the layer the SVG
     // Blueprint below fills (the active one: opening a Draw card in the stack makes it active)
-    if (activeNote) activeNote.textContent = activeLayer ? `Active layer: ${activeLayer.name}` : 'No layer yet: + Add layer in Layers.';
+    if (activeNote) activeNote.textContent = activeLayer ? `Active layer: ${activeLayer.name}` : 'No Vector feature yet: + Add feature in Features.';
 
     if (activeLayer && vBitAngleContainer) {
       vBitAngleContainer.style.display = (activeLayer.profile === 'vbit' || activeLayer.profile === 'adaptive')

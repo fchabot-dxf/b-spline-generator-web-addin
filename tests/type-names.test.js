@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { LAYER_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { FEATURE_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { typedLayerName } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
 import { newHeightLayer, normaliseHeightLayer } from '../bspline-frame-builder/b-spline-gen/html/core/height/layer.js';
@@ -15,10 +15,10 @@ const tab = (id) => EDITOR_TABS.find((t) => t.id === id);
 
 describe('type names on screen', () => {
   it('the stack\'s type labels (and the tabs they open) read Vector / Pixel / Mesh', () => {
-    expect(LAYER_TYPES.draw).toMatchObject({ label: 'Vector', tabLabel: 'Vector' });
-    expect(LAYER_TYPES.height).toMatchObject({ label: 'Pixel', tabLabel: 'Pixel' });
-    expect(LAYER_TYPES.stl.label).toBe('Mesh');
-    expect(LAYER_TYPES.lattice.label).toBe('Lattice');
+    expect(FEATURE_TYPES.draw).toMatchObject({ label: 'Vector', tabLabel: 'Vector' });
+    expect(FEATURE_TYPES.height).toMatchObject({ label: 'Pixel', tabLabel: 'Pixel' });
+    expect(FEATURE_TYPES.stl.label).toBe('Mesh');
+    expect(FEATURE_TYPES.lattice.label).toBe('Lattice');
   });
   it('the editor tab labels and the tab strip buttons read Vector / Pixel / Mesh, ids kept', () => {
     expect(tab('artwork').label).toBe('Vector');
@@ -45,8 +45,8 @@ describe('new items are named by type; saved names stay', () => {
   it('a saved board keeps its stored names', async () => {
     const rec = await newHeightLayer({ widthIn: 2, heightIn: 2 }, 'Height 1');
     expect(normaliseHeightLayer(rec).name).toBe('Height 1');
-    expect(LAYER_TYPES.height.name({ ref: { name: 'Height 1' } })).toBe('Height 1');
-    expect(LAYER_TYPES.stl.name({ ref: { name: 'STL' } })).toBe('STL');
-    expect(LAYER_TYPES.draw.name({ ref: { name: 'Layer 1' } })).toBe('Layer 1');
+    expect(FEATURE_TYPES.height.name({ ref: { name: 'Height 1' } })).toBe('Height 1');
+    expect(FEATURE_TYPES.stl.name({ ref: { name: 'STL' } })).toBe('STL');
+    expect(FEATURE_TYPES.draw.name({ ref: { name: 'Layer 1' } })).toBe('Layer 1');
   });
 });

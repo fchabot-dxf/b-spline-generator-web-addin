@@ -2357,7 +2357,6 @@
 .ed-stack .ed-stack-card.panel.is-selected.sub-selected > .layer-card-head { outline: none; }
 .ed-stack-name::before { display: none !important; }
 .ed-stack-name { min-height: 28px; line-height: 28px; }
-.ed-stack-lock { cursor: default !important; font-size: 12px; opacity: 0.6; }
 .ed-stack-caret { flex: 0 0 auto; min-width: 22px; min-height: 28px; border: 0; background: none; color: inherit; font-size: 12px; cursor: pointer; padding: 0; opacity: 0.75; }
 .ed-stack-caret-none { cursor: default; } /* a row with no sub-layers: the chevron's room only, so the icons line up */
 .ed-stack-unfold { display: none; flex: 0 0 auto; font-size: 13px; opacity: 0.7; }
@@ -2400,7 +2399,7 @@
 .ed-stack.is-folded .ed-stack-card.sub-selected > .ed-stack-subs { display: flex; }
 .ed-stack.is-folded .ed-stack-unfold { display: inline-block; }
 .ed-stack.is-folded .ed-stack-list { max-height: none; overflow: visible; }
-.ed-stack.is-folded .layer-card-handle:not(.ed-stack-lock) { visibility: hidden; width: 8px; min-width: 8px; }
+.ed-stack.is-folded .layer-card-handle, .ed-stack.is-folded .layer-card-handle-space { visibility: hidden; width: 8px; min-width: 8px; }
 /* the drawer (phone / tablet / a narrow window): the stack is the drawer's pinned head, the body scrolls under it */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (min-width: 768px) {
     .ed-stack { padding: 2px 8px 6px; }

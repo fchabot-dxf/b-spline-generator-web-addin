@@ -1,6 +1,6 @@
 /**
  * LAYER STRENGTH in the layer stack (Fred 2026-11-27: "if i open them can some show at least a general strength override,
- * 0-100%?"): main/layer-stack.js LAYER_CARD_ROWS + each LAYER_TYPES type's `strength` { get, set }, ONE row component in the
+ * 0-100%?"): main/layer-stack.js FEATURE_CARD_ROWS + each FEATURE_TYPES type's `strength` { get, set }, ONE row component in the
  * open card (for STL the card the STL panel hosts its settings in), shown only while the layer carves 3D (Bricks always).
  * Setting 40 stores 0.4 on the type's own record through its own commit path; 100 removes the field.
  * The real stack, the real STL panel (its cards' host), the real height panel's write; the brick commit is a spy (its
@@ -13,7 +13,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js', async 
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { commitBrickSetting } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import {
-  LAYER_TYPES, LAYER_CARD_ROWS, initLayerStack, openLayerStackItem, refreshLayerStack, cardRowId, _resetLayerStackForTests,
+  FEATURE_TYPES, FEATURE_CARD_ROWS, initLayerStack, openLayerStackItem, refreshLayerStack, cardRowId, _resetLayerStackForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { renderStlPanel, bindStlPanel, _resetStlPanelForTests } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 
@@ -66,10 +66,10 @@ async function release(key, v) {
 
 describe('the declared row', () => {
   it('one Strength row, 0..100 %; every one of the five types declares its get / set', () => {
-    expect(LAYER_CARD_ROWS.find((r) => r.id === 'strength')).toMatchObject({ kind: 'slider', min: 0, max: 100, unit: '%' });
+    expect(FEATURE_CARD_ROWS.find((r) => r.id === 'strength')).toMatchObject({ kind: 'slider', min: 0, max: 100, unit: '%' });
     for (const t of ['brick', 'draw', 'lattice', 'height', 'stl']) {
-      expect(typeof LAYER_TYPES[t].rows.strength.get, t).toBe('function');
-      expect(typeof LAYER_TYPES[t].rows.strength.set, t).toBe('function');
+      expect(typeof FEATURE_TYPES[t].rows.strength.get, t).toBe('function');
+      expect(typeof FEATURE_TYPES[t].rows.strength.set, t).toBe('function');
     }
   });
 });

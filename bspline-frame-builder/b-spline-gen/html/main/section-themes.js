@@ -28,7 +28,7 @@ export const SECTION_THEMES = Object.freeze({
   view: { hue: 195 },
   export: { hue: 90 },
   resolution: { hue: 235 },
-  // the LAYER STACK's card kinds with no sidebar section of their own (Fred 2026-11-23, main/layer-stack.js LAYER_TYPES):
+  // the LAYER STACK's card kinds with no sidebar section of their own (Fred 2026-11-23, main/layer-stack.js FEATURE_TYPES):
   // a Lattice layer and a Height patch (clear of Shape 265 / Bottom 295). Lattice (Fred 2026-11-24: "clearly different"
   // from Draw's 135 green; was 155): TEAL, in the widest gap between the layer stack's own kinds (Draw 135 .. Height 280),
   // between Texture 175 and View 195, and clear of the UI's blues (--cad-accent 216, --cad-accent-blue 199)
@@ -84,7 +84,7 @@ export const BRICK_SECTION_THEMES = Object.freeze({
 
 /** EDITOR CARDS, one style (Fred 2026-11-24, option A): every 2D-editor collapse-tree card (main/drawer-tree.js
  *  .drawer-branch) wears the sidebar's coloured panel look -- header, stripe, body -- in SHADES of the colour its tab's
- *  layer has in the layer stack (main/layer-stack.js LAYER_TYPES[...].theme), so the colour also says which layer you
+ *  layer has in the layer stack (main/layer-stack.js FEATURE_TYPES[...].theme), so the colour also says which layer you
  *  are editing. Calm: one hue per tab, the cards told apart by a lightness step only.
  *    tree id -> { theme: a SECTION_THEMES id, tool: the shade of any TOOL card (armsTool), shades: { branch id: shade } }
  *  A branch not listed takes shade 0. A `flat` branch (main/drawer-tree.js: the Brick element + General groups) is no

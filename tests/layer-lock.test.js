@@ -194,7 +194,7 @@ describe('the Layers row: a padlock after the colour button, the x disabled whil
     del('0').disabled = false; // even if the button were live, the delete itself refuses
     del('0').click();
     expect(editor._layers.map((l) => l.id)).toEqual(['0', '1']);
-    expect(toasts()).toContain('"Rails" is locked — unlock it in Layers to change it');
+    expect(toasts()).toContain('"Rails" is locked — unlock it in Features to change it');
   });
 });
 
@@ -209,7 +209,7 @@ describe('tools: nothing is added to a locked layer, a tap on a locked piece say
     const editor = pressEditor(mode);
     handleStart(editor, left);
     expect(editor._isDrawing).toBe(false);
-    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Layers to change it']);
+    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Features to change it']);
   });
 
   it('Select on a locked piece picks nothing and says why; on empty canvas it stays quiet', () => {
@@ -222,7 +222,7 @@ describe('tools: nothing is added to a locked layer, a tap on a locked piece say
       _view: { zoom: 1 },
     };
     try { handleStart(editor, left); } catch (_) { /* the select handler itself needs the whole editor; the toast comes first */ }
-    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Layers to change it']);
+    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Features to change it']);
     vi.clearAllMocks();
     editor._getMousePoint = () => ({ x: 9, y: 9 });
     try { handleStart(editor, left); } catch (_) { /* as above */ }
@@ -264,7 +264,7 @@ describe('the eraser never erases from a locked layer', () => {
     editor._sketchLayer.path = vi.fn(() => ({ fill() { return this; }, stroke() { return this; }, attr() { return this; }, remove() {} }));
     await finishEraserStroke(editor);
     expect(lockedEl.remove).not.toHaveBeenCalled();
-    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Layers to change it']);
+    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Features to change it']);
     expect(freeEl.remove).toHaveBeenCalled(); // non-vacuous: the unlocked twin, same swipe, WAS erased
     expect(editor.pushState).toHaveBeenCalled();
   });
@@ -474,7 +474,7 @@ describe('the other ways in: paste, the brick pickers, the height picks', () => 
     pasteClipboard(editor);
     expect(editor._sketchLayer.node.children).toHaveLength(0);
     expect(editor._selectMany).not.toHaveBeenCalled();
-    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Layers to change it']);
+    expect(toasts()).toEqual(['"Rails" is locked — unlock it in Features to change it']);
   });
 
   /** a laid wall + frame in a real DOM container (the stub engine lays the wall bricks at x 1..2 and 3..4) */
@@ -527,7 +527,7 @@ describe('the other ways in: paste, the brick pickers, the height picks', () => 
     brickElementSelectHandler.start(ed, pt, null);
     expect(ed._brickAccentClick).not.toHaveBeenCalled();
     expect(ed._brickElementSelect).not.toHaveBeenCalled();
-    expect(toasts()).toEqual(Array(2).fill('"Wall" is locked — unlock it in Layers to change it')); // once per picker (the real toast dedupes the text)
+    expect(toasts()).toEqual(Array(2).fill('"Wall" is locked — unlock it in Features to change it')); // once per picker (the real toast dedupes the text)
   });
 });
 

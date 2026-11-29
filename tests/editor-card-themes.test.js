@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EDITOR_CARD_THEMES, SECTION_THEMES, themeTokens, editorCardTheme, themeEditorCard } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
 import { createDrawerTree } from '../bspline-frame-builder/b-spline-gen/html/main/drawer-tree.js';
-import { LAYER_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { FEATURE_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { DRAW_TREE, DRAW_DRAWER_TREE } from '../bspline-frame-builder/b-spline-gen/html/main/draw-tree.js';
 import { BRICK_TREE, BRICK_DRAWER_TREE } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { HEIGHT_TREE, HEIGHT_DRAWER_TREE } from '../bspline-frame-builder/b-spline-gen/html/main/height-panel.js';
@@ -26,7 +26,7 @@ describe('EDITOR_CARD_THEMES: every editor card in its layer colour', () => {
     for (const t of TREES) {
       const decl = EDITOR_CARD_THEMES[t.id];
       expect(decl, t.id).toBeTruthy();
-      const layer = Object.values(LAYER_TYPES).find((L) => L.editorTab === t.tab);
+      const layer = Object.values(FEATURE_TYPES).find((L) => L.editorTab === t.tab);
       expect(decl.theme, t.id).toBe(layer.theme);
       expect(SECTION_THEMES[decl.theme], t.id).toBeTruthy();
     }
@@ -84,7 +84,7 @@ describe('EDITOR_CARD_THEMES: every editor card in its layer colour', () => {
     expect(ed.slice(ed.indexOf(hid), ed.indexOf('}', ed.indexOf(hid)))).toMatch(/display: none/);
   });
   it("the layer stack's kinds are told apart by hue: Lattice is no longer a near-copy of Draw's green", () => {
-    const hues = [...new Set(Object.values(LAYER_TYPES).map((L) => L.theme))].map((t) => [t, SECTION_THEMES[t].hue]);
+    const hues = [...new Set(Object.values(FEATURE_TYPES).map((L) => L.theme))].map((t) => [t, SECTION_THEMES[t].hue]);
     for (const [a, ha] of hues) for (const [b, hb] of hues) {
       if (a >= b) continue;
       const d = Math.min(Math.abs(ha - hb), 360 - Math.abs(ha - hb));

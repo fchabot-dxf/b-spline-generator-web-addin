@@ -172,7 +172,7 @@ export function setStlField(controlId, value, id = null) {
 }
 
 /** An optional stamp field of record `id` with no STL_CONTROLS entry (the layer stack's card rows, main/layer-stack.js
- *  LAYER_CARD_ROWS, e.g. `strength`): `value` undefined REMOVES the field (absent = its default, the record as before). One
+ *  FEATURE_CARD_ROWS, e.g. `strength`): `value` undefined REMOVES the field (absent = its default, the record as before). One
  *  copy-on-write write, one commit (one undo step, one rebuild). */
 export function setStlStampField(id, field, value) {
   if (!find(id)) return false;
@@ -644,7 +644,7 @@ const STL_FILE_ACCEPT = '.stl,model/stl,application/sla,application/octet-stream
 const DETAIL_SLIDER = Object.freeze({ min: 500, step: 500 });
 
 /** One STL_CONTROLS control, in its own field wrapper stl_<id>Field (label, control, note): the layer stack's card rows hide
- *  the wrapper of a control they supersede (main/layer-stack.js LAYER_CARD_ROWS supersedes). */
+ *  the wrapper of a control they supersede (main/layer-stack.js FEATURE_CARD_ROWS supersedes). */
 function renderControl(c) {
   if (c.kind === 'choice') {
     return el('div', { id: `stl_${c.id}Field` }, [cad(c.label), el('div', { class: 'relief-toggle', id: `stl_${c.id}`, style: 'margin-bottom:10px;' },
