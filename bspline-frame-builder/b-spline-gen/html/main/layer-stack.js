@@ -194,7 +194,7 @@ export const LAYER_TYPES = Object.freeze({
     summary: (item) => stampSummaryText(layerStampTarget(item.ref)),
     placement: (item) => placementOf(item.ref.placement),
     setPlacement: (item, v) => setLayerPlacement(editor(), item.ref.id, v),
-    enabled: { get: (item) => isCarved(item.ref), set: (item, on) => setLayerCarve(editor(), item.ref.id, on), title: 'Stamp this layer into the surface (3D)' },
+    enabled: { get: (item) => isCarved(item.ref), set: (item, on) => setLayerCarve(editor(), item.ref.id, on), title: 'Stamp this feature into the surface (3D)' },
     rows: EDITOR_LAYER_ROWS,
     stackTab: 'artwork',
     pick: (item) => { const ed = editor(); if (ed) { setActiveLayer(ed, item.ref.id); flashLayerGeometry(ed, item.ref.id); } }, // the old row's flash
@@ -212,7 +212,7 @@ export const LAYER_TYPES = Object.freeze({
     summary: (item) => stampSummaryText(layerStampTarget(item.ref)),
     placement: (item) => placementOf(item.ref.placement),
     setPlacement: (item, v) => setLayerPlacement(editor(), item.ref.id, v),
-    enabled: { get: (item) => isCarved(item.ref), set: (item, on) => setLayerCarve(editor(), item.ref.id, on), title: 'Stamp this layer into the surface (3D)' },
+    enabled: { get: (item) => isCarved(item.ref), set: (item, on) => setLayerCarve(editor(), item.ref.id, on), title: 'Stamp this feature into the surface (3D)' },
     rows: EDITOR_LAYER_ROWS,
     stackTab: 'lattice',
     pick: (item) => { const ed = editor(); if (ed) { setActiveLayer(ed, item.ref.id); flashLayerGeometry(ed, item.ref.id); } }, // the old row's flash
@@ -285,18 +285,18 @@ const EDITOR_STAMP = (blocks) => ({ draw: blocks, lattice: blocks }); // Draw + 
  */
 export const LAYER_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
-    title: 'Raised: the layer stands out of the surface; Carved: it is cut into it',
+    title: 'Raised: the feature stands out of the surface; Carved: it is cut into it',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), brick: [rowBlock('brickReliefToggle')], stl: [selfBlock('stl_raiseField')] }) }),
   Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
-    title: 'How strongly this layer stamps: its height x this (100 % = as set; 0 % = no relief)' }),
+    title: 'How strongly this feature stamps: its height x this (100 % = as set; 0 % = no relief)' }),
   Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in',
-    title: 'Added over the layer (into the surface when Carved); not scaled by the Strength',
+    title: 'Added over the feature (into the surface when Carved); not scaled by the Strength',
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
   Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in',
-    title: 'Soften the layer\'s edges over this many inches (0 = sharp edges)',
+    title: 'Soften the feature\'s edges over this many inches (0 = sharp edges)',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
   Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
-    title: 'Smooth the terrain under the layer toward its smoothed copy (0 % = the terrain as it is)',
+    title: 'Smooth the terrain under the feature toward its smoothed copy (0 % = the terrain as it is)',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),
 ]);
 /** The attribute a superseded block carries while hidden (styles/layout-app.css: display none). */
@@ -410,7 +410,7 @@ export async function applyStackDrop(seq) {
   if (order) applyDrawOrder(keys);
   if (order || moved.length) {
     scheduleSessionSave();
-    scheduleUndoSnapshot('layerStack', 'Layers');
+    scheduleUndoSnapshot('layerStack', 'Features');
     if (order) _hooks.onChange(); // a crossing commits through its own type (and rebuilds); a new order rebuilds here
   }
   refreshLayerStack();
@@ -470,7 +470,7 @@ export function landAboveLine(key) {
   rest.splice(lastAbove ? rest.indexOf(lastAbove) + 1 : 0, 0, key);
   P.layerOrder = rest;
   scheduleSessionSave();
-  scheduleUndoSnapshot('layerStack', 'Layers');
+  scheduleUndoSnapshot('layerStack', 'Features');
   _hooks.onChange();
   return true;
 }
@@ -623,7 +623,7 @@ function thickenLine({ edit = false } = {}) {
   const card = el('div', { class: `panel layer-card layer-thicken-line${open ? '' : ' collapsed'}${edit ? ' ed-stack-card ed-stack-line' : ''}`, role: 'listitem', 'data-stack-key': THICKEN_LINE_KEY });
   themeSectionEl(card, 'thicken');
   const head = el('div', { class: 'panel-header layer-card-head' }, [
-    el('span', { class: 'layer-card-handle', title: 'Drag the line: layers below it are part of the body, above it top-only detail', 'aria-label': 'Move the Thicken line', role: 'button', text: '≡' }),
+    el('span', { class: 'layer-card-handle', title: 'Drag the line: features below it are part of the body, above it top-only detail', 'aria-label': 'Move the Thicken line', role: 'button', text: '≡' }),
     el('span', { class: 'layer-card-icon', 'aria-hidden': 'true', text: SECTION_ICONS.thicken }),
     el('button', { type: 'button', class: `layer-card-name${edit ? ' ed-stack-name' : ''}`, id: edit ? edRowId(THICKEN_LINE_KEY) : cardNameId(THICKEN_LINE_KEY),
       ...(edit ? {} : { 'data-stack-open': THICKEN_LINE_KEY, 'aria-expanded': String(open) }), title: 'Thicken: below the line part of the body, above it top-only detail' },
@@ -686,7 +686,7 @@ export function refreshLayerStack() {
       for (const i of displayOrder(items, 'withSurface')) listEl.appendChild(cardFor(i, false));
       hostOpen(listEl, items);
       const sum = byId('layerStackSummary');
-      if (sum) sum.textContent = `${items.length} layer${items.length === 1 ? '' : 's'}`;
+      if (sum) sum.textContent = `${items.length} feature${items.length === 1 ? '' : 's'}`;
     }
   } finally { _rendering = false; }
   syncStlPanel(); // the STL cards' state + its settings in the open one (and the job-timeline lock back on them)
@@ -809,9 +809,9 @@ export async function addStackLayer(type) {
  *  modal"): the same LAYER_ADD_TYPES tiles, the same mountIconGrid call, the same pickAddType. `ids` = its tiles' prefix and
  *  its picker's ids; `inEditor` = the editor stays open and then shows the new layer's tab. */
 export const ADD_PICKERS = Object.freeze([
-  Object.freeze({ grid: 'layerStackAddGrid', prefix: 'layerStackAdd_', label: '＋ Add layer', ids: Object.freeze({ wrap: 'layerStackAdd', chip: 'layerStackAddBtn' }), inEditor: false }),
+  Object.freeze({ grid: 'layerStackAddGrid', prefix: 'layerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'layerStackAdd', chip: 'layerStackAddBtn' }), inEditor: false }),
   // the editor layer stack's head (Fred 2026-11-23: '+ Add layer' in the editor with the same picker)
-  Object.freeze({ grid: 'editorLayerStackAddGrid', prefix: 'editorLayerStackAdd_', label: '＋ Add layer', ids: Object.freeze({ wrap: 'editorLayerStackAdd', chip: 'editorLayerStackAddBtn' }), inEditor: true }),
+  Object.freeze({ grid: 'editorLayerStackAddGrid', prefix: 'editorLayerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'editorLayerStackAdd', chip: 'editorLayerStackAddBtn' }), inEditor: true }),
 ]);
 
 /** A picker's tile picked: THE add (addStackLayer); from the editor, the new layer's row is then selected (the editor stays
@@ -988,7 +988,8 @@ function beginRowRename(row, s) {
   const title = row && row.querySelector('.layer-card-title, .ed-stack-sub-name');
   if (!title) return false;
   const now = s.kind === 'layer' ? (edLayer(s.id) || {}).name : s.kind === 'patch' ? (heightRec(s.id) || {}).name : (paintLayer(s) || {}).name;
-  const input = el('input', { type: 'text', class: 'ed-stack-rename', 'aria-label': 'Layer name', maxlength: '40' });
+  // a main row is a FEATURE, a row inside one a LAYER (the glossary, AGENTS.md section 6)
+  const input = el('input', { type: 'text', class: 'ed-stack-rename', 'aria-label': row.classList.contains('ed-stack-sub') ? 'Layer name' : 'Feature name', maxlength: '40' });
   input.value = now || '';
   title.replaceWith(input);
   _edRenaming = true;
@@ -1180,7 +1181,7 @@ function renderAddPickers() {
     if (!grid || grid.childElementCount) continue;
     for (const type of LAYER_ADD_TYPES) {
       const T = LAYER_TYPES[type];
-      const b = el('button', { type: 'button', class: 'cad-btn layer-add-option', id: `${picker.prefix}${type}`, title: `Add a ${T.label} layer`, 'aria-label': `Add a ${T.label} layer` },
+      const b = el('button', { type: 'button', class: 'cad-btn layer-add-option', id: `${picker.prefix}${type}`, title: `Add a ${T.label} feature`, 'aria-label': `Add a ${T.label} feature` },
         [el('span', { class: 'layer-add-icon', 'aria-hidden': 'true', text: T.icon }), el('span', { class: 'layer-add-label', text: T.label })]);
       b.addEventListener('click', () => { pickAddType(type, picker); });
       grid.appendChild(b);

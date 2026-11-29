@@ -177,7 +177,7 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     }
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
     expect(card('bricks').querySelector('.layer-card-title').textContent).toBe('Bricks');
-    expect($('layerStackSummary').textContent).toBe('8 layers');
+    expect($('layerStackSummary').textContent).toBe('8 features');
   });
   it('a card opens inline (one at a time): a Draw card shows its stamp summary + its editor door and makes its layer active', () => {
     mount();
@@ -222,7 +222,7 @@ describe('reorder by the handle; the Thicken line splits body / top only', () =>
     expect(P.layerOrder).toBeNull(); // Lines stays first among the top-only layers: no order to write
     expect(stackSequence().slice(-3)).toEqual([THICKEN_LINE_KEY, 'layer:0', 'stl:s2']);
     expect(card('layer:0').classList.contains('layer-card-after')).toBe(true);
-    expect(scheduleUndoSnapshot).toHaveBeenCalledWith('layerStack', 'Layers');
+    expect(scheduleUndoSnapshot).toHaveBeenCalledWith('layerStack', 'Features');
   });
   it('a press on the card body never starts a drag (the panel still scrolls)', () => {
     mount();
@@ -264,7 +264,7 @@ describe('+ Add layer: the declared icon-grid picker', () => {
     mount();
     expect(LAYER_ADD_TYPES).toEqual(['brick', 'draw', 'lattice', 'height', 'stl']);
     expect($('layerStackAdd').classList.contains('icon-grid-picker')).toBe(true);
-    expect($('layerStackAddBtn').textContent).toContain('Add layer');
+    expect($('layerStackAddBtn').textContent).toContain('Add feature');
     expect([...$('layerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(LAYER_ADD_TYPES.map((t) => `layerStackAdd_${t}`));
   });
   it('Draw: a new editor layer through the app\'s own addLayer, landed just above the line (behind the patch), open', async () => {

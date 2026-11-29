@@ -200,7 +200,7 @@ export const HEIGHT_TOOL_GROUPS = Object.freeze([
   Object.freeze({ id: 'view', label: 'View' }),
   // the patch / paint-layer ROWS moved to the editor layer stack (Fred 2026-11-24): its rows pick, show / hide, rename, move,
   // delete; this group keeps the selected paint layer's own settings and '+ Paint layer'
-  Object.freeze({ id: 'layers', label: 'Layers', note: 'the selected paint layer (pick it in the layer list above)' }),
+  Object.freeze({ id: 'layers', label: 'Layers', note: 'the selected paint layer (pick it in the Features list above)' }),
   // slice 3 (Fred 2026-11-22: "a brush shape tool too, square, circle, bevel brush, angle adjustment")
   // the tip extras show only for a square / chisel tip (a round brush is set by its falloff; slice 3b / 3c)
   Object.freeze({ id: 'move', label: 'Select', note: 'drag: lift the selection (none: the whole layer) -- it floats until Enter / Drop; Esc / Cancel puts it back; Alt+drag: the outline only; arrows: 1 px, Shift: 10 px', needsPatch: true, showWhen: (ctx) => ctx.tool === 'move' }),

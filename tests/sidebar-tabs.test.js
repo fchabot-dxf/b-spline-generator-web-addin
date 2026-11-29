@@ -63,7 +63,7 @@ describe('phase 5: the main sidebar tree', () => {
     expect([...actions.children].map((c) => c.id)).toEqual(['btnRandomSeed']);
     const branches = [...document.querySelectorAll('.cad-sidebar-sections > .sidebar-branch')];
     expect(branches.map((b) => b.dataset.branch)).toEqual(SIDEBAR_TABS.map((t) => t.id));
-    expect(branches.map((b) => b.querySelector('.sidebar-branch-label').textContent)).toEqual(['Board', 'Surface', 'Layers', 'Output']);
+    expect(branches.map((b) => b.querySelector('.sidebar-branch-label').textContent)).toEqual(['Board', 'Surface', 'Features', 'Output']);
     // the page's markup has its sections in its own order: the declaration, not the markup, orders them
     for (const t of SIDEBAR_TABS) expect(inBranch(t.id), t.id).toEqual(branchSections(t));
   });

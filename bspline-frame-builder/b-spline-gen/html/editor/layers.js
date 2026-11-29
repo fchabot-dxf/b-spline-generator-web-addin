@@ -256,7 +256,7 @@ export function isOnUserLockedLayer(editor, node) {
 }
 /** The toast every refused edit shows -- one wording, naming the layer. */
 export function toastLayerLocked(layer) {
-  showToast(`"${layer && layer.name}" is locked \u2014 unlock it in Layers to change it`, 'warn');
+  showToast(`"${layer && layer.name}" is locked \u2014 unlock it in Features to change it`, 'warn');
 }
 /** Generate / Regenerate leave a locked layer exactly as it is (Fred's answer 3); say so, naming each. */
 export function toastLayersLeftAsIs(layers) {
