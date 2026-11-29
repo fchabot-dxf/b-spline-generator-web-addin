@@ -300,15 +300,20 @@ async function runBrickLayers() {
   const tw = await jsJSON(`JSON.stringify((()=>{ const t=document.getElementById('stampReliefToggle'); return { onScreen: !!t && t.getClientRects().length > 0, superseded: !!t && t.hasAttribute('data-card-superseded'),
     cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
   const d0 = await depth();
+  // centred in its panel first: at 'nearest' the panel's sticky tool row (#editorToolbarArtwork) covers it
+  const centre = (id) => js(`(()=>{ document.getElementById(${JSON.stringify(id)})?.scrollIntoView({ block: 'center' }); return 1; })()`);
+  await centre('stampBtnReliefCarved'); await sleep(400);
   const rc1 = await realTap('stampBtnReliefCarved'); await sleep(1500); const d1 = await depth();
+  await centre('stampBtnReliefRaised'); await sleep(400);
   const rc2 = await realTap('stampBtnReliefRaised'); await sleep(1500); const d2 = await depth();
   checkRow('layers', 'Feature stack: editor rows keep no fields; the panel\'s own Relief shows and works',
     bk.selected && bk.cardRows === 0 && tw.cardRows === 0 && tw.onScreen && !tw.superseded && rc1 === 'ok' && rc2 === 'ok' && d0 > 0 && d1 < 0 && d2 > 0,
     `Bricks row selected ${bk.selected}, card rows in the stack ${bk.cardRows}; Vector row: card rows ${tw.cardRows}, Draw tab Relief on screen ${tw.onScreen} (superseded ${tw.superseded}, Stamp branch ${head}); Carved tap ${rc1} depth ${d0} -> ${d1}; Raised tap ${rc2} -> ${d2}`);
   if (await editorOpen()) await apply();
   // 12. the sidebar (owner 2026-11-28, "every feature card can collapse"): the Wood frame row first (no drag handle, a gap
-  // under it); NO inner layers in the sidebar; every row's chevron (a REAL tap) opens its card (▾, aria-expanded true) and
-  // closes it again (▸); nothing is written (the stack order stays as it was)
+  // under it); NO inner layers in the sidebar; every row's chevron (a REAL tap) flips its card -- open <-> closed, whatever
+  // it started as (a feature just added lands with its card open) -- its glyph and aria-expanded saying which (▾ / ▸), and a
+  // second tap puts it back; nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
   const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
     const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
@@ -320,12 +325,15 @@ async function runBrickLayers() {
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
   const s0s = await side();
   const per = [];
-  for (const r of s0s.rows) {
+  for (const r0 of s0s.rows) {
+    // re-read right before its taps: one card is open at a time, so an earlier row's tap may have closed this one
+    const r = (await side()).rows.find((x) => x.key === r0.key) || r0;
     const tA = r.fold ? await realTap(r.fold) : 'no chevron'; await sleep(500);
     const a = (await side()).rows.find((x) => x.key === r.key) || {};
     const tB = a.fold ? await realTap(a.fold) : 'no chevron'; await sleep(500);
     const b = (await side()).rows.find((x) => x.key === r.key) || {};
-    per.push({ key: r.key, ok: !r.open && r.glyph === '▸' && tA === 'ok' && a.open && a.glyph === '▾' && a.exp === 'true' && tB === 'ok' && !b.open && b.glyph === '▸' && b.exp === 'false',
+    const says = (x) => x.glyph === (x.open ? '▾' : '▸') && x.exp === String(!!x.open); // the chevron shows the card's state
+    per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b),
       txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}->${tB === 'ok' ? b.glyph : tB}` });
   }
   const order1 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
