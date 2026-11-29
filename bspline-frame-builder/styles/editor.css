@@ -2338,8 +2338,7 @@
     gap: 3px;
     overflow-y: auto;
     overflow-x: hidden;
-    /* + the expanded (selected) row's own fields (main/layer-stack.js refreshEditorStack measures them) */
-    max-height: calc(var(--ed-stack-max-rows, 6) * (var(--ed-stack-row-h) + 3px) + var(--ed-stack-open-h, 0px));
+    max-height: calc(var(--ed-stack-max-rows, 6) * (var(--ed-stack-row-h) + 3px));
     overscroll-behavior: contain;
     touch-action: pan-y;
     -webkit-overflow-scrolling: touch;

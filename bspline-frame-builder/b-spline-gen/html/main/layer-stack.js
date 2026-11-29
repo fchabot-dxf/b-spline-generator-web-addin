@@ -1179,10 +1179,9 @@ export function refreshEditorStack() {
   for (const i of displayOrder(items, 'afterBack')) listEl.appendChild(stackCard(V, i, { after: true, sel, expand }));
   listEl.appendChild(thickenLine({ edit: true }));
   for (const i of displayOrder(items, 'withSurface')) listEl.appendChild(stackCard(V, i, { after: false, sel, expand }));
-  // the list scrolls on its own past its declared rows (EDITOR_STACK_LAYOUTS maxRows): the expanded row's fields add their
-  // own height to that limit, so the selected row never hides its fields behind the list's scroll
-  const exp = listEl.querySelector(':scope > .is-expanded > .ed-stack-body');
-  listEl.style.setProperty('--ed-stack-open-h', `${exp ? exp.offsetHeight : 0}px`);
+  // the list keeps its declared height (EDITOR_STACK_LAYOUTS maxRows) and scrolls on its own: the expanded row's fields
+  // scroll inside it. Measured (1366 x 900): letting the fields add to that height squeezed the panel below by ~270 px, its
+  // sticky branch heads then covered the Shape Lattice's own controls (two brick-matrix rows failed)
   listEl.scrollTop = scroll;
   if (pane) {
     pane.classList.toggle('is-folded', folded);
