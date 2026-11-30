@@ -5,23 +5,27 @@
  * then (main/cloud-project-manager.js updateButtons reads it). `danger`: red, at the right end past a divider. The ids
  * are the ones the manager, the brick matrix and the cloud tests always used. `headerTwin`: the header button this one
  * stands for where the phone header drops it (.cad-nav-phone-hidden, styles/layout-app.css); Fred 2026-10-14.
+ * `place`: which bar holds the button -- 'top' (the toolbar, the default) or 'selbar' (the bottom bar, beside the selected
+ * project's info line). Fred 2026-11-30 ("load should be at the bottom"): Load sits there, as the bar's main action.
  */
+export const PM_PLACES = Object.freeze({ top: 'fmToolbarActions', selbar: 'fmSelbarActions' });
 export const PM_TOOLBAR = Object.freeze([
   Object.freeze({ id: 'fmBtnNewFolder', label: 'New Folder', icon: 'create_new_folder', title: 'Create a new (virtual) folder here' }),
   Object.freeze({ id: 'fmBtnNew', label: 'New', icon: 'note_add', title: 'New project: empty drawing, keeps the stock size and frame', headerTwin: 'btnNewProject' }),
   Object.freeze({ id: 'fmBtnSaveAs', label: 'Save As…', icon: 'save_as', title: 'Save current state under a new name (Save As…)' }),
   Object.freeze({ id: 'fmBtnSave', label: 'Save…', icon: 'save', title: 'Save current state — prompts for a name', primary: true, labelClass: 'pm-save-label' }),
   Object.freeze({ id: 'fmBtnPullFromFusion', label: 'From Fusion', icon: 'sync', title: 'Pull constrained sketch from Fusion', headerTwin: 'btnPullFromFusion' }),
-  Object.freeze({ id: 'fmBtnLoad', label: 'Load', icon: 'folder_open', title: 'Load the selected project (or double-click)', needsSelection: 'project', group: 'selection' }),
+  Object.freeze({ id: 'fmBtnLoad', label: 'Load', icon: 'folder_open', title: 'Load the selected project (or double-click)', needsSelection: 'project', place: 'selbar', primary: true }),
   Object.freeze({ id: 'fmBtnRename', label: 'Rename', icon: 'edit', title: 'Rename selected', needsSelection: 'any', group: 'selection' }),
   Object.freeze({ id: 'fmBtnDelete', label: 'Delete', icon: 'delete', title: 'Delete selected (no undo)', needsSelection: 'any', group: 'selection', danger: true }),
 ]);
 
-/** Build the toolbar into `container` (once: a container already holding it is left alone). */
-export function renderPmToolbar(container) {
+/** Build the buttons declared for `place` into `container` (once: a container already holding them is left alone). */
+export function renderPmToolbar(container, place = 'top') {
   if (!container || container.querySelector('.pm-toolbar-btn')) return;
   let group = null;
   for (const b of PM_TOOLBAR) {
+    if ((b.place || 'top') !== place) continue;
     if ((b.group || null) !== group) {
       group = b.group || null;
       if (container.children.length) container.appendChild(Object.assign(document.createElement('span'), { className: 'pm-toolbar-divider' }));
