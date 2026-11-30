@@ -1265,6 +1265,9 @@ function _commitAnchorPath(editor) {
     commitEdit(editor); // audit batch 3: the one commit
 }
 
+/** Drop a click-by-click (anchor) path in progress and its dashed preview line; nothing to do when none is open. */
+export function cancelAnchorPath(editor) { if (editor && (editor._anchorMode || editor._anchorPreviewLine || editor._anchorKeyHandler)) _cancelAnchorMode(editor); }
+
 function _cancelAnchorMode(editor) {
     _cleanupAnchorMode(editor);
     if (editor._currentPath) { editor._currentPath.remove(); editor._currentPath = null; }
@@ -1290,8 +1293,9 @@ function _installAnchorKeyHandler(editor) {
     if (editor._anchorKeyHandler) return;
     editor._anchorKeyHandler = (e) => {
         if (!editor._anchorMode || editor._currentMode !== 'draw') {
-            window.removeEventListener('keydown', editor._anchorKeyHandler);
-            editor._anchorKeyHandler = null;
+            // the tool was left first (Esc's global "back to Select" runs before this listener): drop the click-by-click
+            // path and its dashed preview with it -- just unhooking left the preview stuck on the canvas (Fred 2026-11-30)
+            _cancelAnchorMode(editor);
             return;
         }
         if (e.key === 'Enter')      { e.preventDefault(); _commitAnchorPath(editor); }

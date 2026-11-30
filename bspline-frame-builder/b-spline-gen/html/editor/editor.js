@@ -11,7 +11,7 @@ import { commitText, cancelText } from './editor-text-session.js';
 import { initText, setFontFamily, setFontSize } from './editor-text-style.js';
 import { fitCurve, getHybridBezierPath } from './editor-curves.js';
 import { getDynamicTolerance, getNodes, getNearbyElement } from './editor-hit.js';
-import { initInteraction, updateHandles } from './editor-interaction.js';
+import { initInteraction, updateHandles, cancelAnchorPath } from './editor-interaction.js';
 import { resetTransform, flattenTransform } from './editor-transform-handles.js';
 import { setMode, updateToolbarVisibility, updateSelectionHighlight, setHover, select, selectAdd, selectMany, updateHistoryButtons } from './editor-ui.js';
 import { setupEditorToolbar } from './editor-controls.js';
@@ -664,6 +664,7 @@ export class VectorEditor {
     _commitText() { return commitText(this); }
     _cancelDrawing() {
         try { fusLog(`[STROKE] _cancelDrawing  isDrawing=${this._isDrawing}  hadPath=${!!this._currentPath}  (path removed if present, NO pushState)`); } catch (_) {}
+        cancelAnchorPath(this); // a click-by-click pen path: its dashed preview line goes too (it stayed on screen)
         if(this._currentPath) this._currentPath.remove();
         this._isDrawing = false;
     }
