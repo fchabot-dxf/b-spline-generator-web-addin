@@ -107,6 +107,7 @@ export class VectorEditor {
         // setEditorFocus): the artwork is a read-only background there.
         this._artworkLocked = false;
         this._outlinePreviewLayer = null;
+        this._drawPreviewLayer = null; // the Line tool's click-path dots + dashed segment (init.js)
         this._handleLayer = null;
         this._highlightLayer = null;
 
@@ -211,6 +212,7 @@ export class VectorEditor {
         this._gridLayer = canvas.gridLayer;
         this._sketchLayer = canvas.sketchLayer;
         this._outlinePreviewLayer = canvas.outlinePreviewLayer;
+        this._drawPreviewLayer = canvas.drawPreviewLayer;
         this._handleLayer = canvas.handleLayer;
         this._highlightLayer = canvas.highlightLayer;
         this._guideLayer = null; // BOUNDARY-GUIDE: created lazily next to the sketch layer (editor-guides.js)
@@ -664,7 +666,7 @@ export class VectorEditor {
     _commitText() { return commitText(this); }
     _cancelDrawing() {
         try { fusLog(`[STROKE] _cancelDrawing  isDrawing=${this._isDrawing}  hadPath=${!!this._currentPath}  (path removed if present, NO pushState)`); } catch (_) {}
-        cancelAnchorPath(this); // a click-by-click pen path: its dashed preview line goes too (it stayed on screen)
+        cancelAnchorPath(this); // a click-by-click Line path: its dots and dashed preview line go too (they stayed on screen)
         if(this._currentPath) this._currentPath.remove();
         this._isDrawing = false;
     }

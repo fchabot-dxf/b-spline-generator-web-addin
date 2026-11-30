@@ -21,9 +21,9 @@ const MODE_HINTS = {
   stripe: 'Stripe — tap a line to split it into equal stripes of Colours A / B (/ C). Tap it again to re-stripe with the current settings.',
   select: 'Select — click a shape to pick it up, drag to move. Hold Shift for additional…',
   node:   'Nodes — click a shape to edit its anchor points. Drag the diamond handles to reshape.',
-  draw:   'Pen — Click to place anchors (double-click or Enter to commit, Esc to cancel). Or drag to freehand.',
+  draw:   'Pen — drag to draw freehand. A click leaves a dot (the stroke width).',
   text:   'Text — click on the canvas to start typing. Drag the text to move it.',
-  line:   'Line — drag from start to end. Hold Shift to constrain angles.',
+  line:   'Line — drag from start to end, or click point by point (double-click or Enter to finish, Backspace drops the last point, Esc cancels; click the first point to close).',
   rect:   'Rectangle — drag from one corner to the opposite corner.',
   circle: 'Circle — drag from center outward.',
   expand: 'Expand — use the Detail input + EXPAND button in the top bar to offset/outline your paths.',
@@ -39,7 +39,8 @@ const TOUCH_MODE_HINTS = {
   stripe: 'Stripe — tap a line, then ✓, to split it into equal stripes of Colours A / B (/ C). Tap it again to re-stripe.',
   select: 'Select — tap a piece to pick it, drag it to move. Drag from empty space to aim, lift to pick. Two fingers pan.',
   node:   'Nodes — tap a shape to edit its points. Drag the diamond handles to reshape.',
-  draw:   'Pen — tap to place points, double-tap to finish. Or drag to draw freehand.',
+  draw:   'Pen — drag to draw freehand. A tap leaves a dot (the stroke width).',
+  line:   'Line — drag from start to end, or tap point by point, then Done (✓). Tap the first point to close.',
   text:   'Text — tap the canvas to start typing. Drag the text to move it.',
   lattice: 'Lattice — pick Rail, Tie or Node above, then drag (Node: tap). Drag an existing piece to move it.',
 };
@@ -54,9 +55,10 @@ function _modeHint(editor, mode) {
   return (_isTouch(editor) && TOUCH_MODE_HINTS[mode]) || MODE_HINTS[mode] || '';
 }
 
-// Anchor-mode hint replaces the pen mode hint (off with the other tool tips: SHOW_TOOL_HINTS) while the user is actively
-// placing anchor points; toggled from editor-interaction.js.
-export const ANCHOR_HINT_TEXT = 'Pen (anchor mode) — keep clicking to add points • Double-click or Enter to commit • Esc to cancel';
+// The click-path hint replaces the Line tool's mode hint (off with the other tool tips: SHOW_TOOL_HINTS) while the user is
+// placing points click by click (Fred 2026-11-30: that feature moved from the Pen to the Line); toggled from
+// editor-interaction.js.
+export const ANCHOR_HINT_TEXT = 'Line (point by point) — keep clicking to add points • Click the first point to close • Double-click or Enter to finish • Backspace drops the last point • Esc to cancel';
 export const ANCHOR_HINT = SHOW_TOOL_HINTS ? ANCHOR_HINT_TEXT : '';
 
 // SE8c / SA-DECL-3: stroke-width padding around a selection/hover
@@ -65,7 +67,7 @@ export const ANCHOR_HINT = SHOW_TOOL_HINTS ? ANCHOR_HINT_TEXT : '';
 const HIGHLIGHT_STROKE_PAD_PX = 5;
 
 /** Restore the default hint for the editor's current mode. Useful when
- *  the pen tool exits anchor mode (cancel/commit) but stays in 'draw'. */
+ *  the Line tool's click path ends (cancel/commit) but the tool stays 'line'. */
 export function restoreModeHint(editor) {
   setEditorStatusHint(_modeHint(editor, editor._currentMode));
 }
@@ -91,7 +93,7 @@ const SELECTION_HINT = {
 };
 document.addEventListener('editorSelectionChanged', (e) => {
   const { editor, selected } = e.detail || {};
-  if (!editor || editor._anchorMode) return; // never steal the pen tool's own ANCHOR_HINT
+  if (!editor || editor._anchorMode) return; // never steal the Line tool's click-path ANCHOR_HINT
   if (!SHOW_TOOL_HINTS) return; // Fred: "no hint please"
   if (selected && selected.length === 1) {
     setEditorStatusHint(SELECTION_HINT[editor._pointerType === 'mouse' ? 'mouse' : 'touch']);

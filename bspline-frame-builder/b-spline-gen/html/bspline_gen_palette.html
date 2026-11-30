@@ -2009,7 +2009,8 @@
             <button type="button" id="editorTouchCopy" class="editor-fillmode-btn" title="Copy selection" style="width:32px;">⧉</button>
             <button type="button" id="editorTouchPaste" class="editor-fillmode-btn" title="Paste" style="width:32px;">⎘</button>
             <button type="button" id="editorTouchSelectAll" class="editor-fillmode-btn" title="Select all" style="width:32px;">⛶</button>
-            <button type="button" id="editorTouchCancel" class="editor-fillmode-btn" title="Cancel the current pen path" style="width:32px;">✕</button>
+            <button type="button" id="editorTouchDone" class="editor-fillmode-btn" title="Finish the line path" style="width:32px;">✓</button>
+            <button type="button" id="editorTouchCancel" class="editor-fillmode-btn" title="Cancel the current drawing" style="width:32px;">✕</button>
             <button type="button" id="editorTouchLock" class="editor-fillmode-btn" title="Lock — uniform scale / 15° rotate snap (the Shift key equivalent)" style="width:32px;">🔒</button>
           </div>
         </div>
@@ -3327,9 +3328,9 @@
             <!-- F27 item 3: tap a line to split it into equal stripes cycling Colours A/B(/C); tap again to re-stripe. -->
             <button id="toolStripe" class="tool-btn" title="Stripe (S) — tap a line to split it into equal stripes of alternating colours; tap it again to re-stripe." data-key="s"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="M3 12h18" stroke-opacity="0.35"/><path d="M3 12h4M10 12h4M17 12h4" stroke-width="6"/></svg></button>
             <div class="tool-divider" style="width:24px; height:1px; background:#ddd; margin:4px 0;"></div>
-            <button id="toolDraw" class="tool-btn" title="Pen (P) — Click to place anchors, double-click or Enter to commit. Drag for freehand stroke. Esc cancels." data-key="p"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="m12 3 7 7L7 22H3v-4L12 3z"/><path d="m19 10-6-6"/></svg></button>
+            <button id="toolDraw" class="tool-btn" title="Pen (P) — drag to draw freehand. A click leaves a dot (the stroke width)." data-key="p"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="m12 3 7 7L7 22H3v-4L12 3z"/><path d="m19 10-6-6"/></svg></button>
             <button id="toolText" class="tool-btn" title="Text (T)" data-key="t"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><polyline points="4 7 4 4 20 4 20 7" /><line x1="12" x2="12" y1="4" y2="20" /></svg></button>
-            <button id="toolLine" class="tool-btn" title="Line (L)" data-key="l"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
+            <button id="toolLine" class="tool-btn" title="Line (L) — drag for one line, or click point by point: double-click or Enter finishes, Backspace drops the last point, Esc cancels. Click the first point to close." data-key="l"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
             <button id="toolRect" class="tool-btn" title="Rectangle (R)" data-key="r"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg></button>
             <button id="toolCircle" class="tool-btn" title="Circle (C)" data-key="c"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><circle cx="12" cy="12" r="8"/></svg></button>
             <button id="toolExpand" class="tool-btn" title="Expand — offset and outline paths for CNC carving (opens Detail + EXPAND controls in the top bar)" style="color:var(--cad-accent);"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5px;"><path d="M7 2h10M7 22h10M22 7v10M2 7v10m13 15 5 5" /></svg></button>
