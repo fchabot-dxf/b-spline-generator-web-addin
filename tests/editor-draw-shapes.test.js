@@ -61,8 +61,8 @@ const STYLE = {
 };
 
 describe('DRAW_SHAPES: table shape', () => {
-  it('has exactly the 4 drawing tools, each with a create and an update function', () => {
-    expect(Object.keys(DRAW_SHAPES).sort()).toEqual(['circle', 'draw', 'line', 'rect']);
+  it('has exactly the 4 drawing tools + the pen\'s click dot, each with a create and an update function', () => {
+    expect(Object.keys(DRAW_SHAPES).sort()).toEqual(['circle', 'dot', 'draw', 'line', 'rect']);
     for (const entry of Object.values(DRAW_SHAPES)) {
       expect(typeof entry.create).toBe('function');
       expect(typeof entry.update).toBe('function');
@@ -101,6 +101,15 @@ describe('DRAW_SHAPES.circle', () => {
     const el = DRAW_SHAPES.circle.create(editor, { x: 0, y: 0 }, STYLE);
     DRAW_SHAPES.circle.update(editor, el, { x: 3, y: 4 }, [0, 0]); // 3-4-5 triangle
     expect(el._state.r).toBeCloseTo(5, 10);
+  });
+});
+
+describe('DRAW_SHAPES.dot (the pen\'s bare click, Fred 2026-11-30)', () => {
+  it('create: a filled circle at the point, diameter = the stroke width, in the stroke colour, no stroke', () => {
+    const editor = mockEditor();
+    const el = DRAW_SHAPES.dot.create(editor, { x: 2, y: 3 }, STYLE);
+    expect(el._state).toMatchObject({ kind: 'circle', r: 0.5, cx: 2, cy: 3, fill: '#123456' }); // circle(d): d = the width
+    expect(el._state.stroke).toMatchObject({ color: 'none', width: 0 });
   });
 });
 

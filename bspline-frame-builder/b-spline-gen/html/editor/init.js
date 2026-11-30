@@ -26,8 +26,12 @@ export function createEditorCanvas(containerId) {
     // highlightLayer already get — no filtering code needed anywhere else.
     // pointer-events:none on the group covers every descendant path.
     const outlinePreviewLayer = draw.group().id('outlinePreview').attr('pointer-events', 'none');
+    // Fred 2026-11-30: the Line tool's click-by-click path aids -- a dot on every placed point and the dashed segment to
+    // the cursor (editor-interaction.js). A sibling of sketchLayer for the same reason as outlinePreview: never saved,
+    // never in an undo step, never hit or selected.
+    const drawPreviewLayer = draw.group().id('draw-preview-layer').attr('pointer-events', 'none');
     const handleLayer = draw.group().id('handle-layer');
     const highlightLayer = draw.group().id('highlight-layer');
 
-    return { draw, bgLayer, gridLayer, sketchLayer, outlinePreviewLayer, handleLayer, highlightLayer };
+    return { draw, bgLayer, gridLayer, sketchLayer, outlinePreviewLayer, drawPreviewLayer, handleLayer, highlightLayer };
 }

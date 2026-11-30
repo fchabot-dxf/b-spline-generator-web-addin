@@ -6,7 +6,8 @@
  *                    selection, shown only while something is selected.
  *   CANVAS_CORNER -- Fit view: a button in the canvas corner (it stays in the long-press menu too).
  *   GRID_POPOVER  -- the grid settings (Show / Grid / Geom, the size, Auto nodes): one "Grid ▾" button + a small popover.
- *   TOUCH_ROW     -- the touch row keeps only Cancel, shown while a pen path is being drawn; Paste / Select all are the
+ *   TOUCH_ROW     -- the touch row keeps only Done + Cancel, shown while drawing (Done finishes the Line tool's
+ *                    point-by-point path, the on-screen Enter); Paste / Select all are the
  *                    long-press menu's (editor-context-menu.js CONTEXT_MENU_ITEMS 'paste' / 'select-all').
  */
 export const SELECTION_BAR = Object.freeze(['toolDelete', 'toolResetTransform', 'toolFlattenTransform', 'editorTouchCopy', 'editorTouchLock']);
@@ -20,7 +21,7 @@ export const GRID_POPOVER = Object.freeze({
   label: 'Grid',
   moves: Object.freeze(['editorGridShow', 'editorSnapGrid', 'editorSnapGeometry', 'editorGridSpacing', 'editorAutoNodesGroup']),
 });
-export const TOUCH_ROW = Object.freeze({ whileDrawing: Object.freeze(['editorTouchCancel']), menuOnly: Object.freeze(['editorTouchPaste', 'editorTouchSelectAll']) });
+export const TOUCH_ROW = Object.freeze({ whileDrawing: Object.freeze(['editorTouchDone', 'editorTouchCancel']), menuOnly: Object.freeze(['editorTouchPaste', 'editorTouchSelectAll']) });
 
 const $ = (id) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
 const editor = () => (typeof window !== 'undefined' ? window.svgEditor : null);
@@ -88,7 +89,7 @@ export function syncCanvasCorner() {
   corner.style.top = `${Math.round(Math.max(4, bottom - h.top - k.height - 10))}px`;
 }
 
-/** Shows the touch row's Cancel only while a pen path is being drawn. */
+/** Shows the touch row's Done / Cancel only while something is being drawn. */
 export function syncTouchRow() {
   const drawing = !!(editor() && editor()._isDrawing);
   for (const id of TOUCH_ROW.whileDrawing) { const b = $(id); if (b) b.style.display = drawing ? '' : 'none'; }

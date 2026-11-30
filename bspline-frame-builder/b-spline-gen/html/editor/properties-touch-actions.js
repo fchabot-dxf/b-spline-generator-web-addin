@@ -15,19 +15,21 @@
  * `!!e.shiftKey || !!editor._lockAspect`.
  */
 import { el, on } from './dom.js';
-import { copySelection, pasteClipboard, selectAllVisible, cancelCurrentDrawing } from './editor-interaction.js';
+import { copySelection, pasteClipboard, selectAllVisible, cancelCurrentDrawing, commitCurrentDrawing } from './editor-interaction.js';
 
 export function initTouchActionsProperties(editor) {
     const copyBtn = el('editorTouchCopy');
     const pasteBtn = el('editorTouchPaste');
     const selectAllBtn = el('editorTouchSelectAll');
     const cancelBtn = el('editorTouchCancel');
+    const doneBtn = el('editorTouchDone');
     const lockBtn = el('editorTouchLock');
 
     on(copyBtn, 'click', () => copySelection(editor));
     on(pasteBtn, 'click', () => pasteClipboard(editor));
     on(selectAllBtn, 'click', () => selectAllVisible(editor));
     on(cancelBtn, 'click', () => cancelCurrentDrawing(editor));
+    on(doneBtn, 'click', () => commitCurrentDrawing(editor)); // the on-screen Enter: finishes the Line's point-by-point path
 
     if (lockBtn) {
         on(lockBtn, 'click', () => {

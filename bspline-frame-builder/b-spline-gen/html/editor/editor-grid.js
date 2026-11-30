@@ -93,7 +93,7 @@ export function gridHoverExtents(i, j, spacing, boardW, boardH) {
  * One row per mode:
  *   'point'   — snap always (select/node/line/rect/text): both the click
  *               and any drag continuation land on the grid.
- *   'anchors' — snap on the START of a gesture (pen anchor clicks) but
+ *   'anchors' — snap on the START of a gesture (a pen dot / stroke start) but
  *               never once a freehand drag is under way (draw).
  *   'center'  — snap on START only; a drag that follows (setting a
  *               circle's radius) must stay unsnapped or the smallest

@@ -97,7 +97,7 @@ function _strokeLog(msg) {
 // geometry parameters — named here instead of left as bare numbers, with
 // no behaviour change (same values as before).
 const PASTE_OFFSET_PX = 8; // visual nudge so a paste doesn't sit exactly on the original — not a hit-tolerance, same regardless of input device.
-const CURVE_FIT_TOLERANCE_PX = 2; // simplify/fit epsilon shared by the anchor-mode commit path and the freehand draw finish path — a stroke-quality parameter, not an input-precision one.
+const CURVE_FIT_TOLERANCE_PX = 2; // simplify/fit epsilon of the freehand draw finish path — a stroke-quality parameter, not an input-precision one.
 const NODE_HANDLE_BASE_RADIUS_PX = 5; // render radius of the node-edit diamond handles — visual size, not gated per pointer type this turn.
 
 /** T6: the one place that clears pan-related state (Space-held, active
@@ -264,7 +264,7 @@ function _logPointer(editor, e, a) {
  *  an earlier one -- a pinch used to leave `_transformState` / `_dragNodeIndex` set (only handleEnd cleared them),
  *  and the next one-finger drag then drove the detached pre-restore elements and pushed an empty undo step.
  *  Called by a pinch abort, at every press (handleStart) and at the end of handleEnd. Never touches multi-press
- *  state (pen anchor mode, a pending ✓/✗, text editing). */
+ *  state (the Line tool's click path, a pending ✓/✗, text editing). */
 export function resetDragGestureState(editor) {
     editor._isDragging = false;
     editor._selMove = null;
@@ -282,7 +282,7 @@ function _abortTouchGesture(editor) {
     clearAimSelect(editor);
     const snap = editor._touchGestureSnapshot;
     editor._touchGestureSnapshot = null;
-    if (typeof editor._cancelDrawing === 'function') editor._cancelDrawing(); // a pen path in progress
+    if (typeof editor._cancelDrawing === 'function') editor._cancelDrawing(); // a stroke or a Line click path in progress
     editor._isDrawing = false;
     resetDragGestureState(editor);
     editor._latticeMove = null;
@@ -625,7 +625,7 @@ function _pasteFromClipboard(editor, clip) {
 }
 
 function handleDblClick(editor, e) {
-    if (editor._anchorMode && editor._currentMode === 'draw') {
+    if (editor._anchorMode && editor._currentMode === CLICK_PATH_MODE) { // a double-click finishes the Line's click path
         e.preventDefault(); e.stopPropagation();
         _commitAnchorPath(editor); return;
     }
@@ -1150,66 +1150,124 @@ function makeDrawingHandler(modeId) {
     };
 }
 
+/** Fred 2026-11-30: the press-vs-drag read the Pen and the Line share -- has this press moved past a tap's jitter
+ *  (pastClickThreshold) since it went down? Sticky: once a drag, the press stays a drag. */
+function _pressDragged(editor, pt) {
+    if (!editor._pressDragged && editor._pressDownPt && pastClickThreshold(editor, editor._pressDownPt, pt)) editor._pressDragged = true;
+    return !!editor._pressDragged;
+}
+function _beginPress(editor, pt, modeId) {
+    editor._deselect();
+    editor._isDrawing    = true;
+    editor._pressDownPt  = pt;
+    editor._pressDragged = false;
+    editor._points       = [[pt.x, pt.y]];
+    editor._currentPath  = createDrawingShape(editor, modeId, pt);
+}
+
+// Pen (Fred 2026-11-30, "when simply clicking it should make dots"): a drag draws freehand, a bare click leaves a round
+// dot of the stroke width in the current colour (DRAW_SHAPES.dot). The click-by-click path moved to the Line tool.
 const drawHandler = {
-    start(editor, pt, e) {
-        if (editor._anchorPreviewLine || editor._anchorKeyHandler) {
-            _cleanupAnchorMode(editor);
-            editor._currentPath = null;
-            editor._anchorPts   = [];
-        }
+    start(editor, pt) { _beginPress(editor, pt, 'draw'); },
+    update(editor, pt) { if (_pressDragged(editor, pt)) updateDrawingShape(editor, 'draw', pt); },
+    finish(editor) {
+        if (editor._pressDragged) { editor._pressDragged = false; finishDrawing(editor, 'draw'); return; }
+        const at = editor._pressDownPt;
+        if (editor._currentPath) editor._currentPath.remove();
+        editor._currentPath = at ? createDrawingShape(editor, 'dot', at) : null;
+        editor._points = [];
+        finishDrawing(editor, 'dot');
+    },
+};
+
+// Line (Fred 2026-11-30, "that straight line feature" moves here from the pen): a drag draws one line press to release,
+// as before; a bare click starts the click-by-click path -- every click places a point (a dot marks it), the dashed
+// segment follows the cursor, Enter or a double-click commits (2+ points, one undo step), Backspace drops the last point,
+// Esc or a tool switch cancels, a click on the first point closes the shape. A click never leaves a zero-length line.
+const CLICK_PATH_MODE = 'line';
+const lineHandler = {
+    start(editor, pt) {
         if (editor._anchorMode) { editor._anchorDownPt = pt; return; }
-        editor._deselect();
-        editor._isDrawing      = true;
-        editor._anchorDownPt   = pt;
-        editor._anchorFreehand = false;
-        editor._points         = [[pt.x, pt.y]];
-        editor._currentPath    = createDrawingShape(editor, 'draw', pt);
+        // a path left open by a mode change that skipped _cancelDrawing: dropped before a fresh press
+        if (editor._anchorPreviewLine || editor._anchorKeyHandler || (editor._anchorDots && editor._anchorDots.length)) _cancelAnchorMode(editor);
+        _beginPress(editor, pt, 'line');
     },
     update(editor, pt) {
         if (editor._anchorMode) { _updateAnchorPreview(editor, pt); return; }
-        if (!editor._anchorFreehand) {
-            const dp = editor._anchorDownPt;
-            if (dp) {
-                const dist = Math.hypot(pt.x - dp.x, pt.y - dp.y);
-                if (dist > getDynamicTolerance(editor, 3, 'clickThresholdPx')) editor._anchorFreehand = true;
-            }
-        }
-        if (editor._anchorFreehand) updateDrawingShape(editor, 'draw', pt);
+        _pressDragged(editor, pt);
+        updateDrawingShape(editor, 'line', pt); // the drag's line follows from the first move, as it always did
     },
     finish(editor) {
         if (editor._anchorMode) {
             const pt = editor._anchorDownPt;
+            editor._anchorDownPt = null;
             if (pt) _addAnchorPoint(editor, pt);
             return;
         }
-        if (editor._anchorFreehand) {
-            editor._anchorFreehand = false;
-            finishDrawing(editor, 'draw');
-        } else {
-            editor._anchorFreehand = false;
-            _startAnchorMode(editor, editor._anchorDownPt);
-        }
+        if (editor._pressDragged) { editor._pressDragged = false; finishDrawing(editor, 'line'); return; }
+        // a bare click: the zero-length <line> goes; the click-by-click path starts at the click (the pen's anchor path)
+        const at = editor._pressDownPt;
+        if (editor._currentPath) editor._currentPath.remove();
+        editor._currentPath = at ? createDrawingShape(editor, 'draw', at) : null;
+        if (!editor._currentPath) { editor._isDrawing = false; return; }
+        _startAnchorMode(editor, at);
     },
 };
+
+const _anchorPathD = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' ');
 
 function _startAnchorMode(editor, pt) {
     editor._anchorMode = true;
     editor._anchorPts  = [[pt.x, pt.y]];
-    if (editor._currentPath) editor._currentPath.attr('d', `M ${pt.x} ${pt.y}`);
+    editor._anchorDots = [];
+    if (editor._currentPath) editor._currentPath.attr('d', _anchorPathD(editor._anchorPts));
+    _addAnchorDot(editor, pt);
     _ensureAnchorPreview(editor, pt);
     _installAnchorKeyHandler(editor);
     setEditorStatusHint(ANCHOR_HINT);
 }
 
+/** A click while the path is open: on the first point (3+ placed) it closes the shape and commits; on the last point
+ *  (a double-click's second press) it adds nothing; anywhere else it places the next point. */
 function _addAnchorPoint(editor, pt) {
-    editor._anchorPts.push([pt.x, pt.y]);
-    if (editor._currentPath) {
-        const d = editor._currentPath.attr('d') + ` L ${pt.x} ${pt.y}`;
-        editor._currentPath.attr('d', d);
+    const pts = editor._anchorPts;
+    if (!pts || !pts.length) return;
+    const last = pts[pts.length - 1], first = pts[0];
+    if (!pastClickThreshold(editor, { x: last[0], y: last[1] }, pt)) return;
+    if (pts.length >= 3 && Math.hypot(pt.x - first[0], pt.y - first[1]) <= getDynamicTolerance(editor, 10, 'slopPx')) {
+        _commitAnchorPath(editor, { closed: true });
+        return;
     }
-    if (editor._anchorPreviewLine) {
-        editor._anchorPreviewLine.attr({ x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y });
-    }
+    pts.push([pt.x, pt.y]);
+    if (editor._currentPath) editor._currentPath.attr('d', _anchorPathD(pts));
+    _addAnchorDot(editor, pt);
+    _updateAnchorPreview(editor, pt);
+}
+
+/** Backspace: the last placed point goes (its dot too); the only point left going drops the whole path. */
+function _removeLastAnchorPoint(editor) {
+    const pts = editor._anchorPts;
+    if (!pts || pts.length <= 1) { _cancelAnchorMode(editor); return; }
+    pts.pop();
+    const dot = editor._anchorDots && editor._anchorDots.pop();
+    if (dot) dot.remove();
+    if (editor._currentPath) editor._currentPath.attr('d', _anchorPathD(pts));
+    const last = pts[pts.length - 1];
+    _updateAnchorPreview(editor, editor._anchorCursor || { x: last[0], y: last[1] });
+}
+
+/** The dot that marks a placed point: in the draw-preview layer (init.js), outside the saved sketch -- never saved,
+ *  selected or hit. A fixed size on screen, in the stroke colour with a white rim so it reads on any fill. */
+function _addAnchorDot(editor, pt) {
+    const layer = editor._drawPreviewLayer;
+    if (!layer) return;
+    const r = getDynamicTolerance(editor, 4);
+    const dot = layer.circle(r * 2).center(pt.x, pt.y)
+        .fill(editor._color || '#888888')
+        .stroke({ color: '#ffffff', width: r * 0.5 })
+        .attr('pointer-events', 'none')
+        .attr('data-click-path-dot', '1');
+    (editor._anchorDots || (editor._anchorDots = [])).push(dot);
 }
 
 function _ensureAnchorPreview(editor, fromPt) {
@@ -1217,15 +1275,18 @@ function _ensureAnchorPreview(editor, fromPt) {
         editor._anchorPreviewLine.attr({ x1: fromPt.x, y1: fromPt.y, x2: fromPt.x, y2: fromPt.y });
         return;
     }
+    const layer = editor._drawPreviewLayer;
+    if (!layer) return;
     const color = editor._color || '#888888';
     const width = editor._strokeWidth  || 1;
-    editor._anchorPreviewLine = editor._sketchLayer
+    editor._anchorPreviewLine = layer
         .line(fromPt.x, fromPt.y, fromPt.x, fromPt.y)
         .stroke({ color, width, dasharray: '5 4', opacity: 0.55 })
         .attr('pointer-events', 'none');
 }
 
 function _updateAnchorPreview(editor, toPt) {
+    editor._anchorCursor = toPt;
     if (!editor._anchorPreviewLine) return;
     const pts = editor._anchorPts;
     if (!pts || pts.length === 0) return;
@@ -1233,7 +1294,7 @@ function _updateAnchorPreview(editor, toPt) {
     editor._anchorPreviewLine.attr({ x1: last[0], y1: last[1], x2: toPt.x, y2: toPt.y });
 }
 
-function _commitAnchorPath(editor) {
+function _commitAnchorPath(editor, { closed = false } = {}) {
     if (!editor._anchorMode) return;
     _cleanupAnchorMode(editor);
     if (!editor._currentPath || !editor._anchorPts || editor._anchorPts.length < 2) {
@@ -1244,17 +1305,14 @@ function _commitAnchorPath(editor) {
         editor._isDrawing   = false;
         return;
     }
-    const tol    = editor._getDynamicTolerance(CURVE_FIT_TOLERANCE_PX);
-    const fitted = fitCurve(editor, editor._anchorPts, tol * 1.5);
-    if (fitted) {
-        // BUG-27 parity with finishDrawing: close anchor-mode paths
-        // with Z when in fill / both mode so they rasterize as regions.
-        const mode = editor._fillMode || 'stroke';
-        const d = (mode === 'fill' || mode === 'both') && !fitted.trim().endsWith('Z')
-            ? `${fitted} Z`
-            : fitted;
-        editor._currentPath.attr('d', d);
-    }
+    // Straight segments, point to point -- what the dashed preview showed. MEASURED (tests/line-click-path.test.js): the
+    // pen's old fitCurve pass bent a 3-click corner (1,1) (4,1) (4,4) into two S-curves; a Line keeps its corners.
+    const d = _anchorPathD(editor._anchorPts);
+    // BUG-27 parity with finishDrawing: close the path with Z in fill / both mode so it rasterizes as a region; a click
+    // on the first point closes it in every mode
+    const mode = editor._fillMode || 'stroke';
+    const close = closed || mode === 'fill' || mode === 'both';
+    editor._currentPath.attr('d', close ? `${d} Z` : d);
     const finalPath     = editor._currentPath;
     editor._currentPath = null;
     editor._anchorPts   = [];
@@ -1265,8 +1323,15 @@ function _commitAnchorPath(editor) {
     commitEdit(editor); // audit batch 3: the one commit
 }
 
-/** Drop a click-by-click (anchor) path in progress and its dashed preview line; nothing to do when none is open. */
-export function cancelAnchorPath(editor) { if (editor && (editor._anchorMode || editor._anchorPreviewLine || editor._anchorKeyHandler)) _cancelAnchorMode(editor); }
+/** Drop a click-by-click Line path in progress, its dots and its dashed preview line; nothing to do when none is open. */
+export function cancelAnchorPath(editor) {
+    if (editor && (editor._anchorMode || editor._anchorPreviewLine || editor._anchorKeyHandler || (editor._anchorDots && editor._anchorDots.length))) _cancelAnchorMode(editor);
+}
+
+/** The touch row's Done (main/editor-chrome.js TOUCH_ROW): the on-screen Enter -- commits an open click-by-click path. */
+export function commitCurrentDrawing(editor) {
+    if (editor && editor._anchorMode) _commitAnchorPath(editor);
+}
 
 function _cancelAnchorMode(editor) {
     _cleanupAnchorMode(editor);
@@ -1278,10 +1343,14 @@ function _cancelAnchorMode(editor) {
 
 function _cleanupAnchorMode(editor) {
     editor._anchorMode = false;
+    editor._anchorDownPt = null;
+    editor._anchorCursor = null;
     if (editor._anchorPreviewLine) {
         editor._anchorPreviewLine.remove();
         editor._anchorPreviewLine = null;
     }
+    for (const dot of editor._anchorDots || []) dot.remove();
+    editor._anchorDots = [];
     if (editor._anchorKeyHandler) {
         window.removeEventListener('keydown', editor._anchorKeyHandler);
         editor._anchorKeyHandler = null;
@@ -1292,14 +1361,15 @@ function _cleanupAnchorMode(editor) {
 function _installAnchorKeyHandler(editor) {
     if (editor._anchorKeyHandler) return;
     editor._anchorKeyHandler = (e) => {
-        if (!editor._anchorMode || editor._currentMode !== 'draw') {
+        if (!editor._anchorMode || editor._currentMode !== CLICK_PATH_MODE) {
             // the tool was left first (Esc's global "back to Select" runs before this listener): drop the click-by-click
             // path and its dashed preview with it -- just unhooking left the preview stuck on the canvas (Fred 2026-11-30)
             _cancelAnchorMode(editor);
             return;
         }
-        if (e.key === 'Enter')      { e.preventDefault(); _commitAnchorPath(editor); }
-        else if (e.key === 'Escape') { e.preventDefault(); _cancelAnchorMode(editor); }
+        if (e.key === 'Enter')          { e.preventDefault(); _commitAnchorPath(editor); }
+        else if (e.key === 'Escape')    { e.preventDefault(); _cancelAnchorMode(editor); }
+        else if (e.key === 'Backspace') { e.preventDefault(); _removeLastAnchorPoint(editor); }
     };
     window.addEventListener('keydown', editor._anchorKeyHandler);
 }
@@ -3147,7 +3217,7 @@ const modeHandlers = {
     node:    nodeHandler,
     text:    textHandler,
     draw:    drawHandler,
-    line:    makeDrawingHandler('line'),
+    line:    lineHandler, // a drag = one line; a bare click = the click-by-click path (Fred 2026-11-30)
     rect:    makeDrawingHandler('rect'),
     circle:  circleHandler,
     erase:   eraseHandler,
@@ -3345,6 +3415,16 @@ export const DRAW_SHAPES = {
         create: (editor, pt, { fillForShape, strokeForShape }) =>
             editor._sketchLayer.circle(0).center(pt.x, pt.y).fill(fillForShape).stroke(strokeForShape),
         update: (editor, el, pt, start) => el.radius(Math.hypot(pt.x - start[0], pt.y - start[1])),
+    },
+    // The Pen's bare click (Fred 2026-11-30): a round dot, diameter = the stroke width, in the current colour -- a filled
+    // <circle> (no stroke), the element the Circle tool makes in Fill mode, so fill / carve / export / hit-testing / the
+    // eraser all take it as they take any circle. Not a lattice node (emitNode marks those). Nothing to drag.
+    dot: {
+        create: (editor, pt, { stroke }) =>
+            editor._sketchLayer.circle(stroke.width || 1).center(pt.x, pt.y)
+                .fill(stroke.color || '#000000')
+                .stroke({ color: 'none', width: 0 }),
+        update: () => {},
     },
 };
 
