@@ -24,6 +24,7 @@ import * as strokes from './strokes.mjs';
 import * as blind from './blind.mjs';
 import * as flattenBand from './flatten-band.mjs';
 import * as textureRelief from './texture-relief.mjs';
+import * as clipStockTop from './clip-stock-top.mjs';
 
 const MODULES = {
   wall: wall,
@@ -48,6 +49,7 @@ const MODULES = {
   blind: blind,
   'flatten-band': flattenBand, // Surface > Flatten band (Fred 2026-11-25): the flat on the frame outline; off = bit-identical
   'texture-relief': textureRelief, // Terrain Texture > Relief (Fred 2026-11-30): Carved cuts a flat board's grain down; Undo back
+  'clip-stock-top': clipStockTop, // Stock > Flatten above the stock top (Fred 2026-11-30): the 3D top cut at Carve Depth; Undo back
   // 'photo-layer' RETIRED with the photo (Fred 2026-11-23, "Remove photo"): every row drove the removed Surface > Photo
   // section / Photo tab; a saved photo board's build is pinned in tests/photo-removed-pin.test.js instead
 };

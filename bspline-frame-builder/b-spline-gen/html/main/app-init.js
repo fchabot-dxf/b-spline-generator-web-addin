@@ -278,6 +278,14 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'clip-to-stock-top-off',
+    // Fred 2026-11-30 (STOCK DIMENSIONS > Flatten above the stock top, core/clip-stock-top.js): a board saved before it has no
+    // clipToStockTop; absent reads OFF = the heights exactly as before (nothing is clipped), so this entry writes nothing --
+    // DECLARED so the default is on the record (tests/clip-stock-top.test.js pins a saved board's digests against main 2d8da1e2).
+    when: (p) => p.clipToStockTop === undefined,
+    apply: () => {},
+  },
+  {
     id: 'terrain-fit-legacy',
     // Fred 2026-11-23 ("carve depth Z ... just lifts the model in the air"; "Relief fills it", new boards only): a NEW board's
     // terrain spans 0..carveZ (P.terrainFit 'fill', core/terrain.js TERRAIN_FIT_REF). A board saved before has no terrainFit

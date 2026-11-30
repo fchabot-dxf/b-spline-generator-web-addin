@@ -35,6 +35,7 @@ import { heightPasses, heightRastersReady, decodeHeightLayers } from '../height/
 import { isStoredRaster } from '../height/raster.js';
 import { stlStockReport, setStlStockReport } from '../stl/stock.js';
 import { stockReport, stockOvershoot, setHeightStockReport } from '../stock.js';
+import { clipToStockTop } from '../clip-stock-top.js';
 import { updateStlGhosts, ghostSurface } from '../stl/ghost.js';
 import { buildThickenData, fillFloorIn } from './build-thicken-data.js';
 import { bandOutlineOf, bandOutlineDigest } from '../flatten-band-outline.js';
@@ -296,6 +297,7 @@ function handleStrokeFastPath(preview, nx, nz) {
     if (preDelta && preDelta.length === heights.length) {
         for (let k = 0; k < heights.length; k++) heights[k] += preDelta[k];
     }
+    clipToStockTop(heights, P); // a sculpt stroke's live top: the same cutoff as the full build (core/clip-stock-top.js)
     const thickenData = strokeCache.thickenData;
     const baseHeights = strokeCache.baseHeights ?? heights;
     setLastResult({
@@ -354,6 +356,11 @@ function buildHeights(nx, nz) {
     const surfaceHeights = applyStampLayers(cleanHeights, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
     const heights = late.length ? applyStampLayers(surfaceHeights, late, nx, nz, { ...defaults, reference: cleanHeights, artDelta }) : surfaceHeights;
     const backBase = late.length ? surfaceHeights : null;
+    // FLATTEN ABOVE THE STOCK TOP (Fred 2026-11-30, core/clip-stock-top.js): the final heights -- every stamp / layer pass done --
+    // clipped at Carve Depth before anything reads them: the thicken + the back (backBase), the stock reports below, the
+    // preview, the export and the Send (lastResult.heights). Off / absent: nothing is touched.
+    clipToStockTop(heights, P);
+    clipToStockTop(backBase, P);
     // STL-RELIEF (Fred 2026-11-22): per STL pass, its covered points where these FINAL heights leave the stock (the sculpt
     // check's bounds, core/stl/stock.js). Detection only: one pass over the points per STL, nothing is changed.
     const stlStock = stlStockReport(passes, heights, P.carveZ);

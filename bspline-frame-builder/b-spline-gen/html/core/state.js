@@ -23,6 +23,9 @@ export const DEFAULT = {
     widthIn: 7,
     heightIn: 9,
     carveZ: 1.5,
+    // STOCK DIMENSIONS > Flatten above the stock top (Fred 2026-11-30, core/clip-stock-top.js): every final top height above
+    // carveZ is cut to carveZ. Absent on a saved board = false = the heights exactly as before (tests/clip-stock-top.test.js).
+    clipToStockTop: false,
     seed: 42,
     scale: 3.7,
     macroScale: 0.65,
@@ -641,7 +644,7 @@ export function updateP(key, value) {
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',
         'detailDensityRespectSymmetry', 'smoothRespectSymmetry',
-        'isolateSkeleton', 'shapeFlat', 'bandEnabled',
+        'isolateSkeleton', 'shapeFlat', 'bandEnabled', 'clipToStockTop',
         'includeUnstampedSolid', 'thickenWireframe', 'flatShading', 'colourEdges', 'decalEnabled', 'adaptiveDisplay',
         'sameAsDisplayResolution',
     ];
