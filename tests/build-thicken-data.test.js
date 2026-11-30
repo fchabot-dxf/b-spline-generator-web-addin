@@ -27,7 +27,7 @@ describe('buildThickenData: the UNLOCKED (legacy) path is unchanged by the backH
       expect(thicken.data.offsetPts[k * 3 + 2]).toBeCloseTo(-0.25, 4);
     }
     // clampMap holds the REAL analytical safe-thickness reading on this path (not the backHeights fallback fill)
-    expect(thicken.counts).toEqual({ self: 0, topBot: 0, thin: 0 });
+    expect(thicken.counts).toEqual({ self: 0, topBot: 0, thin: 0, through: 0 });
   });
 
   it('thicken disabled: still null data, same as always -- backHeights is simply never reached', () => {
@@ -68,8 +68,12 @@ describe('buildThickenData: Back locked (opts.backHeights present)', () => {
     const editedTop = new Float32Array([0, 0, 0, 0, FROZEN[4], 0, 0, 0, 0]);
     const thicken = buildThickenData(editedTop, 3, 3, BASE_PARAMS, { backHeights: FROZEN });
     for (let k = 0; k < 9; k++) expect(thicken.data.offsetPts[k * 3 + 2]).toBeCloseTo(FROZEN[k], 4);
-    // the top now exactly meets the frozen underside at the centre cell -- a top/bottom intersection
-    expect(thicken.counts.topBot).toBeGreaterThan(0);
+    // the top now exactly meets the frozen underside at the centre cell -- a THROUGH spot since Fred 2026-11-30 (the top
+    // at or past its back; before, a top/bottom intersection, the same red); the frozen underside sits ABOVE the flat top
+    // at every other cell, so they are through too (tests/through-spots.test.js)
+    expect(thicken.counts.through).toBe(9);
+    expect(thicken.counts.topBot).toBe(0);
+    expect(Array.from(thicken.data.meshColours.slice(12, 15))).toEqual([1, 0.1, 0.1].map(Math.fround));
   });
 
   it('no live offset computation ran: raw === smoothed (nothing to smooth, it was already finished at capture time)', () => {
