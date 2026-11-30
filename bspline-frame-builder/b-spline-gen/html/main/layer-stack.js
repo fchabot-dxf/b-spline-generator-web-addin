@@ -42,6 +42,7 @@ import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
 import { mountIconGrid } from './icon-select.js';
+import { attachControlHelp } from './control-help.js';
 import {
   openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
 } from './stl-panel.js';
@@ -289,18 +290,18 @@ const EDITOR_STAMP = (blocks) => ({ draw: blocks, lattice: blocks }); // Draw + 
  */
 export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
-    title: 'Raised: the layer stands out of the surface; Carved: it is cut into it',
+    help: 'Raised: the layer stands up from the surface under it. Carved: it is cut down into that surface.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), brick: [rowBlock('brickReliefToggle')], stl: [selfBlock('stl_raiseField')] }) }),
   Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
-    title: 'How strongly this layer stamps: its height x this (100 % = as set; 0 % = no relief)' }),
+    help: 'Multiplies the layer\'s own height: 100 % = as set, 0 % = no relief. The Z offset is not scaled.' }),
   Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in',
-    title: 'Added over the layer (into the surface when Carved); not scaled by the Strength',
+    help: 'Shifts the layer up from where it would sit, over its own area (down when Carved); not scaled by Strength.',
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
   Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in',
-    title: 'Soften the layer\'s edges over this many inches (0 = sharp edges)',
+    help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
   Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
-    title: 'Smooth the terrain under the layer toward its smoothed copy (0 % = the terrain as it is)',
+    help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),
 ]);
 /** The attribute a superseded block carries while hidden (styles/layout-app.css: display none). */
@@ -625,16 +626,18 @@ function cardRow(item, row) {
   const spec = FEATURE_TYPES[item.type].rows[row.id];
   const v = String(spec.get(item));
   if (row.kind === 'choice') {
-    const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': row.label, title: row.title },
+    const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': row.label },
       row.options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
     for (const b of wrap.querySelectorAll('[data-card-choice]')) {
       b.addEventListener('click', () => { if (String(spec.get(item)) !== b.dataset.cardChoice) spec.set(item, b.dataset.cardChoice); });
     }
-    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id }, [el('label', { class: 'cad-label', text: row.label, title: row.title }), wrap]);
+    const lab = el('label', { class: 'cad-label', text: row.label });
+    attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
+    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id }, [lab, wrap]);
   }
   const label = `${row.label} (${row.unit})`;
   const s = el('input', { type: 'range', class: 'cad-slider', id: cardRowId(row.id, item.key), min: String(row.min), max: String(row.max), step: String(row.step),
-    'aria-label': label, 'data-card-row': row.id, title: row.title });
+    'aria-label': label, 'data-card-row': row.id });
   const n = el('input', { type: 'number', id: cardRowId(row.id, item.key, 'number'), min: String(row.min), max: String(row.max), step: String(row.step),
     'aria-label': label, 'data-card-row': row.id });
   s.value = v; n.value = v;
@@ -646,8 +649,10 @@ function cardRow(item, row) {
   s.addEventListener('input', () => { n.value = s.value; }); // a drag moves the number only
   s.addEventListener('change', () => commit(s.value));     // the release is the one write
   n.addEventListener('change', () => { s.value = n.value; commit(n.value); });
+  const lab = el('label', { class: 'cad-label', for: s.id, text: label });
+  attachControlHelp(lab, [s, n], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
   return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id }, [
-    el('label', { class: 'cad-label', for: s.id, text: label, title: row.title }),
+    lab,
     el('div', { class: 'cad-slider-row' }, [s, el('div', { class: 'cad-stepper' }, [n])]),
   ]);
 }

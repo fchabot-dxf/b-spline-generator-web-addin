@@ -102,7 +102,9 @@ describe('the lock hook', () => {
   it('locking the section disables the panel controls', () => {
     renderStlPanel(document.getElementById('stlLayerBody'));
     setSectionReadOnly('stl', true);
-    const inputs = [...document.querySelectorAll('#stlLayerBody input, #stlLayerBody button')];
+    // (a help '?' edits nothing and stays readable while locked: main/control-help.js, core/ui-utils.js setSectionReadOnly)
+    const inputs = [...document.querySelectorAll('#stlLayerBody input, #stlLayerBody button:not([data-control-help])')];
+    expect(document.querySelector('#stlLayerBody [data-control-help]').disabled).toBe(false);
     expect(inputs.length).toBeGreaterThan(5);
     expect(inputs.every((el) => el.disabled)).toBe(true);
     setSectionReadOnly('stl', false);

@@ -57,6 +57,7 @@ import { initClearMenu } from './editor-clear-menu.js';
 import { initViewModeToggle } from './view-mode-toggle.js';
 import { applyCanvasCorners } from './canvas-corners.js';
 import { initJobTimelineStrip } from './job-timeline-strip.js';
+import { mountControlHelp } from './control-help.js';
 import { openJobStepTarget } from './job-timeline-open.js';
 import { bindHeaderAndSettings } from './header-controls.js';
 import { paintBuildInfo } from './build-badge.js';
@@ -207,6 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initViewModeToggle();
     applyCanvasCorners(); // the toggle and the heights readout stacked in their declared corner (main/canvas-corners.js)
     initJobTimelineStrip({ opener: openJobStepTarget }); // the job timeline along each canvas bottom (main/job-timeline-strip.js)
+    mountControlHelp(); // Fred 2026-11-30: what each height / depth / offset is measured from (main/control-help.js CONTROL_HELP)
 
     // 7. Fusion 360 detection. Two RAFs to yield to browser paint so
     //    the palette has settled before we start polling.

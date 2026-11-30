@@ -34,6 +34,7 @@ import { cropMesh, isFullCropBox, normaliseCropBox, cropBoxIn, cropBoxOf, STL_CR
 import { pushRecent, recentEntryOf, noteLocalModel, forgetLocalModel, LOCAL_LIBRARY, _resetLocalModelsForTests } from '../core/stl/recent.js';
 import { BRUSH_FALLOFFS } from '../core/falloff.js';
 import { renderCropSliders, openLoopsNote } from './stl-crop-controls.js';
+import { attachControlHelp } from './control-help.js';
 import { typedLayerName } from '../editor/layers.js'; // a nameless new Mesh is 'Mesh 1', 'Mesh 2' ...
 
 /** The controls' groups, in order: each one FOLDS inside the open STL's card (the app's .panel-sub collapse); `open` = its
@@ -72,11 +73,13 @@ export const STL_CONTROLS = Object.freeze([
   { id: 'posX', group: 'place', kind: 'slider', path: ['position', 'x'], label: 'X', step: 0.05, range: (p) => [-p.widthIn, p.widthIn] },
   { id: 'posY', group: 'place', kind: 'slider', path: ['position', 'y'], label: 'Y', step: 0.05, range: (p) => [-p.heightIn, p.heightIn] },
   { id: 'posZ', group: 'place', kind: 'slider', path: ['position', 'z'], label: 'Z (height above the surface)', step: 0.01, range: () => [-3, 3],
-    note: 'below 0 it sinks into the surface; above 0 it floats' },
+    note: 'below 0 it sinks into the surface; above 0 it floats',
+    help: 'Lifts the Mesh this far off the surface under it (Level: under its centre); below 0 it sinks in.' },
   { id: 'surface', group: 'place', kind: 'choice', path: ['surface'], label: 'On the terrain',
     options: [['follow', 'Follow the terrain', 'Each point of the Mesh sits on the terrain under it (bends over hills)'], ['level', 'Level', 'One rigid object at the terrain height under its centre (+ Z): the terrain is filled or cut to it']] },
   { id: 'scale', group: 'size', kind: 'slider', path: ['scale'], label: 'Size', step: 0.01, range: () => [0.05, 4] },
-  { id: 'zScale', group: 'size', kind: 'slider', path: ['zScale'], label: 'Depth (relief height)', step: 0.01, range: () => [0.05, 4] },
+  { id: 'zScale', group: 'size', kind: 'slider', path: ['zScale'], label: 'Depth (relief height)', step: 0.01, range: () => [0.05, 4],
+    help: 'Multiplies the Mesh\'s own height: 1 = its true height, 2 = twice. A factor, not inches.' },
   { id: 'rotX', group: 'rotate', kind: 'slider', path: ['rotation', 'x'], label: 'Around X', step: 1, range: () => [-180, 180] },
   { id: 'rotY', group: 'rotate', kind: 'slider', path: ['rotation', 'y'], label: 'Around Y', step: 1, range: () => [-180, 180] },
   { id: 'rotZ', group: 'rotate', kind: 'slider', path: ['rotation', 'z'], label: 'Around Z (turn)', step: 1, range: () => [-180, 180] },
@@ -88,7 +91,8 @@ export const STL_CONTROLS = Object.freeze([
     options: [['withSurface', 'Before thicken', 'The back follows the Mesh: thicken offsets the surface with the Mesh in it'], ['afterBack', 'After thicken', 'Top only: the back stays as it is without this Mesh']] },
   { id: 'compress', group: 'stamp', kind: 'slider', path: ['compress'], label: 'Compress (bas-relief)', step: 0.05, range: () => [0, 1],
     note: '0 = true heights; more lifts the low parts and flattens the tall ones' },
-  { id: 'softness', group: 'stamp', kind: 'slider', path: ['softness'], label: 'Edge softness (in)', step: 0.05, range: () => [0, 2] },
+  { id: 'softness', group: 'stamp', kind: 'slider', path: ['softness'], label: 'Edge softness (in)', step: 0.05, range: () => [0, 2],
+    help: 'Rolls the Mesh\'s edges off over about this many inches across its outline (0 = sharp edges).' },
   // the crop-edge FALLOFF (Fred 2026-11-22): a live stamp setting, record.cropFalloff (core/stl/crop.js; absent = off). `dflt` =
   // what an absent field shows (STL_CROP_FALLOFF_DEFAULTS). The profiles are the height brush's own (core/falloff.js);
   // 'custom' waits for the shared curve widget (the height panel's is not exported yet).
@@ -653,7 +657,9 @@ function renderControl(c) {
   const [min, max] = c.range(P);
   const s = el('input', { type: 'range', id: `stl_${c.id}Slider`, class: 'cad-slider', min: String(min), max: String(max), step: String(c.step) });
   const n = el('input', { type: 'number', id: `stl_${c.id}`, min: String(min), max: String(max), step: String(c.step) });
-  return el('div', { id: `stl_${c.id}Field` }, [cad(c.label), el('div', { class: 'cad-slider-row', style: 'margin-bottom:10px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [n])]),
+  const lab = cad(c.label);
+  if (c.help) attachControlHelp(lab, [s, n], c.help, `stl:${c.id}`); // what it is measured from (main/control-help.js)
+  return el('div', { id: `stl_${c.id}Field` }, [lab, el('div', { class: 'cad-slider-row', style: 'margin-bottom:10px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [n])]),
     c.note ? el('div', { class: 'photo-layer-note', text: c.note }) : null]);
 }
 
