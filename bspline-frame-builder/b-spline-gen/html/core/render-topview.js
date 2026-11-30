@@ -7,6 +7,7 @@ import { P, preDelta } from './state.js';
 import { generateHeightmap } from './terrain.js';
 import { fillFloorIn } from './engine/build-thicken-data.js';
 import { bandOutlineOf } from './flatten-band-outline.js';
+import { clipToStockTop } from './clip-stock-top.js';
 import { COORD_SYSTEM } from './coords.js';
 import { withLoadingStage } from './loading-signal.js';
 
@@ -221,6 +222,7 @@ function _paintTopView(heightsLow, nxLow, nzLow) {
 
     // 2. Blend Low-Res Sculpting (Bilinear)
     if (heightsLow && nxLow > 0 && preDelta) addSculptDeltas(heights, nx, nz, preDelta, nxLow, nzLow);
+    clipToStockTop(heights, P); // Flatten above the stock top: the backdrop's own heights take the 3D's cutoff (core/clip-stock-top.js)
 
     const imgData = ctx.createImageData(nx, nz);
     imgData.data.set(computeTopViewPixels(heights, nx, nz, P.symmetry));

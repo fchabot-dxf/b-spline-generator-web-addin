@@ -21,6 +21,7 @@ import { currentProjectName } from './cloud-project-manager.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
 import { rebuild } from '../core/engine.js';
 import { generateThickenedStep } from '../core/stepWriter.js';
+import { clipsToStockTop, clipToStockTop } from '../core/clip-stock-top.js';
 import { withLoadingStage, beginLoadingSequence, holdLoadingStage } from '../core/loading-signal.js';
 import FUSION_SEND_STAGES from '../data/fusion-send-stages.js';
 import {
@@ -556,7 +557,10 @@ export async function executeExport(preview, options = null, isAppend = false, f
         await withExportResolution(preview, () => withLoadingStage(isFusionMode ? 'stepBuild' : 'stepExport', async () => {
             const heights   = lastResult.heights;
             const offsetPts = lastResult.thickenData?.offsetPts;
-            const unstamped = lastResult.cleanHeights || heights;
+            // the Clean (unstamped) bodies: with Flatten above the stock top on, the same cutoff as the stamped heights (a copy:
+            // lastResult.cleanHeights stays the terrain the passes are stamped on -- the STL depth fit reads it)
+            const clean = lastResult.cleanHeights;
+            const unstamped = clean ? (clipsToStockTop(P) ? clipToStockTop(clean.slice(), P) : clean) : heights;
 
             const shared = {
                 widthIn: P.widthIn,

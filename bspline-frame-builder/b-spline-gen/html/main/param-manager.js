@@ -13,7 +13,7 @@ import { syncFlattenBandUI, BAND_UI_KEYS } from './flatten-band-ui.js';
 const immediateRebuildParams = [
   'widthIn', 'heightIn', 'spacing', 'seed', 'noiseType',
   'seedType', 'seedOffsetX', 'seedOffsetY', 'seedRotation',
-  'symmetry', 'symOffsetX', 'symOffsetY', 'carveZ', 'scale', 'macroScale', 'mapZoom', 'warpIntensity',
+  'symmetry', 'symOffsetX', 'symOffsetY', 'carveZ', 'clipToStockTop', 'scale', 'macroScale', 'mapZoom', 'warpIntensity',
   'peakShape', 'density', 'clustering',
   'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn',
   'edgeMarginIn', 'stampDepth', 'stampBlur', 'stampSmoothingRadius',
