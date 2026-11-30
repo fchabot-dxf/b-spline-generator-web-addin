@@ -296,7 +296,8 @@ function analyseThickness({
 
 /** The through SPOTS: each 4-connected patch of through cells is one spot, marked at its deepest cell (on the top
  *  surface, like a thin spot) with `actual` = how far past the back the top goes there and kind 'through'. Deepest
- *  first, at most MAX_WORST_POINTS (the thin list's own cap). */
+ *  first. EVERY patch (no cap, advisor review 2026-11-30): the badge counts the real number of through spots; one
+ *  flood fill over the grid, so it is cheap. (The thin list keeps its MAX_WORST_POINTS cap.) */
 function throughSpots(mask, past, heights, nx, nz, widthIn, heightIn) {
   const seen = new Uint8Array(nx * nz);
   const stack = [];
@@ -321,7 +322,7 @@ function throughSpots(mask, past, heights, nx, nz, widthIn, heightIn) {
     });
   }
   spots.sort((a, b) => b.actual - a.actual);
-  return spots.slice(0, MAX_WORST_POINTS);
+  return spots;
 }
 
 /** Thicken OFF: the body is the stock under the top, its bottom the stock bottom (z = 0) -- a top BELOW 0 is through

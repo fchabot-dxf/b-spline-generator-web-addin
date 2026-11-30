@@ -75,6 +75,16 @@ export function spotBadgeText(pts, spec = THIN_SPOT_BADGE) {
   return fill(spec.text.both, { t, n });
 }
 
+/** The open stepper's text at spot `i` of the list: the CURRENT spot's kind, counted within that kind (advisor review
+ *  2026-11-30: "1 / 11 through", then "1 / 20 thin" once it passes into the thin ones). A list without through spots =
+ *  today's '{i} / {n} thin' over the whole list, exactly. */
+export function stepperText(pts, i, spec = THIN_SPOT_BADGE) {
+  const list = pts || [];
+  const t = list.filter(isThrough).length; // through spots lead the list (build-thicken-data.js)
+  return isThrough(list[i]) ? fill(spec.text.steppingThrough, { i: i + 1, n: t })
+    : fill(spec.text.stepping, { i: i - t + 1, n: list.length - t });
+}
+
 /** The tag drawn at one spot. */
 export function thinSpotLabel(pt, spec = THIN_SPOT_BADGE) {
   return fill(isThrough(pt) ? spec.text.throughSpot : spec.text.spot, { value: pt.actual.toFixed(spec.valueDecimals) });
@@ -288,8 +298,8 @@ export class LeaderLineOverlay {
     const open = this.isOpen;
     this._prevBtn.style.display = open ? '' : 'none';
     this._nextBtn.style.display = open ? '' : 'none';
-    const stepping = isThrough(this._worstPts[this._index]) ? this._spec.text.steppingThrough : this._spec.text.stepping;
-    this._mainBtn.textContent = open ? fill(stepping, { i: this._index + 1, n }) : spotBadgeText(this._show ? this._worstPts : [], this._spec);
+    this._mainBtn.textContent = open ? stepperText(this._worstPts, this._index, this._spec)
+      : spotBadgeText(this._show ? this._worstPts : [], this._spec);
     const label = open ? this._spec.text.close : this._spec.text.open;
     this._mainBtn.title = label;
     this._mainBtn.setAttribute('aria-label', `${this._mainBtn.textContent}. ${label}`);

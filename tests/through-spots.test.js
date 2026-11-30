@@ -13,7 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { buildThickenData, fillFloorIn } from '../bspline-frame-builder/b-spline-gen/html/core/engine/build-thicken-data.js';
-import { LeaderLineOverlay, THIN_SPOT_BADGE, thinBadgeText, spotBadgeText, thinSpotLabel } from '../bspline-frame-builder/b-spline-gen/html/core/preview/leader-lines.js';
+import { LeaderLineOverlay, THIN_SPOT_BADGE, thinBadgeText, spotBadgeText, stepperText, thinSpotLabel } from '../bspline-frame-builder/b-spline-gen/html/core/preview/leader-lines.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { generateHeightmap, resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 
@@ -64,6 +64,20 @@ describe('detection: the top at or past its back is THROUGH (signed), red top an
     expect(spots[0].z).toBe(lo);
     for (let i = 1; i < spots.length; i++) expect(spots[i].actual).toBeLessThanOrEqual(spots[i - 1].actual);
     expect(t.data.worstPts.length).toBeGreaterThan(spots.length); // the thin ones follow
+  });
+
+  it('every through patch is a spot -- the real count, not capped at 20 (the thin list keeps its cap)', () => {
+    // an 11 x 11 locked board: the frozen back 0.25 under a flat top, except 36 isolated cells (even i, even j) where it
+    // sits ABOVE the top -- 36 separate through patches, one cell each
+    const n = 11, top = new Float32Array(n * n), back = new Float32Array(n * n).fill(-0.25);
+    let truth = 0;
+    for (let j = 0; j < n; j += 2) for (let i = 0; i < n; i += 2) { back[j * n + i] = 0.1; truth++; }
+    const p = { widthIn: 5, heightIn: 5, thickness: 0.25, thickenEnabled: true, thickenMode: 'uniform', thickenDir: 'down',
+      extraThickenThin: 0, extraThickenThinFalloff: 0.05, thickenYellowOffset: 0.05 };
+    const t = buildThickenData(top, n, n, p, { backHeights: back });
+    expect(truth).toBe(36);
+    expect(t.counts.through).toBe(36);
+    expect(t.data.worstPts.filter((q) => q.kind === 'through')).toHaveLength(36);
   });
 
   it('a top that stays above its back has none: the same plate at strength 4, a Base below zero under strength 20', () => {
@@ -203,15 +217,35 @@ describe('the corner badge names the through spots first', () => {
     overlay.setData(pts, true);
     overlay.update(camera, canvas);
     expect(countBtn().textContent).toBe(`${t} through · ${n} thin`);
+    expect(t).toBeGreaterThan(1);
     countBtn().click();
-    expect(countBtn().textContent).toBe(`1 / ${pts.length} through`);
+    // the stepper names the CURRENT spot's kind and counts within it (advisor review 2026-11-30)
+    expect(countBtn().textContent).toBe(`1 / ${t} through`);
     expect(tag()).toBe(`through ${pts[0].actual.toFixed(3)}"`);
     const rect = parent.querySelector('svg rect');
     expect(Number(rect.getAttribute('width'))).toBeGreaterThanOrEqual(tag().length * 6); // the longer tag stays in its box
     expect(Number(rect.getAttribute('x')) + Number(rect.getAttribute('width'))).toBeLessThanOrEqual(canvas.clientWidth);
-    overlay.step(t); // past the last through spot
-    expect(countBtn().textContent).toBe(`${t + 1} / ${pts.length} thin`);
+    overlay.step(t - 1); // the last through spot
+    expect(countBtn().textContent).toBe(`${t} / ${t} through`);
+    overlay.step(1); // into the thin ones: their own count
+    expect(countBtn().textContent).toBe(`1 / ${n} thin`);
     expect(tag()).toMatch(/^thin /);
+    overlay.step(n - 1);
+    expect(countBtn().textContent).toBe(`${n} / ${n} thin`);
+    overlay.step(1); // wraps back to the first through spot
+    expect(countBtn().textContent).toBe(`1 / ${t} through`);
+  });
+
+  it('stepperText: within the current kind; a thin-only list reads today\'s text over the whole list', () => {
+    const list = [...thru(11), ...thin(20)];
+    expect(stepperText(list, 0)).toBe('1 / 11 through');
+    expect(stepperText(list, 10)).toBe('11 / 11 through');
+    expect(stepperText(list, 11)).toBe('1 / 20 thin');
+    expect(stepperText(list, 30)).toBe('20 / 20 thin');
+    expect(stepperText(thru(3), 2)).toBe('3 / 3 through');
+    for (const [i, n] of [[0, 3], [2, 3], [0, 1], [19, 20]]) {
+      expect(stepperText(thin(n), i)).toBe(THIN_SPOT_BADGE.text.stepping.replace('{i}', i + 1).replace('{n}', n));
+    }
   });
 
   it('a thin-only board keeps today\'s badge, stepping text and tag box', () => {
