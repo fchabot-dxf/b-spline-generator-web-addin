@@ -39,6 +39,7 @@ import { setEditorTab, getEditorTab } from './editor-tabs.js';
 import { createDrawerTree } from './drawer-tree.js';
 import { toolGlyphSvg } from '../editor/tool-icons.js';
 import { EDITOR_TOOL_BAR, TOOL_BAR_END, TOOL_BAR_IDS, TOOL_BAR_ICONS, registerToolBarTab, syncToolBar, toolBarParked, pictoButton } from './editor-tool-bar.js';
+import { attachControlHelp } from './control-help.js';
 import { mountIconGrid } from './icon-select.js';
 
 /** The canvas view: the shaded picture's longest side in pixels (display only; the raster keeps its 100 px/in). */
@@ -118,9 +119,11 @@ export const HEIGHT_CONTROLS = Object.freeze([
   { id: 'opacity', short: 'Opacity', group: 'brush', target: 'brush', kind: 'slider', path: ['opacity'], label: 'Opacity', step: 0.01, range: () => [0, 1], note: 'the most one stroke can do' },
   { id: 'flow', group: 'brushShape', target: 'brush', kind: 'slider', path: ['flow'], label: 'Flow', step: 0.01, range: () => [0, 1], note: 'how fast a stroke builds up to its opacity' },
   { id: 'spacing', group: 'brush', target: 'brush', kind: 'slider', path: ['spacing'], label: 'Spacing (x size)', step: 0.01, range: () => [0.01, 1] },
-  { id: 'amountIn', group: 'brushShape', target: 'brush', kind: 'slider', path: ['amountIn'], label: 'Amount (in, raise / lower)', step: 0.005, range: () => [0, 1], showWhen: (b, p, ctx) => !ctx || ctx.tool !== 'eraser' },
+  { id: 'amountIn', group: 'brushShape', target: 'brush', kind: 'slider', path: ['amountIn'], label: 'Amount (in, raise / lower)', step: 0.005, range: () => [0, 1],
+    help: 'The height one full stroke adds (Raise) or takes away (Lower) on the paint layer: its height over the surface.', showWhen: (b, p, ctx) => !ctx || ctx.tool !== 'eraser' },
   { id: 'targetIn', group: 'brushShape', target: 'brush', kind: 'slider', path: ['targetIn'], label: 'Set to height (in)', step: 0.005, range: () => [-1, 1.5], showWhen: (b, p, ctx) => !ctx || ctx.tool !== 'eraser',
-    note: '0 = transparent (no effect on the board)' },
+    note: '0 = transparent (no effect on the board)',
+    help: 'The painted height it moves toward, from the surface under the patch (0 = no change); Carved flips it.' },
   { id: 'pressureSize', group: 'brush', target: 'brush', kind: 'check', path: ['pressureSize'], label: 'Pen pressure → size' },
   { id: 'pressureOpacity', group: 'brush', target: 'brush', kind: 'check', path: ['pressureOpacity'], label: 'Pen pressure → opacity' },
   { id: 'posX', group: 'patch', target: 'patch', kind: 'slider', path: ['position', 'x'], label: 'X', step: 0.05, range: (p) => [-p.widthIn, p.widthIn] },
@@ -134,7 +137,8 @@ export const HEIGHT_CONTROLS = Object.freeze([
   { id: 'blend', group: 'stamp', target: 'patch', kind: 'choice', path: ['blend'], label: 'Blend',
     options: [['add', 'Add', 'The painted height is added to the surface'], ['max', 'Max', 'Only what stands above the surface shows; nothing is dug']] },
   { id: 'zOffset', group: 'stamp', target: 'patch', kind: 'slider', path: ['zOffset'], label: 'Z offset (in)', step: 0.005, range: () => [-1, 1],
-    note: 'added where the patch is painted' },
+    note: 'added where the patch is painted',
+    help: 'Added everywhere the patch is painted, over its painted height (into the surface when Carved).' },
   // no "On the terrain" choice: a height patch always follows the terrain, like an SVG layer (Fred 2026-11-22, "No rigid")
   { id: 'placement', group: 'stamp', target: 'patch', kind: 'choice', path: ['placement'], label: 'Thicken',
     options: [['withSurface', 'Before thicken', 'The back follows the patch'], ['afterBack', 'After thicken', 'Top only: the back stays as it is without this patch']] },
@@ -234,14 +238,18 @@ export const HEIGHT_TOOL_CONTROLS = Object.freeze([
     options: [['black', 'Black = 0', 'Black is transparent; white is the White height'], ['mid', 'Mid-grey = 0', 'Mid-grey is transparent; white raises, black lowers']],
     showWhen: (b, p, ctx) => !!ctx && !!ctx.layer && ctx.layer.kind === 'image' },
   { id: 'imageWhiteIn', group: 'layers', target: 'layer', kind: 'slider', path: ['mapping', 'whiteIn'], label: 'White height (in)', step: 0.005, range: () => [0, 2],
+    help: 'The painted height white stands for, from the surface under the patch; Carved flips it.',
     showWhen: (b, p, ctx) => !!ctx && !!ctx.layer && ctx.layer.kind === 'image' },
   { id: 'imageDarkIn', group: 'layers', target: 'layer', kind: 'slider', path: ['mapping', 'darkIn'], label: 'Black depth (in)', step: 0.005, range: () => [0, 2],
+    help: 'Mid-grey = 0: the depth black stands for, below the surface under the patch; Carved flips it.',
     showWhen: (b, p, ctx) => !!ctx && !!ctx.layer && ctx.layer.kind === 'image' && ctx.layer.mapping && ctx.layer.mapping.zero === 'mid' },
   { id: 'gradType', short: 'Type', group: 'gradient', target: 'gradient', kind: 'choice', path: ['type'], label: 'Gradient',
     options: [['linear', 'Linear', 'Along the drag'], ['radial', 'Radial', 'Round the start point; the drag length is the radius']] },
   { id: 'gradStartIn', short: 'Start', group: 'gradient', target: 'gradient', kind: 'slider', path: ['startIn'], label: 'Start height (in)', step: 0.001, range: () => [-1, 1.5],
-    note: 'exact at the start point; type any value' },
-  { id: 'gradEndIn', short: 'End', group: 'gradient', target: 'gradient', kind: 'slider', path: ['endIn'], label: 'End height (in)', step: 0.001, range: () => [-1, 1.5] },
+    note: 'exact at the start point; type any value',
+    help: 'The painted height at the start stop, from the surface under the patch (0 = no change); Carved flips it.' },
+  { id: 'gradEndIn', short: 'End', group: 'gradient', target: 'gradient', kind: 'slider', path: ['endIn'], label: 'End height (in)', step: 0.001, range: () => [-1, 1.5],
+    help: 'The painted height at the end stop, from the surface under the patch (0 = no change); Carved flips it.' },
   { id: 'gradFalloff', group: 'gradientCurve', target: 'gradient', kind: 'choice', picker: true, path: ['falloff'], label: 'Curve',
     options: Object.entries(BRUSH_FALLOFFS).map(([k, p]) => [k, p.label, p.title, falloffIcon(k)]),
     alsoSet: (prev, next, st) => (next === 'custom' && prev !== 'custom' && BRUSH_FALLOFFS[prev] && !BRUSH_FALLOFFS[prev].custom && sameCurve(st.customCurve, BRUSH_DEFAULTS.customCurve)
@@ -252,7 +260,8 @@ export const HEIGHT_TOOL_CONTROLS = Object.freeze([
   { id: 'gradMode', short: 'Mode', group: 'gradient', target: 'gradient', kind: 'choice', path: ['mode'], label: 'Mode',
     options: [['normal', 'Normal', 'The gradient covers what is there by the opacity'], ['add', 'Add', 'Adds the gradient'], ['max', 'Max', 'Only where the gradient is higher']] },
   { id: 'fillHeightIn', short: 'Height', group: 'fill', target: 'fill', kind: 'slider', path: ['heightIn'], label: 'Fill height (in)', step: 0.001, range: () => [-1, 1.5],
-    note: '0 = transparent (no effect on the board); type any value' },
+    note: '0 = transparent (no effect on the board); type any value',
+    help: 'The painted height the fill sets, from the surface under the patch (0 = no change); Carved flips it.' },
   { id: 'fillOpacity', short: 'Opacity', group: 'fill', target: 'fill', kind: 'slider', path: ['opacity'], label: 'Opacity', step: 0.01, range: () => [0, 1] },
   { id: 'importAsNew', group: 'file', target: 'file', kind: 'check', path: ['asNewPatch'], label: 'Import as a new patch (sized to the image)' },
   // slice 4 (Fred 2026-11-23): the WAND's settings (TOOL_DEFAULTS.wand)
@@ -1799,7 +1808,9 @@ function renderControl(c) {
   const [min, max] = c.range(P);
   const s = el('input', { type: 'range', id: `height_${c.id}Slider`, class: 'cad-slider', min: String(min), max: String(max), step: String(c.step) });
   const n = el('input', { type: 'number', id: `height_${c.id}`, min: String(min), max: String(max), step: String(c.step) });
-  return el('div', {}, [cad(c.label), el('div', { class: 'cad-slider-row', style: 'margin-bottom:10px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [n])]),
+  const lab = cad(c.label);
+  if (c.help) attachControlHelp(lab, [s, n], c.help, `height:${c.id}`); // what it is measured from (main/control-help.js)
+  return el('div', {}, [lab, el('div', { class: 'cad-slider-row', style: 'margin-bottom:10px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [n])]),
     c.note ? el('div', { class: 'photo-layer-note', text: c.note }) : null]);
 }
 
@@ -1835,6 +1846,8 @@ function renderBarControl(c, item, tool) {
       return b;
     })));
   }
+  // what the value is measured from (main/control-help.js): the item's title, and its '?' after the name
+  if (c.help) attachControlHelp(wrap, [wrap.querySelector('[data-height-bar]')], c.help, `height:${c.id}`);
   return wrap;
 }
 /** The bar's non-setting items, by widget id: build(item) makes the node, sync(node) refreshes it (syncHeightBar). */

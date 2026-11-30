@@ -856,6 +856,28 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
 .photo-layer-check { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0 0 10px; min-height: 28px; }
 .photo-layer-check input { width: auto; margin: 0; flex: 0 0 auto; }
 .photo-layer-note { font-size: 10px; opacity: 0.65; margin: -6px 0 8px; }
+/* CONTROL HELP (Fred 2026-11-30, main/control-help.js): what a value is measured from. A label with help keeps its words on
+   one line with a small grey '?' after them; the '?' toggles the sentence inline under the label (one open at a time). On a
+   coarse pointer the '?' is a 28 px target (--touch-target-min, styles/editor.css) whose visible circle stays 14 px; its
+   negative block margins keep the label's line as tall as before. A child block of a WRAPPING label (the Frame tab's
+   Thickness stepper) keeps its own line. */
+label.has-control-help { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 2px; }
+label.has-control-help > div { flex-basis: 100%; }
+.control-help-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: auto; height: auto;
+  min-width: 14px; min-height: 14px; padding: 0; margin: 0; border: none; background: transparent; color: inherit; cursor: help;
+  font: 600 9px/1 system-ui, sans-serif; }
+.control-help-btn::before { content: '?'; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 50%; opacity: 0.5; }
+.control-help-btn[aria-expanded="true"]::before { opacity: 0.9; }
+@media (pointer: coarse) {
+  .control-help-btn { min-width: var(--touch-target-min, 28px); min-height: var(--touch-target-min, 28px); margin-block: -7px; }
+}
+.control-help-note { flex-basis: 100%; display: block; font-size: 10px; font-weight: 400; line-height: 1.35; color: inherit; opacity: 0.75;
+  white-space: normal; text-transform: none; letter-spacing: normal; text-align: left; margin: 0 0 4px; }
+/* the editor's context bar is one line: the sentence opens as a small pop-up under its '?' (placed by main/control-help.js) */
+.control-help-note.control-help-pop { position: fixed; z-index: 10000; opacity: 1; box-sizing: border-box; padding: 6px 8px; margin: 0;
+  background: var(--surface, #fff); color: var(--text, #333); border: 1px solid var(--border, #ccc); border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
 .photo-layer-group { font-weight: 600; opacity: 0.75; margin: 10px 0 4px; }
 .photo-layer-group-note { font-weight: 400; opacity: 0.8; }
 .photo-layer-buttons { display: flex; gap: 6px; margin-bottom: 10px; }

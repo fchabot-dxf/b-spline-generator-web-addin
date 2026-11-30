@@ -137,6 +137,7 @@ export function setSectionReadOnly(stepId, readOnly, doc = document) {
         for (const el of candidates) {
             if (!('disabled' in el)) continue; // root may be a plain container, not a control itself
             if (el.closest('[data-job-lock]') !== root) continue; // a narrower nested step's own scope
+            if (el.hasAttribute('data-control-help')) continue; // a help '?' (main/control-help.js) edits nothing: still readable
             el.disabled = readOnly;
         }
     }
