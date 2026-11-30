@@ -100,7 +100,7 @@ describe('the editor view: one data with the sidebar, the fixed Wood frame row o
     mount();
     const bricks = rows().find((r) => r.dataset.stackKey === 'bricks');
     expect([...bricks.querySelectorAll('.ed-stack-sub .ed-stack-sub-name')].map((b) => b.textContent)).toEqual(['Brick frame', 'Wall']);
-    expect(FEATURE_TYPES.height.subRows({ ref: { id: 'h', raster: { cols: 1, rows: 1 } } }).map((s) => s.name)).toEqual(['Paint 1']);
+    expect(FEATURE_TYPES.height.subRows({ ref: { id: 'h', raster: { cols: 1, rows: 1 } } }).map((s) => s.name)).toEqual(['Layer 1']);
   });
 });
 

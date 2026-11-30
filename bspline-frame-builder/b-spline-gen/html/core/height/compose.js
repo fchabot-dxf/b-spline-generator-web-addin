@@ -64,7 +64,7 @@ export function normaliseMapping(m) {
 export function patchLayers(rec) {
   if (!rec) return [];
   if (isLayered(rec)) return rec.layers.map(normalisePatchLayer);
-  if (rec.raster) return [{ ...PATCH_LAYER_DEFAULTS, id: BASE_LAYER_ID, name: 'Paint 1', raster: rec.raster }];
+  if (rec.raster) return [{ ...PATCH_LAYER_DEFAULTS, id: BASE_LAYER_ID, name: 'Layer 1', raster: rec.raster }];
   return [];
 }
 

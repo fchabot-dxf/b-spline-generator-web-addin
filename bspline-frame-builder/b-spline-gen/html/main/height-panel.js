@@ -1355,7 +1355,7 @@ export async function addPaintLayer() {
   await withLoadingStage('heightPatch', async () => { raster = await encodeRaster(new Float32Array(g.cols * g.rows), g.cols, g.rows); });
   if (!find(rec.id)) return null;
   const n = patchLayers(find(rec.id)).length + 1;
-  return insertLayer({ id: newLayerId(), name: `Paint ${n}`, kind: 'paint', visible: true, opacity: 1, blend: 'normal', raster }, 'layer-add');
+  return insertLayer({ id: newLayerId(), name: `Layer ${n}`, kind: 'paint', visible: true, opacity: 1, blend: 'normal', raster }, 'layer-add');
 }
 /** Delete a layer of the active patch (never its last one: the patch's own Delete removes that). */
 export function removePatchLayer(layerId) {

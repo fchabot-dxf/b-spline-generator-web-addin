@@ -173,6 +173,8 @@ describe('the Height panel layer list', () => {
     expect(rec.layers[0].raster).toBe(base);
     expect(rec.layers).toHaveLength(2);
     expect(rec.layers[1]).toMatchObject({ kind: 'paint', visible: true, opacity: 1, blend: 'normal' });
+    // Fred 2026-11-30: inner layers are named 'Layer N' (were 'Paint N'); the base reads 'Layer 1'
+    expect(rec.layers.map((l) => l.name)).toEqual(['Layer 1', 'Layer 2']);
     expect(rec.layers[1].raster.cols).toBe(base.cols);
     expect(activePatchLayer().id).toBe(rec.layers[1].id);
     expect(window.svgEditor._undoStack.length).toBe(steps + 1);
