@@ -38,8 +38,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-interaction.js
 }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-color.js', () => ({ openColorMosaic }));
 // brickElementNodes (item 22 slice 3): a node of no brick element is just itself -- these fakes are plain lines
-vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', () => ({ applyLayerState, addLayer, syncLayerZOrder: () => {}, brickElementNodes: (editor, node) => (node ? [node] : []),
-  isUserLocked: (l) => !!(l && l.userLocked), isOnUserLockedLayer: (editor, el) => !!(editor._layers || []).find((l) => String(l.id) === String(el.layer) && l.userLocked) }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (orig) => ({ applyLayerState, addLayer, syncLayerZOrder: () => {}, brickElementNodes: (editor, node) => (node ? [node] : []),
+  isUserLocked: (l) => !!(l && l.userLocked), isOnUserLockedLayer: (editor, el) => !!(editor._layers || []).find((l) => String(l.id) === String(el.layer) && l.userLocked),
+  layerMenuLabel: (await orig()).layerMenuLabel })); // the real label (a pure read: a Vector's inner layer reads '<feature> › <layer>')
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-piece-override.js', () => ({
   pieceKindOf: (...args) => pieceKindOf(...args), applyColorOverride,
 }));
