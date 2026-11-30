@@ -63,7 +63,7 @@ async function runVectorDraw() {
   const V = VECTOR_DRAW;
   const names = ['Line: 3 real clicks + Enter = one 3-point path, one undo step, no aids left', 'Line: 3 real clicks + a double-click = one 3-point path',
     'Line: 2 real clicks + Esc = nothing added', 'Line: a real drag = one <line> (unchanged)', 'Pen: a real click = one dot of the stroke width', 'Pen: a real drag = one freehand path (unchanged)',
-    'Circle: three real corner drags onto the opposite corner stop at diameter 0.05 in, 4 corner handles left'];
+    'Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left'];
   const row = await pickLayerRow('draw', { wait: 900 });
   if (!(await exists(V.line)) || !(await js(`!!window.svgEditor?._drawPreviewLayer`))) { for (const n of names) checkRow('vector-draw', n, false, '', V.introducedBy); return; }
   // 1. Line: 3 clicks + Enter
@@ -123,13 +123,13 @@ async function runVectorDraw() {
   let c0 = await jsJSON(CIRCLE);
   const trace = [c0.r];
   for (let i = 0; i < 3 && c0.se; i++) {
-    const to = c0.anchor;
+    const to = i === 2 ? { x: c0.anchor.x - 40, y: c0.anchor.y - 40 } : c0.anchor; // the 3rd goes PAST the anchor: the circle mirrors, r stays positive
     await mouse('mouseMoved', c0.se); await mouse('mousePressed', c0.se, { buttons: 1 });
     for (let k = 1; k <= 8; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c0.se.x + (to.x - c0.se.x) * k / 8, y: c0.se.y + (to.y - c0.se.y) * k / 8, button: 'left', buttons: 1 }); await sleep(15); }
     await mouse('mouseReleased', to); await sleep(500);
     c0 = await jsJSON(CIRCLE); trace.push(c0.r);
   }
-  checkRow('vector-draw', names[6], t === 'ok' && sel === 'ok' && trace[0] > 0.05 && Math.abs(c0.r * 2 - V.minShapeIn) < 1e-6 && c0.corners === 4,
+  checkRow('vector-draw', names[6], t === 'ok' && sel === 'ok' && trace[0] > 0.05 && c0.r > 0 && c0.r * 2 >= V.minShapeIn - 1e-6 && c0.corners === 4,
     `circle r by step ${trace.map((x) => x.toFixed(5)).join(' -> ')}; final diameter ${(c0.r * 2).toFixed(6)} (min ${V.minShapeIn}); corner handles ${c0.corners}; selected ${c0.sel}; tool ${t}, select ${sel}`);
   await tool(V.select);
   if (await editorOpen()) await apply();

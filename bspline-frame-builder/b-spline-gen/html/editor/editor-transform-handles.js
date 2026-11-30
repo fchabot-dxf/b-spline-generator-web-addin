@@ -669,7 +669,7 @@ function _applyScaleToElement(state, rec, sx, sy, h, pt, altBypass, editor) {
 
     if (rec.kind === 'radius') {
         const f = h.sx ? sx : sy;
-        rec.el.attr('r', rec.r0 * f);
+        rec.el.attr('r', rec.r0 * Math.abs(f)); // |f|: dragging past the anchor mirrors the circle onto the same circle, never a negative r (SVG draws none)
         return;
     }
 

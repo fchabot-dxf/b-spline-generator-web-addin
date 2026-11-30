@@ -68,6 +68,15 @@ describe('scale drag stops at MIN_SHAPE_IN', () => {
     expect(el.bbox().w).toBeGreaterThan(0.02);
   });
 
+  it('a circle dragged past the opposite corner grows on the other side, r stays positive', () => {
+    const el = circle(0.5);
+    drag(el, 'se', { x: 4.0, y: 4.0 }); // anchor nw (4.5,4.5): n=-0.5 of o=1 -> f=-0.5
+    expect(+el._state.r).toBeGreaterThan(0);
+    expect(+el._state.r).toBeCloseTo(0.25, 9);
+    drag(el, 'se', { x: 4.5, y: 4.5 });
+    drag(el, 'se', { x: 4.4, y: 4.4 }); // tiny, past the anchor
+    expect(+el._state.r).toBeGreaterThanOrEqual(MIN_SHAPE_IN / 2 - 1e-9);
+  });
   it('mirroring past the anchor behaves as before while the size stays above the minimum', () => {
     const el = rect(0, 0, 2, 1);
     drag(el, 'e', { x: -1, y: 0.5 }); // sx = -0.5 -> |w| 1, mirrored
