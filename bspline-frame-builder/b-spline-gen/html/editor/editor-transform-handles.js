@@ -53,6 +53,18 @@ import {
 // ── Handle layout: corner + side scale handles. hx/hy give the handle
 // position as a (0..1) fraction of the bbox; ax/ay give the anchor
 // (opposite corner/side). sx/sy say which axes that handle controls.
+/** Smallest size, in inches (the editor's units ARE board inches, so no conversion), a shape may be scaled or drawn
+ *  down to. Fred 2026-11-30 (Vector Circle): "what I don't want is that it collapses to 0 radius". Applies during an edit
+ *  only; a saved shape smaller than this is never touched. */
+export const MIN_SHAPE_IN = 0.05;
+
+/** Smallest |scale factor| for an axis whose size at drag start is `size`: stops at MIN_SHAPE_IN; a shape already under it
+ *  never shrinks further (1; growing stays free); a zero size keeps the old 1 % floor. */
+function _minFactor(size) {
+    if (!(size > 1e-9)) return 0.01;
+    return size >= MIN_SHAPE_IN ? MIN_SHAPE_IN / size : 1;
+}
+
 const SCALE_HANDLES = [
     { id: 'nw', hx: 0,   hy: 0,   ax: 1,   ay: 1,   sx: true,  sy: true  },
     { id: 'n',  hx: 0.5, hy: 0,   ax: 0.5, ay: 1,   sx: false, sy: true  },
@@ -434,9 +446,17 @@ export function beginTransform(editor, handleRec, pt) {
         return rec;
     });
 
+    // The element's size along each axis at drag start, in the drag's frame (handle->anchor span / its bbox fraction).
+    const hdef = SCALE_HANDLES.find(d => d.id === handleRec.id);
+    const fx = hdef ? Math.abs(hdef.hx - hdef.ax) : 0, fy = hdef ? Math.abs(hdef.hy - hdef.ay) : 0;
+    const sizeX = fx > 0 ? Math.abs(handlePt.x - anchorPt.x) / fx : 0;
+    const sizeY = fy > 0 ? Math.abs(handlePt.y - anchorPt.y) / fy : 0;
+
     return {
         handle: handleRec,
         frame,
+        sizeX,
+        sizeY,
         anchorPt,
         handlePt,
         els,
@@ -600,7 +620,15 @@ export function applyTransformDrag(editor, state, pt, modifiers) {
 
     // Don't let an axis collapse to zero — the element would become
     // invisible and singular, and there'd be no way back.
+    // Minimum size (MIN_SHAPE_IN): an axis stops where its size would go under it; a uniform drag (corner / Shift) clamps
+    // both axes by the same factor so a circle stays round. Zero start size keeps the old 0.01 floor.
     const FLOOR = 0.01;
+    const uniform = (h.sx && h.sy) || !!mods.shift;
+    const mx = h.sx || uniform ? _minFactor(state.sizeX) : FLOOR;
+    const my = h.sy || uniform ? _minFactor(state.sizeY) : FLOOR;
+    const lx = uniform ? Math.max(mx, my) : mx, ly = uniform ? lx : my;
+    if (Math.abs(sx) < lx) sx = sx < 0 ? -lx : lx;
+    if (Math.abs(sy) < ly) sy = sy < 0 ? -ly : ly;
     if (Math.abs(sx) < FLOOR) sx = sx < 0 ? -FLOOR : FLOOR;
     if (Math.abs(sy) < FLOOR) sy = sy < 0 ? -FLOOR : FLOOR;
 
@@ -641,7 +669,7 @@ function _applyScaleToElement(state, rec, sx, sy, h, pt, altBypass, editor) {
 
     if (rec.kind === 'radius') {
         const f = h.sx ? sx : sy;
-        rec.el.attr('r', rec.r0 * f);
+        rec.el.attr('r', rec.r0 * Math.abs(f)); // |f|: dragging past the anchor mirrors the circle onto the same circle, never a negative r (SVG draws none)
         return;
     }
 

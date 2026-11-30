@@ -12,6 +12,8 @@ export const VECTOR_DRAW = {
   drag: [[0.3, 0.7], [0.45, 0.72], [0.66, 0.74]],
   penDot: [0.5, 0.5],
   penDrag: [[0.3, 0.2], [0.4, 0.26], [0.5, 0.22], [0.6, 0.28]],
+  circle: 'toolCircle', circleDrag: [[0.4, 0.5], [0.5, 0.5]], // min-shape-size: a circle shrunk by three REAL corner drags stops at 0.05 in (MIN_SHAPE_IN)
+  minShapeIn: 0.05,
   introducedBy: 'line-click-path',
 };
 export const rows = [];
@@ -60,7 +62,8 @@ async function tool(id) { const r = await realTap(id); await sleep(500); return 
 async function runVectorDraw() {
   const V = VECTOR_DRAW;
   const names = ['Line: 3 real clicks + Enter = one 3-point path, one undo step, no aids left', 'Line: 3 real clicks + a double-click = one 3-point path',
-    'Line: 2 real clicks + Esc = nothing added', 'Line: a real drag = one <line> (unchanged)', 'Pen: a real click = one dot of the stroke width', 'Pen: a real drag = one freehand path (unchanged)'];
+    'Line: 2 real clicks + Esc = nothing added', 'Line: a real drag = one <line> (unchanged)', 'Pen: a real click = one dot of the stroke width', 'Pen: a real drag = one freehand path (unchanged)',
+    'Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left'];
   const row = await pickLayerRow('draw', { wait: 900 });
   if (!(await exists(V.line)) || !(await js(`!!window.svgEditor?._drawPreviewLayer`))) { for (const n of names) checkRow('vector-draw', n, false, '', V.introducedBy); return; }
   // 1. Line: 3 clicks + Enter
@@ -108,6 +111,26 @@ async function runVectorDraw() {
   b = await jsJSON(STATE);
   checkRow('vector-draw', names[5], added(a, b) === 1 && b.last.at(-1).tag === 'path' && b.undo - a.undo === 1,
     `+${added(a, b)} (${b.last.at(-1)?.tag}, ${String(b.last.at(-1)?.d || '').slice(0, 60)}...), undo +${b.undo - a.undo}`);
+  // 7. Circle: draw by a real drag, then shrink with three real SE-corner drags onto the NW anchor
+  t = await tool(V.circle);
+  a = await jsJSON(STATE);
+  await realDrag(V.circleDrag);
+  const sel = await tool(V.select);
+  const CIRCLE = `JSON.stringify((()=>{ const ed=window.svgEditor; const c=[...ed._sketchLayer.node.querySelectorAll('circle')].pop(); const recs=(ed._transformHandles||[]);
+    const scr=(x,y)=>{ const m=ed._handleLayer.node.getScreenCTM(); return { x: m.a*x+m.c*y+m.e, y: m.b*x+m.d*y+m.f }; };
+    const se=recs.find((r)=>r.id==='se'); return { r: c ? parseFloat(c.getAttribute('r')) : -1, corners: recs.filter((r)=>['nw','ne','se','sw'].includes(r.id)).length,
+      sel: (ed._selectedElements||[]).length, se: se ? scr(se.hx, se.hy) : null, anchor: se ? scr(se.ax, se.ay) : null }; })())`;
+  let c0 = await jsJSON(CIRCLE);
+  const trace = [c0.r];
+  for (let i = 0; i < 3 && c0.se; i++) {
+    const to = i === 2 ? { x: c0.anchor.x - 40, y: c0.anchor.y - 40 } : c0.anchor; // the 3rd goes PAST the anchor: the circle mirrors, r stays positive
+    await mouse('mouseMoved', c0.se); await mouse('mousePressed', c0.se, { buttons: 1 });
+    for (let k = 1; k <= 8; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c0.se.x + (to.x - c0.se.x) * k / 8, y: c0.se.y + (to.y - c0.se.y) * k / 8, button: 'left', buttons: 1 }); await sleep(15); }
+    await mouse('mouseReleased', to); await sleep(500);
+    c0 = await jsJSON(CIRCLE); trace.push(c0.r);
+  }
+  checkRow('vector-draw', names[6], t === 'ok' && sel === 'ok' && trace[0] > 0.05 && c0.r > 0 && c0.r * 2 >= V.minShapeIn - 1e-6 && c0.corners === 4,
+    `circle r by step ${trace.map((x) => x.toFixed(5)).join(' -> ')}; final diameter ${(c0.r * 2).toFixed(6)} (min ${V.minShapeIn}); corner handles ${c0.corners}; selected ${c0.sel}; tool ${t}, select ${sel}`);
   await tool(V.select);
   if (await editorOpen()) await apply();
 }
