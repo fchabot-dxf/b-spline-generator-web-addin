@@ -8,6 +8,7 @@ import { PerlinNoise } from './noise.js';
 import { NoiseModes, NoiseMetadata } from './noise/index.js';
 import { SeedTypes } from './seed/index.js';
 import { bandActive, bandWeightGrid, bandLevelIn, BAND_APPLIES_TO, BAND_APPLIES_DEFAULT } from './flatten-band.js';
+import { textureReliefOf } from './texture-relief.js';
 
 // The board -> sample mapping generateHeightmap uses (Map Zoom + Map Offset, then the Symmetry fold). Its constants are
 // cached on the params object (a heightmap passes the same one throughout).
@@ -42,7 +43,6 @@ export function foldUV(u, v, params, out = {}) {
 //  again across +-1/(steps/2) cell around the best -- so the range is the terrain's own (to a few 1e-5 of it), not one grid's.
 export const TERRAIN_FIT_REF = Object.freeze({ intervals: 320, candidates: 8, steps: 9 });
 export const terrainFills = (params) => params.terrainFit === 'fill' && params.shapeFlat !== true;
-
 /** The generated terrain's [lowest, highest] value per inch of carve depth (max(0, h), Passes 1 + 2), from the reference
  *  sampling (TERRAIN_FIT_REF). Depends on the terrain's own settings only, never on the caller's nx / nz. */
 export function terrainFitRange(params) {
@@ -145,6 +145,9 @@ function makeTerrainSampler(params) {
   // Off (absent on every board saved before) = the formula below, untouched (tests/terrain-flat.test.js pins).
   const shapeFlat = params.shapeFlat === true;
   const surfaceZ = shapeFlat ? (Number(params.surfaceHeightIn) || 0) : 0;
+  // TEXTURE RELIEF (Fred 2026-11-30, core/texture-relief.js): on a flat board 'carved' cuts the grain DOWN from the surface
+  // height (and the Flatten band's flat from its height); a hills board never reads it
+  const carved = shapeFlat && textureReliefOf(params) === 'carved';
   const LOW = 0.22, PEAK_BASE = 0.58, PEAK_RNG = 0.42; // the valley / peak shares of the fine value (Pass 2 below)
 
   const folded = { zu: 0, zv: 0, su: 0, sv: 0 }; // foldUV's output, one object for the whole heightmap
@@ -234,7 +237,7 @@ function makeTerrainSampler(params) {
             if (texFlat > 0) g *= 1 - texFlat; // the FLATTEN BAND's texture: toward flat like Texture Strength
             if (safeMargin > 0) g *= edgeFade(u, safeMargin) * edgeFade(v, safeMargin);
             last.flatGrain = g;
-            if (shapeFlat) return g; // generateHeightmap: surface height + max(0, g) * carveZ
+            if (shapeFlat) return g; // generateHeightmap: surface height + max(0, g) * carveZ (carved: down from it)
         }
 
         if (texS !== 1) fine = lerp(0.5, fine, texS); // hills: the fine value toward the flat 0.5 (isolateSkeleton's value)
@@ -302,7 +305,7 @@ function makeTerrainSampler(params) {
         if (safeMargin > 0) h *= edgeFade(u, safeMargin) * edgeFade(v, safeMargin);
         return h;
   };
-  return { sample, shapeFlat, surfaceZ, last };
+  return { sample, shapeFlat, surfaceZ, carved, last };
 }
 
 /**
@@ -325,7 +328,7 @@ export function generateHeightmap(params, stampParams = null) {
   } = params;
 
   const heights = new Float32Array(nx * nz);
-  const { sample, shapeFlat, surfaceZ, last } = makeTerrainSampler(params);
+  const { sample, shapeFlat, surfaceZ, carved, last } = makeTerrainSampler(params);
   // TERRAIN FIT 'fill' (TERRAIN_FIT_REF above): the reference range [lo, hi] maps onto 0..carveZ; a terrain with no range
   // (hi === lo) is left as built. Not on Flat (no hills): that shape is a flat base at its surface height plus grain.
   const fitRange = terrainFills(params) ? terrainFitRange(params) : null;
@@ -339,6 +342,33 @@ export function generateHeightmap(params, stampParams = null) {
   const band = bandActive(params) ? bandWeightGrid(params, nx, nz) : null;
   const bandParts = band ? (BAND_APPLIES_TO[params.bandAppliesTo] || BAND_APPLIES_TO[BAND_APPLIES_DEFAULT]) : null;
   const bandLevel = band ? bandLevelIn(params) : 0;
+  const grainIn = (g) => { const gH = Math.max(0, g) * (carveZ || 0); return isNaN(gH) ? 0 : gH; }; // the flat grain, inches
+
+  // TEXTURE RELIEF, Carved (Fred 2026-11-30, "the untouched face stays at the plate top"): the pattern cuts down FROM the
+  // surface height -- H = surface - (gz - gzMin), gzMin = the grain's minimum over the board, so its highest point is the
+  // surface exactly; the Flatten band's flat likewise, with the minimum over the band's own points. A first pass collects
+  // the grain (the very values the loop below would sample) and the two minima; Raised / hills boards skip it (one pass,
+  // bit for bit as before).
+  let hs = null, fgs = null, gzMin = 0, bandGzMin = 0;
+  if (carved) {
+    hs = new Float64Array(nx * nz);
+    if (band) fgs = new Float64Array(nx * nz);
+    let m = Infinity, mb = Infinity;
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i, w = band ? band[k] : 0;
+        const wTex = w > 0 && bandParts.texture ? w : 0;
+        const wShape = w > 0 && bandParts.shape ? w : 0;
+        const h = wTex > 0 || wShape > 0 ? sample(i / (nx - 1), j / (nz - 1), wTex, wShape > 0) : sample(i / (nx - 1), j / (nz - 1));
+        hs[k] = h;
+        const gz = grainIn(h);
+        if (gz < m) m = gz;
+        if (wShape > 0) { fgs[k] = last.flatGrain; const gb = grainIn(last.flatGrain); if (gb < mb) mb = gb; }
+      }
+    }
+    gzMin = Number.isFinite(m) ? m : 0;
+    bandGzMin = Number.isFinite(mb) ? mb : 0;
+  }
 
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
@@ -347,18 +377,21 @@ export function generateHeightmap(params, stampParams = null) {
         const w = band ? band[j * nx + i] : 0;
         const wTex = w > 0 && bandParts.texture ? w : 0;
         const wShape = w > 0 && bandParts.shape ? w : 0;
-        const h = wTex > 0 || wShape > 0 ? sample(u, v, wTex, wShape > 0) : sample(u, v);
+        const h = hs ? hs[j * nx + i] : wTex > 0 || wShape > 0 ? sample(u, v, wTex, wShape > 0) : sample(u, v);
         let H;
-        if (shapeFlat) { // Flat (no hills): the grain alone, from the surface height
+        if (shapeFlat) { // Flat (no hills): the grain alone, from the surface height (up, or down when carved)
             const grainH = Math.max(0, h) * (carveZ || 0);
-            H = surfaceZ + (isNaN(grainH) ? 0 : grainH);
+            const gz = isNaN(grainH) ? 0 : grainH;
+            H = carved ? surfaceZ - (gz - gzMin) : surfaceZ + gz; // TEXTURE RELIEF: Carved cuts it down from the surface
         } else {
             const finalH = fitLo === null ? Math.max(0, h) * (carveZ || 0) : fitFloor + (Math.max(0, h) - fitLo) / fitSpan * ((carveZ || 0) - fitFloor);
             H = isNaN(finalH) ? 0 : finalH;
         }
         if (wShape > 0) { // the band's flat: 'Flat (no hills)' at the band's height (its grain gone where TEXTURE is flattened)
-            const gH = Math.max(0, last.flatGrain) * (carveZ || 0);
-            const flat = bandLevel + (isNaN(gH) ? 0 : gH);
+            const gH = Math.max(0, fgs ? fgs[j * nx + i] : last.flatGrain) * (carveZ || 0);
+            const gz = isNaN(gH) ? 0 : gH;
+            // TEXTURE RELIEF: the same rule as the board's grain (Carved: down from the band's height, its own minimum)
+            const flat = carved ? bandLevel - (gz - bandGzMin) : bandLevel + gz;
             H = wShape >= 1 ? flat : H + (flat - H) * wShape;
         }
         heights[j * nx + i] = H;

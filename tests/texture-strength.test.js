@@ -1,5 +1,5 @@
 /**
- * Fred 2026-11-23: Terrain Texture > Texture Strength (P.textureStrength, 0..1, default 1).
+ * Fred 2026-11-23: Terrain Texture > Texture Strength (P.textureStrength, 0..1, default 1; the slider up to 20, Fred 2026-11-30).
  * 1 / absent = today's output bit for bit; 0 = exactly 'Flat (no texture)' (isolateSkeleton), hills and shapeFlat alike.
  * Saved boards (AGENTS.md rule 3): a board with no textureStrength builds the same digests as main eb918410
  * (the three cloud boards of tests/photo-removed-pin.test.js; MIGRATIONS 'texture-strength' is a declared no-op).
@@ -39,7 +39,7 @@ describe('Texture Strength in the engine', () => {
 
 describe('Texture Strength in the panel', () => {
   it('has #textureStrengthSlider and #textureStrength, after Noise Type and before Fine Scale', () => {
-    expect(HTML).toMatch(/id="textureStrengthSlider"[^>]*max="1"[^>]*value="1"/);
+    expect(HTML).toMatch(/id="textureStrengthSlider"[^>]*max="20"[^>]*value="1"/); // up to 20x (Fred 2026-11-30)
     expect(HTML).toMatch(/id="textureStrength" value="1"/);
     const at = (s) => HTML.indexOf(s);
     expect(at('id="noiseType"')).toBeLessThan(at('id="textureStrengthSlider"'));

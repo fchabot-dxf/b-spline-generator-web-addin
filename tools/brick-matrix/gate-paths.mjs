@@ -12,6 +12,9 @@ export const BRICK_MATRIX_GATE_PATHS = [
   'bspline-frame-builder/b-spline-gen/html/core/bricks/',
   'bspline-frame-builder/b-spline-gen/html/core/state.js',
   'bspline-frame-builder/b-spline-gen/html/core/flatten-band', // the Flatten band (groups/flatten-band.mjs), + its outline
+  'bspline-frame-builder/b-spline-gen/html/core/terrain.js', // the terrain (groups/texture-relief.mjs, flatten-band.mjs)
+  'bspline-frame-builder/b-spline-gen/html/core/texture-relief.js', // Terrain Texture > Relief (groups/texture-relief.mjs)
+  'bspline-frame-builder/b-spline-gen/html/main/terrain-shape-flat.js', // its buttons + Flat (no hills)'s greyed rows
   'bspline-frame-builder/b-spline-gen/html/core/engine/',
   'bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html',
   'bspline-frame-builder/styles/',

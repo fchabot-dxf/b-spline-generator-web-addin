@@ -29,6 +29,7 @@ import { FRAME_DEFS, frameParam, normalizeFrameRecord, setFrameRecord } from '..
 import { syncFramePanel } from './frame-panel.js';
 import { syncBackFlatUI } from './back-flat-ui.js';
 import { syncFlattenBandUI } from './flatten-band-ui.js';
+import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
 import { paletteCss, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
@@ -266,6 +267,14 @@ export const MIGRATIONS = [
     // reads as 1 = the texture exactly as before (core/terrain.js), so this entry writes nothing -- DECLARED so the new
     // default is on the record (tests/texture-strength.test.js pins the heightmap digests against main eb918410).
     when: (p) => p.textureStrength === undefined,
+    apply: () => {},
+  },
+  {
+    id: 'texture-relief-raised',
+    // Fred 2026-11-30 (Terrain Texture > Relief, Raised | Carved): a board saved before it has no textureRelief; absent reads
+    // 'raised' = the grain above the surface exactly as before (core/texture-relief.js), so this entry writes nothing
+    // -- DECLARED so the default is on the record (tests/texture-relief.test.js pins the heightmap digests against main 7a7cc9c8).
+    when: (p) => p.textureRelief === undefined,
     apply: () => {},
   },
   {
@@ -799,6 +808,7 @@ export async function initApp(preview, wireGlobalEvents) {
   setUndoRestoring(false);
   syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label (the restore wrote P without events)
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
+  syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons
   updateSpacingLabels(P.widthIn, P.heightIn);
   updateSpacingLabels(P.widthIn, P.heightIn, 'exportSpacing');
 

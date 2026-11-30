@@ -222,8 +222,9 @@ export const DEFAULT = {
     // the smooth patches: 0 = fully smooth, 1 = full detail (cancels the mask).
     // Default 0.25 = subtle residue in empty zones.
     detailStrength: 0.25,
-    // textureStrength (0..1, Fred 2026-11-23): scales the whole fine texture. 1 = today's output exactly (the default; a board
-    // saved before it has no key and reads 1); 0 = the same board as 'Flat (no texture)'.
+    // textureStrength (0..20, Fred 2026-11-23; up to 20x Fred 2026-11-30 -- its slider's travel, the typed field has no limit):
+    // scales the whole fine texture. 1 = today's output exactly (the default; a board saved before it has no key and reads 1);
+    // 0 = the same board as 'Flat (no texture)'.
     textureStrength: 1,
     detailDensityRespectSymmetry: true,
     smoothRespectSymmetry: true,
@@ -258,6 +259,9 @@ export const DEFAULT = {
     // on top (core/terrain.js). Absent on a saved board = false = the hills, exactly as before (tests/terrain-flat.test.js).
     surfaceHeightIn: 0,
     shapeFlat: false,
+    // TERRAIN TEXTURE > Relief (Fred 2026-11-30, core/texture-relief.js): on a Flat (no hills) board 'carved' cuts the
+    // grain down from the surface height. Absent on a saved board = 'raised' = exactly as before (tests/texture-relief.test.js).
+    textureRelief: 'raised',
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
@@ -632,7 +636,7 @@ export function loadLastSession() {
 export function updateP(key, value) {
     if (typeof value === 'number' && isNaN(value)) return;
 
-    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'symmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
+    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'symmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
     const boolParams = [
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',
