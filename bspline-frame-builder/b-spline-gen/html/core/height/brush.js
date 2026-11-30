@@ -32,13 +32,114 @@ export const BRUSH_MODES = Object.freeze(['raise', 'lower', 'set', 'smooth', 'er
  *  - square: Chebyshev in the tip frame -- square + Linear = a crisp chamfer (a bevel), square + Plateau = a flat top;
  *  - chisel: a flat blade -- the falloff across its thickness (kR) only, full strength along it, square ends.
  * `seedRoundness`: picking the tip while the roundness is still 1 starts it there (the panel's alsoSet; never a rule).
+ *
+ * The STAMP shapes (Fred 2026-11-30: "a dot/stamp tool in Pixel, with a stamp selector and size: round, square are obvious,
+ * but lozenge, star, donut, +5") are rows of this SAME table, laid by the same dab (main/height-panel.js, the Stamp tool):
+ *  - `brush: true`  the brush's Tip picker lists it (round, square, chisel -- the brush's three, unchanged);
+ *  - `stamp: true`  the Stamp tool's Shape picker lists it (the ten below, round and square included);
+ *  - `circumR`      the tip's bounding-circle radius in its own `dist` frame at R = 1 (the Stamp's Size is the DIAMETER of
+ *                   that circle: the stamp lays the dab at R = Size / 2 / circumR). round 1, square sqrt 2;
+ *  - `rings`        the outline, closed rings of [u, v] in that frame at R = 1 (even-odd: the donut's hole is its 2nd ring):
+ *                   the picker's icon and the Stamp cursor, from the one declaration.
+ * A new shape's `dist` is its signed distance NORMALISED (sdfTip below): R x (1 + sdf / depth), sdf = the shape's signed
+ * distance at circumradius 1 (< 0 inside), depth = its deepest inside point -- 0 at that point, R on the outline, > R outside,
+ * so the falloff / hardness read it like a radius (a regular polygon's: its own gauge, exactly; hardness 1 = a crisp edge).
  */
-export const BRUSH_TIPS = Object.freeze({
-  round: Object.freeze({ label: 'Round', title: 'A circle (an ellipse when squashed)', box: 'ellipse', dist: (u, v, R, k) => Math.hypot(u, v / k) }),
-  square: Object.freeze({ label: 'Square', title: 'A square: with a Linear falloff, a chamfer (bevel)', box: 'rect', dist: (u, v, R, k) => Math.max(Math.abs(u), Math.abs(v) / k) }),
-  chisel: Object.freeze({ label: 'Chisel', title: 'A flat blade: the falloff across its thickness only, square ends', box: 'rect', seedRoundness: 0.25,
-    dist: (u, v, R, k) => (Math.abs(u) <= R ? Math.abs(v) / k : Infinity) }),
+/** iq's polygon signed distance (< 0 inside; any winding). */
+function polygonSdf(pts) {
+  return (x, y) => {
+    let d = (x - pts[0][0]) ** 2 + (y - pts[0][1]) ** 2, s = 1;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i++) {
+      const ex = pts[j][0] - pts[i][0], ey = pts[j][1] - pts[i][1], wx = x - pts[i][0], wy = y - pts[i][1];
+      const t = Math.min(1, Math.max(0, (wx * ex + wy * ey) / (ex * ex + ey * ey)));
+      const bx = wx - ex * t, by = wy - ey * t;
+      d = Math.min(d, bx * bx + by * by);
+      const c1 = y >= pts[i][1], c2 = y < pts[j][1], c3 = ex * wy > ey * wx;
+      if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+    }
+    return s * Math.sqrt(d);
+  };
+}
+/** `n` points on a circle of radius `r` round [cx, cy], from angle `a0` (degrees), counter-clockwise. */
+const circlePts = (n, r, a0 = 0, cx = 0, cy = 0) => Array.from({ length: n }, (_, i) => { const a = ((a0 + (360 * i) / n) * Math.PI) / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+/** The STAMP_SHAPE_GEOMETRY numbers (declared once; the shapes below read them). */
+export const STAMP_SHAPE_GEOMETRY = Object.freeze({
+  starInner: 0.382,   // the star's inner radius (a regular pentagram)
+  donutInner: 0.5,    // the donut's hole radius
+  crossHalfWidth: 0.3, // the cross's arm half-width (its arm ends touch the bounding circle)
+  crescentCut: Object.freeze({ cx: 0.4, cy: 0, r: 0.8 }), // the circle cut out of the unit disc
+  depthGrid: 128,     // the deepest-point search grid (sdfTip)
 });
+const G = STAMP_SHAPE_GEOMETRY;
+/** The heart: the classic parametric curve, centred on its smallest bounding circle and scaled into the unit one. */
+const HEART = (() => {
+  const raw = Array.from({ length: 96 }, (_, i) => { const t = (2 * Math.PI * i) / 96, s = Math.sin(t); return [16 * s * s * s, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]; });
+  const far = (cy) => Math.max(...raw.map(([x, y]) => Math.hypot(x, y - cy)));
+  let lo = -17, hi = 13;
+  for (let i = 0; i < 60; i++) { const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3; if (far(a) < far(b)) hi = b; else lo = a; }
+  const cy = (lo + hi) / 2, k = far(cy);
+  return raw.map(([x, y]) => [x / k, (y - cy) / k]);
+})();
+const STAR = Array.from({ length: 10 }, (_, i) => { const a = ((90 + 36 * i) * Math.PI) / 180, r = i % 2 ? G.starInner : 1; return [r * Math.cos(a), r * Math.sin(a)]; });
+const CROSS = (() => { const w = G.crossHalfWidth, L = Math.sqrt(1 - w * w); return [[L, w], [w, w], [w, L], [-w, L], [-w, w], [-L, w], [-L, -w], [-w, -w], [-w, -L], [w, -L], [w, -w], [L, -w]]; })();
+const CRESCENT_RINGS = (() => {
+  const { cx, cy, r } = G.crescentCut;
+  // the two circles meet at x = (1 + cx^2 - r^2) / (2 cx) (cy 0): the outer arc round the back, the cut arc back inside
+  const xi = (1 + cx * cx - r * r) / (2 * cx), a = Math.acos(xi), b = Math.atan2(Math.sqrt(1 - xi * xi), xi - cx);
+  const arc = (n, from, to, R, ox, oy) => Array.from({ length: n + 1 }, (_, i) => { const t = from + ((to - from) * i) / n; return [ox + R * Math.cos(t), oy + R * Math.sin(t)]; });
+  return [[...arc(48, a, 2 * Math.PI - a, 1, 0, 0), ...arc(32, 2 * Math.PI - b, b, r, cx, cy).slice(1, -1)]];
+})();
+/** A stamp row from a signed distance at circumradius 1 (`sdf`, < 0 inside): its normalised `dist` (see above). The depth
+ *  (the deepest inside point's distance to the outline) is found once, on a grid, at the first dab. */
+function sdfTip(label, title, sdf, rings, extra = {}) {
+  let depth = 0;
+  const deep = () => {
+    if (depth > 0) return depth;
+    const n = G.depthGrid;
+    let best = Math.max(0, -sdf(0, 0));
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) best = Math.max(best, -sdf(-1 + (2 * i) / n, -1 + (2 * j) / n));
+    depth = best;
+    return depth;
+  };
+  return Object.freeze({ label, title, box: 'ellipse', circumR: 1, stamp: true, rings, sdf, ...extra, depth: deep,
+    dist: (u, v, R, k) => R * (1 + sdf(u / R, v / (k * R)) / deep()) });
+}
+const polyTip = (label, title, pts, extra) => sdfTip(label, title, polygonSdf(pts), [pts], extra);
+export const BRUSH_TIPS = Object.freeze({
+  round: Object.freeze({ label: 'Round', title: 'A circle (an ellipse when squashed)', box: 'ellipse', dist: (u, v, R, k) => Math.hypot(u, v / k),
+    brush: true, stamp: true, circumR: 1, rings: [circlePts(64, 1)] }),
+  square: Object.freeze({ label: 'Square', title: 'A square: with a Linear falloff, a chamfer (bevel)', box: 'rect', dist: (u, v, R, k) => Math.max(Math.abs(u), Math.abs(v) / k),
+    brush: true, stamp: true, circumR: Math.SQRT2, rings: [[[1, 1], [-1, 1], [-1, -1], [1, -1]]] }),
+  chisel: Object.freeze({ label: 'Chisel', title: 'A flat blade: the falloff across its thickness only, square ends', box: 'rect', seedRoundness: 0.25,
+    dist: (u, v, R, k) => (Math.abs(u) <= R ? Math.abs(v) / k : Infinity), brush: true }),
+  // the Stamp's own shapes (Fred 2026-11-30)
+  // the lozenge = the square turned 45 degrees (its vertices on the bounding circle): L1, |u| + |v|, exactly
+  lozenge: Object.freeze({ label: 'Lozenge', title: 'A diamond (the square turned 45 degrees)', box: 'ellipse', dist: (u, v, R, k) => Math.abs(u) + Math.abs(v) / k,
+    stamp: true, circumR: 1, rings: [[[1, 0], [0, 1], [-1, 0], [0, -1]]] }),
+  star: polyTip('Star', 'A five-pointed star', STAR),
+  donut: sdfTip('Donut', 'A ring: the hole half the size', (x, y) => Math.abs(Math.hypot(x, y) - (1 + G.donutInner) / 2) - (1 - G.donutInner) / 2,
+    [circlePts(64, 1), circlePts(64, G.donutInner).reverse()]),
+  triangle: polyTip('Triangle', 'An equilateral triangle, point up', circlePts(3, 1, 90)),
+  hexagon: polyTip('Hexagon', 'A regular hexagon', circlePts(6, 1, 0)),
+  cross: polyTip('Cross', 'A plus sign', CROSS),
+  heart: polyTip('Heart', 'A heart', HEART),
+  crescent: sdfTip('Crescent', 'A crescent moon', (x, y) => { const { cx, cy, r } = G.crescentCut; return Math.max(Math.hypot(x, y) - 1, r - Math.hypot(x - cx, y - cy)); }, CRESCENT_RINGS),
+});
+/** The Stamp tool's shapes, in the picker's order (BRUSH_TIPS rows with `stamp`). */
+export const STAMP_SHAPES = Object.freeze(Object.keys(BRUSH_TIPS).filter((k) => BRUSH_TIPS[k].stamp));
+/** The brush's Tip picker's tips (BRUSH_TIPS rows with `brush`). */
+export const BRUSH_TIP_KEYS = Object.freeze(Object.keys(BRUSH_TIPS).filter((k) => BRUSH_TIPS[k].brush));
+/** The Stamp tool's settings at the start of a session (UI state, like the brush's; main/height-panel.js TOOL_DEFAULTS). */
+export const STAMP_DEFAULTS = Object.freeze({ shape: 'round', sizeIn: 0.5, rotation: 0 });
+/**
+ * The brush ONE stamp is laid with: brush `b` (its mode, opacity, amount / target, hardness, falloff -- the brush's own) on
+ * stamp settings `st` (STAMP_DEFAULTS' shape): its tip = the shape, its R = Size / 2 / circumR (Size = the bounding
+ * circle's diameter), its angle = the stamp's Rotation, never squashed, never turned by a stroke, no pen-pressure size.
+ */
+export function stampBrush(b, st) {
+  const tip = BRUSH_TIPS[st.shape] && BRUSH_TIPS[st.shape].stamp ? st.shape : STAMP_DEFAULTS.shape;
+  return { ...b, tip, sizeIn: st.sizeIn / BRUSH_TIPS[tip].circumR, angle: Number.isFinite(st.rotation) ? st.rotation : 0, roundness: 1, followStroke: false, pressureSize: false };
+}
 
 /** Alt held while painting with the Brush (slice 3b, Fred 2026-11-22): that stroke's mode (Photoshop's Alt). */
 export const BRUSH_ALT_MODE = Object.freeze({ raise: 'lower', lower: 'raise' });

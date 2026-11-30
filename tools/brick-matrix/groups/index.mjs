@@ -26,6 +26,7 @@ import * as flattenBand from './flatten-band.mjs';
 import * as textureRelief from './texture-relief.mjs';
 import * as vectorDraw from './vector-draw.mjs';
 import * as clipStockTop from './clip-stock-top.mjs';
+import * as pixel from './pixel.mjs';
 
 const MODULES = {
   wall: wall,
@@ -49,6 +50,7 @@ const MODULES = {
   strokes: strokes,
   blind: blind,
   'flatten-band': flattenBand, // Surface > Flatten band (Fred 2026-11-25): the flat on the frame outline; off = bit-identical
+  pixel: pixel, // the Pixel tab's tools (Fred 2026-11-30: the Stamp): real pointer, the layer changes inside the shape only
   'texture-relief': textureRelief, // Terrain Texture > Relief (Fred 2026-11-30): Carved cuts a flat board's grain down; Undo back
   'vector-draw': vectorDraw, // Vector Line / Pen with real pointer input (Fred 2026-11-30): Line clicks = a path, Pen click = a dot
   'clip-stock-top': clipStockTop, // Stock > Flatten above the stock top (Fred 2026-11-30): the 3D top cut at Carve Depth; Undo back

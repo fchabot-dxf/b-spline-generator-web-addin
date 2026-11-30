@@ -81,7 +81,7 @@ describe('the Brush section: no presets, Tip and Falloff picked separately', () 
     expect(extras()).toEqual([true, true, true]);
   });
   it('each Tip and each Falloff option shows a drawn icon (with its name)', () => {
-    for (const k of Object.keys(BRUSH_TIPS)) { const b = choice('tip', k); expect(b.querySelector('svg'), k).toBeTruthy(); expect(b.textContent).toMatch(BRUSH_TIPS[k].label); }
+    for (const k of Object.keys(BRUSH_TIPS).filter((x) => BRUSH_TIPS[x].brush)) { const b = choice('tip', k); expect(b.querySelector('svg'), k).toBeTruthy(); expect(b.textContent).toMatch(BRUSH_TIPS[k].label); }
     for (const k of Object.keys(BRUSH_FALLOFFS)) { const b = choice('falloff', k); expect(b.querySelector('svg'), k).toBeTruthy(); expect(b.textContent).toMatch(BRUSH_FALLOFFS[k].label); }
   });
   it('Build up: a checkbox, ON by default (slice 1), never switched by a tip or falloff choice', () => {

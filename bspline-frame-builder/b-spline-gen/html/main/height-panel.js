@@ -16,7 +16,7 @@ import { P, scheduleSessionSave, lastResult } from '../core/state.js';
 import { scheduleUndoSnapshot } from '../core/history.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { encodeRaster, decodedRaster, ensureRasterDecoded, RASTER_ENC_U16 } from '../core/height/raster.js';
-import { BRUSH_DEFAULTS, BRUSH_MODES, BRUSH_FALLOFFS, BRUSH_TIPS, BRUSH_ALT_MODE, brushFalloff, createStroke, curveFromPoints, curvePointsFromProfile } from '../core/height/brush.js';
+import { BRUSH_DEFAULTS, BRUSH_MODES, BRUSH_FALLOFFS, BRUSH_TIPS, BRUSH_TIP_KEYS, STAMP_SHAPES, STAMP_DEFAULTS, BRUSH_ALT_MODE, brushFalloff, createStroke, curveFromPoints, curvePointsFromProfile, stampBrush } from '../core/height/brush.js';
 import { liftPiece, placePiece, shiftMask } from '../core/height/move.js';
 import { getHeightStockReport, stockMessage, stockRoomMessage, stockRoomShort } from '../core/stock.js';
 import { _isTypingTarget } from '../editor/dom.js';
@@ -77,6 +77,18 @@ function tipIcon(key) {
     : `<circle cx="9" cy="9" r="${r}" fill="${ink}" fill-opacity="0.3" stroke="${ink}" stroke-width="1.5"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="flex:none;">${shape}</svg>`;
 }
+/** A stamp shape's outline (BRUSH_TIPS `rings`, its dist frame at R = 1) as an SVG path at scale `s` round [x, y]: +v is UP
+ *  (SVG y down), turned `deg` counter-clockwise. The Shape picker's icons and the Stamp cursor draw from it. */
+function stampPath(key, s, x = 0, y = 0, deg = 0) {
+  const tip = BRUSH_TIPS[key] || BRUSH_TIPS.round, a = (deg * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
+  const f = (n) => String(Math.round(n * 1e5) / 1e5); // (the module's fmt is declared below: the table's icons are made first)
+  return tip.rings.map((ring) => `M${ring.map(([u, v]) => `${f(x + s * (cs * u - sn * v))} ${f(y - s * (sn * u + cs * v))}`).join('L')}Z`).join('');
+}
+/** The Stamp Shape picker's icons: each shape's outline (stampPath) filling its bounding circle, 18 px (the tile scales it). */
+function stampIcon(key) {
+  const ink = HEIGHT_VIEW.outline, tip = BRUSH_TIPS[key] || BRUSH_TIPS.round;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="flex:none;"><path d="${stampPath(key, 8 / tip.circumR, 9, 9)}" fill="${ink}" fill-opacity="0.3" fill-rule="evenodd" stroke="${ink}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+}
 /** The Falloff row's icons (slice 3c): each profile across the brush (hardness 0, so the shape shows), 26 x 18 px. Custom
  *  is drawn as an example curve with its points (it is the user's own). */
 function falloffIcon(key) {
@@ -100,8 +112,9 @@ export const HEIGHT_CONTROLS = Object.freeze([
     options: BRUSH_MODES.filter((m) => m !== 'erase').map((m) => [m, MODE_LABELS[m][1], MODE_LABELS[m][2]]) },
   // Fred 2026-11-22 (slice 3c, "we just pick square or round and pick separately a falloff profile"): no presets -- the TIP
   // row, then the FALLOFF row, each option with its own small drawn icon (an option's 4th entry, read by renderControl)
-  { id: 'tip', group: 'brushShape', target: 'brush', kind: 'choice', picker: true, path: ['tip'], label: 'Tip',
-    options: Object.entries(BRUSH_TIPS).map(([k, t]) => [k, t.label, t.title, tipIcon(k)]),
+  // (the brush's own tips: BRUSH_TIPS rows with `brush`; the Stamp's shapes are its own picker, stampShape)
+  { id: 'tip', group: 'brushShape', target: 'brush', kind: 'choice', picker: true, path: ['tip'], label: 'Tip', showWhen: (b, p, ctx) => !ctx || !isStampTool(ctx.tool),
+    options: BRUSH_TIP_KEYS.map((k) => [k, BRUSH_TIPS[k].label, BRUSH_TIPS[k].title, tipIcon(k)]),
     // a tip with a declared seedRoundness (the chisel's flat blade) starts there while the roundness is still 1
     alsoSet: (prev, next, brush) => (next !== prev && BRUSH_TIPS[next] && BRUSH_TIPS[next].seedRoundness && brush.roundness === 1 ? { roundness: BRUSH_TIPS[next].seedRoundness } : null) },
   // Fred 2026-11-22: the shape of the roll-off outside the hard core (core/height/brush.js BRUSH_FALLOFFS)
@@ -166,6 +179,12 @@ export const HEIGHT_TOOLS = Object.freeze([
   // `key` e (Fred 2026-11-23, "have you tried erasing? it doesnt work"): E is the eraser in every tab -- here it was Draw's
   // hidden one (the vector eraser, which leaves heights untouched); editor-interaction.js clicks the [data-key] button on screen
   Object.freeze({ id: 'eraser', icon: '⌫', iconFrom: 'toolErase', key: 'e', label: 'Eraser', title: 'Erase toward transparent (0) with the picked brush', brush: { mode: 'erase' }, leads: ['brushShape', 'tip'] }),
+  // Fred 2026-11-30 ("a dot/stamp tool in Pixel, with a stamp selector and size"): the STAMP -- each click lays ONE shape
+  // (core/height/brush.js BRUSH_TIPS rows with `stamp`) through the brush's own dab, in the brush's mode / opacity / amount /
+  // hardness / falloff (`brush`: it paints with the shared brush, like the Brush; `stamp`: one dab per click, its own Shape,
+  // Size and Rotation, TOOL_DEFAULTS.shapeStamp). Its Shape is the side panel's picker (visual), the falloff the brush's.
+  // Its label is "Shape stamp" (advisor review 2026-11-30): the patch's Relief / Blend branch is already titled "Stamp"
+  Object.freeze({ id: 'shapeStamp', icon: '◉', label: 'Shape stamp', title: 'Click: one shape (pick it in the panel) at the Size and Rotation, painted in the brush\'s mode (Alt: Raise <-> Lower)', brush: { mode: null }, stamp: true, leads: ['stampShape', 'brushShape', 'palette'] }),
   // owner 2026-11-27 ("marquee can be bundled with diff shapes"): ONE Marquee button; its shape (Rectangle | Ellipse) is the
   // `selShape` setting; `iconShapes` = the Draw button whose svg the rail button wears for each shape. The gestures stay
   // GESTURES.selectRect / selectEllipse (GESTURES.marquee dispatches to the chosen one)
@@ -197,6 +216,8 @@ export const TOOL_DEFAULTS = Object.freeze({
   gradient: GRADIENT_DEFAULTS,
   fill: FILL_DEFAULTS,
   file: Object.freeze({ asNewPatch: false }),
+  // the Stamp tool (Fred 2026-11-30): its shape, size (the bounding circle's diameter) and rotation
+  shapeStamp: STAMP_DEFAULTS,
 });
 /** A group's place in the panel: first (default), `after: true` (at the end) or `follows: <group id>` (right after it). */
 export const HEIGHT_TOOL_GROUPS = Object.freeze([
@@ -208,12 +229,16 @@ export const HEIGHT_TOOL_GROUPS = Object.freeze([
   // slice 3 (Fred 2026-11-22: "a brush shape tool too, square, circle, bevel brush, angle adjustment")
   // the tip extras show only for a square / chisel tip (a round brush is set by its falloff; slice 3b / 3c)
   Object.freeze({ id: 'move', label: 'Select', note: 'drag: lift the selection (none: the whole layer) -- it floats until Enter / Drop; Esc / Cancel puts it back; Alt+drag: the outline only; arrows: 1 px, Shift: 10 px', needsPatch: true, showWhen: (ctx) => ctx.tool === 'move' }),
-  Object.freeze({ id: 'tip', label: 'Square / chisel tip', showWhen: (ctx) => usesBrush(ctx.tool) && (ctx.brush.tip || 'round') !== 'round', follows: 'brushShape' }),
+  Object.freeze({ id: 'tip', label: 'Square / chisel tip', showWhen: (ctx) => usesBrush(ctx.tool) && !isStampTool(ctx.tool) && (ctx.brush.tip || 'round') !== 'round', follows: 'brushShape' }),
+  // the Stamp (Fred 2026-11-30): its Shape picker in the side panel (visual: "the brick picker is amazing, reuse it"); its
+  // Size and Rotation on the context bar (`inBar`)
+  Object.freeze({ id: 'stampShape', label: 'Stamp shape', note: 'click the patch: one shape', showWhen: (ctx) => isStampTool(ctx.tool) }),
+  Object.freeze({ id: 'stampBar', label: 'Shape stamp', showWhen: (ctx) => isStampTool(ctx.tool), inBar: true }),
   Object.freeze({ id: 'wand', label: 'Magic wand', note: 'tap a height on the patch', needsPatch: true, showWhen: (ctx) => ctx.tool === 'wand', inBar: true }),
   // slice 5: the eyedropper's note, the shared Sample choice, and the grey palette (the patch's grey mapping + swatches)
   Object.freeze({ id: 'eyedropper', label: 'Eyedropper', note: 'tap the patch: its height becomes the Set target', needsPatch: true, showWhen: (ctx) => ctx.tool === 'eyedropper' }),
   Object.freeze({ id: 'sample', label: 'Sample', needsPatch: true, showWhen: (ctx) => ctx.tool === 'wand' || ctx.tool === 'eyedropper', inBar: true }),
-  Object.freeze({ id: 'palette', label: 'Grey palette', note: 'pick a grey: the Set height (mid-grey = no change)', showWhen: (ctx) => ctx.tool === 'brush' || ctx.tool === 'eyedropper' }),
+  Object.freeze({ id: 'palette', label: 'Grey palette', note: 'pick a grey: the Set height (mid-grey = no change)', showWhen: (ctx) => ctx.tool === 'brush' || ctx.tool === 'eyedropper' || isStampTool(ctx.tool) }),
   // owner 2026-11-27 ("those extra features are better in a contextual toolbar"): the selection's compact controls are each
   // selection tool's row of the context bar -- no side-panel section (`inBar`)
   Object.freeze({ id: 'select', label: 'Selection', needsPatch: true, inBar: true }),
@@ -315,6 +340,14 @@ export const HEIGHT_TOOL_CONTROLS = Object.freeze([
   { id: 'angle', group: 'tip', target: 'brush', kind: 'slider', path: ['angle'], label: 'Angle (degrees)', step: 1, range: () => [0, 180],
     note: 'counter-clockwise; with Turn with the stroke, from the drag direction', showWhen: (b) => (b.tip || 'round') !== 'round' },
   { id: 'followStroke', group: 'tip', target: 'brush', kind: 'check', path: ['followStroke'], label: 'Turn with the stroke', showWhen: (b) => (b.tip || 'round') !== 'round' },
+  // the STAMP (Fred 2026-11-30): the Shape -- the app's one picker (a chip, tapped open to the icon grid: renderControl's
+  // `picker`, main/icon-select.js mountIconGrid), each tile the shape's own outline (BRUSH_TIPS `rings`)
+  { id: 'stampShape', group: 'stampShape', target: 'shapeStamp', kind: 'choice', picker: true, path: ['shape'], label: 'Shape',
+    options: STAMP_SHAPES.map((k) => [k, BRUSH_TIPS[k].label, BRUSH_TIPS[k].title, stampIcon(k)]) },
+  { id: 'stampSizeIn', short: 'Size', group: 'stampBar', target: 'shapeStamp', kind: 'slider', path: ['sizeIn'], label: 'Stamp size (in)', step: 0.01, range: () => [0.02, 4],
+    note: 'the diameter of the circle round the shape' },
+  { id: 'stampRotation', short: 'Turn', group: 'stampBar', target: 'shapeStamp', kind: 'slider', path: ['rotation'], label: 'Stamp rotation (degrees)', step: 1, range: () => [-180, 180],
+    note: 'counter-clockwise on the board' },
 ]);
 /**
  * The Height tab's OPTIONS BAR (Fred 2026-11-23: "In height this space is dead, use it to display information or input fields"):
@@ -505,6 +538,8 @@ function cancelStroke() {
 export const ERASE_SCALE = Object.freeze({ raise: (b) => b.amountIn, lower: (b) => b.amountIn, set: (b) => Math.abs(b.targetIn) });
 /** True for a HEIGHT_TOOLS row that paints with the brush (the Brush, the Eraser): they share its picker and settings. */
 function usesBrush(toolId) { const t = HEIGHT_TOOLS.find((x) => x.id === toolId); return !!(t && t.brush); }
+/** True for a HEIGHT_TOOLS row that lays one shape per click (the Stamp). */
+function isStampTool(toolId) { const t = HEIGHT_TOOLS.find((x) => x.id === toolId); return !!(t && t.stamp); }
 /** The brush a stroke of tool `toolId` paints with -- the ONE place the sign is applied: the shared brush; the tool's own mode
  *  (the Eraser's 'erase', never inverted); else, when Invert XOR Alt (slice 5), the opposite: BRUSH_ALT_MODE's raise <-> lower,
  *  a Set target T -> -T (Smooth unchanged). The brush's own settings are never rewritten. */
@@ -551,6 +586,25 @@ function endStroke() {
   if (st) st.s.finish(); // a followStroke tap's one dab
   if (!st || !st.s.bbox) return _chain;
   return commitWorking(st.id, 'stroke');
+}
+// ── the Stamp (Fred 2026-11-30): ONE shape per click, through the stroke above (one dab, one commit = one undo step) ─────
+let _stampTap = null; // { pt, alt, pressure } between the press and the release
+/** One stamp at editor point `pt`: the shared brush for tool `toolId` (strokeBrush: Invert / Alt) as the stamp's tip, size
+ *  and rotation (core/height/brush.js stampBrush), laid as a one-dab stroke -- the same createStroke, selection mask and
+ *  commit as a brush tap. Resolves when it is stored (nothing is stored when it touched no pixel). */
+function stampAt(pt, e, pressure = 1, toolId = 'shapeStamp') {
+  dropHeightMove();
+  if (!beginStroke(pt, pressure, stampBrush(strokeBrush(toolId, e), _tools.shapeStamp))) return _chain;
+  return endStroke();
+}
+/** A stamp through the same path as a click: board inches (+Y up), `over` = stamp settings (shape / sizeIn / rotation)
+ *  and `brush` = brush settings for this one only. Resolves when it is stored. (Tests, probes.) */
+export function stampHeight([X, Y], over = {}, brush = {}) {
+  const was = { st: _tools.shapeStamp, b: _brush };
+  _tools.shapeStamp = { ...was.st, ...over };
+  _brush = { ..._brush, ...brush };
+  try { return stampAt({ x: X + P.widthIn / 2, y: P.heightIn / 2 - Y }, null); }
+  finally { _tools.shapeStamp = was.st; _brush = was.b; }
 }
 /** The pointer's travel direction on the board (degrees, +Y up), once it has gone a little way: the followStroke cursor. */
 function trackDir(pt) {
@@ -641,6 +695,12 @@ const GESTURES = {
   selectLasso: selectGesture('lasso'),
   gradient: { start: (pt) => beginGradient(pt), move: (pt) => moveGradient(pt), end: () => endGradient(), cancel: () => cancelGradient() },
   fill: { start: (pt) => beginFill(pt), move: () => {}, end: () => endFill(), cancel: () => { _fillTap = false; } },
+  // the Stamp (Fred 2026-11-30): ONE shape per click, laid on the release at the PRESS point (a drag adds nothing: one stamp
+  // per click), with the press's Alt and pen pressure
+  shapeStamp: { start: (pt, e) => { const rec = activeHeightLayer(); _stampTap = rec && patchGrid(rec) ? { pt, alt: !!(e && e.altKey), pressure: pressureOf(e) } : null; return !!_stampTap; },
+    move: (pt) => { _hover = pt; drawCursor(); },
+    end: () => { const t = _stampTap; _stampTap = null; return t ? stampAt(t.pt, { altKey: t.alt }, t.pressure) : _chain; },
+    cancel: () => { _stampTap = null; } },
   // slice 4: the wand picks on release (a tap), at the press point, with the press's Shift / Alt
   eyedropper: { start: (pt) => { _eyeTap = pt; return true; }, move: () => {}, end: () => { const p = _eyeTap; _eyeTap = null; if (p) eyedropAt(p); return _chain; }, cancel: () => { _eyeTap = null; } },
   // the wand's click is its selection gesture; a press INSIDE the selection that then travels is the Move instead (no wand pick)
@@ -1654,6 +1714,13 @@ function drawCursor() {
     ? `M${fmt(-R)} ${fmt(-ry)}H${fmt(R)}V${fmt(ry)}H${fmt(-R)}Z`
     : `M${fmt(-R)} 0A${fmt(R)} ${fmt(ry)} 0 1 0 ${fmt(R)} 0A${fmt(R)} ${fmt(ry)} 0 1 0 ${fmt(-R)} 0Z`);
   ring.setAttribute('transform', `translate(${fmt(_hover.x)} ${fmt(_hover.y)}) rotate(${fmt(-deg)})`);
+  // the Stamp (Fred 2026-11-30): the SHAPE's own outline at its Size and Rotation (the stamp's tip, BRUSH_TIPS `rings`)
+  if (isStampTool(_tool)) {
+    const st = _tools.shapeStamp, sb = stampBrush(_brush, st);
+    ring.setAttribute('d', stampPath(sb.tip, sb.sizeIn / 2, 0, 0, sb.angle));
+    ring.setAttribute('transform', `translate(${fmt(_hover.x)} ${fmt(_hover.y)})`);
+    ring.setAttribute('fill-rule', 'evenodd');
+  }
   ring.setAttribute('stroke', HEIGHT_VIEW.ring);
   ring.setAttribute('stroke-width', fmt(1.5 * px));
   ring.style.display = _tool === 'move' || (SELECT_TOOLS.includes(_tool) && insideSelection(_hover, null)) ? 'none' : ''; // inside a selection the pointer moves it: a move cursor, no ring
@@ -1879,6 +1946,13 @@ const HEIGHT_BAR_WIDGETS = Object.freeze({
       for (const b of node.querySelectorAll('[data-height-bar-action]')) b.style.display = _float ? '' : 'none';
     },
   },
+  // the Stamp's '⋯' (Fred 2026-11-30): the edge (Hardness, the Falloff picker) and the Amount / Set height are the brush's
+  // panel controls (its Brush section, shown while the Stamp is armed) -- this button takes you there
+  falloffLink: {
+    build: () => el('div', { class: 'height-bar-item', style: 'display:flex; align-items:center; gap:5px;' }, [
+      el('button', { type: 'button', class: 'cad-btn cad-btn-secondary', 'data-height-bar-action': 'falloffLink', text: 'Edge, falloff, amount ▸', title: 'The edge (Hardness, Falloff) and the Amount / Set height: the side panel\'s Brush section', style: `${BAR_TOUCH} padding:0 8px;` })]),
+    sync: () => {},
+  },
   // the stock range, short, from heightStockLines (the panel's own function)
   stock: {
     build: () => el('div', { class: 'height-bar-item height-bar-stock', role: 'status', title: 'The board against the stock: the deepest point above the carve floor, the highest under the stock top', style: 'font-size:11px; margin-left:auto;' }),
@@ -1942,6 +2016,7 @@ function wireHeightBar(bar) {
     const a = e.target.closest('[data-height-bar-action]');
     const kind = a && a.getAttribute('data-height-bar-action');
     if (kind === 'greyChip') { const g = byId('heightGroup_palette'); if (g && typeof g.scrollIntoView === 'function') g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (kind === 'falloffLink') { const f = byId('heightGroup_brushShape'); if (f && typeof f.scrollIntoView === 'function') f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (kind === 'moveDrop') dropHeightMove();
     else if (kind === 'moveCancel') cancelHeightMove();
   });
@@ -2248,7 +2323,7 @@ export function syncHeightTab() {
 /** Test / host hook. */
 export function _resetHeightPanelForTests() {
   if (_boxRO.ro) _boxRO.ro.disconnect(); _boxRO.el = null; _boxRO.ro = null;
-  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
+  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _stampTap = null; _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
   _hooks = { onChange: () => {} };
   if (_g) _g.remove();
   _g = null; _images.clear(); _live.id = null; _live.canvas = null; _live.frame = 0;
