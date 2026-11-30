@@ -10,10 +10,16 @@
 const SEND_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
   + ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
   + '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>';
+/** An 18 px download glyph (an arrow into a tray): the website's Download ▾ on the phone. */
+const DOWNLOAD_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+  + ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+  + '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>';
 
 export const HEADER_BUTTON_FACES = Object.freeze({
   btnDownload: Object.freeze({
-    web: Object.freeze({ label: 'STEP', title: 'Download the STEP file', phoneIcon: null }),
+    // Fred 2026-11-30 ("all download options in the same button"): the website's button opens the Download menu
+    // (main/download-menu.js DOWNLOAD_FORMATS: STEP, STL, SVG); inside Fusion it stays the one Send
+    web: Object.freeze({ label: 'Download ▾', title: 'Download: STEP, STL or SVG', phoneIcon: DOWNLOAD_ICON }),
     fusion: Object.freeze({ label: 'Send to Fusion', title: 'Send to Fusion', phoneIcon: SEND_ICON }),
   }),
 });

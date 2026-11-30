@@ -60,6 +60,7 @@ import { initJobTimelineStrip } from './job-timeline-strip.js';
 import { mountControlHelp } from './control-help.js';
 import { openJobStepTarget } from './job-timeline-open.js';
 import { bindHeaderAndSettings } from './header-controls.js';
+import { downloadEditorSvg } from '../editor/tools/action-tools.js';
 import { paintBuildInfo } from './build-badge.js';
 import { installErrorRing } from './copy-diagnostics.js';
 import { wireGlobalEvents } from './global-events.js';
@@ -67,7 +68,7 @@ import { installGestureWatch, holdLoadingStage, releaseHeldStage } from '../core
 import { applyFrameLabels } from '../core/frame-labels.js';
 import { applyHeaderFace } from '../core/header-faces.js';
 import {
-    onGenerate, onFusionApply, executeExport, closeWizard,
+    onGenerate, onFusionApply, executeExport, exportStl, closeWizard,
 } from './export-flow.js';
 
 let preview = null;
@@ -194,6 +195,9 @@ document.addEventListener('DOMContentLoaded', () => {
         onGenerate,
         onFusionApply,
         onWizardExport: () => executeExport(preview),
+        // the website's Download ▾ (main/download-menu.js): STL, and the editor's own Download SVG
+        onDownloadStl: () => exportStl(preview),
+        onDownloadSvg: () => downloadEditorSvg(window.svgEditor),
         onWizardCancel: closeWizard,
     });
     if (window.initBsplineTheme) window.initBsplineTheme();

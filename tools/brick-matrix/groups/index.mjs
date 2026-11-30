@@ -27,6 +27,7 @@ import * as textureRelief from './texture-relief.mjs';
 import * as vectorDraw from './vector-draw.mjs';
 import * as clipStockTop from './clip-stock-top.mjs';
 import * as pixel from './pixel.mjs';
+import * as stlExport from './stl-export.mjs';
 
 const MODULES = {
   wall: wall,
@@ -54,6 +55,7 @@ const MODULES = {
   'texture-relief': textureRelief, // Terrain Texture > Relief (Fred 2026-11-30): Carved cuts a flat board's grain down; Undo back
   'vector-draw': vectorDraw, // Vector Line / Pen with real pointer input (Fred 2026-11-30): Line clicks = a path, Pen click = a dot
   'clip-stock-top': clipStockTop, // Stock > Flatten above the stock top (Fred 2026-11-30): the 3D top cut at Carve Depth; Undo back
+  'stl-export': stlExport, // the export wizard's Download STL (Fred 2026-11-30): real taps (desktop + phone touch), the .stl parsed + watertight
   // 'photo-layer' RETIRED with the photo (Fred 2026-11-23, "Remove photo"): every row drove the removed Surface > Photo
   // section / Photo tab; a saved photo board's build is pinned in tests/photo-removed-pin.test.js instead
 };

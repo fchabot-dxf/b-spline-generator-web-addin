@@ -15,7 +15,10 @@
 
 import { P, lastResult, isFusionMode, RESOLUTIONS, flushSessionSave } from '../core/state.js';
 import { resolveGrid } from '../core/terrain.js';
-import { frameSendPayload } from './frame-panel.js';
+import { frameSendPayload, currentFrameSolidSpec } from './frame-panel.js';
+import { buildStlSolid, writeBinaryStl, stlFileName, STL_UNITS, STL_UNITS_DEFAULT } from '../core/stl-writer.js';
+import { mbText } from '../core/stl/libraries.js';
+import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
 import { sendTargetPayload } from './send-targets.js';
 import { currentProjectName } from './cloud-project-manager.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
@@ -822,4 +825,63 @@ async function downloadFiles({ shared, heights, offsetPts, unstamped, selectedVa
 
     if (btn) { btn.disabled = false; btn.textContent = 'Export STEP ✨'; }
     closeWizard();
+}
+
+// ── STL download (Fred 2026-11-30: "In the web app I'd want STL export") ───────────────────────────────────────────────
+
+/** The STL's entry in the website's Download ▾ menu (main/download-menu.js): its id and its resting label (the label it
+ *  gets back after a build). */
+export const STL_BUTTON = Object.freeze({ id: downloadItemId('stl'), label: DOWNLOAD_FORMATS.find((f) => f.id === 'stl').label, busy: 'Building STL…' });
+
+/**
+ * The STL of the board as lastResult holds it (core/stl-writer.js): the heights + the Thicken back at lastResult's grid,
+ * trimmed to the frame (currentFrameSolidSpec, the 3D view's own trim), turned to P.exportOrientation, in P.stlUnits
+ * (absent = mm). Pure of the DOM. Returns { bytes (ArrayBuffer), fileName, triangles, volumeIn3, nx, nz } or null with no
+ * build yet.
+ */
+export function buildStlFile(result = lastResult, { projectName = currentProjectName() } = {}) {
+    if (!result || !result.heights || !(result.nx > 1) || !(result.nz > 1)) return null;
+    const solid = buildStlSolid({
+        heights: result.heights, nx: result.nx, nz: result.nz, widthIn: P.widthIn, heightIn: P.heightIn,
+        offsetPts: result.thickenData?.offsetPts || null,
+        frameSpec: currentFrameSolidSpec(P.widthIn, P.heightIn),
+    });
+    const units = STL_UNITS[P.stlUnits] ? P.stlUnits : STL_UNITS_DEFAULT;
+    const bytes = writeBinaryStl(solid, { orientation: P.exportOrientation, units, header: `B-Spline Generator STL, ${STL_UNITS[units].label}, ${P.exportOrientation}` });
+    return { bytes, fileName: stlFileName(projectName), triangles: solid.triangles, volumeIn3: solid.volume, nx: result.nx, nz: result.nz, units };
+}
+
+/** The browser's download of the STL (FileSaver's saveAs when the page has it, as the STEP download; else a link). */
+function _saveStl(bytes, fileName) {
+    const blob = new Blob([bytes], { type: 'model/stl' });
+    if (typeof saveAs === 'function') { saveAs(blob, fileName); return; }
+    if (typeof document === 'undefined' || !URL.createObjectURL) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+/** Download ▾ > STL (the website's header menu, main/download-menu.js): built at the EXPORT resolution (withExportResolution, as the
+ *  STEP), under its loading card, then saved; a toast names the file, its size and its triangle count. */
+export async function exportStl(preview) {
+    const btn = typeof document !== 'undefined' ? document.getElementById(STL_BUTTON.id) : null;
+    if (btn) { btn.disabled = true; btn.textContent = STL_BUTTON.busy; }
+    beginLoadingSequence('stlExport');
+    let out = null;
+    try {
+        await withExportResolution(preview, () => withLoadingStage('stlBuild', async () => { out = buildStlFile(); }));
+        if (!out) { showToast('Nothing to export yet: the 3D board is still building', 'warn'); return null; }
+        _saveStl(out.bytes, out.fileName);
+        showToast(`${out.fileName}: ${mbText(out.bytes.byteLength)}, ${out.triangles.toLocaleString()} triangles (${STL_UNITS[out.units].label})`, 'ok');
+        closeWizard();
+        return out;
+    } catch (e) {
+        console.error('STL export failed:', e);
+        showToast(`STL export failed: ${e && e.message ? e.message : e}`, 'warn');
+        return null;
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = STL_BUTTON.label; }
+    }
 }

@@ -18,14 +18,15 @@ const $ = (id) => document.getElementById(id);
 describe('the Send button faces', () => {
   beforeEach(() => { document.body.innerHTML = '<nav class="cad-navbar"><button id="btnDownload">STEP</button></nav>'; });
 
-  it('Fusion: the full label and a phone icon; the website: STEP, no icon', () => {
+  it('Fusion: the full label and a phone icon; the website: Download ▾ (its menu, Fred 2026-11-30) and a phone icon', () => {
     expect(HEADER_BUTTON_FACES.btnDownload.fusion).toMatchObject({ label: 'Send to Fusion' });
     expect(HEADER_BUTTON_FACES.btnDownload.fusion.phoneIcon).toMatch(/^<svg /);
-    expect(HEADER_BUTTON_FACES.btnDownload.web).toMatchObject({ label: 'STEP', phoneIcon: null });
+    expect(HEADER_BUTTON_FACES.btnDownload.web).toMatchObject({ label: 'Download ▾' });
+    expect(HEADER_BUTTON_FACES.btnDownload.web.phoneIcon).toMatch(/^<svg /);
   });
 
-  it('the phone icon fits the phone button (no clipping at 390 px)', () => {
-    const w = Number(/width="(\d+)"/.exec(HEADER_BUTTON_FACES.btnDownload.fusion.phoneIcon)[1]);
+  it.each(['fusion', 'web'])('the %s phone icon fits the phone button (no clipping at 390 px)', (mode) => {
+    const w = Number(/width="(\d+)"/.exec(HEADER_BUTTON_FACES.btnDownload[mode].phoneIcon)[1]);
     expect(PHONE_BUTTON_PX).toBe(36);
     expect(w).toBeLessThanOrEqual(PHONE_BUTTON_PX - 12); // the phone rule takes the padding to 0; 6 px clear each side
   });
@@ -38,8 +39,8 @@ describe('the Send button faces', () => {
     expect(b.classList.contains(FACE_CLASSES.hasPhoneIcon)).toBe(true);
     expect([b.title, b.getAttribute('aria-label')]).toEqual(['Send to Fusion', 'Send to Fusion']);
     applyHeaderFace(b, 'web');
-    expect(b.textContent).toBe('STEP');
-    expect(b.classList.contains(FACE_CLASSES.hasPhoneIcon)).toBe(false);
+    expect(b.querySelector(`.${FACE_CLASSES.label}`).textContent).toBe('Download ▾');
+    expect(b.classList.contains(FACE_CLASSES.hasPhoneIcon)).toBe(true);
   });
 
   it('a busy text rewrites the label and keeps the icon', () => {

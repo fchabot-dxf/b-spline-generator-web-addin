@@ -55,6 +55,7 @@ export const LOADING_STAGES = {
   cloudLoad: { group: 'waiting', label: 'loading from the cloud', surface: 'card' },
   cloudSave: { group: 'waiting', label: 'saving to the cloud', surface: 'card' },
   stepExport: { group: 'computing', label: 'writing the files', surface: 'card' },
+  stlBuild: { group: 'computing', label: 'building the STL', surface: 'card' }, // the STL download (main/export-flow.js exportStl)
   // item 70: a Send from the Fusion palette -- the palette's own steps, then Fusion's (data/fusion-send-stages.js,
   // the add-in reports each as 'import_stage' {id}); all cards
   // Apply's first step: the editor's commit (the drawing saved, the session written) before the carve + build
@@ -79,6 +80,7 @@ export const LOADING_SEQUENCES = {
   projectLoad: { stages: ['cloudLoad', 'restore', 'heightMask', 'rebuild'] },
   sessionRestore: { stages: ['heightMask', 'rebuild'], surface: 'card' }, // item 37: a page load's restore, one build
   export: { stages: ['heightMask', 'rebuild', 'stepExport'] },
+  stlExport: { stages: ['heightMask', 'rebuild', 'stlBuild'] }, // the masks + build run only when Export resolution differs
   send: { stages: ['heightMask', 'rebuild', 'stepBuild', 'transfer', ...FUSION_SEND_STAGES.stages.map((st) => st.id)] },
 };
 
