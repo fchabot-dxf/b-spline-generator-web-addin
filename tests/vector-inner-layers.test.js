@@ -225,6 +225,17 @@ describe('selecting an inner layer = the drawing target (today\'s active-layer r
     await selectEditorRow('layer:1');
     expect(editorSelection()).toEqual({ key: 'layer:1', sub: '1' }); // a one-layer Vector: its one inner row
   });
+  it('the phone\'s folded list (the Vector row + its selected inner row): a tap anywhere on a row unfolds it, its edge too', async () => {
+    const ed = mount();
+    window.matchMedia = (q) => ({ matches: q.includes('max-width: 767px'), media: q, addEventListener() {}, removeEventListener() {} });
+    const made = addInnerLayer(ed, '0');
+    await selectEditorRow('layer:0', made.id);
+    expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
+    expect(edCard('layer:0').classList.contains('sub-selected')).toBe(true); // the folded list shows its inner row too (as Pixel's)
+    edCard('layer:0').querySelector(':scope > .layer-card-head').click(); // beside the name: the row's edge
+    expect($('editorLayerStack').classList.contains('is-folded')).toBe(false);
+    expect(ed._activeLayer).toBe(made.id); // unfolding picks nothing
+  });
   it('the editor\'s chevron folds / unfolds the inner rows', async () => {
     const ed = mount();
     addInnerLayer(ed, '0');

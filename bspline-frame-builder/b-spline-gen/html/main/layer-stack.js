@@ -1378,12 +1378,17 @@ function initEditorStack() {
     const caret = e.target.closest('[data-ed-caret]');
     if (caret) { toggleSubs(STACK_VIEWS.editor, caret.dataset.edCaret); return; }
     const row = e.target.closest('[data-ed-select]');
-    if (!row) return;
-    const key = row.dataset.edSelect, sub = row.dataset.edSub != null ? row.dataset.edSub : null;
-    const L = editorStackLayout(), sel = editorSelection();
+    const L = editorStackLayout();
+    const folded = L.fold && byId(STACK_VIEWS.editor.pane)?.classList.contains('is-folded');
+    // the phone: a tap ANYWHERE on the folded list's rows unfolds it ('tap it to unfold', EDITOR_STACK_LAYOUTS) -- a Vector /
+    // Pixel shows its row AND its selected inner row there; a tap on a row's edge, beside its name, used to do nothing
+    // (measured: the brick matrix's phone Fit row, its click landing on the row head)
+    if (!row && !(folded && e.target.closest('[data-stack-key], [data-stack-fixed]'))) return;
+    const key = row ? row.dataset.edSelect : null, sub = row && row.dataset.edSub != null ? row.dataset.edSub : null;
+    const sel = editorSelection();
     const same = sel.key === key && String(sel.sub ?? '') === String(sub ?? '');
     // the phone: a tap on the folded list unfolds it; a tap on the selected row folds it back (picking another row folds too)
-    if (L.fold && byId(STACK_VIEWS.editor.pane)?.classList.contains('is-folded')) {
+    if (folded) {
       _edFolded = false; refreshEditorStack();
       document.dispatchEvent(new CustomEvent(STACK_UNFOLDED_EVENT)); // the drawer makes room for the whole list
       return;
