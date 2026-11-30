@@ -41,13 +41,24 @@ export function selectionScreenBox(ed = editor()) {
   return box;
 }
 
-/** Places (or hides) the selection bar: centred over the selection, kept inside the canvas host. */
+/** The selection's box grown by its transform handles on screen (the rotate knob stands above the box): the bar keeps
+ *  clear of them (Fred 2026-11-30, a shot: "in vector the menu is over the handle"). */
+export function selectionWithHandlesBox(ed = editor()) {
+  const box = selectionScreenBox(ed);
+  const layer = box && ed && ed._handleLayer && ed._handleLayer.node;
+  if (!layer || typeof layer.getBoundingClientRect !== 'function' || !(layer.childNodes && layer.childNodes.length)) return box;
+  const r = layer.getBoundingClientRect();
+  if (!r.width && !r.height) return box;
+  return { left: Math.min(box.left, r.left), top: Math.min(box.top, r.top), right: Math.max(box.right, r.right), bottom: Math.max(box.bottom, r.bottom) };
+}
+
+/** Places (or hides) the selection bar: centred over the selection and its handles, kept inside the canvas host. */
 export function syncSelectionBar() {
   const bar = $('editorSelectionBar');
   const host = bar && bar.parentElement;
   if (!bar || !host) return;
   const ed = editor();
-  const box = ed && SELECTION_BAR_MODES.includes(ed._currentMode) ? selectionScreenBox(ed) : null;
+  const box = ed && SELECTION_BAR_MODES.includes(ed._currentMode) ? selectionWithHandlesBox(ed) : null;
   if (!box) { bar.style.display = 'none'; return; }
   bar.style.display = 'flex';
   const h = host.getBoundingClientRect(), b = bar.getBoundingClientRect();

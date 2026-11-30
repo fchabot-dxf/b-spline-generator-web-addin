@@ -132,7 +132,10 @@ export function renderTransformHandles(editor) {
     const thin = sz * 4;
     const flatH = dist(worldOf(0.5, 0), worldOf(0.5, 1)) < thin; // no height
     const flatW = dist(worldOf(0, 0.5), worldOf(1, 0.5)) < thin; // no width
-    const usable = (h) => !((flatH && h.sy) || (flatW && h.sx));
+    // Small in BOTH directions (a shrunk circle, a tiny dot): that rule would drop every scale handle and the shape could
+    // never be scaled back up (Fred 2026-11-30: "if i reduce it past a certain amount it looses its scale handle"). It is
+    // not flat, just small: keep the four CORNERS (they scale both ways); the side handles stay dropped.
+    const usable = (h) => (flatH && flatW ? (h.sx && h.sy) : !((flatH && h.sy) || (flatW && h.sx)));
 
     // Scale handles — white square with blue border.
     for (const h of SCALE_HANDLES) {

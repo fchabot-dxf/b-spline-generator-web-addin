@@ -33,6 +33,21 @@ describe('the editor chrome: tools-only rows', () => {
     expect($('toolFit').style.display).toBe('');
   });
 
+  it('the bar sits above the transform handles too: the rotate knob above the box is never under it (Fred 2026-11-30)', () => {
+    const bar = $('editorSelectionBar'), host = bar.parentElement;
+    host.getBoundingClientRect = () => rect(0, 0, 390, 600);
+    bar.getBoundingClientRect = () => rect(0, 0, 200, 48);
+    window.svgEditor._selectedElements = [{ node: { getBoundingClientRect: () => rect(100, 300, 200, 400) } }];
+    window.svgEditor._handleLayer = { node: { childNodes: [1, 2], getBoundingClientRect: () => rect(95, 240, 205, 405) } }; // knob 60 px up
+    syncSelectionBar();
+    expect(parseFloat(bar.style.top) + 48).toBeLessThanOrEqual(240); // the bar's bottom clears the knob's top
+    window.svgEditor._handleLayer = { node: { childNodes: [], getBoundingClientRect: () => rect(0, 0, 0, 0) } }; // no handles drawn
+    syncSelectionBar();
+    expect(parseFloat(bar.style.top)).toBe(300 - 48 - 10);
+    delete window.svgEditor._handleLayer;
+    window.svgEditor._selectedElements = [];
+  });
+
   it('a selection shows the bar, placed above it inside the canvas host; deselecting hides it', () => {
     const bar = $('editorSelectionBar'), host = bar.parentElement;
     host.getBoundingClientRect = () => rect(0, 0, 390, 600);

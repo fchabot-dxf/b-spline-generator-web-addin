@@ -319,6 +319,13 @@ describe('renderTransformHandles: single-selection handle placement', () => {
     expect(e).toMatchObject({ hx: 4, hy: 1, ax: 0, ay: 1 });
   });
 
+  it('a shape shrunk small in BOTH directions keeps its four corner scale handles (Fred 2026-11-30); a flat line keeps only its ends', () => {
+    const ids = (el) => renderTransformHandles(mockEditor([el], { _handleLayer: mockHandleLayer() })).filter((r) => r.kind === 'scale').map((r) => r.id).sort();
+    expect(ids(mockCircleEl({ cx: 0, cy: 0, r: 0.1 }))).toEqual(['ne', 'nw', 'se', 'sw']); // 0.2 wide and tall: smaller than two handles
+    expect(ids(mockRectEl({ x: 0, y: 0, width: 4, height: 0.05 }))).toEqual(['e', 'w']); // a flat line: unchanged
+    expect(ids(mockRectEl({ x: 0, y: 0, width: 4, height: 2 }))).toHaveLength(8); // a normal shape: unchanged
+  });
+
   it('a 30°-rotated element: handles sit on its OWN rotated corners, not the world-AABB', () => {
     const rad = (30 * Math.PI) / 180;
     const cos = Math.cos(rad), sin = Math.sin(rad);
