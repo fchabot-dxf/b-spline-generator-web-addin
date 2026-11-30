@@ -408,6 +408,12 @@ document.addEventListener('editorTabChanged', (e) => {
   if (ed) drawFrameProfile(ed); // F9: the shape handles show in the Frame tab only
 });
 
+/** The frame's 3D spec on a W x H board (editor-frame-profile.js frameSolidSpec), or null with no frame: the ONE read the
+ *  3D view's trim (setFrameProvider) and the STL download (export-flow.js exportStl) share. */
+export function currentFrameSolidSpec(W, H) {
+  return frameSolidSpec(FRAME_DEFS, getFrameRecord(), { widthIn: W, heightIn: H });
+}
+
 /** The frame as fb_engine/send_frame.py reads it, or null when no frame is chosen. Fred ("no send frame"): it rides
  *  in the one Send's payload (export-flow.js `frame`); the add-in builds it right after the B-spline body. */
 export function frameSendPayload() {
@@ -1046,7 +1052,7 @@ export function initFramePanel() {
   // pushFrameHistory() step so Ctrl+Z on the Frame tab undoes it.
   setFrameClearHandler(() => editFrameNow({ templateId: null, params: {} })); // NOW: the Clear records what it left
   // F7: the 3D preview asks with the grid size it is actually drawing.
-  AppState.preview?.setFrameProvider?.((W, H) => frameSolidSpec(FRAME_DEFS, getFrameRecord(), { widthIn: W, heightIn: H }));
+  AppState.preview?.setFrameProvider?.(currentFrameSolidSpec);
   const tplSel = $('frameTemplate');
   const woodSel = $('frameAppearance');
   if (!tplSel || !woodSel) return;

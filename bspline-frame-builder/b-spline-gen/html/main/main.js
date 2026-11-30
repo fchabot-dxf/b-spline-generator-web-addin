@@ -67,7 +67,7 @@ import { installGestureWatch, holdLoadingStage, releaseHeldStage } from '../core
 import { applyFrameLabels } from '../core/frame-labels.js';
 import { applyHeaderFace } from '../core/header-faces.js';
 import {
-    onGenerate, onFusionApply, executeExport, closeWizard,
+    onGenerate, onFusionApply, executeExport, exportStl, closeWizard,
 } from './export-flow.js';
 
 let preview = null;
@@ -194,6 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onGenerate,
         onFusionApply,
         onWizardExport: () => executeExport(preview),
+        onWizardStl: () => exportStl(preview),
         onWizardCancel: closeWizard,
     });
     if (window.initBsplineTheme) window.initBsplineTheme();

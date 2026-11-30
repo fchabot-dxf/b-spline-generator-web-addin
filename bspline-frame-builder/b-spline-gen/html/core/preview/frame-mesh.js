@@ -672,10 +672,28 @@ export function applyFrameToPanel(THREE, panelMesh, grid, spec, edgeSampler) {
   if (!spec) { geom.setIndex(full.slice()); return []; }
   const { W, H, nx, nz, botPos } = grid;
   // Grid-fine loops: the edge wall must follow the terrain top even without bars.
-  const { cell, outer, inner, panel } = frameLoopsWorld(spec, grid);
+  const loops = frameLoopsWorld(spec, grid);
+  const { cell, outer, inner } = loops;
   const pos = geom.attributes.position.array;
   const attrs = {};
   for (const nm of ['color', 'uv', 'normal']) if (geom.attributes[nm]) attrs[nm] = geom.attributes[nm];
+  const { kept: keptFinal, rim, windowed } = trimPanelToSpec(pos, full, grid, spec, attrs, loops);
+  const win = spec.insetWindow;
+  geom.setIndex(keptFinal);
+  return _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs, cell, outer, inner, spec, win, windowed, rim, edgeSampler });
+}
+
+/**
+ * The panel's TRIM to a frame spec, as one pure step (the 3D view's applyFrameToPanel and the STL download,
+ * core/stl-writer.js, both read it): `full` (indices into `pos`) clipped to the panel loop (the lip, else the
+ * outline: clipPanelToOutline) and, with an inset window, the window's hole cut out exactly (_polyMinusRect).
+ * Returns { kept, rim, windowed }: `kept` = the triangles of `full` that stay whole, `rim` = the clipped pieces'
+ * own geometry ({ position, index, <attr>... }), `windowed` = the hole in world coordinates (or null).
+ * `loops` = frameLoopsWorld(spec, grid) when the caller already has it.
+ */
+export function trimPanelToSpec(pos, full, grid, spec, attrs = {}, loops = frameLoopsWorld(spec, grid)) {
+  const { W, H } = grid;
+  const { cell, panel } = loops;
   const { kept, rim } = clipPanelToOutline(pos, full, panel, attrs, cell); // F22: the lip, else the outline
   const names = Object.keys(attrs);
   // The inset window is a literal hole -- no panel triangle may stay inside it. World mapping per this
@@ -717,7 +735,11 @@ export function applyFrameToPanel(THREE, panelMesh, grid, spec, edgeSampler) {
       }
     }
   }
-  geom.setIndex(keptFinal);
+  return { kept: keptFinal, rim, windowed };
+}
+
+/** applyFrameToPanel's meshes after the trim: the rim, and on a solid panel the edge wall, the bars and the window. */
+function _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs, cell, outer, inner, spec, win, windowed, rim, edgeSampler }) {
   const extra = [];
   if (rim.index.length) {
     const g = new THREE.BufferGeometry();

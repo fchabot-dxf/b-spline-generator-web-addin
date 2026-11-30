@@ -1409,6 +1409,15 @@
             </select>
           </div>
 
+          <!-- the STL download's units (P.stlUnits, core/stl-writer.js STL_UNITS; absent = mm) -->
+          <label class="cad-label">STL Units</label>
+          <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
+            <select id="stlUnits" style="width:100%; border:none; background:transparent; font-size:11px;">
+              <option value="mm" selected>mm</option>
+              <option value="in">inches</option>
+            </select>
+          </div>
+
           <label class="cad-label">Carve Direction</label>
           <div class="cad-nested-input" style="width:100%;">
             <select id="carveDirection" style="width:100%; border:none; background:transparent; font-size:11px;">
@@ -1686,6 +1695,9 @@
       </div>
       <div class="cad-modal-footer">
         <button id="btnWizardCancel" class="cad-btn cad-btn-secondary">Cancel</button>
+        <!-- the STL download (Fred 2026-11-30, main/export-flow.js exportStl): the whole carved piece as one watertight
+             solid, at the Export resolution, in Export Settings' STL units and orientation -->
+        <button id="btnWizardStl" class="cad-btn cad-btn-secondary" title="The carved piece as one closed STL (top, back, walls; trimmed to the frame) at the Export resolution, in the STL units of Export Settings">Download STL</button>
         <button id="btnWizardExport" class="cad-btn cad-btn-primary">Export STEP ✨</button>
       </div>
     </div>

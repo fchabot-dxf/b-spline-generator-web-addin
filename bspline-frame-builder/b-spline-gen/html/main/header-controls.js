@@ -1,7 +1,7 @@
 /**
  * Header / settings-panel button wiring. Owns:
  *   - The "STEP" / "Send to Fusion" header button (mode-aware).
- *   - The export-wizard cancel/run buttons.
+ *   - The export-wizard cancel/run buttons (Export STEP, Download STL).
  *   - The "Download Add-in" button (main/addin-download.js: the OS's installer, else the ZIP).
  *   - The app-refresh (cache-bust) button.
  *   - The "Random seed" button.
@@ -23,7 +23,7 @@ import { pullSketchFromFusion } from '../core/fusion-bridge.js';
 import { offeredSendTargets } from './send-targets.js';
 import { bindAddinDownloadButton, renderAddinInstallSection } from './addin-download.js';
 
-export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onWizardCancel }) {
+export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onWizardStl, onWizardCancel }) {
     const btnDownload = document.getElementById('btnDownload'); // STEP / Send to Fusion
     if (btnDownload) btnDownload.addEventListener('click', () => {
         if (isFusionMode) onFusionApply(preview);
@@ -34,6 +34,8 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
 
     const btnWizardExport = document.getElementById('btnWizardExport');
     if (btnWizardExport) btnWizardExport.addEventListener('click', onWizardExport);
+    // the STL download, beside Export STEP (main/export-flow.js exportStl / STL_BUTTON)
+    if (onWizardStl) document.getElementById('btnWizardStl')?.addEventListener('click', onWizardStl);
 
     document.getElementById('btnPullFromFusion')?.addEventListener('click', pullSketchFromFusion);
     document.getElementById('btnMainLayersPullFusion')?.addEventListener('click', pullSketchFromFusion);

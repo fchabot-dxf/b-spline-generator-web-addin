@@ -65,6 +65,7 @@ export const REBUILD_INERT_KEYS = new Set([
     'sculptBotRadius', 'sculptBotStrength', 'sculptBotNoiseScale',
     'decalOpacity',
     'stlFitOnInsert', // read only by main/stl-panel.js when an STL is added
+    'stlUnits', // read only by the STL download (main/export-flow.js exportStl)
 ]);
 const _objectIds = new WeakMap();
 let _nextObjectId = 1;

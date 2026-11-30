@@ -325,6 +325,9 @@ export const DEFAULT = {
     extraThickenThinFalloff: 0.05,
     // Export Configuration
     exportOrientation: 'z-up',
+    // the STL download's units (Fred 2026-11-30, core/stl-writer.js STL_UNITS: 'mm' | 'in'); a board saved before it has
+    // none and reads this default, mm -- the STL is the only reader (core/engine/rebuild.js REBUILD_INERT_KEYS)
+    stlUnits: 'mm',
     // Flat border (RETIRING, Fred 2026-11-25: the Flatten band replaces it; main/flatten-band-ui.js shows its slider only on a
     // board that uses it, edgeMarginIn > 0, which keeps building exactly as before -- core/terrain.js edgeFade)
     edgeMarginIn: 0,
@@ -639,7 +642,7 @@ export function loadLastSession() {
 export function updateP(key, value) {
     if (typeof value === 'number' && isNaN(value)) return;
 
-    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'symmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
+    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'symmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
     const boolParams = [
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',
