@@ -23,7 +23,7 @@ import { showToast } from '../core/toast.js';
 import { FRAME_DEFS, findFrameTemplate } from '../core/frame-record.js';
 import { editFetch, bindEditPasswordSettings } from './edit-password.js';
 import { withLoadingStage, beginLoadingSequence, whileAskingUser } from '../core/loading-signal.js';
-import { renderPmToolbar, syncPmToolbar } from './pm-toolbar.js';
+import { renderPmToolbar, syncPmToolbar, PM_PLACES } from './pm-toolbar.js';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 function getApiUrl() {
@@ -216,7 +216,8 @@ function openModal() {
   _modal.style.display = 'flex';
   _modal.setAttribute('aria-hidden', 'false');
 
-  renderPmToolbar(document.getElementById('fmToolbarActions')); // the one declared toolbar (main/pm-toolbar.js), once
+  // the one declared button table (main/pm-toolbar.js), each button in the bar it declares, once
+  for (const [place, id] of Object.entries(PM_PLACES)) renderPmToolbar(document.getElementById(id), place);
   grabDomRefs();
   wireModalListeners();
   applyViewModeToToggle();

@@ -27,15 +27,30 @@ describe('the Project Manager toolbar, declared once', () => {
 });
 
 describe('rendered and synced', () => {
-  beforeEach(() => { document.body.innerHTML = '<div id="fmToolbarActions"></div>'; renderPmToolbar(document.getElementById('fmToolbarActions')); });
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="fmToolbarActions"></div><div id="fmSelbarActions"></div>';
+    renderPmToolbar(document.getElementById('fmToolbarActions'));
+    renderPmToolbar(document.getElementById('fmSelbarActions'), 'selbar');
+  });
   const $ = (id) => document.getElementById(id);
   it('in order; a divider before the selection group; Delete red and last; Save keeps its label hook; rendering twice adds nothing', () => {
     const kids = [...$('fmToolbarActions').children];
-    expect(kids.map((k) => k.id || k.className)).toEqual(['fmBtnNewFolder', 'fmBtnNew', 'fmBtnSaveAs', 'fmBtnSave', 'fmBtnPullFromFusion', 'pm-toolbar-divider', 'fmBtnLoad', 'fmBtnRename', 'fmBtnDelete']);
+    expect(kids.map((k) => k.id || k.className)).toEqual(['fmBtnNewFolder', 'fmBtnNew', 'fmBtnSaveAs', 'fmBtnSave', 'fmBtnPullFromFusion', 'pm-toolbar-divider', 'fmBtnRename', 'fmBtnDelete']);
     expect($('fmBtnDelete').classList.contains('pm-toolbar-btn-danger')).toBe(true);
     expect($('fmBtnSave').querySelector('.pm-save-label')).not.toBeNull();
     renderPmToolbar($('fmToolbarActions'));
     expect($('fmToolbarActions').children.length).toBe(kids.length);
+  });
+  it('Load sits in the BOTTOM bar (Fred 2026-11-30), alone and blue; the top toolbar has none', () => {
+    expect([...$('fmSelbarActions').children].map((k) => k.id)).toEqual(['fmBtnLoad']);
+    expect($('fmBtnLoad').classList.contains('pm-toolbar-btn-primary')).toBe(true);
+    expect($('fmToolbarActions').querySelector('#fmBtnLoad')).toBeNull();
+    expect(document.querySelectorAll('#fmBtnLoad').length).toBe(1);
+  });
+  it('the palette has the bottom bar host beside the info line', () => {
+    const doc = new DOMParser().parseFromString(readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf-8'), 'text/html');
+    const bar = doc.querySelector('.pm-selbar');
+    expect([...bar.children].map((c) => c.id)).toEqual(['fmSelbarInfo', 'fmSelbarActions']);
   });
   it('nothing selected: Load / Rename / Delete disabled; a project: all on; a folder: Rename / Delete only', () => {
     const state = () => ['fmBtnLoad', 'fmBtnRename', 'fmBtnDelete'].map((id) => !$(id).disabled);

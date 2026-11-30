@@ -3829,6 +3829,7 @@
     }
     .pm-selbar-info-name { color: #333; font-weight: 600; }
     .pm-selbar-info-meta { color: #888; }
+    .pm-selbar .pm-selbar-actions { flex: 0 0 auto; } /* Load at the bar's right end, beside the info line (phone too) */
 
     /* Status bar */
     .pm-status-bar {
@@ -3936,7 +3937,7 @@
         <div id="fmBreadcrumb" class="pm-breadcrumb" aria-label="Folder path">
           <span class="pm-crumb pm-crumb-current" data-path="">📁</span>
         </div>
-        <!-- 2026-10-10 (Fred): the manager's ONE toolbar -- New Folder, New, Save As, Save | Load, Rename, Delete --
+        <!-- 2026-10-10 (Fred): the manager's ONE toolbar -- New Folder, New, Save As, Save | Rename, Delete (Load: the bottom bar) --
              rendered from main/pm-toolbar.js PM_TOOLBAR (the ids unchanged) -->
         <div class="pm-toolbar-actions" id="fmToolbarActions"></div>
       </div>
@@ -3949,9 +3950,11 @@
         </div>
       </div>
 
-      <!-- Bottom: the selected project's info line (its actions are in the toolbar above) -->
+      <!-- Bottom: the selected project's info line + Load (Fred 2026-11-30: "load should be at the bottom"; Rename / Delete
+           stay in the toolbar above). Rendered from main/pm-toolbar.js PM_TOOLBAR place 'selbar'. -->
       <div class="pm-selbar">
         <div id="fmSelbarInfo" class="pm-selbar-info">No selection</div>
+        <div class="pm-toolbar-actions pm-selbar-actions" id="fmSelbarActions"></div>
       </div>
 
       <!-- Status bar -->
