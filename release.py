@@ -194,7 +194,7 @@ def _load_deploy_module():
     """DEPLOY_bspline-frame-builder.py (hyphenated, so loaded by path): the one writer of the version stamp."""
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        "deploy_script", os.path.join(ADDIN_ROOT, "DEPLOY_bspline-frame-builder.py"))
+        "deploy_script", os.path.join(REPO_ROOT, "DEPLOY_bspline-frame-builder.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -469,7 +469,7 @@ def step_local_refresh():
     global fusion_summary
     print(f"\n[4/4] Refreshing local Fusion 360 add-ins...")
 
-    _deploy_script = os.path.join(ADDIN_ROOT, "DEPLOY_bspline-frame-builder.py")
+    _deploy_script = os.path.join(REPO_ROOT, "DEPLOY_bspline-frame-builder.py")
     if not os.path.exists(_deploy_script):
         print(f"      Deploy script not found at {_deploy_script}; skipping.")
         fusion_summary = "skipped (DEPLOY_bspline-frame-builder.py not found)"

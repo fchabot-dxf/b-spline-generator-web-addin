@@ -9,7 +9,9 @@ The public distribution ZIP and GitHub 'latest' release are built and uploaded b
 release.py (`--addin` / `--all`), NOT by this script. deploy_cloudflare.py is
 web-only (it builds dist/ and deploys Cloudflare Pages).
 
-Usage:
+Lives at the repo root (Fred 2026-11-30: "move the script to root"); the add-in source is ./bspline-frame-builder.
+
+Usage (from the repo root):
     python DEPLOY_bspline-frame-builder.py
 """
 
@@ -28,8 +30,10 @@ from datetime import datetime
 # ---------------------------------------------------------------------------
 ADDIN_NAME = "bspline-frame-builder"
 
-# Source: the directory that contains THIS script
-SRC_DIR  = Path(__file__).parent.resolve()
+# Source: the add-in folder beside THIS script (the script sits at the repo root)
+SRC_DIR  = (Path(__file__).parent / ADDIN_NAME).resolve()
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))  # sync_stamp_bundle.py lives in the add-in folder
 
 # Fusion 360 AddIns destination
 if sys.platform == "win32":
@@ -522,7 +526,7 @@ def deploy_local(force=False):
     # of truth remains b-spline-gen/html/core/stamp/.
     try:
         from sync_stamp_bundle import sync_stamp_bundle
-        sync_stamp_bundle(Path(__file__).resolve().parent)
+        sync_stamp_bundle(SRC_DIR)
     except Exception as e:
         print(f"  WARNING: stamp bundle sync failed: {e}")
 
