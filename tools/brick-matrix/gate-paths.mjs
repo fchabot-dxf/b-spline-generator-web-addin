@@ -21,6 +21,8 @@ export const BRICK_MATRIX_GATE_PATHS = [
   'bspline-frame-builder/b-spline-gen/html/core/engine/',
   'bspline-frame-builder/b-spline-gen/html/core/stamp/', // the Vector stamp masks every carved layer's 3D reads
   'bspline-frame-builder/b-spline-gen/html/core/coords.js',
+  'bspline-frame-builder/b-spline-gen/html/main/export-flow.js', // the wizard's Download STL (groups/stl-export.mjs)
+  'bspline-frame-builder/b-spline-gen/html/core/stl-writer.js', // the STL it saves (groups/stl-export.mjs)
   'bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html',
   'bspline-frame-builder/styles/',
   'tools/brick-matrix/',
