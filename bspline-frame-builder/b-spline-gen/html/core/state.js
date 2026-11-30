@@ -222,7 +222,7 @@ export const DEFAULT = {
     // the smooth patches: 0 = fully smooth, 1 = full detail (cancels the mask).
     // Default 0.25 = subtle residue in empty zones.
     detailStrength: 0.25,
-    // textureStrength (0..4, Fred 2026-11-23; up to 4x Fred 2026-11-30 -- its slider's travel, the typed field has no limit):
+    // textureStrength (0..20, Fred 2026-11-23; up to 20x Fred 2026-11-30 -- its slider's travel, the typed field has no limit):
     // scales the whole fine texture. 1 = today's output exactly (the default; a board saved before it has no key and reads 1);
     // 0 = the same board as 'Flat (no texture)'.
     textureStrength: 1,

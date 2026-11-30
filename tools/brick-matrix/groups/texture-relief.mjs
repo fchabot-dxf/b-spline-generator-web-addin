@@ -2,8 +2,8 @@
 // the real app. Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 //   1. Fred's 0.25 in plate (carve depth + surface height TEXTURE_RELIEF_ROW.plateIn, Flat (no hills) on, strength 1):
 //      Raised sits on the surface (lowest point >= it); a REAL tap on Carved (CDP mouse) -> P.textureRelief 'carved', the
-//      board's highest point drops to the surface height (<= it), the cut mirrors the raised grain (raised max - surface ==
-//      surface - carved min), the 3D changed -- read on the terrain stage (lastResult.baseHeights);
+//      board's highest point IS the surface height (Carved = surface - (gz - gzMin)), the cut spans what the raised grain
+//      spans, the 3D changed -- read on the terrain stage (lastResult.baseHeights);
 //   2. the main screen's Undo (a real tap) -> Raised again: the heights bit-identical to the raised board, its button marked;
 //   3. Flat (no hills) off: the Relief row greys with its note, and Carved changes nothing on the hills (heights identical).
 export const TEXTURE_RELIEF_ROW = {
@@ -55,10 +55,11 @@ async function runTextureRelief() {
   const z1 = await heightsSettled(z0, 30000, 20000);
   const carved = await jsJSON(RANGE);
   const s = T.plateIn;
-  const mirror = raised && carved ? Math.abs((raised.hi - s) - (s - carved.lo)) : Infinity;
+  // Carved = surface - (gz - gzMin): its top IS the surface, and its depth range is the raised grain's own span
+  const spanErr = raised && carved ? Math.abs((raised.hi - raised.lo) - (carved.hi - carved.lo)) : Infinity;
   const ok1 = tap === 'ok' && !!raised && !!carved && raised.flat === true && carved.relief === 'carved' && raised.lo >= s - T.tolIn
-    && carved.hi <= s + T.tolIn && carved.hi < raised.hi - 0.01 && mirror <= T.tolIn && z1 !== z0 && carved.active.join() === 'carved';
-  checkRow('texture-relief', name1, ok1, `tap ${tap}; Raised ${raised && raised.lo.toFixed(4)}..${raised && raised.hi.toFixed(4)} -> Carved ${carved && carved.lo.toFixed(4)}..${carved && carved.hi.toFixed(4)} (surface ${s}), mirror err ${mirror.toExponential(2)}, 3D ${z1 !== z0 ? 'changed' : 'UNCHANGED'}, active ${carved && carved.active}`);
+    && Math.abs(carved.hi - s) <= T.tolIn && carved.lo < s - 0.01 && spanErr <= T.tolIn && z1 !== z0 && carved.active.join() === 'carved';
+  checkRow('texture-relief', name1, ok1, `tap ${tap}; Raised ${raised && raised.lo.toFixed(4)}..${raised && raised.hi.toFixed(4)} -> Carved ${carved && carved.lo.toFixed(4)}..${carved && carved.hi.toFixed(4)} (surface ${s}), span err ${spanErr.toExponential(2)}, 3D ${z1 !== z0 ? 'changed' : 'UNCHANGED'}, active ${carved && carved.active}`);
   // Undo (a real tap on the main screen's button)
   await sleep(600);
   const u = await realTap(T.undo);

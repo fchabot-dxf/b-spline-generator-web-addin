@@ -1,11 +1,13 @@
 /**
  * Fred 2026-11-30 ("Can we allow filters to carve too with a toggle?"; he engraves a 0.25 in plate): TERRAIN TEXTURE >
  * Relief, Raised | Carved (P.textureRelief). On a 'Flat (no hills)' board (P.shapeFlat) Carved cuts the texture's grain DOWN
- * from the surface height -- H = surfaceHeightIn - max(0, g) * carveZ -- where Raised (today) adds it. The Flatten band's flat
- * follows the same sign; a hills board ignores the setting. Absent on every saved board = 'raised' = the heights bit for bit
- * as main 7a7cc9c8 (MIGRATIONS 'texture-relief-raised' is a declared no-op). The control greys while Flat (no hills) is off
- * (main/terrain-shape-flat.js SHAPE_FLAT_ROWS).
- * And (Fred 2026-11-30, "allow texture strength up to 4x too"): Texture Strength's slider travels 0..4; <= 1 is unchanged.
+ * from the surface height where Raised (today) adds it: H = surface - (gz - gzMin), gz = max(0, g) * carveZ, gzMin = its
+ * minimum over the board -- the highest point IS the surface (Fred: "the untouched face stays at the plate top"). The Flatten
+ * band's flat follows the same rule with its own minimum; a hills board ignores the setting. Absent on every saved board =
+ * 'raised' = the heights bit for bit as main 7a7cc9c8 (MIGRATIONS 'texture-relief-raised' is a declared no-op). The control
+ * greys while Flat (no hills) is off (main/terrain-shape-flat.js SHAPE_FLAT_ROWS).
+ * And (Fred 2026-11-30, "allow texture strength up to 4x", then "bump the strength"): Texture Strength's slider travels
+ * 0..20; <= 1 is unchanged.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -51,7 +53,7 @@ const HILLS_SETS = {
   'hills defaults': { ...DEFAULT, ...GRID },
   'hills legacy, smoothed': { ...DEFAULT, ...GRID, terrainFit: 'legacy', smoothIntensity: 0.6, smoothRadius: 0.8, carveZ: 1.5 },
   'hills + band (shape)': { ...DEFAULT, ...GRID, ...BAND('shape') },
-  'hills defaults, strength 0.5': { ...DEFAULT, ...GRID, textureStrength: 0.5 }, // <= 1: unchanged by the 0..4 travel
+  'hills defaults, strength 0.5': { ...DEFAULT, ...GRID, textureStrength: 0.5 }, // <= 1: unchanged by the 0..20 travel
 };
 const gen = (p, o = {}) => generateHeightmap({ ...p, ...o }).heights;
 const absent = (p) => { const q = { ...p }; delete q.textureRelief; return q; };
@@ -100,69 +102,93 @@ describe('saved boards: absent textureRelief = Raised = the heights before the s
 });
 
 describe('Carved on a flat board: the same grain, cut down from the surface height', () => {
+  // the grain per point, read off the RAISED board (raised = base + gz, base = the surface or the band's flat where it reaches;
+  // a flat board's band grain is the board's own grain at that point), then Carved's expected height:
+  //   base - gz + gzMin * (1 - w) + bandGzMin * w     (w = the band's Shape weight; gzMin / bandGzMin: the two minima)
   for (const [name, p] of Object.entries(FLAT_SETS)) {
-    it(`${name}: Raised - base === base - Carved at every point (base = the surface, or the band's flat where it reaches)`, () => {
+    it(`${name}: Carved = base - (gz - its minimum) at every point; the board's and the band's own minimum`, () => {
       const r = gen(p, { textureRelief: 'raised' }), c = gen(p, { textureRelief: 'carved' });
       const s = p.surfaceHeightIn, b = p.bandHeightIn;
-      // the band's Shape weight per point (the app's own grid); 0 off the band and with Applies to Texture
       const w = p.bandEnabled && p.bandAppliesTo !== 'texture' ? bandWeightGrid(p, p.nx, p.nz) : null;
+      const base = (k) => (w ? s + (b - s) * w[k] : s);
       let worst = 0, cut = 0;
-      for (let k = 0; k < r.length; k++) {
-        const base = w ? s + (b - s) * w[k] : s;
-        worst = Math.max(worst, Math.abs((r[k] - base) - (base - c[k])));
-        if (base - c[k] > 1e-4) cut++;
+      if (p.smoothIntensity > 0) {
+        // Pass 3 smoothing is linear and keeps a constant: raised + carved stays one constant (2 * surface + gzMin)
+        const sum = range(Float64Array.from(r, (v, k) => v + c[k]));
+        worst = sum.hi - sum.lo;
+      } else {
+        const gz = Float64Array.from(r, (v, k) => v - base(k));
+        let m = Infinity, mb = Infinity;
+        for (let k = 0; k < gz.length; k++) { if (gz[k] < m) m = gz[k]; if (w && w[k] > 0 && gz[k] < mb) mb = gz[k]; }
+        for (let k = 0; k < r.length; k++) {
+          const wk = w ? w[k] : 0;
+          worst = Math.max(worst, Math.abs(c[k] - (base(k) - gz[k] + m * (1 - wk) + (wk > 0 ? mb * wk : 0))));
+        }
       }
-      expect(worst).toBeLessThan(2e-6); // float32 heights
+      for (let k = 0; k < r.length; k++) if (base(k) - c[k] > 1e-4) cut++;
+      expect(worst).toBeLessThan(3e-6); // float32 heights
       expect(cut).toBeGreaterThan(r.length / 4); // the grain really cuts
     });
   }
-  it('plate 0.25: the highest point is the surface height (never above it), the lowest within LOW * carveZ under it', () => {
-    const c = range(gen({ ...FLAT_SETS['plate 0.25'], edgeMargin: 0.1 }, { textureRelief: 'carved' })); // its border = the surface
+  for (const strength of [1, 2, 4, 20]) {
+    it(`plate 0.25, strength ${strength}, no border: the highest point IS the surface; the lowest = surface - (gzMax - gzMin)`, () => {
+      const p = { ...FLAT_SETS['plate 0.25'], textureStrength: strength };
+      const c = range(gen(p, { textureRelief: 'carved' })), r = range(gen(p, { textureRelief: 'raised' }));
+      expect(Math.abs(c.hi - 0.25)).toBeLessThan(1e-9);
+      const gzMax = r.hi - 0.25, gzMin = r.lo - 0.25; // the raised board = surface + gz
+      expect(gzMin).toBeGreaterThan(0); // no border: the grain never reaches 0 on its own
+      expect(Math.abs(c.lo - (0.25 - (gzMax - gzMin)))).toBeLessThan(2e-6);
+      expect(r.lo).toBeGreaterThanOrEqual(Math.fround(0.25)); // Raised unchanged: on the surface, the grain above it
+    });
+  }
+  it('plate 0.25 with a Flat Border: the highest point is still the surface (the border fades the grain to 0 there)', () => {
+    const c = range(gen({ ...FLAT_SETS['plate 0.25'], edgeMargin: 0.1 }, { textureRelief: 'carved' }));
     expect(c.hi).toBe(Math.fround(0.25));
     expect(c.lo).toBeLessThan(0.25 - 0.01);
     expect(c.lo).toBeGreaterThanOrEqual(0.25 - 0.22 * 0.25 - 1e-6);
-    const noBorder = range(gen(FLAT_SETS['plate 0.25'], { textureRelief: 'carved' }));
-    expect(noBorder.hi).toBeLessThanOrEqual(Math.fround(0.25));
-    const raised = range(gen(FLAT_SETS['plate 0.25'], { textureRelief: 'raised' }));
-    expect(raised.lo).toBeGreaterThanOrEqual(Math.fround(0.25));
-    expect(raised.hi).toBeGreaterThan(0.26);
   });
-  it('the Flatten band (Shape) on a carved plate: its flat is the band height minus the grain', () => {
+  it('the Flatten band (Shape) on a carved plate: its flat cuts down from the band height, its highest point AT it', () => {
     const p = FLAT_SETS['plate + band (shape)'];
-    const w = bandWeightGrid(p, p.nx, p.nz), r = gen(p, { textureRelief: 'raised' }), c = gen(p, { textureRelief: 'carved' });
-    let n = 0, below = 0;
-    for (let k = 0; k < r.length; k++) if (w[k] >= 1) { n++; expect(c[k]).toBeLessThanOrEqual(Math.fround(0.1) + 1e-7); if (c[k] < 0.1 - 1e-4) below++; }
+    const w = bandWeightGrid(p, p.nx, p.nz), c = gen(p, { textureRelief: 'carved' });
+    let n = 0, below = 0, top = -Infinity;
+    for (let k = 0; k < c.length; k++) if (w[k] >= 1) { n++; top = Math.max(top, c[k]); if (c[k] < 0.1 - 1e-4) below++; }
     expect(n).toBeGreaterThan(20);
+    expect(top).toBeLessThanOrEqual(Math.fround(0.1) + 1e-7);
     expect(below).toBeGreaterThan(n / 4);
+    // the face outside the band never rises above the surface. (The board's minimum is taken over EVERY point, the band's
+    // included -- the rule as specified -- so when the grain's lowest point lies under the band the face's top sits that
+    // little under the surface: 0.24995 here.)
+    expect(range(c).hi).toBeLessThanOrEqual(Math.fround(0.25));
+    expect(range(c).hi).toBeGreaterThan(0.25 - 1e-3);
   });
 });
 
-describe('Texture Strength up to 4 (Fred 2026-11-30)', () => {
-  it('the slider travels 0..4, step 0.01, default 1', () => {
+describe('Texture Strength up to 20 (Fred 2026-11-30)', () => {
+  it('the slider travels 0..20, step 0.01, default 1', () => {
     document.body.innerHTML = BODY;
     expect($('textureStrengthSlider').min).toBe('0');
-    expect($('textureStrengthSlider').max).toBe('4');
+    expect($('textureStrengthSlider').max).toBe('20');
     expect($('textureStrengthSlider').step).toBe('0.01');
     expect($('textureStrengthSlider').value).toBe('1');
     expect(DEFAULT.textureStrength).toBe(1);
   });
-  it('a slid 2.5 and a typed 3.75 reach P.textureStrength and survive a save -> load', () => {
+  it('a slid 12.5 and a typed 37.75 (no limit) reach P.textureStrength and survive a save -> load', () => {
     document.body.innerHTML = BODY;
     const keep = P.textureStrength;
     try {
       syncPair('textureStrength', 'textureStrengthSlider');
       bind('textureStrength', 'number', (v) => updateP('textureStrength', v));
       const sld = $('textureStrengthSlider');
-      sld.value = '2.5'; sld.dispatchEvent(new Event('input')); sld.dispatchEvent(new Event('change'));
-      expect(P.textureStrength).toBe(2.5);
+      sld.value = '12.5'; sld.dispatchEvent(new Event('input')); sld.dispatchEvent(new Event('change'));
+      expect(P.textureStrength).toBe(12.5);
       const num = $('textureStrength');
-      num.value = '3.75'; num.dispatchEvent(new Event('input')); num.dispatchEvent(new Event('change'));
-      expect(P.textureStrength).toBe(3.75);
-      updateP('textureStrength', 2.5);
+      num.value = '37.75'; num.dispatchEvent(new Event('input')); num.dispatchEvent(new Event('change'));
+      expect(P.textureStrength).toBe(37.75);
+      updateP('textureStrength', 12.5);
       saveLastSession();
       P.textureStrength = 1;
       expect(loadLastSession()).toBe(true);
-      expect(P.textureStrength).toBe(2.5);
+      expect(P.textureStrength).toBe(12.5);
     } finally { P.textureStrength = keep; }
   });
   for (const relief of ['raised', 'carved']) {
