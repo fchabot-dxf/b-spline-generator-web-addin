@@ -319,6 +319,20 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'stamp-supersample-4x',
+    // Fred 2026-11-30 ("fix it for all boards"): an INTENDED change to how every saved board's Vector stamps carve. A layer's
+    // mask was rasterised at one pixel per grid point, so its distance field -- every bit profile's depth and fillet --
+    // was terraced about a cell wide (measured on his "Tapered Hourglass 7x9 2026-11-23"). It is now rasterised at
+    // core/stamp/supersample.js STAMP_SUPERSAMPLE pixels per cell and read from the anti-aliased edge: the stamps come out
+    // smooth and closer to what was drawn (measured on a V-bit stroke: 0.020 in mean too high before, 0.001 now; narrow
+    // V-bit crests up to ~0.04 in lower). A ball nose with a fillet keeps the fillet's peak inside its rim until the dome
+    // passes it (core/stamp/profiles/ballnose.js filletHoldsPeakInside), as the old rim looked. Nothing in the board's data
+    // changes, so this entry writes nothing -- DECLARED so the change is on the record (tests/stamp-supersample.test.js
+    // pins the new masks of real boards: a V-bit line with a fillet, a flat-endmill shape, a ball nose with a fillet, text).
+    when: (p) => typeof p.editorSvg === 'string' && /data-layer=/.test(p.editorSvg),
+    apply: () => {},
+  },
+  {
     id: 'removed-noise-type-to-default',
     // T78 item 10 (Fred: "Remove the filter"): the Biomechanical filter was
     // removed after two rejected reworks. A save naming a filter that is no

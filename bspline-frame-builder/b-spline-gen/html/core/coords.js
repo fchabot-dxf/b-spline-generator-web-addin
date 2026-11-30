@@ -31,6 +31,19 @@ export const COORD_SYSTEM = {
         return Math.min(rows - 1, Math.max(0, Math.floor(row + 1e-9)));
     },
 
+    // A grid point's position on a raster that spans the board edge to edge, in PIXEL coordinates (pixel k's centre
+    // = k; core/stamp/sdf.js sampleSDF's convention), clamped to the outer pixel centres. Column i -> x (no flip);
+    // row j -> y FLIPPED (row 0 = board bottom = the raster's last row), the same orientation as gridRowToRasterY.
+    // The Vector stamp's supersampled mask reads its distance field here (core/stamp/supersample.js).
+    gridColToRasterPx: (col, cols, rasterWidth) => {
+        const t = cols > 1 ? col / (cols - 1) : 0;
+        return Math.max(0, Math.min(rasterWidth - 1, t * rasterWidth - 0.5));
+    },
+    gridRowToRasterPx: (row, rows, rasterHeight) => {
+        const t = rows > 1 ? (rows - 1 - row) / (rows - 1) : 0;
+        return Math.max(0, Math.min(rasterHeight - 1, t * rasterHeight - 0.5));
+    },
+
     // Produce ordered boundary indices for an nx × nz grid.
     gridBoundaryIndices: (nx, nz) => {
         const boundary = [];
