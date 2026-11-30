@@ -299,7 +299,7 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
   }
   const drawn = (g) => [...g.children].map((n) => n.getAttribute('data-layer'));
   const shown = (id) => [...$(id).children].map((c) => c.dataset.stackKey || `fixed:${c.dataset.stackFixed}`);
-  const pe = (el, type, clientY) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, clientX: 5, clientY }));
+  const pe = (el, type, clientY) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0, clientX: 5, clientY }));
   const layoutRows = (id) => [...$(id).children].forEach((c, i) => { c.getBoundingClientRect = () => ({ top: i * 40, bottom: i * 40 + 40, height: 40, left: 0, right: 300, width: 300 }); });
 
   it('the display is the stamp order REVERSED, in both views: the Frame on top, then top-only detail, the line, the body', () => {

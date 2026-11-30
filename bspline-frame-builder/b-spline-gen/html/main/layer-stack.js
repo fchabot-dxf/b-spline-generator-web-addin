@@ -863,7 +863,8 @@ function armRowDrag(e) {
 }
 
 function startDrag(e, handle, { now = false } = {}) {
-  if (e.button !== undefined && e.button !== 0) return;
+  // only a PRESS says which button (a pointermove's is -1: measured in Chrome -- a mouse drag from the row never started)
+  if (e.type === 'pointerdown' && e.button !== undefined && e.button !== 0) return;
   const card = handle.closest('[data-stack-key]');
   const listEl = card && card.parentElement;
   if (!card || !listEl) return;

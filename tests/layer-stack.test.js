@@ -212,7 +212,7 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
 });
 
 describe('reorder by dragging a card (its head: ROW_DRAG); the Thicken line splits body / top only', () => {
-  const pe = (el, type, clientY, pointerType = 'touch') => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType, button: 0, clientX: 5, clientY }));
+  const pe = (el, type, clientY, pointerType = 'touch') => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType, button: type === 'pointermove' ? -1 : 0, clientX: 5, clientY }));
   const layout = () => cards().forEach((c, i) => { c.getBoundingClientRect = () => ({ top: i * 40, bottom: i * 40 + 40, height: 40, left: 0, right: 300, width: 300 }); });
   it('a touch drag of a Draw card ABOVE the line (a long-press on its head; STACK_DISPLAY: above = top only) writes its placement; a pure crossing writes no order', async () => {
     mount();

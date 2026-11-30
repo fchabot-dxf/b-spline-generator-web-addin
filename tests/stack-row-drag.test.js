@@ -56,7 +56,7 @@ const rows = (list) => [...$(list).children];
 const row = (list, key) => rows(list).find((c) => c.dataset.stackKey === key || c.dataset.stackFixed === key);
 const shown = (list) => rows(list).map((c) => c.dataset.stackKey || `fixed:${c.dataset.stackFixed}`);
 const layout = (list) => rows(list).forEach((c, i) => { c.getBoundingClientRect = () => ({ top: i * 40, bottom: i * 40 + 40, height: 40, left: 0, right: 300, width: 300 }); });
-const pe = (el, type, clientY, pointerType = 'mouse', clientX = 5) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType, button: 0, clientX, clientY }));
+const pe = (el, type, clientY, pointerType = 'mouse', clientX = 5) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType, button: type === 'pointermove' ? -1 : 0, clientX, clientY }));
 /** A press on `el` at row `from`, a move to row `to`, a release, then the click the release makes (as a browser does). */
 const mouseDrag = (el, from, to) => { pe(el, 'pointerdown', from * 40 + 10); pe(el, 'pointermove', to * 40 + 10); pe(el, 'pointerup', to * 40 + 10); el.click(); };
 
