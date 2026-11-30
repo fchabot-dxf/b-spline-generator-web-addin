@@ -2381,6 +2381,13 @@
 }
 .ed-stack-eye svg { width: 16px; height: 16px; }
 .ed-stack-eye.is-hidden { opacity: 0.4; }
+/* Fred 2026-11-30: the ⋯ entries declared `row` (stamp, own colours) as the eye's siblings; off = dimmed + struck */
+.ed-stack-tog.is-off { opacity: 0.4; }
+/* the desktop column is ~230 px: on a mouse the row's controls sit tighter so the name keeps its room (a coarse pointer: 32 px, below) */
+@media (pointer: fine) {
+    .ed-stack .ed-stack-eye, .ed-stack .ed-stack-more { min-width: 20px; }
+    .ed-stack .ed-stack-eye + .ed-stack-eye, .ed-stack .ed-stack-eye + .ed-stack-more { margin-left: -3px; }
+}
 .ed-stack-more { font-size: 16px; font-weight: 700; letter-spacing: 1px; }
 .ed-stack-eye:hover, .ed-stack-more:hover { background: rgba(0, 0, 0, 0.07); opacity: 1; }
 .ed-stack-rename { flex: 1 1 auto; min-width: 0; min-height: 26px; font: inherit; font-size: 12px; box-sizing: border-box; }

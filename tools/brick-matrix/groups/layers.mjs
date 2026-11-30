@@ -18,6 +18,9 @@ export const BRICK_LAYERS = {
   // F35 item 40 (Fred: "We don't see layers still"), since the editor layer stack (2026-11-24): the stack lists every layer
   // ABOVE the Brick panel, with a tool picked too; a new wall still goes on its own Wall layer, whichever layer is active
   brickTab: { stack: 'editorLayerStackList', wallTool: 'brickTool_wall', generate: 'brickGenerate' },
+  // Fred 2026-11-30 ("add the toggle on the layers"): the ⋯ entries declared `row` (main/layer-stack.js EDITOR_ROW_MENU) as
+  // icons on the editor row: edStackTog_<entry id>_<row id part>
+  rowToggle: (entry, layerId) => `edStackTog_${entry}_layer_${String(layerId).replace(/[^A-Za-z0-9_-]/g, '_')}`,
 };
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
@@ -340,4 +343,35 @@ async function runBrickLayers() {
   checkRow('layers', 'Feature stack: the Wood frame on top; no inner layers; every chevron opens / closes its card (sidebar)',
     s0s.first === 'frame' && !s0s.handle && s0s.gap && s0s.inner === 0 && per.length >= 3 && per.some((p) => p.key === 'bricks') && per.every((p) => p.ok) && order0 === order1,
     `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); inner rows ${s0s.inner}; chevrons: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
+  // 13. Fred 2026-11-30 ("add the toggle on the layers"): a Vector row's STAMP icon, a REAL tap (the Bricks row selected): the
+  // layer stops stamping -- the 3D changes, the icon and the ⋯ menu say off, the Vector row is NOT selected; a second tap
+  // puts the 3D back exactly
+  await reloadWithStorage({});
+  await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  const vecId = await js(`String(((window.svgEditor._layers || []).find((l) => !l.brickKind) || {}).id ?? '')`);
+  await apply(); const V0 = await heightsSettled(null);
+  const tapStamp = async () => {
+    await openEditorTab('row:brick'); await sleep(600);
+    const t = vecId ? await realTap(B.rowToggle('stamp', vecId)) : 'no Vector layer'; await sleep(900);
+    return t;
+  };
+  const rowState = () => jsJSON(`JSON.stringify((()=>{ const t=document.getElementById(${JSON.stringify(B.rowToggle('stamp', vecId))}); const c=document.querySelector('#editorLayerStackList > [data-stack-key="layer:${vecId}"]');
+    const l=(window.svgEditor._layers || []).find((x) => String(x.id) === ${JSON.stringify(vecId)}) || {};
+    return { pressed: t ? t.getAttribute('aria-pressed') : 'none', off: !!t && t.classList.contains('is-off'), rowSelected: !!c && c.classList.contains('is-selected'),
+      bricksSelected: !!document.querySelector('#editorLayerStackList > [data-stack-key="bricks"].is-selected'), carve: l.carve !== false }; })())`);
+  const t1 = await tapStamp();
+  const r1 = await rowState();
+  // the ⋯ menu's Stamp entry, read off the open popover (its check box glyph), then closed with Esc
+  const mm = vecId ? await realTap(`edStackMenu_layer_${String(vecId).replace(/[^A-Za-z0-9_-]/g, '_')}`) : 'no Vector layer'; await sleep(600);
+  const menuStamp = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(B.carveItem)}); return b ? (b.textContent.includes('☐') ? 'unchecked' : b.textContent.includes('☑') ? 'checked' : 'no box') : 'no item'; })()`);
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(400);
+  await apply(); const V1 = await heightsSettled(V0);
+  const t2 = await tapStamp();
+  const r2 = await rowState();
+  await apply(); const V2 = await heightsSettled(V1);
+  checkRow('layers', 'Vector row stamp icon (real tap): 3D changes, ⋯ shows it off, row not selected; again -> 3D back',
+    !!vecId && t1 === 'ok' && t2 === 'ok' && mm === 'ok' && r1.pressed === 'false' && r1.off && !r1.carve && !r1.rowSelected && r1.bricksSelected && menuStamp === 'unchecked'
+      && V1 !== V0 && r2.pressed === 'true' && r2.carve && !r2.rowSelected && V2 === V0,
+    `Vector layer ${vecId || 'none'}; tap ${t1}: pressed ${r1.pressed}, struck ${r1.off}, carve ${r1.carve}, row selected ${r1.rowSelected} (Bricks selected ${r1.bricksSelected}); ⋯ ${mm}: Stamp ${menuStamp}; 3D ${V0} -> ${V1}; tap ${t2}: pressed ${r2.pressed}, carve ${r2.carve} -> 3D ${V2}`);
 }

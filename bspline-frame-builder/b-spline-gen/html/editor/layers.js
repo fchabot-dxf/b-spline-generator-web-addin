@@ -815,6 +815,11 @@ function _lockClosedSVG() {
 function _paletteSVG() {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="pal-body" d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.3c2.1 0 3.7-1.7 3.7-3.7C21 6.6 17 2 12 2z"/><circle class="pal-d1" cx="7" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle class="pal-d2" cx="9.5" cy="7.5" r="1.6" fill="currentColor" stroke="none"/><circle class="pal-d3" cx="14.5" cy="7.5" r="1.6" fill="currentColor" stroke="none"/><circle class="pal-d4" cx="17" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>`;
 }
+/** The editor layer stack's row toggles (main/layer-stack.js EDITOR_ROW_MENU `row`, Fred 2026-11-30), the eye's family:
+ *  a block (stamp into the surface, 3D) and the palette above (its own colours); off = the same icon struck through. */
+const _strike = (svg, on) => (on ? svg : svg.replace('</svg>', '<line class="ed-tog-strike" x1="2" y1="2" x2="22" y2="22"/></svg>'));
+export const stampIconSVG = (on = true) => _strike(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/></svg>`, on);
+export const paletteIconSVG = (on = true) => _strike(_paletteSVG(), on);
 
 /** SE10 / T26: one row renderer, two call sites — the editor's own Layers
  *  panel (#editorLayersList) and the Vector Stamping sidebar's layer

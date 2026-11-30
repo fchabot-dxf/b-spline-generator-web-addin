@@ -30,7 +30,7 @@ import { stampSummaryText, layerStampTarget } from '../core/stamp/target.js';
 import {
   isLatticeLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
-  syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField,
+  syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, stampIconSVG, paletteIconSVG,
 } from '../editor/layers.js';
 import { strengthPercent, writeStrength, STAMP_STRENGTH } from '../core/stamp/strength.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
@@ -1020,20 +1020,24 @@ export const EDITOR_ROW_EYE = Object.freeze({
 });
 const check = (on) => (on ? '☑' : '☐');
 const enabledOf = (s) => ((s.kind === 'patch' ? heightRec(s.id) : stlRecOf(s.id)) || {}).enabled !== false;
+const stampOn = (s) => (s.kind === 'layer' ? (edLayer(s.id) || {}).carve !== false : enabledOf(s));
+const colourOn = (s) => (edLayer(s.id) || {}).showColor !== false;
 /** The ⋯ menu, in order: { id, applies(subject), label(subject), icon(subject), run(subject, row) }. Every control the old
  *  Layers list row had (editor/layers.js _makeLayerRow: carve, colours, lock, rename, delete) and the Height panel's patch /
- *  paint-layer rows (stamp, rename, up / down, delete). */
+ *  paint-layer rows (stamp, rename, up / down, delete).
+ *  `row` (Fred 2026-11-30, "add the toggle on the layers"): the entry ALSO shows as an icon toggle on the row, beside the
+ *  eye, where it applies -- { on(subject), svg(on) }; a tap is the entry's own run (rowControls / initEditorStack). */
 export const EDITOR_ROW_MENU = Object.freeze([
   Object.freeze({ id: 'rename', applies: (s) => s.kind === 'layer' || s.kind === 'patch' || s.kind === 'paint', label: () => 'Rename…', icon: () => '✎',
     run: (s, row) => beginRowRename(row, s) }),
   Object.freeze({ id: 'stamp', applies: (s) => s.kind === 'layer' || s.kind === 'patch' || s.kind === 'stl', label: () => 'Stamp into the surface (3D)',
-    icon: (s) => check(s.kind === 'layer' ? (edLayer(s.id) || {}).carve !== false : enabledOf(s)),
+    icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
     async run(s) {
       if (s.kind === 'layer') setLayerCarve(editor(), s.id, (edLayer(s.id) || {}).carve === false);
       else if (s.kind === 'patch') (await heightMod()).setHeightEnabled(s.id, !enabledOf(s));
       else setStlEnabled(s.id, !enabledOf(s));
     } }),
-  Object.freeze({ id: 'colour', applies: (s) => s.kind === 'layer', label: () => 'Its own colours', icon: (s) => check((edLayer(s.id) || {}).showColor !== false),
+  Object.freeze({ id: 'colour', applies: (s) => s.kind === 'layer', label: () => 'Its own colours', icon: (s) => check(colourOn(s)), row: Object.freeze({ on: colourOn, svg: paletteIconSVG }),
     run: (s) => setLayerShowColor(editor(), s.id, (edLayer(s.id) || {}).showColor === false) }),
   Object.freeze({ id: 'lock', applies: (s) => s.kind === 'layer', label: (s) => (isUserLocked(edLayer(s.id)) ? 'Unlock' : 'Lock'), icon: (s) => (isUserLocked(edLayer(s.id)) ? '🔓' : '🔒'),
     run: (s) => setLayerLocked(editor(), s.id, !isUserLocked(edLayer(s.id))) }),
@@ -1102,10 +1106,17 @@ export async function openRowMenu(key, sub = null, anchor = null) {
   const items = rowMenuItems(s);
   if (!items.length) return null;
   const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 0, bottom: 0 };
-  // the row as it is when the item runs (a refresh may have rebuilt the list while the menu was open)
-  const rowNow = () => { const n = byId(edRowId(key, sub)); return n ? n.closest('.ed-stack-sub, .layer-card-head') : null; };
   const { openMenuRows } = await import('../editor/editor-context-menu.js');
-  return openMenuRows(items.map((m) => ({ label: m.label(s), icon: m.icon(s), run: () => m.run(s, rowNow()) })), r.left, r.bottom + 2);
+  return openMenuRows(items.map((m) => ({ label: m.label(s), icon: m.icon(s), run: () => m.run(s, rowNow(key, sub)) })), r.left, r.bottom + 2);
+}
+/** The row as it is when an entry runs (a refresh may have rebuilt the list while the menu was open). */
+const rowNow = (key, sub) => { const n = byId(edRowId(key, sub)); return n ? n.closest('.ed-stack-sub, .layer-card-head') : null; };
+/** A row toggle tapped (EDITOR_ROW_MENU `row`): that ⋯ entry's own run, then the list re-reads (as the eye). */
+function runRowEntry(key, sub, id) {
+  const s = rowSubject(stackItems().find((i) => i.key === key), sub);
+  const m = rowMenuItems(s).find((x) => x.id === id && x.row);
+  if (!m) return null;
+  return Promise.resolve(m.run(s, rowNow(key, sub))).then(() => refreshEditorStack());
 }
 
 /** A row's eye (none for a kind EDITOR_ROW_EYE does not declare) and ⋯ button. */
@@ -1119,6 +1130,15 @@ function rowControls(item, sub, name) {
     const b = el('button', { type: 'button', class: `ed-stack-eye${shown ? '' : ' is-hidden'}`, id: `edStackEye_${idPart}`, 'data-ed-eye': item.key, ...(sub != null ? { 'data-ed-sub': sub } : {}),
       'aria-pressed': String(shown), 'aria-label': `${shown ? 'Hide' : 'Show'} ${name}`, title: shown ? 'Hide (it still carves and exports)' : 'Show' });
     b.innerHTML = eyeIconSVG(shown);
+    out.push(b);
+  }
+  // the ⋯ entries declared `row`, beside the eye (EDITOR_ROW_MENU): on = pressed, off = dimmed + struck
+  for (const m of rowMenuItems(s)) {
+    if (!m.row) continue;
+    const on = !!m.row.on(s), label = m.label(s);
+    const b = el('button', { type: 'button', class: `ed-stack-eye ed-stack-tog${on ? '' : ' is-off'}`, id: `edStackTog_${m.id}_${idPart}`, 'data-ed-tog': m.id, 'data-ed-row': item.key,
+      ...(sub != null ? { 'data-ed-sub': sub } : {}), 'aria-pressed': String(on), 'aria-label': `${label}: ${name}`, title: `${label} (${on ? 'on' : 'off'})` });
+    b.innerHTML = m.row.svg(on);
     out.push(b);
   }
   if (rowMenuItems(s).length) {
@@ -1192,6 +1212,8 @@ function initEditorStack() {
       if (eye) Promise.resolve(eye.set(s, !eye.get(s))).then(() => refreshEditorStack());
       return;
     }
+    const tog = e.target.closest('[data-ed-tog]'); // a row toggle: its ⋯ entry's own run (never a selection)
+    if (tog) { runRowEntry(tog.dataset.edRow, sub0(tog), tog.dataset.edTog); return; }
     const more = e.target.closest('[data-ed-menu]');
     if (more) { openRowMenu(more.dataset.edMenu, sub0(more), more); return; }
     const caret = e.target.closest('[data-ed-caret]');
