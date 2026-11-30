@@ -44,11 +44,12 @@ describe('the editor top bar: nothing empty takes a line', () => {
   it('the touch-actions group is forced visible only while it holds a shown button', () => {
     const show = selectorsSetting(CSS, 'display: flex !important').filter((s) => s.includes('editor-touch-actions-group'));
     const g = document.getElementById('editorTouchActionsGroup');
-    // as the app leaves it: Copy / Lock moved to the selection bar, Paste / Select all / Cancel hidden (editor-chrome.js)
+    // as the app leaves it: Copy / Lock moved to the selection bar, Paste / Select all / Done / Cancel hidden (editor-chrome.js)
     for (const id of ['editorTouchCopy', 'editorTouchLock']) document.getElementById(id).remove();
-    for (const id of ['editorTouchPaste', 'editorTouchSelectAll', 'editorTouchCancel']) document.getElementById(id).style.display = 'none';
+    for (const id of ['editorTouchPaste', 'editorTouchSelectAll', 'editorTouchDone', 'editorTouchCancel']) document.getElementById(id).style.display = 'none';
     expect(matchesAny(g, show)).toBe(false);
-    document.getElementById('editorTouchCancel').style.display = ''; // a pen path being drawn: Cancel shows
+    // something being drawn (a Line's point-by-point path, Fred 2026-11-30): Done + Cancel show
+    for (const id of ['editorTouchDone', 'editorTouchCancel']) document.getElementById(id).style.display = '';
     expect(matchesAny(g, show)).toBe(true);
   });
   it('the bar\'s empty spacer and a left rail with no shown toolbar take no space on a narrow screen', () => {
