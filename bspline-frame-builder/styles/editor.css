@@ -2353,15 +2353,24 @@
     position: static; /* not the sidebar's sticky panel head: in this short list it would cover its own sub-rows */
 }
 .ed-stack .ed-stack-card.panel.layer-card-after > .layer-card-head { border-left-style: dashed; }
+/* Fred 2026-11-30 (main/layer-stack.js ROW_DRAG): no ≡ handle, the row's head drags -- grab on a mouse */
+@media (hover: hover) and (pointer: fine) {
+    .ed-stack .ed-stack-card.panel > .layer-card-head.layer-card-drag, .ed-stack .layer-card-drag .ed-stack-name { cursor: grab; }
+    .ed-stack .ed-stack-card.panel.dragging > .layer-card-head.layer-card-drag, .ed-stack .dragging .layer-card-drag .ed-stack-name { cursor: grabbing; }
+}
 .ed-stack .ed-stack-card.panel.is-selected > .layer-card-head { background: var(--section-header); outline: 2px solid var(--section-stripe); outline-offset: -2px; }
 .ed-stack .ed-stack-card.panel.is-selected.sub-selected > .layer-card-head { outline: none; }
 .ed-stack-name::before { display: none !important; }
 .ed-stack-name { min-height: 28px; line-height: 28px; }
-.ed-stack-caret { flex: 0 0 auto; min-width: 22px; min-height: 28px; border: 0; background: none; color: inherit; font-size: 12px; cursor: pointer; padding: 0; opacity: 0.75; }
+/* the feature chevron, in BOTH stacks (the sidebar's is .ed-stack-caret too): Fred 2026-11-30 "make chevron bigger everywhere" -- its
+   glyph about twice the old 12 px */
+:root { --stack-chevron-size: 24px; }
+.ed-stack-caret { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 28px; border: 0; background: none; color: inherit;
+    font-size: var(--stack-chevron-size); line-height: 1; cursor: pointer; padding: 0; opacity: 0.75; }
 .ed-stack-caret-none { cursor: default; } /* a row with no sub-layers: the chevron's room only, so the icons line up */
 .ed-stack-unfold { display: none; flex: 0 0 auto; font-size: 13px; opacity: 0.7; }
 .ed-stack-subs { display: none; flex-direction: column; gap: 2px; margin: 2px 0 2px 26px; }
-.ed-stack-card.subs-open > .ed-stack-subs { display: flex; }
+.layer-card.subs-open > .ed-stack-subs { display: flex; } /* both stacks (the sidebar shows them too, Fred 2026-11-30) */
 .ed-stack-sub {
     display: flex; align-items: center; gap: 2px; min-height: var(--ed-stack-sub-h); padding: 0 4px 0 0;
     font-size: 12px; color: var(--section-text);
