@@ -83,6 +83,8 @@ const _PERSISTED_LAYER_FIELDS = [
     'placement', // Fred 2026-11-23: the layer's Thicken (core/stamp/placement.js); written only once set, absent = 'withSurface'
     'strength', // Fred 2026-11-27: the layer's Strength (core/stamp/strength.js); written only when not 100 %, absent = 100 %
     'zOffset', // Fred 2026-11-27: the layer's own Z offset (core/stamp/pass-fields.js); written only once set, absent = 0
+    'featureId', // Fred 2026-11-30: the Vector feature an INNER layer belongs to (core/stamp/order.js featureIdOf); absent = its own
+    'layerName', // Fred 2026-11-30: the inner layer's own name (layers.js innerLayerName); absent = 'Layer 1' (a saved layer)
 ];
 
 /** Serialize the layer roster as a string attribute we can stamp onto

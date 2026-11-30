@@ -62,7 +62,7 @@ import { CONTOUR_SEG_INDEX_ATTR } from './editor-lattice-pattern.js';
 import { openColorMosaic } from './editor-color.js';
 import { cutAt, join, cutIntent } from './editor-cut-tool.js';
 import { copySelection, pasteClipboard, selectAllVisible, selectAllInActiveLayer } from './editor-interaction.js';
-import { applyLayerState, addLayer, brickElementNodes, isUserLocked, isOnUserLockedLayer } from './layers.js';
+import { applyLayerState, addLayer, brickElementNodes, isUserLocked, isOnUserLockedLayer, layerMenuLabel } from './layers.js';
 import { haptic } from '../core/haptics.js';
 import { selectAllLabelFor } from './editor-tab-selectable.js';
 import { commitEdit } from './editor-commit.js';
@@ -157,7 +157,7 @@ export const CONTEXT_MENU_ITEMS = [
     when: () => true,
     submenu(editor, target) {
       const items = (editor._layers || []).filter((layer) => !isUserLocked(layer)).map((layer) => ({ // a locked layer takes nothing
-        label: layer.name,
+        label: layerMenuLabel(editor._layers, layer), // a Vector's inner layer: '<feature> › <layer>' (layers.js)
         run: () => _moveSelectionToLayer(editor, target.selection, layer.id),
       }));
       items.push({

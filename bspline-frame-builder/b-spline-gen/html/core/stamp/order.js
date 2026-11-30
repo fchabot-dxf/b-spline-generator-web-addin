@@ -15,7 +15,19 @@
 export const STACK_BRICKS_KEY = 'bricks';
 /** A layer that holds the bricks by declaration (F35 item 22 `holdsBricks`, item 64 `brickKind`). */
 export const isBrickLayerRecord = (l) => !!l && (l.holdsBricks === true || !!l.brickKind);
-export const editorLayerKey = (l) => (isBrickLayerRecord(l) ? STACK_BRICKS_KEY : `layer:${l.id}`);
+/**
+ * A VECTOR feature's INNER LAYERS (Fred 2026-11-30, "the SAME way Pixel has paint layers"): a Vector feature is the editor
+ * layer records that share one feature id -- a record's `featureId`, ABSENT = its own id (every saved layer is its own
+ * one-layer feature: no field is written, its key `layer:<id>` is what it always was). An inner layer added to a Vector is a
+ * new record carrying `featureId` = the feature's id, so the feature keeps its key (and its place in P.layerOrder). Each
+ * inner layer stays a full layer record: its own art (`data-layer`), its own stamp settings, its own pass -- the passes of
+ * one feature share its key's rank, in roster order (orderPasses is a stable sort), bottom to top.
+ */
+export const featureIdOf = (l) => String(l.featureId != null ? l.featureId : l.id);
+export const editorLayerKey = (l) => (isBrickLayerRecord(l) ? STACK_BRICKS_KEY : `layer:${featureIdOf(l)}`);
+/** Pure: the records of `l`'s feature (`l` included), in roster order (bottom first). */
+export const featureLayersOf = (layers, l) => (!l || isBrickLayerRecord(l) ? [] : (Array.isArray(layers) ? layers : [])
+  .filter((x) => x && !isBrickLayerRecord(x) && featureIdOf(x) === featureIdOf(l)));
 export const stlKey = (rec) => `stl:${rec.id}`;
 export const heightKey = (rec) => `height:${rec.id}`;
 

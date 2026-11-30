@@ -60,6 +60,7 @@ import { dbg } from '../core/debug.js';
 import { commitEdit } from './editor-commit.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { showToast } from '../core/toast.js';
+import { featureIdOf, featureLayersOf, isBrickLayerRecord } from '../core/stamp/order.js';
 
 /**
  * SE12 T36: which geometry a layer's Fusion export uses — an EXPLICIT
@@ -538,6 +539,92 @@ export function renameLayer(editor, id, newName) {
   // UI4 item 6: same missing-persist gap addLayer had (see its own
   // comment) -- a rename otherwise doesn't survive the editor being
   // closed and reopened either.
+  if (editor._onChange) editor._onChange();
+}
+
+// ----------- A Vector feature's INNER layers (Fred 2026-11-30: "the SAME way Pixel has paint layers") -----------
+// The model is core/stamp/order.js featureIdOf: the records sharing a feature id are ONE Vector feature; a saved layer
+// (no featureId) is its own one-layer feature. The ops below mirror main/height-panel.js's paint-layer ops (addPaintLayer /
+// movePatchLayer / removePatchLayer / the layer's 'name'): each is ONE undo step through the roster's own commit.
+
+/** An inner layer's own name: its `layerName`; absent = 'Layer 1' (the feature's first layer -- a saved layer; Pixel's
+ *  slice-1 patch names its one layer the same, core/height/compose.js patchLayers). The record's `name` stays the FEATURE's
+ *  name on the feature's first record (what the stack's feature row shows, as before). */
+export const innerLayerName = (l) => (l && l.layerName) || 'Layer 1';
+/** The record fields that are the FEATURE's, not an inner layer's: one value across its inner layers (a new inner layer
+ *  takes the feature's; the stack's card writes them to every inner layer -- main/layer-stack.js EDITOR_LAYER_ROWS). */
+export const FEATURE_LEVEL_FIELDS = Object.freeze(['placement', 'strength', 'zOffset', 'carve']);
+/** The feature's name: its first record's own `name` (the id the feature is keyed by), else its bottom record's. */
+export function featureNameOf(layers, l) {
+  const group = featureLayersOf(layers, l);
+  const head = group.find((x) => String(x.id) === featureIdOf(l)) || group[0] || l;
+  return (head && head.name) || 'Layer';
+}
+/** 'Move to layer' (editor-context-menu.js): a layer of a several-layer Vector reads '<feature> › <inner layer>'. */
+export function layerMenuLabel(layers, l) {
+  return featureLayersOf(layers, l).length > 1 ? `${featureNameOf(layers, l)} › ${innerLayerName(l)}` : l.name;
+}
+/** '＋ Layer' (the Draw tab's Layers branch, main/draw-tree.js; Pixel's '＋ Paint layer', height-panel.js addPaintLayer): a
+ *  fresh layer record in `anchorId`'s Vector feature, just ABOVE it in the roster (stamped after it, drawn over it), named
+ *  'Layer N' (N = the feature's layer count + 1), on the feature's Thicken side; it becomes the active layer (the drawing
+ *  target). ONE undo step. Returns the new record (null: no such layer, or a brick / Lattice layer). */
+export function addInnerLayer(editor, anchorId) {
+  if (!editor || !Array.isArray(editor._layers)) return null;
+  const anchor = editor._layers.find((l) => l && String(l.id) === String(anchorId));
+  if (!anchor || isBrickLayerRecord(anchor) || isLatticeLayer(editor._layers, anchor.id)) return null;
+  const group = featureLayersOf(editor._layers, anchor);
+  const n = group.length + 1;
+  const layerName = `Layer ${n}`;
+  const made = addLayer(editor, { name: `${featureNameOf(editor._layers, anchor)} · ${layerName}`, skipUndo: true });
+  made.featureId = featureIdOf(anchor);
+  made.layerName = layerName;
+  // the FEATURE's own fields (main/layer-stack.js: its Thicken side, Strength, Z offset and Stamp switch are the feature's)
+  for (const f of FEATURE_LEVEL_FIELDS) if (anchor[f] !== undefined) made[f] = anchor[f];
+  editor._layers.splice(editor._layers.indexOf(made), 1);
+  editor._layers.splice(editor._layers.indexOf(anchor) + 1, 0, made);
+  setActiveLayer(editor, made.id);
+  commitEdit(editor); // the one commit: one undo step, persisted, remasked
+  return made;
+}
+/** Move inner layer `id` one place up (+1: stamped later, drawn over its neighbour) or down (-1) WITHIN its feature (Pixel's
+ *  movePatchLayer). Its art moves with it (syncLayerZOrder). ONE undo step. false = already at that end. */
+export function moveInnerLayer(editor, id, dir) {
+  if (!editor || !Array.isArray(editor._layers)) return false;
+  const l = editor._layers.find((x) => x && String(x.id) === String(id));
+  const group = featureLayersOf(editor._layers, l);
+  const i = group.indexOf(l), j = i + (dir > 0 ? 1 : -1);
+  if (i < 0 || j < 0 || j >= group.length) return false;
+  const a = editor._layers.indexOf(l), b = editor._layers.indexOf(group[j]);
+  [editor._layers[a], editor._layers[b]] = [editor._layers[b], editor._layers[a]];
+  renderLayersPanel(editor);
+  applyLayerState(editor);
+  commitEdit(editor);
+  return true;
+}
+/** Delete an inner layer and its art (never the feature's last one: the feature row's Delete removes that; never a locked
+ *  one) -- the layer under it becomes the active one when it was (Pixel's removePatchLayer). ONE undo step. */
+export function removeInnerLayer(editor, id) {
+  if (!editor || !Array.isArray(editor._layers)) return false;
+  const l = editor._layers.find((x) => x && String(x.id) === String(id));
+  const group = featureLayersOf(editor._layers, l);
+  if (group.length < 2) return false;
+  if (isUserLocked(l)) { toastLayerLocked(l); return false; }
+  const i = group.indexOf(l), next = group[i - 1] || group[i + 1];
+  const wasActive = getActiveLayer(editor) === String(id);
+  removeLayer(editor, id, { commit: false });
+  if (wasActive) setActiveLayer(editor, next.id);
+  commitEdit(editor);
+  return true;
+}
+/** Rename an inner layer (its row's ⋯ Rename): its `layerName`. ONE undo step (renameLayer's route). */
+export function renameInnerLayer(editor, id, newName) {
+  if (!editor || !Array.isArray(editor._layers)) return;
+  const layer = editor._layers.find((l) => String(l.id) === String(id));
+  const v = (newName || '').trim();
+  if (!layer || !v) return;
+  layer.layerName = v;
+  renderLayersPanel(editor);
+  if (typeof editor.pushState === 'function') editor.pushState();
   if (editor._onChange) editor._onChange();
 }
 
