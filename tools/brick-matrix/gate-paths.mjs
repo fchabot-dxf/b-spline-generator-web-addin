@@ -15,6 +15,8 @@ export const BRICK_MATRIX_GATE_PATHS = [
   'bspline-frame-builder/b-spline-gen/html/core/terrain.js', // the terrain (groups/texture-relief.mjs, flatten-band.mjs)
   'bspline-frame-builder/b-spline-gen/html/core/texture-relief.js', // Terrain Texture > Relief (groups/texture-relief.mjs)
   'bspline-frame-builder/b-spline-gen/html/main/terrain-shape-flat.js', // its buttons + Flat (no hills)'s greyed rows
+  'bspline-frame-builder/b-spline-gen/html/main/height-panel.js', // the Pixel tab's tools (groups/pixel.mjs: the Stamp)
+  'bspline-frame-builder/b-spline-gen/html/core/height/', // the Pixel dab + the stamp shapes (groups/pixel.mjs)
   'bspline-frame-builder/b-spline-gen/html/core/engine/',
   'bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html',
   'bspline-frame-builder/styles/',

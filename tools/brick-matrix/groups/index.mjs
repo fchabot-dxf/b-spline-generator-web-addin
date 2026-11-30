@@ -24,6 +24,7 @@ import * as strokes from './strokes.mjs';
 import * as blind from './blind.mjs';
 import * as flattenBand from './flatten-band.mjs';
 import * as textureRelief from './texture-relief.mjs';
+import * as pixel from './pixel.mjs';
 
 const MODULES = {
   wall: wall,
@@ -47,6 +48,7 @@ const MODULES = {
   strokes: strokes,
   blind: blind,
   'flatten-band': flattenBand, // Surface > Flatten band (Fred 2026-11-25): the flat on the frame outline; off = bit-identical
+  pixel: pixel, // the Pixel tab's tools (Fred 2026-11-30: the Stamp): real pointer, the layer changes inside the shape only
   'texture-relief': textureRelief, // Terrain Texture > Relief (Fred 2026-11-30): Carved cuts a flat board's grain down; Undo back
   // 'photo-layer' RETIRED with the photo (Fred 2026-11-23, "Remove photo"): every row drove the removed Surface > Photo
   // section / Photo tab; a saved photo board's build is pinned in tests/photo-removed-pin.test.js instead

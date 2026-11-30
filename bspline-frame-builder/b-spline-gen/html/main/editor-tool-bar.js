@@ -130,6 +130,12 @@ export const EDITOR_TOOL_BAR = Object.freeze({
     brush: row({ control: 'sizeIn', step: 0.05 }, { control: 'mode', picto: true }, { widget: 'greyChip', label: 'Set' }, { control: 'opacity', step: 0.05 },
       more(h('heightCtl_invert'), ...BRUSH_MORE)),
     eraser: row({ control: 'sizeIn', step: 0.05 }, { control: 'opacity', step: 0.05 }, more(...BRUSH_MORE)),
+    // the Stamp (Fred 2026-11-30): its Size and Rotation, the brush's Mode (▲ ▼ ＝ ≈) and Opacity on the bar; Invert and a
+    // link to the panel's Brush section in its '⋯' -- the edge (Hardness, the Falloff picker), Amount and Set height are the
+    // brush's own panel controls, shown there while the Stamp is armed (a setting shows in ONE place). The Shape picker
+    // (visual) is the side panel's too (no bar chip: the brush's Tip has none either)
+    shapeStamp: row({ control: 'stampSizeIn', step: 0.05 }, { control: 'mode', picto: true }, { control: 'opacity', step: 0.05 }, { control: 'stampRotation', step: 15 },
+      more(h('heightCtl_invert'), { widget: 'falloffLink' })),
     // the selection tools (marquee-move, owner 2026-11-27: "those extra features are better in a contextual toolbar"): each
     // tool's row holds the selection's settings and buttons -- the most used on the bar, the rest in its '⋯'. The buttons
     // (Feather, Select all, Invert, Clear, From a Draw shape) are built ONCE (main/height-panel.js) and hosted by every row. The

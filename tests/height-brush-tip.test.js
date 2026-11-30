@@ -28,8 +28,9 @@ function dab(brush, opts = {}) {
 }
 
 describe('the declared tips', () => {
-  it('BRUSH_TIPS: round, square, chisel; the defaults are the slice-1 round brush', () => {
-    expect(Object.keys(BRUSH_TIPS)).toEqual(['round', 'square', 'chisel']);
+  it('the brush\'s tips (BRUSH_TIPS rows with `brush`): round, square, chisel; the defaults are the slice-1 round brush', () => {
+    // (the Stamp's shapes are rows of the same table, flagged `stamp`: tests/height-stamp.test.js)
+    expect(Object.keys(BRUSH_TIPS).filter((k) => BRUSH_TIPS[k].brush)).toEqual(['round', 'square', 'chisel']);
     for (const t of Object.values(BRUSH_TIPS)) expect(typeof t.label).toBe('string');
     expect(BRUSH_DEFAULTS).toMatchObject({ tip: 'round', roundness: 1, angle: 0, followStroke: false });
   });
