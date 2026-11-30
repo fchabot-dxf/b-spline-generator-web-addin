@@ -23,11 +23,20 @@ export const BRICK_LAYERS = {
   rowToggle: (entry, layerId) => `edStackTog_${entry}_layer_${String(layerId).replace(/[^A-Za-z0-9_-]/g, '_')}`,
 };
 
+// ---- a Vector's INNER layers (Fred 2026-11-30, "the SAME way Pixel has paint layers"): '＋ Layer' in the Draw tree's
+// Layers branch adds 'Layer N' above the selected one (the new drawing target); the Vector row folds its inner rows in
+// both stacks (main/layer-stack.js FEATURE_TYPES.draw subRows)
+export const VECTOR_LAYERS = {
+  add: 'drawLayerAdd', branchHead: 'drawBranch_layers_head', branchBody: 'drawBranch_layers_body', pen: 'toolDraw', select: 'toolSelect',
+  stroke: [[0.3, 0.7], [0.45, 0.62], [0.6, 0.72]], // away from seedClearBoard's own stroke
+  introducedBy: 'vector-layers',
+};
+
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow;
 export function bind(ctx) { ({ sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow } = ctx); }
-export async function run() { await runBrickLayers(); }
+export async function run() { await runBrickLayers(); await runVectorInnerLayers(); }
 
 // ---------------------------------------------------------------- bricks on layers (BRICK_LAYERS above)
 // F35 item 22 slice 3 (37, fb-app bb9e664): Wall / Frame / Brush land on the ACTIVE layer beside art; a fresh board
@@ -325,7 +334,7 @@ async function runBrickLayers() {
       rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxFold' + i;
         const open = c.dataset.stackType === 'stl' ? c.classList.contains('stl-card-open') : !c.classList.contains('collapsed');
         const subs=c.querySelector(':scope > .ed-stack-subs'), kids=[...c.children].map((k)=>k.classList.contains('ed-stack-subs') ? 'inner' : k.classList.contains('layer-card-body') ? 'card' : 'head').join(',');
-        return { key: c.dataset.stackFixed || c.dataset.stackKey, fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open,
+        return { key: c.dataset.stackFixed || c.dataset.stackKey, type: c.dataset.stackType || '', fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open,
           inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, kids, chevPx: b ? parseFloat(getComputedStyle(b).fontSize) : 0 }; }) }; })())`);
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
   const s0s = await side();
@@ -338,8 +347,10 @@ async function runBrickLayers() {
     const tB = a.fold ? await realTap(a.fold) : 'no chevron'; await sleep(500);
     const b = (await side()).rows.find((x) => x.key === r.key) || {};
     const says = (x) => x.glyph === (x.open ? '▾' : '▸') && x.exp === String(!!x.open); // the chevron shows the card's state
-    // the Bricks: open = its parts (inner rows) shown, before its card; closed = none; every other row: no inner rows
-    const inner = (x) => (x.key === 'bricks' && x.open ? x.inner > 0 && x.kids === 'head,inner,card' : x.inner === 0);
+    // the Bricks and a Vector (Fred 2026-11-30: a Vector's inner layers, as Pixel's paint layers): open = its inner rows
+    // shown, before its card; closed = none; every other row: no inner rows
+    const folds = (x) => x.key === 'bricks' || x.type === 'draw';
+    const inner = (x) => (folds(x) && x.open ? x.inner > 0 && x.kids === 'head,inner,card' : x.inner === 0);
     per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b) && inner(r) && inner(a) && inner(b) && a.chevPx >= 24,
       txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}${a.inner ? ` (${a.inner} inner)` : ''}->${tB === 'ok' ? b.glyph : tB}; chevron ${a.chevPx}px` });
   }
@@ -426,4 +437,68 @@ async function runBrickLayers() {
   checkRow('layers', 'Row drag by touch: a quick swipe never drags; a long-press then a move reorders',
     !!p2 && !!p3 && Number(holdMs) > 0 && seqS === seq0 && swapped(seq0, seqL),
     `hold ${holdMs} ms; order ${seq0} -> swipe ${seqS} -> long-press drag ${seqL}`);
+}
+
+// ---------------------------------------------------------------- a Vector's inner layers (VECTOR_LAYERS above)
+// the active layer, its feature (core/stamp/order.js editorLayerKey), that feature's editor row: its inner rows (names,
+// the selected one), its fold; the art on the active layer
+const VSTATE = `(async()=>{ const O = await import('./core/stamp/order.js'); const ed=window.svgEditor; const act=String(ed._activeLayer);
+  const l=(ed._layers||[]).find((x)=>String(x.id)===act) || {};
+  const key=l.id!=null ? O.editorLayerKey(l) : '';
+  const card=document.querySelector('#editorLayerStackList > [data-stack-key="' + key + '"]');
+  const inner=card ? [...card.querySelectorAll('.ed-stack-sub')].map((r)=>({ id: r.dataset.edSubRow, name: (r.querySelector('.ed-stack-sub-name')||{}).textContent, sel: r.classList.contains('is-selected'), shown: r.getClientRects().length > 0 })) : [];
+  const kids=[...ed._sketchLayer.node.children].filter((n)=>n.getAttribute('data-layer')===act).length;
+  return JSON.stringify({ act, key, featureId: l.featureId ?? null, layerName: l.layerName ?? null, n: (ed._layers||[]).length, order: (ed._layers||[]).map((x)=>String(x.id)),
+    inner, kids, subsOpen: !!card && card.classList.contains('subs-open') }); })()`;
+async function runVectorInnerLayers() {
+  const V = VECTOR_LAYERS;
+  const names = ['Vector inner layers: + Layer (real tap) adds "Layer 2" above the selected one, selected; a real Pen drag draws into it; the 3D changes',
+    'Vector inner layers: the chevron (real taps) folds / unfolds the Vector\'s inner rows, in the editor and the sidebar'];
+  await reloadWithStorage({});
+  await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  if (!(await exists(V.add))) { for (const n of names) checkRow('layers', n, false, '', V.introducedBy); return; }
+  await apply(); const H0 = await heightsSettled(null);
+  await openEditorTab('row:draw'); await sleep(600);
+  const s0 = await jsJSON(VSTATE);
+  // the Layers branch is open at first (DRAW_TREE_DEFAULT_OPEN); a remembered fold opens by its header
+  if (!(await js(`(()=>{ const b=document.getElementById(${JSON.stringify(V.branchBody)}); return !!b && b.getClientRects().length > 0; })()`))) { await realTap(V.branchHead); await sleep(500); }
+  const tap = await realTap(V.add); await sleep(2000);
+  const s1 = await jsJSON(VSTATE);
+  const pen = await realTap(V.pen); await sleep(400);
+  await drag(V.stroke); await sleep(800);
+  await realTap(V.select); await sleep(400);
+  const s2 = await jsJSON(VSTATE);
+  await apply(); const H1 = await heightsSettled(H0, 30000, 20000);
+  const above = s1.order.indexOf(s1.act) === s0.order.indexOf(s0.act) + 1;
+  checkRow('layers', names[0],
+    tap === 'ok' && pen === 'ok' && s1.n === s0.n + 1 && s1.key === s0.key && s1.featureId === s0.key.slice('layer:'.length) && s1.layerName === 'Layer 2' && above
+      && s1.inner.map((r) => r.name).join('|') === 'Layer 2|Layer 1' && !!s1.inner[0] && s1.inner[0].sel && s1.inner[0].id === s1.act
+      && s2.act === s1.act && s2.kids === 1 && H1 !== H0,
+    `+ Layer tap ${tap}: layers ${s0.n} -> ${s1.n}, feature ${s0.key} -> ${s1.key} (featureId ${s1.featureId}), new ${s1.act} '${s1.layerName}' above ${s0.act} ${above}; inner rows ${s1.inner.map((r) => `${r.name}${r.sel ? '*' : ''}`).join(', ')}; Pen ${pen}: ${s2.kids} element(s) on ${s2.act}; 3D ${H0} -> ${H1}`);
+  // 2. the fold: the editor's chevron, then (the editor closed) the sidebar's
+  await openEditorTab('row:draw'); await sleep(600);
+  // the list is rebuilt on every tap: tag the chevron again before each one
+  const caretId = () => js(`(()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="${s1.key}"] > .layer-card-head [data-ed-caret]'); if (!c) return ''; c.id='__mxVCaret'; return c.id; })()`);
+  const e0 = await jsJSON(VSTATE);
+  let caret = await caretId();
+  const t1 = caret ? await realTap(caret) : 'no chevron'; await sleep(500);
+  const e1 = await jsJSON(VSTATE);
+  caret = await caretId();
+  const t2 = caret ? await realTap(caret) : 'no chevron'; await sleep(500);
+  const e2 = await jsJSON(VSTATE);
+  const shown = (s) => s.inner.filter((r) => r.shown).length;
+  await apply();
+  await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
+  const side = () => jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#layerStackList > [data-stack-key="${s1.key}"]'); if (!c) return null; const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxVFold';
+    const subs=c.querySelector(':scope > .ed-stack-subs'); return { open: !c.classList.contains('collapsed'), fold: b ? b.id : '', inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0 }; })())`);
+  const q0 = await side();
+  const u1 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
+  const q1 = await side();
+  const u2 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
+  const q2 = await side();
+  const sideOk = !!q0 && u1 === 'ok' && u2 === 'ok' && q1.open === !q0.open && q2.open === q0.open && [q0, q1, q2].every((q) => q.inner === (q.open ? 2 : 0));
+  checkRow('layers', names[1],
+    t1 === 'ok' && t2 === 'ok' && e0.subsOpen && shown(e0) === 2 && !e1.subsOpen && shown(e1) === 0 && e2.subsOpen && shown(e2) === 2 && sideOk,
+    `editor chevron ${t1}/${t2}: open ${e0.subsOpen} (${shown(e0)} rows) -> ${e1.subsOpen} (${shown(e1)}) -> ${e2.subsOpen} (${shown(e2)}); sidebar chevron ${u1}/${u2}: `
+      + `${q0 ? `${q0.open} (${q0.inner}) -> ${q1.open} (${q1.inner}) -> ${q2.open} (${q2.inner})` : 'no card'}`);
 }
