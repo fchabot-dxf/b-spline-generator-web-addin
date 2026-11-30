@@ -602,7 +602,12 @@
         <span style="font-size:18px; line-height:1;">🧩</span>
         <span class="cad-nav-label">Add-in</span>
       </button>
-      <button class="cad-btn cad-btn-primary" id="btnDownload">STEP</button>
+      <!-- the website: Download ▾, ONE menu of every file the board downloads (Fred 2026-11-30, main/download-menu.js
+           DOWNLOAD_FORMATS, built by main/header-controls.js bindHeaderMenu); inside Fusion: the one Send -->
+      <span class="download-menu-wrap">
+        <button class="cad-btn cad-btn-primary" id="btnDownload">STEP</button>
+        <div id="downloadFormatMenu" class="send-target-menu download-format-menu" role="menu" hidden></div>
+      </span>
       <!-- Send targets (seat A 2026-10-14): Fusion only -- the Send ▾ menu (main/send-targets.js SEND_TARGETS) -->
       <span class="send-menu-wrap">
         <button class="cad-btn cad-btn-primary" id="btnSendMenu" title="Send options" aria-haspopup="menu" aria-expanded="false">▾</button>
@@ -1695,9 +1700,6 @@
       </div>
       <div class="cad-modal-footer">
         <button id="btnWizardCancel" class="cad-btn cad-btn-secondary">Cancel</button>
-        <!-- the STL download (Fred 2026-11-30, main/export-flow.js exportStl): the whole carved piece as one watertight
-             solid, at the Export resolution, in Export Settings' STL units and orientation -->
-        <button id="btnWizardStl" class="cad-btn cad-btn-secondary" title="The carved piece as one closed STL (top, back, walls; trimmed to the frame) at the Export resolution, in the STL units of Export Settings">Download STL</button>
         <button id="btnWizardExport" class="cad-btn cad-btn-primary">Export STEP ✨</button>
       </div>
     </div>

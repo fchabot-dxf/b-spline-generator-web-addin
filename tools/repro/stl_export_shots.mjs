@@ -103,15 +103,20 @@ await ev(`(async()=>{ document.getElementById('sidebarTab_output')?.click(); awa
 await sleep(600);
 const exportClip = await ev(`(()=>{const r=document.querySelector('.panel.panel-export').getBoundingClientRect(); return {x:Math.max(0,r.left),y:Math.max(0,r.top),width:r.width,height:Math.min(r.height+8, innerHeight-Math.max(0,r.top))};})()`);
 await shot('export-settings-desktop', exportClip);
-// the wizard: the header STEP button (a real tap), then Download STL (a real tap)
-report.tapStep = await realTap('btnDownload', false); await sleep(800);
+// the header's Download ▾ (a real tap): the menu; its STEP opens the export dialog (shot, cancelled); then STL (real taps)
+report.tapMenu = await realTap('btnDownload', false); await sleep(600);
+await shot('download-menu-desktop');
+report.menuDesktop = await ev(`[...document.querySelectorAll('#downloadFormatMenu button')].map((b)=>{ const r=b.getBoundingClientRect(); return b.id + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); })`);
+report.tapStep = await realTap('downloadFormat_step', false); await sleep(800);
 await shot('wizard-desktop');
+await realTap('btnWizardCancel', false); await sleep(300);
+await realTap('btnDownload', false); await sleep(400);
 let t0 = Date.now();
-report.tapStl = await realTap('btnWizardStl', false);
+report.tapStl = await realTap('downloadFormat_stl', false);
 const f1 = await waitDownload(t0 - 1000);
 report.download = f1 ? { file: f1, ...parseStl(readFileSync(path.join(DL, f1))) } : null;
 report.toast = await ev(`(()=>{ const h=document.getElementById('cpmToastHost'); return h ? h.innerText : null; })()`);
-console.log('download', JSON.stringify(report.download), 'toast', report.toast);
+console.log('menu', JSON.stringify(report.menuDesktop), 'download', JSON.stringify(report.download), 'toast', report.toast);
 await sleep(500);
 await shot('after-download-desktop');
 
@@ -181,17 +186,17 @@ if (f1) {
   await send('Target.closeTarget', { targetId: tgt.result.targetId });
 }
 
-// ── 390 px phone: the export panel + the wizard reachable, a real touch on Download STL ─────────────────────────────
+// ── 390 px phone: the Download ▾ menu (real touch), its entries' sizes, a real touch on STL; the export panel ──────────
 await load(390, 844, true, false);
 await shot('app-phone-390');
-report.phoneTapStep = await realTap('btnDownload', true); await sleep(900);
-await shot('wizard-phone-390');
-report.phoneStlButton = await ev(`(()=>{ const b=document.getElementById('btnWizardStl').getBoundingClientRect(); return { w: b.width, h: b.height, left: b.left, right: b.right, top: b.top, bottom: b.bottom, inView: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight }; })()`);
+report.phoneTapMenu = await realTap('btnDownload', true); await sleep(700);
+await shot('download-menu-phone-390');
+report.phoneMenu = await ev(`[...document.querySelectorAll('#downloadFormatMenu button')].map((b)=>{ const r=b.getBoundingClientRect(); return { id: b.id, w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; })`);
 t0 = Date.now();
-report.phoneTapStl = await realTap('btnWizardStl', true);
+report.phoneTapStl = await realTap('downloadFormat_stl', true);
 const f2 = await waitDownload(t0 - 1000);
 report.phoneDownload = f2 ? { file: f2, ...parseStl(readFileSync(path.join(DL, f2))) } : null;
-console.log('phone download', JSON.stringify(report.phoneDownload));
+console.log('phone menu', JSON.stringify(report.phoneMenu), 'phone download', JSON.stringify(report.phoneDownload));
 await ev(`(async()=>{ document.getElementById('sidebarTab_output')?.click(); await new Promise((r)=>setTimeout(r,500));
   const h=document.querySelector('.panel.panel-export > .panel-header'); if (h && h.classList.contains('collapsed')) window.togglePanel(h);
   await new Promise((r)=>setTimeout(r,300)); document.querySelector('.panel.panel-export').scrollIntoView({block:'start'}); return 1; })()`);

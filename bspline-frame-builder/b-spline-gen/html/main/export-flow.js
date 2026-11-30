@@ -18,6 +18,7 @@ import { resolveGrid } from '../core/terrain.js';
 import { frameSendPayload, currentFrameSolidSpec } from './frame-panel.js';
 import { buildStlSolid, writeBinaryStl, stlFileName, STL_UNITS, STL_UNITS_DEFAULT } from '../core/stl-writer.js';
 import { mbText } from '../core/stl/libraries.js';
+import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
 import { sendTargetPayload } from './send-targets.js';
 import { currentProjectName } from './cloud-project-manager.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
@@ -828,8 +829,9 @@ async function downloadFiles({ shared, heights, offsetPts, unstamped, selectedVa
 
 // ── STL download (Fred 2026-11-30: "In the web app I'd want STL export") ───────────────────────────────────────────────
 
-/** The wizard's STL button: its id and its resting label (the label it gets back after a build). */
-export const STL_BUTTON = Object.freeze({ id: 'btnWizardStl', label: 'Download STL', busy: 'Building STL…' });
+/** The STL's entry in the website's Download ▾ menu (main/download-menu.js): its id and its resting label (the label it
+ *  gets back after a build). */
+export const STL_BUTTON = Object.freeze({ id: downloadItemId('stl'), label: DOWNLOAD_FORMATS.find((f) => f.id === 'stl').label, busy: 'Building STL…' });
 
 /**
  * The STL of the board as lastResult holds it (core/stl-writer.js): the heights + the Thicken back at lastResult's grid,
@@ -861,7 +863,7 @@ function _saveStl(bytes, fileName) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-/** 'Download STL' (the export wizard, beside Export STEP): built at the EXPORT resolution (withExportResolution, as the
+/** Download ▾ > STL (the website's header menu, main/download-menu.js): built at the EXPORT resolution (withExportResolution, as the
  *  STEP), under its loading card, then saved; a toast names the file, its size and its triangle count. */
 export async function exportStl(preview) {
     const btn = typeof document !== 'undefined' ? document.getElementById(STL_BUTTON.id) : null;

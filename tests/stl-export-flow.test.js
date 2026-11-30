@@ -1,8 +1,8 @@
 /**
  * The STL download's flow (main/export-flow.js exportStl): built at the EXPORT resolution exactly as the STEP is
  * (withExportResolution -- same as Display: the display grid as built; off: rebuilt at P.exportSpacing), in P.stlUnits
- * (absent = mm), named after the project, saved through the page's saveAs, under its own loading stage. The wizard's
- * button and the Export Settings' units select are declared in the palette.
+ * (absent = mm), named after the project, saved through the page's saveAs, under its own loading stage. It is an entry of
+ * the website's ONE Download ▾ menu (Fred 2026-11-30: STEP, STL, SVG); the Export Settings' units select is declared.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -19,7 +19,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', async () =>
 vi.mock('../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js', () => ({ updateStampMasks: vi.fn(async () => {}) }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/sculpt-interaction.js', () => ({ updatePreviewSculptMode: vi.fn() }));
 
-import { P, setLastResult, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { P, setLastResult, DEFAULT, setIsFusionMode } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { DOWNLOAD_FORMATS, DOWNLOAD_MENU_ID, downloadItemId } from '../bspline-frame-builder/b-spline-gen/html/main/download-menu.js';
+import { bindDownloadMenu } from '../bspline-frame-builder/b-spline-gen/html/main/header-controls.js';
 import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { exportStl, buildStlFile, STL_BUTTON } from '../bspline-frame-builder/b-spline-gen/html/main/export-flow.js';
 import { parseBinaryStl, STL_UNITS } from '../bspline-frame-builder/b-spline-gen/html/core/stl-writer.js';
@@ -116,11 +118,63 @@ describe('declared: the setting, the button, saved boards', () => {
     expect(sel.closest('.panel-export')).not.toBeNull();
   });
 
-  it('the wizard footer carries Download STL beside Export STEP', () => {
+  it('the STL is an entry of the header\'s Download menu (not a second button in the STEP dialog)', () => {
     const doc = new DOMParser().parseFromString(BODY, 'text/html');
-    const btn = doc.getElementById(STL_BUTTON.id);
-    expect(btn).not.toBeNull();
-    expect(btn.textContent.trim()).toBe(STL_BUTTON.label);
-    expect(btn.parentElement).toBe(doc.getElementById('btnWizardExport').parentElement);
+    const menu = doc.getElementById(DOWNLOAD_MENU_ID);
+    expect(menu).not.toBeNull();
+    expect(menu.parentElement.querySelector('#btnDownload')).not.toBeNull();
+    expect(STL_BUTTON.id).toBe(downloadItemId('stl'));
+    expect(doc.querySelector('#exportWizardModal [id*="Stl"]')).toBeNull();
+  });
+});
+
+describe('the website\'s Download ▾ menu (Fred 2026-11-30: "all download options in the same button")', () => {
+  const mount = () => {
+    const doc = new DOMParser().parseFromString(BODY, 'text/html');
+    document.body.innerHTML = doc.querySelector('.download-menu-wrap').outerHTML;
+  };
+  afterEach(() => { setIsFusionMode(false); document.body.innerHTML = ''; });
+
+  it('one menu: STEP, STL, SVG, each running its own existing action', () => {
+    mount();
+    const actions = { step: vi.fn(), stl: vi.fn(), svg: vi.fn() };
+    bindDownloadMenu(actions);
+    const menu = document.getElementById(DOWNLOAD_MENU_ID);
+    expect([...menu.querySelectorAll('button')].map((b) => b.id)).toEqual(DOWNLOAD_FORMATS.map((f) => downloadItemId(f.id)));
+    expect(DOWNLOAD_FORMATS.map((f) => f.id)).toEqual(['step', 'stl', 'svg']);
+    expect(menu.hidden).toBe(true);
+    document.getElementById('btnDownload').click();
+    expect(menu.hidden).toBe(false);
+    document.getElementById(downloadItemId('stl')).click();
+    expect(actions.stl).toHaveBeenCalledTimes(1);
+    expect(actions.step).not.toHaveBeenCalled();
+    expect(menu.hidden).toBe(true);
+    document.getElementById('btnDownload').click();
+    document.getElementById(downloadItemId('step')).click();
+    expect(actions.step).toHaveBeenCalledTimes(1);
+  });
+
+  it('inside Fusion the button is the Send: no menu opens', () => {
+    mount();
+    setIsFusionMode(true);
+    bindDownloadMenu({ step: vi.fn() });
+    document.getElementById('btnDownload').click();
+    expect(document.getElementById(DOWNLOAD_MENU_ID).hidden).toBe(true);
+  });
+
+  it('the header binds STEP to the export dialog it opened before, and keeps the Fusion Send', async () => {
+    mount();
+    const { bindHeaderAndSettings } = await import('../bspline-frame-builder/b-spline-gen/html/main/header-controls.js');
+    const cb = { onGenerate: vi.fn(), onFusionApply: vi.fn(), onWizardExport: vi.fn(), onDownloadStl: vi.fn(), onDownloadSvg: vi.fn(), onWizardCancel: vi.fn() };
+    bindHeaderAndSettings('pv', cb);
+    document.getElementById('btnDownload').click();
+    document.getElementById(downloadItemId('step')).click();
+    expect(cb.onGenerate).toHaveBeenCalledWith('pv');
+    document.getElementById('btnDownload').click();
+    document.getElementById(downloadItemId('svg')).click();
+    expect(cb.onDownloadSvg).toHaveBeenCalledTimes(1);
+    setIsFusionMode(true);
+    document.getElementById('btnDownload').click();
+    expect(cb.onFusionApply).toHaveBeenCalledWith('pv');
   });
 });

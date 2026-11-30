@@ -5,6 +5,28 @@ import { isUnexpandable, unexpand } from '../editor-expand-commit.js';
 import { confirmDialog } from '../../core/confirm-dialog.js';
 import { routedUndo, routedRedo } from '../editor-ui.js';
 
+/** Download SVG: the editor's drawing as a file (the editor header's button, and the website's Download ▾ menu,
+ *  main/download-menu.js). Resolves to the file name, or null when there is nothing to save. */
+export async function downloadEditorSvg(editor) {
+  const svgText = editor ? await editor.saveSvgDownload() : null; // F35 item 56: named groups; bricks one flat grey each by height (Fred 2026-10-08)
+  if (!svgText) return null;
+  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+  const now = new Date();
+  const timestamp = now.toISOString().replace(/[:T]/g, '-').replace(/\.\d+Z$/, '');
+  const name = `svg-editor-${timestamp}.svg`;
+  if (typeof saveAs === 'function') {
+    saveAs(blob, name);
+  } else {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+  return name;
+}
+
 export function registerActionTools(editor) {
   const bind = (id, fn) => bindClick(id, fn);
 
@@ -25,24 +47,7 @@ export function registerActionTools(editor) {
   // main/editor-clear-menu.js from the tab registry (it needs app state for Photo, which editor/ never imports).
   // It supersedes H20 item 3's tab-scoped Clear.
 
-  bind('editorDownload', async () => {
-    const svgText = await editor.saveSvgDownload(); // F35 item 56: named groups; bricks one flat grey each by height (Fred 2026-10-08)
-    if (!svgText) return;
-    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-    const now = new Date();
-    const timestamp = now.toISOString().replace(/[:T]/g, '-').replace(/\.\d+Z$/, '');
-    const name = `svg-editor-${timestamp}.svg`;
-    if (typeof saveAs === 'function') {
-      saveAs(blob, name);
-    } else {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = name;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  });
+  bind('editorDownload', () => downloadEditorSvg(editor));
 
   // SE8a / SA-TEXT-1: both go through the ONE editor-close contract now —
   // Cancel used to skip text-session teardown entirely (see

@@ -1,7 +1,7 @@
 /**
  * Header / settings-panel button wiring. Owns:
- *   - The "STEP" / "Send to Fusion" header button (mode-aware).
- *   - The export-wizard cancel/run buttons (Export STEP, Download STL).
+ *   - The header's "Download ▾" (website: STEP / STL / SVG, main/download-menu.js) / "Send to Fusion" button.
+ *   - The export-wizard cancel/run buttons.
  *   - The "Download Add-in" button (main/addin-download.js: the OS's installer, else the ZIP).
  *   - The app-refresh (cache-bust) button.
  *   - The "Random seed" button.
@@ -21,21 +21,19 @@ import { onClearFusionDesign } from './export-flow.js';
 import { copyLogToClipboard } from './copy-log.js';
 import { pullSketchFromFusion } from '../core/fusion-bridge.js';
 import { offeredSendTargets } from './send-targets.js';
+import { DOWNLOAD_FORMATS, DOWNLOAD_MENU_ID, downloadItemId } from './download-menu.js';
 import { bindAddinDownloadButton, renderAddinInstallSection } from './addin-download.js';
 
-export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onWizardStl, onWizardCancel }) {
-    const btnDownload = document.getElementById('btnDownload'); // STEP / Send to Fusion
-    if (btnDownload) btnDownload.addEventListener('click', () => {
-        if (isFusionMode) onFusionApply(preview);
-        else              onGenerate(preview);
-    });
+export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStl, onDownloadSvg, onWizardCancel }) {
+    // Fusion: the one Send. The website: the Download ▾ menu (STEP opens the export dialog, as this button did before)
+    const btnDownload = document.getElementById('btnDownload');
+    if (btnDownload) btnDownload.addEventListener('click', () => { if (isFusionMode) onFusionApply(preview); });
+    bindDownloadMenu({ step: () => onGenerate(preview), stl: onDownloadStl, svg: onDownloadSvg });
 
     bindSendTargetMenu(preview, onFusionApply);
 
     const btnWizardExport = document.getElementById('btnWizardExport');
     if (btnWizardExport) btnWizardExport.addEventListener('click', onWizardExport);
-    // the STL download, beside Export STEP (main/export-flow.js exportStl / STL_BUTTON)
-    if (onWizardStl) document.getElementById('btnWizardStl')?.addEventListener('click', onWizardStl);
 
     document.getElementById('btnPullFromFusion')?.addEventListener('click', pullSketchFromFusion);
     document.getElementById('btnMainLayersPullFusion')?.addEventListener('click', pullSketchFromFusion);
@@ -107,30 +105,47 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
     }
 }
 
-/** Send targets (seat A 2026-10-14): the Send ▾ menu -- one entry per offered target (main/send-targets.js), each a
- *  Send to that target; the Send button itself stays "replace". Closes on a pick, a click outside or Escape. */
-export function bindSendTargetMenu(preview, onFusionApply) {
-    const toggle = document.getElementById('btnSendMenu');
-    const menu = document.getElementById('sendTargetMenu');
+/** The header's ONE menu mechanism (the Send ▾ menu, the website's Download ▾ menu): `items` ({ id, label, title }) as
+ *  buttons `<idPrefix><id>` in `menu`; `toggle` opens / closes it (only while `when()` holds); a pick closes it and runs
+ *  `onPick(item)`; a click outside or Escape closes it. */
+export function bindHeaderMenu(toggle, menu, items, { idPrefix, onPick, when = () => true }) {
     if (!toggle || !menu) return;
     menu.innerHTML = '';
     const close = () => { menu.hidden = true; toggle.setAttribute('aria-expanded', 'false'); };
-    for (const t of offeredSendTargets()) {
+    for (const t of items) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'cad-btn';
-        b.id = `sendTarget_${t.id}`;
+        b.id = `${idPrefix}${t.id}`;
         b.setAttribute('role', 'menuitem');
         b.textContent = t.label;
         b.title = t.title;
-        b.addEventListener('click', () => { close(); onFusionApply(preview, { sendTarget: t.id }); });
+        b.addEventListener('click', () => { close(); onPick(t); });
         menu.appendChild(b);
     }
     toggle.addEventListener('click', (e) => {
+        if (!when()) return;
         e.stopPropagation();
         menu.hidden = !menu.hidden;
         toggle.setAttribute('aria-expanded', String(!menu.hidden));
     });
-    document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== toggle) close(); });
+    // a tap on the toggle's own label / icon span is the toggle's
+    document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && !toggle.contains(e.target)) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+}
+
+/** Send targets (seat A 2026-10-14): the Send ▾ menu -- one entry per offered target (main/send-targets.js), each a
+ *  Send to that target; the Send button itself stays "replace". */
+export function bindSendTargetMenu(preview, onFusionApply) {
+    bindHeaderMenu(document.getElementById('btnSendMenu'), document.getElementById('sendTargetMenu'), offeredSendTargets(), {
+        idPrefix: 'sendTarget_', onPick: (t) => onFusionApply(preview, { sendTarget: t.id }),
+    });
+}
+
+/** The website's Download ▾ (Fred 2026-11-30): #btnDownload opens the DOWNLOAD_FORMATS menu (main/download-menu.js);
+ *  `actions` = { [format id]: () => ... }. Inside Fusion the button is the one Send (bindHeaderAndSettings), never this menu. */
+export function bindDownloadMenu(actions) {
+    bindHeaderMenu(document.getElementById('btnDownload'), document.getElementById(DOWNLOAD_MENU_ID), DOWNLOAD_FORMATS, {
+        idPrefix: downloadItemId(''), onPick: (f) => actions[f.id]?.(), when: () => !isFusionMode,
+    });
 }
