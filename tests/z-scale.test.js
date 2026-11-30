@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { exactSideView, zStepFor, zLabelled, zTicks, zLabel, zRuler, Z_RULER_HEADROOM, ZScale, SIDE_VIEW_TOLERANCE_DEG } from '../bspline-frame-builder/b-spline-gen/html/core/preview/z-scale.js';
+import { exactSideView, zStepFor, zLabelled, zTicks, zLabel, zRuler, Z_RULER_HEADROOM, Z_MAJOR_TICK, isMajorTick, ZScale, SIDE_VIEW_TOLERANCE_DEG } from '../bspline-frame-builder/b-spline-gen/html/core/preview/z-scale.js';
 
 
 // A camera at (theta, phi) the way the ViewCube / orbit builds it: Euler(phi, 0, theta, 'ZXY'); view dir = -(R * +Z)
@@ -104,6 +104,22 @@ describe('ZScale group visibility', () => {
     expect(l).toContain(0); expect(Math.min(...l)).toBeLessThanOrEqual(0); expect(Math.max(...l)).toBeGreaterThanOrEqual(0.8);
     // ticks every 0.1, a number on every 2nd (the model's own step), up to 3x the model's top (0.9 -> 2.7)
     expect(labelsOf(z.group)).toEqual(['0', '0.2', '0.4', '0.6', '0.8', '1', '1.2', '1.4', '1.6', '1.8', '2', '2.2', '2.4', '2.6']);
+  });
+  it('every 0.5 in tick is a MAJOR tick: longer and darker than the others (Fred 2026-11-30)', () => {
+    expect([0, 0.5, 1, 1.5, -0.5].every(isMajorTick)).toBe(true);
+    expect([0.1, 0.25, 0.7, 1.2].some(isMajorTick)).toBe(false);
+    const z = make(); // -0.1 .. 0.9 -> ruler to 2.7, ticks every 0.1
+    const segs = z.group.children.filter(c => c.geometry);
+    expect(segs.length).toBe(2);
+    const [minor, major] = segs;
+    expect(major.material.color).toBe(Z_MAJOR_TICK.color);
+    expect(minor.material.color).toBe(Z_MAJOR_TICK.minorColor);
+    const zs = (seg, skip) => { const a = seg.geometry.position.array, out = []; for (let i = skip * 6; i < a.length; i += 6) out.push(Math.round(a[i + 2] * 1e4) / 1e4); return out; };
+    expect(zs(major, 0)).toEqual([0, 0.5, 1, 1.5, 2, 2.5]);
+    const len = (seg, skip) => { const a = seg.geometry.position.array; return a[skip * 6 + 3] - a[skip * 6]; };
+    expect(len(major, 0)).toBeCloseTo(Z_MAJOR_TICK.len, 9);
+    expect(len(minor, 1)).toBeCloseTo(Z_MAJOR_TICK.minorLen, 9); // index 0 = the spine
+    expect(zs(minor, 1)).not.toContain(0.5);
   });
   it('the ruler stands about 3x the model height (Fred 2026-11-30); its step stays the model one', () => {
     expect(Z_RULER_HEADROOM).toBe(3);

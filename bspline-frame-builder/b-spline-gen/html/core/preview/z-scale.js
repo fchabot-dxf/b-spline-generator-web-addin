@@ -75,6 +75,12 @@ export function zTicks(minZ, maxZ) {
 
 export const zLabel = v => String(Number(v.toFixed(3)));
 
+/** The ruler's MAJOR ticks (Fred 2026-11-30: "can the ruler show bolder lines for .5"): every multiple of `every` inches
+ *  is drawn longer and darker than the plain ticks (WebGL lines are always 1 px wide, so "bolder" = length + colour).
+ *  `len` / `color`: the major tick; `minorLen` / `minorColor`: the others (today's look). */
+export const Z_MAJOR_TICK = Object.freeze({ every: 0.5, len: 0.32, color: 0x333333, minorLen: 0.15, minorColor: 0x7a7a7a });
+export const isMajorTick = (t) => Math.abs(t / Z_MAJOR_TICK.every - Math.round(t / Z_MAJOR_TICK.every)) < 1e-6;
+
 /** How far the ruler stands above the model (Fred 2026-11-30: "a ruler should go above height by about 3x"): its top is
  *  this many times the model's highest point, so there is a scale to read above the board. Display only. */
 export const Z_RULER_HEADROOM = 3;
@@ -114,10 +120,18 @@ export class ZScale {
     const { lo, top, ticks, labelled } = zRuler(minZ, maxZ);
     const X = 0; // the ruler line at the origin; ticks + labels go to local -X = screen left
     const v = [X, 0, lo, X, 0, top];
-    for (const t of ticks) v.push(X - 0.15, 0, t, X, 0, t);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    this._group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x7a7a7a, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })));
+    const major = [];
+    for (const t of ticks) {
+      if (isMajorTick(t)) major.push(X - Z_MAJOR_TICK.len, 0, t, X, 0, t);
+      else v.push(X - Z_MAJOR_TICK.minorLen, 0, t, X, 0, t);
+    }
+    const lines = (pts, color) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false }));
+    };
+    this._group.add(lines(v, Z_MAJOR_TICK.minorColor)); // the spine + the plain ticks (first: the tests' line)
+    if (major.length) this._group.add(lines(major, Z_MAJOR_TICK.color)); // the .5 in ticks, longer and darker
     for (const t of labelled) {
       const s = this._makeSprite(zLabel(t));
       s.position.set(X - 0.5, 0, t);
