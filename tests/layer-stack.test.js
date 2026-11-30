@@ -21,7 +21,7 @@ import { createStlLayer } from '../bspline-frame-builder/b-spline-gen/html/core/
 import { defaultStackKeys, effectiveOrder, orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/order.js';
 import {
   FEATURE_TYPES, FEATURE_ADD_TYPES, THICKEN_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
-  addStackFeature, stackSequence, _resetLayerStackForTests,
+  addStackFeature, stackSequence, _resetLayerStackForTests, ROW_DRAG,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { SIDEBAR_TABS, branchSections } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
@@ -174,8 +174,10 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     for (const c of cards()) {
       expect(c.classList.contains('panel'), c.dataset.stackKey).toBe(true); // the sidebar's own panel card
       expect(c.classList.contains('section-themed'), c.dataset.stackKey).toBe(true);
-      if (c.dataset.stackKey) expect(c.querySelector(':scope > .panel-header .layer-card-handle').textContent).toBe('≡');
-      else expect(c.querySelector('.layer-card-handle')).toBeNull(); // the fixed row: no drag handle
+      // Fred 2026-11-30 (ROW_DRAG): no ≡ handle on a card -- its head drags; the Thicken line keeps its own; the fixed row never drags
+      if (c.dataset.stackKey === THICKEN_LINE_KEY) expect(c.querySelector(':scope > .panel-header .layer-card-handle').textContent).toBe('≡');
+      else expect(c.querySelector('.layer-card-handle')).toBeNull();
+      expect(c.querySelector(':scope > .panel-header').classList.contains('layer-card-drag')).toBe(!!c.dataset.stackKey && c.dataset.stackKey !== THICKEN_LINE_KEY);
     }
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
     expect(card('bricks').querySelector('.layer-card-title').textContent).toBe('Bricks');
@@ -209,14 +211,15 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
   });
 });
 
-describe('reorder by the handle; the Thicken line splits body / top only', () => {
-  const pe = (el, type, clientY, pointerType = 'touch') => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType, button: 0, clientX: 5, clientY }));
+describe('reorder by dragging a card (its head: ROW_DRAG); the Thicken line splits body / top only', () => {
+  const pe = (el, type, clientY, pointerType = 'touch') => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType, button: type === 'pointermove' ? -1 : 0, clientX: 5, clientY }));
   const layout = () => cards().forEach((c, i) => { c.getBoundingClientRect = () => ({ top: i * 40, bottom: i * 40 + 40, height: 40, left: 0, right: 300, width: 300 }); });
-  it('a touch drag of a Draw card ABOVE the line (handle only; STACK_DISPLAY: above = top only) writes its placement; a pure crossing writes no order', async () => {
+  it('a touch drag of a Draw card ABOVE the line (a long-press on its head; STACK_DISPLAY: above = top only) writes its placement; a pure crossing writes no order', async () => {
     mount();
     layout();
-    const h = card('layer:0').querySelector('.layer-card-handle'); // the bottom row (STACK_DISPLAY: stamped first)
+    const h = card('layer:0').querySelector('.layer-card-name'); // the bottom row (STACK_DISPLAY: stamped first)
     pe(h, 'pointerdown', 9 * 40 + 10); // (row 0: the fixed Wood frame row)
+    await new Promise((r) => setTimeout(r, ROW_DRAG.holdMs + 20)); // a finger drags after its long-press (a swipe scrolls)
     pe(h, 'pointermove', 2 * 40 + 10); // just ABOVE the Thicken line (row 2), under Rose: top-only
     pe(h, 'pointerup', 2 * 40 + 10);
     await new Promise((r) => setTimeout(r, 0));
@@ -226,7 +229,7 @@ describe('reorder by the handle; the Thicken line splits body / top only', () =>
     expect(card('layer:0').classList.contains('layer-card-after')).toBe(true);
     expect(scheduleUndoSnapshot).toHaveBeenCalledWith('layerStack', 'Features');
   });
-  it('a press on the card body never starts a drag (the panel still scrolls)', () => {
+  it('a quick touch swipe on a card never starts a drag (the panel still scrolls)', () => {
     mount();
     layout();
     const before = stackSequence();

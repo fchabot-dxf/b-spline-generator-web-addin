@@ -299,7 +299,7 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
   }
   const drawn = (g) => [...g.children].map((n) => n.getAttribute('data-layer'));
   const shown = (id) => [...$(id).children].map((c) => c.dataset.stackKey || `fixed:${c.dataset.stackFixed}`);
-  const pe = (el, type, clientY) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, clientX: 5, clientY }));
+  const pe = (el, type, clientY) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0, clientX: 5, clientY }));
   const layoutRows = (id) => [...$(id).children].forEach((c, i) => { c.getBoundingClientRect = () => ({ top: i * 40, bottom: i * 40 + 40, height: 40, left: 0, right: 300, width: 300 }); });
 
   it('the display is the stamp order REVERSED, in both views: the Frame on top, then top-only detail, the line, the body', () => {
@@ -339,8 +339,8 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
     expect(drawn(g)).toEqual(['0', '5']);
     const steps = ed.pushState.mock.calls.length;
     layoutRows('editorLayerStackList');
-    // Draw 1 (row 6) dragged UP above Draw 2 (row 3)
-    const h = [...$('editorLayerStackList').children][6].querySelector('.layer-card-handle');
+    // Draw 1 (row 6) dragged UP above Draw 2 (row 3), pressed on its row (Fred 2026-11-30: no ≡ handle, ROW_DRAG)
+    const h = [...$('editorLayerStackList').children][6].querySelector('.layer-card-name');
     pe(h, 'pointerdown', 6 * 40 + 10); pe(h, 'pointermove', 3 * 40 + 10); pe(h, 'pointerup', 3 * 40 + 10);
     for (let i = 0; i < 5; i++) await settle();
     expect(P.layerOrder).toEqual(['layer:1', 'bricks', 'layer:5', 'layer:0', 'stl:s1']); // Draw 1 stamped after Draw 2
@@ -354,7 +354,7 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
     withDrawing();
     layoutRows('editorLayerStackList');
     const rowsNow = () => [...$('editorLayerStackList').children];
-    const h = rowsNow()[6].querySelector('.layer-card-handle'); // Draw 1, at the bottom of the body
+    const h = rowsNow()[6].querySelector('.layer-card-name'); // Draw 1, at the bottom of the body
     pe(h, 'pointerdown', 6 * 40 + 10); pe(h, 'pointermove', 10); pe(h, 'pointerup', 10); // above the line (over the Frame row: under it)
     for (let i = 0; i < 5; i++) await settle();
     expect(window.svgEditor._layers.find((l) => l.id === '0').placement).toBe('afterBack');
@@ -363,12 +363,12 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
   it('a drop never lands above the Frame row (it stays first); past the last row = the end of the list', async () => {
     withDrawing();
     layoutRows('editorLayerStackList');
-    const h = [...$('editorLayerStackList').children][3].querySelector('.layer-card-handle'); // Draw 2
+    const h = [...$('editorLayerStackList').children][3].querySelector('.layer-card-name'); // Draw 2
     pe(h, 'pointerdown', 3 * 40 + 10); pe(h, 'pointermove', -40); pe(h, 'pointerup', -40); // above everything
     for (let i = 0; i < 5; i++) await settle();
     expect(shown('editorLayerStackList').slice(0, 2)).toEqual(['fixed:frame', 'layer:5']);
     layoutRows('editorLayerStackList');
-    const h2 = [...$('editorLayerStackList').children].find((c) => c.dataset.stackKey === 'layer:5').querySelector('.layer-card-handle');
+    const h2 = [...$('editorLayerStackList').children].find((c) => c.dataset.stackKey === 'layer:5').querySelector('.layer-card-name');
     pe(h2, 'pointerdown', 1 * 40 + 10); pe(h2, 'pointermove', 20 * 40); pe(h2, 'pointerup', 20 * 40);
     for (let i = 0; i < 5; i++) await settle();
     expect(shown('editorLayerStackList')[0]).toBe('fixed:frame');

@@ -18,6 +18,9 @@ export const BRICK_LAYERS = {
   // F35 item 40 (Fred: "We don't see layers still"), since the editor layer stack (2026-11-24): the stack lists every layer
   // ABOVE the Brick panel, with a tool picked too; a new wall still goes on its own Wall layer, whichever layer is active
   brickTab: { stack: 'editorLayerStackList', wallTool: 'brickTool_wall', generate: 'brickGenerate' },
+  // Fred 2026-11-30 ("add the toggle on the layers"): the ⋯ entries declared `row` (main/layer-stack.js EDITOR_ROW_MENU) as
+  // icons on the editor row: edStackTog_<entry id>_<row id part>
+  rowToggle: (entry, layerId) => `edStackTog_${entry}_layer_${String(layerId).replace(/[^A-Za-z0-9_-]/g, '_')}`,
 };
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
@@ -311,17 +314,19 @@ async function runBrickLayers() {
     `Bricks row selected ${bk.selected}, card rows in the stack ${bk.cardRows}; Vector row: card rows ${tw.cardRows}, Draw tab Relief on screen ${tw.onScreen} (superseded ${tw.superseded}, Stamp branch ${head}); Carved tap ${rc1} depth ${d0} -> ${d1}; Raised tap ${rc2} -> ${d2}`);
   if (await editorOpen()) await apply();
   // 12. the sidebar (owner 2026-11-28, "every feature card can collapse"): the Wood frame row first (no drag handle, a gap
-  // under it); NO inner layers in the sidebar; every row's chevron (a REAL tap) flips its card -- open <-> closed, whatever
-  // it started as (a feature just added lands with its card open) -- its glyph and aria-expanded saying which (▾ / ▸), and a
-  // second tap puts it back; nothing is written (the stack order stays as it was)
+  // under it); every row's chevron (a REAL tap) folds the WHOLE feature (Fred 2026-11-30, STACK_VIEWS 'featureFold') --
+  // open <-> closed, whatever it started as (a feature just added lands with its card open) -- its glyph and aria-expanded
+  // saying which (▾ / ▸): open = its inner layers (the Bricks' parts) FIRST, then its card; closed = the row only; a second
+  // tap puts it back; nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
   const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
     const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
     return { first: f ? (f.dataset.stackFixed || f.dataset.stackKey) : null, handle: !!(f && f.querySelector('.layer-card-handle')), gap: !!(f && f.classList.contains('stack-fixed-gap')),
-      inner: l.querySelectorAll('.ed-stack-sub, .ed-stack-subs').length,
       rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxFold' + i;
         const open = c.dataset.stackType === 'stl' ? c.classList.contains('stl-card-open') : !c.classList.contains('collapsed');
-        return { key: c.dataset.stackFixed || c.dataset.stackKey, fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open }; }) }; })())`);
+        const subs=c.querySelector(':scope > .ed-stack-subs'), kids=[...c.children].map((k)=>k.classList.contains('ed-stack-subs') ? 'inner' : k.classList.contains('layer-card-body') ? 'card' : 'head').join(',');
+        return { key: c.dataset.stackFixed || c.dataset.stackKey, fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open,
+          inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, kids, chevPx: b ? parseFloat(getComputedStyle(b).fontSize) : 0 }; }) }; })())`);
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
   const s0s = await side();
   const per = [];
@@ -333,11 +338,92 @@ async function runBrickLayers() {
     const tB = a.fold ? await realTap(a.fold) : 'no chevron'; await sleep(500);
     const b = (await side()).rows.find((x) => x.key === r.key) || {};
     const says = (x) => x.glyph === (x.open ? '▾' : '▸') && x.exp === String(!!x.open); // the chevron shows the card's state
-    per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b),
-      txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}->${tB === 'ok' ? b.glyph : tB}` });
+    // the Bricks: open = its parts (inner rows) shown, before its card; closed = none; every other row: no inner rows
+    const inner = (x) => (x.key === 'bricks' && x.open ? x.inner > 0 && x.kids === 'head,inner,card' : x.inner === 0);
+    per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b) && inner(r) && inner(a) && inner(b) && a.chevPx >= 24,
+      txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}${a.inner ? ` (${a.inner} inner)` : ''}->${tB === 'ok' ? b.glyph : tB}; chevron ${a.chevPx}px` });
   }
   const order1 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
-  checkRow('layers', 'Feature stack: the Wood frame on top; no inner layers; every chevron opens / closes its card (sidebar)',
-    s0s.first === 'frame' && !s0s.handle && s0s.gap && s0s.inner === 0 && per.length >= 3 && per.some((p) => p.key === 'bricks') && per.every((p) => p.ok) && order0 === order1,
-    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); inner rows ${s0s.inner}; chevrons: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
+  checkRow('layers', 'Feature stack (sidebar): the Wood frame on top; every chevron folds its whole feature (inner rows, then card)',
+    s0s.first === 'frame' && !s0s.handle && s0s.gap && per.length >= 3 && per.some((p) => p.key === 'bricks') && per.every((p) => p.ok) && order0 === order1,
+    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); chevrons: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
+  // 13. Fred 2026-11-30 ("add the toggle on the layers"): a Vector row's STAMP icon, a REAL tap (the Bricks row selected): the
+  // layer stops stamping -- the 3D changes, the icon and the ⋯ menu say off, the Vector row is NOT selected; a second tap
+  // puts the 3D back exactly
+  await reloadWithStorage({});
+  await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  const vecId = await js(`String(((window.svgEditor._layers || []).find((l) => !l.brickKind) || {}).id ?? '')`);
+  await apply(); const V0 = await heightsSettled(null);
+  const tapStamp = async () => {
+    await openEditorTab('row:brick'); await sleep(600);
+    const t = vecId ? await realTap(B.rowToggle('stamp', vecId)) : 'no Vector layer'; await sleep(900);
+    return t;
+  };
+  const rowState = () => jsJSON(`JSON.stringify((()=>{ const t=document.getElementById(${JSON.stringify(B.rowToggle('stamp', vecId))}); const c=document.querySelector('#editorLayerStackList > [data-stack-key="layer:${vecId}"]');
+    const l=(window.svgEditor._layers || []).find((x) => String(x.id) === ${JSON.stringify(vecId)}) || {};
+    return { pressed: t ? t.getAttribute('aria-pressed') : 'none', off: !!t && t.classList.contains('is-off'), rowSelected: !!c && c.classList.contains('is-selected'),
+      bricksSelected: !!document.querySelector('#editorLayerStackList > [data-stack-key="bricks"].is-selected'), carve: l.carve !== false }; })())`);
+  const t1 = await tapStamp();
+  const r1 = await rowState();
+  // the ⋯ menu's Stamp entry, read off the open popover (its check box glyph), then closed with Esc
+  const mm = vecId ? await realTap(`edStackMenu_layer_${String(vecId).replace(/[^A-Za-z0-9_-]/g, '_')}`) : 'no Vector layer'; await sleep(600);
+  const menuStamp = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(B.carveItem)}); return b ? (b.textContent.includes('☐') ? 'unchecked' : b.textContent.includes('☑') ? 'checked' : 'no box') : 'no item'; })()`);
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(400);
+  await apply(); const V1 = await heightsSettled(V0);
+  const t2 = await tapStamp();
+  const r2 = await rowState();
+  await apply(); const V2 = await heightsSettled(V1);
+  checkRow('layers', 'Vector row stamp icon (real tap): 3D changes, ⋯ shows it off, row not selected; again -> 3D back',
+    !!vecId && t1 === 'ok' && t2 === 'ok' && mm === 'ok' && r1.pressed === 'false' && r1.off && !r1.carve && !r1.rowSelected && r1.bricksSelected && menuStamp === 'unchecked'
+      && V1 !== V0 && r2.pressed === 'true' && r2.carve && !r2.rowSelected && V2 === V0,
+    `Vector layer ${vecId || 'none'}; tap ${t1}: pressed ${r1.pressed}, struck ${r1.off}, carve ${r1.carve}, row selected ${r1.rowSelected} (Bricks selected ${r1.bricksSelected}); ⋯ ${mm}: Stamp ${menuStamp}; 3D ${V0} -> ${V1}; tap ${t2}: pressed ${r2.pressed}, carve ${r2.carve} -> 3D ${V2}`);
+  // 14. Fred 2026-11-30 ("Remove hamburger and allow dragging from anywhere"; main/layer-stack.js ROW_DRAG): no ≡ on a row;
+  // a REAL mouse press on the Vector row's NAME, moved past the Bricks row, reorders (the Bricks row stays selected: the
+  // release is no click); one Ctrl+Z puts the order back
+  await openEditorTab('row:brick'); await sleep(800);
+  const seqNow = () => js(`import('./main/layer-stack.js').then((m) => JSON.stringify(m.stackSequence(document.getElementById('editorLayerStackList'))))`);
+  // where to press (the Vector row's name) and where to drop (past the Bricks row's middle, toward its far edge)
+  const dragPlan = () => jsJSON(`JSON.stringify((()=>{ const L=document.getElementById('editorLayerStackList'); const v=L.querySelector(':scope > [data-stack-key="layer:${vecId}"]'); const b=L.querySelector(':scope > [data-stack-key="bricks"]');
+    if (!v || !b) return null; const n=v.querySelector(':scope > .layer-card-head .layer-card-name'); n.scrollIntoView({ block: 'nearest' }); const rn=n.getBoundingClientRect(), rb=b.querySelector(':scope > .layer-card-head').getBoundingClientRect();
+    const down = rn.top > rb.top; return { x: rn.left + Math.min(20, rn.width / 2), y: rn.top + rn.height / 2, toY: down ? rb.top + 3 : rb.bottom - 3,
+      handles: L.querySelectorAll(':scope > [data-stack-key]:not([data-stack-key="thicken"]) .layer-card-handle').length }; })())`);
+  const seqA = await seqNow();
+  const p1 = vecId ? await dragPlan() : null;
+  if (p1) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p1.x, y: p1.y, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p1.x, y: p1.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let k = 1; k <= 8; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p1.x, y: p1.y + (p1.toY - p1.y) * k / 8, button: 'left', buttons: 1 }); await sleep(40); }
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p1.x, y: p1.toY, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(1500);
+  }
+  const seqB = await seqNow();
+  const selB = await js(`String(document.querySelector('#editorLayerStackList > .is-selected')?.dataset.stackKey || '')`);
+  await key('z'); await sleep(1500);
+  const seqC = await seqNow();
+  const swapped = (a, b) => { const x = JSON.parse(a), y = JSON.parse(b); return x.length === y.length && x.join() !== y.join() && [...x].sort().join() === [...y].sort().join(); };
+  checkRow('layers', 'Row drag (real mouse, from the name; no ≡): reorders, the release selects nothing, one undo puts it back',
+    !!p1 && p1.handles === 0 && swapped(seqA, seqB) && selB === 'bricks' && seqC === seqA,
+    `≡ on rows ${p1 ? p1.handles : 'n/a'}; order ${seqA} -> drag ${seqB} -> undo ${seqC}; selected after the drop ${selB || 'none'}`);
+  // 15. ... and a finger: a quick swipe on the row never drags (the list scrolls); a long-press (ROW_DRAG.holdMs) then a move does
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const holdMs = await js(`import('./main/layer-stack.js').then((m) => m.ROW_DRAG.holdMs)`);
+  const touchDrag = async (p, holdFor) => {
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
+    await sleep(holdFor);
+    for (let k = 1; k <= 8; k++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x, y: p.y + (p.toY - p.y) * k / 8 }] }); await sleep(30); }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(1500);
+  };
+  const seq0 = await seqNow();
+  const p2 = vecId ? await dragPlan() : null;
+  if (p2) await touchDrag(p2, 40); // a swipe
+  const seqS = await seqNow();
+  const p3 = vecId ? await dragPlan() : null;
+  if (p3) await touchDrag(p3, Number(holdMs) + 250); // a long-press, then the move
+  const seqL = await seqNow();
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  checkRow('layers', 'Row drag by touch: a quick swipe never drags; a long-press then a move reorders',
+    !!p2 && !!p3 && Number(holdMs) > 0 && seqS === seq0 && swapped(seq0, seqL),
+    `hold ${holdMs} ms; order ${seq0} -> swipe ${seqS} -> long-press drag ${seqL}`);
 }

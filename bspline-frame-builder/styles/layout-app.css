@@ -1153,6 +1153,13 @@ label.has-control-help > div { flex-basis: 100%; }
   font-size: 18px; line-height: 1; opacity: 0.55; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .layer-card.dragging { opacity: 0.6; outline: 2px dashed var(--section-stripe, #888); }
 .layer-card.dragging .layer-card-handle { cursor: grabbing; }
+/* Fred 2026-11-30 ("Remove hamburger and allow dragging from anywhere"; main/layer-stack.js ROW_DRAG): a draggable row's head
+   drags -- no text selection / callout on a long-press; grab on a mouse (the editor's own rule: styles/editor.css) */
+.layer-card-drag { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (hover: hover) and (pointer: fine) {
+  .cad-sidebar .layer-card > .layer-card-head.layer-card-drag, .cad-sidebar .layer-card-drag .layer-card-name { cursor: grab; }
+  .cad-sidebar .layer-card.dragging > .layer-card-head.layer-card-drag, .cad-sidebar .layer-card.dragging .layer-card-drag .layer-card-name { cursor: grabbing; }
+}
 .layer-card-icon { flex: 0 0 auto; font-size: 15px; width: 18px; text-align: center; }
 .layer-card-enable { width: auto; margin: 0; flex: 0 0 auto; min-width: 20px; min-height: 20px; }
 .layer-card-name, .layer-card-name.stl-row-name { flex: 1 1 auto; min-width: 0; min-height: 28px; display: block; text-align: left; line-height: 28px;
