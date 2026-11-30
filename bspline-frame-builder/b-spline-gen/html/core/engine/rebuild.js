@@ -468,7 +468,7 @@ function applySculptNotices(rawHeights, thicken, nx, nz) {
         const { count, maxOver, maxUnder } = checkPreBounds(rawHeights, preDelta, nx, nz, P.carveZ);
         updateSculptNotice('top', count, maxOver, maxUnder);
     }
-    if (postDelta && thicken.data) {
+    if (postDelta && thicken.data?.offsetPts) { // a back to check (Thicken off's through payload has none)
         const nIntersect = countPostIntersections(
             // heights here = top surface (post-stamp), offsetPts = bottom surface
             lastResult.heights, thicken.data.offsetPts, new Float32Array(nx * nz), nx, nz,

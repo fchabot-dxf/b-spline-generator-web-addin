@@ -11,10 +11,15 @@
  * stepper that shows one spot at a time (its dot + label), prev/next step through them, Esc or a tap outside
  * closes. The detector (core/engine/build-thicken-data.js) is unchanged -- this is display only. The badge text,
  * corner and step rules are declared in THIN_SPOT_BADGE below.
+ * Through spots (Fred 2026-11-30): spots of kind 'through' (the top at or past its back) lead the list; the badge names
+ * them first ("3 through · 12 thin") and the stepper reaches them first. A list without any reads exactly as before.
  */
 
 const NODES_PER_POINT = 4;
 const LABEL_W = 76; // the tag's background width (px)
+const LABEL_CHAR_W = 6; // about one 10 px monospace character (px)
+/** The tag's background width: LABEL_W, or wider for a longer tag ('through 0.286"') so the text stays inside it. */
+const labelWidth = (text) => Math.max(LABEL_W, text.length * LABEL_CHAR_W + 8);
 
 /** The thin-spot badge, declared. `text`: '{n}' / '{i}' / '{value}' are filled in. `position`: the corner of the
  *  3D view (the view pill is top-left, the view cube top-right, the height inspector bottom-left). `step`: the
@@ -30,6 +35,14 @@ export const THIN_SPOT_BADGE = Object.freeze({
     next: 'Next thin spot',
     open: 'Show the thin spots one at a time',
     close: 'Close',
+    // THROUGH (Fred 2026-11-30, "can it show broken or traverse spots too?"): spots where the top reaches or passes the
+    // back (build-thicken-data.js, kind 'through'); they come first in the list, so they are named first. A board with
+    // none reads the lines above, exactly.
+    throughOne: '1 through spot',
+    throughMany: '{n} through spots',
+    both: '{t} through · {n} thin', // through and thin spots together
+    steppingThrough: '{i} / {n} through',
+    throughSpot: 'through {value}"', // the tag at the spot: how far past the back the top goes there
   }),
   valueDecimals: 3,
   position: Object.freeze({ corner: 'bottom-right', insetPx: 10 }),
@@ -50,9 +63,31 @@ export function thinBadgeText(n, spec = THIN_SPOT_BADGE) {
   return n === 1 ? spec.text.one : fill(spec.text.many, { n });
 }
 
+const isThrough = (pt) => pt?.kind === 'through';
+
+/** The closed badge's text for a spot list: through spots named first ("3 through · 12 thin"); none through = the thin
+ *  text exactly (thinBadgeText). */
+export function spotBadgeText(pts, spec = THIN_SPOT_BADGE) {
+  const list = pts || [];
+  const t = list.filter(isThrough).length, n = list.length - t;
+  if (!t) return thinBadgeText(n, spec);
+  if (!n) return t === 1 ? spec.text.throughOne : fill(spec.text.throughMany, { n: t });
+  return fill(spec.text.both, { t, n });
+}
+
+/** The open stepper's text at spot `i` of the list: the CURRENT spot's kind, counted within that kind (advisor review
+ *  2026-11-30: "1 / 11 through", then "1 / 20 thin" once it passes into the thin ones). A list without through spots =
+ *  today's '{i} / {n} thin' over the whole list, exactly. */
+export function stepperText(pts, i, spec = THIN_SPOT_BADGE) {
+  const list = pts || [];
+  const t = list.filter(isThrough).length; // through spots lead the list (build-thicken-data.js)
+  return isThrough(list[i]) ? fill(spec.text.steppingThrough, { i: i + 1, n: t })
+    : fill(spec.text.stepping, { i: i - t + 1, n: list.length - t });
+}
+
 /** The tag drawn at one spot. */
 export function thinSpotLabel(pt, spec = THIN_SPOT_BADGE) {
-  return fill(spec.text.spot, { value: pt.actual.toFixed(spec.valueDecimals) });
+  return fill(isThrough(pt) ? spec.text.throughSpot : spec.text.spot, { value: pt.actual.toFixed(spec.valueDecimals) });
 }
 
 /** The index after stepping `delta` from `i` through `n` spots (wraps when declared, else stops at the ends). */
@@ -173,8 +208,10 @@ export class LeaderLineOverlay {
 
       // up-right of the spot; flipped left / down when the tag would leave the view (a phone's narrow 3D view
       // cut the tag off at the right edge)
-      const flipX = sc.x + 28 + LABEL_W + 4 > cw;
-      const lx = flipX ? sc.x - 28 - LABEL_W - 4 : sc.x + 28;
+      const label = thinSpotLabel(pt, this._spec);
+      const labelW = labelWidth(label);
+      const flipX = sc.x + 28 + labelW + 4 > cw;
+      const lx = flipX ? sc.x - 28 - labelW - 4 : sc.x + 28;
       const ly = sc.y - 28 - 12 < 0 ? sc.y + 28 + 12 : sc.y - 28;
 
       circle.setAttribute('cx', sc.x.toFixed(1));
@@ -182,15 +219,16 @@ export class LeaderLineOverlay {
 
       line.setAttribute('x1', sc.x.toFixed(1));
       line.setAttribute('y1', sc.y.toFixed(1));
-      line.setAttribute('x2', (flipX ? lx + LABEL_W + 2 : lx).toFixed(1));
+      line.setAttribute('x2', (flipX ? lx + labelW + 2 : lx).toFixed(1));
       line.setAttribute('y2', ly.toFixed(1));
 
       rect.setAttribute('x', (lx + 2).toFixed(1));
       rect.setAttribute('y', (ly - 11).toFixed(1));
+      rect.setAttribute('width', String(labelW));
 
       text.setAttribute('x', (lx + 5).toFixed(1));
       text.setAttribute('y', (ly - 1).toFixed(1));
-      text.textContent = thinSpotLabel(pt, this._spec);
+      text.textContent = label;
     }
   }
 
@@ -260,7 +298,8 @@ export class LeaderLineOverlay {
     const open = this.isOpen;
     this._prevBtn.style.display = open ? '' : 'none';
     this._nextBtn.style.display = open ? '' : 'none';
-    this._mainBtn.textContent = open ? fill(this._spec.text.stepping, { i: this._index + 1, n }) : thinBadgeText(n, this._spec);
+    this._mainBtn.textContent = open ? stepperText(this._worstPts, this._index, this._spec)
+      : spotBadgeText(this._show ? this._worstPts : [], this._spec);
     const label = open ? this._spec.text.close : this._spec.text.open;
     this._mainBtn.title = label;
     this._mainBtn.setAttribute('aria-label', `${this._mainBtn.textContent}. ${label}`);

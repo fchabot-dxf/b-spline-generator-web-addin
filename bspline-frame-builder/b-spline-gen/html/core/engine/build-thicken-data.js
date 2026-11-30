@@ -90,11 +90,14 @@ export function buildThickenData(heights, nx, nz, params, opts = {}) {
   }
 
   if (!thickenEnabled) {
+    // THROUGH (Fred 2026-11-30): Thicken off has no back -- the body is the stock under the top surface, so the bottom is
+    // the stock bottom, z = 0. A top BELOW it is a through cut (stockThrough). None = null data, as always.
+    const through = stockThrough(heights, nx, nz, widthIn, heightIn);
     return {
       normals, safeMap, maxSafe, hasIntersect,
       peakZ, floorZ,
-      data: null,
-      counts: { self: 0, topBot: 0, thin: 0 },
+      data: through,
+      counts: { self: 0, topBot: 0, thin: 0, through: through ? through.throughCells : 0 },
       minThk: 0, sumThk: 0,
     };
   }
@@ -128,10 +131,13 @@ export function buildThickenData(heights, nx, nz, params, opts = {}) {
     if (bZ < floorZ) floorZ = bZ;
   }
 
+  // which side the back lies on: below the top (Thicken down; a Flat back, always at z = 0 / -flatBaseDropIn), above it
+  // (Thicken up: the shell -- or the frozen underside it was captured from -- is offset upward)
+  const backBelow = thickenDir === 'up' && params.backMode !== 'flat' ? -1 : 1;
   const analysis = analyseThickness({
     heights, offsetPts: offsetPts.smoothed, normals,
     nx, nz, widthIn, heightIn,
-    thickness, yellowOffset: thickenYellowOffset,
+    thickness, yellowOffset: thickenYellowOffset, backBelow,
   });
 
   return {
@@ -214,13 +220,16 @@ function buildFrozenOffsetPts({ nx, nz, widthIn, heightIn, thickness, backHeight
  */
 function analyseThickness({
   heights, offsetPts, normals, nx, nz, widthIn, heightIn,
-  thickness, yellowOffset,
+  thickness, yellowOffset, backBelow = 1,
 }) {
   const meshColours = new Float32Array(nx * nz * 3);
   const botColours  = new Float32Array(nx * nz * 3);
   const intersectPts = [], thinPts = [], worstClamped = [];
-  let self = 0, topBot = 0;
+  let self = 0, topBot = 0, through = 0;
   let minThk = Infinity, sumThk = 0;
+  // THROUGH (Fred 2026-11-30, "can it show broken or traverse spots too?"): which cells are through and how far past the
+  // back the top goes there; allocated at the first through cell (a board without any never makes it)
+  let depth = null;
 
   for (let k = 0; k < nx * nz; k++) {
     const i = k % nx;
@@ -240,15 +249,23 @@ function analyseThickness({
                             (i > 0      && offsetPts[k * 3]     < offsetPts[(k - 1)  * 3]) ||
                             (j < nz - 1 && offsetPts[k * 3 + 1] > offsetPts[(k + nx) * 3 + 1]) ||
                             (j > 0      && offsetPts[k * 3 + 1] < offsetPts[(k - nx) * 3 + 1]);
+    // THROUGH: the top at or past the back it is built on, SIGNED -- the distance above can never tell a top that went
+    // below its bottom point from a thick one. It wins over every other class (red, top and bottom).
+    const signedThk = (zT - zB) * backBelow;
+    const isThrough = signedThk <= INTERSECT_TOLERANCE;
     const isTopBotIntersect = (normals[k * 3 + 2] < -0.05) || (physicalThickness <= INTERSECT_TOLERANCE);
-    const isThin = !isSelfIntersect && !isTopBotIntersect &&
+    const isThin = !isSelfIntersect && !isTopBotIntersect && !isThrough &&
                    (physicalThickness < thickness - yellowOffset - INTERSECT_TOLERANCE);
 
     // the leader marks the spot on the TOP surface above the thin cell (Fred: "the 0.112 label just floats there
     // pointing at nothing") -- the bottom offset point it used is hidden under the board in the preview, and near
     // an edge it lies OUTSIDE the board (the offset follows the edge normals outward)
     const pt = { x: xT, y: yT, z: zT, actual: physicalThickness };
-    if (isTopBotIntersect || isSelfIntersect) {
+    if (isThrough) {
+      intersectPts.push(pt); through++;
+      if (!depth) depth = { mask: new Uint8Array(nx * nz), past: new Float32Array(nx * nz) };
+      depth.mask[k] = 1; depth.past[k] = Math.max(0, -signedThk);
+    } else if (isTopBotIntersect || isSelfIntersect) {
       intersectPts.push(pt); worstClamped.push(pt);
       if (isSelfIntersect) self++; else topBot++;
     } else if (isThin) {
@@ -256,20 +273,77 @@ function analyseThickness({
     }
 
     // Top + bottom colours per cell.
-    const top = isTopBotIntersect ? RED   : isThin           ? BLUE  : BEIGE;
-    const bot = isTopBotIntersect ? RED   : isSelfIntersect  ? PINK
+    const red = isThrough || isTopBotIntersect;
+    const top = red ? RED   : isThin           ? BLUE  : BEIGE;
+    const bot = red ? RED   : isSelfIntersect  ? PINK
               : isThin            ? BLUE  : BEIGE;
     meshColours[k * 3 + 0] = top[0]; meshColours[k * 3 + 1] = top[1]; meshColours[k * 3 + 2] = top[2];
     botColours [k * 3 + 0] = bot[0]; botColours [k * 3 + 1] = bot[1]; botColours [k * 3 + 2] = bot[2];
   }
 
   worstClamped.sort((a, b) => a.actual - b.actual);
+  // the through SPOTS step first (worse than thin), then the thin / other spots as before; none = the list as before
+  const throughPts = depth ? throughSpots(depth.mask, depth.past, heights, nx, nz, widthIn, heightIn) : [];
   return {
     meshColours, botColours,
-    worstPts: worstClamped.slice(0, MAX_WORST_POINTS),
+    worstPts: [...throughPts, ...worstClamped.slice(0, MAX_WORST_POINTS)],
     thinPts, intersectPts,
-    counts: { self, topBot, thin: thinPts.length },
+    counts: { self, topBot, thin: thinPts.length, through },
     minThk: minThk === Infinity ? 0 : minThk,
     sumThk,
+  };
+}
+
+/** The through SPOTS: each 4-connected patch of through cells is one spot, marked at its deepest cell (on the top
+ *  surface, like a thin spot) with `actual` = how far past the back the top goes there and kind 'through'. Deepest
+ *  first. EVERY patch (no cap, advisor review 2026-11-30): the badge counts the real number of through spots; one
+ *  flood fill over the grid, so it is cheap. (The thin list keeps its MAX_WORST_POINTS cap.) */
+function throughSpots(mask, past, heights, nx, nz, widthIn, heightIn) {
+  const seen = new Uint8Array(nx * nz);
+  const stack = [];
+  const spots = [];
+  for (let s = 0; s < nx * nz; s++) {
+    if (!mask[s] || seen[s]) continue;
+    let best = s;
+    seen[s] = 1; stack.push(s);
+    while (stack.length) {
+      const k = stack.pop();
+      if (past[k] > past[best]) best = k;
+      const i = k % nx, j = (k / nx) | 0;
+      if (i > 0      && mask[k - 1]  && !seen[k - 1])  { seen[k - 1] = 1;  stack.push(k - 1); }
+      if (i < nx - 1 && mask[k + 1]  && !seen[k + 1])  { seen[k + 1] = 1;  stack.push(k + 1); }
+      if (j > 0      && mask[k - nx] && !seen[k - nx]) { seen[k - nx] = 1; stack.push(k - nx); }
+      if (j < nz - 1 && mask[k + nx] && !seen[k + nx]) { seen[k + nx] = 1; stack.push(k + nx); }
+    }
+    const i = best % nx, j = (best / nx) | 0;
+    spots.push({
+      x: -widthIn / 2 + i * widthIn / (nx - 1), y: -heightIn / 2 + j * heightIn / (nz - 1), z: heights[best],
+      actual: past[best], kind: 'through',
+    });
+  }
+  spots.sort((a, b) => b.actual - a.actual);
+  return spots;
+}
+
+/** Thicken OFF: the body is the stock under the top, its bottom the stock bottom (z = 0) -- a top BELOW 0 is through
+ *  (core/stock.js stockOvershoot's own z < 0). A top AT 0 is not: there the floor sits on the stock bottom by design --
+ *  the fill floor and a Flat Border both fade to exactly 0 with Thicken off (MEASURED: a border of 0.1 puts 640 cells of
+ *  the default board at 0.000). null when there is none (no colours, no spots: the board as before); else a top-only
+ *  payload: red at the through cells, beige elsewhere, the spots, no back. */
+function stockThrough(heights, nx, nz, widthIn, heightIn) {
+  let mask = null, past = null, n = 0;
+  for (let k = 0; k < nx * nz; k++) {
+    if (!(heights[k] < 0)) continue;
+    if (!mask) { mask = new Uint8Array(nx * nz); past = new Float32Array(nx * nz); }
+    mask[k] = 1; past[k] = -heights[k]; n++;
+  }
+  if (!n) return null;
+  const meshColours = new Float32Array(nx * nz * 3);
+  for (let k = 0; k < nx * nz; k++) meshColours.set(mask[k] ? RED : BEIGE, k * 3);
+  return {
+    offsetPts: null, rawOffsetPts: null, clampMap: null, botColours: null,
+    worstPts: throughSpots(mask, past, heights, nx, nz, widthIn, heightIn),
+    thinPts: [], intersectPts: [],
+    meshColours, throughCells: n,
   };
 }
