@@ -30,7 +30,7 @@ import { fusLog } from '../core/fusion-bridge.js';
 import { haptic, resetHapticSnap, hapticSnap } from '../core/haptics.js';
 import {
     renderTransformHandles, hitTestHandle,
-    beginTransform, applyTransformDrag, setHandleCursor, paramHandleCursorAxis,
+    beginTransform, applyTransformDrag, setHandleCursor, paramHandleCursorAxis, MIN_SHAPE_IN,
 } from './editor-transform-handles.js';
 import { updateMarquee, finalizeMarquee, clearMarquee } from './editor-marquee.js';
 import { startEraserStroke, updateEraserStroke, finishEraserStroke } from './editor-eraser.js';
@@ -3479,6 +3479,19 @@ function finishDrawing(editor, modeId) {
             editor._currentPath.remove();
             editor._currentPath = null;
             return;
+        }
+    }
+    // Minimum shape size (MIN_SHAPE_IN, Fred 2026-11-30): a dragged circle / rect never ends smaller. A bare click (circle ->
+    // node, rect -> the zero rect it always was) is untouched.
+    if (modeId === 'circle') {
+        const r = parseFloat(editor._currentPath.attr('r')) || 0;
+        if (r < MIN_SHAPE_IN / 2) editor._currentPath.attr('r', MIN_SHAPE_IN / 2);
+    } else if (modeId === 'rect') {
+        const w = parseFloat(editor._currentPath.attr('width')) || 0;
+        const h = parseFloat(editor._currentPath.attr('height')) || 0;
+        if (w > 0 || h > 0) {
+            if (w < MIN_SHAPE_IN) editor._currentPath.attr('width', MIN_SHAPE_IN);
+            if (h < MIN_SHAPE_IN) editor._currentPath.attr('height', MIN_SHAPE_IN);
         }
     }
     const finalPath = editor._currentPath;
