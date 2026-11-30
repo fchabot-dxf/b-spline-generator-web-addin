@@ -43,6 +43,10 @@ export const ballnose = {
   // has infinite slope at distIn=0), so it's geometrically equivalent
   // to flat for fillet purposes — outside-only S-curve.
   filletExtendsInside: false,
+  // ...but its dome starts at height 0 ON the edge, where the outside fillet peaks: inside the edge the fillet's peak
+  // HOLDS until the dome rises past it (core/stamp/mask.js), else the foot drops straight to 0 there -- a trench round
+  // the rim, hidden until 2026-11-30 by the distance field's half-pixel bias (core/stamp/supersample.js).
+  filletHoldsPeakInside: true,
   filletPart(_ctx, distIn, outR, _inR, filletPower) {
     const alpha = powerStep(-outR, 0, distIn, filletPower);
     return { bodyN: 0, filletN: alpha };

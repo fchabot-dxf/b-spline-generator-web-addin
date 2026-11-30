@@ -8,7 +8,7 @@
  * the two guard blocks at the bottom rasterize/bake the SAME geometry in
  * two different colors and assert IDENTICAL output, against the REAL
  * (pure) functions the stamp/Fusion-export path actually calls —
- * core/stamp/sdf.js's computeSDF (mask math) and editor-transform-
+ * core/stamp/sdf.js's computeStampSDF (mask math) and editor-transform-
  * handles.js's bakeMatrixIntoElement (carve export geometry bake).
  *
  * Mock elements: attr()/stroke()/fill() recording into one `_state`
@@ -26,7 +26,7 @@ import {
   VECTOR_COLORS, RECENT_COLORS_CAP,
   mergeRecentColors, loadRecentColors, saveRecentColors, addRecentColor,
 } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-color.js';
-import { computeSDF } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/sdf.js';
+import { computeStampSDF } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/sdf.js';
 import { bakeMatrixIntoElement } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-transform-handles.js';
 import {
   _applyFillModeToSelection, _currentElementColor, initShapeProperties,
@@ -378,29 +378,31 @@ describe('_applyFillModeToSelection preserves per-element color (SE9 interaction
   });
 });
 
-describe('Carve-neutral guard #1: the stamp mask (computeSDF) is alpha-only', () => {
-  // 4x1 buffer: pixels 0-1 opaque ("inside" the shape), 2-3 transparent.
-  // Same alpha in both buffers; only RGB differs (black vs yellow).
+describe('Carve-neutral guard #1: the stamp mask (computeStampSDF) is alpha-only', () => {
+  // 4x1 buffer: pixels 0-1 opaque ("inside" the shape), 2-3 transparent; pixel 1 anti-aliased (alpha 200) so the
+  // coverage read is exercised too. Same alpha in both buffers; only RGB differs (black vs yellow).
   function makeBuffer(rgb) {
     const [r, g, b] = rgb;
-    const px = [[r, g, b, 255], [r, g, b, 255], [r, g, b, 0], [r, g, b, 0]];
+    const px = [[r, g, b, 255], [r, g, b, 200], [r, g, b, 0], [r, g, b, 0]];
     const out = new Uint8ClampedArray(16);
     px.forEach((p, i) => out.set(p, i * 4));
     return out;
   }
 
   it('produces an IDENTICAL SDF for the same shape rendered black vs yellow', () => {
-    const black = computeSDF(makeBuffer([0, 0, 0]), 4, 1);
-    const yellow = computeSDF(makeBuffer([249, 200, 14]), 4, 1); // #f9c80e
-    expect(Array.from(yellow)).toEqual(Array.from(black));
+    for (const coverage of [true, false]) {
+      const black = computeStampSDF(makeBuffer([0, 0, 0]), 4, 1, coverage);
+      const yellow = computeStampSDF(makeBuffer([249, 200, 14]), 4, 1, coverage); // #f9c80e
+      expect(Array.from(yellow)).toEqual(Array.from(black));
+    }
   });
 
   it('non-vacuous: a genuinely different ALPHA pattern DOES change the SDF (the test can detect a real difference)', () => {
-    const black = computeSDF(makeBuffer([0, 0, 0]), 4, 1);
+    const black = computeStampSDF(makeBuffer([0, 0, 0]), 4, 1);
     const shiftedAlpha = new Uint8ClampedArray(16);
     [[0, 0, 0, 0], [0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 0]]
       .forEach((p, i) => shiftedAlpha.set(p, i * 4));
-    const shifted = computeSDF(shiftedAlpha, 4, 1);
+    const shifted = computeStampSDF(shiftedAlpha, 4, 1);
     expect(Array.from(shifted)).not.toEqual(Array.from(black));
   });
 });

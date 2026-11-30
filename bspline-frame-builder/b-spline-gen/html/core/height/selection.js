@@ -7,7 +7,8 @@
  * Shapes are tested at the PIXEL CENTRES (c, r): a rectangle or ellipse between two corner points, a lasso (a closed
  * pointer path, even-odd), or an SVG shape of the Draw tab rendered into the patch's pixel frame by the app's own SVG
  * renderer (core/stamp/render-svg.js: sanitise + the browser's native render), its anti-aliased alpha as the mask.
- * (core/stamp/sdf.js computeSDF thresholds the alpha at 127, so the coverage reads the alpha itself.)
+ * (core/stamp/sdf.js computeStampSDF builds a distance field from the alpha, not a mask, so the coverage reads the alpha
+ * itself.)
  */
 import { sanitizeSvgForRaster, renderSvgNative } from '../stamp/render-svg.js';
 import { normaliseHeightLayer } from './layer.js';
