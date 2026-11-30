@@ -85,6 +85,9 @@ beforeEach(() => {
   setSectionReadOnly('stamp-panel', false);
   setActiveLayer(editor, text.id); // a real switch, so the controls re-read Lines below
   setActiveLayer(editor, lines.id);
+  // Fred 2026-11-30: a Vector's active inner layer is its sidebar row's selection; a CHANGE opens its card (as a Pixel's
+  // paint layer, openForSub) -- the editor is not open here, so close it: these tests read the Stamp branch
+  closeCards();
 });
 
 describe('the Stamp branch of the Draw tree holds every moved control', () => {
@@ -282,6 +285,7 @@ describe('saved boards unchanged: the stamp passes pin', () => {
     type('stampEdgeFilletRadius', 0.1);
     type('stampFilletPower', 3);
     setActiveLayer(editor, text.id);
+    closeCards(); // the switch opened Text's sidebar card (see beforeEach): the settings back in the Stamp branch
     inStamp('stampBtnReliefRaised').click();
     type('stampHeight', 0.2);
     for (const l of editor._layers) l._mask = new Float32Array(4);

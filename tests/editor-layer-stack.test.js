@@ -141,13 +141,15 @@ describe('selecting a row switches the editor to that layer\'s tools', () => {
   it('the chevron comes BEFORE the icon; a row without sub-layers keeps its room (icons line up)', () => {
     mount();
     const head = (k) => rows().find((r) => r.dataset.stackKey === k).querySelector('.layer-card-head');
-    for (const k of ['bricks', 'layer:0']) {
+    for (const k of ['bricks', 'layer:0', 'layer:1']) {
       const kids = [...head(k).children];
       const caret = kids.findIndex((c) => c.classList.contains('ed-stack-caret'));
       expect(caret, k).toBeGreaterThanOrEqual(0);
       expect(caret, k).toBeLessThan(kids.findIndex((c) => c.classList.contains('layer-card-icon')));
     }
-    expect(head('layer:0').querySelector('[data-ed-caret]')).toBeNull();
+    // Fred 2026-11-30: a Vector folds its inner layers (as a Pixel its paint layers); a Lattice has none
+    expect(head('layer:0').querySelector('[data-ed-caret]')).not.toBeNull();
+    expect(head('layer:1').querySelector('[data-ed-caret]')).toBeNull();
   });
   it('an STL row selects the STL panel (no 2D view yet)', async () => {
     mount();
@@ -223,7 +225,8 @@ describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls
     expect(rowMenuItems(rowSubject(item('layer:0'))).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
     expect(rowMenuItems(rowSubject(item('bricks'), '3')).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
     expect(rowMenuItems(rowSubject(item('stl:s1'))).map((m) => m.id)).toEqual(['stamp', 'delete']);
-    expect(Object.keys(EDITOR_ROW_EYE)).toEqual(['layer', 'bricks', 'paint']);
+    // + a Vector's inner layer and a several-layer Vector's row (Fred 2026-11-30, tests/vector-inner-layers.test.js)
+    expect(Object.keys(EDITOR_ROW_EYE)).toEqual(['layer', 'inner', 'vector', 'bricks', 'paint']);
     // a height patch's paint layers: up / down / delete as the Height panel's retired rows had them
     const rec = { id: 'h', name: 'Height 1', layers: [{ id: 'a', name: 'Paint 1', kind: 'paint', raster: { cols: 1, rows: 1 } }, { id: 'b', name: 'Paint 2', kind: 'paint', raster: { cols: 1, rows: 1 } }] };
     P.heightLayers = [rec];

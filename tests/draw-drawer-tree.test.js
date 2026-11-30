@@ -32,7 +32,11 @@ describe('the Draw tree', () => {
     // DRAW-STAMP U (location only): + the Stamp branch, the selected layer's stamp settings moved in from the sidebar
     // the editor layer stack (Fred 2026-11-24): the Layers branch retired -- the stack above the panel lists the layers
     // the context bar (owner 2026-11-27): General / Text / Expand were TOOL settings -- the active tool's row of the bar
-    expect(DRAW_DRAWER_TREE.map((b) => b.id)).toEqual(['stamp']);
+    // Fred 2026-11-30 (a Vector's inner layers, as Pixel's paint layers): a Layers branch holding ONLY '+ Layer' (Pixel's
+    // 'Patch & layers' holds '+ Paint layer'); the layer LIST stays the stack's
+    expect(DRAW_DRAWER_TREE.map((b) => b.id)).toEqual(['layers', 'stamp']);
+    expect([...$(`${drawBranchDomId('layers')}_body`).children].map((c) => c.id)).toEqual(['drawLayerActions']);
+    expect($('drawLayerAdd').textContent.trim()).toBe('＋ Layer');
     expect($('editorLayersList')).toBeNull();
     for (const t of ART_TABS) { expect($(`artTab_${t.id}`), t.id).not.toBeNull(); expect($(`artTab_${t.id}`).style.display, t.id).toBe('none'); }
   });
@@ -41,7 +45,8 @@ describe('the Draw tree', () => {
       expect($('editorLayersPanel').contains($(g)), g).toBe(false);
     }
   });
-  it('the first look: Stamp folded; the caret opens it; the open set is remembered', () => {
+  it('the first look: Layers open (as Pixel\'s Patch & layers), Stamp folded; the caret opens it; the open set is remembered', () => {
+    expect(open('layers')).toBe(true);
     expect(open('stamp')).toBe(false);
     branch('stamp').querySelector('.drawer-branch-caret').click();
     expect(open('stamp')).toBe(true);
@@ -60,7 +65,7 @@ describe('the Draw tree', () => {
     expect(DRAW_DRAWER_TREE.filter((b) => b.armsTool)).toEqual([]);
     for (const m of ['select', 'draw', 'node', 'line', 'rect', 'circle', 'erase', 'cut', 'stripe', 'text', 'expand']) {
       setMode(m);
-      expect(shown(), m).toEqual(['stamp']);
+      expect(shown(), m).toEqual(['layers', 'stamp']);
     }
   });
   it('the tree shows on the Draw tab only', () => {

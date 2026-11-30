@@ -27,12 +27,13 @@
 import { P, scheduleSessionSave } from '../core/state.js';
 import { scheduleUndoSnapshot, isEditorOpen } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
-import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY } from '../core/stamp/order.js';
+import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf } from '../core/stamp/order.js';
 import { stampSummaryText, layerStampTarget } from '../core/stamp/target.js';
 import {
   isLatticeLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
   syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, stampIconSVG, paletteIconSVG,
+  innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer,
 } from '../editor/layers.js';
 import { MULTISELECT_HOLD_MS } from '../editor/editor-multiselect-gesture.js';
 import { inputProfileFor } from '../editor/editor-input.js';
@@ -91,21 +92,32 @@ const unlessZero = (v) => (v === 0 ? undefined : v);
  *   ground    Draw / Lattice: layer.suppression ('Smooth the terrain'); Bricks: every brick layer's suppression (the field
  *             their passes read); NEW for STL / Height (rec.suppression)
  */
+/** A Vector's records (its inner layers, bottom first; a Lattice / a saved one-layer Vector: [its layer]). */
+const recordsOf = (item) => (Array.isArray(item.layers) && item.layers.length ? item.layers : [item.ref]);
+/** The Vector's SELECTED inner layer (the editor's active layer when it is one of the feature's), else the feature's own
+ *  record -- for a one-layer Vector (every saved board) always that one layer, as before. */
+const innerOf = (item) => { const ed = editor(), id = ed ? getActiveLayer(ed) : null; return recordsOf(item).find((l) => String(l.id) === String(id)) || item.ref; };
+const idsOf = (item) => recordsOf(item).map((l) => l.id);
+// A several-layer Vector (Fred 2026-11-30, the judgement call): Relief, Soften edges and Ground under it are each inner
+// layer's OWN stamp settings (the rows supersede that layer's controls in the card, FEATURE_CARD_ROWS `supersedes`) -- they
+// edit the SELECTED inner layer, as the hosted Stamp settings beside them do; Strength and Z offset are the FEATURE's (no
+// per-layer control of their own) -- written to every inner layer at once, ONE commit (the Bricks card's 'ground' route). A
+// one-layer Vector: its one layer, exactly as before.
 const EDITOR_LAYER_ROWS = Object.freeze({
   relief: Object.freeze({
-    get: (item) => (num(item.ref.depth) < 0 ? 'carved' : 'raised'),
-    set: (item, v) => { const d = Math.abs(num(item.ref.depth)); return setLayerStampField(editor(), item.ref.id, 'depth', v === 'carved' ? -d : d); },
+    get: (item) => (num(innerOf(item).depth) < 0 ? 'carved' : 'raised'),
+    set: (item, v) => { const l = innerOf(item), d = Math.abs(num(l.depth)); return setLayerStampField(editor(), l.id, 'depth', v === 'carved' ? -d : d); },
   }),
   strength: Object.freeze({
     get: (item) => strengthPercent(item.ref.strength),
-    set: (item, pct) => setLayerStampField(editor(), item.ref.id, STAMP_STRENGTH.field, strengthValue(pct)),
+    set: (item, pct) => setLayerStampField(editor(), idsOf(item), STAMP_STRENGTH.field, strengthValue(pct)),
   }),
-  zOffset: Object.freeze({ get: (item) => num(item.ref.zOffset), set: (item, v) => setLayerStampField(editor(), item.ref.id, 'zOffset', unlessZero(v)) }),
+  zOffset: Object.freeze({ get: (item) => num(item.ref.zOffset), set: (item, v) => setLayerStampField(editor(), idsOf(item), 'zOffset', unlessZero(v)) }),
   soften: Object.freeze({
-    get: (item) => round3(num(item.ref.edgeFilletRadius)),
-    set: (item, v) => setLayerStampField(editor(), item.ref.id, 'edgeFilletRadius', v),
+    get: (item) => round3(num(innerOf(item).edgeFilletRadius)),
+    set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'edgeFilletRadius', v),
   }),
-  ground: Object.freeze({ get: (item) => Math.round(num(item.ref.suppression) * 100), set: (item, pct) => setLayerStampField(editor(), item.ref.id, 'suppression', pct / 100) }),
+  ground: Object.freeze({ get: (item) => Math.round(num(innerOf(item).suppression) * 100), set: (item, pct) => setLayerStampField(editor(), innerOf(item).id, 'suppression', pct / 100) }),
 });
 /** A brick setting written (absent at its default) and committed as the 3D-only brick setting it is ('surface': re-masks). */
 async function setBrickSurfaceField(field, v) {
@@ -203,13 +215,22 @@ export const FEATURE_TYPES = Object.freeze({
   draw: Object.freeze({
     label: 'Vector', theme: 'stamp', icon: SECTION_ICONS.stamp, editorTab: 'artwork', tabLabel: 'Vector',
     name: (item) => item.ref.name || 'Layer',
-    summary: (item) => stampSummaryText(layerStampTarget(item.ref)),
+    summary: (item) => { const n = recordsOf(item).length, s = stampSummaryText(layerStampTarget(innerOf(item))); return n > 1 ? `${s} · ${n} layers` : s; },
     placement: (item) => placementOf(item.ref.placement),
-    setPlacement: (item, v) => setLayerPlacement(editor(), item.ref.id, v),
-    enabled: { get: (item) => isCarved(item.ref), set: (item, on) => setLayerCarve(editor(), item.ref.id, on), title: 'Stamp this feature into the surface (3D)' },
+    // ONE Thicken side per feature: a several-layer Vector writes every inner layer, ONE commit (setLayerPlacement's route)
+    setPlacement: (item, v) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'placement', v === 'afterBack' ? 'afterBack' : undefined)
+      : setLayerPlacement(editor(), item.ref.id, v)),
+    enabled: { get: (item) => recordsOf(item).some(isCarved),
+      set: (item, on) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'carve', !!on) : setLayerCarve(editor(), item.ref.id, on)),
+      title: 'Stamp this feature into the surface (3D)' },
     rows: EDITOR_LAYER_ROWS,
     stackTab: 'artwork',
-    pick: (item) => { const ed = editor(); if (ed) { setActiveLayer(ed, item.ref.id); flashLayerGeometry(ed, item.ref.id); } }, // the old row's flash
+    // the row: its selected inner layer stays the drawing target (Pixel's pickHeightPatch keeps the patch's active layer);
+    // an inner row: that layer (the old row's flash)
+    pick: (item, sub) => { const ed = editor(); const id = sub != null ? sub : innerOf(item).id; if (ed) { setActiveLayer(ed, id); flashLayerGeometry(ed, id); } },
+    activeSub: (item) => { const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && recordsOf(item).some((l) => String(l.id) === String(id)) ? String(id) : null; },
+    // its inner layers, top first (as Pixel's paint layers: one row even for a one-layer Vector)
+    subRows: (item) => recordsOf(item).map((l) => ({ id: l.id, name: innerLayerName(l), icon: '✒' })).reverse(),
     async add() {
       const ed = editor();
       if (!ed) return null;
@@ -387,7 +408,11 @@ export function stackItems() {
   const byKey = new Map();
   for (const l of layers) {
     if (!l || isBrickLayerRecord(l)) continue;
-    byKey.set(editorLayerKey(l), { key: editorLayerKey(l), type: isLatticeLayer(layers, l.id) ? 'lattice' : 'draw', ref: l });
+    const key = editorLayerKey(l), had = byKey.get(key);
+    // a Vector's INNER layers (core/stamp/order.js featureIdOf): ONE item, `layers` = its records bottom first; `ref` = the
+    // record the feature is keyed by (a saved layer: itself -- the item is exactly what it was), else its bottom one
+    if (had) { had.layers.push(l); if (String(l.id) === featureIdOf(l)) had.ref = l; continue; }
+    byKey.set(key, { key, type: isLatticeLayer(layers, l.id) ? 'lattice' : 'draw', ref: l, layers: [l] });
   }
   const bricks = layers.filter((l) => l && (isBrickLayerRecord(l) || hasBricks(l)));
   if (bricks.length) byKey.set(STACK_BRICKS_KEY, { key: STACK_BRICKS_KEY, type: 'brick', ref: bricks });
@@ -688,7 +713,7 @@ function syncRows(card, item) {
 async function openItemInEditor(item) {
   const T = typeOf(item);
   const ed = editor();
-  if ((item.type === 'draw' || item.type === 'lattice') && ed) setActiveLayer(ed, item.ref.id);
+  if ((item.type === 'draw' || item.type === 'lattice') && ed) setActiveLayer(ed, innerOf(item).id); // a Vector: its selected inner layer
   if (T.select) await T.select(item);
   return openEditorTab(T.editorTab);
 }
@@ -787,7 +812,7 @@ export function refreshLayerStack() {
 export function openLayerStackItem(key) {
   const item = stackItems().find((i) => i.key === key);
   if (item && item.type === 'stl') { _openKey = null; if (!isOpen(item)) toggleStlCard(item.ref.id); }
-  else { _openKey = key; closeStlCards(); if (item && (item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), item.ref.id); }
+  else { _openKey = key; closeStlCards(); if (item && (item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), innerOf(item).id); }
   refreshLayerStack();
   const card = [...(byId('layerStackList')?.children || [])].find((c) => (c.dataset.stackKey || c.dataset.stackFixed) === key);
   if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'nearest' });
@@ -803,7 +828,7 @@ function toggleItem(key) {
   _openKey = opening ? key : null;
   closeStlCards();
   // a Draw / Lattice card opened = the active layer (Vector stamping's SVG Blueprint fills it, the editor opens on it)
-  if (opening && (item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), item.ref.id);
+  if (opening && (item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), innerOf(item).id); // a Vector: its selected inner layer
   refreshLayerStack();
 }
 
@@ -944,6 +969,20 @@ export async function addStackFeature(type) {
   return openLayerStackItem(key) ? key : null;
 }
 
+/** '＋ Layer' (the Draw tree's Layers branch, #drawLayerAdd; Pixel's '＋ Paint layer', main/height-panel.js addPaintLayer): a
+ *  new inner layer in the SELECTED Vector, just above its selected inner layer, named 'Layer N', the new drawing target --
+ *  editor/layers.js addInnerLayer, ONE undo step -- behind the remask's card, as '+ Add feature' > Vector. Its row shows
+ *  selected in both stacks (the feature folds open on it: openForSub). null = no Vector selected (nothing is added). */
+export async function addVectorLayer() {
+  const ed = editor();
+  const sel = ed ? edLayers().find((l) => l && String(l.id) === getActiveLayer(ed)) : null;
+  const item = sel && stackItems().find((i) => i.key === editorLayerKey(sel));
+  if (!item || item.type !== 'draw') return null;
+  const made = await withLoadingStageShownFirst('heightMask', () => addInnerLayer(ed, sel.id));
+  refreshLayerStack();
+  return made || null;
+}
+
 /** Where the '+ Add feature' picker is (Fred 2026-11-23: the sidebar's Features branch, and the editor's tab row "with the same
  *  modal"): the same FEATURE_ADD_TYPES tiles, the same mountIconGrid call, the same pickAddType. `ids` = its tiles' prefix and
  *  its picker's ids; `inEditor` = the editor stays open and then shows the new layer's tab. */
@@ -1056,7 +1095,9 @@ export function editorSelection(items = stackItems()) {
   const inBricks = !!(l && bricks && bricks.ref.includes(l));
   if (tab === 'brick') return { key: STACK_BRICKS_KEY, sub: inBricks ? l.id : null };
   if (inBricks && isBrickLayerRecord(l)) return { key: STACK_BRICKS_KEY, sub: l.id };
-  return { key: l ? editorLayerKey(l) : null, sub: null };
+  // a Vector: its active INNER layer is the selection (as a Pixel's active paint layer, above)
+  const key = l ? editorLayerKey(l) : null, it = key && items.find((i) => i.key === key);
+  return { key, sub: it && it.type === 'draw' ? l.id : null };
 }
 
 /** Select a row: its type's pick (the app's own active-layer / patch call), then the editor shows its type's tab. */
@@ -1085,6 +1126,10 @@ export async function selectEditorRow(key, sub = null) {
  *  paint layers, or an STL record. */
 export function rowSubject(item, sub = null) {
   if (!item) return null;
+  // a Vector's inner layer (Pixel's paint layer: eye, Rename, Move up / down, Delete); a several-layer Vector's row is the
+  // whole feature (every inner layer at once, as the Bricks row); a one-layer Vector's row is its layer, as before
+  if (item.type === 'draw' && sub != null) return { kind: 'inner', id: String(sub) };
+  if (item.type === 'draw' && recordsOf(item).length > 1) return { kind: 'vector', id: String(item.ref.id), ids: idsOf(item).map(String) };
   if (item.type === 'draw' || item.type === 'lattice') return { kind: 'layer', id: String(item.ref.id) };
   if (item.type === 'brick') return sub != null ? { kind: 'layer', id: String(sub) } : { kind: 'bricks', ids: item.ref.map((l) => String(l.id)) };
   if (item.type === 'height') return sub != null ? { kind: 'paint', patch: item.ref.id, id: String(sub) } : { kind: 'patch', id: item.ref.id };
@@ -1098,44 +1143,68 @@ const stlRecOf = (id) => (Array.isArray(P.stlLayers) ? P.stlLayers : []).find((r
 const heightMod = () => lazy.heightPanel();
 /** The eye per subject kind: shown / hidden on the canvas (it still carves and exports). A kind without one has no eye
  *  (a height patch: its paint layers have theirs; an STL: no 2D view yet). */
+const layerEye = Object.freeze({ get: (s) => (edLayer(s.id) || {}).visible !== false, set: (s, on) => setLayerVisible(editor(), s.id, on) });
+/** Every inner layer of a several-layer Vector at once (its row), ONE commit; the classes follow (applyLayerState). */
+const writeAll = (s, field, v) => { const ed = editor(); setLayerStampField(ed, s.ids, field, v); applyLayerState(ed); };
+const someOf = (s, test) => s.ids.some((id) => test(edLayer(id) || {}));
 export const EDITOR_ROW_EYE = Object.freeze({
-  layer: Object.freeze({ get: (s) => (edLayer(s.id) || {}).visible !== false, set: (s, on) => setLayerVisible(editor(), s.id, on) }),
+  layer: layerEye,
+  inner: layerEye, // a Vector's inner layer: its own eye (Pixel's paint layer)
+  vector: Object.freeze({ get: (s) => someOf(s, (l) => l.visible !== false), set: (s, on) => writeAll(s, 'visible', !!on) }),
   bricks: Object.freeze({ get: (s) => s.ids.some((id) => (edLayer(id) || {}).visible !== false), set: (s, on) => { for (const id of s.ids) setLayerVisible(editor(), id, on); } }),
   paint: Object.freeze({ get: (s) => (paintLayer(s) || {}).visible !== false,
     async set(s, on) { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.setPatchLayerField(s.id, 'visible', on); } }),
 });
 const check = (on) => (on ? '☑' : '☐');
 const enabledOf = (s) => ((s.kind === 'patch' ? heightRec(s.id) : stlRecOf(s.id)) || {}).enabled !== false;
-const stampOn = (s) => (s.kind === 'layer' ? (edLayer(s.id) || {}).carve !== false : enabledOf(s));
-const colourOn = (s) => (edLayer(s.id) || {}).showColor !== false;
+const stampOn = (s) => (s.kind === 'layer' ? (edLayer(s.id) || {}).carve !== false : s.kind === 'vector' ? someOf(s, (l) => l.carve !== false) : enabledOf(s));
+const colourOn = (s) => (s.kind === 'vector' ? someOf(s, (l) => l.showColor !== false) : (edLayer(s.id) || {}).showColor !== false);
+const allLocked = (s) => (s.kind === 'vector' ? s.ids.every((id) => isUserLocked(edLayer(id))) : isUserLocked(edLayer(s.id)));
+/** A Vector's inner layer can move one place `dir` within its feature (Pixel's canMovePaint). */
+function canMoveInner(s, dir) {
+  const ed = editor(), l = edLayer(s.id), group = l ? featureLayersOf(edLayers(), l) : [];
+  const i = group.indexOf(l);
+  return !!ed && i >= 0 && i + dir >= 0 && i + dir < group.length;
+}
+const innerCount = (s) => { const l = edLayer(s.id); return l ? featureLayersOf(edLayers(), l).length : 0; };
 /** The ⋯ menu, in order: { id, applies(subject), label(subject), icon(subject), run(subject, row) }. Every control the old
  *  Layers list row had (editor/layers.js _makeLayerRow: carve, colours, lock, rename, delete) and the Height panel's patch /
  *  paint-layer rows (stamp, rename, up / down, delete).
  *  `row` (Fred 2026-11-30, "add the toggle on the layers"): the entry ALSO shows as an icon toggle on the row, beside the
  *  eye, where it applies -- { on(subject), svg(on) }; a tap is the entry's own run (rowControls / initEditorStack). */
 export const EDITOR_ROW_MENU = Object.freeze([
-  Object.freeze({ id: 'rename', applies: (s) => s.kind === 'layer' || s.kind === 'patch' || s.kind === 'paint', label: () => 'Rename…', icon: () => '✎',
+  // a Vector: its row (one layer: 'layer'; several: 'vector', the feature's name) and its inner rows ('inner': the layer's
+  // own name, layers.js innerLayerName) -- Pixel's patch / paint-layer entries, through the editor roster's own ops
+  Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎',
     run: (s, row) => beginRowRename(row, s) }),
-  Object.freeze({ id: 'stamp', applies: (s) => s.kind === 'layer' || s.kind === 'patch' || s.kind === 'stl', label: () => 'Stamp into the surface (3D)',
+  Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'vector', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
     icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
     async run(s) {
       if (s.kind === 'layer') setLayerCarve(editor(), s.id, (edLayer(s.id) || {}).carve === false);
+      else if (s.kind === 'vector') writeAll(s, 'carve', !stampOn(s));
       else if (s.kind === 'patch') (await heightMod()).setHeightEnabled(s.id, !enabledOf(s));
       else setStlEnabled(s.id, !enabledOf(s));
     } }),
-  Object.freeze({ id: 'colour', applies: (s) => s.kind === 'layer', label: () => 'Its own colours', icon: (s) => check(colourOn(s)), row: Object.freeze({ on: colourOn, svg: paletteIconSVG }),
-    run: (s) => setLayerShowColor(editor(), s.id, (edLayer(s.id) || {}).showColor === false) }),
-  Object.freeze({ id: 'lock', applies: (s) => s.kind === 'layer', label: (s) => (isUserLocked(edLayer(s.id)) ? 'Unlock' : 'Lock'), icon: (s) => (isUserLocked(edLayer(s.id)) ? '🔓' : '🔒'),
-    run: (s) => setLayerLocked(editor(), s.id, !isUserLocked(edLayer(s.id))) }),
-  Object.freeze({ id: 'up', applies: (s) => s.kind === 'paint' && canMovePaint(s, 1), label: () => 'Move up', icon: () => '▲',
-    async run(s) { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
-  Object.freeze({ id: 'down', applies: (s) => s.kind === 'paint' && canMovePaint(s, -1), label: () => 'Move down', icon: () => '▼',
-    async run(s) { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, -1); } }),
-  // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete)
-  Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' ? s.ids.some((id) => !isUserLocked(edLayer(id)))
-    : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'patch' || s.kind === 'stl'), label: () => 'Delete', icon: () => '🗑',
+  Object.freeze({ id: 'colour', applies: (s) => s.kind === 'layer' || s.kind === 'vector', label: () => 'Its own colours', icon: (s) => check(colourOn(s)), row: Object.freeze({ on: colourOn, svg: paletteIconSVG }),
+    run: (s) => (s.kind === 'vector' ? writeAll(s, 'showColor', !colourOn(s)) : setLayerShowColor(editor(), s.id, (edLayer(s.id) || {}).showColor === false)) }),
+  Object.freeze({ id: 'lock', applies: (s) => s.kind === 'layer' || s.kind === 'vector', label: (s) => (allLocked(s) ? 'Unlock' : 'Lock'), icon: (s) => (allLocked(s) ? '🔓' : '🔒'),
+    run: (s) => { const to = !allLocked(s); for (const id of s.kind === 'vector' ? s.ids : [s.id]) setLayerLocked(editor(), id, to); } }),
+  Object.freeze({ id: 'up', applies: (s) => (s.kind === 'paint' && canMovePaint(s, 1)) || (s.kind === 'inner' && canMoveInner(s, 1)), label: () => 'Move up', icon: () => '▲',
+    async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, 1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
+  Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)), label: () => 'Move down', icon: () => '▼',
+    async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, -1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, -1); } }),
+  // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete)
+  Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' || s.kind === 'vector' ? s.ids.some((id) => !isUserLocked(edLayer(id)))
+    : s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id))
+      : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'patch' || s.kind === 'stl'), label: () => 'Delete', icon: () => '🗑',
     async run(s) {
       if (s.kind === 'layer') removeLayer(editor(), s.id);
+      else if (s.kind === 'inner') removeInnerLayer(editor(), s.id);
+      else if (s.kind === 'vector') { // every inner layer + its art, ONE undo step (the Bricks row's route)
+        const ed = editor();
+        for (const id of s.ids) if (!isUserLocked(edLayer(id))) removeLayer(ed, id, { commit: false });
+        commitEdit(ed);
+      }
       else if (s.kind === 'bricks') { // Fred 2026-11-27 (bricks cant be deleted): Clear > Bricks' own path (every brick element + record), then the brick layers, ONE undo step
         const ed = editor(); clearBrickElements(ed);
         for (const id of s.ids) if (!isUserLocked(edLayer(id))) removeLayer(ed, id, { commit: false });
@@ -1157,7 +1226,8 @@ export const rowMenuItems = (subject) => (subject ? EDITOR_ROW_MENU.filter((m) =
 function beginRowRename(row, s) {
   const title = row && row.querySelector('.layer-card-title, .ed-stack-sub-name');
   if (!title) return false;
-  const now = s.kind === 'layer' ? (edLayer(s.id) || {}).name : s.kind === 'patch' ? (heightRec(s.id) || {}).name : (paintLayer(s) || {}).name;
+  const now = s.kind === 'layer' || s.kind === 'vector' ? (edLayer(s.id) || {}).name : s.kind === 'inner' ? innerLayerName(edLayer(s.id))
+    : s.kind === 'patch' ? (heightRec(s.id) || {}).name : (paintLayer(s) || {}).name;
   // a main row is a FEATURE, a row inside one a LAYER (the glossary, AGENTS.md section 6)
   const input = el('input', { type: 'text', class: 'ed-stack-rename', 'aria-label': row.classList.contains('ed-stack-sub') ? 'Layer name' : 'Feature name', maxlength: '40' });
   input.value = now || '';
@@ -1170,7 +1240,8 @@ function beginRowRename(row, s) {
     _edRenaming = false;
     const v = input.value.trim();
     if (keep && v && v !== now) {
-      if (s.kind === 'layer') renameLayer(editor(), s.id, v);
+      if (s.kind === 'layer' || s.kind === 'vector') renameLayer(editor(), s.id, v); // the feature's name
+      else if (s.kind === 'inner') renameInnerLayer(editor(), s.id, v);
       else if (s.kind === 'patch') (await heightMod()).renameHeightPatch(s.id, v);
       else { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.setPatchLayerField(s.id, 'name', v); }
     }
@@ -1386,6 +1457,8 @@ export function initLayerStack(hooks = {}) {
     if (item && FEATURE_TYPES[item.type].enabled) FEATURE_TYPES[item.type].enabled.set(item, box.checked);
   });
   initEditorStack();
+  const addLayerBtn = byId('drawLayerAdd'); // the Draw tree's '＋ Layer' (addVectorLayer)
+  if (addLayerBtn && !_edWiredLists.has(addLayerBtn)) { _edWiredLists.add(addLayerBtn); addLayerBtn.addEventListener('click', () => { addVectorLayer(); }); }
   const t = byId('thickenSettings');
   if (t) for (const ev of ['input', 'change']) t.addEventListener(ev, () => syncThickenStates());
   if (!_docWired && typeof document !== 'undefined') {
