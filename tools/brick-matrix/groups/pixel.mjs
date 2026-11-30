@@ -6,6 +6,7 @@
 //      stamp's size, round the clicked point), and ONE editor undo step.
 export const PIXEL_STAMP_ROW = {
   rail: '[data-height-tool="shapeStamp"]', chip: 'height_stampShapeChip', tile: '[data-height-choice="stampShape:star"]', shape: 'star',
+  label: 'Shape stamp', // the rail button's name and its panel branch's title (the patch's Relief / Blend branch is "Stamp")
   tolPx: 1.5,  // the footprint's edge allowance, patch pixels (a pixel's centre vs the mask's edge)
   minPixels: 300, // a 0.5 in star at 100 px / in: ~700 pixels
   introducedBy: 'pixel-stamp',
@@ -61,7 +62,7 @@ const READ = (pt, tolPx) => `(async()=>{ const H = await import('./main/height-p
 
 async function runStamp() {
   const T = PIXEL_STAMP_ROW;
-  const name = 'Pixel Stamp (real pointer): Star picked in the panel, one click -> one star footprint, one undo step';
+  const name = 'Pixel Shape stamp (real pointer): Star picked in the panel, one click -> one star footprint, one undo step';
   await openEditorTab('row:height');
   await js(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); if (!document.querySelector('.height-patch-outline')) { document.getElementById('heightNew')?.click(); await W(1500); } return 1; })()`);
   if (!(await js(`!!document.querySelector(${JSON.stringify(T.rail)})`))) { checkRow('pixel', name, false, '', T.introducedBy); return; }
@@ -69,13 +70,18 @@ async function runStamp() {
   const chip = await tapSelector(`#${T.chip}`); await sleep(500);
   const tile = await tapSelector(T.tile); await sleep(500);
   const picked = await js(`import('./main/height-panel.js').then((H) => H.heightToolSettings('shapeStamp')?.shape + '/' + H.heightTool())`);
+  // the label: the rail button's name, the armed branch's title (shown), and no two shown branches with one title
+  const names = await jsJSON(`JSON.stringify((()=>{ const b=document.querySelector(${JSON.stringify(T.rail)});
+    const shown=[...document.querySelectorAll('[id^="heightBranch_"]:not([id$="_head"]):not([id$="_body"])')].filter((s) => s.style.display !== 'none').map((s) => s.querySelector('.drawer-branch-title')?.textContent || '');
+    return { rail: b && b.getAttribute('aria-label'), branch: document.querySelector('#heightBranch_shapeStamp .drawer-branch-title')?.textContent || null, shown }; })())`);
+  const labelOk = names.rail === T.label && names.branch === T.label && names.shown.includes(T.label) && new Set(names.shown).size === names.shown.length;
   await shot('pixel_stamp_picked');
   const before = await jsJSON(SNAP);
   const pt = await canvasPoint();
   if (!pt.miss) { await mouseAt(pt.x, pt.y); await sleep(800); }
   const after = pt.miss ? null : await jsJSON(READ(pt, T.tolPx));
   await shot('pixel_stamp_clicked');
-  const ok = arm === 'ok' && chip === 'ok' && tile === 'ok' && picked === `${T.shape}/shapeStamp` && !!before && !!after && after.shape === T.shape
+  const ok = arm === 'ok' && chip === 'ok' && tile === 'ok' && picked === `${T.shape}/shapeStamp` && labelOk && !!before && !!after && after.shape === T.shape
     && after.changed >= T.minPixels && after.outside === 0 && after.undo === before.undo + 1;
-  checkRow('pixel', name, ok, `arm ${arm}, chip ${chip}, tile ${tile}, picked ${picked}; canvas ${pt.miss || 'ok'}; ${after ? `${after.changed} px changed, ${after.outside} outside the ${after.shape} footprint (worst ${after.maxOut.toFixed(3)} R), undo ${before.undo} -> ${after.undo}` : 'no read'}`);
+  checkRow('pixel', name, ok, `arm ${arm}, chip ${chip}, tile ${tile}, picked ${picked}; label rail '${names.rail}', branch '${names.branch}', shown [${names.shown.join(' | ')}]; canvas ${pt.miss || 'ok'}; ${after ? `${after.changed} px changed, ${after.outside} outside the ${after.shape} footprint (worst ${after.maxOut.toFixed(3)} R), undo ${before.undo} -> ${after.undo}` : 'no read'}`);
 }

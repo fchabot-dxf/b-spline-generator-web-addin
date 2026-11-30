@@ -134,9 +134,17 @@ describe('the Stamp tool in the panel', () => {
   const hAt = (data, X, Y) => data[Math.round(99.5 + Y * 100) * 200 + Math.round(99.5 + X * 100)];
 
   it('is a rail tool with its Shape picker in the side panel: ten tiles, each with the shape\'s drawn icon; a tap writes the shape id', () => {
-    expect(HEIGHT_TOOLS.find((t) => t.id === 'shapeStamp')).toMatchObject({ label: 'Stamp', stamp: true });
-    expect(document.querySelector('#editorToolbarHeight [data-height-tool="shapeStamp"]')).toBeTruthy();
+    // labelled "Shape stamp" (advisor review): the patch's Relief / Blend branch is already titled "Stamp"
+    expect(HEIGHT_TOOLS.find((t) => t.id === 'shapeStamp')).toMatchObject({ label: 'Shape stamp', stamp: true });
+    const btn = document.querySelector('#editorToolbarHeight [data-height-tool="shapeStamp"]');
+    expect(btn.getAttribute('aria-label')).toBe('Shape stamp');
+    expect(btn.title.startsWith('Shape stamp: ')).toBe(true);
     setHeightTool('shapeStamp');
+    // the shown branches' titles: the tool's is "Shape stamp", and no title appears twice
+    const titles = [...document.querySelectorAll('[id^="heightBranch_"]:not([id$="_head"]):not([id$="_body"])')].filter((b) => b.style.display !== 'none')
+      .map((b) => b.querySelector('.drawer-branch-title')?.textContent).filter(Boolean);
+    expect(titles).toContain('Shape stamp');
+    expect(new Set(titles).size).toBe(titles.length);
     const tiles = [...document.querySelectorAll('[data-height-choice^="stampShape:"]')];
     expect(tiles.map((b) => b.getAttribute('data-height-choice').slice('stampShape:'.length))).toEqual(TEN);
     for (const b of tiles) expect(b.querySelector('svg path'), b.textContent).toBeTruthy();

@@ -178,8 +178,9 @@ export const HEIGHT_TOOLS = Object.freeze([
   // Fred 2026-11-30 ("a dot/stamp tool in Pixel, with a stamp selector and size"): the STAMP -- each click lays ONE shape
   // (core/height/brush.js BRUSH_TIPS rows with `stamp`) through the brush's own dab, in the brush's mode / opacity / amount /
   // hardness / falloff (`brush`: it paints with the shared brush, like the Brush; `stamp`: one dab per click, its own Shape,
-  // Size and Rotation, TOOL_DEFAULTS.shapeStamp). Its Shape is the side panel's picker (visual), the falloff the brush's
-  Object.freeze({ id: 'shapeStamp', icon: '◉', label: 'Stamp', title: 'Click: one shape (pick it in the panel) at the Size and Rotation, painted in the brush\'s mode (Alt: Raise <-> Lower)', brush: { mode: null }, stamp: true, leads: ['stampShape', 'brushShape', 'palette'] }),
+  // Size and Rotation, TOOL_DEFAULTS.shapeStamp). Its Shape is the side panel's picker (visual), the falloff the brush's.
+  // Its label is "Shape stamp" (advisor review 2026-11-30): the patch's Relief / Blend branch is already titled "Stamp"
+  Object.freeze({ id: 'shapeStamp', icon: '◉', label: 'Shape stamp', title: 'Click: one shape (pick it in the panel) at the Size and Rotation, painted in the brush\'s mode (Alt: Raise <-> Lower)', brush: { mode: null }, stamp: true, leads: ['stampShape', 'brushShape', 'palette'] }),
   // owner 2026-11-27 ("marquee can be bundled with diff shapes"): ONE Marquee button; its shape (Rectangle | Ellipse) is the
   // `selShape` setting; `iconShapes` = the Draw button whose svg the rail button wears for each shape. The gestures stay
   // GESTURES.selectRect / selectEllipse (GESTURES.marquee dispatches to the chosen one)
@@ -228,7 +229,7 @@ export const HEIGHT_TOOL_GROUPS = Object.freeze([
   // the Stamp (Fred 2026-11-30): its Shape picker in the side panel (visual: "the brick picker is amazing, reuse it"); its
   // Size and Rotation on the context bar (`inBar`)
   Object.freeze({ id: 'stampShape', label: 'Stamp shape', note: 'click the patch: one shape', showWhen: (ctx) => isStampTool(ctx.tool) }),
-  Object.freeze({ id: 'stampBar', label: 'Stamp', showWhen: (ctx) => isStampTool(ctx.tool), inBar: true }),
+  Object.freeze({ id: 'stampBar', label: 'Shape stamp', showWhen: (ctx) => isStampTool(ctx.tool), inBar: true }),
   Object.freeze({ id: 'wand', label: 'Magic wand', note: 'tap a height on the patch', needsPatch: true, showWhen: (ctx) => ctx.tool === 'wand', inBar: true }),
   // slice 5: the eyedropper's note, the shared Sample choice, and the grey palette (the patch's grey mapping + swatches)
   Object.freeze({ id: 'eyedropper', label: 'Eyedropper', note: 'tap the patch: its height becomes the Set target', needsPatch: true, showWhen: (ctx) => ctx.tool === 'eyedropper' }),
