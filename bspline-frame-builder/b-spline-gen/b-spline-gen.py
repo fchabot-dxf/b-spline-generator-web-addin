@@ -28,6 +28,9 @@ from send_targets import (send_target_of, board_of, locked_of, is_locked, find_b
                           new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of)
 from fb_engine.board_scope import (BoardScope, BOARD_ATTR, tagged_board_components,  # noqa: E402
                                    BoardNamer, lattice_layer_prefix, naming)
+# 2026-11-30 (Fred: "what is the error?"): a failed Send's message to the palette, and Copy log inside Fusion
+from send_errors import DIRECT_MODELING_MSG, is_direct_design, is_not_parametric_error, send_failure_message  # noqa: E402
+import log_copy  # noqa: E402
 
 # imports check: removed diagnostic
 
@@ -657,6 +660,28 @@ def _clear_cam_build(des):
     _log(f"[CAM CLEAR] removed setups={removed['setups']} mms={removed['mms']} in {time.time() - t0:.1f}s "
          f"(engine {CAM_BUILDER_DIR})")
     return removed
+
+
+def _handle_copy_log(data):
+    """The palette's 'copy_log' {report, reportKb}: the end of this add-in's log + the palette's log on the Windows
+    clipboard, saved next to the log too; the palette hears back 'log_copied' {copied, path, kb}."""
+    try:
+        d = json.loads(data or '{}')
+    except Exception:
+        d = {}
+    try:
+        reply = log_copy.copy_log(LOG_FILE, d.get('report'), d.get('reportKb'),
+                                  ADDIN_LOG.get('copyTailBytes', log_copy.DEFAULT_TAIL_BYTES))
+    except Exception as e:
+        reply = {'copied': False, 'path': None, 'kb': 0, 'error': str(e)}
+    _log(f"[COPY LOG] copied={reply.get('copied')} saved={reply.get('path')} ({reply.get('kb')} KB)")
+    try:
+        pal = app.userInterface.palettes.itemById(PALETTE_ID)
+        if pal:
+            pal.sendInfoToHTML('log_copied', json.dumps(reply))
+    except Exception:
+        pass
+    return reply
 
 
 def _send_import_failed(msg):
@@ -1306,7 +1331,7 @@ def _get_current_board_size():
         if h_param:
             out['heightIn'] = h_param.value / 2.54
     except Exception as e:
-        _log(f"_get_current_board_size failed: {e}")
+        _log(f"_get_current_board_size failed: {e}" + (f' -- {DIRECT_MODELING_MSG}' if is_not_parametric_error(e) else ''))
     return out
 
 def _expression_is_numeric(expr):
@@ -1814,6 +1839,11 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
 
             if action == 'store_edit_password':
                 _store_edit_password(htmlArgs.data)
+                return
+
+            # 2026-11-30 (Fred: "can't copy logs"): the palette's Copy log, done by the add-in (log_copy.py)
+            if action == 'copy_log':
+                _handle_copy_log(htmlArgs.data)
                 return
 
             # ── Reset UI / session restart (from JS)
@@ -2412,6 +2442,13 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 _log('ERROR: no active Design product')
                 if not is_preview: _send_import_failed('No active Fusion design -- open or create a design, then Send again.')
                 return
+            # 2026-11-30 (Fred's Send failed 3x on "this is not a parametric design"): a Direct-modeling design has no
+            # user parameters and no timeline, so the Send cannot build into it -- said before anything is touched.
+            # The add-in never switches the design type (that edits his document); the message says how.
+            if not is_preview and is_direct_design(des, adsk):
+                _log('[SEND] the design is Direct modeling (design history off) -- nothing sent')
+                _send_import_failed(DIRECT_MODELING_MSG)
+                return
 
             # Send targets: the board this Send builds into, resolved FIRST -- its params are named through its namer
             global current_import_group
@@ -2843,11 +2880,11 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 # user sees next is the reading this Send left behind, not the one before it
                 _post_fusion_memory('after Send')
 
-        except Exception:
+        except Exception as e:
             tb = traceback.format_exc()
             _log(f'_handle_generate EXCEPTION:\n{tb}')
             if not data.get('isPreview', False):
-                _send_import_failed('The Send failed in Fusion -- see the message there (and the add-in log).')
+                _send_import_failed(send_failure_message(e))  # the reason itself (2026-11-30), not "see the log"
 
     def _import_all_svg_layers(self, sketch_targets, body_target, stamp_data, orientation='z-up', params=None, design=None):
         """Processes multiple SVG layers if available, otherwise falls back to single SVG.

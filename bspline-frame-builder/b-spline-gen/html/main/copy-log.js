@@ -1,12 +1,21 @@
 /**
  * Settings > Save log (Fred: "a json copied to clipboard" -> "i thought you would make an actual .json file"): the
  * action log + the model now (core/action-log.js logReport) saved as a .json file AND copied to the clipboard, with
- * the result shown on the button itself (a corner toast was easy to miss on a wide screen). Inside Fusion, where
- * neither download nor clipboard may be allowed, the JSON opens in a box, selected, with its own Copy button.
+ * the result shown on the button itself (a corner toast was easy to miss on a wide screen). When the clipboard
+ * refuses, the JSON opens in a box, selected, with its own Copy button.
+ *
+ * Inside Fusion (Fred 2026-11-30, a failed Send: "can't copy logs"): the palette's web view refuses the clipboard and
+ * drops a page download (which still read "✓ Saved"), and the error the Send names is in the ADD-IN's log, which the
+ * page cannot read. So in the palette Copy log asks the add-in ('copy_log', b-spline-gen.py _handle_copy_log): it puts
+ * the end of its log + this page's log on the Windows clipboard and saves the same text next to its log; its reply
+ * ('log_copied', main.js -> onLogCopied) says copied, or where the file is.
+ * The same action is the status line's "Copy log" link (core/fusion-bridge.js FUSION_STATUS_KINDS.warn.copyLog).
  */
-import { P } from '../core/state.js';
+import { P, isFusionMode } from '../core/state.js';
 import { logReport } from '../core/action-log.js';
 import { diagnosticsData } from './copy-diagnostics.js';
+import { FUSION_MESSAGE_MAX_CHARS, setFusionStatus, setFusionStatusCopyLog } from '../core/fusion-bridge.js';
+import { showToast } from '../core/toast.js';
 
 function _fileName() {
   const d = new Date();
@@ -29,28 +38,67 @@ function _download(text, name) {
   } catch (_) { return false; }
 }
 
-function _flash(btn, text) {
-  if (!btn) return;
+/** The result, on the button that asked (Settings) -- or as a toast when the status line's link asked (no button). */
+function _tell(btn, text, type = 'ok') {
+  if (!btn) { showToast(text, type); return; }
   if (!btn.dataset.label) btn.dataset.label = btn.textContent;
   btn.textContent = text;
-  btn.style.color = '#2e7d32';
+  btn.style.color = type === 'ok' ? '#2e7d32' : '#a60';
   clearTimeout(btn._flashTimer);
   btn._flashTimer = setTimeout(() => { btn.textContent = btn.dataset.label; btn.style.color = ''; }, 3500);
 }
 
+function _isFusionPalette() {
+  return isFusionMode && typeof adsk !== 'undefined' && typeof adsk.fusionSendData === 'function';
+}
+
+let _askedBy = null; // the button that asked the add-in, until its 'log_copied'
+
+/** Inside Fusion: hand the log to the add-in. A report too large for one message stays here (the box) and the
+ *  add-in copies its own log. False when the message could not be sent (then the page's own path runs). */
+function _askAddin(text, kb, btn) {
+  const full = JSON.stringify({ report: text });
+  const fits = full.length <= FUSION_MESSAGE_MAX_CHARS; // the message itself (the report's quotes are escaped in it)
+  try {
+    adsk.fusionSendData('copy_log', fits ? full : JSON.stringify({ report: null, reportKb: kb }));
+  } catch (_) { return false; }
+  _askedBy = btn;
+  if (btn) _tell(btn, 'Copying…');
+  if (!fits) _showLogBox(text);
+  return true;
+}
+
+/** The add-in's 'log_copied' reply {copied, path, kb}. */
+export function onLogCopied(data) {
+  let r = {}; try { r = JSON.parse(data || '{}'); } catch (_) { r = {}; }
+  const btn = _askedBy; _askedBy = null;
+  if (r.copied) {
+    _tell(btn, `✓ Log copied (${r.kb} KB)`);
+    return;
+  }
+  if (btn) _tell(btn, 'Not copied — see the status line', 'warn');
+  // where the file is stays on the status line until closed (a toast is gone before a path can be read)
+  setFusionStatus(r.path ? `The clipboard refused -- the log is saved at ${r.path}` : 'The add-in could not copy or save the log.', 'info');
+}
+
 export async function copyLogToClipboard(e) {
-  const btn = (e && e.currentTarget) || document.getElementById('btnCopyLog');
+  const fromStatusLine = !e || !e.currentTarget || (e.currentTarget.closest && e.currentTarget.closest('#fusion-status'));
+  const btn = fromStatusLine ? null : e.currentTarget;
   const text = logReport(typeof window !== 'undefined' ? window.svgEditor : null, P, diagnosticsData());
   const kb = Math.max(1, Math.round(text.length / 1024));
+  if (_isFusionPalette() && _askAddin(text, kb, btn)) return;
   const name = _fileName();
   const saved = _download(text, name);
   let copied = false;
   try { await navigator.clipboard.writeText(text); copied = true; } catch (_) { copied = false; }
   if (saved || copied) {
-    _flash(btn, `✓ ${saved ? 'Saved ' + name : ''}${saved && copied ? ' + ' : ''}${copied ? 'copied' : ''} (${kb} KB)`);
+    _tell(btn, `✓ ${saved ? 'Saved ' + name : ''}${saved && copied ? ' + ' : ''}${copied ? 'copied' : ''} (${kb} KB)`);
   }
   if (!copied) _showLogBox(text);
 }
+
+// the status line's "Copy log" link runs this same action
+setFusionStatusCopyLog(() => copyLogToClipboard());
 
 function _showLogBox(text) {
   const overlay = document.createElement('div');
