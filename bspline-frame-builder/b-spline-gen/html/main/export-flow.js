@@ -67,7 +67,9 @@ import { brickPieceLayers, BRICK_GEN_ATTR, groutNodes, GROUT_REGION_ATTR } from 
 //
 // Two filters with different semantics:
 //   • activeStampLayers: layers that actually carve (have mask + non-trivial
-//     depth). Drives wizard option availability and onFusionApply's hasStamp.
+//     depth). One half of boardHasStampedRelief (below), which drives the
+//     wizard's Stamped options and onFusionApply's hasStamp; the other half is
+//     "any pass (Mesh / Pixel / ...) changed the heights".
 //   • exportableStampLayers: layers with payload to ship (have svg). Looser
 //     because the SVG can be exported even before its mask has been baked.
 //     Used by includeSVG. Mask-less layers contribute artwork but no carve.
@@ -381,6 +383,32 @@ export function _reportDeclinedOutlines(results) {
 export const activeStampLayers     = () => _stampExportCandidates().filter(isCarvingLayer);
 export const exportableStampLayers = () => _stampExportCandidates().filter(hasShippableSvg);
 
+/** The Clean (unstamped) top the STEP / Send builds its Clean bodies from: the terrain the passes are stamped on
+ *  (result.cleanHeights), with Flatten above the stock top on, the same cutoff as the stamped heights (a copy:
+ *  result.cleanHeights stays the terrain -- the STL depth fit reads it). No cleanHeights: the heights themselves. */
+export function unstampedHeightsOf(result = lastResult) {
+    const clean = result.cleanHeights;
+    return clean ? (clipsToStockTop(P) ? clipToStockTop(clean.slice(), P) : clean) : result.heights;
+}
+
+/** Does the board carry a Stamped (relief) top, i.e. do the STEP / Send ship the Stamped bodies? (Fred 2026-11-30: "STL
+ *  don't get sent to Fusion, or height maps".) True when a carving Vector layer or bricks carve (activeStampLayers, the rule
+ *  before -- unchanged for those boards), OR when ANY pass changed the surface: the built heights differ from the Clean top
+ *  (unstampedHeightsOf) at some point. That second test covers every pass kind -- Mesh (P.stlLayers), Pixel
+ *  (P.heightLayers) and any later one -- without listing them. A board with no relief (terrain + sculpt only) is Clean only,
+ *  as before. Points where either side is NaN are skipped (applyStampLayers backfills a NaN terrain point, not relief). */
+export function boardHasStampedRelief(result = lastResult) {
+    if (activeStampLayers().length > 0) return true;
+    if (!result || !result.heights) return false;
+    const h = result.heights, u = unstampedHeightsOf(result);
+    if (!u || u === h || u.length !== h.length) return false;
+    for (let k = 0, n = h.length; k < n; k++) {
+        const a = h[k], b = u[k];
+        if (a !== b && a === a && b === b) return true; // eslint-disable-line no-self-compare
+    }
+    return false;
+}
+
 // ── Wizard option assembly ───────────────────────────────────────────────
 
 /** Build the export options object from explicit booleans (Fusion direct path). */
@@ -411,7 +439,7 @@ export function onGenerate(preview) {
     if (!modal) return;
     modal.style.display = 'flex';
 
-    const hasStamp   = activeStampLayers().length > 0;
+    const hasStamp   = boardHasStampedRelief();
     const hasThicken = !!(P.thickenEnabled && lastResult?.thickenData?.offsetPts);
 
     const check = (id, cond) => {
@@ -463,7 +491,7 @@ export function onFusionApply(preview, { sendTarget = undefined } = {}) {
         return;
     }
 
-    const hasStamp   = activeStampLayers().length > 0;
+    const hasStamp   = boardHasStampedRelief();
     const hasThicken = !!(P.thickenEnabled && lastResult.thickenData?.offsetPts);
 
     // Single-batch export (post-architectural-rewrite):
@@ -560,10 +588,7 @@ export async function executeExport(preview, options = null, isAppend = false, f
         await withExportResolution(preview, () => withLoadingStage(isFusionMode ? 'stepBuild' : 'stepExport', async () => {
             const heights   = lastResult.heights;
             const offsetPts = lastResult.thickenData?.offsetPts;
-            // the Clean (unstamped) bodies: with Flatten above the stock top on, the same cutoff as the stamped heights (a copy:
-            // lastResult.cleanHeights stays the terrain the passes are stamped on -- the STL depth fit reads it)
-            const clean = lastResult.cleanHeights;
-            const unstamped = clean ? (clipsToStockTop(P) ? clipToStockTop(clean.slice(), P) : clean) : heights;
+            const unstamped = unstampedHeightsOf(lastResult); // the Clean (unstamped) bodies' top
 
             const shared = {
                 widthIn: P.widthIn,
