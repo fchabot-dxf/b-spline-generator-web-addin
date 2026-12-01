@@ -57,9 +57,10 @@ let _askedBy = null; // the button that asked the add-in, until its 'log_copied'
 /** Inside Fusion: hand the log to the add-in. A report too large for one message stays here (the box) and the
  *  add-in copies its own log. False when the message could not be sent (then the page's own path runs). */
 function _askAddin(text, kb, btn) {
-  const fits = text.length <= FUSION_MESSAGE_MAX_CHARS;
+  const full = JSON.stringify({ report: text });
+  const fits = full.length <= FUSION_MESSAGE_MAX_CHARS; // the message itself (the report's quotes are escaped in it)
   try {
-    adsk.fusionSendData('copy_log', JSON.stringify(fits ? { report: text } : { report: null, reportKb: kb }));
+    adsk.fusionSendData('copy_log', fits ? full : JSON.stringify({ report: null, reportKb: kb }));
   } catch (_) { return false; }
   _askedBy = btn;
   if (btn) _tell(btn, 'Copying…');
