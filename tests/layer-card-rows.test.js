@@ -216,7 +216,8 @@ describe('the card rows in each type\'s open card', () => {
     editor.pushState.mockClear();
     for (const [v, raise, steps] of [['carved', false, 1], ['raised', true, 2], ['carved', false, 3]]) {
       reliefBtn('height:h1', v).click();
-      await vi.waitFor(() => expect(P.heightLayers[0].raise, v).toBe(raise));
+      // the row's write lazy-loads main/height-panel.js: under a loaded machine the first import can take over waitFor's 1 s
+      await vi.waitFor(() => expect(P.heightLayers[0].raise, v).toBe(raise), { timeout: 5000 });
       await tick();
       expect(activeRelief('height:h1'), v).toEqual([v]);
       expect(editor.pushState, v).toHaveBeenCalledTimes(steps);
