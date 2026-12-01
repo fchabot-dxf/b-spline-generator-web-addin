@@ -32,11 +32,19 @@ export const VECTOR_LAYERS = {
   introducedBy: 'vector-layers',
 };
 
+// ---- a Pixel card's Relief in the SIDEBAR (Fred 2026-11-30, live site: "Height 1", 6 paint layers, Strength 23 % --
+// Carved, then Raised did nothing): '+ Add feature' > Pixel, its paint layers painted, Strength 23 % on the card, then REAL
+// taps on the card's Carved and Raised (main/layer-stack.js cardRowId('relief', key)_<choice>)
+export const PIXEL_CARD_RELIEF = {
+  addBtn: 'layerStackAddBtn', addPixel: 'layerStackAdd_height', paintLayers: 6, strength: 23,
+  introducedBy: 'pixel-relief-fix',
+};
+
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow;
 export function bind(ctx) { ({ sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow } = ctx); }
-export async function run() { await runBrickLayers(); await runVectorInnerLayers(); }
+export async function run() { await runBrickLayers(); await runVectorInnerLayers(); await runPixelCardRelief(); }
 
 // ---------------------------------------------------------------- bricks on layers (BRICK_LAYERS above)
 // F35 item 22 slice 3 (37, fb-app bb9e664): Wall / Frame / Brush land on the ACTIVE layer beside art; a fresh board
@@ -501,4 +509,50 @@ async function runVectorInnerLayers() {
     t1 === 'ok' && t2 === 'ok' && e0.subsOpen && shown(e0) === 2 && !e1.subsOpen && shown(e1) === 0 && e2.subsOpen && shown(e2) === 2 && sideOk,
     `editor chevron ${t1}/${t2}: open ${e0.subsOpen} (${shown(e0)} rows) -> ${e1.subsOpen} (${shown(e1)}) -> ${e2.subsOpen} (${shown(e2)}); sidebar chevron ${u1}/${u2}: `
       + `${q0 ? `${q0.open} (${q0.inner}) -> ${q1.open} (${q1.inner}) -> ${q2.open} (${q2.inner})` : 'no card'}`);
+}
+
+// ---------------------------------------------------------------- a Pixel card's Relief (PIXEL_CARD_RELIEF above)
+async function runPixelCardRelief() {
+  const R = PIXEL_CARD_RELIEF;
+  const name = 'Pixel card Relief (real taps, 6 paint layers, Strength 23 %): Carved -> 3D changes; Raised -> 3D back';
+  await reloadWithStorage({});
+  if (await editorOpen()) await apply();
+  await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
+  const a = await realTap(R.addBtn); await sleep(600);
+  const b = await realTap(R.addPixel); await sleep(4000);
+  // its paint layers (the patch's own '+ Paint layer'), each painted with its own soft blob through the panel's own write
+  const painted = await js(`(async()=>{ const H = await import('./main/height-panel.js'); const Ra = await import('./core/height/raster.js');
+    if (!H.activeHeightLayer()) return 'no patch';
+    while ((H.activeHeightLayer().layers || []).length < ${R.paintLayers}) await H.addPaintLayer();
+    const rec = H.activeHeightLayer();
+    for (const [i, l] of rec.layers.entries()) {
+      const cols = l.raster.cols, rows = l.raster.rows, d = new Float32Array(cols * rows);
+      const cx = cols * (0.25 + 0.1 * i), cy = rows * (0.3 + 0.08 * i), r = Math.min(cols, rows) * 0.22;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const q = Math.hypot(x - cx, y - cy) / r; if (q < 1) d[y * cols + x] = 0.25 * (1 - q * q); }
+      H.selectPatchLayer(l.id); H.setPatchLayerField(l.id, 'raster', await Ra.encodeRaster(d, cols, rows));
+    }
+    return String(H.activeHeightLayer().layers.length); })()`);
+  await sleep(1500);
+  if (await editorOpen()) await apply();
+  const rid = await js(`import('./core/state.js').then((m) => String(((m.P.heightLayers || [])[0] || {}).id || ''))`);
+  if (!rid) { checkRow('layers', name, false, `add ${a}/${b}: no Pixel patch (${painted})`); return; }
+  const key = `height:${rid}`, k = key.replace(/[^A-Za-z0-9_-]/g, '_');
+  await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(400);
+  await js(`import('./main/layer-stack.js').then((m) => m.openLayerStackItem(${JSON.stringify(key)}))`); await sleep(800);
+  await js(`(()=>{ const s=document.getElementById('layerCardRow_strength_${k}'); if (!s) return 'none'; s.value=${JSON.stringify(String(R.strength))}; s.dispatchEvent(new Event('change')); return 'ok'; })()`);
+  const H0 = await heightsSettled(null);
+  const state = () => jsJSON(`import('./core/state.js').then((m) => { const r=(m.P.heightLayers || [])[0] || {};
+    return JSON.stringify({ raise: r.raise, strength: r.strength, layers: (r.layers || []).length,
+      on: [...document.querySelectorAll('#layerCardRow_relief_${k} [data-card-choice]')].filter((x) => x.classList.contains('active')).map((x) => x.dataset.cardChoice).join() }); })`);
+  const s0 = await state();
+  const t1 = await realTap(`layerCardRow_relief_${k}_carved`); await sleep(800);
+  const H1 = await heightsSettled(H0, 30000, 20000);
+  const s1 = await state();
+  const t2 = await realTap(`layerCardRow_relief_${k}_raised`); await sleep(800);
+  const H2 = await heightsSettled(H1, 30000, 20000);
+  const s2 = await state();
+  checkRow('layers', name,
+    t1 === 'ok' && t2 === 'ok' && s0.layers === R.paintLayers && s0.strength === R.strength / 100 && s0.raise !== false && s0.on === 'raised'
+      && s1.raise === false && s1.on === 'carved' && H1 !== H0 && s2.raise === true && s2.on === 'raised' && H2 === H0,
+    `${s0.layers} paint layers, strength ${s0.strength}; Carved tap ${t1}: raise ${s0.raise} -> ${s1.raise} (button ${s1.on}), 3D ${H0} -> ${H1}; Raised tap ${t2}: raise ${s2.raise} (button ${s2.on}), 3D ${H2}${H2 === H0 ? ' (back)' : ' (NOT back)'}`);
 }
