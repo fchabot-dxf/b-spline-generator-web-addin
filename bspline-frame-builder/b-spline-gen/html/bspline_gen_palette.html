@@ -461,6 +461,28 @@
     .fusion-status[data-kind="busy"] { color: var(--cad-text-muted); }
     .fusion-status[data-kind="ok"]   { color: var(--cad-accent-green); }
     .fusion-status[data-kind="warn"] { color: #ffb300; }
+    /* 2026-11-30 (Fred: "can't dismiss the error ... can't copy logs"): the message + its buttons in one row, only
+       while shown (:not([hidden]) -- the [hidden] default above still collapses it). The buttons' labels come from
+       data-label (core/fusion-bridge.js STATUS_BUTTONS), so the line's text stays the message; 28 px touch targets.
+       setFusionStatus sets `top` to the header's bottom: over the header, a wrapped message hid Settings and Send. */
+    .fusion-status:not([hidden]) { display: flex; align-items: center; gap: 4px; padding-right: 4px; }
+    .fusion-status-text { flex: 1 1 auto; min-width: 0; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+    .fusion-status-btn {
+      flex: none;
+      min-width: 28px;
+      min-height: 28px;
+      padding: 0 6px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    .fusion-status-btn::before { content: attr(data-label); }
+    .fusion-status-btn[data-action="copyLog"]::before { text-decoration: underline; }
+    .fusion-status-btn[data-action="close"] { font-size: 14px; }
+    .fusion-status-btn:hover { background: var(--cad-border-standard); }
 
     /* Splash screen (H9: Fred, "the title could go away, if we had a
        splash screen for loading" -- carries the brand now that the header

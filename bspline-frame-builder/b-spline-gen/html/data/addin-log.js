@@ -8,8 +8,11 @@
 // rotateBytes: the live file rotates to .old past this size; sized so one palette load + Send (its frame build
 // included) fits twice EVEN WITH debug on. Measured live 2026-10-06, 7x9 frame + brick wall: debug off, load 2 KB +
 // Send 19.5 KB; debug on, a load ~600 KB (two session echoes) + a Send ~75 KB -> 2 x ~0.7 MB < 2 MB.
+// copyTailBytes (2026-11-30): how much of the log's END the palette's Copy log takes in Fusion (b-spline-gen.py
+// _handle_copy_log) -- ~3 Sends at the measured ~20 KB each with debug off.
 export default {
   "debug": false,
   "debugPrefixes": ["[DEBUG]", "CONSTRAINT OK:"],
-  "rotateBytes": 2097152
+  "rotateBytes": 2097152,
+  "copyTailBytes": 65536
 }

@@ -40,22 +40,77 @@ export function setFusionActionState(text, disabled) {
     if (menu) menu.disabled = !!disabled;
 }
 
+/** The status line's kinds, DECLARED once (UX2; Fred 2026-11-30, a failed Send: "can't dismiss the error ... can't
+ *  copy logs"). autoClearMs: the line clears itself; dismiss: a ✕ closes it; copyLog: a "Copy log" link
+ *  (main/copy-log.js registers the action, setFusionStatusCopyLog). A kind not listed reads as 'info'. */
+export const FUSION_STATUS_KINDS = Object.freeze({
+    info: Object.freeze({ autoClearMs: 0, dismiss: true, copyLog: false }),
+    busy: Object.freeze({ autoClearMs: 0, dismiss: false, copyLog: false }), // a Send is running: nothing to close
+    ok: Object.freeze({ autoClearMs: 3000, dismiss: false, copyLog: false }),
+    warn: Object.freeze({ autoClearMs: 0, dismiss: true, copyLog: true }),
+});
+/** The line's buttons: their labels are drawn by CSS from data-label (.fusion-status-btn::before), so the line's own
+ *  text stays exactly the message (callers and tests read it). */
+const STATUS_BUTTONS = Object.freeze({
+    copyLog: Object.freeze({ label: 'Copy log', title: 'Copy the add-in log and this page’s log' }),
+    close: Object.freeze({ label: '✕', title: 'Dismiss', aria: 'Dismiss' }),
+});
+/** Largest text one adsk.fusionSendData message carries (the chunked Send's chunk; Copy log's report). */
+export const FUSION_MESSAGE_MAX_CHARS = 256 * 1024;
+
 let _statusGen = 0;
-/** The one status line for Fusion traffic (UX2). kind: 'info' | 'busy' | 'ok' | 'warn'. Empty text hides it;
- *  'ok' auto-clears after 3 s. */
+let _statusCopyLog = null;
+/** main/copy-log.js hands the line its Copy log action (core does not import main/). */
+export function setFusionStatusCopyLog(fn) { _statusCopyLog = fn; }
+
+function _statusButton(action, onClick) {
+    const spec = STATUS_BUTTONS[action];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fusion-status-btn';
+    b.dataset.action = action;
+    b.dataset.label = spec.label;
+    b.title = spec.title;
+    b.setAttribute('aria-label', spec.aria || spec.label);
+    b.addEventListener('click', onClick);
+    return b;
+}
+
+/** Hide the status line (its ✕). */
+export function dismissFusionStatus() {
+    const el = document.getElementById('fusion-status');
+    if (!el) return;
+    ++_statusGen; // a pending auto-clear belongs to the line just closed
+    el.textContent = '';
+    el.hidden = true;
+}
+
+/** The one status line for Fusion traffic (UX2). kind: a FUSION_STATUS_KINDS key. Empty text hides it. */
 export function setFusionStatus(text, kind = 'info') {
     const el = document.getElementById('fusion-status');
     if (!el) return;
     const gen = ++_statusGen;
-    el.textContent = text;
+    const spec = FUSION_STATUS_KINDS[kind] || FUSION_STATUS_KINDS.info;
+    el.textContent = '';
     el.dataset.kind = kind;
     el.hidden = !text;
-    if (kind === 'ok' && text) {
+    if (!text) return;
+    // Fred 2026-11-30 ("can't copy logs"): pinned at top:0 the line lay OVER the header -- a Send's message wraps to
+    // 2-4 lines in a narrow palette and hid Settings (Save log) and Send under it. It sits just under the header now.
+    const header = document.querySelector('.cad-navbar');
+    el.style.top = header ? `${Math.max(0, Math.round(header.getBoundingClientRect().bottom))}px` : '';
+    const span = document.createElement('span');
+    span.className = 'fusion-status-text';
+    span.textContent = text;
+    el.appendChild(span);
+    if (spec.copyLog) el.appendChild(_statusButton('copyLog', () => { if (_statusCopyLog) _statusCopyLog(); }));
+    if (spec.dismiss) el.appendChild(_statusButton('close', dismissFusionStatus));
+    if (spec.autoClearMs) {
         setTimeout(() => {
             if (_statusGen !== gen) return; // a newer message already replaced this one
             el.textContent = '';
             el.hidden = true;
-        }, 3000);
+        }, spec.autoClearMs);
     }
 }
 
@@ -83,7 +138,7 @@ export function sendFusionMeshPreview(preview) {
  * Streams large payloads in 256KB chunks to bypass Fusion-web bridge limits.
  */
 export async function sendFusionPayloadChunked(payloadString, { beforeFinish } = {}) {
-    const CHUNK_SIZE = 256 * 1024;
+    const CHUNK_SIZE = FUSION_MESSAGE_MAX_CHARS;
     const totalChunks = Math.ceil(payloadString.length / CHUNK_SIZE);
 
     fusLog(`[COORD_STD] sendFusionPayloadChunked: starting chunked send (${payloadString.length} chars, ${totalChunks} chunks)`);
