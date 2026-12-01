@@ -642,10 +642,17 @@ function fillBody(item, body) {
   if (!item.fixed) fillRows(item, body);
   if (T.editorTab) {
     const b = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary layer-card-door', id: cardNameId(item.key).replace('layerCardName_', 'layerCardDoor_'), 'data-stack-door': item.key, text: `Open in the ${T.tabLabel} tab ›` });
-    b.addEventListener('click', () => openItemInEditor(item));
+    b.addEventListener('click', () => openItemInEditor(liveItem(item)));
     body.appendChild(b);
   }
 }
+
+/** The item as the board holds it NOW. A card stays on screen while only its values sync (refreshLayerStack: same
+ *  signature -> syncRows), but a write REPLACES a Pixel / Mesh record (height-panel.js / stl-panel.js updateRecord) and an
+ *  undo the editor's layers -- so a handler built with the card must never read the item it was built with: it went stale
+ *  after the first write (Fred 2026-11-30: a Pixel card's Carved, then Raised did nothing -- the stale record still read
+ *  'raised'). The card's handlers resolve it by key at event time. */
+const liveItem = (item) => stackItems().find((i) => i.key === item.key) || item;
 
 /** The card's FEATURE_CARD_ROWS its type declares, while the feature carves 3D. */
 function fillRows(item, body) {
@@ -664,7 +671,7 @@ function cardRow(item, row) {
     const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': row.label },
       row.options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
     for (const b of wrap.querySelectorAll('[data-card-choice]')) {
-      b.addEventListener('click', () => { if (String(spec.get(item)) !== b.dataset.cardChoice) spec.set(item, b.dataset.cardChoice); });
+      b.addEventListener('click', () => { const it = liveItem(item); if (String(spec.get(it)) !== b.dataset.cardChoice) spec.set(it, b.dataset.cardChoice); });
     }
     const lab = el('label', { class: 'cad-label', text: row.label });
     attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
@@ -677,9 +684,9 @@ function cardRow(item, row) {
     'aria-label': label, 'data-card-row': row.id });
   s.value = v; n.value = v;
   const commit = (val) => {
-    const x = parseFloat(val);
-    if (!Number.isFinite(x)) { n.value = String(spec.get(item)); return null; } // an empty box writes nothing
-    return spec.set(item, x);
+    const x = parseFloat(val), it = liveItem(item);
+    if (!Number.isFinite(x)) { n.value = String(spec.get(it)); return null; } // an empty box writes nothing
+    return spec.set(it, x);
   };
   s.addEventListener('input', () => { n.value = s.value; }); // a drag moves the number only
   s.addEventListener('change', () => commit(s.value));     // the release is the one write

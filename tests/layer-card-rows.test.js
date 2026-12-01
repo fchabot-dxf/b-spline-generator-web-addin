@@ -204,6 +204,47 @@ describe('the card rows in each type\'s open card', () => {
     $(cardRowId('relief', 'stl:s1') + '_carved').click(); await tick();
     expect(P.stlLayers[0].raise).toBe(false);
   });
+  // Fred 2026-11-30 (live site): an open Pixel card ("Height 1", 6 paint layers, Strength 23 %) -- Carved, then Raised did
+  // nothing. A write REPLACES the record (height-panel.js updateRecord) while the card stays on screen (only its values
+  // sync), and the button's handler read the record the card was built with: still 'raised', so Raised was skipped.
+  const reliefBtn = (key, v) => $(`${cardRowId('relief', key)}_${v}`);
+  const activeRelief = (key) => ['raised', 'carved'].filter((v) => reliefBtn(key, v).classList.contains('active'));
+  it('a layered Pixel card: Carved -> Raised -> Carved round-trips (the record, the buttons), one undo step each', async () => {
+    const paint = (id) => ({ id, name: `Layer ${id}`, kind: 'paint', visible: true, opacity: 1, blend: 'normal', raster: { cols: 4, rows: 4 } });
+    P.heightLayers = [{ id: 'h1', name: 'Height 1', raise: true, strength: 0.23, zOffset: 0, layers: ['a', 'b', 'c', 'd', 'e', 'f'].map(paint) }];
+    openLayerStackItem('height:h1');
+    editor.pushState.mockClear();
+    for (const [v, raise, steps] of [['carved', false, 1], ['raised', true, 2], ['carved', false, 3]]) {
+      reliefBtn('height:h1', v).click();
+      await vi.waitFor(() => expect(P.heightLayers[0].raise, v).toBe(raise));
+      await tick();
+      expect(activeRelief('height:h1'), v).toEqual([v]);
+      expect(editor.pushState, v).toHaveBeenCalledTimes(steps);
+    }
+    // the rest of the record as it was: its six layers, its strength
+    expect(P.heightLayers[0].layers.map((l) => l.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(P.heightLayers[0].strength).toBe(0.23);
+  });
+  it('a Mesh card (its record replaced on each write too): Carved -> Raised -> Carved round-trips', async () => {
+    openLayerStackItem('stl:s1');
+    for (const [v, raise] of [['carved', false], ['raised', true], ['carved', false]]) {
+      reliefBtn('stl:s1', v).click(); await tick();
+      expect(P.stlLayers[0].raise, v).toBe(raise);
+      expect(activeRelief('stl:s1'), v).toEqual([v]);
+    }
+  });
+  it('a Vector card after an undo (the editor restores CLONED layers): Carved still writes', async () => {
+    openLayerStackItem('layer:0');
+    reliefBtn('layer:0', 'carved').click(); await tick();
+    expect(editor._layers[0].depth).toBe(-0.25);
+    // an undo: editor.js restores _cloneLayers(state.layers) -- new objects, the depth back above 0 -- and the stack re-reads
+    editor._layers = editor._layers.map((l) => ({ ...l, ...(l.id === '0' ? { depth: 0.25 } : {}) }));
+    document.dispatchEvent(new CustomEvent('layerStackStale')); await tick();
+    expect(activeRelief('layer:0')).toEqual(['raised']);
+    reliefBtn('layer:0', 'carved').click(); await tick();
+    expect(editor._layers[0].depth).toBe(-0.25);
+    expect(activeRelief('layer:0')).toEqual(['carved']);
+  });
   it('Z offset: Draw layer.zOffset (0 removes it); STL position.z; Height rec.zOffset; Bricks P.brickSettings.zOffset (\'surface\')', async () => {
     openLayerStackItem('layer:0');
     await setRow('zOffset', 'layer:0', 0.1); expect(editor._layers[0].zOffset).toBe(0.1);
