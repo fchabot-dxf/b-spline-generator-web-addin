@@ -178,9 +178,11 @@ os.makedirs(deploy_dist, exist_ok=True)
 # This excludes .py, .manifest, and the 'resources' folder.
 # .ttf/.woff/.woff2/.otf are needed: the SVG editor loads them as stamp assets
 # via opentype.js (see b-spline-gen/html/editor/editor-geometry.js).
+# .webmanifest: the installable app's manifest (b-spline-gen/html/manifest.webmanifest, Fred 2026-12-05); its Pages
+# Content-Type is declared in installer/_headers.
 web_extensions = (
     '.html', '.js', '.css', '.svg', '.png', '.jpg', '.jpeg', '.ico', '.json',
-    '.ttf', '.woff', '.woff2', '.otf',
+    '.ttf', '.woff', '.woff2', '.otf', '.webmanifest',
 )
 for root, dirs, files in os.walk(source_dir):
     rel_root = os.path.relpath(root, source_dir)

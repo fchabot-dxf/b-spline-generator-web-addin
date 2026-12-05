@@ -13,6 +13,16 @@
   <title>Symmetric B-Spline Generator ❤️</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/logo-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/logo-16.png">
+  <!-- Installable app (Fred 2026-12-05, Pixel / iPad / desktop): the manifest + its icons (tools/gen_pwa_icons.mjs renders
+       every size from one SVG) and the iOS home-screen tags. No service worker and no cache: every launch loads the
+       live deploy (Fred: no offline use). Inert in Fusion (file://) and in the loopback harnesses. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/pwa/apple-touch-icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="B-Spline">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/svg.js/3.2.0/svg.min.js"></script>
   <!-- Cloud preset sync: set window.BSPLINE_PRESETS_API_URL to your

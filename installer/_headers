@@ -1,5 +1,5 @@
-# Cloudflare Pages response headers for the one-click add-in installers (copied to the site root by
-# bspline-frame-builder/deploy_cloudflare.py). text/plain lets `irm ... | iex` and `curl ... | bash` read them as
+# Cloudflare Pages response headers for the site (copied to the site root by bspline-frame-builder/deploy_cloudflare.py).
+# The one-click add-in installers: text/plain lets `irm ... | iex` and `curl ... | bash` read them as
 # text; the attachment header makes a browser click save the file instead of showing it.
 /install-bspline-addin.cmd
   Content-Type: text/plain; charset=utf-8
@@ -8,4 +8,9 @@
 /install-bspline-addin.command
   Content-Type: text/plain; charset=utf-8
   Content-Disposition: attachment; filename="install-bspline-addin.command"
+  Cache-Control: no-cache
+# The installable app's manifest (b-spline-gen/html/manifest.webmanifest, Fred 2026-12-05): its registered media
+# type, revalidated on every read so a changed name or icon list reaches the installed app.
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: no-cache
