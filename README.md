@@ -105,5 +105,12 @@ Run the JS unit suite (vitest + happy-dom) with **`npm test`** — it locks in t
 
 ---
 
+## 📚 Docs
+
+- Root: `README.md` (this), `AGENTS.md` (rules for every coding agent), `ARCHITECTURE.md`, `ROADMAP.md`, and the live
+  coordination files `NEXT-SESSION.md`, `WORK-LOG.md`, `ADVISOR-HANDOFF.md` (`GEMINI.md` is read by Antigravity seats).
+- `docs/design/`: the design notes of features (`*-DESIGN.md`, plans). Code comments cite them by file name.
+- `docs/archive/`: finished lanes' handoffs and work logs, old audits and bug lists (Sept–Oct 2026). Kept for history; not current.
+
 ## 📄 License
 MIT
