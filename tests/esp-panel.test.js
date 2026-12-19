@@ -1,0 +1,473 @@
+/**
+ * The ESP Panel integration, v1 (Fred's ESP32-S3 touch board as a second screen; API: esp32-lab panel/INTEGRATING.md,
+ * the client vendored unchanged in main/esp-panel-vendor/). Everything is opt-in: the Settings switch "Connect ESP
+ * panel" (default off) is the only thing that loads while off. The board is never linked here: the vendored client runs
+ * against a fake WebSocket that answers like the device (SPEC 4.1 hello, 4.5 events).
+ *
+ * The sidebar and Settings markup are the palette's own (bspline_gen_palette.html), not hand-built DOM.
+ */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, resolve } from 'node:path';
+import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { syncPair } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
+import { attachFormula } from '../bspline-frame-builder/b-spline-gen/html/core/formula-field.js';
+import { syncFlattenBandUI } from '../bspline-frame-builder/b-spline-gen/html/main/flatten-band-ui.js';
+import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { MOBILE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
+import {
+  sectionControls, sectionItems, readControl, writeControl, loadOverrides, saveOverrides, setControlHidden, moveControl,
+  ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS,
+} from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
+import {
+  startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS, SECTION_PAGE_ID,
+} from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
+import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
+
+const APP = 'bspline-frame-builder/b-spline-gen/html';
+const HTML = readFileSync(`${APP}/bspline_gen_palette.html`, 'utf8');
+const SIDEBAR = HTML.slice(HTML.indexOf('<aside class="cad-sidebar">'), HTML.indexOf('</aside>', HTML.indexOf('<aside class="cad-sidebar">')) + 8);
+const SETTINGS = HTML.slice(HTML.indexOf('<div id="settings-panel-overlay"'), HTML.indexOf('<!-- SVG Editor Modal'));
+// the palette's stylesheets in its order: the shared files, then its own <style> blocks
+const CSS = [...['base', 'layout-app', 'editor'].map((n) => readFileSync(`bspline-frame-builder/styles/${n}.css`, 'utf8')),
+  ...[...HTML.slice(0, HTML.indexOf('<body')).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
+const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>'));
+
+const $ = (id) => document.getElementById(id);
+const panel = (key) => document.querySelector(`.cad-sidebar .panel.${key}`);
+const open = (key) => { // what the palette's own togglePanel does to open a section (_setPanelOpen)
+  const p = panel(key);
+  p.querySelector(':scope > .panel-header').classList.remove('collapsed');
+  p.querySelector(':scope > .panel-body').classList.remove('hidden');
+  return p;
+};
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+/** A window-ish matchMedia for a viewport `w` px wide with a fine pointer (the app's queries: editor/breakpoints.js). */
+const mediaAt = (w) => (q) => ({
+  matches: q.split(',').some((part) => { const m = part.match(/max-width:\s*(\d+)px/); return !!m && !/pointer:\s*coarse/.test(part) && w <= Number(m[1]); }),
+  addEventListener() {}, removeEventListener() {},
+});
+
+/** A fake board on a fake WebSocket: answers the app's hello like the device, records what the app sends. */
+function fakeBoard() {
+  const board = { sent: [], socket: null };
+  class FakeWS {
+    constructor(url) { this.url = url; board.socket = this; setTimeout(() => this.onopen?.(), 0); }
+    send(data) {
+      if (typeof data !== 'string') { board.sent.push({ t: '_binary', bytes: data.length }); return; }
+      for (const line of data.split('\n').filter(Boolean)) {
+        const m = JSON.parse(line);
+        board.sent.push(m);
+        if (m.t === 'hello') setTimeout(() => this.onmessage?.({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) }), 0);
+      }
+    }
+    close() { setTimeout(() => this.onclose?.(), 0); }
+  }
+  board.WS = FakeWS;
+  board.layouts = () => board.sent.filter((m) => m.t === 'layout');
+  board.lastLayout = () => board.layouts().at(-1);
+  board.event = (ev) => board.socket.onmessage({ data: JSON.stringify({ t: 'event', rev: board.lastLayout().rev, ...ev }) });
+  return board;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  window.togglePanel = vi.fn();
+  document.body.innerHTML = SIDEBAR + SETTINGS;
+  initSidebarTabs();
+});
+afterEach(() => { stopEspPanel(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('(a) a sidebar section -> board items, generated from its real controls', () => {
+  it('Terrain Shape: a range + number pair is ONE slider with the range\'s min/max/step; checkbox -> toggle; select -> its options; a bare number -> number', () => {
+    const items = sectionItems(open('panel-skeleton'), 'panel-skeleton', null);
+    const by = Object.fromEntries(items.map((it) => [it.id, it]));
+    expect(by.peakShape).toMatchObject({ type: 'slider', bind: 'peakShape', label: 'Peak Shape', min: 0.3, max: 5, step: 0.05, decimals: 2 });
+    expect(by.macroScale).toMatchObject({ type: 'slider', label: 'Region Scale', min: 0.05, max: 2, step: 0.05 });
+    expect(items.some((it) => it.id === 'peakShapeSlider' || it.id === 'macroSlider')).toBe(false); // the pair is one item
+    expect(by.shapeFlat).toMatchObject({ type: 'toggle', bind: 'shapeFlat', label: 'Flat (no hills)' });
+    expect(by.symmetry).toMatchObject({ type: 'select', label: 'Symmetry' });
+    expect(by.symmetry.options).toEqual([
+      { id: 'none', label: 'None' }, { id: 'x', label: 'Mirror X' }, { id: 'y', label: 'Mirror Y' }, { id: 'radial', label: 'Mirror X & Y (quadrant)' },
+    ]);
+    expect(by.seedOffsetX).toMatchObject({ type: 'number', label: 'Pan X', step: 0.05, decimals: 2 });
+    // page order, as the sidebar shows them
+    const ids = items.map((it) => it.id);
+    expect(ids.indexOf('shapeFlat')).toBeLessThan(ids.indexOf('peakShape'));
+    expect(ids.indexOf('peakShape')).toBeLessThan(ids.indexOf('symmetry'));
+  });
+
+  it('a number field switched to text by the formula binder still pairs with its range', () => {
+    attachFormula($('peakShape'), []);
+    expect($('peakShape').type).toBe('text');
+    const it = sectionItems(open('panel-skeleton'), 'panel-skeleton', null).find((x) => x.id === 'peakShape');
+    expect(it).toMatchObject({ type: 'slider', min: 0.3, max: 5 });
+  });
+
+  it('rows the page hides are left out, and come with the page (the Flatten band\'s real sync)', () => {
+    const p = open('panel-band');
+    P.bandEnabled = false;
+    syncFlattenBandUI({}, document);
+    const off = sectionItems(p, 'panel-band', null).map((it) => it.id);
+    expect(off).toContain('bandEnabled');
+    expect(off).not.toContain('bandHeightIn');
+    P.bandEnabled = true;
+    syncFlattenBandUI({}, document);
+    const on = sectionItems(p, 'panel-band', null);
+    expect(on.find((it) => it.id === 'bandWidthIn')).toMatchObject({ type: 'slider' });
+    // Settings lists every control, hidden right now or not
+    P.bandEnabled = false;
+    syncFlattenBandUI({}, document);
+    expect(sectionControls(p, { includeHidden: true }).map((c) => c.key)).toContain('bandWidthIn');
+  });
+
+  it('buttons and controls with no id are not generated (v1), and the declared table is the only mapping', () => {
+    expect(CONTROL_WIDGETS.map((r) => r.kind)).toEqual(['slider', 'toggle', 'select', 'number']);
+    const items = sectionItems(open('panel-band'), 'panel-band', null);
+    expect(items.every((it) => ['slider', 'toggle', 'select', 'number'].includes(it.type) && it.id)).toBe(true);
+  });
+});
+
+describe('(b) the adapter\'s set goes through the real control, with the events a hand causes', () => {
+  it('final=false: input only; final=true: change; the value reaches the range and its number field (real syncPair)', () => {
+    open('panel-skeleton');
+    syncPair('peakShape', 'peakShapeSlider');
+    const seen = [];
+    for (const t of ['input', 'change']) $('peakShape').addEventListener(t, () => seen.push(t));
+    writeControl('peakShape', 3.1, { final: false });
+    expect($('peakShapeSlider').value).toBe('3.1');
+    expect($('peakShape').value).toBe('3.1');
+    expect(seen).toEqual(['input']);
+    writeControl('peakShape', 3.1, { final: true });
+    expect(seen).toEqual(['input', 'change']); // one commit: core/ui-utils bind's undo step listens on change
+    expect(readControl('peakShape')).toBe(3.1);
+  });
+
+  it('a checkbox is clicked (input + change), a select takes the option and fires input + change', () => {
+    const seen = [];
+    for (const id of ['shapeFlat', 'symmetry']) for (const t of ['input', 'change']) $(id).addEventListener(t, () => seen.push(`${id}:${t}`));
+    writeControl('shapeFlat', true, { final: true });
+    expect($('shapeFlat').checked).toBe(true);
+    writeControl('shapeFlat', true, { final: true }); // already on: no click
+    writeControl('symmetry', 'radial', { final: true });
+    expect($('symmetry').value).toBe('radial');
+    expect(seen).toEqual(['shapeFlat:input', 'shapeFlat:change', 'symmetry:input', 'symmetry:change']);
+    expect(readControl('shapeFlat')).toBe(true);
+    expect(readControl('symmetry')).toBe('radial');
+  });
+
+  it('end to end through the vendored client: the board\'s drag reaches the real control as input, its release as change', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    open('panel-skeleton');
+    syncPair('peakShape', 'peakShapeSlider');
+    const seen = [];
+    for (const t of ['input', 'change']) $('peakShape').addEventListener(t, () => seen.push(t));
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    $('peakShapeSlider').dispatchEvent(new Event('click', { bubbles: true })); // the user is in Terrain Shape
+    expect(s.focus).toBe('panel-skeleton');
+    s.connectWifi();
+    await tick(20);
+    expect(s.status.state).toBe('linked');
+    const layout = board.lastLayout();
+    expect(layout.pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
+    expect(layout.pages[0].title).toBe('TERRAIN SHAPE');
+    expect(layout.pages[0].items.find((it) => it.id === 'peakShape')).toMatchObject({ type: 'slider', min: 0.3, max: 5, step: 0.05 });
+    board.event({ id: 'peakShape', kind: 'value', value: 2.5, final: false });
+    expect($('peakShape').value).toBe('2.5');
+    expect(seen).toEqual(['input']);
+    board.event({ id: 'peakShape', kind: 'value', value: 2.5, final: true });
+    expect(seen).toEqual(['input', 'change']);
+    // the app's answer: the value goes back (SPEC 7)
+    await tick(0);
+    expect(board.sent.filter((m) => m.t === 'set').some((m) => m.values.peakShape?.value === 2.5)).toBe(true);
+  });
+
+  it('follow focus: opening another section pushes its page; folding it gives the board the next open one', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    open('panel-skeleton');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await tick(20);
+    open('panel-band');
+    $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
+    await tick(0);
+    expect(s.focus).toBe('panel-band');
+    expect(board.lastLayout().pages[0].title).toBe('FLATTEN BAND');
+    // its header folds it (togglePanel ran first: the bubbling click sees it folded)
+    const head = panel('panel-band').querySelector(':scope > .panel-header');
+    head.classList.add('collapsed'); head.nextElementSibling.classList.add('hidden');
+    head.dispatchEvent(new Event('click', { bubbles: true }));
+    await tick(0);
+    expect(s.focus).not.toBe('panel-band');
+    expect(board.lastLayout().pages[0].title).not.toBe('FLATTEN BAND');
+  });
+});
+
+describe('(c) the user\'s overrides: hide / reorder over the generated default, kept across a reload', () => {
+  it('hidden and moved controls, stored in ONE localStorage entry, read back fresh', () => {
+    const p = open('panel-skeleton');
+    const keys = sectionItems(p, 'panel-skeleton', null).map((it) => it.id);
+    let ov = loadOverrides();
+    ov = setControlHidden(ov, 'panel-skeleton', 'density', true);
+    ov = moveControl(ov, 'panel-skeleton', keys, 'symmetry', -1);
+    saveOverrides(ov);
+    // a reload: only the stored string survives
+    const raw = localStorage.getItem(ESP_PANEL_OVERRIDES_KEY);
+    localStorage.clear();
+    localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, raw);
+    const after = sectionItems(p, 'panel-skeleton', loadOverrides()).map((it) => it.id);
+    expect(after).not.toContain('density');
+    const i = keys.indexOf('symmetry');
+    expect(after.indexOf('symmetry')).toBe(after.indexOf(keys[i - 1]) - 1); // swapped with the one before it
+    expect(after.length).toBe(keys.length - 1);
+    // a stored entry for a control the page no longer has changes nothing else
+    saveOverrides(setControlHidden(loadOverrides(), 'panel-skeleton', 'retiredControl', true));
+    expect(sectionItems(p, 'panel-skeleton', loadOverrides()).map((it) => it.id)).toEqual(after);
+    // a slider shown as a number field
+    const as = { ...loadOverrides() };
+    as.sections['panel-skeleton'].as = { peakShape: 'number' };
+    expect(sectionItems(p, 'panel-skeleton', as).find((it) => it.id === 'peakShape')).toMatchObject({ type: 'number', min: 0.3, max: 5, step: 0.05 });
+  });
+
+  it('unreadable stored data starts on the generated default', () => {
+    localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, '{not json');
+    expect(loadOverrides().sections).toEqual({});
+  });
+
+  it('the Settings list: unticking a control hides it on the board at once', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    open('panel-skeleton');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    $('density').dispatchEvent(new Event('focusin', { bubbles: true })); // the user is in Terrain Shape
+    s.connectWifi();
+    await tick(20);
+    expect(board.lastLayout().pages[0].items.map((it) => it.id)).toContain('density');
+    const details = $('espPanelControls');
+    details.open = true; details.dispatchEvent(new Event('toggle'));
+    const sec = document.querySelector('[data-esp-section="panel-skeleton"]');
+    sec.open = true; sec.dispatchEvent(new Event('toggle'));
+    const tickBox = sec.querySelector('[data-esp-control="density"]');
+    expect(tickBox.checked).toBe(true);
+    tickBox.click();
+    await tick(0);
+    expect(board.lastLayout().pages[0].items.map((it) => it.id)).not.toContain('density');
+    expect(loadOverrides().sections['panel-skeleton'].hidden).toEqual(['density']);
+  });
+});
+
+describe('(d) off: nothing loads, listens or changes', () => {
+  it('the switch is off by default and never imports the panel module; on imports and starts it; off stops it', async () => {
+    const load = vi.fn(async () => mod);
+    const mod = { startEspPanel: vi.fn(), stopEspPanel: vi.fn() };
+    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const addDoc = vi.spyOn(document, 'addEventListener');
+    const b = bindEspPanelSwitch(preview, { load });
+    expect($('espPanelEnabled').checked).toBe(false);
+    await tick(0);
+    expect(load).not.toHaveBeenCalled();
+    expect(b.loaded).toBe(false);
+    expect(preview.setAfterRender).not.toHaveBeenCalled();
+    expect(addDoc).not.toHaveBeenCalled();
+    expect($('espPanelSettings').hidden).toBe(true);
+    // on
+    $('espPanelEnabled').click();
+    await tick(0);
+    expect(localStorage.getItem(ESP_PANEL_ENABLED_KEY)).toBe('1');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(mod.startEspPanel).toHaveBeenCalledWith(expect.objectContaining({ preview, container: $('espPanelSettings') }));
+    $('espPanelEnabled').click();
+    expect(mod.stopEspPanel).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(ESP_PANEL_ENABLED_KEY)).toBe('0');
+  });
+
+  it('left on, a later visit loads it at once', async () => {
+    localStorage.setItem(ESP_PANEL_ENABLED_KEY, '1');
+    const mod = { startEspPanel: vi.fn(), stopEspPanel: vi.fn() };
+    bindEspPanelSwitch(null, { load: async () => mod });
+    await tick(0);
+    expect(mod.startEspPanel).toHaveBeenCalledTimes(1);
+  });
+
+  it('the app\'s static import graph from main/main.js never reaches the panel modules or the vendored client', () => {
+    const seen = new Set();
+    const walk = (file) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const src = readFileSync(file, 'utf8');
+      for (const m of src.matchAll(/^\s*(?:import|export)\s[^'"]*?from\s+['"](\.{1,2}\/[^'"]+)['"]/gm)) walk(resolve(dirname(file), m[1].split('?')[0]));
+      for (const m of src.matchAll(/^\s*import\s+['"](\.{1,2}\/[^'"]+)['"]/gm)) walk(resolve(dirname(file), m[1].split('?')[0]));
+    };
+    walk(resolve(`${APP}/main/main.js`));
+    const files = [...seen].map((f) => f.replace(/\\/g, '/'));
+    expect(files.some((f) => f.endsWith('/main/header-controls.js'))).toBe(true);
+    expect(files.some((f) => f.endsWith('/main/esp-panel-switch.js'))).toBe(true);
+    expect(files.filter((f) => /\/main\/esp-panel(-items|-settings)?\.js$|esp-panel-vendor/.test(f))).toEqual([]);
+  });
+
+  it('the preview\'s loop calls no hook until one is set, and stopping the panel takes it away', async () => {
+    const { TerrainPreview } = await import('../bspline-frame-builder/b-spline-gen/html/core/preview/index.js');
+    expect(typeof TerrainPreview.prototype.setAfterRender).toBe('function');
+    const fake = { _afterRender: null };
+    TerrainPreview.prototype.setAfterRender.call(fake, () => {});
+    expect(typeof fake._afterRender).toBe('function');
+    TerrainPreview.prototype.setAfterRender.call(fake, null);
+    expect(fake._afterRender).toBeNull();
+    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
+    startEspPanel({ preview, container: $('espPanelSettings') });
+    expect(preview.setAfterRender).toHaveBeenLastCalledWith(expect.any(Function));
+    stopEspPanel();
+    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+    expect($('espPanelSettings').hidden).toBe(true);
+  });
+});
+
+describe('(e) the board\'s role', () => {
+  it('Auto picks Preview at phone width and Palette at desktop width; a chosen role is kept', () => {
+    expect(resolveEspPanelRole('auto', mediaAt(390))).toBe('preview');
+    expect(resolveEspPanelRole('auto', mediaAt(MOBILE_MAX_PX))).toBe('preview');
+    expect(resolveEspPanelRole('auto', mediaAt(1280))).toBe('palette');
+    expect(resolveEspPanelRole('preview', mediaAt(1280))).toBe('preview');
+    expect(resolveEspPanelRole('palette', mediaAt(390))).toBe('palette');
+  });
+
+  it('the session follows Auto, stores a chosen role per device, and switches at once', () => {
+    const win = { matchMedia: mediaAt(390), localStorage, setTimeout: (...a) => setTimeout(...a), clearTimeout: (t) => clearTimeout(t), setInterval: (...a) => setInterval(...a), clearInterval: (t) => clearInterval(t) };
+    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const s = startEspPanel({ preview, container: $('espPanelSettings'), win, storage: localStorage });
+    expect(s.role).toBe('auto');
+    expect(s.mode).toBe('preview');
+    expect($('espPanelRole').value).toBe('auto');
+    $('espPanelRole').value = 'palette';
+    $('espPanelRole').dispatchEvent(new Event('change'));
+    expect(s.mode).toBe('palette');
+    expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('palette');
+    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe('the preview on the board', () => {
+  it('a render while linked waits for the quiet time, asks for one more frame and sends THAT frame (one picture)', () => {
+    vi.useFakeTimers();
+    let hook = null;
+    const preview = { setAfterRender: (fn) => { hook = fn; }, requestRender: vi.fn() };
+    const link = {
+      state: 'linked', device: { screen: { w: 240, h: 320 } }, imageSize: () => [232, 258], image: vi.fn(),
+      placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(),
+      pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })),
+    };
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
+    startEspPanel({ preview, container: $('espPanelSettings'), mount: () => link });
+    const ctx = link.pushContext.mock.calls[0][0];
+    expect(ctx.panels[0].items).toEqual([{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true, action: 'preview.tap' }]);
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS); // the first picture after turning on
+    expect(preview.requestRender).toHaveBeenCalledTimes(1);
+    const src = document.createElement('canvas');
+    hook(src);
+    expect(link.image).toHaveBeenCalledTimes(1);
+    expect(link.image.mock.calls[0][0]).toBe(PREVIEW_IMAGE_ID);
+    // an orbit: many renders, no picture until it settles, then exactly one more frame is asked for and sent
+    for (let i = 0; i < 10; i++) { hook(src); vi.advanceTimersByTime(16); }
+    expect(link.image).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    expect(preview.requestRender).toHaveBeenCalledTimes(2);
+    hook(src);
+    expect(link.image).toHaveBeenCalledTimes(2);
+    // not linked: renders cost nothing
+    link.state = 'off';
+    hook(src);
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS * 2);
+    expect(preview.requestRender).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Settings > Connect ESP panel', () => {
+  it('the switch is declared in the Settings markup, its box empty until on; the status line reads onStatus', async () => {
+    expect($('espPanelEnabled').type).toBe('checkbox');
+    expect($('espPanelEnabled').closest('#settings-panel')).not.toBeNull();
+    expect($('espPanelSettings').children.length).toBe(0);
+    const link = {
+      state: 'off', placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(),
+      connectBluetooth: vi.fn(), connectWebSocket: vi.fn(), disconnect: vi.fn(), imageSize: () => null, image: vi.fn(),
+      pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })),
+    };
+    let onStatus = null;
+    startEspPanel({ container: $('espPanelSettings'), mount: (_p, _a, o) => { onStatus = o.onStatus; return link; } });
+    expect($('espPanelStatus').textContent).toBe('Status: off');
+    onStatus({ state: 'busy', message: 'held by Sketch Studio (sketch-studio) over wifi for 300 s' });
+    expect($('espPanelStatus').textContent).toBe('Status: busy: held by Sketch Studio (sketch-studio) over wifi for 300 s');
+    onStatus({ state: 'linked', message: '', transport: 'bluetooth' });
+    expect($('espPanelStatus').textContent).toBe('Status: connected (Bluetooth)');
+    $('espPanelConnectWifi').click();
+    expect(link.connectWebSocket).toHaveBeenCalledWith('ws://esp32-lab.local:82/panel');
+    expect($('espPanelSettings').textContent).toContain('only works from an http:// page');
+  });
+});
+
+describe('the vendored client is the esp32-lab one, unchanged', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 387bdf3)', () => {
+    const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
+    expect(readme).toContain('387bdf3');
+    for (const f of ['espPanel.js', 'panelProfile.js']) {
+      const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
+      expect(readme).toContain(`| ${f} | ${sha} |`);
+    }
+  });
+});
+
+describe('the skin: every source resolves to a real value on the app\'s own markup and CSS', () => {
+  // the source -> its raw CSS value, the way the vendored readSkin resolves it (a function first, then '--var' on the
+  // root, or an element's computed property); toHex needs a canvas the test DOM lacks, so the raw value is checked
+  const raw = (src) => {
+    const s = typeof src === 'function' ? src() : src;
+    if (typeof s === 'string' && s.startsWith('--')) return getComputedStyle(document.documentElement).getPropertyValue(s).trim();
+    if (s && s.from) { const el = document.querySelector(s.from); expect(el, s.from).not.toBeNull(); return getComputedStyle(el).getPropertyValue(s.prop).trim(); }
+    return s;
+  };
+  const COLOUR = /^(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i;
+  beforeEach(() => {
+    document.head.innerHTML = `<style>${CSS}</style>`;
+    document.body.innerHTML = BODY.slice(BODY.indexOf('>') + 1);
+  });
+  afterEach(() => { document.head.innerHTML = ''; });
+
+  it('13 colours read as colours, radius / borderWidth as px, the label case / weight as CSS keywords', () => {
+    const colours = ['bg', 'panel', 'raised', 'header', 'headerInk', 'text', 'dim', 'accent', 'onAccent', 'border', 'good', 'warn', 'danger'];
+    expect(Object.keys(ESP_PANEL_SKIN).filter((k) => colours.includes(k)).sort()).toEqual([...colours].sort());
+    for (const k of colours) expect(raw(ESP_PANEL_SKIN[k]), k).toMatch(COLOUR);
+    expect(parseFloat(raw(ESP_PANEL_SKIN.radius))).toBe(2);        // .cad-stepper: var(--cad-radius-sm)
+    expect(parseFloat(raw(ESP_PANEL_SKIN.borderWidth))).toBe(1);   // its 1 px outline
+    // the control labels (.cad-label) as the live app paints them: no capitals, regular (measured in Chrome: 111 of 114
+    // labels 400/none); the test DOM leaves an unset property's initial value out, hence '' -> the CSS initial value
+    expect(raw(ESP_PANEL_SKIN.labelCase) || 'none').toBe('none');
+    const w = raw(ESP_PANEL_SKIN.labelWeight) || 'normal';
+    expect(({ normal: 400, bold: 700 })[w] ?? Number(w)).toBeLessThan(600);
+    expect(['normal', 'compact']).toContain(ESP_PANEL_SKIN.density);
+    expect(['filled', 'outline', 'flat']).toContain(ESP_PANEL_SKIN.buttons);
+    expect(['fill', 'ring']).toContain(ESP_PANEL_SKIN.active);
+    expect(['underline', 'pill']).toContain(ESP_PANEL_SKIN.tabs);
+  });
+
+  it('the accent is what an active button paints (#0696d7, not the other declared blues)', () => {
+    expect(raw(ESP_PANEL_SKIN.accent).toLowerCase()).toBe('#0696d7');              // no active button: the variable they use
+    const b = document.querySelector('.cad-btn');
+    b.classList.add('active');
+    expect(raw(ESP_PANEL_SKIN.accent).replace(/\s/g, '')).toMatch(/^(rgb\(6,150,215\)|#0696d7)$/i);
+    expect(raw(ESP_PANEL_SKIN.onAccent).replace(/\s/g, '')).toMatch(/^(white|#fff(fff)?|rgb\(255,255,255\))$/i);
+  });
+
+  it('a section page\'s header tint: every sidebar section with a header resolves', () => {
+    const keys = [...document.querySelectorAll('.cad-sidebar-sections > .panel')].filter((p) => p.querySelector(':scope > .panel-header'))
+      .map((p) => [...p.classList].find((c) => c.startsWith('panel-')));
+    expect(keys.length).toBeGreaterThanOrEqual(10);
+    for (const k of keys) { const sk = sectionSkin(k); expect(document.querySelector(sk.header.from), k).not.toBeNull(); expect(raw(sk.headerInk), k).toMatch(COLOUR); }
+  });
+});
