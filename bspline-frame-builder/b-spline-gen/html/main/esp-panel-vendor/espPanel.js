@@ -171,6 +171,23 @@ export function createPanelLink(opts) {
   function report(message) { onStatusCb({ state, message, device: device?.device ?? null, transport: transport?.kind ?? null }); }
 
   const msgListeners = new Set(); // the connect controls keep the last message to show it
+  // A short note after a connect the user asked for ("Board connected" / "Took the board from X") and
+  // when another app takes it ("X took the board"). opts.toast: false = none, a function(text) = the
+  // app's own toast; else a small one of ours (bottom centre, the app's font, gone after 3 s).
+  function toast(text) {
+    if (opts.toast === false) return;
+    if (typeof opts.toast === 'function') { safe(opts.toast)(text); return; }
+    if (typeof document === 'undefined' || !document.body) return;
+    const t = document.createElement('div');
+    t.className = 'esp-toast';
+    t.textContent = text;
+    t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;'
+      + 'background:#222;color:#fff;padding:8px 14px;border-radius:8px;font:inherit;font-size:14px;'
+      + 'box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none';
+    document.body.append(t);
+    requestAnimationFrame(() => { t.style.opacity = '1'; });
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+  }
   function status(s, message = '') {
     state = s;
     for (const f of msgListeners) f(message);
@@ -383,7 +400,7 @@ export function createPanelLink(opts) {
     if (!awayCheck.opts.size || state !== 'off') return; // linked / linking: the link says it all
     if (typeof document !== 'undefined' && document.hidden) return; // resumes when the page is in front
     awayCheck.timer = setTimeout(async () => {
-      if (awayCheck.busy || state !== 'off' || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!awayCheck.opts.size || awayCheck.busy || state !== 'off' || (typeof document !== 'undefined' && document.hidden)) return; // the last such control may be gone
       awayCheck.busy = true;
       let r;
       try { r = await boardAnswers([...awayCheck.opts][0]); } catch (e) { console.warn('espPanel: board check', e); r = null; }
@@ -402,8 +419,12 @@ export function createPanelLink(opts) {
     return awayCheck.seen === true || awayCheck.seen === null;            // off: the check's answer (null: cannot know)
   }
 
+  // A user's Connect TAKES the board (Fred, 2026-12-20: a warning, not a refusal): if another app has
+  // it, that app is told "taken" (its panels come back on its screen) and this one says whose it was.
+  // Reconnects by themselves (autoConnect, retries) never take: two open apps never fight over it.
   function connectAuto(o = {}) {  // from a user click: Bluetooth's picker needs one
     awayCheck.asked = true;
+    takeNext = true; holder = null; retry = 0;
     const via = o.via ?? 'auto';
     const url = o.url ?? `ws://${o.host ?? 'esp32-lab.local'}:82/panel`;
     if (via === 'wifi' || (via === 'auto' && wsOk())) { save('kind', 'websocket'); connectWebSocket(url); return true; }
@@ -440,7 +461,7 @@ export function createPanelLink(opts) {
     const SZ = { small: ['12px', '1px 6px', 7, '5px'], medium: ['', '2px 8px', 9, '6px'], large: ['15px', '5px 12px', 11, '8px'] }[o.size ?? 'medium'] ?? ['', '2px 8px', 9, '6px'];
     const look = o.look ?? 'outline';
     root.dataset.size = o.size ?? 'medium'; root.dataset.look = look;
-    const stateCol = () => state === 'linked' ? '#2ecc71' : state === 'connecting' || state === 'lost' ? '#f0a020' : state === 'off' ? '#888888' : '#e74c3c';
+    const stateCol = () => state === 'linked' ? '#2ecc71' : state === 'connecting' || state === 'lost' ? '#f0a020' : state === 'off' || state === 'taken' ? '#888888' : '#e74c3c';
     const btn = (cls, text, fn, main = true) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = fn;
@@ -472,14 +493,15 @@ export function createPanelLink(opts) {
         : state === 'connecting' ? `${title}: connecting…`
         : state === 'lost' ? `${title}: lost, retrying…`
         : state === 'busy' ? `${title}: in use by ${who}`
-        : state === 'taken' ? `${title}: taken by ${who}`
+        : state === 'taken' ? `${title}: taken by ${takenBy || who}`
         : state === 'version' ? `${title}: ${lastMsg}`
         : `${title}: off`;
       if (compact) {
         const [word, act, hint] = state === 'linked' ? [L.linked, o.onLinkedClick ? () => o.onLinkedClick() : () => disconnect(), o.onLinkedClick ? '' : 'click to disconnect']
           : state === 'connecting' ? [L.connecting, () => disconnect(), 'click to stop']
           : state === 'lost' ? [L.lost, () => disconnect(), 'click to stop']
-          : state === 'busy' || state === 'taken' ? [L.takeOver, take, 'click to take it']
+          : state === 'taken' ? [L.connect, take, 'click to take it back']
+          : state === 'busy' ? [L.connect, take, 'click to take it']
           : state === 'version' ? [title, null, '']
           : [L.connect, () => connectAuto(o), ''];
         const b = btn('esp-connect-button', '', act);
@@ -497,7 +519,7 @@ export function createPanelLink(opts) {
       root.append(dot, text);
       if (state === 'linked') root.append(btn('esp-connect-button', L.disconnect, () => disconnect()));
       else if (state === 'connecting' || state === 'lost') root.append(btn('esp-connect-button', L.stop, () => disconnect()));
-      else if (state === 'busy' || state === 'taken') root.append(btn('esp-connect-button', L.takeOver, take));
+      else if (state === 'busy' || state === 'taken') root.append(btn('esp-connect-button', L.connect, take)); // Connect takes it
       else if (state !== 'version') {
         root.append(btn('esp-connect-button', L.connect, () => connectAuto(o)));
         if ((o.via ?? 'auto') === 'auto' && wsOk() && bleOk()) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' }), false));
@@ -621,6 +643,7 @@ export function createPanelLink(opts) {
 
   // ---- receiving ----
   function received(text) {
+    if (!transport) return;  // let go (taken, turned off): a shared Bluetooth link may still carry the device's words
     lastRx = Date.now();
     rxBuf += text;
     let nl;
@@ -646,7 +669,12 @@ export function createPanelLink(opts) {
           return;
         }
         retry = 0;
-        status('linked');
+        {
+          const from = m.took?.app?.name ?? '';  // this connect took the board from that app
+          status('linked', from ? `took the board from ${from}` : '');
+          if (awayCheck.asked) toast(from ? `Took the board from ${from}` : 'Board connected');  // a connect the user asked for
+          awayCheck.asked = false;
+        }
         sync();
         break;
       case 'need': sendIcons(m.icons ?? []); break;
@@ -660,7 +688,9 @@ export function createPanelLink(opts) {
       case 'ping': sendNow({ t: 'pong', n: m.n }); break;
       case 'pong': break;
       case 'error':
+        if ((m.code === 'busy' || m.code === 'taken') && m.for && m.for !== app.id) break; // meant for another app on a shared Bluetooth link
         if (m.code === 'busy' && taking) break; // the "busy" sent on connect, before our take-over hello landed
+        if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`); }
         if (m.code === 'busy' || m.code === 'taken') { refused(m.code, m.msg ?? '', m.holder ?? null); break; }
         if (m.code === 'bad-image') for (const id of imgQ.keys()) imageDone(id, null);
         onStatusCb({ state, message: `device: ${m.code} ${m.msg ?? ''}`, device: device?.device ?? null, transport: transport?.kind ?? null }); break;
@@ -683,6 +713,7 @@ export function createPanelLink(opts) {
   // the device is held by another app ("busy"), or another app took it ("taken"): stop, do not retry
   // (retrying would fight the other app). link.takeOver() takes it on purpose.
   let holder = null, takeNext = false, taking = false;
+  let takenBy = '';  // the app that took the board from us
   function refused(code, msg, h) {
     holder = h;
     want = false;

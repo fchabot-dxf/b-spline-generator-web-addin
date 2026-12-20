@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js'; // the mock below: the app's own toast
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
@@ -91,7 +92,11 @@ beforeAll(() => {
   initArtTabs();
 });
 afterAll(() => { globalThis.MutationObserver = RealMutationObserver; });
-beforeEach(() => { localStorage.clear(); closeEditor(); setEditorTab('artwork'); window.svgEditor.setMode('select'); });
+/** The client's "is the board on?" look (the header connect button's hideWhenAway, esp32-lab 76267c2) is a fetch of the
+ *  board's /panel: answered here (the board is on), so a test never reaches esp32-lab.local; anything else goes through. */
+const realFetch = globalThis.fetch;
+const boardLook = (input, init) => (/esp32-lab[.]local/.test(String(input?.url ?? input)) ? Promise.resolve(new Response('', { status: 200 })) : realFetch(input, init));
+beforeEach(() => { localStorage.clear(); closeEditor(); setEditorTab('artwork'); window.svgEditor.setMode('select'); vi.stubGlobal('fetch', vi.fn(boardLook)); });
 afterEach(() => { stopEspPanel(); releaseHeldModifiers(); vi.unstubAllGlobals(); });
 
 describe('the declared table has a row for each new widget', () => {
@@ -831,6 +836,23 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     expect(loadOverrides().hideInApp).toEqual({});
     expect(grid().hasAttribute(HIDDEN)).toBe(false);
     expect(s.status.state).toBe('linked'); // the board stays linked
+  });
+
+  it('another app TAKES the board from us (esp32-lab fd8ccf1): the sidebar comes back, the header says Connect, our toast says who', async () => {
+    sidebarOn();
+    const { board, s, preview } = await linkIn('palette');
+    expect(isHidden()).toBe(true);
+    const fitted = preview.fitToBoard.mock.calls.length;
+    board.socket.onmessage({ data: JSON.stringify({ t: 'error', code: 'taken', msg: 'taken over by Sketch Studio', by: { app: { id: 'sketch-studio', name: 'Sketch Studio' } } }) });
+    await tick(0);
+    expect(s.status.state).toBe('taken');
+    expect(grid().hasAttribute(HIDDEN)).toBe(false);                    // the sidebar is back
+    expect(getComputedStyle(sidebarEl()).display).not.toBe('none');
+    expect(preview.fitToBoard.mock.calls.length).toBe(fitted + 1);     // and the 3D view re-framed in its box
+    const head = document.querySelector('#espHeaderConnect > .esp-connect');
+    expect(head.dataset.state).toBe('taken');
+    expect(head.querySelector('.esp-connect-word').textContent).toBe('Connect');
+    expect(showToast).toHaveBeenCalledWith('Sketch Studio took the board'); // the client's note, through the app's toast
   });
 
   it('the rule (ESP_PANEL_RULES sidebar.hidden): the board opens on the Menu; on My controls when a pin is on the page; "Stay where it is" leaves it', async () => {

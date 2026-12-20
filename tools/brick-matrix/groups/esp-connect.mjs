@@ -1,5 +1,5 @@
 // Brick matrix group 'esp-connect': the ESP panel's header connect button (the client's link.connectButton with hideWhenAway,
-// esp32-lab 76267c2; main/esp-panel.js ESP_HEADER_CONNECT) in the real app at every size, with NO board: the page's WebSocket is
+// esp32-lab fd8ccf1; main/esp-panel.js ESP_HEADER_CONNECT) in the real app at every size, with NO board: the page's WebSocket is
 // a fake that answers like the device (as tests/esp-panel*.test.js and groups/esp-sidebar.mjs), in a mode the row picks -- 'ok'
 // (answers hello), 'busy' (another app holds it: error busy + holder, unless the hello takes it), 'silent' (never opens),
 // 'refuse' (closes at once: the client retries) -- and the client's "is the board on?" look (a no-cors fetch of the board's
@@ -9,8 +9,9 @@
 //       ESP_CONNECT_STATES=a with --root on that tree)
 //   then ESP on (the Settings switch) with the board away: the header button hidden, the header exactly (a), Settings showing
 //   the status; the board on: the button's states, each tapped with a real pointer:
-//   Connect (off) -> Connecting (silent board) -> tap: stopped -> Board (linked) -> tap: disconnected -> Take over (busy) ->
-//   tap: taken over (linked) -> Retrying (the board refuses: hidden again, the link's retries are the look; Settings: lost)
+//   Connect (off) -> Connecting (silent board) -> tap: stopped -> Board (linked) -> tap: disconnected -> busy (an untapped
+//   connect: Connect, never taken) -> tap: TAKEN (fd8ccf1: a user's Connect takes it, our toast) -> taken by another app
+//   (Connect again, our toast) -> Retrying (the board refuses: hidden again, the link's retries are the look; Settings: lost)
 //   per state: the header still one row, every header button the size and row (a) had (they shift left: right-aligned), the
 //   project name still readable (it yields room, ends in "..."),
 //   nothing past the screen, the connect button on screen and hit-testable, >= 28 px tall on a touch screen, and the
@@ -51,7 +52,7 @@ const SEED_AND_FAKE_BOARD = `try { localStorage.clear(); } catch (e) {}
         if (this.mode === 'refuse') setTimeout(() => this.onclose && this.onclose(), 0);
         else if (this.mode !== 'silent') setTimeout(() => this.onopen && this.onopen(), 0); }
       send(d) { if (typeof d !== 'string') return; for (const line of d.split('\\n')) { if (!line) continue; const m = JSON.parse(line);
-        if (m.t === 'hello') { B.hellos.push({ take: !!m.take }); const r = this.mode === 'busy' && !m.take ? BUSY : HELLO; setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(r) }), 0); }
+        if (m.t === 'hello') { B.hellos.push({ take: !!m.take }); const r = this.mode !== 'busy' ? HELLO : m.take ? Object.assign({}, HELLO, { took: BUSY.holder }) : BUSY; setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(r) }), 0); }
         if (m.t === 'ping') setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'pong', n: m.n }) }), 0); } }
       close() { setTimeout(() => this.onclose && this.onclose(), 0); } }
     window.WebSocket = FakeWS; })();`;
@@ -74,6 +75,7 @@ const HEADER = `(async () => JSON.stringify(await (async () => {
   return { nav: R(nav), btns, conn, settings: ctl ? ctl.dataset.state : null, settingsShown: !!ctl && getComputedStyle(ctl).display !== 'none' && !ctl.dataset.away,
     away: head ? head.dataset.away === '1' : null, link: s ? s.status.state : null,
     name: name && shown(name) ? R(name) : null, pageW: document.documentElement.scrollWidth, innerW: innerWidth,
+    toasts: [...((document.getElementById('cpmToastHost') || {}).children || [])].map((t) => t.textContent),
     fake: { hellos: window.__espFakeBoard.hellos, sockets: window.__espFakeBoard.sockets, looks: window.__espFakeBoard.looks } }; })()))()`;
 const rect = (r) => (r ? `${r.w}x${r.h}@${r.x},${r.y}` : 'none');
 const same = (a, b, tol) => !!a && !!b && ['x', 'y', 'w', 'h'].every((k) => Math.abs(a[k] - b[k]) <= tol);
@@ -185,17 +187,31 @@ async function runEspConnect() {
       const off = await linkState('off');
       const auto = await js(`localStorage.getItem('espPanel.bspline-generator.auto')`);
       row('tap while linked: disconnected, no auto-reconnect until the next connect', off && auto === '0', `off ${off}; stored auto ${auto}`);
-      // Take over: another app holds the board; the common button offers Take over, and a tap takes it
+      // Busy: another app holds the board (a connect nobody tapped, as a reconnect, never takes): the button says Connect;
+      // a tap TAKES it (esp32-lab fd8ccf1), the app's toast says whose it was
       await setMode('busy');
-      await tapConnect();
+      await js(`(async () => { ${SESSION}.connectWifi(); return 1; })()`);
       await linkState('busy');
-      const busy = await check('Take over (another app holds the board)', 'e_take_over', { state: 'busy', word: 'Take over' });
-      row('busy: the connect tap did not take it; the title says who', busy.fake.hellos.length > 0 && busy.fake.hellos.every((x) => !x.take) && /Sketch Studio/.test(busy.conn?.title || ''),
+      const busy = await check('Busy (another app holds the board): Connect, the title says who', 'e_busy_connect', { state: 'busy', word: 'Connect' });
+      row('busy: the untapped connect did not take it', busy.fake.hellos.length > 0 && !busy.fake.hellos.at(-1).take && /Sketch Studio/.test(busy.conn?.title || ''),
         `hellos ${JSON.stringify(busy.fake.hellos)}; title "${busy.conn?.title}"`);
       await tapConnect();
       const took = await linkState('linked');
+      await sleep(300);
       const after = await jsJSON(HEADER);
-      row('tap Take over: taken on purpose (a hello with take), linked', took && after.fake.hellos.at(-1)?.take === true, `linked ${took}; last hello ${JSON.stringify(after.fake.hellos.at(-1))}`);
+      await headerShot(`espcb_${sz.tag}_e2_took_board`, after.nav);
+      row('tap Connect on a busy board: taken (a hello with take), linked, our toast "Took the board from Sketch Studio"',
+        took && after.fake.hellos.at(-1)?.take === true && after.toasts.includes('Took the board from Sketch Studio'),
+        `linked ${took}; last hello ${JSON.stringify(after.fake.hellos.at(-1))}; toasts ${JSON.stringify(after.toasts)}`);
+      // Taken: another app takes the board from us: Connect again, its note in our toast
+      await js(`(() => { window.__espFakeBoard.last.onmessage({ data: JSON.stringify({ t: 'error', code: 'taken', msg: 'taken over by Sketch Studio', by: { app: { id: 'sketch-studio', name: 'Sketch Studio' } } }) }); return 1; })()`);
+      await linkState('taken');
+      await sleep(300);
+      const taken = await check('Taken by another app: Connect again', 'g_taken', { state: 'taken', word: 'Connect' });
+      row('taken: our toast "Sketch Studio took the board"', taken.toasts.includes('Sketch Studio took the board'), `toasts ${JSON.stringify(taken.toasts)}`);
+      await setMode('ok');
+      await tapConnect(); // take it back, for the next step
+      await linkState('linked');
       // Retrying: the board drops and refuses; the client retries by itself
       await setMode('refuse');
       await js(`(() => { const B = window.__espFakeBoard; B.last.onclose && B.last.onclose(); return 1; })()`); // the board's link drops

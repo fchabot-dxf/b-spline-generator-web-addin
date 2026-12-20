@@ -204,6 +204,7 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
     panels,
     allPanels,
     storage: options.storage ?? null,
+    toast: options.toast,  // undefined: the client's own toast; false: none; a function(text): the app's toast
     theme: () => readTheme(profile.theme, profile.themeFrom, adapter.theme?.()),
     skin: () => (profile.skin || adapter.skin ? readSkin({ ...profile.theme, ...profile.skin }, profile.skinFrom ?? profile.themeFrom, adapter.skin?.()) : null),
     onStatus: options.onStatus,

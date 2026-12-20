@@ -37,7 +37,9 @@
  * Board / Retrying... / Take over -- the full state in its tooltip, a click does what the state needs), Settings its full
  * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
  * header button exists only while the session does (the Settings switch on), so off it is not in the page; on, it shows
- * only while the board is on (hideWhenAway).
+ * only while the board is on (hideWhenAway). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
+ * client's notes go through the app's toast, core/toast.js); when another app takes it from us the state is 'taken' and
+ * syncHide brings every page hidden in the app back (only 'linked' hides), the buttons say Connect again.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
  * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
@@ -51,6 +53,7 @@ import { ESP_PANEL_RULES, rulesFor, ruleTarget, pageFor } from './esp-panel-rule
 import { getEditorTab } from './editor-tabs.js';
 import { isEditorOpen } from '../core/history.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
+import { showToast } from '../core/toast.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
@@ -267,7 +270,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     syncHide(); // (Settings' and the header's connect controls are redrawn by the client itself on each state)
   };
 
-  link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus });
+  // the client's notes ("Board connected", "Took the board from X", "X took the board") go through the app's own toast
+  link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus, toast: (text) => showToast(text) });
   // nothing moves to the board unless the user chose it (espPanel.js): turning this on with a role is that choice; the
   // pages carry no on-screen element, so nothing on screen is hidden
   for (const id of [PREVIEW_PAGE_ID, SECTION_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id)]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');

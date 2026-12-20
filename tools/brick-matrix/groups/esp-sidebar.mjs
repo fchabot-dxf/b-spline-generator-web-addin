@@ -39,7 +39,9 @@ const SEED_AND_FAKE_BOARD = `try { localStorage.clear(); } catch (e) {}
         if (m.t === 'hello') setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) }), 0);
         if (m.t === 'ping') setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'pong', n: m.n }) }), 0); } } // the device answers the client's keep-alive (6 s silence = link lost)
       close() { setTimeout(() => this.onclose && this.onclose(), 0); } }
-    window.WebSocket = FakeWS; })();`;
+    window.WebSocket = FakeWS;
+    const realFetch = window.fetch; // the header connect button's "is the board on?" look (hideWhenAway): answered here, never the network
+    window.fetch = (input, init) => (/esp32-lab[.]local/.test(String(input && input.url || input)) ? Promise.resolve(new Response('', { status: 200 })) : realFetch(input, init)); })();`;
 const BUILT = `import('./core/engine/rebuild.js').then((m) => (typeof m.whenRebuildIdle !== 'function' ? true
   : Promise.race([m.whenRebuildIdle().then(() => true), new Promise((r) => setTimeout(() => r(false), 0))]))
   .then((idle) => idle && (document.getElementById('loading-stage')?.hidden ?? true)))`;

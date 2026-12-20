@@ -1,7 +1,9 @@
 # Vendored: the ESP Panel JS client
 
 `espPanel.js` and `panelProfile.js` are copied UNCHANGED from the esp32-lab repo
-(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **76267c2** (the ready-made connect, the same in every app: `link.connectButton(el, { size, look })`, the
+(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **fd8ccf1** (Palette 0.31-0.32: a user's Connect TAKES the board, with a toast -- "Board connected" / "Took the
+board from X"; the app that lost it gets "X took the board", its panels back and its button Connect again; reconnects by
+themselves never take; `opts.toast` = the app's own toast; Bluetooth tells apps apart. Before it, the ready-made connect, the same in every app: `link.connectButton(el, { size, look })`, the
 compact header button = one button holding the state dot and a word: Connect / Connecting… / Board / Retrying… / Take over, its
 full state in the tooltip; `link.connectControl(el, opts)`, the full control for Settings = dot, the state in words and one
 button for the state; `link.connect({ via })`, which picks Bluetooth on an https page and Wi-Fi on an http / file page;
@@ -16,8 +18,8 @@ arrives mid-hold, and the client takes an "up" from any rev. Before it, 0.28-0.2
 
 | file | sha256 |
 |---|---|
-| espPanel.js | cdc79d0d4344802e9a06f4dde12675fa58e29cb02e0c1a3650c733911f21be25 |
-| panelProfile.js | 357f34b8987abcd306e4d3a1eddd5a637c2d5804d64931ae3a848e2f26d7133d |
+| espPanel.js | d1d9a21556345dc8be600157f7b297c5a0d1a75cab792052ec75ec8156205d3d |
+| panelProfile.js | 270fa58a771ad2efcf29108d51cdb4c0a748d208f885c7f1820dd19112986b9e |
 
 Do not edit them here. The API is fixed (esp32-lab `panel/INTEGRATING.md`): if the app needs something the API
 cannot express, change it in esp32-lab first (SPEC, firmware, clients, test), then copy the new files here and

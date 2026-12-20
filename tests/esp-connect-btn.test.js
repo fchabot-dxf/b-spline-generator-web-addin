@@ -4,7 +4,9 @@
  * "Connect ESP panel" is on (main/esp-panel.js ESP_HEADER_CONNECT); Settings keeps the client's full link.connectControl
  * in place of the old hand-made Bluetooth / Wi-Fi / Disconnect buttons. Both follow the one link state. The header button has
  * the client's hideWhenAway (esp32-lab 76267c2): shown only while the board is on -- on an http page the client looks with a
- * no-cors fetch of the board's /panel, never a hello -- Settings' control always.
+ * no-cors fetch of the board's /panel, never a hello -- Settings' control always. A user's Connect TAKES the board from another
+ * app (esp32-lab fd8ccf1, Fred 2026-12-20), with a note through the app's own toast (core/toast.js); a reconnect by itself
+ * never takes; when another app takes it from us, the buttons say Connect again.
  *
  * The real palette markup (header, sidebar, Settings), the real vendored client, a fake board on a fake WebSocket that
  * answers like the device (as tests/esp-panel*.test.js): nothing goes to esp32-lab.local.
@@ -52,9 +54,10 @@ function fakeBoard(mode = 'ok', { away = false } = {}) {
         const m = JSON.parse(line);
         board.sent.push(m);
         if (m.t !== 'hello') continue;
-        const reply = board.mode === 'busy' && !m.take
-          ? { t: 'error', code: 'busy', msg: 'held by Sketch Studio (sketch-studio) over wifi for 300 s', holder: HOLDER }
-          : { t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 };
+        const hello = { t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 };
+        const reply = board.mode !== 'busy' ? hello
+          : m.take ? { ...hello, took: { app: HOLDER.app } }  // SPEC: a hello that takes says whose it was
+          : { t: 'error', code: 'busy', msg: 'held by Sketch Studio (sketch-studio) over wifi for 300 s', holder: HOLDER };
         setTimeout(() => this.onmessage?.({ data: JSON.stringify(reply) }), 0);
       }
     }
@@ -62,8 +65,12 @@ function fakeBoard(mode = 'ok', { away = false } = {}) {
   }
   board.WS = FakeWS;
   board.hellos = () => board.sent.filter((m) => m.t === 'hello');
+  /** Another app takes the board from us (SPEC 8.3 'taken'). */
+  board.takenBy = (name) => board.sockets.at(-1).onmessage({ data: JSON.stringify({ t: 'error', code: 'taken', msg: `taken over by ${name}`, by: { app: { id: 'other', name } } }) });
   return board;
 }
+/** The app's own toasts (core/toast.js showToast hosts them in #cpmToastHost). */
+const toasts = () => [...(document.getElementById('cpmToastHost')?.children ?? [])].map((t) => t.textContent);
 const shown = (el) => !!el && el.style.display !== 'none' && el.dataset.away !== '1';
 const start = async (mode = 'ok', o = {}) => {
   const board = fakeBoard(mode, o);
@@ -217,23 +224,41 @@ describe('the header and Settings show the same link state; Settings keeps the f
     await tick(0);
     await until(() => shown(head()));
     board.mode = 'busy';
-    headBtn().click();
+    startS.connectWifi();                                      // a connect the user did not tap (as a reconnect): never takes
     await until(() => startS.status.state === 'busy');
     same();
-    expect(word()).toBe('Take over');
+    expect(word()).toBe('Connect');                            // fd8ccf1: Connect takes it
     expect(headBtn().title).toContain('in use by Sketch Studio');
-    expect(ctlButtons()).toEqual(['Take over']);
-    expect(board.hellos().every((h) => !h.take)).toBe(true);  // asking never takes it
+    expect(ctlButtons()).toEqual(['Connect']);
+    expect(board.hellos().at(-1).take).toBeFalsy();
   });
 
-  it('Take over is a deliberate tap (header or Settings): the hello takes it and it links', async () => {
-    const { board, s } = await start('busy');
+  it('a tap on Connect TAKES a board another app holds, with the app\'s toast; a reconnect by itself never takes', async () => {
+    let { board, s } = await start('busy');
     headBtn().click();
-    await until(() => s.status.state === 'busy');
-    headBtn().click(); // Take over
     await until(() => s.status.state === 'linked');
     expect(board.hellos().at(-1).take).toBe(true);
     expect(ctl().dataset.state).toBe('linked');
+    expect(toasts()).toContain('Took the board from Sketch Studio');
+    stopEspPanel();                                           // a later visit: the client's autoConnect
+    localStorage.setItem(AUTO_KEY, '1');
+    ({ board, s } = await start('busy'));
+    await until(() => s.status.state === 'busy');
+    expect(board.hellos().length).toBe(1);
+    expect(board.hellos()[0].take).toBeFalsy();               // never takes by itself
+    expect(word()).toBe('Connect');
+  });
+
+  it('another app takes the board from us: its note in our toast, both controls say Connect again', async () => {
+    const { board, s } = await start();
+    headBtn().click();
+    await until(() => s.status.state === 'linked');
+    board.takenBy('Sketch Studio');
+    await tick(0);
+    expect(s.status.state).toBe('taken');
+    expect(word()).toBe('Connect');
+    expect(ctlButtons()).toEqual(['Connect']);
+    expect(toasts()).toContain('Sketch Studio took the board');
   });
 
   it('with Bluetooth in the browser, Settings also offers our "Connect (Bluetooth)" (the header stays one button)', async () => {
