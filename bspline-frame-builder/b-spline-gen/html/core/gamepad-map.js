@@ -30,6 +30,8 @@ export const STANDARD_STICK_NAMES = Object.freeze(['Left stick', 'Right stick'])
 export const GAMEPAD_ACTIONS = Object.freeze([
   Object.freeze({ id: 'pan', label: 'Pan the 2D canvas (outside the editor: turn the 3D view)', kind: 'stick', command: 'panOrOrbit', default: Object.freeze({ stick: 0 }) }),
   Object.freeze({ id: 'zoom', label: 'Zoom', kind: 'axis', command: 'zoom', default: Object.freeze({ axis: 3 }) }),
+  // Fred 2026-12-20: "right stick left right should be pan" (the 2D canvas and the 3D view, sideways)
+  Object.freeze({ id: 'panSide', label: 'Pan left / right (the 2D canvas and the 3D view)', kind: 'axis', command: 'panSide', default: Object.freeze({ axis: 2 }) }),
   Object.freeze({ id: 'brushSizeHold', label: 'Hold: the zoom stick sets the brush size', kind: 'hold', default: Object.freeze({ button: 6 }) }),
   Object.freeze({ id: 'brushSize', label: 'Brush size (Pixel brush / Vector stroke width)', kind: 'axis', command: 'brushSize', while: 'brushSizeHold', stepped: true, default: Object.freeze({ axis: 3 }) }),
   Object.freeze({ id: 'pressure', label: 'Pixel brush pressure', kind: 'analog', command: 'pressure', default: Object.freeze({ button: 7 }) }),
@@ -64,7 +66,8 @@ export const GAMEPAD_TUNING = Object.freeze({
   steppedRepeatMs: 150,       // a `stepped` axis held off centre: one step every this
   panPxPerS: 900,             // the 2D canvas at full tilt: screen px per second (a drag of that many px)
   orbitPxPerS: 300,           // the 3D view at full tilt: a mouse drag of this many px per second
-  zoomWheelPerS: 500,         // zoom at full tilt: wheel deltaY per second (the same wheel event the mouse sends)
+  pan3dPxPerS: 300,           // the 3D view's sideways pan at full tilt: a mouse pan-drag of this many px per second
+  zoomWheelPerS: 1500,        // zoom at full tilt: wheel deltaY per second (the same wheel event the mouse sends); Fred 2026-12-20 "3x" (was 500)
   captureThreshold: 0.6,      // Settings > Assign: a stick counts as moved past this
   maxFrameS: 0.05,            // one frame never moves more than this many seconds' worth (a stalled tab resumes calmly)
 });

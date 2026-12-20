@@ -268,6 +268,16 @@ export class OrbitController {
     this._turntable(e.z, e.x, dx, dy);
   }
 
+  /** Pan as a middle / right mouse drag of (dx, dy) px would, from where the view is now (main/gamepad-input.js's
+   *  right stick, sideways): the same vectors and speed as the drag. */
+  panBy(dx, dy) {
+    const THREE = this._THREE;
+    const vRight = new THREE.Vector3(1, 0, 0).applyQuaternion(this._camera.quaternion);
+    const vUp    = new THREE.Vector3(0, 1, 0).applyQuaternion(this._camera.quaternion);
+    const panspeed = this._orb.r * 0.0015;
+    this._targetOrb.target.addScaledVector(vRight, -dx * panspeed).addScaledVector(vUp, dy * panspeed);
+  }
+
   handleWindowMouseup() {
     this._drag = null;
   }

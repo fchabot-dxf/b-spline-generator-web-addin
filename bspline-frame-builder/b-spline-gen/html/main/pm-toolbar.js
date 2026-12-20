@@ -6,15 +6,16 @@
  * are the ones the manager, the brick matrix and the cloud tests always used. `headerTwin`: the header button this one
  * stands for where the phone header drops it (.cad-nav-phone-hidden, styles/layout-app.css); Fred 2026-10-14.
  * `place`: which bar holds the button -- 'top' (the toolbar, the default) or 'selbar' (the bottom bar, beside the selected
- * project's info line). Fred 2026-11-30 ("load should be at the bottom"): Load sits there, as the bar's main action.
+ * project's info line). `fusionOnly`: the button shows in Fusion mode only (the .fusion-only class, styles/layout-app.css; Fred
+ * 2026-12-20, "pull from Fusion doesn't need to be there in Chrome"). Fred 2026-11-30 ("load should be at the bottom"): Load sits there, as the bar's main action.
  */
 export const PM_PLACES = Object.freeze({ top: 'fmToolbarActions', selbar: 'fmSelbarActions' });
 export const PM_TOOLBAR = Object.freeze([
   Object.freeze({ id: 'fmBtnNewFolder', label: 'New Folder', icon: 'create_new_folder', title: 'Create a new (virtual) folder here' }),
   Object.freeze({ id: 'fmBtnNew', label: 'New', icon: 'note_add', title: 'New project: empty drawing, keeps the stock size and frame', headerTwin: 'btnNewProject' }),
   Object.freeze({ id: 'fmBtnSaveAs', label: 'Save As…', icon: 'save_as', title: 'Save current state under a new name (Save As…)' }),
-  Object.freeze({ id: 'fmBtnSave', label: 'Save…', icon: 'save', title: 'Save current state — prompts for a name', primary: true, labelClass: 'pm-save-label' }),
-  Object.freeze({ id: 'fmBtnPullFromFusion', label: 'From Fusion', icon: 'sync', title: 'Pull constrained sketch from Fusion', headerTwin: 'btnPullFromFusion' }),
+  Object.freeze({ id: 'fmBtnSave', label: 'Save…', icon: 'save', title: 'Save current state — prompts for a name', primary: true, labelClass: 'pm-save-label', headerTwin: 'btnQuickSave' }),
+  Object.freeze({ id: 'fmBtnPullFromFusion', label: 'From Fusion', icon: 'sync', title: 'Pull constrained sketch from Fusion', headerTwin: 'btnPullFromFusion', fusionOnly: true }),
   Object.freeze({ id: 'fmBtnLoad', label: 'Load', icon: 'folder_open', title: 'Load the selected project (or double-click)', needsSelection: 'project', place: 'selbar', primary: true }),
   Object.freeze({ id: 'fmBtnRename', label: 'Rename', icon: 'edit', title: 'Rename selected', needsSelection: 'any', group: 'selection' }),
   Object.freeze({ id: 'fmBtnDelete', label: 'Delete', icon: 'delete', title: 'Delete selected (no undo)', needsSelection: 'any', group: 'selection', danger: true }),
@@ -34,7 +35,7 @@ export function renderPmToolbar(container, place = 'top') {
     btn.type = 'button';
     btn.id = b.id;
     btn.title = b.title;
-    btn.className = 'pm-toolbar-btn' + (b.primary ? ' pm-toolbar-btn-primary' : '') + (b.danger ? ' pm-toolbar-btn-danger' : '');
+    btn.className = 'pm-toolbar-btn' + (b.primary ? ' pm-toolbar-btn-primary' : '') + (b.danger ? ' pm-toolbar-btn-danger' : '') + (b.fusionOnly ? ' fusion-only' : '');
     if (b.needsSelection) btn.disabled = true;
     const icon = document.createElement('span');
     icon.className = 'material-symbols-outlined';

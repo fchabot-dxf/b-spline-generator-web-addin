@@ -550,6 +550,8 @@ export class TerrainPreview {
   fitToBoard()                { this._orbit.refit(this._lastW, this._lastH, ...(this._lastZRange || [0, 0])); this._needsRender = true; }
   /** Turn the view as a mouse drag of (dx, dy) px would (the game controller's stick, main/gamepad-input.js). */
   orbitBy(dx, dy)             { this._orbit.orbitBy(dx, dy); }
+  /** Pan as a mouse pan-drag of (dx, dy) px would (the game controller's right stick, sideways). */
+  panBy(dx, dy)               { this._orbit.panBy(dx, dy); this._needsRender = true; }
   animateTo(theta, phi)       { this._orbit.animateTo(theta, phi); }
   setSculptMode(config)       { this._sculpt.setMode(config); }
   isOnSculptBoard(x, y)       { return this._sculpt.isOnBoard(x, y); }

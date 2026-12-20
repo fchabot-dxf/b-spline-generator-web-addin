@@ -336,3 +336,55 @@ describe('(f) dead zone', () => {
     expect(wheels[0]).toBeLessThan(0); // stick up = zoom in (the wheel's negative deltaY)
   });
 });
+
+describe('(g) right stick sideways pans (Fred 2026-12-20)', () => {
+  it('outside the editor: the 3D view pans sideways (panBy), it does not turn or zoom', async () => {
+    loadBody();
+    const canvas = document.createElement('canvas');
+    document.body.appendChild(canvas);
+    const wheels = [];
+    canvas.addEventListener('wheel', (e) => wheels.push(e.deltaY));
+    const preview = { _canvas: canvas, orbitBy: vi.fn(), panBy: vi.fn() };
+    await start({ preview });
+    setPad({ axes: [0, 0, 0.9, 0] }); frame(); frame();
+    expect(preview.panBy).toHaveBeenCalled();
+    const [dx, dy] = preview.panBy.mock.calls.at(-1);
+    expect(dx).toBeGreaterThan(0);
+    expect(dy).toBe(0);
+    expect(preview.orbitBy).not.toHaveBeenCalled();
+    expect(wheels).toEqual([]);
+  });
+
+  it('is one declared, reassignable action on the right stick X by default', async () => {
+    const M = await import('../bspline-frame-builder/b-spline-gen/html/core/gamepad-map.js');
+    const a = M.GAMEPAD_ACTIONS.find((x) => x.id === 'panSide');
+    expect(a && a.kind).toBe('axis');
+    expect(M.DEFAULT_GAMEPAD_MAP.panSide).toEqual({ axis: 2 });
+    expect(M.resolveGamepadMap({ panSide: { axis: 0 } }).panSide).toEqual({ axis: 0 });
+  });
+
+  it('in the 2D editor: right stick right drags the canvas sideways (view cx moves, cy untouched)', async () => {
+    loadBody();
+    const { setEditorTab } = await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
+    document.getElementById('svgEditorModal').style.display = 'block';
+    setEditorTab('artwork');
+    const viewbox = vi.fn();
+    window.svgEditor = { _draw: { viewbox, node: document.createElement('div') }, _view: { cx: 50, cy: 40, zoom: 1 }, _mW: 100, _mH: 80 };
+    await start();
+    setPad({ axes: [0, 0, 0.9, 0] }); frame(); frame();
+    expect(viewbox).toHaveBeenCalled();
+    expect(window.svgEditor._view.cx).toBeLessThan(50); // the panViewBy of a rightward drag moves the view centre left
+    expect(window.svgEditor._view.cy).toBe(40);
+    delete window.svgEditor;
+  });
+
+  it('Settings > Assign lists it, and a saved override without panSide still gets the default', async () => {
+    loadBody();
+    const M = await import('../bspline-frame-builder/b-spline-gen/html/core/gamepad-map.js');
+    localStorage.setItem(M.GAMEPAD_MAP_KEY, JSON.stringify({ undo: { button: 7 } }));
+    await start();
+    expect(document.getElementById('gamepadAssign_panSide')).not.toBeNull();
+    expect(M.resolveGamepadMap().panSide).toEqual({ axis: 2 });
+    expect(M.resolveGamepadMap().undo).toEqual({ button: 7 });
+  });
+});

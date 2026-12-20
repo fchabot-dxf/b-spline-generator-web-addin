@@ -15,13 +15,13 @@ const doc = new DOMParser().parseFromString(`<!doctype html><html>${BODY}</html>
 const header = doc.querySelector('.cad-navbar-actions');
 
 describe('the phone header, declared', () => {
-  it('Pull from Fusion, New and the add-in download leave the phone header; 6 buttons stay', () => {
+  it('Pull from Fusion, New, Save and the add-in download leave the phone header; 6 buttons stay (Full screen takes Save\'s place)', () => {
     const hidden = [...header.querySelectorAll('.cad-nav-phone-hidden')].map((b) => b.id).sort();
-    expect(hidden).toEqual(['btnDownloadAddin', 'btnNewProject', 'btnPullFromFusion']);
+    expect(hidden).toEqual(['btnDownloadAddin', 'btnNewProject', 'btnPullFromFusion', 'btnQuickSave']);
     // (the website's Download ▾ sits in its menu's wrap, Fred 2026-11-30: still one header button)
     const stay = [...header.querySelectorAll(':scope > button, :scope > .download-menu-wrap > button')].filter((b) => !b.classList.contains('cad-nav-phone-hidden'));
     expect(stay.map((b) => b.id)).toContain('btnDownload');
-    expect(stay.length).toBe(6); // Undo, Redo, Save, Projects, Download, Settings: 6 x 36 + 5 x 6 = 246 of a 390 phone's 358
+    expect(stay.length).toBe(6); // Undo, Redo, Projects, Download, Full screen, Settings: 6 x 36 + 5 x 6 = 246 of a 390 phone's 358
   });
   it('each one is in the Projects window there (a headerTwin) or desktop-only -- never just gone', () => {
     const twins = new Set(PM_TOOLBAR.map((b) => b.headerTwin).filter(Boolean));

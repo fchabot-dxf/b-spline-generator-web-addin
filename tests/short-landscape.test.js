@@ -1,7 +1,7 @@
 /**
  * PHONE LANDSCAPE (Fred 2026-12-19, "do it": a phone held sideways, e.g. in a clip-on game controller). editor/breakpoints.js
  * declares ONE condition for a short landscape touch screen (SHORT_LANDSCAPE_QUERY) and every layout keys on it: the app
- * shell's side-by-side (3D left, sidebar right) and the editor's one slim top row. Before it, an 844 x 390 phone stacked the
+ * shell's side-by-side (sidebar left like the desktop, 3D right; Fred 2026-12-20) and the editor's one slim top row. Before it, an 844 x 390 phone stacked the
  * 3D view into a 120 px strip (the app shell's landscape layout needed >= 901 px). The portrait / desktop queries exclude it
  * and are otherwise unchanged -- checked here by evaluating the declared query STRINGS, the same strings matchMedia and the
  * stylesheets use, at real device sizes.
@@ -74,12 +74,28 @@ describe('phone landscape: one declared condition', () => {
     const ed = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
     const page = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     const block = (css, startsWith) => { const at = css.indexOf(`@media ${SHORT_LANDSCAPE} {\n${startsWith}`); return at < 0 ? '' : css.slice(at, css.indexOf('\n}', at)); };
-    expect(block(app, '    .cad-main-content {')).toMatch(/grid-template-columns: 1fr auto var\(--cad-sidebar-width\)/);
+    expect(block(app, '    .cad-main-content {')).toMatch(/grid-template-columns: var\(--cad-sidebar-width\) auto 1fr/);
     expect(page).toContain(`@media ${SHORT_LANDSCAPE} {\n      :root {\n        --cad-navbar-touch: 32px;`); // >= 28 px targets
     const top = block(ed, '    /* NOT position:fixed');
     expect(top).toMatch(/#svgEditorModal \.cad-modal-window\.overhauled \{\s*display: grid !important;/);
     expect(top).toMatch(/> #editorToolbarTop \{\s*grid-column: 1;\s*grid-row: 1;/);
     expect(top).toMatch(/> #svgEditorHeader \{\s*grid-column: 2;\s*grid-row: 1;/);
     expect(top).toMatch(/> \.cad-modal-body \{\s*grid-column: 1 \/ -1;\s*grid-row: 2;/);
+  });
+  it('sideways = the desktop order: the sidebar column comes before the resizer, which comes before the viewport', () => {
+    const app = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
+    const at = app.indexOf(`@media ${SHORT_LANDSCAPE} {\n    .cad-main-content {`);
+    const b = app.slice(at, app.indexOf('\n}', at));
+    const col = (sel) => Number(new RegExp(`\\.cad-main-content > \\.${sel} \\{ grid-column: (\\d+); \\}`).exec(b)?.[1]);
+    expect([col('cad-sidebar'), col('cad-resizer'), col('cad-viewport')]).toEqual([1, 2, 3]);
+    // each side keeps its own size, in that order: the sidebar's width, the handle, the rest
+    expect(/grid-template-columns: ([^;]+);/.exec(b)[1]).toBe('var(--cad-sidebar-width) auto 1fr');
+    // the same template + columns as the desktop rule (Section 9)
+    expect(app).toMatch(/\.cad-main-content \{\s*display: grid;\s*grid-template-columns: var\(--cad-sidebar-width\) auto 1fr;/);
+  });
+  it('the sideways sidebar drag grows with a rightward move (the sidebar is on the left, as on the desktop)', () => {
+    const js = readFileSync('bspline-frame-builder/b-spline-gen/html/main/mobile-resizer.js', 'utf8');
+    expect(js).not.toMatch(/window\.innerWidth - clientX/);
+    expect(js).toMatch(/computeRawSize: \(clientX, drag\) => drag\.startSize \+ \(clientX - drag\.startCoord\)/);
   });
 });

@@ -23,8 +23,7 @@ const STORAGE_KEY = 'bspline.main.previewHeightPx';
 const MOBILE_BREAKPOINT = MOBILE_QUERY; // audit tidy-up: editor/breakpoints.js (styles/layout-app.css uses the same number)
 const MIN_PREVIEW_PX = 120;
 const BOTTOM_MARGIN_PX = 120; // keeps this much of the sidebar visible below the preview, matching the resizer's pre-AMEND floor
-// MOB4: landscape phone reverses the main grid (styles/layout-app.css —
-// viewport first/left, sidebar last/right) and needs its OWN splitter,
+// MOB4: landscape phone (styles/layout-app.css: sidebar left, like desktop since Fred 2026-12-20) needs its OWN splitter,
 // separate from the portrait one above (that one drives the PREVIEW's
 // height via grid-template-rows; this one drives the SIDEBAR's width via
 // --cad-sidebar-width, and the two conditions are mutually exclusive —
@@ -87,12 +86,9 @@ export function initMobilePreviewResizer() {
     else mainContent.style.gridTemplateRows = '';
   });
 
-  // MOB4: the landscape-phone splitter — SIDEBAR width, not preview
-  // height, and the sidebar sits on the RIGHT now (styles/layout-app.css's
-  // own reversed grid-template-columns + order), so a rightward drag must
-  // SHRINK it: sidebarWidth = distance from the cursor to the RIGHT edge
-  // of the viewport, the mirror image of the desktop drag's own
-  // (main/sidebar-layout.js, sidebar-on-the-left) formula.
+  // MOB4: the landscape-phone splitter — SIDEBAR width, not preview height. The sidebar sits on the LEFT now (same
+  // as desktop, styles/layout-app.css), so a rightward drag GROWS it: the desktop drag's own formula
+  // (main/sidebar-layout.js: start width + the cursor's travel).
   const mqlLandscapePhone = window.matchMedia(LANDSCAPE_MEDIA_QUERY);
   function landscapeSnaps() {
     const vw = window.innerWidth;
@@ -103,7 +99,7 @@ export function initMobilePreviewResizer() {
     axis: 'width',
     enabled: () => mqlLandscapePhone.matches,
     initialSnapName: 'canvasMax',
-    computeRawSize: (clientX) => window.innerWidth - clientX,
+    computeRawSize: (clientX, drag) => drag.startSize + (clientX - drag.startCoord),
     // --cad-sidebar-width, not this splitter's own inline style — the
     // sidebar's actual width comes from that CSS var (layout-app.css),
     // read back the same way for readSize.
