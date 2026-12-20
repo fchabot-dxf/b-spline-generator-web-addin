@@ -1775,6 +1775,57 @@ def _frame_builder_id(entity):
         return None
 
 
+def _find_pull_sketch(des, data):
+    """The ONE sketch selection Pull from Fusion and its availability check share: scoped to the project's own board
+    (`data['board']`, resolved like a replace), the sketch being edited, else a selected one, else the best-named one
+    on this board -- a sketch of ANOTHER board is never used. Returns (scope, sketch or None); reads nothing else."""
+    scope = _resolve_send_scope(des, 'replace', board_of(data or {}), {})
+
+    def _owned(sk):
+        try:
+            return scope.owns(sk.parentComponent)
+        except Exception:
+            return False
+
+    target_sketch = None
+    # 1. Check if user is actively in sketch edit mode -- only if that sketch is this board's own
+    try:
+        active_obj = app.activeEditObject
+        if active_obj and isinstance(active_obj, adsk.fusion.Sketch) and _owned(active_obj):
+            target_sketch = active_obj
+    except Exception:
+        pass
+
+    # 2. Check UI selection -- same board-ownership check
+    if not target_sketch and app.userInterface:
+        try:
+            for i in range(app.userInterface.activeSelections.count):
+                ent = app.userInterface.activeSelections.item(i).entity
+                if isinstance(ent, adsk.fusion.Sketch) and _owned(ent):
+                    target_sketch = ent
+                    break
+        except Exception:
+            pass
+
+    # 3. Scan sketches on THIS BOARD only (scope.owns) -- root + its own occurrences, never another board's
+    if not target_sketch:
+        all_sketches = [sk for sk in des.rootComponent.sketches if _owned(sk)]
+        for occ in des.rootComponent.allOccurrences:
+            if not scope.owns(occ.component):
+                continue
+            for sk in occ.component.sketches:
+                all_sketches.append(sk)
+        if all_sketches:
+            for sk in reversed(all_sketches):
+                nl = sk.name.lower()
+                if any(k in nl for k in ['se15', 'carved', 'artwork', 'drawing', 'lattice', 'slot', 'track']):
+                    target_sketch = sk
+                    break
+            if not target_sketch:
+                target_sketch = all_sketches[-1]
+    return scope, target_sketch
+
+
 class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
     def __init__(self):
         super().__init__()
@@ -2025,6 +2076,16 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 if pal:
                     pal.sendInfoToHTML('sketch_pulled', json.dumps(res, default=str))
 
+            # ── pull_sketch_available — is there anything for the Pull button to get? (cheap, read-only) ─────
+            elif action == 'pull_sketch_available':
+                try:
+                    avail_data = json.loads(htmlArgs.data or '{}')
+                except Exception:
+                    avail_data = {}
+                pal = ui.palettes.itemById(PALETTE_ID)
+                if pal:
+                    pal.sendInfoToHTML('pull_availability', json.dumps(self._handle_pull_available(avail_data), default=str))
+
             # ── ping — bridge health check ────────────────────────────────────
             elif action == 'ping':
                 # Silenced to prevent refresh loop
@@ -2099,6 +2160,28 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
         except Exception as e:
             _log(f'CLEAR DESIGN could not report back: {e}')
 
+    def _handle_pull_available(self, data=None):
+        """Cheap, read-only: would Pull from Fusion find a sketch for THIS project's board? Same board scoping and
+        sketch selection as _handle_pull_sketch (_find_pull_sketch); reads no curves and no parameters.
+        Reply {available, sketchName, reason, scope}; reason: 'no_design' | 'no_sketch' (neither the tagged board nor
+        the root fallback _resolve_send_scope uses holds one) | None; scope: 'board' (the tagged board) | 'root'."""
+        res = {'available': False, 'sketchName': None, 'reason': None, 'scope': None}
+        try:
+            des = _active_design()
+            if not des:
+                res['reason'] = 'no_design'
+                return res
+            scope, sk = _find_pull_sketch(des, data)
+            res['scope'] = 'board' if scope.is_board else 'root'
+            if sk is not None:
+                res['available'], res['sketchName'] = True, sk.name
+            else:
+                res['reason'] = 'no_sketch'
+        except Exception as e:
+            _log(f'pull availability failed: {e}')
+            res['reason'] = 'no_design'
+        return res
+
     def _handle_pull_sketch(self, data=None):
         """Extracts evaluated/solved sketch curves from the active or latest Fusion sketch, SCOPED TO THE PROJECT'S
         OWN BOARD (Send targets' BoardScope/BoardNamer, board_scope.py -- `data['board']`, resolved like a replace:
@@ -2131,51 +2214,8 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             if not des:
                 raise RuntimeError('No active Fusion design found.')
 
-            scope = _resolve_send_scope(des, 'replace', board_of(data), {})
+            scope, target_sketch = _find_pull_sketch(des, data)
             namer = scope.namer
-
-            def _owned(sk):
-                try:
-                    return scope.owns(sk.parentComponent)
-                except Exception:
-                    return False
-
-            target_sketch = None
-            # 1. Check if user is actively in sketch edit mode -- only if that sketch is this board's own
-            try:
-                active_obj = app.activeEditObject
-                if active_obj and isinstance(active_obj, adsk.fusion.Sketch) and _owned(active_obj):
-                    target_sketch = active_obj
-            except Exception:
-                pass
-
-            # 2. Check UI selection -- same board-ownership check
-            if not target_sketch and app.userInterface:
-                try:
-                    for i in range(app.userInterface.activeSelections.count):
-                        ent = app.userInterface.activeSelections.item(i).entity
-                        if isinstance(ent, adsk.fusion.Sketch) and _owned(ent):
-                            target_sketch = ent
-                            break
-                except Exception:
-                    pass
-
-            # 3. Scan sketches on THIS BOARD only (scope.owns) -- root + its own occurrences, never another board's
-            if not target_sketch:
-                all_sketches = [sk for sk in des.rootComponent.sketches if _owned(sk)]
-                for occ in des.rootComponent.allOccurrences:
-                    if not scope.owns(occ.component):
-                        continue
-                    for sk in occ.component.sketches:
-                        all_sketches.append(sk)
-                if all_sketches:
-                    for sk in reversed(all_sketches):
-                        nl = sk.name.lower()
-                        if any(k in nl for k in ['se15', 'carved', 'artwork', 'drawing', 'lattice', 'slot', 'track']):
-                            target_sketch = sk
-                            break
-                    if not target_sketch:
-                        target_sketch = all_sketches[-1]
 
             if not target_sketch:
                 raise RuntimeError('No sketch found on this board in the active Fusion design.')
