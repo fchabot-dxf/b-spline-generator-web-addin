@@ -91,3 +91,12 @@ describe('a tab with nothing to show is hidden', () => {
     expect(document.getElementById('settingsTab_fusion').hidden).toBe(false);
   });
 });
+
+describe('the pane layout (CSS)', () => {
+  const CSS = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
+  it('sections in a pane are spaced, and every pane shares one grid cell so the modal keeps one height across tabs', () => {
+    expect(CSS).toMatch(/\.settings-pane > \.cad-panel-section \+ \.cad-panel-section \{ margin-top: 14px; \}/);
+    expect(CSS).toMatch(/\.settings-pane \{ grid-area: 1 \/ 1;/);
+    expect(CSS).toMatch(/\.settings-pane\[hidden\] \{ display: block; visibility: hidden; \}/);
+  });
+});
