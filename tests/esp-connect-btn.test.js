@@ -267,4 +267,12 @@ describe('the header and Settings show the same link state; Settings keeps the f
     expect(ctlButtons()).toEqual(['Connect', 'Connect (Bluetooth)']);
     expect(head().querySelectorAll('button').length).toBe(1);
   });
+
+  it('the Bluetooth note no longer promises a reconnect by itself (measured on Chrome 159: only with the "Experimental Web Platform features" flag)', async () => {
+    vi.stubGlobal('navigator', { ...navigator, bluetooth: { requestDevice: vi.fn(() => new Promise(() => {})), getDevices: async () => [] } });
+    await start();
+    const text = document.getElementById('espPanelSettings').textContent;
+    expect(text).not.toMatch(/reconnect by themselves/i);
+    expect(text).toContain('Bluetooth asks you to pick the board each visit, unless Chrome\'s "Experimental Web Platform features" flag is on.');
+  });
 });

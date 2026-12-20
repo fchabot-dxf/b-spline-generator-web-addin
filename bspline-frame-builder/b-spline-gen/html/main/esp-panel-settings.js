@@ -37,7 +37,8 @@ export function renderEspPanelSettings(container, session) {
   const hasBt = !!doc.defaultView?.navigator?.bluetooth;
   const https = doc.defaultView?.location?.protocol === 'https:';
   const notes = el('div', { style: NOTE });
-  notes.textContent = `${hasBt ? 'Bluetooth: pick the board in the browser\'s list (Chrome / Edge); next visits reconnect by themselves.' : 'This browser has no Bluetooth: use Chrome or Edge.'} `
+  // Chrome 159 (measured 2026-12-20): a Bluetooth reconnect without the picker (and the header's hideWhenAway look) needs the flag
+  notes.textContent = `${hasBt ? 'Bluetooth asks you to pick the board each visit, unless Chrome\'s "Experimental Web Platform features" flag is on.' : 'This browser has no Bluetooth: use Chrome or Edge.'} `
     + `Wi-Fi (${session.wsUrl}) only works from an http:// page${https ? ': this page is https, so use Bluetooth here.' : '.'}`;
 
   const roleSel = el('select', { id: 'espPanelRole', style: `${TOUCH} flex:1;` });
