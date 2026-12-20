@@ -46,10 +46,10 @@ export const withMenuRow = (pageId, items) => [menuRow(pageId), ...items];
 const back = () => ({ type: 'button', id: MENU_IDS.back, label: 'Back', action: MENU_ACTION });
 
 /** The Menu page's items now. `tree`: menuTree; `controls(key)`: a section's board items (the generator). */
-export function menuItems(state, tree, controls) {
+export function menuItems(state, tree, controls, top = []) {
   if (state.level === 2 && state.key) return [back(), ...controls(state.key)];
   if (state.level === 1) return [back(), { type: 'list', id: MENU_IDS.sections, bind: MENU_IDS.sections, action: MENU_ACTION }];
-  return [back(), { type: 'list', id: MENU_IDS.branches, bind: MENU_IDS.branches, action: MENU_ACTION }];
+  return [back(), ...top, { type: 'list', id: MENU_IDS.branches, bind: MENU_IDS.branches, action: MENU_ACTION }]; // `top`: rows above the branches (the pins hint)
 }
 
 /** The Menu page's header: the level's place (Menu, the branch, the section). */

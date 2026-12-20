@@ -263,7 +263,7 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     await tick(CHANGE_WAIT);
     expect(s.view).toBe('editor');
     const layout = board.lastLayout();
-    expect(layout.pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, TOOLS, OPTIONS, LAYERS]);
+    expect(layout.pages.map((p) => p.id)).toEqual([TOOLS, OPTIONS, LAYERS]); // no pins: 3 tabs (the board's big font)
     expect(pageOf(layout, TOOLS).header).toBe('Brick tools');
     expect(flat(pageOf(layout, TOOLS).items).map((it) => it.id)).toContain('brickTool_brush');
     expect(board.pages()).toContain(TOOLS);
@@ -284,7 +284,7 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     await tick(0);
     await tick(CHANGE_WAIT);
     expect(s.view).toBe('section');
-    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, SECTION_PAGE_ID]);
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
   });
 
   it('the Tool options header names the active tool on every tool change within a tab (Pen, then Line); its tab title is the short "Options"', async () => {
@@ -493,13 +493,56 @@ describe('My controls: pinned controls from any section or editor tool, on the f
     return { board, s };
   };
 
-  it('empty by default: the page is there, first, with the one-line hint', async () => {
-    const { board } = await linkPalette();
-    const layout = board.lastLayout();
-    expect(layout.pages[0].id).toBe(MINE_PAGE_ID);
-    expect(layout.pages[0].header).toBe('My controls');
-    expect(mine(board).items.slice(1)).toEqual([{ type: 'text', id: 'esp.mine.hint' }]);
+  it('no pins: no My controls page (the section alone; the editor keeps its 3 tabs); the hint is a row of the Menu page', async () => {
+    const { board, s } = await linkPalette();
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
+    // the Menu's first level: Back, the hint, the branches
+    board.event({ id: pageOf(board.lastLayout(), SECTION_PAGE_ID).items[0].id, kind: 'tap' });
+    await tick(60);
+    expect(s.menu.open).toBe(true);
+    expect(board.lastLayout().pages[0].items.map((it) => it.id)).toEqual(['esp.menu.back', 'esp.mine.hint', 'esp.menu.branches']);
     expect(lastValue(board, 'esp.mine.hint')).toBe('Pin controls in Settings');
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await tick(60);
+    setEditorTab('brick');
+    openEditor();
+    await tick(CHANGE_WAIT);
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([TOOLS, OPTIONS, LAYERS]);
+  });
+
+  it('one pin on the page: My controls comes first (before the section, before the editor\'s tabs); a pin the page does not have now does not count; the Menu has no hint then', async () => {
+    saveOverrides(setPinned(loadOverrides(), 'retiredControl', true)); // pinned, but not on the page now
+    const { board, s } = await linkPalette();
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
+    saveOverrides(setPinned(loadOverrides(), 'peakShape', true));
+    s.overridesChanged();
+    await tick(60);
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, SECTION_PAGE_ID]);
+    expect(board.lastLayout().pages[0].header).toBe('My controls');
+    expect(mine(board).items.map((it) => it.id)).toEqual(['esp.menu.row.esp.mine', 'pin:peakShape']);
+    board.event({ id: mine(board).items[0].id, kind: 'tap' });
+    await tick(60);
+    expect(s.menu.open).toBe(true);
+    expect(board.lastLayout().pages[0].items.map((it) => it.id)).toEqual(['esp.menu.back', 'esp.menu.branches']);
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await tick(60);
+    setEditorTab('brick');
+    openEditor();
+    await tick(CHANGE_WAIT);
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, TOOLS, OPTIONS, LAYERS]);
+  });
+
+  it('a pin added in Settings while linked brings My controls in; unpinned, it goes', async () => {
+    const { board, s } = await linkPalette();
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
+    saveOverrides(setPinned(loadOverrides(), 'peakShape', true));
+    s.overridesChanged();
+    await tick(60);
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, SECTION_PAGE_ID]);
+    saveOverrides(setPinned(loadOverrides(), 'peakShape', false));
+    s.overridesChanged();
+    await tick(60);
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
   });
 
   it('pins in their order, as the generator makes them; a pin the page does not have now is skipped, never dropped; values and taps reach the real controls', async () => {

@@ -1,6 +1,6 @@
 /**
  * main/esp-panel-pins.js -- "My controls" (Palette role): the controls Fred pinned, from any sidebar section or editor tool,
- * on one page that comes first in every Palette context. The pins are the overrides' `pins` list (control keys, in order:
+ * on one page that comes first in every Palette context while at least one of them is on the page now (MINE_HAS). The pins are the overrides' `pins` list (control keys, in order:
  * main/esp-panel-items.js ESP_PANEL_OVERRIDES), set in Settings. Each pin is found in the page's markup and becomes a board
  * item through the ONE generator (controlsIn + itemsOf, CONTROL_WIDGETS): the same widget, label, value and events as on
  * its own page. A pin whose control the page does not have now (not in the markup, or hidden where it lives: another
@@ -16,6 +16,9 @@ export const MINE_TITLE = 'Mine';            // the board's tab: short (its head
 export const MINE_HEADER = 'My controls';
 export const MINE_HINT_ID = 'esp.mine.hint';
 export const MINE_HINT = 'Pin controls in Settings';
+/** Session key: true while at least one pin is on the page now (My controls is on the board only then; with none, the
+ *  hint is a row of the Menu page instead, and the editor's tab strip keeps its 3 tabs in the big font). */
+export const MINE_HAS = 'esp.mine.has';
 /** A pinned item's widget id: the control's key behind this prefix (ids are unique in a layout, and the control's own
  *  page may be in the same one); its value stays bound to the control's key. */
 export const PIN_PREFIX = 'pin:';
@@ -40,9 +43,15 @@ export function pinnedControl(key, doc = document) {
   return isShown(shown, section || doc.body, MORE_SHEET) ? found : null;
 }
 
+/** At least one pin is a control the page has now. */
+export const pinsPresent = (pins, doc = document) => (pins || []).some((k) => pinnedControl(k, doc));
+
+/** The hint row (the Menu page's, while no pin is on the page now). */
+export const mineHintItem = () => ({ type: 'text', id: MINE_HINT_ID, bind: MINE_HINT_ID });
+
 /** My controls' board items, in the pins' order (none: the one-line hint). */
 export function pinItems(pins, doc = document) {
   const controls = (pins || []).map((k) => pinnedControl(k, doc)).filter(Boolean);
-  if (!controls.length) return [{ type: 'text', id: MINE_HINT_ID, bind: MINE_HINT_ID }];
+  if (!controls.length) return [mineHintItem()];
   return itemsOf(controls).map((it) => ({ ...it, id: PIN_PREFIX + it.id }));
 }

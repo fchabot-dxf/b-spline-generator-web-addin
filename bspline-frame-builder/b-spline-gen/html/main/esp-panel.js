@@ -20,7 +20,8 @@
  *            Every Palette page starts with a "Menu" row: the MENU (main/esp-panel-menu.js) browses the sidebar on the
  *            board (branches -> sections -> a section's controls, Back at each level); a section picked there is a touch
  *            on it (touchSection). A board value / tap is never taken for the user touching the sidebar (byBoard).
- *            A "Mine" page first: the user's pinned controls (main/esp-panel-pins.js; the overrides' `pins`, set in Settings).
+ *            A "Mine" page first while a pin is on the page now: the user's pinned controls (main/esp-panel-pins.js; the
+ *            overrides' `pins`, set in Settings); with none, no Mine tab and its hint is a row of the Menu page.
  *   canvas   while the 2D editor is open, the editor's drawing canvas as a picture on the board (main/esp-panel-canvas.js:
  *            its SVG drawn fitted, again after each change, one picture in flight); a finger stroke on it is replayed as
  *            touch pointer events on the canvas, so the active tool draws exactly as for a hand. Editor closed: the preview.
@@ -43,7 +44,7 @@ import { isEditorOpen } from '../core/history.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay } from './esp-panel-canvas.js';
-import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, pinItems, controlKeyOf } from './esp-panel-pins.js';
+import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
@@ -180,6 +181,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const sessionGet = (key) => {
     if (key === MENU_OPEN) return menu.open;
     if (key === MINE_HINT_ID) return MINE_HINT;
+    if (key === MINE_HAS) return pinsPresent(ov().pins, doc);
     const v = menuListValue(key, menu, menuTree(topPanels()), titleOf, focus);
     return v !== undefined ? v : readControl(key, doc);
   };
@@ -355,14 +357,16 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   // ---- the Palette role's own pages: My controls first, then the view's; each starts with a Menu row and steps aside
   // while the Menu is open ----
   const NOT_MENU = Object.freeze({ not: MENU_OPEN });
-  const minePanel = () => ({ id: MINE_PAGE_ID, title: MINE_TITLE, header: MINE_HEADER, items: () => pinItems(ov().pins, doc) });
+  // My controls only while a pin is on the page now (MINE_HAS); with no view page (nothing open) it stays, with its hint,
+  // so the board is never left without a page
+  const minePanel = (alone) => ({ id: MINE_PAGE_ID, title: MINE_TITLE, header: MINE_HEADER, items: () => pinItems(ov().pins, doc), when: alone ? undefined : MINE_HAS });
   /** My controls + a view's pages (their own keys kept: a `front` getter stays live) + the Menu page. */
   function palettePanels(viewPanels) {
-    const out = [minePanel(), ...viewPanels].map((p) => {
+    const out = [minePanel(!viewPanels.length), ...viewPanels].map((p) => {
       const q = Object.create(Object.getPrototypeOf(p), Object.getOwnPropertyDescriptors(p));
       const items = p.items;
       Object.defineProperty(q, 'items', { value: () => withMenuRow(p.id, typeof items === 'function' ? items() : items), enumerable: true });
-      Object.defineProperty(q, 'when', { value: NOT_MENU, enumerable: true });
+      Object.defineProperty(q, 'when', { value: p.when ? { all: [NOT_MENU, p.when] } : NOT_MENU, enumerable: true });
       return q;
     });
     return [...out, menuPanel()];
@@ -370,7 +374,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const menuPanel = () => ({
     id: MENU_PAGE_ID, title: 'Menu', when: MENU_OPEN,
     header: () => menuHeader(menu, menuTree(topPanels()), titleOf).slice(0, 40),
-    items: () => menuItems(menu, menuTree(topPanels()), (key) => { const p = panelOf(key); return p ? sectionItems(p, key, ov()) : []; }),
+    items: () => menuItems(menu, menuTree(topPanels()), (key) => { const p = panelOf(key); return p ? sectionItems(p, key, ov()) : []; },
+      pinsPresent(ov().pins, doc) ? [] : [mineHintItem()]), // no pin on the page now: the hint is the Menu's row
   });
   /** The view's page to the front (not over an open Menu: it comes back when the Menu closes). */
   function bringView(id) {

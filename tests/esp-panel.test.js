@@ -23,7 +23,6 @@ import {
 import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS, SECTION_PAGE_ID,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
 
@@ -178,7 +177,7 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     await linked(s);
     expect(s.status.state).toBe('linked');
     const layout = board.lastLayout();
-    expect(layout.pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, SECTION_PAGE_ID]); // My controls first (empty: its hint)
+    expect(layout.pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]); // no pins: no My controls page
     expect(secPage(layout).title).toBe('TERRAIN SHAPE');
     // the board's header bar names the section as the sidebar's own header does (not the app name)
     const markupTitle = panel('panel-skeleton').querySelector(':scope > .panel-header').firstChild.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim();
