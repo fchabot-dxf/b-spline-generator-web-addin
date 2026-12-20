@@ -53,7 +53,10 @@ describe('the Full screen header button', () => {
     expect(b.classList.contains('web-only')).toBe(true);
     expect(b.nextElementSibling.id).toBe('settings-btn');
     expect(b.classList.contains('cad-nav-phone-hidden')).toBe(false); // Android phones are the main target
-    expect(LAYOUT).toMatch(/body\.fusion-mode \.web-only \{ display: none !important; \}/);
+    // the ONE Fusion-mode hide rule: .web-only, its selector list may also name what a client draws with no class of ours
+    // (esp-home: Settings' "Connect (Bluetooth)", #espPanelConnect .esp-connect-alt)
+    expect(LAYOUT).toMatch(/body\.fusion-mode \.web-only(?:,\s*[^{]+)? \{ display: none !important; \}/);
+    expect(LAYOUT.match(/body\.fusion-mode \.web-only/g)).toHaveLength(1);
   });
   it('is removed where document.fullscreenEnabled is false (iPhone Safari)', () => {
     const b = mkBtn();
