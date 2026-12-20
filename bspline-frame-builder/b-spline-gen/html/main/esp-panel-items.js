@@ -9,10 +9,10 @@
  *   readControl(key) / writeControl(key, value, ev)   the adapter's get / set, by the control's id
  *
  * The user's overrides are ONE declared data structure, stored per device (localStorage, try/catch):
- *   { v: 1, sections: { 'panel-skeleton': { hidden: ['density'], order: ['peakShape', ...], as: { density: 'number' } } } }
+ *   { v: 1, sections: { 'panel-skeleton': { hidden: ['density'], order: ['peakShape', ...], as: { density: 'number' }, labels: { peakShape: 'Peak' } } } }
  * applied over the generated default: `hidden` leaves a control out, `order` puts the listed ones first (in that order,
  * the rest after them in page order), `as` shows a slider as a number field (or a number with a min and a max as a
- * slider). A control the page no longer has is simply not there; nothing is rewritten.
+ * slider), `labels` gives a control a SHORT label (over the generated one; empty = the generated one). A control the page no longer has is simply not there; nothing is rewritten.
  *
  * The items carry plain values (min / max / step / label ...). The client (Palette 0.18) also takes a function or
  * {bind} for those, sent with `set` without a new layout: room for a later "learn" knob, not used in v1.
@@ -137,7 +137,8 @@ export function applyOverrides(items, ov) {
     const rank = new Map(order.map((k, i) => [k, i]));
     out = [...out.filter((it) => rank.has(it.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id)), ...out.filter((it) => !rank.has(it.id))];
   }
-  return ov.as ? out.map((it) => (ov.as[it.id] ? asKind(it, ov.as[it.id]) : it)) : out;
+  if (ov.as) out = out.map((it) => (ov.as[it.id] ? asKind(it, ov.as[it.id]) : it));
+  return ov.labels ? out.map((it) => (ov.labels[it.id] ? { ...it, label: ov.labels[it.id] } : it)) : out;
 }
 
 /** A section's board items: generated from its shown controls, the user's overrides for it applied. */
@@ -156,6 +157,10 @@ function normalise(o) {
     if (Array.isArray(s.hidden)) e.hidden = s.hidden.filter((x) => typeof x === 'string');
     if (Array.isArray(s.order)) e.order = s.order.filter((x) => typeof x === 'string');
     if (s.as && typeof s.as === 'object') e.as = { ...s.as };
+    if (s.labels && typeof s.labels === 'object') {
+      const l = Object.fromEntries(Object.entries(s.labels).filter(([, t]) => typeof t === 'string' && t.trim()).map(([id, t]) => [id, t.trim()]));
+      if (Object.keys(l).length) e.labels = l;
+    }
     out.sections[k] = e;
   }
   return out;
@@ -172,6 +177,13 @@ export const setControlHidden = (o, section, key, hide) => withSection(o, sectio
   const h = new Set(s.hidden || []);
   if (hide) h.add(key); else h.delete(key);
   return { ...s, hidden: [...h] };
+});
+/** Give one control a short board label (empty / blank = back to the generated one). Pure. */
+export const setControlLabel = (o, section, key, text) => withSection(o, section, (s) => {
+  const labels = { ...(s.labels || {}) };
+  const t = String(text ?? '').trim();
+  if (t) labels[key] = t; else delete labels[key];
+  return { ...s, labels };
 });
 /** Move one control up (-1) or down (+1) among `keys` (the section's controls in their current board order). Pure. */
 export const moveControl = (o, section, keys, key, delta) => withSection(o, section, (s) => {

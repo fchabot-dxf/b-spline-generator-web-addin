@@ -22,7 +22,7 @@ import { sectionKey, tabOfSection, SIDEBAR_TABS } from './sidebar-tabs.js';
 import { sectionItems, readControl, writeControl, loadOverrides } from './esp-panel-items.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
 
-export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline Generator', version: '1' });
+export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
 export const ESP_PANEL_ROLE_KEY = 'bspline.espPanel.role';
 export const ESP_PANEL_ROLES = Object.freeze([
@@ -174,7 +174,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     } catch (e) { console.warn('[esp-panel] preview capture failed', e); }
   }
   function startPreview() {
-    ctx = link.pushContext({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', items: [{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true, action: 'preview.tap' }] }] });
+    ctx = link.pushContext({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', header: 'Preview', items: [{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true, action: 'preview.tap' }] }] });
     preview?.setAfterRender?.(afterRender);
     scheduleCapture();
   }
@@ -214,7 +214,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     const head = p.querySelector(':scope > .panel-header');
     ctx = link.pushContext({
       id: `section:${key}`,
-      panels: [{ id: SECTION_PAGE_ID, title: titleOf(p), items: () => sectionItems(panelOf(key), key, loadOverrides(storage)) }],
+      panels: [{ id: SECTION_PAGE_ID, title: titleOf(p), header: titleOf(p), items: () => sectionItems(panelOf(key), key, loadOverrides(storage)) }],
       adapter: head ? { skin: () => sectionSkin(key) } : null, // the Features stack has no header: the app's own
     });
   }
@@ -265,7 +265,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     connectBluetooth: () => link.connectBluetooth(),
     connectWifi: () => link.connectWebSocket(ESP_PANEL_WS_URL),
     disconnect: () => link.disconnect(),
-    overridesChanged: () => { link.update(); },
+    overridesChanged: () => { link.refresh?.(); link.update(); }, // refresh: a new label / kind changes no id, so the client sees no new shape
     sectionPanels: topPanels,
     titleOf,
     storage,

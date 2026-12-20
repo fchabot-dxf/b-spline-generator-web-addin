@@ -36,7 +36,7 @@
 // Conditions: 'key' (truthy) | {bind, eq} | {bind, in: [...]} | {bind, ne} | {not: cond} | {all: [...]} | {any: [...]}
 //
 // Skin (SPEC 5.3): profile.skin maps what the board can vary (hello.skin lists it) onto this app's look.
-//   Colours: bg panel raised header headerInk text dim accent onAccent border good warn danger, each
+//   Colours: bg panel raised header headerInk text dim accent onAccent border good warn danger sectionInk sectionRule, each
 //     '--css-var' (read on profile.skinFrom / themeFrom, default the page root) | '#rrggbb' or any CSS colour |
 //     { from: 'css selector', prop: 'background-color' } (an element's computed colour: the safest, since
 //     a variable's name does not always say what is painted).
@@ -83,7 +83,7 @@ export function readTheme(spec, root, extra) {
   return out;
 }
 
-const SKIN_COLOURS = new Set(['bg', 'panel', 'raised', 'header', 'headerInk', 'text', 'dim', 'accent', 'onAccent', 'border', 'good', 'warn', 'danger']);
+const SKIN_COLOURS = new Set(['bg', 'panel', 'raised', 'header', 'headerInk', 'text', 'dim', 'accent', 'onAccent', 'border', 'good', 'warn', 'danger', 'sectionInk', 'sectionRule']);
 const SKIN_CHOICES = { density: ['normal', 'compact'], labelCase: ['none', 'upper'], labelWeight: ['regular', 'bold'],
   buttons: ['filled', 'outline', 'flat'], active: ['fill', 'ring'], tabs: ['underline', 'pill'] };
 export function readSkin(spec, root, extra) {
@@ -174,6 +174,7 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
   const asLinkPanel = (p) => ({
     id: p.id,
     title: p.title,
+    header: typeof p.header === 'function' ? () => p.header(get) : p.header,  // the header bar's text on this page (else the app name)
     element: typeof p.element === 'string' ? document.querySelector(p.element) : p.element ?? null,
     items: () => resolve(p.items),
   });
