@@ -16,6 +16,7 @@ export const PULL_BUTTON = Object.freeze({
   title: "Bring this board's sketch and dimensions, as edited in Fusion, back into the app",
   reasons: Object.freeze({
     no_sketch: 'Nothing to get: no sketch for this board in the open Fusion design (Send it, or draw one)',
+    unchanged: 'Nothing to get: nothing changed in Fusion since your last Send',
     no_design: 'Nothing to get: no Fusion design is open',
   }),
 });

@@ -47,6 +47,7 @@ describe('availability on the three buttons', () => {
   });
   it.each([
     ['no_sketch', 'Nothing to get: no sketch for this board in the open Fusion design (Send it, or draw one)'],
+    ['unchanged', 'Nothing to get: nothing changed in Fusion since your last Send'],
     ['no_design', 'Nothing to get: no Fusion design is open'],
   ])('available:false (%s) disables all three and puts the reason in the title', (reason, title) => {
     reply({ available: false, reason, sketchName: null, scope: 'root' });
