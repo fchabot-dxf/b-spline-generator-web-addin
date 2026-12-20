@@ -128,7 +128,9 @@ async function runEspConnect() {
       await sizeTo(sz);
       await send('Page.reload', {});
       const boot = await waitApp();
-      if (sz.fusion) await js(`(() => { document.body.classList.add('fusion-mode'); return 1; })()`); // as main.js onFusionDetected
+      if (sz.fusion) await js(`import('./core/header-faces.js').then((m) => { document.body.classList.add('fusion-mode'); // as main.js onFusionDetected:
+        const dl = document.getElementById('btnDownloadAddin'); if (dl) dl.style.display = 'none';            // the add-in download gone,
+        const hb = document.getElementById('btnDownload'); if (hb) m.applyHeaderFace(hb, 'fusion'); return 1; })`); // Download's Fusion face
       await sleep(2500);
       const a = await jsJSON(HEADER);
       await shot(`espcb_${sz.tag}_a_esp_off`);

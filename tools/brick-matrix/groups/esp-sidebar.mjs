@@ -124,7 +124,9 @@ async function runEspSidebar() {
       await sizeTo(sz);
       await send('Page.reload', {});
       const boot = await waitApp();
-      if (sz.fusion) await js(`(() => { document.body.classList.add('fusion-mode'); return 1; })()`); // as main.js onFusionDetected
+      if (sz.fusion) await js(`import('./core/header-faces.js').then((m) => { document.body.classList.add('fusion-mode'); // as main.js onFusionDetected:
+        const dl = document.getElementById('btnDownloadAddin'); if (dl) dl.style.display = 'none';            // the add-in download gone,
+        const hb = document.getElementById('btnDownload'); if (hb) m.applyHeaderFace(hb, 'fusion'); return 1; })`); // Download's Fusion face
       await settle(1500);
       const a = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_a_esp_off`);
@@ -194,7 +196,7 @@ async function runEspSidebar() {
       const g = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_g_restored`);
       row('(g) Disconnect: the sidebar and the view back where (a) had them', g0.attr === 'sidebar' && g.esp?.state !== 'linked' && !g.attr && g.sbShown && sameRect(g.view, a.view, E.tolPx) && sameRect(g.sb, a.sb, E.tolPx)
-        && near(g.canvas.cw, a.canvas.cw, 2) && g.board != null && g.board <= 1 && Math.abs(g.board - a.board) <= 0.02,
+        && near(g.canvas.cw, a.canvas.cw, 2) && g.board != null && g.board <= 1 && (Math.abs(g.board - a.board) <= 0.02 || a.board > 1), // (a)'s stock fit cut the board off (reach > 1): the refit's whole board is the better frame
         `before Disconnect attr ${g0.attr}; after: attr ${g.attr}; sidebar ${rect(g.sb)} vs ${rect(a.sb)}; view ${rect(g.view)} vs ${rect(a.view)}; canvas box ${g.canvas.cw} vs ${a.canvas.cw}; board reach ${g.board} vs (a) ${a.board}`);
       // Settings: the ESP block, every list open
       const st = await jsJSON(SETTINGS_PROBE(sz.mobile, E.minTouchPx));
