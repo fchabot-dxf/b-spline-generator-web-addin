@@ -16,18 +16,20 @@
  * tool button with no id by its first data-* attribute (stableKey). Controls with nothing stable to bind to are left out.
  *
  * The user's overrides are ONE declared data structure, stored per device (localStorage, try/catch):
- *   { v: 3,
+ *   { v: 4,
  *     sections: { 'panel-skeleton': { hidden: ['density'], order: ['peakShape', ...], as: { density: 'number' }, labels: { peakShape: 'Peak' } } },
  *     editor: { artwork: { tools: {...}, layers: {...}, options: { draw: {...} } } },      (keyed by editor tab and tool)
  *     rules: { editorOpen: 'layers' },         (what the board shows when: main/esp-panel-rules.js ESP_PANEL_RULES)
  *     pins: ['peakShape', 'hold.alt', ...],    (My controls, in order: main/esp-panel-pins.js; any control's key)
- *     hideInApp: { 'section:panel-band': true, tools: true } }  (main/esp-panel-hide.js; default off)
+ *     hideInApp: { 'section:panel-band': true, sidebar: false },  (main/esp-panel-hide.js; absent = the row's defaultOn)
+ *     home: ['btnRandomSeed', 'btnGlobalUndo', 'btnGlobalRedo'] }  (the board Home's actions, button ids in order:
+ *                                              main/esp-panel-menu.js ESP_HOME_ACTIONS the default; [] = none) 
  * each entry applied over the generated default: `hidden` leaves a control out, `order` puts the listed ones first (in
  * that order, the rest after them in page order), `as` shows a slider as a number field (or a number with a min and a max
  * as a slider), `labels` gives a control a SHORT label (over the generated one; empty = the generated one). A control the
  * page no longer has is simply not there; nothing is rewritten. Older stored data is carried forward by
- * ESP_PANEL_OVERRIDES_MIGRATIONS (v1 -> v2 adds the empty editor and rules areas; v2 -> v3 the empty pins list and hide-in-app switches; every
- * entry kept). A pin whose control the page does not have now is skipped on the board, never dropped from here.
+ * ESP_PANEL_OVERRIDES_MIGRATIONS (v1 -> v2 adds the empty editor and rules areas; v2 -> v3 the empty pins list and hide-in-app switches; v3 -> v4
+ * Home's default actions; every entry kept). A pin whose control the page does not have now is skipped on the board, never dropped from here.
  *
  * The items carry plain values (min / max / step / label ...). The client also takes a function or {bind} for those,
  * sent with `set` without a new layout: room for a later "learn" knob, not used here.
@@ -35,10 +37,13 @@
 import { VECTOR_COLORS } from '../editor/editor-color.js';
 import { isIconSelect, iconSelectOptions, pickIconSelect, isIconGrid } from './icon-select.js';
 import { HELD_MODIFIERS, setHeldModifiers } from '../core/held-modifiers.js';
+import { ESP_HOME_ACTIONS } from './esp-panel-menu.js';
 import { emojiText } from '../core/noto-emoji.js';
 
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
-export const ESP_PANEL_OVERRIDES_VERSION = 3;
+export const ESP_PANEL_OVERRIDES_VERSION = 4;
+/** Home's actions when the user has not changed them (main/esp-panel-menu.js ESP_HOME_ACTIONS). */
+export const defaultHome = () => ESP_HOME_ACTIONS.map((a) => a.id);
 /** The board's events for a tap / hold / row on a generated item go to the adapter's run with this action. */
 export const ESP_CONTROL_ACTION = 'control';
 
@@ -343,8 +348,9 @@ export function sectionItems(panel, key, overrides) {
 export const ESP_PANEL_OVERRIDES_MIGRATIONS = Object.freeze([
   Object.freeze({ id: 'v1-add-editor-and-rules', from: 1, run: (o) => ({ ...o, v: 2, editor: {}, rules: {} }) }),
   Object.freeze({ id: 'v2-add-pins-and-hide-in-app', from: 2, run: (o) => ({ ...o, v: 3, pins: [], hideInApp: {} }) }),
+  Object.freeze({ id: 'v3-add-home-actions', from: 3, run: (o) => ({ ...o, v: 4, home: defaultHome() }) }),
 ]);
-export const emptyOverrides = () => ({ v: ESP_PANEL_OVERRIDES_VERSION, sections: {}, editor: {}, rules: {}, pins: [], hideInApp: {} });
+export const emptyOverrides = () => ({ v: ESP_PANEL_OVERRIDES_VERSION, sections: {}, editor: {}, rules: {}, pins: [], hideInApp: {}, home: defaultHome() });
 /** The editor pages an editor tab's entry holds (keyed by tab, then by page; Tool options by tool). */
 export const EDITOR_OVERRIDE_PAGES = Object.freeze(['tools', 'layers']);
 
@@ -387,7 +393,9 @@ function normalise(o) {
   }
   if (x.rules && typeof x.rules === 'object') for (const [id, page] of Object.entries(x.rules)) if (typeof page === 'string') out.rules[id] = page;
   if (Array.isArray(x.pins)) out.pins = [...new Set(x.pins.filter((k) => typeof k === 'string' && k))];
-  if (x.hideInApp && typeof x.hideInApp === 'object') for (const [id, on] of Object.entries(x.hideInApp)) if (on === true) out.hideInApp[id] = true;
+  // true and false both kept: an explicit off must beat a switch that defaults on (esp-panel-hide.js `defaultOn`)
+  if (x.hideInApp && typeof x.hideInApp === 'object') for (const [id, on] of Object.entries(x.hideInApp)) if (typeof on === 'boolean') out.hideInApp[id] = on;
+  if (Array.isArray(x.home)) out.home = [...new Set(x.home.filter((k) => typeof k === 'string' && k))];
   return out;
 }
 /** Where an entry lives: a section key (v1), or a path: ['editor', tab, 'tools' | 'layers'] / ['editor', tab, 'options', tool]. */
@@ -442,10 +450,11 @@ export function setPinned(o, key, on) {
   if (on) n.pins.push(key);
   return n;
 }
-/** Turn a page's "hide in the app while the board shows it" switch on / off (main/esp-panel-hide.js). Pure. */
+/** Turn a page's "hide in the app while the board shows it" switch on / off (main/esp-panel-hide.js): the user's explicit
+ *  choice is stored either way (true / false), so a later default never overrides it. Pure. */
 export function setHideInApp(o, id, on) {
   const n = normalise(o);
-  if (on) n.hideInApp[id] = true; else delete n.hideInApp[id];
+  n.hideInApp[id] = !!on;
   return n;
 }
 /** Move a pin up (-1) or down (+1) in My controls. Pure. */
@@ -454,6 +463,22 @@ export function movePin(o, key, delta) {
   const i = n.pins.indexOf(key), j = i + delta;
   if (i < 0 || j < 0 || j >= n.pins.length) return n;
   [n.pins[i], n.pins[j]] = [n.pins[j], n.pins[i]];
+  return n;
+}
+
+/** Add a button to Home (at the end) or take it off. Pure. */
+export function setHome(o, id, on) {
+  const n = normalise(o);
+  n.home = n.home.filter((k) => k !== id);
+  if (on) n.home.push(id);
+  return n;
+}
+/** Move a Home button up (-1) or down (+1). Pure. */
+export function moveHome(o, id, delta) {
+  const n = normalise(o);
+  const i = n.home.indexOf(id), j = i + delta;
+  if (i < 0 || j < 0 || j >= n.home.length) return n;
+  [n.home[i], n.home[j]] = [n.home[j], n.home[i]];
   return n;
 }
 

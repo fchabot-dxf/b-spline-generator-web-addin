@@ -147,7 +147,11 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
     for (const it of listOf(items)) {
       if (!test(it.when, get)) continue;
       const { bind, action, lit, enabled, when, icon, items: kids, ...w } = it;
-      if (icon && !w.svg) { const svg = adapter.icon?.(icon); if (svg) w.svg = svg; }
+      if (icon && !w.svg) {  // the app's own SVG for that name; else the Lucide icon of that name from the asset site
+        const named = /^(ms|lucide):/.test(String(icon));  // 'ms:<name>' (Material) or 'lucide:<name>' asked for by name
+        const svg = named ? null : adapter.icon?.(icon);
+        if (svg) w.svg = svg; else w.icon = named ? icon : 'lucide:' + icon;
+      }
       for (const k of LIVE) if (k in w && (typeof w[k] === 'function' || w[k]?.bind !== undefined)) { const x = liveOf(w[k]); if (x === undefined) delete w[k]; else w[k] = x; }
       if (kids) w.items = resolve(kids);
       if (w.id) widgets.set(w.id, it);
@@ -184,6 +188,14 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
     id: p.id,
     title: p.title,
     header: typeof p.header === 'function' ? () => p.header(get) : p.header,  // the header bar's text on this page (else the app name)
+    // back: 'action' | { action, label?, when? }: a Back in the board's header bar; its tap runs the action
+    back: p.back ? () => {
+      const b = typeof p.back === 'string' ? { action: p.back } : p.back;
+      if (!b?.action || !test(b.when, get)) return null;
+      const id = `${p.id}.back`;
+      widgets.set(id, { id, action: b.action });  // routed like a button (onEvent below)
+      return { id, ...(b.label ? { label: typeof b.label === 'function' ? b.label(get) : b.label } : {}) };
+    } : undefined,
     element: typeof p.element === 'string' ? document.querySelector(p.element) : p.element ?? null,
     items: () => resolve(p.items),
   });
@@ -204,6 +216,10 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
     panels,
     allPanels,
     storage: options.storage ?? null,
+    tabs: profile.tabs === false ? false : undefined,  // profile.tabs: false: no tab strip, the app moves between pages
+    headerSize: profile.headerSize === 'small' ? 'small' : undefined,
+    iconFont: options.iconFont,  // where material-symbols-outlined.woff2 is, if not next to espPanel.js (0.40)
+    assetBase: options.assetBase,  // Fred's asset site (Noto emoji, Lucide by name); default fchabot-assets.pages.dev
     toast: options.toast,  // undefined: the client's own toast; false: none; a function(text): the app's toast
     theme: () => readTheme(profile.theme, profile.themeFrom, adapter.theme?.()),
     skin: () => (profile.skin || adapter.skin ? readSkin({ ...profile.theme, ...profile.skin }, profile.skinFrom ?? profile.themeFrom, adapter.skin?.()) : null),

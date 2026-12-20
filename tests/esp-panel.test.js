@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import { initSidebarTabs, SIDEBAR_TABS as SIDEBAR_TABS_ } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { initSidebarTabs, SIDEBAR_TABS as SIDEBAR_TABS_, tabOfSection } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { syncPair } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
 import { attachFormula } from '../bspline-frame-builder/b-spline-gen/html/core/formula-field.js';
 import { syncFlattenBandUI } from '../bspline-frame-builder/b-spline-gen/html/main/flatten-band-ui.js';
@@ -18,12 +18,14 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { MOBILE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
 import {
   sectionControls, sectionItems, readControl, writeControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
-  ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS, setRuleTarget,
+  ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS, setRuleTarget, setPinned, setHome, moveHome,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import {
-  startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS, SECTION_PAGE_ID,
+  startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
+import { mountPanelProfile } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/panelProfile.js';
+import { notoEmojify } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
 
 const APP = 'bspline-frame-builder/b-spline-gen/html';
@@ -36,8 +38,9 @@ const CSS = [...['base', 'layout-app', 'editor'].map((n) => readFileSync(`bsplin
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>'));
 
 const $ = (id) => document.getElementById(id);
-/** A layout's sidebar-section page (My controls comes first). */
-const secPage = (layout) => layout.pages.find((p) => p.id === SECTION_PAGE_ID);
+const MENU = 'esp.menu';
+/** A layout's menu page (outside the editor: the board's one page). */
+const secPage = (layout) => layout.pages.find((p) => p.id === MENU);
 const panel = (key) => document.querySelector(`.cad-sidebar .panel.${key}`);
 const open = (key) => { // what the palette's own togglePanel does to open a section (_setPanelOpen)
   const p = panel(key);
@@ -54,6 +57,13 @@ const mediaAt = (w) => (q) => ({
   addEventListener() {}, removeEventListener() {},
 });
 
+/** Walk the board's menu to a section: home > its branch > it. */
+const toSection = async (board, key) => {
+  board.event({ id: 'esp.menu.root', kind: 'select', row: tabOfSection(key) });
+  await tick(60);
+  board.event({ id: 'esp.menu.sections', kind: 'select', row: key });
+  await tick(60);
+};
 /** A fake board on a fake WebSocket: answers the app's hello like the device, records what the app sends. */
 function fakeBoard() {
   const board = { sent: [], socket: null };
@@ -171,14 +181,13 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     const seen = [];
     for (const t of ['input', 'change']) $('peakShape').addEventListener(t, () => seen.push(t));
     const s = startEspPanel({ container: $('espPanelSettings') });
-    $('peakShapeSlider').dispatchEvent(new Event('click', { bubbles: true })); // the user is in Terrain Shape
-    expect(s.focus).toBe('panel-skeleton');
     s.connectWifi();
     await linked(s);
     expect(s.status.state).toBe('linked');
+    await toSection(board, 'panel-skeleton'); // the board's menu: Surface > Terrain Shape
+    expect(s.focus).toBe('panel-skeleton');
     const layout = board.lastLayout();
-    expect(layout.pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]); // no pins: no My controls page
-    expect(secPage(layout).title).toBe('TERRAIN SHAPE');
+    expect(layout.pages.map((p) => p.id)).toEqual([MENU]); // one page: no tab strip
     // the board's header bar names the section as the sidebar's own header does (not the app name)
     const markupTitle = panel('panel-skeleton').querySelector(':scope > .panel-header').firstChild.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim();
     expect(secPage(layout).header).toBe(markupTitle);
@@ -193,7 +202,7 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     expect(board.sent.filter((m) => m.t === 'set').some((m) => m.values.peakShape?.value === 2.5)).toBe(true);
   });
 
-  it('follow focus: opening another section pushes its page; folding it gives the board the next open one', async () => {
+  it('a sidebar touch changes nothing by default (ESP_PANEL_RULES sectionTouch -> none)', async () => {
     const board = fakeBoard();
     vi.stubGlobal('WebSocket', board.WS);
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
@@ -201,18 +210,39 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     const s = startEspPanel({ container: $('espPanelSettings') });
     s.connectWifi();
     await linked(s);
+    const before = board.layouts().length;
     open('panel-band');
     $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
-    await tick(0);
+    $('density').dispatchEvent(new Event('click', { bubbles: true }));
+    await tick(60);
+    expect(s.focus).toBe(null);
+    expect(s.menu.level).toBe('root');
+    expect(board.layouts().length).toBe(before);
+    expect(secPage(board.lastLayout()).header).toBe('Menu');
+  });
+
+  it('sectionTouch switched on: a touched section opens INSIDE the tree (home > branch > section), Back climbs to the home', async () => {
+    saveOverrides(setRuleTarget(loadOverrides(), 'sectionTouch', 'section'));
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    open('panel-band');
+    $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
+    await tick(60);
     expect(s.focus).toBe('panel-band');
-    expect(secPage(board.lastLayout()).title).toBe('FLATTEN BAND');
-    // its header folds it (togglePanel ran first: the bubbling click sees it folded)
-    const head = panel('panel-band').querySelector(':scope > .panel-header');
-    head.classList.add('collapsed'); head.nextElementSibling.classList.add('hidden');
-    head.dispatchEvent(new Event('click', { bubbles: true }));
-    await tick(0);
-    expect(s.focus).not.toBe('panel-band');
-    expect(secPage(board.lastLayout()).title).not.toBe('FLATTEN BAND');
+    expect(s.menu).toEqual({ level: 'section', branch: 'surface', key: 'panel-band' });
+    expect(secPage(board.lastLayout()).header).toBe(s.titleOf(panel('panel-band')));
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await tick(60);
+    expect(secPage(board.lastLayout()).header).toBe('Surface');
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await tick(60);
+    expect(s.menu.level).toBe('root');
+    expect(secPage(board.lastLayout()).header).toBe('Menu');
+    expect(secPage(board.lastLayout()).back).toBeUndefined(); // the home: no chevron
   });
 });
 
@@ -262,9 +292,9 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
     open('panel-skeleton');
     const s = startEspPanel({ container: $('espPanelSettings') });
-    $('density').dispatchEvent(new Event('focusin', { bubbles: true }));
     s.connectWifi();
     await linked(s);
+    await toSection(board, 'panel-skeleton');
     const details = $('espPanelControls');
     details.open = true; details.dispatchEvent(new Event('toggle'));
     const sec = document.querySelector('[data-esp-section="panel-skeleton"]');
@@ -290,9 +320,9 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
     open('panel-skeleton');
     const s = startEspPanel({ container: $('espPanelSettings') });
-    $('density').dispatchEvent(new Event('focusin', { bubbles: true })); // the user is in Terrain Shape
     s.connectWifi();
     await linked(s);
+    await toSection(board, 'panel-skeleton');
     expect(secPage(board.lastLayout()).items.map((it) => it.id)).toContain('density');
     const details = $('espPanelControls');
     details.open = true; details.dispatchEvent(new Event('toggle'));
@@ -438,7 +468,7 @@ describe('the preview on the board', () => {
 });
 
 describe('Settings > Connect ESP panel', () => {
-  it('the switch is declared in the Settings markup, its box empty until on; then the client\'s connect control (esp32-lab fd8ccf1), our words', async () => {
+  it('the switch is declared in the Settings markup, its box empty until on; then the client\'s connect control (esp32-lab 7a1ed27), our words', async () => {
     expect($('espPanelEnabled').type).toBe('checkbox');
     expect($('espPanelEnabled').closest('#settings-panel')).not.toBeNull();
     expect($('espPanelSettings').children.length).toBe(0);
@@ -465,9 +495,9 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab fd8ccf1)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 6ed6400)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('fd8ccf1');
+    expect(readme).toContain('6ed6400');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);
@@ -524,93 +554,158 @@ describe('the skin: every source resolves to a real value on the app\'s own mark
   });
 });
 
-describe('the Menu: browse the sidebar on the board (Palette role)', () => {
+describe('the menu: the board\'s HOME is the root of one tree (Palette role, outside the editor)', () => {
   /** The last value the app sent the board for widget `id`. */
   const lastValue = (board, id) => board.sent.filter((m) => m.t === 'set' && m.values[id]?.value !== undefined).at(-1)?.values[id].value;
+  const lastSet = (board, id, k) => board.sent.filter((m) => m.t === 'set' && m.values[id]?.[k] !== undefined).at(-1)?.values[id][k];
   const settle = () => tick(60);
-  const MENU = 'esp.menu';
-  const start = async () => {
+  const flat = (items) => items.flatMap((it) => (it.items ? flat(it.items) : [it]));
+  const page = (board) => secPage(board.lastLayout());
+  const start = async ({ preview = null } = {}) => {
     const board = fakeBoard();
     vi.stubGlobal('WebSocket', board.WS);
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
     open('panel-skeleton');
-    const s = startEspPanel({ container: $('espPanelSettings') });
-    $('density').dispatchEvent(new Event('focusin', { bubbles: true }));
+    const s = startEspPanel({ container: $('espPanelSettings'), preview });
     s.connectWifi();
     await linked(s);
     return { board, s };
   };
-  const tapMenuRow = (board) => {
-    const row = board.lastLayout().pages.find((p) => p.id === SECTION_PAGE_ID).items[0];
-    expect(row).toMatchObject({ type: 'button', label: 'Menu' });
-    board.event({ id: row.id, kind: 'tap' });
-  };
-  // the sidebar's own sections per branch, read from the markup (what the Menu must list, generated)
+  // the sidebar's own sections per branch, read from the markup (what the menu must list, generated)
   const domSections = (branch) => [...document.querySelectorAll('.cad-sidebar .panel')]
     .map((p) => [...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header'))
     .filter((k) => k && SIDEBAR_TABS_.find((t) => t.id === branch).sections.includes(k));
 
-  it('branches -> sections -> the section\'s controls, Back at each level; Back on the branches closes it', async () => {
+  it('the board opens on the home: Home\'s actions, the pins hint, ONE list (the branches, then 3D view); no Back, no tab strip', async () => {
     const { board, s } = await start();
-    tapMenuRow(board);
+    expect(s.view).toBe('menu');
+    expect(s.menu).toEqual({ level: 'root', branch: null, key: null });
+    const layout = board.lastLayout();
+    expect(layout.pages.map((p) => p.id)).toEqual([MENU]); // one page: the board draws no tabs
+    expect(page(board).header).toBe('Menu');
+    expect(page(board).back).toBeUndefined(); // Home: no chevron in the title bar
+    expect(page(board).items.map((it) => it.type)).toEqual(['row', 'text', 'list']);
+    expect(loadOverrides().home).toEqual(['btnRandomSeed', 'btnGlobalUndo', 'btnGlobalRedo']); // the default Home actions
+    // this page is the sidebar + Settings: the header's Undo / Redo are not on it, so they are skipped (never dropped)
+    expect(flat(page(board).items).map((it) => it.id)).toEqual(['home:btnRandomSeed', 'esp.mine.hint', 'esp.menu.root']);
+    expect(lastValue(board, 'esp.mine.hint')).toBe('Pin controls in Settings');
+    const rows = lastValue(board, 'esp.menu.root').rows;
+    expect(rows.map((r) => r.id)).toEqual([...SIDEBAR_TABS_.map((t) => t.id), 'esp.view3d']); // no pins: no My controls row
+    expect(rows.map((r) => r.label)).toEqual([...SIDEBAR_TABS_.map((t) => t.label), '3D view']);
+  });
+
+  it('home > branch > section > the title bar\'s Back x3: the section, its branch, the home -- and Back stops there', async () => {
+    const { board, s } = await start();
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'surface' });
     await settle();
-    let layout = board.lastLayout();
-    expect(layout.pages.map((p) => p.id)).toEqual([MENU]); // the other pages step aside
-    expect(layout.pages[0].header).toBe('Menu');
-    expect(layout.pages[0].items[0]).toMatchObject({ type: 'button', label: 'Back' });
-    const branches = lastValue(board, 'esp.menu.branches');
-    expect(branches.rows.map((r) => r.id)).toEqual(SIDEBAR_TABS_.map((t) => t.id)); // every branch has sections here
-    expect(branches.rows.map((r) => r.label)).toEqual(SIDEBAR_TABS_.map((t) => t.label));
-    board.event({ id: 'esp.menu.branches', kind: 'select', row: 'surface' });
-    await settle();
-    layout = board.lastLayout();
-    expect(layout.pages[0].header).toBe('Surface');
+    expect(page(board).header).toBe('Surface');
+    // Back is the title bar's plain chevron (esp32-lab 09b6265 Palette 0.33: the page's `back`, no label), not a row
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    expect(flat(page(board).items).map((it) => it.id)).not.toContain('esp.menu.back');
     expect(lastValue(board, 'esp.menu.sections').rows.map((r) => r.id)).toEqual(domSections('surface'));
     board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-band' });
     await settle();
-    layout = board.lastLayout();
-    expect(layout.pages.map((p) => p.id)).toEqual([MENU]);
-    expect(layout.pages[0].header).toBe('FLATTEN BAND');
-    expect(layout.pages[0].items.map((it) => it.id)).toEqual(['esp.menu.back', ...sectionItems(panel('panel-band'), 'panel-band', null).map((it) => it.id)]);
-    // a value from the Menu's controls reaches the real control
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
+    expect(page(board).header).toBe('FLATTEN BAND');
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    expect(page(board).items.map((it) => it.id)).toEqual(sectionItems(panel('panel-band'), 'panel-band', null).map((it) => it.id));
+    // a value from the section's controls reaches the real control
     board.event({ id: 'bandEnabled', kind: 'value', value: !$('bandEnabled').checked, final: true });
     expect($('bandEnabled').checked).toBe(readControl('bandEnabled'));
-    // Back, Back: the sections, then the branches; Back again closes the Menu
+    board.event({ id: 'esp.menu.back', kind: 'tap' }); // the board's header tap (SPEC 0.33: {t:event, id, kind:tap})
+    await settle();
+    expect(page(board).header).toBe('Surface');
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await settle();
-    expect(board.lastLayout().pages[0].header).toBe('Surface');
-    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    expect(page(board).header).toBe('Menu');
+    expect(s.menu.level).toBe('root');
+    expect(page(board).back).toBeUndefined();
+    board.event({ id: 'esp.menu.back', kind: 'tap' }); // an old layout's Back: the home stays the home
     await settle();
-    expect(board.lastLayout().pages[0].header).toBe('Menu');
-    board.event({ id: 'esp.menu.back', kind: 'tap' });
-    await settle();
-    expect(s.menu.open).toBe(false);
-    expect(board.lastLayout().pages.map((p) => p.id)).not.toContain(MENU);
-    expect(board.lastLayout().pages.find((p) => p.id === SECTION_PAGE_ID).title).toBe('FLATTEN BAND'); // the picked section is the focus
+    expect(s.menu.level).toBe('root');
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
   });
 
-  it('a section picked on the board becomes the focus (a folded one too), as a touch would; the rules apply', async () => {
+  it('a folded section is listed and opens with its controls (folding is only how the sidebar scrolls)', async () => {
     const { board, s } = await start();
-    expect(s.focus).toBe('panel-skeleton');
-    tapMenuRow(board);
-    await settle();
-    board.event({ id: 'esp.menu.branches', kind: 'select', row: 'output' });
-    await settle();
     const folded = panel('panel-export');
     expect(folded.querySelector(':scope > .panel-body').classList.contains('hidden') || folded.querySelector(':scope > .panel-header').classList.contains('collapsed')).toBe(true);
-    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-export' });
-    await settle();
+    await toSection(board, 'panel-export');
     expect(s.focus).toBe('panel-export');
-    expect(s.view).toBe('section');
-    // the user's rule "a section is tapped -> stay where it is": the board's pick leaves the focus too
-    saveOverrides(setRuleTarget(loadOverrides(), 'sectionTouch', 'none'));
+    expect(page(board).header).toBe(s.titleOf(folded));
+  });
+
+  it('My controls: a root row only while a pin is on the page (the hint otherwise); it opens the pins, Back the home', async () => {
+    const { board, s } = await start();
+    expect(lastValue(board, 'esp.menu.root').rows.map((r) => r.id)).not.toContain('esp.mine');
+    saveOverrides(setPinned(loadOverrides(), 'peakShape', true));
     s.overridesChanged();
+    await settle();
+    expect(lastValue(board, 'esp.menu.root').rows[0]).toEqual({ id: 'esp.mine', label: 'My controls' });
+    expect(flat(page(board).items).map((it) => it.id)).not.toContain('esp.mine.hint');
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.mine' });
+    await settle();
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
+    expect(page(board).header).toBe('My controls');
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    expect(page(board).items.map((it) => it.id)).toEqual(['pin:peakShape']);
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await settle();
-    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-view' });
+    expect(s.menu.level).toBe('root');
+  });
+
+  it('3D view: a root row; the preview\'s picture on the menu page (fed only while it shows), Back the home', async () => {
+    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const { board, s } = await start({ preview });
+    expect(preview.setAfterRender).not.toHaveBeenCalled();
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.view3d' });
     await settle();
-    expect(s.focus).toBe('panel-export');
-    expect(board.lastLayout().pages[0].header).toBe(s.titleOf(panel('panel-view'))); // the Menu still shows the picked section's controls
+    expect(page(board).header).toBe('3D view');
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    // Back is in the title bar: the picture fills the page
+    expect(page(board).items).toEqual([{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true }]);
+    expect(preview.setAfterRender).toHaveBeenLastCalledWith(expect.any(Function));
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await settle();
+    expect(s.menu.level).toBe('root');
+    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+  });
+
+  it('Home\'s actions: a tap is the real button\'s click; enabled follows the real button (Undo / Redo with nothing to undo)', async () => {
+    // the header's Undo as the palette ships it (disabled: nothing to undo yet); this suite's page is the sidebar + Settings
+    const header = HTML.slice(HTML.indexOf('<header class="cad-navbar">'), HTML.indexOf('</header>') + 9);
+    document.body.insertAdjacentHTML('afterbegin', header);
+    expect($('btnGlobalUndo').disabled).toBe(true);
+    const clicks = [];
+    for (const id of ['btnRandomSeed', 'btnGlobalUndo']) $(id).addEventListener('click', () => clicks.push(id));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 200 }))); // the header button's board look: never the network
+    const { board } = await start();
+    expect(flat(page(board).items).find((it) => it.id === 'home:btnGlobalUndo')).toMatchObject({ type: 'button', label: 'Undo' });
+    const gen = flat(page(board).items).find((it) => it.id === 'home:btnRandomSeed');
+    expect(gen).toMatchObject({ type: 'button', label: 'Generate New Seed', size: 'wide' });
+    board.event({ id: 'home:btnRandomSeed', kind: 'tap' });
+    expect(clicks).toEqual(['btnRandomSeed']);
+    await settle();
+    expect(lastSet(board, 'home:btnGlobalUndo', 'enabled')).toBe(false);
+    board.event({ id: 'home:btnGlobalUndo', kind: 'tap' }); // disabled: left alone, as a hand finds it
+    expect(clicks).toEqual(['btnRandomSeed']);
+    $('btnGlobalUndo').disabled = false;
+    $('btnGlobalUndo').dispatchEvent(new Event('change', { bubbles: true })); // the app changed: the board looks again
+    await tick(250);
+    expect(lastSet(board, 'home:btnGlobalUndo', 'enabled')).toBe(true);
+    board.event({ id: 'home:btnGlobalUndo', kind: 'tap' });
+    expect(clicks).toEqual(['btnRandomSeed', 'btnGlobalUndo']);
+  });
+
+  it('Home is the user\'s: a reordered / shortened `home` list is what the board shows', async () => {
+    saveOverrides(setHome(moveHome(loadOverrides(), 'btnGlobalRedo', -1), 'btnGlobalUndo', false));
+    expect(loadOverrides().home).toEqual(['btnRandomSeed', 'btnGlobalRedo']);
+    document.body.insertAdjacentHTML('afterbegin', HTML.slice(HTML.indexOf('<header class="cad-navbar">'), HTML.indexOf('</header>') + 9));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 200 })));
+    const { board } = await start();
+    expect(flat(page(board).items).filter((it) => it.id.startsWith('home:')).map((it) => it.id)).toEqual(['home:btnRandomSeed', 'home:btnGlobalRedo']);
+    saveOverrides(setHome(loadOverrides(), 'btnRandomSeed', false));
+    expect(loadOverrides().home).toEqual(['btnGlobalRedo']);
   });
 
   it('a section added to the page later is listed by itself (generated, never a hand list)', async () => {
@@ -619,14 +714,125 @@ describe('the Menu: browse the sidebar on the board (Palette role)', () => {
     extra.innerHTML = '<div class="panel-header">Later Section</div><div class="panel-body"><label for="zzzTick">Later tick</label><input type="checkbox" id="zzzTick"></div>';
     document.querySelector('.cad-sidebar .cad-sidebar-sections').append(extra);
     const { board } = await start();
-    tapMenuRow(board);
-    await settle();
-    board.event({ id: 'esp.menu.branches', kind: 'select', row: 'surface' }); // an unlisted section's branch (SIDEBAR_UNLISTED_TAB)
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'surface' }); // an unlisted section's branch (SIDEBAR_UNLISTED_TAB)
     await settle();
     const rows = lastValue(board, 'esp.menu.sections').rows;
     expect(rows.find((r) => r.id === 'panel-zzz-later')).toEqual({ id: 'panel-zzz-later', label: 'Later Section' });
     board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-zzz-later' });
     await settle();
-    expect(board.lastLayout().pages[0].items.find((it) => it.id === 'zzzTick')).toMatchObject({ type: 'toggle', label: 'Later tick' });
+    expect(page(board).items.find((it) => it.id === 'zzzTick')).toMatchObject({ type: 'toggle', label: 'Later tick' });
+  });
+});
+
+describe('icons and emoji we send (esp32-lab 6ed6400: an icon NAME with no app SVG now becomes Lucide; a leading emoji in a label becomes the icon)', () => {
+  // every raw item the app hands the profile, on every menu level (home, each branch, each section, My controls, 3D view):
+  // the profile's own pushContext is wrapped, the panels' items() read as the board's next sync would
+  const EMOJI = /\p{Extended_Pictographic}/u;
+  const walk = (items, out) => {
+    for (const it of items || []) {
+      out.push(it);
+      for (const o of it.options || []) out.push({ ...o, _option: true });
+      for (const r of it.rows || []) out.push({ ...r, _row: true });
+      if (it.items) walk(it.items, out);
+    }
+    return out;
+  };
+  it('no icon name goes out bare (none at all today: icons are SVGs or thumbnails); no label or header starts with, or holds, an emoji', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    saveOverrides(setPinned(loadOverrides(), 'peakShape', true));
+    const contexts = [];
+    let adapterIcon;
+    const mount = (profile, adapter, o) => {
+      adapterIcon = adapter.icon;
+      const link = mountPanelProfile(profile, adapter, o);
+      const push = link.pushContext.bind(link);
+      link.pushContext = (ctx) => { contexts.push(ctx); return push(ctx); };
+      return link;
+    };
+    const s = startEspPanel({ container: $('espPanelSettings'), mount });
+    s.connectWifi();
+    await linked(s);
+    const seen = [];
+    const look = () => { const ctx = contexts.at(-1); for (const p of ctx.panels) { walk(typeof p.items === 'function' ? p.items() : p.items, seen); const h = typeof p.header === 'function' ? p.header() : p.header; if (h) seen.push({ id: `${p.id}.header`, label: h }); } };
+    look();                                                            // home (Home actions, My controls, branches, 3D view)
+    const back = async () => { board.event({ id: 'esp.menu.back', kind: 'tap' }); await tick(60); };
+    for (const t of SIDEBAR_TABS_) {
+      board.event({ id: 'esp.menu.root', kind: 'select', row: t.id }); await tick(60); look();
+      for (const key of t.sections.filter((k) => panel(k))) {
+        board.event({ id: 'esp.menu.sections', kind: 'select', row: key }); await tick(60); look();
+        await back();
+      }
+      await back();
+    }
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.mine' }); await tick(60); look(); await back();
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.view3d' }); await tick(60); look(); await back();
+    expect(s.menu.level).toBe('root');
+    expect(seen.length).toBeGreaterThan(40);
+    // an icon NAME must be resolved by our adapter (we have no adapter.icon) or asked for by name ('ms:' Material)
+    expect(adapterIcon).toBeUndefined();
+    const named = seen.filter((it) => typeof it.icon === 'string');
+    expect(named.filter((it) => !/^ms:/.test(it.icon)).map((it) => `${it.id}: ${it.icon}`)).toEqual([]);
+    // a list's rows (the branches, a branch's sections) go out as its value: every row the app sent
+    const rows = board.sent.filter((m) => m.t === 'set').flatMap((m) => Object.values(m.values)).flatMap((v) => (Array.isArray(v?.value?.rows) ? v.value.rows : Array.isArray(v?.rows) ? v.rows : []));
+    expect(rows.length).toBeGreaterThan(10);
+    // labels: plain words (a section title's leading glyph is cut by titleOf), so the client adds no Noto icon from a label
+    const withEmoji = [...seen, ...rows].filter((it) => [it.label, it.detail, it.text].some((t) => typeof t === 'string' && EMOJI.test(t)));
+    expect(withEmoji.map((it) => `${it.id}: ${it.label}`)).toEqual([]);
+    expect(rows.filter((r) => typeof r.icon === 'string' && !/^ms:/.test(r.icon))).toEqual([]);
+    // the section rows the board lists are the sidebar's header words without the emoji they carry on screen
+    const stock = rows.find((r) => r.id === 'panel-stock');
+    expect(panel('panel-stock').querySelector(':scope > .panel-header').textContent).toMatch(EMOJI);
+    expect(stock.label).toBe('STOCK DIMENSIONS');
+  });
+});
+
+describe('Noto pictures in the DOM (core/noto-emoji.js) and the board: control labels keep the real emoji, section rows and headers stay plain', () => {
+  const BASE = { base: 'https://noto.test/svg/', flagBase: 'https://noto.test/flags/' };
+  it('a control label shown as a Noto picture still goes out starting with the real emoji character (client 6ed6400 makes it the board icon)', () => {
+    const p = open('panel-skeleton');
+    const lab = p.querySelector('label[for="peakShape"]') || [...p.querySelectorAll('label, .cad-label')].find((l) => /Peak Shape/.test(l.textContent));
+    lab.insertBefore(document.createTextNode('⛰️ '), lab.firstChild);
+    expect(notoEmojify(lab, BASE)).toBe(1);
+    expect(lab.querySelector('img.noto-emoji')).not.toBeNull();
+    expect(lab.textContent).not.toMatch(/⛰/);                       // the DOM holds the picture, not the character
+    const it = sectionItems(p, 'panel-skeleton', null).find((x) => x.id === 'peakShape');
+    expect(it.label.startsWith('⛰️')).toBe(true);
+    expect(it.label).toBe('⛰️ Peak Shape');
+  });
+
+  it('a section row and its page header: the header\'s words without the emoji, also when the header shows the Noto picture', async () => {
+    const h = panel('panel-stock').querySelector(':scope > .panel-header');
+    expect(notoEmojify(h, BASE)).toBe(1);
+    expect(h.querySelector('img.noto-emoji')).not.toBeNull();
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'board' }); await tick(60);
+    const rows = board.sent.filter((m) => m.t === 'set').flatMap((m) => Object.values(m.values)).flatMap((v) => (Array.isArray(v?.value?.rows) ? v.value.rows : []));
+    expect(rows.find((r) => r.id === 'panel-stock')?.label).toBe('STOCK DIMENSIONS');
+    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-stock' }); await tick(60);
+    expect(secPage(board.lastLayout()).header).toBe('STOCK DIMENSIONS');
+  });
+});
+
+describe('the client\'s notes go through the app\'s toast, their kind mapped (esp32-lab 7a1ed27 toast(text, kind))', () => {
+  it('ok -> the green ok toast; info (another app took the board) -> the orange warn toast', () => {
+    let opts = null;
+    const link = { state: 'off', placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), refresh: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(), showPage: vi.fn(),
+      pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })), connectControl: () => ({ remove: vi.fn() }), connectButton: () => ({ remove: vi.fn() }) };
+    startEspPanel({ container: $('espPanelSettings'), mount: (profile, adapter, o) => { opts = o; return link; } });
+    opts.toast('Board connected', 'ok');
+    opts.toast('Sketch Studio took the board', 'info');
+    const host = document.getElementById('cpmToastHost');
+    const bg = [...host.children].map((t) => [t.textContent, t.style.background.replace(/\s/g, '')]);
+    expect(bg[0][0]).toBe('Board connected');
+    expect(bg[0][1]).toMatch(/^(#2a7|rgb\(34,170,119\))$/);   // core/toast.js 'ok'
+    expect(bg[1][0]).toBe('Sketch Studio took the board');
+    expect(bg[1][1]).toMatch(/^(#a60|rgb\(170,102,0\))$/);    // core/toast.js 'warn'
   });
 });

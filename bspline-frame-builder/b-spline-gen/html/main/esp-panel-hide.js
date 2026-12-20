@@ -6,7 +6,9 @@
  * link drops or is turned off, the role or the page changes, the switch goes off, ESP is turned off).
  *
  * Each page has a per-device switch in the overrides (main/esp-panel-items.js ESP_PANEL_OVERRIDES `hideInApp`:
- * { [switch id]: true }), DEFAULT OFF everywhere, set in Settings. HOW each one hides is ESP_HIDE_HOW (its CSS, by the
+ * { [switch id]: true | false }), set in Settings. A switch the user never touched (absent) takes its row's `defaultOn`:
+ * ON for the whole sidebar (Fred 2026-12-20: "by default I want the sidebar to be hidden when I connect the board"), off
+ * for every other page; a stored true or false (the user's explicit choice) always wins. HOW each one hides is ESP_HIDE_HOW (its CSS, by the
  * attribute's value):
  *   how 'gone'     display:none (a sidebar section, a bar: the space closes up)
  *   how 'blank'    visibility:hidden (the drawing canvas keeps its place and size, so the board's strokes still map into it)
@@ -50,7 +52,9 @@ const sectionEl = (key, doc) => [...doc.querySelectorAll('.cad-sidebar .panel')]
  *  section page has one per sidebar section); `el(showing, doc)`: the element now. */
 export const ESP_HIDE_IN_APP = Object.freeze([
   // first: the one clear choice at the top of Settings' list; the board's Menu opens (ESP_PANEL_RULES 'sidebar.hidden')
-  Object.freeze({ page: 'sidebar', how: 'sidebar', trigger: 'sidebar.hidden',
+  // defaultOn: Fred 2026-12-20 "by default I want the sidebar to be hidden when I connect the board" (web and Fusion
+  // palette; before it the switch was off unless ticked, so an untouched device stored nothing: it takes the new default)
+  Object.freeze({ page: 'sidebar', how: 'sidebar', trigger: 'sidebar.hidden', defaultOn: true,
     switches: () => [{ id: 'sidebar', label: 'Hide the whole sidebar while the board is linked' }], switchOf: () => 'sidebar',
     el: (_, doc) => doc.querySelector(MAIN_GRID_SELECTOR) }),
   Object.freeze({ page: 'section', how: 'gone',
@@ -65,15 +69,17 @@ export const ESP_HIDE_IN_APP = Object.freeze([
     el: (_, doc) => doc.getElementById(EDITOR_CANVAS_BOX_ID) }),
 ]);
 
-/** Every switch Settings lists, in the table's order. */
-export const hideSwitches = (session) => ESP_HIDE_IN_APP.flatMap((r) => r.switches(session));
+/** Every switch Settings lists, in the table's order (each with its row's `defaultOn`). */
+export const hideSwitches = (session) => ESP_HIDE_IN_APP.flatMap((r) => r.switches(session).map((sw) => ({ ...sw, defaultOn: r.defaultOn === true })));
+/** Is a switch on? The user's stored true / false, else the default (`defaultOn`). */
+export const hideSwitchOn = (switches, id, defaultOn = false) => (typeof switches?.[id] === 'boolean' ? switches[id] : defaultOn);
 
 /** The elements to hide for the pages the board shows now (`showing`: [{ page, key? }]) and the user's switches. */
 export function hideTargets(showing, switches, doc = document) {
   const out = [];
   for (const sh of showing) {
     const r = ESP_HIDE_IN_APP.find((x) => x.page === sh.page);
-    if (!r || !switches || switches[r.switchOf(sh)] !== true) continue;
+    if (!r || !hideSwitchOn(switches, r.switchOf(sh), r.defaultOn === true)) continue;
     const el = r.el(sh, doc);
     if (el) out.push({ el, how: r.how, page: r.page, trigger: r.trigger });
   }

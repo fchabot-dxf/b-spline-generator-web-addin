@@ -17,6 +17,7 @@ import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main
 import { startEspPanel, stopEspPanel, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
+import { mountSettingsTabs } from '../bspline-frame-builder/b-spline-gen/html/main/settings-tabs.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const HEADER = HTML.slice(HTML.indexOf('<header class="cad-navbar">'), HTML.indexOf('</header>') + 9);
@@ -274,5 +275,97 @@ describe('the header and Settings show the same link state; Settings keeps the f
     const text = document.getElementById('espPanelSettings').textContent;
     expect(text).not.toMatch(/reconnect by themselves/i);
     expect(text).toContain('Bluetooth asks you to pick the board each visit, unless Chrome\'s "Experimental Web Platform features" flag is on.');
+  });
+});
+
+describe('the client\'s own look, restyled by plain CSS (esp32-lab 7a1ed27: no inline styles, a weightless stylesheet)', () => {
+  // the palette's own ESP rules: the header button's and Settings' (.esp-header-connect / #espPanelConnect)
+  const espRules = () => [...HTML.matchAll(/^\s*(?:\.esp-header-connect|#espPanelConnect)[^{]*\{[^}]*\}/gm)].map((m) => m[0]);
+  it('the palette\'s .esp-connect rules need no !important any more', () => {
+    expect(espRules().length).toBeGreaterThanOrEqual(8);
+    expect(espRules().filter((r) => r.includes('!important'))).toEqual([]);
+  });
+
+  it('a portrait phone (<= 600 px): the header holds the client\'s icon-only button (its board icon + the dot; the word is its name)', async () => {
+    const phone = (q) => ({ matches: /max-width:\s*600px/.test(q), addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal('matchMedia', phone);
+    const { s } = await start();
+    expect(headBtn().querySelector('.esp-connect-icon svg')).not.toBeNull();
+    expect(headBtn().querySelector('.esp-connect-dot')).not.toBeNull();
+    expect(headBtn().querySelector('.esp-connect-word')).toBeNull();
+    expect(headBtn().getAttribute('aria-label')).toBe('Connect');
+    headBtn().click();
+    await until(() => s.status.state === 'linked');
+    expect(headBtn().getAttribute('aria-label')).toBe('Board');
+    expect(headBtn().title).toContain('ESP panel: linked (Wi-Fi)');
+  });
+
+  it('wider than a portrait phone: the word button, as before', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    await start();
+    expect(headBtn().querySelector('.esp-connect-icon')).toBeNull();
+    expect(word()).toBe('Connect');
+  });
+
+  it('the Fusion palette (body.fusion-mode, ~1000 px of header): the icon-only button too, also when the class lands after the session started', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    const icon = () => !!headBtn()?.querySelector('.esp-connect-icon svg') && !headBtn().querySelector('.esp-connect-word');
+    try {
+      document.body.classList.add('fusion-mode');
+      await start();
+      expect(icon()).toBe(true);
+      expect($('espHeaderConnect').hasAttribute('data-icon-only')).toBe(true); // the CSS square (bspline_gen_palette.html)
+      expect(headBtn().getAttribute('aria-label')).toBe('Connect');
+      stopEspPanel();
+      document.body.classList.remove('fusion-mode');
+      await start();
+      expect(icon()).toBe(false);
+      expect(word()).toBe('Connect');
+      document.body.classList.add('fusion-mode');                // main.js onFusionDetected, after the page (and the session) started
+      await until(() => icon());
+      expect(head().querySelectorAll('button').length).toBe(1);  // made again, not added
+      document.body.classList.remove('fusion-mode');
+      await until(() => !icon());
+      expect(word()).toBe('Connect');
+    } finally { document.body.classList.remove('fusion-mode'); }
+  });
+
+  it('the Fusion palette hides Settings\' "Connect (Bluetooth)" and the Bluetooth note (.web-only: no picker there, "no device chosen"); Wi-Fi stays', async () => {
+    vi.stubGlobal('navigator', { ...navigator, bluetooth: { requestDevice: vi.fn(() => new Promise(() => {})), getDevices: async () => [] } });
+    const css = document.createElement('style');
+    css.textContent = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
+    document.head.append(css);
+    const shownEl = (el) => getComputedStyle(el).display !== 'none';
+    try {
+      await start();
+      const alt = () => document.querySelector('#espPanelConnect .esp-connect-alt');
+      const btNote = () => [...document.querySelectorAll('#espPanelSettings .web-only')].find((n) => /Bluetooth asks you/.test(n.textContent));
+      expect(alt().textContent).toBe('Connect (Bluetooth)');
+      expect(btNote()).toBeTruthy();
+      expect(shownEl(alt())).toBe(true);                         // on the web: offered
+      expect(shownEl(btNote())).toBe(true);
+      stopEspPanel();
+      // in Fusion (a fresh Settings: jsdom keeps an element's computed style when only an ancestor's class changes)
+      document.body.classList.add('fusion-mode');
+      await start();
+      expect(alt().textContent).toBe('Connect (Bluetooth)');     // the client still draws it ...
+      expect(shownEl(alt())).toBe(false);                        // ... and the one Fusion-mode rule hides it
+      expect(shownEl(btNote())).toBe(false);
+      const connect = document.querySelector('#espPanelConnect .esp-connect-button');
+      expect(connect.textContent).toBe('Connect');               // Wi-Fi stays
+      expect(shownEl(connect)).toBe(true);
+      expect(document.getElementById('espPanelSettings').textContent).toContain('Wi-Fi (ws://esp32-lab.local:82/panel) only works from an http:// page');
+    } finally { document.body.classList.remove('fusion-mode'); css.remove(); }
+  });
+});
+
+describe('Settings tabs (main/settings-tabs.js SETTINGS_TABS): every ESP Settings row is in the Devices tab', () => {
+  it('the connect control, Home\'s buttons, the hide switches, the rules and the controls lists all sit in the Devices pane', async () => {
+    mountSettingsTabs(document);
+    await start();
+    for (const d of $('espPanelSettings').querySelectorAll('details')) { d.open = true; d.dispatchEvent(new Event('toggle')); }
+    const pane = (id) => $(id)?.closest('[data-settings-pane]')?.dataset.settingsPane;
+    const ids = ['espPanelEnabled', 'espPanelConnect', 'espPanelHome', 'espPanelHomeAdd', 'espPanelHide', 'espPanelRules', 'espPanelControls', 'espPanelRole'];
+    expect(Object.fromEntries(ids.map((id) => [id, pane(id)]))).toEqual(Object.fromEntries(ids.map((id) => [id, 'devices'])));
   });
 });

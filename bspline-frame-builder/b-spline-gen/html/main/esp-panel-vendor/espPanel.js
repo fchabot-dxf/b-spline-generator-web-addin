@@ -61,6 +61,66 @@ async function sha6(text) {
   return [...new Uint8Array(d)].slice(0, 3).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// a canvas's alpha -> a4 (SPEC 6)
+function canvasToA4(g, size) {
+  const px = g.getImageData(0, 0, size, size).data;
+  const out = new Uint8Array((size * size) / 2);
+  for (let i = 0; i < size * size; i++) {
+    const a = Math.round(px[i * 4 + 3] / 17); // 0..255 -> 0..15
+    out[i >> 1] |= i & 1 ? a : a << 4;
+  }
+  let bin = '';
+  for (const b of out) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+// Material Symbols (Outlined, Apache-2.0) by name: icon 'ms:content_cut' (0.40). The font sits next to
+// this file (copy material-symbols-outlined.woff2 along with it) or at opts.iconFont; it loads only
+// when an ms: icon is first used. Names: https://fonts.google.com/icons
+const MS_FAMILY = 'EspPanel Material Symbols';
+const msFonts = new Map(); // url -> Promise<boolean>
+function loadMsFont(url) {
+  if (!msFonts.has(url)) msFonts.set(url, (async () => {
+    const f = new FontFace(MS_FAMILY, `url(${url})`);
+    await f.load(); document.fonts.add(f); return true;
+  })().catch((e) => { console.warn('espPanel: the Material Symbols font did not load from', url, e); return false; }));
+  return msFonts.get(url);
+}
+const MS_DEFAULT_URL = () => new URL('./material-symbols-outlined.woff2', import.meta.url).href;
+// a Material Symbol drawn on a size x size canvas in `color`
+async function glyphCanvas(name, size, fontUrl, color = '#000') {
+  if (!(await loadMsFont(fontUrl ?? MS_DEFAULT_URL()))) throw new Error('no icon font');
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.font = `${size}px "${MS_FAMILY}"`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
+  const m = g.measureText(name);
+  if (m.width > size * 1.5) throw new Error(`no Material Symbol named "${name}"`); // not a ligature: the letters would show
+  const cy = size / 2 + ((m.actualBoundingBoxAscent ?? 0) - (m.actualBoundingBoxDescent ?? 0)) / 2;
+  g.fillText(name, size / 2, cy);
+  return c;
+}
+export const _glyphCanvas = glyphCanvas; // tests only (icons-check.html)
+export async function glyphToA4(name, size = 32, fontUrl) {
+  return canvasToA4((await glyphCanvas(name, size, fontUrl)).getContext('2d', { willReadFrequently: true }), size);
+}
+// an SVG's shape filled with one colour (iconColor, 0.40), on a size x size canvas
+async function tintedSvgCanvas(svg, size, color) {
+  let src = svg.trim();
+  if (!/<svg[^>]*\swidth=/.test(src)) src = src.replace(/<svg/, `<svg width="${size}" height="${size}"`);
+  if (!/xmlns=/.test(src)) src = src.replace(/<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, size, size);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, size, size);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+
 // SVG markup -> a4 (SPEC 6): size x size, 4-bit alpha, 2 px per byte, high nibble first, base64.
 export async function svgToA4(svg, size = 32) {
   let src = svg.trim();
@@ -76,28 +136,81 @@ export async function svgToA4(svg, size = 32) {
     c.width = c.height = size;
     const g = c.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0, size, size);
-    const px = g.getImageData(0, 0, size, size).data;
-    const out = new Uint8Array((size * size) / 2);
-    for (let i = 0; i < size * size; i++) {
-      const a = Math.round(px[i * 4 + 3] / 17); // 0..255 -> 0..15
-      out[i >> 1] |= i & 1 ? a : a << 4;
-    }
-    let bin = '';
-    for (const b of out) bin += String.fromCharCode(b);
-    return btoa(bin);
+    return canvasToA4(g, size);
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
+// Fred's shared asset site (repo fchabot-dxf/fred-assets): Noto emoji and the full Lucide icon set, open to
+// any origin. opts.assetBase points elsewhere; '' turns it off (emoji in the device's own font, no Lucide
+// by name).
+export const ASSET_BASE = 'https://fchabot-assets.pages.dev/';
+const baseOf = (b) => (b === undefined || b === null ? ASSET_BASE : b === false ? '' : String(b).replace(/\/?$/, '/'));
+
+// Lucide (ISC), Fred's one UI icon library, by name: icon 'lucide:save' (or one of his approved custom icons). Apps copy the icons they use and
+// pass the SVG (adapter.icon / svg); a bare name is fetched from the asset site instead. Names: lucide.dev
+const lucideSvgs = new Map(); // url -> Promise<svg text>
+export function lucideSvg(name, assetBase) {
+  const base = baseOf(assetBase);
+  if (!base) return Promise.reject(new Error('no asset site (assetBase is off)'));
+  const file = `${encodeURIComponent(String(name).trim())}.svg`, url = `${base}lucide/icons/${file}`;
+  // a Lucide icon, else one of Fred's approved custom icons (custom-icons/, same style)
+  const get = (u) => fetch(u).then((r) => (r.ok ? r.text() : null)).then((t) => (t && t.includes('<svg') ? t : null));
+  if (!lucideSvgs.has(url)) lucideSvgs.set(url, get(url).then((t) => t ?? get(`${base}custom-icons/${file}`)).then((t) => {
+    if (!t) throw new Error(`no Lucide or custom icon named "${name}"`);
+    return t.replace(/<!--[\s\S]*?-->/g, '').trim();
+  }));
+  const p = lucideSvgs.get(url);
+  p.catch(() => lucideSvgs.delete(url)); // a failed fetch is tried again next time
+  return p;
+}
+
+// An emoji -> its Noto picture on the asset site: code points in lowercase hex (at least 4 digits) joined
+// by _, FE0F left out (🧱 -> emoji_u1f9f1.svg); a flag -> flags/<CC>.svg.
+export function notoUrl(emoji, assetBase) {
+  const base = baseOf(assetBase);
+  if (!base) return '';
+  const cps = [...emoji.trim()].map((ch) => ch.codePointAt(0)).filter((c) => c !== 0xfe0f);
+  if (cps.length === 2 && cps.every((c) => c >= 0x1f1e6 && c <= 0x1f1ff))
+    return `${base}noto-emoji/flags/${cps.map((c) => String.fromCharCode(65 + c - 0x1f1e6)).join('')}.svg`;
+  return `${base}noto-emoji/svg/emoji_u${cps.map((c) => c.toString(16).padStart(4, '0')).join('_')}.svg`;
+}
+
+// Emoji (0.40): the board's fonts have none (they would show as '?'). A label that starts with one gets it
+// as its colour icon ("🧱 Brick" -> a brick picture + "Brick"); any other emoji in a label is dropped.
+// The picture is Noto from the asset site, so it looks the same whatever device runs the app; offline,
+// the device's own emoji font draws it.
+const EMOJI = /(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)/u;
+const EMOJI_ALL = new RegExp(EMOJI.source, 'gu');
+const EMOJI_ONLY = new RegExp(`^(?:${EMOJI.source})+$`, 'u');
+export function splitEmoji(label) {  // -> { emoji: the leading one or '', label: the rest without emoji }
+  if (typeof label !== 'string') return { emoji: '', label };
+  const t = label.trimStart(), m = t.match(new RegExp(`^(?:${EMOJI.source})`, 'u'));
+  const rest = (m ? t.slice(m[0].length) : label).replace(EMOJI_ALL, '').replace(/\s{2,}/g, ' ').trim();
+  return { emoji: m ? m[0] : '', label: m || EMOJI_ALL.test(label) ? rest : label };
+}
+
 // A picture -> rgba4444 (SPEC 6): a colour thumbnail, size x size, fitted and centred, per pixel two
 // bytes R G | B A (4 bits each), base64. The source: SVG markup, an image URL / data URL, or a canvas.
-export async function thumbToRgba4444(src, size = 32) {
+export async function thumbToRgba4444(src, size = 32, assetBase) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d', { willReadFrequently: true });
   let img = src, url = null;
-  if (typeof src === 'string') {
+  if (typeof src === 'string' && EMOJI_ONLY.test(src.trim())) {  // an emoji: its Noto picture, else the device's emoji font
+    img = null;
+    const noto = [...src.trim().matchAll(EMOJI_ALL)].length === 1 ? notoUrl(src, assetBase) : '';
+    if (noto) {
+      try { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = noto; await im.decode(); img = im; }
+      catch (e) { console.warn('espPanel: no Noto picture for', src.trim(), '- drawing it with the device font', e); }
+    }
+    if (!img) {
+      g.font = `${Math.round(size * 0.86)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(src.trim(), size / 2, size / 2 + size * 0.04);
+    }
+  } else if (typeof src === 'string') {
     let s2 = src.trim();
     if (s2.startsWith('<svg')) {
       if (!/<svg[^>]*\swidth=/.test(s2)) s2 = s2.replace(/<svg/, `<svg width="${size}" height="${size}"`);
@@ -110,8 +223,10 @@ export async function thumbToRgba4444(src, size = 32) {
     await img.decode();
   }
   try {
-    const w = img.naturalWidth ?? img.width, h = img.naturalHeight ?? img.height, k = Math.min(size / w, size / h);
-    g.drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+    if (img) {
+      const w = img.naturalWidth ?? img.width, h = img.naturalHeight ?? img.height, k = Math.min(size / w, size / h);
+      g.drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+    }
     const px = g.getImageData(0, 0, size, size).data;
     const out = new Uint8Array(size * size * 2);
     const q = (v) => Math.round(v / 17);
@@ -171,22 +286,65 @@ export function createPanelLink(opts) {
   function report(message) { onStatusCb({ state, message, device: device?.device ?? null, transport: transport?.kind ?? null }); }
 
   const msgListeners = new Set(); // the connect controls keep the last message to show it
-  // A short note after a connect the user asked for ("Board connected" / "Took the board from X") and
-  // when another app takes it ("X took the board"). opts.toast: false = none, a function(text) = the
-  // app's own toast; else a small one of ours (bottom centre, the app's font, gone after 3 s).
-  function toast(text) {
+  // ---- the connect controls' and toast's look: ONE stylesheet, every rule inside :where() (no weight),
+  // so an app's own CSS on the .esp-connect* / .esp-toast classes wins without !important. The state
+  // colours are CSS variables: --esp-ok (linked), --esp-wait (connecting, retrying), --esp-off (off,
+  // taken), --esp-bad (in use, version); --esp-c is the current one. data-state / data-size / data-look
+  // are on .esp-connect; data-kind on .esp-toast.
+  let connectStyled = false;
+  function connectStyle() {
+    if (connectStyled || typeof document === 'undefined') return;
+    connectStyled = true;
+    const st = document.createElement('style');
+    st.dataset.espConnect = '';
+    st.textContent = `
+:where(.esp-connect){display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit;
+  --esp-ok:#2ecc71;--esp-wait:#f0a020;--esp-off:#888888;--esp-bad:#e74c3c;--esp-c:var(--esp-off);
+  --esp-dot:9px;--esp-pad:2px 8px;--esp-radius:6px;--esp-size:inherit}
+:where(.esp-connect-compact){display:inline-flex}
+:where(.esp-connect[data-state=linked]){--esp-c:var(--esp-ok)}
+:where(.esp-connect[data-state=connecting],.esp-connect[data-state=lost]){--esp-c:var(--esp-wait)}
+:where(.esp-connect[data-state=busy],.esp-connect[data-state=version]){--esp-c:var(--esp-bad)}
+:where(.esp-connect[data-size=small]){--esp-dot:7px;--esp-pad:1px 6px;--esp-radius:5px;--esp-size:12px}
+:where(.esp-connect[data-size=large]){--esp-dot:11px;--esp-pad:5px 12px;--esp-radius:8px;--esp-size:15px}
+:where(.esp-connect button){font:inherit;font-size:var(--esp-size);color:inherit;background:transparent;
+  border:1px solid currentColor;border-radius:var(--esp-radius);padding:var(--esp-pad);cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;line-height:1.2}
+:where(.esp-connect[data-look=soft] .esp-connect-button){background:color-mix(in srgb,var(--esp-c) 18%,transparent);
+  border-color:color-mix(in srgb,var(--esp-c) 50%,transparent)}
+:where(.esp-connect[data-look=filled] .esp-connect-button){color:#fff;background:var(--esp-c);border-color:var(--esp-c)}
+:where(.esp-connect[data-look=plain] button){border-color:transparent}
+:where(.esp-connect-dot){display:inline-block;width:var(--esp-dot);height:var(--esp-dot);border-radius:50%;flex:none;background:var(--esp-c)}
+:where(.esp-connect-compact[data-look=filled] .esp-connect-dot){background:#fff}
+:where(.esp-connect-msg){opacity:.7}
+:where(.esp-connect-icon){display:inline-flex}
+:where(.esp-connect-icon svg){display:block}
+:where(.esp-toast){position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;
+  background:#222;color:#fff;padding:8px 14px;border-radius:8px;font:inherit;font-size:14px;
+  box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none;
+  border-left:4px solid var(--esp-toast-c,#888888)}
+:where(.esp-toast[data-kind=ok]){--esp-toast-c:#2ecc71}
+:where(.esp-toast[data-kind=warn]){--esp-toast-c:#f0a020}
+:where(.esp-toast[data-shown]){opacity:1}`;
+    document.head.prepend(st);  // first in <head>: the app's own sheets come after it
+  }
+
+  // A short note after a connect the user asked for ("Board connected" / "Took the board from X": kind
+  // 'ok') and when another app takes it ("X took the board": kind 'info'). opts.toast: false = none,
+  // a function(text, kind) = the app's own toast (kind 'ok' | 'info' | 'warn', to colour it); else a
+  // small one of ours (bottom centre, the app's font, gone after 3 s).
+  function toast(text, kind = 'info') {
     if (opts.toast === false) return;
-    if (typeof opts.toast === 'function') { safe(opts.toast)(text); return; }
+    if (typeof opts.toast === 'function') { safe(opts.toast)(text, kind); return; }
     if (typeof document === 'undefined' || !document.body) return;
+    connectStyle();
     const t = document.createElement('div');
     t.className = 'esp-toast';
+    t.dataset.kind = kind;
     t.textContent = text;
-    t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;'
-      + 'background:#222;color:#fff;padding:8px 14px;border-radius:8px;font:inherit;font-size:14px;'
-      + 'box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none';
     document.body.append(t);
-    requestAnimationFrame(() => { t.style.opacity = '1'; });
-    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+    requestAnimationFrame(() => { t.dataset.shown = ''; });
+    setTimeout(() => { delete t.dataset.shown; setTimeout(() => t.remove(), 300); }, 3000);
   }
   function status(s, message = '') {
     state = s;
@@ -357,7 +515,8 @@ export function createPanelLink(opts) {
   //   An https page that never paired: unknown, so the control stays shown (the first pick needs it).
   // While the link itself is retrying ('lost'), its retries are the check: hidden until it links.
   const awayCheck = { seen: undefined, timer: 0, busy: false, opts: new Set(), asked: false, since: 0, bleWait: null };
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) awayKick(); });
+  const onVisible = () => { if (!document.hidden) awayKick(); };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
   async function boardAnswers(o) {
     if (wsOk()) {
       const u = new URL((o.url ?? load('ws', '') ?? '') || `ws://${o.host ?? 'esp32-lab.local'}:82/panel`);
@@ -367,24 +526,42 @@ export function createPanelLink(opts) {
     }
     const id = load('ble', '');
     if (!id || !navigator.bluetooth?.getDevices) return null;
-    const dev = (await navigator.bluetooth.getDevices()).find((d) => d.id === id);
-    if (!dev) return null;
+    // keep ONE device object: getDevices() gives a new copy each call, and Chrome stops the listening
+    // below when the copy it runs on is thrown away (before 7a1ed27+1 the check kept none: the button
+    // stayed hidden on a live site with the board on)
+    let dev = awayCheck.dev?.id === id ? awayCheck.dev : null;
+    if (!dev) {
+      dev = (await navigator.bluetooth.getDevices()).find((d) => d.id === id);
+      if (!dev) return null;
+      awayCheck.dev = dev; awayCheck.heard = undefined;
+    }
     if (dev.gatt.connected) return true;
-    // best: hear the board's own Bluetooth announcement (it sends one all the time while on), with no
-    // connect at all. Chrome allows it only with chrome://flags "Experimental Web Platform features";
-    // without it, the connect try below.
+    // best: hear the board's own Bluetooth announcement (it sends several a second while on and free),
+    // with no connect at all. Chrome allows it only with the two chrome://flags (INTEGRATING step 4);
+    // without them, the connect try below.
     if (awayCheck.heard !== 'no' && typeof dev.watchAdvertisements === 'function') {
       if (awayCheck.heard === undefined) {
-        try {
-          dev.addEventListener('advertisementreceived', () => { const was = awayCheck.lastAd; awayCheck.lastAd = Date.now(); if (!was || Date.now() - was > 5000) awayKick(); });
-          await dev.watchAdvertisements();
-          awayCheck.heard = 'yes';
-          awayCheck.lastAd = 0;
-          await new Promise((r) => setTimeout(r, 2500));  // the first announcements arrive within a second
-        } catch { awayCheck.heard = 'no'; }
+        dev.addEventListener('advertisementreceived', () => {
+          const was = awayCheck.lastAd; awayCheck.lastAd = Date.now(); awayCheck.heard = 'yes';
+          if (!was || Date.now() - was > 5000) awayKick();
+        });
+        awayCheck.heard = 'starting'; awayCheck.lastAd = 0;
       }
-      if (awayCheck.heard === 'yes') return Date.now() - (awayCheck.lastAd ?? 0) < 5000;
+      // nothing heard for 30 s while listening: start the listening again (a watch Chrome dropped
+      // without saying would otherwise keep the button hidden for good)
+      if (dev.watchingAdvertisements && Date.now() - Math.max(awayCheck.lastAd || 0, awayCheck.watchFrom || 0) > 30000) awayCheck.watchCtl?.abort();
+      if (!dev.watchingAdvertisements) {  // first time, or Chrome stopped it (a link came and went)
+        awayCheck.watchCtl = new AbortController();
+        try { await dev.watchAdvertisements({ signal: awayCheck.watchCtl.signal }); awayCheck.watchFrom = Date.now(); if (awayCheck.heard !== 'yes') awayCheck.heard = 'starting'; }
+        catch { awayCheck.heard = 'no'; }
+        if (awayCheck.heard === 'starting') await new Promise((r) => setTimeout(r, 2500));  // the first announcements come within a second
+      }
+      if (Date.now() - (awayCheck.lastAd || 0) < 5000) return true;
+      // nothing heard: the board is off, or (in a Chrome that listens but delivers nothing) unknown, so
+      // the connect try below decides, until an announcement arrives
+      if (awayCheck.heard === 'yes') return false;
     }
+    if (state === 'lost') return false;   // retrying: the link's own tries; nothing heard means away
     if (awayCheck.bleWait) return false;  // the last try is still waiting: never two at once
     const letGo = () => { try { if (transport?.kind !== 'bluetooth' && dev.gatt.connected) dev.gatt.disconnect(); } catch (e) { console.warn('espPanel: let go', e); } };
     // a try that answers late is let go too: a check must never keep the board's one Bluetooth link
@@ -395,17 +572,21 @@ export function createPanelLink(opts) {
       ok(false);
     }, 4000))]);
   }
+  // off: the check decides. lost (retrying): only the listening, which costs nothing (the retries are
+  // the connect tries); before 0.33's client a 'lost' button was always hidden, so a board that was on
+  // but refused the quiet reconnect (its one Bluetooth link held elsewhere) never showed its button
+  const checkNow = () => state === 'off' || state === 'lost';
   function awayKick(delay = 0) {
     clearTimeout(awayCheck.timer);
-    if (!awayCheck.opts.size || state !== 'off') return; // linked / linking: the link says it all
+    if (!awayCheck.opts.size || !checkNow()) return; // linked / linking: the link says it all
     if (typeof document !== 'undefined' && document.hidden) return; // resumes when the page is in front
     awayCheck.timer = setTimeout(async () => {
-      if (!awayCheck.opts.size || awayCheck.busy || state !== 'off' || (typeof document !== 'undefined' && document.hidden)) return; // the last such control may be gone
+      if (!awayCheck.opts.size || awayCheck.busy || !checkNow() || (typeof document !== 'undefined' && document.hidden)) return; // the last such control may be gone
       awayCheck.busy = true;
       let r;
       try { r = await boardAnswers([...awayCheck.opts][0]); } catch (e) { console.warn('espPanel: board check', e); r = null; }
       awayCheck.busy = false;
-      if (state !== 'off') return;
+      if (!checkNow()) return;
       if (r !== awayCheck.seen) { awayCheck.seen = r; awayCheck.since = Date.now(); redrawControls(); }
       awayKick(awayCheck.heard === 'yes' ? 3000  // only reading the last announcement: cheap
         : r ? (wsOk() ? 10000 : 60000) : Date.now() - awayCheck.since > 120000 ? 10000 : 3000);
@@ -414,7 +595,7 @@ export function createPanelLink(opts) {
   // shown or hidden, for a control with hideWhenAway
   function boardShown() {
     if (state === 'linked' || state === 'busy' || state === 'taken' || state === 'version') return true;
-    if (state === 'lost') return false;                                   // its retries are the check
+    if (state === 'lost') return awayCheck.seen === true && awayCheck.heard === 'yes'; // retrying: shown while the board is heard
     if (state === 'connecting') return awayCheck.seen === true || awayCheck.asked; // a quiet autoConnect stays hidden
     return awayCheck.seen === true || awayCheck.seen === null;            // off: the check's answer (null: cannot know)
   }
@@ -442,6 +623,7 @@ export function createPanelLink(opts) {
   //   short word (Connect / Connecting… / Retrying… / Board / Take over); the full state is its tooltip.
   //   Clicking it does what the state needs; when linked it disconnects, or calls opts.onLinkedClick
   //   (e.g. open the app's ESP settings) when the app gives one.
+  // connectButton also takes iconOnly: true (a board icon + the state dot, the word as the tooltip).
   // Anywhere the app likes: a header, a footer, a menu (pass that element). Both take
   // size: 'small' | 'medium' | 'large' and look: 'outline' | 'soft' | 'filled' | 'plain', and
   // hideWhenAway: true to show only while the board is on (a quick check, below).
@@ -453,24 +635,16 @@ export function createPanelLink(opts) {
     const title = o.title ?? 'Board';
     if (L.linked === undefined) L.linked = title;
     let lastMsg = '';
+    connectStyle();
     const root = document.createElement(compact ? 'span' : 'div');
     root.className = compact ? 'esp-connect esp-connect-compact' : 'esp-connect';
-    root.style.cssText = `display:${compact ? 'inline-flex' : 'flex'};flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit`;
     // size 'small' | 'medium' | 'large', look 'outline' (the app's colours) | 'soft' (a tint of the state's
-    // colour) | 'filled' (the state's colour, white text) | 'plain' (no border: a menu item): pick per app
-    const SZ = { small: ['12px', '1px 6px', 7, '5px'], medium: ['', '2px 8px', 9, '6px'], large: ['15px', '5px 12px', 11, '8px'] }[o.size ?? 'medium'] ?? ['', '2px 8px', 9, '6px'];
-    const look = o.look ?? 'outline';
-    root.dataset.size = o.size ?? 'medium'; root.dataset.look = look;
-    const stateCol = () => state === 'linked' ? '#2ecc71' : state === 'connecting' || state === 'lost' ? '#f0a020' : state === 'off' || state === 'taken' ? '#888888' : '#e74c3c';
-    const btn = (cls, text, fn, main = true) => {
+    // colour) | 'filled' (the state's colour, white text) | 'plain' (no border: a menu item): pick per app.
+    // The look itself is the stylesheet above (connectStyle): restyle it with the app's own CSS.
+    root.dataset.size = o.size ?? 'medium'; root.dataset.look = o.look ?? 'outline';
+    const btn = (cls, text, fn) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = fn;
-      const c = stateCol();
-      const skin = look === 'plain' ? 'color:inherit;background:transparent;border:1px solid transparent'
-        : !main || look === 'outline' ? 'color:inherit;background:transparent;border:1px solid currentColor'
-        : look === 'soft' ? `color:inherit;background:${c}2e;border:1px solid ${c}80`
-        : `color:#fff;background:${c};border:1px solid ${c}`;
-      b.style.cssText = `font:inherit;${SZ[0] ? `font-size:${SZ[0]};` : ''}${skin};border-radius:${SZ[3]};padding:${SZ[1]};cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2`;
       return b;
     };
     const take = () => { awayCheck.asked = true; takeNext = true; want = true; holder = null; retry = 0; reconnect(); };
@@ -479,14 +653,12 @@ export function createPanelLink(opts) {
       root.dataset.state = state;
       if (o.hideWhenAway) {
         const show = boardShown();
-        root.style.display = show ? (compact ? 'inline-flex' : 'flex') : 'none';
+        root.style.display = show ? '' : 'none';  // the one inline style: hidden must win over the app's display rules
         root.dataset.away = show ? '' : '1';
         if (!show) return;
       }
       const dot = document.createElement('span');
       dot.className = 'esp-connect-dot';
-      const col = look === 'filled' && compact ? '#fff' : stateCol();
-      dot.style.cssText = `display:inline-block;width:${SZ[2]}px;height:${SZ[2]}px;border-radius:50%;flex:none;background:${col}`;
       const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : '';
       const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
       const words = state === 'linked' ? `${title}: linked${via ? ` (${via})` : ''}`
@@ -506,7 +678,13 @@ export function createPanelLink(opts) {
           : [L.connect, () => connectAuto(o), ''];
         const b = btn('esp-connect-button', '', act);
         const w = document.createElement('span'); w.className = 'esp-connect-word'; w.textContent = word;
-        b.append(dot, w);
+        if (o.iconOnly) {  // a small board icon + the state dot; the word is the tooltip and the accessible name
+          const ic = document.createElement('span');
+          ic.className = 'esp-connect-icon';
+          ic.innerHTML = BOARD_ICON;
+          b.setAttribute('aria-label', word);
+          b.append(ic, dot);
+        } else b.append(dot, w);
         b.title = [words, lastMsg && state !== 'version' && lastMsg !== 'turned off' ? lastMsg : '', hint].filter(Boolean).join(' · ');
         if (!act) b.disabled = true;
         root.append(b);
@@ -522,8 +700,8 @@ export function createPanelLink(opts) {
       else if (state === 'busy' || state === 'taken') root.append(btn('esp-connect-button', L.connect, take)); // Connect takes it
       else if (state !== 'version') {
         root.append(btn('esp-connect-button', L.connect, () => connectAuto(o)));
-        if ((o.via ?? 'auto') === 'auto' && wsOk() && bleOk()) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' }), false));
-        if (state === 'off' && lastMsg && lastMsg !== 'turned off') { const m = document.createElement('span'); m.className = 'esp-connect-msg'; m.style.opacity = '0.7'; m.textContent = lastMsg; root.append(m); }
+        if ((o.via ?? 'auto') === 'auto' && wsOk() && bleOk()) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' })));
+        if (state === 'off' && lastMsg && lastMsg !== 'turned off') { const m = document.createElement('span'); m.className = 'esp-connect-msg'; m.textContent = lastMsg; root.append(m); }
       }
     };
     const onMsg = (m) => { lastMsg = m; };
@@ -535,6 +713,10 @@ export function createPanelLink(opts) {
     return { element: root, redraw: draw, remove() { controls.delete(draw); msgListeners.delete(onMsg); awayCheck.opts.delete(o); root.remove(); } };
   }
   const connectButton = (container, o = {}) => connectControl(container, { ...o, compact: true });
+  // the board, as a small outline (currentColor): a screen in a case with a cable
+  const BOARD_ICON = '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" '
+    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="16" rx="2"/>'
+    + '<rect x="8.5" y="5" width="7" height="8" rx="0.5"/><path d="M12 18.5v3"/></svg>';
   function applyPlacement(ids) {
     const next = new Set(ids);
     for (const p of knownPanels.values()) {
@@ -557,18 +739,41 @@ export function createPanelLink(opts) {
     if (!id) { id = await sha6('thumb|' + key + '|' + (device?.icon?.size ?? 32)); iconIdOf.set('thumb|' + key, id); iconSrc.set(id, { thumb: t }); }
     return id;
   }
+  async function glyphId(icon, color) {  // 'ms:name' -> an icon id; the glyph is drawn when the board asks for it
+    const name = icon.slice(3).trim(), key = 'ms|' + name + '|' + (color ?? '');
+    let id = iconIdOf.get(key);
+    if (!id) { id = await sha6(key + '|' + (device?.icon?.size ?? 32)); iconIdOf.set(key, id); iconSrc.set(id, { glyph: name, color }); }
+    return id;
+  }
+  async function tintedSvgId(svg, color) {  // the app's SVG in one colour (iconColor)
+    const key = 'tint|' + color + '|' + svg;
+    let id = iconIdOf.get(key);
+    if (!id) { id = await sha6(key + '|' + (device?.icon?.size ?? 32)); iconIdOf.set(key, id); iconSrc.set(id, { svg, color }); }
+    return id;
+  }
+  async function svgId(svg) {  // the app's SVG (drawn in the ink colour) -> an icon id
+    let id = iconIdOf.get(svg);
+    if (!id) { id = await sha6(svg + '|' + (device?.icon?.size ?? 32)); iconIdOf.set(svg, id); iconSrc.set(id, svg); }
+    return id;
+  }
+  const isMs = (v) => typeof v === 'string' && v.startsWith('ms:');
+  const isLucide = (v) => typeof v === 'string' && v.startsWith('lucide:');
+  // 'lucide:<name>' -> the icon's SVG from the asset site (null if it is not there: the control shows no icon)
+  const lucideOf = (icon) => lucideSvg(icon.slice(7), opts.assetBase).catch((e) => { console.warn('espPanel:', e.message); return null; });
   async function prepareItems(items) {
     const out = [];
     for (const it of items ?? []) {
       const c = { ...it };
-      if (c.svg) {
-        let id = iconIdOf.get(c.svg);
-        if (!id) { id = await sha6(c.svg + '|' + (device?.icon?.size ?? 32)); iconIdOf.set(c.svg, id); iconSrc.set(id, c.svg); }
-        c.icon = id;
-        delete c.svg;
-      }
+      const color = typeof c.iconColor === 'string' ? c.iconColor : undefined; delete c.iconColor;
+      { const e = splitEmoji(c.label); if (e.label !== c.label) c.label = e.label; if (e.emoji && !c.icon && !c.svg && !c.thumb) c.thumb = e.emoji; }
+      if (!c.svg && isLucide(c.icon)) { const svg = await lucideOf(c.icon); delete c.icon; if (svg) c.svg = svg; }
+      if (!c.svg && isMs(c.icon)) c.icon = await glyphId(c.icon, color);
+      if (c.svg && color) { c.icon = await tintedSvgId(c.svg, color); delete c.svg; }
+      if (c.svg) { c.icon = await svgId(c.svg); delete c.svg; }
       if (c.thumb) { c.icon = await thumbId(c.thumb); delete c.thumb; }  // a colour thumbnail (SPEC 6 rgba4444)
-      if (Array.isArray(c.options)) c.options = await Promise.all(c.options.map(async (o) => (o?.thumb ? (({ thumb, ...rest }) => rest)({ ...o, icon: await thumbId(o.thumb) }) : o)));
+      if (Array.isArray(c.options)) c.options = c.options.map((o) => { if (!o || typeof o !== 'object') return o; const e = splitEmoji(o.label); return e.label === o.label ? o : { ...o, label: e.label, ...(e.emoji && !o.icon && !o.thumb ? { thumb: e.emoji } : {}) }; });
+      if (Array.isArray(c.options)) c.options = await Promise.all(c.options.map(async (o) => { if (!isLucide(o?.icon)) return o; const svg = await lucideOf(o.icon); const { icon, iconColor, ...rest } = o; return svg ? { ...rest, icon: iconColor ? await tintedSvgId(svg, iconColor) : await svgId(svg) } : rest; }));
+      if (Array.isArray(c.options)) c.options = await Promise.all(c.options.map(async (o) => (o?.thumb ? (({ thumb, ...rest }) => rest)({ ...o, icon: await thumbId(o.thumb) }) : isMs(o?.icon) ? (({ iconColor, ...rest }) => rest)({ ...o, icon: await glyphId(o.icon, o.iconColor) }) : o)));
       if (c.items) c.items = await prepareItems(c.items);
       out.push(c);
     }
@@ -587,10 +792,17 @@ export function createPanelLink(opts) {
       try { items = typeof p.items === 'function' ? p.items() : p.items; } catch (e) { console.error('espPanel: items() failed for', p.id, e); }
       const page = { id: p.id, title: p.title ?? p.id, items: await prepareItems(items) };
       try { const h = typeof p.header === 'function' ? p.header() : p.header; if (h) page.header = String(h); } catch (e) { console.error('espPanel: header() failed for', p.id, e); }
+      try {  // back: true | '<event id>' | {id, label}: a Back in the board's header bar on this page
+        const b = typeof p.back === 'function' ? p.back() : p.back;
+        if (b === true || typeof b === 'string') page.back = b;
+        else if (b && typeof b === 'object') page.back = { id: b.id ?? 'esp.back', ...(b.label ? { label: String(b.label) } : {}) };
+      } catch (e) { console.error('espPanel: back() failed for', p.id, e); }
       pages.push(page);
     }
     // no pages: still send the (empty) layout, so the device drops the old one and shows its splash
     const msg = { t: 'layout', rev: ++rev, pages };
+    try { if ((typeof opts.tabs === 'function' ? opts.tabs() : opts.tabs) === false) msg.tabs = false; } catch (e) { console.warn('espPanel: tabs()', e); } // no tab strip: the app moves between pages (showPage)
+    try { if ((typeof opts.headerSize === 'function' ? opts.headerSize() : opts.headerSize) === 'small') msg.headerSize = 'small'; } catch (e) { console.warn('espPanel: headerSize()', e); } // a compact header: more room for controls (0.39)
     try { const th = typeof opts.theme === 'function' ? opts.theme() : opts.theme; if (th) msg.theme = th; } catch (e) { console.warn('espPanel: theme()', e); }
     try {  // the skin (SPEC 5.3): the app's, then the user's own changes for this app on top
       const sk = typeof opts.skin === 'function' ? opts.skin() : opts.skin, mine = skinOverride();
@@ -631,7 +843,11 @@ export function createPanelLink(opts) {
       if (!svg) continue;
       const colour = (device?.icon?.formats ?? []).includes('rgba4444');
       try {
-        if (svg.thumb !== undefined && colour) batch.push({ id, size, format: 'rgba4444', data: await thumbToRgba4444(svg.thumb, size) });
+        if (svg.glyph !== undefined && svg.color && colour) batch.push({ id, size, format: 'rgba4444', data: await thumbToRgba4444(await glyphCanvas(svg.glyph, size, opts.iconFont, svg.color), size) });
+        else if (svg.glyph !== undefined) batch.push({ id, size, format: 'a4', data: await glyphToA4(svg.glyph, size, opts.iconFont) });
+        else if (svg.svg !== undefined && colour) batch.push({ id, size, format: 'rgba4444', data: await thumbToRgba4444(await tintedSvgCanvas(svg.svg, size, svg.color), size) });
+        else if (svg.svg !== undefined) batch.push({ id, size, format: 'a4', data: await svgToA4(svg.svg, size) });  // an older board: in the ink colour
+        else if (svg.thumb !== undefined && colour) batch.push({ id, size, format: 'rgba4444', data: await thumbToRgba4444(svg.thumb, size, opts.assetBase) });
         else if (svg.thumb !== undefined) batch.push({ id, size, format: 'a4', data: await svgToA4(typeof svg.thumb === 'string' && svg.thumb.trim().startsWith('<svg') ? svg.thumb : '<svg/>', size) });  // an older board: the outline only
         else batch.push({ id, size, format: 'a4', data: await svgToA4(svg, size) });
       }
@@ -672,11 +888,13 @@ export function createPanelLink(opts) {
         {
           const from = m.took?.app?.name ?? '';  // this connect took the board from that app
           status('linked', from ? `took the board from ${from}` : '');
-          if (awayCheck.asked) toast(from ? `Took the board from ${from}` : 'Board connected');  // a connect the user asked for
+          if (awayCheck.asked) toast(from ? `Took the board from ${from}` : 'Board connected', 'ok');  // a connect the user asked for
           awayCheck.asked = false;
         }
         sync();
+        if (motionRate) sendNow({ t: 'motion', rate: motionRate }); // tilt was on: on again after a reconnect
         break;
+      case 'motion': try { motionCb?.(m); } catch (e) { console.error('espPanel: motion callback', e); } break;
       case 'need': sendIcons(m.icons ?? []); break;
       case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); break;
       case 'shown': imageDone(m.id, m); break;
@@ -690,12 +908,22 @@ export function createPanelLink(opts) {
       case 'error':
         if ((m.code === 'busy' || m.code === 'taken') && m.for && m.for !== app.id) break; // meant for another app on a shared Bluetooth link
         if (m.code === 'busy' && taking) break; // the "busy" sent on connect, before our take-over hello landed
-        if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`); }
+        if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`, 'info'); }
         if (m.code === 'busy' || m.code === 'taken') { refused(m.code, m.msg ?? '', m.holder ?? null); break; }
         if (m.code === 'bad-image') for (const id of imgQ.keys()) imageDone(id, null);
         onStatusCb({ state, message: `device: ${m.code} ${m.msg ?? ''}`, device: device?.device ?? null, transport: transport?.kind ?? null }); break;
       default: if (m.t?.startsWith('_')) onEvent(m); // dev-only answers (SPEC 8.2), for tests
     }
+  }
+
+  // ---- tilt (SPEC: Tilt, 0.39) ----
+  // motion(10, ({x, y, z, roll, pitch}) => ...): readings a second (1..20) and what to do with each; motion(0) stops.
+  // Kept across reconnects; the board stops by itself when the link drops.
+  let motionRate = 0, motionCb = null;
+  function motion(rate, cb) {
+    motionRate = rate > 0 ? Math.min(20, Math.max(1, Math.round(rate))) : 0;
+    motionCb = motionRate ? (cb ?? motionCb) : null;
+    if (state === 'linked') sendNow({ t: 'motion', rate: motionRate });
   }
 
   // ---- link up / down ----
@@ -854,6 +1082,7 @@ export function createPanelLink(opts) {
     get skinOverride() { return skinOverride(); }, // the user's skin changes for this app
     setSkinOverride,                              // setSkinOverride({ radius: 0, buttons: 'outline' }); null = back to the app's
     showPage,
+    motion,                                   // motion(rate, cb): tilt readings {x, y, z, roll, pitch}; motion(0) stops (0.39)
     takeOver: () => { takeNext = true; want = true; holder = null; retry = 0; reconnect(); }, // after 'busy': take the device on purpose
     get holder() { return holder; }, // after 'busy': { app: {id, name}, via, for_s }
     placementControl,
@@ -862,7 +1091,11 @@ export function createPanelLink(opts) {
     get state() { return state; },
     get device() { return device; },
     get onDevice() { return new Set(onDevice); },
-    destroy() { disconnect(); clearInterval(keepAlive); },
+    destroy() {
+      disconnect(); clearInterval(keepAlive);
+      clearTimeout(awayCheck.timer); awayCheck.opts.clear(); awayCheck.watchCtl?.abort();   // the board check stops with the link
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+    },
     _send: sendNow, // tests only (dev messages, SPEC 8.2)
   };
 }

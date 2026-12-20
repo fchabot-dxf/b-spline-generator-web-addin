@@ -326,9 +326,13 @@ aside {
 }
 
 /* ONE Fusion-mode switch (body.fusion-mode, main.js onFusionDetected): .fusion-only shows in Fusion only (Send ▾, From Fusion),
-   .web-only everywhere but Fusion (Full screen). Neither sets a display value: the element keeps its own. */
+   .web-only everywhere but Fusion (Full screen). Neither sets a display value: the element keeps its own. Settings > Connect
+   ESP panel's "Connect (Bluetooth)" is web-only too (2026-12-20: Fusion's browser has navigator.bluetooth but no picker, "no
+   device chosen"; Wi-Fi stays): the client draws that button itself (link.connectControl, .esp-connect-alt) with no class of
+   ours, so it is named in the same rule. */
 body:not(.fusion-mode) .fusion-only { display: none !important; }
-body.fusion-mode .web-only { display: none !important; }
+body.fusion-mode .web-only,
+body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 /* Send targets (seat A 2026-10-14): the Send ▾ menu (a .fusion-only) */
 .send-menu-wrap { display: inline-flex; position: relative; }
 #btnSendMenu {

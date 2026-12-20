@@ -1,28 +1,103 @@
 /**
- * main/esp-panel-menu.js -- the ESP panel's MENU page (Palette role): browse the sidebar on the board.
+ * main/esp-panel-menu.js -- the ESP panel's MENU (Palette role, outside the 2D editor): the board's HOME and the one tree
+ * every board page outside the editor lives in (Fred 2026-12-20: "I'd want the home menu to be the root of the menu, not a
+ * panel"). ONE page (MENU_PAGE_ID) whose header and items follow the place in the tree, so the board shows no tab strip
+ * outside the editor and the whole screen goes to rows; the client's own navigation carries it (items / header as
+ * functions, a new layout when the place changes).
  *
- *   level 0  the sidebar's branches (main/sidebar-tabs.js SIDEBAR_TABS, its order), each that has a section on the page now
- *   level 1  that branch's sections, in the sidebar's own order (the sections the page shows now: a section the app hides
- *            itself is left out; a folded one is listed, folding is only how the sidebar is scrolled)
- *   level 2  that section's controls: main/esp-panel-items.js sectionItems, the one generator, the user's overrides applied
- * with Back at each level (Back on level 0 closes the Menu). GENERATED from SIDEBAR_TABS and the live sidebar markup, never
- * a hand list: a section added later is listed by itself (tabOfSection puts an unlisted one in its branch).
- *
- * The client's own navigation carries it: every Palette page starts with a "Menu" row (menuRow); its tap opens the Menu,
- * the Palette context's other pages step aside (`when`) and the Menu page comes to the front (showPage). Picking a
- * section is a touch on that section (main/esp-panel.js touchSection): it becomes the focus and ESP_PANEL_RULES apply.
+ *   root     HOME: the always-there actions (ESP_HOME_ACTIONS, the user's `home` list in the overrides: a board tap is the
+ *            real button's click, its enabled state the real button's), then ONE list: "My controls" (while a pin is on
+ *            the page; otherwise the hint text "Pin controls in Settings" above the list), the sidebar's branches
+ *            (main/sidebar-tabs.js SIDEBAR_TABS, its order, each that has a section on the page now), "3D view"
+ *   mine     My controls (main/esp-panel-pins.js pinItems)
+ *   branch   that branch's sections, in the sidebar's own order (a section the app hides itself is left out; a folded one
+ *            is listed, folding is only how the sidebar is scrolled)
+ *   section  that section's controls: main/esp-panel-items.js sectionItems, the one generator, the user's overrides applied
+ *   view3d   the 3D preview picture (the Preview role's image, fed while this level shows)
+ * Back steps up one level (MENU_LEVELS `up`) and every chain ends at the root; the root has no Back. HOW Back is drawn is
+ * ONE switch, ESP_MENU_BACK: 'header' (Fred 2026-12-20: a plain "‹" left of the header text in the board's title bar,
+ * esp32-lab 09b6265 Palette 0.33: the page's profile `back` { action, when }, its tap sent as `${page id}.back` =
+ * MENU_IDS.back) or 'row' (a Back button first on the page, for a board before 0.33).
+ * GENERATED from SIDEBAR_TABS and the live sidebar markup, never a hand list: a section added later is listed by itself
+ * (tabOfSection puts an unlisted one in its branch).
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { SIDEBAR_TABS, sectionKey, tabOfSection } from './sidebar-tabs.js';
+import { emojiText } from '../core/noto-emoji.js'; // a Noto picture reads as its emoji (Home's words stay plain: the glyph is cut)
 
 export const MENU_PAGE_ID = 'esp.menu';
-/** The board's events on the Menu's widgets (and the Menu rows on the other pages) go to the adapter's run with this. */
+/** The board's events on the Menu's widgets go to the adapter's run with this. */
 export const MENU_ACTION = 'esp.menu';
-/** State keys the session's adapter answers: the Menu is open; the rows of the branch / section lists. */
-export const MENU_OPEN = 'esp.menu.open';
-export const MENU_IDS = Object.freeze({ back: 'esp.menu.back', branches: 'esp.menu.branches', sections: 'esp.menu.sections', row: 'esp.menu.row.' });
+export const MENU_IDS = Object.freeze({ back: 'esp.menu.back', root: 'esp.menu.root', sections: 'esp.menu.sections' });
 export const MENU_HEADER = 'Menu';
-export const MENU_ROW_LABEL = 'Menu';
+/** DECLARED: how Back is drawn ('row' | 'header', see the header). Moving to the title bar's "‹" is this one line (and the
+ *  re-vendored client that draws it). */
+export const ESP_MENU_BACK = 'header';
+export const ESP_MENU_BACK_MODES = Object.freeze({
+  row: Object.freeze({ row: true, pageBack: false }),
+  header: Object.freeze({ row: false, pageBack: true }),
+});
+/** Session key: the place is below the root (the title bar's Back shows only then). */
+export const MENU_DEEP = 'esp.menu.deep';
+const backMode = () => ESP_MENU_BACK_MODES[ESP_MENU_BACK] || ESP_MENU_BACK_MODES.row;
+
+/** DECLARED: the tree's levels: `up` is where Back goes (and what it forgets on the way). */
+export const MENU_LEVELS = Object.freeze({
+  root: Object.freeze({ up: null }),
+  mine: Object.freeze({ up: 'root', header: 'My controls' }),
+  view3d: Object.freeze({ up: 'root', header: '3D view' }),
+  branch: Object.freeze({ up: 'root' }),
+  section: Object.freeze({ up: 'branch' }),
+});
+/** DECLARED: the root list's own rows around the branches (row id -> the level it opens; `when`: 'pins' = only while a
+ *  pin is on the page now). */
+export const MENU_ROOT_ROWS = Object.freeze([
+  Object.freeze({ id: 'esp.mine', label: 'My controls', opens: 'mine', when: 'pins' }),
+  Object.freeze({ branches: true }),
+  Object.freeze({ id: 'esp.view3d', label: '3D view', opens: 'view3d' }),
+]);
+
+/** DECLARED: Home's always-there actions, the defaults of the overrides' `home` list (button ids, in order; Fred
+ *  2026-12-20: "On Home there are things we need always, like the Generate button"). `size: 'wide'`: a whole row. Any
+ *  header / sidebar button can be added in Settings; a button the page does not have now is skipped, never dropped. */
+export const ESP_HOME_ACTIONS = Object.freeze([
+  Object.freeze({ id: 'btnRandomSeed', size: 'wide' }), // the sidebar's pinned green "Generate New Seed"
+  Object.freeze({ id: 'btnGlobalUndo' }),
+  Object.freeze({ id: 'btnGlobalRedo' }),
+]);
+export const HOME_ACTION = 'esp.home';
+export const HOME_PREFIX = 'home:';
+/** Session key prefix: the real button is enabled (Undo / Redo with nothing to undo / redo are not). */
+export const HOME_ENABLED = 'esp.home.on:';
+/** Where Settings finds the buttons Home can hold: the header's and the sidebar's (with an id). */
+export const HOME_CANDIDATES = '.cad-navbar button[id], .cad-sidebar button[id]';
+
+const clean = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+/** A button's words: its aria-label, else its text (a leading glyph / emoji dropped), else its title before a shortcut. */
+export const homeLabel = (b) => clean(b.getAttribute('aria-label'))
+  || clean(emojiText(b.querySelector('.cad-nav-label'))) || clean(emojiText(b)).replace(/^[^\p{L}\p{N}]+/u, '')
+  || clean(String(b.title || '').replace(/\s*\([^)]*\)\s*$/, '')) || b.id;
+/** Home's board items: one row of buttons (a wide one takes its own line), each the real button's click. */
+export function homeItems(ids, doc = document) {
+  const items = (ids || []).map((id) => doc.getElementById(id)).filter((b) => b && b.tagName === 'BUTTON').map((b) => {
+    const look = ESP_HOME_ACTIONS.find((a) => a.id === b.id);
+    return { type: 'button', id: HOME_PREFIX + b.id, label: homeLabel(b).slice(0, 40), action: HOME_ACTION, enabled: HOME_ENABLED + b.id, ...(look?.size ? { size: look.size } : {}) };
+  });
+  return items.length ? [{ type: 'row', items }] : [];
+}
+/** A Home tap: the real button's own click (a disabled one is left alone, as a hand finds it). */
+export function runHome(ev, doc = document) {
+  const id = String(ev.id || '');
+  if (!id.startsWith(HOME_PREFIX) || (ev.kind && ev.kind !== 'tap')) return;
+  const b = doc.getElementById(id.slice(HOME_PREFIX.length));
+  if (b && !b.disabled) b.click();
+}
+/** The session's answer for a HOME_ENABLED key (undefined: not one). */
+export function homeValue(key, doc = document) {
+  if (!String(key).startsWith(HOME_ENABLED)) return undefined;
+  const b = doc.getElementById(String(key).slice(HOME_ENABLED.length));
+  return !!b && !b.disabled;
+}
 
 /** A section the app shows itself (its own hidden / display, not the sidebar's folding). */
 const inApp = (p) => !(p.hidden || p.classList.contains('hidden') || p.style.display === 'none');
@@ -35,53 +110,69 @@ export function menuTree(panels) {
     .filter((b) => b.sections.length);
 }
 
-/** The Menu's state as the board walks it (the session keeps one). */
-export const menuStart = () => ({ open: false, level: 0, branch: null, key: null });
-
-/** The "Menu" row a Palette page starts with (its id carries the page's, so ids stay unique in a layout). */
-export const menuRow = (pageId) => ({ type: 'button', id: `${MENU_IDS.row}${pageId}`, label: MENU_ROW_LABEL, action: MENU_ACTION });
-/** A Palette page's items with its Menu row first. */
-export const withMenuRow = (pageId, items) => [menuRow(pageId), ...items];
+/** The tree's place (the session keeps one; it is remembered while the editor is open). */
+export const menuStart = () => ({ level: 'root', branch: null, key: null });
+/** The place of a section: root > its branch > it. */
+export const sectionPlace = (key) => ({ level: 'section', branch: tabOfSection(key), key });
 
 const back = () => ({ type: 'button', id: MENU_IDS.back, label: 'Back', action: MENU_ACTION });
+/** The menu page's profile `back` ('header' mode: the title bar's plain "‹", no label, below the root; its tap is
+ *  `${MENU_PAGE_ID}.back` = MENU_IDS.back, run as MENU_ACTION), else undefined. */
+export const menuBack = () => (backMode().pageBack ? { action: MENU_ACTION, when: MENU_DEEP } : undefined);
 
-/** The Menu page's items now. `tree`: menuTree; `controls(key)`: a section's board items (the generator). */
-export function menuItems(state, tree, controls, top = []) {
-  if (state.level === 2 && state.key) return [back(), ...controls(state.key)];
-  if (state.level === 1) return [back(), { type: 'list', id: MENU_IDS.sections, bind: MENU_IDS.sections, action: MENU_ACTION }];
-  return [back(), ...top, { type: 'list', id: MENU_IDS.branches, bind: MENU_IDS.branches, action: MENU_ACTION }]; // `top`: rows above the branches (the pins hint)
+/** The Menu page's items now. `parts`: { home() Home's actions, hint() the no-pin hint (or []), mine() My controls,
+ *  controls(key) a section's items, view3d(withBack) the 3D picture }. */
+export function menuItems(state, parts) {
+  if (state.level === 'root') return [...parts.home(), ...parts.hint(), { type: 'list', id: MENU_IDS.root, bind: MENU_IDS.root, action: MENU_ACTION }];
+  const rows = backMode().row ? [back()] : [];
+  if (state.level === 'mine') return [...rows, ...parts.mine()];
+  if (state.level === 'view3d') return [...rows, ...parts.view3d(backMode().row)];
+  if (state.level === 'section' && state.key) return [...rows, ...parts.controls(state.key)];
+  return [...rows, { type: 'list', id: MENU_IDS.sections, bind: MENU_IDS.sections, action: MENU_ACTION }];
 }
 
-/** The Menu page's header: the level's place (Menu, the branch, the section). */
+/** The Menu page's header: where the user is (Menu, My controls, 3D view, the branch, the section). */
 export function menuHeader(state, tree, titleOf) {
+  const lv = MENU_LEVELS[state.level];
+  if (lv?.header) return lv.header;
   const b = tree.find((x) => x.id === state.branch);
-  if (state.level === 2 && state.key) { const s = b?.sections.find((x) => x.key === state.key); return s ? titleOf(s.panel) : MENU_HEADER; }
-  if (state.level === 1 && b) return b.label;
+  if (state.level === 'section' && state.key) { const s = b?.sections.find((x) => x.key === state.key); return s ? titleOf(s.panel) : MENU_HEADER; }
+  if (state.level === 'branch' && b) return b.label;
   return MENU_HEADER;
 }
 
-/** The value of a Menu list (SPEC 5.2 list: { rows, selected }). */
-export function menuListValue(id, state, tree, titleOf, focus) {
-  if (id === MENU_IDS.branches) return { rows: tree.map((b) => ({ id: b.id, label: b.label, detail: `${b.sections.length} section${b.sections.length === 1 ? '' : 's'}` })), selected: state.branch };
+/** The value of a Menu list (SPEC 5.2 list: { rows, selected }); undefined: not a Menu list. `pins`: a pin is on the page. */
+export function menuListValue(id, state, tree, titleOf, pins) {
+  if (id === MENU_IDS.root) {
+    const rows = MENU_ROOT_ROWS.flatMap((r) => {
+      if (r.branches) return tree.map((b) => ({ id: b.id, label: b.label, detail: `${b.sections.length} section${b.sections.length === 1 ? '' : 's'}` }));
+      return r.when === 'pins' && !pins ? [] : [{ id: r.id, label: r.label }];
+    });
+    return { rows, selected: null };
+  }
   if (id === MENU_IDS.sections) {
     const b = tree.find((x) => x.id === state.branch);
-    return { rows: (b ? b.sections : []).map((s) => ({ id: s.key, label: titleOf(s.panel) })), selected: focus };
+    return { rows: (b ? b.sections : []).map((s) => ({ id: s.key, label: titleOf(s.panel) })), selected: state.key };
   }
   return undefined;
 }
 
-/** A board event on the Menu -> the next state, and the section picked (to touch), if any. Pure. */
+/** A board event on the Menu -> the next place. Pure. */
 export function menuStep(state, ev, tree) {
   const id = String(ev.id || '');
-  if (id.startsWith(MENU_IDS.row)) return { state: { ...menuStart(), open: true } };
   if (id === MENU_IDS.back) {
-    if (state.level === 0) return { state: menuStart() };
-    return { state: { ...state, level: state.level - 1, key: state.level === 2 ? null : state.key, branch: state.level === 1 ? null : state.branch } };
+    const up = MENU_LEVELS[state.level]?.up;
+    if (!up) return { state };
+    return { state: { level: up, branch: up === 'root' ? null : state.branch, key: null } };
   }
-  if (id === MENU_IDS.branches && ev.kind === 'select' && tree.some((b) => b.id === ev.row)) return { state: { ...state, level: 1, branch: ev.row } };
+  if (id === MENU_IDS.root && ev.kind === 'select') {
+    const own = MENU_ROOT_ROWS.find((r) => r.id && r.id === ev.row);
+    if (own) return { state: { level: own.opens, branch: null, key: null } };
+    if (tree.some((b) => b.id === ev.row)) return { state: { level: 'branch', branch: ev.row, key: null } };
+  }
   if (id === MENU_IDS.sections && ev.kind === 'select') {
     const b = tree.find((x) => x.id === state.branch);
-    if (b && b.sections.some((s) => s.key === ev.row)) return { state: { ...state, level: 2, key: ev.row }, pick: ev.row };
+    if (b && b.sections.some((s) => s.key === ev.row)) return { state: { ...state, level: 'section', key: ev.row } };
   }
   return { state };
 }
