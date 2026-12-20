@@ -12,14 +12,24 @@
  *            sent with link.image (one picture in flight, latest wins). A tap on the board: onPreviewTap (v1: nothing).
  *   palette  FOLLOW FOCUS: the sidebar section the user is in (the last one tapped / focused that is open, else the
  *            first open one), its controls GENERATED from the markup (main/esp-panel-items.js), one page per section
- *            (pushContext / release as the section changes). Board values go into the real controls with the events a
- *            hand causes, so the app's own handlers, undo and rebuild run exactly as for a hand.
+ *            (pushContext / release as the section changes). While the 2D editor is open (the full-screen modal: the
+ *            place the user works), the EDITOR's pages instead (main/esp-panel-editor.js): Tools (the tab's tool buttons
+ *            + Alt / Shift held), Tool options (the active tool's context-bar row), Layers (the feature list). Board
+ *            values and taps go into the real controls with the events a hand causes, so the app's own handlers, undo and
+ *            rebuild run exactly as for a hand.
  *   auto     phone-size screen (the app's own breakpoints, editor/breakpoints.js) -> preview, otherwise -> palette.
+ * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
+ * overrides): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
+ * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
  */
 import { mountPanelProfile } from './esp-panel-vendor/panelProfile.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { sectionKey, tabOfSection, SIDEBAR_TABS } from './sidebar-tabs.js';
-import { sectionItems, readControl, writeControl, loadOverrides } from './esp-panel-items.js';
+import { sectionItems, readControl, writeControl, actControl, loadOverrides, releaseHeldModifiers, ESP_CONTROL_ACTION } from './esp-panel-items.js';
+import { EDITOR_PAGES, editorPageItems, editorTabLabel, toolOptionsKey, activeToolKey, toolOptionControls, editorToolControls } from './esp-panel-editor.js';
+import { ESP_PANEL_RULES, rulesFor, ruleTarget, pageFor } from './esp-panel-rules.js';
+import { getEditorTab } from './editor-tabs.js';
+import { isEditorOpen } from '../core/history.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
@@ -69,6 +79,16 @@ export const sectionSkin = (key) => ({
 export const PREVIEW_IMAGE_ID = 'preview3d';
 export const PREVIEW_PAGE_ID = 'esp.preview';
 export const SECTION_PAGE_ID = 'esp.section';
+/** The editor context's own state keys (its partial adapter answers them): the tool (a change brings a page forward,
+ *  ESP_PANEL_RULES 'tool.change'), whether it has settings, the words an empty Tool options page shows. */
+export const EDITOR_TOOL_STATE = 'esp.editor.tool';
+export const EDITOR_HAS_OPTIONS = 'esp.editor.hasOptions';
+export const EDITOR_NO_OPTIONS = 'esp.editor.noOptions';
+/** A tool-change rule's `when` as a client condition. */
+const RULE_WHEN = Object.freeze({ hasOptions: EDITOR_HAS_OPTIONS, noOptions: Object.freeze({ not: EDITOR_HAS_OPTIONS }) });
+/** The editor's DOM events after which the board looks again (a tool, a tab, the selection, the layers changed). */
+const EDITOR_EVENTS = Object.freeze(['editorModeChanged', 'editorTabChanged', 'editorSelectionChanged', 'editorLayersChanged', 'editorCommit']);
+const EDITOR_MODAL_ID = 'svgEditorModal';
 export const PREVIEW_DEBOUNCE_MS = 250;   // quiet time after the last render before a picture is taken
 export const CHANGE_THROTTLE_MS = 100;    // the board's values follow the page at most this often
 export const VALUE_POLL_MS = 1000;        // values written by code (undo, a load) fire no event: looked at this often while linked
@@ -123,10 +143,15 @@ function createSession({ preview, container, doc, win, storage, mount }) {
   let status = { state: 'off', message: '' };
   let role = readRole(storage);
   let mode = null;          // the role in force
-  let ctx = null;           // the pushed context (preview page, or the focused section's page)
+  let view = null;          // what the board shows now: 'preview' | 'section' | 'editor' | null
+  let ctx = null;           // the pushed context (preview page, the focused section's page, or the editor's pages)
   let focus = null;         // the focused section key (palette)
   let link = null;
   let settings = null;      // the Settings box (main/esp-panel-settings.js), when there is one
+  let changed = null;       // the client's "look again" (set by its subscribe)
+  let ovCache = null;       // the overrides, read once per change (overridesChanged)
+  const ov = () => ovCache || (ovCache = loadOverrides(storage));
+  const nudge = () => changed?.();
   const offs = [];          // undo every listener this session added
   const on = (target, type, fn, opts) => { target?.addEventListener(type, fn, opts); offs.push(() => target?.removeEventListener(type, fn, opts)); };
 
@@ -134,30 +159,35 @@ function createSession({ preview, container, doc, win, storage, mount }) {
   const adapter = {
     get: (key) => readControl(key, doc),
     set: (key, value, ev) => { writeControl(key, value, ev, doc); },
-    run: (action, ev) => { if (action === 'preview.tap') onPreviewTap(ev); },
+    run: (action, ev) => {
+      if (action === 'preview.tap') onPreviewTap(ev);
+      else if (action === ESP_CONTROL_ACTION) actControl(ev.id, ev, doc);
+    },
     subscribe(onChange) {
       let timer = 0;
       const soon = () => { if (!timer) timer = win.setTimeout(() => { timer = 0; onChange(); }, CHANGE_THROTTLE_MS); };
+      changed = soon;
       doc.addEventListener('input', soon, true);
       doc.addEventListener('change', soon, true);
       const poll = win.setInterval(() => { if (link?.state === 'linked') onChange(); }, VALUE_POLL_MS);
-      return () => { doc.removeEventListener('input', soon, true); doc.removeEventListener('change', soon, true); win.clearInterval(poll); win.clearTimeout(timer); };
+      return () => { changed = null; doc.removeEventListener('input', soon, true); doc.removeEventListener('change', soon, true); win.clearInterval(poll); win.clearTimeout(timer); };
     },
   };
 
   const onStatus = (s) => {
     const was = status.state;
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
-    if (status.state === 'linked' && was !== 'linked' && mode === 'preview') scheduleCapture();
+    if (status.state === 'linked' && was !== 'linked' && view === 'preview') scheduleCapture();
+    if (status.state !== 'linked') releaseHeldModifiers(); // the board can no longer let go of a held Alt / Shift
     settings?.status(status);
   };
 
   link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus });
   // nothing moves to the board unless the user chose it (espPanel.js): turning this on with a role is that choice; the
   // pages carry no on-screen element, so nothing on screen is hidden
-  for (const id of [PREVIEW_PAGE_ID, SECTION_PAGE_ID]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
+  for (const id of [PREVIEW_PAGE_ID, SECTION_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id)]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
 
-  // ---- preview role ----
+  // ---- the preview page ----
   const cap = doc.createElement('canvas');
   let wantFrame = false, captureTimer = 0;
   function scheduleCapture() {
@@ -173,7 +203,10 @@ function createSession({ preview, container, doc, win, storage, mount }) {
       link.image(PREVIEW_IMAGE_ID, cap);
     } catch (e) { console.warn('[esp-panel] preview capture failed', e); }
   }
-  function startPreview() {
+  function showPreview() {
+    if (view === 'preview') return;
+    leaveView();
+    view = 'preview';
     ctx = link.pushContext({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', header: 'Preview', items: [{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true, action: 'preview.tap' }] }] });
     preview?.setAfterRender?.(afterRender);
     scheduleCapture();
@@ -183,8 +216,17 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     win.clearTimeout(captureTimer);
     wantFrame = false;
   }
+  /** What the board shows goes: its context released, a held modifier let go. */
+  function leaveView() {
+    if (view === 'preview') stopPreview();
+    ctx?.release();
+    ctx = null;
+    focus = null;
+    view = null;
+    releaseHeldModifiers();
+  }
 
-  // ---- palette role: follow focus ----
+  // ---- a sidebar section's page ----
   const sidebar = () => doc.querySelector('.cad-sidebar');
   const TOP = '.sidebar-branch-body, #sidebarPinned, .cad-sidebar-sections, .sidebar-group';
   const topPanels = () => [...doc.querySelectorAll('.cad-sidebar .panel')].filter((p) => sectionKey(p.classList) && p.parentElement?.matches(TOP));
@@ -204,48 +246,115 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     t = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
     return t || SIDEBAR_TABS.find((x) => x.id === tabOfSection(key))?.label || key.replace(/^panel-/, '');
   };
-  function setFocus(key) {
-    if (key === focus && ctx) return;
-    ctx?.release();
-    ctx = null;
+  /** The section `info.key` (none / not open: the first open one) on the board. */
+  function showSection(info = {}) {
+    let key = info.key ?? null;
+    if (!key || !panelOf(key) || !isOpen(panelOf(key))) { const f = firstOpen(); key = f ? sectionKey(f.classList) : null; }
+    if (view === 'section' && key === focus && ctx) return;
+    leaveView();
+    view = 'section';
     focus = key;
     const p = key && panelOf(key);
     if (!p) return; // nothing open: the board shows its splash (it never keeps a stale layout)
     const head = p.querySelector(':scope > .panel-header');
     ctx = link.pushContext({
       id: `section:${key}`,
-      panels: [{ id: SECTION_PAGE_ID, title: titleOf(p), header: titleOf(p), items: () => sectionItems(panelOf(key), key, loadOverrides(storage)) }],
+      panels: [{ id: SECTION_PAGE_ID, title: titleOf(p), header: titleOf(p), items: () => sectionItems(panelOf(key), key, ov()) }],
       adapter: head ? { skin: () => sectionSkin(key) } : null, // the Features stack has no header: the app's own
     });
   }
+
+  // ---- the editor's pages ----
+  const editorTool = (tab) => toolOptionsKey(tab) ?? activeToolKey(tab, doc);
+  const editorGet = (key) => {
+    const tab = getEditorTab();
+    if (key === EDITOR_TOOL_STATE) return `${tab}|${editorTool(tab) ?? ''}`;
+    if (key === EDITOR_HAS_OPTIONS) return toolOptionControls(tab, { doc }).length > 0;
+    if (key === EDITOR_NO_OPTIONS) return 'This tool has no settings';
+    return readControl(key, doc);
+  };
+  /** A page's `front` from the tool-change rules that bring it (ESP_PANEL_RULES): the client brings it forward. */
+  function frontOf(page) {
+    const conds = rulesFor('tool.change').filter((r) => ruleTarget(r, ov()) === page).map((r) => RULE_WHEN[r.when]).filter(Boolean);
+    return conds.length ? { changes: EDITOR_TOOL_STATE, when: conds.length === 1 ? conds[0] : { any: conds } } : undefined;
+  }
+  const toolLabel = (tab) => editorToolControls(tab, { doc }).find((c) => c.kind === 'tool' && c.el.classList.contains('active'))?.label || editorTool(tab) || 'Tool';
+  const EDITOR_HEADERS = Object.freeze({ tools: (tab) => `${editorTabLabel(tab)} tools`, options: (tab) => `${toolLabel(tab)} options`, layers: () => 'Layers' });
+  function editorItems(page) {
+    const items = editorPageItems(page, getEditorTab(), ov(), doc);
+    return items.length || page !== 'options' ? items : [{ type: 'text', id: EDITOR_NO_OPTIONS, bind: EDITOR_NO_OPTIONS }];
+  }
+  /** The editor's pages on the board, `page` in front. */
+  function showEditor(page) {
+    const id = EDITOR_PAGES.find((p) => p.page === page)?.id;
+    if (id) link.showPage?.(id); // remembered: the next layout opens on it
+    if (view === 'editor') return;
+    leaveView();
+    view = 'editor';
+    ctx = link.pushContext({
+      id: 'editor',
+      panels: EDITOR_PAGES.map((p) => ({
+        id: p.id, title: p.title,
+        header: () => EDITOR_HEADERS[p.page](getEditorTab()).slice(0, 40),
+        items: () => editorItems(p.page),
+        get front() { return frontOf(p.page); },
+      })),
+      adapter: { get: editorGet },
+    });
+    if (id) link.showPage?.(id);
+  }
+
+  /** How each page of main/esp-panel-rules.js ESP_PANEL_PAGES goes on the board. */
+  const SHOW = Object.freeze({
+    preview: () => showPreview(),
+    section: (info) => showSection(info),
+    tools: () => showEditor('tools'),
+    options: () => showEditor('options'),
+    layers: () => showEditor('layers'),
+    none: () => {},
+  });
+  /** A trigger fired: the page its rule brings (the user's pick, else the default). */
+  const trigger = (name, info) => SHOW[pageFor(name, ov())](info);
+
+  // the palette role's watchers: a touch in the sidebar, the editor opening / closing, the editor's own changes
   function onSidebarTouch(e) {
+    if (view === 'editor') return;
     let panel = null;
     for (let n = e.target; n && n.nodeType === 1; n = n.parentElement) if (n.classList.contains('panel') && sectionKey(n.classList) && n.parentElement?.matches(TOP)) { panel = n; break; }
     if (!panel) return;
     const key = sectionKey(panel.classList);
-    if (isOpen(panel)) setFocus(key);
-    else if (key === focus) { const f = firstOpen(); setFocus(f ? sectionKey(f.classList) : null); } // its header just folded it
+    if (isOpen(panel)) trigger('section.touch', { key });
+    else if (key === focus) trigger('section.touch', { key: null }); // its header just folded it: the next open one
+  }
+  let editorWas = null;
+  function watchEditor() {
+    const open = !!isEditorOpen();
+    if (open === editorWas) return;
+    editorWas = open;
+    trigger(open ? 'editor.open' : 'editor.closed');
   }
   let paletteOffs = [];
   function startPalette() {
+    const keep = (fn) => paletteOffs.push(fn);
     const sb = sidebar();
-    const add = (type) => { sb?.addEventListener(type, onSidebarTouch); paletteOffs.push(() => sb?.removeEventListener(type, onSidebarTouch)); };
-    add('click'); add('focusin'); // bubbling: a header's own togglePanel (its inline onclick) has run first
-    const f = firstOpen();
-    focus = null;
-    setFocus(f ? sectionKey(f.classList) : null);
+    for (const type of ['click', 'focusin']) { sb?.addEventListener(type, onSidebarTouch); keep(() => sb?.removeEventListener(type, onSidebarTouch)); } // bubbling: a header's own togglePanel (its inline onclick) has run first
+    const modal = doc.getElementById(EDITOR_MODAL_ID);
+    if (modal && typeof MutationObserver === 'function') { const mo = new MutationObserver(watchEditor); mo.observe(modal, { attributes: true, attributeFilter: ['style'] }); keep(() => mo.disconnect()); }
+    for (const type of EDITOR_EVENTS) { doc.addEventListener(type, nudge); keep(() => doc.removeEventListener(type, nudge)); }
+    for (const type of ['click', 'keyup']) { modal?.addEventListener(type, nudge); keep(() => modal?.removeEventListener(type, nudge)); } // after the tool's own handler
+    editorWas = null;
+    watchEditor();
   }
-  function stopPalette() { for (const off of paletteOffs) off(); paletteOffs = []; focus = null; }
+  function stopPalette() { for (const off of paletteOffs) off(); paletteOffs = []; editorWas = null; }
 
   // ---- the role in force ----
   function applyRole() {
     const next = resolveEspPanelRole(role, win.matchMedia?.bind(win));
     if (next === mode) return;
-    if (mode === 'preview') stopPreview(); else if (mode === 'palette') stopPalette();
-    ctx?.release();
-    ctx = null;
+    if (mode === 'palette') stopPalette();
+    leaveView();
     mode = next;
-    if (mode === 'preview') startPreview(); else startPalette();
+    if (mode === 'preview') trigger('role.preview'); else startPalette();
     settings?.redraw();
   }
   try {
@@ -258,14 +367,17 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     get status() { return status; },
     get role() { return role; },
     get mode() { return mode; },
+    get view() { return view; },
     get focus() { return focus; },
     roles: ESP_PANEL_ROLES,
+    rules: ESP_PANEL_RULES,
     wsUrl: ESP_PANEL_WS_URL,
     setRole(r) { if (!ESP_PANEL_ROLES.some((x) => x.id === r)) return; role = r; writeRole(storage, r); applyRole(); },
     connectBluetooth: () => link.connectBluetooth(),
     connectWifi: () => link.connectWebSocket(ESP_PANEL_WS_URL),
     disconnect: () => link.disconnect(),
-    overridesChanged: () => { link.refresh?.(); link.update(); }, // refresh: a new label / kind changes no id, so the client sees no new shape
+    // refresh: a new label / kind changes no id, so the client sees no new shape
+    overridesChanged: () => { ovCache = null; link.refresh?.(); link.update(); },
     sectionPanels: topPanels,
     titleOf,
     storage,
@@ -273,9 +385,8 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     win,
     renderSettings: () => settings?.redraw(),
     stop() {
-      if (mode === 'preview') stopPreview(); else if (mode === 'palette') stopPalette();
-      ctx?.release();
-      ctx = null;
+      if (mode === 'palette') stopPalette();
+      leaveView();
       mode = null;
       for (const off of offs) off();
       link.destroy();

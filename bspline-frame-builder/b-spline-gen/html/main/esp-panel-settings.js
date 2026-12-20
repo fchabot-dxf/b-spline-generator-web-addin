@@ -3,9 +3,15 @@
  * #espPanelSettings under it, bspline_gen_palette.html): the link's status line (onStatus: connected / busy: held by
  * ... / off), Connect over Bluetooth or Wi-Fi, Disconnect, the board's ROLE (main/esp-panel.js ESP_PANEL_ROLES), and
  * per sidebar section the list of its controls with a show / hide tick and up / down (the user's overrides,
- * main/esp-panel-items.js ESP_PANEL_OVERRIDES), and a short board label field per control (max 40 characters). Loaded with main/esp-panel.js, only while the switch is on.
+ * main/esp-panel-items.js ESP_PANEL_OVERRIDES), and a short board label field per control (max 40 characters); the
+ * same lists per EDITOR tab (its Tools, its Layers, each tool's Tool options: main/esp-panel-editor.js); and "Board
+ * shows ... when": the rules of main/esp-panel-rules.js, one readable line each, the page picked per rule.
+ * Loaded with main/esp-panel.js, only while the switch is on.
  */
-import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl } from './esp-panel-items.js';
+import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget } from './esp-panel-items.js';
+import { EDITOR_TABS } from './editor-tabs.js';
+import { editorPageControls, editorPath, toolsWithOptions } from './esp-panel-editor.js';
+import { ESP_PANEL_RULES, ESP_PANEL_PAGES, ruleTarget } from './esp-panel-rules.js';
 
 /** The status line's words for an onStatus state. */
 export function statusText(s) {
@@ -52,12 +58,15 @@ export function renderEspPanelSettings(container, session) {
   const controls = el('details', { id: 'espPanelControls', style: 'margin-top:8px;' },
     el('summary', { textContent: 'Palette: controls per section', style: `${TOUCH} cursor:pointer; font-size:12px;` }), list);
   const openSections = new Set();
-  function drawSection(box, panel, key) {
+  /** One list of controls (a section, an editor page): `gen()` its generated items (hidden rows too), `key` where its
+   *  overrides live (a section key or an editor path). */
+  function drawList(box, gen, key) {
     const ov = loadOverrides(session.storage);
-    const so = ov.sections[key] || {};
+    const so = overridesAt(ov, key) || {};
     const hidden = new Set(so.hidden || []);
-    const items = applyOverrides(itemsOf(sectionControls(panel, { includeHidden: true })), { ...so, hidden: [] });
-    const generated = new Map(itemsOf(sectionControls(panel, { includeHidden: true })).map((it) => [it.id, it.label]));
+    const all = gen();
+    const items = applyOverrides(all, { ...so, hidden: [] });
+    const generated = new Map(all.map((it) => [it.id, it.label]));
     const keys = items.map((it) => it.id);
     const rows = items.map((it, i) => {
       const tick = el('input', { type: 'checkbox', checked: !hidden.has(it.id), title: 'Show on the board', style: 'width:auto; margin:0; flex:0 0 auto;' });
@@ -65,7 +74,7 @@ export function renderEspPanelSettings(container, session) {
       tick.addEventListener('change', () => { saveOverrides(setControlHidden(loadOverrides(session.storage), key, it.id, !tick.checked), session.storage); session.overridesChanged(); });
       const move = (d, t) => { const b = el('button', { type: 'button', className: 'cad-btn cad-btn-secondary', textContent: t, title: d < 0 ? 'Up' : 'Down', style: 'min-width:28px; min-height:28px; padding:0;' });
         b.disabled = i + d < 0 || i + d >= items.length;
-        b.addEventListener('click', () => { saveOverrides(moveControl(loadOverrides(session.storage), key, keys, it.id, d), session.storage); session.overridesChanged(); drawSection(box, panel, key); });
+        b.addEventListener('click', () => { saveOverrides(moveControl(loadOverrides(session.storage), key, keys, it.id, d), session.storage); session.overridesChanged(); drawList(box, gen, key); });
         return b; };
       const short = el('input', { type: 'text', maxLength: 40, placeholder: generated.get(it.id), value: (so.labels || {})[it.id] || '', title: 'Short label on the board', style: `${TOUCH} flex:1 1 90px; min-width:60px; width:auto; margin:0; font-size:12px;` });
       short.dataset.espLabel = it.id;
@@ -83,17 +92,65 @@ export function renderEspPanelSettings(container, session) {
       const box = el('div', { style: 'padding:2px 0 6px 8px;' });
       const d = el('details', { open: openSections.has(key) }, el('summary', { textContent: session.titleOf(panel), style: `${TOUCH} cursor:pointer; font-size:12px;` }), box);
       d.dataset.espSection = key;
-      d.addEventListener('toggle', () => { if (d.open) { openSections.add(key); drawSection(box, panel, key); } else openSections.delete(key); });
-      if (d.open) drawSection(box, panel, key);
+      const gen = () => itemsOf(sectionControls(panel, { includeHidden: true }));
+      d.addEventListener('toggle', () => { if (d.open) { openSections.add(key); drawList(box, gen, key); } else openSections.delete(key); });
+      if (d.open) drawList(box, gen, key);
       list.append(d);
     }
   }
   controls.addEventListener('toggle', () => { if (controls.open) drawLists(); });
 
+  // per editor tab: its Tools, its Layers, each tool's Tool options (the same lists)
+  const edList = el('div', { id: 'espPanelEditorLists' });
+  const editorBox = el('details', { id: 'espPanelEditor', style: 'margin-top:8px;' },
+    el('summary', { textContent: 'Palette: editor tools per tab', style: `${TOUCH} cursor:pointer; font-size:12px;` }), edList);
+  const openEditor = new Set();
+  const sub = (title, gen, key, id) => {
+    const box = el('div', { style: 'padding:2px 0 6px 8px;' });
+    const d = el('details', { open: openEditor.has(id) }, el('summary', { textContent: title, style: `${TOUCH} cursor:pointer; font-size:12px;` }), box);
+    d.dataset.espEditor = id;
+    d.addEventListener('toggle', () => { if (d.open) { openEditor.add(id); drawList(box, gen, key); } else openEditor.delete(id); });
+    if (d.open) drawList(box, gen, key);
+    return d;
+  };
+  function drawEditorLists() {
+    edList.replaceChildren();
+    for (const t of EDITOR_TABS) {
+      const doc0 = session.doc;
+      const gen = (page, tool = null) => () => itemsOf(editorPageControls(page, t.id, { includeHidden: true, doc: doc0, ...(page === 'options' ? { tool } : {}) }));
+      const kids = [sub('Tools', gen('tools'), editorPath(t.id, 'tools'), `${t.id}/tools`), sub('Layers', gen('layers'), editorPath(t.id, 'layers'), `${t.id}/layers`),
+        ...toolsWithOptions(t.id).map((tool) => sub(`Tool options: ${tool}`, gen('options', tool), editorPath(t.id, 'options', tool), `${t.id}/options/${tool}`))];
+      const box = el('div', { style: 'padding:2px 0 6px 8px;' }, ...kids);
+      const d = el('details', { open: openEditor.has(t.id) }, el('summary', { textContent: t.label, style: `${TOUCH} cursor:pointer; font-size:12px;` }), box);
+      d.dataset.espEditorTab = t.id;
+      d.addEventListener('toggle', () => { if (d.open) openEditor.add(t.id); else openEditor.delete(t.id); });
+      edList.append(d);
+    }
+  }
+  editorBox.addEventListener('toggle', () => { if (editorBox.open) drawEditorLists(); });
+
+  // "Board shows ... when": a readable line per rule (ESP_PANEL_RULES), its page picked from the ones it allows
+  const rulesList = el('div', { id: 'espPanelRuleList' });
+  const rulesBox = el('details', { id: 'espPanelRules', style: 'margin-top:8px;' },
+    el('summary', { textContent: 'Board shows ... when', style: `${TOUCH} cursor:pointer; font-size:12px;` }), rulesList);
+  function drawRules() {
+    const ov = loadOverrides(session.storage);
+    rulesList.replaceChildren(...ESP_PANEL_RULES.map((r) => {
+      const sel = el('select', { title: r.label, style: `${TOUCH} flex:0 1 auto; font-size:12px;` });
+      for (const pg of r.can) sel.append(el('option', { value: pg, textContent: ESP_PANEL_PAGES[pg].label }));
+      sel.value = ruleTarget(r, ov);
+      sel.disabled = r.can.length < 2;
+      sel.dataset.espRule = r.id;
+      sel.addEventListener('change', () => { saveOverrides(setRuleTarget(loadOverrides(session.storage), r.id, sel.value === r.brings ? '' : sel.value), session.storage); session.overridesChanged(); });
+      return el('div', { style: `display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; ${TOUCH}` }, el('span', { textContent: `${r.label} →`, style: 'flex:1 1 140px;' }), sel);
+    }));
+  }
+  rulesBox.addEventListener('toggle', () => { if (rulesBox.open) drawRules(); });
+
   const root = el('div', { className: 'esp-panel-settings' },
     statusEl,
     el('div', { style: 'display:flex; gap:6px; flex-wrap:wrap;' }, bt, wifi, off),
-    notes, roleRow, controls);
+    notes, roleRow, rulesBox, controls, editorBox);
   container.replaceChildren(root);
   container.hidden = false;
 
@@ -104,6 +161,8 @@ export function renderEspPanelSettings(container, session) {
       roleNow.textContent = session.role === 'auto' && session.mode ? `(now: ${session.mode === 'preview' ? 'Preview' : 'Palette'})` : '';
       api.status(session.status);
       if (controls.open) drawLists();
+      if (editorBox.open) drawEditorLists();
+      if (rulesBox.open) drawRules();
     },
     remove() { container.replaceChildren(); container.hidden = true; },
   };

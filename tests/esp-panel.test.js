@@ -125,10 +125,10 @@ describe('(a) a sidebar section -> board items, generated from its real controls
     expect(sectionControls(p, { includeHidden: true }).map((c) => c.key)).toContain('bandWidthIn');
   });
 
-  it('buttons and controls with no id are not generated (v1), and the declared table is the only mapping', () => {
-    expect(CONTROL_WIDGETS.map((r) => r.kind)).toEqual(['slider', 'toggle', 'select', 'number']);
+  it('plain buttons and controls with no key are not generated, and the declared table is the only mapping', () => {
+    expect(CONTROL_WIDGETS.map((r) => r.kind)).toEqual(['momentary', 'slider', 'toggle', 'thumb', 'thumbGrid', 'select', 'color', 'number', 'input', 'choice', 'tool', 'list']);
     const items = sectionItems(open('panel-band'), 'panel-band', null);
-    expect(items.every((it) => ['slider', 'toggle', 'select', 'number'].includes(it.type) && it.id)).toBe(true);
+    expect(items.every((it) => ['slider', 'toggle', 'select', 'number', 'input'].includes(it.type) && it.id)).toBe(true);
   });
 });
 

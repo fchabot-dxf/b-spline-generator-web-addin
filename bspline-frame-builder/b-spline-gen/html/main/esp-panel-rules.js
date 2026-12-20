@@ -1,0 +1,52 @@
+/**
+ * main/esp-panel-rules.js -- WHAT THE BOARD SHOWS WHEN: the ESP panel's one declared table of rules. Each rule pairs a
+ * TRIGGER (something the user does in the app) with the PAGE it brings to the board. main/esp-panel.js reads every
+ * page change from here (v1's follow-focus and the editor's pages alike); nothing else decides which page shows.
+ *
+ *   trigger         when it fires (main/esp-panel.js raises the first four; the client's `front` the tool ones)
+ *     role.preview    the Preview role is in force (Settings, or Auto on a phone-size screen)
+ *     editor.open     the 2D editor is opened (Palette role): the board follows the editor
+ *     editor.closed   the 2D editor is closed (Palette role, and when the Palette role starts with no editor open)
+ *     section.touch   a sidebar section is tapped / focused (or its header folds it: the next open one)
+ *     tool.change     the editor's tool changes; `when` says which tools: 'hasOptions' (the tool has its own settings
+ *                     on the context bar) or 'noOptions' (it has none)
+ *   brings          the page it brings by default (ESP_PANEL_PAGES)
+ *   can             the pages the user may pick instead (Settings > "Board shows ... when"); one = fixed
+ *
+ * The user's picks live in the overrides (main/esp-panel-items.js ESP_PANEL_OVERRIDES `rules`: { [rule id]: page });
+ * a pick the rule does not allow (or a retired rule) falls back to its default. Nothing here touches a saved board.
+ */
+export const ESP_PANEL_PAGES = Object.freeze({
+  preview: Object.freeze({ label: 'Preview' }),
+  section: Object.freeze({ label: 'That sidebar section' }),
+  tools: Object.freeze({ label: 'Tools' }),
+  options: Object.freeze({ label: 'Tool options' }),
+  layers: Object.freeze({ label: 'Layers' }),
+  none: Object.freeze({ label: 'Stay where it is' }),
+});
+
+export const ESP_PANEL_RULES = Object.freeze([
+  Object.freeze({ id: 'previewRole', trigger: 'role.preview', label: 'The Preview role is in force', brings: 'preview', can: Object.freeze(['preview']) }),
+  Object.freeze({ id: 'editorOpen', trigger: 'editor.open', label: 'The 2D editor opens', brings: 'tools', can: Object.freeze(['tools', 'options', 'layers']) }),
+  Object.freeze({ id: 'toolWithOptions', trigger: 'tool.change', when: 'hasOptions', label: 'A tool with its own settings is chosen', brings: 'options',
+    can: Object.freeze(['options', 'tools', 'layers', 'none']) }),
+  Object.freeze({ id: 'toolNoOptions', trigger: 'tool.change', when: 'noOptions', label: 'A tool with no settings is chosen', brings: 'tools',
+    can: Object.freeze(['tools', 'layers', 'none']) }),
+  Object.freeze({ id: 'sectionTouch', trigger: 'section.touch', label: 'A sidebar section is tapped', brings: 'section', can: Object.freeze(['section', 'none']) }),
+  Object.freeze({ id: 'editorClosed', trigger: 'editor.closed', label: 'The 2D editor closes', brings: 'section', can: Object.freeze(['section']) }),
+]);
+
+/** The page a rule brings now: the user's pick when the rule allows it, else its default. */
+export function ruleTarget(rule, overrides) {
+  const t = overrides && overrides.rules ? overrides.rules[rule.id] : undefined;
+  return rule.can.includes(t) ? t : rule.brings;
+}
+/** The rules a trigger fires. */
+export const rulesFor = (trigger) => ESP_PANEL_RULES.filter((r) => r.trigger === trigger);
+/** The page a trigger brings now (its first rule's; a trigger with conditions is read rule by rule: rulesFor). */
+export function pageFor(trigger, overrides) {
+  const r = rulesFor(trigger)[0];
+  return r ? ruleTarget(r, overrides) : 'none';
+}
+/** A short readable line per rule (Settings): "The 2D editor opens -> Tools". */
+export const ruleLine = (rule, overrides) => `${rule.label} → ${ESP_PANEL_PAGES[ruleTarget(rule, overrides)].label}`;

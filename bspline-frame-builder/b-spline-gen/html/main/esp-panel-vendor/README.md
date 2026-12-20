@@ -15,5 +15,5 @@ cannot express, change it in esp32-lab first (SPEC, firmware, clients, test), th
 update this note. `tests/esp-panel.test.js` checks the hashes above.
 
 The app's own side is `main/esp-panel.js` (profile, adapter, roles), `main/esp-panel-items.js` (the controls -> board
-items generator and the user's overrides), `main/esp-panel-editor.js` (the editor's Tools / Tool options / Layers pages) and `main/esp-panel-settings.js` (the Settings UI);
+items generator and the user's overrides), `main/esp-panel-editor.js` (the editor's Tools / Tool options / Layers pages), `main/esp-panel-rules.js` (ESP_PANEL_RULES: which page the board brings when) and `main/esp-panel-settings.js` (the Settings UI);
 `main/esp-panel-switch.js` + `core/esp-panel-enabled.js` are all that load while the setting is off.

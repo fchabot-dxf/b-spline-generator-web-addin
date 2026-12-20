@@ -1,0 +1,399 @@
+/**
+ * The ESP panel's EDITOR mode (Palette role, while the 2D editor is open): the board shows the editor's Tools (the tab's
+ * real tool buttons + Alt / Shift held), Tool options (the active tool's real context-bar row) and Layers (the editor's
+ * feature list) instead of a sidebar section; which page shows when is main/esp-panel-rules.js ESP_PANEL_RULES.
+ * The REAL palette body, the brick engine mocked (the brick-tab-sections suite's set-up); the vendored client runs against a
+ * fake WebSocket that answers like the device (the board itself is never linked).
+ */
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, runBricks: vi.fn(), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn(), buildRibbonPrimitives: vi.fn(() => []) };
+});
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
+
+import { initBrickPanel, brickToolBarKey } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initEditorToolBar, syncToolBar } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
+import { setEditorTab, EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
+import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
+import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { VECTOR_COLORS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-color.js';
+import {
+  CONTROL_WIDGETS, controlsIn, itemsOf, readControl, writeControl, actControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
+  setRuleTarget, ESP_PANEL_OVERRIDES_KEY, ESP_PANEL_OVERRIDES_VERSION, releaseHeldModifiers,
+} from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
+import { editorPageItems, editorToolControls, toolOptionControls, editorPath, EDITOR_PAGES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-editor.js';
+import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-rules.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, SECTION_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+
+const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
+const $ = (id) => document.getElementById(id);
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const linked = async (s) => { for (let i = 0; i < 250 && s.status.state !== 'linked'; i++) await tick(20); await tick(0); };
+const [TOOLS, OPTIONS, LAYERS] = EDITOR_PAGES.map((p) => p.id);
+const flat = (items) => items.flatMap((it) => (it.items ? flat(it.items) : [it]));
+const pageOf = (layout, id) => layout.pages.find((p) => p.id === id);
+
+/** A fake board on a fake WebSocket (the v1 suite's): answers the app's hello like the device, records what it is sent. */
+function fakeBoard() {
+  const board = { sent: [], socket: null };
+  class FakeWS {
+    constructor(url) { this.url = url; board.socket = this; setTimeout(() => this.onopen?.(), 0); }
+    send(data) {
+      if (typeof data !== 'string') { board.sent.push({ t: '_binary', bytes: data.length }); return; }
+      for (const line of data.split('\n').filter(Boolean)) {
+        const m = JSON.parse(line);
+        board.sent.push(m);
+        if (m.t === 'hello') setTimeout(() => this.onmessage?.({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) }), 0);
+      }
+    }
+    close() { setTimeout(() => this.onclose?.(), 0); }
+  }
+  board.WS = FakeWS;
+  board.lastLayout = () => board.sent.filter((m) => m.t === 'layout').at(-1);
+  board.pages = () => board.sent.filter((m) => m.t === 'page').map((m) => m.id);
+  board.event = (ev) => board.socket.onmessage({ data: JSON.stringify({ t: 'event', rev: board.lastLayout().rev, ...ev }) });
+  return board;
+}
+// happy-dom holds a MutationObserver's callback through a WeakRef to an inline closure, so after a GC its records are
+// dropped (the flake tests/brick-tab-sections.test.js notes). The session's own observer is kept, and the helpers below
+// deliver what a browser's observer would after the app's own style write.
+const OBSERVERS = new Set();
+const RealMutationObserver = globalThis.MutationObserver;
+class KeptMutationObserver extends RealMutationObserver {
+  constructor(cb) { super(cb); this.cb = cb; }
+  observe(target, opts) { OBSERVERS.add(this); this.target = target; super.observe(target, opts); }
+  disconnect() { OBSERVERS.delete(this); super.disconnect(); }
+}
+const deliver = (el) => { for (const mo of [...OBSERVERS]) if (mo.target === el) mo.cb([], mo); };
+const setModal = (display) => { const m = $('svgEditorModal'); m.style.display = display; deliver(m); }; // what the app does to show / hide the editor modal
+const openEditor = () => setModal('flex');
+const closeEditor = () => setModal('none');
+
+beforeAll(() => {
+  globalThis.MutationObserver = KeptMutationObserver;
+  localStorage.clear();
+  document.body.innerHTML = BODY.replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
+  window.togglePanel = vi.fn();
+  window.svgEditor = { _currentMode: 'select', setMode(m) { this._currentMode = m; document.dispatchEvent(new CustomEvent('editorModeChanged', { detail: { mode: m, editor: this } })); } };
+  initEditorToolBar();
+  initBrickPanel();
+  initArtTabs();
+});
+afterAll(() => { globalThis.MutationObserver = RealMutationObserver; });
+beforeEach(() => { localStorage.clear(); closeEditor(); setEditorTab('artwork'); window.svgEditor.setMode('select'); });
+afterEach(() => { stopEspPanel(); releaseHeldModifiers(); vi.unstubAllGlobals(); });
+
+describe('the declared table has a row for each new widget', () => {
+  it('CONTROL_WIDGETS: the v1 rows plus momentary, thumb (both pickers), color, input, choice, tool, list -- and no curve', () => {
+    expect(CONTROL_WIDGETS.map((r) => r.kind)).toEqual(['momentary', 'slider', 'toggle', 'thumb', 'thumbGrid', 'select', 'color', 'number', 'input', 'choice', 'tool', 'list']);
+  });
+});
+
+describe('Tools: the editor tab\'s REAL tool buttons', () => {
+  it('Vector: the tool row\'s shown buttons in page order (its declared tools only), with their icons, then Alt / Shift; the active one is lit', () => {
+    const shown = [...$('editorToolbarArtwork').querySelectorAll('button.tool-btn')].filter((b) => b.style.display !== 'none').map((b) => b.id);
+    expect(shown.length).toBeGreaterThan(6);
+    const grid = editorPageItems('tools', 'artwork', null)[0];
+    expect(grid.type).toBe('grid');
+    expect(grid.items.map((it) => it.id)).toEqual([...shown, 'hold.alt', 'hold.shift']);
+    expect(grid.items.map((it) => it.id).every((id) => id.startsWith('hold.') || EDITOR_TABS.find((t) => t.id === 'artwork').tools.includes(id))).toBe(true);
+    const draw = grid.items.find((it) => it.id === 'toolDraw');
+    expect(draw).toMatchObject({ type: 'button', toggle: true, label: 'Pen', action: 'control', lit: 'toolDraw' });
+    expect(draw.svg).toMatch(/^<svg/);
+    expect(grid.items.find((it) => it.id === 'hold.alt')).toMatchObject({ type: 'button', momentary: true, label: 'Alt', action: 'control' });
+    $('toolSelect').classList.add('active');
+    expect(readControl('toolSelect')).toBe(true);
+    expect(readControl('toolDraw')).toBe(false);
+  });
+
+  it('Lattice shares the row: only its own declared tools', () => {
+    setEditorTab('lattice');
+    const ids = editorToolControls('lattice').map((c) => c.key);
+    expect(ids).toContain('toolLattice');
+    expect(ids).not.toContain('toolDraw');
+  });
+
+  it('Brick: its tab strip\'s tools (tabs with role="tab"); a tap is the tool\'s own click and arms it', () => {
+    setEditorTab('brick');
+    const ids = editorToolControls('brick').map((c) => c.key);
+    const strip = [...$('editorToolbarBrick').querySelectorAll('button[role="tab"]')].map((b) => b.id);
+    expect(strip).toContain('brickTool_brush');
+    expect(ids).toEqual([...strip, 'hold.alt', 'hold.shift']);
+    actControl('brickTool_brush', { kind: 'tap' });
+    expect(brickToolBarKey()).toBe('brush');
+    expect(readControl('brickTool_brush')).toBe(true);
+  });
+});
+
+describe('Tool options: the active tool\'s real context-bar row', () => {
+  it('Brick Brush: Profile / Orientation as choices, Width / pattern as a picker with thumbnails; a pick is the button\'s own click', () => {
+    setEditorTab('brick');
+    actControl('brickTool_brush', { kind: 'tap' });
+    syncToolBar();
+    const items = editorPageItems('options', 'brick', null);
+    const by = Object.fromEntries(items.map((it) => [it.id, it]));
+    expect(by.brickBrushProfileToggle).toMatchObject({ type: 'select', bind: 'brickBrushProfileToggle', label: 'Brush: Profile' });
+    expect(by.brickBrushProfileToggle.options.map((o) => o.id)).toEqual(['brickBtnProfileStripped', 'brickBtnProfileContinuous']);
+    expect(by.brickBrushOrientationToggle.options.map((o) => o.label)).toEqual(['Stretcher', 'Soldier']);
+    const preset = by.brickBrushPresetList;
+    expect(preset).toMatchObject({ type: 'select', picker: true });
+    expect(preset.options.length).toBeGreaterThan(1);
+    expect(preset.options.every((o) => o.label)).toBe(true); // the brush presets are text tiles: their words
+    // a picker whose tiles are drawn icons (the Frame preset grid, the engine's framePresetIconSvg) -> svg thumbnails
+    const grid = itemsOf(controlsIn($('brickFramePresetList').parentElement, { includeHidden: true })).find((it) => it.id === 'brickFramePresetList');
+    expect(grid).toMatchObject({ type: 'select', picker: true });
+    expect(grid.options.filter((o) => /^<svg/.test(o.thumb || '')).length).toBe(grid.options.length);
+    // write back: the real buttons' own clicks (the app's own handler writes the setting)
+    writeControl('brickBrushProfileToggle', 'brickBtnProfileContinuous');
+    expect(P.brickSettings.profile).toBe('continuous');
+    expect(readControl('brickBrushProfileToggle')).toBe('brickBtnProfileContinuous');
+    writeControl('brickBrushProfileToggle', 'brickBtnProfileStripped');
+    const other = preset.options.find((o) => o.id !== readControl('brickBrushPresetList'));
+    writeControl('brickBrushPresetList', other.id);
+    expect(readControl('brickBrushPresetList')).toBe(other.id);
+  });
+
+  it('Vector Pen: the stroke width, the colour as swatches of the app\'s palette (written as the colour input\'s change), the Style choice', () => {
+    window.svgEditor.setMode('draw');
+    syncToolBar();
+    const by = Object.fromEntries(editorPageItems('options', 'artwork', null).map((it) => [it.id, it]));
+    expect(by.editorStrokeWidth).toMatchObject({ type: 'number', label: 'Stroke' });
+    expect(by.editorColor).toMatchObject({ type: 'select', picker: true, label: 'Color' });
+    expect(by.editorColor.options).toEqual(VECTOR_COLORS.flat().map((hex) => ({ id: hex, color: hex })));
+    expect(by.editorFillModeGroup.options.map((o) => o.id)).toEqual(['editorFillModeStroke', 'editorFillModeFill', 'editorFillModeBoth']);
+    const seen = [];
+    $('editorColor').addEventListener('change', (e) => seen.push(e.target.value), { once: true });
+    writeControl('editorColor', '#1565c0', { final: true });
+    expect(seen).toEqual(['#1565c0']);
+    expect(readControl('editorColor')).toBe('#1565c0');
+  });
+
+  it('Vector Stripe: its text field (the pattern ratio, in the row\'s \'⋯\') is an input; the board\'s edit asks and writes it as typed', async () => {
+    window.svgEditor.setMode('stripe');
+    syncToolBar();
+    const ratio = editorPageItems('options', 'artwork', null).find((it) => it.id === 'stripePatternRatio');
+    expect(ratio).toMatchObject({ type: 'input', bind: 'stripePatternRatio', hint: '1' });
+    const seen = [];
+    for (const t of ['input', 'change']) $('stripePatternRatio').addEventListener(t, () => seen.push(t));
+    writeControl('stripePatternRatio', '2:1', { final: true });
+    expect($('stripePatternRatio').value).toBe('2:1');
+    expect(seen).toEqual(['input', 'change']);
+    expect(readControl('stripePatternRatio')).toBe('2:1');
+  });
+
+  it('a tool with no context-bar row has no options (Brick Scissors)', () => {
+    setEditorTab('brick');
+    actControl('brickTool_scissors', { kind: 'tap' });
+    syncToolBar();
+    expect(toolOptionControls('brick')).toEqual([]);
+  });
+});
+
+describe('held Alt / Shift: down = the modifier held for the pointer events, up = let go', () => {
+  it('the hold reaches every pointer event reader as the keyboard\'s Alt would, and stops at up', () => {
+    const seen = [];
+    const fn = (e) => seen.push([!!e.altKey, !!e.shiftKey]);
+    document.body.addEventListener('pointerdown', fn);
+    actControl('hold.alt', { kind: 'down' });
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    actControl('hold.shift', { kind: 'down' });
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    actControl('hold.alt', { kind: 'up' });
+    actControl('hold.shift', { kind: 'up' });
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    document.body.removeEventListener('pointerdown', fn);
+    expect(seen).toEqual([[true, false], [true, true], [false, false]]);
+  });
+});
+
+describe('Layers: the editor\'s feature list as a list (an inner layer indented, its eye as the row switch)', () => {
+  it('rows from the real list markup; select = the row\'s own click, toggle = its eye\'s click', () => {
+    const list = $('editorLayerStackList');
+    // the editor view's own row markup (main/layer-stack.js stackCard + rowControls), as refreshEditorStack builds it
+    list.innerHTML = `
+      <div class="panel layer-card ed-stack-card is-selected" role="listitem" data-stack-key="draw:1"><div class="panel-header layer-card-head">
+        <button type="button" class="layer-card-name ed-stack-name" id="edStackRow_draw_1" data-ed-select="draw:1" aria-pressed="true"><span class="layer-card-title">Vector 1</span></button>
+        <button type="button" class="ed-stack-eye" id="edStackEye_draw_1" data-ed-eye="draw:1" aria-pressed="true"></button></div>
+        <div class="ed-stack-subs" role="group"><div class="ed-stack-sub" data-ed-sub-row="L2">
+          <button type="button" class="ed-stack-sub-pick" id="edStackRow_draw_1__L2" data-ed-select="draw:1" data-ed-sub="L2" aria-pressed="false"><span class="ed-stack-sub-name">Outline</span></button>
+          <button type="button" class="ed-stack-eye is-hidden" id="edStackEye_draw_1__L2" data-ed-eye="draw:1" data-ed-sub="L2" aria-pressed="false"></button></div></div></div>`;
+    const it0 = editorPageItems('layers', 'artwork', null).find((it) => it.type === 'list');
+    expect(it0).toMatchObject({ id: 'editorLayerStackList', bind: 'editorLayerStackList', action: 'control' });
+    expect(readControl('editorLayerStackList')).toEqual({
+      rows: [{ id: 'edStackRow_draw_1', label: 'Vector 1', toggle: true }, { id: 'edStackRow_draw_1__L2', label: 'Outline', indent: 1, toggle: false }],
+      selected: 'edStackRow_draw_1',
+    });
+    const clicks = [];
+    list.addEventListener('click', (e) => clicks.push(e.target.id));
+    actControl('editorLayerStackList', { kind: 'select', row: 'edStackRow_draw_1__L2' });
+    actControl('editorLayerStackList', { kind: 'toggle', row: 'edStackRow_draw_1__L2', value: true });
+    actControl('editorLayerStackList', { kind: 'toggle', row: 'edStackRow_draw_1', value: true }); // already on: no click
+    expect(clicks).toEqual(['edStackRow_draw_1__L2', 'edStackEye_draw_1__L2']);
+  });
+});
+
+describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the section again', () => {
+  it('editor open -> Tools; a tool with settings -> Tool options forward; one without -> Tools; closed -> the sidebar section', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    setEditorTab('brick');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    expect(s.view).toBe('section');
+    openEditor();
+    await tick(0);
+    await tick(CHANGE_WAIT);
+    expect(s.view).toBe('editor');
+    const layout = board.lastLayout();
+    expect(layout.pages.map((p) => p.id)).toEqual([TOOLS, OPTIONS, LAYERS]);
+    expect(pageOf(layout, TOOLS).header).toBe('Brick tools');
+    expect(flat(pageOf(layout, TOOLS).items).map((it) => it.id)).toContain('brickTool_brush');
+    expect(board.pages()).toContain(TOOLS);
+    // a tap on the board's Brush: the real tab's click, the tool armed, Tool options brought forward
+    board.event({ id: 'brickTool_brush', kind: 'tap' });
+    await tick(CHANGE_WAIT);
+    expect(brickToolBarKey()).toBe('brush');
+    expect(board.pages().at(-1)).toBe(OPTIONS);
+    expect(pageOf(board.lastLayout(), OPTIONS).items.map((it) => it.id)).toContain('brickBrushProfileToggle');
+    // the board shows the Brush lit
+    expect(board.sent.filter((m) => m.t === 'set').some((m) => m.values.brickTool_brush?.lit === true)).toBe(true);
+    // Scissors has no settings: Tools comes forward
+    board.event({ id: 'brickTool_scissors', kind: 'tap' });
+    await tick(CHANGE_WAIT);
+    expect(board.pages().at(-1)).toBe(TOOLS);
+    // leaving the editor: the sidebar section again (v1)
+    closeEditor();
+    await tick(0);
+    await tick(CHANGE_WAIT);
+    expect(s.view).toBe('section');
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
+  });
+
+  it('a held Alt is let go when the board leaves the editor', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    openEditor();
+    await tick(CHANGE_WAIT);
+    board.event({ id: 'hold.alt', kind: 'down' });
+    const seen = [];
+    const fn = (e) => seen.push(!!e.altKey);
+    document.body.addEventListener('pointerdown', fn);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    closeEditor();
+    await tick(CHANGE_WAIT);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    document.body.removeEventListener('pointerdown', fn);
+    expect(seen).toEqual([true, false]);
+  });
+
+  it('the rules are the user\'s: editor open -> Layers, a tool with settings -> stay', async () => {
+    saveOverrides(setRuleTarget(setRuleTarget(loadOverrides(), 'editorOpen', 'layers'), 'toolWithOptions', 'none'));
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    setEditorTab('brick');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    openEditor();
+    await tick(CHANGE_WAIT);
+    expect(board.pages().at(-1)).toBe(LAYERS);
+    board.event({ id: 'brickTool_brush', kind: 'tap' });
+    await tick(CHANGE_WAIT);
+    expect(board.pages().at(-1)).toBe(LAYERS);
+  });
+});
+
+describe('reassignable: the editor pages take the same overrides (per tab, per tool), and Settings lists them', () => {
+  it('hidden / order / labels at [editor, tab, tools] and [editor, tab, options, tool]', () => {
+    setEditorTab('brick');
+    let ov = loadOverrides();
+    const keys = itemsOf(editorToolControls('brick')).map((it) => it.id);
+    ov = setControlHidden(ov, editorPath('brick', 'tools'), 'brickTool_scissors', true);
+    ov = moveControl(ov, editorPath('brick', 'tools'), keys, 'brickTool_brush', -1);
+    ov = setControlLabel(ov, editorPath('brick', 'tools'), 'hold.alt', 'Opt');
+    actControl('brickTool_brush', { kind: 'tap' });
+    syncToolBar();
+    ov = setControlLabel(ov, editorPath('brick', 'options', 'brush'), 'brickBrushProfileToggle', 'Prof');
+    saveOverrides(ov);
+    const back = loadOverrides();
+    const tools = editorPageItems('tools', 'brick', back)[0].items;
+    expect(tools.map((it) => it.id)).not.toContain('brickTool_scissors');
+    const i = keys.indexOf('brickTool_brush');
+    expect(tools.findIndex((it) => it.id === 'brickTool_brush')).toBe(tools.findIndex((it) => it.id === keys[i - 1]) - 1);
+    expect(tools.find((it) => it.id === 'hold.alt').label).toBe('Opt');
+    expect(editorPageItems('options', 'brick', back).find((it) => it.id === 'brickBrushProfileToggle').label).toBe('Prof');
+    // another tool's options and another tab are untouched
+    expect(editorPageItems('tools', 'artwork', back)[0].items.find((it) => it.id === 'hold.alt').label).toBe('Alt');
+  });
+
+  it('v1 stored data is carried to v2 by the declared migration: every section entry kept, the editor and rules areas added', () => {
+    localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, JSON.stringify({ v: 1, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } } }));
+    const o = loadOverrides();
+    expect(ESP_PANEL_OVERRIDES_VERSION).toBe(2);
+    expect(o).toEqual({ v: 2, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } }, editor: {}, rules: {} });
+  });
+
+  it('Settings lists every editor tab with its Tools, Layers and each tool\'s Tool options; a tick hides a tool on the board', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    setEditorTab('brick');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    openEditor();
+    await tick(CHANGE_WAIT);
+    const details = $('espPanelEditor');
+    details.open = true; details.dispatchEvent(new Event('toggle'));
+    expect([...document.querySelectorAll('[data-esp-editor-tab]')].map((d) => d.dataset.espEditorTab)).toEqual(EDITOR_TABS.map((t) => t.id));
+    expect(document.querySelector('[data-esp-editor="brick/options/brush"]')).not.toBeNull();
+    const sec = document.querySelector('[data-esp-editor="brick/tools"]');
+    sec.open = true; sec.dispatchEvent(new Event('toggle'));
+    const box = sec.querySelector('[data-esp-control="brickTool_wall"]');
+    expect(box.checked).toBe(true);
+    expect(sec.querySelector('[data-esp-control="hold.shift"]')).not.toBeNull();
+    box.click();
+    await tick(CHANGE_WAIT);
+    expect(flat(pageOf(board.lastLayout(), TOOLS).items).map((it) => it.id)).not.toContain('brickTool_wall');
+    expect(loadOverrides().editor.brick.tools.hidden).toEqual(['brickTool_wall']);
+  });
+
+  it('Settings shows the rules as readable lines; a pick is stored in the same overrides', async () => {
+    startEspPanel({ container: $('espPanelSettings') });
+    const r = $('espPanelRules');
+    r.open = true; r.dispatchEvent(new Event('toggle'));
+    const lines = [...$('espPanelRuleList').children].map((d) => d.textContent);
+    expect(lines.length).toBe(ESP_PANEL_RULES.length);
+    expect(lines[ESP_PANEL_RULES.findIndex((x) => x.id === 'editorOpen')]).toContain('The 2D editor opens →');
+    const sel = document.querySelector('[data-esp-rule="editorOpen"]');
+    expect(sel.value).toBe('tools');
+    sel.value = 'layers'; sel.dispatchEvent(new Event('change'));
+    expect(loadOverrides().rules).toEqual({ editorOpen: 'layers' });
+    expect(ruleTarget(ESP_PANEL_RULES.find((x) => x.id === 'editorOpen'), loadOverrides())).toBe('layers');
+    expect(document.querySelector('[data-esp-rule="previewRole"]').disabled).toBe(true); // one page only: fixed
+  });
+});
+
+/** The client's throttle (main/esp-panel.js CHANGE_THROTTLE_MS) and a margin. */
+const CHANGE_WAIT = 160;
+
+describe('the generator walks only what it maps', () => {
+  it('a choice\'s buttons are its options, not controls of their own', () => {
+    const keys = controlsIn($('brickBrushProfileRow')).map((c) => c.key);
+    expect(keys).toEqual(['brickBrushProfileToggle']);
+  });
+});
