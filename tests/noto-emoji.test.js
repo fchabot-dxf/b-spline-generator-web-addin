@@ -96,13 +96,22 @@ describe('notoEmojify on the palette page', () => {
     expect(projects.querySelector('.cad-nav-label').textContent).toBe('Projects');
     // a section header: the picture, then its words
     const stock = [...document.querySelectorAll('.panel-header')].find((h) => /STOCK DIMENSIONS/.test(h.textContent));
-    expect(stock.firstChild.tagName).toBe('IMG');
-    expect(stock.firstChild.alt).toBe('📐');
+    expect(stock.firstChild.className).toBe('noto-emoji-run'); // the picture and its words: one run
+    expect(stock.firstChild.firstChild.tagName).toBe('IMG');
+    expect(stock.firstChild.firstChild.alt).toBe('📐');
     expect(stock.textContent.trim()).toBe('STOCK DIMENSIONS');
     // the Generate button: text kept on both sides
     const gen = document.getElementById('btnRandomSeed');
     expect(gen.querySelector('img.noto-emoji').alt).toBe('🎲');
     expect(gen.textContent.replace(/\s+/g, ' ').trim()).toBe('Generate New Seed');
+    // a flex button (.cad-btn is inline-flex): the picture and ' Generate New Seed' stay ONE child, so the space between
+    // them is not an item edge the flex layout collapses (it was: '🎲Generate New Seed')
+    const runs = [...gen.childNodes].filter((n) => n.nodeType === 1 || n.nodeValue.trim());
+    expect(runs.map((n) => n.className)).toEqual(['noto-emoji-run']);
+    expect(runs[0].childNodes[0].tagName).toBe('IMG');
+    expect(runs[0].childNodes[1].nodeValue).toMatch(/^ Generate New\s+Seed$/);
+    // an icon alone (a header button's span): the bare picture, no run
+    expect(document.querySelector('#btnOpenProjectManager img.noto-emoji').parentElement.className).not.toBe('noto-emoji-run');
     // ⚙️ written with FE0F: the file without it
     expect(document.querySelector('#settings-btn img.noto-emoji').getAttribute('src')).toBe(`${BASE}emoji_u2699.svg`);
   });
@@ -157,6 +166,16 @@ describe('readers of a swapped label still get the emoji', () => {
     initSidebarTabs(document);
   });
   afterEach(() => { document.body.innerHTML = ''; });
+
+  it('a label with an emoji in its words reads as before (one run of words + picture)', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="lab"><label class="cad-label" for="labIn">🧱 Wall height</label><input id="labIn" type="checkbox"></div>');
+    const read = () => controlsIn(document.getElementById('lab'), { includeHidden: true }).map((c) => c.label);
+    const before = read();
+    expect(before).toEqual(['🧱 Wall height']);
+    expect(notoEmojify(document.getElementById('lab'), { base: BASE })).toBe(1);
+    expect(document.querySelector('#lab label > .noto-emoji-run > img')).not.toBeNull();
+    expect(read()).toEqual(before);
+  });
 
   it('emojiText reads a picture back as its character', () => {
     const gen = document.getElementById('btnRandomSeed');

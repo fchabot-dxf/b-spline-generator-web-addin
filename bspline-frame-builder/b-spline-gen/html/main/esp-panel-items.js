@@ -227,13 +227,14 @@ export function isShown(el, root, reveal = null) {
   return true;
 }
 
-/** A node's own text nodes joined by ' ' (as before the Noto swap), a Noto picture read as its emoji and glued to the
- *  text it was cut from (core/noto-emoji.js: one text node becomes text + img + text). */
+/** A node's own text nodes joined by ' ' (as before the Noto swap). core/noto-emoji.js turns one text node into a
+ *  span.noto-emoji-run (words + pictures: read as that text) or bare pictures (read as their emoji, glued together). */
 function ownText(node) {
   let s = '', prev = null; // the last piece: 'text' | 'img' | 'gap' (an element between)
   for (const n of node.childNodes) {
     const img = n.nodeType === 1 && n.tagName === 'IMG' && n.classList.contains('noto-emoji');
-    if (n.nodeType !== 3 && !img) { if (prev) prev = 'gap'; continue; }
+    const run = n.nodeType === 1 && n.classList.contains('noto-emoji-run');
+    if (n.nodeType !== 3 && !img && !run) { if (prev) prev = 'gap'; continue; }
     if (prev === 'gap' || (prev === 'text' && !img)) s += ' ';
     s += emojiText(n);
     prev = img ? 'img' : 'text';

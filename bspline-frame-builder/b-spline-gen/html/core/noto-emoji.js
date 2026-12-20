@@ -16,6 +16,7 @@
  *
  * Labels keep their emoji characters as data. notoEmojify(root) swaps them, when drawing, for
  *   <img class="noto-emoji" src=... alt="🧱" data-emoji="🧱" draggable="false">   (sized in styles/base.css)
+ * an emoji with words in the same text kept with them in one <span class="noto-emoji-run"> (a flex parent keeps the space),
  * called once over the page at boot (main/main.js) and by each builder that draws an emoji after boot. A reader that
  * needs a label's words (the ESP board adapters, the action log) reads them through emojiText(node), which puts the
  * character back where a picture stands -- the img's alt never shows in textContent.
@@ -148,7 +149,15 @@ export function notoEmojify(root, opts = {}) {
     }
     if (!parts.length) continue;
     if (last < value.length) parts.push(doc.createTextNode(value.slice(last)));
-    t.replaceWith(...parts);
+    // words beside the picture: kept in ONE inline run. In a flex / grid parent (a .cad-btn, a panel header) each child is
+    // its own item and an item's edge spaces collapse: '🎲 Generate' would lose its space between the img and the words
+    // (measured 2026-12-20, Generate New Seed). One span = one item, its inner space kept as the character's was.
+    if (parts.some((n) => n.nodeType === 3 && n.nodeValue.trim())) {
+      const run = doc.createElement('span');
+      run.className = 'noto-emoji-run';
+      run.append(...parts);
+      t.replaceWith(run);
+    } else t.replaceWith(...parts);
   }
   return count;
 }
