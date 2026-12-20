@@ -657,29 +657,20 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
 }
 
 
-/* MOB4 (Fred: landscape phone side-by-side, "canvas/preview LEFT, the
-   tool panel/sidebar RIGHT") — a landscape phone matches DESKTOP's own
-   3-column grid already (>700px wide), which places sidebar FIRST,
-   viewport LAST. `min-width:701px` keeps this from also matching the
-   portrait breakpoint above (mutually exclusive, same convention
-   styles/editor.css's own MOB4 landscape query uses).
-   `order` alone does NOT move these — Section 9's own base rules give
-   each an EXPLICIT `grid-column` (sidebar:1, resizer:2, viewport:3), not
-   auto-placement, and `order` only ever reorders AUTO-placed items;
-   confirmed live (computed grid-column stayed 1/2/3 regardless of
-   `order`, only the MEASURED pixel rects looked wrong, which is what
-   actually pointed at the real cause). Overriding `grid-column`
-   explicitly, together with a reversed grid-template-columns so each
-   side keeps its OWN correct size, is what actually swaps position.
-   Fred 2026-12-19: the condition is breakpoints.js SHORT_LANDSCAPE_QUERY at ANY width (was >= 901 px; the portrait block
-   above excludes it), so every phone held sideways is side by side. */
+/* MOB4 landscape phone (a phone held sideways, breakpoints.js SHORT_LANDSCAPE_QUERY at ANY width): side by side, the
+   sidebar on the LEFT like PC landscape. Fred 2026-12-20, "I'd want it on the left like PC landscape" (was: right, MOB4
+   2025-09, "canvas/preview LEFT, the tool panel/sidebar RIGHT" -- a reversed grid-template-columns + swapped grid-column).
+   This is DESKTOP's own 3-column order (Section 9 above: sidebar column 1, resizer column 2, viewport column 3, each side
+   keeping its own size: --cad-sidebar-width | auto | 1fr), stated again here so the portrait block above (single column,
+   excluded from this condition) can never leak into a sideways phone. The portrait block excludes it, so the two never
+   both match. Fred 2026-12-19: the condition is the declared short-landscape query at ANY width (was >= 901 px). */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .cad-main-content {
-        grid-template-columns: 1fr auto var(--cad-sidebar-width);
+        grid-template-columns: var(--cad-sidebar-width) auto 1fr;
     }
-    .cad-main-content > .cad-viewport { grid-column: 1; }
+    .cad-main-content > .cad-sidebar { grid-column: 1; }
     .cad-main-content > .cad-resizer { grid-column: 2; }
-    .cad-main-content > .cad-sidebar { grid-column: 3; }
+    .cad-main-content > .cad-viewport { grid-column: 3; }
 }
 
 /* The header at a PHONE (pointer coarse, <= 900 px), declared in the markup: a button marked .cad-nav-phone-hidden leaves
