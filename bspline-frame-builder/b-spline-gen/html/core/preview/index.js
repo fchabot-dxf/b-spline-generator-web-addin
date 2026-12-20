@@ -94,6 +94,9 @@ export class TerrainPreview {
     this._frameProvider = null;
     this._frameMeshes = [];
     this._frameRimDrapeMesh = null; // H23 item 67: the rim's own drape overlay, see _applyFrame
+    // ESP panel (main/esp-panel.js, Preview role): fn(canvas) runs right after each on-screen render, while the drawing
+    // buffer is still readable (no preserveDrawingBuffer). null -- the default, the panel off -- costs one check per frame.
+    this._afterRender = null;
 
     // SE11: the drape texture, if any — survives mesh rebuilds (re-applied
     // in update(), same pattern as _heatColours) since it's independent of
@@ -643,6 +646,11 @@ export class TerrainPreview {
 
   // ── Internal ────────────────────────────────────────────────────────
 
+  /** ESP panel: `fn(canvas)` after each on-screen render (null: none). The loop itself is unchanged. */
+  setAfterRender(fn) { this._afterRender = fn || null; }
+  /** Draw the next frame (the ESP panel's capture asks for one after its debounce). */
+  requestRender() { this._needsRender = true; }
+
   /** FB-APP S3 (F7): `fn(widthIn, heightIn) -> frameSolidSpec | null`. */
   setFrameProvider(fn) { this._frameProvider = fn || null; this.refreshFrame(); }
 
@@ -916,6 +924,7 @@ export class TerrainPreview {
           this._viewCube.render();
         }
         this._renderer.render(this._scene, this._camera);
+        if (this._afterRender) this._afterRender(this._canvas);
 
         if (firstFrame && this._mesh) {
           firstFrame = false;

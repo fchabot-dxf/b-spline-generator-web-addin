@@ -1623,6 +1623,16 @@
           </label>
         </div>
 
+        <!-- the ESP panel (Fred's ESP32-S3 touch board as a second screen): DEFAULT OFF, a per-device preference
+             (core/esp-panel-enabled.js). main/esp-panel-switch.js owns the switch; only when it is on is main/esp-panel.js
+             loaded, which fills #espPanelSettings (status, Connect, the board's role, the per-section control lists). -->
+        <div class="cad-panel-section" id="espPanelSection">
+          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="espPanelEnabled">
+            <span>Connect ESP panel</span>
+          </label>
+          <div id="espPanelSettings" hidden></div>
+        </div>
         <!-- Fred 2026-12-19: the GAME CONTROLLER (the ROG Ally's pad), DEFAULT OFF, a per-device preference
              (core/gamepad-enabled.js). main/gamepad-switch.js owns the switch; only when it is on is main/gamepad-input.js
              loaded, which fills #gamepadSettings (status, help, every action with its button to reassign). -->

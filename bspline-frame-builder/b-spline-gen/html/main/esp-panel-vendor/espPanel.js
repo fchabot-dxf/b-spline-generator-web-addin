@@ -1,0 +1,556 @@
+// espPanel.js: the ESP Panel client for web apps (panel/SPEC.md, protocol v1).
+//
+// One plain ES module, no build step, no dependencies: copy it into the app (vendored).
+// It speaks to the device over Bluetooth (https pages, Chrome/Edge) or a WebSocket (http pages,
+// desktop tools), moves the app's panels onto the device while it is linked and back when the link
+// drops, turns the app's SVG icons into the device's a4 pictures, sends the app's theme colours, and
+// reconnects by itself. It never throws into the app: problems go to onStatus.
+//
+//   import { createPanelLink, themeFromCss } from './espPanel.js';
+//   const link = createPanelLink({
+//     app: { id: 'sketch-studio', name: 'Sketch Studio', version: '2026.12' },
+//     panels: [{ id: 'tools', title: 'Tools', element: ribbonEl, items: () => [...] }],
+//     theme: () => themeFromCss(document.body, { bg: '--panel-2', panel: '--panel', ... }),
+//     onEvent(e) { ... }, onLayoutChange(onDevice) { ... }, onStatus(s) { ... },
+//     storage: localStorage,
+//   });
+//   button.onclick = () => link.connectBluetooth();   // a user click (browser rule)
+//   link.set({ 'tool.line': { lit: true } });         // whenever the app's state changes
+//   link.refresh();                                    // the panels' content changed (a new tool, a new theme)
+//
+// Items are the layout of SPEC 5, with one convenience: `svg: '<svg ...>'` on a widget instead of
+// `icon`. The client hashes it into an icon id and sends the picture when the device asks.
+
+export const SERVICE = '69cb634c-d223-41fb-b469-105908076729';
+const RX = '6513bdc0-07c1-46ab-8ebb-5ac24931c733'; // app -> device (write)
+const TX = '25b8b522-0b3e-40be-91db-4ba0031a3cdc'; // device -> app (notify)
+const PROTO_V = 1;
+const BLE_WRITE = 512; // largest write with response (SPEC 3.1)
+
+// ---------- helpers that need no link ----------
+
+// Read the app's colours from its CSS variables: map = { bg: '--var', panel: '--var', ... }.
+// Values are normalised to '#rrggbb' (what the device takes); unreadable ones are left out.
+export function themeFromCss(el, map) {
+  const cs = getComputedStyle(el);
+  const out = {};
+  for (const [k, v] of Object.entries(map)) {
+    const raw = v.startsWith('--') ? cs.getPropertyValue(v).trim() : v;
+    const hex = toHex(raw);
+    if (hex) out[k] = hex;
+  }
+  return out;
+}
+
+let probe = null;
+export function toHex(color) {
+  if (!color) return null;
+  probe ??= document.createElement('canvas').getContext('2d');
+  probe.fillStyle = '#000001';
+  probe.fillStyle = color;
+  const f = probe.fillStyle; // '#rrggbb' or 'rgba(r, g, b, a)'
+  if (f === '#000001' && color.trim().toLowerCase() !== '#000001') return null; // not a colour
+  if (f.startsWith('#')) return f;
+  const m = f.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  return m ? '#' + [m[1], m[2], m[3]].map((n) => (+n).toString(16).padStart(2, '0')).join('') : null;
+}
+
+async function sha6(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].slice(0, 3).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// SVG markup -> a4 (SPEC 6): size x size, 4-bit alpha, 2 px per byte, high nibble first, base64.
+export async function svgToA4(svg, size = 32) {
+  let src = svg.trim();
+  // an <svg> with only a viewBox has no size of its own: give it one so the browser draws it
+  if (!/<svg[^>]*\swidth=/.test(src)) src = src.replace(/<svg/, `<svg width="${size}" height="${size}"`);
+  if (!/xmlns=/.test(src)) src = src.replace(/<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, size, size);
+    const px = g.getImageData(0, 0, size, size).data;
+    const out = new Uint8Array((size * size) / 2);
+    for (let i = 0; i < size * size; i++) {
+      const a = Math.round(px[i * 4 + 3] / 17); // 0..255 -> 0..15
+      out[i >> 1] |= i & 1 ? a : a << 4;
+    }
+    let bin = '';
+    for (const b of out) bin += String.fromCharCode(b);
+    return btoa(bin);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ---------- the link ----------
+
+export function createPanelLink(opts) {
+  const app = opts.app;
+  // panels: a list, or a function giving the current list (an app whose panes bring their own panels)
+  const panelsNow = () => { try { return (typeof opts.panels === 'function' ? opts.panels() : opts.panels) ?? []; } catch (e) { console.error('espPanel: panels()', e); return []; } };
+  const storage = opts.storage ?? null;
+  const safe = (fn) => (...a) => { try { return fn?.(...a); } catch (e) { console.error('espPanel: app callback failed', e); } };
+  const onEvent = safe(opts.onEvent), onLayoutChange = safe(opts.onLayoutChange), onStatusCb = safe(opts.onStatus);
+  const key = (k) => `espPanel.${app.id}.${k}`;
+  const load = (k, d) => { try { return storage?.getItem(key(k)) ?? d; } catch (e) { report(`storage read failed: ${e.message}`); return d; } };
+  const save = (k, v) => { try { storage?.setItem(key(k), v); } catch (e) { console.warn('espPanel: storage', e); } };
+
+  let state = 'off';         // off | connecting | linked | lost | version
+  let transport = null;      // { kind, send(text): Promise, close() }
+  let device = null;         // the device's hello
+  let rev = 0;
+  const values = {};         // every value the app has set: resent after each layout
+  const iconSrc = new Map(); // icon id -> svg
+  const iconIdOf = new Map(); // svg -> icon id
+  let onDevice = new Set();  // panel ids shown on the device now
+  let styled = false;
+  function hideStyle() {  // one rule for every app: an element on the board is not shown on screen
+    if (styled || typeof document === 'undefined') return;
+    styled = true;
+    const st = document.createElement('style');
+    st.dataset.espPanel = '';
+    st.textContent = '[data-esp-placed="device"]{display:none !important}';
+    document.head.append(st);
+  }
+  const knownPanels = new Map(); // every panel seen, so one that went away can still be shown again
+  let lastRx = 0, lastTx = 0, pingN = 0, helloTimer = 0;
+  let rxBuf = '';
+  let want = false;          // the user turned it on: keep reconnecting
+  let bleDev = null, retry = 0, retryTimer = 0;
+  let chain = Promise.resolve();
+  let pendingSet = null, refreshQueued = false;
+  const imgBox = new Map();  // image widget id -> [w, h] (the device's "sizes")
+  const imgQ = new Map();    // image widget id -> { busy, next: {source, o, resolve}, timer }
+
+  // a problem worth telling the app about, without changing the link state (never a silent catch)
+  function report(message) { onStatusCb({ state, message, device: device?.device ?? null, transport: transport?.kind ?? null }); }
+
+  function status(s, message = '') {
+    state = s;
+    redrawControls();
+    onStatusCb({ state: s, message, device: device?.device ?? null, transport: transport?.kind ?? null });
+  }
+
+  // ---- sending ----
+  function sendNow(obj) {
+    if (!transport) return chain;
+    const text = JSON.stringify(obj) + '\n';
+    lastTx = Date.now();
+    const t = transport;
+    chain = chain.then(() => t.send(text)).catch((e) => { console.warn('espPanel: send failed', e); });
+    return chain;
+  }
+
+  // ---- pictures (SPEC 4.8): the app's canvas or render on the device ----
+  // image(id, source): source is a canvas, an ImageBitmap, an <img> or a JPEG Blob. It is drawn to fit the
+  // device's box (from "sizes"), sent as JPEG in parts no bigger than hello.max, one picture in flight per
+  // widget: while one is on its way, a newer one replaces any waiting one (latest wins, never a backlog).
+  async function jpegFor(id, source, o) {
+    if (source instanceof Blob && !o.refit) return new Uint8Array(await source.arrayBuffer());
+    const [bw, bh] = imgBox.get(id) ?? [device?.screen?.w ?? 240, device?.screen?.h ?? 320];
+    const bmp = source instanceof Blob ? await createImageBitmap(source) : source;
+    const sw = bmp.width, sh = bmp.height;
+    const k = o.fit === 'cover' ? Math.max(bw / sw, bh / sh) : Math.min(bw / sw, bh / sh);
+    const w = Math.max(1, Math.round(o.fit === 'cover' ? bw : sw * k)), h = Math.max(1, Math.round(o.fit === 'cover' ? bh : sh * k));
+    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const g = c.getContext('2d');
+    if (o.background) { g.fillStyle = o.background; g.fillRect(0, 0, w, h); }
+    g.drawImage(bmp, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k);
+    const q = o.quality ?? 0.8;
+    const blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/jpeg', quality: q }) : await new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  async function sendPicture(id, jpg) {
+    const max = device?.max ?? 15360;
+    const idb = new TextEncoder().encode(id);
+    if (transport?.sendBin) {  // Wi-Fi: binary parts [id length][id][more][bytes]
+      const step = max - idb.length - 16;
+      for (let i = 0; i < jpg.length; i += step) {
+        const part = jpg.subarray(i, i + step), buf = new Uint8Array(2 + idb.length + part.length);
+        buf[0] = idb.length; buf.set(idb, 1); buf[1 + idb.length] = i + step < jpg.length ? 1 : 0; buf.set(part, 2 + idb.length);
+        const t = transport;
+        lastTx = Date.now();
+        chain = chain.then(() => t.sendBin(buf)).catch((e) => { console.warn('espPanel: send failed', e); });
+      }
+      return chain;
+    }
+    const step = Math.floor((max - 120 - idb.length) * 3 / 4 / 3) * 3;  // Bluetooth: JSON, base64 parts
+    for (let i = 0; i < jpg.length; i += step) {
+      let bin = ''; const part = jpg.subarray(i, i + step);
+      for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
+      sendNow({ t: 'image', id, data: btoa(bin), ...(i + step < jpg.length ? { more: true } : {}) });
+    }
+    return chain;
+  }
+  function image(id, source, o = {}) {
+    if (state !== 'linked') return Promise.resolve(null);
+    const q = imgQ.get(id) ?? { busy: false, next: null, timer: 0 };
+    imgQ.set(id, q);
+    return new Promise((resolve) => {
+      q.next?.resolve(null);  // replaced by a newer picture
+      q.next = { source, o, resolve };
+      if (!q.busy) imageNext(id);
+    });
+  }
+  async function imageNext(id) {
+    const q = imgQ.get(id);
+    if (!q?.next || state !== 'linked') { if (q) q.busy = false; return; }
+    const job = q.next; q.next = null; q.busy = true; q.job = job;
+    try {
+      await sendPicture(id, await jpegFor(id, job.source, job.o));
+      q.timer = setTimeout(() => imageDone(id, null), 5000);  // no answer: do not stall the preview
+    } catch (e) { report(`image ${id}: ${e.message}`); imageDone(id, null); }
+  }
+  function imageDone(id, shown) {
+    const q = imgQ.get(id);
+    if (!q?.busy) return;
+    clearTimeout(q.timer);
+    q.job?.resolve(shown); q.job = null; q.busy = false;
+    imageNext(id);
+  }
+
+  // ---- the user's skin changes (reassignable: try a look without touching the app's code) ----
+  function skinOverride() { try { return JSON.parse(load('skin', '{}')) ?? {}; } catch (e) { report(`skin override unreadable: ${e.message}`); return {}; } }
+  function setSkinOverride(o) {  // { token: value } merged over the app's skin; a null value drops that change; {} or null drops all
+    const cur = o ? { ...skinOverride(), ...o } : {};
+    for (const k of Object.keys(cur)) if (cur[k] === null || cur[k] === undefined) delete cur[k];
+    save('skin', JSON.stringify(cur));
+    if (state === 'linked') refresh();
+  }
+
+  // ---- panels: where they are ----
+  // nothing moves to the board unless the user chose it (Fred, 2026-12-19); opts.placement sets an app default
+  const placement = (id) => load('place.' + id, opts.placement?.[id] ?? 'screen');
+  function setPlacement(id, where) {
+    save('place.' + id, where === 'screen' ? 'screen' : 'device');
+    if (state === 'linked') refresh(); else showOnScreen();
+    redrawControls();
+  }
+
+  // ---- the ready-made placement control (one per app, same in every app) ----
+  // A row of small switches, one per panel: "Tools: Board | Screen". It lives OUTSIDE the panels
+  // (a panel on the board is hidden, so a button inside it could not bring it back). It takes the
+  // app's own font and colours (inherit / currentColor); style it further with the .esp-place classes.
+  const controls = new Set();
+  function redrawControls() { for (const c of controls) c(); }
+  function placementControl(container, { title = 'ESP panel' } = {}) {
+    const root = document.createElement('div');
+    root.className = 'esp-place';
+    root.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit';
+    const draw = () => {
+      for (const p of panelsNow()) knownPanels.set(p.id, p);
+      root.replaceChildren();
+      const head = document.createElement('span');
+      head.className = 'esp-place-title';
+      head.textContent = `${title}: ${state === 'linked' ? 'linked' : state === 'off' ? 'off' : state}`;
+      head.style.opacity = '0.7';
+      root.append(head);
+      for (const p of knownPanels.values()) {
+        const where = placement(p.id);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'esp-place-switch';
+        b.dataset.panel = p.id;
+        b.dataset.where = where;
+        b.title = where === 'device' ? `${p.title ?? p.id} goes to the board when linked: click to keep it on screen`
+                                     : `${p.title ?? p.id} stays on screen: click to send it to the board`;
+        b.textContent = `${p.title ?? p.id}: ${where === 'device' ? 'Board' : 'Screen'}`;
+        b.style.cssText = 'font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer;'
+          + (where === 'device' ? '' : 'opacity:0.6;');
+        b.onclick = () => setPlacement(p.id, where === 'device' ? 'screen' : 'device');
+        root.append(b);
+      }
+    };
+    controls.add(draw);
+    draw();
+    container?.append(root);
+    return { element: root, redraw: draw, remove() { controls.delete(draw); root.remove(); } };
+  }
+  function applyPlacement(ids) {
+    const next = new Set(ids);
+    for (const p of knownPanels.values()) {
+      if (!p.element) continue;
+      // an attribute, not style.display: the app may set display itself (views, tabs) and the two must not fight
+      if (next.has(p.id)) { hideStyle(); p.element.setAttribute('data-esp-placed', 'device'); }
+      else p.element.removeAttribute('data-esp-placed');
+    }
+    const changed = next.size !== onDevice.size || [...next].some((i) => !onDevice.has(i));
+    onDevice = next;
+    if (changed) onLayoutChange(new Set(onDevice));
+  }
+  const showOnScreen = () => applyPlacement([]);
+
+  // ---- layout ----
+  async function prepareItems(items) {
+    const out = [];
+    for (const it of items ?? []) {
+      const c = { ...it };
+      if (c.svg) {
+        let id = iconIdOf.get(c.svg);
+        if (!id) { id = await sha6(c.svg + '|' + (device?.icon?.size ?? 32)); iconIdOf.set(c.svg, id); iconSrc.set(id, c.svg); }
+        c.icon = id;
+        delete c.svg;
+      }
+      if (c.items) c.items = await prepareItems(c.items);
+      out.push(c);
+    }
+    return out;
+  }
+
+  async function sync() {
+    if (state !== 'linked') return;
+    const all = panelsNow();
+    for (const p of all) knownPanels.set(p.id, p);
+    const mine = all.filter((p) => placement(p.id) === 'device');
+    redrawControls(); // the panel set may have changed (a pane brought its own)
+    const pages = [];
+    for (const p of mine) {
+      let items = [];
+      try { items = typeof p.items === 'function' ? p.items() : p.items; } catch (e) { console.error('espPanel: items() failed for', p.id, e); }
+      pages.push({ id: p.id, title: p.title ?? p.id, items: await prepareItems(items) });
+    }
+    // no pages: still send the (empty) layout, so the device drops the old one and shows its splash
+    const msg = { t: 'layout', rev: ++rev, pages };
+    try { const th = typeof opts.theme === 'function' ? opts.theme() : opts.theme; if (th) msg.theme = th; } catch (e) { console.warn('espPanel: theme()', e); }
+    try {  // the skin (SPEC 5.3): the app's, then the user's own changes for this app on top
+      const sk = typeof opts.skin === 'function' ? opts.skin() : opts.skin, mine = skinOverride();
+      if (sk || Object.keys(mine).length) msg.skin = { ...sk, ...mine };
+    } catch (e) { console.warn('espPanel: skin()', e); }
+    sendNow(msg);
+    if (Object.keys(values).length) sendNow({ t: 'set', values });
+    const page = load('page', '');
+    if (page && pages.some((p) => p.id === page)) sendNow({ t: 'page', id: page });
+    applyPlacement(mine.map((p) => p.id));
+  }
+
+  function refresh() {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    queueMicrotask(() => { refreshQueued = false; sync(); });
+  }
+
+  function set(vals) {
+    Object.assign(values, vals);
+    if (state !== 'linked') return;
+    if (!pendingSet) { pendingSet = {}; queueMicrotask(() => { const v = pendingSet; pendingSet = null; sendNow({ t: 'set', values: v }); }); }
+    Object.assign(pendingSet, vals);
+  }
+
+  async function sendIcons(ids) {
+    const size = device?.icon?.size ?? 32;
+    let batch = [];
+    for (const id of ids) {
+      const svg = iconSrc.get(id);
+      if (!svg) continue;
+      try { batch.push({ id, size, format: 'a4', data: await svgToA4(svg, size) }); }
+      catch (e) { console.warn('espPanel: icon', id, 'could not be drawn', e); }
+      if (batch.length === 8) { sendNow({ t: 'icons', icons: batch }); batch = []; }
+    }
+    if (batch.length) sendNow({ t: 'icons', icons: batch });
+  }
+
+  // ---- receiving ----
+  function received(text) {
+    lastRx = Date.now();
+    rxBuf += text;
+    let nl;
+    while ((nl = rxBuf.indexOf('\n')) >= 0) {
+      const line = rxBuf.slice(0, nl).trim();
+      rxBuf = rxBuf.slice(nl + 1);
+      if (line.startsWith('{')) handle(line);
+    }
+  }
+
+  function handle(line) {
+    let m;
+    try { m = JSON.parse(line); } catch (e) { report(`unreadable message from the device: ${line.slice(0, 80)}`); return; }
+    switch (m.t) {
+      case 'hello':
+        taking = false;
+        clearTimeout(helloTimer);
+        device = m;
+        if (m.v !== PROTO_V) {
+          if (PROTO_V > m.v) sendNow({ t: 'error', code: 'version', msg: `app speaks v${PROTO_V}`, about: 'hello' });
+          status('version', `the device speaks protocol v${m.v}, this app v${PROTO_V}: update the ${PROTO_V > m.v ? 'device' : 'app'}`);
+          showOnScreen();
+          return;
+        }
+        retry = 0;
+        status('linked');
+        sync();
+        break;
+      case 'need': sendIcons(m.icons ?? []); break;
+      case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); break;
+      case 'shown': imageDone(m.id, m); break;
+      case 'event':
+        if (m.rev !== rev) return; // from an older layout (SPEC 4.2)
+        onEvent(m);
+        break;
+      case 'page': if (m.id) save('page', m.id); break;
+      case 'ping': sendNow({ t: 'pong', n: m.n }); break;
+      case 'pong': break;
+      case 'error':
+        if (m.code === 'busy' && taking) break; // the "busy" sent on connect, before our take-over hello landed
+        if (m.code === 'busy' || m.code === 'taken') { refused(m.code, m.msg ?? '', m.holder ?? null); break; }
+        if (m.code === 'bad-image') for (const id of imgQ.keys()) imageDone(id, null);
+        onStatusCb({ state, message: `device: ${m.code} ${m.msg ?? ''}`, device: device?.device ?? null, transport: transport?.kind ?? null }); break;
+      default: if (m.t?.startsWith('_')) onEvent(m); // dev-only answers (SPEC 8.2), for tests
+    }
+  }
+
+  // ---- link up / down ----
+  function linkUp(t) {
+    transport = t;
+    rxBuf = '';
+    lastRx = Date.now();
+    status('connecting', 'saying hello');
+    taking = takeNext; takeNext = false;
+    sendNow(taking ? { t: 'hello', v: PROTO_V, role: 'app', app, take: true } : { t: 'hello', v: PROTO_V, role: 'app', app });
+    clearTimeout(helloTimer);
+    helloTimer = setTimeout(() => { if (state === 'connecting') linkGone('the device did not answer'); }, 4000);
+  }
+
+  // the device is held by another app ("busy"), or another app took it ("taken"): stop, do not retry
+  // (retrying would fight the other app). link.takeOver() takes it on purpose.
+  let holder = null, takeNext = false, taking = false;
+  function refused(code, msg, h) {
+    holder = h;
+    want = false;
+    clearTimeout(helloTimer); clearTimeout(retryTimer);
+    const t = transport;
+    transport = null; device = null;
+    try { t?.close(); } catch (e) { report(`closing the link failed: ${e.message}`); }
+    showOnScreen();
+    status(code, msg);
+  }
+
+  function linkGone(why) {
+    clearTimeout(helloTimer);
+    const t = transport;
+    transport = null;
+    device = null;
+    for (const q of imgQ.values()) { clearTimeout(q.timer); q.job?.resolve(null); q.next?.resolve(null); }
+    imgQ.clear(); imgBox.clear();
+    try { t?.close(); } catch (e) { report(`closing the link failed: ${e.message}`); }
+    showOnScreen(); // the panels come back at once (SPEC 8.7)
+    if (!want) { status('off', why); return; }
+    status('lost', why);
+    const delay = Math.min(10000, 1000 * 2 ** retry++);
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(reconnect, delay);
+  }
+
+  const keepAlive = setInterval(() => {
+    if (!transport || (state !== 'linked' && state !== 'connecting')) return;
+    if (Date.now() - lastRx > 6000) { linkGone('no answer for 6 s'); return; }
+    if (Date.now() - lastTx > 2000) sendNow({ t: 'ping', n: ++pingN });
+  }, 500);
+
+  // ---- transports ----
+  async function bleOpen(dev) {
+    bleDev = dev;
+    save('ble', dev.id);
+    status('connecting', `Bluetooth: ${dev.name ?? 'device'}`);
+    if (!dev._espPanelWatch) {
+      dev._espPanelWatch = true;
+      dev.addEventListener('gattserverdisconnected', () => { if (transport?.kind === 'bluetooth') linkGone('Bluetooth disconnected'); });
+    }
+    const server = await dev.gatt.connect();
+    const svc = await server.getPrimaryService(SERVICE);
+    const rx = await svc.getCharacteristic(RX);
+    const tx = await svc.getCharacteristic(TX);
+    const dec = new TextDecoder();
+    tx.addEventListener('characteristicvaluechanged', (e) => received(dec.decode(e.target.value, { stream: true })));
+    const enc = new TextEncoder();
+    linkUp({
+      kind: 'bluetooth',
+      async send(text) {
+        const bytes = enc.encode(text);
+        for (let i = 0; i < bytes.length; i += BLE_WRITE) await rx.writeValueWithResponse(bytes.slice(i, i + BLE_WRITE));
+      },
+      close() { if (dev.gatt.connected) dev.gatt.disconnect(); },
+    });
+    await tx.startNotifications(); // the device says hello when it sees this
+  }
+
+  async function connectBluetooth() {
+    if (!navigator.bluetooth) { status('off', 'this browser has no Bluetooth (use Chrome or Edge)'); return false; }
+    want = true;
+    try {
+      const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+      await bleOpen(dev);
+      return true;
+    } catch (e) {
+      if (e.name === 'NotFoundError') { want = false; status('off', 'no device chosen'); return false; }
+      linkGone(e.message);
+      return false;
+    }
+  }
+
+  function connectWebSocket(url) {
+    want = true;
+    save('ws', url);
+    status('connecting', url);
+    let ws;
+    try { ws = new WebSocket(url); } catch (e) { linkGone(e.message); return; }
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => linkUp({ kind: 'websocket', send: async (text) => ws.send(text), sendBin: async (buf) => ws.send(buf), close: () => ws.close() });
+    ws.onmessage = (e) => received(typeof e.data === 'string' ? e.data + (e.data.endsWith('\n') ? '' : '\n') : '');
+    ws.onclose = () => { if (transport?.kind === 'websocket' || state === 'connecting') linkGone('WebSocket closed'); };
+  }
+
+  // Reconnect to the device used last time, without the picker (Bluetooth needs a device the browser
+  // already allowed; Chrome lists those in getDevices).
+  async function autoConnect() {
+    const ws = load('ws', '');
+    if (load('kind', '') === 'websocket' && ws) { connectWebSocket(ws); return true; }
+    const id = load('ble', '');
+    if (!id || !navigator.bluetooth?.getDevices) return false;
+    const dev = (await navigator.bluetooth.getDevices()).find((d) => d.id === id);
+    if (!dev) return false;
+    want = true;
+    try { await bleOpen(dev); return true; } catch (e) { linkGone(e.message); return false; }
+  }
+
+  async function reconnect() {
+    if (!want || transport) return;
+    if (bleDev) { try { await bleOpen(bleDev); } catch (e) { linkGone(e.message); } }
+    else { const ws = load('ws', ''); if (ws) connectWebSocket(ws); }
+  }
+
+  function disconnect() {
+    want = false;
+    clearTimeout(retryTimer);
+    linkGone('turned off');
+  }
+
+  return {
+    connectBluetooth: async () => { save('kind', 'bluetooth'); return connectBluetooth(); },
+    connectWebSocket: (url) => { save('kind', 'websocket'); connectWebSocket(url); },
+    autoConnect,
+    disconnect,
+    set,
+    refresh,
+    setPlacement,
+    placement,
+    get skinOverride() { return skinOverride(); }, // the user's skin changes for this app
+    setSkinOverride,                              // setSkinOverride({ radius: 0, buttons: 'outline' }); null = back to the app's
+    takeOver: () => { takeNext = true; want = true; holder = null; retry = 0; reconnect(); }, // after 'busy': take the device on purpose
+    get holder() { return holder; }, // after 'busy': { app: {id, name}, via, for_s }
+    placementControl,
+    image,                                    // image(id, canvas | bitmap | img | jpeg Blob, {fit, quality, background}) -> Promise<shown | null>
+    imageSize: (id) => imgBox.get(id) ?? null, // [w, h] of an image widget's box on the device, to render to fit
+    get state() { return state; },
+    get device() { return device; },
+    get onDevice() { return new Set(onDevice); },
+    destroy() { disconnect(); clearInterval(keepAlive); },
+    _send: sendNow, // tests only (dev messages, SPEC 8.2)
+  };
+}

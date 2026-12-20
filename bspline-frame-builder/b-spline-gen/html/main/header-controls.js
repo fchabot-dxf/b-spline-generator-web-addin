@@ -6,6 +6,7 @@
  *   - The app-refresh (cache-bust) button.
  *   - The "Random seed" button.
  *   - The Settings panel's "Haptic feedback" toggle.
+ *   - The Settings panel's "Connect ESP panel" switch (main/esp-panel-switch.js; the panel modules load only when on).
  *   - The Settings panel's "Game controller" switch (main/gamepad-switch.js; the controller modules load only when on).
  *
  * Takes onGenerate / onFusionApply as injected callbacks so the export
@@ -24,6 +25,7 @@ import { pullSketchFromFusion } from '../core/fusion-bridge.js';
 import { offeredSendTargets } from './send-targets.js';
 import { DOWNLOAD_FORMATS, DOWNLOAD_MENU_ID, downloadItemId } from './download-menu.js';
 import { bindAddinDownloadButton, renderAddinInstallSection } from './addin-download.js';
+import { bindEspPanelSwitch } from './esp-panel-switch.js';
 import { bindGamepadSwitch } from './gamepad-switch.js';
 
 export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStl, onDownloadSvg, onWizardCancel }) {
@@ -106,6 +108,8 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
         });
     }
 
+    // the ESP panel: DEFAULT OFF; main/esp-panel-switch.js imports the panel modules only once it is on
+    bindEspPanelSwitch(preview);
     // the game controller: DEFAULT OFF; main/gamepad-switch.js imports the controller modules only once it is on
     bindGamepadSwitch(preview);
 }
