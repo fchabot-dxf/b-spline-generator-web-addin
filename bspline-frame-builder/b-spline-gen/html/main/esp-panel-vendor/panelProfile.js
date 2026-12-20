@@ -26,6 +26,11 @@
 // Profile widgets are SPEC 5 widgets plus these keys (all optional):
 //   bind: 'key'          value shown = adapter.get(key); a value event writes it (adapter.set) unless `action`
 //   action: 'name'       tap / value / edit events run adapter.run(name, ev)
+//   (an `input` or `number` with bind and no action: an edit event asks on the app's screen, with
+//    options.askText(label, current, item) -> Promise<string|null>, else the browser's prompt, and sets it)
+// Panel keys besides id / title / items: when (shown only while true), front (a condition: the moment it
+// becomes true, this page comes to the front on the device; or { changes: 'key', when?: cond }: whenever
+// that value changes), header (the header bar's text on this page).
 //   label / min / max / step / big / unit / decimals / wrap: a value, or a function / {bind: 'key'} giving
 //                        it now: sent with `set` when it changes, no new layout (a knob retargeted at runtime)
 //                        (a list: bind to { rows, selected } or a rows array; its select / tick / menu /
@@ -181,9 +186,12 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
   // what the device shows now: the top context's panels, else the general palette; `when` on a panel too
   const panels = () => { widgets.clear(); return activePanels().filter((p) => test(p.when, get)).map(asLinkPanel); };
 
+  // every panel declared (the general palette and the pushed contexts), shown or not: the placement switches
+  const allPanels = () => [...(profile.panels ?? []), ...contexts.flatMap((c) => c.panels)].map(asLinkPanel);
   const link = createPanelLink({
     app: profile.app,
     panels,
+    allPanels,
     storage: options.storage ?? null,
     theme: () => readTheme(profile.theme, profile.themeFrom, adapter.theme?.()),
     skin: () => (profile.skin || adapter.skin ? readSkin({ ...profile.theme, ...profile.skin }, profile.skinFrom ?? profile.themeFrom, adapter.skin?.()) : null),
@@ -195,18 +203,51 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
       if (!it) return;
       if (it.action) adapter.run(it.action, ev);
       else if (it.bind !== undefined && ev.kind === 'value') adapter.set?.(it.bind, ev.value, ev);
+      else if (it.bind !== undefined && ev.kind === 'edit' && (it.type === 'input' || it.type === 'number')) {
+        // the board cannot type: ask on the app's own screen (options.askText replaces the browser's prompt)
+        const label = typeof it.label === 'function' ? it.label(get) : it.label ?? it.id;
+        const ask = options.askText ?? ((l, cur) => Promise.resolve(globalThis.prompt?.(l, cur) ?? null));
+        setTimeout(async () => {
+          let ans = null;
+          try { ans = await ask(label, String(get(it.bind) ?? ''), it); } catch (e) { console.warn('panelProfile: askText', e); }
+          if (ans === null || ans === undefined) return;  // cancelled
+          if (it.type === 'number') { const n = Number(String(ans).replace(',', '.')); if (!Number.isFinite(n)) return; ans = n; }
+          adapter.set?.(it.bind, ans, ev);
+          update();
+        }, 0);
+      }
       options.onEvent?.(ev, it);
       update(); // the app's answer goes back at once (SPEC 7: the app's set wins)
     },
   });
 
+  // a panel's `front` (a condition, like `when`): the moment it becomes true, that page comes to the front
+  // on the device (choosing Polygon brings Tool options forward). Data, so the app's mapping decides it.
+  // `front: { changes: 'tool', when?: cond }`: whenever that value changes (while `when` holds), so going
+  // straight from Polygon to Fillet brings it forward again
+  const frontWas = new Map();
+  function fronts() {
+    for (const p of activePanels()) {
+      if (p.front === undefined) continue;
+      if (p.front && typeof p.front === 'object' && p.front.changes !== undefined) {
+        const v = JSON.stringify(get(p.front.changes) ?? null), prev = frontWas.get(p.id);
+        if (prev !== undefined && v !== prev && test(p.front.when, get) && test(p.when, get)) link.showPage(p.id);
+        frontWas.set(p.id, v);  // the first look only learns the value: no jump when the app opens
+        continue;
+      }
+      const now = test(p.front, get) && test(p.when, get);
+      if (now && !frontWas.get(p.id)) link.showPage(p.id);
+      frontWas.set(p.id, now);
+    }
+  }
   function update() {
     const s = shapeKey();
     if (s !== shape) {
       shape = s; lastValues = {};
       for (const p of panels()) p.items(); // learn the new layout's widgets now, so their values go with it
+      fronts();  // before the layout goes, so a page brought forward is the one it opens on
       link.refresh();
-    }
+    } else fronts();
     const now = valuesNow();
     const diff = {};
     for (const [id, o] of Object.entries(now)) if (JSON.stringify(o) !== JSON.stringify(lastValues[id])) diff[id] = o;
@@ -236,11 +277,19 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
   for (const p of panels()) p.items();
   link.set(valuesNow());
   lastValues = valuesNow();
+  fronts();  // learn the `front` values now, so the first change already counts
+  // link to the board used last time, with no button (options.autoConnect: false to leave it to the app).
+  // The browser asks the user to pick the board once; after that, opening the app and turning the board
+  // on is enough, where the browser remembers allowed devices (Chrome's getDevices).
+  if (options.autoConnect !== false) setTimeout(() => link.autoConnect().catch((e) => console.warn('panelProfile: autoConnect', e)), 0);
 
   return {
     connectBluetooth: link.connectBluetooth,
     connectWebSocket: link.connectWebSocket,
     autoConnect: link.autoConnect,
+    showPage: link.showPage,                 // showPage(panelId): bring that page to the front on the board
+    takeOver: link.takeOver,                 // after 'busy': take the board on purpose
+    get holder() { return link.holder; },    // after 'busy': who holds the board {app, via, for_s}
     disconnect: link.disconnect,
     setPlacement: link.setPlacement,
     placement: link.placement,

@@ -457,9 +457,9 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 5ce4d7f)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab b774d63)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('5ce4d7f');
+    expect(readme).toContain('b774d63');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);

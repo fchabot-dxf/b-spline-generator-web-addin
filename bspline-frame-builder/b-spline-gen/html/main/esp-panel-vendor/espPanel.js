@@ -89,13 +89,50 @@ export async function svgToA4(svg, size = 32) {
   }
 }
 
+// A picture -> rgba4444 (SPEC 6): a colour thumbnail, size x size, fitted and centred, per pixel two
+// bytes R G | B A (4 bits each), base64. The source: SVG markup, an image URL / data URL, or a canvas.
+export async function thumbToRgba4444(src, size = 32) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  let img = src, url = null;
+  if (typeof src === 'string') {
+    let s2 = src.trim();
+    if (s2.startsWith('<svg')) {
+      if (!/<svg[^>]*\swidth=/.test(s2)) s2 = s2.replace(/<svg/, `<svg width="${size}" height="${size}"`);
+      if (!/xmlns=/.test(s2)) s2 = s2.replace(/<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      url = URL.createObjectURL(new Blob([s2], { type: 'image/svg+xml' }));
+    }
+    img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = url ?? s2;
+    await img.decode();
+  }
+  try {
+    const w = img.naturalWidth ?? img.width, h = img.naturalHeight ?? img.height, k = Math.min(size / w, size / h);
+    g.drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+    const px = g.getImageData(0, 0, size, size).data;
+    const out = new Uint8Array(size * size * 2);
+    const q = (v) => Math.round(v / 17);
+    for (let i = 0; i < size * size; i++) {
+      out[i * 2] = (q(px[i * 4]) << 4) | q(px[i * 4 + 1]);
+      out[i * 2 + 1] = (q(px[i * 4 + 2]) << 4) | q(px[i * 4 + 3]);
+    }
+    let bin = '';
+    for (const b of out) bin += String.fromCharCode(b);
+    return btoa(bin);
+  } finally { if (url) URL.revokeObjectURL(url); }
+}
+
 // ---------- the link ----------
 
 export function createPanelLink(opts) {
   const app = opts.app;
   // panels: a list, or a function giving the current list (an app whose panes bring their own panels)
   const panelsNow = () => { try { return (typeof opts.panels === 'function' ? opts.panels() : opts.panels) ?? []; } catch (e) { console.error('espPanel: panels()', e); return []; } };
-  const storage = opts.storage ?? null;
+  // no storage given: kept in memory for this page's life (placements, the page in front still work)
+  const mem = new Map();
+  const storage = opts.storage ?? { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
   const safe = (fn) => (...a) => { try { return fn?.(...a); } catch (e) { console.error('espPanel: app callback failed', e); } };
   const onEvent = safe(opts.onEvent), onLayoutChange = safe(opts.onLayoutChange), onStatusCb = safe(opts.onStatus);
   const key = (k) => `espPanel.${app.id}.${k}`;
@@ -107,7 +144,7 @@ export function createPanelLink(opts) {
   let device = null;         // the device's hello
   let rev = 0;
   const values = {};         // every value the app has set: resent after each layout
-  const iconSrc = new Map(); // icon id -> svg
+  const iconSrc = new Map(); // icon id -> svg (tinted a4), or {thumb} (a colour thumbnail)
   const iconIdOf = new Map(); // svg -> icon id
   let onDevice = new Set();  // panel ids shown on the device now
   let styled = false;
@@ -246,6 +283,8 @@ export function createPanelLink(opts) {
     root.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit';
     const draw = () => {
       for (const p of panelsNow()) knownPanels.set(p.id, p);
+      // every panel the app declares, also one hidden now (a `when`): its switch is there before it shows
+      try { for (const p of opts.allPanels?.() ?? []) if (!knownPanels.has(p.id)) knownPanels.set(p.id, p); } catch (e) { console.warn('espPanel: allPanels()', e); }
       root.replaceChildren();
       const head = document.createElement('span');
       head.className = 'esp-place-title';
@@ -288,6 +327,13 @@ export function createPanelLink(opts) {
   const showOnScreen = () => applyPlacement([]);
 
   // ---- layout ----
+  // a thumbnail's id: from its text (svg / url), or a canvas's pixels now (so a changed canvas is a new id)
+  async function thumbId(t) {
+    const key = typeof t === 'string' ? t : t?.toDataURL?.() ?? String(t);
+    let id = iconIdOf.get('thumb|' + key);
+    if (!id) { id = await sha6('thumb|' + key + '|' + (device?.icon?.size ?? 32)); iconIdOf.set('thumb|' + key, id); iconSrc.set(id, { thumb: t }); }
+    return id;
+  }
   async function prepareItems(items) {
     const out = [];
     for (const it of items ?? []) {
@@ -298,6 +344,8 @@ export function createPanelLink(opts) {
         c.icon = id;
         delete c.svg;
       }
+      if (c.thumb) { c.icon = await thumbId(c.thumb); delete c.thumb; }  // a colour thumbnail (SPEC 6 rgba4444)
+      if (Array.isArray(c.options)) c.options = await Promise.all(c.options.map(async (o) => (o?.thumb ? (({ thumb, ...rest }) => rest)({ ...o, icon: await thumbId(o.thumb) }) : o)));
       if (c.items) c.items = await prepareItems(c.items);
       out.push(c);
     }
@@ -351,7 +399,12 @@ export function createPanelLink(opts) {
     for (const id of ids) {
       const svg = iconSrc.get(id);
       if (!svg) continue;
-      try { batch.push({ id, size, format: 'a4', data: await svgToA4(svg, size) }); }
+      const colour = (device?.icon?.formats ?? []).includes('rgba4444');
+      try {
+        if (svg.thumb !== undefined && colour) batch.push({ id, size, format: 'rgba4444', data: await thumbToRgba4444(svg.thumb, size) });
+        else if (svg.thumb !== undefined) batch.push({ id, size, format: 'a4', data: await svgToA4(typeof svg.thumb === 'string' && svg.thumb.trim().startsWith('<svg') ? svg.thumb : '<svg/>', size) });  // an older board: the outline only
+        else batch.push({ id, size, format: 'a4', data: await svgToA4(svg, size) });
+      }
       catch (e) { console.warn('espPanel: icon', id, 'could not be drawn', e); }
       if (batch.length === 8) { sendNow({ t: 'icons', icons: batch }); batch = []; }
     }
@@ -485,6 +538,7 @@ export function createPanelLink(opts) {
   async function connectBluetooth() {
     if (!navigator.bluetooth) { status('off', 'this browser has no Bluetooth (use Chrome or Edge)'); return false; }
     want = true;
+    save('auto', '1');  // the user linked: the app links again by itself next time it opens
     try {
       const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
       await bleOpen(dev);
@@ -499,6 +553,7 @@ export function createPanelLink(opts) {
   function connectWebSocket(url) {
     want = true;
     save('ws', url);
+    save('auto', '1');
     status('connecting', url);
     let ws;
     try { ws = new WebSocket(url); } catch (e) { linkGone(e.message); return; }
@@ -509,8 +564,10 @@ export function createPanelLink(opts) {
   }
 
   // Reconnect to the device used last time, without the picker (Bluetooth needs a device the browser
-  // already allowed; Chrome lists those in getDevices).
+  // already allowed; Chrome lists those in getDevices). Not after the user turned the link off. If the
+  // device is not on yet, the usual retries (up to every 10 s) link as soon as it is.
   async function autoConnect() {
+    if (load('auto', '1') === '0') return false;
     const ws = load('ws', '');
     if (load('kind', '') === 'websocket' && ws) { connectWebSocket(ws); return true; }
     const id = load('ble', '');
@@ -527,8 +584,16 @@ export function createPanelLink(opts) {
     else { const ws = load('ws', ''); if (ws) connectWebSocket(ws); }
   }
 
+  // Bring a page to the front on the device (the user can still change tabs). Remembered, so it is also
+  // the page shown when the panel is not on the device yet (it goes there with the next layout).
+  function showPage(id) {
+    save('page', id);
+    if (state === 'linked' && onDevice.has(id)) sendNow({ t: 'page', id });
+  }
+
   function disconnect() {
     want = false;
+    save('auto', '0');  // turned off on purpose: stays off when the app opens again
     clearTimeout(retryTimer);
     linkGone('turned off');
   }
@@ -544,6 +609,7 @@ export function createPanelLink(opts) {
     placement,
     get skinOverride() { return skinOverride(); }, // the user's skin changes for this app
     setSkinOverride,                              // setSkinOverride({ radius: 0, buttons: 'outline' }); null = back to the app's
+    showPage,
     takeOver: () => { takeNext = true; want = true; holder = null; retry = 0; reconnect(); }, // after 'busy': take the device on purpose
     get holder() { return holder; }, // after 'busy': { app: {id, name}, via, for_s }
     placementControl,
