@@ -64,8 +64,9 @@ const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
 const isOn = (b) => !!b && (b.classList?.contains('active') || b.getAttribute?.('aria-pressed') === 'true' || b.getAttribute?.('aria-selected') === 'true');
 const svgOf = (el) => { const s = el?.querySelector?.('svg'); return s ? s.outerHTML : null; };
 /** A button's words: its aria-label, else its text, else its title (a tool's title cut before its shortcut / hint). */
-const buttonWords = (b) => clean(b.getAttribute('aria-label') || b.querySelector('.ui-tab-label')?.textContent || b.textContent
-  || String(b.title || '').split(/\s+[—–]\s+|:\s/)[0].replace(/\s*\([^)]*\)\s*$/, ''));
+// each candidate cleaned before the next is tried: an icon button's markup whitespace is no words
+const buttonWords = (b) => clean(b.getAttribute('aria-label')) || clean(b.querySelector('.ui-tab-label')?.textContent) || clean(b.textContent)
+  || clean(String(b.title || '').split(/\s+[—–]\s+|:\s/)[0].replace(/\s*\([^)]*\)\s*$/, ''));
 
 /** data-* attributes that never name one element (a shortcut letter, a tab strip's own tab id, a drawn-icon mark). */
 const NOT_A_KEY = new Set(['data-key', 'data-tab', 'data-picto']);

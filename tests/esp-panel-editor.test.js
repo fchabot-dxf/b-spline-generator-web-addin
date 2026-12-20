@@ -107,6 +107,9 @@ describe('Tools: the editor tab\'s REAL tool buttons', () => {
     const draw = grid.items.find((it) => it.id === 'toolDraw');
     expect(draw).toMatchObject({ type: 'button', toggle: true, label: 'Pen', action: 'control', lit: 'toolDraw' });
     expect(draw.svg).toMatch(/^<svg/);
+    // an icon-only button whose markup spans lines (Erase) is named by its title's words, never by its id
+    if (shown.includes('toolErase')) expect(grid.items.find((it) => it.id === 'toolErase').label).toBe('Eraser');
+    expect(grid.items.filter((it) => it.label === it.id)).toEqual([]);
     expect(grid.items.find((it) => it.id === 'hold.alt')).toMatchObject({ type: 'button', momentary: true, label: 'Alt', action: 'control' });
     $('toolSelect').classList.add('active');
     expect(readControl('toolSelect')).toBe(true);
