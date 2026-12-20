@@ -1623,6 +1623,17 @@
           </label>
         </div>
 
+        <!-- Fred 2026-12-19: the GAME CONTROLLER (the ROG Ally's pad), DEFAULT OFF, a per-device preference
+             (core/gamepad-enabled.js). main/gamepad-switch.js owns the switch; only when it is on is main/gamepad-input.js
+             loaded, which fills #gamepadSettings (status, help, every action with its button to reassign). -->
+        <div class="cad-panel-section" id="gamepadSection">
+          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="gamepadEnabled">
+            <span>Game controller</span>
+          </label>
+          <div id="gamepadSettings" hidden></div>
+        </div>
+
         <div class="cad-status-divider" style="margin: 12px 0;"></div>
 
         <div class="cad-panel-section">

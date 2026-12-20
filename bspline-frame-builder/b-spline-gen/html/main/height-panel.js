@@ -41,6 +41,7 @@ import { toolGlyphSvg } from '../editor/tool-icons.js';
 import { EDITOR_TOOL_BAR, TOOL_BAR_END, TOOL_BAR_IDS, TOOL_BAR_ICONS, registerToolBarTab, syncToolBar, toolBarParked, pictoButton } from './editor-tool-bar.js';
 import { attachControlHelp } from './control-help.js';
 import { mountIconGrid } from './icon-select.js';
+import { externalPressure } from '../core/height/pressure-source.js';
 
 /** The canvas view: the shaded picture's longest side in pixels (display only; the raster keeps its 100 px/in). */
 export const HEIGHT_VIEW = Object.freeze({
@@ -525,7 +526,9 @@ function paintableCopy(rec) {
   if (layer && layer.kind === 'image') { status('An image layer keeps its grey values: add a paint layer above it to paint.'); return null; }
   return workingCopy(rec);
 }
-const pressureOf = (e) => (e && e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 1); // a mouse reports 0.5 while pressed
+// a mouse reports 0.5 while pressed; an outside pressure (core/height/pressure-source.js: the game controller's trigger,
+// while it is held) wins over the pen's
+export const pressureOf = (e) => externalPressure() ?? (e && e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 1);
 function pixelOf(rec, pt) { const [X, Y] = toBoard(pt); return boardToPatchPixel(placed(rec), X, Y); }
 
 function cancelStroke() {

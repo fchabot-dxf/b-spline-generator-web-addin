@@ -211,11 +211,7 @@ export class OrbitController {
         const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -dx * speed); // horizontal inverted (Fred: feels more natural)
         this._targetOrb.q.copy(this._drag.q).multiply(qX).multiply(qY);
       } else {
-        // Inventor-style turntable: horizontal=spin around world Z, vertical=elevation.
-        const newTheta = this._drag.theta - dx * speed; // horizontal inverted (Fred)
-        const eps = 0.01;
-        const newPhi = Math.max(eps, Math.min(Math.PI - eps, this._drag.phi + dy * speed));
-        this._targetOrb.q.setFromEuler(new THREE.Euler(newPhi, 0, newTheta, 'ZXY'));
+        this._turntable(this._drag.theta, this._drag.phi, dx, dy);
       }
     } else if (isPan) {
       const vRight = new THREE.Vector3(1, 0, 0).applyQuaternion(this._camera.quaternion);
@@ -226,6 +222,22 @@ export class OrbitController {
         .addScaledVector(vUp,     dy * panspeed);
     }
     return true;
+  }
+
+  /** Inventor-style turntable from (theta, phi) by a drag of (dx, dy) px: horizontal = spin around world Z, vertical =
+   *  elevation. The mouse drag's math, also the game controller's stick (orbitBy). */
+  _turntable(theta, phi, dx, dy) {
+    const speed = 0.006;
+    const newTheta = theta - dx * speed; // horizontal inverted (Fred)
+    const eps = 0.01;
+    const newPhi = Math.max(eps, Math.min(Math.PI - eps, phi + dy * speed));
+    this._targetOrb.q.setFromEuler(new this._THREE.Euler(newPhi, 0, newTheta, 'ZXY'));
+  }
+
+  /** Turn the view as a mouse drag of (dx, dy) px would, from where it is heading now (main/gamepad-input.js's stick). */
+  orbitBy(dx, dy) {
+    const e = new this._THREE.Euler().setFromQuaternion(this._targetOrb.q, 'ZXY');
+    this._turntable(e.z, e.x, dx, dy);
   }
 
   handleWindowMouseup() {

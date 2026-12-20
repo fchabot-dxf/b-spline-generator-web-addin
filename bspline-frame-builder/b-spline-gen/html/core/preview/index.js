@@ -540,6 +540,8 @@ export class TerrainPreview {
   }
 
   goHome()                    { this._orbit.goHome(this._lastWidth, this._lastHeight); }
+  /** Turn the view as a mouse drag of (dx, dy) px would (the game controller's stick, main/gamepad-input.js). */
+  orbitBy(dx, dy)             { this._orbit.orbitBy(dx, dy); }
   animateTo(theta, phi)       { this._orbit.animateTo(theta, phi); }
   setSculptMode(config)       { this._sculpt.setMode(config); }
   isOnSculptBoard(x, y)       { return this._sculpt.isOnBoard(x, y); }

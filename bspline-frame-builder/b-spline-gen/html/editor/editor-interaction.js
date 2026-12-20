@@ -767,6 +767,15 @@ function _screenDeltaToModel(editor, dxClient, dyClient) {
     return screenToModelDelta(vb, clientWidth, clientHeight, dxClient, dyClient);
 }
 
+/** Move the view by a drag of (dxClient, dyClient) screen px from where it is now -- the drag-pan's own math, for a
+ *  pan that has no press to start from (the game controller's stick, main/gamepad-input.js). */
+export function panViewBy(editor, dxClient, dyClient) {
+    const { dx, dy } = _screenDeltaToModel(editor, dxClient, dyClient);
+    editor._view.cx -= dx;
+    editor._view.cy -= dy;
+    applyView(editor);
+}
+
 function _panBy(editor, dxClient, dyClient) {
     const { dx, dy } = _screenDeltaToModel(editor, dxClient, dyClient);
     editor._view.cx = editor._panStart.cx - dx;
