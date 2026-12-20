@@ -691,7 +691,17 @@ const ICON_WORDS_PROBE = (maxEm) => `JSON.stringify((() => {
     if (loaded) drawn++;
     if (word) words.push((n.textContent || '').trim() + '@' + Math.round(r.width) + 'px');
   }
-  return { faces, loaded, seen, drawn, words, waiting: document.documentElement.classList.contains('icons-wait') };
+  // the Lucide icons (core/icons.js, Fred 2026-12-20): an inline svg in a .ui-icon span, drawn with no font at all
+  let svgSeen = 0, svgDrawn = 0;
+  for (const n of document.querySelectorAll('.ui-icon')) {
+    const r = n.getBoundingClientRect(); if (!r.width && !r.height) continue;
+    let hidden = false; for (let e = n; e; e = e.parentElement) if (getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') hidden = true;
+    if (hidden) continue; svgSeen++;
+    const s = n.querySelector('svg'), sr = s && s.getBoundingClientRect();
+    if (sr && sr.width > 0 && sr.width <= parseFloat(getComputedStyle(n).fontSize) * ${maxEm}) svgDrawn++;
+    else words.push((n.dataset.uiIcon || '?') + ':no-svg@' + Math.round(r.width) + 'px');
+  }
+  return { faces, loaded, seen, drawn, svgSeen, svgDrawn, words, waiting: document.documentElement.classList.contains('icons-wait') };
 })())`;
 
 async function runIconFont() {
@@ -708,9 +718,12 @@ async function runIconFont() {
       await sleep(1500); // the face has loaded or failed by now
       const r = await jsJSON(ICON_WORDS_PROBE(I.maxWidthEm));
       const tile = await jsJSON(`JSON.stringify({ tiles: document.querySelectorAll('.pm-tile:not(.pm-tile-folder)').length, buttons: document.querySelectorAll('#fmToolbarActions button').length })`);
-      const ok = tile.tiles > 0 && tile.buttons > 0 && r.seen > 0 && r.words.length === 0 && (!blk.iconsDrawn || (r.loaded && r.drawn === r.seen));
+      // the Projects dialog's icons are Lucide svgs now (none on the font): every one drawn whatever the font does; a font
+      // span still shown (a name Fred has not picked yet) keeps the old rule
+      const ok = tile.tiles > 0 && tile.buttons > 0 && r.seen + r.svgSeen > 0 && r.svgDrawn === r.svgSeen && r.words.length === 0
+        && (!blk.iconsDrawn || r.seen === 0 || (r.loaded && r.drawn === r.seen));
       checkRow('layout', `Icon font (${vp.name}, ${blk.name}): the Projects dialog shows icons${blk.iconsDrawn ? '' : ' as empty boxes'}, never ligature words`, ok,
-        `${tile.tiles} project tile(s), ${tile.buttons} toolbar buttons, ${r.seen} icon spans (${r.drawn} drawn from the font); faces ${r.faces.join('/') || 'none'}; words shown: ${r.words.length ? r.words.slice(0, 8).join(', ') : 'none'}`);
+        `${tile.tiles} project tile(s), ${tile.buttons} toolbar buttons, ${r.svgSeen} Lucide icons (${r.svgDrawn} drawn), ${r.seen} font icon spans (${r.drawn} drawn from the font); faces ${r.faces.join('/') || 'none'}; words shown: ${r.words.length ? r.words.slice(0, 8).join(', ') : 'none'}`);
       await shot(`icons_${vp.width}_${blk.name.replace(/[^a-z0-9]+/gi, '_')}${ok ? '' : '_FAIL'}`);
       await js(`(() => { localStorage.removeItem(${JSON.stringify(I.store)}); return 1; })()`);
     }

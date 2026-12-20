@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { UI_ICONS } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 
 const HTML_DIR = path.resolve(__dirname, '../bspline-frame-builder/b-spline-gen/html');
 const PALETTE = readFileSync(path.join(HTML_DIR, 'bspline_gen_palette.html'), 'utf8');
@@ -24,10 +25,13 @@ function sources(dir, out = []) {
   }
   return out;
 }
-// names the app writes: an icon span's text, or an `icon: 'name'` field of a declared table
+// names the app still writes in this font: core/icons.js UI_ICONS' `material` entries (Fred 2026-12-20 "UI icons: Lucide
+// only" -- the rest are Lucide svgs now; these stay on the font until Fred picks their Lucide icon), and any ligature span
+// left in the markup (none expected: tests/ui-icons.test.js)
 function usedIconNames() {
   const used = new Map();
   const add = (n, f) => { if (!used.has(n)) used.set(n, f); };
+  for (const [n, e] of Object.entries(UI_ICONS)) if (e.material) add(n, 'core/icons.js UI_ICONS');
   for (const f of sources(HTML_DIR)) {
     const t = readFileSync(f, 'utf8');
     for (const m of t.matchAll(/material-symbols-outlined[^>]*>\s*([a-z][a-z0-9_]+)\s*</g)) add(m[1], path.basename(f));
@@ -67,7 +71,7 @@ describe('the Material Symbols icon font is self-hosted', () => {
   it('every icon name the app writes is in the bundled font', () => {
     const have = new Set(JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')).names);
     const used = usedIconNames();
-    expect(used.size).toBeGreaterThan(10); // the scan really found the app's icons
+    expect(used.size).toBeGreaterThan(0); // the font still serves the names Fred has not picked a Lucide icon for
     const missing = [...used].filter(([n]) => !have.has(n)).map(([n, f]) => `${n} (${f})`);
     expect(missing).toEqual([]);
   });
