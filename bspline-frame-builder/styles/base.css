@@ -1208,6 +1208,19 @@ header {
     gap: 4px;
 }
 
+/* Settings checkbox rows (Fred 2026-12-20, a shot of the live Settings: the box sat ABOVE a centred label). The markup says
+ `display:flex; align-items:center; gap:8px` but no flex-direction, so the global `label { flex-direction: column }` above won.
+ One rule at the source: in the Settings modal a label holding a checkbox is a row -- box left, label text after it, left-aligned,
+ at least 28 px tall (the ESP lists build their own row labels with the same values). */
+#settings-panel label:has(> input[type="checkbox"]) {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 28px;
+}
+
 /* Shared Control Base
    NOTE: transition is restricted to non-layout properties (border-color,
    background-color, color). Using `transition: all` here previously

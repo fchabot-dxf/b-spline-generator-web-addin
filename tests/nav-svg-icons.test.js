@@ -12,14 +12,14 @@ const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_p
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
 const STYLES = [...HTML.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
 const NAV_IDS = ['btnGlobalUndo', 'btnGlobalRedo', 'btnQuickSave', 'btnNewProject', 'btnOpenProjectManager',
-  'btnPullFromFusion', 'btnDownloadAddin', 'settings-btn'];
+  'btnPullFromFusion', 'btnDownloadAddin', 'btnFullscreen', 'settings-btn'];
 const navButtons = () => [...document.querySelectorAll('.cad-navbar .cad-nav-btn')];
 const iconSpan = (btn) => btn.querySelector(':scope > span:not(.cad-nav-label)');
 
 describe('the navbar emoji render like the panel emoji (no forced emoji font)', () => {
   beforeEach(() => { document.body.innerHTML = BODY; });
 
-  it('the navbar holds the eight icon buttons, each with one icon span', () => {
+  it('the navbar holds the nine icon buttons, each with one icon span', () => {
     expect(navButtons().map((b) => b.id)).toEqual(NAV_IDS);
     for (const btn of navButtons()) expect(iconSpan(btn), btn.id).not.toBeNull();
   });

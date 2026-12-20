@@ -623,7 +623,7 @@
            (main/cloud-project-manager.js's onDirtyChange handler owns
            both; this static title is the pre-JS fallback, matching
            core/dirty.js's own clean-by-default initial state). -->
-      <button class="cad-btn cad-btn-secondary cad-nav-btn disabled" id="btnQuickSave"
+      <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden disabled" id="btnQuickSave"
               title="Saved">
         <span style="font-size:18px; line-height:1;">💾</span>
       </button>
@@ -636,7 +636,7 @@
         <span style="font-size:18px; line-height:1;">📁</span>
         <span class="cad-nav-label">Projects</span>
       </button>
-      <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden" id="btnPullFromFusion" title="Pull constrained sketch from Fusion">
+      <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden fusion-only" id="btnPullFromFusion" title="Pull constrained sketch from Fusion">
         <span style="font-size:18px; line-height:1;">🔄</span>
         <span class="cad-nav-label">From Fusion</span>
       </button>
@@ -651,10 +651,15 @@
         <div id="downloadFormatMenu" class="send-target-menu download-format-menu" role="menu" hidden></div>
       </span>
       <!-- Send targets (seat A 2026-10-14): Fusion only -- the Send ▾ menu (main/send-targets.js SEND_TARGETS) -->
-      <span class="send-menu-wrap">
+      <span class="send-menu-wrap fusion-only">
         <button class="cad-btn cad-btn-primary" id="btnSendMenu" title="Send options" aria-haspopup="menu" aria-expanded="false">▾</button>
         <div id="sendTargetMenu" class="send-target-menu" role="menu" hidden></div>
       </span>
+      <!-- Full screen (Fred 2026-12-20, Android + Windows): main/fullscreen-button.js; kept only where document.fullscreenEnabled,
+           never inside the Fusion palette (.web-only, styles/layout-app.css) -->
+      <button class="cad-btn cad-btn-secondary cad-nav-btn web-only" id="btnFullscreen" title="Full screen">
+        <span style="font-size:18px; line-height:1;"></span>
+      </button>
       <button class="cad-btn cad-btn-secondary cad-nav-btn" id="settings-btn" title="Settings">
         <span style="font-size:18px; line-height:1;">⚙️</span>
         <span class="cad-nav-label">Settings</span>
