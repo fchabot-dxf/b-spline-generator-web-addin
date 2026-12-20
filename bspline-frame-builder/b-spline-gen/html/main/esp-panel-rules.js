@@ -3,10 +3,11 @@
  * TRIGGER (something the user does in the app) with the PAGE it brings to the board. main/esp-panel.js reads every
  * page change from here (v1's follow-focus and the editor's pages alike); nothing else decides which page shows.
  *
+ *   role            the role the rule belongs to (main/esp-panel.js ESP_PANEL_ROLES): a trigger is read in the role in force
  *   trigger         when it fires (main/esp-panel.js raises the first four; the client's `front` the tool ones)
  *     role.preview    the Preview role is in force (Settings, or Auto on a phone-size screen)
- *     editor.open     the 2D editor is opened (Palette role): the board follows the editor
- *     editor.closed   the 2D editor is closed (Palette role, and when the Palette role starts with no editor open)
+ *     editor.open     the 2D editor is opened (Palette / Canvas role): the board follows the editor
+ *     editor.closed   the 2D editor is closed (Palette / Canvas role, and when either starts with no editor open)
  *     section.touch   a sidebar section is tapped / focused (or its header folds it: the next open one)
  *     tool.change     the editor's tool changes; `when` says which tools: 'hasOptions' (the tool has its own settings
  *                     on the context bar) or 'noOptions' (it has none)
@@ -22,18 +23,21 @@ export const ESP_PANEL_PAGES = Object.freeze({
   tools: Object.freeze({ label: 'Tools' }),
   options: Object.freeze({ label: 'Tool options' }),
   layers: Object.freeze({ label: 'Layers' }),
+  canvas: Object.freeze({ label: 'The 2D editor\'s canvas (draw on it)' }),
   none: Object.freeze({ label: 'Stay where it is' }),
 });
 
 export const ESP_PANEL_RULES = Object.freeze([
-  Object.freeze({ id: 'previewRole', trigger: 'role.preview', label: 'The Preview role is in force', brings: 'preview', can: Object.freeze(['preview']) }),
-  Object.freeze({ id: 'editorOpen', trigger: 'editor.open', label: 'The 2D editor opens', brings: 'tools', can: Object.freeze(['tools', 'options', 'layers']) }),
-  Object.freeze({ id: 'toolWithOptions', trigger: 'tool.change', when: 'hasOptions', label: 'A tool with its own settings is chosen', brings: 'options',
+  Object.freeze({ id: 'previewRole', role: 'preview', trigger: 'role.preview', label: 'The Preview role is in force', brings: 'preview', can: Object.freeze(['preview']) }),
+  Object.freeze({ id: 'editorOpen', role: 'palette', trigger: 'editor.open', label: 'The 2D editor opens', brings: 'tools', can: Object.freeze(['tools', 'options', 'layers']) }),
+  Object.freeze({ id: 'toolWithOptions', role: 'palette', trigger: 'tool.change', when: 'hasOptions', label: 'A tool with its own settings is chosen', brings: 'options',
     can: Object.freeze(['options', 'tools', 'layers', 'none']) }),
-  Object.freeze({ id: 'toolNoOptions', trigger: 'tool.change', when: 'noOptions', label: 'A tool with no settings is chosen', brings: 'tools',
+  Object.freeze({ id: 'toolNoOptions', role: 'palette', trigger: 'tool.change', when: 'noOptions', label: 'A tool with no settings is chosen', brings: 'tools',
     can: Object.freeze(['tools', 'layers', 'none']) }),
-  Object.freeze({ id: 'sectionTouch', trigger: 'section.touch', label: 'A sidebar section is tapped', brings: 'section', can: Object.freeze(['section', 'none']) }),
-  Object.freeze({ id: 'editorClosed', trigger: 'editor.closed', label: 'The 2D editor closes', brings: 'section', can: Object.freeze(['section']) }),
+  Object.freeze({ id: 'sectionTouch', role: 'palette', trigger: 'section.touch', label: 'A sidebar section is tapped', brings: 'section', can: Object.freeze(['section', 'none']) }),
+  Object.freeze({ id: 'editorClosed', role: 'palette', trigger: 'editor.closed', label: 'The 2D editor closes', brings: 'section', can: Object.freeze(['section']) }),
+  Object.freeze({ id: 'canvasEditorOpen', role: 'canvas', trigger: 'editor.open', label: 'Canvas role: the 2D editor opens', brings: 'canvas', can: Object.freeze(['canvas', 'preview']) }),
+  Object.freeze({ id: 'canvasEditorClosed', role: 'canvas', trigger: 'editor.closed', label: 'Canvas role: the 2D editor closes', brings: 'preview', can: Object.freeze(['preview']) }),
 ]);
 
 /** The page a rule brings now: the user's pick when the rule allows it, else its default. */
@@ -41,11 +45,12 @@ export function ruleTarget(rule, overrides) {
   const t = overrides && overrides.rules ? overrides.rules[rule.id] : undefined;
   return rule.can.includes(t) ? t : rule.brings;
 }
-/** The rules a trigger fires. */
-export const rulesFor = (trigger) => ESP_PANEL_RULES.filter((r) => r.trigger === trigger);
-/** The page a trigger brings now (its first rule's; a trigger with conditions is read rule by rule: rulesFor). */
-export function pageFor(trigger, overrides) {
-  const r = rulesFor(trigger)[0];
+/** The rules a trigger fires in a role (default the Palette role's). */
+export const rulesFor = (trigger, role = 'palette') => ESP_PANEL_RULES.filter((r) => r.trigger === trigger && r.role === role);
+/** The page a trigger brings now in a role (its first rule's; a trigger with conditions is read rule by rule: rulesFor);
+ *  no rule in that role: 'none'. */
+export function pageFor(trigger, overrides, role = 'palette') {
+  const r = rulesFor(trigger, role)[0];
   return r ? ruleTarget(r, overrides) : 'none';
 }
 /** A short readable line per rule (Settings): "The 2D editor opens -> Tools". */

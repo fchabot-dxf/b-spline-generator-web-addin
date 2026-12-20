@@ -1,0 +1,91 @@
+// Brick matrix group 'esp-canvas': the ESP panel's CANVAS role in the real app (main/esp-panel-canvas.js), with no board:
+// the module's own capture and stroke replay, driven in the page as the session drives them on a board event.
+//   1. the capture: the canvas the replay draws on is the editor's own SVG; its picture (svgPicture) has the canvas's size on
+//      screen and shows the drawing (non-white pixels where the sketch has ink)
+//   2. Vector Pen: a board stroke (down, moves with pts, up; 0..1 of the canvas) = ONE freehand path and ONE undo step, and
+//      the editor's own Undo takes it back -- the editor's pointer path and the tool took it as a hand's
+//   3. Vector Pen: a board tap (down + up, no move) = ONE dot
+//   4. Pixel Brush: a board stroke across the patch paints it (pixels change) in ONE undo step
+// Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
+export const ESP_CANVAS = {
+  pen: 'toolDraw', select: 'toolSelect', undo: 'editorUndo',
+  stroke: [[0.32, 0.3], [0.42, 0.36], [0.52, 0.31], [0.62, 0.37]],
+  dot: [0.45, 0.6],
+  brushRail: '[data-height-tool="brush"]',
+  introducedBy: 'esp-canvas-role',
+};
+export const rows = [];
+
+let js, jsJSON, sleep, checkRow, pickLayerRow, realTap, openEditorTab, shot;
+export function bind(ctx) { ({ js, jsJSON, sleep, checkRow, pickLayerRow, realTap, openEditorTab, shot } = ctx); }
+export async function run() { await runEspCanvas(); }
+
+const STATE = `JSON.stringify((()=>{ const ed=window.svgEditor; const kids=[...ed._sketchLayer.node.children];
+  return { n: kids.length, undo: (ed._undoStack||[]).length, last: kids.slice(-1).map((k)=>({ tag: k.tagName.toLowerCase(), d: String(k.getAttribute('d')||'').slice(0,40) })) }; })())`;
+/** In the page: the module's replay, fed board events (moves at the board's pace, the points in between carried in pts). */
+const REPLAY = (pts) => `(async()=>{ const C = await import('./main/esp-panel-canvas.js'); const W=(ms)=>new Promise((r)=>setTimeout(r,ms));
+  const r = C.createStrokeReplay(() => C.editorCanvasEl(document)); const pts = ${JSON.stringify(pts)};
+  r.onEvent({ kind: 'stroke', phase: 'down', x: pts[0][0], y: pts[0][1] }); await W(30);
+  const fine = []; for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 8; k++) fine.push([pts[i-1][0] + (pts[i][0]-pts[i-1][0])*k/8, pts[i-1][1] + (pts[i][1]-pts[i-1][1])*k/8]);
+  for (let i = 0; i < fine.length; i += 3) { const chunk = fine.slice(i, i + 3); const z = chunk[chunk.length-1]; r.onEvent({ kind: 'stroke', phase: 'move', x: z[0], y: z[1], pts: chunk }); await W(50); }
+  const z = pts[pts.length-1]; r.onEvent({ kind: 'stroke', phase: 'up', x: z[0], y: z[1], pts: [], final: true }); await W(900); return 'ok'; })()`;
+
+async function runEspCanvas() {
+  const E = ESP_CANVAS;
+  const names = ['ESP Canvas: the picture is the editor SVG at its screen size, its ink drawn',
+    'ESP Canvas: a board stroke on the Pen = one path, one undo step; the editor Undo takes it back',
+    'ESP Canvas: a board tap on the Pen = one dot',
+    'ESP Canvas: a board stroke with the Pixel Brush paints the patch, one undo step'];
+  const row = await pickLayerRow('draw', { wait: 900 });
+  if (!(await js(`!!window.svgEditor?._sketchLayer`))) { for (const n of names) checkRow('esp-canvas', n, false, '', E.introducedBy); return; }
+  // 2. the Pen stroke (first: the capture row reads the ink it leaves)
+  const t = await realTap(E.pen); await sleep(500);
+  const a = await jsJSON(STATE);
+  const rep = await js(REPLAY(E.stroke));
+  const b = await jsJSON(STATE);
+  const u = await realTap(E.undo); await sleep(900);
+  const c = await jsJSON(STATE);
+  // redo it, so the capture has ink (Ctrl+Shift+Z is the editor's; the replay again is simplest)
+  await js(REPLAY(E.stroke));
+  // 1. the capture
+  const cap = await jsJSON(`(async()=>{ const C = await import('./main/esp-panel-canvas.js'); const svg = C.editorCanvasEl(document);
+    const same = svg === window.svgEditor._sketchLayer.node.ownerSVGElement; const r = svg.getBoundingClientRect();
+    const img = await C.svgPicture(svg); const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, cv.width, cv.height).data; let ink = 0; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i+1] + px[i+2] < 600) ink++;
+    return JSON.stringify({ same, w: img.width, h: img.height, rw: Math.round(r.width), rh: Math.round(r.height), ink }); })()`);
+  checkRow('esp-canvas', names[0], cap.same && cap.w === cap.rw && cap.h === cap.rh && cap.w > 0 && cap.ink > 50,
+    `editor svg ${cap.same}; picture ${cap.w} x ${cap.h} vs canvas ${cap.rw} x ${cap.rh}; ink pixels ${cap.ink}`);
+  checkRow('esp-canvas', names[1], row === 'ok' && t === 'ok' && rep === 'ok' && b.n - a.n === 1 && b.last[0]?.tag === 'path' && b.undo - a.undo === 1 && u === 'ok' && c.n === a.n,
+    `layer row ${row}, pen ${t}; +${b.n - a.n} (${b.last[0]?.tag} ${b.last[0]?.d}...), undo +${b.undo - a.undo}; after Undo (${u}): ${c.n - a.n}`);
+  await shot('esp_canvas_pen');
+  // 3. the Pen tap
+  const d0 = await jsJSON(STATE);
+  await js(`(async()=>{ const C = await import('./main/esp-panel-canvas.js'); const r = C.createStrokeReplay(() => C.editorCanvasEl(document));
+    for (const k of window.svgEditor._sketchLayer.node.children) k.dataset.mxBefore = '1';
+    r.onEvent({ kind: 'stroke', phase: 'down', x: ${E.dot[0]}, y: ${E.dot[1]} }); await new Promise((q)=>setTimeout(q,60)); r.onEvent({ kind: 'stroke', phase: 'up', x: ${E.dot[0]}, y: ${E.dot[1]}, pts: [], final: true }); await new Promise((q)=>setTimeout(q,600)); return 1; })()`);
+  const d1 = await jsJSON(STATE);
+  // the new child (the sketch layer keeps other elements after it: its last child is not the one just drawn)
+  const added = await jsJSON(`JSON.stringify([...window.svgEditor._sketchLayer.node.children].filter((k) => !k.dataset.mxBefore).map((k) => k.tagName.toLowerCase()))`);
+  await js(`(()=>{ for (const k of window.svgEditor._sketchLayer.node.children) delete k.dataset.mxBefore; return 1; })()`);
+  checkRow('esp-canvas', names[2], d1.n - d0.n === 1 && added.length === 1 && added[0] === 'circle' && d1.undo - d0.undo === 1, `+${d1.n - d0.n} (${added.join(', ')}), undo +${d1.undo - d0.undo}`);
+  await realTap(E.select); await sleep(400);
+  // 4. the Pixel Brush across the patch
+  await openEditorTab('row:height');
+  await js(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); if (!document.querySelector('.height-patch-outline')) { document.getElementById('heightNew')?.click(); await W(1500); } return 1; })()`);
+  await js(`(()=>{ const b=document.querySelector(${JSON.stringify(E.brushRail)}); if (b) b.click(); return !!b; })()`); await sleep(500);
+  const snap = await jsJSON(`(async()=>{ const H = await import('./main/height-panel.js'); const R = await import('./core/height/raster.js'); await H.whenHeightIdle();
+    const l = H.activePatchLayer(); if (!l || !l.raster) return JSON.stringify(null); await R.ensureRasterDecoded(l.raster);
+    window.__espBefore = Float32Array.from(R.decodedRaster(l.raster)); const { P } = await import('./core/state.js');
+    const g=document.getElementById('heightPatches'); const m=g && g.getScreenCTM(); const svg = (await import('./main/esp-panel-canvas.js')).editorCanvasEl(document); const r = svg.getBoundingClientRect();
+    const at = (ex, ey) => [((m.a*ex+m.c*ey+m.e) - r.left) / r.width, ((m.b*ex+m.d*ey+m.f) - r.top) / r.height];
+    return JSON.stringify({ tool: H.heightTool(), undo: window.svgEditor?._undoStack?.length ?? -1, a: at(P.widthIn*0.4, P.heightIn/2), b: at(P.widthIn*0.6, P.heightIn/2) }); })()`);
+  if (!snap) { checkRow('esp-canvas', names[3], false, 'no paint layer'); return; }
+  await js(REPLAY([snap.a, snap.b]));
+  const after = await jsJSON(`(async()=>{ const H = await import('./main/height-panel.js'); const R = await import('./core/height/raster.js'); await H.whenHeightIdle(); await new Promise((r)=>setTimeout(r,300));
+    const l = H.activePatchLayer(); await R.ensureRasterDecoded(l.raster); const now = R.decodedRaster(l.raster), was = window.__espBefore; let changed = 0;
+    for (let i = 0; i < now.length; i++) if (now[i] !== was[i]) changed++; return JSON.stringify({ changed, undo: window.svgEditor?._undoStack?.length ?? -1 }); })()`);
+  checkRow('esp-canvas', names[3], snap.tool === 'brush' && after.changed > 0 && after.undo - snap.undo === 1,
+    `tool ${snap.tool}; stroke ${snap.a.map((v) => v.toFixed(2))} -> ${snap.b.map((v) => v.toFixed(2))}; ${after.changed} pixels changed, undo +${after.undo - snap.undo}`);
+  await shot('esp_canvas_pixel');
+}

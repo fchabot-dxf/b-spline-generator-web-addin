@@ -30,7 +30,8 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { editorPageItems, editorToolControls, toolOptionControls, editorPath, EDITOR_PAGES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-editor.js';
 import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-rules.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, SECTION_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, SECTION_PAGE_ID, ESP_PANEL_ROLES, resolveEspPanelRole, PREVIEW_PAGE_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, BOARD_POINTER_ID, fitSize, svgMarkup } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-canvas.js';
 import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -639,6 +640,162 @@ describe('hide in the app while the board shows it (one table, one attribute; de
     t.checked = true; t.dispatchEvent(new Event('change'));
     expect(loadOverrides().hideInApp).toEqual({ 'section:panel-skeleton': true });
     expect(hiddenNow()).toEqual([skeleton()]);
+  });
+});
+
+describe('the Canvas role: the editor\'s drawing canvas on the board, a finger stroke on it as a hand\'s pointer events', () => {
+  const RECT = { left: 100, top: 50, width: 400, height: 300, right: 500, bottom: 350, x: 100, y: 50 };
+  let svg = null;
+  beforeEach(() => {
+    // the editor's canvas as editor/init.js makes it: an <svg> in #editorSVGContainer, laid out on screen
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 40 30');
+    svg.innerHTML = '<rect x="1" y="2" width="10" height="5" fill="#123456"></rect>';
+    svg.getBoundingClientRect = () => ({ ...RECT, toJSON() {} });
+    $('editorSVGContainer').append(svg);
+  });
+  afterEach(() => { svg.remove(); });
+  const linkCanvas = async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'canvas');
+    const shots = [];
+    // the capture's shape: a drawable picture of the canvas, at its size on screen (the real one: svgPicture, an <img>)
+    const capture = async (el) => { shots.push(el); const c = document.createElement('canvas'); c.width = RECT.width; c.height = RECT.height; return c; };
+    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const s = startEspPanel({ container: $('espPanelSettings'), preview, capture });
+    s.connectWifi();
+    await linked(s);
+    return { board, s, shots, preview };
+  };
+
+  it('the role list: Auto, Preview, Palette, Canvas (the role select too); Canvas is kept as chosen', () => {
+    expect(ESP_PANEL_ROLES.map((r) => r.id)).toEqual(['auto', 'preview', 'palette', 'canvas']);
+    expect(resolveEspPanelRole('canvas', () => ({ matches: true }))).toBe('canvas');
+    startEspPanel({ container: $('espPanelSettings') });
+    expect([...$('espPanelRole').options].map((o) => o.value)).toEqual(['auto', 'preview', 'palette', 'canvas']);
+    $('espPanelRole').value = 'canvas'; $('espPanelRole').dispatchEvent(new Event('change'));
+    expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('canvas');
+  });
+
+  it('editor closed: the 3D preview; open: the canvas page, its picture fitted at the canvas\'s shape, again after a change; closed: the preview again', async () => {
+    const { board, s, shots, preview } = await linkCanvas();
+    expect(s.mode).toBe('canvas');
+    expect(s.view).toBe('preview');
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([PREVIEW_PAGE_ID]);
+    expect(preview.setAfterRender).toHaveBeenLastCalledWith(expect.any(Function));
+    const image = vi.spyOn(s.link, 'image');
+    openEditor();
+    await tick(0);
+    expect(s.view).toBe('canvas');
+    const page = board.lastLayout().pages;
+    expect(page.map((p) => p.id)).toEqual([CANVAS_PAGE_ID]);
+    expect(page[0].items).toEqual([{ type: 'image', id: CANVAS_IMAGE_ID, fill: true, draw: true, ink: true }]);
+    expect(page[0].header).toBe('Vector canvas');
+    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+    await tick(PREVIEW_DEBOUNCE_MS + 60);
+    expect(shots).toEqual([svg]);
+    expect(image).toHaveBeenCalledTimes(1);
+    const [id, pic] = image.mock.calls[0];
+    expect(id).toBe(CANVAS_IMAGE_ID);
+    expect([pic.width, pic.height]).toEqual(fitSize([RECT.width, RECT.height], [240, 320])); // the board's screen (no sizes yet)
+    expect([pic.width, pic.height]).toEqual([240, 180]);
+    // a change in the editor: one more picture after the quiet time
+    document.dispatchEvent(new CustomEvent('editorCommit'));
+    document.dispatchEvent(new CustomEvent('editorCommit'));
+    await tick(PREVIEW_DEBOUNCE_MS + 60);
+    expect(image).toHaveBeenCalledTimes(2);
+    closeEditor();
+    await tick(0);
+    expect(s.view).toBe('preview');
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([PREVIEW_PAGE_ID]);
+    await tick(PREVIEW_DEBOUNCE_MS + 60);
+    expect(image).toHaveBeenCalledTimes(2); // no canvas pictures while the editor is closed
+  });
+
+  it('a board stroke becomes pointerdown / move / up (touch) on the editor\'s canvas, at the mapped screen points', async () => {
+    const { board, s } = await linkCanvas();
+    openEditor();
+    await tick(0);
+    expect(s.view).toBe('canvas');
+    const seen = [];
+    const rec = (e) => seen.push([e.type, e.clientX, e.clientY, e.pointerType, e.pointerId, e.target === svg, !!e.altKey]);
+    svg.addEventListener('pointerdown', rec);                   // the editor's own listeners: down on the SVG,
+    for (const t of ['pointermove', 'pointerup']) window.addEventListener(t, rec); // move / up on the window
+    try {
+      board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'down', x: 0.25, y: 0.5 });
+      board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'move', x: 0.75, y: 0.25, pts: [[0.5, 0.5], [0.75, 0.25]] });
+      board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'up', x: 1, y: 1, pts: [[1, 1]], final: true });
+    } finally {
+      svg.removeEventListener('pointerdown', rec);
+      for (const t of ['pointermove', 'pointerup']) window.removeEventListener(t, rec);
+    }
+    // 0..1 of the picture (the canvas's own shape) -> left + x * width, top + y * height of the canvas on screen
+    expect(seen).toEqual([
+      ['pointerdown', 200, 200, 'touch', BOARD_POINTER_ID, true, false],
+      ['pointermove', 300, 200, 'touch', BOARD_POINTER_ID, true, false],
+      ['pointermove', 400, 125, 'touch', BOARD_POINTER_ID, true, false],
+      ['pointermove', 500, 350, 'touch', BOARD_POINTER_ID, true, false],
+      ['pointerup', 500, 350, 'touch', BOARD_POINTER_ID, true, false],
+    ]);
+  });
+
+  it('a board tap (down, then up at the same point) is down + up with no move: the Pen\'s tap stays a tap (a dot), not a zero-length drag', async () => {
+    const { board } = await linkCanvas();
+    openEditor();
+    await tick(0);
+    const seen = [];
+    const rec = (e) => seen.push([e.type, e.clientX, e.clientY]);
+    svg.addEventListener('pointerdown', rec);
+    for (const t of ['pointermove', 'pointerup']) window.addEventListener(t, rec);
+    try {
+      board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'down', x: 0.5, y: 0.5 });
+      board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'up', x: 0.5, y: 0.5, pts: [], final: true });
+    } finally {
+      svg.removeEventListener('pointerdown', rec);
+      for (const t of ['pointermove', 'pointerup']) window.removeEventListener(t, rec);
+    }
+    expect(seen).toEqual([['pointerdown', 300, 200], ['pointerup', 300, 200]]);
+  });
+
+  it('a stroke under way when the link drops: the editor gets a pointercancel (no finger left down)', async () => {
+    const { board, s } = await linkCanvas();
+    openEditor();
+    await tick(0);
+    const seen = [];
+    const rec = (e) => seen.push(e.type);
+    for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(t, rec);
+    try {
+      board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'down', x: 0.5, y: 0.5 });
+      board.socket.onclose();
+      await tick(0);
+    } finally { for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.removeEventListener(t, rec); }
+    expect(s.status.state).not.toBe('linked');
+    expect(seen).toEqual(['pointerdown', 'pointercancel']);
+  });
+
+  it('the canvas switch on: the canvas is blanked (kept in place) while the board shows it, back when the editor closes', async () => {
+    saveOverrides(setHideInApp(loadOverrides(), 'canvas', true));
+    await linkCanvas();
+    expect($('editorSVGContainer').hasAttribute('data-esp-hidden-in-app')).toBe(false);
+    openEditor();
+    await tick(0);
+    expect($('editorSVGContainer').getAttribute('data-esp-hidden-in-app')).toBe('blank');
+    closeEditor();
+    await tick(0);
+    expect($('editorSVGContainer').hasAttribute('data-esp-hidden-in-app')).toBe(false);
+  });
+
+  it('the picture\'s source: the canvas\'s SVG markup at its size on screen, standalone (namespaces), its drawing kept', () => {
+    const m = svgMarkup(svg);
+    expect([m.w, m.h]).toEqual([400, 300]);
+    const back = new DOMParser().parseFromString(m.markup, 'image/svg+xml').documentElement;
+    expect(back.getAttribute('width')).toBe('400');
+    expect(back.getAttribute('height')).toBe('300');
+    expect(back.getAttribute('viewBox')).toBe('0 0 40 30');
+    expect(back.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(back.querySelector('rect').getAttribute('fill')).toBe('#123456');
+    expect(svg.hasAttribute('width')).toBe(false); // the live canvas is not touched
   });
 });
 

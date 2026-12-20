@@ -206,7 +206,7 @@ export function renderEspPanelSettings(container, session) {
     status(s) { statusEl.textContent = `Status: ${statusText(s)}`; },
     redraw() {
       roleSel.value = session.role;
-      roleNow.textContent = session.role === 'auto' && session.mode ? `(now: ${session.mode === 'preview' ? 'Preview' : 'Palette'})` : '';
+      roleNow.textContent = session.role === 'auto' && session.mode ? `(now: ${session.roles.find((r) => r.id === session.mode)?.label ?? session.mode})` : '';
       api.status(session.status);
       if (controls.open) drawLists();
       if (editorBox.open) drawEditorLists();
