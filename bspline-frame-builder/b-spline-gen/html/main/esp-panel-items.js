@@ -13,6 +13,9 @@
  * applied over the generated default: `hidden` leaves a control out, `order` puts the listed ones first (in that order,
  * the rest after them in page order), `as` shows a slider as a number field (or a number with a min and a max as a
  * slider). A control the page no longer has is simply not there; nothing is rewritten.
+ *
+ * The items carry plain values (min / max / step / label ...). The client (Palette 0.18) also takes a function or
+ * {bind} for those, sent with `set` without a new layout: room for a later "learn" knob, not used in v1.
  */
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
 export const ESP_PANEL_OVERRIDES_VERSION = 1;

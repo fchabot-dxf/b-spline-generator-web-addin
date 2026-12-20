@@ -26,6 +26,8 @@
 // Profile widgets are SPEC 5 widgets plus these keys (all optional):
 //   bind: 'key'          value shown = adapter.get(key); a value event writes it (adapter.set) unless `action`
 //   action: 'name'       tap / value / edit events run adapter.run(name, ev)
+//   label / min / max / step / big / unit / decimals / wrap: a value, or a function / {bind: 'key'} giving
+//                        it now: sent with `set` when it changes, no new layout (a knob retargeted at runtime)
 //                        (a list: bind to { rows, selected } or a rows array; its select / tick / menu /
 //                        reorder events go to its action, with ev.row, ev.value, ev.item, ev.to)
 //   lit / enabled / when: a condition. `when` on any item (sections too) leaves the item out while false:
@@ -127,11 +129,17 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
   // items may be a list or a function giving the current list (a tool bar the user can change)
   const listOf = (items) => { try { return (typeof items === 'function' ? items() : items) ?? []; } catch (e) { options.onStatus?.({ state: null, message: `panelProfile: items() failed: ${e.message}` }); return []; } };
 
+  // live props: these may be functions (or {bind: 'key'}); their current values go with `set`, so a
+  // control can be retargeted (the "learn" knob: tap a setting in the app, the knob takes its range)
+  const LIVE = ['label', 'min', 'max', 'step', 'big', 'unit', 'decimals', 'wrap'];
+  const liveOf = (src) => { try { return typeof src === 'function' ? src() : src?.bind !== undefined ? get(src.bind) : src; } catch (e) { console.warn('panelProfile: live prop', e); return undefined; } };
+
   function resolve(items, out = []) {
     for (const it of listOf(items)) {
       if (!test(it.when, get)) continue;
       const { bind, action, lit, enabled, when, icon, items: kids, ...w } = it;
       if (icon && !w.svg) { const svg = adapter.icon?.(icon); if (svg) w.svg = svg; }
+      for (const k of LIVE) if (k in w && (typeof w[k] === 'function' || w[k]?.bind !== undefined)) { const x = liveOf(w[k]); if (x === undefined) delete w[k]; else w[k] = x; }
       if (kids) w.items = resolve(kids);
       if (w.id) widgets.set(w.id, it);
       out.push(w);
@@ -157,6 +165,7 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
       if (it.bind !== undefined) { const x = get(it.bind); if (x !== undefined) o.value = typeof x === 'number' || typeof x === 'boolean' || (x !== null && typeof x === 'object') ? x : String(x); }
       if (it.lit !== undefined) o.lit = test(it.lit, get);
       if (it.enabled !== undefined) o.enabled = test(it.enabled, get);
+      for (const k of LIVE) if (typeof it[k] === 'function' || it[k]?.bind !== undefined) { const x = liveOf(it[k]); if (x !== undefined) o[k] = x; }
       if (Object.keys(o).length) v[id] = o;
     }
     return v;
