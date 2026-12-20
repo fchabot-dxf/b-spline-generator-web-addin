@@ -33,6 +33,7 @@ import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-g
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, SECTION_PAGE_ID, ESP_PANEL_ROLES, resolveEspPanelRole, PREVIEW_PAGE_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, BOARD_POINTER_ID, CANVAS_CROP_MARGIN, fitSize, svgMarkup, canvasCrop } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-canvas.js';
 import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
+import { ESP_HIDE_IN_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-hide.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -677,12 +678,166 @@ describe('hide in the app while the board shows it (one table, one attribute; de
     const box = $('espPanelHide');
     box.open = true; box.dispatchEvent(new Event('toggle'));
     const ids = [...document.querySelectorAll('[data-esp-hide]')].map((t) => t.dataset.espHide);
-    expect(ids).toEqual([...s.sectionPanels().map((p) => `section:${[...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header')}`), 'tools', 'options', 'canvas']);
+    expect(ids).toEqual(['sidebar', ...s.sectionPanels().map((p) => `section:${[...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header')}`), 'tools', 'options', 'canvas']);
     expect([...document.querySelectorAll('[data-esp-hide]')].every((t) => !t.checked)).toBe(true);
     const t = document.querySelector('[data-esp-hide="section:panel-skeleton"]');
     t.checked = true; t.dispatchEvent(new Event('change'));
     expect(loadOverrides().hideInApp).toEqual({ 'section:panel-skeleton': true });
     expect(hiddenNow()).toEqual([skeleton()]);
+  });
+});
+
+describe('the WHOLE sidebar hides while the board can reach it (linked, Palette role, its switch on; default off)', () => {
+  const HIDDEN = 'data-esp-hidden-in-app';
+  const grid = () => document.querySelector('.cad-main-content');
+  const sidebarEl = () => document.querySelector('.cad-main-content > .cad-sidebar');
+  const css = (el, prop) => getComputedStyle(el).getPropertyValue(prop).replace(/\s+/g, '');
+  const sidebarOn = () => saveOverrides(setHideInApp(loadOverrides(), 'sidebar', true));
+  const isHidden = () => grid().getAttribute(HIDDEN) === 'sidebar' && getComputedStyle(sidebarEl()).display === 'none';
+  // the app's own layout stylesheet (styles/layout-app.css: the desktop grid sidebar | resizer | view), so the layout the
+  // hide replaces is the real one
+  let layoutCss = null;
+  beforeAll(() => {
+    layoutCss = document.createElement('style');
+    layoutCss.textContent = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
+    document.head.append(layoutCss);
+  });
+  afterAll(() => { layoutCss.remove(); });
+  const linkIn = async (role = 'palette', { link = true } = {}) => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, role);
+    const s = startEspPanel({ container: $('espPanelSettings'), preview: { setAfterRender: vi.fn(), requestRender: vi.fn() } });
+    if (link) { s.connectWifi(); await linked(s); }
+    return { board, s };
+  };
+
+  it('the table: the whole sidebar is the FIRST hide-in-app page, its own switch, hidden through the app\'s main grid', () => {
+    expect(ESP_HIDE_IN_APP[0]).toMatchObject({ page: 'sidebar', how: 'sidebar', trigger: 'sidebar.hidden' });
+    expect(ESP_HIDE_IN_APP[0].switches()).toEqual([{ id: 'sidebar', label: 'Hide the whole sidebar while the board is linked' }]);
+    expect(ESP_HIDE_IN_APP[0].el(null, document)).toBe(grid());
+    expect(ESP_PANEL_ROLES.find((r) => r.id === 'palette').shows).toEqual(['sidebar']);
+  });
+
+  it('hides ONLY when linked + Palette + switch on: off by default, not before the link, not in Preview or Canvas', async () => {
+    // default off: linked in Palette, nothing hidden
+    let { s } = await linkIn('palette');
+    expect(grid().hasAttribute(HIDDEN)).toBe(false);
+    expect(getComputedStyle(sidebarEl()).display).not.toBe('none');
+    stopEspPanel();
+    sidebarOn();
+    // switch on, not linked: shown
+    ({ s } = await linkIn('palette', { link: false }));
+    expect(s.status.state).not.toBe('linked');
+    expect(grid().hasAttribute(HIDDEN)).toBe(false);
+    // linked: hidden
+    s.connectWifi();
+    await linked(s);
+    expect(isHidden()).toBe(true);
+    stopEspPanel();
+    // Preview / Canvas roles have no sidebar on the board: shown, editor open or closed
+    for (const role of ['preview', 'canvas']) {
+      ({ s } = await linkIn(role));
+      expect(s.mode, role).toBe(role);
+      expect(grid().hasAttribute(HIDDEN), role).toBe(false);
+      openEditor(); await tick(CHANGE_WAIT);
+      expect(grid().hasAttribute(HIDDEN), `${role}, editor open`).toBe(false);
+      closeEditor(); await tick(CHANGE_WAIT);
+      stopEspPanel();
+    }
+  });
+
+  it('back on every restore path: unlink (Disconnect), link drop, role change to Preview or Canvas, switch off, ESP off', async () => {
+    const restore = {
+      'Disconnect (Settings)': () => $('espPanelDisconnect').click(),
+      'link drop': (s, board) => board.socket.onclose(),
+      'role -> Preview': (s) => s.setRole('preview'),
+      'role -> Canvas': (s) => s.setRole('canvas'),
+      'switch off': (s) => { saveOverrides(setHideInApp(loadOverrides(), 'sidebar', false)); s.overridesChanged(); },
+      'ESP off': () => stopEspPanel(),
+    };
+    for (const [why, act] of Object.entries(restore)) {
+      localStorage.clear();
+      sidebarOn();
+      const pBefore = JSON.stringify(P);
+      const gridStyle = grid().getAttribute('style');
+      const { board, s } = await linkIn('palette');
+      expect(isHidden(), why).toBe(true);
+      act(s, board);
+      await tick(0);
+      expect(grid().hasAttribute(HIDDEN), why).toBe(false);
+      expect(getComputedStyle(sidebarEl()).display, why).not.toBe('none');
+      expect(grid().getAttribute('style'), why).toBe(gridStyle); // nothing inline written
+      expect(JSON.stringify(P), why).toBe(pBefore);              // display only: no state change
+      stopEspPanel();
+    }
+  });
+
+  it('the view gets the space: the main grid becomes one track for the view (beats the phone splitter\'s inline rows), and a resize is sent both ways', async () => {
+    sidebarOn();
+    grid().style.gridTemplateRows = '200px 12px 1fr'; // what the phone splitter writes (main/mobile-resizer.js applySize)
+    const before = { cols: css(grid(), 'grid-template-columns'), rows: css(grid(), 'grid-template-rows') };
+    expect(before.cols).not.toBe('minmax(0,1fr)');
+    const resizes = vi.fn();
+    window.addEventListener('resize', resizes);
+    try {
+      const { s } = await linkIn('palette');
+      expect(css(grid(), 'grid-template-columns')).toBe('minmax(0,1fr)');
+      expect(css(grid(), 'grid-template-rows')).toBe('minmax(0,1fr)');
+      expect(getComputedStyle(document.querySelector('.cad-main-content > .cad-resizer')).display).toBe('none');
+      const view = document.querySelector('.cad-main-content > .cad-viewport');
+      expect([css(view, 'grid-column'), css(view, 'grid-row')].map((v) => v.split('/')[0])).toEqual(['1', '1']);
+      expect(resizes).toHaveBeenCalledTimes(1);
+      s.disconnect();
+      await tick(0);
+      expect({ cols: css(grid(), 'grid-template-columns'), rows: css(grid(), 'grid-template-rows') }).toEqual(before);
+      expect(resizes).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener('resize', resizes);
+      grid().style.gridTemplateRows = '';
+    }
+  });
+
+  it('the way back stays reachable: Settings is in the header (outside the hidden grid); its list starts open, the switch first; untick = the sidebar back', async () => {
+    sidebarOn();
+    const { s } = await linkIn('palette');
+    expect(isHidden()).toBe(true);
+    for (const id of ['settings-btn', 'settings-panel-overlay', 'espPanelSettings', 'espPanelDisconnect']) expect(grid().contains($(id)), id).toBe(false);
+    expect($('settings-btn').closest('[data-esp-hidden-in-app]')).toBe(null);
+    expect($('espPanelHide').open).toBe(true);
+    const first = $('espPanelHideList').querySelector('[data-esp-hide]');
+    expect(first.dataset.espHide).toBe('sidebar');
+    expect(first.checked).toBe(true);
+    expect(first.closest('label').textContent).toBe('Hide the whole sidebar while the board is linked');
+    first.checked = false; first.dispatchEvent(new Event('change'));
+    expect(loadOverrides().hideInApp).toEqual({});
+    expect(grid().hasAttribute(HIDDEN)).toBe(false);
+    expect(s.status.state).toBe('linked'); // the board stays linked
+  });
+
+  it('the rule (ESP_PANEL_RULES sidebar.hidden): the board opens on the Menu; on My controls when a pin is on the page; "Stay where it is" leaves it', async () => {
+    const rule = ESP_PANEL_RULES.find((r) => r.trigger === 'sidebar.hidden');
+    expect(rule).toMatchObject({ id: 'sidebarHidden', role: 'palette', brings: 'mine' });
+    sidebarOn();
+    let { board, s } = await linkIn('palette');
+    await tick(CHANGE_WAIT);
+    expect(s.menu.open).toBe(true);
+    expect(board.pages().at(-1)).toBe('esp.menu');
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual(['esp.menu']);
+    stopEspPanel();
+    // a pin on the page: My controls in front, the Menu closed
+    saveOverrides(setPinned(loadOverrides(), 'peakShape', true));
+    ({ board, s } = await linkIn('palette'));
+    await tick(CHANGE_WAIT);
+    expect(s.menu.open).toBe(false);
+    expect(board.pages().at(-1)).toBe(MINE_PAGE_ID);
+    stopEspPanel();
+    // the user's pick 'none': the board stays on the section
+    saveOverrides(setRuleTarget(setPinned(loadOverrides(), 'peakShape', false), 'sidebarHidden', 'none'));
+    ({ board, s } = await linkIn('palette'));
+    await tick(CHANGE_WAIT);
+    expect(s.menu.open).toBe(false);
+    expect(board.pages()).not.toContain('esp.menu');
   });
 });
 

@@ -29,6 +29,7 @@ import * as clipStockTop from './clip-stock-top.mjs';
 import * as pixel from './pixel.mjs';
 import * as stlExport from './stl-export.mjs';
 import * as espCanvas from './esp-canvas.mjs';
+import * as espSidebar from './esp-sidebar.mjs';
 
 const MODULES = {
   wall: wall,
@@ -58,6 +59,7 @@ const MODULES = {
   'clip-stock-top': clipStockTop, // Stock > Flatten above the stock top (Fred 2026-11-30): the 3D top cut at Carve Depth; Undo back
   'stl-export': stlExport, // the export wizard's Download STL (Fred 2026-11-30): real taps (desktop + phone touch), the .stl parsed + watertight
   'esp-canvas': espCanvas, // the ESP panel's Canvas role (2026-12-20): its capture and a board stroke replayed as a hand's pointer, Pen + Pixel Brush
+  'esp-sidebar': espSidebar, // the ESP panel's whole-sidebar hide (2026-12-20): 4 sizes x ESP off / on / linked / hidden / editor / Canvas / restored + the ESP Settings block, fake board
   // 'photo-layer' RETIRED with the photo (Fred 2026-11-23, "Remove photo"): every row drove the removed Surface > Photo
   // section / Photo tab; a saved photo board's build is pinned in tests/photo-removed-pin.test.js instead
 };

@@ -6,9 +6,17 @@
  * link drops or is turned off, the role or the page changes, the switch goes off, ESP is turned off).
  *
  * Each page has a per-device switch in the overrides (main/esp-panel-items.js ESP_PANEL_OVERRIDES `hideInApp`:
- * { [switch id]: true }), DEFAULT OFF everywhere, set in Settings.
- *   how 'gone'   display:none (a sidebar section, a bar: the space closes up)
- *   how 'blank'  visibility:hidden (the drawing canvas keeps its place and size, so the board's strokes still map into it)
+ * { [switch id]: true }), DEFAULT OFF everywhere, set in Settings. HOW each one hides is ESP_HIDE_HOW (its CSS, by the
+ * attribute's value):
+ *   how 'gone'     display:none (a sidebar section, a bar: the space closes up)
+ *   how 'blank'    visibility:hidden (the drawing canvas keeps its place and size, so the board's strokes still map into it)
+ *   how 'sidebar'  the WHOLE sidebar (Fred 2026-12-20: "the whole sidebar hides, and shows only on the board"): set on the
+ *                  app's main grid (.cad-main-content), whose own template then gives the view (.cad-viewport) every
+ *                  column and row -- the sidebar and its resizer leave the grid, on desktop, phone and phone landscape
+ *                  alike. The 3D preview follows its box by itself (core/preview ResizeObserver); a `resize` is sent too,
+ *                  as the app's own sidebar / phone splitters do after a layout change. Only the Palette role reaches the
+ *                  sidebar on the board (main/esp-panel.js ESP_PANEL_ROLES `shows`), so only there does it hide.
+ * A page may name a `trigger` (main/esp-panel-rules.js): raised once each time its element goes hidden.
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { sectionKey } from './sidebar-tabs.js';
@@ -19,13 +27,31 @@ import { TOOL_BAR_IDS } from './editor-tool-bar.js';
 export const HIDE_ATTR = 'data-esp-hidden-in-app';
 export const EDITOR_CANVAS_BOX_ID = 'editorSVGContainer'; // the editor's drawing canvas (its SVG lives in it)
 const STYLE_ID = 'espPanelHideInApp';
-const HIDE_CSS = `[${HIDE_ATTR}="gone"]{display:none !important}[${HIDE_ATTR}="blank"]{visibility:hidden !important}`;
+/** The app's main grid (sidebar | resizer | view), whose template the 'sidebar' hide replaces. */
+export const MAIN_GRID_SELECTOR = '.cad-main-content';
+/** DECLARED: how each value of the attribute hides (`css(sel)`: its rules for the elements carrying it; `resize`: the
+ *  layout changes size, so a window `resize` is sent when an element takes or lets go of it). */
+export const ESP_HIDE_HOW = Object.freeze({
+  gone: Object.freeze({ css: (sel) => `${sel}{display:none !important}` }),
+  blank: Object.freeze({ css: (sel) => `${sel}{visibility:hidden !important}` }),
+  // the grid's own template, one track: beats the phone splitter's inline rows (mobile-resizer.js) and the landscape
+  // sidebar width while it holds; nothing inline is written, so letting go gives every layout back exactly
+  sidebar: Object.freeze({ resize: true,
+    css: (sel) => `${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`
+      + `${sel}>.cad-sidebar,${sel}>.cad-resizer{display:none !important}`
+      + `${sel}>.cad-viewport{grid-column:1 !important;grid-row:1 !important}` }),
+});
+const HIDE_CSS = Object.entries(ESP_HIDE_HOW).map(([how, h]) => h.css(`[${HIDE_ATTR}="${how}"]`)).join('');
 
 const sectionEl = (key, doc) => [...doc.querySelectorAll('.cad-sidebar .panel')].find((p) => sectionKey(p.classList) === key) || null;
 
 /** DECLARED: page -> the element(s) the app hides while the board shows it. `switches(session)`: the Settings rows (a
  *  section page has one per sidebar section); `el(showing, doc)`: the element now. */
 export const ESP_HIDE_IN_APP = Object.freeze([
+  // first: the one clear choice at the top of Settings' list; the board's Menu opens (ESP_PANEL_RULES 'sidebar.hidden')
+  Object.freeze({ page: 'sidebar', how: 'sidebar', trigger: 'sidebar.hidden',
+    switches: () => [{ id: 'sidebar', label: 'Hide the whole sidebar while the board is linked' }], switchOf: () => 'sidebar',
+    el: (_, doc) => doc.querySelector(MAIN_GRID_SELECTOR) }),
   Object.freeze({ page: 'section', how: 'gone',
     switches: (s) => s.sectionPanels().map((p) => ({ id: `section:${sectionKey(p.classList)}`, label: `Sidebar: ${s.titleOf(p)}` })),
     switchOf: (showing) => `section:${showing.key}`,
@@ -48,7 +74,7 @@ export function hideTargets(showing, switches, doc = document) {
     const r = ESP_HIDE_IN_APP.find((x) => x.page === sh.page);
     if (!r || !switches || switches[r.switchOf(sh)] !== true) continue;
     const el = r.el(sh, doc);
-    if (el) out.push({ el, how: r.how });
+    if (el) out.push({ el, how: r.how, page: r.page, trigger: r.trigger });
   }
   return out;
 }
@@ -56,12 +82,15 @@ export function hideTargets(showing, switches, doc = document) {
 /** THE mechanism: exactly `targets` carry the attribute (every other element that has it lets it go). */
 export function applyHideInApp(targets, doc = document) {
   const want = new Map(targets.map((t) => [t.el, t.how]));
-  for (const el of [...doc.querySelectorAll(`[${HIDE_ATTR}]`)]) if (!want.has(el)) el.removeAttribute(HIDE_ATTR);
+  let resized = false;
+  const sizes = (how) => { if (ESP_HIDE_HOW[how]?.resize) resized = true; };
+  for (const el of [...doc.querySelectorAll(`[${HIDE_ATTR}]`)]) if (!want.has(el)) { sizes(el.getAttribute(HIDE_ATTR)); el.removeAttribute(HIDE_ATTR); }
   if (want.size && !doc.getElementById(STYLE_ID)) {
     const st = doc.createElement('style');
     st.id = STYLE_ID;
     st.textContent = HIDE_CSS;
     (doc.head || doc.documentElement).append(st);
   }
-  for (const [el, how] of want) if (el.getAttribute(HIDE_ATTR) !== how) el.setAttribute(HIDE_ATTR, how);
+  for (const [el, how] of want) if (el.getAttribute(HIDE_ATTR) !== how) { sizes(el.getAttribute(HIDE_ATTR)); sizes(how); el.setAttribute(HIDE_ATTR, how); }
+  if (resized) { const win = doc.defaultView; if (win?.dispatchEvent) win.dispatchEvent(new win.Event('resize')); }
 }

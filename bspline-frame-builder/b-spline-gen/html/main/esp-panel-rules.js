@@ -11,6 +11,8 @@
  *     section.touch   a sidebar section is tapped / focused (or its header folds it: the next open one)
  *     tool.change     the editor's tool changes; `when` says which tools: 'hasOptions' (the tool has its own settings
  *                     on the context bar) or 'noOptions' (it has none)
+ *     sidebar.hidden  the app's whole sidebar went hidden while the board is linked (main/esp-panel-hide.js, its switch
+ *                     on): sidebar taps can no longer steer the board, so it opens on its own way round the sidebar
  *   brings          the page it brings by default (ESP_PANEL_PAGES)
  *   can             the pages the user may pick instead (Settings > "Board shows ... when"); one = fixed
  *
@@ -24,6 +26,8 @@ export const ESP_PANEL_PAGES = Object.freeze({
   options: Object.freeze({ label: 'Tool options' }),
   layers: Object.freeze({ label: 'Layers' }),
   canvas: Object.freeze({ label: 'The 2D editor\'s canvas (draw on it)' }),
+  mine: Object.freeze({ label: 'My controls (else the Menu)' }), // the Menu while no pin is on the page (a select row: short)
+  menu: Object.freeze({ label: 'The Menu' }),
   none: Object.freeze({ label: 'Stay where it is' }),
 });
 
@@ -36,6 +40,8 @@ export const ESP_PANEL_RULES = Object.freeze([
     can: Object.freeze(['tools', 'layers', 'none']) }),
   Object.freeze({ id: 'sectionTouch', role: 'palette', trigger: 'section.touch', label: 'A sidebar section is tapped', brings: 'section', can: Object.freeze(['section', 'none']) }),
   Object.freeze({ id: 'editorClosed', role: 'palette', trigger: 'editor.closed', label: 'The 2D editor closes', brings: 'section', can: Object.freeze(['section']) }),
+  Object.freeze({ id: 'sidebarHidden', role: 'palette', trigger: 'sidebar.hidden', label: 'The whole sidebar hides in the app', brings: 'mine',
+    can: Object.freeze(['mine', 'menu', 'none']) }),
   Object.freeze({ id: 'canvasEditorOpen', role: 'canvas', trigger: 'editor.open', label: 'Canvas role: the 2D editor opens', brings: 'canvas', can: Object.freeze(['canvas', 'preview']) }),
   Object.freeze({ id: 'canvasEditorClosed', role: 'canvas', trigger: 'editor.closed', label: 'Canvas role: the 2D editor closes', brings: 'preview', can: Object.freeze(['preview']) }),
 ]);

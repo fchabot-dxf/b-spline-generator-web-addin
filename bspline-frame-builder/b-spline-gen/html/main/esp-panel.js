@@ -28,7 +28,10 @@
  *   auto     phone-size screen (the app's own breakpoints, editor/breakpoints.js) -> preview, otherwise -> palette.
  * HIDE IN THE APP (main/esp-panel-hide.js ESP_HIDE_IN_APP, switches in the overrides' `hideInApp`, all off by default): a
  * page the board shows can be hidden in the app meanwhile (display only); back on unlink, link drop, role change, switch
- * off and ESP off (syncHide).
+ * off and ESP off (syncHide). The WHOLE sidebar is a page the Palette role always shows (its Menu reaches every section:
+ * ESP_PANEL_ROLES `shows`), so it hides only while linked in that role; going hidden raises 'sidebar.hidden' (the board
+ * opens on My controls / the Menu). The way back stays in the header: Settings (outside the sidebar) holds Disconnect and
+ * the switch.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
  * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
@@ -45,17 +48,19 @@ import { renderEspPanelSettings } from './esp-panel-settings.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
-import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
+import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, MENU_IDS, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
 export const ESP_PANEL_ROLE_KEY = 'bspline.espPanel.role';
 /** DECLARED: the board's roles. `start`: the trigger fired when the role comes into force; `watch`: the role follows the
- *  sidebar and the 2D editor (its triggers are read in ESP_PANEL_RULES by the role: `role`). Auto resolves to another. */
+ *  sidebar and the 2D editor (its triggers are read in ESP_PANEL_RULES by the role: `role`); `shows`: pages of
+ *  main/esp-panel-hide.js the role puts within the board's reach whatever it shows now (Palette: its Menu browses the
+ *  whole sidebar). Auto resolves to another. */
 export const ESP_PANEL_ROLES = Object.freeze([
   Object.freeze({ id: 'auto', label: 'Auto', title: 'Phone-size screen: Preview; otherwise: Palette' }),
   Object.freeze({ id: 'preview', label: 'Preview', title: 'The board shows the 3D preview', start: 'role.preview' }),
-  Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows the sidebar section you are in', watch: true }),
+  Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows the sidebar section you are in', watch: true, shows: Object.freeze(['sidebar']) }),
   Object.freeze({ id: 'canvas', label: 'Canvas', title: 'While the 2D editor is open the board shows its canvas (draw on it with a finger); otherwise the 3D preview', watch: true }),
 ]);
 /** "Phone-size": the app shell's own phone layouts (the drawer), the same queries the sidebar and resizer use. */
@@ -388,6 +393,14 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     viewFront = id;
     if (!menu.open) link.showPage?.(id);
   }
+  /** The Menu opened at its top (as its row's tap opens it). */
+  const openMenu = () => onMenu({ id: `${MENU_IDS.row}${viewFront ?? ''}` });
+  /** My controls to the front while a pin is on the page now (the Menu closed), else the Menu. */
+  function showMine() {
+    if (!pinsPresent(ov().pins, doc)) { openMenu(); return; }
+    if (menu.open) { menu = menuStart(); link.refresh?.(); }
+    link.showPage?.(MINE_PAGE_ID);
+  }
   /** A board event on the Menu (a Menu row, Back, a branch or a section picked). */
   function onMenu(ev) {
     const was = menu.open;
@@ -458,6 +471,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     options: () => showEditor('options'),
     layers: () => showEditor('layers'),
     canvas: () => showCanvas(),
+    mine: () => showMine(),
+    menu: () => { if (!menu.open) openMenu(); },
     none: () => {},
   });
   /** A trigger fired: the page its rule brings in the role in force (the user's pick, else the default). */
@@ -470,11 +485,17 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     editor: () => [{ page: 'tools' }, { page: 'options' }],
     canvas: () => [{ page: 'canvas' }],
   });
-  const showingNow = () => (menu.open ? (menu.level === 2 && menu.key ? [{ page: 'section', key: menu.key }] : []) : VIEW_PAGES[view]?.() ?? []);
+  const rolePages = () => (ESP_PANEL_ROLES.find((r) => r.id === mode)?.shows ?? []).map((page) => ({ page }));
+  const showingNow = () => [...rolePages(), ...(menu.open ? (menu.level === 2 && menu.key ? [{ page: 'section', key: menu.key }] : []) : VIEW_PAGES[view]?.() ?? [])];
+  let hiddenWas = new Set(); // the pages hidden in the app now: a page that goes hidden raises its `trigger` once
   function syncHide() {
     if (!link) return;
     const on = live && link.state === 'linked';
-    applyHideInApp(on ? hideTargets(showingNow(), ov().hideInApp, doc) : [], doc);
+    const targets = on ? hideTargets(showingNow(), ov().hideInApp, doc) : [];
+    applyHideInApp(targets, doc);
+    const was = hiddenWas;
+    hiddenWas = new Set(targets.map((t) => t.page));
+    for (const t of targets) if (t.trigger && !was.has(t.page)) trigger(t.trigger);
   }
 
   // the watching roles' watchers (Palette, Canvas): a touch in the sidebar, the editor opening / closing, its own changes
