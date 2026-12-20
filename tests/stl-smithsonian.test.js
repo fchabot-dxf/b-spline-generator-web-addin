@@ -21,6 +21,7 @@ import {
   renderStlPanel, bindStlPanel, addStlFromBuffer, addStlFromSoup, noteStlProjectReplaced, setStoredDetail, _resetStlPanelForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 import { PICKER_TILE } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
+import { emojiText } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
 
 const FX = (name) => JSON.parse(readFileSync(`tests/fixtures/smithsonian/${name}.json`, 'utf8'));
 const DESIGN = readFileSync('docs/design/SMITHSONIAN-BROWSER-DESIGN.md', 'utf8');
@@ -466,7 +467,7 @@ describe('f. the full-screen sheet', () => {
     await flush();
     tiles()[0].click();
     const t0 = parseSmithsonianSearch(FX('search-all-p1')).tiles[0];
-    const img = () => document.querySelector('#stlLibPane img');
+    const img = () => document.querySelector('#stlLibPane img:not(.noto-emoji)'); // the placeholder's 🖼 is a Noto picture
     img().dispatchEvent(new Event('error'));
     expect(img().getAttribute('src')).toBe(t0.thumbUrl);
     img().dispatchEvent(new Event('error'));
@@ -478,7 +479,7 @@ describe('f. the full-screen sheet', () => {
     await flush();
     const t = tiles()[0];
     t.querySelector('img').dispatchEvent(new Event('error'));
-    expect(t.querySelector('img')).toBeNull();
+    expect(t.querySelector('img:not(.noto-emoji)')).toBeNull(); // the placeholder's 🖼 is a Noto picture (core/noto-emoji.js)
     expect(t.querySelector('.stl-lib-nopic')).toBeTruthy(); // STL-SHEET: a neutral 'no picture' placeholder, not a blank box
     expect(t.querySelector('.stl-lib-title').textContent).toBe('Pan troglodytes verus: Talus Left');
   });
@@ -540,7 +541,7 @@ describe('f2. Turn in 3D', () => {
     expect(three.renderers).toHaveLength(1);
     const canvas = document.querySelector('#stlLibPane canvas');
     expect(canvas).toBe(three.renderers[0].domElement);
-    expect(document.querySelector('#stlLibPane img')).toBeNull();
+    expect(document.querySelector('#stlLibPane img:not(.noto-emoji)')).toBeNull();
     // the model is the board's soup (Z-up): 4 triangles of the tetrahedron, centred
     const pos = three.geometries[0].attributes.position;
     expect(pos.array.length).toBe(4 * 9);
@@ -627,7 +628,7 @@ describe('g. the panel', () => {
     expect(b.parentElement.classList.contains('stl-add-row')).toBe(true);
     // Fred 2026-11-22 ("searching searches all libs at once"; asked and approved updating this test): the button browses
     // every library (Smithsonian + SMK), so its text names libraries, not one source
-    expect(b.textContent).toBe('🏛 Browse 3D libraries…');
+    expect(emojiText(b)).toBe('🏛 Browse 3D libraries…'); // its 🏛 drawn as a Noto picture (core/noto-emoji.js), read back
     for (const id of ['stlFile', 'stlReimportFile']) {
       expect($(id).getAttribute('accept')).toContain('.glb');
       expect($(id).getAttribute('accept')).toContain('model/gltf-binary');
