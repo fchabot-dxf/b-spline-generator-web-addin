@@ -2,7 +2,9 @@
  * The ESP panel's connect UI (Fred: "make a simple way to connect"; one common connect button across his apps, built into
  * the client: esp32-lab 51eb500). The header holds the client's compact link.connectButton -- ONLY while Settings >
  * "Connect ESP panel" is on (main/esp-panel.js ESP_HEADER_CONNECT); Settings keeps the client's full link.connectControl
- * in place of the old hand-made Bluetooth / Wi-Fi / Disconnect buttons. Both follow the one link state.
+ * in place of the old hand-made Bluetooth / Wi-Fi / Disconnect buttons. Both follow the one link state. The header button has
+ * the client's hideWhenAway (esp32-lab 76267c2): shown only while the board is on -- on an http page the client looks with a
+ * no-cors fetch of the board's /panel, never a hello -- Settings' control always.
  *
  * The real palette markup (header, sidebar, Settings), the real vendored client, a fake board on a fake WebSocket that
  * answers like the device (as tests/esp-panel*.test.js): nothing goes to esp32-lab.local.
@@ -33,9 +35,15 @@ const ctl = () => $('espPanelConnect')?.querySelector('.esp-connect');
 const ctlButtons = () => [...ctl().querySelectorAll('button')].map((b) => b.textContent);
 
 /** A fake board on a fake WebSocket. mode 'ok': answers hello like the device; 'busy': another app holds it (SPEC 8.3:
- *  error busy + holder, unless the hello takes it); 'silent': the socket never opens (a board that is not there yet). */
-function fakeBoard(mode = 'ok') {
-  const board = { sent: [], sockets: [], mode };
+ *  error busy + holder, unless the hello takes it); 'silent': the socket never opens (a board that is not there yet).
+ *  `away`: its /panel page does not answer (the client's hideWhenAway look: a fetch, stubbed here -- never the network). */
+function fakeBoard(mode = 'ok', { away = false } = {}) {
+  const board = { sent: [], sockets: [], mode, away, looks: [] };
+  board.fetch = vi.fn(async (url) => {
+    board.looks.push(String(url));
+    if (board.away) throw new TypeError('Failed to fetch');
+    return new Response('', { status: 200 });
+  });
   class FakeWS {
     constructor(url) { this.url = url; board.sockets.push(this); if (board.mode !== 'silent') setTimeout(() => this.onopen?.(), 0); }
     send(data) {
@@ -56,10 +64,13 @@ function fakeBoard(mode = 'ok') {
   board.hellos = () => board.sent.filter((m) => m.t === 'hello');
   return board;
 }
-const start = (mode = 'ok') => {
-  const board = fakeBoard(mode);
+const shown = (el) => !!el && el.style.display !== 'none' && el.dataset.away !== '1';
+const start = async (mode = 'ok', o = {}) => {
+  const board = fakeBoard(mode, o);
   vi.stubGlobal('WebSocket', board.WS);
+  vi.stubGlobal('fetch', board.fetch);
   const s = startEspPanel({ container: $('espPanelSettings') });
+  if (!o.away) await until(() => shown(head())); // the client's first look at the board
   return { board, s };
 };
 
@@ -84,10 +95,12 @@ describe('the header connect button: shown only while "Connect ESP panel" is on'
   });
 
   it('on: the client\'s compact button (small, outline) with the header\'s buttons, before Settings; off again: gone', async () => {
-    vi.stubGlobal('WebSocket', fakeBoard().WS);
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    vi.stubGlobal('fetch', board.fetch);
     localStorage.setItem(ESP_PANEL_ENABLED_KEY, '1');
     bindEspPanelSwitch(null);
-    await until(() => head());
+    await until(() => shown(head()));
     const slot = $('espHeaderConnect');
     expect(slot.parentElement).toBe(document.querySelector('.cad-navbar-actions'));
     expect(slot.nextElementSibling).toBe($('settings-btn'));
@@ -101,9 +114,30 @@ describe('the header connect button: shown only while "Connect ESP panel" is on'
   });
 });
 
+describe('the header button only while the board is on (hideWhenAway); Settings always', () => {
+  it('board away: the header button hidden (no gap left), Settings shows the status; the board appears: shown, no hello sent', async () => {
+    const { board } = await start('ok', { away: true });
+    await until(() => board.looks.length > 0);
+    await tick(20);
+    expect(board.looks[0]).toBe('http://esp32-lab.local/panel');  // the client's look (stubbed fetch), never a link
+    expect(head().dataset.away).toBe('1');
+    expect(head().style.display).toBe('none');
+    expect(head().querySelector('button')).toBeNull();
+    expect(shown(ctl())).toBe(true);
+    expect(ctl().dataset.state).toBe('off');
+    expect(ctlButtons()[0]).toBe('Connect');
+    board.away = false;                                       // the board is switched on
+    await until(() => shown(head()));
+    expect(shown(head())).toBe(true);
+    expect(word()).toBe('Connect');
+    expect(board.sockets.length).toBe(0);                     // looking never links, never says hello
+    expect(board.hellos().length).toBe(0);
+  });
+});
+
 describe('one tap: the client connects, the way it picks', () => {
   it('on this http page a tap goes by Wi-Fi to our board address; linked = "Board"', async () => {
-    const { board, s } = start();
+    const { board, s } = await start();
     expect(location.protocol).toBe('http:');
     headBtn().click();
     expect(board.sockets.at(-1).url).toBe(WS_URL);
@@ -114,7 +148,7 @@ describe('one tap: the client connects, the way it picks', () => {
   });
 
   it('a tap while linked disconnects, and the next visit does not reconnect until the next connect', async () => {
-    let { board, s } = start();
+    let { board, s } = await start();
     headBtn().click();
     await until(() => s.status.state === 'linked');
     headBtn().click();
@@ -123,18 +157,18 @@ describe('one tap: the client connects, the way it picks', () => {
     expect(word()).toBe('Connect');
     expect(localStorage.getItem(AUTO_KEY)).toBe('0');
     stopEspPanel();
-    ({ board, s } = start());
+    ({ board, s } = await start());
     await tick(50);
     expect(board.sockets.length).toBe(0);
   });
 
   it('after a link, the next visit links by itself (the client\'s autoConnect), once', async () => {
-    let { board, s } = start();
+    let { board, s } = await start();
     headBtn().click();
     await until(() => s.status.state === 'linked');
     stopEspPanel();                           // destroy() goes through the client's disconnect;
     localStorage.setItem(AUTO_KEY, '1');      // closing the page does not
-    ({ board, s } = start());
+    ({ board, s } = await start());
     await until(() => s.status.state === 'linked');
     expect(s.status.state).toBe('linked');
     expect(board.sockets.length).toBe(1);     // the profile and the session both call autoConnect: one link
@@ -142,7 +176,7 @@ describe('one tap: the client connects, the way it picks', () => {
   });
 
   it('a tap while connecting stops it', async () => {
-    const { s } = start('silent');
+    const { s } = await start('silent');
     headBtn().click();
     expect(word()).toBe('Connecting…');
     headBtn().click();
@@ -153,9 +187,9 @@ describe('one tap: the client connects, the way it picks', () => {
 });
 
 describe('the header and Settings show the same link state; Settings keeps the full control', () => {
-  it('off / connecting / linked / busy / lost: the same state in both, the header\'s word, Settings\' buttons', async () => {
+  it('off / connecting / linked / lost / busy: the same state in both, the header\'s word, Settings\' buttons', async () => {
     const same = () => { expect(head().dataset.state).toBe(ctl().dataset.state); expect(ctl().dataset.state).toBe(startS.status.state); };
-    const { board, s: startS } = start('silent');
+    const { board, s: startS } = await start('silent');
     same();
     expect(ctlButtons()[0]).toBe('Connect');
     expect(ctl().querySelector('.esp-connect-text').textContent).toBe('ESP panel: off');
@@ -176,10 +210,12 @@ describe('the header and Settings show the same link state; Settings keeps the f
     board.sockets.at(-1).onclose();                            // the board drops: the client retries
     await until(() => startS.status.state === 'lost');
     same();
-    expect(word()).toBe('Retrying…');
-    expect(ctlButtons()).toEqual(['Stop']);
-    headBtn().click();                                         // stop, from the header
+    expect(head().dataset.away).toBe('1');                     // hideWhenAway: its retries are the look, hidden until it links
+    expect(head().style.display).toBe('none');
+    expect(ctlButtons()).toEqual(['Stop']);                    // Settings always shows it
+    ctl().querySelector('.esp-connect-button').click();       // Stop, from Settings
     await tick(0);
+    await until(() => shown(head()));
     board.mode = 'busy';
     headBtn().click();
     await until(() => startS.status.state === 'busy');
@@ -191,7 +227,7 @@ describe('the header and Settings show the same link state; Settings keeps the f
   });
 
   it('Take over is a deliberate tap (header or Settings): the hello takes it and it links', async () => {
-    const { board, s } = start('busy');
+    const { board, s } = await start('busy');
     headBtn().click();
     await until(() => s.status.state === 'busy');
     headBtn().click(); // Take over
@@ -200,9 +236,9 @@ describe('the header and Settings show the same link state; Settings keeps the f
     expect(ctl().dataset.state).toBe('linked');
   });
 
-  it('with Bluetooth in the browser, Settings also offers our "Connect (Bluetooth)" (the header stays one button)', () => {
+  it('with Bluetooth in the browser, Settings also offers our "Connect (Bluetooth)" (the header stays one button)', async () => {
     vi.stubGlobal('navigator', { ...navigator, bluetooth: { requestDevice: vi.fn(() => new Promise(() => {})), getDevices: async () => [] } });
-    start();
+    await start();
     expect(ctlButtons()).toEqual(['Connect', 'Connect (Bluetooth)']);
     expect(head().querySelectorAll('button').length).toBe(1);
   });

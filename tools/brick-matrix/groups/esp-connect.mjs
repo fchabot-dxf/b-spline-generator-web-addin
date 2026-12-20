@@ -1,14 +1,16 @@
-// Brick matrix group 'esp-connect': the ESP panel's header connect button (the client's link.connectButton, esp32-lab 51eb500;
-// main/esp-panel.js ESP_HEADER_CONNECT) in the real app at every size, with NO board: the page's WebSocket is a fake that
-// answers like the device (as tests/esp-panel*.test.js and groups/esp-sidebar.mjs), in a mode the row picks -- 'ok' (answers
-// hello), 'busy' (another app holds it: error busy + holder, unless the hello takes it), 'silent' (never opens), 'refuse'
-// (closes at once: the client retries). Nothing ever goes to esp32-lab.local.
+// Brick matrix group 'esp-connect': the ESP panel's header connect button (the client's link.connectButton with hideWhenAway,
+// esp32-lab 76267c2; main/esp-panel.js ESP_HEADER_CONNECT) in the real app at every size, with NO board: the page's WebSocket is
+// a fake that answers like the device (as tests/esp-panel*.test.js and groups/esp-sidebar.mjs), in a mode the row picks -- 'ok'
+// (answers hello), 'busy' (another app holds it: error busy + holder, unless the hello takes it), 'silent' (never opens),
+// 'refuse' (closes at once: the client retries) -- and the client's "is the board on?" look (a no-cors fetch of the board's
+// /panel) is answered in the page too (`away`: no answer). Nothing ever goes to esp32-lab.local.
 // Per size (desktop, phone, phone landscape x2), on a fresh seeded page:
 //   (a) ESP off: no connect button, the header as the app lays it (a full screenshot, pixel-compared with another tree's run:
 //       ESP_CONNECT_STATES=a with --root on that tree)
-//   then ESP on (the Settings switch) and the button's states, each tapped with a real pointer:
+//   then ESP on (the Settings switch) with the board away: the header button hidden, the header exactly (a), Settings showing
+//   the status; the board on: the button's states, each tapped with a real pointer:
 //   Connect (off) -> Connecting (silent board) -> tap: stopped -> Board (linked) -> tap: disconnected -> Take over (busy) ->
-//   tap: taken over (linked) -> Retrying (the board refuses)
+//   tap: taken over (linked) -> Retrying (the board refuses: hidden again, the link's retries are the look; Settings: lost)
 //   per state: the header still one row, every header button the size and row (a) had (they shift left: right-aligned), the
 //   project name still readable (it yields room, ends in "..."),
 //   nothing past the screen, the connect button on screen and hit-testable, >= 28 px tall on a touch screen, and the
@@ -31,15 +33,18 @@ export const ESP_CONNECT = {
 };
 export const rows = [];
 
-let js, jsJSON, sleep, checkRow, send, shot, waitApp, realTap;
-export function bind(ctx) { ({ js, jsJSON, sleep, checkRow, send, shot, waitApp, realTap } = ctx); }
+let js, jsJSON, sleep, checkRow, send, shot, waitApp;
+export function bind(ctx) { ({ js, jsJSON, sleep, checkRow, send, shot, waitApp } = ctx); }
 export async function run() { await runEspConnect(); }
 
 const OUT = (() => { const i = process.argv.indexOf('--out'); return path.resolve(i > 0 ? process.argv[i + 1] : 'brick-matrix-report'); })();
 
 const SEED_AND_FAKE_BOARD = `try { localStorage.clear(); } catch (e) {}
   (() => { let a = 0x2f6b9d1; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
-  (() => { const B = window.__espFakeBoard = { mode: 'ok', hellos: [], sockets: 0 };
+  (() => { const B = window.__espFakeBoard = { mode: 'ok', away: true, hellos: [], sockets: 0, looks: 0 };
+    const realFetch = window.fetch; // the client's look at the board (hideWhenAway): answered here, never the network
+    window.fetch = (input, init) => { const u = typeof input === 'string' ? input : input && input.url; if (!/esp32-lab[.]local/.test(String(u))) return realFetch(input, init);
+      B.looks++; return B.away ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(new Response('', { status: 200 })); };
     const HELLO = { t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 };
     const BUSY = { t: 'error', code: 'busy', msg: 'held by Sketch Studio (sketch-studio) over wifi for 300 s', holder: { app: { id: 'sketch-studio', name: 'Sketch Studio' }, via: 'wifi', for_s: 300 } };
     class FakeWS { constructor(url) { this.url = url; this.mode = B.mode; B.sockets++; B.last = this;
@@ -64,10 +69,12 @@ const HEADER = `(async () => JSON.stringify(await (async () => {
     conn = { rect: R(cb), word: (cb.querySelector('.esp-connect-word') || {}).textContent || '', title: cb.title, state: slot.firstElementChild && slot.firstElementChild.dataset.state,
       hit: !!hit && (hit === cb || cb.contains(hit)), onScreen: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; }
   const ctl = document.querySelector('#espPanelConnect .esp-connect'); const s = ${SESSION};
+  const head = document.querySelector('#espHeaderConnect > .esp-connect');
   const name = document.getElementById('fmCurrentFileLabel');
-  return { nav: R(nav), btns, conn, settings: ctl ? ctl.dataset.state : null, link: s ? s.status.state : null,
+  return { nav: R(nav), btns, conn, settings: ctl ? ctl.dataset.state : null, settingsShown: !!ctl && getComputedStyle(ctl).display !== 'none' && !ctl.dataset.away,
+    away: head ? head.dataset.away === '1' : null, link: s ? s.status.state : null,
     name: name && shown(name) ? R(name) : null, pageW: document.documentElement.scrollWidth, innerW: innerWidth,
-    fake: { hellos: window.__espFakeBoard.hellos, sockets: window.__espFakeBoard.sockets } }; })()))()`;
+    fake: { hellos: window.__espFakeBoard.hellos, sockets: window.__espFakeBoard.sockets, looks: window.__espFakeBoard.looks } }; })()))()`;
 const rect = (r) => (r ? `${r.w}x${r.h}@${r.x},${r.y}` : 'none');
 const same = (a, b, tol) => !!a && !!b && ['x', 'y', 'w', 'h'].every((k) => Math.abs(a[k] - b[k]) <= tol);
 /** A header button not squeezed: its size and row as before (right-aligned, so one more button moves the others left). */
@@ -84,6 +91,21 @@ async function headerShot(name, nav) {
   writeFileSync(path.join(OUT, `${name}.png`), Buffer.from(r.result.data, 'base64'));
 }
 const setMode = (m) => js(`(() => { window.__espFakeBoard.mode = ${JSON.stringify(m)}; return 1; })()`);
+const setAway = (on) => js(`(() => { window.__espFakeBoard.away = ${on}; return 1; })()`);
+/** A real pointer tap on the header's connect button (the client's button: its slot is display: contents, no box of its own). */
+async function tapConnect() {
+  const at = await jsJSON(`JSON.stringify((() => { const b = document.querySelector('#espHeaderConnect .esp-connect-button'); if (!b) return { miss: 'MISSING' };
+    const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const h = document.elementFromPoint(x, y);
+    return h && (h === b || b.contains(h)) ? { x, y } : { miss: 'COVERED' }; })())`);
+  if (at.miss) return at.miss;
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+  return 'ok';
+}
+/** Wait (up to `ms`) until the header's connect button is shown / hidden. */
+async function headShown(want, ms = 8000) {
+  for (let t = 0; t < ms; t += 100) { if ((await js(`(() => { const h = document.querySelector('#espHeaderConnect > .esp-connect'); return !!h && h.dataset.away !== '1' && !!h.querySelector('button'); })()`)) === want) return true; await sleep(100); }
+  return false;
+}
 /** Wait (up to `ms`) until the link is in `state`. */
 async function linkState(state, ms = 6000) {
   for (let t = 0; t < ms; t += 50) { if ((await js(`(async () => { const s = ${SESSION}; return s ? s.status.state : null; })()`)) === state) return true; await sleep(50); }
@@ -113,6 +135,24 @@ async function runEspConnect() {
       await js(`(async () => { const cb = document.getElementById('espPanelEnabled'); cb.checked = true; cb.dispatchEvent(new Event('change'));
         for (let i = 0; i < 50 && !${SESSION}; i++) await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
       await sleep(400);
+      /** A state where the header button is hidden (board away / the link retrying): the header exactly as (a) -- no gap,
+       *  nothing moved --, Settings' control shown with the link's state. */
+      const checkHidden = async (label, tag, want) => {
+        const h = await jsJSON(HEADER);
+        await headerShot(`espcb_${sz.tag}_${tag}`, h.nav);
+        const moved = Object.keys(a.btns).filter((id) => !same(h.btns[id], a.btns[id], E.tolPx));
+        const ok = !h.conn && h.away === true && same(h.nav, a.nav, E.tolPx) && !moved.length && same(h.name, a.name, E.tolPx)
+          && h.settingsShown && h.settings === want && h.link === want;
+        row(label, ok, `header button hidden ${h.away} (button ${!!h.conn}); header ${rect(h.nav)} vs ${rect(a.nav)}; moved: ${moved.join(', ') || 'none'}; `
+          + `name ${rect(h.name)} vs ${rect(a.name)}; Settings shown ${h.settingsShown}, ${h.settings}; link ${h.link}; looks ${h.fake.looks}, sockets ${h.fake.sockets}`);
+        return h;
+      };
+      await headShown(false, 1500);
+      const away = await checkHidden('board away (ESP on): no header button, the header exactly as (a); Settings shows the status', 'b0_board_away', 'off');
+      row('board away: the client only looked (no link, no hello)', away.fake.looks > 0 && away.fake.sockets === 0 && !away.fake.hellos.length,
+        `looks ${away.fake.looks}; sockets ${away.fake.sockets}; hellos ${away.fake.hellos.length}`);
+      await setAway(false); // the board is switched on
+      row('the board comes on: the header button appears by itself', await headShown(true), 'shown within 8 s (the client looks every 3 s)');
       /** The header in this state: one row, every header button where (a) had it, the connect button on screen, the same
        *  link state in Settings; its header screenshot. */
       const check = async (label, tag, want) => {
@@ -131,28 +171,28 @@ async function runEspConnect() {
       await check('Connect (on, never linked): the button before Settings, no header button squeezed', 'b_connect', { state: 'off', word: 'Connect' });
       // Connecting: a board that never answers; a tap stops it
       await setMode('silent');
-      await realTap('espHeaderConnect');
+      await tapConnect();
       await linkState('connecting');
       await check('Connecting… (tapped, the board not answering yet)', 'c_connecting', { state: 'connecting', word: 'Connecting…' });
-      await realTap('espHeaderConnect');
+      await tapConnect();
       row('tap while connecting: stopped', await linkState('off'), 'link off after the second tap');
       // Board: linked; a tap disconnects
       await setMode('ok');
-      await realTap('espHeaderConnect');
+      await tapConnect();
       await linkState('linked');
       await check('Board (linked)', 'd_board', { state: 'linked', word: 'Board' });
-      await realTap('espHeaderConnect');
+      await tapConnect();
       const off = await linkState('off');
       const auto = await js(`localStorage.getItem('espPanel.bspline-generator.auto')`);
       row('tap while linked: disconnected, no auto-reconnect until the next connect', off && auto === '0', `off ${off}; stored auto ${auto}`);
       // Take over: another app holds the board; the common button offers Take over, and a tap takes it
       await setMode('busy');
-      await realTap('espHeaderConnect');
+      await tapConnect();
       await linkState('busy');
       const busy = await check('Take over (another app holds the board)', 'e_take_over', { state: 'busy', word: 'Take over' });
       row('busy: the connect tap did not take it; the title says who', busy.fake.hellos.length > 0 && busy.fake.hellos.every((x) => !x.take) && /Sketch Studio/.test(busy.conn?.title || ''),
         `hellos ${JSON.stringify(busy.fake.hellos)}; title "${busy.conn?.title}"`);
-      await realTap('espHeaderConnect');
+      await tapConnect();
       const took = await linkState('linked');
       const after = await jsJSON(HEADER);
       row('tap Take over: taken on purpose (a hello with take), linked', took && after.fake.hellos.at(-1)?.take === true, `linked ${took}; last hello ${JSON.stringify(after.fake.hellos.at(-1))}`);
@@ -160,8 +200,8 @@ async function runEspConnect() {
       await setMode('refuse');
       await js(`(() => { const B = window.__espFakeBoard; B.last.onclose && B.last.onclose(); return 1; })()`); // the board's link drops
       await linkState('lost');
-      await check('Retrying… (the board dropped; the client retries)', 'f_retrying', { state: 'lost', word: 'Retrying…' });
-      await realTap('espHeaderConnect'); // Retrying…: a tap stops the retries
+      await checkHidden('Retrying (the board dropped; the client retries): the header button hidden, Settings says lost', 'f_retrying_hidden', 'lost');
+      await js(`(() => { document.querySelector('#espPanelConnect .esp-connect-button').click(); return 1; })()`); // Settings' Stop
       await linkState('off');
       await js(`(async () => { document.getElementById('espPanelEnabled').click(); return 1; })()`); // ESP off again
       await sleep(300);

@@ -369,10 +369,11 @@
       font-size: 10px; line-height: 1; color: #ffb300; pointer-events: none;
     }
     /* The ESP panel's header connect button: the client's compact one (link.connectButton, esp32-lab 51eb500; main/esp-panel.js
-       ESP_HEADER_CONNECT), in the page ONLY while Settings > "Connect ESP panel" is on. Its dot, word and tooltip are the
+       ESP_HEADER_CONNECT), in the page ONLY while Settings > "Connect ESP panel" is on, shown while the board is on
+       (hideWhenAway). Its dot, word and tooltip are the
        client's; its box takes the header buttons' height, border and colours (the client writes its neutral look inline,
        hence !important). */
-    .esp-header-connect { display: inline-flex; align-items: center; flex: 0 0 auto; }
+    .esp-header-connect { display: contents; } /* the client's control is the header's flex item: hidden (board away) = no item, no gap */
     .esp-header-connect .esp-connect-button {
       box-sizing: border-box !important; height: var(--cad-navbar-touch, 32px) !important; padding: 0 10px !important; white-space: nowrap; /* the header buttons: 32 px, 36 on a phone, 32 held sideways */
       border: 1px solid #bcbcbc !important; border-radius: var(--cad-radius-sm) !important; background: #fff !important; color: #333 !important;

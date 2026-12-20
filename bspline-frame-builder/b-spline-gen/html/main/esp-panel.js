@@ -36,7 +36,8 @@
  * compact connect button (link.connectButton, ESP_HEADER_CONNECT: the state dot and a word -- Connect / Connecting... /
  * Board / Retrying... / Take over -- the full state in its tooltip, a click does what the state needs), Settings its full
  * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
- * header button exists only while the session does (the Settings switch on), so off it is not in the page.
+ * header button exists only while the session does (the Settings switch on), so off it is not in the page; on, it shows
+ * only while the board is on (hideWhenAway).
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
  * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
@@ -67,11 +68,13 @@ export const ESP_PANEL_CONNECT = Object.freeze({
 });
 /** The header's connect button, declared: the client's compact one (link.connectButton) in a slot made before Settings
  *  (the header's last button) while the session runs; size / look are the client's (small | medium | large, outline |
- *  soft | filled), its box takes the header buttons' height and colours from bspline_gen_palette.html (.esp-header-connect). */
+ *  soft | filled | plain), its box takes the header buttons' height and colours from bspline_gen_palette.html
+ *  (.esp-header-connect). hideWhenAway: shown only while the board is on (the client's own look, never a hello), so the
+ *  header is unchanged while the board is off; Settings' control has no hideWhenAway: the status is always there. */
 export const ESP_HEADER_CONNECT = Object.freeze({
   id: 'espHeaderConnect',
   before: 'settings-btn',
-  options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline' }),
+  options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline', hideWhenAway: true }),
 });
 export const ESP_PANEL_ROLE_KEY = 'bspline.espPanel.role';
 /** DECLARED: the board's roles. `start`: the trigger fired when the role comes into force; `watch`: the role follows the
@@ -620,9 +623,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       mode = null;
       if (applyHideInApp([], doc)) preview?.fitToBoard?.();
       for (const off of offs) off();
-      link.destroy();
       settings?.remove();
-      headerConnect?.remove();
+      headerConnect?.remove(); // the controls first: the link's last 'off' then starts no board check (hideWhenAway)
+      link.destroy();
     },
   };
   settings = container ? renderEspPanelSettings(container, session) : null;
