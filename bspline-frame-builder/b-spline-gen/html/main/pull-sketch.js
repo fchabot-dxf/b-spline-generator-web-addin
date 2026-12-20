@@ -29,6 +29,7 @@ import FRAME_DEFS from '../data/frame-defs.js';
 import { fitPulledFrameShape } from '../core/pull-frame-shape.js';
 import { buildChangeList } from '../core/pull-changelist.js';
 import { showChangeListDialog, hasChanges, applyChangeList, railsSummaryFor } from './pull-changelist.js';
+import { requestPullAvailability } from './pull-availability.js';
 import { latticeOwnedElementsOnLayer } from '../editor/editor-lattice-pattern.js';
 
 /** The add-in's reply action, and the loading stage held while it walks the sketch. */
@@ -62,6 +63,7 @@ export function pulledSketchNotes(data, board = { widthIn: P.widthIn, heightIn: 
  *  Writes nothing to the project itself -- only Apply does (main/pull-changelist.js applyChangeList). */
 export function onSketchPulled(raw) {
   releaseHeldStage(); // the card held since the request (fusion-bridge.js pullSketchFromFusion)
+  requestPullAvailability(); // after a pull: ask Fusion again (main/pull-availability.js)
   try {
     const data = JSON.parse(raw || '{}');
     if (!data.ok) {

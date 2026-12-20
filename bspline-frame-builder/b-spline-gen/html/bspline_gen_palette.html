@@ -674,9 +674,8 @@
         <span style="font-size:18px; line-height:1;">📁</span>
         <span class="cad-nav-label">Projects</span>
       </button>
-      <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden fusion-only" id="btnPullFromFusion" title="Pull constrained sketch from Fusion">
-        <span style="font-size:18px; line-height:1;">🔄</span>
-        <span class="cad-nav-label">From Fusion</span>
+      <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden fusion-only" id="btnPullFromFusion" aria-label="Get Fusion edits" title="Bring this board's sketch and dimensions, as edited in Fusion, back into the app">
+        <span class="material-symbols-outlined" style="font-size:20px; line-height:1;">sync</span>
       </button>
       <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden" data-desktop-only id="btnDownloadAddin" title="Download Fusion add-in">
         <span style="font-size:18px; line-height:1;">🧩</span>
@@ -782,7 +781,7 @@
         <div id="layerStackActions" class="layer-stack-actions">
           <div id="layerStackAddGrid" class="layer-stack-add-grid"></div>
           <span id="layerStackSummary" class="layer-stack-count"></span>
-          <button type="button" id="btnMainLayersPullFusion" class="cad-btn cad-btn-secondary layer-stack-action" title="Pull constrained sketch from Fusion">Pull Fusion 🔄</button>
+          <button type="button" id="btnMainLayersPullFusion" class="cad-btn cad-btn-secondary layer-stack-action" title="Bring this board's sketch and dimensions, as edited in Fusion, back into the app"><span data-pull-label>Get Fusion edits</span> 🔄</button>
         </div>
         <div id="layerStackList" class="layer-stack" role="list"></div>
         <div id="layerStackPark" hidden>

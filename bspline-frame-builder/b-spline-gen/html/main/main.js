@@ -53,6 +53,7 @@ import { bindProjectManager } from './cloud-project-manager.js';
 import { receiveEditPasswordFromFusion } from './edit-password.js';
 import { initFramePanel, onFrameResult, onDeleteFrameResult, syncFramePanel, importSuccessStatus } from './frame-panel.js';
 import { onSketchPulled } from './pull-sketch.js';
+import { onPullAvailability, requestPullAvailability, initPullAvailability } from './pull-availability.js';
 import { onLogCopied } from './copy-log.js';
 import { initClearMenu } from './editor-clear-menu.js';
 import { initViewModeToggle } from './view-mode-toggle.js';
@@ -233,6 +234,8 @@ async function onFusionDetected() {
     fusLog('Fusion 360 Mode Detected');
     document.body.classList.add('fusion-mode');
     syncFramePanel(); // FB-APP S5: [Send frame] is enabled in Fusion mode only
+    initPullAvailability(); // Get Fusion edits: greyed when there is nothing to get (main/pull-availability.js)
+    requestPullAvailability();
     const dlBtn = document.getElementById('btnDownloadAddin');
     if (dlBtn) dlBtn.style.display = 'none';
     const headerBtn = document.getElementById('btnDownload');
@@ -286,6 +289,7 @@ export function handleFusionHandshake(ev) {
         return;
     }
     if (action === 'import_success') {
+        requestPullAvailability(); // a Send puts the board's sketch in Fusion
         releaseHeldStage(); // item 70: Fusion's stages end; the button was held until now
         setFusionActionState(FUSION_IDLE_LABEL, false);
         const s = importSuccessStatus(ev.detail.data); // a frame that failed rides on this reply (frameError)
@@ -294,6 +298,7 @@ export function handleFusionHandshake(ev) {
     }
     // workflow audit #15: a failed Send reports at once (the palette used to wait out its whole poll)
     if (action === 'import_failed') {
+        requestPullAvailability();
         let msg = ''; try { msg = JSON.parse(ev.detail.data || '{}').msg || ''; } catch (e) {}
         stopFusionPolling();
         setFusionActionState(FUSION_IDLE_LABEL, false);
@@ -311,6 +316,7 @@ export function handleFusionHandshake(ev) {
         return;
     }
 
+    if (action === 'pull_availability') { onPullAvailability(ev.detail.data); return; } // main/pull-availability.js
     if (action === 'sketch_pulled') { onSketchPulled(ev.detail.data); return; } // main/pull-sketch.js
     if (action === 'log_copied') { onLogCopied(ev.detail.data); return; } // Copy log, done by the add-in (main/copy-log.js)
 
