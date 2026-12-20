@@ -5,10 +5,12 @@
  * per sidebar section the list of its controls with a show / hide tick and up / down (the user's overrides,
  * main/esp-panel-items.js ESP_PANEL_OVERRIDES), and a short board label field per control (max 40 characters); the
  * same lists per EDITOR tab (its Tools, its Layers, each tool's Tool options: main/esp-panel-editor.js); and "Board
- * shows ... when": the rules of main/esp-panel-rules.js, one readable line each, the page picked per rule.
+ * shows ... when": the rules of main/esp-panel-rules.js, one readable line each, the page picked per rule; a Pin per control
+ * (My controls, main/esp-panel-pins.js) and the "My controls" list (their order, Unpin).
  * Loaded with main/esp-panel.js, only while the switch is on.
  */
-import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget } from './esp-panel-items.js';
+import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget, setPinned, movePin } from './esp-panel-items.js';
+import { pinnedControl } from './esp-panel-pins.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { editorPageControls, editorPath, toolsWithOptions } from './esp-panel-editor.js';
 import { ESP_PANEL_RULES, ESP_PANEL_PAGES, ruleTarget } from './esp-panel-rules.js';
@@ -76,12 +78,18 @@ export function renderEspPanelSettings(container, session) {
         b.disabled = i + d < 0 || i + d >= items.length;
         b.addEventListener('click', () => { saveOverrides(moveControl(loadOverrides(session.storage), key, keys, it.id, d), session.storage); session.overridesChanged(); drawList(box, gen, key); });
         return b; };
+      const pin = el('button', { type: 'button', className: 'cad-btn cad-btn-secondary', textContent: 'Pin', title: 'Pin to My controls (the board\'s first page)', style: 'min-width:36px; min-height:28px; padding:0 4px; font-size:11px;' });
+      pin.dataset.espPin = it.id;
+      const pinned = () => loadOverrides(session.storage).pins.includes(it.id);
+      const paintPin = () => { const on = pinned(); pin.setAttribute('aria-pressed', String(on)); pin.classList.toggle('active', on); };
+      paintPin();
+      pin.addEventListener('click', () => { saveOverrides(setPinned(loadOverrides(session.storage), it.id, !pinned()), session.storage); session.overridesChanged(); paintPin(); if (pinsBox.open) drawPins(); });
       const short = el('input', { type: 'text', maxLength: 40, placeholder: generated.get(it.id), value: (so.labels || {})[it.id] || '', title: 'Short label on the board', style: `${TOUCH} flex:1 1 90px; min-width:60px; width:auto; margin:0; font-size:12px;` });
       short.dataset.espLabel = it.id;
       short.addEventListener('change', () => { saveOverrides(setControlLabel(loadOverrides(session.storage), key, it.id, short.value), session.storage); session.overridesChanged(); });
       return el('div', { style: `display:flex; align-items:center; gap:6px; flex-wrap:wrap; ${TOUCH}` },
         el('label', { style: 'display:flex; flex-direction:row; align-items:center; gap:6px; flex:1 1 90px; min-width:0; margin:0; font-size:12px; font-weight:400;' }, tick, el('span', { textContent: generated.get(it.id), title: it.id, style: 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;' })),
-        short, move(-1, '↑'), move(1, '↓'));
+        short, pin, move(-1, '↑'), move(1, '↓'));
     });
     box.replaceChildren(...(rows.length ? rows : [el('div', { textContent: 'No controls the board can show here yet.', style: NOTE })]));
   }
@@ -129,6 +137,29 @@ export function renderEspPanelSettings(container, session) {
   }
   editorBox.addEventListener('toggle', () => { if (editorBox.open) drawEditorLists(); });
 
+  // My controls: the pins in their board order, each moved up / down or unpinned (a pin the page does not have now is
+  // listed, marked, and kept)
+  const pinsList = el('div', { id: 'espPanelPinList' });
+  const pinsBox = el('details', { id: 'espPanelPins', style: 'margin-top:8px;' },
+    el('summary', { textContent: 'My controls (pinned)', style: `${TOUCH} cursor:pointer; font-size:12px;` }), pinsList);
+  function drawPins() {
+    const pins = loadOverrides(session.storage).pins;
+    const change = (o) => { saveOverrides(o, session.storage); session.overridesChanged(); drawPins(); if (controls.open) drawLists(); if (editorBox.open) drawEditorLists(); };
+    const rows = pins.map((key, i) => {
+      const c = pinnedControl(key, session.doc);
+      const b = (t, title, fn, off) => { const x = el('button', { type: 'button', className: 'cad-btn cad-btn-secondary', textContent: t, title, style: 'min-width:28px; min-height:28px; padding:0 4px;' }); x.disabled = !!off; x.addEventListener('click', fn); return x; };
+      const row = el('div', { style: `display:flex; align-items:center; gap:6px; font-size:12px; ${TOUCH}` },
+        el('span', { textContent: c ? c.label : `${key} (not on the page now)`, title: key, style: 'flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;' }),
+        b('↑', 'Up', () => change(movePin(loadOverrides(session.storage), key, -1)), i === 0),
+        b('↓', 'Down', () => change(movePin(loadOverrides(session.storage), key, 1)), i === pins.length - 1),
+        b('Unpin', 'Unpin', () => change(setPinned(loadOverrides(session.storage), key, false))));
+      row.dataset.espPinRow = key;
+      return row;
+    });
+    pinsList.replaceChildren(...(rows.length ? rows : [el('div', { textContent: 'Nothing pinned: use Pin beside a control below.', style: NOTE })]));
+  }
+  pinsBox.addEventListener('toggle', () => { if (pinsBox.open) drawPins(); });
+
   // "Board shows ... when": a readable line per rule (ESP_PANEL_RULES), its page picked from the ones it allows
   const rulesList = el('div', { id: 'espPanelRuleList' });
   const rulesBox = el('details', { id: 'espPanelRules', style: 'margin-top:8px;' },
@@ -150,7 +181,7 @@ export function renderEspPanelSettings(container, session) {
   const root = el('div', { className: 'esp-panel-settings' },
     statusEl,
     el('div', { style: 'display:flex; gap:6px; flex-wrap:wrap;' }, bt, wifi, off),
-    notes, roleRow, rulesBox, controls, editorBox);
+    notes, roleRow, rulesBox, pinsBox, controls, editorBox);
   container.replaceChildren(root);
   container.hidden = false;
 
@@ -163,6 +194,7 @@ export function renderEspPanelSettings(container, session) {
       if (controls.open) drawLists();
       if (editorBox.open) drawEditorLists();
       if (rulesBox.open) drawRules();
+      if (pinsBox.open) drawPins();
     },
     remove() { container.replaceChildren(); container.hidden = true; },
   };

@@ -34,6 +34,7 @@ import { ESP_PANEL_RULES, rulesFor, ruleTarget, pageFor } from './esp-panel-rule
 import { getEditorTab } from './editor-tabs.js';
 import { isEditorOpen } from '../core/history.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
+import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, pinItems, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
@@ -165,13 +166,14 @@ function createSession({ preview, container, doc, win, storage, mount }) {
   /** The session's own state keys (the Menu's), else a control's value. */
   const sessionGet = (key) => {
     if (key === MENU_OPEN) return menu.open;
+    if (key === MINE_HINT_ID) return MINE_HINT;
     const v = menuListValue(key, menu, menuTree(topPanels()), titleOf, focus);
     return v !== undefined ? v : readControl(key, doc);
   };
   /** DECLARED: what each item action does (the items carry the action name). */
   const RUN = Object.freeze({
     'preview.tap': (ev) => onPreviewTap(ev),
-    [ESP_CONTROL_ACTION]: (ev) => actControl(ev.id, ev, doc),
+    [ESP_CONTROL_ACTION]: (ev) => actControl(controlKeyOf(ev.id), ev, doc), // a pinned item's id names its control
     [MENU_ACTION]: (ev) => onMenu(ev),
   });
   // a board value / tap moves a real control with the events a hand causes; those are not the user touching the sidebar
@@ -204,7 +206,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
   link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus });
   // nothing moves to the board unless the user chose it (espPanel.js): turning this on with a role is that choice; the
   // pages carry no on-screen element, so nothing on screen is hidden
-  for (const id of [PREVIEW_PAGE_ID, SECTION_PAGE_ID, MENU_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id)]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
+  for (const id of [PREVIEW_PAGE_ID, SECTION_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id)]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
 
   // ---- the preview page ----
   const cap = doc.createElement('canvas');
@@ -275,7 +277,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     view = 'section';
     focus = key;
     const p = key && panelOf(key);
-    if (!p) return; // nothing open: the board shows its splash (it never keeps a stale layout)
+    if (!p) { ctx = link.pushContext({ id: 'section:', panels: palettePanels([]) }); bringView(MINE_PAGE_ID); return; } // nothing open: My controls and the Menu
     const head = p.querySelector(':scope > .panel-header');
     ctx = link.pushContext({
       id: `section:${key}`,
@@ -285,11 +287,13 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     bringView(SECTION_PAGE_ID);
   }
 
-  // ---- the Palette role's own pages: every view's pages start with a Menu row and step aside while the Menu is open ----
+  // ---- the Palette role's own pages: My controls first, then the view's; each starts with a Menu row and steps aside
+  // while the Menu is open ----
   const NOT_MENU = Object.freeze({ not: MENU_OPEN });
-  /** A view's pages (their own keys kept: a `front` getter stays live) + the Menu page. */
+  const minePanel = () => ({ id: MINE_PAGE_ID, title: MINE_TITLE, header: MINE_HEADER, items: () => pinItems(ov().pins, doc) });
+  /** My controls + a view's pages (their own keys kept: a `front` getter stays live) + the Menu page. */
   function palettePanels(viewPanels) {
-    const out = viewPanels.map((p) => {
+    const out = [minePanel(), ...viewPanels].map((p) => {
       const q = Object.create(Object.getPrototypeOf(p), Object.getOwnPropertyDescriptors(p));
       const items = p.items;
       Object.defineProperty(q, 'items', { value: () => withMenuRow(p.id, typeof items === 'function' ? items() : items), enumerable: true });

@@ -16,15 +16,17 @@
  * tool button with no id by its first data-* attribute (stableKey). Controls with nothing stable to bind to are left out.
  *
  * The user's overrides are ONE declared data structure, stored per device (localStorage, try/catch):
- *   { v: 2,
+ *   { v: 3,
  *     sections: { 'panel-skeleton': { hidden: ['density'], order: ['peakShape', ...], as: { density: 'number' }, labels: { peakShape: 'Peak' } } },
  *     editor: { artwork: { tools: {...}, layers: {...}, options: { draw: {...} } } },      (keyed by editor tab and tool)
- *     rules: { editorOpen: 'layers' } }        (what the board shows when: main/esp-panel-rules.js ESP_PANEL_RULES)
+ *     rules: { editorOpen: 'layers' },         (what the board shows when: main/esp-panel-rules.js ESP_PANEL_RULES)
+ *     pins: ['peakShape', 'hold.alt', ...] }   (My controls, in order: main/esp-panel-pins.js; any control's key)
  * each entry applied over the generated default: `hidden` leaves a control out, `order` puts the listed ones first (in
  * that order, the rest after them in page order), `as` shows a slider as a number field (or a number with a min and a max
  * as a slider), `labels` gives a control a SHORT label (over the generated one; empty = the generated one). A control the
  * page no longer has is simply not there; nothing is rewritten. Older stored data is carried forward by
- * ESP_PANEL_OVERRIDES_MIGRATIONS (v1 -> v2 adds the empty editor and rules areas; every section entry kept).
+ * ESP_PANEL_OVERRIDES_MIGRATIONS (v1 -> v2 adds the empty editor and rules areas; v2 -> v3 the empty pins list; every
+ * entry kept). A pin whose control the page does not have now is skipped on the board, never dropped from here.
  *
  * The items carry plain values (min / max / step / label ...). The client also takes a function or {bind} for those,
  * sent with `set` without a new layout: room for a later "learn" knob, not used here.
@@ -34,7 +36,7 @@ import { isIconSelect, iconSelectOptions, pickIconSelect, isIconGrid } from './i
 import { HELD_MODIFIERS, setHeldModifiers } from '../core/held-modifiers.js';
 
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
-export const ESP_PANEL_OVERRIDES_VERSION = 2;
+export const ESP_PANEL_OVERRIDES_VERSION = 3;
 /** The board's events for a tap / hold / row on a generated item go to the adapter's run with this action. */
 export const ESP_CONTROL_ACTION = 'control';
 
@@ -323,8 +325,9 @@ export function sectionItems(panel, key, overrides) {
 /** DECLARED: how older stored overrides are carried forward, one version at a time (nothing is dropped). */
 export const ESP_PANEL_OVERRIDES_MIGRATIONS = Object.freeze([
   Object.freeze({ id: 'v1-add-editor-and-rules', from: 1, run: (o) => ({ ...o, v: 2, editor: {}, rules: {} }) }),
+  Object.freeze({ id: 'v2-add-pins', from: 2, run: (o) => ({ ...o, v: 3, pins: [] }) }),
 ]);
-export const emptyOverrides = () => ({ v: ESP_PANEL_OVERRIDES_VERSION, sections: {}, editor: {}, rules: {} });
+export const emptyOverrides = () => ({ v: ESP_PANEL_OVERRIDES_VERSION, sections: {}, editor: {}, rules: {}, pins: [] });
 /** The editor pages an editor tab's entry holds (keyed by tab, then by page; Tool options by tool). */
 export const EDITOR_OVERRIDE_PAGES = Object.freeze(['tools', 'layers']);
 
@@ -366,6 +369,7 @@ function normalise(o) {
     out.editor[tab] = e;
   }
   if (x.rules && typeof x.rules === 'object') for (const [id, page] of Object.entries(x.rules)) if (typeof page === 'string') out.rules[id] = page;
+  if (Array.isArray(x.pins)) out.pins = [...new Set(x.pins.filter((k) => typeof k === 'string' && k))];
   return out;
 }
 /** Where an entry lives: a section key (v1), or a path: ['editor', tab, 'tools' | 'layers'] / ['editor', tab, 'options', tool]. */
@@ -412,6 +416,22 @@ export const moveControl = (o, where, keys, key, delta) => withEntry(o, where, (
   [order[i], order[j]] = [order[j], order[i]];
   return { ...s, order };
 });
+
+/** Pin a control to My controls (at the end) or unpin it. Pure. */
+export function setPinned(o, key, on) {
+  const n = normalise(o);
+  n.pins = n.pins.filter((k) => k !== key);
+  if (on) n.pins.push(key);
+  return n;
+}
+/** Move a pin up (-1) or down (+1) in My controls. Pure. */
+export function movePin(o, key, delta) {
+  const n = normalise(o);
+  const i = n.pins.indexOf(key), j = i + delta;
+  if (i < 0 || j < 0 || j >= n.pins.length) return n;
+  [n.pins[i], n.pins[j]] = [n.pins[j], n.pins[i]];
+  return n;
+}
 
 /** Pick the page a rule brings (main/esp-panel-rules.js); null / '' = back to its default. Pure. */
 export const setRuleTarget = (o, id, page) => withEntry(o, ['rules'], (r) => { const n = { ...r }; if (page) n[id] = String(page); else delete n[id]; return n; });

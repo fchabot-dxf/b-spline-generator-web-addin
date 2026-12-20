@@ -26,11 +26,12 @@ import { VECTOR_COLORS } from '../bspline-frame-builder/b-spline-gen/html/editor
 import { heldModifiers } from '../bspline-frame-builder/b-spline-gen/html/core/held-modifiers.js';
 import {
   CONTROL_WIDGETS, controlsIn, itemsOf, readControl, writeControl, actControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
-  setRuleTarget, ESP_PANEL_OVERRIDES_KEY, ESP_PANEL_OVERRIDES_VERSION, releaseHeldModifiers,
+  setRuleTarget, ESP_PANEL_OVERRIDES_KEY, ESP_PANEL_OVERRIDES_VERSION, releaseHeldModifiers, ESP_PANEL_OVERRIDES_MIGRATIONS, setPinned, movePin,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { editorPageItems, editorToolControls, toolOptionControls, editorPath, EDITOR_PAGES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-editor.js';
 import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-rules.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, SECTION_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -261,7 +262,7 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     await tick(CHANGE_WAIT);
     expect(s.view).toBe('editor');
     const layout = board.lastLayout();
-    expect(layout.pages.map((p) => p.id)).toEqual([TOOLS, OPTIONS, LAYERS]);
+    expect(layout.pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, TOOLS, OPTIONS, LAYERS]);
     expect(pageOf(layout, TOOLS).header).toBe('Brick tools');
     expect(flat(pageOf(layout, TOOLS).items).map((it) => it.id)).toContain('brickTool_brush');
     expect(board.pages()).toContain(TOOLS);
@@ -282,7 +283,7 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     await tick(0);
     await tick(CHANGE_WAIT);
     expect(s.view).toBe('section');
-    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
+    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, SECTION_PAGE_ID]);
   });
 
   it('the Tool options header names the active tool on every tool change within a tab (Pen, then Line); its tab title is the short "Options"', async () => {
@@ -418,11 +419,23 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
     expect(editorPageItems('tools', 'artwork', back)[0].items.find((it) => it.id === 'hold.alt').label).toBe('Alt');
   });
 
-  it('v1 stored data is carried to v2 by the declared migration: every section entry kept, the editor and rules areas added', () => {
+  it('v1 stored data is carried forward by the declared migrations: every section entry kept, the editor, rules and pins areas added', () => {
     localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, JSON.stringify({ v: 1, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } } }));
     const o = loadOverrides();
-    expect(ESP_PANEL_OVERRIDES_VERSION).toBe(2);
-    expect(o).toEqual({ v: 2, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } }, editor: {}, rules: {} });
+    expect(ESP_PANEL_OVERRIDES_VERSION).toBe(3);
+    expect(o).toEqual({ v: 3, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } }, editor: {}, rules: {}, pins: [] });
+  });
+
+  it('v2 stored data is carried to v3 by the declared migration: every v2 entry kept, the empty pins list added', () => {
+    const v2 = {
+      v: 2,
+      sections: { 'panel-skeleton': { hidden: ['density'], order: ['symmetry'], as: { peakShape: 'number' }, labels: { peakShape: 'Peak' } } },
+      editor: { brick: { tools: { hidden: ['brickTool_wall'] }, options: { brush: { labels: { brickBrushProfileToggle: 'Prof' } } } } },
+      rules: { editorOpen: 'layers' },
+    };
+    localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, JSON.stringify(v2));
+    expect(ESP_PANEL_OVERRIDES_MIGRATIONS.map((m) => m.from)).toEqual([1, 2]);
+    expect(loadOverrides()).toEqual({ ...v2, v: 3, pins: [] });
   });
 
   it('Settings lists every editor tab with its Tools, Layers and each tool\'s Tool options; a tick hides a tool on the board', async () => {
@@ -463,6 +476,86 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
     expect(loadOverrides().rules).toEqual({ editorOpen: 'layers' });
     expect(ruleTarget(ESP_PANEL_RULES.find((x) => x.id === 'editorOpen'), loadOverrides())).toBe('layers');
     expect(document.querySelector('[data-esp-rule="previewRole"]').disabled).toBe(true); // one page only: fixed
+  });
+});
+
+describe('My controls: pinned controls from any section or editor tool, on the first Palette page', () => {
+  const lastValue = (board, id) => board.sent.filter((m) => m.t === 'set' && m.values[id]?.value !== undefined).at(-1)?.values[id].value;
+  const mine = (board) => pageOf(board.lastLayout(), MINE_PAGE_ID);
+  const linkPalette = async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    return { board, s };
+  };
+
+  it('empty by default: the page is there, first, with the one-line hint', async () => {
+    const { board } = await linkPalette();
+    const layout = board.lastLayout();
+    expect(layout.pages[0].id).toBe(MINE_PAGE_ID);
+    expect(layout.pages[0].header).toBe('My controls');
+    expect(mine(board).items.slice(1)).toEqual([{ type: 'text', id: 'esp.mine.hint' }]);
+    expect(lastValue(board, 'esp.mine.hint')).toBe('Pin controls in Settings');
+  });
+
+  it('pins in their order, as the generator makes them; a pin the page does not have now is skipped, never dropped; values and taps reach the real controls', async () => {
+    let ov = loadOverrides();
+    for (const k of ['peakShape', 'retiredControl', 'brickBrushProfileToggle', 'hold.alt', 'brickTool_scissors']) ov = setPinned(ov, k, true);
+    ov = movePin(ov, 'hold.alt', -1); // ... hold.alt before brickBrushProfileToggle
+    saveOverrides(ov);
+    expect(loadOverrides().pins).toEqual(['peakShape', 'retiredControl', 'hold.alt', 'brickBrushProfileToggle', 'brickTool_scissors']);
+    const { board } = await linkPalette();
+    // the sidebar is in view: the editor's controls are not on the page now (the editor is closed)
+    let ids = mine(board).items.map((it) => it.id);
+    expect(ids).toEqual(['esp.menu.row.esp.mine', 'pin:peakShape', 'pin:hold.alt']);
+    const peak = mine(board).items[1];
+    const own = itemsOf(controlsIn(document.querySelector('.cad-sidebar .panel.panel-skeleton > .panel-body'))).find((it) => it.id === 'peakShape');
+    const { bind, ...widget } = own; // the client keeps a binding to itself: the board gets the widget and its value
+    expect(peak).toEqual({ ...widget, id: 'pin:peakShape' }); // the same widget as on its own page
+    expect(bind).toBe('peakShape');
+    expect(lastValue(board, 'pin:peakShape')).toBe(readControl('peakShape')); // bound to the same control
+    expect(loadOverrides().pins).toContain('retiredControl');
+    // in the editor, Brick Brush armed: the brush's option and the Scissors tool come in, in the pins' order
+    setEditorTab('brick');
+    openEditor();
+    await tick(CHANGE_WAIT);
+    actControl('brickTool_brush', { kind: 'tap' });
+    syncToolBar();
+    await tick(CHANGE_WAIT * 7); // the client's poll looks again
+    ids = mine(board).items.map((it) => it.id);
+    expect(ids).toEqual(['esp.menu.row.esp.mine', 'pin:peakShape', 'pin:hold.alt', 'pin:brickBrushProfileToggle', 'pin:brickTool_scissors']);
+    // a value on a pinned item goes into its control; a tap on a pinned tool is the tool's own click
+    board.event({ id: 'pin:brickBrushProfileToggle', kind: 'value', value: 'brickBtnProfileContinuous', final: true });
+    expect(P.brickSettings.profile).toBe('continuous');
+    writeControl('brickBrushProfileToggle', 'brickBtnProfileStripped');
+    board.event({ id: 'pin:brickTool_scissors', kind: 'tap' });
+    expect(brickToolBarKey()).toBe('scissors');
+  });
+
+  it('Settings: a Pin per control in the lists, and the My controls list reorders and unpins', async () => {
+    const { board } = await linkPalette();
+    const controls = $('espPanelControls');
+    controls.open = true; controls.dispatchEvent(new Event('toggle'));
+    const sec = document.querySelector('[data-esp-section="panel-skeleton"]');
+    sec.open = true; sec.dispatchEvent(new Event('toggle'));
+    sec.querySelector('[data-esp-pin="density"]').click();
+    sec.querySelector('[data-esp-pin="peakShape"]').click();
+    expect(loadOverrides().pins).toEqual(['density', 'peakShape']);
+    expect(sec.querySelector('[data-esp-pin="density"]').getAttribute('aria-pressed')).toBe('true');
+    await tick(CHANGE_WAIT);
+    expect(mine(board).items.map((it) => it.id).slice(1)).toEqual(['pin:density', 'pin:peakShape']);
+    const box = $('espPanelPins');
+    box.open = true; box.dispatchEvent(new Event('toggle'));
+    expect([...document.querySelectorAll('[data-esp-pin-row]')].map((r) => r.dataset.espPinRow)).toEqual(['density', 'peakShape']);
+    document.querySelector('[data-esp-pin-row="peakShape"] button[title="Up"]').click();
+    expect(loadOverrides().pins).toEqual(['peakShape', 'density']);
+    await tick(CHANGE_WAIT);
+    expect(mine(board).items.map((it) => it.id).slice(1)).toEqual(['pin:peakShape', 'pin:density']);
+    document.querySelector('[data-esp-pin-row="density"] button[title="Unpin"]').click();
+    expect(loadOverrides().pins).toEqual(['peakShape']);
   });
 });
 

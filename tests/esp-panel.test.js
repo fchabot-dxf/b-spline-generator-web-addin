@@ -23,6 +23,7 @@ import {
 import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS, SECTION_PAGE_ID,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
 
@@ -36,6 +37,8 @@ const CSS = [...['base', 'layout-app', 'editor'].map((n) => readFileSync(`bsplin
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>'));
 
 const $ = (id) => document.getElementById(id);
+/** A layout's sidebar-section page (My controls comes first). */
+const secPage = (layout) => layout.pages.find((p) => p.id === SECTION_PAGE_ID);
 const panel = (key) => document.querySelector(`.cad-sidebar .panel.${key}`);
 const open = (key) => { // what the palette's own togglePanel does to open a section (_setPanelOpen)
   const p = panel(key);
@@ -175,12 +178,12 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     await linked(s);
     expect(s.status.state).toBe('linked');
     const layout = board.lastLayout();
-    expect(layout.pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
-    expect(layout.pages[0].title).toBe('TERRAIN SHAPE');
+    expect(layout.pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, SECTION_PAGE_ID]); // My controls first (empty: its hint)
+    expect(secPage(layout).title).toBe('TERRAIN SHAPE');
     // the board's header bar names the section as the sidebar's own header does (not the app name)
     const markupTitle = panel('panel-skeleton').querySelector(':scope > .panel-header').firstChild.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim();
-    expect(layout.pages[0].header).toBe(markupTitle);
-    expect(layout.pages[0].items.find((it) => it.id === 'peakShape')).toMatchObject({ type: 'slider', min: 0.3, max: 5, step: 0.05 });
+    expect(secPage(layout).header).toBe(markupTitle);
+    expect(secPage(layout).items.find((it) => it.id === 'peakShape')).toMatchObject({ type: 'slider', min: 0.3, max: 5, step: 0.05 });
     board.event({ id: 'peakShape', kind: 'value', value: 2.5, final: false });
     expect($('peakShape').value).toBe('2.5');
     expect(seen).toEqual(['input']);
@@ -203,14 +206,14 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
     await tick(0);
     expect(s.focus).toBe('panel-band');
-    expect(board.lastLayout().pages[0].title).toBe('FLATTEN BAND');
+    expect(secPage(board.lastLayout()).title).toBe('FLATTEN BAND');
     // its header folds it (togglePanel ran first: the bubbling click sees it folded)
     const head = panel('panel-band').querySelector(':scope > .panel-header');
     head.classList.add('collapsed'); head.nextElementSibling.classList.add('hidden');
     head.dispatchEvent(new Event('click', { bubbles: true }));
     await tick(0);
     expect(s.focus).not.toBe('panel-band');
-    expect(board.lastLayout().pages[0].title).not.toBe('FLATTEN BAND');
+    expect(secPage(board.lastLayout()).title).not.toBe('FLATTEN BAND');
   });
 });
 
@@ -269,11 +272,11 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     sec.open = true; sec.dispatchEvent(new Event('toggle'));
     const field = sec.querySelector('[data-esp-label="density"]');
     expect(field.maxLength).toBe(40);
-    expect(field.placeholder).toBe(board.lastLayout().pages[0].items.find((it) => it.id === 'density').label);
+    expect(field.placeholder).toBe(secPage(board.lastLayout()).items.find((it) => it.id === 'density').label);
     field.value = 'Dens';
     field.dispatchEvent(new Event('change', { bubbles: true }));
     await tick(0);
-    expect(board.lastLayout().pages[0].items.find((it) => it.id === 'density').label).toBe('Dens');
+    expect(secPage(board.lastLayout()).items.find((it) => it.id === 'density').label).toBe('Dens');
     expect(loadOverrides().sections['panel-skeleton'].labels).toEqual({ density: 'Dens' });
   });
 
@@ -291,7 +294,7 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     $('density').dispatchEvent(new Event('focusin', { bubbles: true })); // the user is in Terrain Shape
     s.connectWifi();
     await linked(s);
-    expect(board.lastLayout().pages[0].items.map((it) => it.id)).toContain('density');
+    expect(secPage(board.lastLayout()).items.map((it) => it.id)).toContain('density');
     const details = $('espPanelControls');
     details.open = true; details.dispatchEvent(new Event('toggle'));
     const sec = document.querySelector('[data-esp-section="panel-skeleton"]');
@@ -300,7 +303,7 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     expect(tickBox.checked).toBe(true);
     tickBox.click();
     await tick(0);
-    expect(board.lastLayout().pages[0].items.map((it) => it.id)).not.toContain('density');
+    expect(secPage(board.lastLayout()).items.map((it) => it.id)).not.toContain('density');
     expect(loadOverrides().sections['panel-skeleton'].hidden).toEqual(['density']);
   });
 });

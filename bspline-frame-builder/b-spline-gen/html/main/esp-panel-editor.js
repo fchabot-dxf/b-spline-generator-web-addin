@@ -23,7 +23,7 @@ export const EDITOR_PAGES = Object.freeze([
 ]);
 export const LAYERS_ROOT_ID = 'editorLayerStack';
 /** The '⋯' sheet of a context-bar row: folded on screen, its settings still belong to the tool. */
-const MORE_SHEET = '.tool-bar-more-sheet';
+export const MORE_SHEET = '.tool-bar-more-sheet';
 
 const tabDef = (tab) => EDITOR_TABS.find((t) => t.id === tab) || null;
 export const editorTabLabel = (tab) => (tabDef(tab) || {}).label || tab;
