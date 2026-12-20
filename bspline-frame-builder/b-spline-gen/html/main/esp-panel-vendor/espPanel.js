@@ -314,7 +314,9 @@ export function createPanelLink(opts) {
     for (const p of mine) {
       let items = [];
       try { items = typeof p.items === 'function' ? p.items() : p.items; } catch (e) { console.error('espPanel: items() failed for', p.id, e); }
-      pages.push({ id: p.id, title: p.title ?? p.id, items: await prepareItems(items) });
+      const page = { id: p.id, title: p.title ?? p.id, items: await prepareItems(items) };
+      try { const h = typeof p.header === 'function' ? p.header() : p.header; if (h) page.header = String(h); } catch (e) { console.error('espPanel: header() failed for', p.id, e); }
+      pages.push(page);
     }
     // no pages: still send the (empty) layout, so the device drops the old one and shows its splash
     const msg = { t: 'layout', rev: ++rev, pages };

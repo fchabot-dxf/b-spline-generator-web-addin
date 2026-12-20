@@ -3,9 +3,9 @@
  * #espPanelSettings under it, bspline_gen_palette.html): the link's status line (onStatus: connected / busy: held by
  * ... / off), Connect over Bluetooth or Wi-Fi, Disconnect, the board's ROLE (main/esp-panel.js ESP_PANEL_ROLES), and
  * per sidebar section the list of its controls with a show / hide tick and up / down (the user's overrides,
- * main/esp-panel-items.js ESP_PANEL_OVERRIDES). Loaded with main/esp-panel.js, only while the switch is on.
+ * main/esp-panel-items.js ESP_PANEL_OVERRIDES), and a short board label field per control (max 40 characters). Loaded with main/esp-panel.js, only while the switch is on.
  */
-import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, moveControl } from './esp-panel-items.js';
+import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl } from './esp-panel-items.js';
 
 /** The status line's words for an onStatus state. */
 export function statusText(s) {
@@ -57,6 +57,7 @@ export function renderEspPanelSettings(container, session) {
     const so = ov.sections[key] || {};
     const hidden = new Set(so.hidden || []);
     const items = applyOverrides(itemsOf(sectionControls(panel, { includeHidden: true })), { ...so, hidden: [] });
+    const generated = new Map(itemsOf(sectionControls(panel, { includeHidden: true })).map((it) => [it.id, it.label]));
     const keys = items.map((it) => it.id);
     const rows = items.map((it, i) => {
       const tick = el('input', { type: 'checkbox', checked: !hidden.has(it.id), title: 'Show on the board', style: 'width:auto; margin:0; flex:0 0 auto;' });
@@ -66,9 +67,12 @@ export function renderEspPanelSettings(container, session) {
         b.disabled = i + d < 0 || i + d >= items.length;
         b.addEventListener('click', () => { saveOverrides(moveControl(loadOverrides(session.storage), key, keys, it.id, d), session.storage); session.overridesChanged(); drawSection(box, panel, key); });
         return b; };
-      return el('div', { style: `display:flex; align-items:center; gap:6px; ${TOUCH}` },
-        el('label', { style: 'display:flex; flex-direction:row; align-items:center; gap:6px; flex:1; min-width:0; margin:0; font-size:12px; font-weight:400;' }, tick, el('span', { textContent: it.label, title: it.id, style: 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;' })),
-        move(-1, '↑'), move(1, '↓'));
+      const short = el('input', { type: 'text', maxLength: 40, placeholder: generated.get(it.id), value: (so.labels || {})[it.id] || '', title: 'Short label on the board', style: `${TOUCH} flex:1 1 90px; min-width:60px; width:auto; margin:0; font-size:12px;` });
+      short.dataset.espLabel = it.id;
+      short.addEventListener('change', () => { saveOverrides(setControlLabel(loadOverrides(session.storage), key, it.id, short.value), session.storage); session.overridesChanged(); });
+      return el('div', { style: `display:flex; align-items:center; gap:6px; flex-wrap:wrap; ${TOUCH}` },
+        el('label', { style: 'display:flex; flex-direction:row; align-items:center; gap:6px; flex:1 1 90px; min-width:0; margin:0; font-size:12px; font-weight:400;' }, tick, el('span', { textContent: generated.get(it.id), title: it.id, style: 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;' })),
+        short, move(-1, '↑'), move(1, '↓'));
     });
     box.replaceChildren(...(rows.length ? rows : [el('div', { textContent: 'No controls the board can show here yet.', style: NOTE })]));
   }

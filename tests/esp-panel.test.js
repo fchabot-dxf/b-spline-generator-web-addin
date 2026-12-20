@@ -17,11 +17,11 @@ import { syncFlattenBandUI } from '../bspline-frame-builder/b-spline-gen/html/ma
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { MOBILE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
 import {
-  sectionControls, sectionItems, readControl, writeControl, loadOverrides, saveOverrides, setControlHidden, moveControl,
+  sectionControls, sectionItems, readControl, writeControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
   ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import {
-  startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS, SECTION_PAGE_ID,
+  startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS, SECTION_PAGE_ID,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
@@ -44,6 +44,8 @@ const open = (key) => { // what the palette's own togglePanel does to open a sec
   return p;
 };
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+/** Wait (up to 5 s, so a loaded machine cannot flake it) until the fake link is up. */
+const linked = async (s) => { for (let i = 0; i < 250 && s.status.state !== 'linked'; i++) await tick(20); await tick(0); };
 /** A window-ish matchMedia for a viewport `w` px wide with a fine pointer (the app's queries: editor/breakpoints.js). */
 const mediaAt = (w) => (q) => ({
   matches: q.split(',').some((part) => { const m = part.match(/max-width:\s*(\d+)px/); return !!m && !/pointer:\s*coarse/.test(part) && w <= Number(m[1]); }),
@@ -170,11 +172,14 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     $('peakShapeSlider').dispatchEvent(new Event('click', { bubbles: true })); // the user is in Terrain Shape
     expect(s.focus).toBe('panel-skeleton');
     s.connectWifi();
-    await tick(20);
+    await linked(s);
     expect(s.status.state).toBe('linked');
     const layout = board.lastLayout();
     expect(layout.pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
     expect(layout.pages[0].title).toBe('TERRAIN SHAPE');
+    // the board's header bar names the section as the sidebar's own header does (not the app name)
+    const markupTitle = panel('panel-skeleton').querySelector(':scope > .panel-header').firstChild.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    expect(layout.pages[0].header).toBe(markupTitle);
     expect(layout.pages[0].items.find((it) => it.id === 'peakShape')).toMatchObject({ type: 'slider', min: 0.3, max: 5, step: 0.05 });
     board.event({ id: 'peakShape', kind: 'value', value: 2.5, final: false });
     expect($('peakShape').value).toBe('2.5');
@@ -193,7 +198,7 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     open('panel-skeleton');
     const s = startEspPanel({ container: $('espPanelSettings') });
     s.connectWifi();
-    await tick(20);
+    await linked(s);
     open('panel-band');
     $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
     await tick(0);
@@ -235,6 +240,43 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     expect(sectionItems(p, 'panel-skeleton', as).find((it) => it.id === 'peakShape')).toMatchObject({ type: 'number', min: 0.3, max: 5, step: 0.05 });
   });
 
+  it('a short label: replaces the generated label, survives a reload of the stored data, clearing restores it', () => {
+    const p = open('panel-skeleton');
+    const gen = sectionItems(p, 'panel-skeleton', null).find((it) => it.id === 'peakShape').label;
+    saveOverrides(setControlLabel(loadOverrides(), 'panel-skeleton', 'peakShape', 'Peak'));
+    const raw = localStorage.getItem(ESP_PANEL_OVERRIDES_KEY);
+    localStorage.clear();
+    localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, raw);
+    const items = sectionItems(p, 'panel-skeleton', loadOverrides());
+    expect(items.find((it) => it.id === 'peakShape').label).toBe('Peak');
+    expect(items.find((it) => it.id === 'density').label).not.toBe('Peak');
+    saveOverrides(setControlLabel(loadOverrides(), 'panel-skeleton', 'peakShape', '  '));
+    expect(sectionItems(p, 'panel-skeleton', loadOverrides()).find((it) => it.id === 'peakShape').label).toBe(gen);
+  });
+
+  it('the Settings list: a typed short label reaches the board and is stored; the field shows the generated label as placeholder', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    open('panel-skeleton');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    $('density').dispatchEvent(new Event('focusin', { bubbles: true }));
+    s.connectWifi();
+    await linked(s);
+    const details = $('espPanelControls');
+    details.open = true; details.dispatchEvent(new Event('toggle'));
+    const sec = document.querySelector('[data-esp-section="panel-skeleton"]');
+    sec.open = true; sec.dispatchEvent(new Event('toggle'));
+    const field = sec.querySelector('[data-esp-label="density"]');
+    expect(field.maxLength).toBe(40);
+    expect(field.placeholder).toBe(board.lastLayout().pages[0].items.find((it) => it.id === 'density').label);
+    field.value = 'Dens';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    await tick(0);
+    expect(board.lastLayout().pages[0].items.find((it) => it.id === 'density').label).toBe('Dens');
+    expect(loadOverrides().sections['panel-skeleton'].labels).toEqual({ density: 'Dens' });
+  });
+
   it('unreadable stored data starts on the generated default', () => {
     localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, '{not json');
     expect(loadOverrides().sections).toEqual({});
@@ -248,7 +290,7 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     const s = startEspPanel({ container: $('espPanelSettings') });
     $('density').dispatchEvent(new Event('focusin', { bubbles: true })); // the user is in Terrain Shape
     s.connectWifi();
-    await tick(20);
+    await linked(s);
     expect(board.lastLayout().pages[0].items.map((it) => it.id)).toContain('density');
     const details = $('espPanelControls');
     details.open = true; details.dispatchEvent(new Event('toggle'));
@@ -367,6 +409,8 @@ describe('the preview on the board', () => {
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
     startEspPanel({ preview, container: $('espPanelSettings'), mount: () => link });
     const ctx = link.pushContext.mock.calls[0][0];
+    expect(ctx.panels[0].header).toBe('Preview');
+    expect(ESP_PANEL_APP.name).toBe('B-spline');
     expect(ctx.panels[0].items).toEqual([{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true, action: 'preview.tap' }]);
     vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS); // the first picture after turning on
     expect(preview.requestRender).toHaveBeenCalledTimes(1);
@@ -413,9 +457,9 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 6cde7ef)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 5ce4d7f)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('6cde7ef');
+    expect(readme).toContain('5ce4d7f');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);
