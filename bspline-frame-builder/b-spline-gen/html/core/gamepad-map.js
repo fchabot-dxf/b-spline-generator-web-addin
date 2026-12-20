@@ -64,7 +64,7 @@ export const GAMEPAD_TUNING = Object.freeze({
   steppedRepeatMs: 150,       // a `stepped` axis held off centre: one step every this
   panPxPerS: 900,             // the 2D canvas at full tilt: screen px per second (a drag of that many px)
   orbitPxPerS: 300,           // the 3D view at full tilt: a mouse drag of this many px per second
-  zoomWheelPerS: 500,         // zoom at full tilt: wheel deltaY per second (the same wheel event the mouse sends)
+  zoomWheelPerS: 750,         // zoom at full tilt: wheel deltaY per second (the same wheel event the mouse sends); Fred 2026-12-20 "a bit faster" (was 500)
   captureThreshold: 0.6,      // Settings > Assign: a stick counts as moved past this
   maxFrameS: 0.05,            // one frame never moves more than this many seconds' worth (a stalled tab resumes calmly)
 });
