@@ -438,7 +438,7 @@ describe('the preview on the board', () => {
 });
 
 describe('Settings > Connect ESP panel', () => {
-  it('the switch is declared in the Settings markup, its box empty until on; then the client\'s connect control (esp32-lab 5b63502), our words', async () => {
+  it('the switch is declared in the Settings markup, its box empty until on; then the client\'s connect control (esp32-lab fd8ccf1), our words', async () => {
     expect($('espPanelEnabled').type).toBe('checkbox');
     expect($('espPanelEnabled').closest('#settings-panel')).not.toBeNull();
     expect($('espPanelSettings').children.length).toBe(0);
@@ -465,9 +465,9 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 5b63502)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab fd8ccf1)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('5b63502');
+    expect(readme).toContain('fd8ccf1');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);

@@ -1,9 +1,9 @@
 /**
  * main/esp-panel-settings.js -- what Settings > "Connect ESP panel" shows once the switch is on (the box
  * #espPanelSettings under it, bspline_gen_palette.html): the client's full connect control (#espPanelConnect:
- * link.connectControl, esp32-lab 51eb500 panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
+ * link.connectControl, esp32-lab fd8ccf1 panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
  * words and one button for the state: Connect (the client picks the way: Bluetooth on an https page, Wi-Fi on http), a
- * small Connect (Bluetooth) on http, Stop, Disconnect, Take over when another app holds the board; styled to the app's look
+ * small Connect (Bluetooth) on http, Stop, Disconnect, and Connect again (it takes the board) when another app holds it; styled to the app's look
  * by the .esp-connect rules in bspline_gen_palette.html; the header's compact connect button follows the same link), the
  * board's ROLE (main/esp-panel.js ESP_PANEL_ROLES), and
  * per sidebar section the list of its controls with a show / hide tick and up / down (the user's overrides,

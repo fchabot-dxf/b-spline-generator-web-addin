@@ -1,6 +1,6 @@
 /**
  * The ESP panel's connect UI (Fred: "make a simple way to connect"; one common connect button across his apps, built into
- * the client: esp32-lab 51eb500). The header holds the client's compact link.connectButton -- ONLY while Settings >
+ * the client: esp32-lab fd8ccf1). The header holds the client's compact link.connectButton -- ONLY while Settings >
  * "Connect ESP panel" is on (main/esp-panel.js ESP_HEADER_CONNECT); Settings keeps the client's full link.connectControl
  * in place of the old hand-made Bluetooth / Wi-Fi / Disconnect buttons. Both follow the one link state. The header button has
  * the client's hideWhenAway (esp32-lab 76267c2): shown only while the board is on -- on an http page the client looks with a

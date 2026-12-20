@@ -32,9 +32,9 @@
  * ESP_PANEL_ROLES `shows`), so it hides only while linked in that role; going hidden raises 'sidebar.hidden' (the board
  * opens on My controls / the Menu). The way back stays in the header: Settings (outside the sidebar) holds Disconnect and
  * the switch.
- * CONNECTING is the client's, the same in every app (esp32-lab 51eb500, panel/INTEGRATING.md step 4): the header holds its
+ * CONNECTING is the client's, the same in every app (esp32-lab fd8ccf1, panel/INTEGRATING.md step 4): the header holds its
  * compact connect button (link.connectButton, ESP_HEADER_CONNECT: the state dot and a word -- Connect / Connecting... /
- * Board / Retrying... / Take over -- the full state in its tooltip, a click does what the state needs), Settings its full
+ * Board / Retrying...; busy and taken read Connect, a tap takes it -- the full state in its tooltip, a click does what the state needs), Settings its full
  * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
  * header button exists only while the session does (the Settings switch on), so off it is not in the page; on, it shows
  * only while the board is on (hideWhenAway). A user's Connect TAKES the board from another app (Fred 2026-12-20; the

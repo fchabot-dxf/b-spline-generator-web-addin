@@ -61,7 +61,7 @@ const MODULES = {
   'stl-export': stlExport, // the export wizard's Download STL (Fred 2026-11-30): real taps (desktop + phone touch), the .stl parsed + watertight
   'esp-canvas': espCanvas, // the ESP panel's Canvas role (2026-12-20): its capture and a board stroke replayed as a hand's pointer, Pen + Pixel Brush
   'esp-sidebar': espSidebar, // the ESP panel's whole-sidebar hide (2026-12-20): 4 sizes x ESP off / on / linked / hidden / editor / Canvas / restored + the ESP Settings block, fake board
-  'esp-connect': espConnect, // the ESP panel's header connect button (2026-12-20, the client's link.connectButton): 4 sizes x ESP off / Connect / Connecting / Board / Take over / Retrying, fake board
+  'esp-connect': espConnect, // the ESP panel's header connect button (2026-12-20, the client's link.connectButton): 4 sizes x ESP off / Connect / Connecting / Board / busy / took / taken / Retrying, fake board
   // 'photo-layer' RETIRED with the photo (Fred 2026-11-23, "Remove photo"): every row drove the removed Surface > Photo
   // section / Photo tab; a saved photo board's build is pinned in tests/photo-removed-pin.test.js instead
 };
