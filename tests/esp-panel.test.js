@@ -25,6 +25,7 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { mountPanelProfile } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/panelProfile.js';
+import { notoEmojify } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
 
 const APP = 'bspline-frame-builder/b-spline-gen/html';
@@ -784,6 +785,38 @@ describe('icons and emoji we send (esp32-lab 6ed6400: an icon NAME with no app S
     const stock = rows.find((r) => r.id === 'panel-stock');
     expect(panel('panel-stock').querySelector(':scope > .panel-header').textContent).toMatch(EMOJI);
     expect(stock.label).toBe('STOCK DIMENSIONS');
+  });
+});
+
+describe('Noto pictures in the DOM (core/noto-emoji.js) and the board: control labels keep the real emoji, section rows and headers stay plain', () => {
+  const BASE = { base: 'https://noto.test/svg/', flagBase: 'https://noto.test/flags/' };
+  it('a control label shown as a Noto picture still goes out starting with the real emoji character (client 6ed6400 makes it the board icon)', () => {
+    const p = open('panel-skeleton');
+    const lab = p.querySelector('label[for="peakShape"]') || [...p.querySelectorAll('label, .cad-label')].find((l) => /Peak Shape/.test(l.textContent));
+    lab.insertBefore(document.createTextNode('⛰️ '), lab.firstChild);
+    expect(notoEmojify(lab, BASE)).toBe(1);
+    expect(lab.querySelector('img.noto-emoji')).not.toBeNull();
+    expect(lab.textContent).not.toMatch(/⛰/);                       // the DOM holds the picture, not the character
+    const it = sectionItems(p, 'panel-skeleton', null).find((x) => x.id === 'peakShape');
+    expect(it.label.startsWith('⛰️')).toBe(true);
+    expect(it.label).toBe('⛰️ Peak Shape');
+  });
+
+  it('a section row and its page header: the header\'s words without the emoji, also when the header shows the Noto picture', async () => {
+    const h = panel('panel-stock').querySelector(':scope > .panel-header');
+    expect(notoEmojify(h, BASE)).toBe(1);
+    expect(h.querySelector('img.noto-emoji')).not.toBeNull();
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'board' }); await tick(60);
+    const rows = board.sent.filter((m) => m.t === 'set').flatMap((m) => Object.values(m.values)).flatMap((v) => (Array.isArray(v?.value?.rows) ? v.value.rows : []));
+    expect(rows.find((r) => r.id === 'panel-stock')?.label).toBe('STOCK DIMENSIONS');
+    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-stock' }); await tick(60);
+    expect(secPage(board.lastLayout()).header).toBe('STOCK DIMENSIONS');
   });
 });
 

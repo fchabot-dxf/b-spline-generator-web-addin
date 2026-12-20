@@ -52,6 +52,7 @@ import { RAIL_ID_ATTR } from '../editor/editor-lattice.js';
 import { buildArtworkDecalPng } from '../core/stamp/decal-png.js';
 import { showToast } from '../core/toast.js';
 import { brickPieceLayers, BRICK_GEN_ATTR, groutNodes, GROUT_REGION_ATTR } from '../editor/editor-brick-tool.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 
 // ── Stamp-layer helpers ──────────────────────────────────────────────────
 //
@@ -848,7 +849,7 @@ async function downloadFiles({ shared, heights, offsetPts, unstamped, selectedVa
         saveAs(file.blob, file.name);
     }
 
-    if (btn) { btn.disabled = false; btn.textContent = 'Export STEP ✨'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Export STEP ✨'; notoEmojify(btn); }
     closeWizard();
 }
 

@@ -16,6 +16,7 @@ import { JOB_STEP_KINDS } from '../core/job-timeline.js';
 import { setSectionReadOnly } from '../core/ui-utils.js';
 import { resolvePatternLayer } from '../editor/editor-lattice-pattern.js';
 import { getActiveLayer } from '../editor/layers.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 
 const BANNER_CLASS = 'job-lock-banner';
 
@@ -46,6 +47,7 @@ function syncBanner(root, step, kind, locked, onMoveHead) {
     + `<span class="job-lock-text"><strong>${step.label} is cut, left of the playhead.</strong> ${bannerBody(kind)}</span>`
     + `<button type="button" class="job-lock-cta">Move the head before ${step.label} to edit</button>`;
   banner.querySelector('.job-lock-cta').onclick = () => onMoveHead(step.id);
+  notoEmojify(banner.firstElementChild); // the 🔒 as a Noto picture (core/noto-emoji.js)
 }
 
 /** `steps`/`order`/`head` as main/job-timeline-strip.js's syncJobTimeline returns them; `onMoveHead(stepId)` is its
@@ -131,6 +133,7 @@ function syncLatticeBanner(root, ownerName, lockedLabels, firstLockedStepId, onM
     + `Read-only: the lattice and its layer can be looked at, not changed. Every other layer is still editable.</span>`
     + `<button type="button" class="job-lock-cta">Move the head before ${lockedLabels[0]} to edit</button>`;
   banner.querySelector('.job-lock-cta').onclick = () => onMoveHead(firstLockedStepId);
+  notoEmojify(banner.firstElementChild);
 }
 
 /** The editor's OWN Lattice tab (step 3 slice 3): the Lattice Pattern panel (#editorLatticePanelBody) goes inert +

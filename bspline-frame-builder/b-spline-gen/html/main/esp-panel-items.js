@@ -38,6 +38,7 @@ import { VECTOR_COLORS } from '../editor/editor-color.js';
 import { isIconSelect, iconSelectOptions, pickIconSelect, isIconGrid } from './icon-select.js';
 import { HELD_MODIFIERS, setHeldModifiers } from '../core/held-modifiers.js';
 import { ESP_HOME_ACTIONS } from './esp-panel-menu.js';
+import { emojiText } from '../core/noto-emoji.js';
 
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
 export const ESP_PANEL_OVERRIDES_VERSION = 4;
@@ -73,7 +74,8 @@ const isOn = (b) => !!b && (b.classList?.contains('active') || b.getAttribute?.(
 const svgOf = (el) => { const s = el?.querySelector?.('svg'); return s ? s.outerHTML : null; };
 /** A button's words: its aria-label, else its text, else its title (a tool's title cut before its shortcut / hint). */
 // each candidate cleaned before the next is tried: an icon button's markup whitespace is no words
-const buttonWords = (b) => clean(b.getAttribute('aria-label')) || clean(b.querySelector('.ui-tab-label')?.textContent) || clean(b.textContent)
+// emojiText: a Noto picture (core/noto-emoji.js) reads as its emoji character, as the glyph did before the swap
+const buttonWords = (b) => clean(b.getAttribute('aria-label')) || clean(emojiText(b.querySelector('.ui-tab-label'))) || clean(emojiText(b))
   || clean(String(b.title || '').split(/\s+[—–]\s+|:\s/)[0].replace(/\s*\([^)]*\)\s*$/, ''));
 
 /** data-* attributes that never name one element (a shortcut letter, a tab strip's own tab id, a drawn-icon mark). */
@@ -123,8 +125,8 @@ function readLayerList(list) {
   for (const pick of layerRows(list)) {
     const id = pick.id || stableKey(pick);
     if (!id) continue;
-    const r = { id, label: clean(pick.querySelector('.layer-card-title, .ed-stack-sub-name')?.textContent || pick.title || pick.textContent) || id };
-    const detail = clean(pick.querySelector('.layer-card-type')?.textContent);
+    const r = { id, label: clean(emojiText(pick.querySelector('.layer-card-title, .ed-stack-sub-name')) || pick.title || emojiText(pick)) || id };
+    const detail = clean(emojiText(pick.querySelector('.layer-card-type')));
     if (detail) r.detail = detail;
     if (pick.closest('.ed-stack-sub')) r.indent = 1;
     const eye = layerEye(pick);
@@ -230,13 +232,27 @@ export function isShown(el, root, reveal = null) {
   return true;
 }
 
+/** A node's own text nodes joined by ' ' (as before the Noto swap). core/noto-emoji.js turns one text node into a
+ *  span.noto-emoji-run (words + pictures: read as that text) or bare pictures (read as their emoji, glued together). */
+function ownText(node) {
+  let s = '', prev = null; // the last piece: 'text' | 'img' | 'gap' (an element between)
+  for (const n of node.childNodes) {
+    const img = n.nodeType === 1 && n.tagName === 'IMG' && n.classList.contains('noto-emoji');
+    const run = n.nodeType === 1 && n.classList.contains('noto-emoji-run');
+    if (n.nodeType !== 3 && !img && !run) { if (prev) prev = 'gap'; continue; }
+    if (prev === 'gap' || (prev === 'text' && !img)) s += ' ';
+    s += emojiText(n);
+    prev = img ? 'img' : 'text';
+  }
+  return s;
+}
 /** A label's own words: its text nodes (not its hint span); a label that only wraps (a checkbox row) -> all its text. */
 function labelText(lab) {
-  const own = clean([...lab.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' '));
+  const own = clean(ownText(lab));
   if (own) return own;
   const c = lab.cloneNode(true);
   c.querySelectorAll('input, select, textarea, button').forEach((n) => n.remove());
-  return clean(c.textContent);
+  return clean(emojiText(c));
 }
 const LABELS = 'label, .cad-label, .tool-bar-label';
 

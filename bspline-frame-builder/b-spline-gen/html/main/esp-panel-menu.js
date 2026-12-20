@@ -23,6 +23,7 @@
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { SIDEBAR_TABS, sectionKey, tabOfSection } from './sidebar-tabs.js';
+import { emojiText } from '../core/noto-emoji.js'; // a Noto picture reads as its emoji (Home's words stay plain: the glyph is cut)
 
 export const MENU_PAGE_ID = 'esp.menu';
 /** The board's events on the Menu's widgets go to the adapter's run with this. */
@@ -74,7 +75,7 @@ export const HOME_CANDIDATES = '.cad-navbar button[id], .cad-sidebar button[id]'
 const clean = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 /** A button's words: its aria-label, else its text (a leading glyph / emoji dropped), else its title before a shortcut. */
 export const homeLabel = (b) => clean(b.getAttribute('aria-label'))
-  || clean(b.querySelector('.cad-nav-label')?.textContent) || clean(b.textContent).replace(/^[^\p{L}\p{N}]+/u, '')
+  || clean(emojiText(b.querySelector('.cad-nav-label'))) || clean(emojiText(b)).replace(/^[^\p{L}\p{N}]+/u, '')
   || clean(String(b.title || '').replace(/\s*\([^)]*\)\s*$/, '')) || b.id;
 /** Home's board items: one row of buttons (a wide one takes its own line), each the real button's click. */
 export function homeItems(ids, doc = document) {

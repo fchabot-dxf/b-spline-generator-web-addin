@@ -42,6 +42,7 @@ import { EDITOR_TOOL_BAR, TOOL_BAR_END, TOOL_BAR_IDS, TOOL_BAR_ICONS, registerTo
 import { attachControlHelp } from './control-help.js';
 import { mountIconGrid } from './icon-select.js';
 import { externalPressure } from '../core/height/pressure-source.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 
 /** The canvas view: the shaded picture's longest side in pixels (display only; the raster keeps its 100 px/in). */
 export const HEIGHT_VIEW = Object.freeze({
@@ -2151,6 +2152,8 @@ export function renderHeightPanel(body, rail = byId('editorToolbarHeight')) {
   body.appendChild(el('div', { id: 'heightStored', class: 'photo-layer-note' }));
   HEIGHT_TREE.build(body, (toolId) => setHeightTool(toolId));
   syncHeightTree();
+  notoEmojify(body); // its glyphs as Noto pictures (core/noto-emoji.js)
+  if (rail) notoEmojify(rail);
 }
 /** The tree for the armed tool: its branch open with its lead groups (main/drawer-tree.js moves them), the summaries fresh;
  *  a group's own label is hidden where the branch header already says it (its note stays). */
