@@ -10,6 +10,8 @@
  * folds / unfolds. Which branches are open and the pinned set persist per device (localStorage, try/catch: blocked
  * storage starts on SIDEBAR_DEFAULT_OPEN with nothing pinned).
  */
+import { notoEmojify } from '../core/noto-emoji.js';
+
 // A branch's ORDER on screen is declared, never the page's markup order: its own `sections`, then each of its `groups`
 // (a sub-heading inside the branch with its own sections). Fred 2026-10-11 (final): three branches; Surface holds the
 // sections edited in place. The "2D editor" group (Vector stamping, an Open-editor button + a pointer note) retired, Fred
@@ -153,6 +155,7 @@ export function initSidebarTabs(doc = document) {
     pin.className = 'panel-pin';
     pin.dataset.section = key;
     pin.textContent = '📌';
+    notoEmojify(pin); // a Noto picture (core/noto-emoji.js)
     pin.addEventListener('click', (e) => { e.stopPropagation(); toggleSidebarPin(key); });
     header.appendChild(pin);
   }

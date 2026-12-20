@@ -1322,3 +1322,15 @@ label.has-control-help > div { flex-basis: 100%; }
 .stl-crop-sub { margin-top: 10px; font-weight: 600; }
 #stl_cropFalloffProfile { flex-wrap: wrap; }
 #stl_cropFalloffProfile .relief-toggle-btn { flex: 1 0 30%; }
+
+/* Settings modal tabs (main/settings-tabs.js): the ONE tab strip above the scrolling pane; four short labels fit 320 px */
+.settings-tabs.ui-tab-strip { flex-shrink: 0; flex-wrap: nowrap; }
+.settings-tabs .ui-tab[hidden] { display: none; }
+/* every pane shares ONE grid cell, so the body is as tall as the tallest pane whichever tab is open (no jump, no JS); an
+   inactive pane stays in layout but is invisible and inert */
+#settings-panel .cad-modal-body { display: grid; align-content: start; }
+.settings-pane { grid-area: 1 / 1; min-width: 0; }
+.settings-pane[hidden] { display: block; visibility: hidden; }
+.settings-pane > .cad-panel-section + .cad-panel-section { margin-top: 14px; }
+#settings-panel .cad-modal-body { min-height: 0; }
+@media (pointer: coarse) { .settings-tabs .ui-tab { min-height: 36px; } }

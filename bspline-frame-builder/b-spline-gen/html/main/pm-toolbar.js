@@ -10,6 +10,7 @@
  * 2026-12-20, "pull from Fusion doesn't need to be there in Chrome"). Fred 2026-11-30 ("load should be at the bottom"): Load sits there, as the bar's main action.
  */
 import { uiIconEl } from '../core/icons.js';
+import { PULL_BUTTON, applyPullAvailability } from './pull-availability.js';
 
 export const PM_PLACES = Object.freeze({ top: 'fmToolbarActions', selbar: 'fmSelbarActions' });
 export const PM_TOOLBAR = Object.freeze([
@@ -17,7 +18,7 @@ export const PM_TOOLBAR = Object.freeze([
   Object.freeze({ id: 'fmBtnNew', label: 'New', icon: 'note_add', title: 'New project: empty drawing, keeps the stock size and frame', headerTwin: 'btnNewProject' }),
   Object.freeze({ id: 'fmBtnSaveAs', label: 'Save As…', icon: 'save_as', title: 'Save current state under a new name (Save As…)' }),
   Object.freeze({ id: 'fmBtnSave', label: 'Save…', icon: 'save', title: 'Save current state — prompts for a name', primary: true, labelClass: 'pm-save-label', headerTwin: 'btnQuickSave' }),
-  Object.freeze({ id: 'fmBtnPullFromFusion', label: 'From Fusion', icon: 'sync', title: 'Pull constrained sketch from Fusion', headerTwin: 'btnPullFromFusion', fusionOnly: true }),
+  Object.freeze({ id: 'fmBtnPullFromFusion', label: PULL_BUTTON.label, icon: 'sync', title: PULL_BUTTON.title, headerTwin: 'btnPullFromFusion', fusionOnly: true }),
   Object.freeze({ id: 'fmBtnLoad', label: 'Load', icon: 'folder_open', title: 'Load the selected project (or double-click)', needsSelection: 'project', place: 'selbar', primary: true }),
   Object.freeze({ id: 'fmBtnRename', label: 'Rename', icon: 'edit', title: 'Rename selected', needsSelection: 'any', group: 'selection' }),
   Object.freeze({ id: 'fmBtnDelete', label: 'Delete', icon: 'delete', title: 'Delete selected (no undo)', needsSelection: 'any', group: 'selection', danger: true }),
@@ -26,6 +27,7 @@ export const PM_TOOLBAR = Object.freeze([
 /** Build the buttons declared for `place` into `container` (once: a container already holding them is left alone). */
 export function renderPmToolbar(container, place = 'top') {
   if (!container || container.querySelector('.pm-toolbar-btn')) return;
+  const doc = container.ownerDocument;
   let group = null;
   for (const b of PM_TOOLBAR) {
     if ((b.place || 'top') !== place) continue;
@@ -46,6 +48,7 @@ export function renderPmToolbar(container, place = 'top') {
     btn.append(icon, label);
     container.appendChild(btn);
   }
+  applyPullAvailability(doc); // the twin shows what the header button shows
 }
 
 /** Enable each selection button for what is selected: kind 'project' | 'folder' | null (nothing). */

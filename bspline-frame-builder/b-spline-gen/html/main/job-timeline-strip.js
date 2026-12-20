@@ -12,6 +12,7 @@ import { decodeLayersAttr } from '../editor/layers-attr.js';
 import { ensureUndoBaseline, takeSnapshot } from '../core/history.js';
 import { syncJobLocks, syncLayerLocks, syncLatticeTabLock, syncStampTabLock } from './job-timeline-lock.js';
 import { sectionColor } from './section-themes.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 import { isJobTimelineEnabled } from '../core/job-timeline-enabled.js';
 import { syncCutBaselines, computeWeightedDelta } from '../core/job-timeline-baselines.js';
 
@@ -206,6 +207,7 @@ function _chip(doc, kindId, name, { sub = false, caret = null, mark = null, fixe
     + (swatchKey ? `<span class="job-swatch"></span>` : '') + (mark ? '<span class="job-dep-mark"></span>' : '');
   if (swatchKey) c.querySelector('.job-swatch').style.backgroundColor = _layerSwatch(swatchKey);
   if (mark) c.querySelector('.job-dep-mark').style.background = JOB_DEP_MARK_COLOR;
+  notoEmojify(c); // its icon as a Noto picture (core/noto-emoji.js)
   return c;
 }
 

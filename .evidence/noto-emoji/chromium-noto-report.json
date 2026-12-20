@@ -1,0 +1,59 @@
+{
+  "browser": "chromium",
+  "version": "145.0.7632.6",
+  "mode": "noto",
+  "runs": [
+    {
+      "viewport": "1280x800",
+      "shots": [
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-1280x800-header.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-1280x800-sidebar-top.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-1280x800-sidebar-texture.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-1280x800-add-feature-picker.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-1280x800-projects.png"
+      ],
+      "errors": [],
+      "stats": {
+        "pictures": 64,
+        "loaded": 64,
+        "broken": [],
+        "stillCharacters": []
+      },
+      "fallbackCheck": {
+        "swapped": 2,
+        "text": "x 🇿🇿 y  z",
+        "imgs": [
+          "🧱:150"
+        ],
+        "readBack": "x 🇿🇿 y 🧱 z"
+      },
+      "siteRequests": 39
+    },
+    {
+      "viewport": "390x844",
+      "shots": [
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-390x844-header.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-390x844-sidebar-top.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-390x844-sidebar-texture.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-390x844-add-feature-picker.png",
+        "D:\\APPS\\b-spline-generator-web-addin-wt\\noto-emoji\\.evidence\\noto-emoji\\chromium-noto-390x844-projects.png"
+      ],
+      "errors": [],
+      "stats": {
+        "pictures": 64,
+        "loaded": 64,
+        "broken": [],
+        "stillCharacters": []
+      },
+      "fallbackCheck": {
+        "swapped": 2,
+        "text": "x 🇿🇿 y  z",
+        "imgs": [
+          "🧱:150"
+        ],
+        "readBack": "x 🇿🇿 y 🧱 z"
+      },
+      "siteRequests": 39
+    }
+  ]
+}

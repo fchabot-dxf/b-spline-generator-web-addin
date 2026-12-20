@@ -18,6 +18,7 @@ import { updateSculptToolButtons } from './param-manager.js';
 import { syncBackFlatUI } from './back-flat-ui.js';
 import { syncFlattenBandUI } from './flatten-band-ui.js';
 import { syncShapeFlatUI } from './terrain-shape-flat.js';
+import { requestPullAvailability } from './pull-availability.js';
 
 /**
  * T45 (Fred: "on open, a loaded project doesn't have the SVG until I open
@@ -85,6 +86,7 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   // when the size did not change; a load reopens the editor itself, below)
   if (source === 'undo' && typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('stockSizeChanged'));
   AppState.isInitializing = false;
+  if (source === 'load') requestPullAvailability(); // the project (its board) changed: ask Fusion again
 
   // SE5c: restore per-layer TOOLING (not content — editorSvg/_mask stay
   // untouched, per SE4c) from editor._layers, then push the restored

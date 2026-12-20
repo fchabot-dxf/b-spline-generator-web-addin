@@ -142,6 +142,19 @@ describe('the helper draws an inline svg in the text colour', () => {
     expect([icon('#btnToolTopDraw'), icon('#btnToolTopInflate'), icon('#btnToolTopErase'), icon('#fmViewToggleTiles'), icon('#fmViewToggleList')])
       .toEqual(['brush', 'add_circle', 'ink_eraser', 'grid_view', 'view_list']);
     expect(doc.getElementById('close-settings-btn').getAttribute('data-ui-icon')).toBe('close');
+    expect(icon('#btnPullFromFusion')).toBe('sync'); // the header's icon-only Get Fusion edits (fusion-pull-btn)
+  });
+
+  it('the Noto emoji pass (core/noto-emoji.js) leaves every painted icon as it is', async () => {
+    const { hydrateUiIcons } = await loadIcons();
+    const { notoEmojify } = await import('../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js');
+    const html = readFileSync(path.join(HTML_DIR, 'bspline_gen_palette.html'), 'utf8');
+    document.body.innerHTML = html.slice(html.indexOf('<body'), html.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
+    hydrateUiIcons(document); // main.js: at module start, before the Noto pass
+    const icons = [...document.querySelectorAll('[data-ui-icon]')];
+    const before = icons.map((el) => el.outerHTML);
+    expect(notoEmojify(document.body, { base: 'https://example.test/noto/' })).toBeGreaterThan(0); // it did run
+    expect(icons.map((el) => el.outerHTML)).toEqual(before);
   });
 });
 

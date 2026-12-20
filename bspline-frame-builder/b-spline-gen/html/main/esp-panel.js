@@ -58,6 +58,7 @@ import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, MENU_IDS, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
+import { emojiText } from '../core/noto-emoji.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
@@ -383,7 +384,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const titleOf = (p) => {
     const key = sectionKey(p.classList), h = p.querySelector(':scope > .panel-header');
     let t = '';
-    if (h) { const c = h.cloneNode(true); c.querySelectorAll('button').forEach((b) => b.remove()); t = c.textContent; }
+    if (h) { const c = h.cloneNode(true); c.querySelectorAll('button').forEach((b) => b.remove()); t = emojiText(c); }
     t = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
     return t || SIDEBAR_TABS.find((x) => x.id === tabOfSection(key))?.label || key.replace(/^panel-/, '');
   };

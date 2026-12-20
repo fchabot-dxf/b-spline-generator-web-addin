@@ -89,7 +89,7 @@ const sidebarSwitch = (on) => js(`(async () => { const t = document.querySelecto
 
 /** In the page: Settings open, the ESP block's every list open, measured. */
 const SETTINGS_PROBE = (phone, minPx) => `(async () => JSON.stringify(await (async () => { const W = (ms) => new Promise((r) => setTimeout(r, ms));
-  document.getElementById('settings-btn').click(); await W(300);
+  document.getElementById('settings-btn').click(); await W(300); document.getElementById('settingsTab_devices').click(); await W(150);
   const box = document.getElementById('espPanelSettings');
   const openAll = async () => { for (let pass = 0; pass < 3; pass++) { for (const d of box.querySelectorAll('details')) if (!d.open) { d.open = true; d.dispatchEvent(new Event('toggle')); } await W(150); } };
   await openAll();
@@ -104,7 +104,7 @@ const SETTINGS_PROBE = (phone, minPx) => `(async () => JSON.stringify(await (asy
   const small = ${phone} ? targets.filter((e) => e.getBoundingClientRect().height < ${minPx} - 0.5).map((e) => name(e) + ' ' + Math.round(e.getBoundingClientRect().height)) : [];
   const clipped = all.filter((e) => e.children.length === 0 && (e.textContent || '').trim() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').map(name);
   body.scrollTop = body.scrollHeight; await W(100);
-  const last = [...body.children].filter(shown).at(-1), lr = last.getBoundingClientRect(), br = body.getBoundingClientRect();
+  const pane = body.querySelector('.settings-pane:not([hidden])'), last = [...pane.children].filter(shown).at(-1), lr = last.getBoundingClientRect(), br = body.getBoundingClientRect();
   return { panel: { x: Math.round(pr.left), y: Math.round(pr.top), w: Math.round(pr.width), h: Math.round(pr.height) }, innerW: innerWidth, innerH: innerHeight,
     onScreen: pr.left >= -0.5 && pr.right <= innerWidth + 0.5 && pr.top >= -0.5 && pr.bottom <= innerHeight + 0.5,
     lastReach: lr.bottom <= br.bottom + 1 && lr.top >= br.top - 1, lastName: name(last), scroll: Math.round(body.scrollHeight), wide: [...new Set(wide)].slice(0, 12),
@@ -183,7 +183,7 @@ async function runEspSidebar() {
         `before Disconnect attr ${g0.attr}; after: attr ${g.attr}; sidebar ${rect(g.sb)} vs ${rect(a.sb)}; view ${rect(g.view)} vs ${rect(a.view)}; canvas box ${g.canvas.cw} vs ${a.canvas.cw}; board reach ${g.board} vs (a) ${a.board}`);
       // Settings: the ESP block, every list open
       const st = await jsJSON(SETTINGS_PROBE(sz.mobile, E.minTouchPx));
-      await js(`(() => { const b = document.querySelector('#settings-panel .cad-modal-body'); b.scrollTop = 0; const s = document.getElementById('espPanelSection'); b.scrollTop = s.offsetTop - b.offsetTop; return 1; })()`);
+      await js(`(() => { const b = document.querySelector('#settings-panel .cad-modal-body'); b.scrollTop = 0; const s = document.getElementById('espPanelSection'); b.scrollTop = s.getBoundingClientRect().top - b.getBoundingClientRect().top; return 1; })()`);
       await sleep(200); await shot(`espsb_${sz.tag}_settings_top`);
       await js(`(() => { const b = document.querySelector('#settings-panel .cad-modal-body'); const h = document.getElementById('espPanelHide'); b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top; return 1; })()`);
       await sleep(200); await shot(`espsb_${sz.tag}_settings_hide`);

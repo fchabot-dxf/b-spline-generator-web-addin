@@ -2260,3 +2260,16 @@ input[type="range"].cad-slider::-webkit-slider-thumb {
     box-shadow: 0 2px 6px rgba(0,0,0,0.12) !important;
     border-radius: var(--cad-radius-sm);
 }
+
+/* Noto emoji pictures (core/noto-emoji.js notoEmojify, Fred 2026-12-20): one emoji drawn the same on every OS. About the
+   size of the glyph it replaces, sitting on the text line; clicks go to the label / button it is in, as the glyph's did. */
+img.noto-emoji {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    margin: 0 0.05em;
+    vertical-align: -0.25em;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}

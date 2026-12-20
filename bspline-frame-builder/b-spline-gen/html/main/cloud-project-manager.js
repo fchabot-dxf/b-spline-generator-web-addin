@@ -25,6 +25,7 @@ import { editFetch, bindEditPasswordSettings } from './edit-password.js';
 import { withLoadingStage, beginLoadingSequence, whileAskingUser } from '../core/loading-signal.js';
 import { renderPmToolbar, syncPmToolbar, PM_PLACES } from './pm-toolbar.js';
 import { uiIconHtml } from '../core/icons.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 function getApiUrl() {
@@ -559,6 +560,7 @@ function renderBreadcrumb() {
     );
   });
   _breadcrumbEl.innerHTML = parts.join('');
+  notoEmojify(_breadcrumbEl); // the root's 📁 as a Noto picture (core/noto-emoji.js)
 }
 
 // ─── Render dispatcher ───────────────────────────────────────────────────────
@@ -821,6 +823,7 @@ function setSelbarInfo() {
     const inside = _projects.filter(p => p.name.startsWith(_selected + '/')).length;
     _selbarInfoEl.innerHTML = `📁 <span class="pm-selbar-info-name">${escapeText(leafName)}</span>` +
       ` <span class="pm-selbar-info-meta">· ${inside} item${inside === 1 ? '' : 's'} inside</span>`;
+    notoEmojify(_selbarInfoEl);
     return;
   }
   // Project — show metadata if cached
@@ -971,6 +974,7 @@ function _showContinueBanner({ name, t }) {
     + (isFusionMode ? '<button type="button" data-a="send" class="cad-btn cad-btn-primary" style="height:30px;">Load &amp; Send</button>' : '')
     + '<button type="button" data-a="x" title="Hide" style="height:30px;border:none;background:none;font-size:16px;cursor:pointer;">✕</button>';
   bar.querySelector('b').textContent = `"${name}"`;
+  notoEmojify(bar.firstElementChild); // its 📱 as a Noto picture
   document.body.appendChild(bar);
   bar.addEventListener('click', async (e) => {
     const a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
@@ -1503,6 +1507,7 @@ function _promptForName(title, defaultValue, placeholder) {
         </div>
       </div>
     `;
+    notoEmojify(overlay.querySelector('.pm-prompt-title')); // 'Save into 📁 ...'
     document.body.appendChild(overlay);
 
     const input    = overlay.querySelector('.pm-prompt-input');
