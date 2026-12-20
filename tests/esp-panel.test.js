@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { initSidebarTabs, SIDEBAR_TABS as SIDEBAR_TABS_ } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { syncPair } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
 import { attachFormula } from '../bspline-frame-builder/b-spline-gen/html/core/formula-field.js';
 import { syncFlattenBandUI } from '../bspline-frame-builder/b-spline-gen/html/main/flatten-band-ui.js';
@@ -18,7 +18,7 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { MOBILE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
 import {
   sectionControls, sectionItems, readControl, writeControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
-  ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS,
+  ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS, setRuleTarget,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS, SECTION_PAGE_ID,
@@ -513,5 +513,112 @@ describe('the skin: every source resolves to a real value on the app\'s own mark
       .map((p) => [...p.classList].find((c) => c.startsWith('panel-')));
     expect(keys.length).toBeGreaterThanOrEqual(10);
     for (const k of keys) { const sk = sectionSkin(k); expect(document.querySelector(sk.header.from), k).not.toBeNull(); expect(raw(sk.headerInk), k).toMatch(COLOUR); }
+  });
+});
+
+describe('the Menu: browse the sidebar on the board (Palette role)', () => {
+  /** The last value the app sent the board for widget `id`. */
+  const lastValue = (board, id) => board.sent.filter((m) => m.t === 'set' && m.values[id]?.value !== undefined).at(-1)?.values[id].value;
+  const settle = () => tick(60);
+  const MENU = 'esp.menu';
+  const start = async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    open('panel-skeleton');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    $('density').dispatchEvent(new Event('focusin', { bubbles: true }));
+    s.connectWifi();
+    await linked(s);
+    return { board, s };
+  };
+  const tapMenuRow = (board) => {
+    const row = board.lastLayout().pages.find((p) => p.id === SECTION_PAGE_ID).items[0];
+    expect(row).toMatchObject({ type: 'button', label: 'Menu' });
+    board.event({ id: row.id, kind: 'tap' });
+  };
+  // the sidebar's own sections per branch, read from the markup (what the Menu must list, generated)
+  const domSections = (branch) => [...document.querySelectorAll('.cad-sidebar .panel')]
+    .map((p) => [...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header'))
+    .filter((k) => k && SIDEBAR_TABS_.find((t) => t.id === branch).sections.includes(k));
+
+  it('branches -> sections -> the section\'s controls, Back at each level; Back on the branches closes it', async () => {
+    const { board, s } = await start();
+    tapMenuRow(board);
+    await settle();
+    let layout = board.lastLayout();
+    expect(layout.pages.map((p) => p.id)).toEqual([MENU]); // the other pages step aside
+    expect(layout.pages[0].header).toBe('Menu');
+    expect(layout.pages[0].items[0]).toMatchObject({ type: 'button', label: 'Back' });
+    const branches = lastValue(board, 'esp.menu.branches');
+    expect(branches.rows.map((r) => r.id)).toEqual(SIDEBAR_TABS_.map((t) => t.id)); // every branch has sections here
+    expect(branches.rows.map((r) => r.label)).toEqual(SIDEBAR_TABS_.map((t) => t.label));
+    board.event({ id: 'esp.menu.branches', kind: 'select', row: 'surface' });
+    await settle();
+    layout = board.lastLayout();
+    expect(layout.pages[0].header).toBe('Surface');
+    expect(lastValue(board, 'esp.menu.sections').rows.map((r) => r.id)).toEqual(domSections('surface'));
+    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-band' });
+    await settle();
+    layout = board.lastLayout();
+    expect(layout.pages.map((p) => p.id)).toEqual([MENU]);
+    expect(layout.pages[0].header).toBe('FLATTEN BAND');
+    expect(layout.pages[0].items.map((it) => it.id)).toEqual(['esp.menu.back', ...sectionItems(panel('panel-band'), 'panel-band', null).map((it) => it.id)]);
+    // a value from the Menu's controls reaches the real control
+    board.event({ id: 'bandEnabled', kind: 'value', value: !$('bandEnabled').checked, final: true });
+    expect($('bandEnabled').checked).toBe(readControl('bandEnabled'));
+    // Back, Back: the sections, then the branches; Back again closes the Menu
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await settle();
+    expect(board.lastLayout().pages[0].header).toBe('Surface');
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await settle();
+    expect(board.lastLayout().pages[0].header).toBe('Menu');
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await settle();
+    expect(s.menu.open).toBe(false);
+    expect(board.lastLayout().pages.map((p) => p.id)).not.toContain(MENU);
+    expect(board.lastLayout().pages.find((p) => p.id === SECTION_PAGE_ID).title).toBe('FLATTEN BAND'); // the picked section is the focus
+  });
+
+  it('a section picked on the board becomes the focus (a folded one too), as a touch would; the rules apply', async () => {
+    const { board, s } = await start();
+    expect(s.focus).toBe('panel-skeleton');
+    tapMenuRow(board);
+    await settle();
+    board.event({ id: 'esp.menu.branches', kind: 'select', row: 'output' });
+    await settle();
+    const folded = panel('panel-export');
+    expect(folded.querySelector(':scope > .panel-body').classList.contains('hidden') || folded.querySelector(':scope > .panel-header').classList.contains('collapsed')).toBe(true);
+    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-export' });
+    await settle();
+    expect(s.focus).toBe('panel-export');
+    expect(s.view).toBe('section');
+    // the user's rule "a section is tapped -> stay where it is": the board's pick leaves the focus too
+    saveOverrides(setRuleTarget(loadOverrides(), 'sectionTouch', 'none'));
+    s.overridesChanged();
+    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    await settle();
+    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-view' });
+    await settle();
+    expect(s.focus).toBe('panel-export');
+    expect(board.lastLayout().pages[0].header).toBe(s.titleOf(panel('panel-view'))); // the Menu still shows the picked section's controls
+  });
+
+  it('a section added to the page later is listed by itself (generated, never a hand list)', async () => {
+    const extra = document.createElement('div');
+    extra.className = 'panel panel-zzz-later';
+    extra.innerHTML = '<div class="panel-header">Later Section</div><div class="panel-body"><label for="zzzTick">Later tick</label><input type="checkbox" id="zzzTick"></div>';
+    document.querySelector('.cad-sidebar .cad-sidebar-sections').append(extra);
+    const { board } = await start();
+    tapMenuRow(board);
+    await settle();
+    board.event({ id: 'esp.menu.branches', kind: 'select', row: 'surface' }); // an unlisted section's branch (SIDEBAR_UNLISTED_TAB)
+    await settle();
+    const rows = lastValue(board, 'esp.menu.sections').rows;
+    expect(rows.find((r) => r.id === 'panel-zzz-later')).toEqual({ id: 'panel-zzz-later', label: 'Later Section' });
+    board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-zzz-later' });
+    await settle();
+    expect(board.lastLayout().pages[0].items.find((it) => it.id === 'zzzTick')).toMatchObject({ type: 'toggle', label: 'Later tick' });
   });
 });
