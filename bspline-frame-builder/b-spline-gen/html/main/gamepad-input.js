@@ -16,7 +16,8 @@
  * level back. Nothing here is a second menu system: the focus is element.focus() plus a visible ring.
  *
  * Holds with a `modifier` (Alt / Shift) make the pointer events while they are down read as if that key were held
- * (the window's capture phase, before any handler), so every e.altKey / e.shiftKey reader works unchanged.
+ * (the window's capture phase, before any handler), so every e.altKey / e.shiftKey reader works unchanged -- the shared
+ * hold of core/held-modifiers.js (the ESP panel's hold buttons use it too).
  * Pointing stays touch / mouse: no virtual cursor. The pressure trigger modulates a stroke painted by touch / mouse.
  */
 import {
@@ -24,6 +25,7 @@ import {
   resetGamepadBinding, resetGamepadMap, bindingLabel, bindingField, shapeAxis, shapeStick, isButtonDown, captureBinding,
 } from '../core/gamepad-map.js';
 import { setExternalPressure } from '../core/height/pressure-source.js';
+import { setHeldModifiers } from '../core/held-modifiers.js';
 import { isHapticEnabled } from '../core/haptics.js';
 import { isEditorOpen } from '../core/history.js';
 import { _isTypingTarget } from '../editor/dom.js';
@@ -257,7 +259,6 @@ let _map = null;
 let _btn = {};            // per button action: { down, since, last }
 let _analog = {};         // per analog action: its last value (null = released)
 let _stepped = {};        // per stepped axis action: the last step's time
-let _modifiers = [];      // the event keys the held modifier actions hold ('altKey', 'shiftKey')
 let _capture = null;      // Settings > Assign: { id, kind, baseline }
 let _container = null;
 let _style = null;
@@ -291,7 +292,8 @@ const snapshot = (pad) => ({ buttons: (pad.buttons || []).map(isButtonDown), axe
 function runFrame(pad, now, dt) {
   const held = new Set();
   for (const a of GAMEPAD_ACTIONS) if (a.kind === 'hold' && isButtonDown(pad.buttons[_map[a.id].button])) held.add(a.id);
-  _modifiers = GAMEPAD_ACTIONS.filter((a) => a.modifier && held.has(a.id)).map((a) => a.modifier);
+  // the held modifier actions' event keys ('altKey', 'shiftKey'): the shared hold (core/held-modifiers.js)
+  setHeldModifiers(GAMEPAD_HOLDER, GAMEPAD_ACTIONS.filter((a) => a.modifier && held.has(a.id)).map((a) => a.modifier));
   // an axis action with a `while` takes its axis from the others while its hold is down
   const claimed = new Set(GAMEPAD_ACTIONS.filter((a) => a.kind === 'axis' && a.while && held.has(a.while)).map((a) => _map[a.id].axis));
   for (const a of GAMEPAD_ACTIONS) {
@@ -345,18 +347,12 @@ function frame(now) {
 }
 
 // ── listeners (only while started) ───────────────────────────────────────────────────────────────────────────────────
-const MODIFIER_EVENTS = Object.freeze(['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchmove', 'touchend', 'wheel']);
-function holdModifiers(e) {
-  for (const m of _modifiers) {
-    if (e[m]) continue;
-    try { Object.defineProperty(e, m, { value: true, configurable: true }); } catch (_) { /* a frozen event */ }
-  }
-}
+const GAMEPAD_HOLDER = 'gamepad'; // its name among the holders of core/held-modifiers.js
 function onPointerDown() { clearFocus(false); _opener = null; } // a finger / mouse took over: the D-pad's focus ends
 function onConnected() { renderStatus(); _lastT = null; _primed = false; schedule(); }
 function onDisconnected() {
   renderStatus();
-  if (!pickPad()) { setExternalPressure(null); _analog = {}; _modifiers = []; }
+  if (!pickPad()) { setExternalPressure(null); _analog = {}; setHeldModifiers(GAMEPAD_HOLDER, []); }
 }
 
 export function startGamepad({ preview = null, container = null, doc = document } = {}) {
@@ -365,10 +361,9 @@ export function startGamepad({ preview = null, container = null, doc = document 
   _preview = preview;
   _container = container;
   _map = resolveGamepadMap();
-  _btn = {}; _analog = {}; _stepped = {}; _modifiers = []; _capture = null; _lastT = null; _primed = false;
+  _btn = {}; _analog = {}; _stepped = {}; setHeldModifiers(GAMEPAD_HOLDER, []); _capture = null; _lastT = null; _primed = false;
   window.addEventListener('gamepadconnected', onConnected);
   window.addEventListener('gamepaddisconnected', onDisconnected);
-  for (const t of MODIFIER_EVENTS) window.addEventListener(t, holdModifiers, true);
   window.addEventListener('pointerdown', onPointerDown, true);
   _style = doc.createElement('style');
   _style.id = 'gamepadFocusStyle';
@@ -383,10 +378,9 @@ export function stopGamepad() {
   if (_raf != null) { window.cancelAnimationFrame(_raf); _raf = null; }
   window.removeEventListener('gamepadconnected', onConnected);
   window.removeEventListener('gamepaddisconnected', onDisconnected);
-  for (const t of MODIFIER_EVENTS) window.removeEventListener(t, holdModifiers, true);
   window.removeEventListener('pointerdown', onPointerDown, true);
   setExternalPressure(null);
-  _modifiers = []; _capture = null; _opener = null;
+  setHeldModifiers(GAMEPAD_HOLDER, []); _capture = null; _opener = null;
   clearFocus(false);
   if (_style) { _style.remove(); _style = null; }
   if (_container) { _container.replaceChildren(); _container.hidden = true; }

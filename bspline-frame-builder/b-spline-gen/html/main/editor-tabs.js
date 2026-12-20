@@ -46,7 +46,9 @@ export const EDITOR_TABS = [
     artTabs: ['lattice', 'shape'], artDefault: 'lattice',
     tools: [...SHARED_ART_TOOLS, 'toolLattice', 'toolShapeLattice'] },
   // F35 item 43: no left rail -- the Brick tools are the tab strip at the top of its own panel (#editorToolbarBrick)
-  { id: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel', toolbarId: null,
+  // `toolRowId`: where a tab with no left rail keeps its tool buttons (here the tab strip heading its panel): the ESP panel's
+  // Tools page reads a tab's `toolbarId`, else this (main/esp-panel-editor.js)
+  { id: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel', toolbarId: null, toolRowId: 'editorToolbarBrick',
     modes: ['select', 'brickBrush', 'cut', 'stripe', 'brickAccentClick', 'brickElementSelect', 'brickWallArea', 'brickHeightPick', 'brickBlocks'],
     // `peekEssentials` (Fred, live: "Wall is missing the generate button"): what must show IN FULL when the
     // phone / narrow-palette drawer sits at peek height (editor/editor-drawer.js measures them into its peek

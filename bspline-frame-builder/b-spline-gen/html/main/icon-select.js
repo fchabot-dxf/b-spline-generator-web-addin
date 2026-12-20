@@ -16,6 +16,8 @@
  *     pickSame: a pick of the CURRENT option still dispatches 'change' (a Frame-bands pick lays the frame even when
  *       the preset is already the chosen one).
  *   refreshIconSelect(select) -- after code sets select.value directly (no 'change' event fires then)
+ *   pickIconSelect(select, value) -- a pick as the grid's tile makes it (the ESP panel's board too); isIconSelect / isIconGrid
+ *     and iconSelectOptions (value, label, icon markup) let another surface show the same picker (main/esp-panel-items.js).
  */
 const MOUNTED = new WeakMap(); // select -> { button, iconFor }
 /** The OPEN pickers only: ONE document click / scroll listener closes them (seat D, measured: a listener pair per mount
@@ -47,6 +49,26 @@ export function refreshIconSelect(select) {
   if (svg) { svg.setAttribute('width', PICKER_TILE.chipPx - 6); svg.setAttribute('height', PICKER_TILE.chipPx - 6); }
   m.button.title = `${m.label}: ${opt ? opt.textContent : ''}`;
   if (m.name) m.name.textContent = opt ? opt.textContent : '';
+}
+
+/** A pick of `value` in a mounted picker, as its grid's tile does it: the select takes the value and dispatches 'change'
+ *  (not for the current one unless the picker was mounted with pickSame), then the chip follows. Returns whether it picked. */
+export function pickIconSelect(select, value) {
+  const m = select && MOUNTED.get(select);
+  if (!m) return false;
+  if (select.value === value && !m.pickSame) return false;
+  select.value = value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  refreshIconSelect(select);
+  return true;
+}
+/** Is `select` one of these pickers? */
+export const isIconSelect = (select) => !!select && MOUNTED.has(select);
+/** A mounted picker's options as its grid shows them: { value, label, svg } (svg: its icon markup, or null). */
+export function iconSelectOptions(select) {
+  const m = select && MOUNTED.get(select);
+  if (!m) return [];
+  return [...select.options].map((o) => { let svg = null; try { svg = m.iconFor(o.value) || null; } catch (_) { svg = null; } return { value: o.value, label: o.textContent.replace(/\s+/g, ' ').trim(), svg }; });
 }
 
 /** Below this viewport width a picker declared with { phone, desktop } columns uses its phone count. */
@@ -82,7 +104,7 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
   const host = select.closest('.cad-nested-input') || select;
   if (host !== select) { wrap.style.marginBottom = host.style.marginBottom; host.style.display = 'none'; }
   host.insertAdjacentElement('afterend', wrap);
-  MOUNTED.set(select, { button, iconFor, label, name });
+  MOUNTED.set(select, { button, iconFor, label, name, pickSame });
 
   const entry = { wrap, grid, close: () => { grid.style.display = 'none'; _open.delete(entry); } };
   const close = entry.close;
@@ -99,13 +121,7 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
       b.setAttribute('aria-label', opt.textContent);
       b.style.cssText = `display:flex; align-items:center; justify-content:center; width:${tilePx}px; min-width:0; height:${tilePx}px; padding:2px; box-sizing:border-box;`;
       b.innerHTML = _iconHtml(iconFor, opt.value, opt.textContent);
-      b.addEventListener('click', () => {
-        close();
-        if (select.value === opt.value && !pickSame) return;
-        select.value = opt.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-        refreshIconSelect(select);
-      });
+      b.addEventListener('click', () => { close(); pickIconSelect(select, opt.value); });
       grid.appendChild(b);
     }
   };
@@ -150,6 +166,8 @@ const _gridObservers = new Map(); // grid -> MutationObserver
 function _sweepGridObservers() {
   for (const [g, o] of _gridObservers) if (!g.isConnected) { o.disconnect(); _gridObservers.delete(g); }
 }
+/** Is `grid` the option container of an icon grid picker (mountIconGrid)? */
+export const isIconGrid = (grid) => !!grid && MOUNTED_GRIDS.has(grid);
 export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, columns = PICKER_TILE.columns, optionSelector = 'button', ids = {}, preferActive = null, nameOf = null } = {}) {
   if (!grid || !grid.parentNode) return null;
   // mounted already (a renderer re-filled it): refresh now -- the chip, the tiles, the headings' span -- not a tick later
