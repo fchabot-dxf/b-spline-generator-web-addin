@@ -23,7 +23,7 @@ import {
 import { PICKER_TILE } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
 
 const FX = (name) => JSON.parse(readFileSync(`tests/fixtures/smithsonian/${name}.json`, 'utf8'));
-const DESIGN = readFileSync('SMITHSONIAN-BROWSER-DESIGN.md', 'utf8');
+const DESIGN = readFileSync('docs/design/SMITHSONIAN-BROWSER-DESIGN.md', 'utf8');
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const $ = (id) => document.getElementById(id);
 const flush = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
