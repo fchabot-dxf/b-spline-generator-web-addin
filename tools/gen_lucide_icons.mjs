@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * tools/gen_lucide_icons.mjs -- the copied Lucide files as ONE module the page imports (Fred 2026-12-20: "UI icons: Lucide
  * only"). The files in b-spline-gen/html/assets/lucide/ are the source (lucide-static 1.94.0, ISC, copied as served); this
