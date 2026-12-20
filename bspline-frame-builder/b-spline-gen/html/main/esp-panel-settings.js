@@ -6,10 +6,12 @@
  * main/esp-panel-items.js ESP_PANEL_OVERRIDES), and a short board label field per control (max 40 characters); the
  * same lists per EDITOR tab (its Tools, its Layers, each tool's Tool options: main/esp-panel-editor.js); and "Board
  * shows ... when": the rules of main/esp-panel-rules.js, one readable line each, the page picked per rule; a Pin per control
- * (My controls, main/esp-panel-pins.js) and the "My controls" list (their order, Unpin).
+ * (My controls, main/esp-panel-pins.js) and the "My controls" list (their order, Unpin); "Hide in the app while the board
+ * shows it": one switch per page of main/esp-panel-hide.js ESP_HIDE_IN_APP (default off).
  * Loaded with main/esp-panel.js, only while the switch is on.
  */
-import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget, setPinned, movePin } from './esp-panel-items.js';
+import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget, setPinned, movePin, setHideInApp } from './esp-panel-items.js';
+import { hideSwitches } from './esp-panel-hide.js';
 import { pinnedControl } from './esp-panel-pins.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { editorPageControls, editorPath, toolsWithOptions } from './esp-panel-editor.js';
@@ -160,6 +162,21 @@ export function renderEspPanelSettings(container, session) {
   }
   pinsBox.addEventListener('toggle', () => { if (pinsBox.open) drawPins(); });
 
+  // hide in the app while the board shows it: a switch per page (ESP_HIDE_IN_APP), all off by default
+  const hideList = el('div', { id: 'espPanelHideList' });
+  const hideBox = el('details', { id: 'espPanelHide', style: 'margin-top:8px;' },
+    el('summary', { textContent: 'Hide in the app while the board shows it', style: `${TOUCH} cursor:pointer; font-size:12px;` }), hideList);
+  function drawHide() {
+    const on = loadOverrides(session.storage).hideInApp;
+    hideList.replaceChildren(...hideSwitches(session).map((sw) => {
+      const tick = el('input', { type: 'checkbox', checked: on[sw.id] === true, title: 'Hidden in the app while the board is linked and shows it', style: 'width:auto; margin:0; flex:0 0 auto;' });
+      tick.dataset.espHide = sw.id;
+      tick.addEventListener('change', () => { saveOverrides(setHideInApp(loadOverrides(session.storage), sw.id, tick.checked), session.storage); session.overridesChanged(); });
+      return el('label', { style: `display:flex; flex-direction:row; align-items:center; gap:6px; margin:0; font-size:12px; font-weight:400; ${TOUCH}` }, tick, el('span', { textContent: sw.label }));
+    }));
+  }
+  hideBox.addEventListener('toggle', () => { if (hideBox.open) drawHide(); });
+
   // "Board shows ... when": a readable line per rule (ESP_PANEL_RULES), its page picked from the ones it allows
   const rulesList = el('div', { id: 'espPanelRuleList' });
   const rulesBox = el('details', { id: 'espPanelRules', style: 'margin-top:8px;' },
@@ -181,7 +198,7 @@ export function renderEspPanelSettings(container, session) {
   const root = el('div', { className: 'esp-panel-settings' },
     statusEl,
     el('div', { style: 'display:flex; gap:6px; flex-wrap:wrap;' }, bt, wifi, off),
-    notes, roleRow, rulesBox, pinsBox, controls, editorBox);
+    notes, roleRow, rulesBox, pinsBox, controls, editorBox, hideBox);
   container.replaceChildren(root);
   container.hidden = false;
 
@@ -195,6 +212,7 @@ export function renderEspPanelSettings(container, session) {
       if (editorBox.open) drawEditorLists();
       if (rulesBox.open) drawRules();
       if (pinsBox.open) drawPins();
+      if (hideBox.open) drawHide();
     },
     remove() { container.replaceChildren(); container.hidden = true; },
   };

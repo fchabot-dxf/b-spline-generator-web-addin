@@ -34,6 +34,7 @@ import { ESP_PANEL_RULES, rulesFor, ruleTarget, pageFor } from './esp-panel-rule
 import { getEditorTab } from './editor-tabs.js';
 import { isEditorOpen } from '../core/history.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
+import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, pinItems, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
 
@@ -157,6 +158,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
   let ovCache = null;       // the overrides, read once per change (overridesChanged)
   let menu = menuStart();   // the Menu page's place (main/esp-panel-menu.js): open, level, branch, section
   let viewFront = null;     // the page the view last brought to the front (the Menu gives it back on close)
+  let live = true;          // false once stopped
   const ov = () => ovCache || (ovCache = loadOverrides(storage));
   const nudge = () => changed?.();
   const offs = [];          // undo every listener this session added
@@ -185,7 +187,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     run: (action, ev) => byBoard(() => RUN[action]?.(ev)),
     subscribe(onChangeOnly) {
       let timer = 0;
-      const onChange = () => { onChangeOnly(); headersLook(); };
+      const onChange = () => { onChangeOnly(); headersLook(); syncHide(); };
       const soon = () => { if (!timer) timer = win.setTimeout(() => { timer = 0; onChange(); }, CHANGE_THROTTLE_MS); };
       changed = soon;
       doc.addEventListener('input', soon, true);
@@ -200,6 +202,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
     if (status.state === 'linked' && was !== 'linked' && view === 'preview') scheduleCapture();
     if (status.state !== 'linked') releaseHeldModifiers(); // the board can no longer let go of a held Alt / Shift
+    syncHide();
     settings?.status(status);
   };
 
@@ -321,6 +324,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     if (menu.open && !was) link.showPage?.(MENU_PAGE_ID);
     else if (!menu.open && was && viewFront) link.showPage?.(viewFront);
     link.refresh?.(); // the Menu's header names its level
+    syncHide();
   }
 
   // ---- the editor's pages ----
@@ -383,7 +387,20 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     none: () => {},
   });
   /** A trigger fired: the page its rule brings (the user's pick, else the default). */
-  const trigger = (name, info) => SHOW[pageFor(name, ov())](info);
+  const trigger = (name, info) => { SHOW[pageFor(name, ov())](info); syncHide(); };
+
+  // ---- hide in the app what the board shows (main/esp-panel-hide.js: the switches are the user's, default off) ----
+  /** DECLARED: the pages each view puts on the board (an open Menu shows only itself: its level 2 is that section). */
+  const VIEW_PAGES = Object.freeze({
+    section: () => (focus ? [{ page: 'section', key: focus }] : []),
+    editor: () => [{ page: 'tools' }, { page: 'options' }],
+  });
+  const showingNow = () => (menu.open ? (menu.level === 2 && menu.key ? [{ page: 'section', key: menu.key }] : []) : VIEW_PAGES[view]?.() ?? []);
+  function syncHide() {
+    if (!link) return;
+    const on = live && link.state === 'linked';
+    applyHideInApp(on ? hideTargets(showingNow(), ov().hideInApp, doc) : [], doc);
+  }
 
   // the palette role's watchers: a touch in the sidebar, the editor opening / closing, the editor's own changes
   function onSidebarTouch(e) {
@@ -431,6 +448,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     menu = menuStart();
     mode = next;
     if (mode === 'preview') trigger('role.preview'); else startPalette();
+    syncHide();
     settings?.redraw();
   }
   try {
@@ -454,7 +472,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     connectWifi: () => link.connectWebSocket(ESP_PANEL_WS_URL),
     disconnect: () => link.disconnect(),
     // refresh: a new label / kind changes no id, so the client sees no new shape
-    overridesChanged: () => { ovCache = null; link.refresh?.(); link.update(); },
+    overridesChanged: () => { ovCache = null; link.refresh?.(); link.update(); syncHide(); },
     sectionPanels: topPanels,
     titleOf,
     storage,
@@ -462,9 +480,11 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     win,
     renderSettings: () => settings?.redraw(),
     stop() {
+      live = false;
       if (mode === 'palette') stopPalette();
       leaveView();
       mode = null;
+      applyHideInApp([], doc);
       for (const off of offs) off();
       link.destroy();
       settings?.remove();

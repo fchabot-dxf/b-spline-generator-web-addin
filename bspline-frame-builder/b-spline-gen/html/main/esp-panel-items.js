@@ -20,12 +20,13 @@
  *     sections: { 'panel-skeleton': { hidden: ['density'], order: ['peakShape', ...], as: { density: 'number' }, labels: { peakShape: 'Peak' } } },
  *     editor: { artwork: { tools: {...}, layers: {...}, options: { draw: {...} } } },      (keyed by editor tab and tool)
  *     rules: { editorOpen: 'layers' },         (what the board shows when: main/esp-panel-rules.js ESP_PANEL_RULES)
- *     pins: ['peakShape', 'hold.alt', ...] }   (My controls, in order: main/esp-panel-pins.js; any control's key)
+ *     pins: ['peakShape', 'hold.alt', ...],    (My controls, in order: main/esp-panel-pins.js; any control's key)
+ *     hideInApp: { 'section:panel-band': true, tools: true } }  (main/esp-panel-hide.js; default off)
  * each entry applied over the generated default: `hidden` leaves a control out, `order` puts the listed ones first (in
  * that order, the rest after them in page order), `as` shows a slider as a number field (or a number with a min and a max
  * as a slider), `labels` gives a control a SHORT label (over the generated one; empty = the generated one). A control the
  * page no longer has is simply not there; nothing is rewritten. Older stored data is carried forward by
- * ESP_PANEL_OVERRIDES_MIGRATIONS (v1 -> v2 adds the empty editor and rules areas; v2 -> v3 the empty pins list; every
+ * ESP_PANEL_OVERRIDES_MIGRATIONS (v1 -> v2 adds the empty editor and rules areas; v2 -> v3 the empty pins list and hide-in-app switches; every
  * entry kept). A pin whose control the page does not have now is skipped on the board, never dropped from here.
  *
  * The items carry plain values (min / max / step / label ...). The client also takes a function or {bind} for those,
@@ -325,9 +326,9 @@ export function sectionItems(panel, key, overrides) {
 /** DECLARED: how older stored overrides are carried forward, one version at a time (nothing is dropped). */
 export const ESP_PANEL_OVERRIDES_MIGRATIONS = Object.freeze([
   Object.freeze({ id: 'v1-add-editor-and-rules', from: 1, run: (o) => ({ ...o, v: 2, editor: {}, rules: {} }) }),
-  Object.freeze({ id: 'v2-add-pins', from: 2, run: (o) => ({ ...o, v: 3, pins: [] }) }),
+  Object.freeze({ id: 'v2-add-pins-and-hide-in-app', from: 2, run: (o) => ({ ...o, v: 3, pins: [], hideInApp: {} }) }),
 ]);
-export const emptyOverrides = () => ({ v: ESP_PANEL_OVERRIDES_VERSION, sections: {}, editor: {}, rules: {}, pins: [] });
+export const emptyOverrides = () => ({ v: ESP_PANEL_OVERRIDES_VERSION, sections: {}, editor: {}, rules: {}, pins: [], hideInApp: {} });
 /** The editor pages an editor tab's entry holds (keyed by tab, then by page; Tool options by tool). */
 export const EDITOR_OVERRIDE_PAGES = Object.freeze(['tools', 'layers']);
 
@@ -370,6 +371,7 @@ function normalise(o) {
   }
   if (x.rules && typeof x.rules === 'object') for (const [id, page] of Object.entries(x.rules)) if (typeof page === 'string') out.rules[id] = page;
   if (Array.isArray(x.pins)) out.pins = [...new Set(x.pins.filter((k) => typeof k === 'string' && k))];
+  if (x.hideInApp && typeof x.hideInApp === 'object') for (const [id, on] of Object.entries(x.hideInApp)) if (on === true) out.hideInApp[id] = true;
   return out;
 }
 /** Where an entry lives: a section key (v1), or a path: ['editor', tab, 'tools' | 'layers'] / ['editor', tab, 'options', tool]. */
@@ -422,6 +424,12 @@ export function setPinned(o, key, on) {
   const n = normalise(o);
   n.pins = n.pins.filter((k) => k !== key);
   if (on) n.pins.push(key);
+  return n;
+}
+/** Turn a page's "hide in the app while the board shows it" switch on / off (main/esp-panel-hide.js). Pure. */
+export function setHideInApp(o, id, on) {
+  const n = normalise(o);
+  if (on) n.hideInApp[id] = true; else delete n.hideInApp[id];
   return n;
 }
 /** Move a pin up (-1) or down (+1) in My controls. Pure. */

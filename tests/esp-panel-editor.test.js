@@ -26,7 +26,7 @@ import { VECTOR_COLORS } from '../bspline-frame-builder/b-spline-gen/html/editor
 import { heldModifiers } from '../bspline-frame-builder/b-spline-gen/html/core/held-modifiers.js';
 import {
   CONTROL_WIDGETS, controlsIn, itemsOf, readControl, writeControl, actControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
-  setRuleTarget, ESP_PANEL_OVERRIDES_KEY, ESP_PANEL_OVERRIDES_VERSION, releaseHeldModifiers, ESP_PANEL_OVERRIDES_MIGRATIONS, setPinned, movePin,
+  setRuleTarget, ESP_PANEL_OVERRIDES_KEY, ESP_PANEL_OVERRIDES_VERSION, releaseHeldModifiers, ESP_PANEL_OVERRIDES_MIGRATIONS, setPinned, movePin, setHideInApp,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { editorPageItems, editorToolControls, toolOptionControls, editorPath, EDITOR_PAGES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-editor.js';
 import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-rules.js';
@@ -423,10 +423,10 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
     localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, JSON.stringify({ v: 1, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } } }));
     const o = loadOverrides();
     expect(ESP_PANEL_OVERRIDES_VERSION).toBe(3);
-    expect(o).toEqual({ v: 3, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } }, editor: {}, rules: {}, pins: [] });
+    expect(o).toEqual({ v: 3, sections: { 'panel-skeleton': { hidden: ['density'], labels: { peakShape: 'Peak' } } }, editor: {}, rules: {}, pins: [], hideInApp: {} });
   });
 
-  it('v2 stored data is carried to v3 by the declared migration: every v2 entry kept, the empty pins list added', () => {
+  it('v2 stored data is carried to v3 by the declared migration: every v2 entry kept, the empty pins list and hide-in-app switches added', () => {
     const v2 = {
       v: 2,
       sections: { 'panel-skeleton': { hidden: ['density'], order: ['symmetry'], as: { peakShape: 'number' }, labels: { peakShape: 'Peak' } } },
@@ -435,7 +435,7 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
     };
     localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, JSON.stringify(v2));
     expect(ESP_PANEL_OVERRIDES_MIGRATIONS.map((m) => m.from)).toEqual([1, 2]);
-    expect(loadOverrides()).toEqual({ ...v2, v: 3, pins: [] });
+    expect(loadOverrides()).toEqual({ ...v2, v: 3, pins: [], hideInApp: {} });
   });
 
   it('Settings lists every editor tab with its Tools, Layers and each tool\'s Tool options; a tick hides a tool on the board', async () => {
@@ -556,6 +556,89 @@ describe('My controls: pinned controls from any section or editor tool, on the f
     expect(mine(board).items.map((it) => it.id).slice(1)).toEqual(['pin:peakShape', 'pin:density']);
     document.querySelector('[data-esp-pin-row="density"] button[title="Unpin"]').click();
     expect(loadOverrides().pins).toEqual(['peakShape']);
+  });
+});
+
+describe('hide in the app while the board shows it (one table, one attribute; default off)', () => {
+  const HIDDEN = 'data-esp-hidden-in-app';
+  const hiddenNow = () => [...document.querySelectorAll(`[${HIDDEN}]`)];
+  const skeleton = () => document.querySelector('.cad-sidebar .panel.panel-skeleton');
+  const linkOn = async (section = 'panel-skeleton') => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    const p = document.querySelector(`.cad-sidebar .panel.${section}`);
+    p.querySelector(':scope > .panel-header').classList.remove('collapsed');
+    p.querySelector(':scope > .panel-body').classList.remove('hidden');
+    p.querySelector('input, select').dispatchEvent(new Event('focusin', { bubbles: true }));
+    s.connectWifi();
+    await linked(s);
+    return { board, s };
+  };
+
+  it('off by default: linked and showing a section, nothing in the app is hidden', async () => {
+    const { s } = await linkOn();
+    expect(s.focus).toBe('panel-skeleton');
+    expect(hiddenNow()).toEqual([]);
+    expect(loadOverrides().hideInApp).toEqual({});
+  });
+
+  it('a section switched on: hidden (display none) while linked and shown; back on every restore path, nothing else touched', async () => {
+    const restore = {
+      unlink: (s) => s.disconnect(),
+      'link drop': (s, board) => board.socket.onclose(),
+      'role change': (s) => s.setRole('preview'),
+      'switch off': (s) => { saveOverrides(setHideInApp(loadOverrides(), 'section:panel-skeleton', false)); s.overridesChanged(); },
+      'ESP off': () => stopEspPanel(),
+      'another section shown': (s) => { const p = document.querySelector('.cad-sidebar .panel.panel-band'); p.querySelector(':scope > .panel-header').classList.remove('collapsed'); p.querySelector(':scope > .panel-body').classList.remove('hidden'); $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true })); },
+    };
+    for (const [why, act] of Object.entries(restore)) {
+      localStorage.clear();
+      saveOverrides(setHideInApp(loadOverrides(), 'section:panel-skeleton', true));
+      const style = skeleton().getAttribute('style');
+      const pBefore = JSON.stringify(P);
+      const { board, s } = await linkOn();
+      expect(hiddenNow(), why).toEqual([skeleton()]);
+      expect(skeleton().getAttribute(HIDDEN)).toBe('gone');
+      expect(getComputedStyle(skeleton()).display, why).toBe('none');
+      act(s, board);
+      await tick(0);
+      expect(hiddenNow(), why).toEqual([]);
+      expect(getComputedStyle(skeleton()).display, why).not.toBe('none');
+      expect(skeleton().getAttribute('style'), why).toBe(style); // no inline style written
+      expect(JSON.stringify(P), why).toBe(pBefore);               // pure display: no state change
+      stopEspPanel();
+    }
+  });
+
+  it('the editor\'s tool bar and tool options row, switched on: hidden while the board shows the editor, back when it closes', async () => {
+    let ov = setHideInApp(loadOverrides(), 'tools', true);
+    ov = setHideInApp(ov, 'options', true);
+    saveOverrides(ov);
+    setEditorTab('brick');
+    const { s } = await linkOn();
+    expect(hiddenNow()).toEqual([]);
+    openEditor();
+    await tick(CHANGE_WAIT);
+    expect(s.view).toBe('editor');
+    expect(new Set(hiddenNow())).toEqual(new Set([$('editorToolbarBrick'), $('editorToolBar')]));
+    closeEditor();
+    await tick(CHANGE_WAIT);
+    expect(hiddenNow()).toEqual([]);
+  });
+
+  it('Settings lists a switch per page (every section, the tool bar, the tool options row, the canvas), all off; a tick stores it', async () => {
+    const { s } = await linkOn();
+    const box = $('espPanelHide');
+    box.open = true; box.dispatchEvent(new Event('toggle'));
+    const ids = [...document.querySelectorAll('[data-esp-hide]')].map((t) => t.dataset.espHide);
+    expect(ids).toEqual([...s.sectionPanels().map((p) => `section:${[...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header')}`), 'tools', 'options', 'canvas']);
+    expect([...document.querySelectorAll('[data-esp-hide]')].every((t) => !t.checked)).toBe(true);
+    const t = document.querySelector('[data-esp-hide="section:panel-skeleton"]');
+    t.checked = true; t.dispatchEvent(new Event('change'));
+    expect(loadOverrides().hideInApp).toEqual({ 'section:panel-skeleton': true });
+    expect(hiddenNow()).toEqual([skeleton()]);
   });
 });
 
