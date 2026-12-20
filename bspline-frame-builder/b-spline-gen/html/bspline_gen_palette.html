@@ -666,9 +666,8 @@
         <span style="font-size:18px; line-height:1;">📁</span>
         <span class="cad-nav-label">Projects</span>
       </button>
-      <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden fusion-only" id="btnPullFromFusion" title="Pull constrained sketch from Fusion">
-        <span style="font-size:18px; line-height:1;">🔄</span>
-        <span class="cad-nav-label">From Fusion</span>
+      <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden fusion-only" id="btnPullFromFusion" aria-label="Get Fusion edits" title="Bring this board's sketch and dimensions, as edited in Fusion, back into the app">
+        <span class="material-symbols-outlined" style="font-size:20px; line-height:1;">sync</span>
       </button>
       <button class="cad-btn cad-btn-secondary cad-nav-btn cad-nav-phone-hidden" data-desktop-only id="btnDownloadAddin" title="Download Fusion add-in">
         <span style="font-size:18px; line-height:1;">🧩</span>
@@ -774,7 +773,7 @@
         <div id="layerStackActions" class="layer-stack-actions">
           <div id="layerStackAddGrid" class="layer-stack-add-grid"></div>
           <span id="layerStackSummary" class="layer-stack-count"></span>
-          <button type="button" id="btnMainLayersPullFusion" class="cad-btn cad-btn-secondary layer-stack-action" title="Pull constrained sketch from Fusion">Pull Fusion 🔄</button>
+          <button type="button" id="btnMainLayersPullFusion" class="cad-btn cad-btn-secondary layer-stack-action" title="Bring this board's sketch and dimensions, as edited in Fusion, back into the app"><span data-pull-label>Get Fusion edits</span> 🔄</button>
         </div>
         <div id="layerStackList" class="layer-stack" role="list"></div>
         <div id="layerStackPark" hidden>
@@ -1617,7 +1616,7 @@
           <div style="font-size:11px; color:#666; margin-top:6px;">Removes what the add-in built (B-spline, artwork sketches, frame). Your own work stays.</div>
         </div>
         <!-- Fred: "a log of my actions and of the data model ... a json copied to clipboard" (core/action-log.js) -->
-        <div class="cad-panel-section">
+        <div class="cad-panel-section" id="btnCopyLogSection">
           <label class="cad-label">Log for Claude</label>
           <button type="button" id="btnCopyLog" class="cad-btn cad-btn-secondary" style="width:100%; height:34px;">Save log (.json)</button>
           <div style="font-size:11px; color:#666; margin-top:6px;">Your last actions + the drawing + this device's screen state: saved as a .json file (also copied). Attach or paste it in the chat.</div>
@@ -1638,20 +1637,18 @@
           <label class="cad-label">Fusion add-in</label>
           <div id="addinInstallLinks"></div>
         </div>
-        <div class="cad-panel-section">
+        <div class="cad-panel-section" id="settingsUndoRow">
           <label class="cad-label">Undo Limit</label>
           <div class="cad-nested-input" style="width:100%;">
             <input type="number" id="undo-limit" value="10" min="1" max="100">
           </div>
         </div>
 
-        <div class="cad-status-divider" style="margin: 12px 0;"></div>
-
         <!-- H13 HAPTICS: default ON on touch devices, persisted
              (core/haptics.js's own localStorage key) -- main/header-
              controls.js reads the checked default from isHapticEnabled()
              and writes back through setHapticEnabled() on change. -->
-        <div class="cad-panel-section">
+        <div class="cad-panel-section" id="settingsHapticRow">
           <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
             <input type="checkbox" id="hapticEnabled">
             <span>Haptic feedback</span>
@@ -1661,7 +1658,7 @@
         <!-- Fred 2026-10-16: DEFAULT OFF, a per-device preference (core/job-timeline-enabled.js's own localStorage
              key, same pattern as Haptic feedback above) -- main/header-controls.js reads/writes it. Off: the strip
              is hidden and the canvas keeps its full height; the saved timeline itself is untouched. -->
-        <div class="cad-panel-section">
+        <div class="cad-panel-section" id="settingsJobTimelineRow">
           <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
             <input type="checkbox" id="jobTimelineEnabled">
             <span>Job timeline</span>
@@ -1689,9 +1686,7 @@
           <div id="gamepadSettings" hidden></div>
         </div>
 
-        <div class="cad-status-divider" style="margin: 12px 0;"></div>
-
-        <div class="cad-panel-section">
+        <div class="cad-panel-section" id="settingsThickenRow">
           <label class="cad-label">Thicken Analysis</label>
           <div class="cad-slider-row">
             <input type="range" id="thickenYellowOffsetSlider" class="cad-slider" min="0.001" max="0.1" step="0.001"
@@ -1705,9 +1700,7 @@
           </div>
         </div>
 
-        <div class="cad-status-divider" style="margin: 12px 0;"></div>
-
-        <div class="cad-panel-section">
+        <div class="cad-panel-section" id="settingsShortcutsRow">
           <label class="cad-label">Keyboard Shortcuts</label>
           <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 11px;">
             <span style="opacity:0.7;">Node Edit (A)</span><kbd class="cad-status-text">A</kbd>
@@ -1716,9 +1709,7 @@
           </div>
         </div>
 
-        <div class="cad-status-divider" style="margin: 12px 0;"></div>
-
-        <div class="cad-panel-section">
+        <div class="cad-panel-section" id="settingsVersionRow">
           <label class="cad-label">Version</label>
           <!-- Relocated from the main header (H9: Fred, "the title could go
                away, if we had a splash screen for loading"). Same id, same

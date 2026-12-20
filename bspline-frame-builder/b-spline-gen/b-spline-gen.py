@@ -1775,6 +1775,145 @@ def _frame_builder_id(entity):
         return None
 
 
+def _read_board_params(des, namer):
+    """Every user parameter this board owns (namer.owns), keyed by its board-stripped name (namer.base); widthIn /
+    heightIn excluded (their own pull fields). A length is in inches (cm / 2.54); a UNITLESS one (the seed) is its
+    plain number. A read failure on one parameter never drops the rest. Shared by Pull and the change fingerprint."""
+    out = {}
+    for p in des.allParameters:
+        try:
+            name = p.name
+            if not namer.owns(name):
+                continue
+            base = namer.base(name)
+            if base in ('widthIn', 'heightIn'):
+                continue
+            out[base] = p.value if getattr(p, 'unit', None) == '' else p.value / 2.54
+        except Exception as e:
+            _log(f"boardParams read failed for a parameter: {e}")
+    return out
+
+
+PULL_FINGERPRINT_ATTR = ('Bspline', 'pullFingerprint')
+_FP_CURVE_KINDS = ('sketchLines', 'sketchCircles', 'sketchArcs', 'sketchFittedSplines', 'sketchFixedSplines',
+                   'sketchControlPointSplines', 'sketchEllipses', 'sketchEllipticalArcs', 'sketchConicCurves')
+
+
+def _fp_curve_points(kind, c):
+    """A curve's key points in inches: a line's two ends, any other curve its evaluator at 0 / 1/2 / 1 of its
+    parameter range. A curve that cannot be read contributes nothing (never raises)."""
+    try:
+        if kind == 'sketchLines':
+            pts = [c.startSketchPoint.geometry, c.endSketchPoint.geometry]
+        else:
+            ev = c.geometry.evaluator
+            ok, t0, t1 = ev.getParamExtents()
+            pts = []
+            for f in (0.0, 0.5, 1.0):
+                ok, pt = ev.getPointAtParameter(t0 + (t1 - t0) * f)
+                if ok:
+                    pts.append(pt)
+        return [(round(p.x / 2.54, 5), round(p.y / 2.54, 5)) for p in pts]
+    except Exception:
+        return []
+
+
+def fusion_fingerprint(des, scope, sketch):
+    """A short hash of what Pull from Fusion would read for this board: its owned parameter values (1e-6) and the
+    target sketch's curve geometry (type + key points to 1e-5 in, in collection order). Equal fingerprints = nothing
+    changed in Fusion since it was stored (at the end of a Send). Read-only."""
+    import hashlib
+    params = {k: round(float(v), 6) for k, v in sorted(_read_board_params(des, scope.namer).items())}
+    curves = []
+    if sketch is not None:
+        for kind in _FP_CURVE_KINDS:
+            try:
+                coll = getattr(sketch.sketchCurves, kind)
+            except Exception:
+                continue
+            for c in coll:
+                curves.append([kind, _fp_curve_points(kind, c)])
+    blob = json.dumps([params, curves], sort_keys=True, separators=(',', ':'))
+    return hashlib.sha1(blob.encode('utf-8')).hexdigest()[:16]
+
+
+def _store_pull_fingerprint(des, data):
+    """End of a successful Send: store the fingerprint on the board component (the root for the legacy board), so
+    'pull_sketch_available' can tell 'nothing changed since your last Send'. Never raises."""
+    try:
+        scope, sk = _find_pull_sketch(des, data)
+        fp = fusion_fingerprint(des, scope, sk)
+        attrs = scope.host.attributes
+        item = attrs.itemByName(*PULL_FINGERPRINT_ATTR)
+        if item is not None:
+            item.value = fp
+        else:
+            attrs.add(*PULL_FINGERPRINT_ATTR, fp)
+        return fp
+    except Exception as e:
+        _log(f'pull fingerprint not stored (Send unaffected): {e}')
+        return None
+
+
+def _stored_pull_fingerprint(scope):
+    try:
+        item = scope.host.attributes.itemByName(*PULL_FINGERPRINT_ATTR)
+        return item.value if item is not None else None
+    except Exception:
+        return None
+
+
+def _find_pull_sketch(des, data):
+    """The ONE sketch selection Pull from Fusion and its availability check share: scoped to the project's own board
+    (`data['board']`, resolved like a replace), the sketch being edited, else a selected one, else the best-named one
+    on this board -- a sketch of ANOTHER board is never used. Returns (scope, sketch or None); reads nothing else."""
+    scope = _resolve_send_scope(des, 'replace', board_of(data or {}), {})
+
+    def _owned(sk):
+        try:
+            return scope.owns(sk.parentComponent)
+        except Exception:
+            return False
+
+    target_sketch = None
+    # 1. Check if user is actively in sketch edit mode -- only if that sketch is this board's own
+    try:
+        active_obj = app.activeEditObject
+        if active_obj and isinstance(active_obj, adsk.fusion.Sketch) and _owned(active_obj):
+            target_sketch = active_obj
+    except Exception:
+        pass
+
+    # 2. Check UI selection -- same board-ownership check
+    if not target_sketch and app.userInterface:
+        try:
+            for i in range(app.userInterface.activeSelections.count):
+                ent = app.userInterface.activeSelections.item(i).entity
+                if isinstance(ent, adsk.fusion.Sketch) and _owned(ent):
+                    target_sketch = ent
+                    break
+        except Exception:
+            pass
+
+    # 3. Scan sketches on THIS BOARD only (scope.owns) -- root + its own occurrences, never another board's
+    if not target_sketch:
+        all_sketches = [sk for sk in des.rootComponent.sketches if _owned(sk)]
+        for occ in des.rootComponent.allOccurrences:
+            if not scope.owns(occ.component):
+                continue
+            for sk in occ.component.sketches:
+                all_sketches.append(sk)
+        if all_sketches:
+            for sk in reversed(all_sketches):
+                nl = sk.name.lower()
+                if any(k in nl for k in ['se15', 'carved', 'artwork', 'drawing', 'lattice', 'slot', 'track']):
+                    target_sketch = sk
+                    break
+            if not target_sketch:
+                target_sketch = all_sketches[-1]
+    return scope, target_sketch
+
+
 class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
     def __init__(self):
         super().__init__()
@@ -2025,6 +2164,16 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 if pal:
                     pal.sendInfoToHTML('sketch_pulled', json.dumps(res, default=str))
 
+            # ── pull_sketch_available — is there anything for the Pull button to get? (cheap, read-only) ─────
+            elif action == 'pull_sketch_available':
+                try:
+                    avail_data = json.loads(htmlArgs.data or '{}')
+                except Exception:
+                    avail_data = {}
+                pal = ui.palettes.itemById(PALETTE_ID)
+                if pal:
+                    pal.sendInfoToHTML('pull_availability', json.dumps(self._handle_pull_available(avail_data), default=str))
+
             # ── ping — bridge health check ────────────────────────────────────
             elif action == 'ping':
                 # Silenced to prevent refresh loop
@@ -2099,6 +2248,32 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
         except Exception as e:
             _log(f'CLEAR DESIGN could not report back: {e}')
 
+    def _handle_pull_available(self, data=None):
+        """Cheap, read-only: would Pull from Fusion find a sketch for THIS project's board? Same board scoping and
+        sketch selection as _handle_pull_sketch (_find_pull_sketch); reads no curves and no parameters.
+        Reply {available, sketchName, reason, scope}; reason: 'no_design' | 'unchanged' (the fingerprint stored at the last Send still matches) | 'no_sketch' (neither the tagged board nor
+        the root fallback _resolve_send_scope uses holds one) | None; scope: 'board' (the tagged board) | 'root'."""
+        res = {'available': False, 'sketchName': None, 'reason': None, 'scope': None}
+        try:
+            des = _active_design()
+            if not des:
+                res['reason'] = 'no_design'
+                return res
+            scope, sk = _find_pull_sketch(des, data)
+            res['scope'] = 'board' if scope.is_board else 'root'
+            if sk is not None:
+                res['available'], res['sketchName'] = True, sk.name
+                stored = _stored_pull_fingerprint(scope)
+                # nothing stored (an older add-in's Send, a hand-drawn root sketch): never blocked
+                if stored and stored == fusion_fingerprint(des, scope, sk):
+                    res['available'], res['reason'] = False, 'unchanged'
+            else:
+                res['reason'] = 'no_sketch'
+        except Exception as e:
+            _log(f'pull availability failed: {e}')
+            res['reason'] = 'no_design'
+        return res
+
     def _handle_pull_sketch(self, data=None):
         """Extracts evaluated/solved sketch curves from the active or latest Fusion sketch, SCOPED TO THE PROJECT'S
         OWN BOARD (Send targets' BoardScope/BoardNamer, board_scope.py -- `data['board']`, resolved like a replace:
@@ -2131,71 +2306,16 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             if not des:
                 raise RuntimeError('No active Fusion design found.')
 
-            scope = _resolve_send_scope(des, 'replace', board_of(data), {})
+            scope, target_sketch = _find_pull_sketch(des, data)
             namer = scope.namer
-
-            def _owned(sk):
-                try:
-                    return scope.owns(sk.parentComponent)
-                except Exception:
-                    return False
-
-            target_sketch = None
-            # 1. Check if user is actively in sketch edit mode -- only if that sketch is this board's own
-            try:
-                active_obj = app.activeEditObject
-                if active_obj and isinstance(active_obj, adsk.fusion.Sketch) and _owned(active_obj):
-                    target_sketch = active_obj
-            except Exception:
-                pass
-
-            # 2. Check UI selection -- same board-ownership check
-            if not target_sketch and app.userInterface:
-                try:
-                    for i in range(app.userInterface.activeSelections.count):
-                        ent = app.userInterface.activeSelections.item(i).entity
-                        if isinstance(ent, adsk.fusion.Sketch) and _owned(ent):
-                            target_sketch = ent
-                            break
-                except Exception:
-                    pass
-
-            # 3. Scan sketches on THIS BOARD only (scope.owns) -- root + its own occurrences, never another board's
-            if not target_sketch:
-                all_sketches = [sk for sk in des.rootComponent.sketches if _owned(sk)]
-                for occ in des.rootComponent.allOccurrences:
-                    if not scope.owns(occ.component):
-                        continue
-                    for sk in occ.component.sketches:
-                        all_sketches.append(sk)
-                if all_sketches:
-                    for sk in reversed(all_sketches):
-                        nl = sk.name.lower()
-                        if any(k in nl for k in ['se15', 'carved', 'artwork', 'drawing', 'lattice', 'slot', 'track']):
-                            target_sketch = sk
-                            break
-                    if not target_sketch:
-                        target_sketch = all_sketches[-1]
 
             if not target_sketch:
                 raise RuntimeError('No sketch found on this board in the active Fusion design.')
 
             result['sketchName'] = target_sketch.name
 
-            # step (b): every length-type param this board owns, board-prefix stripped (widthIn/heightIn excluded --
-            # already their own top-level fields). A read failure on one param never drops the rest.
-            for p in des.allParameters:
-                try:
-                    name = p.name
-                    if not namer.owns(name):
-                        continue
-                    base = namer.base(name)
-                    if base in ('widthIn', 'heightIn'):
-                        continue
-                    # a length is in cm (/2.54 -> inches); a UNITLESS one (the seed) is its plain number, never /2.54
-                    result['boardParams'][base] = p.value if getattr(p, 'unit', None) == '' else p.value / 2.54
-                except Exception as e:
-                    _log(f"boardParams read failed for a parameter: {e}")
+            # step (b): every length-type param this board owns, board-prefix stripped (_read_board_params)
+            result['boardParams'] = _read_board_params(des, namer)
 
             w_param = des.allParameters.itemByName(namer.name('widthIn'))
             h_param = des.allParameters.itemByName(namer.name('heightIn'))
@@ -2863,6 +2983,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                     frame_error = send_frame_error(frame_result)
                     if frame_error:
                         _log(f'SEND: the frame failed -- {frame_error}')
+                _store_pull_fingerprint(des, {'board': board})  # Get Fusion edits: what Fusion holds NOW, after the build
                 importing_done = True
                 _send_stage('fusionFinalize', is_preview)
                 _send_progress('Finalizing Import...')
