@@ -20,9 +20,16 @@
  *            Every Palette page starts with a "Menu" row: the MENU (main/esp-panel-menu.js) browses the sidebar on the
  *            board (branches -> sections -> a section's controls, Back at each level); a section picked there is a touch
  *            on it (touchSection). A board value / tap is never taken for the user touching the sidebar (byBoard).
+ *            A "Mine" page first: the user's pinned controls (main/esp-panel-pins.js; the overrides' `pins`, set in Settings).
+ *   canvas   while the 2D editor is open, the editor's drawing canvas as a picture on the board (main/esp-panel-canvas.js:
+ *            its SVG drawn fitted, again after each change, one picture in flight); a finger stroke on it is replayed as
+ *            touch pointer events on the canvas, so the active tool draws exactly as for a hand. Editor closed: the preview.
  *   auto     phone-size screen (the app's own breakpoints, editor/breakpoints.js) -> preview, otherwise -> palette.
+ * HIDE IN THE APP (main/esp-panel-hide.js ESP_HIDE_IN_APP, switches in the overrides' `hideInApp`, all off by default): a
+ * page the board shows can be hidden in the app meanwhile (display only); back on unlink, link drop, role change, switch
+ * off and ESP off (syncHide).
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
- * overrides): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
+ * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
  */
 import { mountPanelProfile } from './esp-panel-vendor/panelProfile.js';

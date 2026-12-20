@@ -354,7 +354,9 @@ describe('(d) off: nothing loads, listens or changes', () => {
     const files = [...seen].map((f) => f.replace(/\\/g, '/'));
     expect(files.some((f) => f.endsWith('/main/header-controls.js'))).toBe(true);
     expect(files.some((f) => f.endsWith('/main/esp-panel-switch.js'))).toBe(true);
-    expect(files.filter((f) => /\/main\/esp-panel(-items|-settings)?\.js$|esp-panel-vendor/.test(f))).toEqual([]);
+    // every panel module (the link, its Menu / pins / hide / canvas / rules / editor pages, Settings, the vendored client),
+    // only the switch itself is loaded at start
+    expect(files.filter((f) => /\/main\/esp-panel(?!-switch\.js)[^/]*\.js$|esp-panel-vendor/.test(f))).toEqual([]);
   });
 
   it('the preview\'s loop calls no hook until one is set, and stopping the panel takes it away', async () => {
