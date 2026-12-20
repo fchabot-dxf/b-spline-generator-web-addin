@@ -6,6 +6,7 @@
  *   - The app-refresh (cache-bust) button.
  *   - The "Random seed" button.
  *   - The Settings panel's "Haptic feedback" toggle.
+ *   - The Settings panel's "Connect ESP panel" switch (main/esp-panel-switch.js; the panel modules load only when on).
  *
  * Takes onGenerate / onFusionApply as injected callbacks so the export
  * pipeline lives in its own module — header-controls just translates
@@ -23,6 +24,7 @@ import { pullSketchFromFusion } from '../core/fusion-bridge.js';
 import { offeredSendTargets } from './send-targets.js';
 import { DOWNLOAD_FORMATS, DOWNLOAD_MENU_ID, downloadItemId } from './download-menu.js';
 import { bindAddinDownloadButton, renderAddinInstallSection } from './addin-download.js';
+import { bindEspPanelSwitch } from './esp-panel-switch.js';
 
 export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStl, onDownloadSvg, onWizardCancel }) {
     // Fusion: the one Send. The website: the Download ▾ menu (STEP opens the export dialog, as this button did before)
@@ -103,6 +105,9 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
             renderJobStrips();
         });
     }
+
+    // the ESP panel: DEFAULT OFF; main/esp-panel-switch.js imports the panel modules only once it is on
+    bindEspPanelSwitch(preview);
 }
 
 /** The header's ONE menu mechanism (the Send ▾ menu, the website's Download ▾ menu): `items` ({ id, label, title }) as
