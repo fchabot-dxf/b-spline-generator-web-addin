@@ -336,3 +336,30 @@ describe('(f) dead zone', () => {
     expect(wheels[0]).toBeLessThan(0); // stick up = zoom in (the wheel's negative deltaY)
   });
 });
+
+describe('(g) right stick sideways pans (Fred 2026-12-20)', () => {
+  it('outside the editor: the 3D view pans sideways (panBy), it does not turn or zoom', async () => {
+    loadBody();
+    const canvas = document.createElement('canvas');
+    document.body.appendChild(canvas);
+    const wheels = [];
+    canvas.addEventListener('wheel', (e) => wheels.push(e.deltaY));
+    const preview = { _canvas: canvas, orbitBy: vi.fn(), panBy: vi.fn() };
+    await start({ preview });
+    setPad({ axes: [0, 0, 0.9, 0] }); frame(); frame();
+    expect(preview.panBy).toHaveBeenCalled();
+    const [dx, dy] = preview.panBy.mock.calls.at(-1);
+    expect(dx).toBeGreaterThan(0);
+    expect(dy).toBe(0);
+    expect(preview.orbitBy).not.toHaveBeenCalled();
+    expect(wheels).toEqual([]);
+  });
+
+  it('is one declared, reassignable action on the right stick X by default', async () => {
+    const M = await import('../bspline-frame-builder/b-spline-gen/html/core/gamepad-map.js');
+    const a = M.GAMEPAD_ACTIONS.find((x) => x.id === 'panSide');
+    expect(a && a.kind).toBe('axis');
+    expect(M.DEFAULT_GAMEPAD_MAP.panSide).toEqual({ axis: 2 });
+    expect(M.resolveGamepadMap({ panSide: { axis: 0 } }).panSide).toEqual({ axis: 0 });
+  });
+});
