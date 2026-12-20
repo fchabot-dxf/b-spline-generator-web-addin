@@ -408,7 +408,7 @@ describe('the preview on the board', () => {
     const link = {
       state: 'linked', device: { screen: { w: 240, h: 320 } }, imageSize: () => [232, 258], image: vi.fn(),
       placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(),
-      pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })),
+      pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })), connectControl: () => ({ remove: vi.fn() }),
     };
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
     startEspPanel({ preview, container: $('espPanelSettings'), mount: () => link });
@@ -438,32 +438,36 @@ describe('the preview on the board', () => {
 });
 
 describe('Settings > Connect ESP panel', () => {
-  it('the switch is declared in the Settings markup, its box empty until on; the status line reads onStatus', async () => {
+  it('the switch is declared in the Settings markup, its box empty until on; then the client\'s connect control (esp32-lab 5b63502), our words', async () => {
     expect($('espPanelEnabled').type).toBe('checkbox');
     expect($('espPanelEnabled').closest('#settings-panel')).not.toBeNull();
     expect($('espPanelSettings').children.length).toBe(0);
-    const link = {
-      state: 'off', placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(),
-      connectBluetooth: vi.fn(), connectWebSocket: vi.fn(), disconnect: vi.fn(), imageSize: () => null, image: vi.fn(),
-      pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })),
-    };
-    let onStatus = null;
-    startEspPanel({ container: $('espPanelSettings'), mount: (_p, _a, o) => { onStatus = o.onStatus; return link; } });
-    expect($('espPanelStatus').textContent).toBe('Status: off');
-    onStatus({ state: 'busy', message: 'held by Sketch Studio (sketch-studio) over wifi for 300 s' });
-    expect($('espPanelStatus').textContent).toBe('Status: busy: held by Sketch Studio (sketch-studio) over wifi for 300 s');
-    onStatus({ state: 'linked', message: '', transport: 'bluetooth' });
-    expect($('espPanelStatus').textContent).toBe('Status: connected (Bluetooth)');
-    $('espPanelConnectWifi').click();
-    expect(link.connectWebSocket).toHaveBeenCalledWith('ws://esp32-lab.local:82/panel');
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    const control = () => $('espPanelConnect').querySelector('.esp-connect');
+    expect(control().dataset.state).toBe('off');
+    expect(control().querySelector('.esp-connect-text').textContent).toBe('ESP panel: off');
+    // the old hand-made buttons are gone: the control is the one connect UI in Settings
+    for (const id of ['espPanelStatus', 'espPanelConnectBt', 'espPanelConnectWifi', 'espPanelDisconnect']) expect($(id), id).toBeNull();
+    const button = () => control().querySelector('.esp-connect-button');
+    expect(button().textContent).toBe('Connect');
+    button().click(); // an http page: the client picks Wi-Fi, our board address
+    expect(board.socket.url).toBe('ws://esp32-lab.local:82/panel');
+    await linked(s);
+    expect(control().querySelector('.esp-connect-text').textContent).toBe('ESP panel: linked (Wi-Fi)');
+    expect(button().textContent).toBe('Disconnect');
+    button().click();
+    await tick(0);
+    expect(s.status.state).toBe('off');
     expect($('espPanelSettings').textContent).toContain('only works from an http:// page');
   });
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 1c54ca4)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 5b63502)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('1c54ca4');
+    expect(readme).toContain('5b63502');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);

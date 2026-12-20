@@ -172,7 +172,7 @@ async function runEspSidebar() {
       await js(`(async () => { ${SESSION}.setRole('palette'); return 1; })()`);
       await settle(400);
       const g0 = await jsJSON(MEASURE);
-      await js(`(async () => { document.getElementById('espPanelDisconnect').click(); return 1; })()`);
+      await js(`(async () => { document.querySelector('#espPanelConnect .esp-connect-button').click(); return 1; })()`); // the client's connect control: Disconnect while linked
       await settle(600); await sleep(1500);
       const g = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_g_restored`);

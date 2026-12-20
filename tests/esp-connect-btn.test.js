@@ -1,0 +1,209 @@
+/**
+ * The ESP panel's connect UI (Fred: "make a simple way to connect"; one common connect button across his apps, built into
+ * the client: esp32-lab 51eb500). The header holds the client's compact link.connectButton -- ONLY while Settings >
+ * "Connect ESP panel" is on (main/esp-panel.js ESP_HEADER_CONNECT); Settings keeps the client's full link.connectControl
+ * in place of the old hand-made Bluetooth / Wi-Fi / Disconnect buttons. Both follow the one link state.
+ *
+ * The real palette markup (header, sidebar, Settings), the real vendored client, a fake board on a fake WebSocket that
+ * answers like the device (as tests/esp-panel*.test.js): nothing goes to esp32-lab.local.
+ */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
+import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
+
+const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+const HEADER = HTML.slice(HTML.indexOf('<header class="cad-navbar">'), HTML.indexOf('</header>') + 9);
+const SIDEBAR = HTML.slice(HTML.indexOf('<aside class="cad-sidebar">'), HTML.indexOf('</aside>', HTML.indexOf('<aside class="cad-sidebar">')) + 8);
+const SETTINGS = HTML.slice(HTML.indexOf('<div id="settings-panel-overlay"'), HTML.indexOf('<!-- SVG Editor Modal'));
+const WS_URL = 'ws://esp32-lab.local:82/panel';
+const HOLDER = { app: { id: 'sketch-studio', name: 'Sketch Studio' }, via: 'wifi', for_s: 300 };
+const AUTO_KEY = `espPanel.${ESP_PANEL_APP.id}.auto`;
+
+const $ = (id) => document.getElementById(id);
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn) => { for (let i = 0; i < 250 && !fn(); i++) await tick(20); await tick(0); };
+/** The header's connect button (the client's compact control in its slot), and Settings' full control. */
+const head = () => $('espHeaderConnect')?.querySelector('.esp-connect');
+const headBtn = () => head()?.querySelector('.esp-connect-button');
+const word = () => headBtn()?.querySelector('.esp-connect-word')?.textContent;
+const ctl = () => $('espPanelConnect')?.querySelector('.esp-connect');
+const ctlButtons = () => [...ctl().querySelectorAll('button')].map((b) => b.textContent);
+
+/** A fake board on a fake WebSocket. mode 'ok': answers hello like the device; 'busy': another app holds it (SPEC 8.3:
+ *  error busy + holder, unless the hello takes it); 'silent': the socket never opens (a board that is not there yet). */
+function fakeBoard(mode = 'ok') {
+  const board = { sent: [], sockets: [], mode };
+  class FakeWS {
+    constructor(url) { this.url = url; board.sockets.push(this); if (board.mode !== 'silent') setTimeout(() => this.onopen?.(), 0); }
+    send(data) {
+      if (typeof data !== 'string') return;
+      for (const line of data.split('\n').filter(Boolean)) {
+        const m = JSON.parse(line);
+        board.sent.push(m);
+        if (m.t !== 'hello') continue;
+        const reply = board.mode === 'busy' && !m.take
+          ? { t: 'error', code: 'busy', msg: 'held by Sketch Studio (sketch-studio) over wifi for 300 s', holder: HOLDER }
+          : { t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 };
+        setTimeout(() => this.onmessage?.({ data: JSON.stringify(reply) }), 0);
+      }
+    }
+    close() { setTimeout(() => this.onclose?.(), 0); }
+  }
+  board.WS = FakeWS;
+  board.hellos = () => board.sent.filter((m) => m.t === 'hello');
+  return board;
+}
+const start = (mode = 'ok') => {
+  const board = fakeBoard(mode);
+  vi.stubGlobal('WebSocket', board.WS);
+  const s = startEspPanel({ container: $('espPanelSettings') });
+  return { board, s };
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  window.togglePanel = vi.fn();
+  document.body.innerHTML = HEADER + SIDEBAR + SETTINGS;
+  initSidebarTabs();
+});
+afterEach(() => { stopEspPanel(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('the header connect button: shown only while "Connect ESP panel" is on', () => {
+  it('off (the default): no connect button, nothing loaded, the header exactly as the markup has it', async () => {
+    const before = [...document.querySelector('.cad-navbar-actions').children].map((e) => e.outerHTML);
+    const load = vi.fn();
+    bindEspPanelSwitch(null, { load });
+    await tick(0);
+    expect(load).not.toHaveBeenCalled();
+    expect($('espHeaderConnect')).toBeNull();
+    expect(document.querySelector('.esp-connect')).toBeNull();
+    expect([...document.querySelector('.cad-navbar-actions').children].map((e) => e.outerHTML)).toEqual(before);
+  });
+
+  it('on: the client\'s compact button (small, outline) with the header\'s buttons, before Settings; off again: gone', async () => {
+    vi.stubGlobal('WebSocket', fakeBoard().WS);
+    localStorage.setItem(ESP_PANEL_ENABLED_KEY, '1');
+    bindEspPanelSwitch(null);
+    await until(() => head());
+    const slot = $('espHeaderConnect');
+    expect(slot.parentElement).toBe(document.querySelector('.cad-navbar-actions'));
+    expect(slot.nextElementSibling).toBe($('settings-btn'));
+    expect(head().classList.contains('esp-connect-compact')).toBe(true);
+    expect(head().dataset).toMatchObject({ size: 'small', look: 'outline', state: 'off' });
+    expect(headBtn().querySelector('.esp-connect-dot')).not.toBeNull();
+    expect(word()).toBe('Connect');
+    $('espPanelEnabled').click(); // untick
+    expect($('espHeaderConnect')).toBeNull();
+    expect(document.querySelector('.esp-connect')).toBeNull();
+  });
+});
+
+describe('one tap: the client connects, the way it picks', () => {
+  it('on this http page a tap goes by Wi-Fi to our board address; linked = "Board"', async () => {
+    const { board, s } = start();
+    expect(location.protocol).toBe('http:');
+    headBtn().click();
+    expect(board.sockets.at(-1).url).toBe(WS_URL);
+    await until(() => s.status.state === 'linked');
+    expect(s.status.transport).toBe('websocket');
+    expect(word()).toBe('Board');
+    expect(headBtn().title).toContain('ESP panel: linked (Wi-Fi)');
+  });
+
+  it('a tap while linked disconnects, and the next visit does not reconnect until the next connect', async () => {
+    let { board, s } = start();
+    headBtn().click();
+    await until(() => s.status.state === 'linked');
+    headBtn().click();
+    await tick(0);
+    expect(s.status.state).toBe('off');
+    expect(word()).toBe('Connect');
+    expect(localStorage.getItem(AUTO_KEY)).toBe('0');
+    stopEspPanel();
+    ({ board, s } = start());
+    await tick(50);
+    expect(board.sockets.length).toBe(0);
+  });
+
+  it('after a link, the next visit links by itself (the client\'s autoConnect), once', async () => {
+    let { board, s } = start();
+    headBtn().click();
+    await until(() => s.status.state === 'linked');
+    stopEspPanel();                           // destroy() goes through the client's disconnect;
+    localStorage.setItem(AUTO_KEY, '1');      // closing the page does not
+    ({ board, s } = start());
+    await until(() => s.status.state === 'linked');
+    expect(s.status.state).toBe('linked');
+    expect(board.sockets.length).toBe(1);     // the profile and the session both call autoConnect: one link
+    expect(word()).toBe('Board');
+  });
+
+  it('a tap while connecting stops it', async () => {
+    const { s } = start('silent');
+    headBtn().click();
+    expect(word()).toBe('Connecting…');
+    headBtn().click();
+    await tick(0);
+    expect(s.status.state).toBe('off');
+    expect(word()).toBe('Connect');
+  });
+});
+
+describe('the header and Settings show the same link state; Settings keeps the full control', () => {
+  it('off / connecting / linked / busy / lost: the same state in both, the header\'s word, Settings\' buttons', async () => {
+    const same = () => { expect(head().dataset.state).toBe(ctl().dataset.state); expect(ctl().dataset.state).toBe(startS.status.state); };
+    const { board, s: startS } = start('silent');
+    same();
+    expect(ctlButtons()[0]).toBe('Connect');
+    expect(ctl().querySelector('.esp-connect-text').textContent).toBe('ESP panel: off');
+    headBtn().click();                                         // connecting, from the header
+    same();
+    expect(word()).toBe('Connecting…');
+    expect(ctlButtons()).toEqual(['Stop']);
+    ctl().querySelector('.esp-connect-button').click();       // Stop, from Settings: the header follows
+    await tick(0);
+    same();
+    expect(word()).toBe('Connect');
+    board.mode = 'ok';
+    ctl().querySelector('.esp-connect-button').click();       // Connect, from Settings
+    await until(() => startS.status.state === 'linked');
+    same();
+    expect(word()).toBe('Board');
+    expect(ctlButtons()).toEqual(['Disconnect']);
+    board.sockets.at(-1).onclose();                            // the board drops: the client retries
+    await until(() => startS.status.state === 'lost');
+    same();
+    expect(word()).toBe('Retrying…');
+    expect(ctlButtons()).toEqual(['Stop']);
+    headBtn().click();                                         // stop, from the header
+    await tick(0);
+    board.mode = 'busy';
+    headBtn().click();
+    await until(() => startS.status.state === 'busy');
+    same();
+    expect(word()).toBe('Take over');
+    expect(headBtn().title).toContain('in use by Sketch Studio');
+    expect(ctlButtons()).toEqual(['Take over']);
+    expect(board.hellos().every((h) => !h.take)).toBe(true);  // asking never takes it
+  });
+
+  it('Take over is a deliberate tap (header or Settings): the hello takes it and it links', async () => {
+    const { board, s } = start('busy');
+    headBtn().click();
+    await until(() => s.status.state === 'busy');
+    headBtn().click(); // Take over
+    await until(() => s.status.state === 'linked');
+    expect(board.hellos().at(-1).take).toBe(true);
+    expect(ctl().dataset.state).toBe('linked');
+  });
+
+  it('with Bluetooth in the browser, Settings also offers our "Connect (Bluetooth)" (the header stays one button)', () => {
+    vi.stubGlobal('navigator', { ...navigator, bluetooth: { requestDevice: vi.fn(() => new Promise(() => {})), getDevices: async () => [] } });
+    start();
+    expect(ctlButtons()).toEqual(['Connect', 'Connect (Bluetooth)']);
+    expect(head().querySelectorAll('button').length).toBe(1);
+  });
+});

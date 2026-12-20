@@ -1,7 +1,11 @@
 /**
  * main/esp-panel-settings.js -- what Settings > "Connect ESP panel" shows once the switch is on (the box
- * #espPanelSettings under it, bspline_gen_palette.html): the link's status line (onStatus: connected / busy: held by
- * ... / off), Connect over Bluetooth or Wi-Fi, Disconnect, the board's ROLE (main/esp-panel.js ESP_PANEL_ROLES), and
+ * #espPanelSettings under it, bspline_gen_palette.html): the client's full connect control (#espPanelConnect:
+ * link.connectControl, esp32-lab 51eb500 panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
+ * words and one button for the state: Connect (the client picks the way: Bluetooth on an https page, Wi-Fi on http), a
+ * small Connect (Bluetooth) on http, Stop, Disconnect, Take over when another app holds the board; styled to the app's look
+ * by the .esp-connect rules in bspline_gen_palette.html; the header's compact connect button follows the same link), the
+ * board's ROLE (main/esp-panel.js ESP_PANEL_ROLES), and
  * per sidebar section the list of its controls with a show / hide tick and up / down (the user's overrides,
  * main/esp-panel-items.js ESP_PANEL_OVERRIDES), and a short board label field per control (max 40 characters); the
  * same lists per EDITOR tab (its Tools, its Layers, each tool's Tool options: main/esp-panel-editor.js); and "Board
@@ -19,20 +23,6 @@ import { EDITOR_TABS } from './editor-tabs.js';
 import { editorPageControls, editorPath, toolsWithOptions } from './esp-panel-editor.js';
 import { ESP_PANEL_RULES, ESP_PANEL_PAGES, ruleTarget } from './esp-panel-rules.js';
 
-/** The status line's words for an onStatus state. */
-export function statusText(s) {
-  const how = s.transport === 'bluetooth' ? 'Bluetooth' : s.transport === 'websocket' ? 'Wi-Fi' : '';
-  switch (s.state) {
-    case 'linked': return `connected${how ? ` (${how})` : ''}`;
-    case 'busy': return `busy: ${s.message || 'held by another app'}`;
-    case 'taken': return `taken: ${s.message || 'another app took the board'}`;
-    case 'connecting': return `connecting${s.message ? ` (${s.message})` : ''}`;
-    case 'lost': return `lost, retrying${s.message ? ` (${s.message})` : ''}`;
-    case 'version': return s.message || 'version mismatch';
-    default: return `off${s.message ? ` (${s.message})` : ''}`;
-  }
-}
-
 const TOUCH = 'min-height:28px;'; // AGENTS.md: touch targets >= 28 px
 const NOTE = 'font-size:11px; color:#666; margin-top:6px;';
 const WRAP = 'min-width:0; overflow-wrap:anywhere;'; // a long control name wraps onto a second line, never clipped (the panel is 320 px)
@@ -40,16 +30,12 @@ const WRAP = 'min-width:0; overflow-wrap:anywhere;'; // a long control name wrap
 export function renderEspPanelSettings(container, session) {
   const doc = container.ownerDocument;
   const el = (tag, props = {}, ...kids) => { const n = doc.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
-  const btn = (id, text, onclick) => el('button', { type: 'button', id, className: 'cad-btn cad-btn-secondary', textContent: text, onclick, style: `${TOUCH} flex:1 1 auto;` });
 
-  const statusEl = el('div', { id: 'espPanelStatus', style: 'font-size:12px; margin:6px 0;' });
+  // the client's full connect control (the same in every app): its dot, words and button, redrawn by the client on each state
+  const connectBox = el('div', { id: 'espPanelConnect', style: 'margin:6px 0;' });
+  const connect = session.connectControl(connectBox);
   const hasBt = !!doc.defaultView?.navigator?.bluetooth;
   const https = doc.defaultView?.location?.protocol === 'https:';
-  const bt = btn('espPanelConnectBt', 'Connect (Bluetooth)', () => session.connectBluetooth());
-  bt.disabled = !hasBt;
-  const wifi = btn('espPanelConnectWifi', 'Connect (Wi-Fi)', () => session.connectWifi());
-  wifi.disabled = https; // a secure page may not open ws:// (the browser refuses it)
-  const off = btn('espPanelDisconnect', 'Disconnect', () => session.disconnect());
   const notes = el('div', { style: NOTE });
   notes.textContent = `${hasBt ? 'Bluetooth: pick the board in the browser\'s list (Chrome / Edge); next visits reconnect by themselves.' : 'This browser has no Bluetooth: use Chrome or Edge.'} `
     + `Wi-Fi (${session.wsUrl}) only works from an http:// page${https ? ': this page is https, so use Bluetooth here.' : '.'}`;
@@ -200,25 +186,22 @@ export function renderEspPanelSettings(container, session) {
   rulesBox.addEventListener('toggle', () => { if (rulesBox.open) drawRules(); });
 
   const root = el('div', { className: 'esp-panel-settings' },
-    statusEl,
-    el('div', { style: 'display:flex; gap:6px; flex-wrap:wrap;' }, bt, wifi, off),
+    connectBox,
     notes, roleRow, rulesBox, pinsBox, controls, editorBox, hideBox);
   container.replaceChildren(root);
   container.hidden = false;
 
   const api = {
-    status(s) { statusEl.textContent = `Status: ${statusText(s)}`; },
     redraw() {
       roleSel.value = session.role;
       roleNow.textContent = session.role === 'auto' && session.mode ? `(now: ${session.roles.find((r) => r.id === session.mode)?.label ?? session.mode})` : '';
-      api.status(session.status);
       if (controls.open) drawLists();
       if (editorBox.open) drawEditorLists();
       if (rulesBox.open) drawRules();
       if (pinsBox.open) drawPins();
       if (hideBox.open) drawHide();
     },
-    remove() { container.replaceChildren(); container.hidden = true; },
+    remove() { connect.remove(); container.replaceChildren(); container.hidden = true; },
   };
   api.redraw();
   return api;

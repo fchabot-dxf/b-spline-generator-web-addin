@@ -14,7 +14,8 @@
 //     onEvent(e) { ... }, onLayoutChange(onDevice) { ... }, onStatus(s) { ... },
 //     storage: localStorage,
 //   });
-//   button.onclick = () => link.connectBluetooth();   // a user click (browser rule)
+//   link.connectControl(toolbarEl);                    // the ready-made connect: dot, text, one button (or your own
+//                                                      //   button: onclick = () => link.connect(), a user click)
 //   link.set({ 'tool.line': { lit: true } });         // whenever the app's state changes
 //   link.refresh();                                    // the panels' content changed (a new tool, a new theme)
 //
@@ -169,8 +170,10 @@ export function createPanelLink(opts) {
   // a problem worth telling the app about, without changing the link state (never a silent catch)
   function report(message) { onStatusCb({ state, message, device: device?.device ?? null, transport: transport?.kind ?? null }); }
 
+  const msgListeners = new Set(); // the connect controls keep the last message to show it
   function status(s, message = '') {
     state = s;
+    for (const f of msgListeners) f(message);
     redrawControls();
     onStatusCb({ state: s, message, device: device?.device ?? null, transport: transport?.kind ?? null });
   }
@@ -312,6 +315,117 @@ export function createPanelLink(opts) {
     container?.append(root);
     return { element: root, redraw: draw, remove() { controls.delete(draw); root.remove(); } };
   }
+
+  // ---- the ready-made connect control (one per app, same in every app) ----
+  // A status dot, one line of text and one button that does the right thing for the state:
+  //   off -> "Connect" (Bluetooth on an https page, Wi-Fi on an http / file page), linking -> "Stop",
+  //   linked -> "Disconnect", held by another app -> "Take over". On an http page with Bluetooth
+  //   available, a small "Bluetooth" button is offered too (the board may be away from Wi-Fi).
+  // Options are all reassignable: via 'auto' | 'bluetooth' | 'wifi', host (Wi-Fi), url (full ws:// address),
+  // title, and labels { connect, stop, disconnect, takeOver, bluetooth } to rename the buttons.
+  // It takes the app's own font and colours (inherit / currentColor); style it with the .esp-connect classes.
+  const wsOk = () => typeof location === 'undefined' || location.protocol !== 'https:'; // https pages cannot open ws:// (mixed content)
+  const bleOk = () => typeof navigator !== 'undefined' && !!navigator.bluetooth;
+  function connectAuto(o = {}) {  // from a user click: Bluetooth's picker needs one
+    const via = o.via ?? 'auto';
+    const url = o.url ?? `ws://${o.host ?? 'esp32-lab.local'}:82/panel`;
+    if (via === 'wifi' || (via === 'auto' && wsOk())) { save('kind', 'websocket'); connectWebSocket(url); return true; }
+    if (!bleOk()) {
+      status('off', wsOk() ? 'this browser has no Bluetooth (use Chrome or Edge)'
+                           : 'this page reaches the board by Bluetooth only, and this browser has none: use Chrome or Edge on a computer or Android');
+      return false;
+    }
+    save('kind', 'bluetooth');
+    connectBluetooth();
+    return true;
+  }
+  // connectControl(el, opts): the full control (Settings): dot, the state in words, one button for the state.
+  // connectButton(el, opts): the same, compact for a header or toolbar: ONE button holding the dot and a
+  //   short word (Connect / Connecting… / Retrying… / Board / Take over); the full state is its tooltip.
+  //   Clicking it does what the state needs; when linked it disconnects, or calls opts.onLinkedClick
+  //   (e.g. open the app's ESP settings) when the app gives one.
+  // Both take size: 'small' | 'medium' | 'large' and look: 'outline' | 'soft' | 'filled'.
+  // Any number of them may be on the page: they all follow the same link.
+  function connectControl(container, o = {}) {
+    const compact = !!o.compact;
+    const L = { connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Bluetooth',
+                connecting: 'Connecting…', lost: 'Retrying…', ...(o.labels ?? {}) };
+    const title = o.title ?? 'Board';
+    if (L.linked === undefined) L.linked = title;
+    let lastMsg = '';
+    const root = document.createElement(compact ? 'span' : 'div');
+    root.className = compact ? 'esp-connect esp-connect-compact' : 'esp-connect';
+    root.style.cssText = `display:${compact ? 'inline-flex' : 'flex'};flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit`;
+    // size 'small' | 'medium' | 'large', look 'outline' (the app's colours) | 'soft' (a tint of the state's
+    // colour) | 'filled' (the state's colour, white text): pick per app, all reassignable
+    const SZ = { small: ['12px', '1px 6px', 7, '5px'], medium: ['', '2px 8px', 9, '6px'], large: ['15px', '5px 12px', 11, '8px'] }[o.size ?? 'medium'] ?? ['', '2px 8px', 9, '6px'];
+    const look = o.look ?? 'outline';
+    root.dataset.size = o.size ?? 'medium'; root.dataset.look = look;
+    const stateCol = () => state === 'linked' ? '#2ecc71' : state === 'connecting' || state === 'lost' ? '#f0a020' : state === 'off' ? '#888888' : '#e74c3c';
+    const btn = (cls, text, fn, main = true) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = fn;
+      const c = stateCol();
+      const skin = !main || look === 'outline' ? 'color:inherit;background:transparent;border:1px solid currentColor'
+        : look === 'soft' ? `color:inherit;background:${c}2e;border:1px solid ${c}80`
+        : `color:#fff;background:${c};border:1px solid ${c}`;
+      b.style.cssText = `font:inherit;${SZ[0] ? `font-size:${SZ[0]};` : ''}${skin};border-radius:${SZ[3]};padding:${SZ[1]};cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2`;
+      return b;
+    };
+    const take = () => { takeNext = true; want = true; holder = null; retry = 0; reconnect(); };
+    const draw = () => {
+      root.replaceChildren();
+      root.dataset.state = state;
+      const dot = document.createElement('span');
+      dot.className = 'esp-connect-dot';
+      const col = look === 'filled' && compact ? '#fff' : stateCol();
+      dot.style.cssText = `display:inline-block;width:${SZ[2]}px;height:${SZ[2]}px;border-radius:50%;flex:none;background:${col}`;
+      const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : '';
+      const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
+      const words = state === 'linked' ? `${title}: linked${via ? ` (${via})` : ''}`
+        : state === 'connecting' ? `${title}: connecting…`
+        : state === 'lost' ? `${title}: lost, retrying…`
+        : state === 'busy' ? `${title}: in use by ${who}`
+        : state === 'taken' ? `${title}: taken by ${who}`
+        : state === 'version' ? `${title}: ${lastMsg}`
+        : `${title}: off`;
+      if (compact) {
+        const [word, act, hint] = state === 'linked' ? [L.linked, o.onLinkedClick ? () => o.onLinkedClick() : () => disconnect(), o.onLinkedClick ? '' : 'click to disconnect']
+          : state === 'connecting' ? [L.connecting, () => disconnect(), 'click to stop']
+          : state === 'lost' ? [L.lost, () => disconnect(), 'click to stop']
+          : state === 'busy' || state === 'taken' ? [L.takeOver, take, 'click to take it']
+          : state === 'version' ? [title, null, '']
+          : [L.connect, () => connectAuto(o), ''];
+        const b = btn('esp-connect-button', '', act);
+        const w = document.createElement('span'); w.className = 'esp-connect-word'; w.textContent = word;
+        b.append(dot, w);
+        b.title = [words, lastMsg && state !== 'version' && lastMsg !== 'turned off' ? lastMsg : '', hint].filter(Boolean).join(' · ');
+        if (!act) b.disabled = true;
+        root.append(b);
+        return;
+      }
+      const text = document.createElement('span');
+      text.className = 'esp-connect-text';
+      text.textContent = words;
+      if (lastMsg && state !== 'version') text.title = lastMsg;
+      root.append(dot, text);
+      if (state === 'linked') root.append(btn('esp-connect-button', L.disconnect, () => disconnect()));
+      else if (state === 'connecting' || state === 'lost') root.append(btn('esp-connect-button', L.stop, () => disconnect()));
+      else if (state === 'busy' || state === 'taken') root.append(btn('esp-connect-button', L.takeOver, take));
+      else if (state !== 'version') {
+        root.append(btn('esp-connect-button', L.connect, () => connectAuto(o)));
+        if ((o.via ?? 'auto') === 'auto' && wsOk() && bleOk()) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' }), false));
+        if (state === 'off' && lastMsg && lastMsg !== 'turned off') { const m = document.createElement('span'); m.className = 'esp-connect-msg'; m.style.opacity = '0.7'; m.textContent = lastMsg; root.append(m); }
+      }
+    };
+    const onMsg = (m) => { lastMsg = m; };
+    msgListeners.add(onMsg);
+    controls.add(draw);
+    draw();
+    container?.append(root);
+    return { element: root, redraw: draw, remove() { controls.delete(draw); msgListeners.delete(onMsg); root.remove(); } };
+  }
+  const connectButton = (container, o = {}) => connectControl(container, { ...o, compact: true });
   function applyPlacement(ids) {
     const next = new Set(ids);
     for (const p of knownPanels.values()) {
@@ -575,6 +689,7 @@ export function createPanelLink(opts) {
   // device is not on yet, the usual retries (up to every 10 s) link as soon as it is.
   async function autoConnect() {
     if (load('auto', '1') === '0') return false;
+    if (transport || state === 'connecting') return true; // already linking (two callers: one link)
     const ws = load('ws', '');
     if (load('kind', '') === 'websocket' && ws) { connectWebSocket(ws); return true; }
     const id = load('ble', '');
@@ -609,6 +724,9 @@ export function createPanelLink(opts) {
     connectBluetooth: async () => { save('kind', 'bluetooth'); return connectBluetooth(); },
     connectWebSocket: (url) => { save('kind', 'websocket'); connectWebSocket(url); },
     autoConnect,
+    connect: connectAuto,                     // connect({via, host, url}) from a user click: Wi-Fi on http pages, Bluetooth on https
+    connectControl,                           // connectControl(el, {title, via, host, labels}): the ready-made dot + text + button
+    connectButton,                            // connectButton(el, {title, via, host, labels, onLinkedClick}): the compact one for a header
     disconnect,
     set,
     refresh,

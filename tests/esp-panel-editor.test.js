@@ -763,7 +763,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
 
   it('back on every restore path: unlink (Disconnect), link drop, role change to Preview or Canvas, switch off, ESP off', async () => {
     const restore = {
-      'Disconnect (Settings)': () => $('espPanelDisconnect').click(),
+      'Disconnect (Settings)': () => $('espPanelConnect').querySelector('.esp-connect-button').click(), // the client's control: Disconnect while linked
       'link drop': (s, board) => board.socket.onclose(),
       'role -> Preview': (s) => s.setRole('preview'),
       'role -> Canvas': (s) => s.setRole('canvas'),
@@ -820,7 +820,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     sidebarOn();
     const { s } = await linkIn('palette');
     expect(isHidden()).toBe(true);
-    for (const id of ['settings-btn', 'settings-panel-overlay', 'espPanelSettings', 'espPanelDisconnect']) expect(grid().contains($(id)), id).toBe(false);
+    for (const id of ['settings-btn', 'settings-panel-overlay', 'espPanelSettings', 'espPanelConnect']) expect(grid().contains($(id)), id).toBe(false);
     expect($('settings-btn').closest('[data-esp-hidden-in-app]')).toBe(null);
     expect($('espPanelHide').open).toBe(true);
     const first = $('espPanelHideList').querySelector('[data-esp-hide]');

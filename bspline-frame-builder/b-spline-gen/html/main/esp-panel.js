@@ -32,6 +32,11 @@
  * ESP_PANEL_ROLES `shows`), so it hides only while linked in that role; going hidden raises 'sidebar.hidden' (the board
  * opens on My controls / the Menu). The way back stays in the header: Settings (outside the sidebar) holds Disconnect and
  * the switch.
+ * CONNECTING is the client's, the same in every app (esp32-lab 51eb500, panel/INTEGRATING.md step 4): the header holds its
+ * compact connect button (link.connectButton, ESP_HEADER_CONNECT: the state dot and a word -- Connect / Connecting... /
+ * Board / Retrying... / Take over -- the full state in its tooltip, a click does what the state needs), Settings its full
+ * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
+ * header button exists only while the session does (the Settings switch on), so off it is not in the page.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
  * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
@@ -52,6 +57,22 @@ import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, MENU_IDS, menuTree, menuStart, me
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
+/** The client's connect options (link.connect / link.connectControl): it picks the way ('auto': Bluetooth on an https page,
+ *  Wi-Fi on an http / file page); our board address; the control's title and our words for its buttons. */
+export const ESP_PANEL_CONNECT = Object.freeze({
+  via: 'auto',
+  url: ESP_PANEL_WS_URL,
+  title: 'ESP panel',
+  labels: Object.freeze({ connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Connect (Bluetooth)', linked: 'Board' }),
+});
+/** The header's connect button, declared: the client's compact one (link.connectButton) in a slot made before Settings
+ *  (the header's last button) while the session runs; size / look are the client's (small | medium | large, outline |
+ *  soft | filled), its box takes the header buttons' height and colours from bspline_gen_palette.html (.esp-header-connect). */
+export const ESP_HEADER_CONNECT = Object.freeze({
+  id: 'espHeaderConnect',
+  before: 'settings-btn',
+  options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline' }),
+});
 export const ESP_PANEL_ROLE_KEY = 'bspline.espPanel.role';
 /** DECLARED: the board's roles. `start`: the trigger fired when the role comes into force; `watch`: the role follows the
  *  sidebar and the 2D editor (its triggers are read in ESP_PANEL_RULES by the role: `role`); `shows`: pages of
@@ -146,6 +167,20 @@ export function drawFitted(target, src, [w, h]) {
 
 let S = null;
 
+/** The header's connect button (ESP_HEADER_CONNECT): a slot before Settings holding the client's link.connectButton; null
+ *  when the page has no header. remove() takes both out. */
+function mountHeaderConnect(link, doc) {
+  const before = doc.getElementById(ESP_HEADER_CONNECT.before);
+  if (!before?.parentElement) return null;
+  doc.getElementById(ESP_HEADER_CONNECT.id)?.remove();
+  const slot = doc.createElement('span');
+  slot.id = ESP_HEADER_CONNECT.id;
+  slot.className = 'esp-header-connect';
+  before.parentElement.insertBefore(slot, before);
+  const button = link.connectButton(slot, ESP_HEADER_CONNECT.options);
+  return { remove() { button.remove(); slot.remove(); } };
+}
+
 /** Turn the integration on (the Settings switch). Idempotent: a second call only redraws the settings. */
 export function startEspPanel({ preview = null, container = null, doc = document, win = window, storage = win.localStorage, mount = mountPanelProfile, capture = svgPicture } = {}) {
   if (S) { S.renderSettings(); return S; }
@@ -171,6 +206,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let focus = null;         // the focused section key (palette)
   let link = null;
   let settings = null;      // the Settings box (main/esp-panel-settings.js), when there is one
+  let headerConnect = null; // the header's connect button (ESP_HEADER_CONNECT), when the page has the header
   let changed = null;       // the client's "look again" (set by its subscribe)
   let ovCache = null;       // the overrides, read once per change (overridesChanged)
   let menu = menuStart();   // the Menu page's place (main/esp-panel-menu.js): open, level, branch, section
@@ -225,8 +261,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
     if (status.state === 'linked' && was !== 'linked') ON_LINKED[view]?.();
     if (status.state !== 'linked') { releaseHeldModifiers(); strokes.cancel(); } // the board can no longer let go of a held Alt / Shift or a finger
-    syncHide();
-    settings?.status(status);
+    syncHide(); // (Settings' and the header's connect controls are redrawn by the client itself on each state)
   };
 
   link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus });
@@ -566,6 +601,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     rules: ESP_PANEL_RULES,
     wsUrl: ESP_PANEL_WS_URL,
     setRole(r) { if (!ESP_PANEL_ROLES.some((x) => x.id === r)) return; role = r; writeRole(storage, r); applyRole(); },
+    connectControl: (el) => link.connectControl(el, ESP_PANEL_CONNECT), // Settings: the client's full connect control
     connectBluetooth: () => link.connectBluetooth(),
     connectWifi: () => link.connectWebSocket(ESP_PANEL_WS_URL),
     disconnect: () => link.disconnect(),
@@ -586,9 +622,11 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       for (const off of offs) off();
       link.destroy();
       settings?.remove();
+      headerConnect?.remove();
     },
   };
   settings = container ? renderEspPanelSettings(container, session) : null;
+  headerConnect = mountHeaderConnect(link, doc);
   applyRole();
   Promise.resolve(link.autoConnect?.()).catch((e) => console.warn('[esp-panel] autoConnect', e));
   return session;

@@ -15,7 +15,7 @@
 //        onLayoutChange?(onDevice) -> a panel left or came back: resize the main view
 //
 //   const link = mountPanelProfile(profile, adapter, { storage: localStorage, onStatus });
-//   connectButton.onclick = () => link.connectBluetooth();
+//   link.connectControl(toolbarEl);   // the ready-made connect (or connectButton.onclick = () => link.connect())
 //
 // Contextual by pane: any window pane can bring its own layout while it is active, and give it back:
 //   const ctx = link.pushContext({ id: 'preview', panels: [...], adapter: { run, get } });  // partial adapter: falls back to the app's
@@ -298,6 +298,9 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
     connectBluetooth: link.connectBluetooth,
     connectWebSocket: link.connectWebSocket,
     autoConnect: link.autoConnect,
+    connect: link.connect,                   // connect() from a user click: Wi-Fi on http pages, Bluetooth on https
+    connectControl: link.connectControl,     // the ready-made connect (dot, text, one button): put it in a toolbar or menu
+    connectButton: link.connectButton,       // the compact one (one button: dot + a word): for the app's header
     showPage: link.showPage,                 // showPage(panelId): bring that page to the front on the board
     takeOver: link.takeOver,                 // after 'busy': take the board on purpose
     get holder() { return link.holder; },    // after 'busy': who holds the board {app, via, for_s}

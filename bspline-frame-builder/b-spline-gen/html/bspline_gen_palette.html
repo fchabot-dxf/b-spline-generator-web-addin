@@ -368,6 +368,43 @@
       content: '⚠'; position: absolute; top: -2px; right: -2px;
       font-size: 10px; line-height: 1; color: #ffb300; pointer-events: none;
     }
+    /* The ESP panel's header connect button: the client's compact one (link.connectButton, esp32-lab 51eb500; main/esp-panel.js
+       ESP_HEADER_CONNECT), in the page ONLY while Settings > "Connect ESP panel" is on. Its dot, word and tooltip are the
+       client's; its box takes the header buttons' height, border and colours (the client writes its neutral look inline,
+       hence !important). */
+    .esp-header-connect { display: inline-flex; align-items: center; flex: 0 0 auto; }
+    .esp-header-connect .esp-connect-button {
+      box-sizing: border-box !important; height: var(--cad-navbar-touch, 32px) !important; padding: 0 10px !important; white-space: nowrap; /* the header buttons: 32 px, 36 on a phone, 32 held sideways */
+      border: 1px solid #bcbcbc !important; border-radius: var(--cad-radius-sm) !important; background: #fff !important; color: #333 !important;
+    }
+    .esp-header-connect .esp-connect-button { min-width: 106px; justify-content: center; } /* the widest word ("Connecting…"): the header's buttons stay put as the state changes */
+    .esp-header-connect .esp-connect-button:hover { border-color: #a0a0a0 !important; }
+    /* A portrait phone (<= 600 px: the header's icon-only buttons): a word does not fit beside the six buttons (measured at
+       390 px: the project name went to 0), so the button is an icon like its neighbours -- a board glyph, the client's state
+       dot on its corner; the word stays in the tooltip. */
+    @media (max-width: 600px) {
+      .esp-header-connect .esp-connect-button { position: relative; width: var(--cad-navbar-touch, 36px) !important; min-width: 0; padding: 0 !important; }
+      .esp-header-connect .esp-connect-word { display: none; }
+      .esp-header-connect .esp-connect-button::before {
+        content: ''; width: 18px; height: 18px; background: currentColor;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='5' y='2' width='14' height='20' rx='2'/%3E%3Crect x='8' y='5' width='8' height='10' rx='1'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='5' y='2' width='14' height='20' rx='2'/%3E%3Crect x='8' y='5' width='8' height='10' rx='1'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+      .esp-header-connect .esp-connect-dot { position: absolute; right: 5px; bottom: 5px; box-shadow: 0 0 0 1.5px #fff; }
+    }
+    /* Settings > Connect ESP panel: the client's full connect control (link.connectControl, its .esp-connect classes)
+       in the app's own look -- the Settings buttons' (.cad-btn .cad-btn-secondary), 28 px touch targets. !important: the
+       client writes its neutral look inline. */
+    #espPanelConnect .esp-connect { font-size: 12px; }
+    #espPanelConnect .esp-connect-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    #espPanelConnect .esp-connect-msg { flex: 1 1 100%; font-size: 11px; overflow-wrap: anywhere; }
+    #espPanelConnect .esp-connect-button,
+    #espPanelConnect .esp-connect-alt {
+      min-height: 28px !important; padding: 0 12px !important; border: 1px solid #bcbcbc !important; border-radius: var(--cad-radius-sm) !important;
+      background: #fff !important; color: #333 !important; font-size: 11.5px !important; cursor: pointer;
+    }
+    #espPanelConnect .esp-connect-button:hover,
+    #espPanelConnect .esp-connect-alt:hover { border-color: #a0a0a0 !important; }
 
     /* Mobile: bump nav buttons to a touch target and keep the WHOLE header
        (back + unsaved dot + all 7 action buttons) on ONE row at 390px.
