@@ -1322,3 +1322,10 @@ label.has-control-help > div { flex-basis: 100%; }
 .stl-crop-sub { margin-top: 10px; font-weight: 600; }
 #stl_cropFalloffProfile { flex-wrap: wrap; }
 #stl_cropFalloffProfile .relief-toggle-btn { flex: 1 0 30%; }
+
+/* Settings modal tabs (main/settings-tabs.js): the ONE tab strip above the scrolling pane; four short labels fit 320 px */
+.settings-tabs.ui-tab-strip { flex-shrink: 0; flex-wrap: nowrap; }
+.settings-tabs .ui-tab[hidden], .settings-pane[hidden] { display: none; }
+.settings-pane { display: block; }
+#settings-panel .cad-modal-body { min-height: 0; }
+@media (pointer: coarse) { .settings-tabs .ui-tab { min-height: 36px; } }

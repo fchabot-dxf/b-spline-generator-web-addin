@@ -28,6 +28,7 @@ import { bindAddinDownloadButton, renderAddinInstallSection } from './addin-down
 import { bindEspPanelSwitch } from './esp-panel-switch.js';
 import { bindGamepadSwitch } from './gamepad-switch.js';
 import { bindFullscreenButton } from './fullscreen-button.js';
+import { mountSettingsTabs } from './settings-tabs.js';
 
 export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStl, onDownloadSvg, onWizardCancel }) {
     // Fusion: the one Send. The website: the Download ▾ menu (STEP opens the export dialog, as this button did before)
@@ -54,6 +55,9 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
         if (addin) addin.style.display = isFusionMode ? 'none' : '';
         if (!isFusionMode) renderAddinInstallSection(document.getElementById('addinInstallLinks'));
     });
+    // the Settings tabs (main/settings-tabs.js SETTINGS_TABS); re-checked after the handler above has shown / hidden its rows
+    const settingsTabs = mountSettingsTabs(document);
+    document.getElementById('settings-btn')?.addEventListener('click', () => settingsTabs?.refresh());
     const btnWizardCancel = document.getElementById('btnWizardCancel');
     if (btnWizardCancel) btnWizardCancel.addEventListener('click', onWizardCancel);
 
