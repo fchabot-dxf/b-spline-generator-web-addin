@@ -48,6 +48,7 @@ import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
 import { mountIconGrid } from './icon-select.js';
 import { attachControlHelp } from './control-help.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 import {
   openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
 } from './stl-panel.js';
@@ -630,6 +631,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
     else if (stl && open) fillRows(item, body); // the STL panel's own settings (#stlActive) follow, moved in by syncStlPanel
     card.append(body);
   }
+  notoEmojify(card); // its glyphs (type icon, inner-row icons, Delete) as Noto pictures (core/noto-emoji.js)
   return card;
 }
 
@@ -740,6 +742,7 @@ function thickenLine({ edit = false } = {}) {
   ]);
   card.append(head);
   if (!edit) card.append(el('div', { class: 'panel-body layer-card-body', id: 'layerStackThickenBody' }));
+  notoEmojify(head);
   return card;
 }
 /** The open card's body gets the HOSTED blocks declared for its type / key, in their declared order. */
@@ -1429,6 +1432,7 @@ function renderAddPickers() {
       b.addEventListener('click', () => { pickAddType(type, picker); });
       grid.appendChild(b);
     }
+    notoEmojify(grid); // before the chip copies a tile (mountIconGrid)
     mountIconGrid(grid, { label: picker.label, ids: picker.ids });
   }
 }

@@ -66,6 +66,7 @@ import { applyLayerState, addLayer, brickElementNodes, isUserLocked, isOnUserLoc
 import { haptic } from '../core/haptics.js';
 import { selectAllLabelFor } from './editor-tab-selectable.js';
 import { commitEdit } from './editor-commit.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 
 const LATTICE_OWNED_KINDS = new Set(['rails', 'ties', 'nodes', 'contour']);
 
@@ -294,6 +295,7 @@ function _buildPopover(rows, clientX, clientY, { onDismiss, suppressDismissUntil
     btn.addEventListener('click', (e) => { e.stopPropagation(); row.onSelect(btn); });
     pop.appendChild(btn);
   }
+  notoEmojify(pop); // the rows' icons as Noto pictures (core/noto-emoji.js)
 
   const rect = pop.getBoundingClientRect();
   const { x, y } = _clampToViewport(clientX, clientY, rect.width, rect.height);

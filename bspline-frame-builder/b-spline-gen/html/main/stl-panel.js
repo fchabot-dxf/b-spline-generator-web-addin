@@ -36,6 +36,7 @@ import { BRUSH_FALLOFFS } from '../core/falloff.js';
 import { renderCropSliders, openLoopsNote } from './stl-crop-controls.js';
 import { attachControlHelp } from './control-help.js';
 import { typedLayerName } from '../editor/layers.js'; // a nameless new Mesh is 'Mesh 1', 'Mesh 2' ...
+import { notoEmojify } from '../core/noto-emoji.js';
 
 /** The controls' groups, in order: each one FOLDS inside the open STL's card (the app's .panel-sub collapse); `open` = its
  *  default (the user's last fold is remembered per viewer, never in P). 'detail' holds no STL_CONTROLS entry: the Stored detail
@@ -771,6 +772,7 @@ export function renderStlPanel(body) {
   active.appendChild(el('div', { id: 'stlLegend', class: 'stl-legend' }));
   body.appendChild(active); // parked here while no card is open
   body.appendChild(el('div', { id: 'stlTotal', class: 'photo-layer-note' }));
+  notoEmojify(body); // its glyphs as Noto pictures (core/noto-emoji.js)
 }
 
 const KIB = 1024;

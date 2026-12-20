@@ -66,6 +66,7 @@ import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
 import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch } from './brick-tab-sections.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, PICKER_TILE } from './icon-select.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 
 /** The declared tool list (Fred's own UI lock: "a declared tool list
  * [{id,label,icon,settingsSection,engineEntry}]... more tools added as data
@@ -2199,6 +2200,7 @@ function syncStartHint() {
   if (!hint.textContent) {
     const starters = BRICK_TOOLS.filter((t) => t.lays || t.id === 'brush').map((t) => `${t.icon} ${t.label}`);
     hint.textContent = `Pick ${starters.slice(0, -1).join(', ')} or ${starters.at(-1)} in the tabs above to start laying bricks.`;
+    notoEmojify(hint); // the tools' icons as Noto pictures (core/noto-emoji.js)
   }
   hint.style.display = getEditorTab() === 'brick' && _activeTool === null && !anyBricks ? '' : 'none';
 }

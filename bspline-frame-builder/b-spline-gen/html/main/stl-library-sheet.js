@@ -30,6 +30,7 @@ import { RECENT_LIBRARY, LOCAL_LIBRARY, readRecent, localModels } from '../core/
 import { PICKER_TILE } from './icon-select.js';
 import { createSoupView } from './stl-preview-3d.js';
 import { renderCropSliders } from './stl-crop-controls.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 
 const el = (tag, attrs = {}, kids = []) => {
   const e = document.createElement(tag);
@@ -38,7 +39,7 @@ const el = (tag, attrs = {}, kids = []) => {
   return e;
 };
 /** The neutral stand-in for a picture that is missing or would not load: an icon + 'no picture' (never an empty box). */
-const noPicture = (cls) => el('div', { class: cls, role: 'img', 'aria-label': 'no picture' }, [el('span', { class: 'stl-lib-nopic-icon', text: '🖼' }), el('span', { text: 'no picture' })]);
+const noPicture = (cls) => { const d = el('div', { class: cls, role: 'img', 'aria-label': 'no picture' }, [el('span', { class: 'stl-lib-nopic-icon', text: '🖼' }), el('span', { text: 'no picture' })]); notoEmojify(d); return d; };
 const msgOf = (e) => (e && e.message ? e.message : String(e));
 const fmt = (n) => Number(n).toLocaleString('en-US');
 /** The selected tile's size lookup (a 1-byte Range request) waits this long, so tapping through tiles sends nothing. */

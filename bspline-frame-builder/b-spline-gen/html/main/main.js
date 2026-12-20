@@ -68,6 +68,7 @@ import { wireGlobalEvents } from './global-events.js';
 import { installGestureWatch, holdLoadingStage, releaseHeldStage } from '../core/loading-signal.js';
 import { applyFrameLabels } from '../core/frame-labels.js';
 import { applyHeaderFace } from '../core/header-faces.js';
+import { notoEmojify } from '../core/noto-emoji.js';
 import {
     onGenerate, onFusionApply, executeExport, exportStl, closeWizard,
 } from './export-flow.js';
@@ -214,6 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
     applyCanvasCorners(); // the toggle and the heights readout stacked in their declared corner (main/canvas-corners.js)
     initJobTimelineStrip({ opener: openJobStepTarget }); // the job timeline along each canvas bottom (main/job-timeline-strip.js)
     mountControlHelp(); // Fred 2026-11-30: what each height / depth / offset is measured from (main/control-help.js CONTROL_HELP)
+    notoEmojify(document.body); // Fred 2026-12-20: the page's emoji as Noto pictures (core/noto-emoji.js; off while NOTO_EMOJI_BASE is empty)
 
     // 7. Fusion 360 detection. Two RAFs to yield to browser paint so
     //    the palette has settled before we start polling.
