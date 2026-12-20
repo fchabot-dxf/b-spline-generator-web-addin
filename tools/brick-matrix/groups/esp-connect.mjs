@@ -28,7 +28,7 @@ export const ESP_CONNECT = {
     { name: 'landscape 952x360', tag: 'land952', width: 952, height: 360, mobile: true },
   ],
   minTouchPx: 28,
-  minNamePx: 40, // the project name ("Unsaved" = 57.5 px) may end in "…", never vanish
+  minNamePx: 18, // the project name yields to the buttons (the phone header's declared rule, 2026-10-14) and ends in "…": a first letter + "…" (390 px phone with the board on: 22 px, "U…"), never vanish
   tolPx: 0.5,
   introducedBy: 'esp-connect-btn',
 };
