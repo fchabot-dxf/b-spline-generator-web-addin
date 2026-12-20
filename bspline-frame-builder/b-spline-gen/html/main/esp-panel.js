@@ -37,7 +37,7 @@
  * Board / Retrying...; busy and taken read Connect, a tap takes it -- the full state in its tooltip, a click does what the state needs), Settings its full
  * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
  * header button exists only while the session does (the Settings switch on), so off it is not in the page; on, it shows
- * only while the board is on (hideWhenAway). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
+ * whenever the session runs (ESP_HEADER_CONNECT `hideWhenAway: false`, see there). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
  * client's notes go through the app's toast, core/toast.js, their kind mapped by ESP_TOAST_TYPES); when another app takes it from us the state is 'taken' and
  * syncHide brings every page hidden in the app back (only 'linked' hides), the buttons say Connect again.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
@@ -72,12 +72,14 @@ export const ESP_PANEL_CONNECT = Object.freeze({
 /** The header's connect button, declared: the client's compact one (link.connectButton) in a slot made before Settings
  *  (the header's last button) while the session runs; size / look are the client's (small | medium | large, outline |
  *  soft | filled | plain), its box takes the header buttons' height and colours from bspline_gen_palette.html
- *  (.esp-header-connect). hideWhenAway: shown only while the board is on (the client's own look, never a hello), so the
- *  header is unchanged while the board is off; Settings' control has no hideWhenAway: the status is always there. */
+ *  (.esp-header-connect). hideWhenAway: false -- the ONE place for that choice: the button shows whenever "Connect ESP
+ *  panel" is on, board on or off. With true, Fred's live site (https, Chrome with the Bluetooth flags on, board on) never
+ *  showed it (2026-12-20): on https the client's "is the board on?" look is a Bluetooth advertisement watch, and on
+ *  Windows watchAdvertisements answers but delivers no advertisement, so the board never reads as on. */
 export const ESP_HEADER_CONNECT = Object.freeze({
   id: 'espHeaderConnect',
   before: 'settings-btn',
-  options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline', hideWhenAway: true }),
+  options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline', hideWhenAway: false }),
   // a portrait phone (the header's icon-only buttons, <= 600 px): the client's own icon-only button (esp32-lab 7a1ed27
   // iconOnly: its board icon + the state dot, the word as tooltip and accessible name); the button is made again when
   // the screen crosses it
@@ -623,7 +625,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       if (applyHideInApp([], doc)) preview?.fitToBoard?.();
       for (const off of offs) off();
       settings?.remove();
-      headerConnect?.remove(); // the controls first: the link's last 'off' then starts no board check (hideWhenAway)
+      headerConnect?.remove(); // the controls first: the link's last 'off' then redraws none of them
       link.destroy();
     },
   };

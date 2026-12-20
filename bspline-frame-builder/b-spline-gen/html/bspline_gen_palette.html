@@ -369,8 +369,8 @@
       font-size: 10px; line-height: 1; color: #ffb300; pointer-events: none;
     }
     /* The ESP panel's header connect button: the client's compact one (link.connectButton, esp32-lab 7a1ed27; main/esp-panel.js
-       ESP_HEADER_CONNECT), in the page ONLY while Settings > "Connect ESP panel" is on, shown while the board is on
-       (hideWhenAway). Its dot, word / icon and tooltip are the client's; its box takes the header buttons' height, border
+       ESP_HEADER_CONNECT), in the page ONLY while Settings > "Connect ESP panel" is on, shown then, board on or off
+       (hideWhenAway: false, see ESP_HEADER_CONNECT). Its dot, word / icon and tooltip are the client's; its box takes the header buttons' height, border
        and colours (the client's own look is one stylesheet of :where() rules: plain rules win, no !important). */
     .esp-header-connect { display: contents; } /* the client's control is the header's flex item: hidden (board away) = no item, no gap */
     .esp-header-connect .esp-connect-button {
