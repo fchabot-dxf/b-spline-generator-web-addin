@@ -28,8 +28,8 @@ const BOTTOM_MARGIN_PX = 120; // keeps this much of the sidebar visible below th
 // separate from the portrait one above (that one drives the PREVIEW's
 // height via grid-template-rows; this one drives the SIDEBAR's width via
 // --cad-sidebar-width, and the two conditions are mutually exclusive —
-// see LANDSCAPE_MEDIA_QUERY's own min-width vs MOBILE_BREAKPOINT's
-// max-width). Reuses the SAME canvasMax/half/settingsMax shape the
+// editor/breakpoints.js: MOBILE_QUERY excludes the one short-landscape
+// condition, at any width since Fred 2026-12-19). Reuses the SAME canvasMax/half/settingsMax shape the
 // editor's own landscape drawer splitter declares (editor-drawer.js),
 // factored out to splitter-landscape-widths.js so BOTH splitters share
 // one declared set of fractions instead of two copies drifting apart.

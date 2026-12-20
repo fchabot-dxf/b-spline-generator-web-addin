@@ -615,8 +615,9 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
    `.app` layout, those rules were removed in this refactor along with
    the corresponding desktop resizer fence.
    ========================================================================= */
-/* audit tidy-up: 720/721 -- the one phone breakpoint (b-spline-gen/html/editor/breakpoints.js) */
-@media (max-width: 900px) {
+/* audit tidy-up: 720/721 -- the one phone breakpoint (b-spline-gen/html/editor/breakpoints.js MOBILE_QUERY: <= 900 px and
+   NOT a phone held sideways -- Fred 2026-12-19: an 844 x 390 phone stacked the 3D view into a 120 px strip here) */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 501px), (max-width: 900px) and (pointer: fine), (max-width: 900px) and (pointer: none) {
     .cad-main-content {
         grid-template-columns: 1fr;
         grid-template-rows: 30vh 12px 1fr; /* item 12b: was 40vh (35vh under 400px) */
@@ -669,8 +670,10 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
    `order`, only the MEASURED pixel rects looked wrong, which is what
    actually pointed at the real cause). Overriding `grid-column`
    explicitly, together with a reversed grid-template-columns so each
-   side keeps its OWN correct size, is what actually swaps position. */
-@media (pointer: coarse) and (max-height: 500px) and (min-width: 901px) {
+   side keeps its OWN correct size, is what actually swaps position.
+   Fred 2026-12-19: the condition is breakpoints.js SHORT_LANDSCAPE_QUERY at ANY width (was >= 901 px; the portrait block
+   above excludes it), so every phone held sideways is side by side. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .cad-main-content {
         grid-template-columns: 1fr auto var(--cad-sidebar-width);
     }
@@ -683,8 +686,9 @@ body.fusion-mode .send-menu-wrap { display: inline-flex; }
    the phone header -- it is the Projects window's there (main/pm-toolbar.js headerTwin: New, Pull from Fusion) or
    desktop-only (data-desktop-only: the add-in download, you install it on the PC). Fred 2026-10-14 (a): with 7 buttons
    Settings fell off a 390 px phone. The project name ends in "..." in whatever room the buttons leave (was a 22vw cap
-   that pushed them off; a % max-width inside the shrinking title box resolved against itself: measured 8 px). */
-@media (pointer: coarse) and (max-width: 900px) {
+   that pushed them off; a % max-width inside the shrinking title box resolved against itself: measured 8 px).
+   A phone held sideways (breakpoints.js SHORT_LANDSCAPE_QUERY, any width) is a phone too: the same header. */
+@media (pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .cad-navbar .cad-nav-phone-hidden { display: none !important; }
     .cad-navbar .cad-nav-spacer { display: none; } /* space-between keeps the buttons right; the spacer cost a 14 px gap of the name's room */
     .cad-navbar .cad-nav-titlebox { display: flex; min-width: 0; }

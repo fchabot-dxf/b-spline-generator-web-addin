@@ -445,6 +445,16 @@
       .cad-navbar .cad-nav-has-phone-icon .cad-nav-face-label { display: none !important; }
       .cad-navbar .cad-nav-has-phone-icon .cad-nav-face-icon { display: inline-flex !important; }
     }
+    /* PHONE LANDSCAPE (Fred 2026-12-19; editor/breakpoints.js SHORT_LANDSCAPE_QUERY): a slimmer header -- every button
+       stays, 32 px (the touch floor is 28), the bar's padding halved: 41 px of a 360 px screen instead of 53. */
+    @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+      :root {
+        --cad-navbar-touch: 32px;
+      }
+      .cad-navbar {
+        padding: 4px 12px;
+      }
+    }
 
     /* UX2: the one status line for Fusion traffic. Token colors only —
        [hidden] collapses it via the browser's own default, so nothing
@@ -3964,7 +3974,7 @@
     .pm-prompt-ok.pm-prompt-danger:hover { background: #b22; }
 
     /* Mobile */
-    @media (max-width: 900px) { /* editor/breakpoints.js */
+    @media (max-width: 900px) { /* width-only: the dialog's size by width, not the page layout (editor/breakpoints.js MOBILE_MAX_PX) */
       .pm-dialog {
         width: 100vw; max-width: 100vw;
         height: 100dvh; max-height: 100dvh;

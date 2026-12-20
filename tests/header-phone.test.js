@@ -28,7 +28,7 @@ describe('the phone header, declared', () => {
     for (const b of header.querySelectorAll('.cad-nav-phone-hidden')) expect(twins.has(b.id) || b.hasAttribute('data-desktop-only'), b.id).toBe(true);
   });
   it('one phone rule hides the marked buttons (no per-id rule left); the name is a shrinking flex item, no % / vw cap', () => {
-    const phone = CSS.slice(CSS.indexOf('@media (pointer: coarse) and (max-width: 900px) {\n    .cad-navbar .cad-nav-phone-hidden'));
+    const phone = CSS.slice(CSS.indexOf('@media (pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {\n    .cad-navbar .cad-nav-phone-hidden')); // a phone held sideways too (breakpoints.js SHORT_LANDSCAPE_QUERY)
     expect(phone).toMatch(/\.cad-navbar \.cad-nav-phone-hidden \{ display: none !important; \}/);
     expect(CSS).not.toMatch(/#btnNewProject \{ display: none/);
     expect(CSS).not.toMatch(/#btnDownloadAddin \{ display: none/);

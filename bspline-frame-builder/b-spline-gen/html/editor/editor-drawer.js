@@ -79,11 +79,10 @@ const LANDSCAPE_WIDTH_STORAGE_KEY = 'bspline.editor.landscapeDrawerWidthPx';
 const LANDSCAPE_CANVAS_MAX_WIDTH_PX = 236;
 const LANDSCAPE_HALF_VW_FRACTION = 0.38;
 const LANDSCAPE_SETTINGS_MAX_VW_FRACTION = 0.45;
-// Mirrors styles/editor.css's own landscape media query exactly — a
-// landscape phone is `pointer:coarse` but WIDER than portrait's own
-// 720px breakpoint, so `min-width:721px` keeps the two from ever both
-// matching the same viewport (checked live wherever this string is used,
-// not just declared once and trusted).
+// Mirrors styles/editor.css's own landscape media query exactly: the one
+// short-landscape condition (breakpoints.js SHORT_LANDSCAPE_QUERY, any width
+// since Fred 2026-12-19); the portrait query excludes it, so the two never
+// both match the same viewport (tests/short-landscape.test.js).
 const LANDSCAPE_MEDIA_QUERY = LANDSCAPE_PHONE_QUERY; // audit tidy-up: breakpoints.js
 
 /** Pure: resolve a landscape snap state to a concrete px WIDTH for the

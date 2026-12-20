@@ -156,7 +156,7 @@
         display: flex !important;
     }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     #editorToolbarTop > :empty {
         display: none !important;
     }
@@ -216,7 +216,7 @@
     }
 }
 
-@media (pointer: coarse) and (max-width: 767px) {
+@media (pointer: coarse) and (max-width: 767px) and (orientation: portrait), (pointer: coarse) and (max-width: 767px) and (min-height: 501px) {
     /* T32/MOB3: lift the pill above the mobile drawer (editor-drawer.js)
        when it's open — but the drawer only becomes a FIXED, viewport-
        bottom element under this SAME width breakpoint; outside it (e.g. a
@@ -289,7 +289,7 @@
 }
 
 /* 2-STATE RESPONSIVE: NARROW MODE */
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px), (max-width: 767px) and (pointer: fine), (max-width: 767px) and (pointer: none) {
     .cad-modal-window.overhauled {
         width: 100vw !important;
         height: 100vh !important;
@@ -668,7 +668,7 @@
    conditions from ever both matching the same viewport. Only each
    orientation's OWN drawer POSITIONING + handle SHAPE differ — those stay
    in their own narrower blocks below this one. */
-@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (min-width: 768px) {
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     /* Overrides the base `display:contents` — a real box, always column-
        internally (tabs bar above the scrollable body) regardless of
        whether the OUTER drawer itself is laid out as a column (portrait)
@@ -888,7 +888,7 @@
 /* =========================================================================
    ===== Mobile: PORTRAIT-only (bottom drawer, narrow-width layout) =====
    ========================================================================= */
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px), (max-width: 767px) and (pointer: fine), (max-width: 767px) and (pointer: none) {
     #svgEditorModal .modal-window>div:nth-child(2) {
         flex-direction: column;
     }
@@ -1051,8 +1051,10 @@
    (editor-drawer.js, axis:'width', its own sessionStorage key — rotating
    between portrait and landscape keeps each their own remembered split,
    never fighting over one value).
+   Fred 2026-12-19: the condition is editor/breakpoints.js SHORT_LANDSCAPE_QUERY at ANY width (was >= 768 px); the
+   portrait blocks exclude it (breakpoints.js notShortLandscape), so a small phone held sideways gets this layout too.
    ========================================================================= */
-@media (pointer: coarse) and (max-height: 500px) and (min-width: 768px) {
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     /* NOT position:fixed — a normal flex sibling in the SAME row
        .cad-modal-body already lays .editor-sidebar/#editorCanvasContainer
        out in (bspline_gen_palette.html's own `.cad-modal-body{display:
@@ -1113,9 +1115,39 @@
         flex: 1 1 auto;
         min-width: 0;
     }
+
+    /* PHONE LANDSCAPE, ONE SLIM TOP ROW (Fred 2026-12-19): the header's actions (Download SVG, Clear, Cancel, Apply) and the
+       context bar (#editorToolbarTop: the active tool's settings, Grid) were two stacked 48 px rows -- 96 of a 360 px
+       screen. Here they share ONE row: the context bar on the left (it shrinks and scrolls sideways, its own rule), the
+       actions on the right at their natural width (Apply always at the right end), the editor body under both. A grid on
+       the modal window (its inline display:flex column is the desktop's; !important beats an inline style); its hidden
+       children (the top-view canvas, the legacy layer select) take no cell. */
+    #svgEditorModal .cad-modal-window.overhauled {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    #svgEditorModal .cad-modal-window.overhauled > #editorToolbarTop {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
+    #svgEditorModal .cad-modal-window.overhauled > #svgEditorHeader {
+        grid-column: 2;
+        grid-row: 1;
+        height: 48px !important; /* = #editorToolbarTop's coarse-pointer strip height: one row */
+        padding: 0 8px !important;
+        background: #fff;
+        border-left: 1px solid var(--cad-border-standard);
+    }
+    #svgEditorModal .cad-modal-window.overhauled > .cad-modal-body {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-height: 0;
+    }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px), (max-width: 767px) and (pointer: fine), (max-width: 767px) and (pointer: none) {
     /* H4 (Fred, phone shot 11:09: "can't scroll the header"): the RIGHT
        group's own overflow-x:auto (below) already technically scrolls
        (proven live: scrollLeft moves Cancel/Apply fully into view) -- the
@@ -2007,7 +2039,7 @@
    the controls' own inline height:22-28px without !important; desktop sizes are untouched. A segmented
    group's fixed 24px height (base.css) is released so its buttons can grow. Section and sub-section
    labels (the fold toggles) get the same height. */
-@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (min-width: 768px) {
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     #editorShapeLatticePanel .segmented-group {
         height: auto;
     }
@@ -2417,7 +2449,7 @@
 .ed-stack.is-folded .ed-stack-list { max-height: none; overflow: visible; }
 .ed-stack.is-folded .layer-card-handle, .ed-stack.is-folded .layer-card-handle-space { visibility: hidden; width: 8px; min-width: 8px; }
 /* the drawer (phone / tablet / a narrow window): the stack is the drawer's pinned head, the body scrolls under it */
-@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (min-width: 768px) {
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .ed-stack { padding: 2px 8px 6px; }
 }
 @media (pointer: coarse) {
@@ -2483,7 +2515,7 @@
 }
 /* the phone (the editor's breakpoint, editor/breakpoints.js EDITOR_MOBILE_MAX_PX): no text labels on the bar (each control's
    title / aria-label carries the word; a '⋯' sheet keeps them), the most used items first; the bar scrolls sideways */
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     #editorToolBar .tool-bar-label:not(.tool-bar-more-sheet .tool-bar-label),
     #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label),
     #editorToolBar .height-bar-move-hint,
