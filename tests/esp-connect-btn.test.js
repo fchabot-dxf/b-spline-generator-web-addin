@@ -17,6 +17,7 @@ import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main
 import { startEspPanel, stopEspPanel, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
+import { mountSettingsTabs } from '../bspline-frame-builder/b-spline-gen/html/main/settings-tabs.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const HEADER = HTML.slice(HTML.indexOf('<header class="cad-navbar">'), HTML.indexOf('</header>') + 9);
@@ -355,5 +356,16 @@ describe('the client\'s own look, restyled by plain CSS (esp32-lab 7a1ed27: no i
       expect(shownEl(connect)).toBe(true);
       expect(document.getElementById('espPanelSettings').textContent).toContain('Wi-Fi (ws://esp32-lab.local:82/panel) only works from an http:// page');
     } finally { document.body.classList.remove('fusion-mode'); css.remove(); }
+  });
+});
+
+describe('Settings tabs (main/settings-tabs.js SETTINGS_TABS): every ESP Settings row is in the Devices tab', () => {
+  it('the connect control, Home\'s buttons, the hide switches, the rules and the controls lists all sit in the Devices pane', async () => {
+    mountSettingsTabs(document);
+    await start();
+    for (const d of $('espPanelSettings').querySelectorAll('details')) { d.open = true; d.dispatchEvent(new Event('toggle')); }
+    const pane = (id) => $(id)?.closest('[data-settings-pane]')?.dataset.settingsPane;
+    const ids = ['espPanelEnabled', 'espPanelConnect', 'espPanelHome', 'espPanelHomeAdd', 'espPanelHide', 'espPanelRules', 'espPanelControls', 'espPanelRole'];
+    expect(Object.fromEntries(ids.map((id) => [id, pane(id)]))).toEqual(Object.fromEntries(ids.map((id) => [id, 'devices'])));
   });
 });
