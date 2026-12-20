@@ -325,9 +325,12 @@ aside {
     background: linear-gradient(180deg, #2563eb, #1d4ed8) !important;
 }
 
-/* Send targets (seat A 2026-10-14): the Send ▾ menu -- Fusion mode only (body.fusion-mode, main.js onFusionDetected) */
-.send-menu-wrap { display: none; position: relative; }
-body.fusion-mode .send-menu-wrap { display: inline-flex; }
+/* ONE Fusion-mode switch (body.fusion-mode, main.js onFusionDetected): .fusion-only shows in Fusion only (Send ▾, From Fusion),
+   .web-only everywhere but Fusion (Full screen). Neither sets a display value: the element keeps its own. */
+body:not(.fusion-mode) .fusion-only { display: none !important; }
+body.fusion-mode .web-only { display: none !important; }
+/* Send targets (seat A 2026-10-14): the Send ▾ menu (a .fusion-only) */
+.send-menu-wrap { display: inline-flex; position: relative; }
 #btnSendMenu {
     background: linear-gradient(180deg, #1d4ed8, #2563eb) !important;
     color: #ffffff !important;

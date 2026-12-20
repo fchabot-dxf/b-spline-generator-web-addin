@@ -206,6 +206,11 @@ export const GAMEPAD_COMMANDS = Object.freeze({
     if (ed) panViewBy(ed, x * T.panPxPerS * dt, y * T.panPxPerS * dt);
     else if (!isEditorOpen() && _preview && typeof _preview.orbitBy === 'function') _preview.orbitBy(x * T.orbitPxPerS * dt, y * T.orbitPxPerS * dt);
   },
+  panSide: ({ v, dt }) => {
+    const ed = editorDraw();
+    if (ed) panViewBy(ed, v * T.panPxPerS * dt, 0);
+    else if (!isEditorOpen() && _preview && typeof _preview.panBy === 'function') _preview.panBy(v * T.pan3dPxPerS * dt, 0);
+  },
   zoom: ({ v, dt }) => {
     const ed = editorDraw();
     wheelAt(ed ? ed._draw.node : (!isEditorOpen() && _preview ? _preview._canvas : null), v * T.zoomWheelPerS * dt);
@@ -391,7 +396,7 @@ export function stopGamepad() {
 // ── Settings > Game controller ───────────────────────────────────────────────────────────────────────────────────────
 const NOTE = 'font-size:11px; color:#666; margin:6px 0;';
 const BTN = 'font-size:11px; padding:0 8px; min-height:var(--touch-target-min, 24px);';
-export const GAMEPAD_HELP = 'Left stick: pan the 2D canvas (outside the editor: turn the 3D view). Right stick up / down: zoom. '
+export const GAMEPAD_HELP = 'Left stick: pan the 2D canvas (outside the editor: turn the 3D view). Right stick up / down: zoom; left / right: pan. '
   + 'Hold LT + right stick: brush size. RT: Pixel brush pressure while you paint with a finger or the mouse (turn on '
   + 'Pen pressure → size / opacity in the brush settings). LB / RB: previous / next tool. D-pad: move through menus '
   + '(left / right: tabs, or step a slider); A picks (in the editor with nothing picked: Apply); B goes back. '

@@ -27,6 +27,7 @@ import { DOWNLOAD_FORMATS, DOWNLOAD_MENU_ID, downloadItemId } from './download-m
 import { bindAddinDownloadButton, renderAddinInstallSection } from './addin-download.js';
 import { bindEspPanelSwitch } from './esp-panel-switch.js';
 import { bindGamepadSwitch } from './gamepad-switch.js';
+import { bindFullscreenButton } from './fullscreen-button.js';
 
 export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStl, onDownloadSvg, onWizardCancel }) {
     // Fusion: the one Send. The website: the Download ▾ menu (STEP opens the export dialog, as this button did before)
@@ -112,6 +113,7 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
     bindEspPanelSwitch(preview);
     // the game controller: DEFAULT OFF; main/gamepad-switch.js imports the controller modules only once it is on
     bindGamepadSwitch(preview);
+    bindFullscreenButton(document.getElementById('btnFullscreen'));
 }
 
 /** The header's ONE menu mechanism (the Send ▾ menu, the website's Download ▾ menu): `items` ({ id, label, title }) as
