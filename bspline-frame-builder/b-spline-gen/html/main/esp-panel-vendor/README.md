@@ -1,7 +1,14 @@
 # Vendored: the ESP Panel JS client
 
 `espPanel.js` and `panelProfile.js` are copied UNCHANGED from the esp32-lab repo
-(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **9bb1add** (Palette 0.34, the board's firmware; the client: `hideWhenAway` also shows the button while a
+(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **6ed6400** (Palette 0.37-0.40: text beyond ASCII, select look 'radio', columns, a vertical slider, a compact header
+(`headerSize: 'small'`), tilt readings (`motion`); the client: icons by name -- 'ms:<name>' Material Symbols (its font,
+material-symbols-outlined.woff2, is NOT vendored here: it loads only when an ms: icon is first used, and we send none),
+'lucide:<name>' from Fred's asset site (`assetBase`, default fchabot-assets.pages.dev), and through the profile an icon
+NAME with no SVG from adapter.icon now falls back to Lucide; a label that starts with an emoji gets it as its icon (Noto
+from the asset site, the device's emoji font offline), other emoji in a label are dropped. We use none of these yet: no
+icon names (our icons are SVGs and thumbnails) and no emoji in labels (tests/esp-panel.test.js pins both). Before it,
+9bb1add = Palette 0.34 for the firmware; the client: `hideWhenAway` also shows the button while a
 retrying ('lost') link hears the board, the check keeps one device object and restarts a listening Chrome dropped, and
 `destroy()` stops the listening -- before it, the header button never showed on B-spline's live https site with the board
 on. Before it, 09b6265 = Palette 0.33: a page's `back` puts a "‹" in the board's header bar -- in the
@@ -27,8 +34,8 @@ arrives mid-hold, and the client takes an "up" from any rev. Before it, 0.28-0.2
 
 | file | sha256 |
 |---|---|
-| espPanel.js | d7de5e13b8673dcb0f7c265d0caa733111955a86cac6e31597b8271e564ec1b2 |
-| panelProfile.js | 0ca8c0074582dfa86750f80c61fda7a5003889bac854b5cf48924136062922db |
+| espPanel.js | bd8dbc61b7b725ab599b4b78a9023e846f32a8bf1182545704566b44f02bf1bc |
+| panelProfile.js | 2524e5dc2cd8e9892c4f8d9db5945c1fb4c5791788b1a2ccafa4377ce5961830 |
 
 Do not edit them here. The API is fixed (esp32-lab `panel/INTEGRATING.md`): if the app needs something the API
 cannot express, change it in esp32-lab first (SPEC, firmware, clients, test), then copy the new files here and

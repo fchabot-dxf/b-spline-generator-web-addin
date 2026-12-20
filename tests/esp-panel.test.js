@@ -24,6 +24,7 @@ import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
+import { mountPanelProfile } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/panelProfile.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
 
 const APP = 'bspline-frame-builder/b-spline-gen/html';
@@ -493,9 +494,9 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 9bb1add)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 6ed6400)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('9bb1add');
+    expect(readme).toContain('6ed6400');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);
@@ -719,6 +720,70 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
     board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-zzz-later' });
     await settle();
     expect(page(board).items.find((it) => it.id === 'zzzTick')).toMatchObject({ type: 'toggle', label: 'Later tick' });
+  });
+});
+
+describe('icons and emoji we send (esp32-lab 6ed6400: an icon NAME with no app SVG now becomes Lucide; a leading emoji in a label becomes the icon)', () => {
+  // every raw item the app hands the profile, on every menu level (home, each branch, each section, My controls, 3D view):
+  // the profile's own pushContext is wrapped, the panels' items() read as the board's next sync would
+  const EMOJI = /\p{Extended_Pictographic}/u;
+  const walk = (items, out) => {
+    for (const it of items || []) {
+      out.push(it);
+      for (const o of it.options || []) out.push({ ...o, _option: true });
+      for (const r of it.rows || []) out.push({ ...r, _row: true });
+      if (it.items) walk(it.items, out);
+    }
+    return out;
+  };
+  it('no icon name goes out bare (none at all today: icons are SVGs or thumbnails); no label or header starts with, or holds, an emoji', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    saveOverrides(setPinned(loadOverrides(), 'peakShape', true));
+    const contexts = [];
+    let adapterIcon;
+    const mount = (profile, adapter, o) => {
+      adapterIcon = adapter.icon;
+      const link = mountPanelProfile(profile, adapter, o);
+      const push = link.pushContext.bind(link);
+      link.pushContext = (ctx) => { contexts.push(ctx); return push(ctx); };
+      return link;
+    };
+    const s = startEspPanel({ container: $('espPanelSettings'), mount });
+    s.connectWifi();
+    await linked(s);
+    const seen = [];
+    const look = () => { const ctx = contexts.at(-1); for (const p of ctx.panels) { walk(typeof p.items === 'function' ? p.items() : p.items, seen); const h = typeof p.header === 'function' ? p.header() : p.header; if (h) seen.push({ id: `${p.id}.header`, label: h }); } };
+    look();                                                            // home (Home actions, My controls, branches, 3D view)
+    const back = async () => { board.event({ id: 'esp.menu.back', kind: 'tap' }); await tick(60); };
+    for (const t of SIDEBAR_TABS_) {
+      board.event({ id: 'esp.menu.root', kind: 'select', row: t.id }); await tick(60); look();
+      for (const key of t.sections.filter((k) => panel(k))) {
+        board.event({ id: 'esp.menu.sections', kind: 'select', row: key }); await tick(60); look();
+        await back();
+      }
+      await back();
+    }
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.mine' }); await tick(60); look(); await back();
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.view3d' }); await tick(60); look(); await back();
+    expect(s.menu.level).toBe('root');
+    expect(seen.length).toBeGreaterThan(40);
+    // an icon NAME must be resolved by our adapter (we have no adapter.icon) or asked for by name ('ms:' Material)
+    expect(adapterIcon).toBeUndefined();
+    const named = seen.filter((it) => typeof it.icon === 'string');
+    expect(named.filter((it) => !/^ms:/.test(it.icon)).map((it) => `${it.id}: ${it.icon}`)).toEqual([]);
+    // a list's rows (the branches, a branch's sections) go out as its value: every row the app sent
+    const rows = board.sent.filter((m) => m.t === 'set').flatMap((m) => Object.values(m.values)).flatMap((v) => (Array.isArray(v?.value?.rows) ? v.value.rows : Array.isArray(v?.rows) ? v.rows : []));
+    expect(rows.length).toBeGreaterThan(10);
+    // labels: plain words (a section title's leading glyph is cut by titleOf), so the client adds no Noto icon from a label
+    const withEmoji = [...seen, ...rows].filter((it) => [it.label, it.detail, it.text].some((t) => typeof t === 'string' && EMOJI.test(t)));
+    expect(withEmoji.map((it) => `${it.id}: ${it.label}`)).toEqual([]);
+    expect(rows.filter((r) => typeof r.icon === 'string' && !/^ms:/.test(r.icon))).toEqual([]);
+    // the section rows the board lists are the sidebar's header words without the emoji they carry on screen
+    const stock = rows.find((r) => r.id === 'panel-stock');
+    expect(panel('panel-stock').querySelector(':scope > .panel-header').textContent).toMatch(EMOJI);
+    expect(stock.label).toBe('STOCK DIMENSIONS');
   });
 });
 
