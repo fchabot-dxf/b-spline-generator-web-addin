@@ -55,6 +55,8 @@ bspline-frame-builder/bspline-frame-builder.zip
 *.svg
 # the installed app's icon sources (tools/gen_pwa_icons.mjs renders every PNG from them)
 !tools/pwa-icons/*.svg
+# the copied Lucide UI icons (core/icons.js UI_ICONS; tools/gen_lucide_icons.mjs builds core/lucide-svg.js from them)
+!bspline-frame-builder/b-spline-gen/html/assets/lucide/*.svg
 *.pdf
 *.docx
 tmp_*
