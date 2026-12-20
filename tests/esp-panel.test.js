@@ -240,7 +240,7 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     await tick(60);
     expect(s.menu.level).toBe('root');
     expect(secPage(board.lastLayout()).header).toBe('Menu');
-    expect(secPage(board.lastLayout()).items.map((it) => it.id)).not.toContain('esp.menu.back');
+    expect(secPage(board.lastLayout()).back).toBeUndefined(); // the home: no chevron
   });
 });
 
@@ -493,9 +493,9 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 7a1ed27)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 09b6265)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('7a1ed27');
+    expect(readme).toContain('09b6265');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);
@@ -581,6 +581,7 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
     const layout = board.lastLayout();
     expect(layout.pages.map((p) => p.id)).toEqual([MENU]); // one page: the board draws no tabs
     expect(page(board).header).toBe('Menu');
+    expect(page(board).back).toBeUndefined(); // Home: no chevron in the title bar
     expect(page(board).items.map((it) => it.type)).toEqual(['row', 'text', 'list']);
     expect(loadOverrides().home).toEqual(['btnRandomSeed', 'btnGlobalUndo', 'btnGlobalRedo']); // the default Home actions
     // this page is the sidebar + Settings: the header's Undo / Redo are not on it, so they are skipped (never dropped)
@@ -591,29 +592,32 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
     expect(rows.map((r) => r.label)).toEqual([...SIDEBAR_TABS_.map((t) => t.label), '3D view']);
   });
 
-  it('home > branch > section > Back x3: the section, its branch, the home -- and Back stops there', async () => {
+  it('home > branch > section > the title bar\'s Back x3: the section, its branch, the home -- and Back stops there', async () => {
     const { board, s } = await start();
     board.event({ id: 'esp.menu.root', kind: 'select', row: 'surface' });
     await settle();
     expect(page(board).header).toBe('Surface');
-    expect(page(board).items[0]).toMatchObject({ type: 'button', id: 'esp.menu.back', label: 'Back' });
+    // Back is the title bar's plain chevron (esp32-lab 09b6265 Palette 0.33: the page's `back`, no label), not a row
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    expect(flat(page(board).items).map((it) => it.id)).not.toContain('esp.menu.back');
     expect(lastValue(board, 'esp.menu.sections').rows.map((r) => r.id)).toEqual(domSections('surface'));
     board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-band' });
     await settle();
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
     expect(page(board).header).toBe('FLATTEN BAND');
-    expect(page(board).items.map((it) => it.id)).toEqual(['esp.menu.back', ...sectionItems(panel('panel-band'), 'panel-band', null).map((it) => it.id)]);
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    expect(page(board).items.map((it) => it.id)).toEqual(sectionItems(panel('panel-band'), 'panel-band', null).map((it) => it.id));
     // a value from the section's controls reaches the real control
     board.event({ id: 'bandEnabled', kind: 'value', value: !$('bandEnabled').checked, final: true });
     expect($('bandEnabled').checked).toBe(readControl('bandEnabled'));
-    board.event({ id: 'esp.menu.back', kind: 'tap' });
+    board.event({ id: 'esp.menu.back', kind: 'tap' }); // the board's header tap (SPEC 0.33: {t:event, id, kind:tap})
     await settle();
     expect(page(board).header).toBe('Surface');
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await settle();
     expect(page(board).header).toBe('Menu');
     expect(s.menu.level).toBe('root');
-    expect(page(board).items.map((it) => it.id)).not.toContain('esp.menu.back');
+    expect(page(board).back).toBeUndefined();
     board.event({ id: 'esp.menu.back', kind: 'tap' }); // an old layout's Back: the home stays the home
     await settle();
     expect(s.menu.level).toBe('root');
@@ -641,7 +645,8 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
     await settle();
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
     expect(page(board).header).toBe('My controls');
-    expect(page(board).items.map((it) => it.id)).toEqual(['esp.menu.back', 'pin:peakShape']);
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    expect(page(board).items.map((it) => it.id)).toEqual(['pin:peakShape']);
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await settle();
     expect(s.menu.level).toBe('root');
@@ -654,9 +659,9 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
     board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.view3d' });
     await settle();
     expect(page(board).header).toBe('3D view');
-    expect(page(board).items[0].id).toBe('esp.menu.back');
-    // under the Back row the picture fits the rest of the 240 x 320 screen (no scroll)
-    expect(page(board).items[1]).toMatchObject({ type: 'image', id: PREVIEW_IMAGE_ID, height: 320 - 86 });
+    expect(page(board).back).toEqual({ id: 'esp.menu.back' });
+    // Back is in the title bar: the picture fills the page
+    expect(page(board).items).toEqual([{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true }]);
     expect(preview.setAfterRender).toHaveBeenLastCalledWith(expect.any(Function));
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await settle();

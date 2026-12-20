@@ -1,11 +1,13 @@
 # Vendored: the ESP Panel JS client
 
 `espPanel.js` and `panelProfile.js` are copied UNCHANGED from the esp32-lab repo
-(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **7a1ed27** (the connect controls and the toast carry no
+(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **09b6265** (Palette 0.33: a page's `back` puts a "‹" in the board's header bar -- in the
+profile `back: 'action' | { action, label?, when? }`, its tap sent as `<page id>.back` and run like a button; a layout's
+`tabs: false` hides the tab strip. Before it, 7a1ed27: the connect controls and the toast carry no
 inline styles: one weightless stylesheet, every rule in `:where()`, so the app's plain CSS on `.esp-connect*` wins without
 `!important`; `toast(text, kind)`, kind 'ok' for a connect or a take, 'info' when another app took the board;
 `connectButton(el, { iconOnly: true })`, a board icon + the state dot, the word as tooltip and accessible name;
-`link.destroy()` also stops the board check. panelProfile.js is unchanged since fd8ccf1. Before it, fd8ccf1 = Palette 0.31-0.32: a user's Connect TAKES the board, with a toast -- "Board connected" / "Took the
+`link.destroy()` also stops the board check. Before it, fd8ccf1 = Palette 0.31-0.32: a user's Connect TAKES the board, with a toast -- "Board connected" / "Took the
 board from X"; the app that lost it gets "X took the board", its panels back and its button Connect again; reconnects by
 themselves never take; `opts.toast` = the app's own toast; Bluetooth tells apps apart. Before it, the ready-made connect, the same in every app: `link.connectButton(el, { size, look })`, the
 compact header button = one button holding the state dot and a word: Connect / Connecting… / Board / Retrying… / Take over, its
@@ -22,8 +24,8 @@ arrives mid-hold, and the client takes an "up" from any rev. Before it, 0.28-0.2
 
 | file | sha256 |
 |---|---|
-| espPanel.js | 8af413c894d0995a8c456eab92ce7a2f3ffac4daf412f8dcc283cd47d728e41c |
-| panelProfile.js | 270fa58a771ad2efcf29108d51cdb4c0a748d208f885c7f1820dd19112986b9e |
+| espPanel.js | 641a0f1daf6b89bb794c9ca5c0d2e71650142473bbb9510dac128e6e48144434 |
+| panelProfile.js | 0ca8c0074582dfa86750f80c61fda7a5003889bac854b5cf48924136062922db |
 
 Do not edit them here. The API is fixed (esp32-lab `panel/INTEGRATING.md`): if the app needs something the API
 cannot express, change it in esp32-lab first (SPEC, firmware, clients, test), then copy the new files here and

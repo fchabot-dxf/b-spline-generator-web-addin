@@ -588,7 +588,7 @@ describe('My controls: pinned controls from any section or editor tool, on the f
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]); // still one page: no tab strip outside the editor
     await openMine(board);
     expect(pageOf(board.lastLayout(), MENU).header).toBe('My controls');
-    expect(menuItems(board).map((it) => it.id)).toEqual(['esp.menu.back', 'pin:peakShape']);
+    expect(menuItems(board).map((it) => it.id)).toEqual(['pin:peakShape']);
     setEditorTab('brick');
     openEditor();
     await tick(CHANGE_WAIT);
@@ -619,8 +619,8 @@ describe('My controls: pinned controls from any section or editor tool, on the f
     await openMine(board);
     // the sidebar is in view: the editor's controls are not on the page now (the editor is closed)
     let ids = menuItems(board).map((it) => it.id);
-    expect(ids).toEqual(['esp.menu.back', 'pin:peakShape', 'pin:hold.alt']);
-    const peak = menuItems(board)[1];
+    expect(ids).toEqual(['pin:peakShape', 'pin:hold.alt']);
+    const peak = menuItems(board)[0];
     const own = itemsOf(controlsIn(document.querySelector('.cad-sidebar .panel.panel-skeleton > .panel-body'))).find((it) => it.id === 'peakShape');
     const { bind, ...widget } = own; // the client keeps a binding to itself: the board gets the widget and its value
     expect(peak).toEqual({ ...widget, id: 'pin:peakShape' }); // the same widget as on its own page
@@ -656,14 +656,14 @@ describe('My controls: pinned controls from any section or editor tool, on the f
     expect(sec.querySelector('[data-esp-pin="density"]').getAttribute('aria-pressed')).toBe('true');
     await tick(CHANGE_WAIT);
     await openMine(board);
-    expect(menuItems(board).map((it) => it.id).slice(1)).toEqual(['pin:density', 'pin:peakShape']);
+    expect(menuItems(board).map((it) => it.id)).toEqual(['pin:density', 'pin:peakShape']);
     const box = $('espPanelPins');
     box.open = true; box.dispatchEvent(new Event('toggle'));
     expect([...document.querySelectorAll('[data-esp-pin-row]')].map((r) => r.dataset.espPinRow)).toEqual(['density', 'peakShape']);
     document.querySelector('[data-esp-pin-row="peakShape"] button[title="Up"]').click();
     expect(loadOverrides().pins).toEqual(['peakShape', 'density']);
     await tick(CHANGE_WAIT);
-    expect(menuItems(board).map((it) => it.id).slice(1)).toEqual(['pin:peakShape', 'pin:density']);
+    expect(menuItems(board).map((it) => it.id)).toEqual(['pin:peakShape', 'pin:density']);
     document.querySelector('[data-esp-pin-row="density"] button[title="Unpin"]').click();
     expect(loadOverrides().pins).toEqual(['peakShape']);
   });

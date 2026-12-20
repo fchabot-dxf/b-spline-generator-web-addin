@@ -57,7 +57,7 @@ import { showToast } from '../core/toast.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
-import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, pageBack, homeItems, runHome, homeValue, HOME_ACTION } from './esp-panel-menu.js';
+import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION } from './esp-panel-menu.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
@@ -244,6 +244,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const sessionGet = (key) => {
     if (key === MINE_HINT_ID) return MINE_HINT;
     if (key === MINE_HAS) return pinsPresent(ov().pins, doc);
+    if (key === MENU_DEEP) return menu.level !== 'root';
     const h = homeValue(key, doc);
     if (h !== undefined) return h;
     const v = menuListValue(key, menu, menuTree(topPanels()), titleOf, pinsPresent(ov().pins, doc));
@@ -426,7 +427,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const menuPanel = () => ({
     id: MENU_PAGE_ID, title: 'Menu',
     header: () => menuHeader(menu, menuTree(topPanels()), titleOf).slice(0, 40),
-    get back() { return pageBack(menu); }, // ESP_MENU_BACK 'header': the title bar's Back below the root
+    back: menuBack(), // ESP_MENU_BACK 'header': the title bar's plain "‹" below the root (MENU_DEEP)
     items: () => menuItems(menu, MENU_PARTS),
   });
   /** A section's page takes that section's header tint (the Features stack has no header: the app's own). */

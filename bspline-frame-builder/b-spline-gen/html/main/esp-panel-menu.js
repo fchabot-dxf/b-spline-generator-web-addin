@@ -15,8 +15,9 @@
  *   section  that section's controls: main/esp-panel-items.js sectionItems, the one generator, the user's overrides applied
  *   view3d   the 3D preview picture (the Preview role's image, fed while this level shows)
  * Back steps up one level (MENU_LEVELS `up`) and every chain ends at the root; the root has no Back. HOW Back is drawn is
- * ONE switch, ESP_MENU_BACK: 'row' (a Back button first on the page, today's client) or 'header' (a "‹" in the board's
- * title bar: the page carries `back` and the board sends MENU_IDS.back, once esp32-lab's client has it -- not in 7a1ed27).
+ * ONE switch, ESP_MENU_BACK: 'header' (Fred 2026-12-20: a plain "‹" left of the header text in the board's title bar,
+ * esp32-lab 09b6265 Palette 0.33: the page's profile `back` { action, when }, its tap sent as `${page id}.back` =
+ * MENU_IDS.back) or 'row' (a Back button first on the page, for a board before 0.33).
  * GENERATED from SIDEBAR_TABS and the live sidebar markup, never a hand list: a section added later is listed by itself
  * (tabOfSection puts an unlisted one in its branch).
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
@@ -30,11 +31,13 @@ export const MENU_IDS = Object.freeze({ back: 'esp.menu.back', root: 'esp.menu.r
 export const MENU_HEADER = 'Menu';
 /** DECLARED: how Back is drawn ('row' | 'header', see the header). Moving to the title bar's "‹" is this one line (and the
  *  re-vendored client that draws it). */
-export const ESP_MENU_BACK = 'row';
+export const ESP_MENU_BACK = 'header';
 export const ESP_MENU_BACK_MODES = Object.freeze({
   row: Object.freeze({ row: true, pageBack: false }),
   header: Object.freeze({ row: false, pageBack: true }),
 });
+/** Session key: the place is below the root (the title bar's Back shows only then). */
+export const MENU_DEEP = 'esp.menu.deep';
 const backMode = () => ESP_MENU_BACK_MODES[ESP_MENU_BACK] || ESP_MENU_BACK_MODES.row;
 
 /** DECLARED: the tree's levels: `up` is where Back goes (and what it forgets on the way). */
@@ -112,8 +115,9 @@ export const menuStart = () => ({ level: 'root', branch: null, key: null });
 export const sectionPlace = (key) => ({ level: 'section', branch: tabOfSection(key), key });
 
 const back = () => ({ type: 'button', id: MENU_IDS.back, label: 'Back', action: MENU_ACTION });
-/** The page carries `back` (the title bar's "‹") in 'header' mode, below the root. */
-export const pageBack = (state) => backMode().pageBack && state.level !== 'root';
+/** The menu page's profile `back` ('header' mode: the title bar's plain "‹", no label, below the root; its tap is
+ *  `${MENU_PAGE_ID}.back` = MENU_IDS.back, run as MENU_ACTION), else undefined. */
+export const menuBack = () => (backMode().pageBack ? { action: MENU_ACTION, when: MENU_DEEP } : undefined);
 
 /** The Menu page's items now. `parts`: { home() Home's actions, hint() the no-pin hint (or []), mine() My controls,
  *  controls(key) a section's items, view3d(withBack) the 3D picture }. */
