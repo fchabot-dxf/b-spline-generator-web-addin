@@ -18,7 +18,7 @@ import { controlsIn, itemsOf, applyOverrides, overridesAt, modifierControls } fr
 /** The editor's pages on the board, in tab order (`page`: the ESP_PANEL_PAGES id main/esp-panel-rules.js brings). */
 export const EDITOR_PAGES = Object.freeze([
   Object.freeze({ page: 'tools', id: 'esp.editor.tools', title: 'Tools' }),
-  Object.freeze({ page: 'options', id: 'esp.editor.options', title: 'Tool options' }),
+  Object.freeze({ page: 'options', id: 'esp.editor.options', title: 'Options' }), // the board's tab: short (its header names the tool)
   Object.freeze({ page: 'layers', id: 'esp.editor.layers', title: 'Layers' }),
 ]);
 export const LAYERS_ROOT_ID = 'editorLayerStack';
@@ -48,6 +48,17 @@ export const toolOptionsKey = (tab) => activeToolBarKey(tab);
 export function activeToolKey(tab, doc = document) {
   const c = editorToolControls(tab, { doc }).find((x) => x.kind === 'tool' && x.el.classList.contains('active'));
   return c ? c.key : null;
+}
+/** The words of the lit tool button (its Tools tile's label), else the active row's key: the Tool options header names it. */
+export function activeToolLabel(tab, doc = document) {
+  const c = editorToolControls(tab, { doc }).find((x) => x.kind === 'tool' && x.el.classList.contains('active'));
+  return (c && c.label) || toolOptionsKey(tab) || 'Tool';
+}
+/** A label's group prefix dropped when it is the tool the page header already names ("Brush: Profile" on "Brush options"
+ *  -> "Profile"); any other label kept as it is. */
+export function withoutToolPrefix(label, toolLabel) {
+  const m = /^([^:]+):\s+(\S.*)$/.exec(String(label || ''));
+  return m && toolLabel && m[1].trim().toLowerCase() === String(toolLabel).trim().toLowerCase() ? m[2] : label;
 }
 const hostsOf = (items) => items.flatMap((it) => (it.more ? hostsOf(it.more) : it.host ? [it.host] : []));
 /** The tool's context-bar row (its own built items) and every group it hosts, wherever they sit now. */
@@ -85,7 +96,9 @@ export function editorPageControls(page, tab, opts = {}) {
 /** A page's board items: generated, the user's overrides applied; the Tools page as a grid of tiles. */
 export function editorPageItems(page, tab, overrides, doc = document) {
   const tool = page === 'options' ? toolOptionsKey(tab) : null;
-  const items = applyOverrides(itemsOf(editorPageControls(page, tab, { doc, tool })), overridesAt(overrides, editorPath(tab, page, tool)));
+  let generated = itemsOf(editorPageControls(page, tab, { doc, tool }));
+  if (page === 'options') { const name = activeToolLabel(tab, doc); generated = generated.map((it) => ({ ...it, label: withoutToolPrefix(it.label, name) })); }
+  const items = applyOverrides(generated, overridesAt(overrides, editorPath(tab, page, tool))); // the user's labels win
   if (page === 'tools') return items.length ? [{ type: 'grid', items }] : [];
   return items;
 }

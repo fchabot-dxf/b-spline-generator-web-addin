@@ -142,7 +142,10 @@ describe('Tool options: the active tool\'s real context-bar row', () => {
     syncToolBar();
     const items = editorPageItems('options', 'brick', null);
     const by = Object.fromEntries(items.map((it) => [it.id, it]));
-    expect(by.brickBrushProfileToggle).toMatchObject({ type: 'select', bind: 'brickBrushProfileToggle', label: 'Brush: Profile' });
+    // the group prefix the page header already names ("Brush options") is dropped: "Brush: Profile" -> "Profile"
+    expect(by.brickBrushProfileToggle).toMatchObject({ type: 'select', bind: 'brickBrushProfileToggle', label: 'Profile' });
+    expect(by.brickBrushOrientationToggle.label).toBe('Orientation');
+    expect(by.brickBrushPresetList.label).toBe('Width / pattern');
     expect(by.brickBrushProfileToggle.options.map((o) => o.id)).toEqual(['brickBtnProfileStripped', 'brickBtnProfileContinuous']);
     expect(by.brickBrushOrientationToggle.options.map((o) => o.label)).toEqual(['Stretcher', 'Soldier']);
     const preset = by.brickBrushPresetList;
@@ -279,6 +282,32 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     await tick(CHANGE_WAIT);
     expect(s.view).toBe('section');
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
+  });
+
+  it('the Tool options header names the active tool on every tool change within a tab (Pen, then Line); its tab title is the short "Options"', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    openEditor();
+    await tick(0);
+    await tick(CHANGE_WAIT);
+    expect(pageOf(board.lastLayout(), OPTIONS).title).toBe('Options');
+    // what the editor does on a tool pick (its click wiring is main.js's, not loaded here): the button lit, the mode set
+    const arm = (id, mode) => {
+      for (const b of $('editorToolbarArtwork').querySelectorAll('.tool-btn')) b.classList.toggle('active', b.id === id);
+      window.svgEditor.setMode(mode);
+      syncToolBar();
+    };
+    arm('toolDraw', 'draw');
+    await tick(CHANGE_WAIT);
+    expect(pageOf(board.lastLayout(), OPTIONS).header).toBe('Pen options');
+    arm('toolLine', 'line');
+    await tick(CHANGE_WAIT);
+    expect(pageOf(board.lastLayout(), OPTIONS).header).toBe('Line options');
+    expect(board.pages().at(-1)).toBe(OPTIONS);
   });
 
   it('a held Alt is let go when the board leaves the editor', async () => {

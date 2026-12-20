@@ -26,7 +26,7 @@ import { mountPanelProfile } from './esp-panel-vendor/panelProfile.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { sectionKey, tabOfSection, SIDEBAR_TABS } from './sidebar-tabs.js';
 import { sectionItems, readControl, writeControl, actControl, loadOverrides, releaseHeldModifiers, ESP_CONTROL_ACTION } from './esp-panel-items.js';
-import { EDITOR_PAGES, editorPageItems, editorTabLabel, toolOptionsKey, activeToolKey, toolOptionControls, editorToolControls } from './esp-panel-editor.js';
+import { EDITOR_PAGES, editorPageItems, editorTabLabel, toolOptionsKey, activeToolKey, toolOptionControls, activeToolLabel } from './esp-panel-editor.js';
 import { ESP_PANEL_RULES, rulesFor, ruleTarget, pageFor } from './esp-panel-rules.js';
 import { getEditorTab } from './editor-tabs.js';
 import { isEditorOpen } from '../core/history.js';
@@ -163,8 +163,9 @@ function createSession({ preview, container, doc, win, storage, mount }) {
       if (action === 'preview.tap') onPreviewTap(ev);
       else if (action === ESP_CONTROL_ACTION) actControl(ev.id, ev, doc);
     },
-    subscribe(onChange) {
+    subscribe(onChangeOnly) {
       let timer = 0;
+      const onChange = () => { onChangeOnly(); headersLook(); };
       const soon = () => { if (!timer) timer = win.setTimeout(() => { timer = 0; onChange(); }, CHANGE_THROTTLE_MS); };
       changed = soon;
       doc.addEventListener('input', soon, true);
@@ -278,11 +279,20 @@ function createSession({ preview, container, doc, win, storage, mount }) {
     const conds = rulesFor('tool.change').filter((r) => ruleTarget(r, ov()) === page).map((r) => RULE_WHEN[r.when]).filter(Boolean);
     return conds.length ? { changes: EDITOR_TOOL_STATE, when: conds.length === 1 ? conds[0] : { any: conds } } : undefined;
   }
-  const toolLabel = (tab) => editorToolControls(tab, { doc }).find((c) => c.kind === 'tool' && c.el.classList.contains('active'))?.label || editorTool(tab) || 'Tool';
+  const toolLabel = (tab) => activeToolLabel(tab, doc);
   const EDITOR_HEADERS = Object.freeze({ tools: (tab) => `${editorTabLabel(tab)} tools`, options: (tab) => `${toolLabel(tab)} options`, layers: () => 'Layers' });
   function editorItems(page) {
     const items = editorPageItems(page, getEditorTab(), ov(), doc);
     return items.length || page !== 'options' ? items : [{ type: 'text', id: EDITOR_NO_OPTIONS, bind: EDITOR_NO_OPTIONS }];
+  }
+  // a page header is read when a layout goes (the client): the editor's name the tab and the tool, so a new tab or tool
+  // sends the layout again even when the items keep their ids (Pen -> Line: the same Stroke / Colour / Style)
+  let headsWas = null;
+  const headsNow = () => { const tab = getEditorTab(); return `${tab}|${toolLabel(tab)}`; };
+  function headersLook() {
+    if (view !== 'editor') return;
+    const now = headsNow();
+    if (now !== headsWas) { headsWas = now; link.refresh?.(); }
   }
   /** The editor's pages on the board, `page` in front. */
   function showEditor(page) {
@@ -301,6 +311,7 @@ function createSession({ preview, container, doc, win, storage, mount }) {
       })),
       adapter: { get: editorGet },
     });
+    headsWas = headsNow();
     if (id) link.showPage?.(id);
   }
 
