@@ -387,6 +387,13 @@ export function createPanelLink(opts) {
   }
 
   function set(vals) {
+    // options sent with set may carry svg / thumb pictures: turn them into icon ids first (SPEC 6)
+    const pics = Object.entries(vals).filter(([, o]) => Array.isArray(o?.options) && o.options.some((x) => x?.svg || x?.thumb));
+    if (pics.length) {
+      Promise.all(pics.map(async ([id, o]) => { vals[id] = { ...o, options: await prepareItems(o.options) }; }))
+        .then(() => set(vals), (e) => console.warn('espPanel: options pictures', e));
+      return;
+    }
     Object.assign(values, vals);
     if (state !== 'linked') return;
     if (!pendingSet) { pendingSet = {}; queueMicrotask(() => { const v = pendingSet; pendingSet = null; sendNow({ t: 'set', values: v }); }); }
@@ -445,7 +452,7 @@ export function createPanelLink(opts) {
       case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); break;
       case 'shown': imageDone(m.id, m); break;
       case 'event':
-        if (m.rev !== rev) return; // from an older layout (SPEC 4.2)
+        if (m.rev !== rev && m.kind !== 'up') return; // from an older layout (SPEC 4.2); an "up" always counts: a jog must stop
         onEvent(m);
         break;
       case 'page': if (m.id) save('page', m.id); break;

@@ -18,7 +18,7 @@ import { controlsIn, itemsOf, applyOverrides, overridesAt, modifierControls } fr
 /** The editor's pages on the board, in tab order (`page`: the ESP_PANEL_PAGES id main/esp-panel-rules.js brings). */
 export const EDITOR_PAGES = Object.freeze([
   Object.freeze({ page: 'tools', id: 'esp.editor.tools', title: 'Tools' }),
-  Object.freeze({ page: 'options', id: 'esp.editor.options', title: 'Options' }), // the board's tab: short (its header names the tool)
+  Object.freeze({ page: 'options', id: 'esp.editor.options', title: 'Options' }), // short: 0.28 sizes the whole strip by its longest title; "Tool options" (~98 px in FreeSans9pt) does not fit a 3-tab cell (80 - 10 px) in the label font, "Options" (~62 px) does. Its header names the tool
   Object.freeze({ page: 'layers', id: 'esp.editor.layers', title: 'Layers' }),
 ]);
 export const LAYERS_ROOT_ID = 'editorLayerStack';

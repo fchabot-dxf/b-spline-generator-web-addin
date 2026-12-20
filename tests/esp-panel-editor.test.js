@@ -23,6 +23,7 @@ import { setEditorTab, EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { VECTOR_COLORS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-color.js';
+import { heldModifiers } from '../bspline-frame-builder/b-spline-gen/html/core/held-modifiers.js';
 import {
   CONTROL_WIDGETS, controlsIn, itemsOf, readControl, writeControl, actControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
   setRuleTarget, ESP_PANEL_OVERRIDES_KEY, ESP_PANEL_OVERRIDES_VERSION, releaseHeldModifiers,
@@ -329,6 +330,51 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     document.body.removeEventListener('pointerdown', fn);
     expect(seen).toEqual([true, false]);
+  });
+
+  it('a held Alt is let go by the board\'s "up" even when a new layout arrived mid-hold (a tool change brought Tool options forward)', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    setEditorTab('brick');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    openEditor();
+    await tick(CHANGE_WAIT);
+    board.event({ id: 'hold.alt', kind: 'down' });
+    expect(heldModifiers('esp-panel')).toEqual(['altKey']);
+    const revAtDown = board.lastLayout().rev;
+    board.event({ id: 'brickTool_brush', kind: 'tap' });
+    await tick(CHANGE_WAIT);
+    expect(board.pages().at(-1)).toBe(OPTIONS);
+    expect(board.lastLayout().rev).toBeGreaterThan(revAtDown); // the layout the finger went down on is gone
+    // the board's "up" (Palette 0.30: owed by id, sent from the rev it was pressed on)
+    board.socket.onmessage({ data: JSON.stringify({ t: 'event', rev: revAtDown, id: 'hold.alt', kind: 'up' }) });
+    expect(heldModifiers('esp-panel')).toEqual([]);
+    const seen = [];
+    const fn = (e) => seen.push(!!e.altKey);
+    document.body.addEventListener('pointerdown', fn);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    document.body.removeEventListener('pointerdown', fn);
+    expect(seen).toEqual([false]);
+  });
+
+  it('a held Alt is let go when the link drops (no "up" can come then)', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    openEditor();
+    await tick(CHANGE_WAIT);
+    board.event({ id: 'hold.alt', kind: 'down' });
+    expect(heldModifiers('esp-panel')).toEqual(['altKey']);
+    board.socket.onclose();
+    await tick(0);
+    expect(s.status.state).not.toBe('linked');
+    expect(heldModifiers('esp-panel')).toEqual([]);
   });
 
   it('the rules are the user\'s: editor open -> Layers, a tool with settings -> stay', async () => {

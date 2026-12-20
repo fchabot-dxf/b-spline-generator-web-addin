@@ -31,7 +31,9 @@
 // Panel keys besides id / title / items: when (shown only while true), front (a condition: the moment it
 // becomes true, this page comes to the front on the device; or { changes: 'key', when?: cond }: whenever
 // that value changes), header (the header bar's text on this page).
-//   label / min / max / step / big / unit / decimals / wrap: a value, or a function / {bind: 'key'} giving
+// profile.contexts: [{ id, panels }] declared up front (their placement switches show from the start);
+// pushContext({ id }) then needs no panels.
+//   label / min / max / step / big / unit / decimals / wrap / options: a value, or a function / {bind: 'key'} giving
 //                        it now: sent with `set` when it changes, no new layout (a knob retargeted at runtime)
 //                        (a list: bind to { rows, selected } or a rows array; its select / tick / menu /
 //                        reorder events go to its action, with ev.row, ev.value, ev.item, ev.to)
@@ -136,7 +138,9 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
 
   // live props: these may be functions (or {bind: 'key'}); their current values go with `set`, so a
   // control can be retargeted (the "learn" knob: tap a setting in the app, the knob takes its range)
-  const LIVE = ['label', 'min', 'max', 'step', 'big', 'unit', 'decimals', 'wrap'];
+  // `options` too: a select's choices from a function (or {bind}), sent again whenever they change, with no
+  // new layout (a choice that becomes unavailable: { id, label, enabled: false })
+  const LIVE = ['label', 'min', 'max', 'step', 'big', 'unit', 'decimals', 'wrap', 'options'];
   const liveOf = (src) => { try { return typeof src === 'function' ? src() : src?.bind !== undefined ? get(src.bind) : src; } catch (e) { console.warn('panelProfile: live prop', e); return undefined; } };
 
   function resolve(items, out = []) {
@@ -187,7 +191,14 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
   const panels = () => { widgets.clear(); return activePanels().filter((p) => test(p.when, get)).map(asLinkPanel); };
 
   // every panel declared (the general palette and the pushed contexts), shown or not: the placement switches
-  const allPanels = () => [...(profile.panels ?? []), ...contexts.flatMap((c) => c.panels)].map(asLinkPanel);
+  // profile.contexts: [{ id, panels }] declared up front, so their switches show before the first push;
+  // pushContext({ id }) with no panels then uses the declared ones
+  const declared = profile.contexts ?? [];
+  const allPanels = () => {
+    const seen = new Set();
+    return [...(profile.panels ?? []), ...declared.flatMap((c) => c.panels ?? []), ...contexts.flatMap((c) => c.panels)]
+      .filter((p) => !seen.has(p.id) && seen.add(p.id)).map(asLinkPanel);
+  };
   const link = createPanelLink({
     app: profile.app,
     panels,
@@ -264,7 +275,7 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
   }
 
   function pushContext(ctx) {
-    const c = { id: ctx.id ?? 'context', panels: ctx.panels ?? [], adapter: ctx.adapter ?? null };
+    const c = { id: ctx.id ?? 'context', panels: ctx.panels ?? declared.find((d) => d.id === ctx.id)?.panels ?? [], adapter: ctx.adapter ?? null };
     contexts.push(c);
     update();
     return {
