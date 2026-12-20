@@ -1,10 +1,12 @@
 // Brick matrix group 'esp-sidebar': the ESP panel's "Hide the whole sidebar while the board is linked" (main/esp-panel-hide.js
 // ESP_HIDE_IN_APP 'sidebar') in the real app, at every size, with NO board: the page's WebSocket is a fake that answers the
 // app's hello like the device (as tests/esp-panel*.test.js do), so nothing ever goes to esp32-lab.local.
-// Per size (desktop, phone, phone landscape x2), on a fresh seeded page (storage cleared, Math.random seeded: the same board
+// Per size (desktop, phone, phone landscape x2, the Fusion palette 1000x731 with body.fusion-mode), on a fresh seeded page (storage cleared, Math.random seeded: the same board
 // every run, so (a) can be pixel-compared with another tree's run of this group):
-//   (a) ESP off (baseline)                 (b) ESP on, not linked: the sidebar shown
-//   (c) linked, Palette, switch off: shown  (d) linked, Palette, switch on (ticked in Settings): the sidebar gone, the view
+//   (a) ESP off (baseline)                 (b) ESP on, nothing stored, not linked: the sidebar shown
+//   (b2) linked, Palette, NOTHING stored: the sidebar gone by default (Fred 2026-12-20: "by default I want the sidebar to be
+//       hidden when I connect the board"), the view fills the grid, the whole board in the camera
+//   (c) linked, Palette, switch off (an explicit untick): shown  (d) linked, Palette, switch on (ticked in Settings): the sidebar gone, the view
 //       takes the whole main grid, the 3D renderer resized to it, the whole board in the camera (its 8 corners inside the
 //       view, the angle kept: core/preview fitToBoard), Settings (header) on screen and hit-testable
 //   (e) (d) with the 2D editor open: still hidden, the editor up      (f) linked, Canvas role, editor open: the sidebar back
@@ -20,6 +22,8 @@ export const ESP_SIDEBAR = {
     { name: 'phone 390x844', tag: 'phone', width: 390, height: 844, mobile: true },
     { name: 'landscape 844x390', tag: 'land844', width: 844, height: 390, mobile: true },
     { name: 'landscape 952x360', tag: 'land952', width: 952, height: 360, mobile: true },
+    // the Fusion add-in palette: body.fusion-mode set on the page as main.js onFusionDetected does
+    { name: 'fusion palette 1000x731', tag: 'fusion', width: 1000, height: 731, mobile: false, fusion: true },
   ],
   minTouchPx: 28,
   tolPx: 1,
@@ -120,6 +124,7 @@ async function runEspSidebar() {
       await sizeTo(sz);
       await send('Page.reload', {});
       const boot = await waitApp();
+      if (sz.fusion) await js(`(() => { document.body.classList.add('fusion-mode'); return 1; })()`); // as main.js onFusionDetected
       await settle(1500);
       const a = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_a_esp_off`);
@@ -129,22 +134,32 @@ async function runEspSidebar() {
       if (!(await js(`import('./main/esp-panel-hide.js').then((m) => !!m.ESP_HIDE_IN_APP?.some((r) => r.page === 'sidebar'))`))) {
         checkRow('esp-sidebar', `ESP sidebar ${sz.name}: (b..g) the whole-sidebar switch`, false, '', E.introducedBy); continue;
       }
-      // (b) ESP on (the Settings switch), Palette, the sidebar switch ON, never linked
-      await js(`(async () => { const p = await import('./main/esp-panel-items.js'); p.saveOverrides(p.setHideInApp(p.loadOverrides(), 'sidebar', true));
-        const cb = document.getElementById('espPanelEnabled'); cb.checked = true; cb.dispatchEvent(new Event('change'));
+      // (b) ESP on (the Settings switch), Palette, nothing stored (the sidebar switch at its default: on), never linked
+      await js(`(async () => { const cb = document.getElementById('espPanelEnabled'); cb.checked = true; cb.dispatchEvent(new Event('change'));
         for (let i = 0; i < 50 && !${SESSION}; i++) await new Promise((r) => setTimeout(r, 100)); ${SESSION}.setRole('palette'); return 1; })()`);
       await settle(400);
       const b = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_b_on_unlinked`);
-      row('(b) ESP on, not linked (switch on): the sidebar shown, nothing moved', !!b.esp && b.esp.state !== 'linked' && b.esp.mode === 'palette' && !b.attr && b.sbShown && sameRect(b.view, a.view, E.tolPx),
+      row('(b) ESP on, not linked (nothing stored: the switch at its default, on): the sidebar shown, nothing moved', !!b.esp && b.esp.state !== 'linked' && b.esp.mode === 'palette' && !b.attr && b.sbShown && sameRect(b.view, a.view, E.tolPx),
         `esp ${JSON.stringify(b.esp)}; attr ${b.attr}; view ${rect(b.view)} vs ${rect(a.view)}`);
-      // (c) linked, the sidebar switch off (Settings untick)
-      await sidebarSwitch(false);
+      // (b2) linked with NOTHING stored: hidden by default (Fred 2026-12-20), the 3D view re-framed in its new box
       await js(`(async () => { ${SESSION}.connectWifi(); for (let i = 0; i < 50 && ${SESSION}.status.state !== 'linked'; i++) await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
-      await settle(400);
+      await settle(600);
+      await sleep(1500); // the camera's damped move to its new distance
+      const b2 = await jsJSON(MEASURE);
+      const stored2 = await js(`(async () => JSON.stringify((await import('./main/esp-panel-items.js')).loadOverrides().hideInApp))()`);
+      await shot(`espsb_${sz.tag}_b2_linked_default_hidden`);
+      const fills2 = sameRect(b2.view, b2.grid, E.tolPx);
+      const renderer2 = near(b2.canvas.bw, Math.round(b2.canvas.cw * b2.dpr), 2) && near(b2.canvas.bh, Math.round(b2.canvas.ch * b2.dpr), 2) && near(b2.canvas.cw, b2.view.w, 2);
+      row('(b2) linked, Palette, NOTHING stored: the sidebar hidden by default, the view fills the grid, the renderer resized, the whole board in view',
+        b2.esp?.state === 'linked' && b2.attr === 'sidebar' && !b2.sbShown && fills2 && renderer2 && b2.board != null && b2.board <= 1 && b2.settings.on && b2.settings.hit && stored2 === '{}' && b2.pageW <= b2.innerW,
+        `attr ${b2.attr}; stored hideInApp ${stored2}; view ${rect(b2.view)} grid ${rect(b2.grid)} (was ${rect(a.view)}); canvas buffer ${b2.canvas.bw}x${b2.canvas.bh} box ${b2.canvas.cw}x${b2.canvas.ch}; board reach ${b2.board} (a: ${a.board}); settings on ${b2.settings.on} hit ${b2.settings.hit}`);
+      // (c) linked, the sidebar switch off (an explicit Settings untick: stored false, respected)
+      await sidebarSwitch(false);
+      await settle(600);
       const c = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_c_linked_shown`);
-      row('(c) linked, Palette, switch off: the sidebar shown, nothing moved', c.esp?.state === 'linked' && !c.attr && c.sbShown && sameRect(c.view, a.view, E.tolPx),
+      row('(c) linked, Palette, switch off (explicit untick): the sidebar back, nothing moved', c.esp?.state === 'linked' && !c.attr && c.sbShown && sameRect(c.view, a.view, E.tolPx),
         `esp ${JSON.stringify(c.esp)}; attr ${c.attr}; view ${rect(c.view)}`);
       // (d) the switch on (ticked in Settings): the whole sidebar gone, the view takes the grid
       const t = await sidebarSwitch(true);

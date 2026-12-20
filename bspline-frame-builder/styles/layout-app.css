@@ -328,6 +328,12 @@ aside {
 /* Send targets (seat A 2026-10-14): the Send ▾ menu -- Fusion mode only (body.fusion-mode, main.js onFusionDetected) */
 .send-menu-wrap { display: none; position: relative; }
 body.fusion-mode .send-menu-wrap { display: inline-flex; }
+/* .web-only: everywhere but the Fusion palette (body.fusion-mode, main.js onFusionDetected) -- the same rule as header-pad's
+   (Full screen); the element keeps its own display value elsewhere. Settings > Connect ESP panel's "Connect (Bluetooth)" is
+   web-only too (2026-12-20: Fusion's browser has navigator.bluetooth but no picker, "no device chosen"; Wi-Fi stays): the
+   client draws that button itself (link.connectControl, .esp-connect-alt) with no class of ours, so it is named here. */
+body.fusion-mode .web-only,
+body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 #btnSendMenu {
     background: linear-gradient(180deg, #1d4ed8, #2563eb) !important;
     color: #ffffff !important;

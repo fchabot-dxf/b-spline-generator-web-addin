@@ -26,7 +26,7 @@
  *            its SVG drawn fitted, again after each change, one picture in flight); a finger stroke on it is replayed as
  *            touch pointer events on the canvas, so the active tool draws exactly as for a hand. Editor closed: the preview.
  *   auto     phone-size screen (the app's own breakpoints, editor/breakpoints.js) -> preview, otherwise -> palette.
- * HIDE IN THE APP (main/esp-panel-hide.js ESP_HIDE_IN_APP, switches in the overrides' `hideInApp`, all off by default): a
+ * HIDE IN THE APP (main/esp-panel-hide.js ESP_HIDE_IN_APP, switches in the overrides' `hideInApp`; off by default except the whole sidebar, Fred 2026-12-20): a
  * page the board shows can be hidden in the app meanwhile (display only); back on unlink, link drop, role change, switch
  * off and ESP off (syncHide). The WHOLE sidebar is a page the Palette role always shows (its menu reaches every section:
  * ESP_PANEL_ROLES `shows`), so it hides only while linked in that role; going hidden raises 'sidebar.hidden' (the board
@@ -37,7 +37,7 @@
  * Board / Retrying...; busy and taken read Connect, a tap takes it -- the full state in its tooltip, a click does what the state needs), Settings its full
  * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
  * header button exists only while the session does (the Settings switch on), so off it is not in the page; on, it shows
- * whenever the session runs (ESP_HEADER_CONNECT `hideWhenAway: false`, see there). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
+ * only while the board is on (hideWhenAway). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
  * client's notes go through the app's toast, core/toast.js, their kind mapped by ESP_TOAST_TYPES); when another app takes it from us the state is 'taken' and
  * syncHide brings every page hidden in the app back (only 'linked' hides), the buttons say Connect again.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
@@ -72,18 +72,20 @@ export const ESP_PANEL_CONNECT = Object.freeze({
 /** The header's connect button, declared: the client's compact one (link.connectButton) in a slot made before Settings
  *  (the header's last button) while the session runs; size / look are the client's (small | medium | large, outline |
  *  soft | filled | plain), its box takes the header buttons' height and colours from bspline_gen_palette.html
- *  (.esp-header-connect). hideWhenAway: false -- the ONE place for that choice: the button shows whenever "Connect ESP
- *  panel" is on, board on or off. With true, Fred's live site (https, Chrome with the Bluetooth flags on, board on) never
- *  showed it (2026-12-20): on https the client's "is the board on?" look is a Bluetooth advertisement watch, and on
- *  Windows watchAdvertisements answers but delivers no advertisement, so the board never reads as on. */
+ *  (.esp-header-connect). hideWhenAway: shown only while the board is on (the client's own look, never a hello), so the
+ *  header is unchanged while the board is off; Settings' control has no hideWhenAway: the status is always there. On
+ *  Fred's live https site the button never showed with the board on (2026-12-20): a quiet reconnect refused on load left
+ *  the link retrying ('lost'), which the client always hid; esp32-lab 9bb1add shows it while a retrying link hears the
+ *  board (an interim `hideWhenAway: false` here is reverted). */
 export const ESP_HEADER_CONNECT = Object.freeze({
   id: 'espHeaderConnect',
   before: 'settings-btn',
-  options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline', hideWhenAway: false }),
-  // a portrait phone (the header's icon-only buttons, <= 600 px): the client's own icon-only button (esp32-lab 7a1ed27
-  // iconOnly: its board icon + the state dot, the word as tooltip and accessible name); the button is made again when
-  // the screen crosses it
-  iconOnlyQuery: '(max-width: 600px)',
+  options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline', hideWhenAway: true }),
+  // the client's own icon-only button (esp32-lab 7a1ed27 iconOnly: its board icon + the state dot, the word as tooltip and
+  // accessible name) where the header is short of room: a portrait phone (the header's icon-only buttons, <= 600 px) and
+  // the Fusion palette (body.fusion-mode, main.js onFusionDetected: ~1000 px of header buttons). Either one is enough; the
+  // button is made again when one changes. The slot then carries data-icon-only (its CSS square).
+  iconOnly: Object.freeze({ query: '(max-width: 600px)', bodyClass: 'fusion-mode' }),
 });
 /** The client's toast kinds (esp32-lab 7a1ed27: 'ok' a connect or a take, 'info' another app took the board, 'warn') ->
  *  core/toast.js types: losing the board is worth the orange one. */
@@ -186,8 +188,8 @@ export function drawFitted(target, src, [w, h]) {
 let S = null;
 
 /** The header's connect button (ESP_HEADER_CONNECT): a slot before Settings holding the client's link.connectButton
- *  (icon-only on a portrait phone: made again when the screen crosses iconOnlyQuery); null when the page has no header.
- *  remove() takes both out. */
+ *  (icon-only on a portrait phone or in the Fusion palette, ESP_HEADER_CONNECT.iconOnly: made again when that changes);
+ *  null when the page has no header. remove() takes both out. */
 function mountHeaderConnect(link, doc, win) {
   const before = doc.getElementById(ESP_HEADER_CONNECT.before);
   if (!before?.parentElement) return null;
@@ -196,13 +198,27 @@ function mountHeaderConnect(link, doc, win) {
   slot.id = ESP_HEADER_CONNECT.id;
   slot.className = 'esp-header-connect';
   before.parentElement.insertBefore(slot, before);
+  const { query, bodyClass } = ESP_HEADER_CONNECT.iconOnly;
   let mql = null;
-  try { mql = win?.matchMedia?.(ESP_HEADER_CONNECT.iconOnlyQuery) ?? null; } catch (_) { mql = null; }
+  try { mql = win?.matchMedia?.(query) ?? null; } catch (_) { mql = null; }
+  const iconOnly = () => !!mql?.matches || !!doc.body?.classList.contains(bodyClass);
   let button = null;
-  const make = () => { button?.remove(); button = link.connectButton(slot, { ...ESP_HEADER_CONNECT.options, iconOnly: !!mql?.matches }); };
+  let made = null;
+  const make = () => {
+    const icon = iconOnly();
+    if (button && icon === made) return;
+    made = icon;
+    button?.remove();
+    slot.toggleAttribute('data-icon-only', icon);
+    button = link.connectButton(slot, { ...ESP_HEADER_CONNECT.options, iconOnly: icon });
+  };
   make();
   mql?.addEventListener?.('change', make);
-  return { remove() { mql?.removeEventListener?.('change', make); button.remove(); slot.remove(); } };
+  // the Fusion palette's class lands after the page loads (main.js polls for Fusion), maybe after the session started
+  const Obs = win?.MutationObserver;
+  const bodyObs = Obs && doc.body ? new Obs(make) : null;
+  bodyObs?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  return { remove() { mql?.removeEventListener?.('change', make); bodyObs?.disconnect(); button.remove(); slot.remove(); } };
 }
 
 /** Turn the integration on (the Settings switch). Idempotent: a second call only redraws the settings. */
@@ -626,7 +642,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       if (applyHideInApp([], doc)) preview?.fitToBoard?.();
       for (const off of offs) off();
       settings?.remove();
-      headerConnect?.remove(); // the controls first: the link's last 'off' then redraws none of them
+      headerConnect?.remove(); // the controls first: the link's last 'off' then starts no board check (hideWhenAway)
       link.destroy();
     },
   };

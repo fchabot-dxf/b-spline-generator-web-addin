@@ -1,18 +1,18 @@
-// Brick matrix group 'esp-connect': the ESP panel's header connect button (the client's link.connectButton, hideWhenAway: false,
-// esp32-lab 7a1ed27; main/esp-panel.js ESP_HEADER_CONNECT; on the 390 px phone its iconOnly button: the word is its
-// aria-label) in the real app at every size, with NO board: the page's WebSocket is
+// Brick matrix group 'esp-connect': the ESP panel's header connect button (the client's link.connectButton with hideWhenAway,
+// esp32-lab 9bb1add; main/esp-panel.js ESP_HEADER_CONNECT; on the 390 px phone and in the Fusion palette its iconOnly button:
+// the word is its aria-label) in the real app at every size, with NO board: the page's WebSocket is
 // a fake that answers like the device (as tests/esp-panel*.test.js and groups/esp-sidebar.mjs), in a mode the row picks -- 'ok'
 // (answers hello), 'busy' (another app holds it: error busy + holder, unless the hello takes it), 'silent' (never opens),
 // 'refuse' (closes at once: the client retries) -- and the client's "is the board on?" look (a no-cors fetch of the board's
 // /panel) is answered in the page too (`away`: no answer). Nothing ever goes to esp32-lab.local.
-// Per size (desktop, phone, phone landscape x2), on a fresh seeded page:
+// Per size (desktop, phone, phone landscape x2, the Fusion palette 1000x731 with body.fusion-mode), on a fresh seeded page:
 //   (a) ESP off: no connect button, the header as the app lays it (a full screenshot, pixel-compared with another tree's run:
 //       ESP_CONNECT_STATES=a with --root on that tree)
-//   then ESP on (the Settings switch) with the board away: the header button shown (Connect; ESP_HEADER_CONNECT hideWhenAway:
-//   false, 2026-12-20), no link / hello; the board on: the button's states, each tapped with a real pointer:
+//   then ESP on (the Settings switch) with the board away: the header button hidden, the header exactly (a), Settings showing
+//   the status; the board on: the button's states, each tapped with a real pointer:
 //   Connect (off) -> Connecting (silent board) -> tap: stopped -> Board (linked) -> tap: disconnected -> busy (an untapped
 //   connect: Connect, never taken) -> tap: TAKEN (fd8ccf1: a user's Connect takes it, our toast) -> taken by another app
-//   (Connect again, our toast) -> Retrying (the board refuses: the client retries; shown, Settings: lost)
+//   (Connect again, our toast) -> Retrying (the board refuses: hidden again, the link's retries are the look; Settings: lost)
 //   per state: the header still one row, every header button the size and row (a) had (they shift left: right-aligned), the
 //   project name still readable (it yields room, ends in "..."),
 //   nothing past the screen, the connect button on screen and hit-testable, >= 28 px tall on a touch screen, and the
@@ -27,9 +27,11 @@ export const ESP_CONNECT = {
     { name: 'phone 390x844', tag: 'phone', width: 390, height: 844, mobile: true },
     { name: 'landscape 844x390', tag: 'land844', width: 844, height: 390, mobile: true },
     { name: 'landscape 952x360', tag: 'land952', width: 952, height: 360, mobile: true },
+    // the Fusion add-in palette: body.fusion-mode set on the page as main.js onFusionDetected does (its ~1000 px header crowded)
+    { name: 'fusion palette 1000x731', tag: 'fusion', width: 1000, height: 731, mobile: false, fusion: true },
   ],
   minTouchPx: 28,
-  iconOnlyMaxPx: 600, // main/esp-panel.js ESP_HEADER_CONNECT.iconOnlyQuery: the client's iconOnly button at or below this width
+  iconOnlyMaxPx: 600, // main/esp-panel.js ESP_HEADER_CONNECT.iconOnly.query: the client's iconOnly button at or below this width (and in Fusion: .bodyClass)
   minNamePx: 18, // the project name yields to the buttons (the phone header's declared rule, 2026-10-14) and ends in "…": a first letter + "…" (390 px phone with the board on: 22 px, "U…"), never vanish
   tolPx: 0.5,
   introducedBy: 'esp-connect-btn',
@@ -126,6 +128,7 @@ async function runEspConnect() {
       await sizeTo(sz);
       await send('Page.reload', {});
       const boot = await waitApp();
+      if (sz.fusion) await js(`(() => { document.body.classList.add('fusion-mode'); return 1; })()`); // as main.js onFusionDetected
       await sleep(2500);
       const a = await jsJSON(HEADER);
       await shot(`espcb_${sz.tag}_a_esp_off`);
@@ -139,6 +142,24 @@ async function runEspConnect() {
       await js(`(async () => { const cb = document.getElementById('espPanelEnabled'); cb.checked = true; cb.dispatchEvent(new Event('change'));
         for (let i = 0; i < 50 && !${SESSION}; i++) await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
       await sleep(400);
+      /** A state where the header button is hidden (board away / the link retrying): the header exactly as (a) -- no gap,
+       *  nothing moved --, Settings' control shown with the link's state. */
+      const checkHidden = async (label, tag, want) => {
+        const h = await jsJSON(HEADER);
+        await headerShot(`espcb_${sz.tag}_${tag}`, h.nav);
+        const moved = Object.keys(a.btns).filter((id) => !same(h.btns[id], a.btns[id], E.tolPx));
+        const ok = !h.conn && h.away === true && same(h.nav, a.nav, E.tolPx) && !moved.length && same(h.name, a.name, E.tolPx)
+          && h.settingsShown && h.settings === want && h.link === want;
+        row(label, ok, `header button hidden ${h.away} (button ${!!h.conn}); header ${rect(h.nav)} vs ${rect(a.nav)}; moved: ${moved.join(', ') || 'none'}; `
+          + `name ${rect(h.name)} vs ${rect(a.name)}; Settings shown ${h.settingsShown}, ${h.settings}; link ${h.link}; looks ${h.fake.looks}, sockets ${h.fake.sockets}`);
+        return h;
+      };
+      await headShown(false, 1500);
+      const away = await checkHidden('board away (ESP on): no header button, the header exactly as (a); Settings shows the status', 'b0_board_away', 'off');
+      row('board away: the client only looked (no link, no hello)', away.fake.looks > 0 && away.fake.sockets === 0 && !away.fake.hellos.length,
+        `looks ${away.fake.looks}; sockets ${away.fake.sockets}; hellos ${away.fake.hellos.length}`);
+      await setAway(false); // the board is switched on
+      row('the board comes on: the header button appears by itself', await headShown(true), 'shown within 8 s (the client looks every 3 s)');
       /** The header in this state: one row, every header button where (a) had it, the connect button on screen, the same
        *  link state in Settings; its header screenshot. */
       const check = async (label, tag, want) => {
@@ -150,17 +171,12 @@ async function runEspConnect() {
         const tall = !sz.mobile || (c.rect && c.rect.h >= E.minTouchPx - 0.5);
         const ok = !!h.conn && c.state === want.state && c.word === want.word && h.settings === want.state && h.link === want.state
           && same(h.nav, a.nav, E.tolPx) && !moved.length && nameOk && c.onScreen && c.hit && tall && h.pageW <= h.innerW
-          && c.icon === (sz.width <= E.iconOnlyMaxPx); // a portrait phone: the client's icon-only button (ESP_HEADER_CONNECT.iconOnlyQuery)
+          && c.icon === (sz.width <= E.iconOnlyMaxPx || !!sz.fusion); // a portrait phone or the Fusion palette: the client's icon-only button (ESP_HEADER_CONNECT.iconOnly)
         row(`${label}`, ok, `button "${c.word}"${c.icon ? ' (icon only)' : ''} ${rect(c.rect)} (${c.state}; title "${c.title}"); Settings ${h.settings}; link ${h.link}; header ${rect(h.nav)} vs ${rect(a.nav)}; `
           + `squeezed: ${moved.join(', ') || 'none'}; name ${rect(h.name)} (was ${rect(a.name)}); on screen ${c.onScreen}, hit ${c.hit}; page ${h.pageW}/${h.innerW}`);
         return h;
       };
-      // hideWhenAway: false (main/esp-panel.js ESP_HEADER_CONNECT, 2026-12-20): shown with the board away, no look at it
-      await headShown(true, 3000);
-      const away = await check('Connect (on, board away, never linked): the button shown before Settings, no header button squeezed', 'b_connect', { state: 'off', word: 'Connect' });
-      row('board away: no link, no hello (and no board look needed)', away.fake.sockets === 0 && !away.fake.hellos.length,
-        `looks ${away.fake.looks}; sockets ${away.fake.sockets}; hellos ${away.fake.hellos.length}`);
-      await setAway(false); // the board is switched on: nothing changes until a tap
+      await check('Connect (on, never linked): the button before Settings, no header button squeezed', 'b_connect', { state: 'off', word: 'Connect' });
       // Connecting: a board that never answers; a tap stops it
       await setMode('silent');
       await tapConnect();
@@ -206,7 +222,7 @@ async function runEspConnect() {
       await setMode('refuse');
       await js(`(() => { const B = window.__espFakeBoard; B.last.onclose && B.last.onclose(); return 1; })()`); // the board's link drops
       await linkState('lost');
-      await check('Retrying… (the board dropped; the client retries): shown, Settings says lost', 'f_retrying', { state: 'lost', word: 'Retrying…' });
+      await checkHidden('Retrying (the board dropped; the client retries): the header button hidden, Settings says lost', 'f_retrying_hidden', 'lost');
       await js(`(() => { document.querySelector('#espPanelConnect .esp-connect-button').click(); return 1; })()`); // Settings' Stop
       await linkState('off');
       await js(`(async () => { document.getElementById('espPanelEnabled').click(); return 1; })()`); // ESP off again

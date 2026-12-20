@@ -368,9 +368,9 @@
       content: '⚠'; position: absolute; top: -2px; right: -2px;
       font-size: 10px; line-height: 1; color: #ffb300; pointer-events: none;
     }
-    /* The ESP panel's header connect button: the client's compact one (link.connectButton, esp32-lab 7a1ed27; main/esp-panel.js
-       ESP_HEADER_CONNECT), in the page ONLY while Settings > "Connect ESP panel" is on, shown then, board on or off
-       (hideWhenAway: false, see ESP_HEADER_CONNECT). Its dot, word / icon and tooltip are the client's; its box takes the header buttons' height, border
+    /* The ESP panel's header connect button: the client's compact one (link.connectButton, esp32-lab 9bb1add; main/esp-panel.js
+       ESP_HEADER_CONNECT), in the page ONLY while Settings > "Connect ESP panel" is on, shown while the board is on
+       (hideWhenAway). Its dot, word / icon and tooltip are the client's; its box takes the header buttons' height, border
        and colours (the client's own look is one stylesheet of :where() rules: plain rules win, no !important). */
     .esp-header-connect { display: contents; } /* the client's control is the header's flex item: hidden (board away) = no item, no gap */
     .esp-header-connect .esp-connect-button {
@@ -379,15 +379,13 @@
       min-width: 106px; justify-content: center; /* the widest word ("Connecting…"): the header's buttons stay put as the state changes */
     }
     .esp-header-connect .esp-connect-button:hover { border-color: #a0a0a0; }
-    /* A portrait phone (<= 600 px: the header's icon-only buttons; ESP_HEADER_CONNECT.iconOnlyQuery): a word does not fit
-       beside the six buttons (measured at 390 px: the project name went to 0), so the client draws its icon-only button
-       (iconOnly: its board icon + the state dot, the word in the tooltip); here it takes the neighbours' square, the dot on
-       its corner. */
-    @media (max-width: 600px) {
-      .esp-header-connect .esp-connect-button { position: relative; width: var(--cad-navbar-touch, 36px); min-width: 0; padding: 0; }
-      .esp-header-connect .esp-connect-icon svg { width: 18px; height: 18px; }
-      .esp-header-connect .esp-connect-dot { position: absolute; right: 5px; bottom: 5px; box-shadow: 0 0 0 1.5px #fff; }
-    }
+    /* Icon-only (ESP_HEADER_CONNECT.iconOnly, the slot's data-icon-only): a portrait phone (<= 600 px: the header's
+       icon-only buttons; a word does not fit beside the six buttons, measured at 390 px: the project name went to 0) and
+       the Fusion palette (its crowded ~1000 px header). The client draws its icon-only button (its board icon + the state
+       dot, the word in the tooltip); here it takes the neighbours' square, the dot on its corner. */
+    .esp-header-connect[data-icon-only] .esp-connect-button { position: relative; width: var(--cad-navbar-touch, 32px); min-width: 0; padding: 0; }
+    .esp-header-connect[data-icon-only] .esp-connect-icon svg { width: 18px; height: 18px; }
+    .esp-header-connect[data-icon-only] .esp-connect-dot { position: absolute; right: 5px; bottom: 5px; box-shadow: 0 0 0 1.5px #fff; }
     /* Settings > Connect ESP panel: the client's full connect control (link.connectControl, its .esp-connect classes)
        in the app's own look -- the Settings buttons' (.cad-btn .cad-btn-secondary), 28 px touch targets. */
     #espPanelConnect .esp-connect { font-size: 12px; }

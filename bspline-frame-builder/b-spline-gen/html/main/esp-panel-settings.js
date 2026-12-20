@@ -1,7 +1,7 @@
 /**
  * main/esp-panel-settings.js -- what Settings > "Connect ESP panel" shows once the switch is on (the box
  * #espPanelSettings under it, bspline_gen_palette.html): the client's full connect control (#espPanelConnect:
- * link.connectControl, esp32-lab 7a1ed27 panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
+ * link.connectControl, esp32-lab 9bb1add panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
  * words and one button for the state: Connect (the client picks the way: Bluetooth on an https page, Wi-Fi on http), a
  * small Connect (Bluetooth) on http, Stop, Disconnect, and Connect again (it takes the board) when another app holds it; styled to the app's look
  * by the .esp-connect rules in bspline_gen_palette.html; the header's compact connect button follows the same link), the
@@ -20,7 +20,7 @@
  */
 import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget, setPinned, movePin, setHideInApp, setHome, moveHome } from './esp-panel-items.js';
 import { HOME_CANDIDATES, homeLabel } from './esp-panel-menu.js';
-import { hideSwitches } from './esp-panel-hide.js';
+import { hideSwitches, hideSwitchOn } from './esp-panel-hide.js';
 import { pinnedControl } from './esp-panel-pins.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { editorPageControls, editorPath, toolsWithOptions } from './esp-panel-editor.js';
@@ -39,10 +39,10 @@ export function renderEspPanelSettings(container, session) {
   const connect = session.connectControl(connectBox);
   const hasBt = !!doc.defaultView?.navigator?.bluetooth;
   const https = doc.defaultView?.location?.protocol === 'https:';
-  const notes = el('div', { style: NOTE });
-  // Chrome 159 (measured 2026-12-20): a Bluetooth reconnect without the picker (and the header's hideWhenAway look) needs the flag
-  notes.textContent = `${hasBt ? 'Bluetooth asks you to pick the board each visit, unless Chrome\'s "Experimental Web Platform features" flag is on.' : 'This browser has no Bluetooth: use Chrome or Edge.'} `
-    + `Wi-Fi (${session.wsUrl}) only works from an http:// page${https ? ': this page is https, so use Bluetooth here.' : '.'}`;
+  // Bluetooth's sentence is .web-only (styles/layout-app.css): the Fusion palette's browser has no Bluetooth picker
+  const notes = el('div', { style: NOTE },
+    el('span', { className: 'web-only', textContent: hasBt ? 'Bluetooth asks you to pick the board each visit, unless Chrome\'s "Experimental Web Platform features" flag is on. ' : 'This browser has no Bluetooth: use Chrome or Edge. ' }),
+    `Wi-Fi (${session.wsUrl}) only works from an http:// page${https ? ': this page is https, so use Bluetooth here.' : '.'}`);
 
   const roleSel = el('select', { id: 'espPanelRole', style: `${TOUCH} flex:1;` });
   for (const r of session.roles) roleSel.append(el('option', { value: r.id, textContent: r.label, title: r.title }));
@@ -183,14 +183,14 @@ export function renderEspPanelSettings(container, session) {
   }
   homeBox.addEventListener('toggle', () => { if (homeBox.open) drawHome(); });
 
-  // hide in the app while the board shows it: a switch per page (ESP_HIDE_IN_APP), all off by default
+  // hide in the app while the board shows it: a switch per page (ESP_HIDE_IN_APP), each untouched one at its row's defaultOn
   const hideList = el('div', { id: 'espPanelHideList' });
-  const hideBox = el('details', { id: 'espPanelHide', style: 'margin-top:8px;', open: loadOverrides(session.storage).hideInApp.sidebar === true },
+  const hideBox = el('details', { id: 'espPanelHide', style: 'margin-top:8px;', open: hideSwitchOn(loadOverrides(session.storage).hideInApp, 'sidebar', hideSwitches(session).find((w) => w.id === 'sidebar')?.defaultOn) },
     el('summary', { textContent: 'Hide in the app while the board shows it', style: `${TOUCH} cursor:pointer; font-size:12px;` }), hideList);
   function drawHide() {
     const on = loadOverrides(session.storage).hideInApp;
     hideList.replaceChildren(...hideSwitches(session).map((sw) => {
-      const tick = el('input', { type: 'checkbox', checked: on[sw.id] === true, title: 'Hidden in the app while the board is linked and shows it', style: 'width:auto; margin:0; flex:0 0 auto;' });
+      const tick = el('input', { type: 'checkbox', checked: hideSwitchOn(on, sw.id, sw.defaultOn), title: 'Hidden in the app while the board is linked and shows it', style: 'width:auto; margin:0; flex:0 0 auto;' });
       tick.dataset.espHide = sw.id;
       tick.addEventListener('change', () => { saveOverrides(setHideInApp(loadOverrides(session.storage), sw.id, tick.checked), session.storage); session.overridesChanged(); });
       return el('label', { style: `display:flex; flex-direction:row; align-items:center; gap:6px; margin:0; font-size:12px; font-weight:400; ${TOUCH}` }, tick, el('span', { textContent: sw.label }));

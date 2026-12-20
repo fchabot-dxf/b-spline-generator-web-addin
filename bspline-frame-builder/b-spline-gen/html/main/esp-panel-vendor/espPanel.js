@@ -411,24 +411,42 @@ export function createPanelLink(opts) {
     }
     const id = load('ble', '');
     if (!id || !navigator.bluetooth?.getDevices) return null;
-    const dev = (await navigator.bluetooth.getDevices()).find((d) => d.id === id);
-    if (!dev) return null;
+    // keep ONE device object: getDevices() gives a new copy each call, and Chrome stops the listening
+    // below when the copy it runs on is thrown away (before 7a1ed27+1 the check kept none: the button
+    // stayed hidden on a live site with the board on)
+    let dev = awayCheck.dev?.id === id ? awayCheck.dev : null;
+    if (!dev) {
+      dev = (await navigator.bluetooth.getDevices()).find((d) => d.id === id);
+      if (!dev) return null;
+      awayCheck.dev = dev; awayCheck.heard = undefined;
+    }
     if (dev.gatt.connected) return true;
-    // best: hear the board's own Bluetooth announcement (it sends one all the time while on), with no
-    // connect at all. Chrome allows it only with chrome://flags "Experimental Web Platform features";
-    // without it, the connect try below.
+    // best: hear the board's own Bluetooth announcement (it sends several a second while on and free),
+    // with no connect at all. Chrome allows it only with the two chrome://flags (INTEGRATING step 4);
+    // without them, the connect try below.
     if (awayCheck.heard !== 'no' && typeof dev.watchAdvertisements === 'function') {
       if (awayCheck.heard === undefined) {
-        try {
-          dev.addEventListener('advertisementreceived', () => { const was = awayCheck.lastAd; awayCheck.lastAd = Date.now(); if (!was || Date.now() - was > 5000) awayKick(); });
-          await dev.watchAdvertisements();
-          awayCheck.heard = 'yes';
-          awayCheck.lastAd = 0;
-          await new Promise((r) => setTimeout(r, 2500));  // the first announcements arrive within a second
-        } catch { awayCheck.heard = 'no'; }
+        dev.addEventListener('advertisementreceived', () => {
+          const was = awayCheck.lastAd; awayCheck.lastAd = Date.now(); awayCheck.heard = 'yes';
+          if (!was || Date.now() - was > 5000) awayKick();
+        });
+        awayCheck.heard = 'starting'; awayCheck.lastAd = 0;
       }
-      if (awayCheck.heard === 'yes') return Date.now() - (awayCheck.lastAd ?? 0) < 5000;
+      // nothing heard for 30 s while listening: start the listening again (a watch Chrome dropped
+      // without saying would otherwise keep the button hidden for good)
+      if (dev.watchingAdvertisements && Date.now() - Math.max(awayCheck.lastAd || 0, awayCheck.watchFrom || 0) > 30000) awayCheck.watchCtl?.abort();
+      if (!dev.watchingAdvertisements) {  // first time, or Chrome stopped it (a link came and went)
+        awayCheck.watchCtl = new AbortController();
+        try { await dev.watchAdvertisements({ signal: awayCheck.watchCtl.signal }); awayCheck.watchFrom = Date.now(); if (awayCheck.heard !== 'yes') awayCheck.heard = 'starting'; }
+        catch { awayCheck.heard = 'no'; }
+        if (awayCheck.heard === 'starting') await new Promise((r) => setTimeout(r, 2500));  // the first announcements come within a second
+      }
+      if (Date.now() - (awayCheck.lastAd || 0) < 5000) return true;
+      // nothing heard: the board is off, or (in a Chrome that listens but delivers nothing) unknown, so
+      // the connect try below decides, until an announcement arrives
+      if (awayCheck.heard === 'yes') return false;
     }
+    if (state === 'lost') return false;   // retrying: the link's own tries; nothing heard means away
     if (awayCheck.bleWait) return false;  // the last try is still waiting: never two at once
     const letGo = () => { try { if (transport?.kind !== 'bluetooth' && dev.gatt.connected) dev.gatt.disconnect(); } catch (e) { console.warn('espPanel: let go', e); } };
     // a try that answers late is let go too: a check must never keep the board's one Bluetooth link
@@ -439,17 +457,21 @@ export function createPanelLink(opts) {
       ok(false);
     }, 4000))]);
   }
+  // off: the check decides. lost (retrying): only the listening, which costs nothing (the retries are
+  // the connect tries); before 0.33's client a 'lost' button was always hidden, so a board that was on
+  // but refused the quiet reconnect (its one Bluetooth link held elsewhere) never showed its button
+  const checkNow = () => state === 'off' || state === 'lost';
   function awayKick(delay = 0) {
     clearTimeout(awayCheck.timer);
-    if (!awayCheck.opts.size || state !== 'off') return; // linked / linking: the link says it all
+    if (!awayCheck.opts.size || !checkNow()) return; // linked / linking: the link says it all
     if (typeof document !== 'undefined' && document.hidden) return; // resumes when the page is in front
     awayCheck.timer = setTimeout(async () => {
-      if (!awayCheck.opts.size || awayCheck.busy || state !== 'off' || (typeof document !== 'undefined' && document.hidden)) return; // the last such control may be gone
+      if (!awayCheck.opts.size || awayCheck.busy || !checkNow() || (typeof document !== 'undefined' && document.hidden)) return; // the last such control may be gone
       awayCheck.busy = true;
       let r;
       try { r = await boardAnswers([...awayCheck.opts][0]); } catch (e) { console.warn('espPanel: board check', e); r = null; }
       awayCheck.busy = false;
-      if (state !== 'off') return;
+      if (!checkNow()) return;
       if (r !== awayCheck.seen) { awayCheck.seen = r; awayCheck.since = Date.now(); redrawControls(); }
       awayKick(awayCheck.heard === 'yes' ? 3000  // only reading the last announcement: cheap
         : r ? (wsOk() ? 10000 : 60000) : Date.now() - awayCheck.since > 120000 ? 10000 : 3000);
@@ -458,7 +480,7 @@ export function createPanelLink(opts) {
   // shown or hidden, for a control with hideWhenAway
   function boardShown() {
     if (state === 'linked' || state === 'busy' || state === 'taken' || state === 'version') return true;
-    if (state === 'lost') return false;                                   // its retries are the check
+    if (state === 'lost') return awayCheck.seen === true && awayCheck.heard === 'yes'; // retrying: shown while the board is heard
     if (state === 'connecting') return awayCheck.seen === true || awayCheck.asked; // a quiet autoConnect stays hidden
     return awayCheck.seen === true || awayCheck.seen === null;            // off: the check's answer (null: cannot know)
   }
@@ -915,7 +937,7 @@ export function createPanelLink(opts) {
     get onDevice() { return new Set(onDevice); },
     destroy() {
       disconnect(); clearInterval(keepAlive);
-      clearTimeout(awayCheck.timer); awayCheck.opts.clear();   // the board check stops with the link
+      clearTimeout(awayCheck.timer); awayCheck.opts.clear(); awayCheck.watchCtl?.abort();   // the board check stops with the link
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
     },
     _send: sendNow, // tests only (dev messages, SPEC 8.2)

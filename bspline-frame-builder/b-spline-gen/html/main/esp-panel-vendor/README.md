@@ -1,7 +1,10 @@
 # Vendored: the ESP Panel JS client
 
 `espPanel.js` and `panelProfile.js` are copied UNCHANGED from the esp32-lab repo
-(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **09b6265** (Palette 0.33: a page's `back` puts a "‹" in the board's header bar -- in the
+(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **9bb1add** (Palette 0.34, the board's firmware; the client: `hideWhenAway` also shows the button while a
+retrying ('lost') link hears the board, the check keeps one device object and restarts a listening Chrome dropped, and
+`destroy()` stops the listening -- before it, the header button never showed on B-spline's live https site with the board
+on. Before it, 09b6265 = Palette 0.33: a page's `back` puts a "‹" in the board's header bar -- in the
 profile `back: 'action' | { action, label?, when? }`, its tap sent as `<page id>.back` and run like a button; a layout's
 `tabs: false` hides the tab strip. Before it, 7a1ed27: the connect controls and the toast carry no
 inline styles: one weightless stylesheet, every rule in `:where()`, so the app's plain CSS on `.esp-connect*` wins without
@@ -24,7 +27,7 @@ arrives mid-hold, and the client takes an "up" from any rev. Before it, 0.28-0.2
 
 | file | sha256 |
 |---|---|
-| espPanel.js | 641a0f1daf6b89bb794c9ca5c0d2e71650142473bbb9510dac128e6e48144434 |
+| espPanel.js | d7de5e13b8673dcb0f7c265d0caa733111955a86cac6e31597b8271e564ec1b2 |
 | panelProfile.js | 0ca8c0074582dfa86750f80c61fda7a5003889bac854b5cf48924136062922db |
 
 Do not edit them here. The API is fixed (esp32-lab `panel/INTEGRATING.md`): if the app needs something the API

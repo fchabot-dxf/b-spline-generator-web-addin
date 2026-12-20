@@ -720,9 +720,11 @@ describe('Home\'s actions on the board (the overrides\' `home` list, the same wa
   });
 });
 
-describe('hide in the app while the board shows it (one table, one attribute; default off)', () => {
+describe('hide in the app while the board shows it (one table, one attribute; off by default but the whole sidebar)', () => {
   const HIDDEN = 'data-esp-hidden-in-app';
   const hiddenNow = () => [...document.querySelectorAll(`[${HIDDEN}]`)];
+  // the whole sidebar's switch explicitly off, so a section hide is seen on its own
+  const sidebarOff = (o = loadOverrides()) => setHideInApp(o, 'sidebar', false);
   const skeleton = () => document.querySelector('.cad-sidebar .panel.panel-skeleton');
   const linkOn = async (section = 'panel-skeleton') => {
     const board = fakeBoard();
@@ -735,10 +737,11 @@ describe('hide in the app while the board shows it (one table, one attribute; de
     return { board, s };
   };
 
-  it('off by default: linked and showing a section, nothing in the app is hidden', async () => {
+  it('by default only the WHOLE sidebar hides (Fred 2026-12-20): linked and showing a section, no section hidden, nothing stored', async () => {
     const { s } = await linkOn();
     expect(s.focus).toBe('panel-skeleton');
-    expect(hiddenNow()).toEqual([]);
+    expect(hiddenNow()).toEqual([document.querySelector('.cad-main-content')]);
+    expect(hiddenNow()[0].getAttribute(HIDDEN)).toBe('sidebar');
     expect(loadOverrides().hideInApp).toEqual({});
   });
 
@@ -754,7 +757,7 @@ describe('hide in the app while the board shows it (one table, one attribute; de
     };
     for (const [why, act] of Object.entries(restore)) {
       localStorage.clear();
-      saveOverrides(setHideInApp(loadOverrides(), 'section:panel-skeleton', true));
+      saveOverrides(setHideInApp(sidebarOff(), 'section:panel-skeleton', true));
       const style = skeleton().getAttribute('style');
       const pBefore = JSON.stringify(P);
       const { board, s } = await linkOn();
@@ -772,7 +775,7 @@ describe('hide in the app while the board shows it (one table, one attribute; de
   });
 
   it('the editor\'s tool bar and tool options row, switched on: hidden while the board shows the editor, back when it closes', async () => {
-    let ov = setHideInApp(loadOverrides(), 'tools', true);
+    let ov = setHideInApp(sidebarOff(), 'tools', true);
     ov = setHideInApp(ov, 'options', true);
     saveOverrides(ov);
     setEditorTab('brick');
@@ -787,21 +790,21 @@ describe('hide in the app while the board shows it (one table, one attribute; de
     expect(hiddenNow()).toEqual([]);
   });
 
-  it('Settings lists a switch per page (every section, the tool bar, the tool options row, the canvas), all off; a tick stores it', async () => {
+  it('Settings lists a switch per page (the whole sidebar ticked by default; every section, the tool bar, the tool options row, the canvas off); a tick stores it', async () => {
     const { s } = await linkOn();
     const box = $('espPanelHide');
     box.open = true; box.dispatchEvent(new Event('toggle'));
     const ids = [...document.querySelectorAll('[data-esp-hide]')].map((t) => t.dataset.espHide);
     expect(ids).toEqual(['sidebar', ...s.sectionPanels().map((p) => `section:${[...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header')}`), 'tools', 'options', 'canvas']);
-    expect([...document.querySelectorAll('[data-esp-hide]')].every((t) => !t.checked)).toBe(true);
+    expect([...document.querySelectorAll('[data-esp-hide]')].filter((t) => t.checked).map((t) => t.dataset.espHide)).toEqual(['sidebar']);
     const t = document.querySelector('[data-esp-hide="section:panel-skeleton"]');
     t.checked = true; t.dispatchEvent(new Event('change'));
     expect(loadOverrides().hideInApp).toEqual({ 'section:panel-skeleton': true });
-    expect(hiddenNow()).toEqual([skeleton()]);
+    expect(new Set(hiddenNow())).toEqual(new Set([document.querySelector('.cad-main-content'), skeleton()]));
   });
 });
 
-describe('the WHOLE sidebar hides while the board can reach it (linked, Palette role, its switch on; default off)', () => {
+describe('the WHOLE sidebar hides while the board can reach it (linked, Palette role, its switch on; ON by default, Fred 2026-12-20)', () => {
   const HIDDEN = 'data-esp-hidden-in-app';
   const grid = () => document.querySelector('.cad-main-content');
   const sidebarEl = () => document.querySelector('.cad-main-content > .cad-sidebar');
@@ -833,11 +836,40 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     expect(ESP_PANEL_ROLES.find((r) => r.id === 'palette').shows).toEqual(['sidebar']);
   });
 
-  it('hides ONLY when linked + Palette + switch on: off by default, not before the link, not in Preview or Canvas', async () => {
-    // default off: linked in Palette, nothing hidden
-    let { s } = await linkIn('palette');
+  it('the table: the whole sidebar\'s switch is ON by default (Fred 2026-12-20 "by default I want the sidebar to be hidden when I connect the board"), every other off', () => {
+    expect(ESP_HIDE_IN_APP.filter((r) => r.defaultOn === true).map((r) => r.page)).toEqual(['sidebar']);
+  });
+
+  it('absent field (an untouched device, a v3 / v4 store from before): linked in Palette hides the sidebar, the store unchanged', async () => {
+    // v3 store with other switches, no 'sidebar' field (before 2026-12-20 an untouched switch stored nothing)
+    localStorage.setItem(ESP_PANEL_OVERRIDES_KEY, JSON.stringify({ v: 3, sections: {}, editor: {}, rules: {}, pins: [], hideInApp: { tools: true } }));
+    const { s } = await linkIn('palette');
+    expect(s.status.state).toBe('linked');
+    expect(isHidden()).toBe(true);
+    expect(loadOverrides().hideInApp).toEqual({ tools: true });
+    s.disconnect(); await tick(0);
+    expect(grid().hasAttribute(HIDDEN)).toBe(false);           // unlinking gives it back, as before
+    expect(getComputedStyle(sidebarEl()).display).not.toBe('none');
+  });
+
+  it('an explicit stored "off" is respected: linked in Palette, the sidebar stays; Settings shows the switch unticked', async () => {
+    saveOverrides(setHideInApp(loadOverrides(), 'sidebar', false));
+    expect(loadOverrides().hideInApp).toEqual({ sidebar: false });
+    const { s } = await linkIn('palette');
+    expect(s.status.state).toBe('linked');
     expect(grid().hasAttribute(HIDDEN)).toBe(false);
     expect(getComputedStyle(sidebarEl()).display).not.toBe('none');
+    const box = $('espPanelHide');
+    expect(box.open).toBe(false);
+    box.open = true; box.dispatchEvent(new Event('toggle'));
+    expect($('espPanelHideList').querySelector('[data-esp-hide="sidebar"]').checked).toBe(false);
+  });
+
+  it('hides ONLY when linked + Palette + switch on (on by default): not before the link, not in Preview or Canvas', async () => {
+    // default: linked in Palette, hidden with nothing stored
+    let { s } = await linkIn('palette');
+    expect(isHidden()).toBe(true);
+    expect(loadOverrides().hideInApp).toEqual({});
     stopEspPanel();
     sidebarOn();
     // switch on, not linked: shown
@@ -862,7 +894,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
   });
 
   it('the 3D view is re-framed only when the sidebar goes or comes back: never with the switch off, nor for a section hide', async () => {
-    saveOverrides(setHideInApp(loadOverrides(), 'section:panel-skeleton', true));
+    saveOverrides(setHideInApp(setHideInApp(loadOverrides(), 'sidebar', false), 'section:panel-skeleton', true));
     const { board, s, preview } = await linkIn('palette');
     await toSection(board, 'panel-skeleton');
     await tick(CHANGE_WAIT);
@@ -939,7 +971,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     expect(first.checked).toBe(true);
     expect(first.closest('label').textContent).toBe('Hide the whole sidebar while the board is linked');
     first.checked = false; first.dispatchEvent(new Event('change'));
-    expect(loadOverrides().hideInApp).toEqual({});
+    expect(loadOverrides().hideInApp).toEqual({ sidebar: false }); // the explicit off is stored: a default never overrides it
     expect(grid().hasAttribute(HIDDEN)).toBe(false);
     expect(s.status.state).toBe('linked'); // the board stays linked
   });

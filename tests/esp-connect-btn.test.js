@@ -2,10 +2,9 @@
  * The ESP panel's connect UI (Fred: "make a simple way to connect"; one common connect button across his apps, built into
  * the client: esp32-lab fd8ccf1). The header holds the client's compact link.connectButton -- ONLY while Settings >
  * "Connect ESP panel" is on (main/esp-panel.js ESP_HEADER_CONNECT); Settings keeps the client's full link.connectControl
- * in place of the old hand-made Bluetooth / Wi-Fi / Disconnect buttons. Both follow the one link state. The header button
- * shows whenever the setting is on, board on or off (ESP_HEADER_CONNECT hideWhenAway: false, 2026-12-20: with the client's
- * hideWhenAway it never showed on Fred's https site, where the board look is a Bluetooth advertisement watch that Windows
- * answers but never feeds). A user's Connect TAKES the board from another
+ * in place of the old hand-made Bluetooth / Wi-Fi / Disconnect buttons. Both follow the one link state. The header button has
+ * the client's hideWhenAway (esp32-lab 76267c2): shown only while the board is on -- on an http page the client looks with a
+ * no-cors fetch of the board's /panel, never a hello -- Settings' control always. A user's Connect TAKES the board from another
  * app (esp32-lab fd8ccf1, Fred 2026-12-20), with a note through the app's own toast (core/toast.js); a reconnect by itself
  * never takes; when another app takes it from us, the buttons say Connect again.
  *
@@ -15,7 +14,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_APP, ESP_HEADER_CONNECT } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
 
@@ -78,7 +77,7 @@ const start = async (mode = 'ok', o = {}) => {
   vi.stubGlobal('WebSocket', board.WS);
   vi.stubGlobal('fetch', board.fetch);
   const s = startEspPanel({ container: $('espPanelSettings') });
-  await until(() => shown(head())); // drawn at once (no board look)
+  if (!o.away) await until(() => shown(head())); // the client's first look at the board
   return { board, s };
 };
 
@@ -122,21 +121,23 @@ describe('the header connect button: shown only while "Connect ESP panel" is on'
   });
 });
 
-describe('the header button whenever "Connect ESP panel" is on, board on or off (hideWhenAway: false); Settings always', () => {
-  it('ESP_HEADER_CONNECT asks for no board look (the one place for the choice)', () => {
-    expect(ESP_HEADER_CONNECT.options.hideWhenAway).toBe(false);
-  });
-
-  it('board away: the header button shown (Connect), as Settings\' control; no look needed, no hello sent', async () => {
+describe('the header button only while the board is on (hideWhenAway); Settings always', () => {
+  it('board away: the header button hidden (no gap left), Settings shows the status; the board appears: shown, no hello sent', async () => {
     const { board } = await start('ok', { away: true });
-    await tick(50);
-    expect(shown(head())).toBe(true);
-    expect(head().dataset.away).not.toBe('1');
-    expect(word()).toBe('Connect');
+    await until(() => board.looks.length > 0);
+    await tick(20);
+    expect(board.looks[0]).toBe('http://esp32-lab.local/panel');  // the client's look (stubbed fetch), never a link
+    expect(head().dataset.away).toBe('1');
+    expect(head().style.display).toBe('none');
+    expect(head().querySelector('button')).toBeNull();
     expect(shown(ctl())).toBe(true);
     expect(ctl().dataset.state).toBe('off');
     expect(ctlButtons()[0]).toBe('Connect');
-    expect(board.sockets.length).toBe(0);                     // never links by itself, never says hello
+    board.away = false;                                       // the board is switched on
+    await until(() => shown(head()));
+    expect(shown(head())).toBe(true);
+    expect(word()).toBe('Connect');
+    expect(board.sockets.length).toBe(0);                     // looking never links, never says hello
     expect(board.hellos().length).toBe(0);
   });
 });
@@ -216,8 +217,8 @@ describe('the header and Settings show the same link state; Settings keeps the f
     board.sockets.at(-1).onclose();                            // the board drops: the client retries
     await until(() => startS.status.state === 'lost');
     same();
-    expect(shown(head())).toBe(true);                          // no hideWhenAway: the header shows the retries too
-    expect(word()).toBe('Retrying…');
+    expect(head().dataset.away).toBe('1');                     // hideWhenAway: its retries are the look, hidden until it links
+    expect(head().style.display).toBe('none');
     expect(ctlButtons()).toEqual(['Stop']);                    // Settings always shows it
     ctl().querySelector('.esp-connect-button').click();       // Stop, from Settings
     await tick(0);
@@ -303,5 +304,56 @@ describe('the client\'s own look, restyled by plain CSS (esp32-lab 7a1ed27: no i
     await start();
     expect(headBtn().querySelector('.esp-connect-icon')).toBeNull();
     expect(word()).toBe('Connect');
+  });
+
+  it('the Fusion palette (body.fusion-mode, ~1000 px of header): the icon-only button too, also when the class lands after the session started', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    const icon = () => !!headBtn()?.querySelector('.esp-connect-icon svg') && !headBtn().querySelector('.esp-connect-word');
+    try {
+      document.body.classList.add('fusion-mode');
+      await start();
+      expect(icon()).toBe(true);
+      expect($('espHeaderConnect').hasAttribute('data-icon-only')).toBe(true); // the CSS square (bspline_gen_palette.html)
+      expect(headBtn().getAttribute('aria-label')).toBe('Connect');
+      stopEspPanel();
+      document.body.classList.remove('fusion-mode');
+      await start();
+      expect(icon()).toBe(false);
+      expect(word()).toBe('Connect');
+      document.body.classList.add('fusion-mode');                // main.js onFusionDetected, after the page (and the session) started
+      await until(() => icon());
+      expect(head().querySelectorAll('button').length).toBe(1);  // made again, not added
+      document.body.classList.remove('fusion-mode');
+      await until(() => !icon());
+      expect(word()).toBe('Connect');
+    } finally { document.body.classList.remove('fusion-mode'); }
+  });
+
+  it('the Fusion palette hides Settings\' "Connect (Bluetooth)" and the Bluetooth note (.web-only: no picker there, "no device chosen"); Wi-Fi stays', async () => {
+    vi.stubGlobal('navigator', { ...navigator, bluetooth: { requestDevice: vi.fn(() => new Promise(() => {})), getDevices: async () => [] } });
+    const css = document.createElement('style');
+    css.textContent = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
+    document.head.append(css);
+    const shownEl = (el) => getComputedStyle(el).display !== 'none';
+    try {
+      await start();
+      const alt = () => document.querySelector('#espPanelConnect .esp-connect-alt');
+      const btNote = () => [...document.querySelectorAll('#espPanelSettings .web-only')].find((n) => /Bluetooth asks you/.test(n.textContent));
+      expect(alt().textContent).toBe('Connect (Bluetooth)');
+      expect(btNote()).toBeTruthy();
+      expect(shownEl(alt())).toBe(true);                         // on the web: offered
+      expect(shownEl(btNote())).toBe(true);
+      stopEspPanel();
+      // in Fusion (a fresh Settings: jsdom keeps an element's computed style when only an ancestor's class changes)
+      document.body.classList.add('fusion-mode');
+      await start();
+      expect(alt().textContent).toBe('Connect (Bluetooth)');     // the client still draws it ...
+      expect(shownEl(alt())).toBe(false);                        // ... and the one Fusion-mode rule hides it
+      expect(shownEl(btNote())).toBe(false);
+      const connect = document.querySelector('#espPanelConnect .esp-connect-button');
+      expect(connect.textContent).toBe('Connect');               // Wi-Fi stays
+      expect(shownEl(connect)).toBe(true);
+      expect(document.getElementById('espPanelSettings').textContent).toContain('Wi-Fi (ws://esp32-lab.local:82/panel) only works from an http:// page');
+    } finally { document.body.classList.remove('fusion-mode'); css.remove(); }
   });
 });

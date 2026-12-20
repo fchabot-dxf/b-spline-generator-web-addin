@@ -21,7 +21,7 @@
  *     editor: { artwork: { tools: {...}, layers: {...}, options: { draw: {...} } } },      (keyed by editor tab and tool)
  *     rules: { editorOpen: 'layers' },         (what the board shows when: main/esp-panel-rules.js ESP_PANEL_RULES)
  *     pins: ['peakShape', 'hold.alt', ...],    (My controls, in order: main/esp-panel-pins.js; any control's key)
- *     hideInApp: { 'section:panel-band': true, tools: true },  (main/esp-panel-hide.js; default off)
+ *     hideInApp: { 'section:panel-band': true, sidebar: false },  (main/esp-panel-hide.js; absent = the row's defaultOn)
  *     home: ['btnRandomSeed', 'btnGlobalUndo', 'btnGlobalRedo'] }  (the board Home's actions, button ids in order:
  *                                              main/esp-panel-menu.js ESP_HOME_ACTIONS the default; [] = none) 
  * each entry applied over the generated default: `hidden` leaves a control out, `order` puts the listed ones first (in
@@ -377,7 +377,8 @@ function normalise(o) {
   }
   if (x.rules && typeof x.rules === 'object') for (const [id, page] of Object.entries(x.rules)) if (typeof page === 'string') out.rules[id] = page;
   if (Array.isArray(x.pins)) out.pins = [...new Set(x.pins.filter((k) => typeof k === 'string' && k))];
-  if (x.hideInApp && typeof x.hideInApp === 'object') for (const [id, on] of Object.entries(x.hideInApp)) if (on === true) out.hideInApp[id] = true;
+  // true and false both kept: an explicit off must beat a switch that defaults on (esp-panel-hide.js `defaultOn`)
+  if (x.hideInApp && typeof x.hideInApp === 'object') for (const [id, on] of Object.entries(x.hideInApp)) if (typeof on === 'boolean') out.hideInApp[id] = on;
   if (Array.isArray(x.home)) out.home = [...new Set(x.home.filter((k) => typeof k === 'string' && k))];
   return out;
 }
@@ -433,10 +434,11 @@ export function setPinned(o, key, on) {
   if (on) n.pins.push(key);
   return n;
 }
-/** Turn a page's "hide in the app while the board shows it" switch on / off (main/esp-panel-hide.js). Pure. */
+/** Turn a page's "hide in the app while the board shows it" switch on / off (main/esp-panel-hide.js): the user's explicit
+ *  choice is stored either way (true / false), so a later default never overrides it. Pure. */
 export function setHideInApp(o, id, on) {
   const n = normalise(o);
-  if (on) n.hideInApp[id] = true; else delete n.hideInApp[id];
+  n.hideInApp[id] = !!on;
   return n;
 }
 /** Move a pin up (-1) or down (+1) in My controls. Pure. */
