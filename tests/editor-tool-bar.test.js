@@ -153,7 +153,7 @@ describe('the bar in the real editor', () => {
     expect(g.getAttribute('data-scroll-more')).toBe('left');
     const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
     expect(css).toMatch(/#editorToolBarGroup\[data-scroll-more~="right"\]::after/);
-    expect(css).toMatch(/@media \(max-width: 767px\) \{\s*#editorToolBar \.tool-bar-label/); // no text labels on a phone
+    expect(css).toMatch(/@media \(max-width: 767px\), \(pointer: coarse\) and \(max-height: 500px\) and \(orientation: landscape\) \{\s*#editorToolBar \.tool-bar-label/); // no text labels on a phone (held sideways too)
   });
   it('a tab without rows (the Wood frame) shows no bar, no blank strip, and parks every hosted group', () => {
     expect($('editorToolbarTop').style.display).toBe('flex');

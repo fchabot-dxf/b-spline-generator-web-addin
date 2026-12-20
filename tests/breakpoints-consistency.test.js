@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MOBILE_MAX_PX, MOBILE_QUERY, LANDSCAPE_PHONE_QUERY, EDITOR_MOBILE_MAX_PX, EDITOR_MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
+import { MOBILE_MAX_PX, MOBILE_QUERY, LANDSCAPE_PHONE_QUERY, EDITOR_MOBILE_MAX_PX, EDITOR_MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY, SHORT_LANDSCAPE_QUERY, notShortLandscape } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
 
 const FILES = [
   'bspline-frame-builder/styles/editor.css',
@@ -23,16 +23,16 @@ function mediaWidths(file) {
     if (!/@media\s*\(|matchMedia\(/.test(line)) return; // real queries, not comments that mention @media
     for (const m of line.matchAll(/(max|min)-width:\s*(\d+)px/g)) {
       const px = Number(m[2]);
-      if (px >= PHONE_RANGE[0] && px <= PHONE_RANGE[1]) out.push({ file, line: i + 1, kind: m[1], px, appWide: /app-wide/.test(line) });
+      if (px >= PHONE_RANGE[0] && px <= PHONE_RANGE[1]) out.push({ file, line: i + 1, kind: m[1], px, appWide: /app-wide/.test(line), widthOnly: /width-only/.test(line), query: (line.match(/@media\s*(.*?)\s*\{/) || [])[1] });
     }
   });
   return out;
 }
 
 describe('the phone breakpoint has one value everywhere', () => {
-  it('the JS queries are built from MOBILE_MAX_PX', () => {
-    expect(MOBILE_QUERY).toBe(`(max-width: ${MOBILE_MAX_PX}px)`);
-    expect(LANDSCAPE_PHONE_QUERY).toContain(`(min-width: ${MOBILE_MAX_PX + 1}px)`);
+  it('the JS queries are built from MOBILE_MAX_PX; the landscape phone is the ONE short-landscape condition (Fred 2026-12-19)', () => {
+    expect(MOBILE_QUERY).toBe(notShortLandscape(`(max-width: ${MOBILE_MAX_PX}px)`));
+    expect(LANDSCAPE_PHONE_QUERY).toBe(SHORT_LANDSCAPE_QUERY);
   });
   it.each(FILES)('%s: every phone-range max-width is MOBILE_MAX_PX and every min-width is MOBILE_MAX_PX + 1', (file) => {
     const found = mediaWidths(file);
@@ -47,8 +47,23 @@ describe('the phone breakpoint has one value everywhere', () => {
   });
   it('the editor own breakpoint: the drawer below 768 px; its queries built from EDITOR_MOBILE_MAX_PX', () => {
     expect(EDITOR_MOBILE_MAX_PX).toBe(767);
-    expect(EDITOR_MOBILE_QUERY).toBe('(max-width: 767px)');
-    expect(EDITOR_LANDSCAPE_PHONE_QUERY).toContain('(min-width: 768px)');
+    expect(EDITOR_MOBILE_QUERY).toBe(notShortLandscape('(max-width: 767px)'));
+    expect(EDITOR_LANDSCAPE_PHONE_QUERY).toBe(SHORT_LANDSCAPE_QUERY);
     expect(mediaWidths('bspline-frame-builder/styles/editor.css').filter((f) => !f.appWide && f.px >= 768 && f.kind === 'max')).toEqual([]);
+  });
+  // Fred 2026-12-19 (phone landscape): CSS can't import the declared strings, so every phone-width @media is one of the
+  // declared forms -- portrait-only (the width AND NOT a phone held sideways), the width OR the short-landscape condition
+  // (a rule both phone layouts share), the width OR any coarse pointer, or marked app-wide / width-only (touch sizes; a dialog's size) -- and every
+  // landscape-phone block is the one condition. An old `(max-width: 900px)` alone would catch a phone held sideways again.
+  it.each(FILES)('%s: every phone-width @media is a declared form; every landscape block is SHORT_LANDSCAPE_QUERY', (file) => {
+    for (const f of mediaWidths(file).filter((x) => x.kind === 'max' && !x.appWide && !x.widthOnly)) {
+      const w = `(max-width: ${f.px}px)`;
+      const forms = [w, `(pointer: coarse) and ${w}`].flatMap((q) => [notShortLandscape(q), `${q}, ${SHORT_LANDSCAPE_QUERY}`])
+        .concat(`${w}, (pointer: coarse)`); // narrow or any touch screen (sideways included): a touch-size rule
+      expect(forms, `${f.file}:${f.line} @media ${f.query}`).toContain(f.query);
+    }
+    readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+      if (/@media[^{]*max-height:\s*500px/.test(line)) expect(line, `${file}:${i + 1}`).toContain(SHORT_LANDSCAPE_QUERY);
+    });
   });
 });
