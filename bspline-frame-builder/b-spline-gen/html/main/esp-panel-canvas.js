@@ -4,16 +4,21 @@
  *
  * The canvas is the editor's SVG (editor/init.js: SVG().addTo('#editorSVGContainer')): every tab draws there (Vector,
  * Lattice, Brick, the Pixel heightmap as an <image> with a data URL). Its PICTURE is that SVG as the browser renders it
- * on its own (svgPicture: the markup, sized to the canvas on screen, decoded as an image); the board gets it fitted,
- * at the canvas's own shape (fitSize), so a position on the picture is a position on the canvas.
+ * on its own (svgPicture: the markup decoded as an image), CROPPED to the board's rectangle (boardRegion: the editor's
+ * board, 0..mW x 0..mH in model units, with the frame's cut profile region, as the editor's own Fit reads them) plus a
+ * small margin (CANVAS_CROP_MARGIN): the crop is set as the picture's viewBox, in model units, so it follows the board
+ * when the user zooms or pans the editor and stays sharp at any zoom. The board gets it at the crop's own shape.
  *
  * A STROKE on the board (an `image` with `draw: true`, esp32-lab SPEC 7 `stroke`: down / move with pts / up, x and y
  * 0..1 of the picture shown) is replayed as REAL pointer events (pointerdown / pointermove / pointerup, pointerType
- * 'touch') on the canvas, at the matching place on screen (strokeToClient): the editor's own pointer path (its pointerdown
+ * 'touch') on the canvas, at the matching place on screen (strokeToClient: 0..1 of the SAME crop the picture shows ->
+ * model units -> the screen through the SVG's own screen matrix, the one the editor reads a pointer with): the editor's own pointer path (its pointerdown
  * on the SVG, its pointermove / pointerup on the window) and the active tool take them exactly as a hand's. No second
  * drawing code; undo is the editor's own. A held Alt / Shift from the board marks them as the keyboard's would.
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
+import { frameFitRegion } from '../editor/editor-frame-profile.js';
+
 export const CANVAS_PAGE_ID = 'esp.canvas';
 export const CANVAS_IMAGE_ID = 'canvas2d';
 export const CANVAS_ACTION = 'canvas.stroke';
@@ -23,28 +28,52 @@ export const BOARD_POINTER_ID = 7331;
 
 export const editorCanvasEl = (doc = document) => doc.querySelector(EDITOR_CANVAS_SELECTOR);
 
+/** The crop's margin around the board, each side: this share of the board region's longer side. */
+export const CANVAS_CROP_MARGIN = 0.03;
+
+/** The board's rectangle in the editor's model units ({x, y, w, h}): the board (0..mW x 0..mH, the editor's own metrics) with
+ *  the frame's cut profile region when it reaches past it (as editor/editor-view.js fittedView reads them); null: no editor. */
+export function boardRegion(editor) {
+  if (!editor || !(editor._mW > 0) || !(editor._mH > 0)) return null;
+  const f = frameFitRegion(editor);
+  if (!f) return { x: 0, y: 0, w: editor._mW, h: editor._mH };
+  const x = Math.min(0, f.x), y = Math.min(0, f.y);
+  return { x, y, w: Math.max(editor._mW, f.x + f.w) - x, h: Math.max(editor._mH, f.y + f.h) - y };
+}
+
+/** The board's crop in model units: its rectangle and the margin (null: no editor). The ONE transform capture and replay share. */
+export function canvasCrop(editor, margin = CANVAS_CROP_MARGIN) {
+  const r = boardRegion(editor);
+  if (!r) return null;
+  const pad = margin * Math.max(r.w, r.h);
+  return { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad };
+}
+
 /** A source of w x h fitted whole into a box: the size it takes (its own shape kept, so nothing is letterboxed). */
 export function fitSize([sw, sh], [bw, bh]) {
   const k = Math.min(bw / (sw || 1), bh / (sh || 1));
   return [Math.max(1, Math.round((sw || 1) * k)), Math.max(1, Math.round((sh || 1) * k))];
 }
 
-/** The SVG's markup as a standalone picture of the canvas on screen: its size in px, its namespaces. */
-export function svgMarkup(svg) {
+/** The SVG's markup as a standalone picture: the canvas on screen at its size in px, or with `crop` (model units) that
+ *  rectangle as its viewBox, `size` px (its namespaces either way). */
+export function svgMarkup(svg, crop = null, size = null) {
   const r = svg.getBoundingClientRect();
-  const w = Math.round(r.width), h = Math.round(r.height);
+  const [w, h] = crop && size ? size : [Math.round(r.width), Math.round(r.height)];
   if (!(w > 0 && h > 0)) return null;
   const c = svg.cloneNode(true);
   c.setAttribute('width', String(w));
   c.setAttribute('height', String(h));
+  if (crop) { c.setAttribute('viewBox', `${crop.x} ${crop.y} ${crop.w} ${crop.h}`); c.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
   if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   if (!c.getAttribute('xmlns:xlink')) c.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
   return { markup: new XMLSerializer().serializeToString(c), w, h };
 }
 
-/** The canvas's picture now: an <img> of its SVG (data: images inside it load; the page's own CSS does not apply), or null. */
-export async function svgPicture(svg) {
-  const m = svg && svgMarkup(svg);
+/** The canvas's picture now: an <img> of its SVG (data: images inside it load; the page's own CSS does not apply), or null.
+ *  `crop` (model units, canvasCrop): only that rectangle, at its own shape fitted into `box` ([w, h] px). */
+export async function svgPicture(svg, crop = null, box = null) {
+  const m = svg && svgMarkup(svg, crop, crop && box ? fitSize([crop.w, crop.h], box) : null);
   if (!m) return null;
   const img = new Image(m.w, m.h);
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(m.markup)}`;
@@ -52,20 +81,27 @@ export async function svgPicture(svg) {
   return img;
 }
 
-/** A board position (0..1 of the picture shown) -> the screen position on the canvas. */
-export function strokeToClient(svg, x, y) {
+/** A board position (0..1 of the picture shown) -> the screen position on the canvas: through `crop` (model units, the one
+ *  the picture shows) and the SVG's screen matrix (so it follows a zoom / pan since), else over the canvas on screen. */
+export function strokeToClient(svg, x, y, crop = null) {
+  const m = crop && svg.getScreenCTM?.();
+  if (m) {
+    const px = crop.x + x * crop.w, py = crop.y + y * crop.h;
+    return { clientX: m.a * px + m.c * py + m.e, clientY: m.b * px + m.d * py + m.f };
+  }
   const r = svg.getBoundingClientRect();
   return { clientX: r.left + x * r.width, clientY: r.top + y * r.height };
 }
 
 /** The board's strokes replayed on the canvas as a hand's pointer events. `canvas()`: the canvas element now. */
-export function createStrokeReplay(canvas, { doc = document, win = doc.defaultView } = {}) {
+export function createStrokeReplay(canvas, { doc = document, win = doc.defaultView, crop = () => null } = {}) {
   let target = null; // the element the finger went down on (move / up go there and bubble to the window, as captured)
   let last = null;
+  let area = null;
   const send = (type, at) => {
     const svg = canvas();
     if (!svg || !target) return;
-    const { clientX, clientY } = strokeToClient(svg, at[0], at[1]);
+    const { clientX, clientY } = strokeToClient(svg, at[0], at[1], area);
     const down = type !== 'pointerup' && type !== 'pointercancel';
     const init = {
       bubbles: true, cancelable: true, composed: true, clientX, clientY, screenX: clientX, screenY: clientY,
@@ -80,7 +116,8 @@ export function createStrokeReplay(canvas, { doc = document, win = doc.defaultVi
   function begin(at) {
     const svg = canvas();
     if (!svg) return;
-    const { clientX, clientY } = strokeToClient(svg, at[0], at[1]);
+    area = crop(); // the crop of the picture the finger is on, kept for the whole stroke
+    const { clientX, clientY } = strokeToClient(svg, at[0], at[1], area);
     const hit = doc.elementFromPoint?.(clientX, clientY);
     target = hit && svg.contains(hit) ? hit : svg;
     send('pointerdown', at);

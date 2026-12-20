@@ -31,7 +31,7 @@ import {
 import { editorPageItems, editorToolControls, toolOptionControls, editorPath, EDITOR_PAGES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-editor.js';
 import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-rules.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, SECTION_PAGE_ID, ESP_PANEL_ROLES, resolveEspPanelRole, PREVIEW_PAGE_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, BOARD_POINTER_ID, fitSize, svgMarkup } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-canvas.js';
+import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, BOARD_POINTER_ID, CANVAS_CROP_MARGIN, fitSize, svgMarkup, canvasCrop } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-canvas.js';
 import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -839,6 +839,79 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     expect(back.namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect(back.querySelector('rect').getAttribute('fill')).toBe('#123456');
     expect(svg.hasAttribute('width')).toBe(false); // the live canvas is not touched
+  });
+
+  describe('the board crop: the picture is the board\'s rectangle (+ a small margin), the strokes map through the same crop', () => {
+    const ed = () => window.svgEditor;
+    let saved = null;
+    let ctm = null;
+    beforeEach(() => {
+      saved = { mW: ed()._mW, mH: ed()._mH, fp: ed()._frameProfile };
+      ed()._mW = 8; ed()._mH = 12; ed()._frameProfile = null; // a portrait board, 8 x 12 model units
+      ctm = { a: 20, b: 0, c: 0, d: 20, e: 100, f: 50 };       // the editor's view now: 20 px a unit, the board's corner at 100, 50
+      svg.getScreenCTM = () => ctm;
+    });
+    afterEach(() => { ed()._mW = saved.mW; ed()._mH = saved.mH; ed()._frameProfile = saved.fp; });
+    const pad = () => CANVAS_CROP_MARGIN * 12;
+
+    it('the crop is the editor\'s board (0..mW x 0..mH, model units) with the margin; the frame\'s region past it is kept', () => {
+      const c = canvasCrop(ed());
+      expect([c.x, c.y, c.w, c.h].map((v) => +v.toFixed(9))).toEqual([-pad(), -pad(), 8 + 2 * pad(), 12 + 2 * pad()].map((v) => +v.toFixed(9)));
+      ed()._frameProfile = { region: { x: -1, y: 0, w: 10, h: 12 } }; // a frame reaching 1 unit past each side
+      const f = canvasCrop(ed());
+      expect([f.x, f.w].map((v) => +v.toFixed(9))).toEqual([-1 - pad(), 10 + 2 * pad()].map((v) => +v.toFixed(9)));
+      // the picture's markup: the crop as its viewBox, at the size asked
+      const m = svgMarkup(svg, c, [200, 300]);
+      const back = new DOMParser().parseFromString(m.markup, 'image/svg+xml').documentElement;
+      expect([back.getAttribute('width'), back.getAttribute('height')]).toEqual(['200', '300']);
+      expect(back.getAttribute('viewBox')).toBe(`${c.x} ${c.y} ${c.w} ${c.h}`);
+      expect(svg.getAttribute('viewBox')).toBe('0 0 40 30'); // the live canvas is not touched
+    });
+
+    it('the picture is taken of the crop at its own shape; a board stroke lands on the board where the picture shows it, after a zoom / pan too', async () => {
+      const board = fakeBoard();
+      vi.stubGlobal('WebSocket', board.WS);
+      localStorage.setItem(ESP_PANEL_ROLE_KEY, 'canvas');
+      const asked = [];
+      const capture = async (el, crop, box) => { asked.push({ el, crop, box }); const c = document.createElement('canvas'); [c.width, c.height] = fitSize([crop.w, crop.h], box); return c; };
+      const s = startEspPanel({ container: $('espPanelSettings'), preview: { setAfterRender: vi.fn(), requestRender: vi.fn() }, capture });
+      s.connectWifi();
+      await linked(s);
+      const image = vi.spyOn(s.link, 'image');
+      openEditor();
+      await tick(PREVIEW_DEBOUNCE_MS + 60);
+      expect(asked.length).toBe(1);
+      expect(asked[0].el).toBe(svg);
+      expect(asked[0].crop).toEqual(canvasCrop(ed()));
+      const [, pic] = image.mock.calls[0];
+      expect([pic.width, pic.height]).toEqual(fitSize([8 + 2 * pad(), 12 + 2 * pad()], [240, 320])); // portrait: the board fills the screen's height
+      expect(pic.height).toBe(320);
+      const seen = [];
+      const rec = (e) => seen.push([e.type, +e.clientX.toFixed(6), +e.clientY.toFixed(6)]);
+      svg.addEventListener('pointerdown', rec);
+      for (const t of ['pointermove', 'pointerup']) window.addEventListener(t, rec);
+      const at = (u, v) => [+(ctm.a * (-pad() + u * (8 + 2 * pad())) + ctm.e).toFixed(6), +(ctm.d * (-pad() + v * (12 + 2 * pad())) + ctm.f).toFixed(6)];
+      try {
+        // the picture's corner (0, 0) and far corner (1, 1): the crop's corners on screen; the board's corner (pad / size) at 100, 50
+        board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'down', x: 0, y: 0 });
+        board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'move', x: 1, y: 1, pts: [[pad() / (8 + 2 * pad()), pad() / (12 + 2 * pad())], [1, 1]] });
+        board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'up', x: 1, y: 1, pts: [], final: true });
+        expect(seen).toEqual([['pointerdown', ...at(0, 0)], ['pointermove', 100, 50], ['pointermove', ...at(1, 1)], ['pointerup', ...at(1, 1)]]);
+        // the user zooms in and pans: the same board point follows the board on screen
+        ctm = { a: 40, b: 0, c: 0, d: 40, e: -60, f: 10 };
+        seen.length = 0;
+        board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'down', x: 0.5, y: 0.5 });
+        board.event({ id: CANVAS_IMAGE_ID, kind: 'stroke', phase: 'up', x: 0.5, y: 0.5, pts: [], final: true });
+        expect(seen).toEqual([['pointerdown', 40 * 4 - 60, 40 * 6 + 10], ['pointerup', 40 * 4 - 60, 40 * 6 + 10]]); // the board's centre (4, 6)
+      } finally {
+        svg.removeEventListener('pointerdown', rec);
+        for (const t of ['pointermove', 'pointerup']) window.removeEventListener(t, rec);
+      }
+      // the next picture is of the crop again (the view moved, the crop is the board's: the same model rectangle)
+      document.dispatchEvent(new CustomEvent('editorCommit'));
+      await tick(PREVIEW_DEBOUNCE_MS + 60);
+      expect(asked.at(-1).crop).toEqual(asked[0].crop);
+    });
   });
 });
 

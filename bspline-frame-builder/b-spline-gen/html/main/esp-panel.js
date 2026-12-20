@@ -43,7 +43,7 @@ import { getEditorTab } from './editor-tabs.js';
 import { isEditorOpen } from '../core/history.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
-import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay } from './esp-panel-canvas.js';
+import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
 
@@ -211,7 +211,10 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     },
   };
 
-  const strokes = createStrokeReplay(() => editorCanvasEl(doc), { doc, win }); // the Canvas role's board finger
+  // the Canvas role's board crop (model units, main/esp-panel-canvas.js canvasCrop): the picture's, which the finger maps through
+  let shownCrop = null;
+  const cropNow = () => canvasCrop(win.svgEditor);
+  const strokes = createStrokeReplay(() => editorCanvasEl(doc), { doc, win, crop: () => shownCrop || cropNow() }); // the Canvas role's board finger
   const onStatus = (s) => {
     const was = status.state;
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
@@ -268,11 +271,13 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (canvasBusy) { canvasAgain = true; return; }
     canvasBusy = true;
     try {
-      const pic = await capture(editorCanvasEl(doc));
+      const box = link.imageSize(CANVAS_IMAGE_ID) || [link.device?.screen?.w ?? 240, link.device?.screen?.h ?? 320];
+      const crop = cropNow(); // the board's rectangle (+ margin), wherever the user zoomed / panned the editor
+      const pic = await capture(editorCanvasEl(doc), crop, box);
       if (pic && view === 'canvas' && link.state === 'linked') {
-        const box = link.imageSize(CANVAS_IMAGE_ID) || [link.device?.screen?.w ?? 240, link.device?.screen?.h ?? 320];
-        drawFitted(canvasCap, pic, fitSize([pic.width, pic.height], box)); // the canvas's own shape: a board position is a canvas position
+        drawFitted(canvasCap, pic, fitSize([pic.width, pic.height], box)); // the crop's own shape: a board position is a crop position
         link.image(CANVAS_IMAGE_ID, canvasCap);
+        shownCrop = crop;
       }
     } catch (e) { console.warn('[esp-panel] canvas capture failed', e); }
     finally {
@@ -294,6 +299,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   }
   function stopCanvas() {
     strokes.cancel();
+    shownCrop = null;
     canvasMo?.disconnect(); canvasMo = null;
     for (const off of canvasOffs) off();
     canvasOffs = [];
