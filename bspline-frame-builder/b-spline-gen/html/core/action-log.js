@@ -13,6 +13,8 @@
  *   - uncaught errors.
  * Nothing leaves the device unless Fred copies it.
  */
+import { emojiText } from './noto-emoji.js';
+
 const LOG_KEY = 'bspline.actionLog';
 const LOG_MAX = 300;
 const _t0 = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -36,7 +38,8 @@ export function logAction(a, details = {}) {
 logAction('page-load', { url: typeof location !== 'undefined' ? location.pathname : '' });
 
 function _label(el) {
-  const txt = (el.getAttribute('aria-label') || el.title || el.innerText || el.value || '').trim().replace(/\s+/g, ' ');
+  // emojiText: a Noto picture (core/noto-emoji.js) reads as its emoji, as the glyph did
+  const txt = (el.getAttribute('aria-label') || el.title || emojiText(el, 'innerText') || el.value || '').trim().replace(/\s+/g, ' ');
   return txt.slice(0, 40);
 }
 

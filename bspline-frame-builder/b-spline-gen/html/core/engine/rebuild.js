@@ -43,6 +43,7 @@ import { scheduleRebuild, isRebuildScheduled } from './scheduler.js';
 import { isCarved } from '../../editor/layers.js';
 import { isJobTimelineEnabled } from '../job-timeline-enabled.js';
 import { isBackLocked, dequantizeHeights } from '../job-timeline-snapshot.js';
+import { notoEmojify } from '../noto-emoji.js';
 
 const yieldToMain = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -516,6 +517,7 @@ function updateStatusBar(statusBar, thicken, nx, nz) {
         ? `<div>${warnMsg}</div><div style="font-size:12px;">${zMsg}</div>`
         : `<span>${warnMsg}</span><span style="margin-left:2em;font-size:12px;">${zMsg}</span>`;
     statusBar.style.flexDirection = isNarrow ? 'column' : 'row';
+    notoEmojify(statusBar); // its ⚠️ as a Noto picture (core/noto-emoji.js; nothing while the base is empty)
 }
 
 function formatWarning(thicken) {

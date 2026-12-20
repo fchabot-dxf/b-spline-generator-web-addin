@@ -15,6 +15,8 @@
  * `editor-ui.js`'s own `setMode`, fed a plain `{id, buttonId}` list (ARTWORK_TOOL_IDS) so the
  * SAME toggle function drives all three tabs' own highlight, not three copies of the same loop.
  */
+import { notoEmojify } from '../core/noto-emoji.js';
+
 export function renderToolRegistry(container, registry, onSelect) {
   if (!container) return;
   container.innerHTML = '';
@@ -34,7 +36,7 @@ export function renderToolRegistry(container, registry, onSelect) {
     btn.id = tool.buttonId;
     btn.title = tool.hint ? `${tool.label} — ${tool.hint}` : tool.label;
     const svg = typeof tool.iconSvg === 'function' ? tool.iconSvg() : null;
-    if (svg) btn.innerHTML = svg; else btn.textContent = tool.icon;
+    if (svg) btn.innerHTML = svg; else { btn.textContent = tool.icon; notoEmojify(btn); } // a character icon: its Noto picture
     btn.addEventListener('click', () => onSelect(tool.id));
     container.appendChild(btn);
   }
