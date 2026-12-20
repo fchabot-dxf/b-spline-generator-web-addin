@@ -62,7 +62,7 @@ const MEASURE = `(async () => JSON.stringify(await (async () => { ${BOARD_IN_VIE
   return { attr: g.getAttribute('data-esp-hidden-in-app'), sbShown: getComputedStyle(sb).display !== 'none', sb: R(sb), view: R(v), grid: R(g),
     canvas: { bw: cv.width, bh: cv.height, cw: cv.clientWidth, ch: cv.clientHeight }, dpr: devicePixelRatio,
     settings: { on: br.width > 0 && br.top >= 0 && br.right <= innerWidth + 0.5, hit: !!hit && (hit === b || b.contains(hit)) },
-    editor: getComputedStyle(modal).display !== 'none', esp: s ? { state: s.status.state, mode: s.mode, menu: s.menu.open } : null, board: boardInView(),
+    editor: getComputedStyle(modal).display !== 'none', esp: s ? { state: s.status.state, mode: s.mode, menu: s.menu.level } : null, board: boardInView(),
     pageW: document.documentElement.scrollWidth, innerW: innerWidth }; })()))()`;
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const sameRect = (a, b, tol) => near(a.x, b.x, tol) && near(a.y, b.y, tol) && near(a.w, b.w, tol) && near(a.h, b.h, tol);
@@ -154,8 +154,8 @@ async function runEspSidebar() {
       await shot(`espsb_${sz.tag}_d_linked_hidden`);
       const fills = sameRect(d.view, d.grid, E.tolPx), wider = d.view.w * d.view.h > a.view.w * a.view.h;
       const renderer = near(d.canvas.bw, Math.round(d.canvas.cw * d.dpr), 2) && near(d.canvas.bh, Math.round(d.canvas.ch * d.dpr), 2) && near(d.canvas.cw, d.view.w, 2);
-      row('(d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen', t === 'ok' && d.attr === 'sidebar' && !d.sbShown && fills && wider && renderer && d.board != null && d.board <= 1 && d.settings.on && d.settings.hit && d.esp?.menu === true && d.pageW <= d.innerW,
-        `tick ${t}; attr ${d.attr}; view ${rect(d.view)} grid ${rect(d.grid)} (was ${rect(a.view)}); canvas buffer ${d.canvas.bw}x${d.canvas.bh} box ${d.canvas.cw}x${d.canvas.ch}; board reach ${d.board} (a: ${a.board}); settings on ${d.settings.on} hit ${d.settings.hit}; board Menu open ${d.esp?.menu}`);
+      row('(d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen', t === 'ok' && d.attr === 'sidebar' && !d.sbShown && fills && wider && renderer && d.board != null && d.board <= 1 && d.settings.on && d.settings.hit && d.esp?.menu === 'root' && d.pageW <= d.innerW,
+        `tick ${t}; attr ${d.attr}; view ${rect(d.view)} grid ${rect(d.grid)} (was ${rect(a.view)}); canvas buffer ${d.canvas.bw}x${d.canvas.bh} box ${d.canvas.cw}x${d.canvas.ch}; board reach ${d.board} (a: ${a.board}); settings on ${d.settings.on} hit ${d.settings.hit}; board menu at ${d.esp?.menu} (the home: no pins)`);
       // (e) the 2D editor open over it
       await setEditor(true);
       const e = await jsJSON(MEASURE);

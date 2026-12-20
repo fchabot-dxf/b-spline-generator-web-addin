@@ -1,7 +1,11 @@
 # Vendored: the ESP Panel JS client
 
 `espPanel.js` and `panelProfile.js` are copied UNCHANGED from the esp32-lab repo
-(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **fd8ccf1** (Palette 0.31-0.32: a user's Connect TAKES the board, with a toast -- "Board connected" / "Took the
+(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **7a1ed27** (the connect controls and the toast carry no
+inline styles: one weightless stylesheet, every rule in `:where()`, so the app's plain CSS on `.esp-connect*` wins without
+`!important`; `toast(text, kind)`, kind 'ok' for a connect or a take, 'info' when another app took the board;
+`connectButton(el, { iconOnly: true })`, a board icon + the state dot, the word as tooltip and accessible name;
+`link.destroy()` also stops the board check. panelProfile.js is unchanged since fd8ccf1. Before it, fd8ccf1 = Palette 0.31-0.32: a user's Connect TAKES the board, with a toast -- "Board connected" / "Took the
 board from X"; the app that lost it gets "X took the board", its panels back and its button Connect again; reconnects by
 themselves never take; `opts.toast` = the app's own toast; Bluetooth tells apps apart. Before it, the ready-made connect, the same in every app: `link.connectButton(el, { size, look })`, the
 compact header button = one button holding the state dot and a word: Connect / Connecting… / Board / Retrying… / Take over, its
@@ -18,7 +22,7 @@ arrives mid-hold, and the client takes an "up" from any rev. Before it, 0.28-0.2
 
 | file | sha256 |
 |---|---|
-| espPanel.js | d1d9a21556345dc8be600157f7b297c5a0d1a75cab792052ec75ec8156205d3d |
+| espPanel.js | 8af413c894d0995a8c456eab92ce7a2f3ffac4daf412f8dcc283cd47d728e41c |
 | panelProfile.js | 270fa58a771ad2efcf29108d51cdb4c0a748d208f885c7f1820dd19112986b9e |
 
 Do not edit them here. The API is fixed (esp32-lab `panel/INTEGRATING.md`): if the app needs something the API
@@ -26,5 +30,5 @@ cannot express, change it in esp32-lab first (SPEC, firmware, clients, test), th
 update this note. `tests/esp-panel.test.js` checks the hashes above.
 
 The app's own side is `main/esp-panel.js` (profile, adapter, roles), `main/esp-panel-items.js` (the controls -> board
-items generator and the user's overrides), `main/esp-panel-editor.js` (the editor's Tools / Tool options / Layers pages), `main/esp-panel-rules.js` (ESP_PANEL_RULES: which page the board brings when) and `main/esp-panel-settings.js` (the Settings UI);
+items generator and the user's overrides), `main/esp-panel-editor.js` (the editor's Tools / Tool options / Layers pages), `main/esp-panel-rules.js` (ESP_PANEL_RULES: which page the board brings when), `main/esp-panel-menu.js` (the board's menu and Home), `main/esp-panel-pins.js`, `main/esp-panel-hide.js`, `main/esp-panel-canvas.js` and `main/esp-panel-settings.js` (the Settings UI);
 `main/esp-panel-switch.js` + `core/esp-panel-enabled.js` are all that load while the setting is off.

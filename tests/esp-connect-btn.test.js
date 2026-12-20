@@ -276,3 +276,33 @@ describe('the header and Settings show the same link state; Settings keeps the f
     expect(text).toContain('Bluetooth asks you to pick the board each visit, unless Chrome\'s "Experimental Web Platform features" flag is on.');
   });
 });
+
+describe('the client\'s own look, restyled by plain CSS (esp32-lab 7a1ed27: no inline styles, a weightless stylesheet)', () => {
+  // the palette's own ESP rules: the header button's and Settings' (.esp-header-connect / #espPanelConnect)
+  const espRules = () => [...HTML.matchAll(/^\s*(?:\.esp-header-connect|#espPanelConnect)[^{]*\{[^}]*\}/gm)].map((m) => m[0]);
+  it('the palette\'s .esp-connect rules need no !important any more', () => {
+    expect(espRules().length).toBeGreaterThanOrEqual(8);
+    expect(espRules().filter((r) => r.includes('!important'))).toEqual([]);
+  });
+
+  it('a portrait phone (<= 600 px): the header holds the client\'s icon-only button (its board icon + the dot; the word is its name)', async () => {
+    const phone = (q) => ({ matches: /max-width:\s*600px/.test(q), addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal('matchMedia', phone);
+    const { s } = await start();
+    expect(headBtn().querySelector('.esp-connect-icon svg')).not.toBeNull();
+    expect(headBtn().querySelector('.esp-connect-dot')).not.toBeNull();
+    expect(headBtn().querySelector('.esp-connect-word')).toBeNull();
+    expect(headBtn().getAttribute('aria-label')).toBe('Connect');
+    headBtn().click();
+    await until(() => s.status.state === 'linked');
+    expect(headBtn().getAttribute('aria-label')).toBe('Board');
+    expect(headBtn().title).toContain('ESP panel: linked (Wi-Fi)');
+  });
+
+  it('wider than a portrait phone: the word button, as before', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    await start();
+    expect(headBtn().querySelector('.esp-connect-icon')).toBeNull();
+    expect(word()).toBe('Connect');
+  });
+});

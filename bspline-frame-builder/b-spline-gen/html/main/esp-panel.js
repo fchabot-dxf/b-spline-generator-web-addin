@@ -10,38 +10,38 @@
  *            preview's loop only renders when something changed) and a short quiet time, one more frame is drawn and
  *            copied right after its render (the drawing buffer is readable then; the renderer is not changed) and
  *            sent with link.image (one picture in flight, latest wins). A tap on the board: onPreviewTap (v1: nothing).
- *   palette  FOLLOW FOCUS: the sidebar section the user is in (the last one tapped / focused that is open, else the
- *            first open one), its controls GENERATED from the markup (main/esp-panel-items.js), one page per section
- *            (pushContext / release as the section changes). While the 2D editor is open (the full-screen modal: the
- *            place the user works), the EDITOR's pages instead (main/esp-panel-editor.js): Tools (the tab's tool buttons
- *            + Alt / Shift held), Tool options (the active tool's context-bar row), Layers (the feature list). Board
- *            values and taps go into the real controls with the events a hand causes, so the app's own handlers, undo and
- *            rebuild run exactly as for a hand.
- *            Every Palette page starts with a "Menu" row: the MENU (main/esp-panel-menu.js) browses the sidebar on the
- *            board (branches -> sections -> a section's controls, Back at each level); a section picked there is a touch
- *            on it (touchSection). A board value / tap is never taken for the user touching the sidebar (byBoard).
- *            A "Mine" page first while a pin is on the page now: the user's pinned controls (main/esp-panel-pins.js; the
- *            overrides' `pins`, set in Settings); with none, no Mine tab and its hint is a row of the Menu page.
+ *   palette  THE MENU (main/esp-panel-menu.js, Fred 2026-12-20): the board opens on its HOME -- Home's actions (Generate,
+ *            Undo, Redo: the user's `home` list), My controls (while a pin is on the page), the sidebar's branches, the
+ *            3D view -- and walks one tree: branch -> its sections -> a section's controls (GENERATED from the markup,
+ *            main/esp-panel-items.js), Back one level up, every chain ending at the home. ONE page (the client's own
+ *            navigation: its header and items follow the place), so no tab strip outside the editor. Sidebar touches do
+ *            not drive it by default (ESP_PANEL_RULES sectionTouch -> none; switched on, a touched section opens INSIDE
+ *            the tree). While the 2D editor is open (the full-screen modal: the place the user works), the EDITOR's pages
+ *            instead (main/esp-panel-editor.js): Tools (the tab's tool buttons + Alt / Shift held), Tool options (the
+ *            active tool's context-bar row), Layers (the feature list), My controls first while a pin is on the page; the
+ *            menu's place is remembered, and closing the editor returns there. Board values and taps go into the real
+ *            controls with the events a hand causes, so the app's own handlers, undo and rebuild run exactly as for a
+ *            hand; a board value / tap is never taken for the user touching the sidebar (byBoard).
  *   canvas   while the 2D editor is open, the editor's drawing canvas as a picture on the board (main/esp-panel-canvas.js:
  *            its SVG drawn fitted, again after each change, one picture in flight); a finger stroke on it is replayed as
  *            touch pointer events on the canvas, so the active tool draws exactly as for a hand. Editor closed: the preview.
  *   auto     phone-size screen (the app's own breakpoints, editor/breakpoints.js) -> preview, otherwise -> palette.
  * HIDE IN THE APP (main/esp-panel-hide.js ESP_HIDE_IN_APP, switches in the overrides' `hideInApp`, all off by default): a
  * page the board shows can be hidden in the app meanwhile (display only); back on unlink, link drop, role change, switch
- * off and ESP off (syncHide). The WHOLE sidebar is a page the Palette role always shows (its Menu reaches every section:
+ * off and ESP off (syncHide). The WHOLE sidebar is a page the Palette role always shows (its menu reaches every section:
  * ESP_PANEL_ROLES `shows`), so it hides only while linked in that role; going hidden raises 'sidebar.hidden' (the board
- * opens on My controls / the Menu). The way back stays in the header: Settings (outside the sidebar) holds Disconnect and
+ * opens on My controls / the menu's home). The way back stays in the header: Settings (outside the sidebar) holds Disconnect and
  * the switch.
- * CONNECTING is the client's, the same in every app (esp32-lab fd8ccf1, panel/INTEGRATING.md step 4): the header holds its
+ * CONNECTING is the client's, the same in every app (esp32-lab 7a1ed27, panel/INTEGRATING.md step 4): the header holds its
  * compact connect button (link.connectButton, ESP_HEADER_CONNECT: the state dot and a word -- Connect / Connecting... /
  * Board / Retrying...; busy and taken read Connect, a tap takes it -- the full state in its tooltip, a click does what the state needs), Settings its full
  * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
  * header button exists only while the session does (the Settings switch on), so off it is not in the page; on, it shows
  * only while the board is on (hideWhenAway). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
- * client's notes go through the app's toast, core/toast.js); when another app takes it from us the state is 'taken' and
+ * client's notes go through the app's toast, core/toast.js, their kind mapped by ESP_TOAST_TYPES); when another app takes it from us the state is 'taken' and
  * syncHide brings every page hidden in the app back (only 'linked' hides), the buttons say Connect again.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
- * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch) and SHOW puts
+ * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch, sidebar.hidden) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
  */
 import { mountPanelProfile } from './esp-panel-vendor/panelProfile.js';
@@ -57,7 +57,7 @@ import { showToast } from '../core/toast.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
-import { MENU_PAGE_ID, MENU_ACTION, MENU_OPEN, MENU_IDS, menuTree, menuStart, menuItems, menuHeader, menuListValue, menuStep, withMenuRow } from './esp-panel-menu.js';
+import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, pageBack, homeItems, runHome, homeValue, HOME_ACTION } from './esp-panel-menu.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
@@ -78,7 +78,14 @@ export const ESP_HEADER_CONNECT = Object.freeze({
   id: 'espHeaderConnect',
   before: 'settings-btn',
   options: Object.freeze({ ...ESP_PANEL_CONNECT, size: 'small', look: 'outline', hideWhenAway: true }),
+  // a portrait phone (the header's icon-only buttons, <= 600 px): the client's own icon-only button (esp32-lab 7a1ed27
+  // iconOnly: its board icon + the state dot, the word as tooltip and accessible name); the button is made again when
+  // the screen crosses it
+  iconOnlyQuery: '(max-width: 600px)',
 });
+/** The client's toast kinds (esp32-lab 7a1ed27: 'ok' a connect or a take, 'info' another app took the board, 'warn') ->
+ *  core/toast.js types: losing the board is worth the orange one. */
+export const ESP_TOAST_TYPES = Object.freeze({ ok: 'ok', info: 'warn', warn: 'warn' });
 export const ESP_PANEL_ROLE_KEY = 'bspline.espPanel.role';
 /** DECLARED: the board's roles. `start`: the trigger fired when the role comes into force; `watch`: the role follows the
  *  sidebar and the 2D editor (its triggers are read in ESP_PANEL_RULES by the role: `role`); `shows`: pages of
@@ -87,7 +94,7 @@ export const ESP_PANEL_ROLE_KEY = 'bspline.espPanel.role';
 export const ESP_PANEL_ROLES = Object.freeze([
   Object.freeze({ id: 'auto', label: 'Auto', title: 'Phone-size screen: Preview; otherwise: Palette' }),
   Object.freeze({ id: 'preview', label: 'Preview', title: 'The board shows the 3D preview', start: 'role.preview' }),
-  Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows the sidebar section you are in', watch: true, shows: Object.freeze(['sidebar']) }),
+  Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows its menu (Home, My controls, the sidebar\'s sections, the 3D view); the 2D editor\'s tools while it is open', watch: true, shows: Object.freeze(['sidebar']) }),
   Object.freeze({ id: 'canvas', label: 'Canvas', title: 'While the 2D editor is open the board shows its canvas (draw on it with a finger); otherwise the 3D preview', watch: true }),
 ]);
 /** "Phone-size": the app shell's own phone layouts (the drawer), the same queries the sidebar and resizer use. */
@@ -128,7 +135,10 @@ export const sectionSkin = (key) => ({
 });
 export const PREVIEW_IMAGE_ID = 'preview3d';
 export const PREVIEW_PAGE_ID = 'esp.preview';
-export const SECTION_PAGE_ID = 'esp.section';
+/** The menu's 3D view under a Back row ('row' Back): the picture's height so the page needs no scroll -- the board's view
+ *  (its screen less the header bar) less the Back row and the gaps (esp32-lab libraries/Panel EspPanel.h: HDR 26, a
+ *  button 44, PAD 4 at the top and bottom, GAP 4 after each line). With the title bar's Back it simply fills the page. */
+export const MENU_PREVIEW_ROOM = 26 + 44 + 2 * 4 + 2 * 4;
 /** The editor context's own state keys (its partial adapter answers them): the tool (a change brings a page forward,
  *  ESP_PANEL_RULES 'tool.change'), whether it has settings, the words an empty Tool options page shows. */
 export const EDITOR_TOOL_STATE = 'esp.editor.tool';
@@ -173,9 +183,10 @@ export function drawFitted(target, src, [w, h]) {
 
 let S = null;
 
-/** The header's connect button (ESP_HEADER_CONNECT): a slot before Settings holding the client's link.connectButton; null
- *  when the page has no header. remove() takes both out. */
-function mountHeaderConnect(link, doc) {
+/** The header's connect button (ESP_HEADER_CONNECT): a slot before Settings holding the client's link.connectButton
+ *  (icon-only on a portrait phone: made again when the screen crosses iconOnlyQuery); null when the page has no header.
+ *  remove() takes both out. */
+function mountHeaderConnect(link, doc, win) {
   const before = doc.getElementById(ESP_HEADER_CONNECT.before);
   if (!before?.parentElement) return null;
   doc.getElementById(ESP_HEADER_CONNECT.id)?.remove();
@@ -183,8 +194,13 @@ function mountHeaderConnect(link, doc) {
   slot.id = ESP_HEADER_CONNECT.id;
   slot.className = 'esp-header-connect';
   before.parentElement.insertBefore(slot, before);
-  const button = link.connectButton(slot, ESP_HEADER_CONNECT.options);
-  return { remove() { button.remove(); slot.remove(); } };
+  let mql = null;
+  try { mql = win?.matchMedia?.(ESP_HEADER_CONNECT.iconOnlyQuery) ?? null; } catch (_) { mql = null; }
+  let button = null;
+  const make = () => { button?.remove(); button = link.connectButton(slot, { ...ESP_HEADER_CONNECT.options, iconOnly: !!mql?.matches }); };
+  make();
+  mql?.addEventListener?.('change', make);
+  return { remove() { mql?.removeEventListener?.('change', make); button.remove(); slot.remove(); } };
 }
 
 /** Turn the integration on (the Settings switch). Idempotent: a second call only redraws the settings. */
@@ -207,16 +223,14 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let status = { state: 'off', message: '' };
   let role = readRole(storage);
   let mode = null;          // the role in force
-  let view = null;          // what the board shows now: 'preview' | 'section' | 'editor' | null
-  let ctx = null;           // the pushed context (preview page, the focused section's page, or the editor's pages)
-  let focus = null;         // the focused section key (palette)
+  let view = null;          // what the board shows now: 'preview' | 'menu' | 'editor' | 'canvas' | null
+  let ctx = null;           // the pushed context (the preview page, the menu's page, the editor's pages, the canvas page)
   let link = null;
   let settings = null;      // the Settings box (main/esp-panel-settings.js), when there is one
   let headerConnect = null; // the header's connect button (ESP_HEADER_CONNECT), when the page has the header
   let changed = null;       // the client's "look again" (set by its subscribe)
   let ovCache = null;       // the overrides, read once per change (overridesChanged)
-  let menu = menuStart();   // the Menu page's place (main/esp-panel-menu.js): open, level, branch, section
-  let viewFront = null;     // the page the view last brought to the front (the Menu gives it back on close)
+  let menu = menuStart();   // the menu's place (main/esp-panel-menu.js): level, branch, section; kept while the editor is open
   let live = true;          // false once stopped
   const ov = () => ovCache || (ovCache = loadOverrides(storage));
   const nudge = () => changed?.();
@@ -224,12 +238,13 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const on = (target, type, fn, opts) => { target?.addEventListener(type, fn, opts); offs.push(() => target?.removeEventListener(type, fn, opts)); };
 
   // ---- the adapter: the only code touching the app ----
-  /** The session's own state keys (the Menu's), else a control's value. */
+  /** The session's own state keys (the menu's, Home's), else a control's value. */
   const sessionGet = (key) => {
-    if (key === MENU_OPEN) return menu.open;
     if (key === MINE_HINT_ID) return MINE_HINT;
     if (key === MINE_HAS) return pinsPresent(ov().pins, doc);
-    const v = menuListValue(key, menu, menuTree(topPanels()), titleOf, focus);
+    const h = homeValue(key, doc);
+    if (h !== undefined) return h;
+    const v = menuListValue(key, menu, menuTree(topPanels()), titleOf, pinsPresent(ov().pins, doc));
     return v !== undefined ? v : readControl(key, doc);
   };
   /** DECLARED: what each item action does (the items carry the action name). */
@@ -237,6 +252,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     'preview.tap': (ev) => onPreviewTap(ev),
     [ESP_CONTROL_ACTION]: (ev) => actControl(controlKeyOf(ev.id), ev, doc), // a pinned item's id names its control
     [MENU_ACTION]: (ev) => onMenu(ev),
+    [HOME_ACTION]: (ev) => runHome(ev, doc),
     [CANVAS_ACTION]: (ev) => strokes.onEvent(ev),
   });
   // a board value / tap moves a real control with the events a hand causes; those are not the user touching the sidebar
@@ -271,10 +287,10 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   };
 
   // the client's notes ("Board connected", "Took the board from X", "X took the board") go through the app's own toast
-  link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus, toast: (text) => showToast(text) });
+  link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus, toast: (text, kind) => showToast(text, ESP_TOAST_TYPES[kind] ?? 'ok') });
   // nothing moves to the board unless the user chose it (espPanel.js): turning this on with a role is that choice; the
   // pages carry no on-screen element, so nothing on screen is hidden
-  for (const id of [PREVIEW_PAGE_ID, SECTION_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id)]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
+  for (const id of [PREVIEW_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id)]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
 
   // ---- the preview page ----
   const cap = doc.createElement('canvas');
@@ -297,10 +313,18 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     leaveView();
     view = 'preview';
     ctx = link.pushContext({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', header: 'Preview', items: [{ type: 'image', id: PREVIEW_IMAGE_ID, fill: true, action: 'preview.tap' }] }] });
-    preview?.setAfterRender?.(afterRender);
-    scheduleCapture();
+    syncFeed();
+  }
+  // the preview's pictures flow while the board shows one: the Preview role's page, or the menu's 3D view
+  let feeding = false;
+  const feedWanted = () => view === 'preview' || (view === 'menu' && menu.level === 'view3d');
+  function syncFeed() {
+    const want = feedWanted();
+    if (want && !feeding) { feeding = true; preview?.setAfterRender?.(afterRender); scheduleCapture(); }
+    else if (!want && feeding) stopPreview();
   }
   function stopPreview() {
+    feeding = false;
     preview?.setAfterRender?.(null);
     win.clearTimeout(captureTimer);
     wantFrame = false;
@@ -354,15 +378,14 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     canvasAgain = false;
   }
   /** DECLARED: what a view does when the board links (its first picture), and when it leaves the board. */
-  const ON_LINKED = Object.freeze({ preview: () => scheduleCapture(), canvas: () => scheduleCanvas() });
-  const ON_LEAVE = Object.freeze({ preview: () => stopPreview(), canvas: () => stopCanvas() });
+  const ON_LINKED = Object.freeze({ preview: () => scheduleCapture(), menu: () => { if (feeding) scheduleCapture(); }, canvas: () => scheduleCanvas() });
+  const ON_LEAVE = Object.freeze({ preview: () => stopPreview(), menu: () => stopPreview(), canvas: () => stopCanvas() });
 
   /** What the board shows goes: its context released, a held modifier let go. */
   function leaveView() {
     ON_LEAVE[view]?.();
     ctx?.release();
     ctx = null;
-    focus = null;
     view = null;
     releaseHeldModifiers();
   }
@@ -377,7 +400,6 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     const head = p.querySelector(':scope > .panel-header'), body = p.querySelector(':scope > .panel-body');
     return !(head?.classList.contains('collapsed') || body?.classList.contains('hidden'));
   };
-  const firstOpen = () => topPanels().find(isOpen) || null;
   // a section's header words (its pin and other buttons left out, the leading glyph too); a section with no header (the
   // Features stack) takes its branch's label (SIDEBAR_TABS)
   const titleOf = (p) => {
@@ -387,71 +409,46 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     t = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
     return t || SIDEBAR_TABS.find((x) => x.id === tabOfSection(key))?.label || key.replace(/^panel-/, '');
   };
-  /** The section `info.key` (none / not open: the first open one; `info.force`: picked on the board's Menu, folded or
-   *  not) on the board. */
-  function showSection(info = {}) {
-    let key = info.key ?? null;
-    if (!key || !panelOf(key) || !(info.force || isOpen(panelOf(key)))) { const f = firstOpen(); key = f ? sectionKey(f.classList) : null; }
-    if (view === 'section' && key === focus && ctx) return;
-    leaveView();
-    view = 'section';
-    focus = key;
-    const p = key && panelOf(key);
-    if (!p) { ctx = link.pushContext({ id: 'section:', panels: palettePanels([]) }); bringView(MINE_PAGE_ID); return; } // nothing open: My controls and the Menu
-    const head = p.querySelector(':scope > .panel-header');
-    ctx = link.pushContext({
-      id: `section:${key}`,
-      panels: palettePanels([{ id: SECTION_PAGE_ID, title: titleOf(p), header: titleOf(p), items: () => sectionItems(panelOf(key), key, ov()) }]),
-      adapter: head ? { skin: () => sectionSkin(key) } : null, // the Features stack has no header: the app's own
-    });
-    bringView(SECTION_PAGE_ID);
-  }
-
-  // ---- the Palette role's own pages: My controls first, then the view's; each starts with a Menu row and steps aside
-  // while the Menu is open ----
-  const NOT_MENU = Object.freeze({ not: MENU_OPEN });
-  // My controls only while a pin is on the page now (MINE_HAS); with no view page (nothing open) it stays, with its hint,
-  // so the board is never left without a page
-  const minePanel = (alone) => ({ id: MINE_PAGE_ID, title: MINE_TITLE, header: MINE_HEADER, items: () => pinItems(ov().pins, doc), when: alone ? undefined : MINE_HAS });
-  /** My controls + a view's pages (their own keys kept: a `front` getter stays live) + the Menu page. */
-  function palettePanels(viewPanels) {
-    const out = [minePanel(!viewPanels.length), ...viewPanels].map((p) => {
-      const q = Object.create(Object.getPrototypeOf(p), Object.getOwnPropertyDescriptors(p));
-      const items = p.items;
-      Object.defineProperty(q, 'items', { value: () => withMenuRow(p.id, typeof items === 'function' ? items() : items), enumerable: true });
-      Object.defineProperty(q, 'when', { value: p.when ? { all: [NOT_MENU, p.when] } : NOT_MENU, enumerable: true });
-      return q;
-    });
-    return [...out, menuPanel()];
-  }
-  const menuPanel = () => ({
-    id: MENU_PAGE_ID, title: 'Menu', when: MENU_OPEN,
-    header: () => menuHeader(menu, menuTree(topPanels()), titleOf).slice(0, 40),
-    items: () => menuItems(menu, menuTree(topPanels()), (key) => { const p = panelOf(key); return p ? sectionItems(p, key, ov()) : []; },
-      pinsPresent(ov().pins, doc) ? [] : [mineHintItem()]), // no pin on the page now: the hint is the Menu's row
+  // ---- the menu (main/esp-panel-menu.js): ONE page, its header and items following the place in the tree ----
+  const sectionControlsOf = (key) => { const p = panelOf(key); return p ? sectionItems(p, key, ov()) : []; };
+  /** The 3D view's picture: under a Back row, sized so the page needs no scroll; alone, it fills the page. */
+  const view3dItems = (withBack) => [{ type: 'image', id: PREVIEW_IMAGE_ID, action: 'preview.tap',
+    ...(withBack ? { height: Math.max(60, (link.device?.screen?.h ?? 320) - MENU_PREVIEW_ROOM) } : { fill: true }) }];
+  const MENU_PARTS = Object.freeze({
+    home: () => homeItems(ov().home, doc),
+    hint: () => (pinsPresent(ov().pins, doc) ? [] : [mineHintItem()]), // no pin on the page now: the hint above the list
+    mine: () => pinItems(ov().pins, doc),
+    controls: sectionControlsOf,
+    view3d: view3dItems,
   });
-  /** The view's page to the front (not over an open Menu: it comes back when the Menu closes). */
-  function bringView(id) {
-    viewFront = id;
-    if (!menu.open) link.showPage?.(id);
+  const menuPanel = () => ({
+    id: MENU_PAGE_ID, title: 'Menu',
+    header: () => menuHeader(menu, menuTree(topPanels()), titleOf).slice(0, 40),
+    get back() { return pageBack(menu); }, // ESP_MENU_BACK 'header': the title bar's Back below the root
+    items: () => menuItems(menu, MENU_PARTS),
+  });
+  /** A section's page takes that section's header tint (the Features stack has no header: the app's own). */
+  const menuSkin = () => (menu.level === 'section' && menu.key && panelOf(menu.key)?.querySelector(':scope > .panel-header') ? sectionSkin(menu.key) : {});
+  /** The menu on the board, at its place now. */
+  function showMenu() {
+    if (view !== 'menu') {
+      leaveView();
+      view = 'menu';
+      ctx = link.pushContext({ id: 'menu', panels: [menuPanel()], adapter: { skin: menuSkin } });
+    }
+    link.refresh?.(); // the header names the place (a new place may keep the same item ids)
+    link.update?.();  // and the new place's values go with it
+    syncFeed();
   }
-  /** The Menu opened at its top (as its row's tap opens it). */
-  const openMenu = () => onMenu({ id: `${MENU_IDS.row}${viewFront ?? ''}` });
-  /** My controls to the front while a pin is on the page now (the Menu closed), else the Menu. */
-  function showMine() {
-    if (!pinsPresent(ov().pins, doc)) { openMenu(); return; }
-    if (menu.open) { menu = menuStart(); link.refresh?.(); }
-    link.showPage?.(MINE_PAGE_ID);
+  /** Go to a place in the tree: on the board now, or remembered while the editor shows (it comes back there). */
+  function goTo(place) {
+    menu = place;
+    if (view !== 'editor') showMenu();
   }
-  /** A board event on the Menu (a Menu row, Back, a branch or a section picked). */
+  /** A board event on the menu (Back, a root row, a section). */
   function onMenu(ev) {
-    const was = menu.open;
-    const { state, pick } = menuStep(menu, ev, menuTree(topPanels()));
-    menu = state;
-    if (pick) touchSection(pick, { force: true });
-    if (menu.open && !was) link.showPage?.(MENU_PAGE_ID);
-    else if (!menu.open && was && viewFront) link.showPage?.(viewFront);
-    link.refresh?.(); // the Menu's header names its level
+    menu = menuStep(menu, ev, menuTree(topPanels())).state;
+    if (view === 'menu') showMenu();
     syncHide();
   }
 
@@ -484,51 +481,56 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     const now = headsNow();
     if (now !== headsWas) { headsWas = now; link.refresh?.(); }
   }
+  /** My controls, first in the editor's set while a pin is on the page now (MINE_HAS). */
+  const minePanel = () => ({ id: MINE_PAGE_ID, title: MINE_TITLE, header: MINE_HEADER, items: () => pinItems(ov().pins, doc), when: MINE_HAS });
   /** The editor's pages on the board, `page` in front. */
   function showEditor(page) {
     const id = EDITOR_PAGES.find((p) => p.page === page)?.id;
-    if (id) bringView(id); // remembered: the next layout opens on it
-    if (view === 'editor') return;
-    leaveView();
-    view = 'editor';
-    ctx = link.pushContext({
-      id: 'editor',
-      panels: palettePanels(EDITOR_PAGES.map((p) => ({
-        id: p.id, title: p.title,
-        header: () => EDITOR_HEADERS[p.page](getEditorTab()).slice(0, 40),
-        items: () => editorItems(p.page),
-        get front() { return frontOf(p.page); },
-      }))),
-      adapter: { get: editorGet },
-    });
-    headsWas = headsNow();
-    if (id) bringView(id);
+    if (view !== 'editor') {
+      leaveView();
+      view = 'editor';
+      ctx = link.pushContext({
+        id: 'editor',
+        panels: [minePanel(), ...EDITOR_PAGES.map((p) => ({
+          id: p.id, title: p.title,
+          header: () => EDITOR_HEADERS[p.page](getEditorTab()).slice(0, 40),
+          items: () => editorItems(p.page),
+          get front() { return frontOf(p.page); },
+        }))],
+        adapter: { get: editorGet },
+      });
+      headsWas = headsNow();
+    }
+    if (id) link.showPage?.(id);
   }
 
-  /** How each page of main/esp-panel-rules.js ESP_PANEL_PAGES goes on the board. */
+  /** How each page of main/esp-panel-rules.js ESP_PANEL_PAGES goes on the board (the menu's pages are places in its tree). */
   const SHOW = Object.freeze({
     preview: () => showPreview(),
-    section: (info) => showSection(info),
+    section: (info) => { if (info?.key && panelOf(info.key)) goTo(sectionPlace(info.key)); },
     tools: () => showEditor('tools'),
     options: () => showEditor('options'),
     layers: () => showEditor('layers'),
     canvas: () => showCanvas(),
-    mine: () => showMine(),
-    menu: () => { if (!menu.open) openMenu(); },
+    mine: () => goTo(pinsPresent(ov().pins, doc) ? { ...menuStart(), level: 'mine' } : menuStart()),
+    menu: () => goTo(menuStart()),
+    menuPlace: () => showMenu(),
     none: () => {},
   });
   /** A trigger fired: the page its rule brings in the role in force (the user's pick, else the default). */
   const trigger = (name, info) => { SHOW[pageFor(name, ov(), mode)](info); syncHide(); };
 
   // ---- hide in the app what the board shows (main/esp-panel-hide.js: the switches are the user's, default off) ----
-  /** DECLARED: the pages each view puts on the board (an open Menu shows only itself: its level 2 is that section). */
+  /** The section the menu shows now, or null. */
+  const shownSection = () => (view === 'menu' && menu.level === 'section' && menu.key ? menu.key : null);
+  /** DECLARED: the pages each view puts on the board (the menu: the section it shows, if any). */
   const VIEW_PAGES = Object.freeze({
-    section: () => (focus ? [{ page: 'section', key: focus }] : []),
+    menu: () => (shownSection() ? [{ page: 'section', key: shownSection() }] : []),
     editor: () => [{ page: 'tools' }, { page: 'options' }],
     canvas: () => [{ page: 'canvas' }],
   });
   const rolePages = () => (ESP_PANEL_ROLES.find((r) => r.id === mode)?.shows ?? []).map((page) => ({ page }));
-  const showingNow = () => [...rolePages(), ...(menu.open ? (menu.level === 2 && menu.key ? [{ page: 'section', key: menu.key }] : []) : VIEW_PAGES[view]?.() ?? [])];
+  const showingNow = () => [...rolePages(), ...(VIEW_PAGES[view]?.() ?? [])];
   let hiddenWas = new Set(); // the pages hidden in the app now: a page that goes hidden raises its `trigger` once
   function syncHide() {
     if (!link) return;
@@ -541,20 +543,13 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   }
 
   // the watching roles' watchers (Palette, Canvas): a touch in the sidebar, the editor opening / closing, its own changes
+  /** A touch on an open sidebar section: ESP_PANEL_RULES 'section.touch' (off by default; on: that section's place in the
+   *  menu). While the board follows the editor, a section touch leaves it where it is (as in the sidebar). */
   function onSidebarTouch(e) {
     if (view === 'editor' || fromBoard) return;
     let panel = null;
     for (let n = e.target; n && n.nodeType === 1; n = n.parentElement) if (n.classList.contains('panel') && sectionKey(n.classList) && n.parentElement?.matches(TOP)) { panel = n; break; }
-    if (!panel) return;
-    const key = sectionKey(panel.classList);
-    if (isOpen(panel)) touchSection(key);
-    else if (key === focus) touchSection(null); // its header just folded it: the next open one
-  }
-  /** A touch on a section (in the sidebar, or picked on the board's Menu: `force`, folded or not): ESP_PANEL_RULES
-   *  'section.touch'. While the board follows the editor, a section touch leaves it where it is (as in the sidebar). */
-  function touchSection(key, { force = false } = {}) {
-    if (view === 'editor') return;
-    trigger('section.touch', { key, force });
+    if (panel && isOpen(panel)) trigger('section.touch', { key: sectionKey(panel.classList) });
   }
   let editorWas = null;
   function watchEditor() {
@@ -602,7 +597,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     get role() { return role; },
     get mode() { return mode; },
     get view() { return view; },
-    get focus() { return focus; },
+    get focus() { return shownSection(); }, // the section the board shows now (in the menu), or null
     get menu() { return { ...menu }; },
     roles: ESP_PANEL_ROLES,
     rules: ESP_PANEL_RULES,
@@ -633,7 +628,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     },
   };
   settings = container ? renderEspPanelSettings(container, session) : null;
-  headerConnect = mountHeaderConnect(link, doc);
+  headerConnect = mountHeaderConnect(link, doc, win);
   applyRole();
   Promise.resolve(link.autoConnect?.()).catch((e) => console.warn('[esp-panel] autoConnect', e));
   return session;

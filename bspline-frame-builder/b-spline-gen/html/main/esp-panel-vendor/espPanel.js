@@ -171,22 +171,65 @@ export function createPanelLink(opts) {
   function report(message) { onStatusCb({ state, message, device: device?.device ?? null, transport: transport?.kind ?? null }); }
 
   const msgListeners = new Set(); // the connect controls keep the last message to show it
-  // A short note after a connect the user asked for ("Board connected" / "Took the board from X") and
-  // when another app takes it ("X took the board"). opts.toast: false = none, a function(text) = the
-  // app's own toast; else a small one of ours (bottom centre, the app's font, gone after 3 s).
-  function toast(text) {
+  // ---- the connect controls' and toast's look: ONE stylesheet, every rule inside :where() (no weight),
+  // so an app's own CSS on the .esp-connect* / .esp-toast classes wins without !important. The state
+  // colours are CSS variables: --esp-ok (linked), --esp-wait (connecting, retrying), --esp-off (off,
+  // taken), --esp-bad (in use, version); --esp-c is the current one. data-state / data-size / data-look
+  // are on .esp-connect; data-kind on .esp-toast.
+  let connectStyled = false;
+  function connectStyle() {
+    if (connectStyled || typeof document === 'undefined') return;
+    connectStyled = true;
+    const st = document.createElement('style');
+    st.dataset.espConnect = '';
+    st.textContent = `
+:where(.esp-connect){display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit;
+  --esp-ok:#2ecc71;--esp-wait:#f0a020;--esp-off:#888888;--esp-bad:#e74c3c;--esp-c:var(--esp-off);
+  --esp-dot:9px;--esp-pad:2px 8px;--esp-radius:6px;--esp-size:inherit}
+:where(.esp-connect-compact){display:inline-flex}
+:where(.esp-connect[data-state=linked]){--esp-c:var(--esp-ok)}
+:where(.esp-connect[data-state=connecting],.esp-connect[data-state=lost]){--esp-c:var(--esp-wait)}
+:where(.esp-connect[data-state=busy],.esp-connect[data-state=version]){--esp-c:var(--esp-bad)}
+:where(.esp-connect[data-size=small]){--esp-dot:7px;--esp-pad:1px 6px;--esp-radius:5px;--esp-size:12px}
+:where(.esp-connect[data-size=large]){--esp-dot:11px;--esp-pad:5px 12px;--esp-radius:8px;--esp-size:15px}
+:where(.esp-connect button){font:inherit;font-size:var(--esp-size);color:inherit;background:transparent;
+  border:1px solid currentColor;border-radius:var(--esp-radius);padding:var(--esp-pad);cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;line-height:1.2}
+:where(.esp-connect[data-look=soft] .esp-connect-button){background:color-mix(in srgb,var(--esp-c) 18%,transparent);
+  border-color:color-mix(in srgb,var(--esp-c) 50%,transparent)}
+:where(.esp-connect[data-look=filled] .esp-connect-button){color:#fff;background:var(--esp-c);border-color:var(--esp-c)}
+:where(.esp-connect[data-look=plain] button){border-color:transparent}
+:where(.esp-connect-dot){display:inline-block;width:var(--esp-dot);height:var(--esp-dot);border-radius:50%;flex:none;background:var(--esp-c)}
+:where(.esp-connect-compact[data-look=filled] .esp-connect-dot){background:#fff}
+:where(.esp-connect-msg){opacity:.7}
+:where(.esp-connect-icon){display:inline-flex}
+:where(.esp-connect-icon svg){display:block}
+:where(.esp-toast){position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;
+  background:#222;color:#fff;padding:8px 14px;border-radius:8px;font:inherit;font-size:14px;
+  box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none;
+  border-left:4px solid var(--esp-toast-c,#888888)}
+:where(.esp-toast[data-kind=ok]){--esp-toast-c:#2ecc71}
+:where(.esp-toast[data-kind=warn]){--esp-toast-c:#f0a020}
+:where(.esp-toast[data-shown]){opacity:1}`;
+    document.head.prepend(st);  // first in <head>: the app's own sheets come after it
+  }
+
+  // A short note after a connect the user asked for ("Board connected" / "Took the board from X": kind
+  // 'ok') and when another app takes it ("X took the board": kind 'info'). opts.toast: false = none,
+  // a function(text, kind) = the app's own toast (kind 'ok' | 'info' | 'warn', to colour it); else a
+  // small one of ours (bottom centre, the app's font, gone after 3 s).
+  function toast(text, kind = 'info') {
     if (opts.toast === false) return;
-    if (typeof opts.toast === 'function') { safe(opts.toast)(text); return; }
+    if (typeof opts.toast === 'function') { safe(opts.toast)(text, kind); return; }
     if (typeof document === 'undefined' || !document.body) return;
+    connectStyle();
     const t = document.createElement('div');
     t.className = 'esp-toast';
+    t.dataset.kind = kind;
     t.textContent = text;
-    t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;'
-      + 'background:#222;color:#fff;padding:8px 14px;border-radius:8px;font:inherit;font-size:14px;'
-      + 'box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none';
     document.body.append(t);
-    requestAnimationFrame(() => { t.style.opacity = '1'; });
-    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+    requestAnimationFrame(() => { t.dataset.shown = ''; });
+    setTimeout(() => { delete t.dataset.shown; setTimeout(() => t.remove(), 300); }, 3000);
   }
   function status(s, message = '') {
     state = s;
@@ -357,7 +400,8 @@ export function createPanelLink(opts) {
   //   An https page that never paired: unknown, so the control stays shown (the first pick needs it).
   // While the link itself is retrying ('lost'), its retries are the check: hidden until it links.
   const awayCheck = { seen: undefined, timer: 0, busy: false, opts: new Set(), asked: false, since: 0, bleWait: null };
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) awayKick(); });
+  const onVisible = () => { if (!document.hidden) awayKick(); };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
   async function boardAnswers(o) {
     if (wsOk()) {
       const u = new URL((o.url ?? load('ws', '') ?? '') || `ws://${o.host ?? 'esp32-lab.local'}:82/panel`);
@@ -442,6 +486,7 @@ export function createPanelLink(opts) {
   //   short word (Connect / Connecting… / Retrying… / Board / Take over); the full state is its tooltip.
   //   Clicking it does what the state needs; when linked it disconnects, or calls opts.onLinkedClick
   //   (e.g. open the app's ESP settings) when the app gives one.
+  // connectButton also takes iconOnly: true (a board icon + the state dot, the word as the tooltip).
   // Anywhere the app likes: a header, a footer, a menu (pass that element). Both take
   // size: 'small' | 'medium' | 'large' and look: 'outline' | 'soft' | 'filled' | 'plain', and
   // hideWhenAway: true to show only while the board is on (a quick check, below).
@@ -453,24 +498,16 @@ export function createPanelLink(opts) {
     const title = o.title ?? 'Board';
     if (L.linked === undefined) L.linked = title;
     let lastMsg = '';
+    connectStyle();
     const root = document.createElement(compact ? 'span' : 'div');
     root.className = compact ? 'esp-connect esp-connect-compact' : 'esp-connect';
-    root.style.cssText = `display:${compact ? 'inline-flex' : 'flex'};flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit`;
     // size 'small' | 'medium' | 'large', look 'outline' (the app's colours) | 'soft' (a tint of the state's
-    // colour) | 'filled' (the state's colour, white text) | 'plain' (no border: a menu item): pick per app
-    const SZ = { small: ['12px', '1px 6px', 7, '5px'], medium: ['', '2px 8px', 9, '6px'], large: ['15px', '5px 12px', 11, '8px'] }[o.size ?? 'medium'] ?? ['', '2px 8px', 9, '6px'];
-    const look = o.look ?? 'outline';
-    root.dataset.size = o.size ?? 'medium'; root.dataset.look = look;
-    const stateCol = () => state === 'linked' ? '#2ecc71' : state === 'connecting' || state === 'lost' ? '#f0a020' : state === 'off' || state === 'taken' ? '#888888' : '#e74c3c';
-    const btn = (cls, text, fn, main = true) => {
+    // colour) | 'filled' (the state's colour, white text) | 'plain' (no border: a menu item): pick per app.
+    // The look itself is the stylesheet above (connectStyle): restyle it with the app's own CSS.
+    root.dataset.size = o.size ?? 'medium'; root.dataset.look = o.look ?? 'outline';
+    const btn = (cls, text, fn) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = fn;
-      const c = stateCol();
-      const skin = look === 'plain' ? 'color:inherit;background:transparent;border:1px solid transparent'
-        : !main || look === 'outline' ? 'color:inherit;background:transparent;border:1px solid currentColor'
-        : look === 'soft' ? `color:inherit;background:${c}2e;border:1px solid ${c}80`
-        : `color:#fff;background:${c};border:1px solid ${c}`;
-      b.style.cssText = `font:inherit;${SZ[0] ? `font-size:${SZ[0]};` : ''}${skin};border-radius:${SZ[3]};padding:${SZ[1]};cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2`;
       return b;
     };
     const take = () => { awayCheck.asked = true; takeNext = true; want = true; holder = null; retry = 0; reconnect(); };
@@ -479,14 +516,12 @@ export function createPanelLink(opts) {
       root.dataset.state = state;
       if (o.hideWhenAway) {
         const show = boardShown();
-        root.style.display = show ? (compact ? 'inline-flex' : 'flex') : 'none';
+        root.style.display = show ? '' : 'none';  // the one inline style: hidden must win over the app's display rules
         root.dataset.away = show ? '' : '1';
         if (!show) return;
       }
       const dot = document.createElement('span');
       dot.className = 'esp-connect-dot';
-      const col = look === 'filled' && compact ? '#fff' : stateCol();
-      dot.style.cssText = `display:inline-block;width:${SZ[2]}px;height:${SZ[2]}px;border-radius:50%;flex:none;background:${col}`;
       const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : '';
       const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
       const words = state === 'linked' ? `${title}: linked${via ? ` (${via})` : ''}`
@@ -506,7 +541,13 @@ export function createPanelLink(opts) {
           : [L.connect, () => connectAuto(o), ''];
         const b = btn('esp-connect-button', '', act);
         const w = document.createElement('span'); w.className = 'esp-connect-word'; w.textContent = word;
-        b.append(dot, w);
+        if (o.iconOnly) {  // a small board icon + the state dot; the word is the tooltip and the accessible name
+          const ic = document.createElement('span');
+          ic.className = 'esp-connect-icon';
+          ic.innerHTML = BOARD_ICON;
+          b.setAttribute('aria-label', word);
+          b.append(ic, dot);
+        } else b.append(dot, w);
         b.title = [words, lastMsg && state !== 'version' && lastMsg !== 'turned off' ? lastMsg : '', hint].filter(Boolean).join(' · ');
         if (!act) b.disabled = true;
         root.append(b);
@@ -522,8 +563,8 @@ export function createPanelLink(opts) {
       else if (state === 'busy' || state === 'taken') root.append(btn('esp-connect-button', L.connect, take)); // Connect takes it
       else if (state !== 'version') {
         root.append(btn('esp-connect-button', L.connect, () => connectAuto(o)));
-        if ((o.via ?? 'auto') === 'auto' && wsOk() && bleOk()) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' }), false));
-        if (state === 'off' && lastMsg && lastMsg !== 'turned off') { const m = document.createElement('span'); m.className = 'esp-connect-msg'; m.style.opacity = '0.7'; m.textContent = lastMsg; root.append(m); }
+        if ((o.via ?? 'auto') === 'auto' && wsOk() && bleOk()) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' })));
+        if (state === 'off' && lastMsg && lastMsg !== 'turned off') { const m = document.createElement('span'); m.className = 'esp-connect-msg'; m.textContent = lastMsg; root.append(m); }
       }
     };
     const onMsg = (m) => { lastMsg = m; };
@@ -535,6 +576,10 @@ export function createPanelLink(opts) {
     return { element: root, redraw: draw, remove() { controls.delete(draw); msgListeners.delete(onMsg); awayCheck.opts.delete(o); root.remove(); } };
   }
   const connectButton = (container, o = {}) => connectControl(container, { ...o, compact: true });
+  // the board, as a small outline (currentColor): a screen in a case with a cable
+  const BOARD_ICON = '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" '
+    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="16" rx="2"/>'
+    + '<rect x="8.5" y="5" width="7" height="8" rx="0.5"/><path d="M12 18.5v3"/></svg>';
   function applyPlacement(ids) {
     const next = new Set(ids);
     for (const p of knownPanels.values()) {
@@ -672,7 +717,7 @@ export function createPanelLink(opts) {
         {
           const from = m.took?.app?.name ?? '';  // this connect took the board from that app
           status('linked', from ? `took the board from ${from}` : '');
-          if (awayCheck.asked) toast(from ? `Took the board from ${from}` : 'Board connected');  // a connect the user asked for
+          if (awayCheck.asked) toast(from ? `Took the board from ${from}` : 'Board connected', 'ok');  // a connect the user asked for
           awayCheck.asked = false;
         }
         sync();
@@ -690,7 +735,7 @@ export function createPanelLink(opts) {
       case 'error':
         if ((m.code === 'busy' || m.code === 'taken') && m.for && m.for !== app.id) break; // meant for another app on a shared Bluetooth link
         if (m.code === 'busy' && taking) break; // the "busy" sent on connect, before our take-over hello landed
-        if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`); }
+        if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`, 'info'); }
         if (m.code === 'busy' || m.code === 'taken') { refused(m.code, m.msg ?? '', m.holder ?? null); break; }
         if (m.code === 'bad-image') for (const id of imgQ.keys()) imageDone(id, null);
         onStatusCb({ state, message: `device: ${m.code} ${m.msg ?? ''}`, device: device?.device ?? null, transport: transport?.kind ?? null }); break;
@@ -862,7 +907,11 @@ export function createPanelLink(opts) {
     get state() { return state; },
     get device() { return device; },
     get onDevice() { return new Set(onDevice); },
-    destroy() { disconnect(); clearInterval(keepAlive); },
+    destroy() {
+      disconnect(); clearInterval(keepAlive);
+      clearTimeout(awayCheck.timer); awayCheck.opts.clear();   // the board check stops with the link
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+    },
     _send: sendNow, // tests only (dev messages, SPEC 8.2)
   };
 }

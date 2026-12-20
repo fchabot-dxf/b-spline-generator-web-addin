@@ -1,5 +1,6 @@
 // Brick matrix group 'esp-connect': the ESP panel's header connect button (the client's link.connectButton with hideWhenAway,
-// esp32-lab fd8ccf1; main/esp-panel.js ESP_HEADER_CONNECT) in the real app at every size, with NO board: the page's WebSocket is
+// esp32-lab 7a1ed27; main/esp-panel.js ESP_HEADER_CONNECT; on the 390 px phone its iconOnly button: the word is its
+// aria-label) in the real app at every size, with NO board: the page's WebSocket is
 // a fake that answers like the device (as tests/esp-panel*.test.js and groups/esp-sidebar.mjs), in a mode the row picks -- 'ok'
 // (answers hello), 'busy' (another app holds it: error busy + holder, unless the hello takes it), 'silent' (never opens),
 // 'refuse' (closes at once: the client retries) -- and the client's "is the board on?" look (a no-cors fetch of the board's
@@ -28,6 +29,7 @@ export const ESP_CONNECT = {
     { name: 'landscape 952x360', tag: 'land952', width: 952, height: 360, mobile: true },
   ],
   minTouchPx: 28,
+  iconOnlyMaxPx: 600, // main/esp-panel.js ESP_HEADER_CONNECT.iconOnlyQuery: the client's iconOnly button at or below this width
   minNamePx: 18, // the project name yields to the buttons (the phone header's declared rule, 2026-10-14) and ends in "…": a first letter + "…" (390 px phone with the board on: 22 px, "U…"), never vanish
   tolPx: 0.5,
   introducedBy: 'esp-connect-btn',
@@ -67,7 +69,7 @@ const HEADER = `(async () => JSON.stringify(await (async () => {
   const slot = document.getElementById('espHeaderConnect'); const cb = slot && slot.querySelector('.esp-connect-button');
   let conn = null;
   if (cb) { const r = cb.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    conn = { rect: R(cb), word: (cb.querySelector('.esp-connect-word') || {}).textContent || '', title: cb.title, state: slot.firstElementChild && slot.firstElementChild.dataset.state,
+    conn = { rect: R(cb), word: (cb.querySelector('.esp-connect-word') || {}).textContent || cb.getAttribute('aria-label') || '', icon: !!cb.querySelector('.esp-connect-icon svg'), title: cb.title, state: slot.firstElementChild && slot.firstElementChild.dataset.state,
       hit: !!hit && (hit === cb || cb.contains(hit)), onScreen: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; }
   const ctl = document.querySelector('#espPanelConnect .esp-connect'); const s = ${SESSION};
   const head = document.querySelector('#espHeaderConnect > .esp-connect');
@@ -165,8 +167,9 @@ async function runEspConnect() {
         const c = h.conn || {};
         const tall = !sz.mobile || (c.rect && c.rect.h >= E.minTouchPx - 0.5);
         const ok = !!h.conn && c.state === want.state && c.word === want.word && h.settings === want.state && h.link === want.state
-          && same(h.nav, a.nav, E.tolPx) && !moved.length && nameOk && c.onScreen && c.hit && tall && h.pageW <= h.innerW;
-        row(`${label}`, ok, `button "${c.word}" ${rect(c.rect)} (${c.state}; title "${c.title}"); Settings ${h.settings}; link ${h.link}; header ${rect(h.nav)} vs ${rect(a.nav)}; `
+          && same(h.nav, a.nav, E.tolPx) && !moved.length && nameOk && c.onScreen && c.hit && tall && h.pageW <= h.innerW
+          && c.icon === (sz.width <= E.iconOnlyMaxPx); // a portrait phone: the client's icon-only button (ESP_HEADER_CONNECT.iconOnlyQuery)
+        row(`${label}`, ok, `button "${c.word}"${c.icon ? ' (icon only)' : ''} ${rect(c.rect)} (${c.state}; title "${c.title}"); Settings ${h.settings}; link ${h.link}; header ${rect(h.nav)} vs ${rect(a.nav)}; `
           + `squeezed: ${moved.join(', ') || 'none'}; name ${rect(h.name)} (was ${rect(a.name)}); on screen ${c.onScreen}, hit ${c.hit}; page ${h.pageW}/${h.innerW}`);
         return h;
       };

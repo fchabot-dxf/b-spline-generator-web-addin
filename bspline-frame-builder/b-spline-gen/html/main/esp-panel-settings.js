@@ -1,7 +1,7 @@
 /**
  * main/esp-panel-settings.js -- what Settings > "Connect ESP panel" shows once the switch is on (the box
  * #espPanelSettings under it, bspline_gen_palette.html): the client's full connect control (#espPanelConnect:
- * link.connectControl, esp32-lab fd8ccf1 panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
+ * link.connectControl, esp32-lab 7a1ed27 panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
  * words and one button for the state: Connect (the client picks the way: Bluetooth on an https page, Wi-Fi on http), a
  * small Connect (Bluetooth) on http, Stop, Disconnect, and Connect again (it takes the board) when another app holds it; styled to the app's look
  * by the .esp-connect rules in bspline_gen_palette.html; the header's compact connect button follows the same link), the
@@ -10,13 +10,16 @@
  * main/esp-panel-items.js ESP_PANEL_OVERRIDES), and a short board label field per control (max 40 characters); the
  * same lists per EDITOR tab (its Tools, its Layers, each tool's Tool options: main/esp-panel-editor.js); and "Board
  * shows ... when": the rules of main/esp-panel-rules.js, one readable line each, the page picked per rule; a Pin per control
- * (My controls, main/esp-panel-pins.js) and the "My controls" list (their order, Unpin); "Hide in the app while the board
+ * (My controls, main/esp-panel-pins.js) and the "My controls" list (their order, Unpin); "Board Home's buttons" (the
+ * overrides' `home`, main/esp-panel-menu.js ESP_HOME_ACTIONS the default: their order, Remove, and Add any header / sidebar
+ * button, the same way as the pins); "Hide in the app while the board
  * shows it": one switch per page of main/esp-panel-hide.js ESP_HIDE_IN_APP (default off), the whole sidebar first. This box
  * lives in the header's Settings, outside the sidebar: with the sidebar hidden it is the way back (Disconnect, or untick;
  * the list starts open while the whole-sidebar switch is on, so the untick is right there).
  * Loaded with main/esp-panel.js, only while the switch is on.
  */
-import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget, setPinned, movePin, setHideInApp } from './esp-panel-items.js';
+import { sectionControls, itemsOf, applyOverrides, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl, overridesAt, setRuleTarget, setPinned, movePin, setHideInApp, setHome, moveHome } from './esp-panel-items.js';
+import { HOME_CANDIDATES, homeLabel } from './esp-panel-menu.js';
 import { hideSwitches } from './esp-panel-hide.js';
 import { pinnedControl } from './esp-panel-pins.js';
 import { EDITOR_TABS } from './editor-tabs.js';
@@ -152,6 +155,34 @@ export function renderEspPanelSettings(container, session) {
   }
   pinsBox.addEventListener('toggle', () => { if (pinsBox.open) drawPins(); });
 
+  // the board Home's buttons: in their order, each moved up / down or removed; any header / sidebar button added (a button
+  // the page does not have now is listed, marked, and kept)
+  const homeList = el('div', { id: 'espPanelHomeList' });
+  const homeBox = el('details', { id: 'espPanelHome', style: 'margin-top:8px;' },
+    el('summary', { textContent: 'Board Home\'s buttons', style: `${TOUCH} cursor:pointer; font-size:12px;` }), homeList);
+  function drawHome() {
+    const home = loadOverrides(session.storage).home;
+    const change = (o) => { saveOverrides(o, session.storage); session.overridesChanged(); drawHome(); };
+    const b = (t, title, fn, off) => { const x = el('button', { type: 'button', className: 'cad-btn cad-btn-secondary', textContent: t, title, style: 'min-width:28px; min-height:28px; padding:0 4px;' }); x.disabled = !!off; x.addEventListener('click', fn); return x; };
+    const rows = home.map((id, i) => {
+      const btn = session.doc.getElementById(id);
+      const row = el('div', { style: `display:flex; align-items:center; gap:6px; font-size:12px; ${TOUCH}` },
+        el('span', { textContent: btn ? homeLabel(btn) : `${id} (not on the page now)`, title: id, style: `flex:1 1 auto; ${WRAP}` }),
+        b('↑', 'Up', () => change(moveHome(loadOverrides(session.storage), id, -1)), i === 0),
+        b('↓', 'Down', () => change(moveHome(loadOverrides(session.storage), id, 1)), i === home.length - 1),
+        b('Remove', 'Remove from Home', () => change(setHome(loadOverrides(session.storage), id, false))));
+      row.dataset.espHomeRow = id;
+      return row;
+    });
+    const pick = el('select', { id: 'espPanelHomeAdd', title: 'A header or sidebar button', style: `${TOUCH} flex:1 1 140px; min-width:0; font-size:12px;` });
+    pick.append(el('option', { value: '', textContent: 'Add a button…' }));
+    for (const c of session.doc.querySelectorAll(HOME_CANDIDATES)) if (!home.includes(c.id) && !c.closest('#espHeaderConnect')) pick.append(el('option', { value: c.id, textContent: homeLabel(c) }));
+    pick.addEventListener('change', () => { if (pick.value) change(setHome(loadOverrides(session.storage), pick.value, true)); });
+    homeList.replaceChildren(...(rows.length ? rows : [el('div', { textContent: 'No buttons on Home.', style: NOTE })]),
+      el('div', { style: `display:flex; align-items:center; gap:6px; ${TOUCH}` }, pick));
+  }
+  homeBox.addEventListener('toggle', () => { if (homeBox.open) drawHome(); });
+
   // hide in the app while the board shows it: a switch per page (ESP_HIDE_IN_APP), all off by default
   const hideList = el('div', { id: 'espPanelHideList' });
   const hideBox = el('details', { id: 'espPanelHide', style: 'margin-top:8px;', open: loadOverrides(session.storage).hideInApp.sidebar === true },
@@ -188,7 +219,7 @@ export function renderEspPanelSettings(container, session) {
 
   const root = el('div', { className: 'esp-panel-settings' },
     connectBox,
-    notes, roleRow, rulesBox, pinsBox, controls, editorBox, hideBox);
+    notes, roleRow, rulesBox, homeBox, pinsBox, controls, editorBox, hideBox);
   container.replaceChildren(root);
   container.hidden = false;
 
@@ -200,6 +231,7 @@ export function renderEspPanelSettings(container, session) {
       if (editorBox.open) drawEditorLists();
       if (rulesBox.open) drawRules();
       if (pinsBox.open) drawPins();
+      if (homeBox.open) drawHome();
       if (hideBox.open) drawHide();
     },
     remove() { connect.remove(); container.replaceChildren(); container.hidden = true; },
