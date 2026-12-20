@@ -9,6 +9,8 @@
  * project's info line). `fusionOnly`: the button shows in Fusion mode only (the .fusion-only class, styles/layout-app.css; Fred
  * 2026-12-20, "pull from Fusion doesn't need to be there in Chrome"). Fred 2026-11-30 ("load should be at the bottom"): Load sits there, as the bar's main action.
  */
+import { uiIconEl } from '../core/icons.js';
+
 export const PM_PLACES = Object.freeze({ top: 'fmToolbarActions', selbar: 'fmSelbarActions' });
 export const PM_TOOLBAR = Object.freeze([
   Object.freeze({ id: 'fmBtnNewFolder', label: 'New Folder', icon: 'create_new_folder', title: 'Create a new (virtual) folder here' }),
@@ -37,10 +39,7 @@ export function renderPmToolbar(container, place = 'top') {
     btn.title = b.title;
     btn.className = 'pm-toolbar-btn' + (b.primary ? ' pm-toolbar-btn-primary' : '') + (b.danger ? ' pm-toolbar-btn-danger' : '') + (b.fusionOnly ? ' fusion-only' : '');
     if (b.needsSelection) btn.disabled = true;
-    const icon = document.createElement('span');
-    icon.className = 'material-symbols-outlined';
-    icon.style.fontSize = '14px';
-    icon.textContent = b.icon;
+    const icon = uiIconEl(b.icon, { style: 'font-size:14px' }); // core/icons.js UI_ICONS: the semantic name -> its icon
     const label = document.createElement('span');
     if (b.labelClass) label.className = b.labelClass;
     label.textContent = b.label;

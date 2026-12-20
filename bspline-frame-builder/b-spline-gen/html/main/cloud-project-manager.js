@@ -24,6 +24,7 @@ import { FRAME_DEFS, findFrameTemplate } from '../core/frame-record.js';
 import { editFetch, bindEditPasswordSettings } from './edit-password.js';
 import { withLoadingStage, beginLoadingSequence, whileAskingUser } from '../core/loading-signal.js';
 import { renderPmToolbar, syncPmToolbar, PM_PLACES } from './pm-toolbar.js';
+import { uiIconHtml } from '../core/icons.js';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 function getApiUrl() {
@@ -574,7 +575,7 @@ function renderList() {
   if (folderArr.length === 0 && projects.length === 0) {
     const isRoot = !_currentFolder;
     _fmList.innerHTML = `<div class="pm-empty">
-      <span class="material-symbols-outlined">${isRoot ? 'inbox' : 'folder_off'}</span>
+      ${uiIconHtml(isRoot ? 'inbox' : 'folder_off')}
       <div>${isRoot ? 'No projects yet — tap Save to add one.' : 'This folder is empty.'}</div>
     </div>`;
     return;
@@ -592,7 +593,7 @@ function renderTiles(folderArr, projects) {
     const fullPath = _currentFolder ? `${_currentFolder}/${name}` : name;
     const sel = (_selected === fullPath && _selectedKind === 'folder') ? ' fm-selected' : '';
     return `<div class="pm-tile pm-tile-folder${sel}" data-folder-path="${escapeAttr(fullPath)}" title="${escapeAttr(fullPath)}">
-      <div class="pm-tile-thumb"><span class="material-symbols-outlined">folder</span></div>
+      <div class="pm-tile-thumb">${uiIconHtml('folder')}</div>
       <div class="pm-tile-name">${escapeText(name)}</div>
       <div class="pm-tile-date">folder</div>
     </div>`;
@@ -605,7 +606,7 @@ function renderTiles(folderArr, projects) {
     const cached = _metaCache.get(p.name);
     const thumb = cached?.thumbnail
       ? `<img src="${escapeAttr(cached.thumbnail)}" alt="">`
-      : `<span class="material-symbols-outlined">image</span>`;
+      : uiIconHtml('image');
     return `<div class="pm-tile${sel}" data-name="${escapeAttr(p.name)}" title="${escapeAttr(p.name)}">
       <div class="pm-tile-thumb">${thumb}</div>
       <div class="pm-tile-name">${escapeText(leafName)}</div>
@@ -624,7 +625,7 @@ function renderTable(folderArr, projects) {
     const fullPath = _currentFolder ? `${_currentFolder}/${name}` : name;
     const sel = (_selected === fullPath && _selectedKind === 'folder') ? ' fm-selected' : '';
     return `<tr class="fm-row pm-list-folder${sel}" data-folder-path="${escapeAttr(fullPath)}">
-      <td><span class="material-symbols-outlined pm-list-icon">folder</span>${escapeText(name)}</td>
+      <td>${uiIconHtml('folder', { className: 'pm-list-icon' })}${escapeText(name)}</td>
       <td colspan="5" style="color:#aaa;font-style:italic;">folder</td>
     </tr>`;
   }).join('');
@@ -641,7 +642,7 @@ function renderTable(folderArr, projects) {
     const stamps = m.hasStamps == null ? '…' : (m.hasStamps ? '<span class="pm-col-yes">yes</span>' : '<span class="pm-col-no">no</span>');
     const noise = m.noiseType ? escapeText(m.noiseType) : (m.noiseType === '' ? '—' : '…');
     return `<tr class="fm-row${sel}" data-name="${escapeAttr(p.name)}" title="${escapeAttr(p.name)}">
-      <td><span class="material-symbols-outlined pm-list-icon">description</span>${escapeText(leafName)}</td>
+      <td>${uiIconHtml('description', { className: 'pm-list-icon' })}${escapeText(leafName)}</td>
       <td class="pm-col-num">${escapeText(stock)}</td>
       <td class="pm-col-num pm-col-mobile-hide">${escapeText(res)}</td>
       <td>${stamps}</td>

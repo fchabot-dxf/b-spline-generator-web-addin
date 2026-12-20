@@ -1633,6 +1633,27 @@ input[type="number"]:disabled {
     font-size: 16px;
 }
 
+/* The UI icons (core/icons.js UI_ICONS, Lucide; Fred 2026-12-20 "UI icons: Lucide only"): an inline svg in a 1em box, so a
+   rule's font-size sizes it exactly like the Material glyph it replaced (24px unless a rule says otherwise), centred, in
+   the text colour (a disabled button's grey reaches it). --ui-icon-stroke: the line thickness, one knob (Lucide's 2). */
+.ui-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    height: 1em;
+    font-size: 24px;
+    line-height: 1;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+.ui-icon > svg {
+    width: 1em;
+    height: 1em;
+    display: block;
+    stroke-width: var(--ui-icon-stroke, 2);
+}
+
 /* =========================================================================
    16. Native CAD Utilities
    ========================================================================= */
@@ -2228,7 +2249,8 @@ input[type="range"].cad-slider::-webkit-slider-thumb {
     transition: all 0.15s;
 }
 
-.cad-tool-btn .material-symbols-outlined {
+.cad-tool-btn .material-symbols-outlined,
+.cad-tool-btn .ui-icon {
     font-size: 20px !important;
 }
 

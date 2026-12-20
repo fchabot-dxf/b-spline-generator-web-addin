@@ -68,6 +68,7 @@ import { wireGlobalEvents } from './global-events.js';
 import { installGestureWatch, holdLoadingStage, releaseHeldStage } from '../core/loading-signal.js';
 import { applyFrameLabels } from '../core/frame-labels.js';
 import { applyHeaderFace } from '../core/header-faces.js';
+import { hydrateUiIcons } from '../core/icons.js';
 import {
     onGenerate, onFusionApply, executeExport, exportStl, closeWizard,
 } from './export-flow.js';
@@ -88,6 +89,7 @@ function hideSplashScreen() {
 }
 
 installErrorRing(); // from app start: the last ~20 errors for Settings > Copy diagnostics
+hydrateUiIcons(document); // the palette's static [data-ui-icon] placeholders get their icons (core/icons.js UI_ICONS)
 
 document.addEventListener('DOMContentLoaded', () => {
     fusLog('[main.js] DOMContentLoaded: Initializing application');
