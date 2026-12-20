@@ -3,15 +3,16 @@
  * same on Windows, Mac, iPhone/iPad and Android (each OS draws its own today). Pictures only, never the Noto Color Emoji
  * font (Safari's support for its colour format is incomplete).
  *
- * ONE declared config, the base URL of the pictures (NOTO_EMOJI_BASE). Where they live is still Fred's call (committed in
- * each repo, or one shared copy on his Cloudflare), so it is EMPTY: while it is empty every helper here leaves the page
- * exactly as it was (the plain characters). Set it and every emoji becomes the picture.
+ * Declared config, where the pictures live: Fred's shared asset site (one copy every app loads, any origin allowed),
+ * NOTO_EMOJI_BASE for the emoji, NOTO_EMOJI_FLAG_BASE for the flags. An empty base turns the swap off (the plain
+ * characters stay, the page exactly as it was).
  *
  * No per-emoji table: the file name is COMPUTED the way github.com/googlefonts/noto-emoji names its svg/ files
  * ('emoji_u' + each codepoint as lowercase hex, at least 4 digits, joined by '_', the FE0F variation selector dropped):
  *   🧱 -> emoji_u1f9f1.svg   ⚙️ -> emoji_u2699.svg   #️⃣ -> emoji_u0023_20e3.svg   🧘‍♂️ -> emoji_u1f9d8_200d_2642.svg
- * (checked against the file list of noto-emoji tag v2026-09-24-unicode18_0, folder 2D/svg). A picture that fails to load
- * falls back to the plain character -- an emoji is never dropped.
+ * (checked against the file list of noto-emoji tag v2026-09-24-unicode18_0, folder 2D/svg). A FLAG (two regional-indicator
+ * letters) is the site's flags/<CC>.svg: 🇨🇦 -> CA.svg. A picture that fails to load (offline, a name the site does not
+ * have) falls back to the plain character -- an emoji is never dropped.
  *
  * Labels keep their emoji characters as data. notoEmojify(root) swaps them, when drawing, for
  *   <img class="noto-emoji" src=... alt="🧱" data-emoji="🧱" draggable="false">   (sized in styles/base.css)
@@ -27,18 +28,20 @@
  */
 
 /** THE config: the folder URL the emoji_u*.svg pictures are served from ('' = off: the plain characters stay). */
-export const NOTO_EMOJI_BASE = '';
+export const NOTO_EMOJI_BASE = 'https://fchabot-assets.pages.dev/noto-emoji/svg/';
+/** The folder URL of the flags, <CC>.svg by region code ('' = flags stay characters). */
+export const NOTO_EMOJI_FLAG_BASE = 'https://fchabot-assets.pages.dev/noto-emoji/flags/';
 
 /** One emoji sequence: a flag pair, a keycap, or a pictograph with its optional FE0F / skin tone and ZWJ joins. */
-const SEQ = String.raw`\p{Regional_Indicator}\p{Regional_Indicator}|[#*0-9]️?⃣|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*`;
+const SEQ = String.raw`\p{Regional_Indicator}\p{Regional_Indicator}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*`;
 const SEQ_RE = () => new RegExp(SEQ, 'gu');
-const ANY_RE = /\p{Extended_Pictographic}|⃣|\p{Regional_Indicator}/u;
+const ANY_RE = /\p{Extended_Pictographic}|\u20E3|\p{Regional_Indicator}/u;
 const EMOJI_PRESENTATION = /^\p{Emoji_Presentation}/u;
 
 /** Is this matched sequence drawn as a picture (an emoji), not a text symbol? (see the header) */
 export function isEmojiPresented(seq) {
   if (!seq) return false;
-  if (/[️⃣‍]/u.test(seq) || /\p{Regional_Indicator}/u.test(seq)) return true;
+  if (/[\uFE0F\u20E3\u200D]/u.test(seq) || /\p{Regional_Indicator}/u.test(seq)) return true;
   const cp = seq.codePointAt(0);
   return cp >= 0x1f000 || EMOJI_PRESENTATION.test(seq);
 }
@@ -56,10 +59,20 @@ export function notoEmojiFile(seq) {
   return `emoji_u${hex.join('_')}.svg`;
 }
 
-/** The picture's URL for `seq` under `base` (default: the config), or '' while the base is empty. */
-export function notoEmojiSrc(seq, base = NOTO_EMOJI_BASE) {
-  if (!base) return '';
-  return `${base.endsWith('/') ? base : `${base}/`}${notoEmojiFile(seq)}`;
+/** A flag's file name: its two regional-indicator letters as the region code (🇨🇦 -> 'CA.svg'), or null (not a flag). */
+export function notoFlagFile(seq) {
+  const cps = [...String(seq)].map((c) => c.codePointAt(0));
+  if (cps.length !== 2 || !cps.every((cp) => cp >= 0x1f1e6 && cp <= 0x1f1ff)) return null;
+  return `${cps.map((cp) => String.fromCharCode(65 + cp - 0x1f1e6)).join('')}.svg`;
+}
+
+const folder = (base) => (base.endsWith('/') ? base : `${base}/`);
+/** The picture's URL for `seq` (a flag under `flagBase`, any other emoji under `base`; default: the config), or '' while
+ *  that base is empty. */
+export function notoEmojiSrc(seq, base = NOTO_EMOJI_BASE, flagBase = NOTO_EMOJI_FLAG_BASE) {
+  const flag = notoFlagFile(seq);
+  if (flag) return base && flagBase ? `${folder(flagBase)}${flag}` : '';
+  return base ? `${folder(base)}${notoEmojiFile(seq)}` : '';
 }
 
 /** URLs that failed once: never tried again this session (their emoji stay characters). */
@@ -99,8 +112,8 @@ const SKIP = 'script, style, textarea, option, optgroup, select, title, svg, can
 
 /**
  * Swap every emoji in the text under `root` for its Noto picture. No-op (returns 0, the DOM untouched) while the base is
- * empty. Idempotent: a picture already there is left as is. Returns how many were swapped. `opts.base` overrides the
- * config (tests / probes).
+ * empty. Idempotent: a picture already there is left as is. Returns how many were swapped. `opts.base` / `opts.flagBase`
+ * override the config (tests / probes).
  */
 export function notoEmojify(root, opts = {}) {
   const base = opts.base ?? NOTO_EMOJI_BASE;
@@ -126,8 +139,8 @@ export function notoEmojify(root, opts = {}) {
     for (const m of value.matchAll(SEQ_RE())) {
       const seq = m[0];
       if (!isEmojiPresented(seq)) continue;
-      const src = notoEmojiSrc(seq, base);
-      if (_failed.has(src)) continue;
+      const src = notoEmojiSrc(seq, base, opts.flagBase ?? NOTO_EMOJI_FLAG_BASE);
+      if (!src || _failed.has(src)) continue;
       if (m.index > last) parts.push(doc.createTextNode(value.slice(last, m.index)));
       parts.push(emojiImg(doc, seq, src));
       last = m.index + seq.length;

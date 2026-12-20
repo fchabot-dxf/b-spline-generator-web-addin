@@ -1,13 +1,13 @@
 /**
  * Noto emoji (Fred 2026-12-20, core/noto-emoji.js): every emoji the app shows drawn as Google's Noto picture. The
- * picture's file name is COMPUTED (no table); ONE config, NOTO_EMOJI_BASE, empty = the page unchanged. Run on the
- * palette's own markup (bspline_gen_palette.html), not hand-built DOM.
+ * picture's file name is COMPUTED (no table); the config is Fred's shared asset site (an empty base = the page
+ * unchanged). Run on the palette's own markup (bspline_gen_palette.html), not hand-built DOM.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
-  NOTO_EMOJI_BASE, notoEmojiFile, notoEmojiSrc, notoEmojify, emojiText, findEmoji, isEmojiPresented,
+  NOTO_EMOJI_BASE, NOTO_EMOJI_FLAG_BASE, notoEmojiFile, notoFlagFile, notoEmojiSrc, notoEmojify, emojiText, findEmoji, isEmojiPresented,
 } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { sectionItems, controlsIn } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
@@ -47,6 +47,25 @@ describe('the Noto file name is computed (googlefonts/noto-emoji svg/ names)', (
     for (const s of ['⚠️', '✂️', '✏️', '⏫', '➰', '🖼', '🖌', '🏛', '👁']) expect(isEmojiPresented(s)).toBe(true);
     expect(findEmoji('Peak Shape (round ↔ spiky) ⚠ ✂ Apply crop')).toEqual([]);
   });
+  it('a flag (two regional-indicator letters) is the site\'s flags/<CC>.svg', () => {
+    expect(notoFlagFile('🇨🇦')).toBe('CA.svg');
+    expect(notoFlagFile('🇺🇸')).toBe('US.svg');
+    expect(notoFlagFile('🧱')).toBeNull();
+    expect(findEmoji('Made in 🇨🇦!')).toEqual(['🇨🇦']);
+    expect(notoEmojiSrc('🇨🇦')).toBe('https://fchabot-assets.pages.dev/noto-emoji/flags/CA.svg');
+    expect(notoEmojiSrc('🇨🇦', BASE, 'https://flags.example/f')).toBe('https://flags.example/f/CA.svg');
+    expect(notoEmojiSrc('🇨🇦', BASE, '')).toBe(''); // no flag folder: the flag stays a character
+    document.body.innerHTML = '<p id="f">Made in 🇨🇦 with 🧱</p>';
+    expect(notoEmojify(document.getElementById('f'))).toBe(2);
+    expect([...document.querySelectorAll('#f img')].map((i) => i.getAttribute('src'))).toEqual([
+      'https://fchabot-assets.pages.dev/noto-emoji/flags/CA.svg', 'https://fchabot-assets.pages.dev/noto-emoji/svg/emoji_u1f9f1.svg']);
+    document.body.innerHTML = '';
+  });
+  it('the config: Fred\'s shared asset site', () => {
+    expect(NOTO_EMOJI_BASE).toBe('https://fchabot-assets.pages.dev/noto-emoji/svg/');
+    expect(NOTO_EMOJI_FLAG_BASE).toBe('https://fchabot-assets.pages.dev/noto-emoji/flags/');
+    expect(notoEmojiSrc('🧱')).toBe('https://fchabot-assets.pages.dev/noto-emoji/svg/emoji_u1f9f1.svg');
+  });
   it('the URL is base + file name, and nothing while the base is empty', () => {
     expect(notoEmojiSrc('🧱', BASE)).toBe(`${BASE}emoji_u1f9f1.svg`);
     expect(notoEmojiSrc('🧱', 'https://noto.example/svg')).toBe(`${BASE}emoji_u1f9f1.svg`);
@@ -58,10 +77,9 @@ describe('notoEmojify on the palette page', () => {
   beforeEach(() => { document.body.innerHTML = BODY; });
   afterEach(() => { document.body.innerHTML = ''; });
 
-  it('the config ships EMPTY: the boot pass leaves the page exactly as it was', () => {
-    expect(NOTO_EMOJI_BASE).toBe('');
+  it('an empty base (the off switch): the boot pass leaves the page exactly as it was', () => {
     const before = document.body.innerHTML;
-    expect(notoEmojify(document.body)).toBe(0);
+    expect(notoEmojify(document.body, { base: '' })).toBe(0);
     expect(document.body.innerHTML).toBe(before);
     expect(document.querySelector('img.noto-emoji')).toBeNull();
   });
@@ -166,12 +184,10 @@ describe('readers of a swapped label still get the emoji', () => {
     const bar = document.createElement('div');
     document.body.appendChild(bar);
     renderToolRegistry(bar, [{ id: 'wall', buttonId: 'notoTestWall', label: 'Wall', icon: '🧱' }, { id: 'stripe', buttonId: 'notoTestStripe', label: 'Stripe', icon: '📏' }], () => {});
-    const read = () => controlsIn(bar, { includeHidden: true }).map((c) => `${c.key}=${c.label}`);
-    const before = read();
-    expect(before).toEqual(['notoTestWall=🧱', 'notoTestStripe=📏']);
-    expect(notoEmojify(bar, { base: BASE })).toBe(2);
-    expect(bar.querySelectorAll('img.noto-emoji').length).toBe(2);
-    expect(read()).toEqual(before);
+    // drawn as pictures by the registry itself (the config's base), yet labelled with the emoji, as with the characters
+    expect([...bar.querySelectorAll('img.noto-emoji')].map((i) => i.alt)).toEqual(['🧱', '📏']);
+    expect(bar.textContent).toBe('');
+    expect(controlsIn(bar, { includeHidden: true }).map((c) => `${c.key}=${c.label}`)).toEqual(['notoTestWall=🧱', 'notoTestStripe=📏']);
   });
 
   it('the action log names a clicked emoji button as before', () => {

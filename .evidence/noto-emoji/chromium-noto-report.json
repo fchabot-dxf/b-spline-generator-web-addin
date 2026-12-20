@@ -18,7 +18,16 @@
         "loaded": 64,
         "broken": [],
         "stillCharacters": []
-      }
+      },
+      "fallbackCheck": {
+        "swapped": 2,
+        "text": "x 🇿🇿 y  z",
+        "imgs": [
+          "🧱:150"
+        ],
+        "readBack": "x 🇿🇿 y 🧱 z"
+      },
+      "siteRequests": 39
     },
     {
       "viewport": "390x844",
@@ -35,7 +44,16 @@
         "loaded": 64,
         "broken": [],
         "stillCharacters": []
-      }
+      },
+      "fallbackCheck": {
+        "swapped": 2,
+        "text": "x 🇿🇿 y  z",
+        "imgs": [
+          "🧱:150"
+        ],
+        "readBack": "x 🇿🇿 y 🧱 z"
+      },
+      "siteRequests": 39
     }
   ]
 }

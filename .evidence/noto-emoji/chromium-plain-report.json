@@ -83,7 +83,14 @@
           "📁 in <span id= class=>",
           "📁 in <span id= class=pm-crumb pm-crumb-current>"
         ]
-      }
+      },
+      "fallbackCheck": {
+        "swapped": 0,
+        "text": "x 🇿🇿 y 🧱 z",
+        "imgs": [],
+        "readBack": "x 🇿🇿 y 🧱 z"
+      },
+      "siteRequests": 0
     },
     {
       "viewport": "390x844",
@@ -165,7 +172,14 @@
           "📁 in <span id= class=>",
           "📁 in <span id= class=pm-crumb pm-crumb-current>"
         ]
-      }
+      },
+      "fallbackCheck": {
+        "swapped": 0,
+        "text": "x 🇿🇿 y 🧱 z",
+        "imgs": [],
+        "readBack": "x 🇿🇿 y 🧱 z"
+      },
+      "siteRequests": 0
     }
   ]
 }
