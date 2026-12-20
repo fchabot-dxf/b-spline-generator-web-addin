@@ -34,6 +34,21 @@ export function homeViewRadius(view, W, H, aspect) {
   const rV = H / 0.8, rH = W / (0.8 * aspect); // iso: today's Home fit, unchanged
   return Math.max(rV, rH, Math.sqrt(W * W + H * H) * 1.5) * 1.25;
 }
+/** The stock fit's radius (fitToStock: a new board, the build's own framing) for a W x H board in a canvas of aspect w/h. */
+export function stockFitRadius(W, H, aspect) {
+  const safeW = Math.max(0.1, W || 10);
+  const safeH = Math.max(0.1, H || 10);
+  const rV = safeH / 0.9;
+  const rH = safeW / (0.9 * aspect);
+  return Math.max(rV, rH, Math.sqrt(safeW * safeW + safeH * safeH) * 1.25) * 1.05;
+}
+/** The radius that puts a box (half-extents hx, hy, hz round the orbit target) wholly in view from the camera's own
+ *  direction: its corners' reach along the camera's `right` / `up` axes (unit vectors) against the frustum's half-width /
+ *  half-height (FRUSTUM_SCALE x r, x aspect), with HOME_BOARD_FIT_MARGIN round it. */
+export function boxFitRadius([hx, hy, hz], right, up, aspect) {
+  const reach = (a) => Math.abs(a[0]) * hx + Math.abs(a[1]) * hy + Math.abs(a[2]) * hz;
+  return (Math.max(reach(up), reach(right) / aspect) * HOME_BOARD_FIT_MARGIN) / FRUSTUM_SCALE;
+}
 export const HOME_BUTTON_TITLE = `Home view: ${HOME_VIEWS.map((v) => v.label).join(' / ')}`;
 
 export class OrbitController {
@@ -152,14 +167,8 @@ export class OrbitController {
     const canvasW = Math.max(1, rect.width  || this._canvas.clientWidth  || 800);
     const canvasH = Math.max(1, rect.height || this._canvas.clientHeight || 600);
     const aspect  = canvasW / canvasH;
-    const safeW = Math.max(0.1, W || 10);
-    const safeH = Math.max(0.1, H || 10);
 
-    const rV = safeH / 0.9;
-    const rH = safeW / (0.9 * aspect);
-    const rIdeal = Math.max(rV, rH, Math.sqrt(safeW * safeW + safeH * safeH) * 1.25);
-
-    this._targetOrb.r = rIdeal * 1.05;
+    this._targetOrb.r = stockFitRadius(W, H, aspect);
     this._targetOrb.target.set(0, 0, midZ);
 
     if (isFirstRun) {
@@ -176,6 +185,25 @@ export class OrbitController {
     this._home.q      = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.955, 0, Math.PI / 4, 'ZXY'));
     this._home.r      = this._targetOrb.r;
     this._home.target = this._targetOrb.target.clone();
+  }
+
+  /** Re-frame a W x H board (zMin..zMax tall) in the canvas's CURRENT size, the view direction kept (only the distance
+   *  and the pan, back to the board's centre): the stock fit's radius (fitToStock), or farther when the board's box would not wholly fit
+   *  from this angle (a tall, narrow view: the stock fit is made for a wide one). For a view box that changed size
+   *  (main/esp-panel-hide.js: the whole sidebar hidden / back). */
+  refit(W, H, zMin = 0, zMax = 0) {
+    if (!W || !H) return;
+    const THREE = this._THREE;
+    const rect = this._canvas.getBoundingClientRect();
+    const canvasW = rect.width || this._canvas.clientWidth, canvasH = rect.height || this._canvas.clientHeight;
+    if (!(canvasW > 0 && canvasH > 0)) return;
+    const aspect = canvasW / canvasH;
+    const q = this._targetOrb.q;
+    const axis = (x, y, z) => { const v = new THREE.Vector3(x, y, z).applyQuaternion(q); return [v.x, v.y, v.z]; };
+    const tz = this._targetOrb.target.z || 0; // the app's own focus height (setTargetZ): kept, as fitToStock keeps it
+    const half = [W / 2, H / 2, Math.max(Math.abs(zMax - tz), Math.abs(zMin - tz))];
+    this._targetOrb.r = Math.max(stockFitRadius(W, H, aspect), boxFitRadius(half, axis(1, 0, 0), axis(0, 1, 0), aspect));
+    this._targetOrb.target.set(0, 0, tz);
   }
 
   // ── Mouse ───────────────────────────────────────────────────────────

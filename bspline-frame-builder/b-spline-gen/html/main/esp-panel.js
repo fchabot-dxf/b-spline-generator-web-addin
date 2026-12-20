@@ -492,7 +492,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (!link) return;
     const on = live && link.state === 'linked';
     const targets = on ? hideTargets(showingNow(), ov().hideInApp, doc) : [];
-    applyHideInApp(targets, doc);
+    if (applyHideInApp(targets, doc)) preview?.fitToBoard?.(); // the view box changed size: the whole board in it again
     const was = hiddenWas;
     hiddenWas = new Set(targets.map((t) => t.page));
     for (const t of targets) if (t.trigger && !was.has(t.page)) trigger(t.trigger);
@@ -582,7 +582,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       stopPalette();
       leaveView();
       mode = null;
-      applyHideInApp([], doc);
+      if (applyHideInApp([], doc)) preview?.fitToBoard?.();
       for (const off of offs) off();
       link.destroy();
       settings?.remove();

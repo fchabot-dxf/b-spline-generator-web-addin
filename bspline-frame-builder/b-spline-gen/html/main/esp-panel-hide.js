@@ -14,7 +14,8 @@
  *                  app's main grid (.cad-main-content), whose own template then gives the view (.cad-viewport) every
  *                  column and row -- the sidebar and its resizer leave the grid, on desktop, phone and phone landscape
  *                  alike. The 3D preview follows its box by itself (core/preview ResizeObserver); a `resize` is sent too,
- *                  as the app's own sidebar / phone splitters do after a layout change. Only the Palette role reaches the
+ *                  as the app's own sidebar / phone splitters do after a layout change, and applyHideInApp says so
+ *                  (main/esp-panel.js then re-frames the board: preview.fitToBoard, the angle kept). Only the Palette role reaches the
  *                  sidebar on the board (main/esp-panel.js ESP_PANEL_ROLES `shows`), so only there does it hide.
  * A page may name a `trigger` (main/esp-panel-rules.js): raised once each time its element goes hidden.
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
@@ -79,7 +80,8 @@ export function hideTargets(showing, switches, doc = document) {
   return out;
 }
 
-/** THE mechanism: exactly `targets` carry the attribute (every other element that has it lets it go). */
+/** THE mechanism: exactly `targets` carry the attribute (every other element that has it lets it go). Returns true when
+ *  the view changed size (a `resize` how took or let go). */
 export function applyHideInApp(targets, doc = document) {
   const want = new Map(targets.map((t) => [t.el, t.how]));
   let resized = false;
@@ -93,4 +95,5 @@ export function applyHideInApp(targets, doc = document) {
   }
   for (const [el, how] of want) if (el.getAttribute(HIDE_ATTR) !== how) { sizes(el.getAttribute(HIDE_ATTR)); sizes(how); el.setAttribute(HIDE_ATTR, how); }
   if (resized) { const win = doc.defaultView; if (win?.dispatchEvent) win.dispatchEvent(new win.Event('resize')); }
+  return resized;
 }

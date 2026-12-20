@@ -703,13 +703,13 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     document.head.append(layoutCss);
   });
   afterAll(() => { layoutCss.remove(); });
-  const linkIn = async (role = 'palette', { link = true } = {}) => {
+  const linkIn = async (role = 'palette', { link = true, preview = { setAfterRender: vi.fn(), requestRender: vi.fn(), fitToBoard: vi.fn() } } = {}) => {
     const board = fakeBoard();
     vi.stubGlobal('WebSocket', board.WS);
     localStorage.setItem(ESP_PANEL_ROLE_KEY, role);
-    const s = startEspPanel({ container: $('espPanelSettings'), preview: { setAfterRender: vi.fn(), requestRender: vi.fn() } });
+    const s = startEspPanel({ container: $('espPanelSettings'), preview });
     if (link) { s.connectWifi(); await linked(s); }
-    return { board, s };
+    return { board, s, preview };
   };
 
   it('the table: the whole sidebar is the FIRST hide-in-app page, its own switch, hidden through the app\'s main grid', () => {
@@ -747,6 +747,20 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     }
   });
 
+  it('the 3D view is re-framed only when the sidebar goes or comes back: never with the switch off, nor for a section hide', async () => {
+    saveOverrides(setHideInApp(loadOverrides(), 'section:panel-skeleton', true));
+    const { s, preview } = await linkIn('palette');
+    const sk = document.querySelector('.cad-sidebar .panel.panel-skeleton');
+    sk.querySelector(':scope > .panel-header').classList.remove('collapsed');
+    sk.querySelector(':scope > .panel-body').classList.remove('hidden');
+    sk.querySelector('input, select').dispatchEvent(new Event('focusin', { bubbles: true }));
+    await tick(CHANGE_WAIT);
+    expect(document.querySelector('.cad-sidebar .panel.panel-skeleton').getAttribute(HIDDEN)).toBe('gone');
+    s.disconnect(); await tick(0);
+    stopEspPanel();
+    expect(preview.fitToBoard).not.toHaveBeenCalled();
+  });
+
   it('back on every restore path: unlink (Disconnect), link drop, role change to Preview or Canvas, switch off, ESP off', async () => {
     const restore = {
       'Disconnect (Settings)': () => $('espPanelDisconnect').click(),
@@ -761,10 +775,12 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
       sidebarOn();
       const pBefore = JSON.stringify(P);
       const gridStyle = grid().getAttribute('style');
-      const { board, s } = await linkIn('palette');
+      const { board, s, preview } = await linkIn('palette');
       expect(isHidden(), why).toBe(true);
+      const fitted = preview.fitToBoard.mock.calls.length;
       act(s, board);
       await tick(0);
+      expect(preview.fitToBoard.mock.calls.length, why).toBe(fitted + 1);
       expect(grid().hasAttribute(HIDDEN), why).toBe(false);
       expect(getComputedStyle(sidebarEl()).display, why).not.toBe('none');
       expect(grid().getAttribute('style'), why).toBe(gridStyle); // nothing inline written
@@ -781,7 +797,8 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     const resizes = vi.fn();
     window.addEventListener('resize', resizes);
     try {
-      const { s } = await linkIn('palette');
+      const { s, preview } = await linkIn('palette');
+      expect(preview.fitToBoard).toHaveBeenCalledTimes(1); // the 3D view re-framed in its new box
       expect(css(grid(), 'grid-template-columns')).toBe('minmax(0,1fr)');
       expect(css(grid(), 'grid-template-rows')).toBe('minmax(0,1fr)');
       expect(getComputedStyle(document.querySelector('.cad-main-content > .cad-resizer')).display).toBe('none');
@@ -792,6 +809,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
       await tick(0);
       expect({ cols: css(grid(), 'grid-template-columns'), rows: css(grid(), 'grid-template-rows') }).toEqual(before);
       expect(resizes).toHaveBeenCalledTimes(2);
+      expect(preview.fitToBoard).toHaveBeenCalledTimes(2); // and again when it is back
     } finally {
       window.removeEventListener('resize', resizes);
       grid().style.gridTemplateRows = '';

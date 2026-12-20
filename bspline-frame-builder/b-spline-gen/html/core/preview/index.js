@@ -11,6 +11,7 @@
  *   getMeshData(orientation) — pull verts+indices for Fusion CustomGraphics
  *   getSnapshot(w,h)         — PNG data URL of the current scene
  *   goHome()                 — reset orbit to home isometric view
+ *   fitToBoard()             — the whole board in the canvas's current size again, the angle kept (refit)
  *   animateTo(theta,phi)     — orbit to a specific heading (ViewCube)
  *   setGroundGridVisible(v)  — toggle the reference grid
  *   buildDrapeTexture(svg,w,h) — SE11: rasterize a drape SVG string (see
@@ -258,6 +259,7 @@ export class TerrainPreview {
     let bodyMin = minZ, bodyMax = maxZ;
     if (hasSolid) for (let k = 2; k < count * 3; k += 3) { const z = offsetPts[k]; if (z < bodyMin) bodyMin = z; if (z > bodyMax) bodyMax = z; }
     this._groundGrid.setZExtent(W, H, bodyMin, bodyMax);
+    this._lastZRange = [bodyMin, bodyMax]; // the body's height span (fitToBoard)
     this._syncZScale();
 
     if (W !== this._lastW || H !== this._lastH || this._lastW === 0) {
@@ -543,6 +545,9 @@ export class TerrainPreview {
   }
 
   goHome()                    { this._orbit.goHome(this._lastWidth, this._lastHeight); }
+  /** The whole board in view again after the view box changed size (the ESP panel's whole-sidebar hide): the app's own
+   *  stock fit (OrbitController.fitToStock) at the canvas's size now, the view direction kept. */
+  fitToBoard()                { this._orbit.refit(this._lastW, this._lastH, ...(this._lastZRange || [0, 0])); this._needsRender = true; }
   /** Turn the view as a mouse drag of (dx, dy) px would (the game controller's stick, main/gamepad-input.js). */
   orbitBy(dx, dy)             { this._orbit.orbitBy(dx, dy); }
   animateTo(theta, phi)       { this._orbit.animateTo(theta, phi); }

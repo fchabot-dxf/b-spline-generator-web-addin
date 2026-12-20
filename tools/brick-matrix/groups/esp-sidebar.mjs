@@ -5,9 +5,10 @@
 // every run, so (a) can be pixel-compared with another tree's run of this group):
 //   (a) ESP off (baseline)                 (b) ESP on, not linked: the sidebar shown
 //   (c) linked, Palette, switch off: shown  (d) linked, Palette, switch on (ticked in Settings): the sidebar gone, the view
-//       takes the whole main grid, the 3D renderer resized to it, Settings (header) on screen and hit-testable
+//       takes the whole main grid, the 3D renderer resized to it, the whole board in the camera (its 8 corners inside the
+//       view, the angle kept: core/preview fitToBoard), Settings (header) on screen and hit-testable
 //   (e) (d) with the 2D editor open: still hidden, the editor up      (f) linked, Canvas role, editor open: the sidebar back
-//   (g) Disconnect: the sidebar and the view exactly where (a) had them
+//   (g) Disconnect: the sidebar, the view and the board's framing back where (a) had them
 //   Settings: the ESP block open (every list), nothing past the panel sideways, phone touch targets >= 28 px, labels wrap
 //   (never clipped), the modal on screen and its last section reachable by scrolling.
 // A screenshot per size x state in the report dir (espsb_<size>_<state>.png). ESP_SIDEBAR_STATES=a runs (a) only (a run
@@ -35,15 +36,23 @@ const SEED_AND_FAKE_BOARD = `try { localStorage.clear(); } catch (e) {}
   (() => { const B = window.__espFakeBoard = { sent: [], socket: null };
     class FakeWS { constructor(url) { this.url = url; B.socket = this; setTimeout(() => this.onopen && this.onopen(), 0); }
       send(d) { if (typeof d !== 'string') return; for (const line of d.split('\\n')) { if (!line) continue; const m = JSON.parse(line); B.sent.push(m.t);
-        if (m.t === 'hello') setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) }), 0); } }
+        if (m.t === 'hello') setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) }), 0);
+        if (m.t === 'ping') setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'pong', n: m.n }) }), 0); } } // the device answers the client's keep-alive (6 s silence = link lost)
       close() { setTimeout(() => this.onclose && this.onclose(), 0); } }
     window.WebSocket = FakeWS; })();`;
 const BUILT = `import('./core/engine/rebuild.js').then((m) => (typeof m.whenRebuildIdle !== 'function' ? true
   : Promise.race([m.whenRebuildIdle().then(() => true), new Promise((r) => setTimeout(() => r(false), 0))]))
   .then((idle) => idle && (document.getElementById('loading-stage')?.hidden ?? true)))`;
 const SESSION = `(await import('./main/esp-panel.js')).espPanelSession()`;
+/** In the page: the board's 8 corners (W x H x its body's height span) through the 3D camera: the reach in NDC (<= 1 =
+ *  the whole board on screen). */
+const BOARD_IN_VIEW = `const boardInView = () => { const p = window.__preview, T = window.THREE; if (!p || !T || !p._lastW) return null;
+    const [z0, z1] = p._lastZRange || [0, 0]; let m = 0; p._camera.updateMatrixWorld();
+    for (const x of [-p._lastW / 2, p._lastW / 2]) for (const y of [-p._lastH / 2, p._lastH / 2]) for (const z of [z0, z1]) {
+      const v = new T.Vector3(x, y, z).project(p._camera); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }
+    return Math.round(m * 1000) / 1000; };`;
 /** In the page: the layout now. */
-const MEASURE = `(async () => JSON.stringify(await (async () => { const g = document.querySelector('.cad-main-content'), sb = g.querySelector(':scope > .cad-sidebar'), v = g.querySelector(':scope > .cad-viewport');
+const MEASURE = `(async () => JSON.stringify(await (async () => { ${BOARD_IN_VIEW} const g = document.querySelector('.cad-main-content'), sb = g.querySelector(':scope > .cad-sidebar'), v = g.querySelector(':scope > .cad-viewport');
   const R = (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
   const cv = document.getElementById('previewCanvas'); const b = document.getElementById('settings-btn'); const br = b.getBoundingClientRect();
   const hit = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2); const s = ${SESSION};
@@ -51,7 +60,7 @@ const MEASURE = `(async () => JSON.stringify(await (async () => { const g = docu
   return { attr: g.getAttribute('data-esp-hidden-in-app'), sbShown: getComputedStyle(sb).display !== 'none', sb: R(sb), view: R(v), grid: R(g),
     canvas: { bw: cv.width, bh: cv.height, cw: cv.clientWidth, ch: cv.clientHeight }, dpr: devicePixelRatio,
     settings: { on: br.width > 0 && br.top >= 0 && br.right <= innerWidth + 0.5, hit: !!hit && (hit === b || b.contains(hit)) },
-    editor: getComputedStyle(modal).display !== 'none', esp: s ? { state: s.status.state, mode: s.mode, menu: s.menu.open } : null,
+    editor: getComputedStyle(modal).display !== 'none', esp: s ? { state: s.status.state, mode: s.mode, menu: s.menu.open } : null, board: boardInView(),
     pageW: document.documentElement.scrollWidth, innerW: innerWidth }; })()))()`;
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const sameRect = (a, b, tol) => near(a.x, b.x, tol) && near(a.y, b.y, tol) && near(a.w, b.w, tol) && near(a.h, b.h, tol);
@@ -138,12 +147,13 @@ async function runEspSidebar() {
       // (d) the switch on (ticked in Settings): the whole sidebar gone, the view takes the grid
       const t = await sidebarSwitch(true);
       await settle(600);
+      await sleep(1500); // the camera's damped move to its new distance
       const d = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_d_linked_hidden`);
       const fills = sameRect(d.view, d.grid, E.tolPx), wider = d.view.w * d.view.h > a.view.w * a.view.h;
       const renderer = near(d.canvas.bw, Math.round(d.canvas.cw * d.dpr), 2) && near(d.canvas.bh, Math.round(d.canvas.ch * d.dpr), 2) && near(d.canvas.cw, d.view.w, 2);
-      row('(d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, Settings on screen', t === 'ok' && d.attr === 'sidebar' && !d.sbShown && fills && wider && renderer && d.settings.on && d.settings.hit && d.esp?.menu === true && d.pageW <= d.innerW,
-        `tick ${t}; attr ${d.attr}; view ${rect(d.view)} grid ${rect(d.grid)} (was ${rect(a.view)}); canvas buffer ${d.canvas.bw}x${d.canvas.bh} box ${d.canvas.cw}x${d.canvas.ch}; settings on ${d.settings.on} hit ${d.settings.hit}; board Menu open ${d.esp?.menu}`);
+      row('(d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen', t === 'ok' && d.attr === 'sidebar' && !d.sbShown && fills && wider && renderer && d.board != null && d.board <= 1 && d.settings.on && d.settings.hit && d.esp?.menu === true && d.pageW <= d.innerW,
+        `tick ${t}; attr ${d.attr}; view ${rect(d.view)} grid ${rect(d.grid)} (was ${rect(a.view)}); canvas buffer ${d.canvas.bw}x${d.canvas.bh} box ${d.canvas.cw}x${d.canvas.ch}; board reach ${d.board} (a: ${a.board}); settings on ${d.settings.on} hit ${d.settings.hit}; board Menu open ${d.esp?.menu}`);
       // (e) the 2D editor open over it
       await setEditor(true);
       const e = await jsJSON(MEASURE);
@@ -163,12 +173,12 @@ async function runEspSidebar() {
       await settle(400);
       const g0 = await jsJSON(MEASURE);
       await js(`(async () => { document.getElementById('espPanelDisconnect').click(); return 1; })()`);
-      await settle(600);
+      await settle(600); await sleep(1500);
       const g = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_g_restored`);
       row('(g) Disconnect: the sidebar and the view back where (a) had them', g0.attr === 'sidebar' && g.esp?.state !== 'linked' && !g.attr && g.sbShown && sameRect(g.view, a.view, E.tolPx) && sameRect(g.sb, a.sb, E.tolPx)
-        && near(g.canvas.cw, a.canvas.cw, 2),
-        `before Disconnect attr ${g0.attr}; after: attr ${g.attr}; sidebar ${rect(g.sb)} vs ${rect(a.sb)}; view ${rect(g.view)} vs ${rect(a.view)}; canvas box ${g.canvas.cw} vs ${a.canvas.cw}`);
+        && near(g.canvas.cw, a.canvas.cw, 2) && g.board != null && g.board <= 1 && Math.abs(g.board - a.board) <= 0.02,
+        `before Disconnect attr ${g0.attr}; after: attr ${g.attr}; sidebar ${rect(g.sb)} vs ${rect(a.sb)}; view ${rect(g.view)} vs ${rect(a.view)}; canvas box ${g.canvas.cw} vs ${a.canvas.cw}; board reach ${g.board} vs (a) ${a.board}`);
       // Settings: the ESP block, every list open
       const st = await jsJSON(SETTINGS_PROBE(sz.mobile, E.minTouchPx));
       await js(`(() => { const b = document.querySelector('#settings-panel .cad-modal-body'); b.scrollTop = 0; const s = document.getElementById('espPanelSection'); b.scrollTop = s.offsetTop - b.offsetTop; return 1; })()`);
