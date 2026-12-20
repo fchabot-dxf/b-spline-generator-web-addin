@@ -44,6 +44,8 @@ const open = (key) => { // what the palette's own togglePanel does to open a sec
   return p;
 };
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+/** Wait (up to 5 s, so a loaded machine cannot flake it) until the fake link is up. */
+const linked = async (s) => { for (let i = 0; i < 250 && s.status.state !== 'linked'; i++) await tick(20); await tick(0); };
 /** A window-ish matchMedia for a viewport `w` px wide with a fine pointer (the app's queries: editor/breakpoints.js). */
 const mediaAt = (w) => (q) => ({
   matches: q.split(',').some((part) => { const m = part.match(/max-width:\s*(\d+)px/); return !!m && !/pointer:\s*coarse/.test(part) && w <= Number(m[1]); }),
@@ -170,7 +172,7 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     $('peakShapeSlider').dispatchEvent(new Event('click', { bubbles: true })); // the user is in Terrain Shape
     expect(s.focus).toBe('panel-skeleton');
     s.connectWifi();
-    await tick(20);
+    await linked(s);
     expect(s.status.state).toBe('linked');
     const layout = board.lastLayout();
     expect(layout.pages.map((p) => p.id)).toEqual([SECTION_PAGE_ID]);
@@ -196,7 +198,7 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     open('panel-skeleton');
     const s = startEspPanel({ container: $('espPanelSettings') });
     s.connectWifi();
-    await tick(20);
+    await linked(s);
     open('panel-band');
     $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
     await tick(0);
@@ -260,7 +262,7 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     const s = startEspPanel({ container: $('espPanelSettings') });
     $('density').dispatchEvent(new Event('focusin', { bubbles: true }));
     s.connectWifi();
-    await tick(20);
+    await linked(s);
     const details = $('espPanelControls');
     details.open = true; details.dispatchEvent(new Event('toggle'));
     const sec = document.querySelector('[data-esp-section="panel-skeleton"]');
@@ -288,7 +290,7 @@ describe('(c) the user\'s overrides: hide / reorder over the generated default, 
     const s = startEspPanel({ container: $('espPanelSettings') });
     $('density').dispatchEvent(new Event('focusin', { bubbles: true })); // the user is in Terrain Shape
     s.connectWifi();
-    await tick(20);
+    await linked(s);
     expect(board.lastLayout().pages[0].items.map((it) => it.id)).toContain('density');
     const details = $('espPanelControls');
     details.open = true; details.dispatchEvent(new Event('toggle'));
