@@ -66,7 +66,7 @@ import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPict
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes } from './esp-panel-content.js';
-import { stackListRows, openStackRow, openStackKey } from './layer-stack.js';
+import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { emojiText } from '../core/noto-emoji.js';
 
@@ -594,11 +594,12 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     const rows = stackListRows().map((r) => ({ id: r.sub == null ? r.key : `${r.key}${LAYER_ROW_SEP}${r.sub}`, label: r.label, ...(r.indent ? { indent: r.indent } : {}) }));
     return { rows, selected: openStackKey() };
   }
-  /** A tap on a row of the main view's list: that feature's card opens in the sidebar, scrolled into view. */
+  /** A tap on a row of the main view's list (owner 2026-12-21): the 2D editor opens on that row's tab, the row selected
+   *  (main/layer-stack.js openStackRowInEditor; a row with no editor tab: its card opens in the sidebar). */
   function onLayerRow(ev) {
     if (ev.kind !== 'select' || ev.row == null) return;
     const row = String(ev.row), at = row.indexOf(LAYER_ROW_SEP);
-    Promise.resolve(at < 0 ? openStackRow(row) : openStackRow(row.slice(0, at), row.slice(at + 1))).then(nudge, (e) => console.warn('[esp-panel] layer row', e));
+    Promise.resolve(at < 0 ? openStackRowInEditor(row) : openStackRowInEditor(row.slice(0, at), row.slice(at + 1))).then(nudge, (e) => console.warn('[esp-panel] layer row', e));
   }
   /** The Tools tab: the tab's tools (a grid), then the active tool's settings row. */
   const typeToolsItems = () => [...editorItems('tools'), ...editorPageItems('options', getEditorTab(), ov(), doc)];

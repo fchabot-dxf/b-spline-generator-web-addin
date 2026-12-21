@@ -42,7 +42,7 @@ export const ESP_CONTENT_TYPES = Object.freeze([
     hide: Object.freeze(['sidebar']), pages: Object.freeze(['sidebar']) }),
   Object.freeze({ id: 'tools', glyph: 'esp-tools', region: 'top', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s top bar: its tools and the tool\'s settings row (stroke width, size, colour...), while the editor is open',
     hide: Object.freeze(['tools', 'options']), pages: Object.freeze(['tools', 'options']) }),
-  Object.freeze({ id: 'layers', glyph: 'esp-layers', region: 'view', label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap selects one and opens its settings',
+  Object.freeze({ id: 'layers', glyph: 'esp-layers', region: 'view', label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap opens the 2D editor on it, selected',
     hide: Object.freeze(['layers']), pages: Object.freeze(['layers']) }),
   Object.freeze({ id: 'view3d', glyph: 'esp-view3d', region: 'view', label: '3D view', tab: '3D view', title: 'The 3D preview\'s picture',
     hide: Object.freeze(['view3d']), pages: Object.freeze(['view3d']) }),

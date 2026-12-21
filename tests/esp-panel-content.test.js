@@ -25,6 +25,9 @@ import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_P
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_IMAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
+import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
+import { editorSelection } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -304,21 +307,49 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(board.lastLayout().pages[0].items).toEqual([expect.objectContaining({ type: 'image', fill: true, draw: true })]);
   });
 
-  it('Layers in the main view: the stack\'s rows; a tap opens that row\'s card in the sidebar (the same as its own tap)', async () => {
+  it('Layers in the main view: the stack\'s rows; Layers off the site hides the EDITOR\'s list only', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('layers');
     await tick(CHANGE_WAIT);
     const list = board.value('esp.layers.list');
     expect(list.rows[0]).toEqual({ id: 'frame', label: FRAME_LABELS.wood });
     expect(list.selected).toBeNull();
-    board.event({ id: 'esp.layers.list', kind: 'select', row: 'frame' });
-    await tick(CHANGE_WAIT);
-    const card = document.querySelector('#layerStackList [data-stack-fixed="frame"]');
-    expect(card).toBeTruthy();
-    expect(card.classList.contains('collapsed')).toBe(false);
-    expect(board.value('esp.layers.list').selected).toBe('frame');
-    // Layers off the site hides the EDITOR's list only: the main view hides nothing
     expect(hiddenNow().filter((e) => e.closest('.cad-main-content'))).toEqual([]);
     expect($('editorLayerStack').getAttribute(HIDDEN)).toBe('gone');
+  });
+
+  // Owner 2026-12-21 ("if I tap a brick layer, the phone shows the brick view and its settings"): a 3D tap opens the 2D
+  // editor on the row's own tab (EDITOR_TABS, through the editor's own door and its loading card), the row selected there
+  describe('a tap on a row in 3D opens the 2D editor on that row\'s tab, the row selected', () => {
+    let opened;
+    beforeEach(() => {
+      opened = [];
+      window.svgEditor._layers = [{ id: '3', name: 'Wall', brickKind: 'wall', visible: true, carve: true, depth: 0.125 }];
+      window.svgEditor._activeLayer = '3';
+      window.svgEditor.open = () => opened.push(currentLoadingStage()?.id ?? null);
+    });
+    afterEach(() => { delete window.svgEditor.open; window.svgEditor._layers = []; window.svgEditor._activeLayer = null; });
+    const tapRow = async (row) => {
+      const { board, s } = await start({ link: true });
+      s.setMode('layers');
+      await tick(CHANGE_WAIT);
+      expect(board.value('esp.layers.list').rows.map((r) => r.id)).toContain(row);
+      board.event({ id: 'esp.layers.list', kind: 'select', row });
+      await vi.waitFor(() => expect($('svgEditorModal').style.display).toBe('flex'));
+      await tick(CHANGE_WAIT);
+      return board;
+    };
+    it('Bricks: the editor opens on the Brick tab with Bricks selected, behind the loading card', async () => {
+      await tapRow('bricks');
+      expect(getEditorTab()).toBe('brick');
+      expect(editorSelection().key).toBe('bricks');
+      expect(opened).toEqual(['openEditor']);
+    });
+    it('Wood frame: the editor opens on the Frame tab with the frame selected', async () => {
+      await tapRow('frame');
+      expect(getEditorTab()).toBe('frame');
+      expect(editorSelection().key).toBe('frame');
+      expect(opened).toEqual(['openEditor']);
+    });
   });
 });

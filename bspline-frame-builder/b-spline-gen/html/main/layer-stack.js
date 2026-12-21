@@ -850,6 +850,20 @@ export async function openStackRow(key, sub = null) {
   }
   return openLayerStackItem(key);
 }
+/** The board's tap on a main-view row (owner 2026-12-21: "if I tap a brick layer, the phone shows the brick view and its
+ *  settings"): the 2D editor opens on the row's own tab (its `stackTab`, an EDITOR_TABS id) through the editor's own door
+ *  (openEditorTab: the loading card first, as every open), then the row is selected as the editor's own list selects it
+ *  (selectEditorRow). The editor already up: only the selection. A row whose tab EDITOR_TABS does not declare: its card
+ *  opens instead (openStackRow) -- every row has a tab today (Wood frame: 'frame', Mesh: 'stl'). */
+export async function openStackRowInEditor(key, sub = null) {
+  const fixed = STACK_FIXED_ROWS.find((f) => f.key === key);
+  const item = fixed ? null : stackItems().find((i) => i.key === key);
+  const tab = fixed ? fixed.stackTab : item && FEATURE_TYPES[item.type].stackTab;
+  const tabs = await loadTabs();
+  if (!tab || !tabs.EDITOR_TABS.some((t) => t.id === tab)) return openStackRow(key, sub);
+  if (!editorUp()) await openEditorTab(tab);
+  return selectEditorRow(key, sub);
+}
 /** The sidebar's open card now (a feature, a fixed row, the Thicken line, an STL card), or null. */
 export function openStackKey() {
   if (_openKey) return _openKey;
