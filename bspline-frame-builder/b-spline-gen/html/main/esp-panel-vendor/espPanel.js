@@ -74,9 +74,10 @@ function canvasToA4(g, size) {
   return btoa(bin);
 }
 
-// Material Symbols (Outlined, Apache-2.0) by name: icon 'ms:content_cut' (0.40). The font sits next to
-// this file (copy material-symbols-outlined.woff2 along with it) or at opts.iconFont; it loads only
-// when an ms: icon is first used. Names: https://fonts.google.com/icons
+// Material Symbols (Outlined, Apache-2.0) by name: icon 'ms:content_cut' (0.40). The font (4 MB) loads
+// from the asset site, like the Lucide and Noto icons, or from opts.iconFont, and only when an ms: icon
+// is first used. Apps copy no font file and ship no reference to one (Sketch Studio's site check flagged
+// the old relative URL, 2026-12-21). Names: https://fonts.google.com/icons
 const MS_FAMILY = 'EspPanel Material Symbols';
 const msFonts = new Map(); // url -> Promise<boolean>
 function loadMsFont(url) {
@@ -86,7 +87,7 @@ function loadMsFont(url) {
   })().catch((e) => { console.warn('espPanel: the Material Symbols font did not load from', url, e); return false; }));
   return msFonts.get(url);
 }
-const MS_DEFAULT_URL = () => new URL('./material-symbols-outlined.woff2', import.meta.url).href;
+const MS_DEFAULT_URL = () => ASSET_BASE + 'material-symbols/material-symbols-outlined.woff2';
 // a Material Symbol drawn on a size x size canvas in `color`
 async function glyphCanvas(name, size, fontUrl, color = '#000') {
   if (!(await loadMsFont(fontUrl ?? MS_DEFAULT_URL()))) throw new Error('no icon font');
@@ -189,6 +190,44 @@ export function splitEmoji(label) {  // -> { emoji: the leading one or '', label
   const t = label.trimStart(), m = t.match(new RegExp(`^(?:${EMOJI.source})`, 'u'));
   const rest = (m ? t.slice(m[0].length) : label).replace(EMOJI_ALL, '').replace(/\s{2,}/g, ' ').trim();
   return { emoji: m ? m[0] : '', label: m || EMOJI_ALL.test(label) ? rest : label };
+}
+
+// A small picture of a board layout, for an app's ESP settings (a mode tile, a preview next to the choices):
+// the board on the left, the app's window on the right (Fred: "the preview of what it would look like",
+// first drawn by B-spline, made generic 2026-12-21). Pure, returns SVG markup (64 x 40 units).
+//   board: one entry per page on the board, in tab order; several draw a tab strip, one fills the board,
+//          none an empty board. An entry is its glyph: an icon's SVG markup (a whole Lucide <svg>, or its
+//          inner paths), drawn in a 24 x 24 box with Lucide's strokes; '' for none. The first page's shows.
+//   site:  the app's own window as regions, each { x, y, w, h } in a 100 x 100 frame of the window,
+//          plus leaves: true (it leaves the site while linked: a dashed empty box) and fill (a colour;
+//          default light grey). Draw only the regions that matter; none = a plain window.
+//   width: the picture's width in pixels (default 64; height follows).
+// Colours: the board's edge in currentColor (it follows the text, a selected tile's too); its face white,
+// the glyph and current tab dark on it.
+export function layoutPicture({ board = [], site = [], width = 64 } = {}) {
+  const n = board.length, esc = (v) => String(v).replace(/[<>"&]/g, '');
+  const inner = (g) => String(g || '').replace(/^\s*<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
+  const bx = 2, by = 3, bw = 24, bh = 34;  // the board, 3:4 like the real one
+  const ink = '#222';  // on the board's white face, so a selected tile (white text) still shows it
+  let tabs = '';
+  if (n > 1) for (let i = 0; i < n; i++) {
+    const tw = (bw - 4) / n;
+    tabs += `<rect x="${(bx + 2 + i * tw).toFixed(2)}" y="${by + 3}" width="${(tw - 1).toFixed(2)}" height="3" fill="${i === 0 ? ink : '#bbb'}"/>`;
+  }
+  const g = n ? inner(board[0]) : '', gs = 16, gx = bx + (bw - gs) / 2, gy = by + (n > 1 ? 10 : 9);
+  const glyph = g ? `<g transform="translate(${gx} ${gy}) scale(${gs / 24})" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${g}</g>` : '';
+  const sx = 31, sy = 6, sw = 30, sh = 27;  // the app's window
+  const regions = site.map((r) => {
+    const x = sx + 1 + (+r.x || 0) * (sw - 2) / 100, y = sy + 1 + (+r.y || 0) * (sh - 2) / 100;
+    const w = (+r.w || 0) * (sw - 2) / 100, h = (+r.h || 0) * (sh - 2) / 100;
+    const box = `x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"`;
+    return r.leaves ? `<rect ${box} fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="2 1.5"/>`
+      : `<rect ${box} fill="${esc(r.fill || '#d6d6d6')}"/>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="${+width || 64}" height="${((+width || 64) * 40 / 64).toFixed(1)}" aria-hidden="true">`
+    + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="3" fill="#fff" stroke="currentColor" stroke-width="1.5"/>${tabs}${glyph}`
+    + `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="1.5" fill="#fff" stroke="#888"/>${regions}`
+    + `<path d="M28 37h36" stroke="#888" stroke-width="1.5"/></svg>`;
 }
 
 // A picture -> rgba4444 (SPEC 6): a colour thumbnail, size x size, fitted and centred, per pixel two

@@ -247,7 +247,7 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
     tabs: profile.tabs === false ? false : undefined,  // profile.tabs: false: no tab strip, the app moves between pages
     headerSize: profile.headerSize === 'small' ? 'small' : undefined,
     size: typeof profile.size === 'function' ? () => profile.size(get) : profile.size,  // widget size for the whole panel (0.44); a page, row or widget may set its own
-    iconFont: options.iconFont,  // where material-symbols-outlined.woff2 is, if not next to espPanel.js (0.40)
+    iconFont: options.iconFont,  // where material-symbols-outlined.woff2 is, if not on the asset site (0.40)
     assetBase: options.assetBase,  // Fred's asset site (Noto emoji, Lucide by name); default fchabot-assets.pages.dev
     drawers: profile.drawers ? drawersOf(profile.drawers) : undefined,  // drawers on every page (0.41)
     toast: options.toast,  // undefined: the client's own toast; false: none; a function(text): the app's toast
