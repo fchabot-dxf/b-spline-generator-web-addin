@@ -23,10 +23,14 @@ import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/ed
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_IMAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, modePicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { layoutPicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
+import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
+import { LUCIDE_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/lucide-svg.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
-import { editorSelection } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { editorSelection, initLayerStack, refreshEditorStack, stackSequence, THICKEN_LINE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -121,6 +125,21 @@ describe('the declared tables (Fred 2026-12-21)', () => {
   });
 });
 
+describe('the tile pictures: the client\'s layoutPicture (esp32-lab 0cef26c), fed from ESP_CONTENT_TYPES glyph + region', () => {
+  it('each type\'s glyph is its Lucide icon; several types draw a tab strip and the first one\'s glyph; a region off the site is dashed', () => {
+    expect(ESP_CONTENT_TYPES.map((t) => [t.id, UI_ICONS[t.glyph].lucide, t.region])).toEqual([
+      ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'view'],
+      ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
+    const pic = (id) => modePicture(ESP_MODES.find((m) => m.id === id));
+    expect(pic('preview')).toBe(layoutPicture({ board: [uiIconSvg('esp-view3d')], site: [
+      { x: 0, y: 0, w: 100, h: 10 }, { x: 0, y: 18, w: 30, h: 82 }, { x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5' }] }));
+    expect(pic('remote')).toContain(LUCIDE_SVG.list);
+    expect((pic('remote').match(/<rect[^>]*height="3"/g) || []).length).toBe(4); // four tabs
+    const dashed = (id) => (pic(id).match(/stroke-dasharray/g) || []).length;
+    expect([dashed('remote'), dashed('fusionCompact'), dashed('canvas'), dashed('layers')]).toEqual([0, 3, 1, 1]);
+  });
+});
+
 describe('Settings: the mode tiles and the boxes on top, everything else in a closed Advanced fold', () => {
   it('a picker of five mode tiles (the icon grid, each its picture), six rows of two boxes, Advanced closed holding the role, rules, Home, pins, lists, hide switches', async () => {
     await start();
@@ -139,16 +158,53 @@ describe('Settings: the mode tiles and the boxes on top, everything else in a cl
 });
 
 describe('what a device shows: an untouched one, and one with stored settings', () => {
-  it('untouched: Auto (today\'s default, its own name), the Palette\'s types on the board, Panels off the site (the sidebar hides by default), nothing written', async () => {
-    const { s } = await start();
+  // Owner 2026-12-21 ("Auto is too much"; "I'd go with layers"): an untouched device starts in the LAYERS mode, phone and
+  // computer alike; nothing is written until the user changes something
+  for (const [name, phone] of [['a computer', false], ['a phone', true]]) {
+    it(`untouched, on ${name}: the Layers mode (its tile selected), the layer list full screen, nothing written`, async () => {
+      const real = window.matchMedia;
+      window.matchMedia = (q) => ({ matches: phone && /max-width/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
+      try {
+        const { board, s } = await start({ link: true });
+        expect(s.mode).toBe('types');
+        expect(s.content.board).toEqual(['layers']);
+        expect(modeNow()).toBe('layers');
+        expect(tile('layers').classList.contains('active')).toBe(true);
+        expect(boxes()).toEqual({ panels: [false, false], tools: [false, true], layers: [true, false], view3d: [false, true], canvas: [false, true], actions: [false, true] });
+        expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.layers]); // one page: no tab strip
+        expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBeNull();
+        expect(localStorage.getItem(ESP_PANEL_BOARD_KEY)).toBeNull();
+        expect(localStorage.getItem(ESP_PANEL_OVERRIDES_KEY)).toBeNull();
+      } finally { window.matchMedia = real; }
+    });
+  }
+
+  it('untouched and linked: the sidebar stays (the old whole-sidebar default cannot hide it); the 2D editor\'s layer list leaves the site', async () => {
+    await start({ link: true });
+    await tick(CHANGE_WAIT);
+    expect(document.querySelector('.cad-main-content').getAttribute(HIDDEN)).toBeNull();
+    openEditor();
+    await tick(CHANGE_WAIT);
+    expect($('editorLayerStack').getAttribute(HIDDEN)).toBe('gone');
+    expect(document.querySelector('.cad-main-content').getAttribute(HIDDEN)).toBeNull();
+  });
+
+  it('untouched, then a change: the default is written first, so the next start keeps it (a hide switch in Advanced, then Auto)', async () => {
+    let { s } = await start();
+    const tickCanvas = document.querySelector('[data-esp-hide="canvas"]');
+    expect(document.querySelector('[data-esp-hide="layers"]').checked).toBe(true); // Advanced shows the default in force
+    tickCanvas.checked = true; tickCanvas.dispatchEvent(new Event('change'));
+    expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('types');
+    expect(JSON.parse(localStorage.getItem(ESP_PANEL_BOARD_KEY))).toEqual(['layers']);
+    expect(loadOverrides().hideInApp).toEqual({ canvas: true, layers: true });
+    stopEspPanel();
+    ({ s } = await start());
+    expect(s.content.board).toEqual(['layers']);
+    s.setRole('auto'); // Auto stays a role of Advanced's
+    stopEspPanel();
+    ({ s } = await start());
     expect(s.role).toBe('auto');
-    expect(s.mode).toBe('palette'); // a desktop-size window
-    expect(modeNow()).toBe('auto');
-    expect(document.querySelector('#espModeGrid .active')).toBeNull();
-    expect(boxes()).toEqual({ panels: [true, false], tools: [true, true], layers: [true, true], view3d: [true, true], canvas: [false, true], actions: [true, true] });
-    expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBeNull();
-    expect(localStorage.getItem(ESP_PANEL_BOARD_KEY)).toBeNull();
-    expect(localStorage.getItem(ESP_PANEL_OVERRIDES_KEY)).toBeNull();
+    expect(s.mode).toBe('palette');
   });
 
   it('stored Preview role: the 3D preview tile; stored Canvas role with its canvas switch: Canvas; without it: Custom', async () => {
@@ -351,5 +407,99 @@ describe('the board: one tab per type on it; one type fills the board', () => {
       expect(editorSelection().key).toBe('frame');
       expect(opened).toEqual(['openEditor']);
     });
+  });
+});
+
+// Owner 2026-12-21 ("anything that we can click can go in the board"): the board's Layers page (the 2D editor's list) has
+// every click of the editor's list: each row's ⋯ menu (the app's own entries), Rename asked on screen, + Add feature, Move up
+// / Move down (the drag's own path, never past the fixed Wood frame). Only the finger drag stays in the app.
+describe('the board\'s Layers page in 2D: every click of the editor\'s list', () => {
+  const LIST = 'editorLayerStackList';
+  let savedOrder;
+  beforeAll(() => { initLayerStack(); });
+  beforeEach(() => {
+    savedOrder = P.layerOrder;
+    P.layerOrder = undefined;
+    Object.assign(window.svgEditor, { _layers: [{ id: '1', name: 'Alpha', visible: true, carve: true }, { id: '2', name: 'Beta', visible: true, carve: true }],
+      _activeLayer: '1', pushState: vi.fn(), _notifyChange: vi.fn() });
+  });
+  afterEach(() => { P.layerOrder = savedOrder; window.svgEditor._layers = []; window.svgEditor._activeLayer = null; document.querySelectorAll('.context-menu-popover').forEach((n) => n.remove()); });
+  const onBoard = async () => {
+    const { board, s } = await start({ link: true });
+    s.setMode('layers');
+    openEditor();
+    refreshEditorStack();
+    document.dispatchEvent(new CustomEvent('editorLayersChanged')); // the editor says so when its layers change
+    await tick(CHANGE_WAIT);
+    return board;
+  };
+  const rowNamed = (board, label) => board.value(LIST).rows.find((r) => r.label === label);
+  const appMenuLabels = async (rowId) => {
+    $(`edStackMenu_${rowId.slice('edStackRow_'.length)}`).click();
+    await tick(CHANGE_WAIT);
+    return [...document.querySelectorAll('.context-menu-popover .context-menu-row-label')].map((n) => n.textContent);
+  };
+
+  it('each row\'s menu: the app\'s own ⋯ entries (a toggle\'s state in its label); the Wood frame locked; the Thicken line a row', async () => {
+    const board = await onBoard();
+    const alpha = rowNamed(board, 'Alpha');
+    expect(alpha.menu.map((m) => m.label.replace(/: (on|off)$/, ''))).toEqual(await appMenuLabels(alpha.id));
+    expect(alpha.menu.map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
+    expect(alpha.menu.find((m) => m.id === 'stamp').label).toMatch(/: on$/);
+    expect(board.value(LIST).rows[0]).toMatchObject({ label: FRAME_LABELS.wood, locked: true });
+    expect(board.value(LIST).rows.map((r) => r.label)).toContain('Thicken');
+    expect(pageOf(board, TYPE_PAGE_IDS.layers).items.find((it) => it.id === LIST)).toMatchObject({ type: 'list', reorder: true });
+  });
+
+  it('a menu tap does the app\'s action (Lock, Stamp); Rename asks on screen and renames', async () => {
+    const board = await onBoard();
+    const alpha = rowNamed(board, 'Alpha');
+    board.event({ id: LIST, kind: 'menu', row: alpha.id, item: 'lock' });
+    await tick(CHANGE_WAIT);
+    expect(window.svgEditor._layers[0].userLocked).toBe(true);
+    expect(rowNamed(board, 'Alpha').menu.find((m) => m.id === 'lock').label).toBe('Unlock');
+    board.event({ id: LIST, kind: 'menu', row: alpha.id, item: 'stamp' });
+    await tick(CHANGE_WAIT);
+    expect(window.svgEditor._layers[0].carve).toBe(false);
+    const ask = vi.fn(() => 'Gamma');
+    vi.stubGlobal('prompt', ask);
+    board.event({ id: LIST, kind: 'menu', row: alpha.id, item: 'rename' });
+    await tick(CHANGE_WAIT);
+    expect(ask).toHaveBeenCalledWith('Feature name', 'Alpha');
+    expect(window.svgEditor._layers[0].name).toBe('Gamma');
+    expect(rowNamed(board, 'Gamma')).toBeTruthy();
+  });
+
+  it('+ Add feature: the editor\'s type picker as a board picker (its tiles, their pictures); a pick = that tile\'s click', async () => {
+    const board = await onBoard();
+    const add = pageOf(board, TYPE_PAGE_IDS.layers).items.find((it) => it.id === 'editorLayerStackAddGrid');
+    expect(add).toMatchObject({ type: 'select', picker: true });
+    expect(add.options.map((o) => o.id)).toEqual(['brick', 'draw', 'lattice', 'height', 'stl'].map((t) => `editorLayerStackAdd_${t}`));
+    board.event({ id: 'editorLayerStackAddGrid', kind: 'value', value: 'editorLayerStackAdd_brick', final: true });
+    await tick(CHANGE_WAIT);
+    expect(window.svgEditor._layers.some((l) => l.brickKind === 'wall')).toBe(true);
+    expect(board.value(LIST).rows.map((r) => r.label)).toContain('Bricks');
+  });
+
+  it('Move up / Move down: the drag\'s own path (the same stored order); never past the Wood frame', async () => {
+    const board = await onBoard();
+    const before = stackSequence($(LIST));
+    const rows = board.value(LIST).rows, at = rows.findIndex((r) => r.label === 'Alpha');
+    const above = rows[at - 1];
+    expect(above.label).not.toBe(FRAME_LABELS.wood);
+    board.event({ id: LIST, kind: 'reorder', row: rows[at].id, to: at - 1 });
+    await tick(CHANGE_WAIT);
+    // the stamp order a drag of Alpha above its neighbour stores (stackSequence: the display reversed)
+    const shown = [...before].reverse(), i = shown.indexOf('layer:1');
+    [shown[i - 1], shown[i]] = [shown[i], shown[i - 1]];
+    const want = shown.reverse().filter((k) => k !== THICKEN_LINE_KEY);
+    expect(P.layerOrder ?? stackSequence($(LIST)).filter((k) => k !== THICKEN_LINE_KEY)).toEqual(want);
+    expect(stackSequence($(LIST))).not.toEqual(before);
+    // the top draggable row up: past the Wood frame -> refused, nothing changes
+    const now = stackSequence($(LIST)), top = board.value(LIST).rows[1];
+    board.event({ id: LIST, kind: 'reorder', row: top.id, to: 0 });
+    board.event({ id: LIST, kind: 'reorder', row: board.value(LIST).rows[0].id, to: 1 });
+    await tick(CHANGE_WAIT);
+    expect(stackSequence($(LIST))).toEqual(now);
   });
 });

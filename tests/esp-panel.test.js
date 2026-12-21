@@ -18,7 +18,7 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { MOBILE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
 import {
   sectionControls, sectionItems, readControl, writeControl, loadOverrides, saveOverrides, setControlHidden, setControlLabel, moveControl,
-  ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS, setRuleTarget, setPinned, setHome, moveHome,
+  ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS, setRuleTarget, setPinned, setHome, moveHome, setHideInApp,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS,
@@ -416,7 +416,10 @@ describe('(e) the board\'s role', () => {
     expect(resolveEspPanelRole('palette', mediaAt(390))).toBe('palette');
   });
 
+  // a device with stored settings and no role (owner 2026-12-21: an UNTOUCHED one starts in the Layers mode instead,
+  // tests/esp-panel-content.test.js): Auto, as before
   it('the session follows Auto, stores a chosen role per device, and switches at once', () => {
+    saveOverrides(setHideInApp(loadOverrides(), 'sidebar', true));
     const win = { matchMedia: mediaAt(390), localStorage, setTimeout: (...a) => setTimeout(...a), clearTimeout: (t) => clearTimeout(t), setInterval: (...a) => setInterval(...a), clearInterval: (t) => clearInterval(t) };
     const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
     const s = startEspPanel({ preview, container: $('espPanelSettings'), win, storage: localStorage });
