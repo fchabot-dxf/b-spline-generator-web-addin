@@ -750,7 +750,9 @@ describe('turn 197: Stripe hides the shared rows; F35 item 21 Large stones (fiel
     expect(onScreen('brickSharedLayout')).toBe(true);
     for (const id of ['brickSharedSet', 'brickSizeBlock', 'brickGroutWidthRow', 'brickWallSection', 'brickToolHint']) expect(onScreen(id), id).toBe(true);
     expect($('brickTool_wall').classList.contains('active')).toBe(true);
-    $('brickTab_general').click(); // the header OPENS (a second tap keeps it open; its caret folds)
+    $('brickTab_general').click(); // the title folds like the caret (a second tap closes it)
+    expect(onScreen('brickSharedLayout')).toBe(false);
+    $('brickBranch_general').querySelector('.drawer-branch-caret').click();
     expect(onScreen('brickSharedLayout')).toBe(true);
     $('brickBranch_general').querySelector('.drawer-branch-caret').click();
     expect(onScreen('brickSharedLayout')).toBe(false);

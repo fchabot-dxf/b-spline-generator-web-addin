@@ -171,7 +171,8 @@ async function runBlindBudget() {
       const budget = row.budgetMs ?? B.budgetMs, name = `No blind freeze (phone, CPU x${B.cpu}): ${row.name} -- under ${budget} ms before its card`;
       if (row.closeEditor) { await tap('#editorApply'); await sleep(4000); }
       if (row.sidebar) {
-        await tap('#sidebarTab_' + row.sidebar); await sleep(800);
+        if (!(await js(`!!document.getElementById('sidebarTab_${row.sidebar}')?.closest('.sidebar-branch')?.classList.contains('open')`))) await tap('#sidebarTab_' + row.sidebar); // a title tap TOGGLES: open only when closed
+        await sleep(800);
         await js(`(async () => { const root = document.querySelector('.cad-sidebar'); if (!root) return 0; for (const h of root.querySelectorAll('.panel-header.collapsed')) { if (h.getClientRects().length) { h.click(); await new Promise((r) => setTimeout(r, 150)); } } return 1; })()`);
       }
       for (const id of row.preSidebar || []) { await tap('#' + id); await sleep(1500); }

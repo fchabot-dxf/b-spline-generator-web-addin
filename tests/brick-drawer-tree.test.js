@@ -77,6 +77,11 @@ describe('an element branch opens by arming its tool: an accordion in step with 
     expect(activeBrickTab()).toBe('brush');
     head('brush').click();
     expect(open('brush')).toBe(true);
+    head('brush').click(); // armed: the header toggles like the caret
+    expect(open('brush')).toBe(false);
+    expect(activeBrickTab()).toBe('brush');
+    head('brush').click();
+    expect(open('brush')).toBe(true);
   });
   it('an unarmed element branch\'s caret does nothing (its settings follow the armed tool)', () => {
     caret('wall').click();
@@ -146,6 +151,10 @@ describe('General and Layers fold on their own, remembered per device', () => {
     caret('general').click();
     expect(open('general')).toBe(false);
     expect(JSON.parse(localStorage.getItem(BRICK_TREE_OPEN_KEY))).not.toContain('general');
+    head('general').click(); // the title toggles too: closed -> open -> closed
+    expect(open('general')).toBe(true);
+    head('general').click();
+    expect(open('general')).toBe(false);
   });
   it('the Brick start hint keeps its own slot under Generate (no Layers card)', () => {
     expect([...$('brickLayersSlot').children].map((c) => c.id)).toEqual(['brickStartHint']);
