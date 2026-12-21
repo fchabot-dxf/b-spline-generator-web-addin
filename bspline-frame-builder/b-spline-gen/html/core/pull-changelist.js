@@ -77,17 +77,38 @@ export function applyRows(rows, appObj) {
 
 const LAYER_KEY = /^L[^_]+_(.+)$/;
 
+/** The board size a Pull reply declares ({widthIn, heightIn}), or null: only when it carries BOTH. */
+function pulledSize(pullResult) {
+  return Number.isFinite(pullResult.widthIn) && Number.isFinite(pullResult.heightIn)
+    ? { widthIn: pullResult.widthIn, heightIn: pullResult.heightIn } : null;
+}
+
+/** The board and wood frame Fusion's frame sketch now sits on: the app's own (`P`'s size, `frame` = the record
+ *  with every param at its effective value, frame-record.js framePayload), with every size / frame value the reply
+ *  holds written over COPIES through PULL_MAP's own board-size and frame rows (applyRows). The frame SHAPE is fitted
+ *  against these (core/pull-frame-shape.js), so a width or Trim offset changed in Fusion, which the frame follows,
+ *  is that param's own row and never a "beyond the handles" shape edit (live 2026-12-20: widthIn 7 -> 7.5 reported
+ *  every seed curve of an untouched Hourglass as beyond). Pure: neither input is touched. */
+export function pulledFitBasis(pullResult, { P, frame }) {
+  const board = pulledSize(pullResult) || { widthIn: P.widthIn, heightIn: P.heightIn };
+  if (!frame) return { board, frame: null };
+  const fitted = { ...frame, params: { ...(frame.params || {}) } };
+  applyRows(compareScope('frame', pullResult.boardParams || {}, frame), fitted);
+  return { board, frame: fitted };
+}
+
 /** The full change list for one Pull response: { boardRows, layerGroups: [{layerId, layerName, rows}], frameRows,
  *  keptCount, notMappedCount }. `layers` = the board's own lattice OWNER layers only (the caller already knows
- *  which editor layers belong to this board) -- [{ id, name, pattern }]; `frame` = P.frame, or null when this
- *  board has none. A Fusion param PULL_MAP doesn't declare, or one that already matches the app, is COUNTED
- *  (notMappedCount / keptCount), never silently dropped -- the advisor's own REPORT line. */
+ *  which editor layers belong to this board) -- [{ id, name, pattern }]; `frame` = the frame as Send sent it, every
+ *  param at its EFFECTIVE value (frame-record.js framePayload: the record itself keeps only overrides, so a default
+ *  read as "(none)" and showed as a change -- live 2026-12-20), or null when this board has none. A Fusion param
+ *  PULL_MAP doesn't declare, or one that already matches the app, is COUNTED (notMappedCount / keptCount), never
+ *  silently dropped -- the advisor's own REPORT line. */
 export function buildChangeList(pullResult, { P, layers = [], frame = null, frameShape = null, rails = null }) {
   const boardParams = pullResult.boardParams || {};
   // the board's own PULL_MAP rows: the size (only when Fusion sent BOTH) and every other 'board'-scope param Fusion
   // holds (the seed) -- compareScope skips a param Fusion has no value for, so an old file adds no row
-  const sizeKnown = Number.isFinite(pullResult.widthIn) && Number.isFinite(pullResult.heightIn);
-  const boardFusion = { ...(sizeKnown ? { widthIn: pullResult.widthIn, heightIn: pullResult.heightIn } : {}) };
+  const boardFusion = { ...(pulledSize(pullResult) || {}) };
   for (const entry of PULL_MAP) {
     if (entry.scope === 'board' && entry.fusionParam !== 'widthIn' && entry.fusionParam !== 'heightIn') boardFusion[entry.fusionParam] = boardParams[entry.fusionParam];
   }

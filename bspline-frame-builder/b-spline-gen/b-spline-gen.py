@@ -8,7 +8,7 @@ import adsk.core, adsk.fusion, adsk.cam, traceback
 
 # adsk check: removed diagnostic
 
-import os, sys, tempfile, json, re, base64, time, types
+import os, sys, tempfile, json, re, base64, time, types, math  # math: _handle_pull_sketch's arc large-arc test
 from datetime import datetime
 
 # T63 (SE15): the constrained-sketch builder — a sibling module in this
