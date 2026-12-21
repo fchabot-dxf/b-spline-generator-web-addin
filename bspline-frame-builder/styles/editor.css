@@ -112,18 +112,6 @@
     }
 }
 
-#toolSelect .material-symbols-outlined {
-    font-variation-settings: 'FILL' 1; /* Solid Black Cursor */
-}
-
-#toolNode .material-symbols-outlined {
-    font-variation-settings: 'FILL' 0; /* Outline White Cursor */
-}
-
-.tool-btn .material-symbols-outlined {
-    font-size: 20px;
-}
-
 /* SA-MOBILE-4: the rail buttons used to be sized by TWO width-based
    breakpoints that disagreed (38px under max-width:720px, a dead-by-
    specificity 40px under max-width:700px — see SA-MOBILE-5 below).

@@ -12,3 +12,6 @@ place: `core/icons.js` `UI_ICONS` (the app's semantic name -> Lucide file name).
 3. run `node tools/gen_lucide_icons.mjs` (rewrites `core/lucide-svg.js`, the files' drawings as one module the page imports).
 
 `tests/ui-icons.test.js` checks every name resolves to a file here and that `core/lucide-svg.js` matches the files.
+
+Custom icons (a variant of a Lucide icon is its own file here, never a per-use style hack): `hatch.svg`, `mouse-pointer-2-filled.svg`.
+Their first line is `<!-- custom icon: based on lucide <x>, approved by Fred <date>, first used in b-spline -->` instead of the licence line.

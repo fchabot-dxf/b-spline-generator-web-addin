@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { hydrateUiIcons } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { EDITOR_TABS, setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import {
@@ -117,6 +118,7 @@ describe('the Height panel is a collapse tree', () => {
   // one source), declared per HEIGHT_TOOLS row (`iconFrom`); the select marquees are Draw's shapes drawn dashed
   it('the Eraser and the marquee tools wear Draw\'s own icons, from Draw\'s buttons', () => {
     document.body.innerHTML = page().getElementById('editorLayersPanel').outerHTML + page().getElementById('editorHeightPanel').outerHTML;
+    hydrateUiIcons(document); // main.js does this at module start: the rail's Select / Erase icons are UI_ICONS placeholders
     _resetHeightPanelForTests();
     initHeightPanel({});
     const svgOf = (sel) => document.querySelector(sel)?.querySelector('svg');

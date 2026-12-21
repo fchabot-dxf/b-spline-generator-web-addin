@@ -27,6 +27,7 @@
  */
 import { createDrawerTree } from '../main/drawer-tree.js';
 import { el, on } from './dom.js';
+import { uiIconHtml } from '../core/icons.js';
 import { GUIDE_STROKE } from './editor-guides.js';
 import { EDITOR_MOBILE_QUERY as MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY as LANDSCAPE_PHONE_QUERY } from './breakpoints.js'; // the editor's own (phone < 768 px)
 
@@ -511,8 +512,7 @@ const LATTICE_KIND_ICON_TOOLTIPS = {
  *  instant a swatch changes, with zero JS wiring of their own. */
 function _buildLatticeIconSVG(kind) {
   if (kind === 'select') {
-    return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
-      + '<path d="M7 2l12 11.2-5.8.1 3.3 6.7-2.5 1.2-3.3-6.8-3.7 3.6V2z" style="fill: currentColor;" /></svg>';
+    return uiIconHtml('lattice-select', { style: 'font-size:18px' }); // core/icons.js UI_ICONS (Fred 2026-12-21: Lucide mouse-pointer)
   }
   if (kind === 'node') {
     return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'

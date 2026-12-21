@@ -13,6 +13,9 @@ const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bspl
 const DIR = path.join(HTML, 'assets', 'lucide');
 const OUT = path.join(HTML, 'core', 'lucide-svg.js');
 const LICENCE = /^<!-- @license lucide-static v(\d+\.\d+\.\d+) - ISC -->/;
+// a CUSTOM icon (Fred's rule: a variant of a Lucide icon is its own file, e.g. mouse-pointer-2-filled) is drawn in the Lucide look,
+// lives in this same folder, and says so on its first line instead of carrying the lucide-static licence
+const CUSTOM = /^<!-- custom icon: based on lucide [a-z0-9-]+, approved by Fred \d{4}-\d{2}-\d{2}, first used in b-spline -->/;
 // every Lucide file's root: the one look core/icons.js redraws around the body
 const ROOT_ATTRS = ['width="24"', 'height="24"', 'viewBox="0 0 24 24"', 'fill="none"', 'stroke="currentColor"', 'stroke-width="2"',
   'stroke-linecap="round"', 'stroke-linejoin="round"'];
@@ -30,9 +33,11 @@ function main() {
   for (const n of names) {
     const text = readFileSync(path.join(DIR, n), 'utf8');
     const m = text.match(LICENCE);
-    if (!m) throw new Error(`${n}: no lucide-static licence line`);
-    if (version && m[1] !== version) throw new Error(`${n}: version ${m[1]}, the others ${version}`);
-    version = m[1];
+    if (!m && !CUSTOM.test(text)) throw new Error(`${n}: no lucide-static licence line (nor a custom-icon line)`);
+    if (m) {
+      if (version && m[1] !== version) throw new Error(`${n}: version ${m[1]}, the others ${version}`);
+      version = m[1];
+    }
     const root = text.slice(text.indexOf('<svg'), text.indexOf('>', text.indexOf('<svg')));
     for (const a of ROOT_ATTRS) if (!root.includes(a)) throw new Error(`${n}: root lacks ${a}`);
     if (/<script|href|url\(|\son[a-z]+=/i.test(text)) throw new Error(`${n}: a script or an external reference`);

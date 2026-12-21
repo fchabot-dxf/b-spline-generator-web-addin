@@ -7,8 +7,10 @@
  *   { lucide: '<file>' }         a Lucide icon: assets/lucide/<file>.svg (copied from lucide-static, ISC), drawn inline from
  *                                core/lucide-svg.js (tools/gen_lucide_icons.mjs) -- currentColor, sized by the span's
  *                                font-size (1em box), the stroke thickness one CSS variable (--ui-icon-stroke, styles/base.css).
- *   { material: true, ... }      STILL a Material Symbols glyph (the self-hosted font): no Lucide icon clearly means the
- *                                same, so Fred picks from `candidates` (.evidence/lucide-icons/unsure.png, "Material" section).
+ *                                A CUSTOM icon (a variant of a Lucide one; Fred's rule 2026-12-21: its own file, never a per-use
+ *                                style hack) is the same kind of entry: assets/lucide/<name>.svg whose first line is
+ *                                `<!-- custom icon: based on lucide <x>, approved by Fred <date>, first used in b-spline -->`.
+ *   (No Material Symbols glyph is left: the self-hosted icon font is gone, Fred's last picks 2026-12-21.)
  *   { custom: true, source, ... } a HAND-DRAWN icon (not a library file), kept exactly as drawn where `source` says until Fred
  *                                decides (keep / a Lucide candidate / an edit); listed here so the custom ones are easy to find.
  *                                `style`: how it differs from Lucide's (24x24, 2px stroke, round caps, no fill); absent = it
@@ -18,10 +20,8 @@
 import { LUCIDE_SVG } from './lucide-svg.js';
 
 export const UI_ICON_CLASS = 'ui-icon';
-export const MATERIAL_ICON_CLASS = 'material-symbols-outlined';
 
 const L = (lucide) => Object.freeze({ lucide });
-const M = (candidates, recommend) => Object.freeze({ material: true, candidates: Object.freeze(candidates), recommend });
 const D = (source, candidates, recommend, style) => Object.freeze({ custom: true, source, candidates: Object.freeze(candidates), recommend,
   ...(style ? { style } : {}) });
 
@@ -50,10 +50,13 @@ export const UI_ICONS = Object.freeze({
   edit: L('pencil'), // PM_TOOLBAR Rename
   delete: L('trash'), // PM_TOOLBAR Delete
 
-  // ---- still Material: no clear Lucide match, Fred picks ----
-  blur_on: M(['blend', 'droplets', 'waves-horizontal'], 'blend'), // Sculpt: Smooth
-  texture: M(['audio-waveform', 'grip', 'sparkles'], 'audio-waveform'), // Sculpt: Noise
-  folder_off: M(['folder-x', 'folder-open', 'folder-search'], 'folder-open'), // Projects: an empty folder
+  // ---- Fred's last picks (2026-12-20 / 21) ----
+  blur_on: L('blend'), // Sculpt: Smooth
+  texture: L('hatch'), // Sculpt: Noise (a custom icon file: based on lucide slash)
+  'tool-select': L('mouse-pointer'), // rail #toolSelect: the classic arrow, outline
+  'tool-node': L('mouse-pointer-2-filled'), // rail #toolNode: the triangle pointer, filled (a custom file: based on lucide mouse-pointer-2)
+  'tool-shape-lattice': L('hourglass'), // rail #toolShapeLattice
+  'lattice-select': L('mouse-pointer'), // lattice side column: the Select kind (the same arrow as the rail's Select)
 
   // ---- hand-drawn (custom), kept as drawn until Fred decides ----
   'header-send': D('core/header-faces.js SEND_ICON (the phone Send to Fusion face)', ['upload', 'send', 'share'], 'upload', 'stroke 2.2'),
@@ -70,10 +73,7 @@ export const UI_ICONS = Object.freeze({
   'layer-stamp': D('editor/layers.js stampIconSVG', ['box', 'package', 'stamp'], 'box'),
   undo: D(`${RAIL} #editorUndo`, ['undo-2', 'undo', 'rotate-ccw'], 'undo-2', NO_CAPS),
   redo: D(`${RAIL} #editorRedo`, ['redo-2', 'redo', 'rotate-cw'], 'redo-2', NO_CAPS),
-  'tool-select': D(`${RAIL} #toolSelect`, ['mouse-pointer-2', 'mouse-pointer', 'pointer'], 'mouse-pointer-2', 'filled, 0.5 outline'),
-  'tool-node': D(`${RAIL} #toolNode`, ['spline-pointer', 'mouse-pointer', 'pen-tool'], 'spline-pointer', 'white fill, 1.5 stroke'),
   'tool-lattice': D(`${RAIL} #toolLattice`, ['hash', 'grid-3x3', 'fence'], 'keep', NO_CAPS),
-  'tool-shape-lattice': D(`${RAIL} #toolShapeLattice`, ['amphora', 'hourglass', 'shapes'], 'keep', NO_CAPS),
   'tool-cut': D(`${RAIL} #toolCut`, ['scissors', 'scissors-line-dashed', 'slice'], 'scissors', NO_CAPS),
   'tool-stripe': D(`${RAIL} #toolStripe`, ['ellipsis', 'grip-horizontal', 'minus'], 'keep', 'stroke 6, faded line'),
   'tool-pen': D(`${RAIL} #toolDraw`, ['pencil', 'pen', 'pen-line'], 'pencil', NO_CAPS),
@@ -81,13 +81,12 @@ export const UI_ICONS = Object.freeze({
   'tool-line': D(`${RAIL} #toolLine`, ['minus', 'slash', 'pen-line'], 'minus', NO_CAPS),
   'tool-rect': D(`${RAIL} #toolRect`, ['square', 'rectangle-horizontal', 'square-dashed'], 'square', 'drawn at 16 px'),
   'tool-circle': D(`${RAIL} #toolCircle`, ['circle', 'circle-dashed', 'circle-dot'], 'circle', 'drawn at 16 px'),
-  'tool-expand': D(`${RAIL} #toolExpand`, ['expand', 'scaling', 'square-dashed'], 'expand', 'stroke 2.5, no round caps'),
+  'tool-expand': D(`${RAIL} #toolExpand`, ['expand', 'scaling', 'square-dashed'], 'keep', 'stroke 2.5, no round caps'),
   'tool-erase': D(`${RAIL} #toolErase`, ['eraser', 'brush-cleaning', 'delete'], 'eraser', NO_CAPS),
   'tool-fit': D(`${RAIL} #toolFit`, ['scan', 'maximize', 'fullscreen'], 'scan', NO_CAPS),
   'tool-delete': D(`${RAIL} #toolDelete`, ['trash', 'circle-x', 'delete'], 'trash', NO_CAPS),
   'tool-reset-transform': D(`${RAIL} #toolResetTransform`, ['rotate-ccw', 'refresh-ccw', 'undo-2'], 'rotate-ccw', NO_CAPS),
   'tool-flatten-transform': D(`${RAIL} #toolFlattenTransform`, ['grid-2x2', 'layers-2', 'stamp'], 'keep', NO_CAPS),
-  'lattice-select': D("editor/lattice-side-column.js _buildLatticeIconSVG('select')", ['mouse-pointer-2', 'mouse-pointer', 'pointer'], 'mouse-pointer-2', 'filled'),
   'lattice-node': D("editor/lattice-side-column.js _buildLatticeIconSVG('node') (the kind's colour)", ['circle-dot', 'dot', 'circle'], 'keep', 'filled dot'),
   'lattice-rail': D("editor/lattice-side-column.js _buildLatticeIconSVG('rail') (the kind's colours)", ['slash', 'hash', 'grip-vertical'], 'keep'),
   'lattice-tie': D("editor/lattice-side-column.js _buildLatticeIconSVG('tie') (the kind's colours)", ['slash', 'hash', 'grip-vertical'], 'keep'),
@@ -100,7 +99,7 @@ export const UI_ICONS = Object.freeze({
   'brick-frame': D('editor/brick-tool-icons.js BRICK_TOOL_ICONS.frame (miniature)', ['frame', 'square', 'scan'], 'keep', 'filled miniature'),
   'brick-scissors': D('editor/brick-tool-icons.js BRICK_TOOL_ICONS.scissors (glyph + miniature)', ['scissors', 'slice', 'scissors-line-dashed'], 'keep', 'filled miniature'),
   'brick-stripe': D('editor/brick-tool-icons.js BRICK_TOOL_ICONS.stripe (miniature)', ['grip-horizontal', 'ellipsis', 'brick-wall'], 'keep', 'filled miniature'),
-  'style-stroke': D('main/editor-tool-bar.js TOOL_BAR_ICONS.styleStroke', ['square', 'square-dashed', 'pen-line'], 'square', '16 box, stroke 1.6'),
+  'style-stroke': D('main/editor-tool-bar.js TOOL_BAR_ICONS.styleStroke', ['square', 'square-dashed', 'pen-line'], 'keep', '16 box, stroke 1.6'),
   'style-fill': D('main/editor-tool-bar.js TOOL_BAR_ICONS.styleFill', ['paint-bucket', 'square', 'square-dot'], 'keep', 'filled, 16 box'),
   'style-both': D('main/editor-tool-bar.js TOOL_BAR_ICONS.styleBoth', ['square-dot', 'blend', 'paint-bucket'], 'keep', 'tinted fill, 16 box, stroke 1.6'),
   'sel-replace': D('main/editor-tool-bar.js TOOL_BAR_ICONS.selReplace', ['square-dashed', 'scan', 'square'], 'square-dashed', '16 box, stroke 1.6'),
@@ -111,7 +110,7 @@ export const UI_ICONS = Object.freeze({
 });
 
 /** The icon `name` as an inline Lucide <svg> (currentColor, a 1em box through .ui-icon), or null when `name` is not a
- *  Lucide entry (unknown, still Material, or custom). */
+ *  Lucide entry (unknown, or a hand-drawn `custom` one). */
 export function uiIconSvg(name) {
   const e = UI_ICONS[name];
   const body = e && e.lucide ? LUCIDE_SVG[e.lucide] : null;
@@ -121,23 +120,16 @@ export function uiIconSvg(name) {
     + `${body}</svg>`;
 }
 
-/** Fills one placeholder element (its data-ui-icon names the icon): a Lucide entry -> the .ui-icon span holding the svg; a
- *  Material one -> the font's span (its class and ligature text). Returns false for a name with neither. */
+/** Fills one placeholder element (its data-ui-icon names the icon): a Lucide entry -> the .ui-icon span holding the svg.
+ *  Returns false for a name that is not one. */
 export function paintUiIcon(el, name = el && el.dataset && el.dataset.uiIcon) {
   if (!el || !name) return false;
   el.dataset.uiIcon = name;
   const svg = uiIconSvg(name);
   if (svg) {
-    el.classList.remove(MATERIAL_ICON_CLASS);
     el.classList.add(UI_ICON_CLASS);
     el.innerHTML = svg;
     el.setAttribute('aria-hidden', 'true');
-    return true;
-  }
-  if (UI_ICONS[name] && UI_ICONS[name].material) {
-    el.classList.remove(UI_ICON_CLASS);
-    el.classList.add(MATERIAL_ICON_CLASS);
-    el.textContent = name;
     return true;
   }
   return false;
@@ -155,11 +147,8 @@ export function uiIconEl(name, { doc = document, className = '', style = '' } = 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 /** The icon as span markup, for code that builds HTML strings (main/cloud-project-manager.js). */
 export function uiIconHtml(name, { className = '', style = '' } = {}) {
-  const e = UI_ICONS[name];
-  const material = !!(e && e.material);
-  const cls = [material ? MATERIAL_ICON_CLASS : UI_ICON_CLASS, className].filter(Boolean).join(' ');
+  const cls = [UI_ICON_CLASS, className].filter(Boolean).join(' ');
   const attrs = `class="${esc(cls)}" data-ui-icon="${esc(name)}"${style ? ` style="${esc(style)}"` : ''}`;
-  if (material) return `<span ${attrs}>${esc(name)}</span>`;
   return `<span ${attrs} aria-hidden="true">${uiIconSvg(name) || ''}</span>`;
 }
 

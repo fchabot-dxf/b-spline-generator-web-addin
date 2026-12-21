@@ -73,7 +73,6 @@ export const DIAG_PROBES = [
     const open = !!m && m.style.display !== 'none';
     return `${open ? 'open' : 'closed'} / drawer ${dr ? `h${r1(dr.getBoundingClientRect().height)} style.height="${dr.style.height}"` : 'missing'}`;
   } },
-  { label: 'Material Symbols font', get: ({ d }) => (d.fonts && d.fonts.check ? (d.fonts.check('16px "Material Symbols Outlined"') ? 'loaded' : 'NOT loaded') : 'n/a') },
   { label: 'layout mode', get: ({ w }) => (mq(w, MOBILE_QUERY) ? 'phone (drawer)' : mq(w, LANDSCAPE_PHONE_QUERY) ? 'landscape phone' : 'column (desktop)') },
   { label: 'board', get: ({ P: p }) => `${p.widthIn} x ${p.heightIn} in, carveZ ${p.carveZ}, frame template ${(p.frame && p.frame.templateId) || 'none'}` },
   { label: 'last errors', get: () => { const e = diagErrors(); return e.length ? '\n  ' + e.join('\n  ') : 'none'; } },

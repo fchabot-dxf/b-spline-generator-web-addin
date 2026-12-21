@@ -16,7 +16,7 @@ const HEADER_JS = readFileSync('bspline-frame-builder/b-spline-gen/html/main/hea
 
 const LABELS = ['app', 'time', 'userAgent', 'platform', 'devicePixelRatio', 'pointer', 'orientation', 'inner w x h',
   'visualViewport', 'documentElement.clientHeight', '100vh / 100dvh px', 'page scrollTop / scrollHeight', 'header rect',
-  'sidebar scroller', 'editor open / drawer', 'Material Symbols font', 'layout mode', 'board', 'last errors',
+  'sidebar scroller', 'editor open / drawer', 'layout mode', 'board', 'last errors',
   'sidebar panel headers'];
 
 function dom() {

@@ -577,7 +577,7 @@ function renderList() {
   if (folderArr.length === 0 && projects.length === 0) {
     const isRoot = !_currentFolder;
     _fmList.innerHTML = `<div class="pm-empty">
-      ${uiIconHtml(isRoot ? 'inbox' : 'folder_off')}
+      ${isRoot ? uiIconHtml('inbox') : ''}
       <div>${isRoot ? 'No projects yet — tap Save to add one.' : 'This folder is empty.'}</div>
     </div>`;
     return;

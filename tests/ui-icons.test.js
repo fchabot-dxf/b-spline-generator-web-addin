@@ -44,14 +44,13 @@ function usedIconNames() {
 }
 
 describe('every UI icon name resolves', () => {
-  it('each semantic icon name the app uses is a Lucide file on disk (or one of the listed Material picks)', async () => {
+  it('each semantic icon name the app uses is a Lucide file on disk', async () => {
     const { UI_ICONS } = await loadIcons();
     const used = usedIconNames();
     expect(used.size).toBeGreaterThan(15); // the scan really found the app's icons
     const bad = [...used].filter(([n]) => {
       const e = UI_ICONS[n];
       if (!e) return true;
-      if (e.material) return false;
       return !(e.lucide && existsSync(path.join(LUCIDE_DIR, `${e.lucide}.svg`)));
     }).map(([n, f]) => `${n} (${f})`);
     expect(bad).toEqual([]);
@@ -64,7 +63,8 @@ describe('every UI icon name resolves', () => {
     expect(files.sort()).toEqual([...wanted].sort());
     for (const n of files) {
       const t = readFileSync(path.join(LUCIDE_DIR, n), 'utf8');
-      expect(t.startsWith('<!-- @license lucide-static v1.94.0 - ISC -->'), n).toBe(true);
+      const custom = /^<!-- custom icon: based on lucide [a-z0-9-]+, approved by Fred \d{4}-\d{2}-\d{2}, first used in b-spline -->\n/;
+      expect(t.startsWith('<!-- @license lucide-static v1.94.0 - ISC -->') || custom.test(t.replace(/\r\n/g, '\n')), n).toBe(true);
       expect(t, n).not.toMatch(/<script|href|url\(|\son[a-z]+=/i);
     }
     expect(existsSync(path.join(LUCIDE_DIR, 'LICENSE'))).toBe(true);
@@ -80,15 +80,53 @@ describe('every UI icon name resolves', () => {
   });
 });
 
-describe('Material Symbols is left only where Fred still picks', () => {
-  it('no markup uses the material-symbols class except the helper itself, and only the listed names stay on the font', async () => {
+describe('Fred\'s last icon picks (2026-12-20 / 21)', () => {
+  it('no Material Symbols glyph is left: no `material` entry, no font class in any markup or source', async () => {
     const { UI_ICONS } = await loadIcons();
-    const users = SOURCES.filter(({ f, t }) => f !== 'core/icons.js' && (/class(Name)?\s*=\s*["'`][^"'`]*material-symbols-outlined/.test(t)
-      || /classList\.add\([^)]*material-symbols-outlined/.test(t))).map(({ f }) => f);
+    expect(Object.entries(UI_ICONS).filter(([, e]) => e.material).map(([n]) => n)).toEqual([]);
+    const users = SOURCES.filter(({ f, t }) => f !== 'core/noto-emoji.js' && /material-symbols-outlined|Material Symbols Outlined/i.test(t)).map(({ f }) => f);
     expect(users).toEqual([]);
-    const still = Object.entries(UI_ICONS).filter(([, e]) => e.material).map(([n]) => n).sort();
-    expect(still).toEqual(['blur_on', 'folder_off', 'texture']);
-    for (const n of still) expect(UI_ICONS[n].candidates.length, n).toBeGreaterThanOrEqual(2);
+  });
+
+  it('each decided icon resolves to the decided file; folder_off is gone', async () => {
+    const { UI_ICONS } = await loadIcons();
+    expect({
+      texture: UI_ICONS.texture?.lucide, blur_on: UI_ICONS.blur_on?.lucide, 'tool-shape-lattice': UI_ICONS['tool-shape-lattice']?.lucide,
+      'tool-select': UI_ICONS['tool-select']?.lucide, 'lattice-select': UI_ICONS['lattice-select']?.lucide, 'tool-node': UI_ICONS['tool-node']?.lucide,
+    }).toEqual({ texture: 'hatch', blur_on: 'blend', 'tool-shape-lattice': 'hourglass', 'tool-select': 'mouse-pointer',
+      'lattice-select': 'mouse-pointer', 'tool-node': 'mouse-pointer-2-filled' });
+    expect('folder_off' in UI_ICONS).toBe(false);
+    for (const n of ['tool-expand', 'brick-wall', 'style-fill', 'style-stroke', 'style-both']) expect(UI_ICONS[n].recommend, n).toBe('keep');
+  });
+
+  it('the custom files carry their header line and the drawn paths (hatch, filled pointer); the filled one fills its path', () => {
+    const hatch = readFileSync(path.join(LUCIDE_DIR, 'hatch.svg'), 'utf8');
+    expect(hatch.split(/\r?\n/)[0]).toBe('<!-- custom icon: based on lucide slash, approved by Fred 2026-12-20, first used in b-spline -->');
+    for (const d of ['M3 9 9 3', 'M3 15 15 3', 'M3 21 21 3', 'M9 21 21 9', 'M15 21 21 15']) expect(hatch).toContain(`d="${d}"`);
+    const f = readFileSync(path.join(LUCIDE_DIR, 'mouse-pointer-2-filled.svg'), 'utf8');
+    expect(f.split(/\r?\n/)[0]).toBe('<!-- custom icon: based on lucide mouse-pointer-2, approved by Fred 2026-12-21, first used in b-spline -->');
+    expect(f).toMatch(/<path [^>]*fill="currentColor"/);
+  });
+
+  it('the rail buttons and the lattice Select kind draw through UI_ICONS (no hand-built svg)', async () => {
+    const { hydrateUiIcons } = await loadIcons();
+    const html = readFileSync(path.join(HTML_DIR, 'bspline_gen_palette.html'), 'utf8');
+    document.body.innerHTML = html.slice(html.indexOf('<body'), html.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
+    hydrateUiIcons(document);
+    const cls = (id) => document.querySelector(`#${id} svg`)?.getAttribute('class');
+    expect(cls('toolSelect')).toContain('lucide-mouse-pointer');
+    expect(cls('toolSelect')).not.toContain('pointer-2');
+    expect(cls('toolNode')).toContain('lucide-mouse-pointer-2-filled');
+    expect(cls('toolShapeLattice')).toContain('lucide-hourglass');
+    expect(document.querySelector('#toolNode svg path').getAttribute('fill')).toBe('currentColor');
+    const col = readFileSync(path.join(HTML_DIR, 'editor/lattice-side-column.js'), 'utf8');
+    expect(col).toContain("uiIconHtml('lattice-select'");
+  });
+
+  it('the Projects empty folder shows text only (no icon); the root empty state keeps its inbox', () => {
+    const s = readFileSync(path.join(HTML_DIR, 'main/cloud-project-manager.js'), 'utf8');
+    expect(s).not.toContain('folder_off');
+    expect(s).toContain("${isRoot ? uiIconHtml('inbox') : ''}");
   });
 
   it('the custom (hand-drawn) entries name a source that exists and holds that drawing', async () => {
@@ -119,20 +157,19 @@ describe('the helper draws an inline svg in the text colour', () => {
     expect(root.getAttribute('viewBox')).toBe('0 0 24 24');
     expect(root.getAttribute('style')).toBeNull();
     expect(svg).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
-    expect(uiIconSvg('blur_on')).toBeNull(); // still Material
+    expect(uiIconSvg('blur_on')).toContain('lucide-blend');
     expect(uiIconSvg('no-such-icon')).toBeNull();
   });
 
-  it('the palette placeholders paint: a Lucide span holds the svg, a Material pick becomes the font span', async () => {
+  it('the palette placeholders paint: a Lucide span holds the svg, an unknown name stays empty', async () => {
     const { hydrateUiIcons } = await loadIcons();
-    document.body.innerHTML = '<span id="a" data-ui-icon="close" style="font-size:16px"></span><span id="b" data-ui-icon="blur_on"></span>';
-    expect(hydrateUiIcons(document)).toBe(2);
+    document.body.innerHTML = '<span id="a" data-ui-icon="close" style="font-size:16px"></span><span id="b" data-ui-icon="no-such-icon"></span>';
+    expect(hydrateUiIcons(document)).toBe(1);
     const a = document.getElementById('a'), b = document.getElementById('b');
     expect(a.classList.contains('ui-icon')).toBe(true);
     expect(a.querySelector('svg').getAttribute('stroke')).toBe('currentColor');
     expect(a.style.fontSize).toBe('16px'); // the old size stays the box
-    expect(b.classList.contains('material-symbols-outlined')).toBe(true);
-    expect(b.textContent).toBe('blur_on');
+    expect(b.firstChild).toBeNull();
   });
 
   it('the sculpt tools and the Projects window carry placeholders, not ligature words', () => {
