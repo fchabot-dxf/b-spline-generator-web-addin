@@ -121,7 +121,7 @@ export function initSidebarTabs(doc = document) {
     label.className = 'sidebar-branch-label';
     label.id = `sidebarTab_${t.id}`; // the former tab's id: open + scroll
     label.textContent = t.label;
-    label.addEventListener('click', () => setSidebarTab(t.id));
+    label.addEventListener('click', () => toggleSidebarBranch(t.id)); // the title folds like the caret (setSidebarTab stays open-only for code)
     head.append(caret, label);
     const body = doc.createElement('div');
     body.className = 'sidebar-branch-body';
@@ -205,7 +205,7 @@ export function toggleSidebarBranch(id) {
   setOpen(id, !_state.open.includes(id));
 }
 
-/** A branch's label (the former tab, sidebarTab_<id>): that branch opens -- never folds -- and scrolls into view. A
+/** Code's way to a branch (aliases, scroll-to-section, job timeline; NOT the label tap, which toggles): that branch opens -- never folds -- and scrolls into view. A
  *  retired id (SIDEBAR_TAB_ALIASES) opens the branch it became and scrolls to its group. */
 export function setSidebarTab(id) {
   const alias = SIDEBAR_TAB_ALIASES[id], tab = branchOf(id);

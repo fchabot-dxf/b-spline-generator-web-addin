@@ -93,17 +93,23 @@ describe('phase 5: the main sidebar tree', () => {
     expect(shown()).toEqual([...SURFACE, ...LAYERS, ...OUTPUT]);
   });
 
-  it('a branch label (the former tab id) opens its branch and scrolls to it -- a second tap never folds it', () => {
+  it('a branch label (the former tab id) toggles like the caret; setSidebarTab (code) only ever opens and scrolls', () => {
     initSidebarTabs();
     toggleSidebarBranch('surface');
+    if (!shown().includes('panel-stl')) toggleSidebarBranch('surface');
+    expect(shown()).toContain('panel-stl');
+    $('sidebarTab_surface').click(); // open -> closed
+    expect(shown()).not.toContain('panel-stl');
+    $('sidebarTab_surface').click(); // closed -> open
+    expect(shown()).toContain('panel-stl');
     const head = document.querySelector('[data-branch="surface"] .sidebar-branch-head');
     head.scrollIntoView = vi.fn();
-    $('sidebarTab_surface').click();
+    setSidebarTab('surface'); // programmatic: an open branch stays open
     expect(shown()).toContain('panel-stl');
     expect(head.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
-    $('sidebarTab_surface').click();
+    toggleSidebarBranch('surface');
+    setSidebarTab('surface'); // a folded one opens
     expect(shown()).toContain('panel-stl');
-    expect(head.scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
   it('the retired Decor id: setSidebarTab("decor") opens Surface (its 2D editor group is gone); no element carries it', () => {

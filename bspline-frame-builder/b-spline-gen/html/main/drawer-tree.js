@@ -97,9 +97,9 @@ export function createDrawerTree({ id, branches, openKey, defaultOpen = [], bran
         shell.append(head, body);
         root.appendChild(shell);
         for (const h of b.hosts) { const el = doc.getElementById(h); if (el) body.appendChild(el); else missing.push(h); }
-        // the caret folds / unfolds; the rest of the header OPENS (a tool branch: by arming its tool)
+        // the caret and the header both fold / unfold; a tool branch whose tool is not armed is OPENED by arming it
         caret.addEventListener('click', (e) => { e.stopPropagation(); tree.toggle(b.id); });
-        head.addEventListener('click', () => { if (b.armsTool && state.armed !== b.armsTool) onArm(b.armsTool); else tree.open(b.id); });
+        head.addEventListener('click', () => { if (b.armsTool && state.armed !== b.armsTool) onArm(b.armsTool); else tree.toggle(b.id); });
       }
       tree.sync(state.armed);
       return missing;

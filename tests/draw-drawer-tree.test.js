@@ -74,4 +74,16 @@ describe('the Draw tree', () => {
     setEditorTab('artwork');
     expect($('drawDrawerTree').style.display).toBe('');
   });
+
+  it('a header tap toggles like the caret (open -> closed -> open); tree.open (code) stays open-only', async () => {
+    const { DRAW_TREE } = await import('../bspline-frame-builder/b-spline-gen/html/main/draw-tree.js');
+    const head = branch('layers').querySelector('.drawer-branch-head');
+    expect(open('layers')).toBe(true);
+    head.click();
+    expect(open('layers')).toBe(false);
+    head.click();
+    expect(open('layers')).toBe(true);
+    DRAW_TREE.open('layers');
+    expect(open('layers')).toBe(true);
+  });
 });
