@@ -363,7 +363,7 @@ const _degenerateArcSeed = (F, p0, p1, nudge = PIN_AXIS_NUDGE_IN) => {
   return { s, m, t, radius };
 };
 
-export function frameSeedGeometry(tpl, prof, W, H) {
+export function frameSeedGeometry(tpl, prof, W, H, record = null) {
   const F = (p) => [p.x - W / 2, H / 2 - p.y];
   const at = (a, t) => ({ x: a.cx + a.rx * Math.cos(a.theta1 + a.dTheta * t), y: a.cy + a.rx * Math.sin(a.theta1 + a.dTheta * t) });
   const out = {};
@@ -415,6 +415,105 @@ export function frameSeedGeometry(tpl, prof, W, H) {
       // disagree (see `_degenerateArcSeed`'s own doc comment for why that matters).
       out[e.id] = { radius: p.type === 'A' ? p.rx : _degenerateArcSeed(F, p.p0, p.p1).radius };
     }
+  }
+  // frame-holds-shape: with the frame `record`, the template's declared HOLDS ride along (frameHoldSeeds below)
+  if (record) Object.assign(out, frameHoldSeeds(tpl, prof, W, H, record));
+  return out;
+}
+
+/**
+ * frame-holds-shape (MEASURED live 2026-12-20, T1 7x9, Send, then widthIn 7 -> 7.5 in Fusion): the seeds put the
+ * shape outline in place but nothing held it there -- p02_09 deletes the seed radii and no other dimension exists, so
+ * Fusion's re-solve bent the frame (corner radii 0.625 -> 0.79, waist 0.68 -> 0.55, new 0.03 / 0.04 in offset arcs)
+ * where the app keeps the radii and moves the waist. A template's declared `holds` (template_data.py FRAME_HOLDS) are
+ * one sketch dimension per free shape value; each is sent as the Fusion EXPRESSION, in the board's own widthIn /
+ * heightIn / boundingboxoffset, of the rule the app lays that value by (FRAME_HOLD_FOLLOWS), so a later size change
+ * re-lays the frame the way the app would. fb_engine/seed_geometry.py adds them as dimensions.
+ *
+ * A seeded handle (record.seeds) is a fraction of its basis (the app scales it with the board); an unseeded one is
+ * the fitted shape model's own hw/hh line; a bound one is its template param (a user parameter, kept). The waist
+ * reach from the model is the model's own tangency root (paramsFromShapeModel), the root picked at this size.
+ *
+ * Exact at the sent size: a hold whose expression does not reproduce, at this board, the seeded primitive it
+ * measures (`measure`, read off `prim`) -- e.g. the app clamped that value into its range -- is not sent; that value
+ * stays free, as before. Pure.
+ */
+const HOLD_HW = '(widthIn / 2 - boundingboxoffset)';
+const HOLD_HH = '(heightIn / 2 - boundingboxoffset)';
+const HOLD_EXACT_IN = 1e-6;
+const _holdNum = (x) => { const s = (+x).toFixed(12).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
+/** a*hw + b*hh + c (inches), as Fusion text + its value at (hw, hh). */
+function _holdLine(a = 0, b = 0, c = 0) {
+  let text = '';
+  const term = (k, e) => {
+    if (!k) return;
+    const mag = e ? (Math.abs(k) === 1 ? e : `${_holdNum(Math.abs(k))} * ${e}`) : `${_holdNum(Math.abs(k))} in`;
+    text += text ? (k < 0 ? ` - ${mag}` : ` + ${mag}`) : (k < 0 ? `-${mag}` : mag);
+  };
+  term(a, HOLD_HW); term(b, HOLD_HH); term(c, null);
+  return { text: `(${text || '0 in'})`, at: (hw, hh) => a * hw + b * hh + c };
+}
+const _holdSum = (p, q, sign = 1) => (p && q
+  ? { text: `(${p.text} ${sign < 0 ? '-' : '+'} ${q.text})`, at: (w, h) => p.at(w, h) + sign * q.at(w, h) } : null);
+/** paramsFromShapeModel's depth: S -/+ sqrt(max(0, S^2 - N^2)), max(0, x) written (x + abs(x)) / 2 (Fusion has no
+ *  min/max: template_11 p02_02_loop.py, measured live); the root is the one the model picks at (hw, hh). */
+function _holdModelDepth(S, N, fitted, hw, hh) {
+  if (!S || !N || !fitted) return null;
+  const rad = (w, h) => S.at(w, h) ** 2 - N.at(w, h) ** 2;
+  const disc0 = Math.sqrt(Math.max(0, rad(hw, hh)));
+  const sign = Math.abs(S.at(hw, hh) - disc0 - fitted.at(hw, hh)) <= Math.abs(S.at(hw, hh) + disc0 - fitted.at(hw, hh)) ? -1 : 1;
+  const r = `(${S.text} * ${S.text} - ${N.text} * ${N.text})`;
+  return { text: `(${S.text} ${sign < 0 ? '-' : '+'} sqrt((${r} + abs(${r})) / 2))`,
+    at: (w, h) => S.at(w, h) + sign * Math.sqrt(Math.max(0, rad(w, h))) };
+}
+/** How each held value follows the board, per silhouette preset: (ctx) -> expression | null. */
+export const FRAME_HOLD_FOLLOWS = {
+  hourglass: {
+    cornerRadiusTop: (c) => c.handle('cornerRadiusTop', c.feature('cornerRTop') || c.feature('cornerR')),
+    cornerRadiusBottom: (c) => c.handle('cornerRadiusBottom', c.feature('cornerRBottom') || c.feature('cornerR')),
+    waistRadius: (c) => c.handle('waistRadius', c.feature('waistR')),
+    // the waist centre's x = hw - depth + waist radius (hourglassConstruction's waistCx)
+    waistCenterX: (c) => _holdSum(_holdSum(_holdLine(1, 0), c.follow('waistRadius')), c.depth(), -1),
+    // the waist centre below the top of the safe zone = hh + waistCenterY (y down)
+    waistDrop: (c) => _holdSum(_holdLine(0, 1), c.handle('waistCenterY', c.feature('waistCy'))),
+  },
+};
+const _HOLD_MEASURE = {
+  radius: (p) => (p.type === 'A' ? p.rx : NaN),
+  centerX: (p, W) => (p.type === 'A' ? Math.abs(p.cx - W / 2) : NaN),
+  centerDrop: (p, W, H, hh) => (p.type === 'A' ? hh - (H / 2 - p.cy) : NaN),
+};
+export function frameHoldSeeds(tpl, prof, W, H, record) {
+  const follows = FRAME_HOLD_FOLLOWS[tpl && tpl.silhouettePreset];
+  const holds = (tpl && tpl.holds) || [];
+  if (!follows || !holds.length || !prof) return {};
+  const hw = prof.region.w / 2, hh = prof.region.h / 2;
+  const table = new Map(frameHandleTable(tpl).map((h) => [h.key, h]));
+  const seeded = shapeParamOverrides(tpl, record, prof.region);
+  const model = (tpl.shapeModel && tpl.shapeModel.features) || {};
+  const ctx = {
+    feature: (name) => { const f = model[name]; return f ? _holdLine(f.hw || 0, f.hh || 0, f.const || 0) : null; },
+    handle: (key, fromModel) => {
+      const h = table.get(key);
+      if (!h || !(key in seeded)) return fromModel || null;
+      if (h.binding && h.binding.param) { const v = record.params[h.binding.param]; return { text: h.binding.param, at: () => v }; }
+      const frac = seeded[key];
+      return h.basis === 'hw' ? _holdLine(frac, 0) : h.basis === 'hh' ? _holdLine(0, frac) : h.basis === 'h' ? _holdLine(0, 2 * frac) : null;
+    },
+    follow: (q) => follows[q](ctx),
+    depth: () => {
+      if (model.waistOpeningFtIn) return ctx.handle('waistReach', null); // T18's size clamp: no expression for it
+      const S = _holdSum(ctx.feature('cornerR'), ctx.feature('waistR'));
+      return ctx.handle('waistReach', _holdModelDepth(S, ctx.feature('notch'), ctx.feature('depth'), hw, hh));
+    },
+  };
+  const out = {};
+  for (const hold of holds) {
+    const rule = follows[hold.follows], measure = _HOLD_MEASURE[hold.measure], p = prof.primitives[hold.prim];
+    const e = rule && measure && p ? rule(ctx) : null;
+    if (!e) continue;
+    const want = measure(p, W, H, hh);
+    if (Number.isFinite(want) && Math.abs(e.at(hw, hh) - want) <= HOLD_EXACT_IN) out[hold.id] = { expression: e.text };
   }
   return out;
 }

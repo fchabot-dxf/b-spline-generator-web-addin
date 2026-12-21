@@ -173,6 +173,33 @@ FRAME_SEED_MAP = [
     {"id": "seed_rad_waist_L",    "kind": "radius", "prim": 8},
     {"id": "seed_rad_shoulder_L", "kind": "radius", "prim": 9},
 ]
+# frame-holds-shape (MEASURED live 2026-12-20, 7x9, Send, then only widthIn 7 -> 7.5 in Fusion): the frame bent
+# (corner radii 0.625 -> 0.79, waist 0.68 -> 0.55, new 0.03 / 0.04 in arcs in the offset) because the seeds put
+# sketch 2 in place and nothing held it: p02_09 deletes the seed radii and no other dimension exists, so the right
+# side keeps 5 free values, one per handle (shoulder / waist / hip radius, the waist centre's x and y). The left is
+# tied to the right (shared + Equal pins, tangency: the reason hip_equal over-constrained, p02_11), so it has none.
+# The HOLDS: one dimension per free value, on the right only. The app sends each one's Fusion expression (the rule
+# it lays that value by at any board size, editor/frame-handles.js FRAME_HOLD_FOLLOWS); fb_engine/seed_geometry.py
+# adds them at the end of the sketch, after the welds and the symmetry. A Send without them (an older palette, the
+# literal Sketch Builder build, the goldens) is exactly as before.
+#   follows: the app rule (FRAME_HOLD_FOLLOWS key)    measure: what the dimension reads off the primitive `prim`
+#   dim:     the dimension step (fb_engine/dimensions.py), named `id` (dim_* like dim_width / dim_height)
+FRAME_HOLDS = [
+    {"id": "dim_rad_shoulder_R", "sketch": "2_shape_outline", "prim": 1, "measure": "radius",
+     "follows": "cornerRadiusTop", "dim": {"Type": "Radius", "Target": "arc_shoulder_R"}},
+    {"id": "dim_rad_waist_R", "sketch": "2_shape_outline", "prim": 2, "measure": "radius",
+     "follows": "waistRadius", "dim": {"Type": "Radius", "Target": "arc_waist_R"}},
+    {"id": "dim_rad_hip_R", "sketch": "2_shape_outline", "prim": 3, "measure": "radius",
+     "follows": "cornerRadiusBottom", "dim": {"Type": "Radius", "Target": "arc_hip_R"}},
+    # the waist centre (= skel_waist_pin_R:E, p02_06): its x is the pin's length from the Y axis ...
+    {"id": "dim_waist_x_R", "sketch": "2_shape_outline", "prim": 2, "measure": "centerX", "follows": "waistCenterX",
+     "dim": {"Type": "HorizontalDistance", "Targets": ["skel_waist_pin_R:S", "skel_waist_pin_R:E"],
+             "Orientation": "Horizontal"}},
+    # ... its y is measured down from the safe zone's top corner (always > 0: a Y-axis distance flips at 0)
+    {"id": "dim_waist_y_R", "sketch": "2_shape_outline", "prim": 2, "measure": "centerDrop", "follows": "waistDrop",
+     "dim": {"Type": "VerticalDistance", "Targets": ["proj_off_corner_TR", "skel_waist_pin_R:E"],
+             "Orientation": "Vertical"}},
+]
 FRAME_FEATURES = COMMON_FRAME_FEATURES
 # F8: this template's app shape is a MODEL fitted from the recorded Fusion
 # goldens (fb_engine/frame_shape_fit.py, run by tools/gen_frame_defs.py);
@@ -217,5 +244,6 @@ def get_template_logic(ui_data=None):
             "handles": [dict(h) for h in FRAME_HANDLES],
             "handleMigrations": {k: list(v) for k, v in FRAME_HANDLE_MIGRATIONS.items()},
             "seedMap": [dict(e) for e in FRAME_SEED_MAP],
+            "holds": [dict(h, dim=dict(h["dim"])) for h in FRAME_HOLDS],
         },
     }

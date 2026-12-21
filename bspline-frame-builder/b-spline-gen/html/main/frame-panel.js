@@ -433,7 +433,8 @@ export function frameSendPayload() {
   // own default), so this needs no per-template branching: every template's own declared seedMap
   // already covers its default shape, not just a dragged one.
   const prof = frameCutProfile(FRAME_DEFS, rec, { widthIn: P.widthIn, heightIn: P.heightIn });
-  payload.seedGeometry = frameSeedGeometry(findFrameTemplate(FRAME_DEFS, rec.templateId), prof, P.widthIn, P.heightIn);
+  // frame-holds-shape: with the record, the template's declared holds too (the shape follows a later size change)
+  payload.seedGeometry = frameSeedGeometry(findFrameTemplate(FRAME_DEFS, rec.templateId), prof, P.widthIn, P.heightIn, rec);
   return payload;
 }
 
