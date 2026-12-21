@@ -1349,14 +1349,16 @@ export async function runRowMenu(key, sub, id, askText) {
   refreshEditorStack();
   return true;
 }
-/** A main row (a feature, the Thicken line) moved one place elsewhere (the board's Move up / Move down): the drag's own
- *  path -- the card moves among the draggable cards ([data-stack-key]; never past a fixed row, which no drop passes
- *  either), then stackSequence + applyStackDrop, one undo step. `dir` -1 = up. null = no such move (nothing changes). */
-export async function moveStackRow(key, dir, listEl = byId(STACK_VIEWS.editor.list)) {
+/** The main rows (the features, the Thicken line) put in a new order elsewhere (the board's Move up / Move down and its
+ *  finger drag): the drag's own path -- the draggable cards ([data-stack-key]: never a fixed row, which no drop passes
+ *  either) take `displayKeys`' order (top first, as shown), then stackSequence + applyStackDrop, one undo step. null = not
+ *  the same rows, or the same order (nothing changes). */
+export async function placeStackRows(displayKeys, listEl = byId(STACK_VIEWS.editor.list)) {
   const cards = listEl ? [...listEl.children].filter((c) => c.dataset.stackKey) : [];
-  const i = cards.findIndex((c) => c.dataset.stackKey === key), j = i + (dir < 0 ? -1 : 1);
-  if (i < 0 || j < 0 || j >= cards.length) { refreshEditorStack(); return null; }
-  listEl.insertBefore(cards[i], dir < 0 ? cards[j] : cards[j].nextSibling);
+  const now = cards.map((c) => c.dataset.stackKey);
+  if (displayKeys.length !== now.length || !now.every((k) => displayKeys.includes(k)) || displayKeys.every((k, i) => k === now[i])) { refreshEditorStack(); return null; }
+  const end = cards[cards.length - 1].nextSibling; // the draggable cards are the list's last ones (the fixed rows on top)
+  for (const k of displayKeys) listEl.insertBefore(cards[now.indexOf(k)], end);
   _lastSig = null; // as a drag's finish: the next refresh rebuilds the cards in the stack's order
   return applyStackDrop(stackSequence(listEl));
 }

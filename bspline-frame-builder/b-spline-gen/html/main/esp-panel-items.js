@@ -39,7 +39,7 @@ import { isIconSelect, iconSelectOptions, pickIconSelect, isIconGrid } from './i
 import { HELD_MODIFIERS, setHeldModifiers } from '../core/held-modifiers.js';
 import { ESP_HOME_ACTIONS } from './esp-panel-menu.js';
 import { emojiText } from '../core/noto-emoji.js';
-import { rowMenuOf, runRowMenu, moveStackRow, rowMenuItems, rowSubject, stackItems } from './layer-stack.js';
+import { rowMenuOf, runRowMenu, placeStackRows, rowMenuItems, rowSubject, stackItems } from './layer-stack.js';
 
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
 export const ESP_PANEL_OVERRIDES_VERSION = 4;
@@ -128,6 +128,36 @@ export const askText = (label, now = '') => Promise.resolve(globalThis.prompt?.(
 const layerRows = (list) => [...list.querySelectorAll('[data-ed-select], .ed-stack-line .ed-stack-name')];
 const rowKeyOf = (pick) => ({ key: pick.dataset.edSelect ?? pick.closest('[data-stack-key]')?.dataset.stackKey ?? null, sub: pick.dataset.edSub ?? null });
 const boardMenuLabel = (m) => (m.on === undefined ? m.label : `${m.label}: ${m.on ? 'on' : 'off'}`);
+const indentOf = (pick) => (pick.closest('.ed-stack-sub') ? 1 : 0);
+const isFixedRow = (pick) => !!pick.closest('[data-stack-fixed]');
+/** The board's reorder (SPEC: Move up / Move down, and the finger drag): row `at` -- with its deeper rows, a feature's inner
+ *  layers -- lands at index `to` of the new order. A main row: the main rows' new order through the drag's own path
+ *  (placeStackRows); an inner row: its own Move up / Move down entries, step by step, inside its feature. Refused (null,
+ *  nothing changes): a fixed row, a row put above one, an inner row taken out of its feature. */
+function reorderLayerRow(picks, at, to) {
+  const pick = picks[at];
+  let end = at + 1;
+  while (end < picks.length && indentOf(picks[end]) > indentOf(pick)) end++;
+  const block = picks.slice(at, end), rest = [...picks.slice(0, at), ...picks.slice(end)];
+  const t = Math.max(0, Math.min(rest.length, Math.round(to)));
+  const order = [...rest.slice(0, t), ...block, ...rest.slice(t)];
+  if (isFixedRow(pick) || order.every((p, i) => p === picks[i])) return null;
+  const firstFree = order.findIndex((p) => !isFixedRow(p));
+  if (order.slice(firstFree).some(isFixedRow)) return null; // the fixed rows stay on top (the drag passes none either)
+  const { key, sub } = rowKeyOf(pick);
+  if (sub == null) return placeStackRows(order.filter((p) => indentOf(p) === 0 && !isFixedRow(p)).map((p) => rowKeyOf(p).key));
+  const sibs = (list) => list.filter((p) => indentOf(p) > 0 && rowKeyOf(p).key === key);
+  const head = order.slice(0, order.indexOf(pick)).reverse().find((p) => indentOf(p) === 0);
+  if (!head || rowKeyOf(head).key !== key) return null; // out of its feature
+  const steps = sibs(order).indexOf(pick) - sibs(picks).indexOf(pick), id = steps < 0 ? 'up' : 'down';
+  return (async () => {
+    for (let n = 0; n < Math.abs(steps); n++) {
+      if (!rowMenuItems(rowSubject(stackItems().find((i) => i.key === key), sub)).some((m) => m.id === id)) break;
+      await runRowMenu(key, sub, id, askText);
+    }
+    return true;
+  })();
+}
 /** A row's eye (EDITOR_ROW_EYE): the button beside its pick button. */
 const layerEye = (pick) => (pick.closest('.ed-stack-sub, .layer-card-head') || pick.parentElement)?.querySelector(':scope > [data-ed-eye]') || null;
 function readLayerList(list) {
@@ -227,13 +257,7 @@ export const CONTROL_WIDGETS = Object.freeze([
       if (ev.kind === 'select') { if (pick.dataset.edSelect != null) pick.click(); }
       else if (ev.kind === 'toggle') { const eye = layerEye(pick); if (eye && (eye.getAttribute('aria-pressed') === 'true') !== !!ev.value) eye.click(); }
       else if (ev.kind === 'menu') return runRowMenu(key, sub, String(ev.item), askText);
-      else if (ev.kind === 'reorder' && Number.isFinite(+ev.to) && +ev.to !== at) {
-        const dir = +ev.to < at ? -1 : 1;
-        if (pick.closest('[data-stack-fixed]')) return null; // a fixed row: refused (the rows go out again unchanged)
-        // an inner row: its own Move up / Move down (EDITOR_ROW_MENU 'up' / 'down', where it can move); a main row: the drag's
-        if (sub != null) return rowMenuItems(rowSubject(stackItems().find((i) => i.key === key), sub)).some((m) => m.id === (dir < 0 ? 'up' : 'down')) ? runRowMenu(key, sub, dir < 0 ? 'up' : 'down', askText) : null;
-        return moveStackRow(key, dir);
-      }
+      else if (ev.kind === 'reorder' && Number.isFinite(+ev.to)) return reorderLayerRow(rows, at, +ev.to);
     } }),
 ]);
 const ruleOf = (el) => {

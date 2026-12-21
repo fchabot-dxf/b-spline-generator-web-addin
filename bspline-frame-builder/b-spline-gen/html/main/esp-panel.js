@@ -314,7 +314,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** DECLARED: what each item action does (the items carry the action name). */
   const RUN = Object.freeze({
     'preview.tap': (ev) => onPreviewTap(ev),
-    [ESP_CONTROL_ACTION]: (ev) => { const r = actControl(controlKeyOf(ev.id), ev, doc); if (r?.then) r.then(nudge); return r; }, // a pinned item's id names its control; an act done later: the board looks again then
+    [ESP_CONTROL_ACTION]: (ev) => onControl(ev), // a pinned item's id names its control
     [MENU_ACTION]: (ev) => onMenu(ev),
     [HOME_ACTION]: (ev) => runHome(ev, doc),
     [CANVAS_ACTION]: (ev) => strokes.onEvent(ev),
@@ -607,6 +607,16 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const typesNow = () => (mode === 'types' ? (boardSet ?? []) : []);
   const boardTypesNow = () => orderTypes(roleTypes(mode || resolveEspPanelRole(role, win.matchMedia?.bind(win))));
   const typeTab = (id) => ESP_CONTENT_TYPES.find((t) => t.id === id).tab;
+  /** A board event into its control (main/esp-panel-items.js actControl); an act done later: the board looks again then. A
+   *  list's reorder is always answered with its rows (the board shows its own new order only briefly, then the old one):
+   *  rows unchanged (a refused move) go out again with the whole layout (the client resends only what changed). */
+  function onControl(ev) {
+    const key = controlKeyOf(ev.id), was = ev.kind === 'reorder' ? JSON.stringify(sessionGet(key)) : null;
+    const answer = () => { if (was !== null && JSON.stringify(sessionGet(key)) === was) link?.refresh?.(); else nudge(); };
+    const r = actControl(key, ev, doc);
+    if (r?.then) r.then(answer); else if (was !== null) answer();
+    return r;
+  }
   /** The main view's layer list (the stack's rows: main/layer-stack.js stackListRows), the open card selected. */
   function layerListValue() {
     const rows = stackListRows().map((r) => ({ id: r.sub == null ? r.key : `${r.key}${LAYER_ROW_SEP}${r.sub}`, label: r.label, ...(r.indent ? { indent: r.indent } : {}) }));

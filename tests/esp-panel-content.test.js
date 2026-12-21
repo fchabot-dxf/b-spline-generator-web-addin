@@ -481,25 +481,28 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     expect(board.value(LIST).rows.map((r) => r.label)).toContain('Bricks');
   });
 
-  it('Move up / Move down: the drag\'s own path (the same stored order); never past the Wood frame', async () => {
+  it('reorder (Move up / down, the finger drag): `to` = the row\'s new index, its inner rows travel with it; the drag\'s own path; never past the Wood frame; always answered', async () => {
     const board = await onBoard();
-    const before = stackSequence($(LIST));
-    const rows = board.value(LIST).rows, at = rows.findIndex((r) => r.label === 'Alpha');
-    const above = rows[at - 1];
-    expect(above.label).not.toBe(FRAME_LABELS.wood);
-    board.event({ id: LIST, kind: 'reorder', row: rows[at].id, to: at - 1 });
+    const labels = () => board.value(LIST).rows.map((r) => r.label);
+    expect(labels()).toEqual([FRAME_LABELS.wood, 'Thicken', 'Beta', 'Layer 1', 'Alpha', 'Layer 1']);
+    expect(stackSequence($(LIST))).toEqual(['layer:1', 'layer:2', THICKEN_LINE_KEY]);
+    // Alpha (with its inner row) dragged to index 1: above the Thicken line, its inner row with it
+    const alpha = board.value(LIST).rows[4];
+    board.event({ id: LIST, kind: 'reorder', row: alpha.id, to: 1 });
     await tick(CHANGE_WAIT);
-    // the stamp order a drag of Alpha above its neighbour stores (stackSequence: the display reversed)
-    const shown = [...before].reverse(), i = shown.indexOf('layer:1');
-    [shown[i - 1], shown[i]] = [shown[i], shown[i - 1]];
-    const want = shown.reverse().filter((k) => k !== THICKEN_LINE_KEY);
-    expect(P.layerOrder ?? stackSequence($(LIST)).filter((k) => k !== THICKEN_LINE_KEY)).toEqual(want);
-    expect(stackSequence($(LIST))).not.toEqual(before);
-    // the top draggable row up: past the Wood frame -> refused, nothing changes
-    const now = stackSequence($(LIST)), top = board.value(LIST).rows[1];
-    board.event({ id: LIST, kind: 'reorder', row: top.id, to: 0 });
-    board.event({ id: LIST, kind: 'reorder', row: board.value(LIST).rows[0].id, to: 1 });
+    expect(labels()).toEqual([FRAME_LABELS.wood, 'Alpha', 'Layer 1', 'Thicken', 'Beta', 'Layer 1']);
+    // the stamp order a drag of Alpha above the line stores (stackSequence: the display reversed): top-only detail now
+    expect(stackSequence($(LIST))).toEqual(['layer:2', THICKEN_LINE_KEY, 'layer:1']);
+    expect(rowNamed(board, 'Alpha')).toBeTruthy();
+    // Move up on the top draggable row (Alpha, index 1 -> 0): past the Wood frame -> refused, unchanged, the rows sent again
+    const layoutsBefore = board.sent.filter((m) => m.t === 'layout').length;
+    board.event({ id: LIST, kind: 'reorder', row: board.value(LIST).rows[1].id, to: 0 });
     await tick(CHANGE_WAIT);
-    expect(stackSequence($(LIST))).toEqual(now);
+    expect(labels()).toEqual([FRAME_LABELS.wood, 'Alpha', 'Layer 1', 'Thicken', 'Beta', 'Layer 1']);
+    expect(board.sent.filter((m) => m.t === 'layout').length).toBeGreaterThan(layoutsBefore);
+    // the Wood frame itself never moves
+    board.event({ id: LIST, kind: 'reorder', row: board.value(LIST).rows[0].id, to: 3 });
+    await tick(CHANGE_WAIT);
+    expect(stackSequence($(LIST))).toEqual(['layer:2', THICKEN_LINE_KEY, 'layer:1']);
   });
 });
