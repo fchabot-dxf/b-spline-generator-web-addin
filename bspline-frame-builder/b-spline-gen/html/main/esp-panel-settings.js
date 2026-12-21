@@ -1,6 +1,11 @@
 /**
  * main/esp-panel-settings.js -- what Settings > "Connect ESP panel" shows once the switch is on (the box
- * #espPanelSettings under it, bspline_gen_palette.html): the client's full connect control (#espPanelConnect:
+ * #espPanelSettings under it, bspline_gen_palette.html). FIRST (Fred 2026-12-21: the picks below were "too many and too
+ * specific"): the MODE tiles (main/esp-panel-content.js ESP_MODES, one tile each with its picture: the app's icon grid
+ * picker, main/icon-select.js mountIconGrid) and the CONTENT TYPE boxes (ESP_CONTENT_TYPES: "On the board", "Also on the
+ * site"), read from and written into the settings below (main/esp-panel.js content / setContent), so a box changed by
+ * hand shows the mode as Custom and Advanced always agrees. Everything else is the closed ADVANCED fold, as it was:
+ * the client's full connect control (#espPanelConnect:
  * link.connectControl, esp32-lab 9bb1add panel/INTEGRATING.md step 4, the same in every app -- a status dot, the state in
  * words and one button for the state: Connect (the client picks the way: Bluetooth on an https page, Wi-Fi on http), a
  * small Connect (Bluetooth) on http, Stop, Disconnect, and Connect again (it takes the board) when another app holds it; styled to the app's look
@@ -25,6 +30,8 @@ import { pinnedControl } from './esp-panel-pins.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { editorPageControls, editorPath, toolsWithOptions } from './esp-panel-editor.js';
 import { ESP_PANEL_RULES, ESP_PANEL_PAGES, ruleTarget } from './esp-panel-rules.js';
+import { modeOf, modeLabelOf, modePicture } from './esp-panel-content.js';
+import { mountIconGrid } from './icon-select.js';
 
 const TOUCH = 'min-height:28px;'; // AGENTS.md: touch targets >= 28 px
 const NOTE = 'font-size:11px; color:#666; margin-top:6px;';
@@ -217,14 +224,67 @@ export function renderEspPanelSettings(container, session) {
   }
   rulesBox.addEventListener('toggle', () => { if (rulesBox.open) drawRules(); });
 
+  // ---- the modes and the content type boxes (main/esp-panel-content.js) ----
+  const modeGrid = el('div', { id: 'espModeGrid' });
+  for (const m of session.modes) {
+    const tile = el('button', { type: 'button', className: 'cad-btn esp-mode-tile', title: m.title });
+    tile.dataset.espMode = m.id;
+    tile.dataset.name = m.label;
+    tile.setAttribute('aria-label', m.label);
+    tile.innerHTML = modePicture(m);
+    tile.append(el('span', { className: 'esp-mode-name', textContent: m.label }));
+    tile.addEventListener('click', () => session.setMode(m.id));
+    modeGrid.append(tile);
+  }
+  const modeNow = el('div', { id: 'espModeNow', style: NOTE });
+  const modeRow = el('div', { id: 'espModeRow', style: 'display:flex; align-items:center; gap:8px; margin:8px 0 0; font-size:12px;' }, el('span', { textContent: 'Mode' }), modeGrid);
+  const boxRows = session.contentTypes.map((t) => {
+    const board = el('input', { type: 'checkbox', title: 'On the board', style: 'width:auto; margin:0;' });
+    board.dataset.espBoard = t.id;
+    const site = el('input', { type: 'checkbox', title: 'Also on the site (off: hidden in the app while the board is linked)', style: 'width:auto; margin:0;' });
+    site.dataset.espSite = t.id;
+    const cell = (box, label) => el('label', { style: `display:flex; align-items:center; justify-content:center; ${TOUCH} min-width:28px; margin:0; cursor:pointer;`, title: label }, box);
+    const row = el('div', { className: 'esp-content-row', style: `display:grid; grid-template-columns:minmax(0,1fr) 64px 64px; align-items:center; gap:4px; font-size:12px; ${TOUCH}` },
+      el('span', { textContent: t.label, title: t.title, style: WRAP }), cell(board, `${t.label}: on the board`), cell(site, `${t.label}: also on the site`));
+    row.dataset.espType = t.id;
+    return { t, board, site, row };
+  });
+  const boxesNow = () => ({ board: boxRows.filter((b) => b.board.checked).map((b) => b.t.id),
+    site: Object.fromEntries(boxRows.map((b) => [b.t.id, b.site.indeterminate ? 'mixed' : b.site.checked])) });
+  for (const b of boxRows) for (const box of [b.board, b.site]) box.addEventListener('change', () => { if (box === b.site) b.site.indeterminate = false; session.setContent(boxesNow()); });
+  const boxHead = el('div', { style: 'display:grid; grid-template-columns:minmax(0,1fr) 64px 64px; gap:4px; font-size:11px; color:#666; text-align:center; margin-top:6px;' },
+    el('span', { textContent: 'Content', style: 'text-align:left;' }), el('span', { textContent: 'On the board' }), el('span', { textContent: 'Also on the site' }));
+  const contentBox = el('div', { id: 'espContentBoxes' }, boxHead, ...boxRows.map((b) => b.row));
+  const contentNote = el('div', { style: NOTE, textContent: 'Several on the board: one tab each on the board. "Also on the site" off: hidden in the app while the board is linked.' });
+  function drawContent() {
+    const st = session.content;
+    const m = modeOf(st), label = modeLabelOf(st, session.role);
+    for (const tile of modeGrid.children) tile.classList.toggle('active', !!m && tile.dataset.espMode === m.id);
+    modeNow.textContent = `${label.label}: ${label.title}`;
+    modeNow.dataset.espModeNow = label.id;
+    for (const b of boxRows) {
+      const on = st.board.includes(b.t.id), s0 = st.site[b.t.id];
+      b.board.checked = on;
+      b.site.indeterminate = s0 === 'mixed';
+      b.site.checked = s0 === true;
+      b.site.parentElement.style.opacity = on ? '' : '0.45'; // no effect while the type is off the board
+    }
+  }
+
+  const advanced = el('details', { id: 'espPanelAdvanced', style: 'margin-top:10px;' },
+    el('summary', { textContent: 'Advanced', style: `${TOUCH} cursor:pointer; font-size:12px; font-weight:600;` }),
+    roleRow, rulesBox, homeBox, pinsBox, controls, editorBox, hideBox);
   const root = el('div', { className: 'esp-panel-settings' },
     connectBox,
-    notes, roleRow, rulesBox, homeBox, pinsBox, controls, editorBox, hideBox);
+    notes, modeRow, modeNow, contentBox, contentNote, advanced);
   container.replaceChildren(root);
   container.hidden = false;
+  mountIconGrid(modeGrid, { label: 'Mode', nameOf: (o) => o.dataset.name, ids: { wrap: 'espModeWrap', chip: 'espModeChip', name: 'espModeName' } });
 
   const api = {
+    redrawContent: drawContent,
     redraw() {
+      drawContent();
       roleSel.value = session.role;
       roleNow.textContent = session.role === 'auto' && session.mode ? `(now: ${session.roles.find((r) => r.id === session.mode)?.label ?? session.mode})` : '';
       if (controls.open) drawLists();

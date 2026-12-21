@@ -345,6 +345,14 @@
     .esp-header-connect[data-icon-only] .esp-connect-dot { position: absolute; right: 5px; bottom: 5px; box-shadow: 0 0 0 1.5px #fff; }
     /* Settings > Connect ESP panel: the client's full connect control (link.connectControl, its .esp-connect classes)
        in the app's own look -- the Settings buttons' (.cad-btn .cad-btn-secondary), 28 px touch targets. */
+    /* Settings > ESP panel: the mode tiles (main/esp-panel-settings.js: the icon grid picker's tiles, each its picture and
+       name) and its chip (the chosen mode's picture; its name beside it, the picker's own) */
+    #espModeGrid .esp-mode-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    #espModeGrid .esp-mode-tile svg { width: 100%; height: 42px; }
+    #espModeGrid .esp-mode-name { font-size: 10.5px; line-height: 1.1; }
+    #espModeChip { min-width: 60px !important; }
+    #espModeChip svg { width: 54px; height: 34px; }
+    #espModeChip .esp-mode-name { display: none; }
     #espPanelConnect .esp-connect { font-size: 12px; }
     #espPanelConnect .esp-connect-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
     #espPanelConnect .esp-connect-msg { flex: 1 1 100%; font-size: 11px; overflow-wrap: anywhere; }
