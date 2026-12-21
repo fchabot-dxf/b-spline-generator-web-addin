@@ -1,7 +1,7 @@
 # Vendored: the ESP Panel JS client
 
 `espPanel.js` and `panelProfile.js` are copied UNCHANGED from the esp32-lab repo
-(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **e96a30a** (a value from the board is sent back only when the app changes it (rounds, limits): over Bluetooth, late echoes had flipped a dragged slider back to an older value. Before it, 6e07abf = Palette 0.41-0.50 client: drawers, hold menus, widget size, the colour picker; and the Bluetooth fix for Android -- the hello is written before notifications start, since Android runs one Bluetooth operation at a time and refused it, so the board dropped the link: the phone flickered green / yellow and the sidebar with it. Before it, 6ed6400 = Palette 0.37-0.40: text beyond ASCII, select look 'radio', columns, a vertical slider, a compact header
+(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **d5663a0** (a value from the board is sent back only when the app changes it (rounds, limits), and the client's cache merges a partial set field by field so a select keeps its value: over Bluetooth, late echoes had flipped a dragged slider back to an older value. Before it, 6e07abf = Palette 0.41-0.50 client: drawers, hold menus, widget size, the colour picker; and the Bluetooth fix for Android -- the hello is written before notifications start, since Android runs one Bluetooth operation at a time and refused it, so the board dropped the link: the phone flickered green / yellow and the sidebar with it. Before it, 6ed6400 = Palette 0.37-0.40: text beyond ASCII, select look 'radio', columns, a vertical slider, a compact header
 (`headerSize: 'small'`), tilt readings (`motion`); the client: icons by name -- 'ms:<name>' Material Symbols (its font,
 material-symbols-outlined.woff2, is NOT vendored here: it loads only when an ms: icon is first used, and we send none),
 'lucide:<name>' from Fred's asset site (`assetBase`, default fchabot-assets.pages.dev), and through the profile an icon
@@ -34,7 +34,7 @@ arrives mid-hold, and the client takes an "up" from any rev. Before it, 0.28-0.2
 
 | file | sha256 |
 |---|---|
-| espPanel.js | dd97934ba22723c9922e0e9a63eca5c34daaea35802367971de4fac6afd48a61 |
+| espPanel.js | 4957013aa6ba65edbeea175523baf1d05e2619759e72cedddbd07b58fe33ebcb |
 | panelProfile.js | df4568648c5339fec680231b4f93ecd13b687cecee94c98557adab5d56ac4adf |
 
 Do not edit them here. The API is fixed (esp32-lab `panel/INTEGRATING.md`): if the app needs something the API
