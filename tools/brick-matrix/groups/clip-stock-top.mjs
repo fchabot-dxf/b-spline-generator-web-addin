@@ -45,7 +45,8 @@ async function runClipStockTop() {
   const z0 = await heightsSettled(null, 30000, 20000);
   const before = await jsJSON(READ);
   // the Board tab up, STOCK DIMENSIONS open: the checkbox on screen for a real tap
-  await js(`(async()=>{ document.getElementById(${JSON.stringify(T.tab)})?.click(); await new Promise((r) => setTimeout(r, 400));
+  await js(`(async()=>{ { const e=document.getElementById(${JSON.stringify(T.tab)}), b=e&&e.closest('.sidebar-branch'); if (e && !(b && b.classList.contains('open'))) e.click(); } // a title tap TOGGLES: open only when closed
+    await new Promise((r) => setTimeout(r, 400));
     const h = document.querySelector('.panel-stock > .panel-header'); if (h && h.classList.contains('collapsed')) h.click();
     await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
   await sleep(600); // the last setting's undo step (core/history.js UNDO_COALESCE_MS) lands before the tap's own

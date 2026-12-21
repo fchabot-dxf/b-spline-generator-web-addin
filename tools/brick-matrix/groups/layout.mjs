@@ -307,6 +307,8 @@ const BRICK_SECTIONS_PROBE = (outside) => `JSON.stringify((()=>{
   const spill = secs.filter((s) => s.getBoundingClientRect().right > pr.right + 1).map((s) => s.id);
   return { titles, stray, spill, dupes };
 })())`;
+// a title tap TOGGLES its branch now: a probe that means "open X" taps only a branch that is not open (tool buttons: a plain click)
+const clickOpen = (elId, wait) => js(`(async()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; const b=e.closest('.drawer-branch, .sidebar-branch'); if(!(b && b.classList.contains('open') && /^(sidebarTab|brickTab)_/.test(${JSON.stringify(elId)}))) e.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
 async function runBrickSections() {
   const L = BRICK_SECTIONS_LAYOUT;
   for (const vp of L.viewports) {
@@ -314,7 +316,7 @@ async function runBrickSections() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: !!vp.mobile, maxTouchPoints: vp.mobile ? 5 : 1 });
     await send('Page.reload', {}); await waitApp(); await openBrickTab();
     for (const tab of L.tabs) {
-      await click(tab, 900);
+      await clickOpen(tab, 900);
       const r = await jsJSON(BRICK_SECTIONS_PROBE(L.outside));
       const unique = r.dupes.length === 0;
       const ok = r.titles.length > 0 && unique && r.stray.length === 0 && r.spill.length === 0;
@@ -391,12 +393,12 @@ async function runTouchTargets() {
     await send('Page.reload', {}); await waitApp();
     // the main sidebar, the editor closed: each tab with its collapsed panels opened (as a finger does)
     for (const t of T.sidebarTabs) {
-      const opened = (await click(`sidebarTab_${t}`, 600)) === 'ok';
+      const opened = (await clickOpen(`sidebarTab_${t}`, 600)) === 'ok';
       await js(`(async () => { const root = ${SIDEBAR_ROOT}; if (!root) return 0; for (const h of root.querySelectorAll('.panel-header.collapsed')) { if (h.getClientRects().length) { h.click(); await new Promise((r) => setTimeout(r, 120)); } } await new Promise((r) => setTimeout(r, 500)); return 1; })()`);
       await touchRow(vp, `sidebar ${t}`, opened, SIDEBAR_ROOT);
     }
     await openBrickTab();
-    for (const id of T.brickTabs) await touchRow(vp, id.replace(/^brick(Tab|Tool)_/, 'Brick '), (await click(id, 900)) === 'ok', EDITOR_ROOT);
+    for (const id of T.brickTabs) await touchRow(vp, id.replace(/^brick(Tab|Tool)_/, 'Brick '), (await clickOpen(id, 900)) === 'ok', EDITOR_ROOT);
     for (const t of T.artTabs) {
       const opened = (await go('row:draw', 600)) === 'ok' && (await click(`artTab_${t}`, 900)) === 'ok';
       await touchRow(vp, `Art ${t}`, opened, EDITOR_ROOT);

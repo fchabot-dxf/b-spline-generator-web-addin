@@ -29,7 +29,8 @@ const RANGE = `(async()=>{ const { P, lastResult: r } = await import('./core/sta
     greyed: !!document.querySelector('[data-shape-flat-row="textureRelief"]')?.classList.contains('shape-flat-greyed'),
     note: (() => { const n = document.querySelector('[data-shape-flat-note="textureRelief"]'); return n && !n.hidden ? n.textContent : null; })() }); })()`;
 // the Surface tab up and its panels open (the Relief buttons on screen for a real tap)
-const OPEN_SURFACE = `(async()=>{ document.getElementById('sidebarTab_surface')?.click(); await new Promise((r) => setTimeout(r, 400));
+const OPEN_SURFACE = `(async()=>{ { const e=document.getElementById('sidebarTab_surface'), b=e&&e.closest('.sidebar-branch'); if (e && !(b && b.classList.contains('open'))) e.click(); } // a title tap TOGGLES: open only when closed
+  await new Promise((r) => setTimeout(r, 400));
   const h = document.querySelector('.panel-filter > .panel-header'); if (h && h.classList.contains('collapsed')) h.click();
   const s = document.querySelector('.panel-skeleton > .panel-header'); if (s && s.classList.contains('collapsed')) s.click();
   await new Promise((r) => setTimeout(r, 300)); return 1; })()`;
