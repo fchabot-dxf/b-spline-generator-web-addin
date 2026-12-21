@@ -2251,9 +2251,9 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
     def _handle_pull_available(self, data=None):
         """Cheap, read-only: would Pull from Fusion find a sketch for THIS project's board? Same board scoping and
         sketch selection as _handle_pull_sketch (_find_pull_sketch); reads no curves and no parameters.
-        Reply {available, sketchName, reason, scope}; reason: 'no_design' | 'unchanged' (the fingerprint stored at the last Send still matches) | 'no_sketch' (neither the tagged board nor
+        Reply {available, sketchName, reason, scope, changed}; changed = a stored fingerprint exists AND differs (else False); reason: 'no_design' | 'unchanged' (the fingerprint stored at the last Send still matches) | 'no_sketch' (neither the tagged board nor
         the root fallback _resolve_send_scope uses holds one) | None; scope: 'board' (the tagged board) | 'root'."""
-        res = {'available': False, 'sketchName': None, 'reason': None, 'scope': None}
+        res = {'available': False, 'sketchName': None, 'reason': None, 'scope': None, 'changed': False}
         try:
             des = _active_design()
             if not des:
@@ -2265,8 +2265,11 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 res['available'], res['sketchName'] = True, sk.name
                 stored = _stored_pull_fingerprint(scope)
                 # nothing stored (an older add-in's Send, a hand-drawn root sketch): never blocked
-                if stored and stored == fusion_fingerprint(des, scope, sk):
-                    res['available'], res['reason'] = False, 'unchanged'
+                if stored:
+                    if stored == fusion_fingerprint(des, scope, sk):
+                        res['available'], res['reason'] = False, 'unchanged'
+                    else:
+                        res['changed'] = True  # a REAL change since the last Send (drives the button's attention look)
             else:
                 res['reason'] = 'no_sketch'
         except Exception as e:

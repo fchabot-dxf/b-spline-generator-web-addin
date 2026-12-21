@@ -1,5 +1,5 @@
 /**
- * Get Fusion edits (Fred 2026-12-20): ONE label, and the three buttons greyed together when the add-in says there is
+ * Get Fusion edits (Fred 2026-12-20): ONE label, and the three buttons (since 2026-12-20 never greyed) where the add-in says there is
  * nothing to get. Unknown (no reply yet, an old add-in) = enabled. Asks are debounced.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -49,11 +49,11 @@ describe('availability on the three buttons', () => {
     ['no_sketch', 'Nothing to get: no sketch for this board in the open Fusion design (Send it, or draw one)'],
     ['unchanged', 'Nothing to get: nothing changed in Fusion since your last Send'],
     ['no_design', 'Nothing to get: no Fusion design is open'],
-  ])('available:false (%s) disables all three and puts the reason in the title', (reason, title) => {
+  ])('available:false (%s) leaves all three ENABLED (owner 2026-12-20: never greyed) and puts the reason in the title', (reason, title) => {
     reply({ available: false, reason, sketchName: null, scope: 'root' });
-    for (const b of btns()) { expect(b.disabled).toBe(true); expect(b.title).toBe(title); }
+    for (const b of btns()) { expect(b.disabled).toBe(false); expect(b.title).toBe(title); }
   });
-  it('a later available:true enables them again with the normal title', () => {
+  it('a later available:true gives them the normal title again', () => {
     reply({ available: false, reason: 'no_sketch' });
     reply({ available: true, sketchName: 'Lattice A', reason: null, scope: 'board' });
     for (const b of btns()) { expect(b.disabled).toBe(false); expect(b.title).toBe(PULL_BUTTON.title); }
@@ -62,11 +62,12 @@ describe('availability on the three buttons', () => {
     onPullAvailability('not json'); onPullAvailability('{}');
     for (const b of btns()) expect(b.disabled).toBe(false);
   });
-  it('the Projects twin rendered AFTER a reply starts greyed', () => {
-    reply({ available: false, reason: 'no_design' });
+  it('the Projects twin rendered AFTER an unchanged reply is enabled, with the reason as its title', () => {
+    reply({ available: false, reason: 'unchanged' });
     document.getElementById('fmToolbarActions').innerHTML = '';
     renderPmToolbar(document.getElementById('fmToolbarActions'), 'top');
-    expect(document.getElementById('fmBtnPullFromFusion').disabled).toBe(true);
+    expect(document.getElementById('fmBtnPullFromFusion').disabled).toBe(false);
+    expect(document.getElementById('fmBtnPullFromFusion').title).toBe(PULL_BUTTON.reasons.unchanged);
   });
 });
 
@@ -94,5 +95,23 @@ describe('asking the add-in', () => {
     setIsFusionMode(false);
     requestPullAvailability(); vi.advanceTimersByTime(1000);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('needs-attention (amber look only when Fusion REALLY changed)', () => {
+  const marked = () => btns().map((b) => b.classList.contains('needs-attention'));
+  it('changed:true puts the class on every present button', () => {
+    reply({ available: true, changed: true, reason: null });
+    expect(marked()).toEqual([true, true, true]);
+  });
+  it('changed:false, missing (old add-in) or unavailable gives no class, and it clears again', () => {
+    reply({ available: true, changed: true, reason: null });
+    reply({ available: true, changed: false, reason: null });
+    expect(marked()).toEqual([false, false, false]);
+    reply({ available: true, changed: true, reason: null });
+    reply({ available: true, reason: null });
+    expect(marked()).toEqual([false, false, false]);
+    reply({ available: false, changed: true, reason: 'unchanged' });
+    expect(marked()).toEqual([false, false, false]);
   });
 });

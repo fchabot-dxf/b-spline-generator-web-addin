@@ -116,3 +116,13 @@ def test_cost_on_a_big_lattice_sketch(two_boards):
     ms = (time.perf_counter() - t) / 5 * 1000
     print(f'fingerprint of 3000 lines + 1000 splines (fake): {ms:.1f} ms')
     assert ms < 1000
+
+
+def test_changed_is_true_only_for_a_stored_fingerprint_that_differs(two_boards):
+    d = stored(two_boards)
+    assert ask('bRoseid')['changed'] is False  # nothing stored: available, but no known change
+    bsg._store_pull_fingerprint(d, {'board': {'id': 'bRoseid'}})
+    assert ask('bRoseid')['changed'] is False  # stored and equal
+    d._params['bRoseid_frame_thickness'].value += 0.5 * 2.54
+    res = ask('bRoseid')
+    assert (res['available'], res['changed']) == (True, True)  # stored and different

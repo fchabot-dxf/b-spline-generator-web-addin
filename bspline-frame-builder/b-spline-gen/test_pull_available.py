@@ -20,14 +20,14 @@ def ask(board_id):
 
 def test_board_with_a_sketch_is_available_and_names_its_own_sketch(two_boards):
     two_boards('bRoseid')  # builds the design and points _active_design at it
-    assert ask('bRoseid') == {'available': True, 'sketchName': 'Lattice A', 'reason': None, 'scope': 'board'}
+    assert ask('bRoseid') == {'available': True, 'sketchName': 'Lattice A', 'reason': None, 'scope': 'board', 'changed': False}
     assert ask('bOakid')['sketchName'] == 'Lattice B'  # never the other board's
 
 
 def test_no_design(two_boards, monkeypatch):
     two_boards('bRoseid')
     monkeypatch.setattr(bsg, '_active_design', lambda: None)
-    assert ask('bRoseid') == {'available': False, 'sketchName': None, 'reason': 'no_design', 'scope': None}
+    assert ask('bRoseid') == {'available': False, 'sketchName': None, 'reason': 'no_design', 'scope': None, 'changed': False}
 
 
 def test_board_not_in_the_design_falls_back_to_the_root_like_pull(two_boards):

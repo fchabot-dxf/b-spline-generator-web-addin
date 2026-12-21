@@ -145,6 +145,7 @@ input, select, textarea, button {
     --cad-accent-blue: #0696D7;
     --cad-accent-hover: #057fb5;
     --cad-accent-green: #34a853;
+    --cad-attention: #f57c00; /* Get Fusion edits dot: Fusion changed since the last Send */
 
     --cad-text-main: #333333;
     --cad-text-muted: #666666;
@@ -1510,6 +1511,22 @@ header {
 .cad-btn:hover {
     border-color: #a0a0a0;
     background: #ffffff;
+}
+
+/* Get Fusion edits: Fusion has REAL changes since the last Send (main/pull-availability.js, owner 2026-12-20): a small
+   dot at the top-right corner, drawn over the button (no layout shift, no animation) */
+.cad-btn.needs-attention { position: relative; }
+.cad-btn.needs-attention::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cad-attention);
+    box-shadow: 0 0 0 2px #fff;
+    pointer-events: none;
 }
 
 /* Fred 2026-10-11 (per-pattern defaults): the Size chip equal to the element's pattern default -- a dot in its corner

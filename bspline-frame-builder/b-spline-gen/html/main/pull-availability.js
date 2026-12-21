@@ -4,8 +4,12 @@
  * pull"). The header button, the Projects window's twin (main/pm-toolbar.js PM_TOOLBAR) and the layer stack's button are
  * read from PULL_BUTTON_IDS; the label and the titles are declared ONCE here.
  *
+ * Owner 2026-12-20, replacing the greying: the buttons are NEVER disabled; the reasons stay as tooltips when there is
+ * nothing to get, and a small dot (.needs-attention) shows only when Fusion has REAL changes since the last Send
+ * (the add-in's `changed`: a stored fingerprint that differs; an add-in that never sends it = no dot).
+ *
  * The add-in answers 'pull_sketch_available' (b-spline-gen.py _handle_pull_available) with 'pull_availability'
- * {available, sketchName, reason, scope}. Until a reply arrives the buttons stay enabled (an add-in that never answers changes
+ * {available, sketchName, reason, scope, changed}. Until a reply arrives the buttons stay enabled (an add-in that never answers changes
  * nothing). Asked: on load in Fusion, when the project changes, after a Send and after a pull, and when the palette
  * is shown again (focus / visibilitychange); a burst of asks sends one request.
  */
@@ -28,8 +32,8 @@ let timer = null;
 
 /** The state to paint on a button: its enabled flag and its title. */
 export function pullButtonFace(a = availability) {
-  if (!a || a.available !== false) return { disabled: false, title: PULL_BUTTON.title };
-  return { disabled: true, title: PULL_BUTTON.reasons[a.reason] || PULL_BUTTON.reasons.no_sketch };
+  if (!a || a.available !== false) return { disabled: false, attention: a?.changed === true, title: PULL_BUTTON.title };
+  return { disabled: false, attention: false, title: PULL_BUTTON.reasons[a.reason] || PULL_BUTTON.reasons.no_sketch };
 }
 
 /** Paints the name (a [data-pull-label] span where the button shows text; aria-label everywhere) and the availability. */
@@ -40,6 +44,7 @@ export function applyPullAvailability(doc = document) {
     if (!el) continue;
     el.disabled = face.disabled;
     el.title = face.title;
+    el.classList.toggle('needs-attention', face.attention); // Fusion has REAL changes since the last Send (a dot on the button)
     const lab = el.querySelector('[data-pull-label]');
     if (lab) lab.textContent = PULL_BUTTON.label;
     el.setAttribute('aria-label', PULL_BUTTON.label); // the header's is icon-only: its name is the label
@@ -51,7 +56,7 @@ export function onPullAvailability(raw) {
   let d = null;
   try { d = JSON.parse(raw || '{}'); } catch (e) { return; }
   if (!d || typeof d.available !== 'boolean') return;
-  availability = { available: d.available, reason: d.reason || null, sketchName: d.sketchName || null };
+  availability = { available: d.available, reason: d.reason || null, changed: d.changed === true, sketchName: d.sketchName || null };
   applyPullAvailability();
 }
 
