@@ -17,25 +17,38 @@
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { ESP_HIDE_IN_APP, hideSwitchOn } from './esp-panel-hide.js';
+import { layoutPicture } from './esp-panel-vendor/espPanel.js';
+import { uiIconSvg } from '../core/icons.js';
 
 /** Per device: the board's types while the role is 'types' (a JSON array of ESP_CONTENT_TYPES ids). */
 export const ESP_PANEL_BOARD_KEY = 'bspline.espPanel.board';
 
+/** DECLARED: where the app's window shows each content type in a layout picture (the client's layoutPicture `site`:
+ *  regions in a 100 x 100 frame of the window). A region LEAVES the site (a dashed box) when `leaves` of its types are off
+ *  the site: 'all' (the top bar: Tools and Actions both) or 'any' (the view: the canvas or the layer list). */
+export const ESP_SITE_REGIONS = Object.freeze({
+  top: Object.freeze({ x: 0, y: 0, w: 100, h: 10, leaves: 'all' }),
+  sidebar: Object.freeze({ x: 0, y: 18, w: 30, h: 82, leaves: 'all' }),
+  view: Object.freeze({ x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5', leaves: 'any' }),
+});
+
 /** DECLARED: the content types, in tab order. `hide`: the hide-in-app switches (main/esp-panel-hide.js ESP_HIDE_IN_APP,
  *  switch id = its page) its "also on the site" box writes (off = every one of them on); `pages`: the hide pages it puts on
- *  the board while it is there; `tab`: the board tab's title (16 characters at most, SPEC). */
+ *  the board while it is there; `tab`: the board tab's title (16 characters at most, SPEC); `glyph`: its picture on the
+ *  board in a layout picture (core/icons.js UI_ICONS, Lucide); `region`: where it sits in the app's window
+ *  (ESP_SITE_REGIONS). */
 export const ESP_CONTENT_TYPES = Object.freeze([
-  Object.freeze({ id: 'panels', label: 'Panels', tab: 'Panels', title: 'Every panel (the sidebar\'s sections, the 2D editor\'s settings), browsed on the board through its menu',
+  Object.freeze({ id: 'panels', glyph: 'esp-panels', region: 'sidebar', label: 'Panels', tab: 'Panels', title: 'Every panel (the sidebar\'s sections, the 2D editor\'s settings), browsed on the board through its menu',
     hide: Object.freeze(['sidebar']), pages: Object.freeze(['sidebar']) }),
-  Object.freeze({ id: 'tools', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s top bar: its tools and the tool\'s settings row (stroke width, size, colour...), while the editor is open',
+  Object.freeze({ id: 'tools', glyph: 'esp-tools', region: 'top', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s top bar: its tools and the tool\'s settings row (stroke width, size, colour...), while the editor is open',
     hide: Object.freeze(['tools', 'options']), pages: Object.freeze(['tools', 'options']) }),
-  Object.freeze({ id: 'layers', label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap selects one and opens its settings',
+  Object.freeze({ id: 'layers', glyph: 'esp-layers', region: 'view', label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap selects one and opens its settings',
     hide: Object.freeze(['layers']), pages: Object.freeze(['layers']) }),
-  Object.freeze({ id: 'view3d', label: '3D view', tab: '3D view', title: 'The 3D preview\'s picture',
+  Object.freeze({ id: 'view3d', glyph: 'esp-view3d', region: 'view', label: '3D view', tab: '3D view', title: 'The 3D preview\'s picture',
     hide: Object.freeze(['view3d']), pages: Object.freeze(['view3d']) }),
-  Object.freeze({ id: 'canvas', label: '2D canvas', tab: 'Canvas', title: 'The 2D editor\'s drawing canvas: draw on the board with a finger, while the editor is open',
+  Object.freeze({ id: 'canvas', glyph: 'esp-canvas', region: 'view', label: '2D canvas', tab: 'Canvas', title: 'The 2D editor\'s drawing canvas: draw on the board with a finger, while the editor is open',
     hide: Object.freeze(['canvas']), pages: Object.freeze(['canvas']) }),
-  Object.freeze({ id: 'actions', label: 'Actions', tab: 'Actions', title: 'The header\'s buttons: Undo / Redo, Generate, Download / Send; in the 2D editor its Undo / Redo, Cancel and Apply',
+  Object.freeze({ id: 'actions', glyph: 'esp-actions', region: 'top', label: 'Actions', tab: 'Actions', title: 'The header\'s buttons: Undo / Redo, Generate, Download / Send; in the 2D editor its Undo / Redo, Cancel and Apply',
     hide: Object.freeze(['actions']), pages: Object.freeze(['actions']) }),
 ]);
 const TYPE_IDS = ESP_CONTENT_TYPES.map((t) => t.id);
@@ -104,27 +117,19 @@ export function siteSwitches(board, site) {
   return out;
 }
 
-// ---- the tile pictures: drawn from the table (the board on the left, the site on the right) ----
-const GLYPH = Object.freeze({
-  panels: (x, y, w) => `<path d="M${x + 3} ${y + 4}h${w - 6}M${x + 3} ${y + 8}h${w - 6}M${x + 3} ${y + 12}h${w - 9}" stroke="currentColor" stroke-width="1.4"/>`,
-  tools: (x, y) => `<rect x="${x + 3}" y="${y + 3}" width="5" height="5" rx="1" fill="currentColor"/><rect x="${x + 10}" y="${y + 3}" width="5" height="5" rx="1" fill="none" stroke="currentColor"/><rect x="${x + 3}" y="${y + 10}" width="5" height="5" rx="1" fill="none" stroke="currentColor"/>`,
-  layers: (x, y, w) => `<path d="M${x + w / 2} ${y + 3}l${w / 2 - 3} 4-${w / 2 - 3} 4-${w / 2 - 3}-4z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M${x + 3} ${y + 11}l${w / 2 - 3} 4 ${w / 2 - 3}-4" fill="none" stroke="currentColor" stroke-width="1.2"/>`,
-  view3d: (x, y, w) => `<path d="M${x + w / 2} ${y + 3}l6 3.5v7l-6 3.5-6-3.5v-7z M${x + w / 2} ${y + 10}v7 M${x + w / 2} ${y + 10}l6-3.5 M${x + w / 2} ${y + 10}l-6-3.5" fill="none" stroke="currentColor" stroke-width="1.2"/>`,
-  canvas: (x, y, w) => `<path d="M${x + 3} ${y + 14}c3-9 6 4 ${w / 2 - 2}-6s4 6 ${w / 2 - 6}-1" fill="none" stroke="currentColor" stroke-width="1.6"/>`,
-  actions: (x, y, w) => `<rect x="${x + 3}" y="${y + 6}" width="${w - 6}" height="6" rx="2" fill="currentColor"/>`,
-});
-/** A mode's small picture (SVG markup): the board with its tabs and its first type's glyph; the site with what stays. */
-export function modePicture(mode) {
-  const n = mode.board.length;
-  const tabs = n > 1 ? Array.from({ length: n }, (_, i) => `<rect x="${4 + i * (20 / n)}" y="6" width="${20 / n - 1}" height="3" fill="${i === 0 ? 'currentColor' : '#bbb'}"/>`).join('') : '';
-  const glyph = GLYPH[mode.board[0]]?.(4, n > 1 ? 11 : 9, 20) || '';
-  const off = new Set(mode.offSite);
-  const side = !off.has('panels') ? '<rect x="33" y="12" width="8" height="19" fill="#d6d6d6"/>' : '';
-  const bar = !off.has('actions') || !off.has('tools') ? '<rect x="33" y="8.5" width="26" height="2.5" fill="#bdbdbd"/>' : '';
-  const viewX = side ? 42 : 33;
-  const blank = off.has('canvas') || off.has('layers');
-  const view = `<rect x="${viewX}" y="12" width="${59 - viewX}" height="19" fill="${blank ? 'none' : '#cfe6f5'}" stroke="${blank ? '#999' : 'none'}" stroke-dasharray="2 1.5"/>`;
-  return `<svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">`
-    + `<rect x="2" y="3" width="24" height="34" rx="3" fill="#fff" stroke="currentColor" stroke-width="1.5"/>${tabs}${glyph}`
-    + `<rect x="31" y="6" width="30" height="27" rx="1.5" fill="#fff" stroke="#888"/>${bar}${side}${view}<path d="M28 37h36" stroke="#888" stroke-width="1.5"/></svg>`;
+// ---- the tile pictures: the client's layoutPicture (esp32-lab 0cef26c), fed from the table ----
+/** The picture of boxes ({ board, site }): one glyph per type on the board in tab order, the app's window with each
+ *  region dashed where its types leave the site (ESP_SITE_REGIONS `leaves`). */
+export function layoutOf({ board, site }, width = 64) {
+  const off = (t) => board.includes(t.id) && site?.[t.id] === false;
+  const regions = Object.entries(ESP_SITE_REGIONS).map(([id, r]) => {
+    const ts = ESP_CONTENT_TYPES.filter((t) => t.region === id);
+    const leaves = r.leaves === 'all' ? ts.length > 0 && ts.every(off) : ts.some(off);
+    const { leaves: _rule, ...box } = r;
+    return leaves ? { ...box, leaves: true } : box;
+  });
+  const glyphOf = (id) => uiIconSvg(ESP_CONTENT_TYPES.find((t) => t.id === id).glyph) || '';
+  return layoutPicture({ board: orderTypes(board).map(glyphOf), site: regions, width });
 }
+/** A mode's small picture (SVG markup). */
+export const modePicture = (mode) => layoutOf(modeBoxes(mode));
