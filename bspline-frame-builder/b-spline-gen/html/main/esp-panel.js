@@ -156,6 +156,7 @@ const EDITOR_EVENTS = Object.freeze(['editorModeChanged', 'editorTabChanged', 'e
 const EDITOR_MODAL_ID = 'svgEditorModal';
 export const PREVIEW_DEBOUNCE_MS = 250;   // quiet time after the last render before a picture is taken
 export const CHANGE_THROTTLE_MS = 100;    // the board's values follow the page at most this often
+export const ESP_HIDE_GRACE_MS = 10000;  // a dropped link ('lost', the client retrying) keeps the pages hidden this long: a weak link flickered the sidebar (owner's report 2026-12-21)
 export const VALUE_POLL_MS = 1000;        // values written by code (undo, a load) fire no event: looked at this often while linked
 const PREVIEW_BACKGROUND = '#ffffff';     // the preview's own clear colour (core/preview/index.js setClearColor)
 
@@ -298,9 +299,18 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let shownCrop = null;
   const cropNow = () => canvasCrop(win.svgEditor);
   const strokes = createStrokeReplay(() => editorCanvasEl(doc), { doc, win, crop: () => shownCrop || cropNow() }); // the Canvas role's board finger
+  // a short drop must not bring the sidebar back: after linked -> lost the pages stay hidden for ESP_HIDE_GRACE_MS while the client retries
+  let graceOn = false, graceTimer = 0;
+  function endHideGrace() { graceOn = false; if (graceTimer) { win.clearTimeout(graceTimer); graceTimer = 0; } }
+  function startHideGrace() {
+    endHideGrace(); graceOn = true;
+    graceTimer = win.setTimeout(() => { graceTimer = 0; graceOn = false; syncHide(); }, ESP_HIDE_GRACE_MS);
+  }
   const onStatus = (s) => {
     const was = status.state;
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
+    if (was === 'linked' && status.state === 'lost') startHideGrace();
+    else if (status.state !== 'lost' && status.state !== 'connecting') endHideGrace(); // linked again, or a real end (off / taken / busy / version): no grace
     if (status.state === 'linked' && was !== 'linked') ON_LINKED[view]?.();
     if (status.state !== 'linked') { releaseHeldModifiers(); strokes.cancel(); } // the board can no longer let go of a held Alt / Shift or a finger
     syncHide(); // (Settings' and the header's connect controls are redrawn by the client itself on each state)
@@ -554,7 +564,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let hiddenWas = new Set(); // the pages hidden in the app now: a page that goes hidden raises its `trigger` once
   function syncHide() {
     if (!link) return;
-    const on = live && link.state === 'linked';
+    const on = live && (link.state === 'linked' || (graceOn && (link.state === 'lost' || link.state === 'connecting')));
     const targets = on ? hideTargets(showingNow(), ov().hideInApp, doc) : [];
     if (applyHideInApp(targets, doc)) preview?.fitToBoard?.(); // the view box changed size: the whole board in it again
     const was = hiddenWas;
@@ -637,6 +647,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     renderSettings: () => settings?.redraw(),
     stop() {
       live = false;
+      endHideGrace();
       stopPalette();
       leaveView();
       mode = null;

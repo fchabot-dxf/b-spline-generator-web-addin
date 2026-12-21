@@ -31,7 +31,7 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { editorPageItems, editorToolControls, toolOptionControls, editorPath, EDITOR_PAGES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-editor.js';
 import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-rules.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, ESP_PANEL_ROLES, resolveEspPanelRole, PREVIEW_PAGE_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, ESP_PANEL_ROLES, resolveEspPanelRole, PREVIEW_PAGE_ID, PREVIEW_DEBOUNCE_MS, ESP_HIDE_GRACE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, BOARD_POINTER_ID, CANVAS_CROP_MARGIN, fitSize, svgMarkup, canvasCrop } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-canvas.js';
 import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
 import { tabOfSection } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
@@ -76,6 +76,15 @@ function fakeBoard() {
   board.event = (ev) => board.socket.onmessage({ data: JSON.stringify({ t: 'event', rev: board.lastLayout().rev, ...ev }) });
   return board;
 }
+/** A link that drops and stays gone: the retries find nothing, so the hide's grace (ESP_HIDE_GRACE_MS) runs out. */
+const dropForGood = async (board) => {
+  vi.useFakeTimers();
+  const sock = board.socket;
+  vi.stubGlobal('WebSocket', class { constructor() { throw new Error('no board'); } });
+  sock.onclose();
+  await vi.advanceTimersByTimeAsync(ESP_HIDE_GRACE_MS + 1);
+  vi.useRealTimers();
+};
 // happy-dom holds a MutationObserver's callback through a WeakRef to an inline closure, so after a GC its records are
 // dropped (the flake tests/brick-tab-sections.test.js notes). The session's own observer is kept, and the helpers below
 // deliver what a browser's observer would after the app's own style write.
@@ -748,7 +757,7 @@ describe('hide in the app while the board shows it (one table, one attribute; of
   it('a section switched on: hidden (display none) while linked and shown; back on every restore path, nothing else touched', async () => {
     const restore = {
       unlink: (s) => s.disconnect(),
-      'link drop': (s, board) => board.socket.onclose(),
+      'link drop (past the grace)': (s, board) => dropForGood(board),
       'role change': (s) => s.setRole('preview'),
       'switch off': (s) => { saveOverrides(setHideInApp(loadOverrides(), 'section:panel-skeleton', false)); s.overridesChanged(); },
       'ESP off': () => stopEspPanel(),
@@ -764,7 +773,7 @@ describe('hide in the app while the board shows it (one table, one attribute; of
       expect(hiddenNow(), why).toEqual([skeleton()]);
       expect(skeleton().getAttribute(HIDDEN)).toBe('gone');
       expect(getComputedStyle(skeleton()).display, why).toBe('none');
-      act(s, board);
+      await act(s, board);
       await tick(0);
       expect(hiddenNow(), why).toEqual([]);
       expect(getComputedStyle(skeleton()).display, why).not.toBe('none');
@@ -907,7 +916,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
   it('back on every restore path: unlink (Disconnect), link drop, role change to Preview or Canvas, switch off, ESP off', async () => {
     const restore = {
       'Disconnect (Settings)': () => $('espPanelConnect').querySelector('.esp-connect-button').click(), // the client's control: Disconnect while linked
-      'link drop': (s, board) => board.socket.onclose(),
+      'link drop (past the grace)': (s, board) => dropForGood(board),
       'role -> Preview': (s) => s.setRole('preview'),
       'role -> Canvas': (s) => s.setRole('canvas'),
       'switch off': (s) => { saveOverrides(setHideInApp(loadOverrides(), 'sidebar', false)); s.overridesChanged(); },
@@ -921,7 +930,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
       const { board, s, preview } = await linkIn('palette');
       expect(isHidden(), why).toBe(true);
       const fitted = preview.fitToBoard.mock.calls.length;
-      act(s, board);
+      await act(s, board);
       await tick(0);
       expect(preview.fitToBoard.mock.calls.length, why).toBe(fitted + 1);
       expect(grid().hasAttribute(HIDDEN), why).toBe(false);
@@ -993,6 +1002,71 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     expect(showToast).toHaveBeenCalledWith('Sketch Studio took the board', 'warn'); // the client's note (kind 'info'), through the app's toast
   });
 
+  describe('a weak link must not flash the sidebar (owner 2026-12-21): linked -> lost keeps it hidden for ESP_HIDE_GRACE_MS', () => {
+    // a dropped socket: the client goes 'lost' and retries 1 s later; time is the test's (fake timers from the link on)
+    const drop = (board) => board.socket.onclose();
+    const advance = async (ms) => { await vi.advanceTimersByTimeAsync(ms); };
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('lost then linked again within the grace: hidden the whole time, and the trigger is raised only once', async () => {
+      sidebarOn();
+      const { board, s } = await linkIn('palette');
+      await tick(CHANGE_WAIT);
+      await toSection(board, 'panel-skeleton'); // the board's finger moved it off the home page; a second 'sidebar.hidden' would send it home again
+      const where = { ...s.menu };
+      expect(where.level).toBe('section');
+      vi.useFakeTimers();
+      drop(board);
+      await advance(0);
+      expect(s.status.state).toBe('lost');
+      expect(isHidden()).toBe(true);
+      await advance(5000);
+      expect(isHidden()).toBe(true);
+      for (let i = 0; i < 20 && s.status.state !== 'linked'; i++) { expect(isHidden()).toBe(true); await advance(500); }
+      expect(s.status.state).toBe('linked');
+      await advance(CHANGE_WAIT);
+      expect(isHidden()).toBe(true);
+      expect(s.menu).toEqual(where); // not sent home: 'sidebar.hidden' was not raised again
+    });
+
+    it('lost for longer than the grace: the sidebar comes back', async () => {
+      sidebarOn();
+      const { board, s } = await linkIn('palette');
+      vi.useFakeTimers();
+      vi.stubGlobal('WebSocket', class { constructor() { throw new Error('no board'); } }); // the retries find nothing
+      drop(board);
+      await advance(0);
+      expect(s.status.state).toBe('lost');
+      await advance(9000);
+      expect(isHidden()).toBe(true);
+      await advance(2500);
+      expect(s.status.state).toBe('lost');
+      expect(grid().hasAttribute(HIDDEN)).toBe(false);
+      expect(getComputedStyle(sidebarEl()).display).not.toBe('none');
+    });
+
+    it("'off' (the user disconnects) brings it back at once, grace or not", async () => {
+      sidebarOn();
+      const { board, s } = await linkIn('palette');
+      vi.useFakeTimers();
+      drop(board);
+      await advance(0);
+      expect(isHidden()).toBe(true);
+      s.disconnect();
+      await advance(0);
+      expect(s.status.state).toBe('off');
+      expect(grid().hasAttribute(HIDDEN)).toBe(false);
+    });
+
+    it("'taken' (another app took the board) brings it back at once", async () => {
+      sidebarOn();
+      const { board, s } = await linkIn('palette');
+      board.socket.onmessage({ data: JSON.stringify({ t: 'error', code: 'taken', msg: 'taken over by Sketch Studio', by: { app: { id: 'sketch-studio', name: 'Sketch Studio' } } }) });
+      await tick(0);
+      expect(s.status.state).toBe('taken');
+      expect(grid().hasAttribute(HIDDEN)).toBe(false);
+    });
+  });
   it('the rule (ESP_PANEL_RULES sidebar.hidden): the board shows the menu\'s home; My controls when a pin is on the page; "Stay where it is" leaves it', async () => {
     const rule = ESP_PANEL_RULES.find((r) => r.trigger === 'sidebar.hidden');
     expect(rule).toMatchObject({ id: 'sidebarHidden', role: 'palette', brings: 'mine' });
