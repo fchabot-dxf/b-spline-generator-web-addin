@@ -769,7 +769,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     wsUrl: ESP_PANEL_WS_URL,
     setRole(r) {
       if (!ESP_PANEL_ROLES.some((x) => x.id === r)) return;
-      keepDefault();
+      // an untouched device: another role chosen leaves the default behind (only that role is stored; its switches stay at
+      // their own defaults, as before); 'types' keeps what showed
+      if (r === 'types') keepDefault(); else if (defaulted) { defaulted = false; boardSet = null; ovCache = null; }
       if (r === 'types' && boardSet == null) { boardSet = boardTypesNow(); writeBoardTypes(storage, boardSet); } // the boxes as they were
       role = r; writeRole(storage, r); applyRole();
     },

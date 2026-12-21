@@ -189,6 +189,15 @@ describe('what a device shows: an untouched one, and one with stored settings', 
     expect(document.querySelector('.cad-main-content').getAttribute(HIDDEN)).toBeNull();
   });
 
+  it('untouched, then another role chosen in Advanced (Palette): only that role is stored, its switches at their own defaults', async () => {
+    const { s } = await start();
+    s.setRole('palette');
+    expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('palette');
+    expect(localStorage.getItem(ESP_PANEL_BOARD_KEY)).toBeNull();
+    expect(loadOverrides().hideInApp).toEqual({});
+    expect(s.content.site.layers).toBe(true); // the Layers default's switch left with it
+  });
+
   it('untouched, then a change: the default is written first, so the next start keeps it (a hide switch in Advanced, then Auto)', async () => {
     let { s } = await start();
     const tickCanvas = document.querySelector('[data-esp-hide="canvas"]');
