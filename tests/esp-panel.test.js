@@ -197,9 +197,10 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     expect(seen).toEqual(['input']);
     board.event({ id: 'peakShape', kind: 'value', value: 2.5, final: true });
     expect(seen).toEqual(['input', 'change']);
-    // the app's answer: the value goes back (SPEC 7)
+    // the app kept the board's value as is, so nothing is echoed back (esp32-lab e96a30a: over Bluetooth the late echoes of
+    // a drag landed after newer values and flipped the board's slider back -- Fred's phone, 2026-12-21)
     await tick(0);
-    expect(board.sent.filter((m) => m.t === 'set').some((m) => m.values.peakShape?.value === 2.5)).toBe(true);
+    expect(board.sent.filter((m) => m.t === 'set').some((m) => m.values.peakShape?.value === 2.5)).toBe(false);
   });
 
   it('a sidebar touch changes nothing by default (ESP_PANEL_RULES sectionTouch -> none)', async () => {

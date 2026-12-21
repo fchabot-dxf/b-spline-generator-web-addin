@@ -925,6 +925,9 @@ export function createPanelLink(opts) {
       case 'shown': imageDone(m.id, m); break;
       case 'event':
         if (m.rev !== rev && m.kind !== 'up') return; // from an older layout (SPEC 4.2); an "up" always counts: a jog must stop
+        // the board shows this value already: keep it as the one to send with the next layout, so a resend never
+        // brings back an older one (the app's answer goes on top if it changes it)
+        if (m.kind === 'value' && 'value' in m && values[m.id]) values[m.id] = { ...values[m.id], value: m.value };
         onEvent(m);
         break;
       case 'page': if (m.id) save('page', m.id); break;
