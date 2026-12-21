@@ -1,7 +1,7 @@
 # Vendored: the ESP Panel JS client
 
 `espPanel.js` and `panelProfile.js` are copied UNCHANGED from the esp32-lab repo
-(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **6ed6400** (Palette 0.37-0.40: text beyond ASCII, select look 'radio', columns, a vertical slider, a compact header
+(`D:\APPS\ESP32-S3-Touch-LCD-2.8`), `panel/clients/js/`, at commit **6e07abf** (Palette 0.41-0.50 client: drawers, hold menus, widget size, the colour picker; and the Bluetooth fix for Android -- the hello is written before notifications start, since Android runs one Bluetooth operation at a time and refused it, so the board dropped the link: the phone flickered green / yellow and the sidebar with it. Before it, 6ed6400 = Palette 0.37-0.40: text beyond ASCII, select look 'radio', columns, a vertical slider, a compact header
 (`headerSize: 'small'`), tilt readings (`motion`); the client: icons by name -- 'ms:<name>' Material Symbols (its font,
 material-symbols-outlined.woff2, is NOT vendored here: it loads only when an ms: icon is first used, and we send none),
 'lucide:<name>' from Fred's asset site (`assetBase`, default fchabot-assets.pages.dev), and through the profile an icon
@@ -34,8 +34,8 @@ arrives mid-hold, and the client takes an "up" from any rev. Before it, 0.28-0.2
 
 | file | sha256 |
 |---|---|
-| espPanel.js | bd8dbc61b7b725ab599b4b78a9023e846f32a8bf1182545704566b44f02bf1bc |
-| panelProfile.js | 2524e5dc2cd8e9892c4f8d9db5945c1fb4c5791788b1a2ccafa4377ce5961830 |
+| espPanel.js | 9ae757d450cead187622cf3cdee93bad4d47358f2ca2106e0dfa71b846d24606 |
+| panelProfile.js | 54201bbba4d0d59a5d2475004450b9d6e6565c40ac1ae3d2fa79a185cf531ab9 |
 
 Do not edit them here. The API is fixed (esp32-lab `panel/INTEGRATING.md`): if the app needs something the API
 cannot express, change it in esp32-lab first (SPEC, firmware, clients, test), then copy the new files here and
