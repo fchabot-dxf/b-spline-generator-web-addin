@@ -26,6 +26,13 @@
  *            its SVG drawn fitted, again after each change, one picture in flight); a finger stroke on it is replayed as
  *            touch pointer events on the canvas, so the active tool draws exactly as for a hand. Editor closed: the preview.
  *   auto     phone-size screen (the app's own breakpoints, editor/breakpoints.js) -> preview, otherwise -> palette.
+ *   types    the CONTENT TYPES (main/esp-panel-content.js, Fred 2026-12-21): Settings' mode tiles and boxes; each role
+ *            stands for a set of types (ESP_PANEL_ROLES `types`), any other set is this role, its set per device. One
+ *            page per type on the board (TYPE_PANELS): several = the board's own tab strip, in ESP_CONTENT_TYPES order;
+ *            one alone = the whole board (no strip, a picture `fill`). Panels = the menu (no Home, no 3D view; the 2D
+ *            editor's settings panel while it is open), Tools (the tab's tools + the tool's settings row) and Canvas only
+ *            while the editor is open, Layers = the stack's list (main view: a tap opens that card; the editor: its own
+ *            list), 3D view, Actions (main/esp-panel-menu.js ESP_ACTIONS). The editor opening brings the Tools tab.
  * HIDE IN THE APP (main/esp-panel-hide.js ESP_HIDE_IN_APP, switches in the overrides' `hideInApp`; off by default except the whole sidebar, Fred 2026-12-20): a
  * page the board shows can be hidden in the app meanwhile (display only); back on unlink, link drop, role change, switch
  * off and ESP off (syncHide). The WHOLE sidebar is a page the Palette role always shows (its menu reaches every section:
