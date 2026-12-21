@@ -1,0 +1,136 @@
+{
+  "layoutPage": {
+    "id": "esp.type.layers",
+    "title": "Layers",
+    "items": [
+      {
+        "type": "select",
+        "picker": true,
+        "options": [
+          {
+            "id": "editorLayerStackAdd_brick",
+            "label": "Add a Brick feature"
+          },
+          {
+            "id": "editorLayerStackAdd_draw",
+            "label": "Add a Vector feature"
+          },
+          {
+            "id": "editorLayerStackAdd_lattice",
+            "label": "Add a Lattice feature"
+          },
+          {
+            "id": "editorLayerStackAdd_height",
+            "label": "Add a Pixel feature"
+          },
+          {
+            "id": "editorLayerStackAdd_stl",
+            "label": "Add a Mesh feature"
+          }
+        ],
+        "id": "editorLayerStackAddGrid",
+        "label": "editorLayerStackAdd"
+      },
+      {
+        "type": "list",
+        "reorder": true,
+        "id": "editorLayerStackList",
+        "label": "Layers"
+      }
+    ],
+    "header": "Layers"
+  },
+  "list": {
+    "rows": [
+      {
+        "id": "edStackRow_frame",
+        "label": "Wood frame",
+        "locked": true
+      },
+      {
+        "id": "edStackRow_thicken",
+        "label": "Thicken",
+        "detail": "↓ body · ↑ top only"
+      },
+      {
+        "id": "edStackRow_layer_1",
+        "label": "Vector 1",
+        "menu": [
+          {
+            "id": "rename",
+            "label": "Rename…"
+          },
+          {
+            "id": "stamp",
+            "label": "Stamp into the surface (3D): on"
+          },
+          {
+            "id": "colour",
+            "label": "Its own colours: on"
+          },
+          {
+            "id": "lock",
+            "label": "Lock"
+          },
+          {
+            "id": "delete",
+            "label": "Delete"
+          }
+        ],
+        "toggle": true
+      },
+      {
+        "id": "edStackRow_layer_1__1",
+        "label": "Layer 1",
+        "indent": 1,
+        "menu": [
+          {
+            "id": "rename",
+            "label": "Rename…"
+          }
+        ],
+        "toggle": true
+      },
+      {
+        "id": "edStackRow_bricks",
+        "label": "Bricks",
+        "menu": [
+          {
+            "id": "delete",
+            "label": "Delete"
+          }
+        ],
+        "toggle": true
+      },
+      {
+        "id": "edStackRow_bricks__0",
+        "label": "Wall",
+        "indent": 1,
+        "menu": [
+          {
+            "id": "rename",
+            "label": "Rename…"
+          },
+          {
+            "id": "stamp",
+            "label": "Stamp into the surface (3D): on"
+          },
+          {
+            "id": "colour",
+            "label": "Its own colours: on"
+          },
+          {
+            "id": "lock",
+            "label": "Lock"
+          },
+          {
+            "id": "delete",
+            "label": "Delete"
+          }
+        ],
+        "toggle": true
+      }
+    ],
+    "selected": "edStackRow_layer_1__1"
+  }
+}

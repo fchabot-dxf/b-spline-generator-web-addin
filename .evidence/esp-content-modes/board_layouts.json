@@ -117,7 +117,7 @@
    "editorRedo=gone",
    "editorCancel=gone",
    "editorApply=gone",
-   "editorToolBar=gone",
+   "editorToolbarTop=gone",
    "editorLayerStack=gone",
    "editorToolbarArtwork=gone"
   ]

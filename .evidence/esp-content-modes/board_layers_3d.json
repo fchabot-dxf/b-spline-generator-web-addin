@@ -1,0 +1,63 @@
+{
+  "state": "linked",
+  "role": "types",
+  "content": {
+    "board": [
+      "layers"
+    ],
+    "site": {
+      "panels": false,
+      "tools": true,
+      "layers": false,
+      "view3d": true,
+      "canvas": true,
+      "actions": true
+    }
+  },
+  "stored": {
+    "role": null,
+    "board": null
+  },
+  "sidebarHidden": null,
+  "layout": {
+    "t": "layout",
+    "rev": 1,
+    "pages": [
+      {
+        "id": "esp.type.layers",
+        "title": "Layers",
+        "items": [
+          {
+            "type": "list",
+            "id": "esp.layers.list"
+          }
+        ],
+        "header": "Layers"
+      }
+    ],
+    "theme": {},
+    "skin": {
+      "bg": "#fdfdfd",
+      "panel": "#ffffff",
+      "raised": "#eeeeee",
+      "header": "#ffffff",
+      "headerInk": "#333333",
+      "text": "#222222",
+      "dim": "#666666",
+      "accent": "#0696d7",
+      "onAccent": "#ffffff",
+      "border": "#dddddd",
+      "good": "#34a853",
+      "warn": "#ffb300",
+      "danger": "#d93025",
+      "radius": 2,
+      "borderWidth": 1,
+      "density": "normal",
+      "labelCase": "none",
+      "labelWeight": "regular",
+      "buttons": "filled",
+      "active": "fill",
+      "tabs": "underline"
+    }
+  }
+}
