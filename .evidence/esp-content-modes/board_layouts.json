@@ -1,0 +1,125 @@
+[
+ {
+  "mode": "remote",
+  "pages": [
+   {
+    "id": "esp.menu",
+    "title": "Panels",
+    "header": "Panels",
+    "items": [
+     {
+      "type": "list",
+      "id": "esp.menu.root"
+     }
+    ]
+   },
+   {
+    "id": "esp.type.layers",
+    "title": "Layers",
+    "header": "Layers",
+    "items": [
+     {
+      "type": "list",
+      "id": "esp.layers.list"
+     }
+    ]
+   },
+   {
+    "id": "esp.type.actions",
+    "title": "Actions",
+    "header": "Actions",
+    "items": [
+     {
+      "type": "grid"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "mode": "fusionCompact",
+  "pages": [
+   {
+    "id": "esp.menu",
+    "title": "Panels",
+    "header": "Panels",
+    "items": [
+     {
+      "type": "list",
+      "id": "esp.menu.root"
+     }
+    ]
+   },
+   {
+    "id": "esp.type.layers",
+    "title": "Layers",
+    "header": "Layers",
+    "items": [
+     {
+      "type": "list",
+      "id": "esp.layers.list"
+     }
+    ]
+   },
+   {
+    "id": "esp.type.actions",
+    "title": "Actions",
+    "header": "Actions",
+    "items": [
+     {
+      "type": "grid"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "mode": "preview",
+  "pages": [
+   {
+    "id": "esp.preview",
+    "title": "Preview",
+    "header": "Preview",
+    "items": [
+     {
+      "type": "image",
+      "id": "preview3d",
+      "fill": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "mode": "layers",
+  "pages": [
+   {
+    "id": "esp.type.layers",
+    "title": "Layers",
+    "header": "Layers",
+    "items": [
+     {
+      "type": "list",
+      "id": "esp.layers.list"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "hiddenInAppWhileFusionCompact": [
+   "btnGlobalUndo=gone",
+   "btnGlobalRedo=gone",
+   "btnDownload=gone",
+   "cad-main-content app=sidebar",
+   "btnRandomSeed=gone",
+   "editorUndo=gone",
+   "editorRedo=gone",
+   "editorCancel=gone",
+   "editorApply=gone",
+   "editorToolBar=gone",
+   "editorLayerStack=gone",
+   "editorToolbarArtwork=gone"
+  ]
+ }
+]
