@@ -37,7 +37,9 @@ points the Frame Builder palettes use:
 Seeds (the Frame tab's SEEDED shape handles), F11 option B: the app sends
 `seedGeometry`, its seeded outline as the template's OWN seed geometry
 (template_data FRAME_SEED_MAP); the sketch build moves those seeds
-(fb_engine/seed_geometry.py). No dimension and no parameter is added.
+(fb_engine/seed_geometry.py). No user parameter is added. frame-holds-shape: a
+template's declared holds (FRAME_HOLDS) ride in seedGeometry as expressions and
+become dimensions, so the shape follows a later widthIn / heightIn change.
 
 Pure orchestration: the Fusion-touching collaborators are injected, so the
 fake-Fusion tests drive this exact code.

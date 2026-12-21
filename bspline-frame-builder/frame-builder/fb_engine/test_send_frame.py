@@ -695,3 +695,111 @@ class TestFaceDownwardZAreaWeighting:
         expected = (1.0 * 0.5 + 9.0 * -0.9) / (1.0 + 9.0)  # = -0.76
         assert weighted == pytest.approx(expected, abs=1e-9)
         assert abs(weighted - naive_mean) > 0.5  # decisively NOT a naive average -- the weighting is real
+
+
+# ------------------------------------------------------------------ frame-holds-shape: the declared holds
+class TestFrameHolds:
+    """MEASURED live 2026-12-20 (T1 Hourglass, 7x9, Send, then ONLY widthIn 7 -> 7.5 in Fusion): the frame bent --
+    corner radii 0.625 -> 0.78 / 0.79, waist 0.68 -> 0.55, new 0.03 / 0.04 in arcs in the offset -- because sketch 2
+    carried no dimension at all (the seeds put it in place; p02_09 deletes the seed radii). The template now declares
+    one dimension per free shape value (FRAME_HOLDS); the app sends each one's expression in seedGeometry."""
+
+    # what the app sends (the rule it lays each value by, editor/frame-handles.js frameHoldSeeds); any text here
+    HOLD_EXPR = {
+        "dim_rad_shoulder_R": "(0.005992 * (widthIn / 2 - boundingboxoffset))",
+        "dim_rad_waist_R": "(0.016953 * (widthIn / 2 - boundingboxoffset))",
+        "dim_rad_hip_R": "(0.005992 * (widthIn / 2 - boundingboxoffset))",
+        "dim_waist_x_R": "(0.9 * (widthIn / 2 - boundingboxoffset))",
+        "dim_waist_y_R": "((heightIn / 2 - boundingboxoffset))",
+    }
+
+    @staticmethod
+    def _outline(template):
+        return next(sk for sk in template["Sketches"] if sk["Name"] == "2_shape_outline")
+
+    def test_template_1_holds_every_frame_arc_radius_and_the_waist_centre(self):
+        spec, _ = resolve_template("template_1")
+        holds = spec["Frame"]["holds"]
+        arcs = [st["ID"] for b in self._outline(spec)["Blocks"] for st in b.get("BuildSequence") or []
+                if st.get("Type") == "Arc3Point"]
+        assert len(arcs) == 6
+        held = {h["dim"]["Target"] for h in holds if h["dim"]["Type"] == "Radius"}
+        mirror = lambda a: a[:-1] + ("L" if a.endswith("R") else "R")
+        # every arc's radius is held: by its own dimension on the right, through the pins / tangency on the left
+        # (a dimension there too would over-constrain: p02_11's own hip_equal note)
+        for arc in arcs:
+            assert (arc in held) != (mirror(arc) in held), arc
+        assert held == {"arc_shoulder_R", "arc_waist_R", "arc_hip_R"}
+        # + the waist centre's x (its pin's length) and y: one hold per handle, nothing more
+        assert len(holds) == len(spec["Frame"]["handles"]) == 5
+        others = sorted((h["dim"]["Type"], tuple(h["dim"]["Targets"])) for h in holds if h["dim"]["Type"] != "Radius")
+        assert others == [("HorizontalDistance", ("skel_waist_pin_R:S", "skel_waist_pin_R:E")),
+                          ("VerticalDistance", ("proj_off_corner_TR", "skel_waist_pin_R:E"))]
+        assert sorted(h["id"] for h in holds) == sorted(self.HOLD_EXPR)
+
+    def test_the_sent_holds_become_dimensions_after_the_welds_and_symmetry_and_only_when_sent(self):
+        template, _ = resolve_template("template_1")
+        n_blocks = len(self._outline(template)["Blocks"])
+        out = apply_seed_geometry(template, dict({k: {"expression": v} for k, v in self.HOLD_EXPR.items()},
+                                                 arc_waist_R={"points": [[2.8, -0.6], [2.4, 0.0], [2.8, 0.6]]}))
+        blocks = self._outline(out)["Blocks"]
+        assert len(blocks) == n_blocks + 1 and blocks[-2]["PhaseID"] == "p02_11_symmetry"
+        steps = blocks[-1]["BuildSequence"]
+        assert [(s["Name"], s["Type"], s["Expression"]) for s in steps] == [
+            (h["id"], h["dim"]["Type"], self.HOLD_EXPR[h["id"]]) for h in template["Frame"]["holds"]]
+        assert steps[0]["Target"] == "arc_shoulder_R" and steps[4]["Orientation"] == "Vertical"
+        assert len(self._outline(template)["Blocks"]) == n_blocks  # the resolved template is not mutated
+        # a Send without holds (an older palette) builds exactly as before
+        plain = apply_seed_geometry(template, {"arc_waist_R": {"points": [[2.8, -0.6], [2.4, 0.0], [2.8, 0.6]]}})
+        assert [b["PhaseID"] for b in self._outline(plain)["Blocks"]] == [b["PhaseID"] for b in blocks[:-1]]
+        # a hold with no expression is refused like any bad seed (before anything is deleted, send_frame)
+        with pytest.raises(SeedGeometryError, match="expression"):
+            apply_seed_geometry(template, {"dim_rad_waist_R": {"radius": 0.7}})
+
+    def test_every_hold_dimension_lands_on_its_declared_geometry(self, monkeypatch):
+        """The real dispatcher (parametric_engine._process_sequence) and dimension code (fb_engine/dimensions.py)
+        on a recording sketch: a radial dimension on each right arc, the pin's horizontal length, the corner-to-
+        centre vertical distance -- each driven by its sent expression under its own name."""
+        import types
+        if "adsk" not in sys.modules:  # dimensions imports adsk at module level (test_board_naming's minimal stub)
+            _adsk = types.ModuleType("adsk")
+            _adsk.core, _adsk.fusion = types.ModuleType("adsk.core"), types.ModuleType("adsk.fusion")
+            sys.modules.update({"adsk": _adsk, "adsk.core": _adsk.core, "adsk.fusion": _adsk.fusion})
+        if "adsk.cam" not in sys.modules:
+            sys.modules["adsk.cam"] = sys.modules["adsk"].cam = types.ModuleType("adsk.cam")
+        from fb_engine import dimensions, parametric_engine
+        monkeypatch.setattr(dimensions.adsk.core, "Point3D", types.SimpleNamespace(create=lambda x, y, z: (x, y)), raising=False)
+        monkeypatch.setattr(dimensions.adsk.fusion, "DimensionOrientations", types.SimpleNamespace(
+            HorizontalDimensionOrientation="H", VerticalDimensionOrientation="V", AlignedDimensionOrientation="A"), raising=False)
+        P = lambda x, y: types.SimpleNamespace(geometry=types.SimpleNamespace(x=x, y=y))
+        arc = lambda: types.SimpleNamespace(geometry=types.SimpleNamespace(center=types.SimpleNamespace(x=7.0, y=1.0)))
+        ents = {"arc_shoulder_R": arc(), "arc_waist_R": arc(), "arc_hip_R": arc(), "proj_off_corner_TR": P(8.3, 10.8),
+                "skel_waist_pin_R:S": P(0.0, 0.0), "skel_waist_pin_R:E": P(7.4, 0.0)}
+        made = []
+
+        class Dim:
+            def __init__(self, *call):
+                made.append(self)
+                self.call, self.parameter = call, types.SimpleNamespace(name="d1", expression=None)
+
+        sketch = types.SimpleNamespace(name="T1_2_shape_outline", sketchDimensions=types.SimpleNamespace(
+            addRadialDimension=lambda e, pt: Dim("radial", e),
+            addDistanceDimension=lambda a, b, o, pt: Dim("distance", a, b, o)))
+        ctx = types.SimpleNamespace(entity_map={"T1_2_shape_outline": dict(ents)}, active_vars={},
+                                    logger=types.SimpleNamespace(log=lambda *a, **k: None), set_id=lambda *a, **k: None)
+        template, _ = resolve_template("template_1")
+        out = apply_seed_geometry(template, {k: {"expression": v} for k, v in self.HOLD_EXPR.items()})
+        holds_block = self._outline(out)["Blocks"][-1]
+        builder = types.SimpleNamespace(ctx=ctx)
+        parametric_engine.ParametricSketchBuilder._process_sequence(builder, sketch, "T1_2_shape_outline",
+                                                                    holds_block["BuildSequence"])
+        got = {d.parameter.name: (d.call, d.parameter.expression) for d in made}
+        assert got == {
+            "dim_rad_shoulder_R": (("radial", ents["arc_shoulder_R"]), self.HOLD_EXPR["dim_rad_shoulder_R"]),
+            "dim_rad_waist_R": (("radial", ents["arc_waist_R"]), self.HOLD_EXPR["dim_rad_waist_R"]),
+            "dim_rad_hip_R": (("radial", ents["arc_hip_R"]), self.HOLD_EXPR["dim_rad_hip_R"]),
+            "dim_waist_x_R": (("distance", ents["skel_waist_pin_R:S"], ents["skel_waist_pin_R:E"], "H"),
+                              self.HOLD_EXPR["dim_waist_x_R"]),
+            "dim_waist_y_R": (("distance", ents["proj_off_corner_TR"], ents["skel_waist_pin_R:E"], "V"),
+                              self.HOLD_EXPR["dim_waist_y_R"]),
+        }
