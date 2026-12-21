@@ -74,9 +74,21 @@ def _fitted(points_in):
     return types.SimpleNamespace(geometry=types.SimpleNamespace(evaluator=ev), isConstruction=False)
 
 
-def _sketch(name, parent, lines=(), fitted=(), ellipses=0, cp_splines=0):
+def _arc(centre, r_in, a0, a1):
+    """A sketch arc in its real API shape: start/end/centre sketch points, `radius` (cm), and `geometry.evaluator`
+    whose parameter is the angle (getParameterAtPoint -> (ok, t), getPointAtParameter -> (ok, Point3D))."""
+    import math as _m
+    at = lambda t: _pt(centre[0] + r_in * _m.cos(t), centre[1] + r_in * _m.sin(t))
+    ev = types.SimpleNamespace(getParameterAtPoint=lambda p: (True, _m.atan2(p.y / IN - centre[1], p.x / IN - centre[0])),
+                               getPointAtParameter=lambda t: (True, at(t)))
+    sp = lambda p: types.SimpleNamespace(geometry=p)
+    return types.SimpleNamespace(startSketchPoint=sp(at(a0)), endSketchPoint=sp(at(a1)), centerSketchPoint=sp(_pt(*centre)),
+                                 radius=r_in * IN, geometry=types.SimpleNamespace(evaluator=ev), isConstruction=False)
+
+
+def _sketch(name, parent, lines=(), fitted=(), ellipses=0, cp_splines=0, arcs=()):
     curves = types.SimpleNamespace(
-        sketchLines=_Coll(lines), sketchCircles=_Coll(), sketchArcs=_Coll(), sketchFittedSplines=_Coll(fitted),
+        sketchLines=_Coll(lines), sketchCircles=_Coll(), sketchArcs=_Coll(arcs), sketchFittedSplines=_Coll(fitted),
         sketchFixedSplines=_Coll(), sketchControlPointSplines=_Coll([object()] * cp_splines),
         sketchEllipses=_Coll([object()] * ellipses), sketchEllipticalArcs=_Coll(), sketchConicCurves=_Coll())
     return types.SimpleNamespace(name=name, sketchCurves=curves, parentComponent=parent)
@@ -332,3 +344,21 @@ def test_a_fitted_spline_reads_its_range_as_ok_start_end_and_is_imported(monkeyp
     assert res['failed'] == {}
     assert [c['type'] for c in res['curves']] == ['spline']
     assert res['curves'][0]['d'].count(' L ') == 25  # 26 samples
+
+
+# Live Fusion 2026-12-20 (pull-noise): every arc of a sent hourglass frame came back as failed = {'arc': 12} --
+# the arc branch's large-arc test calls math.atan2 / math.pi, and b-spline-gen.py never imported math, so each arc
+# raised NameError into _failed('arc'). An arc must come back as an arc curve, not a failure.
+def test_an_arc_is_read_as_an_arc_curve_not_counted_failed(monkeypatch):
+    import math
+    monkeypatch.setattr(bsg, '_log', lambda msg: None)
+    monkeypatch.setattr(bsg, 'app', types.SimpleNamespace(activeEditObject=None, userInterface=None), raising=False)
+    d = Design()
+    d.rootComponent.sketches = [_sketch('plain', d.rootComponent, arcs=[_arc((0, 0), 1.0, 0.0, math.pi / 2)])]
+    d.param('widthIn', 7); d.param('heightIn', 9)
+    monkeypatch.setattr(bsg, '_active_design', lambda: d)
+    res = bsg.PaletteHTMLEventHandler()._handle_pull_sketch({'board': {'id': ''}})
+    assert res['failed'] == {}
+    assert [c['type'] for c in res['curves']] == ['arc']
+    # a quarter arc from sketch (1, 0) to (0, 1) about the 7x9 board's centre: svg (4.5, 4.5) -> (3.5, 3.5), small, sweep 0
+    assert res['curves'][0]['d'] == 'M 4.5 4.5 A 1.0 1.0 0 0 0 3.5 3.5'

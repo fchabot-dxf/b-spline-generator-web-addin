@@ -24,10 +24,10 @@ import { P } from '../core/state.js';
 import { showToast } from '../core/toast.js';
 import { setFusionStatus, fusLog } from '../core/fusion-bridge.js';
 import { releaseHeldStage } from '../core/loading-signal.js';
-import { getFrameRecord } from '../core/frame-record.js';
+import { getFrameRecord, framePayload } from '../core/frame-record.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import { fitPulledFrameShape } from '../core/pull-frame-shape.js';
-import { buildChangeList } from '../core/pull-changelist.js';
+import { buildChangeList, pulledFitBasis } from '../core/pull-changelist.js';
 import { showChangeListDialog, hasChanges, applyChangeList, railsSummaryFor } from './pull-changelist.js';
 import { requestPullAvailability } from './pull-availability.js';
 import { latticeOwnedElementsOnLayer } from '../editor/editor-lattice-pattern.js';
@@ -83,9 +83,6 @@ export function onSketchPulled(raw) {
       setFusionStatus('Editor not initialized', 'warn');
       return;
     }
-    setFusionStatus(`Pulled from "${data.sketchName}" ✓`, 'ok');
-    showToast([`✓ Pulled from "${data.sketchName}"`, ...notes].join(' '), notes.length ? 'warn' : 'ok');
-
     // PULL_MAP's own rows (board size, layer widths, frame settings) -- gated behind the change-list dialog's
     // Apply, Fred's "nothing changes until Apply" rule. "the board follows THIS BOARD's own size only" (never a
     // fallback -- pull-sketch-safe.test.js) still applies: widthIn/heightIn are left out of the diff entirely
@@ -95,12 +92,21 @@ export function onSketchPulled(raw) {
     // inherited pattern object with nothing actually drawn from it, and latticeOwnedElementsOnLayer is the already-declared answer to "does
     // this layer actually have real lattice content right now" (export-flow.js's own gate for the same question).
     const layers = (editor._layers || []).filter((l) => l && l.pattern && latticeOwnedElementsOnLayer(editor, l.id, l.pattern).length > 0);
-    const frame = getFrameRecord().templateId ? getFrameRecord() : null;
-    // part 2: the wood frame's sketch shape, fitted back onto the template's own seeded handles
+    // the frame as Send sent it: every param at its EFFECTIVE value (the record keeps only overrides -- compared bare,
+    // a default read "(none)" and was always a change; live 2026-12-20)
+    const frame = framePayload(FRAME_DEFS, getFrameRecord());
+    // part 2: the wood frame's sketch shape, fitted back onto the template's own seeded handles -- on the board and
+    // frame values Fusion holds (pulledFitBasis), which its frame sketch followed, not the palette's pre-pull ones
+    const fitOn = pulledFitBasis(sizedData, { P, frame });
     const frameShape = frame && data.frameShape && Object.keys(data.frameShape).length
-      ? fitPulledFrameShape(FRAME_DEFS, frame, { widthIn: P.widthIn, heightIn: P.heightIn }, data.frameShape) : null;
+      ? fitPulledFrameShape(FRAME_DEFS, fitOn.frame, fitOn.board, data.frameShape) : null;
     const changeList = buildChangeList(sizedData, { P, layers, frame, frameShape, rails: railsSummaryFor(editor, data.curves) });
-    if (hasChanges(changeList)) {
+    const changed = hasChanges(changeList);
+    // an all-kept pull opens no dialog: the report itself says so (never a silent no-op)
+    const head = changed ? `✓ Pulled from "${data.sketchName}"` : `✓ Nothing changed in Fusion: "${data.sketchName}" matches this board.`;
+    setFusionStatus(changed ? `Pulled from "${data.sketchName}" ✓` : 'Nothing changed in Fusion ✓', 'ok');
+    showToast([head, ...notes].join(' '), notes.length ? 'warn' : 'ok');
+    if (changed) {
       // rails-lock slice: the RAW pulled curves ride along too -- applyChangeList's own rail-position write path
       // (applyPulledRailPositions) matches them by railId, independent of buildChangeList's own rail counts.
       showChangeListDialog(changeList, { onApply: (cl) => applyChangeList(cl, { editor, pulledCurves: data.curves }) });
