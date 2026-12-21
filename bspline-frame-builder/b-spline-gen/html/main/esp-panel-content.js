@@ -61,9 +61,17 @@ export const ESP_MODES = Object.freeze([
   Object.freeze({ id: 'remote', label: 'Remote', title: 'Panels, Tools, Layers and Actions on the board, one tab each; everything stays on the site too', board: BOARD_SET, offSite: Object.freeze([]) }),
   Object.freeze({ id: 'fusionCompact', label: 'Fusion compact', title: 'Panels, Tools, Layers and Actions on the board, and off the site: the site keeps only the view', board: BOARD_SET, offSite: BOARD_SET }),
   Object.freeze({ id: 'canvas', label: 'Canvas', title: 'Draw on the board: the 2D editor\'s canvas, off the site (the site keeps its tools and panels)', board: Object.freeze(['canvas']), offSite: Object.freeze(['canvas']) }),
-  Object.freeze({ id: 'layers', label: 'Layers', title: 'The layer list on the board, off the site', board: Object.freeze(['layers']), offSite: Object.freeze(['layers']) }),
+  // off the site (owner 2026-12-21, "anything that we can click can go in the board"): the board's Layers page has every
+  // click of the editor's list -- each row's ... menu, + Add feature, Move up / down (main/esp-panel-items.js) -- so the
+  // site's list can leave; only the finger drag stays app-only (the board moves rows with Move up / down)
+  Object.freeze({ id: 'layers', label: 'Layers', title: 'The layer list on the board (its menus, + Add feature, Move up / down), off the site', board: Object.freeze(['layers']), offSite: Object.freeze(['layers']) }),
 ]);
 /** What the mode line says when no mode matches: the Auto role (today's default, a role of its own), or any other set. */
+/** DECLARED (owner 2026-12-21: "Auto is too much"; "I'd go with layers"): the mode an UNTOUCHED device starts in -- no
+ *  role, no board set, no hide-in-app switch stored -- on a phone and a computer alike. Read as the default, never written
+ *  until the user changes something (main/esp-panel.js keepDefault); a device with stored settings keeps them (Auto stays
+ *  the role a stored device without one resolves to, and a role in Advanced). */
+export const ESP_DEFAULT_MODE = 'layers';
 export const ESP_MODE_AUTO = Object.freeze({ id: 'auto', label: 'Auto (default)', title: 'The default: on a phone-size screen the 3D view, otherwise the Palette menu (Advanced > Board shows)' });
 export const ESP_MODE_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom', title: 'Set by hand: the boxes below, or Advanced' });
 

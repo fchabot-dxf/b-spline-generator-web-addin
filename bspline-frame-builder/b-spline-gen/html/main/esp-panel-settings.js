@@ -192,10 +192,10 @@ export function renderEspPanelSettings(container, session) {
 
   // hide in the app while the board shows it: a switch per page (ESP_HIDE_IN_APP), each untouched one at its row's defaultOn
   const hideList = el('div', { id: 'espPanelHideList' });
-  const hideBox = el('details', { id: 'espPanelHide', style: 'margin-top:8px;', open: hideSwitchOn(loadOverrides(session.storage).hideInApp, 'sidebar', hideSwitches(session).find((w) => w.id === 'sidebar')?.defaultOn) },
+  const hideBox = el('details', { id: 'espPanelHide', style: 'margin-top:8px;', open: hideSwitchOn(session.hideInApp ?? loadOverrides(session.storage).hideInApp, 'sidebar', hideSwitches(session).find((w) => w.id === 'sidebar')?.defaultOn) },
     el('summary', { textContent: 'Hide in the app while the board shows it', style: `${TOUCH} cursor:pointer; font-size:12px;` }), hideList);
   function drawHide() {
-    const on = loadOverrides(session.storage).hideInApp;
+    const on = session.hideInApp ?? loadOverrides(session.storage).hideInApp;
     hideList.replaceChildren(...hideSwitches(session).map((sw) => {
       const tick = el('input', { type: 'checkbox', checked: hideSwitchOn(on, sw.id, sw.defaultOn), title: 'Hidden in the app while the board is linked and shows it', style: 'width:auto; margin:0; flex:0 0 auto;' });
       tick.dataset.espHide = sw.id;

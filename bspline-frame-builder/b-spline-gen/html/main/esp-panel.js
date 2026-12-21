@@ -54,7 +54,7 @@
 import { mountPanelProfile } from './esp-panel-vendor/panelProfile.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { sectionKey, tabOfSection, SIDEBAR_TABS } from './sidebar-tabs.js';
-import { sectionItems, readControl, writeControl, actControl, loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_CONTROL_ACTION, controlsIn, itemsOf } from './esp-panel-items.js';
+import { sectionItems, readControl, writeControl, actControl, loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, askText, ESP_CONTROL_ACTION, controlsIn, itemsOf } from './esp-panel-items.js';
 import { EDITOR_PAGES, editorPageItems, editorTabLabel, toolOptionsKey, activeToolKey, toolOptionControls, activeToolLabel } from './esp-panel-editor.js';
 import { ESP_PANEL_RULES, rulesFor, ruleTarget, pageFor } from './esp-panel-rules.js';
 import { getEditorTab } from './editor-tabs.js';
@@ -65,7 +65,7 @@ import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes } from './esp-panel-content.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes } from './esp-panel-content.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { emojiText } from '../core/noto-emoji.js';
@@ -264,7 +264,11 @@ export const espPanelSession = () => S;
 
 function createSession({ preview, container, doc, win, storage, mount, capture }) {
   let status = { state: 'off', message: '' };
-  let role = readRole(storage);
+  // an UNTOUCHED device (nothing stored: no role, no board set, no hide switch) starts in ESP_DEFAULT_MODE, its boxes read
+  // as defaults; the first change the user makes writes them first (keepDefault), so the next start finds them stored
+  const DEFAULT_BOXES = modeBoxes(ESP_MODES.find((m) => m.id === ESP_DEFAULT_MODE));
+  let defaulted = (() => { try { return storage?.getItem(ESP_PANEL_ROLE_KEY) == null && readBoardTypes(storage) == null && !Object.keys(loadOverrides(storage).hideInApp || {}).length; } catch (_) { return false; } })();
+  let role = defaulted ? 'types' : readRole(storage);
   let mode = null;          // the role in force
   let view = null;          // what the board shows now: 'preview' | 'menu' | 'editor' | 'canvas' | 'types' | null
   let ctx = null;           // the pushed context (the preview page, the menu's page, the editor's pages, the canvas page)
@@ -275,7 +279,21 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let ovCache = null;       // the overrides, read once per change (overridesChanged)
   let menu = menuStart();   // the menu's place (main/esp-panel-menu.js): level, branch, section; kept while the editor is open
   let live = true;          // false once stopped
-  const ov = () => ovCache || (ovCache = loadOverrides(storage));
+  /** The overrides; on an untouched device, its default mode's hide switches under them (read, not written). */
+  const withDefault = (o) => (defaulted ? { ...o, hideInApp: { ...siteSwitches(DEFAULT_BOXES.board, DEFAULT_BOXES.site), ...(o.hideInApp || {}) } } : o);
+  const ov = () => ovCache || (ovCache = withDefault(loadOverrides(storage)));
+  /** The user changes something on an untouched device: its default is written first (the role, the board set, the hide
+   *  switches it has not set itself), so what it showed is what it keeps. */
+  function keepDefault() {
+    if (!defaulted) return;
+    defaulted = false;
+    writeRole(storage, 'types');
+    writeBoardTypes(storage, boardSet);
+    let o = loadOverrides(storage);
+    for (const [id, on] of Object.entries(siteSwitches(DEFAULT_BOXES.board, DEFAULT_BOXES.site))) if (typeof o.hideInApp?.[id] !== 'boolean') o = setHideInApp(o, id, on);
+    saveOverrides(o, storage);
+    ovCache = null;
+  }
   const nudge = () => changed?.();
   const offs = [];          // undo every listener this session added
   const on = (target, type, fn, opts) => { target?.addEventListener(type, fn, opts); offs.push(() => target?.removeEventListener(type, fn, opts)); };
@@ -296,7 +314,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** DECLARED: what each item action does (the items carry the action name). */
   const RUN = Object.freeze({
     'preview.tap': (ev) => onPreviewTap(ev),
-    [ESP_CONTROL_ACTION]: (ev) => actControl(controlKeyOf(ev.id), ev, doc), // a pinned item's id names its control
+    [ESP_CONTROL_ACTION]: (ev) => { const r = actControl(controlKeyOf(ev.id), ev, doc); if (r?.then) r.then(nudge); return r; }, // a pinned item's id names its control; an act done later: the board looks again then
     [MENU_ACTION]: (ev) => onMenu(ev),
     [HOME_ACTION]: (ev) => runHome(ev, doc),
     [CANVAS_ACTION]: (ev) => strokes.onEvent(ev),
@@ -343,7 +361,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   };
 
   // the client's notes ("Board connected", "Took the board from X", "X took the board") go through the app's own toast
-  link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus, toast: (text, kind) => showToast(text, ESP_TOAST_TYPES[kind] ?? 'ok') });
+  link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus, askText, toast: (text, kind) => showToast(text, ESP_TOAST_TYPES[kind] ?? 'ok') });
   // nothing moves to the board unless the user chose it (espPanel.js): turning this on with a role is that choice; the
   // pages carry no on-screen element, so nothing on screen is hidden
   for (const id of new Set([PREVIEW_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id), ...Object.values(TYPE_PAGE_IDS)])) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
@@ -583,7 +601,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   }
 
   // ---- the content types (main/esp-panel-content.js): one tab per type on the board, in ESP_CONTENT_TYPES order ----
-  let boardSet = readBoardTypes(storage); // the 'types' role's set (null: none stored)
+  let boardSet = defaulted ? [...DEFAULT_BOXES.board] : readBoardTypes(storage); // the 'types' role's set (null: none stored)
   /** The content types the board shows now: the role's (Auto: the role it resolves to). */
   const roleTypes = (r) => (r === 'types' ? (boardSet ?? []) : (ESP_PANEL_ROLES.find((x) => x.id === r)?.types ?? []));
   const typesNow = () => (mode === 'types' ? (boardSet ?? []) : []);
@@ -741,6 +759,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     wsUrl: ESP_PANEL_WS_URL,
     setRole(r) {
       if (!ESP_PANEL_ROLES.some((x) => x.id === r)) return;
+      keepDefault();
       if (r === 'types' && boardSet == null) { boardSet = boardTypesNow(); writeBoardTypes(storage, boardSet); } // the boxes as they were
       role = r; writeRole(storage, r); applyRole();
     },
@@ -749,9 +768,12 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     modes: ESP_MODES,
     /** The 12 boxes now: { board, site }. */
     get content() { return contentState(boardTypesNow(), ov().hideInApp); },
+    /** The hide-in-app switches in force (an untouched device: its default mode's under the stored). */
+    get hideInApp() { return ov().hideInApp; },
     /** Write boxes: the site boxes of the types on the board into the hide switches; the board set into the role (a fixed
      *  role's exact set: that role; the set the role has now: the role kept; any other: 'types' with that set). */
     setContent(next) {
+      keepDefault();
       const types = orderTypes(next.board);
       let o = loadOverrides(storage);
       for (const [id, on] of Object.entries(siteSwitches(types, next.site))) o = setHideInApp(o, id, on);
@@ -773,7 +795,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     connectWifi: () => link.connectWebSocket(ESP_PANEL_WS_URL),
     disconnect: () => link.disconnect(),
     // refresh: a new label / kind changes no id, so the client sees no new shape
-    overridesChanged: () => { ovCache = null; link.refresh?.(); link.update(); syncHide(); settings?.redrawContent?.(); },
+    overridesChanged: () => { keepDefault(); ovCache = null; link.refresh?.(); link.update(); syncHide(); settings?.redrawContent?.(); },
     sectionPanels: topPanels,
     titleOf,
     storage,
