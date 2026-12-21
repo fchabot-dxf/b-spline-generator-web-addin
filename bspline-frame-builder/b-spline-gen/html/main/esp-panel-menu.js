@@ -46,16 +46,23 @@ export const MENU_LEVELS = Object.freeze({
   root: Object.freeze({ up: null }),
   mine: Object.freeze({ up: 'root', header: 'My controls' }),
   view3d: Object.freeze({ up: 'root', header: '3D view' }),
+  editorPanel: Object.freeze({ up: 'root', header: '2D editor settings' }), // the 2D editor's settings panel (the Panels tab, MENU_ROOT_ROWS)
   branch: Object.freeze({ up: 'root' }),
   section: Object.freeze({ up: 'branch' }),
 });
-/** DECLARED: the root list's own rows around the branches (row id -> the level it opens; `when`: 'pins' = only while a
- *  pin is on the page now). */
+/** DECLARED: the root list's own rows around the branches (row id -> the level it opens; `when`: a MENU_ROW_WHEN name --
+ *  the row is listed only while it holds). */
 export const MENU_ROOT_ROWS = Object.freeze([
   Object.freeze({ id: 'esp.mine', label: 'My controls', opens: 'mine', when: 'pins' }),
+  // the 2D editor's settings panel (EDITOR_TABS panelId): the content types' Panels tab, while the editor is open
+  Object.freeze({ id: 'esp.editorPanel', label: '2D editor settings', opens: 'editorPanel', when: 'editorPanel' }),
   Object.freeze({ branches: true }),
-  Object.freeze({ id: 'esp.view3d', label: '3D view', opens: 'view3d' }),
+  Object.freeze({ id: 'esp.view3d', label: '3D view', opens: 'view3d', when: 'view3d' }),
 ]);
+/** DECLARED: when a root row is listed, read from the menu's `has` ({ pins, editorPanel, view3d }: what the board's menu
+ *  can show now). The Palette's menu has the 3D view and no editor panel (its editor pages replace the menu); the content
+ *  types' Panels tab the editor panel while the editor is open, and no 3D view (that is a type of its own). */
+export const MENU_ROW_WHEN = Object.freeze({ pins: (has) => !!has.pins, editorPanel: (has) => !!has.editorPanel, view3d: (has) => has.view3d !== false });
 
 /** DECLARED: Home's always-there actions, the defaults of the overrides' `home` list (button ids, in order; Fred
  *  2026-12-20: "On Home there are things we need always, like the Generate button"). `size: 'wide'`: a whole row. Any
@@ -69,6 +76,23 @@ export const HOME_ACTION = 'esp.home';
 export const HOME_PREFIX = 'home:';
 /** Session key prefix: the real button is enabled (Undo / Redo with nothing to undo / redo are not). */
 export const HOME_ENABLED = 'esp.home.on:';
+/** DECLARED: the content types' ACTIONS tab (main/esp-panel-content.js 'actions', Fred 2026-12-21: "undo / redo, Generate,
+ *  the editor's Apply / Cancel, Send to Fusion"): outside the 2D editor Home's list (the overrides' `home`, its default
+ *  ESP_HOME_ACTIONS) and then these with `where: 'main'`; while the editor is open these with `where: 'editor'` (its own
+ *  Undo / Redo act on its stack). Download / Send is ONE button (#btnDownload: STEP on the site, Send inside Fusion). A
+ *  button the page does not have now is skipped. */
+export const ESP_ACTIONS = Object.freeze([
+  Object.freeze({ id: 'btnDownload', where: 'main' }),
+  Object.freeze({ id: 'editorUndo', where: 'editor' }),
+  Object.freeze({ id: 'editorRedo', where: 'editor' }),
+  Object.freeze({ id: 'editorCancel', where: 'editor' }),
+  Object.freeze({ id: 'editorApply', where: 'editor', size: 'wide' }),
+]);
+/** The Actions tab's button ids now (`editorOpen`: the 2D editor is up). */
+export const actionIds = (home, editorOpen) => (editorOpen ? [] : [...(home || [])]).concat(ESP_ACTIONS.filter((a) => a.where === (editorOpen ? 'editor' : 'main')).map((a) => a.id));
+/** Every button the Actions tab may hold (both places): what its "also on the site" box hides. */
+export const allActionIds = (home) => [...new Set([...(home || []), ...ESP_ACTIONS.map((a) => a.id)])];
+
 /** Where Settings finds the buttons Home can hold: the header's and the sidebar's (with an id). */
 export const HOME_CANDIDATES = '.cad-navbar button[id], .cad-sidebar button[id]';
 
@@ -78,12 +102,12 @@ export const homeLabel = (b) => clean(b.getAttribute('aria-label'))
   || clean(emojiText(b.querySelector('.cad-nav-label'))) || clean(emojiText(b)).replace(/^[^\p{L}\p{N}]+/u, '')
   || clean(String(b.title || '').replace(/\s*\([^)]*\)\s*$/, '')) || b.id;
 /** Home's board items: one row of buttons (a wide one takes its own line), each the real button's click. */
-export function homeItems(ids, doc = document) {
+export function homeItems(ids, doc = document, wrap = 'row') {
   const items = (ids || []).map((id) => doc.getElementById(id)).filter((b) => b && b.tagName === 'BUTTON').map((b) => {
-    const look = ESP_HOME_ACTIONS.find((a) => a.id === b.id);
+    const look = ESP_HOME_ACTIONS.find((a) => a.id === b.id) || ESP_ACTIONS.find((a) => a.id === b.id);
     return { type: 'button', id: HOME_PREFIX + b.id, label: homeLabel(b).slice(0, 40), action: HOME_ACTION, enabled: HOME_ENABLED + b.id, ...(look?.size ? { size: look.size } : {}) };
   });
-  return items.length ? [{ type: 'row', items }] : [];
+  return items.length ? [{ type: wrap, items }] : [];
 }
 /** A Home tap: the real button's own click (a disabled one is left alone, as a hand finds it). */
 export function runHome(ev, doc = document) {
@@ -126,6 +150,7 @@ export function menuItems(state, parts) {
   if (state.level === 'root') return [...parts.home(), ...parts.hint(), { type: 'list', id: MENU_IDS.root, bind: MENU_IDS.root, action: MENU_ACTION }];
   const rows = backMode().row ? [back()] : [];
   if (state.level === 'mine') return [...rows, ...parts.mine()];
+  if (state.level === 'editorPanel') return [...rows, ...(parts.editorPanel?.() ?? [])];
   if (state.level === 'view3d') return [...rows, ...parts.view3d(backMode().row)];
   if (state.level === 'section' && state.key) return [...rows, ...parts.controls(state.key)];
   return [...rows, { type: 'list', id: MENU_IDS.sections, bind: MENU_IDS.sections, action: MENU_ACTION }];
@@ -141,12 +166,16 @@ export function menuHeader(state, tree, titleOf) {
   return MENU_HEADER;
 }
 
-/** The value of a Menu list (SPEC 5.2 list: { rows, selected }); undefined: not a Menu list. `pins`: a pin is on the page. */
-export function menuListValue(id, state, tree, titleOf, pins) {
+/** What a root row's `when` reads: `has` as given, or a bare boolean (a pin is on the page: the Palette's menu). */
+const hasOf = (has) => (has && typeof has === 'object' ? has : { pins: !!has });
+/** The value of a Menu list (SPEC 5.2 list: { rows, selected }); undefined: not a Menu list. `has`: MENU_ROW_WHEN's
+ *  { pins, editorPanel, view3d } (a boolean: pins, the rest as the Palette's menu has them). */
+export function menuListValue(id, state, tree, titleOf, has) {
   if (id === MENU_IDS.root) {
+    const h = hasOf(has);
     const rows = MENU_ROOT_ROWS.flatMap((r) => {
       if (r.branches) return tree.map((b) => ({ id: b.id, label: b.label, detail: `${b.sections.length} section${b.sections.length === 1 ? '' : 's'}` }));
-      return r.when === 'pins' && !pins ? [] : [{ id: r.id, label: r.label }];
+      return r.when && !MENU_ROW_WHEN[r.when](h) ? [] : [{ id: r.id, label: r.label }];
     });
     return { rows, selected: null };
   }

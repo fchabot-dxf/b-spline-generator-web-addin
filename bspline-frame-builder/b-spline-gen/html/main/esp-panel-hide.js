@@ -24,7 +24,7 @@
  */
 import { sectionKey } from './sidebar-tabs.js';
 import { getEditorTab } from './editor-tabs.js';
-import { editorToolsRoot } from './esp-panel-editor.js';
+import { editorToolsRoot, LAYERS_ROOT_ID } from './esp-panel-editor.js';
 import { TOOL_BAR_IDS } from './editor-tool-bar.js';
 
 export const HIDE_ATTR = 'data-esp-hidden-in-app';
@@ -32,6 +32,8 @@ export const EDITOR_CANVAS_BOX_ID = 'editorSVGContainer'; // the editor's drawin
 const STYLE_ID = 'espPanelHideInApp';
 /** The app's main grid (sidebar | resizer | view), whose template the 'sidebar' hide replaces. */
 export const MAIN_GRID_SELECTOR = '.cad-main-content';
+/** The 3D view's box (the 'view3d' page). */
+export const VIEW_SELECTOR = '.cad-main-content > .cad-viewport';
 /** DECLARED: how each value of the attribute hides (`css(sel)`: its rules for the elements carrying it; `resize`: the
  *  layout changes size, so a window `resize` is sent when an element takes or lets go of it). */
 export const ESP_HIDE_HOW = Object.freeze({
@@ -49,7 +51,7 @@ const HIDE_CSS = Object.entries(ESP_HIDE_HOW).map(([how, h]) => h.css(`[${HIDE_A
 const sectionEl = (key, doc) => [...doc.querySelectorAll('.cad-sidebar .panel')].find((p) => sectionKey(p.classList) === key) || null;
 
 /** DECLARED: page -> the element(s) the app hides while the board shows it. `switches(session)`: the Settings rows (a
- *  section page has one per sidebar section); `el(showing, doc)`: the element now. */
+ *  section page has one per sidebar section); `el(showing, doc)`: the element now (or `els(showing, doc)`: several). */
 export const ESP_HIDE_IN_APP = Object.freeze([
   // first: the one clear choice at the top of Settings' list; the board's Menu opens (ESP_PANEL_RULES 'sidebar.hidden')
   // defaultOn: Fred 2026-12-20 "by default I want the sidebar to be hidden when I connect the board" (web and Fusion
@@ -67,6 +69,17 @@ export const ESP_HIDE_IN_APP = Object.freeze([
     el: (_, doc) => doc.getElementById(TOOL_BAR_IDS.bar) }),
   Object.freeze({ page: 'canvas', how: 'blank', switches: () => [{ id: 'canvas', label: 'The editor\'s drawing canvas (Canvas role)' }], switchOf: () => 'canvas',
     el: (_, doc) => doc.getElementById(EDITOR_CANVAS_BOX_ID) }),
+  // the content types (main/esp-panel-content.js, Fred 2026-12-21): the layer list, the 3D view, the header's actions
+  // (all off by default: an existing device hides nothing new). The layer list hides in the 2D editor only: in the main
+  // view the sidebar's feature cards are Panels, not the list
+  Object.freeze({ page: 'layers', how: 'gone', switches: () => [{ id: 'layers', label: 'The 2D editor\'s layer list' }], switchOf: () => 'layers',
+    el: (_, doc) => doc.getElementById(LAYERS_ROOT_ID) }),
+  // 'blank': the view keeps its box, so the preview still renders the board's picture
+  Object.freeze({ page: 'view3d', how: 'blank', switches: () => [{ id: 'view3d', label: 'The 3D view' }], switchOf: () => 'view3d',
+    el: (_, doc) => doc.querySelector(VIEW_SELECTOR) }),
+  // the Actions tab's buttons (`showing.ids`: main/esp-panel-menu.js actionIds), each hidden where it sits
+  Object.freeze({ page: 'actions', how: 'gone', switches: () => [{ id: 'actions', label: 'The header\'s action buttons (Undo, Redo, Generate, Download / Send; the editor\'s Cancel / Apply)' }], switchOf: () => 'actions',
+    els: (showing, doc) => (showing.ids || []).map((id) => doc.getElementById(id)) }),
 ]);
 
 /** Every switch Settings lists, in the table's order (each with its row's `defaultOn`). */
@@ -80,8 +93,7 @@ export function hideTargets(showing, switches, doc = document) {
   for (const sh of showing) {
     const r = ESP_HIDE_IN_APP.find((x) => x.page === sh.page);
     if (!r || !hideSwitchOn(switches, r.switchOf(sh), r.defaultOn === true)) continue;
-    const el = r.el(sh, doc);
-    if (el) out.push({ el, how: r.how, page: r.page, trigger: r.trigger });
+    for (const el of r.els ? r.els(sh, doc) : [r.el(sh, doc)]) if (el) out.push({ el, how: r.how, page: r.page, trigger: r.trigger });
   }
   return out;
 }

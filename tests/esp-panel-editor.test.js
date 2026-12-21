@@ -799,12 +799,12 @@ describe('hide in the app while the board shows it (one table, one attribute; of
     expect(hiddenNow()).toEqual([]);
   });
 
-  it('Settings lists a switch per page (the whole sidebar ticked by default; every section, the tool bar, the tool options row, the canvas off); a tick stores it', async () => {
+  it('Settings lists a switch per page (the whole sidebar ticked by default; every section, the tool bar, the tool options row, the canvas, the content types\' layer list / 3D view / actions off); a tick stores it', async () => {
     const { s } = await linkOn();
     const box = $('espPanelHide');
     box.open = true; box.dispatchEvent(new Event('toggle'));
     const ids = [...document.querySelectorAll('[data-esp-hide]')].map((t) => t.dataset.espHide);
-    expect(ids).toEqual(['sidebar', ...s.sectionPanels().map((p) => `section:${[...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header')}`), 'tools', 'options', 'canvas']);
+    expect(ids).toEqual(['sidebar', ...s.sectionPanels().map((p) => `section:${[...p.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body' && c !== 'panel-header')}`), 'tools', 'options', 'canvas', 'layers', 'view3d', 'actions']);
     expect([...document.querySelectorAll('[data-esp-hide]')].filter((t) => t.checked).map((t) => t.dataset.espHide)).toEqual(['sidebar']);
     const t = document.querySelector('[data-esp-hide="section:panel-skeleton"]');
     t.checked = true; t.dispatchEvent(new Event('change'));
@@ -842,7 +842,8 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     expect(ESP_HIDE_IN_APP[0]).toMatchObject({ page: 'sidebar', how: 'sidebar', trigger: 'sidebar.hidden' });
     expect(ESP_HIDE_IN_APP[0].switches()).toEqual([{ id: 'sidebar', label: 'Hide the whole sidebar while the board is linked' }]);
     expect(ESP_HIDE_IN_APP[0].el(null, document)).toBe(grid());
-    expect(ESP_PANEL_ROLES.find((r) => r.id === 'palette').shows).toEqual(['sidebar']);
+    // the Palette's menu also reaches Home's actions and the 3D view (their content-type switches, off by default)
+    expect(ESP_PANEL_ROLES.find((r) => r.id === 'palette').shows).toEqual(['sidebar', 'actions', 'view3d']);
   });
 
   it('the table: the whole sidebar\'s switch is ON by default (Fred 2026-12-20 "by default I want the sidebar to be hidden when I connect the board"), every other off', () => {
@@ -1129,11 +1130,11 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     return { board, s, shots, preview };
   };
 
-  it('the role list: Auto, Preview, Palette, Canvas (the role select too); Canvas is kept as chosen', () => {
-    expect(ESP_PANEL_ROLES.map((r) => r.id)).toEqual(['auto', 'preview', 'palette', 'canvas']);
+  it('the role list: Auto, Preview, Palette, Canvas, Content types (the role select too); Canvas is kept as chosen', () => {
+    expect(ESP_PANEL_ROLES.map((r) => r.id)).toEqual(['auto', 'preview', 'palette', 'canvas', 'types']);
     expect(resolveEspPanelRole('canvas', () => ({ matches: true }))).toBe('canvas');
     startEspPanel({ container: $('espPanelSettings') });
-    expect([...$('espPanelRole').options].map((o) => o.value)).toEqual(['auto', 'preview', 'palette', 'canvas']);
+    expect([...$('espPanelRole').options].map((o) => o.value)).toEqual(['auto', 'preview', 'palette', 'canvas', 'types']);
     $('espPanelRole').value = 'canvas'; $('espPanelRole').dispatchEvent(new Event('change'));
     expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('canvas');
   });

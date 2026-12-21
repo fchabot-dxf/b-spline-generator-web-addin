@@ -47,7 +47,7 @@
 import { mountPanelProfile } from './esp-panel-vendor/panelProfile.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { sectionKey, tabOfSection, SIDEBAR_TABS } from './sidebar-tabs.js';
-import { sectionItems, readControl, writeControl, actControl, loadOverrides, releaseHeldModifiers, ESP_CONTROL_ACTION } from './esp-panel-items.js';
+import { sectionItems, readControl, writeControl, actControl, loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_CONTROL_ACTION, controlsIn, itemsOf } from './esp-panel-items.js';
 import { EDITOR_PAGES, editorPageItems, editorTabLabel, toolOptionsKey, activeToolKey, toolOptionControls, activeToolLabel } from './esp-panel-editor.js';
 import { ESP_PANEL_RULES, rulesFor, ruleTarget, pageFor } from './esp-panel-rules.js';
 import { getEditorTab } from './editor-tabs.js';
@@ -57,7 +57,10 @@ import { showToast } from '../core/toast.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
-import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION } from './esp-panel-menu.js';
+import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes } from './esp-panel-content.js';
+import { stackListRows, openStackRow, openStackKey } from './layer-stack.js';
+import { EDITOR_TABS } from './editor-tabs.js';
 import { emojiText } from '../core/noto-emoji.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
@@ -95,12 +98,17 @@ export const ESP_PANEL_ROLE_KEY = 'bspline.espPanel.role';
 /** DECLARED: the board's roles. `start`: the trigger fired when the role comes into force; `watch`: the role follows the
  *  sidebar and the 2D editor (its triggers are read in ESP_PANEL_RULES by the role: `role`); `shows`: pages of
  *  main/esp-panel-hide.js the role puts within the board's reach whatever it shows now (Palette: its Menu browses the
- *  whole sidebar). Auto resolves to another. */
+ *  whole sidebar, Home's actions and the 3D view). Auto resolves to another.
+ *  `types`: the content types (main/esp-panel-content.js) the role puts on the board -- what Settings' boxes show for it;
+ *  'types' reads its set from the device (ESP_PANEL_BOARD_KEY). `boxes`: the role the boxes write when they come to its
+ *  exact set (every other set is 'types'; the Palette's menu stays a role of Advanced's). */
 export const ESP_PANEL_ROLES = Object.freeze([
   Object.freeze({ id: 'auto', label: 'Auto', title: 'Phone-size screen: Preview; otherwise: Palette' }),
-  Object.freeze({ id: 'preview', label: 'Preview', title: 'The board shows the 3D preview', start: 'role.preview' }),
-  Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows its menu (Home, My controls, the sidebar\'s sections, the 3D view); the 2D editor\'s tools while it is open', watch: true, shows: Object.freeze(['sidebar']) }),
-  Object.freeze({ id: 'canvas', label: 'Canvas', title: 'While the 2D editor is open the board shows its canvas (draw on it with a finger); otherwise the 3D preview', watch: true }),
+  Object.freeze({ id: 'preview', label: 'Preview', title: 'The board shows the 3D preview', start: 'role.preview', types: Object.freeze(['view3d']), boxes: true, shows: Object.freeze(['view3d']) }),
+  Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows its menu (Home, My controls, the sidebar\'s sections, the 3D view); the 2D editor\'s tools while it is open', watch: true,
+    shows: Object.freeze(['sidebar', 'actions', 'view3d']), types: Object.freeze(['panels', 'tools', 'layers', 'view3d', 'actions']) }),
+  Object.freeze({ id: 'canvas', label: 'Canvas', title: 'While the 2D editor is open the board shows its canvas (draw on it with a finger); otherwise the 3D preview', watch: true, types: Object.freeze(['canvas']), boxes: true }),
+  Object.freeze({ id: 'types', label: 'Content types', title: 'The board shows the content types ticked in Settings, one tab each (one alone fills the board)', watch: true, start: 'role.types' }),
 ]);
 /** "Phone-size": the app shell's own phone layouts (the drawer), the same queries the sidebar and resizer use. */
 export const ESP_PANEL_PHONE_QUERY = `${MOBILE_QUERY}, ${LANDSCAPE_PHONE_QUERY}`;
@@ -140,6 +148,14 @@ export const sectionSkin = (key) => ({
 });
 export const PREVIEW_IMAGE_ID = 'preview3d';
 export const PREVIEW_PAGE_ID = 'esp.preview';
+/** The content types' own pages (their tabs; Panels is the menu's page, 3D view and Canvas the roles' own). */
+export const TYPE_PAGE_IDS = Object.freeze({ panels: MENU_PAGE_ID, tools: 'esp.type.tools', layers: 'esp.type.layers', view3d: PREVIEW_PAGE_ID, canvas: CANVAS_PAGE_ID, actions: 'esp.type.actions' });
+/** Session keys: the 2D editor is open (the Tools / Canvas tabs show only then); the main view's layer list. */
+export const EDITOR_OPEN = 'esp.editor.open';
+export const LAYERS_LIST_ID = 'esp.layers.list';
+export const LAYERS_ACTION = 'esp.layers';
+/** A row id of the main view's layer list: the stack key, an inner layer's id after LAYER_ROW_SEP. */
+const LAYER_ROW_SEP = '|';
 /** The menu's 3D view under a Back row ('row' Back): the picture's height so the page needs no scroll -- the board's view
  *  (its screen less the header bar) less the Back row and the gaps (esp32-lab libraries/Panel EspPanel.h: HDR 26, a
  *  button 44, PAD 4 at the top and bottom, GAP 4 after each line). With the title bar's Back it simply fills the page. */
@@ -243,7 +259,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let status = { state: 'off', message: '' };
   let role = readRole(storage);
   let mode = null;          // the role in force
-  let view = null;          // what the board shows now: 'preview' | 'menu' | 'editor' | 'canvas' | null
+  let view = null;          // what the board shows now: 'preview' | 'menu' | 'editor' | 'canvas' | 'types' | null
   let ctx = null;           // the pushed context (the preview page, the menu's page, the editor's pages, the canvas page)
   let link = null;
   let settings = null;      // the Settings box (main/esp-panel-settings.js), when there is one
@@ -263,9 +279,11 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (key === MINE_HINT_ID) return MINE_HINT;
     if (key === MINE_HAS) return pinsPresent(ov().pins, doc);
     if (key === MENU_DEEP) return menu.level !== 'root';
+    if (key === EDITOR_OPEN) return !!isEditorOpen();
+    if (key === LAYERS_LIST_ID) return layerListValue();
     const h = homeValue(key, doc);
     if (h !== undefined) return h;
-    const v = menuListValue(key, menu, menuTree(topPanels()), titleOf, pinsPresent(ov().pins, doc));
+    const v = menuListValue(key, menu, menuTree(topPanels()), titleOf, menuHas());
     return v !== undefined ? v : readControl(key, doc);
   };
   /** DECLARED: what each item action does (the items carry the action name). */
@@ -275,6 +293,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     [MENU_ACTION]: (ev) => onMenu(ev),
     [HOME_ACTION]: (ev) => runHome(ev, doc),
     [CANVAS_ACTION]: (ev) => strokes.onEvent(ev),
+    [LAYERS_ACTION]: (ev) => onLayerRow(ev),
   });
   // a board value / tap moves a real control with the events a hand causes; those are not the user touching the sidebar
   let fromBoard = 0;
@@ -320,7 +339,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   link = mount({ app: ESP_PANEL_APP, skin: ESP_PANEL_SKIN, themeWatch: false, panels: [] }, adapter, { storage, onStatus, toast: (text, kind) => showToast(text, ESP_TOAST_TYPES[kind] ?? 'ok') });
   // nothing moves to the board unless the user chose it (espPanel.js): turning this on with a role is that choice; the
   // pages carry no on-screen element, so nothing on screen is hidden
-  for (const id of [PREVIEW_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id)]) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
+  for (const id of new Set([PREVIEW_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id), ...Object.values(TYPE_PAGE_IDS)])) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
 
   // ---- the preview page ----
   const cap = doc.createElement('canvas');
@@ -347,7 +366,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   }
   // the preview's pictures flow while the board shows one: the Preview role's page, or the menu's 3D view
   let feeding = false;
-  const feedWanted = () => view === 'preview' || (view === 'menu' && menu.level === 'view3d');
+  const feedWanted = () => view === 'preview' || (view === 'menu' && menu.level === 'view3d') || (view === 'types' && typesNow().includes('view3d'));
   function syncFeed() {
     const want = feedWanted();
     if (want && !feeding) { feeding = true; preview?.setAfterRender?.(afterRender); scheduleCapture(); }
@@ -361,21 +380,23 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   }
   // ---- the editor's canvas page (Canvas role): its picture after each change, a board stroke as a hand's pointer ----
   const canvasCap = doc.createElement('canvas');
-  let canvasTimer = 0, canvasBusy = false, canvasAgain = false, canvasMo = null, canvasOffs = [];
+  let canvasTimer = 0, canvasBusy = false, canvasAgain = false, canvasMo = null, canvasOffs = [], canvasFeeding = false;
+  /** The canvas picture is wanted: the Canvas role's page, or the content types' Canvas tab while the editor is open. */
+  const canvasWanted = () => view === 'canvas' || (view === 'types' && typesNow().includes('canvas') && !!isEditorOpen());
   function scheduleCanvas() {
     win.clearTimeout(canvasTimer);
     canvasTimer = win.setTimeout(sendCanvas, PREVIEW_DEBOUNCE_MS);
   }
   /** One picture of the canvas to the board (one capture at a time; the client sends one picture at a time, latest wins). */
   async function sendCanvas() {
-    if (view !== 'canvas' || link.state !== 'linked') return;
+    if (!canvasWanted() || link.state !== 'linked') return;
     if (canvasBusy) { canvasAgain = true; return; }
     canvasBusy = true;
     try {
       const box = link.imageSize(CANVAS_IMAGE_ID) || [link.device?.screen?.w ?? 240, link.device?.screen?.h ?? 320];
       const crop = cropNow(); // the board's rectangle (+ margin), wherever the user zoomed / panned the editor
       const pic = await capture(editorCanvasEl(doc), crop, box);
-      if (pic && view === 'canvas' && link.state === 'linked') {
+      if (pic && canvasWanted() && link.state === 'linked') {
         drawFitted(canvasCap, pic, fitSize([pic.width, pic.height], box)); // the crop's own shape: a board position is a crop position
         link.image(CANVAS_IMAGE_ID, canvasCap);
         shownCrop = crop;
@@ -386,19 +407,27 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       if (canvasAgain) { canvasAgain = false; scheduleCanvas(); }
     }
   }
+  const canvasPanel = (title) => ({ id: CANVAS_PAGE_ID, title, header: () => `${editorTabLabel(getEditorTab())} canvas`.slice(0, 40),
+    items: [{ type: 'image', id: CANVAS_IMAGE_ID, fill: true, draw: true, ink: true, action: CANVAS_ACTION }] });
   function showCanvas() {
     if (view === 'canvas') return;
     leaveView();
     view = 'canvas';
-    ctx = link.pushContext({ id: 'canvas', panels: [{ id: CANVAS_PAGE_ID, title: 'Canvas', header: () => `${editorTabLabel(getEditorTab())} canvas`.slice(0, 40),
-      items: [{ type: 'image', id: CANVAS_IMAGE_ID, fill: true, draw: true, ink: true, action: CANVAS_ACTION }] }] });
-    // a picture after every change of the drawing (its markup), a tab / tool / layer change, and the strokes' own
+    ctx = link.pushContext({ id: 'canvas', panels: [canvasPanel('Canvas')] });
+    startCanvasFeed();
+  }
+  /** The canvas's pictures start: after every change of the drawing (its markup), a tab / tool / layer change, and the strokes' own. */
+  function startCanvasFeed() {
+    if (canvasFeeding) return;
+    canvasFeeding = true;
     const box = doc.getElementById('editorSVGContainer');
     if (box && typeof MutationObserver === 'function') { canvasMo = new MutationObserver(scheduleCanvas); canvasMo.observe(box, { subtree: true, childList: true, attributes: true, characterData: true }); }
     for (const type of EDITOR_EVENTS) { doc.addEventListener(type, scheduleCanvas); canvasOffs.push(() => doc.removeEventListener(type, scheduleCanvas)); }
     scheduleCanvas();
   }
+  const syncCanvasFeed = () => { if (canvasWanted()) startCanvasFeed(); else if (canvasFeeding) stopCanvas(); };
   function stopCanvas() {
+    canvasFeeding = false;
     strokes.cancel();
     shownCrop = null;
     canvasMo?.disconnect(); canvasMo = null;
@@ -408,8 +437,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     canvasAgain = false;
   }
   /** DECLARED: what a view does when the board links (its first picture), and when it leaves the board. */
-  const ON_LINKED = Object.freeze({ preview: () => scheduleCapture(), menu: () => { if (feeding) scheduleCapture(); }, canvas: () => scheduleCanvas() });
-  const ON_LEAVE = Object.freeze({ preview: () => stopPreview(), menu: () => stopPreview(), canvas: () => stopCanvas() });
+  const ON_LINKED = Object.freeze({ preview: () => scheduleCapture(), menu: () => { if (feeding) scheduleCapture(); }, canvas: () => scheduleCanvas(),
+    types: () => { if (feeding) scheduleCapture(); if (canvasFeeding) scheduleCanvas(); } });
+  const ON_LEAVE = Object.freeze({ preview: () => stopPreview(), menu: () => stopPreview(), canvas: () => stopCanvas(), types: () => { stopPreview(); stopCanvas(); } });
 
   /** What the board shows goes: its context released, a held modifier let go. */
   function leaveView() {
@@ -444,12 +474,19 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** The 3D view's picture: under a Back row, sized so the page needs no scroll; alone, it fills the page. */
   const view3dItems = (withBack) => [{ type: 'image', id: PREVIEW_IMAGE_ID, action: 'preview.tap',
     ...(withBack ? { height: Math.max(60, (link.device?.screen?.h ?? 320) - MENU_PREVIEW_ROOM) } : { fill: true }) }];
+  /** The 2D editor's settings panel now (EDITOR_TABS panelId of its tab): the content types' Panels tab reaches it. */
+  const editorPanelEl = () => doc.getElementById(EDITOR_TABS.find((t) => t.id === getEditorTab())?.panelId);
+  /** The menu as the content types' Panels tab: no Home (Actions is a type) and no 3D view (a type too). */
+  const asPanelsTab = () => view === 'types';
+  /** What the menu's root can list now (main/esp-panel-menu.js MENU_ROW_WHEN). */
+  const menuHas = () => ({ pins: pinsPresent(ov().pins, doc), editorPanel: asPanelsTab() && !!isEditorOpen() && !!editorPanelEl(), view3d: !asPanelsTab() });
   const MENU_PARTS = Object.freeze({
-    home: () => homeItems(ov().home, doc),
-    hint: () => (pinsPresent(ov().pins, doc) ? [] : [mineHintItem()]), // no pin on the page now: the hint above the list
+    home: () => (asPanelsTab() ? [] : homeItems(ov().home, doc)),
+    hint: () => (asPanelsTab() || pinsPresent(ov().pins, doc) ? [] : [mineHintItem()]), // no pin on the page now: the hint above the list
     mine: () => pinItems(ov().pins, doc),
     controls: sectionControlsOf,
     view3d: view3dItems,
+    editorPanel: () => itemsOf(controlsIn(editorPanelEl())),
   });
   const menuPanel = () => ({
     id: MENU_PAGE_ID, title: 'Menu',
@@ -473,12 +510,16 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** Go to a place in the tree: on the board now, or remembered while the editor shows (it comes back there). */
   function goTo(place) {
     menu = place;
-    if (view !== 'editor') showMenu();
+    if (view === 'types') relayout();
+    else if (view !== 'editor') showMenu();
   }
+  /** The board's layout and values again (a new place may keep the same item ids). */
+  const relayout = () => { link.refresh?.(); link.update?.(); };
   /** A board event on the menu (Back, a root row, a section). */
   function onMenu(ev) {
     menu = menuStep(menu, ev, menuTree(topPanels())).state;
     if (view === 'menu') showMenu();
+    else if (view === 'types') relayout();
     syncHide();
   }
 
@@ -507,7 +548,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let headsWas = null;
   const headsNow = () => { const tab = getEditorTab(); return `${tab}|${toolLabel(tab)}`; };
   function headersLook() {
-    if (view !== 'editor') return;
+    if (view !== 'editor' && view !== 'types') return;
     const now = headsNow();
     if (now !== headsWas) { headsWas = now; link.refresh?.(); }
   }
@@ -534,6 +575,54 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (id) link.showPage?.(id);
   }
 
+  // ---- the content types (main/esp-panel-content.js): one tab per type on the board, in ESP_CONTENT_TYPES order ----
+  let boardSet = readBoardTypes(storage); // the 'types' role's set (null: none stored)
+  /** The content types the board shows now: the role's (Auto: the role it resolves to). */
+  const roleTypes = (r) => (r === 'types' ? (boardSet ?? []) : (ESP_PANEL_ROLES.find((x) => x.id === r)?.types ?? []));
+  const typesNow = () => (mode === 'types' ? (boardSet ?? []) : []);
+  const boardTypesNow = () => orderTypes(roleTypes(mode || resolveEspPanelRole(role, win.matchMedia?.bind(win))));
+  const typeTab = (id) => ESP_CONTENT_TYPES.find((t) => t.id === id).tab;
+  /** The main view's layer list (the stack's rows: main/layer-stack.js stackListRows), the open card selected. */
+  function layerListValue() {
+    const rows = stackListRows().map((r) => ({ id: r.sub == null ? r.key : `${r.key}${LAYER_ROW_SEP}${r.sub}`, label: r.label, ...(r.indent ? { indent: r.indent } : {}) }));
+    return { rows, selected: openStackKey() };
+  }
+  /** A tap on a row of the main view's list: that feature's card opens in the sidebar, scrolled into view. */
+  function onLayerRow(ev) {
+    if (ev.kind !== 'select' || ev.row == null) return;
+    const row = String(ev.row), at = row.indexOf(LAYER_ROW_SEP);
+    Promise.resolve(at < 0 ? openStackRow(row) : openStackRow(row.slice(0, at), row.slice(at + 1))).then(nudge, (e) => console.warn('[esp-panel] layer row', e));
+  }
+  /** The Tools tab: the tab's tools (a grid), then the active tool's settings row. */
+  const typeToolsItems = () => [...editorItems('tools'), ...editorPageItems('options', getEditorTab(), ov(), doc)];
+  /** DECLARED: each content type's tab (a page of the 'types' context). */
+  const TYPE_PANELS = Object.freeze({
+    panels: () => ({ ...menuPanel(), title: typeTab('panels'),
+      header: () => (menu.level === 'root' ? 'Panels' : menuHeader(menu, menuTree(topPanels()), titleOf)).slice(0, 40) }),
+    tools: () => ({ id: TYPE_PAGE_IDS.tools, title: typeTab('tools'), header: () => `${editorTabLabel(getEditorTab())} tools`.slice(0, 40), items: typeToolsItems, when: EDITOR_OPEN }),
+    layers: () => ({ id: TYPE_PAGE_IDS.layers, title: typeTab('layers'), header: 'Layers',
+      items: () => (isEditorOpen() ? editorItems('layers') : [{ type: 'list', id: LAYERS_LIST_ID, bind: LAYERS_LIST_ID, action: LAYERS_ACTION }]) }),
+    view3d: () => ({ id: TYPE_PAGE_IDS.view3d, title: typeTab('view3d'), header: '3D view', items: view3dItems(false) }),
+    canvas: () => ({ ...canvasPanel(typeTab('canvas')), when: EDITOR_OPEN }),
+    actions: () => ({ id: TYPE_PAGE_IDS.actions, title: typeTab('actions'), header: 'Actions', items: () => homeItems(actionIds(ov().home, !!isEditorOpen()), doc, 'grid') }),
+  });
+  /** The content types on the board (one page each: several = the board's tabs, one = the whole board), `focus` in front. */
+  function showTypes(focus = null) {
+    if (view !== 'types') {
+      leaveView();
+      view = 'types';
+      ctx = link.pushContext({ id: 'types', panels: typesNow().map((id) => TYPE_PANELS[id]()) });
+      headsWas = headsNow();
+    }
+    syncFeed();
+    syncCanvasFeed();
+    const on = typesNow();
+    const id = focus && on.includes(focus) ? TYPE_PAGE_IDS[focus] : null;
+    if (id) link.showPage?.(id);
+  }
+  /** The board's set changed while it shows the types: its tabs again. */
+  function retakeTypes() { if (mode !== 'types') return; leaveView(); menu = menuStart(); trigger('role.types'); }
+
   /** How each page of main/esp-panel-rules.js ESP_PANEL_PAGES goes on the board (the menu's pages are places in its tree). */
   const SHOW = Object.freeze({
     preview: () => showPreview(),
@@ -546,6 +635,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     menu: () => goTo(menuStart()),
     menuPlace: () => showMenu(),
     none: () => {},
+    types: () => showTypes(),
+    typeTools: () => showTypes(typesNow().includes('tools') ? 'tools' : 'canvas'),
+    typeLayers: () => showTypes('layers'),
   });
   /** A trigger fired: the page its rule brings in the role in force (the user's pick, else the default). */
   const trigger = (name, info) => { SHOW[pageFor(name, ov(), mode)](info); syncHide(); };
@@ -556,10 +648,15 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** DECLARED: the pages each view puts on the board (the menu: the section it shows, if any). */
   const VIEW_PAGES = Object.freeze({
     menu: () => (shownSection() ? [{ page: 'section', key: shownSection() }] : []),
-    editor: () => [{ page: 'tools' }, { page: 'options' }],
+    editor: () => [{ page: 'tools' }, { page: 'options' }, { page: 'layers' }],
     canvas: () => [{ page: 'canvas' }],
+    preview: () => [{ page: 'view3d' }],
   });
-  const rolePages = () => (ESP_PANEL_ROLES.find((r) => r.id === mode)?.shows ?? []).map((page) => ({ page }));
+  /** A page as the hide table reads it (the Actions page: its buttons, wherever they are). */
+  const hidePage = (page) => (page === 'actions' ? { page, ids: allActionIds(ov().home) } : { page });
+  /** The role's pages: its `shows`; the content types' role: every page of each type on the board (its tabs are all there). */
+  const rolePages = () => (mode === 'types' ? typesNow().flatMap((id) => ESP_CONTENT_TYPES.find((t) => t.id === id).pages)
+    : (ESP_PANEL_ROLES.find((r) => r.id === mode)?.shows ?? [])).map(hidePage);
   const showingNow = () => [...rolePages(), ...(VIEW_PAGES[view]?.() ?? [])];
   let hiddenWas = new Set(); // the pages hidden in the app now: a page that goes hidden raises its `trigger` once
   function syncHide() {
@@ -586,7 +683,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     const open = !!isEditorOpen();
     if (open === editorWas) return;
     editorWas = open;
+    if (!open && menu.level === 'editorPanel') menu = menuStart(); // the editor's panel left with it
     trigger(open ? 'editor.open' : 'editor.closed');
+    if (view === 'types') { syncCanvasFeed(); relayout(); } // its Tools / Canvas tabs come and go, its Layers list changes place
   }
   let paletteOffs = [];
   function startPalette() {
@@ -632,13 +731,41 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     roles: ESP_PANEL_ROLES,
     rules: ESP_PANEL_RULES,
     wsUrl: ESP_PANEL_WS_URL,
-    setRole(r) { if (!ESP_PANEL_ROLES.some((x) => x.id === r)) return; role = r; writeRole(storage, r); applyRole(); },
+    setRole(r) {
+      if (!ESP_PANEL_ROLES.some((x) => x.id === r)) return;
+      if (r === 'types' && boardSet == null) { boardSet = boardTypesNow(); writeBoardTypes(storage, boardSet); } // the boxes as they were
+      role = r; writeRole(storage, r); applyRole();
+    },
+    // ---- the content types (main/esp-panel-content.js): the boxes are read from, and written into, the settings above ----
+    contentTypes: ESP_CONTENT_TYPES,
+    modes: ESP_MODES,
+    /** The 12 boxes now: { board, site }. */
+    get content() { return contentState(boardTypesNow(), ov().hideInApp); },
+    /** Write boxes: the site boxes of the types on the board into the hide switches; the board set into the role (a fixed
+     *  role's exact set: that role; the set the role has now: the role kept; any other: 'types' with that set). */
+    setContent(next) {
+      const types = orderTypes(next.board);
+      let o = loadOverrides(storage);
+      for (const [id, on] of Object.entries(siteSwitches(types, next.site))) o = setHideInApp(o, id, on);
+      saveOverrides(o, storage);
+      ovCache = null;
+      if (!sameTypes(types, boardTypesNow())) {
+        const fixed = ESP_PANEL_ROLES.find((r) => r.boxes && sameTypes(r.types, types));
+        if (!fixed) { boardSet = types; writeBoardTypes(storage, types); }
+        const next0 = fixed ? fixed.id : 'types';
+        if (next0 === 'types' && role === 'types') retakeTypes();
+        else { role = next0; writeRole(storage, role); applyRole(); }
+      }
+      session.overridesChanged();
+    },
+    /** Pick a mode (ESP_MODES): its boxes. */
+    setMode(id) { const m = ESP_MODES.find((x) => x.id === id); if (m) session.setContent(modeBoxes(m)); },
     connectControl: (el) => link.connectControl(el, ESP_PANEL_CONNECT), // Settings: the client's full connect control
     connectBluetooth: () => link.connectBluetooth(),
     connectWifi: () => link.connectWebSocket(ESP_PANEL_WS_URL),
     disconnect: () => link.disconnect(),
     // refresh: a new label / kind changes no id, so the client sees no new shape
-    overridesChanged: () => { ovCache = null; link.refresh?.(); link.update(); syncHide(); },
+    overridesChanged: () => { ovCache = null; link.refresh?.(); link.update(); syncHide(); settings?.redrawContent?.(); },
     sectionPanels: topPanels,
     titleOf,
     storage,

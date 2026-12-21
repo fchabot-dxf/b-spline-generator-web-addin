@@ -829,6 +829,34 @@ export function openLayerStackItem(key) {
   return !!card;
 }
 
+/** The stack as ONE list, the rows both views list (the ESP panel's Layers tab, Fred 2026-12-21: "the same list in 2D and
+ *  3D"): the fixed rows, then read like the piece (STACK_DISPLAY), each feature followed by its inner layers.
+ *  [{ key, sub, label, indent }] */
+export function stackListRows(items = stackItems()) {
+  const rows = STACK_FIXED_ROWS.map((f) => ({ key: f.key, sub: null, label: f.name(), indent: 0 }));
+  for (const i of [...displayOrder(items, 'afterBack'), ...displayOrder(items, 'withSurface')]) {
+    const T = FEATURE_TYPES[i.type];
+    rows.push({ key: i.key, sub: null, label: T.name(i), indent: 0 });
+    for (const s of T.subRows ? T.subRows(i) : []) rows.push({ key: i.key, sub: String(s.id), label: s.name, indent: 1 });
+  }
+  return rows;
+}
+/** The main view's answer to a row picked elsewhere (the board): an inner row's own pick first (as its tap in the sidebar),
+ *  then its feature's card opened and scrolled into view (openLayerStackItem). */
+export async function openStackRow(key, sub = null) {
+  if (sub != null) {
+    const item = stackItems().find((i) => i.key === key), T = item && FEATURE_TYPES[item.type];
+    if (T && T.pick) await T.pick(item, sub);
+  }
+  return openLayerStackItem(key);
+}
+/** The sidebar's open card now (a feature, a fixed row, the Thicken line, an STL card), or null. */
+export function openStackKey() {
+  if (_openKey) return _openKey;
+  const stl = stackItems().find((i) => i.type === 'stl' && isOpen(i));
+  return stl ? stl.key : null;
+}
+
 function toggleItem(key) {
   if (key === THICKEN_LINE_KEY || isFixedKey(key)) { _openKey = _openKey === key ? null : key; closeStlCards(); refreshLayerStack(); return; }
   const item = stackItems().find((i) => i.key === key);

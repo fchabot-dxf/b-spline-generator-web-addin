@@ -6,7 +6,8 @@
  *   role            the role the rule belongs to (main/esp-panel.js ESP_PANEL_ROLES): a trigger is read in the role in force
  *   trigger         when it fires (main/esp-panel.js raises the first four; the client's `front` the tool ones)
  *     role.preview    the Preview role is in force (Settings, or Auto on a phone-size screen)
- *     editor.open     the 2D editor is opened (Palette / Canvas role): the board follows the editor
+ *     role.types      the content types' role is in force (Settings' boxes or modes: main/esp-panel-content.js)
+ *     editor.open     the 2D editor is opened (Palette / Canvas / content types): the board follows the editor
  *     editor.closed   the 2D editor is closed (Palette / Canvas role, and when either starts with no editor open)
  *     section.touch   an open sidebar section is tapped / focused. Off by default (Fred 2026-12-20: "I don't think it's
  *                     logical to click in a section and then have the palette show its set of fields"); switched on, the
@@ -32,6 +33,10 @@ export const ESP_PANEL_PAGES = Object.freeze({
   menu: Object.freeze({ label: 'The menu\'s home' }),
   menuPlace: Object.freeze({ label: 'Where you were in the menu' }),
   none: Object.freeze({ label: 'Stay where it is' }),
+  // the content types' tabs (main/esp-panel-content.js: the 'types' role)
+  types: Object.freeze({ label: 'The board\'s content types, one tab each' }),
+  typeTools: Object.freeze({ label: 'The Tools tab (else the Canvas tab)' }),
+  typeLayers: Object.freeze({ label: 'The Layers tab' }),
 });
 
 export const ESP_PANEL_RULES = Object.freeze([
@@ -49,6 +54,10 @@ export const ESP_PANEL_RULES = Object.freeze([
     can: Object.freeze(['mine', 'menu', 'none']) }),
   Object.freeze({ id: 'canvasEditorOpen', role: 'canvas', trigger: 'editor.open', label: 'Canvas role: the 2D editor opens', brings: 'canvas', can: Object.freeze(['canvas', 'preview']) }),
   Object.freeze({ id: 'canvasEditorClosed', role: 'canvas', trigger: 'editor.closed', label: 'Canvas role: the 2D editor closes', brings: 'preview', can: Object.freeze(['preview']) }),
+  // the content types (Fred 2026-12-21: "when the 2D editor opens, the board goes to Tools by itself")
+  Object.freeze({ id: 'typesRole', role: 'types', trigger: 'role.types', label: 'Content types: the board takes them', brings: 'types', can: Object.freeze(['types']) }),
+  Object.freeze({ id: 'typesEditorOpen', role: 'types', trigger: 'editor.open', label: 'Content types: the 2D editor opens', brings: 'typeTools',
+    can: Object.freeze(['typeTools', 'typeLayers', 'none']) }),
 ]);
 
 /** The page a rule brings now: the user's pick when the rule allows it, else its default. */
