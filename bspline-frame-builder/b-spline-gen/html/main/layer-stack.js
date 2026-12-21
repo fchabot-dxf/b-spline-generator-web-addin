@@ -1227,8 +1227,10 @@ const innerCount = (s) => { const l = edLayer(s.id); return l ? featureLayersOf(
 export const EDITOR_ROW_MENU = Object.freeze([
   // a Vector: its row (one layer: 'layer'; several: 'vector', the feature's name) and its inner rows ('inner': the layer's
   // own name, layers.js innerLayerName) -- Pixel's patch / paint-layer entries, through the editor roster's own ops
+  // `ask` (owner 2026-12-21, the ESP board: "anything that we can click can go in the board"): the entry types a text; where
+  // there is no row to type in (the board), the text is asked for (main/esp-panel-items.js askText) and written by `set`
   Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎',
-    run: (s, row) => beginRowRename(row, s) }),
+    run: (s, row) => beginRowRename(row, s), ask: Object.freeze({ label: (s) => (s.kind === 'inner' || s.kind === 'paint' ? 'Layer name' : 'Feature name'), now: rowName, set: renameRow }) }),
   Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'vector', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
     icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
     async run(s) {
@@ -1274,12 +1276,23 @@ function canMovePaint(s, dir) {
 /** The ⋯ menu's items for `subject`: the declared ones that apply now. */
 export const rowMenuItems = (subject) => (subject ? EDITOR_ROW_MENU.filter((m) => m.applies(subject)) : []);
 
+/** A row's name now (what Rename starts from). */
+function rowName(s) {
+  return s.kind === 'layer' || s.kind === 'vector' ? (edLayer(s.id) || {}).name : s.kind === 'inner' ? innerLayerName(edLayer(s.id))
+    : s.kind === 'patch' ? (heightRec(s.id) || {}).name : (paintLayer(s) || {}).name;
+}
+/** A row's new name written (one step), through its kind's own rename. */
+async function renameRow(s, v) {
+  if (s.kind === 'layer' || s.kind === 'vector') renameLayer(editor(), s.id, v); // the feature's name
+  else if (s.kind === 'inner') renameInnerLayer(editor(), s.id, v);
+  else if (s.kind === 'patch') (await heightMod()).renameHeightPatch(s.id, v);
+  else { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.setPatchLayerField(s.id, 'name', v); }
+}
 /** Rename in place: the row's name becomes a text box; Enter / leaving it writes the name (one step), Esc puts it back. */
 function beginRowRename(row, s) {
   const title = row && row.querySelector('.layer-card-title, .ed-stack-sub-name');
   if (!title) return false;
-  const now = s.kind === 'layer' || s.kind === 'vector' ? (edLayer(s.id) || {}).name : s.kind === 'inner' ? innerLayerName(edLayer(s.id))
-    : s.kind === 'patch' ? (heightRec(s.id) || {}).name : (paintLayer(s) || {}).name;
+  const now = rowName(s);
   // a main row is a FEATURE, a row inside one a LAYER (the glossary, AGENTS.md section 6)
   const input = el('input', { type: 'text', class: 'ed-stack-rename', 'aria-label': row.classList.contains('ed-stack-sub') ? 'Layer name' : 'Feature name', maxlength: '40' });
   input.value = now || '';
@@ -1291,12 +1304,7 @@ function beginRowRename(row, s) {
     done = true;
     _edRenaming = false;
     const v = input.value.trim();
-    if (keep && v && v !== now) {
-      if (s.kind === 'layer' || s.kind === 'vector') renameLayer(editor(), s.id, v); // the feature's name
-      else if (s.kind === 'inner') renameInnerLayer(editor(), s.id, v);
-      else if (s.kind === 'patch') (await heightMod()).renameHeightPatch(s.id, v);
-      else { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.setPatchLayerField(s.id, 'name', v); }
-    }
+    if (keep && v && v !== now) await renameRow(s, v);
     refreshEditorStack();
   };
   input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
@@ -1320,6 +1328,38 @@ export async function openRowMenu(key, sub = null, anchor = null) {
 }
 /** The row as it is when an entry runs (a refresh may have rebuilt the list while the menu was open). */
 const rowNow = (key, sub) => { const n = byId(edRowId(key, sub)); return n ? n.closest('.ed-stack-sub, .layer-card-head') : null; };
+/** A row's ⋯ menu as data, for a menu drawn elsewhere (the ESP board's row menu): the entries its ⋯ button opens, labelled as
+ *  it labels them; `on` = a row toggle's state (EDITOR_ROW_MENU `row`), else undefined. */
+export function rowMenuOf(key, sub = null) {
+  const s = rowSubject(stackItems().find((i) => i.key === key), sub);
+  return rowMenuItems(s).map((m) => ({ id: m.id, label: m.label(s), icon: m.icon(s), ...(m.row ? { on: !!m.row.on(s) } : {}) }));
+}
+/** A row's ⋯ entry chosen elsewhere (the board): the entry's own run, as its menu row runs it; an entry that types (`ask`)
+ *  asks for the text with `askText(label, now)` and writes it through its own `set` (cancelled / unchanged: nothing). */
+export async function runRowMenu(key, sub, id, askText) {
+  const s = rowSubject(stackItems().find((i) => i.key === key), sub);
+  const m = rowMenuItems(s).find((x) => x.id === id);
+  if (!m) return false;
+  if (m.ask) {
+    const now = m.ask.now(s) || '';
+    const v = String((await askText(m.ask.label(s), now)) ?? '').trim();
+    if (!v || v === now) return false;
+    await m.ask.set(s, v);
+  } else await m.run(s, rowNow(key, sub));
+  refreshEditorStack();
+  return true;
+}
+/** A main row (a feature, the Thicken line) moved one place elsewhere (the board's Move up / Move down): the drag's own
+ *  path -- the card moves among the draggable cards ([data-stack-key]; never past a fixed row, which no drop passes
+ *  either), then stackSequence + applyStackDrop, one undo step. `dir` -1 = up. null = no such move (nothing changes). */
+export async function moveStackRow(key, dir, listEl = byId(STACK_VIEWS.editor.list)) {
+  const cards = listEl ? [...listEl.children].filter((c) => c.dataset.stackKey) : [];
+  const i = cards.findIndex((c) => c.dataset.stackKey === key), j = i + (dir < 0 ? -1 : 1);
+  if (i < 0 || j < 0 || j >= cards.length) { refreshEditorStack(); return null; }
+  listEl.insertBefore(cards[i], dir < 0 ? cards[j] : cards[j].nextSibling);
+  _lastSig = null; // as a drag's finish: the next refresh rebuilds the cards in the stack's order
+  return applyStackDrop(stackSequence(listEl));
+}
 /** A row toggle tapped (EDITOR_ROW_MENU `row`): that ⋯ entry's own run, then the list re-reads (as the eye). */
 function runRowEntry(key, sub, id) {
   const s = rowSubject(stackItems().find((i) => i.key === key), sub);

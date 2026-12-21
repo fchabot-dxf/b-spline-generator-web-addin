@@ -39,6 +39,7 @@ import { isIconSelect, iconSelectOptions, pickIconSelect, isIconGrid } from './i
 import { HELD_MODIFIERS, setHeldModifiers } from '../core/held-modifiers.js';
 import { ESP_HOME_ACTIONS } from './esp-panel-menu.js';
 import { emojiText } from '../core/noto-emoji.js';
+import { rowMenuOf, runRowMenu, moveStackRow, rowMenuItems, rowSubject, stackItems } from './layer-stack.js';
 
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
 export const ESP_PANEL_OVERRIDES_VERSION = 4;
@@ -115,8 +116,18 @@ const selectPickerWrap = (sel) => { const host = sel.closest('.cad-nested-input'
 const gridOptions = (grid) => [...grid.querySelectorAll('button')];
 const gridKey = (grid) => grid.id || grid.parentElement?.id || grid.parentElement?.querySelector(':scope > .icon-select-button')?.id || '';
 
-// ---- the editor's layer list (main/layer-stack.js, its editor view): a row per feature / inner layer ----
-const layerRows = (list) => [...list.querySelectorAll('[data-ed-select]')];
+/** The board cannot type: a text is asked for on the app's screen. ONE function, given to the client too (its `input`
+ *  widgets' askText, main/esp-panel.js), so the board's Rename and its text fields ask the same way (the client's own
+ *  default: the browser's prompt). */
+export const askText = (label, now = '') => Promise.resolve(globalThis.prompt?.(label, now) ?? null);
+
+// ---- the editor's layer list (main/layer-stack.js, its editor view): a row per feature / inner layer, and the Thicken line
+// (owner 2026-12-21, "anything that we can click can go in the board"): each row's ⋯ menu (layer-stack.js rowMenuOf: the
+// same EDITOR_ROW_MENU entries; a toggle's state in its label, as the board's row menu has no tick), Move up / Move down
+// (the list's `reorder`: the drag's own path, never past the fixed rows -- they come `locked`)
+const layerRows = (list) => [...list.querySelectorAll('[data-ed-select], .ed-stack-line .ed-stack-name')];
+const rowKeyOf = (pick) => ({ key: pick.dataset.edSelect ?? pick.closest('[data-stack-key]')?.dataset.stackKey ?? null, sub: pick.dataset.edSub ?? null });
+const boardMenuLabel = (m) => (m.on === undefined ? m.label : `${m.label}: ${m.on ? 'on' : 'off'}`);
 /** A row's eye (EDITOR_ROW_EYE): the button beside its pick button. */
 const layerEye = (pick) => (pick.closest('.ed-stack-sub, .layer-card-head') || pick.parentElement)?.querySelector(':scope > [data-ed-eye]') || null;
 function readLayerList(list) {
@@ -129,6 +140,10 @@ function readLayerList(list) {
     const detail = clean(emojiText(pick.querySelector('.layer-card-type')));
     if (detail) r.detail = detail;
     if (pick.closest('.ed-stack-sub')) r.indent = 1;
+    if (pick.closest('[data-stack-fixed]')) r.locked = true; // a fixed row never moves (the drag passes none either)
+    const { key, sub } = rowKeyOf(pick);
+    const menu = key ? rowMenuOf(key, sub).map((m) => ({ id: m.id, label: boardMenuLabel(m) })) : [];
+    if (menu.length) r.menu = menu;
     const eye = layerEye(pick);
     if (eye) r.toggle = eye.getAttribute('aria-pressed') === 'true';
     if (pick.getAttribute('aria-pressed') === 'true') selected = id;
@@ -203,13 +218,22 @@ export const CONTROL_WIDGETS = Object.freeze([
   // the editor's layer list: a row per feature (an inner layer indented), its eye as the row's switch
   Object.freeze({ kind: 'list', match: (el) => el.classList.contains('ed-stack-list'), container: true,
     label: (el) => clean(el.getAttribute('aria-label')) || 'Layers',
-    widget: () => ({ type: 'list' }),
+    widget: () => ({ type: 'list', reorder: true }),
     read: readLayerList,
     act: (el, ev) => {
-      const pick = layerRows(el).find((p) => (p.id || stableKey(p)) === ev.row);
+      const rows = layerRows(el), at = rows.findIndex((p) => (p.id || stableKey(p)) === ev.row), pick = rows[at];
       if (!pick) return;
-      if (ev.kind === 'select') pick.click();
+      const { key, sub } = rowKeyOf(pick);
+      if (ev.kind === 'select') { if (pick.dataset.edSelect != null) pick.click(); }
       else if (ev.kind === 'toggle') { const eye = layerEye(pick); if (eye && (eye.getAttribute('aria-pressed') === 'true') !== !!ev.value) eye.click(); }
+      else if (ev.kind === 'menu') return runRowMenu(key, sub, String(ev.item), askText);
+      else if (ev.kind === 'reorder' && Number.isFinite(+ev.to) && +ev.to !== at) {
+        const dir = +ev.to < at ? -1 : 1;
+        if (pick.closest('[data-stack-fixed]')) return null; // a fixed row: refused (the rows go out again unchanged)
+        // an inner row: its own Move up / Move down (EDITOR_ROW_MENU 'up' / 'down', where it can move); a main row: the drag's
+        if (sub != null) return rowMenuItems(rowSubject(stackItems().find((i) => i.key === key), sub)).some((m) => m.id === (dir < 0 ? 'up' : 'down')) ? runRowMenu(key, sub, dir < 0 ? 'up' : 'down', askText) : null;
+        return moveStackRow(key, dir);
+      }
     } }),
 ]);
 const ruleOf = (el) => {
@@ -534,11 +558,12 @@ export function writeControl(key, value, ev = {}, doc = document) {
   return true;
 }
 
-/** A board event that is not a value (a tap on a tool, a hold's down / up, a list row's select / toggle) into the real
- *  control, as a hand does it. Returns whether the control takes such events. */
+/** A board event that is not a value (a tap on a tool, a hold's down / up, a list row's select / toggle / menu / reorder)
+ *  into the real control, as a hand does it. Returns whether the control takes such events; an act that finishes later
+ *  (a row menu's entry, a move) returns a promise of that, settled when it is done. */
 export function actControl(key, ev = {}, doc = document) {
   const c = controlOf(key, doc);
   if (!c || !c.rule?.act) return false;
-  c.rule.act(c.el, ev);
-  return true;
+  const out = c.rule.act(c.el, ev);
+  return out && typeof out.then === 'function' ? out.then(() => true, (e) => { console.warn('[esp-panel] act', e); return true; }) : true;
 }
