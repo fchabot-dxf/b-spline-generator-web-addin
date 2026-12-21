@@ -263,11 +263,29 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(document.querySelector('.cad-main-content').getAttribute(HIDDEN)).toBe('sidebar');
     for (const id of ['btnGlobalUndo', 'btnGlobalRedo', 'btnDownload', 'btnRandomSeed', 'editorApply', 'editorCancel']) expect($(id).getAttribute(HIDDEN), id).toBe('gone');
     expect($('editorLayerStack').getAttribute(HIDDEN)).toBe('gone');
-    expect($('editorToolBar').getAttribute(HIDDEN)).toBe('gone');
+    expect($('editorToolbarTop').getAttribute(HIDDEN)).toBe('gone'); // the editor's whole top bar
     expect(document.querySelector('.cad-viewport').hasAttribute(HIDDEN)).toBe(false); // the site keeps the view
     s.disconnect();
     await tick(CHANGE_WAIT);
     expect(hiddenNow()).toEqual([]);
+  });
+
+  it('Tools off the site = the editor\'s WHOLE top bar (owner: "the 2-3 rows of tools at the top"): its tool row and the top strip with every group in it (context bar, grid, stroke, colour, style, font, expand)', async () => {
+    const { s } = await start({ link: true });
+    s.setContent({ board: ['tools'], site: { tools: false } });
+    for (const tab of ['artwork', 'brick', 'height', 'lattice', 'frame']) {
+      setEditorTab(tab);
+      openEditor();
+      await tick(CHANGE_WAIT);
+      const top = $('editorToolbarTop');
+      expect(top.getAttribute(HIDDEN), tab).toBe('gone');
+      for (const id of ['editorToolBar', 'editorStrokeGroup', 'editorColorGroup', 'editorGridGroup']) expect(top.contains($(id)), `${tab} ${id}`).toBe(true);
+      closeEditor();
+      await tick(CHANGE_WAIT);
+    }
+    s.disconnect();
+    await tick(CHANGE_WAIT);
+    expect($('editorToolbarTop').hasAttribute(HIDDEN)).toBe(false);
   });
 
   it('one type alone (3D preview, Canvas, Layers): ONE page, so no tab strip; the pictures fill it', async () => {

@@ -23,7 +23,9 @@
 import { getEditorTab } from './editor-tabs.js';
 
 export const TOOL_BAR_MAX_ITEMS = 6;
-export const TOOL_BAR_IDS = Object.freeze({ group: 'editorToolBarGroup', bar: 'editorToolBar', parked: 'editorToolBarParked' });
+/** `top`: the editor's whole top strip, the context bar's parent with every drawing-aid group beside it (grid, stroke,
+ *  colour, style, font, expand): what the ESP panel's Tools hides off the site (main/esp-panel-hide.js 'options'). */
+export const TOOL_BAR_IDS = Object.freeze({ group: 'editorToolBarGroup', bar: 'editorToolBar', parked: 'editorToolBarParked', top: 'editorToolbarTop' });
 
 const h = (id, counts) => Object.freeze(counts ? { host: id, counts } : { host: id });
 const row = (...items) => Object.freeze(items);
@@ -352,7 +354,7 @@ export function syncToolBar() {
     if (n && tools !== '*') n.style.display = on ? 'flex' : 'none';
   }
   const top = group ? group.parentElement : null;
-  if (top && top.id === 'editorToolbarTop') top.style.display = shown || aids ? 'flex' : 'none';
+  if (top && top.id === TOOL_BAR_IDS.top) top.style.display = shown || aids ? 'flex' : 'none';
   syncToolBarScrollHint();
 }
 

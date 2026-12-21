@@ -65,8 +65,10 @@ export const ESP_HIDE_IN_APP = Object.freeze([
     el: (showing, doc) => sectionEl(showing.key, doc) }),
   Object.freeze({ page: 'tools', how: 'gone', switches: () => [{ id: 'tools', label: 'The editor\'s tool bar' }], switchOf: () => 'tools',
     el: (_, doc) => editorToolsRoot(getEditorTab(), doc) }),
-  Object.freeze({ page: 'options', how: 'gone', switches: () => [{ id: 'options', label: 'The editor\'s tool options row' }], switchOf: () => 'options',
-    el: (_, doc) => doc.getElementById(TOOL_BAR_IDS.bar) }),
+  // the editor's WHOLE top strip (owner 2026-12-21: Tools is "the 2-3 rows of tools at the top"): the tool's settings row
+  // and every group beside it (grid, stroke, colour, style, font, expand), on every editor tab
+  Object.freeze({ page: 'options', how: 'gone', switches: () => [{ id: 'options', label: 'The editor\'s top bar (the tool\'s settings, grid, stroke, colour, style)' }], switchOf: () => 'options',
+    el: (_, doc) => doc.getElementById(TOOL_BAR_IDS.top) }),
   Object.freeze({ page: 'canvas', how: 'blank', switches: () => [{ id: 'canvas', label: 'The editor\'s drawing canvas (Canvas role)' }], switchOf: () => 'canvas',
     el: (_, doc) => doc.getElementById(EDITOR_CANVAS_BOX_ID) }),
   // the content types (main/esp-panel-content.js, Fred 2026-12-21): the layer list, the 3D view, the header's actions

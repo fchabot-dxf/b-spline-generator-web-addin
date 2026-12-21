@@ -793,7 +793,7 @@ describe('hide in the app while the board shows it (one table, one attribute; of
     openEditor();
     await tick(CHANGE_WAIT);
     expect(s.view).toBe('editor');
-    expect(new Set(hiddenNow())).toEqual(new Set([$('editorToolbarBrick'), $('editorToolBar')]));
+    expect(new Set(hiddenNow())).toEqual(new Set([$('editorToolbarBrick'), $('editorToolbarTop')])); // the tool row + the editor's whole top bar
     closeEditor();
     await tick(CHANGE_WAIT);
     expect(hiddenNow()).toEqual([]);
