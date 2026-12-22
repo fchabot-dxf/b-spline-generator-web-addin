@@ -889,6 +889,28 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
     expect(opts.faceColor).toBeInstanceOf(Uint8Array);
   });
 
+  it('esp32-lab 5968f83 zoomMesh: the piece\'s zoomSteps goes to link.model as o.zoomMesh -- the region and the terrain sampled now, run a slice at a time; a newer piece drops it', async () => {
+    const p = finePreview(1), finer = { positions: new Float32Array(9), indices: Uint32Array.from([0, 1, 2]), faceColor: Uint8Array.from([1]) };
+    const zoomSteps = vi.fn(function* zs() { for (let i = 0; i < 6; i++) { clock += 5; yield; } return finer; });
+    p.boardMeshSteps = vi.fn(function* steps_() { yield; return { ...piece(p.geometryRev), lightMask: Uint8Array.from([1, 1]), zoomSteps }; });
+    const { link } = linked('0.79', p);
+    vi.advanceTimersByTime(5);
+    expect(link.model).toHaveBeenCalledTimes(1);
+    const [, , opts] = link.model.mock.calls[0];
+    expect(typeof opts.zoomMesh).toBe('function');
+    const region = { lo: [0, 0, 0], hi: [1, 1, 1], pixel: 0.002 };
+    const answer = opts.zoomMesh(region);
+    expect(zoomSteps).toHaveBeenCalledWith(region, expect.any(Function)); // terrain.js terrainHeightAt over P, read with the piece
+    for (let i = 0; i < 6; i++) vi.advanceTimersByTime(1); // BOARD_FINE_SLICE_MS a slice: the page drew in between
+    await expect(answer).resolves.toBe(finer);
+    // a newer piece went to the board: the older piece's zoom answers null (the client keeps to the newer piece)
+    p.geometryRev = 1; p.hook(); vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS); for (let i = 0; i < 20; i++) vi.advanceTimersByTime(1);
+    expect(link.model).toHaveBeenCalledTimes(2);
+    await expect(opts.zoomMesh(region)).resolves.toBeNull();
+    expect(typeof link.model.mock.calls[1][2].zoomMesh).toBe('function'); // the newer piece's own
+    // (a piece without zoomSteps: no zoomMesh -- the first test above, its opts exactly { key, colors, faceColor })
+  });
+
   it('fw 0.73: a geometry change while the fine piece is being built drops it -- only the newer piece goes to the board', () => {
     const { preview, link } = linked('0.73');
     vi.advanceTimersByTime(1);

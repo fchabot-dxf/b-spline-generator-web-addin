@@ -90,7 +90,8 @@ import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { emojiText } from '../core/noto-emoji.js';
-import { boardMeshKey } from '../core/preview/board-mesh.js';
+import { boardMeshKey, runStepsSliced } from '../core/preview/board-mesh.js';
+import { terrainPointHeight } from '../core/engine/rebuild.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
@@ -583,7 +584,11 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     const again = () => { if (boardRev === rev) boardRev = null; if (boardKey === key) boardKey = null; };
     // lightMask (esp32-lab 4da8f10): the light level shows the relief's top face only (board-mesh.js boardLightMask)
     const light = mesh.lightMask ? { lightMask: mesh.lightMask } : {};
-    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }, faces ? { key, colors: faces.colors, faceColor: faces.faceColor, ...light } : { key, ...light }))
+    // zoomMesh (esp32-lab 5968f83; Fred: "16 is fine, I just want more detail"): the zoomed view made finer than the piece
+    // (core/preview/board-zoom.js), the terrain sampled as it is now, built in the background; dropped for a newer piece
+    const heightAt = mesh.zoomSteps ? terrainPointHeight() : null;
+    const zoom = mesh.zoomSteps ? { zoomMesh: (region) => runStepsSliced(mesh.zoomSteps(region, heightAt), { sliceMs: BOARD_FINE_SLICE_MS, setTimeout: (f) => win.setTimeout(f, 0), now: () => win.performance?.now?.() ?? Date.now(), alive: () => feeding && boardKey === key }) } : {};
+    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }, faces ? { key, colors: faces.colors, faceColor: faces.faceColor, ...light, ...zoom } : { key, ...light, ...zoom }))
       .then((r) => { if (!r) again(); }, (e) => { console.warn('[esp-panel] board mesh send failed', e); again(); });
   }
   /** The piece's colour now: a new one goes to the board's model widget (link.set) and into the next layouts. */

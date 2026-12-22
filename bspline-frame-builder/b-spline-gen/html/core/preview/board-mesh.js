@@ -404,6 +404,8 @@ export function boardPalette(weight, max = BOARD_FACE_COLOURS.max) {
  * colour a triangle shows a painted edge in steps of the grid. So the board's input refines the draped triangles a colour
  * edge crosses (refineBoardParts), nothing else: `triangles`, at most 4 times the full level (the SPEC's "4 times");
  * `levels`, at most this many halvings of a triangle, 3 = the drape's own 8 times (finer, there is nothing left to see).
+ * (Zoomed in, esp32-lab 5968f83's o.zoomMesh asks for the view alone: there the terrain's own heights between the grid's
+ * points are sampled too, board-zoom.js; the whole piece stays this one.)
  */
 export const BOARD_FINE = Object.freeze({ triangles: 400000, levels: 3 });
 /** How many triangles a refining loop works through between two yields (refineBoardPartsSteps). */
@@ -411,6 +413,20 @@ export const BOARD_FINE_STEP = 8192;
 
 /** Runs a steps generator (refineBoardPartsSteps, boardMeshSteps) to its end at once: its value. */
 export function runSteps(gen) { let r = gen.next(); while (!r.done) r = gen.next(); return r.value; }
+/** Runs a steps generator in the background: at most `sliceMs` of work, then a timer (`setTimeout`) lets the page draw
+ *  and answer, until its end. -> a Promise of its value; null when `alive()` turns false between slices or it throws. */
+export function runStepsSliced(gen, { sliceMs = 8, setTimeout: later = (f) => globalThis.setTimeout(f, 0), now = () => globalThis.performance?.now?.() ?? Date.now(), alive = () => true } = {}) {
+  return new Promise((resolve) => {
+    const slice = () => {
+      if (!alive()) { resolve(null); return; }
+      const t0 = now();
+      let r;
+      try { do r = gen.next(); while (!r.done && now() - t0 < sliceMs); } catch (e) { console.warn('[board] steps failed', e); resolve(null); return; }
+      if (r.done) resolve(r.value ?? null); else later(slice, 0);
+    };
+    slice();
+  });
+}
 
 /**
  * The piece's parts with each DRAPED part (`drapeOf(part)` 'all' or 'caps', as boardFaceColours reads it) refined where

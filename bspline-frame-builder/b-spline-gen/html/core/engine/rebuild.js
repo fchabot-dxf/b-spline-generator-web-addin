@@ -19,7 +19,7 @@ import {
     isFusionMode, extraThickenThinMask, strokeCache,
 } from '../state.js';
 
-import { generateHeightmap, resolveGrid } from '../terrain.js';
+import { generateHeightmap, resolveGrid, terrainHeightAt } from '../terrain.js';
 import { checkPreBounds, countPostIntersections, resampleDelta } from '../sculpt.js';
 import { sendFusionMeshPreview } from '../fusion-bridge.js';
 import { updateEditorTopView } from '../render-topview.js';
@@ -331,10 +331,7 @@ function handleStrokeFastPath(preview, nx, nz) {
 // ── Phase 3+4: heights + stamp layers ───────────────────────────────────────
 
 function buildHeights(nx, nz) {
-    const edgeMargin = (P.edgeMarginIn > 0)
-        ? Math.min(0.49, P.edgeMarginIn / Math.min(P.widthIn, P.heightIn))
-        : 0;
-    const generated = generateHeightmap({ ...P, nx, nz, edgeMargin, terrainFloorIn: fillFloorIn(P), bandOutline: bandOutlineOf(P) }, { mask: null });
+    const generated = generateHeightmap(terrainParams(nx, nz), { mask: null });
 
     const cleanHeights = new Float32Array(generated.heights);
     if (preDelta) {
@@ -370,6 +367,22 @@ function buildHeights(nx, nz) {
     const heightStock = { patches: stockReport(passes, heights, P.carveZ, 'height'), board: { ...stockOvershoot(heights, null, P.carveZ), carveZ: P.carveZ } };
 
     return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, heightStock };
+}
+
+/** The terrain's parameters for an nx x nz grid, from P now (a copy): what buildHeights gives generateHeightmap. */
+export function terrainParams(nx, nz) {
+    const edgeMargin = (P.edgeMarginIn > 0)
+        ? Math.min(0.49, P.edgeMarginIn / Math.min(P.widthIn, P.heightIn))
+        : 0;
+    return { ...P, nx, nz, edgeMargin, terrainFloorIn: fillFloorIn(P), bandOutline: bandOutlineOf(P) };
+}
+/** The terrain's own height at any board point now (terrain.js terrainHeightAt over terrainParams: the value the build's
+ *  generateHeightmap gives a grid point there, before the band, smoothing and every layer), or null (a Carved texture relief;
+ *  unreadable settings). Read once, then pure: a later change of P does not reach it. The ESP board's zoom
+ *  (core/preview/board-zoom.js) samples it between the preview's grid points. */
+export function terrainPointHeight() {
+    // the grid's size reaches only the Flatten band's grid, which terrainHeightAt never reads: the last build's size
+    try { return terrainHeightAt(terrainParams(lastNx, lastNz)); } catch (_) { return null; }
 }
 
 /**

@@ -16,7 +16,8 @@
  *                              merged in the board's frame, for its 'model' widget (no picture, no new mesh);
  *                              with colours: true also `faces` (boardFaceColours: a colour a triangle, Palette 0.67);
  *                              fine: true, its draped triangles refined where a colour edge crosses them (0.72+);
- *   boardMeshSteps({colours}) — that fine piece a slice at a time (a generator; main/esp-panel.js runs it across frames)
+ *   boardMeshSteps({colours}) — that fine piece a slice at a time (a generator; main/esp-panel.js runs it across frames);
+ *                              the piece carries zoomSteps(region, heightAt): the board's zoomed view finer (board-zoom.js)
  *   setOnGeometry(fn)        — fn() after each geometry change (update(), refreshFrame()): the board's mesh again;
  *                              also after a drape change (setDrapeTexture): the board's piece colour (boardColour),
  *                              and on a 0.67 board its per-face colours
@@ -52,6 +53,7 @@ import { applyFrameToPanel, frameLoopsWorld, pointInPolygon } from './frame-mesh
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
 import { boardMeshParts, mergeBoardMesh, mergeBoardMeshSteps, boardPieceColour, boardFaceColours, boardFaceColoursSteps, BOARD_DRAPED_PARTS, refineBoardPartsSteps, runSteps, boardLightMask, boardLightMaskSteps } from './board-mesh.js';
+import { boardZoomSource, boardZoomMeshSteps } from './board-zoom.js';
 
 /** Where preview `p` draws the drape on each part of its piece (board-mesh.js boardFaceColours' drapeOf): its terrain
  *  whole, or its caps only when 'Colour edges' is off on a solid board (_rebuildDrapeMesh); the frame parts in
@@ -67,11 +69,14 @@ function* boardMeshSteps(p, { colours = true } = {}) {
   const drawn = boardMeshParts(p._mesh, p._frameMeshes);
   if (!drawn.length) return null;
   const drape = TerrainPreview.prototype._drapePixels.call(p), drapeOf = boardDrapeOf(p);
+  const zoomSrc = boardZoomSource(p._lastGrid, drape, p._mesh); // the drawn top grid as this piece has it (board-zoom.js)
   const parts = yield* refineBoardPartsSteps(drawn, drape, drapeOf);
   yield;
   const mesh = yield* mergeBoardMeshSteps(parts);
   if (!mesh) return mesh;
   mesh.lightMask = yield* boardLightMaskSteps(parts);
+  // the board's zoomed view finer than this piece (esp32-lab 5968f83 o.zoomMesh): (region, heightAt) -> a steps generator
+  if (zoomSrc) mesh.zoomSteps = (region, heightAt = null) => boardZoomMeshSteps(mesh, zoomSrc, region, heightAt);
   if (!colours) return mesh;
   yield;
   mesh.faces = yield* boardFaceColoursSteps(parts, drape, drapeOf);

@@ -308,6 +308,46 @@ function makeTerrainSampler(params) {
   return { sample, shapeFlat, surfaceZ, carved, last };
 }
 
+/** One point's terrain height (inches) from its sample h (makeTerrainSampler's sample(u, v)), as generateHeightmap sets it
+ *  before the Flatten band: the TERRAIN FIT, the 'Flat (no hills)' surface height, Carved texture relief's cut from the
+ *  grain's minimum `gzMin` (the caller's: generateHeightmap's over its own grid). ONE rule: generateHeightmap and
+ *  terrainHeightAt both read it. -> { sample, shapeFlat, carved, last, heightOf(h, gzMin) }. */
+function makePointHeight(params) {
+  const { carveZ = 0.5 } = params;
+  const { sample, shapeFlat, surfaceZ, carved, last } = makeTerrainSampler(params);
+  // TERRAIN FIT 'fill' (TERRAIN_FIT_REF above): the reference range [lo, hi] maps onto 0..carveZ; a terrain with no range
+  // (hi === lo) is left as built. Not on Flat (no hills): that shape is a flat base at its surface height plus grain.
+  const fitRange = terrainFills(params) ? terrainFitRange(params) : null;
+  const fitLo = fitRange && fitRange[1] > fitRange[0] ? fitRange[0] : null;
+  const fitSpan = fitLo === null ? 1 : fitRange[1] - fitRange[0];
+  // the FILL FLOOR (Fred 2026-11-23): the height the lowest point maps to -- the body's bottom clearance under the terrain,
+  // decided by the caller from the back (core/engine/build-thicken-data.js fillFloorIn); absent = 0. The highest stays carveZ.
+  const fitFloor = Number(params.terrainFloorIn) || 0;
+  const heightOf = (h, gzMin) => {
+    if (shapeFlat) { // Flat (no hills): the grain alone, from the surface height (up, or down when carved)
+      const grainH = Math.max(0, h) * (carveZ || 0);
+      const gz = isNaN(grainH) ? 0 : grainH;
+      return carved ? surfaceZ - (gz - gzMin) : surfaceZ + gz; // TEXTURE RELIEF: Carved cuts it down from the surface
+    }
+    const finalH = fitLo === null ? Math.max(0, h) * (carveZ || 0) : fitFloor + (Math.max(0, h) - fitLo) / fitSpan * ((carveZ || 0) - fitFloor);
+    return isNaN(finalH) ? 0 : finalH;
+  };
+  return { sample, shapeFlat, carved, last, heightOf };
+}
+
+/**
+ * The terrain's own height at ANY board point (u, v in 0..1 across the board, as generateHeightmap's grid point
+ * (i / (nx - 1), j / (nz - 1))): the very value generateHeightmap gives a grid point there before the Flatten band, Pass 3
+ * smoothing and everything after it (stamps, layers, sculpt, Thicken) -- the B-spline terrain is a function of the point,
+ * so it exists between the grid's points (the ESP board's zoom, core/preview/board-zoom.js). -> (u, v) => inches, or null
+ * on a Carved texture relief (its heights hang from the grain's minimum over the whole grid). Pure: `params` is read.
+ */
+export function terrainHeightAt(params) {
+  const m = makePointHeight(params);
+  if (m.carved) return null;
+  return (u, v) => m.heightOf(m.sample(u, v), 0);
+}
+
 /**
  * Generate a flat Float32Array[nz × nx] of heights in inches.
  * Index: heights[j * nx + i]  i=col/U/X  j=row/V/Z
@@ -328,15 +368,7 @@ export function generateHeightmap(params, stampParams = null) {
   } = params;
 
   const heights = new Float32Array(nx * nz);
-  const { sample, shapeFlat, surfaceZ, carved, last } = makeTerrainSampler(params);
-  // TERRAIN FIT 'fill' (TERRAIN_FIT_REF above): the reference range [lo, hi] maps onto 0..carveZ; a terrain with no range
-  // (hi === lo) is left as built. Not on Flat (no hills): that shape is a flat base at its surface height plus grain.
-  const fitRange = terrainFills(params) ? terrainFitRange(params) : null;
-  const fitLo = fitRange && fitRange[1] > fitRange[0] ? fitRange[0] : null;
-  const fitSpan = fitLo === null ? 1 : fitRange[1] - fitRange[0];
-  // the FILL FLOOR (Fred 2026-11-23): the height the lowest point maps to -- the body's bottom clearance under the terrain,
-  // decided by the caller from the back (core/engine/build-thicken-data.js fillFloorIn); absent = 0. The highest stays carveZ.
-  const fitFloor = Number(params.terrainFloorIn) || 0;
+  const { sample, carved, last, heightOf } = makePointHeight(params);
   // FLATTEN BAND (core/flatten-band.js): its weight per point (null = off / no point in reach = the loop below as before).
   // Applied here, after the fit and before stamps, layers, smoothing and Thicken -- like the terrain itself.
   const band = bandActive(params) ? bandWeightGrid(params, nx, nz) : null;
@@ -378,15 +410,7 @@ export function generateHeightmap(params, stampParams = null) {
         const wTex = w > 0 && bandParts.texture ? w : 0;
         const wShape = w > 0 && bandParts.shape ? w : 0;
         const h = hs ? hs[j * nx + i] : wTex > 0 || wShape > 0 ? sample(u, v, wTex, wShape > 0) : sample(u, v);
-        let H;
-        if (shapeFlat) { // Flat (no hills): the grain alone, from the surface height (up, or down when carved)
-            const grainH = Math.max(0, h) * (carveZ || 0);
-            const gz = isNaN(grainH) ? 0 : grainH;
-            H = carved ? surfaceZ - (gz - gzMin) : surfaceZ + gz; // TEXTURE RELIEF: Carved cuts it down from the surface
-        } else {
-            const finalH = fitLo === null ? Math.max(0, h) * (carveZ || 0) : fitFloor + (Math.max(0, h) - fitLo) / fitSpan * ((carveZ || 0) - fitFloor);
-            H = isNaN(finalH) ? 0 : finalH;
-        }
+        let H = heightOf(h, gzMin);
         if (wShape > 0) { // the band's flat: 'Flat (no hills)' at the band's height (its grain gone where TEXTURE is flattened)
             const gH = Math.max(0, fgs ? fgs[j * nx + i] : last.flatGrain) * (carveZ || 0);
             const gz = isNaN(gH) ? 0 : gH;
