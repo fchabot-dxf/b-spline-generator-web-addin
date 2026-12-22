@@ -53,8 +53,8 @@ export const MENU_LEVELS = Object.freeze({
 /** DECLARED: the root list's own rows around the branches (row id -> the level it opens, or `run`: a session action it
  *  runs (MENU_RUN), the place unchanged; `when`: a MENU_ROW_WHEN name -- the row is listed only while it holds). */
 export const MENU_ROOT_ROWS = Object.freeze([
-  // the swap (owner 2026-12-21: flip the board between the main layout and the alternate, main/esp-panel-content.js
-  // ESP_PANEL_ALT_KEY), first, only while an alternate is set; the same as the header's swap button
+  // the swap (owner 2026-12-21: flip the board between the main layout and the alternate, the shared ESP tab's "Swap
+  // with"), first, only while an alternate is set; the tab's swap, the same as the header's swap button and BOOT
   Object.freeze({ id: 'esp.swap', label: 'Swap layout', run: 'swap', when: 'swap' }),
   Object.freeze({ id: 'esp.mine', label: 'My controls', opens: 'mine', when: 'pins' }),
   // the 2D editor's settings panel (EDITOR_TABS panelId): the content types' Panels tab, while the editor is open

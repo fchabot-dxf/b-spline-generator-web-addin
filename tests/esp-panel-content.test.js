@@ -1,6 +1,7 @@
 /**
- * The ESP panel by CONTENT TYPE (Fred 2026-12-21): Settings' top is the MODE tiles (presets) and two boxes per content type
- * (On the board, Also on the site); everything finer is the closed Advanced fold. The boxes are READ from and WRITTEN into
+ * The ESP panel by CONTENT TYPE (Fred 2026-12-21): Settings' top is the SHARED ESP TAB (the client's link.boardSettings,
+ * owner 2026-12-22): the MODE tiles (presets) and two boxes per content type (On the board, Off the app = our "also on the
+ * site" the other way round), fed from our tables; everything finer is the closed Advanced fold. The boxes are READ from and WRITTEN into
  * the settings Advanced writes (the role, the 'types' role's board set, the hide-in-app switches), so they never disagree.
  * On the board: one tab per type (the client's own tab strip, one page per type); one type alone fills the board.
  * The REAL palette body; the vendored client runs against a fake WebSocket that answers like the device (the board itself
@@ -22,9 +23,9 @@ import { initEditorToolBar } from '../bspline-frame-builder/b-spline-gen/html/ma
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, modePicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
-import { layoutPicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS, ESP_TAB_STORE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, tabTypes } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { tabRoot, tile, modeNow, boardBox, offBox, tabSelect, tickBox as tickTabBox, ownItems } from './esp-tab.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { LUCIDE_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/lucide-svg.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
@@ -101,15 +102,12 @@ const start = async ({ link = false } = {}) => {
   if (link) { s.connectWifi(); await linked(s); }
   return { board, s, preview };
 };
-const tile = (id) => document.querySelector(`[data-esp-mode="${id}"]`);
-const boardBox = (id) => document.querySelector(`[data-esp-board="${id}"]`);
-const siteBox = (id) => document.querySelector(`[data-esp-site="${id}"]`);
-const boxes = () => Object.fromEntries(ESP_CONTENT_TYPES.map((t) => [t.id, [boardBox(t.id).checked, siteBox(t.id).indeterminate ? 'mixed' : siteBox(t.id).checked]]));
-const modeNow = () => $('espModeNow').dataset.espModeNow;
+/** The tab's boxes: [on the board, off the app] per type. */
+const boxes = () => Object.fromEntries(ESP_CONTENT_TYPES.map((t) => [t.id, [boardBox(t.id).checked, offBox(t.id).checked]]));
 const pageIds = (board) => board.lastLayout().pages.map((p) => p.id);
 const pageOf = (board, id) => board.lastLayout().pages.find((p) => p.id === id);
 const hiddenNow = () => [...document.querySelectorAll(`[${HIDDEN}]`)];
-const tickBox = async (box, on) => { box.checked = on; box.dispatchEvent(new Event('change')); await tick(CHANGE_WAIT); };
+const tickBox = (box, on) => tickTabBox(box, on, () => tick(CHANGE_WAIT));
 
 describe('the declared tables (Fred 2026-12-21)', () => {
   it('six content types, by form, in tab order; five modes with their board and site sets', () => {
@@ -125,35 +123,46 @@ describe('the declared tables (Fred 2026-12-21)', () => {
   });
 });
 
-describe('the tile pictures: the client\'s layoutPicture (esp32-lab 0cef26c), fed from ESP_CONTENT_TYPES glyph + region', () => {
-  it('each type\'s glyph is its Lucide icon; several types draw a tab strip and the first one\'s glyph; a region off the site is dashed', () => {
+describe('the tile pictures: the shared tab draws the client\'s layoutPicture (esp32-lab 0cef26c) from ESP_CONTENT_TYPES glyph + region', () => {
+  it('each type\'s glyph is its Lucide icon, its site its share of its region; a tile: the mode\'s board glyphs (a tab strip for several), its off-the-app types dashed', async () => {
     expect(ESP_CONTENT_TYPES.map((t) => [t.id, UI_ICONS[t.glyph].lucide, t.region])).toEqual([
       ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'view'],
       ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
-    const pic = (id) => modePicture(ESP_MODES.find((m) => m.id === id));
-    expect(pic('preview')).toBe(layoutPicture({ board: [uiIconSvg('esp-view3d')], site: [
-      { x: 0, y: 0, w: 100, h: 10 }, { x: 0, y: 18, w: 30, h: 82 }, { x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5', leaves: true }] }));
-    expect(pic('remote')).toContain(LUCIDE_SVG.list);
+    // the tab's types: the glyph's SVG and each type's share of its region (side by side, in table order)
+    expect(tabTypes().map((t) => [t.id, t.glyph === uiIconSvg(ESP_CONTENT_TYPES.find((x) => x.id === t.id).glyph), t.site])).toEqual([
+      ['panels', true, { x: 0, y: 18, w: 30, h: 82 }], ['tools', true, { x: 0, y: 0, w: 50, h: 10 }],
+      ['layers', true, { x: 34, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['view3d', true, { x: 56, y: 18, w: 22, h: 82, fill: '#cfe6f5' }],
+      ['canvas', true, { x: 78, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 10 }]]);
+    await start();
+    const pic = (id) => tile(id).querySelector('.esp-settings-pic').innerHTML;
+    expect(pic('remote')).toContain(LUCIDE_SVG.list.match(/ d="([^"]+)"/)[1]); // the first type's glyph (Panels: list)
     expect((pic('remote').match(/<rect[^>]*height="3"/g) || []).length).toBe(4); // four tabs
     const dashed = (id) => (pic(id).match(/stroke-dasharray/g) || []).length;
-    expect([dashed('preview'), dashed('remote'), dashed('fusionCompact'), dashed('canvas'), dashed('layers')]).toEqual([1, 0, 3, 1, 1]);
+    expect(ESP_MODES.map((m) => [m.id, dashed(m.id)])).toEqual([['preview', 1], ['remote', 0], ['fusionCompact', 4], ['canvas', 1], ['layers', 1]]);
   });
 });
 
-describe('Settings: the mode tiles and the boxes on top, everything else in a closed Advanced fold', () => {
-  it('a picker of five mode tiles (the icon grid, each its picture), six rows of two boxes, Advanced closed holding the role, rules, Home, pins, lists, hide switches', async () => {
+describe('Settings: the shared ESP tab on top (fed from our tables), everything else in a closed Advanced fold', () => {
+  it('the tab: its connect control (#espPanelConnect), a tile per ESP_MODES entry with its picture, On the board / Off the app for the six types, Swap with, BOOT / PWR; the notes; Advanced closed holding the role, rules, Home, pins, lists, hide switches', async () => {
     await start();
-    expect($('espModeChip')).toBeTruthy(); // main/icon-select.js mountIconGrid's chip
-    expect([...$('espModeGrid').querySelectorAll('[data-esp-mode]')].map((b) => b.dataset.espMode)).toEqual(ESP_MODES.map((m) => m.id));
+    expect(tabRoot()).toBeTruthy();
+    expect($('espPanelConnect').classList.contains('esp-settings-connect')).toBe(true);
+    expect($('espPanelConnect').querySelector('.esp-connect')).toBeTruthy();
+    const tiles = [...document.querySelectorAll('#espBoardSettings .esp-settings-tile')];
+    expect(tiles.map((b) => [b.textContent, b.title])).toEqual(ESP_MODES.map((m) => [m.label, m.title]));
     for (const m of ESP_MODES) expect(tile(m.id).querySelector('svg'), m.id).toBeTruthy();
-    expect([...document.querySelectorAll('[data-esp-board]')].map((b) => b.dataset.espBoard)).toEqual(ESP_CONTENT_TYPES.map((t) => t.id));
-    expect([...document.querySelectorAll('[data-esp-site]')]).toHaveLength(6);
+    expect([...document.querySelectorAll('#espBoardSettings .esp-settings-type')].map((e) => e.textContent)).toEqual(ESP_CONTENT_TYPES.map((t) => t.label));
+    for (const t of ESP_CONTENT_TYPES) { expect(boardBox(t.id), t.id).toBeTruthy(); expect(offBox(t.id), t.id).toBeTruthy(); }
+    expect([...tabSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id)]);
+    expect(tabSelect('BOOT, short press').value).toBe('swap');
+    expect(tabSelect('PWR, short press').value).toBe('none');
     const adv = $('espPanelAdvanced');
     expect(adv.tagName).toBe('DETAILS');
     expect(adv.open).toBe(false);
     for (const id of ['espPanelRole', 'espPanelRules', 'espPanelHome', 'espPanelPins', 'espPanelControls', 'espPanelEditor', 'espPanelHide']) expect(adv.contains($(id)), id).toBe(true);
-    // the tiles and boxes come before the fold
-    expect($('espModeGrid').compareDocumentPosition(adv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // the tab comes before the fold, inside the Settings box
+    expect($('espPanelSettings').contains(tabRoot())).toBe(true);
+    expect(tabRoot().compareDocumentPosition(adv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -169,12 +178,13 @@ describe('what a device shows: an untouched one, and one with stored settings', 
         expect(s.mode).toBe('types');
         expect(s.content.board).toEqual(['layers']);
         expect(modeNow()).toBe('layers');
-        expect(tile('layers').classList.contains('active')).toBe(true);
-        expect(boxes()).toEqual({ panels: [false, false], tools: [false, true], layers: [true, false], view3d: [false, true], canvas: [false, true], actions: [false, true] });
+        expect(tile('layers').classList.contains('on')).toBe(true);
+        expect(boxes()).toEqual({ panels: [false, false], tools: [false, false], layers: [true, true], view3d: [false, false], canvas: [false, false], actions: [false, false] });
         expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.layers]); // one page: no tab strip
         expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBeNull();
         expect(localStorage.getItem(ESP_PANEL_BOARD_KEY)).toBeNull();
         expect(localStorage.getItem(ESP_PANEL_OVERRIDES_KEY)).toBeNull();
+        expect(localStorage.getItem(ESP_TAB_STORE_KEY)).toBeNull(); // the tab's own store too
       } finally { window.matchMedia = real; }
     });
   }
@@ -225,7 +235,7 @@ describe('what a device shows: an untouched one, and one with stored settings', 
     saveOverrides(setHideInApp(loadOverrides(), 'view3d', true));
     ({ s } = await start());
     expect(modeNow()).toBe('preview');
-    expect(tile('preview').classList.contains('active')).toBe(true);
+    expect(tile('preview').classList.contains('on')).toBe(true);
     stopEspPanel();
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'canvas');
     saveOverrides(setHideInApp(loadOverrides(), 'canvas', true));
@@ -259,23 +269,23 @@ describe('a mode writes the same settings Advanced writes; a box changed by hand
     expect(s.mode).toBe('types');
     expect($('espPanelRole').value).toBe('types');
     expect(modeNow()).toBe('remote');
-    expect(tile('remote').classList.contains('active')).toBe(true);
+    expect(tile('remote').classList.contains('on')).toBe(true);
     const hide = $('espPanelHide'); hide.open = true; hide.dispatchEvent(new Event('toggle'));
     expect(document.querySelector('[data-esp-hide="sidebar"]').checked).toBe(false);
     // a box by hand: Panels off the site -> Fusion-compact-like but not all: Custom; the switch Advanced shows follows
-    await tickBox(siteBox('panels'), false);
+    await tickBox(offBox('panels'), true);
     expect(loadOverrides().hideInApp.sidebar).toBe(true);
     expect(modeNow()).toBe('custom');
-    expect(document.querySelector('#espModeGrid .active')).toBeNull();
+    expect(document.querySelector('#espBoardSettings .esp-settings-tile.on')).toBeNull();
   });
 
   it('Advanced\'s role select to Preview: the boxes show the 3D view alone; its site box unticked = the 3D preview tile', async () => {
     await start();
     $('espPanelRole').value = 'preview'; $('espPanelRole').dispatchEvent(new Event('change'));
-    expect(boxes().view3d).toEqual([true, true]);
+    expect(boxes().view3d).toEqual([true, false]);
     expect(ESP_CONTENT_TYPES.filter((t) => boardBox(t.id).checked).map((t) => t.id)).toEqual(['view3d']);
     expect(modeNow()).toBe('custom');
-    await tickBox(siteBox('view3d'), false);
+    await tickBox(offBox('view3d'), true);
     expect(loadOverrides().hideInApp.view3d).toBe(true);
     expect(modeNow()).toBe('preview');
   });
@@ -340,7 +350,7 @@ describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () 
     const grid = document.querySelector('.cad-main-content');
     expect(grid.getAttribute(HIDDEN)).toBe('view');
     await tickBox(boardBox('panels'), true);
-    await tickBox(siteBox('panels'), false);
+    await tickBox(offBox('panels'), true);
     expect(grid.getAttribute(HIDDEN)).toBe('sidebar view');
   });
 });
@@ -358,7 +368,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     const rows = board.value('esp.menu.root').rows.map((r) => r.id);
     expect(rows).not.toContain('esp.view3d');
     expect(rows.length).toBeGreaterThan(0);
-    expect(flat(pageOf(board, TYPE_PAGE_IDS.actions).items).map((it) => it.id)).toEqual(['home:btnRandomSeed', 'home:btnGlobalUndo', 'home:btnGlobalRedo', 'home:btnDownload']);
+    expect(flat(ownItems(pageOf(board, TYPE_PAGE_IDS.actions).items)).map((it) => it.id)).toEqual(['home:btnRandomSeed', 'home:btnGlobalUndo', 'home:btnGlobalRedo', 'home:btnDownload']);
     expect(hiddenNow()).toEqual([]);
   });
 
@@ -373,7 +383,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(board.pages().at(-1)).toBe(TYPE_PAGE_IDS.tools);
     expect(flat(pageOf(board, TYPE_PAGE_IDS.tools).items).map((it) => it.id)).toContain('brickTool_brush');
     expect(flat(pageOf(board, TYPE_PAGE_IDS.layers).items).map((it) => it.id)).toContain('editorLayerStackList');
-    expect(flat(pageOf(board, TYPE_PAGE_IDS.actions).items).map((it) => it.id)).toEqual(['home:editorUndo', 'home:editorRedo', 'home:editorCancel', 'home:editorApply']);
+    expect(flat(ownItems(pageOf(board, TYPE_PAGE_IDS.actions).items)).map((it) => it.id)).toEqual(['home:editorUndo', 'home:editorRedo', 'home:editorCancel', 'home:editorApply']);
     // the Panels tab reaches the editor's own settings panel
     expect(board.value('esp.menu.root').rows.map((r) => r.id)).toContain('esp.editorPanel');
     closeEditor();
@@ -418,7 +428,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     s.setMode('preview');
     await tick(CHANGE_WAIT);
     expect(board.lastLayout().pages).toHaveLength(1);
-    const [img, row, ...more] = board.lastLayout().pages[0].items;
+    const [img, row, ...more] = ownItems(board.lastLayout().pages[0].items);
     expect(more).toEqual([]);
     // the piece takes the page less the zoom row: 320 - header 26 - pads 8 - its gap 4 - the row 36 + its gap 4
     expect(img).toEqual(expect.objectContaining({ type: 'model', id: PREVIEW_MODEL_ID, yaw: -17, pitch: 12, zoom: 1, height: 242 }));
@@ -432,7 +442,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     openEditor();
     await tick(CHANGE_WAIT);
     expect(board.lastLayout().pages).toHaveLength(1);
-    expect(board.lastLayout().pages[0].items).toEqual([expect.objectContaining({ type: 'image', fill: true, draw: true })]);
+    expect(ownItems(board.lastLayout().pages[0].items)).toEqual([expect.objectContaining({ type: 'image', fill: true, draw: true })]);
   });
 
   it('the board turns the 3D piece: its release is never set back to it (Fred: "when I rotate the view it jumps back"), yet a new layout brings the board\'s own view back', async () => {

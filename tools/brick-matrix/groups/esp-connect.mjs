@@ -17,7 +17,7 @@
 //   project name still readable (it yields room, ends in "..."),
 //   nothing past the screen, the connect button on screen and hit-testable, >= 28 px tall on a touch screen, and the
 //   Settings control showing the same link state. A header screenshot per size x state: espcb_<size>_<state>.png.
-//   Linked, an ALTERNATE set (main/esp-panel.js ESP_HEADER_SWAP, owner 2026-12-21): the swap button shows -- in the
+//   Linked, an ALTERNATE set (the shared ESP tab's "Swap with"; main/esp-panel.js ESP_HEADER_SWAP, owner 2026-12-21): the swap button shows -- in the
 //   icon-only connect button's place on a portrait phone and in the Fusion palette (`takesConnect`), beside the connect
 //   button elsewhere -- the header still one row, no button squeezed, the name readable, the swap on screen, hit-testable,
 //   >= 28 px on a touch screen; a real tap swaps (the mode flips), a second one swaps back; None hides it again.
@@ -83,9 +83,9 @@ const HEADER = `(async () => JSON.stringify(await (async () => {
   const sw = document.getElementById('espHeaderSwap'); let swap = null;
   if (sw && shown(sw)) { const r = sw.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     swap = { rect: R(sw), hit: !!hit && (hit === sw || sw.contains(hit)), onScreen: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5,
-      connectShown: !!cb && shown(cb), mode: (document.getElementById('espModeNow') || {}).dataset?.espModeNow }; }
+      connectShown: !!cb && shown(cb), mode: (s && s.tabState ? s.tabState.mode : null) }; }
   const name = document.getElementById('fmCurrentFileLabel');
-  return { nav: R(nav), btns, conn, swap, mode: (document.getElementById('espModeNow') || {}).dataset?.espModeNow, settings: ctl ? ctl.dataset.state : null, settingsShown: !!ctl && getComputedStyle(ctl).display !== 'none' && !ctl.dataset.away,
+  return { nav: R(nav), btns, conn, swap, mode: (s && s.tabState ? s.tabState.mode : null), settings: ctl ? ctl.dataset.state : null, settingsShown: !!ctl && getComputedStyle(ctl).display !== 'none' && !ctl.dataset.away,
     away: head ? head.dataset.away === '1' : null, link: s ? s.status.state : null,
     name: name && shown(name) ? R(name) : null, pageW: document.documentElement.scrollWidth, innerW: innerWidth,
     toasts: [...((document.getElementById('cpmToastHost') || {}).children || [])].map((t) => t.textContent),
@@ -127,6 +127,11 @@ async function linkState(state, ms = 6000) {
   return false;
 }
 
+/** The shared ESP tab's "Swap with" (the client's link.boardSettings in Settings' #espBoardSettings), picked as a hand does
+ *  ('' = None). */
+const pickAlternate = (id) => `(() => { const row = [...document.querySelectorAll('#espBoardSettings .esp-settings-row')].find((r) => r.textContent.startsWith('Swap with'));
+  const sel = row && row.querySelector('select'); if (!sel) return 'MISSING'; sel.value = ${JSON.stringify(id)}; sel.dispatchEvent(new Event('change')); return 1; })()`;
+
 /** Linked: an alternate set -> the header's swap button (ESP_HEADER_SWAP) shown, fitting; two real taps = swap and back;
  *  None -> hidden, the connect button back. */
 async function checkSwap(sz, a, row) {
@@ -136,7 +141,7 @@ async function checkSwap(sz, a, row) {
   }
   const iconOnly = sz.width <= E.iconOnlyMaxPx || !!sz.fusion;
   const modeWas = (await jsJSON(HEADER)).mode;
-  await js(`(async () => { ${SESSION}.setAlternate(${JSON.stringify(W.alternate)}); return 1; })()`);
+  await js(pickAlternate(W.alternate));
   await sleep(300);
   const h = await jsJSON(HEADER);
   await headerShot(`espcb_${sz.tag}_d2_swap_button`, h.nav);
@@ -161,7 +166,7 @@ async function checkSwap(sz, a, row) {
   await headerShot(`espcb_${sz.tag}_d3_after_swap`, after.nav);
   const m2 = await tapSwap();
   row(`a tap on the swap button: the ${W.alternate} mode; a second tap: back`, m1 === W.alternate && m2 === modeWas && !!after.swap, `modes ${modeWas} -> ${m1} -> ${m2}; still shown ${!!after.swap}`);
-  await js(`(async () => { ${SESSION}.setAlternate('none'); return 1; })()`);
+  await js(pickAlternate(''));
   await sleep(300);
   const z = await jsJSON(HEADER);
   row('alternate None: the swap button gone, the connect button back', !z.swap && !!z.conn, `swap ${!!z.swap}; connect ${!!z.conn}`);

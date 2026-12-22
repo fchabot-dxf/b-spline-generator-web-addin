@@ -30,6 +30,7 @@ import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/m
 import { mountPanelProfile } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/panelProfile.js';
 import { notoEmojify } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
+import { ownItems } from './esp-tab.js';
 
 const APP = 'bspline-frame-builder/b-spline-gen/html';
 const HTML = readFileSync(`${APP}/bspline_gen_palette.html`, 'utf8');
@@ -43,7 +44,8 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>'));
 const $ = (id) => document.getElementById(id);
 const MENU = 'esp.menu';
 /** A layout's menu page (outside the editor: the board's one page). */
-const secPage = (layout) => layout.pages.find((p) => p.id === MENU);
+/** The menu's page, its own items (the shared tab's BOOT / PWR key widgets, on every page, left out). */
+const secPage = (layout) => { const p = layout.pages.find((x) => x.id === MENU); return p && { ...p, items: ownItems(p.items) }; };
 const panel = (key) => document.querySelector(`.cad-sidebar .panel.${key}`);
 const open = (key) => { // what the palette's own togglePanel does to open a section (_setPanelOpen)
   const p = panel(key);
@@ -1091,10 +1093,10 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 25a76b6, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js a99d395, panelProfile.js c1349ff)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **25a76b6**');
-    expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
+    expect(readme).toContain('`espPanel.js` at commit **a99d395**');
+    expect(readme).toContain('`panelProfile.js` at commit **c1349ff**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);

@@ -34,6 +34,7 @@ import { ESP_PANEL_RULES, ruleTarget } from '../bspline-frame-builder/b-spline-g
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, ESP_PANEL_ROLES, resolveEspPanelRole, PREVIEW_PAGE_ID, PREVIEW_DEBOUNCE_MS, ESP_HIDE_GRACE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, BOARD_POINTER_ID, CANVAS_CROP_MARGIN, fitSize, svgMarkup, canvasCrop } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-canvas.js';
 import { MINE_PAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-pins.js';
+import { ownItems } from './esp-tab.js';
 import { tabOfSection } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { ESP_HIDE_IN_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-hide.js';
 
@@ -560,7 +561,7 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
 
 describe('My controls: pinned controls from any section or editor tool, on the first Palette page', () => {
   const lastValue = (board, id) => board.sent.filter((m) => m.t === 'set' && m.values[id]?.value !== undefined).at(-1)?.values[id].value;
-  const mine = (board) => pageOf(board.lastLayout(), MINE_PAGE_ID);
+  const mine = (board) => { const p = pageOf(board.lastLayout(), MINE_PAGE_ID); return p && { ...p, items: ownItems(p.items) }; }; // the tab's key widgets left out
   const linkPalette = async () => {
     const board = fakeBoard();
     vi.stubGlobal('WebSocket', board.WS);
@@ -572,7 +573,7 @@ describe('My controls: pinned controls from any section or editor tool, on the f
   };
 
   const rootRows = (board) => lastValue(board, 'esp.menu.root').rows.map((r) => r.id);
-  const menuItems = (board) => pageOf(board.lastLayout(), MENU).items;
+  const menuItems = (board) => ownItems(pageOf(board.lastLayout(), MENU).items); // the tab's key widgets left out
   const openMine = async (board) => { board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.mine' }); await tick(60); };
 
   it('no pins: no My controls row on the home (the hint text instead); the editor keeps its 3 tabs', async () => {
@@ -1153,7 +1154,7 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     expect(s.view).toBe('canvas');
     const page = board.lastLayout().pages;
     expect(page.map((p) => p.id)).toEqual([CANVAS_PAGE_ID]);
-    expect(page[0].items).toEqual([{ type: 'image', id: CANVAS_IMAGE_ID, fill: true, draw: true, ink: true }]);
+    expect(ownItems(page[0].items)).toEqual([{ type: 'image', id: CANVAS_IMAGE_ID, fill: true, draw: true, ink: true }]);
     expect(page[0].header).toBe('Vector canvas');
     expect(preview.setOnGeometry).toHaveBeenLastCalledWith(null);
     await tick(PREVIEW_DEBOUNCE_MS + 60);

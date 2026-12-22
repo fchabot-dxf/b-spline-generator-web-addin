@@ -1,14 +1,14 @@
 /**
  * main/esp-panel-content.js -- WHAT GOES ON THE BOARD, by CONTENT TYPE (Fred 2026-12-21: "the panels are all the same
  * type"; chosen by form, not by meaning), and the MODES: presets of the type boxes. Settings > ESP panel shows these at its
- * top (main/esp-panel-settings.js); everything finer (the role select, the rules, pins, Home's buttons, per-control picks,
+ * top in the SHARED ESP TAB (the client's link.boardSettings, owner 2026-12-22; fed from these tables, below); everything finer (the role select, the rules, pins, Home's buttons, per-control picks,
  * per-page hide switches) is its Advanced fold, and keeps working as before.
  *
  * Each content type has two boxes:
  *   ON THE BOARD          the board shows it. Several on the board: one TAB each, across the board's top, in this table's
  *                         order (the client's own tab strip: one page per type); one alone: its page fills the board
  *                         (one page, so the board draws no tab strip and reserves no room for one).
- *   ALSO ON THE SITE      off: hidden in the app while the board is linked (main/esp-panel-hide.js, its switches `hide`;
+ *   ALSO ON THE SITE      (the tab's "Off the app", the other way round) off: hidden in the app while the board is linked (main/esp-panel-hide.js, its switches `hide`;
  *                         back after the link-loss grace, ESP_HIDE_GRACE_MS, as every hide-in-app switch).
  * The boxes are NOT stored on their own: they are READ from the settings the Advanced controls write (the role, its board
  * types, the hide-in-app switches) and WRITTEN into them (main/esp-panel.js setContent), so the boxes and Advanced never
@@ -17,19 +17,17 @@
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { ESP_HIDE_IN_APP, hideSwitchOn } from './esp-panel-hide.js';
-import { layoutPicture } from './esp-panel-vendor/espPanel.js';
 import { uiIconSvg } from '../core/icons.js';
 
 /** Per device: the board's types while the role is 'types' (a JSON array of ESP_CONTENT_TYPES ids). */
 export const ESP_PANEL_BOARD_KEY = 'bspline.espPanel.board';
 
 /** DECLARED: where the app's window shows each content type in a layout picture (the client's layoutPicture `site`:
- *  regions in a 100 x 100 frame of the window). A region LEAVES the site (a dashed box) when `leaves` of its types are off
- *  the site: 'all' (the top bar: Tools and Actions both) or 'any' (the view: the canvas or the layer list). */
+ *  regions in a 100 x 100 frame of the window); the shared tab gives each type its share of its region (typeSite). */
 export const ESP_SITE_REGIONS = Object.freeze({
-  top: Object.freeze({ x: 0, y: 0, w: 100, h: 10, leaves: 'all' }),
-  sidebar: Object.freeze({ x: 0, y: 18, w: 30, h: 82, leaves: 'all' }),
-  view: Object.freeze({ x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5', leaves: 'any' }),
+  top: Object.freeze({ x: 0, y: 0, w: 100, h: 10 }),
+  sidebar: Object.freeze({ x: 0, y: 18, w: 30, h: 82 }),
+  view: Object.freeze({ x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5' }),
 });
 
 /** DECLARED: the content types, in tab order. `hide`: the hide-in-app switches (main/esp-panel-hide.js ESP_HIDE_IN_APP,
@@ -68,14 +66,11 @@ export const ESP_MODES = Object.freeze([
   // site's list can leave; only the finger drag stays app-only (the board moves rows with Move up / down)
   Object.freeze({ id: 'layers', label: 'Layers', title: 'The layer list on the board (its menus, + Add feature, Move up / down), off the site', board: Object.freeze(['layers']), offSite: Object.freeze(['layers']) }),
 ]);
-/** What the mode line says when no mode matches: the Auto role (today's default, a role of its own), or any other set. */
 /** DECLARED (owner 2026-12-21: "Auto is too much"; "I'd go with layers"): the mode an UNTOUCHED device starts in -- no
  *  role, no board set, no hide-in-app switch stored -- on a phone and a computer alike. Read as the default, never written
  *  until the user changes something (main/esp-panel.js keepDefault); a device with stored settings keeps them (Auto stays
  *  the role a stored device without one resolves to, and a role in Advanced). */
 export const ESP_DEFAULT_MODE = 'layers';
-export const ESP_MODE_AUTO = Object.freeze({ id: 'auto', label: 'Auto (default)', title: 'The default: on a phone-size screen the 3D view, otherwise the Palette menu (Advanced > Board shows)' });
-export const ESP_MODE_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom', title: 'Set by hand: the boxes below, or Advanced' });
 
 /** Type ids in table order, unknown ones dropped. */
 export const orderTypes = (ids) => TYPE_IDS.filter((id) => (ids || []).includes(id));
@@ -110,8 +105,6 @@ export const contentState = (board, hideInApp) => ({ board: orderTypes(board), s
 export function modeOf(state) {
   return ESP_MODES.find((m) => sameTypes(m.board, state.board) && m.board.every((id) => state.site[id] === !m.offSite.includes(id))) || null;
 }
-/** The mode line: the matching mode, else Auto when the role is Auto, else Custom. */
-export const modeLabelOf = (state, role) => modeOf(state) || (role === 'auto' ? ESP_MODE_AUTO : ESP_MODE_CUSTOM);
 
 /** A mode as boxes: its board types, each one's site box. */
 export const modeBoxes = (mode) => ({ board: [...mode.board], site: Object.fromEntries(mode.board.map((id) => [id, !mode.offSite.includes(id)])) });
@@ -127,42 +120,38 @@ export function siteSwitches(board, site) {
   return out;
 }
 
-// ---- the tile pictures: the client's layoutPicture (esp32-lab 0cef26c), fed from the table ----
-/** The picture of boxes ({ board, site }): one glyph per type on the board in tab order, the app's window with each
- *  region dashed where its types leave the site (ESP_SITE_REGIONS `leaves`). */
-export function layoutOf({ board, site }, width = 64) {
-  const off = (t) => board.includes(t.id) && site?.[t.id] === false;
-  const regions = Object.entries(ESP_SITE_REGIONS).map(([id, r]) => {
-    const ts = ESP_CONTENT_TYPES.filter((t) => t.region === id);
-    const leaves = r.leaves === 'all' ? ts.length > 0 && ts.every(off) : ts.some(off);
-    const { leaves: _rule, ...box } = r;
-    return leaves ? { ...box, leaves: true } : box;
-  });
-  const glyphOf = (id) => uiIconSvg(ESP_CONTENT_TYPES.find((t) => t.id === id).glyph) || '';
-  return layoutPicture({ board: orderTypes(board).map(glyphOf), site: regions, width });
+
+// ---- the SHARED ESP TAB (esp32-lab 1a0f0b2: link.boardSettings, panel/INTEGRATING.md "The shared ESP tab"; owner
+// 2026-12-22 "Ok move to shared setting"): the tab every app using the ESP panel shows the same way -- the connect
+// control, a tile per mode, per type "On the board" and "Off the app", the mode the swap flips to, what BOOT and PWR do.
+// It is fed from the tables above (ESP_MODES are passed as they are: id, label, title, board, offSite). main/esp-panel.js
+// mounts it and keeps it in step with the settings Advanced writes.
+/** DECLARED (owner 2026-12-22, "Utilise boot button seulement pour l'instant"): the board keys' choices for a device
+ *  that has none stored -- BOOT (1) = the swap, PWR (2) = nothing. The user changes them in the tab. */
+export const ESP_TAB_KEYS = Object.freeze({ 1: 'swap', 2: 'none' });
+/** A type's rectangle in the app's window (the tab's `site`, layoutPicture regions): its region of ESP_SITE_REGIONS,
+ *  split side by side among the region's types in table order (one rectangle per type: the tab dashes a type's own). */
+export function typeSite(type) {
+  const r = ESP_SITE_REGIONS[type.region], same = ESP_CONTENT_TYPES.filter((t) => t.region === type.region);
+  const w = r.w / same.length;
+  return { x: r.x + same.indexOf(type) * w, y: r.y, w, h: r.h, ...(r.fill ? { fill: r.fill } : {}) };
 }
-/** A mode's small picture (SVG markup). */
-export const modePicture = (mode) => layoutOf(modeBoxes(mode));
+/** The tab's `types`: each content type with its glyph's SVG (core/icons.js, Lucide) and its site. */
+export const tabTypes = () => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, label: t.label, glyph: uiIconSvg(t.glyph) || '', site: typeSite(t) }));
+/** Boxes ({ board, site }) as the tab holds them: the types on the board, and those of them off the app (site false).
+ *  A 'mixed' site (Advanced set a type's switches apart) is not off: the tab's box is a plain yes / no. */
+export const tabBoxes = (content) => {
+  const board = orderTypes(content.board);
+  return { board, offSite: board.filter((id) => content.site?.[id] === false) };
+};
 
-// ---- the ALTERNATE (owner 2026-12-21: flip between two layouts quickly, e.g. the canvas on the board vs the menus on it) ----
-/** Per device, next to ESP_PANEL_BOARD_KEY: the alternate the swap flips to. ABSENT = no alternate (an untouched device
- *  stores nothing and behaves as before: no swap button, no menu row, no key). JSON, one of:
- *    { mode: '<ESP_MODES id>' }          picked in Settings: a swap applies it exactly as that mode's tile does
- *    { set: { role, board, site } }      what the last swap left behind: the whole set as it was (ESP_SWAP_SET)
- * THE SWAP RULE (the simplest that keeps both sides exact, a Custom one included): a swap first takes the set in force
- * (the role, the 'types' role's board set, and every content type's hide-in-app switch as STORED -- true / false / absent,
- * so a 'mixed' Tools pair or a switch never touched comes back as it was), stores it as the new alternate, then applies the
- * old alternate (a mode: its tile; a set: written back as it was taken). Swapping twice is therefore the identity: what
- * the second swap applies is exactly what the first one took. Pins, rules, Home, the per-section switches are not part of
- * a set: they stay as the user left them whichever side is on. */
+// ---- LEGACY: the alternate before the shared tab (owner 2026-12-21), carried into the tab once ----
+/** Per device, the alternate the swap flipped to, before the shared tab held it. JSON, one of
+ *    { mode: '<ESP_MODES id>' }          picked in Settings
+ *    { set: { role, board, site } }      what the last swap left behind (the role, the board set, the hide switches)
+ * Read once by the carry-over (main/esp-panel.js carryOver), never written; left in place. */
 export const ESP_PANEL_ALT_KEY = 'bspline.espPanel.alt';
-/** DECLARED: what a set holds -- the role, the board set, and these hide-in-app switches (every content type's `hide`). */
-export const ESP_SWAP_SET = Object.freeze({ switches: Object.freeze([...new Set(ESP_CONTENT_TYPES.flatMap((t) => t.hide))]) });
-/** The Settings picker's "no alternate" choice, and the name a stored set that matches no mode shows. */
-export const ESP_ALT_NONE = Object.freeze({ id: 'none', label: 'None', title: 'No alternate: no swap button' });
-export const ESP_ALT_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom (as it was)', title: 'The set in force before the last swap, kept exactly (a hand-set one too)' });
-
-/** The stored alternate ({ mode } | { set }), or null when none is stored (or it cannot be read). */
+/** The stored legacy alternate ({ mode } | { set }), or null. */
 export function readAlternate(storage) {
   try {
     const raw = storage?.getItem(ESP_PANEL_ALT_KEY);
@@ -173,15 +162,16 @@ export function readAlternate(storage) {
     return null;
   } catch (_) { return null; }
 }
-/** Store the alternate (null: none -- the key goes, as on a device that never had one). */
-export function writeAlternate(storage, alt) {
-  try { if (alt) storage?.setItem(ESP_PANEL_ALT_KEY, JSON.stringify(alt)); else storage?.removeItem(ESP_PANEL_ALT_KEY); } catch (_) { /* not remembered */ }
-}
-/** A set's boxes ({ board, site }): `roleTypes(role)` the types a role puts on the board (main/esp-panel.js). */
-export const setBoxes = (set, roleTypes) => contentState(set.role === 'types' ? (set.board ?? []) : roleTypes(set.role), set.site || {});
-/** What the alternate shows as in Settings: its mode, the mode a stored set matches, else ESP_ALT_CUSTOM (none: ESP_ALT_NONE). */
-export function alternateLabel(alt, roleTypes) {
-  if (!alt) return ESP_ALT_NONE;
-  if (alt.mode) return ESP_MODES.find((m) => m.id === alt.mode);
-  return modeOf(setBoxes(alt.set, roleTypes)) || ESP_ALT_CUSTOM;
+/** The legacy alternate as the tab holds it ({ alt, onAlt, saved? }): a picked mode -> that mode; a set a mode matches ->
+ *  that mode; a set no mode matches while the boxes in force match one (the swap went to the mode, the set is the main it
+ *  left) -> the mode, on its side, the set saved for the way back. Neither side a mode: null (the tab's alternate is a mode
+ *  id only). `content`: the boxes in force; `roleTypes(role)`: the types a role puts on the board. */
+export function carryAlternate(old, content, roleTypes) {
+  if (!old) return null;
+  if (old.mode) return { alt: old.mode, onAlt: false };
+  const set = contentState(old.set.role === 'types' ? (old.set.board ?? []) : roleTypes(old.set.role), old.set.site || {});
+  const m = modeOf(set);
+  if (m) return { alt: m.id, onAlt: false };
+  const now = modeOf(content);
+  return now ? { alt: now.id, onAlt: true, saved: tabBoxes(set) } : null;
 }
