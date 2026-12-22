@@ -1,0 +1,281 @@
+{
+ "case": "brick_wall_no_worker",
+ "timing": {
+  "drawn": {
+   "triangles": 128540,
+   "colours": 47,
+   "ms": 64,
+   "keyMs": 2.7,
+   "closed": false
+  },
+  "fine": {
+   "triangles": 399998,
+   "colours": 68,
+   "faceColor": 399998,
+   "closed": false,
+   "atOnceMs": 427,
+   "atOnceSame": true,
+   "slices": 58,
+   "longestSliceMs": 16,
+   "sumSlicesMs": 524,
+   "keyMs": 10,
+   "key": "c1.227998.1199994.e76b83ab629319bc",
+   "inputMB": 7.57
+  },
+  "clientMeshLevelOnFineInput": {
+   "light": {
+    "triangles": 5000,
+    "ms": 2394
+   },
+   "full": {
+    "triangles": 100000,
+    "ms": 1846
+   },
+   "fine": {
+    "triangles": 149999,
+    "ms": 1349
+   }
+  },
+  "clientMeshLevelOnDrawnPiece": {
+   "light": {
+    "triangles": 5000,
+    "ms": 543
+   },
+   "full": {
+    "triangles": 100000,
+    "ms": 152
+   },
+   "fine": {
+    "triangles": 128030,
+    "ms": 39
+   }
+  },
+  "heightsStage": {
+   "grid": {
+    "nx": 141,
+    "nz": 181,
+    "ms": 26
+   },
+   "twiceDensity": {
+    "nx": 281,
+    "nz": 361,
+    "ms": 22
+   }
+  },
+  "previewMeshTriangles": 83276,
+  "frameMeshes": [
+   "frame-panel-rim",
+   "frame-panel-wall",
+   "frame-bars"
+  ],
+  "frameTemplate": "template_1",
+  "previewGeometry": {
+   "before": {
+    "hash": "f1b82301",
+    "triangles": 83276
+   },
+   "after": {
+    "hash": "f1b82301",
+    "triangles": 83276
+   }
+  }
+ },
+ "levels": {
+  "light": {
+   "triangles": 4999,
+   "corners": 2628,
+   "ix": 2,
+   "chunks": 0,
+   "colours": 68,
+   "rawBytes": 50761,
+   "wireBytes": 68294,
+   "parts": 2,
+   "bluetoothSecondsAt11KBs": 6.1
+  },
+  "full": {
+   "triangles": 63605,
+   "corners": 32283,
+   "ix": 2,
+   "chunks": 0,
+   "colours": 68,
+   "rawBytes": 638933,
+   "wireBytes": 853266,
+   "parts": 14,
+   "bluetoothSecondsAt11KBs": 75.8
+  },
+  "zoom": {
+   "triangles": 30000,
+   "corners": 15520,
+   "ix": 2,
+   "chunks": 0,
+   "colours": 68,
+   "rawBytes": 303120,
+   "wireBytes": 405166,
+   "parts": 7,
+   "bluetoothSecondsAt11KBs": 36,
+   "view": {
+    "yaw": 0,
+    "pitch": 0,
+    "zoom": 3,
+    "x": 0,
+    "y": 0
+   },
+   "win": [
+    -0.4285,
+    -0.5208,
+    0.4285,
+    0.5208
+   ]
+  }
+ },
+ "levelsInOrder": [
+  "light 500 @4510",
+  "light 5000 @4632",
+  "full 27385 @5128",
+  "light 500 @20450",
+  "light 4999 @21496",
+  "full 63605 @23167",
+  "light 500 @35100",
+  "light 4999 @36008",
+  "full 63605 @37615",
+  "zoom 30000 @99495"
+ ],
+ "clientTasks": {
+  "oneSend": {
+   "triggerAt": 33105,
+   "fineArrivedAt": null,
+   "tasksOver50ms": null,
+   "longest": null
+  },
+  "zoomCut": {
+   "poseAt": 98550,
+   "zoomAt": 99495,
+   "tasksOver50ms": [
+    {
+     "at": 98952,
+     "ms": 542
+    }
+   ],
+   "longest": {
+    "at": 98952,
+    "ms": 542
+   }
+  },
+  "levelCutsBeforeEachLight": [
+   {
+    "lightAt": 4510,
+    "longestTaskBefore": {
+     "at": 4386,
+     "ms": 123
+    }
+   },
+   {
+    "lightAt": 4632,
+    "longestTaskBefore": {
+     "at": 4386,
+     "ms": 123
+    }
+   },
+   {
+    "lightAt": 20450,
+    "longestTaskBefore": {
+     "at": 19359,
+     "ms": 1090
+    }
+   },
+   {
+    "lightAt": 21496,
+    "longestTaskBefore": {
+     "at": 19359,
+     "ms": 1090
+    }
+   },
+   {
+    "lightAt": 35100,
+    "longestTaskBefore": {
+     "at": 34060,
+     "ms": 1040
+    }
+   },
+   {
+    "lightAt": 36008,
+    "longestTaskBefore": {
+     "at": 34060,
+     "ms": 1040
+    }
+   }
+  ],
+  "workers": []
+ },
+ "longTasksOver50ms": [
+  {
+   "at": 61,
+   "ms": 111
+  },
+  {
+   "at": 582,
+   "ms": 82
+  },
+  {
+   "at": 4386,
+   "ms": 123
+  },
+  {
+   "at": 4514,
+   "ms": 116
+  },
+  {
+   "at": 4635,
+   "ms": 483
+  },
+  {
+   "at": 6667,
+   "ms": 105
+  },
+  {
+   "at": 17812,
+   "ms": 65
+  },
+  {
+   "at": 18212,
+   "ms": 103
+  },
+  {
+   "at": 19359,
+   "ms": 1090
+  },
+  {
+   "at": 20455,
+   "ms": 1037
+  },
+  {
+   "at": 21499,
+   "ms": 1657
+  },
+  {
+   "at": 34060,
+   "ms": 1040
+  },
+  {
+   "at": 35105,
+   "ms": 901
+  },
+  {
+   "at": 36011,
+   "ms": 1587
+  },
+  {
+   "at": 98952,
+   "ms": 542
+  }
+ ],
+ "steps": [
+  "ok",
+  "ok",
+  "ok",
+  "ok",
+  "ok",
+  "ok",
+  "ok"
+ ]
+}
