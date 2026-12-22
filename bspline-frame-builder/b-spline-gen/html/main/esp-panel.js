@@ -175,7 +175,11 @@ export const ESP_PANEL_ROLES = Object.freeze([
   Object.freeze({ id: 'preview', label: 'Preview', title: 'The board shows the 3D preview', start: 'role.preview', types: Object.freeze(['view3d']), boxes: true, shows: Object.freeze(['view3d']) }),
   Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows its menu (Home, My controls, the sidebar\'s sections, the 3D view); the 2D editor\'s tools while it is open', watch: true,
     shows: Object.freeze(['sidebar', 'actions', 'view3d']), types: Object.freeze(['panels', 'tools', 'layers', 'view3d', 'actions']) }),
-  Object.freeze({ id: 'canvas', label: 'Canvas', title: 'While the 2D editor is open the board shows its canvas (draw on it with a finger); otherwise the 3D preview', watch: true, types: Object.freeze(['canvas']), boxes: true }),
+  // `cardOpensEditor` (owner 2026-12-22, "Open the 2D editor"): linked, the editor closed, a feature's card opened in the
+  // sidebar opens the 2D editor on that feature's tab, its row selected (layer-stack.js openStackRowInEditor), so the board
+  // shows that canvas
+  Object.freeze({ id: 'canvas', label: 'Canvas', title: 'While the 2D editor is open the board shows its canvas (draw on it with a finger); otherwise the 3D preview', watch: true, types: Object.freeze(['canvas']), boxes: true,
+    cardOpensEditor: true }),
   Object.freeze({ id: 'types', label: 'Content types', title: 'The board shows the content types ticked in Settings, one tab each (one alone fills the board)', watch: true, start: 'role.types' }),
 ]);
 /** "Phone-size": the app shell's own phone layouts (the drawer), the same queries the sidebar and resizer use. */
@@ -973,10 +977,23 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** A touch on an open sidebar section: ESP_PANEL_RULES 'section.touch' (off by default; on: that section's place in the
    *  menu). While the board follows the editor, a section touch leaves it where it is (as in the sidebar). */
   function onSidebarTouch(e) {
+    followCard();
     if (view === 'editor' || fromBoard) return;
     let panel = null;
     for (let n = e.target; n && n.nodeType === 1; n = n.parentElement) if (n.classList.contains('panel') && sectionKey(n.classList) && n.parentElement?.matches(TOP)) { panel = n; break; }
     if (panel && isOpen(panel)) trigger('section.touch', { key: sectionKey(panel.classList) });
+  }
+  /** The role's `cardOpensEditor` (ESP_PANEL_ROLES): a feature's card newly opened in the sidebar (layer-stack.js
+   *  openStackKey) while linked and the editor closed -> the editor on its row (openStackRowInEditor: its tab, the row
+   *  selected, the loading card first). A card that is no feature row (the Thicken line) is left as it is. */
+  let cardWas = null;
+  function followCard() {
+    const key = openStackKey(), was = cardWas;
+    cardWas = key;
+    if (!key || key === was || fromBoard || link?.state !== 'linked' || isEditorOpen()) return;
+    if (!ESP_PANEL_ROLES.find((r) => r.id === mode)?.cardOpensEditor) return;
+    if (!stackListRows().some((r) => r.key === key && r.sub == null)) return;
+    Promise.resolve(openStackRowInEditor(key)).catch((err) => console.warn('[esp-panel] card -> editor', err));
   }
   let editorWas = null;
   function watchEditor() {
@@ -991,6 +1008,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   function startPalette() {
     const keep = (fn) => paletteOffs.push(fn);
     const sb = sidebar();
+    cardWas = openStackKey(); // a card open already is not a new one
     for (const type of ['click', 'focusin']) { sb?.addEventListener(type, onSidebarTouch); keep(() => sb?.removeEventListener(type, onSidebarTouch)); } // bubbling: a header's own togglePanel (its inline onclick) has run first
     const modal = doc.getElementById(EDITOR_MODAL_ID);
     if (modal && typeof MutationObserver === 'function') { const mo = new MutationObserver(watchEditor); mo.observe(modal, { attributes: true, attributeFilter: ['style'] }); keep(() => mo.disconnect()); }

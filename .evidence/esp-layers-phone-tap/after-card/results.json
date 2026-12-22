@@ -1,0 +1,157 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "mobile": true,
+    "touch": true
+  },
+  "built": {
+    "editorBefore": true,
+    "vKey": "layer:0",
+    "inner1": "1",
+    "inner2": "2",
+    "v2": "layer:3",
+    "pixel": "hpmxyrjacl0",
+    "paint2": "hlmxyrjan50",
+    "mesh": "stlmxyrjaw60",
+    "lattice": "layer:6",
+    "latticeGenerate": true,
+    "rows": [
+      {
+        "key": "frame",
+        "sub": null,
+        "label": "Wood frame"
+      },
+      {
+        "key": "height:hpmxyrjacl0",
+        "sub": null,
+        "label": "Pixel 1"
+      },
+      {
+        "key": "height:hpmxyrjacl0",
+        "sub": "hlmxyrjan50",
+        "label": "Layer 2"
+      },
+      {
+        "key": "height:hpmxyrjacl0",
+        "sub": "base",
+        "label": "Layer 1"
+      },
+      {
+        "key": "stl:stlmxyrjaw60",
+        "sub": null,
+        "label": "Tetra"
+      },
+      {
+        "key": "layer:9",
+        "sub": null,
+        "label": "Nodes"
+      },
+      {
+        "key": "layer:8",
+        "sub": null,
+        "label": "Ties"
+      },
+      {
+        "key": "layer:7",
+        "sub": null,
+        "label": "Rails"
+      },
+      {
+        "key": "bricks",
+        "sub": null,
+        "label": "Bricks"
+      },
+      {
+        "key": "bricks",
+        "sub": "5",
+        "label": "Brick frame"
+      },
+      {
+        "key": "bricks",
+        "sub": "4",
+        "label": "Wall"
+      },
+      {
+        "key": "layer:3",
+        "sub": null,
+        "label": "Vector 2"
+      },
+      {
+        "key": "layer:3",
+        "sub": "3",
+        "label": "Layer 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": null,
+        "label": "Vector 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": "1",
+        "label": "Layer 2"
+      },
+      {
+        "key": "layer:0",
+        "sub": "2",
+        "label": "Layer 3"
+      },
+      {
+        "key": "layer:0",
+        "sub": "0",
+        "label": "Layer 1"
+      }
+    ]
+  },
+  "A": [],
+  "B": [],
+  "C": [],
+  "boardList3d": null,
+  "E": [
+    {
+      "card": "bricks",
+      "tap": {
+        "x": 100.84375,
+        "y": 586,
+        "onName": true
+      },
+      "before": {
+        "open": false,
+        "tab": "lattice"
+      },
+      "editorOpen": true,
+      "editorTab": "brick",
+      "editorSel": {
+        "key": "bricks",
+        "sub": null
+      },
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          714,
+          390,
+          255
+        ],
+        "onScreen": true,
+        "visibleH": 130
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "header": "Brick canvas"
+        }
+      ],
+      "boardImageId": "canvas2d",
+      "boardImage": "E_01_Bricks_board.jpg",
+      "shot": "E_01_Bricks_phone.jpg"
+    }
+  ],
+  "pageErrors": [],
+  "warnings": []
+}

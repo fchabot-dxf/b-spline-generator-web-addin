@@ -220,7 +220,7 @@ await closeEditor();
 await shot('00_project_3d');
 const results = { viewport: { width: W, height: H, dpr: 3, mobile: true, touch: true }, built, A: [], B: [], C: [] };
 
-const linked = ONLY.replace('D', '') ? await espOnLinked() : 'skipped';
+const linked = ONLY.replace(/[DE]/g, '') ? await espOnLinked() : 'skipped';
 console.log('esp', linked);
 await sleep(800);
 const list3d = await boardList();
@@ -402,6 +402,37 @@ if (ONLY.includes('D')) {
     console.log('D2', f.key, 'tab', st.tab, 'sel', JSON.stringify(st.sel), 'header', JSON.stringify(bc.pages.map((p) => p.header)));
     await dump('results.json', results);
   }
+}
+
+// E (owner 2026-12-22, "Open the 2D editor"): the Canvas mode, linked, the editor closed; the Bricks card opened in the
+// sidebar with a real touch on its name -> the 2D editor on the Brick tab, Bricks selected, the board on its canvas
+if (ONLY.includes('E')) {
+  results.E = [];
+  if (ONLY === 'E') await espOnLinked();
+  await ev(`(async () => { const s = ${SESSION}; if (s.status.state !== 'linked') s.connectWifi(); for (let i = 0; i < 100 && s.status.state !== 'linked'; i++) await new Promise((r) => setTimeout(r, 50)); s.setMode('canvas'); await new Promise((r) => setTimeout(r, 800)); return s.status.state; })()`);
+  await closeEditor();
+  const key = 'bricks';
+  // the card closed first (a tap opens it), its name centred on screen
+  await ev(`(async () => { const LS = ${M('main/layer-stack.js')}; if (LS.openStackKey() === ${JSON.stringify(key)}) { const card = [...document.getElementById('layerStackList').children].find((c) => c.dataset.stackKey === ${JSON.stringify(key)}); card.querySelector('.layer-card-title').click(); } return 1; })()`);
+  await sleep(600);
+  const at = await ev(`(() => { const card = [...document.getElementById('layerStackList').children].find((c) => c.dataset.stackKey === ${JSON.stringify(key)});
+    const name = card.querySelector('.layer-card-title'); name.scrollIntoView({ block: 'center' }); const r = name.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y); return { x, y, onName: !!(hit && name.contains(hit)) }; })()`);
+  const pre = await editorState();
+  await shot('E_00_before_tap');
+  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] }); await sleep(60);
+  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(2500); await quiet(30); await sleep(1500);
+  const st = await editorState();
+  const bc = await ev(`(() => { const B = window.__espBoard, L = B.layouts.at(-1), img = (B.images || []).at(-1);
+    return { pages: L ? (L.pages || []).map((p) => ({ id: p.id, header: p.header })) : [], image: img ? { id: img.id, at: img.at, data: img.data } : null }; })()`);
+  let boardImage = null;
+  if (bc.image) { writeFileSync(path.join(OUT, 'E_01_Bricks_board.jpg'), Buffer.concat(bc.image.data.split('|').map((x) => Buffer.from(x, 'base64')))); boardImage = 'E_01_Bricks_board.jpg'; }
+  const file = await shot('E_01_Bricks_phone');
+  results.E.push({ card: key, tap: at, before: { open: pre.open, tab: pre.tab }, editorOpen: st.open, editorTab: st.tab, editorSel: st.sel, panelVis: st.panelVis,
+    boardPages: bc.pages, boardImageId: bc.image && bc.image.id, boardImage, shot: file });
+  console.log('E', key, 'onName', at.onName, 'open', st.open, 'tab', st.tab, 'sel', JSON.stringify(st.sel), 'header', JSON.stringify(bc.pages.map((p) => p.header)), 'img', boardImage);
+  await dump('results.json', results);
 }
 
 results.pageErrors = pageErrors; results.warnings = warnings.slice(-40);

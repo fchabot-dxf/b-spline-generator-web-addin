@@ -29,7 +29,7 @@ import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/
 import { LUCIDE_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/lucide-svg.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
-import { editorSelection, initLayerStack, refreshEditorStack, stackSequence, THICKEN_LINE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
@@ -617,5 +617,50 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     board.event({ id: LIST, kind: 'reorder', row: board.value(LIST).rows[0].id, to: 3 });
     await tick(CHANGE_WAIT);
     expect(stackSequence($(LIST))).toEqual(['layer:2', THICKEN_LINE_KEY, 'layer:1']);
+  });
+
+  // owner 2026-12-22 ("Open the 2D editor"): in the Canvas mode, linked, the editor closed, a feature's card opened in the
+  // sidebar opens the 2D editor on that feature's tab with its row selected, so the board shows that canvas; in any other
+  // mode, or with no board, a card only opens (as before)
+  describe('the Canvas mode: a feature\'s card opened in the sidebar opens the 2D editor on it', () => {
+    beforeEach(() => { window.svgEditor.open = () => {}; setEditorTab('frame'); refreshLayerStack(); });
+    afterEach(() => { delete window.svgEditor.open; });
+    const tapCard = async (key) => {
+      const card = [...$('layerStackList').children].find((c) => c.dataset.stackKey === key);
+      card.querySelector('.layer-card-title').click(); // the card's name: a tap opens the card (the sidebar's own toggle)
+      await tick(CHANGE_WAIT);
+    };
+    const editorUp = () => $('svgEditorModal').style.display === 'flex';
+    it('Canvas, linked, the editor closed: the editor opens on the card\'s tab, its row selected; the board shows its canvas', async () => {
+      const { board, s } = await start({ link: true });
+      s.setMode('canvas');
+      await tick(CHANGE_WAIT);
+      expect(editorUp()).toBe(false);
+      await tapCard('layer:2');
+      await vi.waitFor(() => expect(editorUp()).toBe(true));
+      await tick(CHANGE_WAIT);
+      expect(getEditorTab()).toBe('artwork');
+      expect(editorSelection().key).toBe('layer:2');
+      expect(board.lastLayout().pages[0].header).toBe('Vector canvas');
+    });
+    it('another mode (Layers, 3D preview), or the board not linked: the card only opens, the editor stays closed', async () => {
+      for (const mode of ['layers', 'preview']) {
+        const { s } = await start({ link: true });
+        s.setMode(mode);
+        await tick(CHANGE_WAIT);
+        await tapCard('layer:2');
+        await tick(CHANGE_WAIT);
+        expect(editorUp(), mode).toBe(false);
+        await tapCard('layer:2'); // closed again for the next case
+        stopEspPanel();
+      }
+      const { s } = await start({ link: false });
+      s.setMode('canvas');
+      await tick(CHANGE_WAIT);
+      await tapCard('layer:2');
+      await tick(CHANGE_WAIT);
+      expect(editorUp(), 'not linked').toBe(false);
+      expect(getEditorTab()).toBe('frame');
+    });
   });
 });
