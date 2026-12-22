@@ -143,3 +143,45 @@ export function layoutOf({ board, site }, width = 64) {
 }
 /** A mode's small picture (SVG markup). */
 export const modePicture = (mode) => layoutOf(modeBoxes(mode));
+
+// ---- the ALTERNATE (owner 2026-12-21: flip between two layouts quickly, e.g. the canvas on the board vs the menus on it) ----
+/** Per device, next to ESP_PANEL_BOARD_KEY: the alternate the swap flips to. ABSENT = no alternate (an untouched device
+ *  stores nothing and behaves as before: no swap button, no menu row, no key). JSON, one of:
+ *    { mode: '<ESP_MODES id>' }          picked in Settings: a swap applies it exactly as that mode's tile does
+ *    { set: { role, board, site } }      what the last swap left behind: the whole set as it was (ESP_SWAP_SET)
+ * THE SWAP RULE (the simplest that keeps both sides exact, a Custom one included): a swap first takes the set in force
+ * (the role, the 'types' role's board set, and every content type's hide-in-app switch as STORED -- true / false / absent,
+ * so a 'mixed' Tools pair or a switch never touched comes back as it was), stores it as the new alternate, then applies the
+ * old alternate (a mode: its tile; a set: written back as it was taken). Swapping twice is therefore the identity: what
+ * the second swap applies is exactly what the first one took. Pins, rules, Home, the per-section switches are not part of
+ * a set: they stay as the user left them whichever side is on. */
+export const ESP_PANEL_ALT_KEY = 'bspline.espPanel.alt';
+/** DECLARED: what a set holds -- the role, the board set, and these hide-in-app switches (every content type's `hide`). */
+export const ESP_SWAP_SET = Object.freeze({ switches: Object.freeze([...new Set(ESP_CONTENT_TYPES.flatMap((t) => t.hide))]) });
+/** The Settings picker's "no alternate" choice, and the name a stored set that matches no mode shows. */
+export const ESP_ALT_NONE = Object.freeze({ id: 'none', label: 'None', title: 'No alternate: no swap button' });
+export const ESP_ALT_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom (as it was)', title: 'The set in force before the last swap, kept exactly (a hand-set one too)' });
+
+/** The stored alternate ({ mode } | { set }), or null when none is stored (or it cannot be read). */
+export function readAlternate(storage) {
+  try {
+    const raw = storage?.getItem(ESP_PANEL_ALT_KEY);
+    if (raw == null) return null;
+    const v = JSON.parse(raw);
+    if (v && typeof v.mode === 'string' && ESP_MODES.some((m) => m.id === v.mode)) return { mode: v.mode };
+    if (v && v.set && typeof v.set === 'object' && typeof v.set.role === 'string') return { set: v.set };
+    return null;
+  } catch (_) { return null; }
+}
+/** Store the alternate (null: none -- the key goes, as on a device that never had one). */
+export function writeAlternate(storage, alt) {
+  try { if (alt) storage?.setItem(ESP_PANEL_ALT_KEY, JSON.stringify(alt)); else storage?.removeItem(ESP_PANEL_ALT_KEY); } catch (_) { /* not remembered */ }
+}
+/** A set's boxes ({ board, site }): `roleTypes(role)` the types a role puts on the board (main/esp-panel.js). */
+export const setBoxes = (set, roleTypes) => contentState(set.role === 'types' ? (set.board ?? []) : roleTypes(set.role), set.site || {});
+/** What the alternate shows as in Settings: its mode, the mode a stored set matches, else ESP_ALT_CUSTOM (none: ESP_ALT_NONE). */
+export function alternateLabel(alt, roleTypes) {
+  if (!alt) return ESP_ALT_NONE;
+  if (alt.mode) return ESP_MODES.find((m) => m.id === alt.mode);
+  return modeOf(setBoxes(alt.set, roleTypes)) || ESP_ALT_CUSTOM;
+}

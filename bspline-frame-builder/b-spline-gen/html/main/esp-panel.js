@@ -53,6 +53,10 @@
  * only while the board is on (hideWhenAway). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
  * client's notes go through the app's toast, core/toast.js, their kind mapped by ESP_TOAST_TYPES); when another app takes it from us the state is 'taken' and
  * syncHide brings every page hidden in the app back (only 'linked' hides), the buttons say Connect again.
+ * THE SWAP (owner 2026-12-21: two layouts, flipped quickly): Settings picks an ALTERNATE beside the mode (main/esp-panel-
+ * content.js ESP_PANEL_ALT_KEY, its rule written there); while one is set the header shows a swap button (ESP_HEADER_SWAP,
+ * linked only), the board's menu a Swap row (main/esp-panel-menu.js MENU_ROOT_ROWS) and every page a key-2 widget
+ * (ESP_PANEL_KEYS); each runs session.swap. None set: nothing of it exists, on the page or on the board.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
  * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch, sidebar.hidden) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
@@ -71,7 +75,9 @@ import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes } from './esp-panel-content.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, ESP_PANEL_BOARD_KEY, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes,
+  ESP_ALT_NONE, ESP_SWAP_SET, readAlternate, writeAlternate } from './esp-panel-content.js';
+import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { emojiText } from '../core/noto-emoji.js';
@@ -104,6 +110,39 @@ export const ESP_HEADER_CONNECT = Object.freeze({
   // button is made again when one changes. The slot then carries data-icon-only (its CSS square).
   iconOnly: Object.freeze({ query: '(max-width: 600px)', bodyClass: 'fusion-mode' }),
 });
+/** Session key: an alternate is set (main/esp-panel-content.js ESP_PANEL_ALT_KEY): the swap's button, menu row and keys. */
+export const ESP_SWAP_ON = 'esp.swap.on';
+/** The header's SWAP button, declared (owner 2026-12-21: flip the board between two layouts quickly): made after the
+ *  connect button's slot (before Settings) while the session runs, SHOWN only while the board is linked AND an alternate
+ *  is set; a tap = the swap (session.swap: exactly what that mode's tile does, or the set the last swap left). A header
+ *  icon button like its neighbours (.cad-nav-btn: 32 px, 36 on a phone), icon only everywhere: `label` is its
+ *  accessible name.
+ *  `takesConnect`: where the connect button is icon-only (ESP_HEADER_CONNECT.iconOnly: a portrait phone, the Fusion
+ *  palette -- the header short of room), the swap button TAKES the connect button's place while it shows (the slot
+ *  carries `slotAttr`; bspline_gen_palette.html .esp-header-connect hides the client's button then and puts its linked
+ *  dot on the swap button). Measured 2026-12-21 at 390 px: an eighth 36 px button beside it left the project name 0 px
+ *  wide (the header's rule: it yields, but stays readable). The swap shows only while linked, so the connect button
+ *  there could only have said "Board" (a tap: Disconnect, which Settings keeps); the link dropping brings it back. */
+export const ESP_HEADER_SWAP = Object.freeze({
+  id: 'espHeaderSwap',
+  before: 'settings-btn',
+  icon: 'esp-swap', // core/icons.js UI_ICONS (Lucide arrow-left-right)
+  label: 'Swap board layout',
+  title: 'Swap the board\'s layout: main <-> alternate (Settings > ESP panel)',
+  takesConnect: true,
+  slotAttr: 'data-swap',
+});
+/** DECLARED: the board's PHYSICAL KEYS (SPEC 5.2 'key' widget: `key` 1, 2...; events press / hold): what an event does
+ *  (a session action, ESP_SESSION_DO) while `when` (a session key) holds. A key widget goes on every page while it holds
+ *  and is not in the page otherwise (an untouched device's pages are as before). Key 1 is NOT listed: it keeps the board's own
+ *  default (next page). Key 2 = the PWR key the board will report (firmware not ready; "a device without that key ignores
+ *  it"): a short press swaps. */
+export const ESP_PANEL_KEYS = Object.freeze([
+  Object.freeze({ key: 2, press: 'swap', when: ESP_SWAP_ON }),
+]);
+export const ESP_KEY_ACTION = 'esp.key';
+/** A key widget's id: its page's id + this + the key's number (one widget per page: ids stay unique on the board). */
+export const ESP_KEY_ID_SEP = '#key';
 /** The client's toast kinds (esp32-lab 7a1ed27: 'ok' a connect or a take, 'info' another app took the board, 'warn') ->
  *  core/toast.js types: losing the board is worth the orange one. */
 export const ESP_TOAST_TYPES = Object.freeze({ ok: 'ok', info: 'warn', warn: 'warn' });
@@ -272,6 +311,31 @@ function mountHeaderConnect(link, doc, win) {
   return { remove() { mql?.removeEventListener?.('change', make); bodyObs?.disconnect(); button.remove(); slot.remove(); } };
 }
 
+/** The header's swap button (ESP_HEADER_SWAP): before Settings (so after the connect button's slot), hidden until
+ *  show(true); null when the page has no header. */
+function mountHeaderSwap(doc, onTap) {
+  const before = doc.getElementById(ESP_HEADER_SWAP.before);
+  if (!before?.parentElement) return null;
+  doc.getElementById(ESP_HEADER_SWAP.id)?.remove();
+  const b = doc.createElement('button');
+  b.type = 'button';
+  b.id = ESP_HEADER_SWAP.id;
+  b.className = 'cad-btn cad-btn-secondary cad-nav-btn';
+  b.title = ESP_HEADER_SWAP.title;
+  b.setAttribute('aria-label', ESP_HEADER_SWAP.label);
+  b.append(uiIconEl(ESP_HEADER_SWAP.icon, { doc, style: 'font-size:20px;' }));
+  b.style.display = 'none'; // .cad-nav-btn's display: flex beats [hidden]: the header's own way (main.js hides the add-in's so)
+  b.addEventListener('click', onTap);
+  before.parentElement.insertBefore(b, before);
+  // the connect button's slot says the swap shows (ESP_HEADER_SWAP.takesConnect: its CSS, where the slot is icon-only)
+  const slot = () => (ESP_HEADER_SWAP.takesConnect ? doc.getElementById(ESP_HEADER_CONNECT.id) : null);
+  return {
+    el: b,
+    show(on) { b.style.display = on ? '' : 'none'; slot()?.toggleAttribute(ESP_HEADER_SWAP.slotAttr, !!on); },
+    remove() { slot()?.removeAttribute(ESP_HEADER_SWAP.slotAttr); b.remove(); },
+  };
+}
+
 /** Turn the integration on (the Settings switch). Idempotent: a second call only redraws the settings. */
 export function startEspPanel({ preview = null, container = null, doc = document, win = window, storage = win.localStorage, mount = mountPanelProfile, capture = svgPicture } = {}) {
   if (S) { S.renderSettings(); return S; }
@@ -301,6 +365,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let link = null;
   let settings = null;      // the Settings box (main/esp-panel-settings.js), when there is one
   let headerConnect = null; // the header's connect button (ESP_HEADER_CONNECT), when the page has the header
+  let headerSwap = null;    // the header's swap button (ESP_HEADER_SWAP), when the page has the header
+  let alt = readAlternate(storage); // the alternate (main/esp-panel-content.js ESP_PANEL_ALT_KEY): null = none
   let changed = null;       // the client's "look again" (set by its subscribe)
   let ovCache = null;       // the overrides, read once per change (overridesChanged)
   let menu = menuStart();   // the menu's place (main/esp-panel-menu.js): level, branch, section; kept while the editor is open
@@ -330,6 +396,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (key === MINE_HINT_ID) return MINE_HINT;
     if (key === MINE_HAS) return pinsPresent(ov().pins, doc);
     if (key === MENU_DEEP) return menu.level !== 'root';
+    if (key === ESP_SWAP_ON) return !!alt;
     if (key === EDITOR_OPEN) return !!isEditorOpen();
     if (key === LAYERS_LIST_ID) return layerListValue();
     const h = homeValue(key, doc);
@@ -346,7 +413,24 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     [HOME_ACTION]: (ev) => runHome(ev, doc),
     [CANVAS_ACTION]: (ev) => strokes.onEvent(ev),
     [LAYERS_ACTION]: (ev) => onLayerRow(ev),
+    [ESP_KEY_ACTION]: (ev) => onKey(ev),
   });
+  /** DECLARED: the session actions a board key (ESP_PANEL_KEYS) or a menu row (main/esp-panel-menu.js MENU_ROOT_ROWS `run`)
+   *  names. */
+  const ESP_SESSION_DO = Object.freeze({ swap: () => session.swap() });
+  /** A physical key's event: its ESP_PANEL_KEYS entry's action for that kind (press / hold), if any. */
+  function onKey(ev) {
+    const n = Number(String(ev?.id || '').split(ESP_KEY_ID_SEP).pop());
+    const what = ESP_PANEL_KEYS.find((k) => k.key === n)?.[ev?.kind];
+    if (what) ESP_SESSION_DO[what]?.();
+  }
+  /** Every page the session pushes carries the key widgets (ESP_PANEL_KEYS) whose `when` holds now; none otherwise, so the
+   *  page's items are exactly as before (the client sees a new shape when one comes or goes: a new layout). */
+  const keyItems = (pageId) => ESP_PANEL_KEYS.filter((k) => !!sessionGet(k.when))
+    .map((k) => ({ type: 'key', id: `${pageId}${ESP_KEY_ID_SEP}${k.key}`, key: k.key, action: ESP_KEY_ACTION }));
+  const withKeys = (p) => { const items = p.items; p.items = () => [...((typeof items === 'function' ? items() : items) ?? []), ...keyItems(p.id)]; return p; };
+  /** The client's pushContext, every page with its keys: THE one way this session puts pages on the board. */
+  const pushPages = (c) => link.pushContext({ ...c, panels: c.panels.map(withKeys) });
   // a board value / tap moves a real control with the events a hand causes; those are not the user touching the sidebar
   let fromBoard = 0;
   const byBoard = (fn) => { fromBoard++; try { fn(); } finally { fromBoard--; } };
@@ -385,6 +469,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (status.state === 'linked' && was !== 'linked') { boardRev = null; ON_LINKED[view]?.(); } // a new link: the board holds no piece
     if (status.state !== 'linked') { releaseHeldModifiers(); strokes.cancel(); } // the board can no longer let go of a held Alt / Shift or a finger
     syncHide(); // (Settings' and the header's connect controls are redrawn by the client itself on each state)
+    syncSwap();
   };
 
   // the client's notes ("Board connected", "Took the board from X", "X took the board") go through the app's own toast
@@ -443,7 +528,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (view === 'preview') return;
     leaveView();
     view = 'preview';
-    ctx = link.pushContext({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', header: 'Preview', items: () => view3dItems(false) }] });
+    ctx = pushPages({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', header: 'Preview', items: () => view3dItems(false) }] });
     syncFeed();
   }
   // the piece goes to the board while the board shows it: the Preview role's page, the menu's 3D view, the 3D view type
@@ -494,7 +579,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (view === 'canvas') return;
     leaveView();
     view = 'canvas';
-    ctx = link.pushContext({ id: 'canvas', panels: [canvasPanel('Canvas')] });
+    ctx = pushPages({ id: 'canvas', panels: [canvasPanel('Canvas')] });
     startCanvasFeed();
   }
   /** The canvas's pictures start: after every change of the drawing (its markup), a tab / tool / layer change, and the strokes' own. */
@@ -565,7 +650,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** The menu as the content types' Panels tab: no Home (Actions is a type) and no 3D view (a type too). */
   const asPanelsTab = () => view === 'types';
   /** What the menu's root can list now (main/esp-panel-menu.js MENU_ROW_WHEN). */
-  const menuHas = () => ({ pins: pinsPresent(ov().pins, doc), editorPanel: asPanelsTab() && !!isEditorOpen() && !!editorPanelEl(), view3d: !asPanelsTab() });
+  const menuHas = () => ({ pins: pinsPresent(ov().pins, doc), editorPanel: asPanelsTab() && !!isEditorOpen() && !!editorPanelEl(), view3d: !asPanelsTab(), swap: !!alt });
   const MENU_PARTS = Object.freeze({
     home: () => (asPanelsTab() ? [] : homeItems(ov().home, doc)),
     hint: () => (asPanelsTab() || pinsPresent(ov().pins, doc) ? [] : [mineHintItem()]), // no pin on the page now: the hint above the list
@@ -587,7 +672,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (view !== 'menu') {
       leaveView();
       view = 'menu';
-      ctx = link.pushContext({ id: 'menu', panels: [menuPanel()], adapter: { skin: menuSkin } });
+      ctx = pushPages({ id: 'menu', panels: [menuPanel()], adapter: { skin: menuSkin } });
     }
     link.refresh?.(); // the header names the place (a new place may keep the same item ids)
     link.update?.();  // and the new place's values go with it
@@ -603,7 +688,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const relayout = () => { link.refresh?.(); link.update?.(); };
   /** A board event on the menu (Back, a root row, a section). */
   function onMenu(ev) {
-    menu = menuStep(menu, ev, menuTree(topPanels())).state;
+    const step = menuStep(menu, ev, menuTree(topPanels()));
+    menu = step.state;
+    if (step.run) { ESP_SESSION_DO[step.run]?.(); return; } // a row that does something (the swap): the place stays
     if (view === 'menu') showMenu();
     else if (view === 'types') relayout();
     syncHide();
@@ -646,7 +733,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (view !== 'editor') {
       leaveView();
       view = 'editor';
-      ctx = link.pushContext({
+      ctx = pushPages({
         id: 'editor',
         panels: [minePanel(), ...EDITOR_PAGES.map((p) => ({
           id: p.id, title: p.title,
@@ -708,7 +795,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (view !== 'types') {
       leaveView();
       view = 'types';
-      ctx = link.pushContext({ id: 'types', panels: typesNow().map((id) => TYPE_PANELS[id]()) });
+      ctx = pushPages({ id: 'types', panels: typesNow().map((id) => TYPE_PANELS[id]()) });
       headsWas = headsNow();
     }
     syncFeed();
@@ -817,6 +904,30 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     if (mql?.addEventListener) on(mql, 'change', () => { if (role === 'auto') applyRole(); });
   } catch (_) { /* old engines: Auto is read when the role is set */ }
 
+  // ---- the swap (main/esp-panel-content.js ESP_PANEL_ALT_KEY: its rule is written there) ----
+  /** The header's swap button shows while the board is linked and an alternate is set. */
+  function syncSwap() { headerSwap?.show(status.state === 'linked' && !!alt); } // (hoisted: the link's first status may come early)
+  /** The set in force, as STORED (ESP_SWAP_SET): the role, the board set (null: none stored), each content type's
+   *  hide-in-app switch that is stored (an absent one stays absent). */
+  function setNow() {
+    const h = loadOverrides(storage).hideInApp || {};
+    return { role, board: readBoardTypes(storage), site: Object.fromEntries(ESP_SWAP_SET.switches.filter((id) => typeof h[id] === 'boolean').map((id) => [id, h[id]])) };
+  }
+  /** A set written back exactly as setNow took it, then the board follows (the role's pages, the hides). */
+  function applySet(set) {
+    const before = mode;
+    if (Array.isArray(set.board)) { boardSet = orderTypes(set.board); writeBoardTypes(storage, boardSet); }
+    else { boardSet = null; try { storage?.removeItem(ESP_PANEL_BOARD_KEY); } catch (_) { /* not remembered */ } }
+    const o = loadOverrides(storage), h = { ...(o.hideInApp || {}) };
+    for (const id of ESP_SWAP_SET.switches) { if (typeof set.site?.[id] === 'boolean') h[id] = set.site[id]; else delete h[id]; }
+    saveOverrides({ ...o, hideInApp: h }, storage);
+    ovCache = null;
+    role = ESP_PANEL_ROLES.some((r) => r.id === set.role) ? set.role : 'auto';
+    writeRole(storage, role);
+    applyRole();
+    if (mode === before && mode === 'types') retakeTypes(); // the same role, maybe another board set: its tabs again
+  }
+
   const session = {
     get link() { return link; },
     get status() { return status; },
@@ -863,6 +974,36 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     },
     /** Pick a mode (ESP_MODES): its boxes. */
     setMode(id) { const m = ESP_MODES.find((x) => x.id === id); if (m) session.setContent(modeBoxes(m)); },
+    /** The alternate ({ mode } | { set }), or null. */
+    get alternate() { return alt; },
+    /** The types a role puts on the board (Auto: the role it resolves to now): Settings' alternate picture reads it. */
+    roleTypes: (r) => roleTypes(r === 'auto' ? resolveEspPanelRole(r, win.matchMedia?.bind(win)) : r),
+    /** Settings' alternate picker: a mode id, or 'none' (the key goes). Nothing else changes: the board's pages carry the
+     *  swap (the menu's row, the keys) only while one is set. */
+    setAlternate(id) {
+      if (id === ESP_ALT_NONE.id) alt = null;
+      else if (ESP_MODES.some((m) => m.id === id)) alt = { mode: id };
+      else return;
+      writeAlternate(storage, alt);
+      syncSwap();
+      link.update?.();
+      settings?.redrawContent?.();
+    },
+    /** THE SWAP: the set in force becomes the alternate, the old alternate is applied (a mode: its tile; a set: as it was
+     *  taken). Twice = as before, a Custom set included. Returns whether it swapped (false: no alternate). */
+    swap() {
+      if (!alt) return false;
+      keepDefault(); // an untouched device's default is what it shows: stored first, so it is what comes back
+      const next = alt;
+      alt = { set: setNow() };
+      writeAlternate(storage, alt);
+      if (next.mode) session.setMode(next.mode);
+      else { applySet(next.set); session.overridesChanged(); }
+      syncSwap();
+      link.update?.();
+      settings?.redraw();
+      return true;
+    },
     connectControl: (el) => link.connectControl(el, ESP_PANEL_CONNECT), // Settings: the client's full connect control
     connectBluetooth: () => link.connectBluetooth(),
     connectWifi: () => link.connectWebSocket(ESP_PANEL_WS_URL),
@@ -885,11 +1026,14 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       for (const off of offs) off();
       settings?.remove();
       headerConnect?.remove(); // the controls first: the link's last 'off' then starts no board check (hideWhenAway)
+      headerSwap?.remove();
       link.destroy();
     },
   };
   settings = container ? renderEspPanelSettings(container, session) : null;
   headerConnect = mountHeaderConnect(link, doc, win);
+  headerSwap = mountHeaderSwap(doc, () => session.swap());
+  syncSwap();
   applyRole();
   Promise.resolve(link.autoConnect?.()).catch((e) => console.warn('[esp-panel] autoConnect', e));
   return session;
