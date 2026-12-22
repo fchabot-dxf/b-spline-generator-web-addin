@@ -643,7 +643,7 @@ export function createPanelLink(opts) {
     const pal = colors && FC ? colors.slice(0, 256).map((c) => { const n = typeof c === 'number' ? c : parseInt(String(c).replace('#', ''), 16) || 0; return ((n >> 19 & 31) << 11) | ((n >> 10 & 63) << 5) | (n >> 3 & 31); }) : null;
     // cut in the worker (0.75), each level while the one before goes out; over 65 536 corners in 2-byte chunks (0.75)
     const FCx = pal ? FC : null, chunk16 = fwAtLeast('0.75'), nIn = I ? Math.floor(I.length / 3) : Math.floor(P.length / 9);
-    const src = { P, I, FC: FCx, pal, key, budget: o.zoomTriangles ?? 60000, busy: true };
+    const src = { P, I, FC: FCx, pal, key, budget: o.zoomTriangles ?? 30000, busy: true };  // 30 000 from 0.76: ~25 s over Bluetooth (Fred: "Ok")
     modelSrc.set(id, src); zoomTok.set(id, (zoomTok.get(id) ?? 0) + 1);  // a zoom level on its way stops: another piece
     const want = nIn <= light ? [['full', light]] : [['light', light], ['full', full]];
     if (fine > full && nIn > full) want.push(['fine', fine]);

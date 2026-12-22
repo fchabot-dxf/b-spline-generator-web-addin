@@ -900,9 +900,9 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 4526cb2, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 917f891, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **4526cb2**');
+    expect(readme).toContain('`espPanel.js` at commit **917f891**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
