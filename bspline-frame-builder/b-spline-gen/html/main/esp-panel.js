@@ -11,7 +11,9 @@
  *            TerrainPreview.boardMesh, core/preview/board-mesh.js: the terrain + the frame's meshes, in the board's
  *            frame) goes with link.model once, then again only after the preview's geometry changes (its own hook,
  *            setOnGeometry: the end of update() and refreshFrame()) and a short quiet time -- never for a pose or a new
- *            layout (the board keeps its mesh). The board turns it under one finger and zooms / pans with two, by
+ *            layout (the board keeps its mesh), keyed by its content (boardMeshKey, Palette 0.65: a piece the board kept
+ *            over a reload, an app switch or a dropped link shows at once, nothing sent), in one colour (boardColour:
+ *            the paint covering the most of its top, else the terrain's). The board turns it under one finger and zooms / pans with two, by
  *            itself; its 'pose' events are kept for the session (BOARD_START_POSE to start: the piece standing, a
  *            slight 3/4 turn), so Zoom + / - (10 % steps) and Reset (the start pose) build on it through link.set. The
  *            app's on-screen camera never follows the board, so the on-screen view may leave the site
@@ -81,15 +83,21 @@ import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { emojiText } from '../core/noto-emoji.js';
+import { boardMeshKey } from '../core/preview/board-mesh.js';
 
 export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-spline', version: '1' });
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
-/** The client's connect options (link.connect / link.connectControl): it picks the way ('auto': Bluetooth on an https page,
- *  Wi-Fi on an http / file page); our board address; the control's title and our words for its buttons. */
+/** The words asking for the board's cloud code (esp32-lab SPEC 8.4: the 6 digits on the board's waiting screen). */
+export const ESP_CLOUD_CODE_PROMPT = 'Cloud code shown on the board (6 digits):';
+/** The client's connect options (link.connect / link.connectControl): it picks the way ('auto': Wi-Fi on an http / file
+ *  page; on an https page the cloud once the site is paired or with no Bluetooth (the iPad), else Bluetooth: Palette
+ *  0.64); our board address; the control's title and our words for its buttons; `askCode`: the cloud code asked the way
+ *  the app asks for every text the board needs (esp-panel-items.js askText). */
 export const ESP_PANEL_CONNECT = Object.freeze({
   via: 'auto',
   url: ESP_PANEL_WS_URL,
   title: 'ESP panel',
+  askCode: () => askText(ESP_CLOUD_CODE_PROMPT),
   labels: Object.freeze({ connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Connect (Bluetooth)', linked: 'Board' }),
 });
 /** The header's connect button, declared: the client's compact one (link.connectButton) in a slot made before Settings
@@ -212,13 +220,20 @@ export const LAYERS_ACTION = 'esp.layers';
 const LAYER_ROW_SEP = '|';
 /** The board's room round the 3D piece, so its page needs no scroll (esp32-lab libraries/Panel EspPanel.h): the header
  *  bar (HDR 26), the tab strip when several pages share the board (TABS 28), PAD 4 at the top and bottom, GAP 4 after each
- *  line; the zoom row's 'small' buttons (36, ZT's touch minimum) and a 'row' Back's (44). The model widget takes this
- *  height, not `fill` (the board's fill is the whole view: the zoom row would need a scroll). */
-export const PREVIEW_ROOM = Object.freeze({ header: 26, tabs: 28, pad: 4, gap: 4, zoomRow: 36, backRow: 44 });
-/** The 3D piece's height on a screen `screenH` px tall: the view less the zoom row (and a 'row' Back), the gaps. */
-export function previewImageHeight(screenH, { tabs = false, backRow = false } = {}) {
-  const R = PREVIEW_ROOM;
-  return Math.max(60, screenH - R.header - (tabs ? R.tabs : 0) - 2 * R.pad - R.gap - (R.zoomRow + R.gap) - (backRow ? R.backRow + R.gap : 0));
+ *  line; the zoom row by its size (a button is ZT(D(44)): 'small' 36, ZT's touch minimum there; 'xsmall' 29, Z(44) at
+ *  0.66x over its 28 px floor, Palette 0.65) and a 'row' Back's (44). The model widget takes this height, not `fill` (the
+ *  board's fill is the whole view: the zoom row would need a scroll). */
+export const PREVIEW_ROOM = Object.freeze({ header: 26, tabs: 28, pad: 4, gap: 4, zoomRow: Object.freeze({ xsmall: 29, small: 36 }), backRow: 44 });
+/** DECLARED (Fred 2026-12-21: the zoom buttons at 28 px): the zoom row's size, the first of these the board's hello
+ *  lists in `sizes` (Palette 0.65 adds 'xsmall'); an older board: the last, 'small'. */
+export const PREVIEW_ZOOM_SIZES = Object.freeze(['xsmall', 'small']);
+/** The zoom row's size on the board whose hello is `device`. */
+export const previewZoomSize = (device) => PREVIEW_ZOOM_SIZES.find((z) => Array.isArray(device?.sizes) && device.sizes.includes(z)) ?? PREVIEW_ZOOM_SIZES.at(-1);
+/** The 3D piece's height on a screen `screenH` px tall: the view less the zoom row (its size: zoomSize) and a 'row' Back,
+ *  the gaps. */
+export function previewImageHeight(screenH, { tabs = false, backRow = false, zoomSize = 'small' } = {}) {
+  const R = PREVIEW_ROOM, zoomRow = R.zoomRow[zoomSize] ?? R.zoomRow.small;
+  return Math.max(60, screenH - R.header - (tabs ? R.tabs : 0) - 2 * R.pad - R.gap - (zoomRow + R.gap) - (backRow ? R.backRow + R.gap : 0));
 }
 /** The board's 3D buttons (the zoom row under the piece; the action PREVIEW_ZOOM_ACTION): `zoom` steps of
  *  BOARD_ZOOM_STEP from the last pose, or `reset` to BOARD_START_POSE. Kept until the owner confirms the board's own
@@ -466,7 +481,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
     if (was === 'linked' && status.state === 'lost') startHideGrace();
     else if (status.state !== 'lost' && status.state !== 'connecting') endHideGrace(); // linked again, or a real end (off / taken / busy / version): no grace
-    if (status.state === 'linked' && was !== 'linked') { boardRev = null; ON_LINKED[view]?.(); } // a new link: the board holds no piece
+    if (status.state === 'linked' && was !== 'linked') { boardRev = null; ON_LINKED[view]?.(); } // a new link: the piece again (keyed: a board that kept it shows it, nothing sent)
     if (status.state !== 'linked') { releaseHeldModifiers(); strokes.cancel(); } // the board can no longer let go of a held Alt / Shift or a finger
     syncHide(); // (Settings' and the header's connect controls are redrawn by the client itself on each state)
     syncSwap();
@@ -479,8 +494,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   for (const id of new Set([PREVIEW_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id), ...Object.values(TYPE_PAGE_IDS)])) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
 
   // ---- the preview page: the board draws the piece itself (its 'model' widget) ----
-  // the preview's geometry the board holds (its geometryRev; null: none since the link), the piece's `solid`
-  let boardRev = null, meshTimer = 0, pieceSolid = null;
+  // the preview's geometry the board holds (its geometryRev; null: none since the link), the piece's `solid` and `color`
+  let boardRev = null, meshTimer = 0, pieceSolid = null, pieceColor = null;
   /** The board's pose for this session (its own pose events; Zoom + / - and Reset build on it). Never the app's camera. */
   let boardPose = { ...BOARD_START_POSE };
   /** The preview built new geometry (its hook, set while the board shows the piece): after the quiet time, the piece to
@@ -491,18 +506,32 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     meshTimer = win.setTimeout(sendMesh, PREVIEW_DEBOUNCE_MS);
   }
   /** The piece to the board (link.model) when the board shows it and does not hold this geometry yet (the preview's
-   *  geometryRev: changes made while the board showed something else count too). Its `solid` (a closed piece: faces
-   *  turned away skipped) is a layout prop: a new value goes with a new layout (the board keeps the mesh). */
+   *  geometryRev: changes made while the board showed something else count too), with its content key (board-mesh.js
+   *  boardMeshKey, Palette 0.65: the client asks the board first; a piece it kept over a reload, an app switch or a
+   *  dropped link shows at once, nothing sent). Its `solid` (a closed piece: faces turned away skipped) is a layout prop:
+   *  a new value goes with a new layout (the board keeps the mesh). Its colour (preview.boardColour: the paint covering the
+   *  most of the top, else the terrain's) follows each geometry or drape change through link.set (SPEC 5.2 `set` color)
+   *  and rides on every layout; it is not part of the mesh, so a new colour sends no piece. */
   function sendMesh() {
+    if (!feeding || link.state !== 'linked') return;
+    syncColour();
     const rev = preview?.geometryRev;
-    if (!feeding || link.state !== 'linked' || boardRev === rev) return;
+    if (boardRev === rev) return;
     let mesh = null;
     try { mesh = preview?.boardMesh?.(); } catch (e) { console.warn('[esp-panel] board mesh failed', e); }
     if (!mesh) return;
     boardRev = rev;
     if (mesh.closed !== pieceSolid) { pieceSolid = mesh.closed; link.refresh?.(); }
-    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }))
+    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }, { key: boardMeshKey(mesh.positions, mesh.indices) }))
       .then((r) => { if (!r && boardRev === rev) boardRev = null; }, (e) => { console.warn('[esp-panel] board mesh send failed', e); if (boardRev === rev) boardRev = null; });
+  }
+  /** The piece's colour now: a new one goes to the board's model widget (link.set) and into the next layouts. */
+  function syncColour() {
+    let c = null;
+    try { c = preview?.boardColour?.() ?? null; } catch (e) { console.warn('[esp-panel] board colour failed', e); }
+    if (!c || c === pieceColor) return;
+    pieceColor = c;
+    link.set({ [PREVIEW_MODEL_ID]: { color: c } });
   }
   /** The board moved the piece (a 'pose' event: at most 10 a second, a `final` on release): kept. On release it also
    *  goes into the client's values, so a later layout's values bring the board's own view back, not an older one. */
@@ -642,8 +671,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
    *  the page needs no scroll (a 'row' Back above it: `withBack`; the board's tab strip: `tabs`). */
   const view3dItems = (withBack, tabs = false) => [
     { type: 'model', id: PREVIEW_MODEL_ID, action: PREVIEW_POSE_ACTION, ...boardPose, ...(pieceSolid === null ? {} : { solid: pieceSolid }),
-      height: previewImageHeight(link.device?.screen?.h ?? 320, { tabs, backRow: !!withBack }) },
-    { type: 'row', size: 'small', items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) },
+      ...(pieceColor === null ? {} : { color: pieceColor }),
+      height: previewImageHeight(link.device?.screen?.h ?? 320, { tabs, backRow: !!withBack, zoomSize: previewZoomSize(link.device) }) },
+    { type: 'row', size: previewZoomSize(link.device), items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) },
   ];
   /** The 2D editor's settings panel now (EDITOR_TABS panelId of its tab): the content types' Panels tab reaches it. */
   const editorPanelEl = () => doc.getElementById(EDITOR_TABS.find((t) => t.id === getEditorTab())?.panelId);

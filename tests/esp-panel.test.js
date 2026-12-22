@@ -23,7 +23,9 @@ import {
 import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS,
   PREVIEW_ZOOM_ACTION, PREVIEW_ZOOM_BUTTONS, PREVIEW_POSE_ACTION, BOARD_START_POSE, BOARD_ZOOM_STEP,
+  PREVIEW_ZOOM_SIZES, ESP_PANEL_CONNECT, ESP_CLOUD_CODE_PROMPT,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { boardMeshKey } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-mesh.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { mountPanelProfile } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/panelProfile.js';
 import { notoEmojify } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
@@ -527,6 +529,54 @@ describe('the preview on the board: the board draws the piece itself (its model 
     expect(BOARD_START_POSE).toEqual({ yaw: -17, pitch: 12, zoom: 1, x: 0, y: 0 });
   });
 
+  it('the piece goes with its content key (board-mesh.js boardMeshKey: Palette 0.65 kept pieces)', () => {
+    const { preview, link } = linkedPreview();
+    const sent = preview.boardMesh.mock.results[0].value;
+    const [, , opts] = link.model.mock.calls[0];
+    expect(opts).toEqual({ key: boardMeshKey(sent.positions, sent.indices) });
+  });
+
+  it('the zoom row is xsmall (28 px floor) only on a board whose hello lists it; the model gains the row\'s height; never xxsmall', () => {
+    expect(PREVIEW_ZOOM_SIZES).toEqual(['xsmall', 'small']);
+    const rowAndModel = (device) => {
+      stopEspPanel();
+      const { link, items } = linkedPreview();
+      link.device = device;
+      const [model, row] = items();
+      return { size: row.size, height: model.height };
+    };
+    expect(rowAndModel({ screen: { w: 240, h: 320 }, sizes: ['xxsmall', 'xsmall', 'small', 'normal', 'large'] })).toEqual({ size: 'xsmall', height: 249 });
+    expect(rowAndModel({ screen: { w: 240, h: 320 }, sizes: ['small', 'normal', 'large'] })).toEqual({ size: 'small', height: 242 }); // a 0.64 board
+    expect(rowAndModel({ screen: { w: 240, h: 320 } })).toEqual({ size: 'small', height: 242 }); // no sizes in its hello
+    expect(rowAndModel({ screen: { w: 240, h: 320 }, sizes: ['xxsmall', 'small'] })).toEqual({ size: 'small', height: 242 });
+  });
+
+  it('the piece\'s colour (preview.boardColour) goes to the model widget and into the layouts; a drape change sends the new colour, not the piece', () => {
+    vi.useFakeTimers();
+    const preview = boardPreview(), link = fakeLink();
+    let colour = '#a5432e';
+    preview.boardColour = vi.fn(() => colour);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
+    startEspPanel({ preview, container: $('espPanelSettings'), mount: () => link });
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    const items = () => link.pushContext.mock.calls[0][0].panels[0].items();
+    expect(link.set).toHaveBeenCalledWith({ piece: { color: '#a5432e' } });
+    expect(items()[0].color).toBe('#a5432e');
+    expect(link.model).toHaveBeenCalledTimes(1);
+    // a palette change: the drape only (setDrapeTexture calls the hook, geometryRev unchanged)
+    colour = '#8f8f8a';
+    preview.hook();
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    expect(link.set).toHaveBeenLastCalledWith({ piece: { color: '#8f8f8a' } });
+    expect(items()[0].color).toBe('#8f8f8a');
+    expect(link.model).toHaveBeenCalledTimes(1);
+    // the same colour again: nothing sent
+    const n = link.set.mock.calls.length;
+    preview.hook();
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    expect(link.set.mock.calls.length).toBe(n);
+  });
+
   it('a closed piece: solid true; geometry changed while the board showed something else goes when it shows the piece again', () => {
     vi.useFakeTimers();
     const preview = boardPreview({ closed: true }), link = fakeLink();
@@ -570,10 +620,100 @@ describe('Settings > Connect ESP panel', () => {
   });
 });
 
+/** A board that keeps pieces (Palette 0.65, SPEC 4.9) over its sockets, as the real one does over a page reload: its hello
+ *  lists the sizes and fw 0.65, then `kept`; it answers a keyed ask (`use`) with have true / false and each level with
+ *  `meshed`. `log` is every message from the app, socket by socket. */
+function keepingBoard() {
+  const board = { kept: {}, log: [], socket: null, sockets: 0 };
+  class FakeWS {
+    constructor(url) { this.url = url; this.n = ++board.sockets; board.socket = this; setTimeout(() => this.onopen?.(), 0); }
+    reply(m) { setTimeout(() => this.onmessage?.({ data: JSON.stringify(m) }), 0); }
+    send(data) {
+      if (typeof data !== 'string') return;
+      for (const line of data.split('\n').filter(Boolean)) {
+        const m = JSON.parse(line);
+        board.log.push({ socket: this.n, ...m });
+        if (m.t === 'hello') {
+          this.reply({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)', fw: '0.65' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, sizes: ['xxsmall', 'xsmall', 'small', 'normal', 'large'], max: 65536 });
+          this.reply({ t: 'kept', models: { ...board.kept } });
+        } else if (m.t === 'mesh' && m.use) {
+          const have = board.kept[m.id] === m.key;
+          this.reply({ t: 'meshed', id: m.id, key: m.key, have, ...(have ? { level: 'full', nv: 4, nt: 2 } : {}) });
+        } else if (m.t === 'mesh' && m.data) {
+          if (m.nv !== undefined) this.level = { key: m.key, nv: m.nv, nt: m.nt };
+          if (!m.more) { if (m.level === 'full' && this.level.key) board.kept[m.id] = this.level.key; this.reply({ t: 'meshed', id: m.id, level: m.level, nv: this.level.nv, nt: this.level.nt }); }
+        }
+      }
+    }
+    close() { setTimeout(() => this.onclose?.(), 0); }
+  }
+  board.WS = FakeWS;
+  board.meshes = (socket) => board.log.filter((m) => m.socket === socket && m.t === 'mesh');
+  return board;
+}
+
+describe('kept pieces (Palette 0.65): after a reload the board shows the piece it kept, nothing sent again', () => {
+  it('the first page sends the piece with its key; the reloaded page asks, the board has it: no mesh data on the link', async () => {
+    const board = keepingBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    const mesh = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]), closed: false };
+    const page = async () => {
+      const preview = { setOnGeometry: vi.fn(), geometryRev: 1, boardMesh: () => ({ ...mesh, positions: mesh.positions.slice(), indices: mesh.indices.slice() }) };
+      localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
+      const s = startEspPanel({ preview, container: $('espPanelSettings') });
+      for (let i = 0; i < 50 && s.status.state !== 'linked'; i++) await tick(20); // a reload links by itself (the client's autoConnect)
+      if (s.status.state !== 'linked') { s.connectWifi(); await linked(s); }
+      for (let i = 0; i < 100 && !board.meshes(board.sockets).some((m) => m.use || m.data); i++) await tick(20);
+      await tick(PREVIEW_DEBOUNCE_MS);
+      return s;
+    };
+    await page();
+    const key = boardMeshKey(mesh.positions, mesh.indices);
+    const first = board.meshes(1);
+    expect(first[0]).toMatchObject({ t: 'mesh', id: 'piece', key, use: true }); // asked first: the board had none
+    expect(first.filter((m) => m.data).length).toBeGreaterThan(0);
+    expect(first.find((m) => m.data)).toMatchObject({ key, nv: 4, nt: 2 });
+    expect(board.kept).toEqual({ piece: key });
+    stopEspPanel(); // the page goes (a reload)
+    await tick(20);
+    await page();
+    const second = board.meshes(2);
+    expect(board.sockets).toBe(2);
+    expect(second).toEqual([{ socket: 2, t: 'mesh', id: 'piece', key, use: true }]); // the ask only, no level
+  });
+});
+
+describe('the cloud link (Palette 0.64, SPEC 8.4): an https page with no Bluetooth (the iPad) pairs with the board\'s code', () => {
+  it('Settings\' Connect asks the code through the app\'s askText, pairs on the worker, links over the cloud', async () => {
+    expect(ESP_CLOUD_CODE_PROMPT).toBe('Cloud code shown on the board (6 digits):');
+    const asked = [];
+    vi.stubGlobal('prompt', (label, now) => { asked.push([label, now]); return '123456'; });
+    vi.stubGlobal('location', { protocol: 'https:', host: 'bspline-generator.pages.dev', href: 'https://bspline-generator.pages.dev/' });
+    const calls = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, init) => { calls.push([String(url), init]); return new Response(JSON.stringify({ board: 'b1', name: 'ESP Panel', token: 'T0K' }), { status: 200 }); }));
+    const board = fakeBoard();
+    board.WS.prototype.close = function close() { setTimeout(() => this.onclose?.({ code: 1000, reason: '' }), 0); }; // a browser's close event
+    vi.stubGlobal('WebSocket', board.WS);
+    expect(navigator.bluetooth).toBeUndefined();
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    const control = () => $('espPanelConnect').querySelector('.esp-connect');
+    control().querySelector('.esp-connect-button').click();
+    await linked(s);
+    expect(asked).toEqual([[ESP_CLOUD_CODE_PROMPT, '']]);
+    const pair = calls.find(([u]) => u.endsWith('/panel/pair'));
+    expect(pair[0]).toBe('https://projects-dansemur.dansemur.workers.dev/panel/pair');
+    expect(JSON.parse(pair[1].body)).toEqual({ code: '123456', app: ESP_PANEL_APP.id });
+    expect(board.socket.url).toBe('wss://projects-dansemur.dansemur.workers.dev/panel/app?token=T0K');
+    expect(s.status.state).toBe('linked');
+    expect(control().querySelector('.esp-connect-text').textContent).toBe('ESP panel: linked (cloud)');
+    expect(typeof ESP_PANEL_CONNECT.askCode).toBe('function');
+  });
+});
+
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 281b5ce, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 8b7fb6d, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **281b5ce**');
+    expect(readme).toContain('`espPanel.js` at commit **8b7fb6d**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');

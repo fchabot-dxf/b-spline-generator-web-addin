@@ -24,6 +24,10 @@ import { adaptiveGridIndices } from './adaptive-mesh.js';
 const safeNum = v => Number.isFinite(v) ? v : 0;
 
 /** Flat-array description of the height grid's top surface. */
+/** The terrain material's own base colour (no vertex colours: no heat map), the light wood the 3D draws the relief in.
+ *  ONE value: the material here, setThickenOverlay's reset (index.js) and the ESP board's piece colour (board-mesh.js). */
+export const TERRAIN_BASE_COLOUR = 0xd4b896;
+
 export function buildHeightField(heights, nx, nz, W, H) {
   const count = nx * nz;
   const pos = new Float32Array(count * 3);
@@ -112,7 +116,7 @@ export function buildTopOnlyMesh(THREE, field, colours, { isWireframeMode, flatS
 
   const useColours = !!colours;
   const mat = new THREE.MeshPhongMaterial({
-    color:        useColours ? 0xffffff : 0xd4b896,
+    color:        useColours ? 0xffffff : TERRAIN_BASE_COLOUR,
     vertexColors: useColours,
     specular:     0x222222,
     shininess:    60,
@@ -235,7 +239,7 @@ export function buildSolidMesh(THREE, topPos, offsetPts, nx, nz, opts) {
   geometry.computeVertexNormals();
 
   const mat = new THREE.MeshPhongMaterial({
-    color:        useColours ? 0xffffff : 0xd4b896,
+    color:        useColours ? 0xffffff : TERRAIN_BASE_COLOUR,
     vertexColors: useColours,
     specular:     0x111111,
     shininess:    30,

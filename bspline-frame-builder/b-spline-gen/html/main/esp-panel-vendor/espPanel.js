@@ -475,9 +475,24 @@ export function createPanelLink(opts) {
   // "meshed" answer for the full level, or null.
   const modelTok = new Map(), meshWait = new Map();
   let bleSlow = false;  // Bluetooth: answered writes only (after a garbled message, 0.62)
+  // o.key (Palette 0.65): the app's content key for this piece (a hash of positions and indices, plus
+  // colours later). The board keeps each app's last pieces with their keys over a reload, another app, a
+  // dropped link (link.kept lists them after hello); a call with the same key then shows the kept piece at
+  // once, nothing sent ({have: true} in the answer).
+  const keptOnBoard = {};
+  const fwAtLeast = (v) => { const a = String(device?.device?.fw ?? '0').split('.').map(Number), b = v.split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) { if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0); } return true; };
   async function model(id, mesh, o = {}) {
     if (state !== 'linked') return null;
     const tok = (modelTok.get(id) ?? 0) + 1; modelTok.set(id, tok);
+    const key = o.key ? String(o.key).slice(0, 64) : '';
+    if (key && fwAtLeast('0.65')) {
+      const asked = new Promise((resolve) => meshWait.set(`${id}:have`, resolve));
+      await sendNow({ t: 'mesh', id, key, use: true });
+      const have = await Promise.race([asked, new Promise((r) => setTimeout(() => r(null), 5000))]);
+      meshWait.delete(`${id}:have`);
+      if (have?.have) { keptOnBoard[id] = key; return have; }
+      if (modelTok.get(id) !== tok || state !== 'linked') return null;
+    }
     const full = o.full ?? Infinity, light = Math.min(o.light ?? 5000, full);  // Fred (0.63): the whole piece, Bluetooth too
     const P = mesh.positions ?? mesh.position ?? mesh, I = mesh.indices ?? mesh.index ?? null;
     const levels = [['light', meshLevel(P, I, light)]];
@@ -494,7 +509,7 @@ export function createPanelLink(opts) {
         if (modelTok.get(id) !== tok || state !== 'linked') { meshWait.get(`${id}:${level}`)?.(null); return null; }
         let bin = ''; const part = bytes.subarray(i, i + step);
         for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
-        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT } : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(key ? { key } : {}) } : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
       }
       last = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 60000))]);
       meshWait.delete(`${id}:${level}`);
@@ -640,6 +655,31 @@ export function createPanelLink(opts) {
   // title, and labels { connect, stop, disconnect, takeOver, bluetooth } to rename the buttons.
   // It takes the app's own font and colours (inherit / currentColor); style it with the .esp-connect classes.
   const wsOk = () => typeof location === 'undefined' || location.protocol !== 'https:'; // https pages cannot open ws:// (mixed content)
+  // ---- the cloud link (Palette 0.64, SPEC 8.8): the board keeps a connection to the hub on Fred's worker;
+  // an app pairs ONCE with the 6-digit code on the board's waiting screen (per site: kept in this origin's
+  // storage, shared by every app on it) and then reaches the board from anywhere, the iPad and the https live
+  // sites included, at Wi-Fi speed. Keyed on the board and the pairing, never on a project's name.
+  const CLOUD = (opts.cloud ?? 'https://projects-dansemur.dansemur.workers.dev').replace(/\/+$/, '');
+  const cloudKey = 'espPanel.cloud';
+  const cloudPairing = () => { try { return JSON.parse(storage?.getItem(cloudKey) || 'null'); } catch { return null; } };
+  async function pairCloud(code) {
+    const r = await fetch(`${CLOUD}/panel/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: String(code ?? ''), app: app.id }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.token) throw new Error(j.error ?? `pairing failed (${r.status})`);
+    try { storage?.setItem(cloudKey, JSON.stringify({ board: j.board, name: j.name, token: j.token })); } catch (e) { report(`storage write failed: ${e.message}`); }
+    return { board: j.board, name: j.name };
+  }
+  function forgetCloud() { try { storage?.removeItem?.(cloudKey); } catch (e) { console.warn('espPanel: storage', e); } }
+  // ask for the code (the app may give its own dialog: opts.askCode() -> the code, or null to cancel)
+  async function askAndPair(o = {}) {
+    const ask = o.askCode ?? opts.askCode ?? (() => (typeof prompt === 'function' ? prompt('Cloud code shown on the board (6 digits):') : null));
+    for (let i = 0; i < 3; i++) {
+      const code = await ask();
+      if (!code) { status('off', 'no cloud code given'); return false; }
+      try { await pairCloud(code); return true; } catch (e) { report(e.message); if (/too many/.test(e.message)) { status('off', e.message); return false; } }
+    }
+    status('off', 'cloud code refused'); return false;
+  }
   const bleOk = () => typeof navigator !== 'undefined' && !!navigator.bluetooth;
   // ---- is the board on? (controls with hideWhenAway) ----
   // A quick check, every 3 s while the board is not seen (every 10 s after 2 minutes of nothing), eased
@@ -656,6 +696,9 @@ export function createPanelLink(opts) {
   const onVisible = () => { if (!document.hidden) awayKick(); };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
   async function boardAnswers(o) {
+    if (load('kind', '') === 'cloud' && cloudPairing()) {  // the hub says if the board is on it
+      try { const r = await fetch(`${CLOUD}/panel/status?token=${cloudPairing().token}`, { cache: 'no-store' }); return r.ok ? !!(await r.json()).online : null; } catch { return null; }
+    }
     if (wsOk()) {
       const u = new URL((o.url ?? load('ws', '') ?? '') || `ws://${o.host ?? 'esp32-lab.local'}:82/panel`);
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000); // the first lookup of a .local name can be slow
@@ -747,6 +790,13 @@ export function createPanelLink(opts) {
     const via = o.via ?? 'auto';
     const url = o.url ?? `ws://${o.host ?? 'esp32-lab.local'}:82/panel`;
     if (via === 'wifi' || (via === 'auto' && wsOk())) { save('kind', 'websocket'); connectWebSocket(url); return true; }
+    // the cloud: asked for, or paired already (Wi-Fi speed from anywhere), or no Bluetooth here (the iPad)
+    if (via === 'cloud' || (via === 'auto' && (cloudPairing() || !bleOk()))) {
+      if (cloudPairing()) { connectCloud(); return true; }
+      status('connecting', 'cloud: the code on the board');
+      askAndPair(o).then((ok) => { if (ok) connectCloud(); });
+      return true;
+    }
     if (!bleOk()) {
       status('off', wsOk() ? 'this browser has no Bluetooth (use Chrome or Edge)'
                            : 'this page reaches the board by Bluetooth only, and this browser has none: use Chrome or Edge on a computer or Android');
@@ -797,7 +847,7 @@ export function createPanelLink(opts) {
       }
       const dot = document.createElement('span');
       dot.className = 'esp-connect-dot';
-      const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : '';
+      const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : transport?.kind === 'cloud' ? 'cloud' : '';
       const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
       const words = state === 'linked' ? `${title}: linked${via ? ` (${via})` : ''}`
         : state === 'connecting' ? `${title}: connecting…`
@@ -1061,7 +1111,8 @@ export function createPanelLink(opts) {
       case 'need': sendIcons(m.icons ?? []); break;
       case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); break;
       case 'shown': imageDone(m.id, m); break;
-      case 'meshed': meshWait.get(`${m.id}:${m.level}`)?.(m); break;
+      case 'meshed': meshWait.get('have' in m ? `${m.id}:have` : `${m.id}:${m.level}`)?.(m); break;
+      case 'kept': for (const k of Object.keys(keptOnBoard)) delete keptOnBoard[k]; Object.assign(keptOnBoard, m.models ?? {}); break;
       case 'event':
         if (m.rev !== rev && m.kind !== 'up') return; // from an older layout (SPEC 4.2); an "up" always counts: a jog must stop
         // the board shows this value already: keep it as the one to send with the next layout, so a resend never
@@ -1133,7 +1184,9 @@ export function createPanelLink(opts) {
     showOnScreen(); // the panels come back at once (SPEC 8.7)
     if (!want) { status('off', why); return; }
     status('lost', why);
-    const delay = Math.min(4000, 1000 * 2 ** retry++); // at most 4 s: the board shows up fast once it is on
+    // at most 4 s: the board shows up fast once it is on; 15 s while the hub says the board is not on it
+    const delay = offlineWait ? 15000 : Math.min(4000, 1000 * 2 ** retry++);
+    offlineWait = false;
     clearTimeout(retryTimer);
     retryTimer = setTimeout(reconnect, delay);
   }
@@ -1204,6 +1257,35 @@ export function createPanelLink(opts) {
     }
   }
 
+  let offlineWait = false;
+  function connectCloud() {
+    const p = cloudPairing();
+    if (!p) { status('off', 'not paired with a board on the cloud'); return; }
+    want = true;
+    save('kind', 'cloud');
+    save('auto', '1');
+    status('connecting', `cloud: ${p.name ?? p.board}`);
+    let ws, why = '';
+    try { ws = new WebSocket(`${CLOUD.replace(/^http/, 'ws')}/panel/app?token=${p.token}`); } catch (e) { linkGone(e.message); return; }
+    ws.binaryType = 'arraybuffer';
+    // the hub closes with a notice first ({t:'_cloud', ev:'closed', code, why}): close on it at once
+    const shut = (code, reason) => {
+      if (why) return;
+      why = reason || 'cloud link closed';
+      if (code === 4003) { forgetCloud(); want = false; why = 'the cloud pairing is no longer valid: connect again with the code on the board'; }
+      if (code === 4004) offlineWait = true;
+      try { ws.close(); } catch {}
+      if (transport?.kind === 'cloud' || state === 'connecting') linkGone(why);
+    };
+    ws.onopen = () => linkUp({ kind: 'cloud', send: async (text) => ws.send(text), sendBin: async (buf) => ws.send(buf), close: () => ws.close() });
+    ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') return;
+      if (e.data.startsWith('{"t":"_cloud"')) { try { const m = JSON.parse(e.data); if (m.ev === 'closed') shut(m.code, m.why); } catch {} return; }
+      received(e.data + (e.data.endsWith('\n') ? '' : '\n'));
+    };
+    ws.onclose = (e) => shut(e.code, e.reason);
+  }
+
   function connectWebSocket(url) {
     want = true;
     save('ws', url);
@@ -1223,6 +1305,7 @@ export function createPanelLink(opts) {
   async function autoConnect() {
     if (load('auto', '1') === '0') return false;
     if (transport || state === 'connecting') return true; // already linking (two callers: one link)
+    if (load('kind', '') === 'cloud' && cloudPairing()) { connectCloud(); return true; }
     const ws = load('ws', '');
     if (load('kind', '') === 'websocket' && ws) { connectWebSocket(ws); return true; }
     const id = load('ble', '');
@@ -1235,6 +1318,7 @@ export function createPanelLink(opts) {
 
   async function reconnect() {
     if (!want || transport) return;
+    if (load('kind', '') === 'cloud') { connectCloud(); return; }
     if (bleDev) { try { await bleOpen(bleDev); } catch (e) { linkGone(e.message); } }
     else { const ws = load('ws', ''); if (ws) connectWebSocket(ws); }
   }
@@ -1263,7 +1347,11 @@ export function createPanelLink(opts) {
     connectBluetooth: async () => { save('kind', 'bluetooth'); return connectBluetooth(); },
     connectWebSocket: (url) => { save('kind', 'websocket'); connectWebSocket(url); },
     autoConnect,
-    connect: connectAuto,                     // connect({via, host, url}) from a user click: Wi-Fi on http pages, Bluetooth on https
+    connectCloud: (o = {}) => connectAuto({ ...o, via: 'cloud' }),  // the cloud link: asks for the board's code the first time (o.askCode)
+    pairCloud,                                // pairCloud(code) -> {board, name}: pair with the 6 digits on the board's waiting screen
+    forgetCloud,                              // forget the pairing (the next cloud connect asks for a code)
+    get cloudPaired() { const p = cloudPairing(); return p ? { board: p.board, name: p.name } : null; },
+    connect: connectAuto,                     // connect({via, host, url, askCode}) from a user click: Wi-Fi on http pages; on https the cloud when paired or without Bluetooth (the iPad), else Bluetooth
     connectControl,                           // connectControl(el, {title, via, host, labels}): the ready-made dot + text + button
     connectButton,                            // connectButton(el, {title, via, host, labels, onLinkedClick}): the compact one for a header
     disconnect,
@@ -1280,7 +1368,8 @@ export function createPanelLink(opts) {
     get holder() { return holder; }, // after 'busy': { app: {id, name}, via, for_s }
     placementControl,
     image,                                    // image(id, canvas | bitmap | img | jpeg Blob, {fit, quality, background}) -> Promise<shown | null>
-    model,                                    // model(id, {positions, indices}, {light, full}) -> Promise<meshed | null> (0.59)
+    model,                                    // model(id, {positions, indices}, {light, full, key}) -> Promise<meshed | null> (0.59; key 0.65: a kept piece shows at once)
+    get kept() { return { ...keptOnBoard }; }, // the pieces the board keeps for this app: model id -> key (0.65, after hello)
     imageSize: (id) => imgBox.get(id) ?? null, // [w, h] of an image widget's box on the device, to render to fit
     get state() { return state; },
     get device() { return device; },

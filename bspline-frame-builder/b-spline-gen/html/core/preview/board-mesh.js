@@ -17,7 +17,18 @@
  * `closed`: the mesh, welded the way the board's client welds it (espPanel.js meshLevel: corners on its 1/16000-unit
  * grid, the piece fitted to 1.44 x 2), has every directed edge matched by its reverse and a positive volume: a closed,
  * outward piece, so the board may skip faces turned away (the widget's `solid`); otherwise it draws both sides.
+ *
+ * `boardMeshKey`: the piece's content key (Palette 0.65, SPEC 4.9 kept pieces): the board keeps the last piece with its
+ * key over a page reload, another app, a dropped link; link.model(id, mesh, {key}) asks first and a kept one shows at
+ * once, nothing sent. A hash of the positions' bytes and the indices (never a project's name): the same arrays give the
+ * same key on every load, any changed corner or triangle another.
+ *
+ * `boardPieceColour`: the piece's ONE colour (the model widget's `color`) until the board takes per-face colours: the
+ * colour that covers the most of the drawn top as the 3D preview draws it -- the drape's paint (the vectors' colours, a
+ * brick wall's palette or height greys) where it covers, else the terrain material's own (TERRAIN_BASE_COLOUR).
  */
+import { TERRAIN_BASE_COLOUR } from './terrain-mesh.js';
+import { sampleRowForV, DRAPE_TEXTURE_FLIPY } from './drape-svg.js';
 
 /** DECLARED: the frame meshes (frame-mesh.js names) that are part of the piece the board shows. */
 export const BOARD_MESH_PARTS = Object.freeze(['frame-panel-rim', 'frame-panel-wall', 'frame-window-wall', 'frame-bars', 'frame-window-bars']);
@@ -97,4 +108,73 @@ export function meshClosed(positions, indices, min, max) {
   if (!edges.size) return false;
   for (const e of edges) { const a = Math.floor(e / N), b = e - a * N; if (!edges.has(b * N + a)) return false; }
   return vol > 0;
+}
+
+// ---- the content key (kept pieces, Palette 0.65) ----
+const rotl = (x, r) => (x << r) | (x >>> (32 - r));
+/** murmur3's word step over `words` from hash `h` (32-bit). */
+function murmurWords(words, h) {
+  for (let i = 0; i < words.length; i++) {
+    let k = Math.imul(words[i] | 0, 0xcc9e2d51);
+    k = Math.imul(rotl(k, 15), 0x1b873593);
+    h = (Math.imul(rotl(h ^ k, 13), 5) + 0xe6546b64) | 0;
+  }
+  return h;
+}
+function fmix(h) {
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+/** The DECLARED key format: a version tag, the corner and index counts, two 32-bit murmur3 hashes (two seeds) of the
+ *  positions' float32 bytes and the indices. Under the client's 64 characters. */
+export const BOARD_MESH_KEY = Object.freeze({ tag: 'b1', seeds: Object.freeze([0x9e3779b9, 0x85ebca77]) });
+/** The piece's content key: (positions Float32Array-like, indices) -> 'b1.<corners>.<indices>.<16 hex>'. Pure. */
+export function boardMeshKey(positions, indices) {
+  const P = positions instanceof Float32Array ? positions : Float32Array.from(positions);
+  const words = new Uint32Array(P.buffer, P.byteOffset, P.length);
+  const I = indices ?? [];
+  const hex = BOARD_MESH_KEY.seeds.map((seed) => {
+    const h = murmurWords(I, murmurWords(words, seed ^ P.length) ^ I.length);
+    return fmix(h ^ (P.length + I.length)).toString(16).padStart(8, '0');
+  }).join('');
+  return `${BOARD_MESH_KEY.tag}.${P.length / 3}.${I.length}.${hex}`;
+}
+
+// ---- the piece's one colour (the model widget's `color`) ----
+/** DECLARED: the drape covers a point where its alpha is at least `opaque` (of 255); colours within one `bucketBits`
+ *  -bit step per channel count as one (a painted fill's antialiased edge, a brick set's near shades), the bucket's most
+ *  common exact colour is the one sent. */
+export const BOARD_PIECE_COLOUR = Object.freeze({ opaque: 128, bucketBits: 4 });
+const hex6 = (n) => `#${(n >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
+/**
+ * The colour that covers the most of the drawn top: each triangle of `indices` weighs its area on the drape (uv), at its
+ * centre the drape's pixel (`pixels` RGBA, width x height, rows as the GPU samples them: sampleRowForV) where it is
+ * opaque, else the terrain's `base`. Walls (no uv area) weigh nothing; the bottom repeats the top's uvs. With no drape
+ * or no uvs: `base`. -> '#rrggbb'. Pure.
+ */
+export function boardPieceColour({ pixels = null, width = 0, height = 0, uvs = null, indices = null } = {}, base = TERRAIN_BASE_COLOUR) {
+  const B = BOARD_PIECE_COLOUR, baseRgb = typeof base === 'string' ? parseInt(base.slice(1), 16) : base;
+  if (!pixels || !(width > 0) || !(height > 0) || !uvs || !indices?.length) return hex6(baseRgb);
+  const shift = 8 - B.bucketBits, bucketOf = (rgb) => (((rgb >>> 16) & 255) >> shift) << (2 * B.bucketBits) | (((rgb >>> 8) & 255) >> shift) << B.bucketBits | ((rgb & 255) >> shift);
+  const byColour = new Map(), byBucket = new Map();
+  for (let k = 0; k + 2 < indices.length; k += 3) {
+    const a = indices[k] * 2, b = indices[k + 1] * 2, c = indices[k + 2] * 2;
+    const area = Math.abs((uvs[b] - uvs[a]) * (uvs[c + 1] - uvs[a + 1]) - (uvs[c] - uvs[a]) * (uvs[b + 1] - uvs[a + 1]));
+    if (!(area > 0)) continue;
+    const u = (uvs[a] + uvs[b] + uvs[c]) / 3, v = (uvs[a + 1] + uvs[b + 1] + uvs[c + 1]) / 3;
+    const col = Math.min(width - 1, Math.max(0, Math.round(u * (width - 1))));
+    const row = Math.min(height - 1, Math.max(0, sampleRowForV(v, height, DRAPE_TEXTURE_FLIPY)));
+    const o = (row * width + col) * 4;
+    const rgb = pixels[o + 3] >= B.opaque ? (pixels[o] << 16) | (pixels[o + 1] << 8) | pixels[o + 2] : baseRgb;
+    byColour.set(rgb, (byColour.get(rgb) ?? 0) + area);
+    const q = bucketOf(rgb);
+    byBucket.set(q, (byBucket.get(q) ?? 0) + area);
+  }
+  if (!byBucket.size) return hex6(baseRgb);
+  let topBucket = -1, topW = -1;
+  for (const [q, w] of byBucket) if (w > topW) { topW = w; topBucket = q; }
+  let best = baseRgb, bestW = -1;
+  for (const [rgb, w] of byColour) if (bucketOf(rgb) === topBucket && w > bestW) { bestW = w; best = rgb; }
+  return hex6(best);
 }
