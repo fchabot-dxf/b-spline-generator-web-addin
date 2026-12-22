@@ -2014,7 +2014,8 @@ export function createPanelLink(opts) {
     const runFor = (choice) => choice === 'next' ? null : choice === 'swap' ? (altSet() ? swap : null) : choice === 'none' ? () => {} : actions.find((a) => a.id === choice)?.run ?? null;
     const wireKeys = () => {
       keyFns = {};
-      for (const k of ['1', '2']) { const run = runFor(st.keys[k]); if (run) keyFns[k] = (kind) => { if (kind === 'press') run(); }; }
+      // 'none' on PWR leaves the key alone: the board does nothing with key 2 unless a page asks for it (B-spline)
+      for (const k of ['1', '2']) { if (k === '2' && st.keys[k] === 'none') continue; const run = runFor(st.keys[k]); if (run) keyFns[k] = (kind) => { if (kind === 'press') run(); }; }
       refresh();
     };
     const root = doc.createElement('div');

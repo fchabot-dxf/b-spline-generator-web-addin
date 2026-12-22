@@ -359,10 +359,11 @@ describe('the board\'s keys: the tab\'s (link.keys), BOOT (1) = swap by default,
     tile('remote').click();
     await tick(CHANGE_WAIT);
     expect(keyWidgets(board).filter((k) => k.key === 1)).toEqual([]);
-    expect(keyWidgets(board).filter((k) => k.key === 2).map((k) => k.page)).toEqual(pageIds(board)); // PWR: 'none' takes it
+    expect(keyWidgets(board).filter((k) => k.key === 2)).toEqual([]); // PWR on 'none': key 2 left alone, no widget (esp32-lab c570e39)
     await pickAlt('canvas');
     await tick(CHANGE_WAIT);
     expect(keyWidgets(board).filter((k) => k.key === 1).map((k) => k.page)).toEqual(pageIds(board));
+    expect(keyWidgets(board).filter((k) => k.key === 2)).toEqual([]); // still none with an alternate
     board.event({ id: 'esp.key1', kind: 'hold' });
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('remote');
