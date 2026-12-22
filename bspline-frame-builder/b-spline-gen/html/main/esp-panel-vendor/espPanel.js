@@ -1165,15 +1165,18 @@ export function createPanelLink(opts) {
       kind: 'bluetooth',
       async send(text) {
         const bytes = enc.encode(text);
-        // 0.62: writes without an answer, one packet each (mtu - 3, from the device's hello): several go in one
-        // connection event instead of one write and its answer per event, and none is split by the phone (512-byte
-        // writes on Android's 256 MTU were two packets and two answers each). A garbled message (bad-json) from
-        // the device puts this link back on answered writes.
+        // 0.62: packets of mtu - 3 (at most 512), one in 8 answered: several go in one connection event instead of
+        // one write and its answer per event, and none is split by the phone (512-byte writes on Android's 256
+        // MTU were two packets and two answers each). All unanswered lost packets: the board's Bluetooth stack
+        // drops what it can't buffer; one answer in 8 paces it. Measured from Windows (MTU 517, ble_speed_test.py):
+        // 3 KB/s answered, 11 KB/s one in 8, 13-18 one in 16. A garbled message (bad-json) puts this link back
+        // on answered 512-byte writes.
         const fast = !bleSlow && rx.properties?.writeWithoutResponse && device?.mtu > 23;
-        const step = fast ? device.mtu - 3 : BLE_WRITE;
-        for (let i = 0; i < bytes.length; i += step) {
+        const step = fast ? Math.min(512, device.mtu - 3) : BLE_WRITE;
+        for (let i = 0, k = 0; i < bytes.length; i += step, k++) {
           const part = bytes.slice(i, i + step);
-          if (fast) await rx.writeValueWithoutResponse(part); else await rx.writeValueWithResponse(part);
+          if (fast && k % 8 !== 7 && i + step < bytes.length) await rx.writeValueWithoutResponse(part);
+          else await rx.writeValueWithResponse(part);
         }
       },
       close() { if (dev.gatt.connected) dev.gatt.disconnect(); },
