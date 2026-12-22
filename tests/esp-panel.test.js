@@ -741,6 +741,24 @@ describe('Settings > Connect ESP panel', () => {
   });
 });
 
+describe('another tab\'s hello on a shared Bluetooth link (esp32-lab 901c2de, Palette 0.86)', () => {
+  it('a linked app hears a board hello it did not ask for: no new layout, no change of state (Chrome shares one Bluetooth link between tabs)', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    s.connectWifi();
+    await linked(s);
+    await tick(50);
+    const layouts = board.layouts().length, sent = board.sent.length;
+    board.socket.onmessage({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) });
+    await tick(50);
+    expect(s.status.state).toBe('linked');
+    expect(board.layouts().length).toBe(layouts);
+    expect(board.sent.length).toBe(sent);
+    stopEspPanel();
+  });
+});
+
 describe('Settings > Connect ESP panel: a board updating itself (esp32-lab 17d8e5b, Palette 0.81)', () => {
   it('the link reads connecting with its progress IN THE VISIBLE TEXT (a phone shows no tooltip; esp32-lab f5b054f), not a frozen "linked"', async () => {
     const board = fakeBoard();
@@ -1054,9 +1072,9 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js f5b054f, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 901c2de, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **f5b054f**');
+    expect(readme).toContain('`espPanel.js` at commit **901c2de**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');

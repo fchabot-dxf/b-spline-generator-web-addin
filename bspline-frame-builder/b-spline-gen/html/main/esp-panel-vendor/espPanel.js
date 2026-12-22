@@ -573,6 +573,7 @@ export function createPanelLink(opts) {
 
   let state = 'off';         // off | connecting | linked | lost | version
   let transport = null;      // { kind, send(text): Promise, close() }
+  let helloOwed = false;  // this app said hello on this link and waits for the board's (0.86)
   let boardUpd = null;  // the board updating itself: its share (0-100), shown in the visible words (phones have no tooltips)
   let side = null, sideChain = Promise.resolve(), sideRetry = 0;  // the side link for big parts (0.82, openSide)
   let device = null;         // the device's hello
@@ -1454,6 +1455,10 @@ export function createPanelLink(opts) {
     try { m = JSON.parse(line); } catch (e) { report(`unreadable message from the device: ${line.slice(0, 80)}`); return; }
     switch (m.t) {
       case 'hello':
+        // only an answer to this app's own hello on this link (0.86): on Bluetooth every tab of the browser hears the
+        // board's hello for another tab, and taking it, this one sent its layout without a hello of its own
+        if (!helloOwed) break;
+        helloOwed = false;
         taking = false;
         boardUpd = null;
         clearTimeout(helloTimer);
@@ -1557,6 +1562,7 @@ export function createPanelLink(opts) {
     lastRx = Date.now();
     status('connecting', 'saying hello');
     taking = takeNext; takeNext = false;
+    helloOwed = true;
     sendNow(taking ? { t: 'hello', v: PROTO_V, role: 'app', app, take: true } : { t: 'hello', v: PROTO_V, role: 'app', app });
     clearTimeout(helloTimer);
     helloTimer = setTimeout(() => { if (state === 'connecting') linkGone('the device did not answer'); }, 4000);
