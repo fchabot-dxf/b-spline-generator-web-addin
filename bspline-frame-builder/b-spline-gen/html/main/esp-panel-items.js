@@ -39,7 +39,7 @@ import { isIconSelect, iconSelectOptions, pickIconSelect, isIconGrid } from './i
 import { HELD_MODIFIERS, setHeldModifiers } from '../core/held-modifiers.js';
 import { ESP_HOME_ACTIONS } from './esp-panel-menu.js';
 import { emojiText } from '../core/noto-emoji.js';
-import { rowMenuOf, runRowMenu, placeStackRows, rowMenuItems, rowSubject, stackItems } from './layer-stack.js';
+import { rowMenuOf, runRowMenu, placeStackRows, rowMenuItems, rowSubject, stackItems, selectEditorRow } from './layer-stack.js';
 
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
 export const ESP_PANEL_OVERRIDES_VERSION = 4;
@@ -254,7 +254,10 @@ export const CONTROL_WIDGETS = Object.freeze([
       const rows = layerRows(el), at = rows.findIndex((p) => (p.id || stableKey(p)) === ev.row), pick = rows[at];
       if (!pick) return;
       const { key, sub } = rowKeyOf(pick);
-      if (ev.kind === 'select') { if (pick.dataset.edSelect != null) pick.click(); }
+      // a pick: the row selected through the editor list's own select (layer-stack.js selectEditorRow), never the row's click
+      // -- on a phone the list is folded and a click there only unfolds it (EDITOR_STACK_LAYOUTS fold: 'tap it to unfold'), so
+      // the board's tap selected nothing (owner 2026-12-22: "some layers dont go to their setting on phone when i tap them")
+      if (ev.kind === 'select') { if (pick.dataset.edSelect != null) return selectEditorRow(key, sub); }
       else if (ev.kind === 'toggle') { const eye = layerEye(pick); if (eye && (eye.getAttribute('aria-pressed') === 'true') !== !!ev.value) eye.click(); }
       else if (ev.kind === 'menu') return runRowMenu(key, sub, String(ev.item), askText);
       else if (ev.kind === 'reorder' && Number.isFinite(+ev.to)) return reorderLayerRow(rows, at, +ev.to);

@@ -1,0 +1,3303 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "mobile": true,
+    "touch": true
+  },
+  "built": {
+    "editorBefore": true,
+    "vKey": "layer:0",
+    "inner1": "1",
+    "inner2": "2",
+    "v2": "layer:3",
+    "pixel": "hpmxypi6lg0",
+    "paint2": "hlmxypi6wb0",
+    "mesh": "stlmxypi75o0",
+    "lattice": "layer:6",
+    "latticeGenerate": true,
+    "rows": [
+      {
+        "key": "frame",
+        "sub": null,
+        "label": "Wood frame"
+      },
+      {
+        "key": "height:hpmxypi6lg0",
+        "sub": null,
+        "label": "Pixel 1"
+      },
+      {
+        "key": "height:hpmxypi6lg0",
+        "sub": "hlmxypi6wb0",
+        "label": "Layer 2"
+      },
+      {
+        "key": "height:hpmxypi6lg0",
+        "sub": "base",
+        "label": "Layer 1"
+      },
+      {
+        "key": "stl:stlmxypi75o0",
+        "sub": null,
+        "label": "Tetra"
+      },
+      {
+        "key": "layer:9",
+        "sub": null,
+        "label": "Nodes"
+      },
+      {
+        "key": "layer:8",
+        "sub": null,
+        "label": "Ties"
+      },
+      {
+        "key": "layer:7",
+        "sub": null,
+        "label": "Rails"
+      },
+      {
+        "key": "bricks",
+        "sub": null,
+        "label": "Bricks"
+      },
+      {
+        "key": "bricks",
+        "sub": "5",
+        "label": "Brick frame"
+      },
+      {
+        "key": "bricks",
+        "sub": "4",
+        "label": "Wall"
+      },
+      {
+        "key": "layer:3",
+        "sub": null,
+        "label": "Vector 2"
+      },
+      {
+        "key": "layer:3",
+        "sub": "3",
+        "label": "Layer 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": null,
+        "label": "Vector 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": "1",
+        "label": "Layer 2"
+      },
+      {
+        "key": "layer:0",
+        "sub": "2",
+        "label": "Layer 3"
+      },
+      {
+        "key": "layer:0",
+        "sub": "0",
+        "label": "Layer 1"
+      }
+    ]
+  },
+  "A": [
+    {
+      "row": "frame",
+      "label": "Wood frame",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "frame",
+      "sel": {
+        "key": "frame",
+        "sub": null
+      },
+      "panel": "editorFramePanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_frame",
+      "selRowLabel": "Wood frame",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_frame",
+      "shot": "A_01_Wood_frame.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0",
+      "label": "Pixel 1",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "hlmxypi6wb0"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          742,
+          390,
+          102
+        ],
+        "onScreen": true,
+        "visibleH": 102
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "selRowLabel": "Layer 2",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "shot": "A_02_Pixel_1.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0|hlmxypi6wb0",
+      "label": "Layer 2",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "hlmxypi6wb0"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          742,
+          390,
+          102
+        ],
+        "onScreen": true,
+        "visibleH": 102
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "selRowLabel": "Layer 2",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "shot": "A_03_Layer_2.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0|base",
+      "label": "Layer 1",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "base"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          742,
+          390,
+          102
+        ],
+        "onScreen": true,
+        "visibleH": 102
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__base",
+      "selRowLabel": "Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_height_hpmxypi6lg0__base",
+      "shot": "A_04_Layer_1.jpg"
+    },
+    {
+      "row": "stl:stlmxypi75o0",
+      "label": "Tetra",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "stl",
+      "sel": {
+        "key": "stl:stlmxypi75o0",
+        "sub": null
+      },
+      "panel": "editorStlPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_stl_stlmxypi75o0",
+      "selRowLabel": "Tetra",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_stl_stlmxypi75o0",
+      "shot": "A_05_Tetra.jpg"
+    },
+    {
+      "row": "layer:9",
+      "label": "Nodes",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:9",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_9",
+      "selRowLabel": "Nodes",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_9",
+      "shot": "A_06_Nodes.jpg"
+    },
+    {
+      "row": "layer:8",
+      "label": "Ties",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:8",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_8",
+      "selRowLabel": "Ties",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_8",
+      "shot": "A_07_Ties.jpg"
+    },
+    {
+      "row": "layer:7",
+      "label": "Rails",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_7",
+      "selRowLabel": "Rails",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_7",
+      "shot": "A_08_Rails.jpg"
+    },
+    {
+      "row": "bricks",
+      "label": "Bricks",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": null
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          714,
+          390,
+          130
+        ],
+        "onScreen": true,
+        "visibleH": 130
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_bricks",
+      "selRowLabel": "Bricks",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_bricks",
+      "shot": "A_09_Bricks.jpg"
+    },
+    {
+      "row": "bricks|5",
+      "label": "Brick frame",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": "5"
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          714,
+          390,
+          130
+        ],
+        "onScreen": true,
+        "visibleH": 130
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_bricks__5",
+      "selRowLabel": "\u00e2\u2013\u00aaBrick frame",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_bricks__5",
+      "shot": "A_10_Brick_frame.jpg"
+    },
+    {
+      "row": "bricks|4",
+      "label": "Wall",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": "4"
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          714,
+          390,
+          130
+        ],
+        "onScreen": true,
+        "visibleH": 130
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_bricks__4",
+      "selRowLabel": "\u00e2\u2013\u00aaWall",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_bricks__4",
+      "shot": "A_11_Wall.jpg"
+    },
+    {
+      "row": "layer:3",
+      "label": "Vector 2",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_3__3",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_3__3",
+      "shot": "A_12_Vector_2.jpg"
+    },
+    {
+      "row": "layer:3|3",
+      "label": "Layer 1",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_3__3",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_3__3",
+      "shot": "A_13_Layer_1.jpg"
+    },
+    {
+      "row": "layer:0",
+      "label": "Vector 1",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__0",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_0__0",
+      "shot": "A_14_Vector_1.jpg"
+    },
+    {
+      "row": "layer:0|1",
+      "label": "Layer 2",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "1"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__1",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 2",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_0__1",
+      "shot": "A_15_Layer_2.jpg"
+    },
+    {
+      "row": "layer:0|2",
+      "label": "Layer 3",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "2"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__2",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 3",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_0__2",
+      "shot": "A_16_Layer_3.jpg"
+    },
+    {
+      "row": "layer:0|0",
+      "label": "Layer 1",
+      "listTapped": "esp.layers.list",
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__0",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardListAfter": "editorLayerStackList",
+      "boardSelectedAfter": "edStackRow_layer_0__0",
+      "shot": "A_17_Layer_1.jpg"
+    }
+  ],
+  "B": [
+    {
+      "row": "frame",
+      "label": "Wood frame",
+      "openedFirstOn": "height:hpmxypi6lg0",
+      "midTab": "height",
+      "midSel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "base"
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_frame",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "frame",
+      "sel": {
+        "key": "frame",
+        "sub": null
+      },
+      "panel": "editorFramePanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_frame",
+      "selRowLabel": "Wood frame",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_frame",
+      "shot": "B_01_Wood_frame.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0",
+      "label": "Pixel 1",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_height_hpmxypi6lg0",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "base"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          742,
+          390,
+          102
+        ],
+        "onScreen": true,
+        "visibleH": 102
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__base",
+      "selRowLabel": "Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_height_hpmxypi6lg0__base",
+      "shot": "B_02_Pixel_1.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0|hlmxypi6wb0",
+      "label": "Layer 2",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "hlmxypi6wb0"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          742,
+          390,
+          102
+        ],
+        "onScreen": true,
+        "visibleH": 102
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "selRowLabel": "Layer 2",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "shot": "B_03_Layer_2.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0|base",
+      "label": "Layer 1",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_height_hpmxypi6lg0__base",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "base"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          742,
+          390,
+          102
+        ],
+        "onScreen": true,
+        "visibleH": 102
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__base",
+      "selRowLabel": "Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_height_hpmxypi6lg0__base",
+      "shot": "B_04_Layer_1.jpg"
+    },
+    {
+      "row": "stl:stlmxypi75o0",
+      "label": "Tetra",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_stl_stlmxypi75o0",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "stl",
+      "sel": {
+        "key": "stl:stlmxypi75o0",
+        "sub": null
+      },
+      "panel": "editorStlPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_stl_stlmxypi75o0",
+      "selRowLabel": "Tetra",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_stl_stlmxypi75o0",
+      "shot": "B_05_Tetra.jpg"
+    },
+    {
+      "row": "layer:9",
+      "label": "Nodes",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_9",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:9",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_9",
+      "selRowLabel": "Nodes",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_9",
+      "shot": "B_06_Nodes.jpg"
+    },
+    {
+      "row": "layer:8",
+      "label": "Ties",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_8",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:8",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_8",
+      "selRowLabel": "Ties",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_8",
+      "shot": "B_07_Ties.jpg"
+    },
+    {
+      "row": "layer:7",
+      "label": "Rails",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_7",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_7",
+      "selRowLabel": "Rails",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_7",
+      "shot": "B_08_Rails.jpg"
+    },
+    {
+      "row": "bricks",
+      "label": "Bricks",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_bricks",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": null
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          714,
+          390,
+          130
+        ],
+        "onScreen": true,
+        "visibleH": 130
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_bricks",
+      "selRowLabel": "Bricks",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_bricks",
+      "shot": "B_09_Bricks.jpg"
+    },
+    {
+      "row": "bricks|5",
+      "label": "Brick frame",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_bricks__5",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": "5"
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          714,
+          390,
+          130
+        ],
+        "onScreen": true,
+        "visibleH": 130
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_bricks__5",
+      "selRowLabel": "\u00e2\u2013\u00aaBrick frame",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_bricks__5",
+      "shot": "B_10_Brick_frame.jpg"
+    },
+    {
+      "row": "bricks|4",
+      "label": "Wall",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_bricks__4",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": "4"
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          714,
+          390,
+          130
+        ],
+        "onScreen": true,
+        "visibleH": 130
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_bricks__4",
+      "selRowLabel": "\u00e2\u2013\u00aaWall",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_bricks__4",
+      "shot": "B_11_Wall.jpg"
+    },
+    {
+      "row": "layer:3",
+      "label": "Vector 2",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_3",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_3__3",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_3__3",
+      "shot": "B_12_Vector_2.jpg"
+    },
+    {
+      "row": "layer:3|3",
+      "label": "Layer 1",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_3__3",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_3__3",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_3__3",
+      "shot": "B_13_Layer_1.jpg"
+    },
+    {
+      "row": "layer:0",
+      "label": "Vector 1",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_0",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__0",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_0__0",
+      "shot": "B_14_Vector_1.jpg"
+    },
+    {
+      "row": "layer:0|1",
+      "label": "Layer 2",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_0__1",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "1"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__1",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 2",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_0__1",
+      "shot": "B_15_Layer_2.jpg"
+    },
+    {
+      "row": "layer:0|2",
+      "label": "Layer 3",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_0__2",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "2"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__2",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 3",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_0__2",
+      "shot": "B_16_Layer_3.jpg"
+    },
+    {
+      "row": "layer:0|0",
+      "label": "Layer 1",
+      "openedFirstOn": "frame",
+      "midTab": "frame",
+      "midSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "midFolded": true,
+      "editorListId": "editorLayerStackList",
+      "editorListRows": [
+        "edStackRow_frame",
+        "edStackRow_thicken",
+        "edStackRow_height_hpmxypi6lg0",
+        "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+        "edStackRow_height_hpmxypi6lg0__base",
+        "edStackRow_stl_stlmxypi75o0",
+        "edStackRow_layer_9",
+        "edStackRow_layer_8",
+        "edStackRow_layer_7",
+        "edStackRow_bricks",
+        "edStackRow_bricks__5",
+        "edStackRow_bricks__4",
+        "edStackRow_layer_3",
+        "edStackRow_layer_3__3",
+        "edStackRow_layer_0",
+        "edStackRow_layer_0__1",
+        "edStackRow_layer_0__2",
+        "edStackRow_layer_0__0"
+      ],
+      "editorRowId": "edStackRow_layer_0__0",
+      "listedOnBoard": true,
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          777,
+          390,
+          74
+        ],
+        "onScreen": true,
+        "visibleH": 67
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "none",
+        "visibility": "visible",
+        "checkVisibility": false,
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "onScreen": false,
+        "visibleH": 0
+      },
+      "selRowId": "edStackRow_layer_0__0",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "boardSelectedAfter": "edStackRow_layer_0__0",
+      "shot": "B_17_Layer_1.jpg"
+    }
+  ],
+  "C": [
+    {
+      "row": "frame",
+      "label": "Wood frame",
+      "editorRowId": "edStackRow_frame",
+      "preTab": "frame",
+      "preFolded": true,
+      "taps": [
+        {
+          "x": 94,
+          "y": 797,
+          "hit": "edStackRow_frame"
+        }
+      ],
+      "open": true,
+      "tab": "frame",
+      "sel": {
+        "key": "frame",
+        "sub": null
+      },
+      "panel": "editorFramePanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          728,
+          390,
+          116
+        ],
+        "onScreen": true,
+        "visibleH": 116
+      },
+      "folded": false,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          277
+        ],
+        "onScreen": true,
+        "visibleH": 277
+      },
+      "selRowId": "edStackRow_frame",
+      "selRowLabel": "Wood frame",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_01_Wood_frame.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0",
+      "label": "Pixel 1",
+      "editorRowId": "edStackRow_height_hpmxypi6lg0",
+      "preTab": "frame",
+      "preFolded": false,
+      "taps": [
+        {
+          "x": 126,
+          "y": 607,
+          "hit": "edStackRow_height_hpmxypi6lg0"
+        },
+        {
+          "x": 94,
+          "y": 475,
+          "hit": "edStackRow_height_hpmxypi6lg0"
+        }
+      ],
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "base"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          728,
+          390,
+          116
+        ],
+        "onScreen": true,
+        "visibleH": 116
+      },
+      "folded": false,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          277
+        ],
+        "onScreen": true,
+        "visibleH": 277
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__base",
+      "selRowLabel": "Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_02_Pixel_1.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0|hlmxypi6wb0",
+      "label": "Layer 2",
+      "editorRowId": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "preTab": "height",
+      "preFolded": false,
+      "taps": [
+        {
+          "x": 97,
+          "y": 650,
+          "hit": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0"
+        }
+      ],
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "hlmxypi6wb0"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0",
+      "selRowLabel": "Layer 2",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_03_Layer_2.jpg"
+    },
+    {
+      "row": "height:hpmxypi6lg0|base",
+      "label": "Layer 1",
+      "editorRowId": "edStackRow_height_hpmxypi6lg0__base",
+      "preTab": "height",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_height_hpmxypi6lg0__hlmxypi6wb0"
+        },
+        {
+          "x": 97,
+          "y": 690,
+          "hit": "edStackRow_height_hpmxypi6lg0__base"
+        }
+      ],
+      "open": true,
+      "tab": "height",
+      "sel": {
+        "key": "height:hpmxypi6lg0",
+        "sub": "base"
+      },
+      "panel": "editorHeightPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_height_hpmxypi6lg0__base",
+      "selRowLabel": "Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_04_Layer_1.jpg"
+    },
+    {
+      "row": "stl:stlmxypi75o0",
+      "label": "Tetra",
+      "editorRowId": "edStackRow_stl_stlmxypi75o0",
+      "preTab": "height",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_height_hpmxypi6lg0__base"
+        },
+        {
+          "x": 126,
+          "y": 706,
+          "hit": "edStackRow_stl_stlmxypi75o0"
+        }
+      ],
+      "open": true,
+      "tab": "stl",
+      "sel": {
+        "key": "stl:stlmxypi75o0",
+        "sub": null
+      },
+      "panel": "editorStlPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          505,
+          390,
+          339
+        ],
+        "onScreen": true,
+        "visibleH": 339
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          54
+        ],
+        "onScreen": true,
+        "visibleH": 54
+      },
+      "selRowId": "edStackRow_stl_stlmxypi75o0",
+      "selRowLabel": "Tetra",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_05_Tetra.jpg"
+    },
+    {
+      "row": "layer:9",
+      "label": "Nodes",
+      "editorRowId": "edStackRow_layer_9",
+      "preTab": "stl",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_stl_stlmxypi75o0"
+        },
+        {
+          "x": 126,
+          "y": 706,
+          "hit": "edStackRow_layer_9"
+        }
+      ],
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:9",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          505,
+          390,
+          339
+        ],
+        "onScreen": true,
+        "visibleH": 339
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          54
+        ],
+        "onScreen": true,
+        "visibleH": 54
+      },
+      "selRowId": "edStackRow_layer_9",
+      "selRowLabel": "Nodes",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_06_Nodes.jpg"
+    },
+    {
+      "row": "layer:8",
+      "label": "Ties",
+      "editorRowId": "edStackRow_layer_8",
+      "preTab": "lattice",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_layer_9"
+        },
+        {
+          "x": 126,
+          "y": 706,
+          "hit": "edStackRow_layer_8"
+        }
+      ],
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:8",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          505,
+          390,
+          339
+        ],
+        "onScreen": true,
+        "visibleH": 339
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          54
+        ],
+        "onScreen": true,
+        "visibleH": 54
+      },
+      "selRowId": "edStackRow_layer_8",
+      "selRowLabel": "Ties",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_07_Ties.jpg"
+    },
+    {
+      "row": "layer:7",
+      "label": "Rails",
+      "editorRowId": "edStackRow_layer_7",
+      "preTab": "lattice",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_layer_8"
+        },
+        {
+          "x": 126,
+          "y": 706,
+          "hit": "edStackRow_layer_7"
+        }
+      ],
+      "open": true,
+      "tab": "lattice",
+      "sel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          505,
+          390,
+          339
+        ],
+        "onScreen": true,
+        "visibleH": 339
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          54
+        ],
+        "onScreen": true,
+        "visibleH": 54
+      },
+      "selRowId": "edStackRow_layer_7",
+      "selRowLabel": "Rails",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_08_Rails.jpg"
+    },
+    {
+      "row": "bricks",
+      "label": "Bricks",
+      "editorRowId": "edStackRow_bricks",
+      "preTab": "lattice",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_layer_7"
+        },
+        {
+          "x": 126,
+          "y": 706,
+          "hit": "edStackRow_bricks"
+        }
+      ],
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": null
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          505,
+          390,
+          339
+        ],
+        "onScreen": true,
+        "visibleH": 339
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          54
+        ],
+        "onScreen": true,
+        "visibleH": 54
+      },
+      "selRowId": "edStackRow_bricks",
+      "selRowLabel": "Bricks",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_09_Bricks.jpg"
+    },
+    {
+      "row": "bricks|5",
+      "label": "Brick frame",
+      "editorRowId": "edStackRow_bricks__5",
+      "preTab": "brick",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_bricks"
+        },
+        {
+          "x": 97,
+          "y": 702,
+          "hit": "edStackRow_bricks__5"
+        }
+      ],
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": "5"
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_bricks__5",
+      "selRowLabel": "\u00e2\u2013\u00aaBrick frame",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_10_Brick_frame.jpg"
+    },
+    {
+      "row": "bricks|4",
+      "label": "Wall",
+      "editorRowId": "edStackRow_bricks__4",
+      "preTab": "brick",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_bricks__5"
+        },
+        {
+          "x": 97,
+          "y": 702,
+          "hit": "edStackRow_bricks__4"
+        }
+      ],
+      "open": true,
+      "tab": "brick",
+      "sel": {
+        "key": "bricks",
+        "sub": "4"
+      },
+      "panel": "editorBrickPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_bricks__4",
+      "selRowLabel": "\u00e2\u2013\u00aaWall",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_11_Wall.jpg"
+    },
+    {
+      "row": "layer:3",
+      "label": "Vector 2",
+      "editorRowId": "edStackRow_layer_3",
+      "preTab": "brick",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_bricks__4"
+        },
+        {
+          "x": 126,
+          "y": 706,
+          "hit": "edStackRow_layer_3"
+        }
+      ],
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_layer_3__3",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_12_Vector_2.jpg"
+    },
+    {
+      "row": "layer:3|3",
+      "label": "Layer 1",
+      "editorRowId": "edStackRow_layer_3__3",
+      "preTab": "artwork",
+      "preFolded": true,
+      "taps": [
+        {
+          "x": 97,
+          "y": 518,
+          "hit": "edStackRow_layer_3__3"
+        }
+      ],
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          728,
+          390,
+          116
+        ],
+        "onScreen": true,
+        "visibleH": 116
+      },
+      "folded": false,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          277
+        ],
+        "onScreen": true,
+        "visibleH": 277
+      },
+      "selRowId": "edStackRow_layer_3__3",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_13_Layer_1.jpg"
+    },
+    {
+      "row": "layer:0",
+      "label": "Vector 1",
+      "editorRowId": "edStackRow_layer_0",
+      "preTab": "artwork",
+      "preFolded": false,
+      "taps": [
+        {
+          "x": 126,
+          "y": 706,
+          "hit": "edStackRow_layer_0"
+        },
+        {
+          "x": 94,
+          "y": 475,
+          "hit": "edStackRow_layer_0"
+        }
+      ],
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          728,
+          390,
+          116
+        ],
+        "onScreen": true,
+        "visibleH": 116
+      },
+      "folded": false,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          277
+        ],
+        "onScreen": true,
+        "visibleH": 277
+      },
+      "selRowId": "edStackRow_layer_0__0",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_14_Vector_1.jpg"
+    },
+    {
+      "row": "layer:0|1",
+      "label": "Layer 2",
+      "editorRowId": "edStackRow_layer_0__1",
+      "preTab": "artwork",
+      "preFolded": false,
+      "taps": [
+        {
+          "x": 97,
+          "y": 622,
+          "hit": "edStackRow_layer_0__1"
+        }
+      ],
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "1"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_layer_0__1",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 2",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_15_Layer_2.jpg"
+    },
+    {
+      "row": "layer:0|2",
+      "label": "Layer 3",
+      "editorRowId": "edStackRow_layer_0__2",
+      "preTab": "artwork",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_layer_0__1"
+        },
+        {
+          "x": 97,
+          "y": 662,
+          "hit": "edStackRow_layer_0__2"
+        }
+      ],
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "2"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_layer_0__2",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 3",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_16_Layer_3.jpg"
+    },
+    {
+      "row": "layer:0|0",
+      "label": "Layer 1",
+      "editorRowId": "edStackRow_layer_0__0",
+      "preTab": "artwork",
+      "preFolded": true,
+      "taps": [
+        {
+          "unfoldTap": true,
+          "hit": "edStackRow_layer_0__2"
+        },
+        {
+          "x": 97,
+          "y": 702,
+          "hit": "edStackRow_layer_0__0"
+        }
+      ],
+      "open": true,
+      "tab": "artwork",
+      "sel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "panel": "editorLayersPanel",
+      "panelVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          547,
+          390,
+          297
+        ],
+        "onScreen": true,
+        "visibleH": 297
+      },
+      "folded": true,
+      "stackVis": {
+        "exists": true,
+        "display": "flex",
+        "visibility": "visible",
+        "checkVisibility": true,
+        "rect": [
+          0,
+          451,
+          390,
+          96
+        ],
+        "onScreen": true,
+        "visibleH": 96
+      },
+      "selRowId": "edStackRow_layer_0__0",
+      "selRowLabel": "\u00e2\u0153\u2019Layer 1",
+      "drawer": null,
+      "layout": "phone",
+      "shot": "C_17_Layer_1.jpg"
+    }
+  ],
+  "boardList3d": {
+    "rev": 2,
+    "pages": [
+      "esp.type.layers"
+    ],
+    "list": {
+      "id": "esp.layers.list"
+    },
+    "value": {
+      "rows": [
+        {
+          "id": "frame",
+          "label": "Wood frame"
+        },
+        {
+          "id": "height:hpmxypi6lg0",
+          "label": "Pixel 1"
+        },
+        {
+          "id": "height:hpmxypi6lg0|hlmxypi6wb0",
+          "label": "Layer 2",
+          "indent": 1
+        },
+        {
+          "id": "height:hpmxypi6lg0|base",
+          "label": "Layer 1",
+          "indent": 1
+        },
+        {
+          "id": "stl:stlmxypi75o0",
+          "label": "Tetra"
+        },
+        {
+          "id": "layer:9",
+          "label": "Nodes"
+        },
+        {
+          "id": "layer:8",
+          "label": "Ties"
+        },
+        {
+          "id": "layer:7",
+          "label": "Rails"
+        },
+        {
+          "id": "bricks",
+          "label": "Bricks"
+        },
+        {
+          "id": "bricks|5",
+          "label": "Brick frame",
+          "indent": 1
+        },
+        {
+          "id": "bricks|4",
+          "label": "Wall",
+          "indent": 1
+        },
+        {
+          "id": "layer:3",
+          "label": "Vector 2"
+        },
+        {
+          "id": "layer:3|3",
+          "label": "Layer 1",
+          "indent": 1
+        },
+        {
+          "id": "layer:0",
+          "label": "Vector 1"
+        },
+        {
+          "id": "layer:0|1",
+          "label": "Layer 2",
+          "indent": 1
+        },
+        {
+          "id": "layer:0|2",
+          "label": "Layer 3",
+          "indent": 1
+        },
+        {
+          "id": "layer:0|0",
+          "label": "Layer 1",
+          "indent": 1
+        }
+      ],
+      "selected": "layer:7"
+    }
+  },
+  "pageErrors": [],
+  "warnings": []
+}

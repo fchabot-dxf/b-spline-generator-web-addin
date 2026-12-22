@@ -1,0 +1,602 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "mobile": true,
+    "touch": true
+  },
+  "built": {
+    "editorBefore": true,
+    "vKey": "layer:0",
+    "inner1": "1",
+    "inner2": "2",
+    "v2": "layer:3",
+    "pixel": "hpmxypue2d0",
+    "paint2": "hlmxypuecp0",
+    "mesh": "stlmxypueln0",
+    "lattice": "layer:6",
+    "latticeGenerate": true,
+    "rows": [
+      {
+        "key": "frame",
+        "sub": null,
+        "label": "Wood frame"
+      },
+      {
+        "key": "height:hpmxypue2d0",
+        "sub": null,
+        "label": "Pixel 1"
+      },
+      {
+        "key": "height:hpmxypue2d0",
+        "sub": "hlmxypuecp0",
+        "label": "Layer 2"
+      },
+      {
+        "key": "height:hpmxypue2d0",
+        "sub": "base",
+        "label": "Layer 1"
+      },
+      {
+        "key": "stl:stlmxypueln0",
+        "sub": null,
+        "label": "Tetra"
+      },
+      {
+        "key": "layer:9",
+        "sub": null,
+        "label": "Nodes"
+      },
+      {
+        "key": "layer:8",
+        "sub": null,
+        "label": "Ties"
+      },
+      {
+        "key": "layer:7",
+        "sub": null,
+        "label": "Rails"
+      },
+      {
+        "key": "bricks",
+        "sub": null,
+        "label": "Bricks"
+      },
+      {
+        "key": "bricks",
+        "sub": "5",
+        "label": "Brick frame"
+      },
+      {
+        "key": "bricks",
+        "sub": "4",
+        "label": "Wall"
+      },
+      {
+        "key": "layer:3",
+        "sub": null,
+        "label": "Vector 2"
+      },
+      {
+        "key": "layer:3",
+        "sub": "3",
+        "label": "Layer 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": null,
+        "label": "Vector 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": "1",
+        "label": "Layer 2"
+      },
+      {
+        "key": "layer:0",
+        "sub": "2",
+        "label": "Layer 3"
+      },
+      {
+        "key": "layer:0",
+        "sub": "0",
+        "label": "Layer 1"
+      }
+    ]
+  },
+  "A": [],
+  "B": [],
+  "C": [],
+  "boardList3d": null,
+  "D": [
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "frame",
+      "label": "Wood frame",
+      "focusTab": "frame",
+      "tap": {
+        "x": 119.234375,
+        "y": 573,
+        "w": 70.46875,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "frame",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_01_Wood_frame.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "height:hpmxypue2d0",
+      "label": "Pixel 1",
+      "focusTab": "height",
+      "tap": {
+        "x": 134.6640625,
+        "y": 573,
+        "w": 37.328125,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "height:hpmxypue2d0",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_02_Pixel_1.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "stl:stlmxypueln0",
+      "label": "Tetra",
+      "focusTab": "stl",
+      "tap": {
+        "x": 130.1796875,
+        "y": 573,
+        "w": 28.359375,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "stl:stlmxypueln0",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_03_Tetra.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "layer:9",
+      "label": "Nodes",
+      "focusTab": null,
+      "tap": {
+        "x": 134.015625,
+        "y": 573,
+        "w": 36.03125,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "layer:9",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:9",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_04_Nodes.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "layer:8",
+      "label": "Ties",
+      "focusTab": null,
+      "tap": {
+        "x": 127.109375,
+        "y": 573,
+        "w": 22.21875,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "layer:8",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:8",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_05_Ties.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "layer:7",
+      "label": "Rails",
+      "focusTab": null,
+      "tap": {
+        "x": 129.1953125,
+        "y": 573,
+        "w": 26.390625,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "layer:7",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_06_Rails.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "bricks",
+      "label": "Bricks",
+      "focusTab": "brick",
+      "tap": {
+        "x": 100.84375,
+        "y": 586,
+        "w": 33.6875,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "bricks",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_07_Bricks.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "layer:3",
+      "label": "Vector 2",
+      "focusTab": null,
+      "tap": {
+        "x": 139.21875,
+        "y": 631,
+        "w": 46.4375,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "layer:3",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_08_Vector_2.jpg"
+    },
+    {
+      "part": "D1 sidebar card, editor closed",
+      "feature": "layer:0",
+      "label": "Vector 1",
+      "focusTab": null,
+      "tap": {
+        "x": 139.21875,
+        "y": 676,
+        "w": 46.4375,
+        "hit": "layer-card-title",
+        "onName": true
+      },
+      "openStackKey": "layer:0",
+      "editorOpen": false,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "boardPages": [
+        {
+          "id": "esp.preview",
+          "title": "Preview",
+          "header": "Preview"
+        }
+      ],
+      "boardImageAt": null,
+      "boardImages": null,
+      "boardImage": null,
+      "shot": "D1_09_Vector_1.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "frame",
+      "label": "Wood frame",
+      "focusTab": "frame",
+      "editorOpen": true,
+      "editorTab": "frame",
+      "editorSel": {
+        "key": "frame",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 49730,
+      "boardImages": 1,
+      "boardImage": "D2_10_Wood_frame_board.jpg",
+      "shot": "D2_10_Wood_frame.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "height:hpmxypue2d0",
+      "label": "Pixel 1",
+      "focusTab": "height",
+      "editorOpen": true,
+      "editorTab": "height",
+      "editorSel": {
+        "key": "height:hpmxypue2d0",
+        "sub": "hlmxypuecp0"
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 59758,
+      "boardImages": 3,
+      "boardImage": "D2_11_Pixel_1_board.jpg",
+      "shot": "D2_11_Pixel_1.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "stl:stlmxypueln0",
+      "label": "Tetra",
+      "focusTab": "stl",
+      "editorOpen": true,
+      "editorTab": "stl",
+      "editorSel": {
+        "key": "stl:stlmxypueln0",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 64766,
+      "boardImages": 4,
+      "boardImage": "D2_12_Tetra_board.jpg",
+      "shot": "D2_12_Tetra.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "layer:9",
+      "label": "Nodes",
+      "focusTab": null,
+      "editorOpen": true,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:9",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 69918,
+      "boardImages": 4,
+      "boardImage": "D2_13_Nodes_board.jpg",
+      "shot": "D2_13_Nodes.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "layer:8",
+      "label": "Ties",
+      "focusTab": null,
+      "editorOpen": true,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:8",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 79953,
+      "boardImages": 4,
+      "boardImage": "D2_14_Ties_board.jpg",
+      "shot": "D2_14_Ties.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "layer:7",
+      "label": "Rails",
+      "focusTab": null,
+      "editorOpen": true,
+      "editorTab": "lattice",
+      "editorSel": {
+        "key": "layer:7",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 84967,
+      "boardImages": 4,
+      "boardImage": "D2_15_Rails_board.jpg",
+      "shot": "D2_15_Rails.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "bricks",
+      "label": "Bricks",
+      "focusTab": "brick",
+      "editorOpen": true,
+      "editorTab": "brick",
+      "editorSel": {
+        "key": "bricks",
+        "sub": null
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 89983,
+      "boardImages": 4,
+      "boardImage": "D2_16_Bricks_board.jpg",
+      "shot": "D2_16_Bricks.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "layer:3",
+      "label": "Vector 2",
+      "focusTab": null,
+      "editorOpen": true,
+      "editorTab": "artwork",
+      "editorSel": {
+        "key": "layer:3",
+        "sub": "3"
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 96470,
+      "boardImages": 4,
+      "boardImage": "D2_17_Vector_2_board.jpg",
+      "shot": "D2_17_Vector_2.jpg"
+    },
+    {
+      "part": "D2 editor row, editor open",
+      "feature": "layer:0",
+      "label": "Vector 1",
+      "focusTab": null,
+      "editorOpen": true,
+      "editorTab": "artwork",
+      "editorSel": {
+        "key": "layer:0",
+        "sub": "0"
+      },
+      "boardPages": [
+        {
+          "id": "esp.canvas",
+          "title": "Canvas",
+          "header": "Wood frame canvas"
+        }
+      ],
+      "boardImageAt": 103116,
+      "boardImages": 4,
+      "boardImage": "D2_18_Vector_1_board.jpg",
+      "shot": "D2_18_Vector_1.jpg"
+    }
+  ],
+  "pageErrors": [],
+  "warnings": []
+}

@@ -248,7 +248,9 @@ describe('held Alt / Shift: down = the modifier held for the pointer events, up 
 });
 
 describe('Layers: the editor\'s feature list as a list (an inner layer indented, its eye as the row switch)', () => {
-  it('rows from the real list markup; select = the row\'s own click, toggle = its eye\'s click', () => {
+  // select = the editor list's own select (layer-stack.js selectEditorRow), never the row's click: on a phone the list is
+  // folded and a click there only unfolds it (owner 2026-12-22; tests/esp-panel-content.test.js "on a phone")
+  it('rows from the real list markup; select = the list\'s own select (not the row\'s click), toggle = its eye\'s click', () => {
     const list = $('editorLayerStackList');
     // the editor view's own row markup (main/layer-stack.js stackCard + rowControls), as refreshEditorStack builds it
     list.innerHTML = `
@@ -269,7 +271,7 @@ describe('Layers: the editor\'s feature list as a list (an inner layer indented,
     actControl('editorLayerStackList', { kind: 'select', row: 'edStackRow_draw_1__L2' });
     actControl('editorLayerStackList', { kind: 'toggle', row: 'edStackRow_draw_1__L2', value: true });
     actControl('editorLayerStackList', { kind: 'toggle', row: 'edStackRow_draw_1', value: true }); // already on: no click
-    expect(clicks).toEqual(['edStackRow_draw_1__L2', 'edStackEye_draw_1__L2']);
+    expect(clicks).toEqual(['edStackEye_draw_1__L2']);
   });
 });
 
@@ -1174,6 +1176,25 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     expect(image).toHaveBeenCalledTimes(2); // no canvas pictures while the editor is closed
   });
 
+  // owner 2026-12-22 ("if 2d canvas is on board i need it to show the 2d canvas that match the setting ... lattice bricks
+  // vector focus"): a row picked in the editor's list moves the editor to its tab; the board's picture follows (a tab change
+  // is one of the canvas feed's events), and its header must name that tab too (measured: it kept "Wood frame canvas")
+  it('a tab change (a row picked in the editor\'s list): the board\'s header names the new tab, and a new picture goes', async () => {
+    const { board, s } = await linkCanvas();
+    setEditorTab('frame');
+    openEditor();
+    await tick(PREVIEW_DEBOUNCE_MS + 60);
+    expect(s.view).toBe('canvas');
+    expect(board.lastLayout().pages[0].header).toBe(`${EDITOR_TABS.find((t) => t.id === 'frame').label} canvas`);
+    const image = vi.spyOn(s.link, 'image');
+    for (const tab of ['brick', 'lattice', 'artwork']) {
+      setEditorTab(tab);
+      await tick(PREVIEW_DEBOUNCE_MS + 160);
+      expect(board.lastLayout().pages[0].header, tab).toBe(`${EDITOR_TABS.find((t) => t.id === tab).label} canvas`);
+    }
+    expect(image.mock.calls.length).toBeGreaterThanOrEqual(3);
+  });
+
   it('a board stroke becomes pointerdown / move / up (touch) on the editor\'s canvas, at the mapped screen points', async () => {
     const { board, s } = await linkCanvas();
     openEditor();
@@ -1257,6 +1278,26 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     expect(back.namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect(back.querySelector('rect').getAttribute('fill')).toBe('#123456');
     expect(svg.hasAttribute('width')).toBe(false); // the live canvas is not touched
+  });
+
+  // owner 2026-12-22 ("its not a single 2d canvas, it supposed to be lattice bricks vector focus"): the picture is the SVG on
+  // its own, without the page's CSS -- the tab's focus fade (EDITOR_TAB_FOCUS: the art faded in the Brick / Pixel / Mesh tabs),
+  // a hidden layer, a locked one's look are page rules (styles/editor.css), so the board showed every tab alike (measured:
+  // tools/repro/esp_layers_phone_tap.mjs, the same JPEG bytes for the Pixel, Mesh, Lattice, Brick and Vector rows)
+  it('the picture carries the page\'s drawing rules (the tab\'s focus fade, a hidden layer), not the box\'s own', () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
+    document.head.append(style);
+    try {
+      svg.innerHTML = '<g id="sketch-layer" data-focus-art-fade="" style="--focus-art-opacity: 0.35"><path d="M0 0L5 5" class="layer-hidden"></path></g>';
+      const back = new DOMParser().parseFromString(svgMarkup(svg).markup, 'image/svg+xml').documentElement;
+      const css = back.querySelector('style')?.textContent ?? '';
+      expect(css).toMatch(/#sketch-layer\[data-focus-art-fade\]\s*>\s*:not\(\[data-brick\]\):not\(\[data-brick-record\]\)\s*\{[^}]*opacity:\s*var\(--focus-art-opacity,\s*1\)/);
+      expect(css).toMatch(/(^|\n)\.layer-hidden\s*\{[^}]*display:\s*none/);
+      expect(css).not.toMatch(/editorSVGContainer|cursor/); // the box's own rules (its cursor, its size) stay out
+      expect(back.querySelector('#sketch-layer').getAttribute('style')).toMatch(/--focus-art-opacity:\s*0\.35/); // the tab's value
+      expect(svg.querySelector('style')).toBeNull(); // the live canvas is not touched
+    } finally { style.remove(); }
   });
 
   describe('the board crop: the picture is the board\'s rectangle (+ a small margin), the strokes map through the same crop', () => {

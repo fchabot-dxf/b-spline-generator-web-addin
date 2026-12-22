@@ -1,0 +1,226 @@
+{
+  "built": {
+    "editorBefore": true,
+    "vKey": "layer:0",
+    "inner1": "1",
+    "inner2": "2",
+    "v2": "layer:3",
+    "pixel": "hpmxyobrep0",
+    "paint2": "hlmxyobrp00",
+    "mesh": "stlmxyobryv0",
+    "lattice": "layer:6",
+    "latticeGenerate": true,
+    "rows": [
+      {
+        "key": "frame",
+        "sub": null,
+        "label": "Wood frame"
+      },
+      {
+        "key": "height:hpmxyobrep0",
+        "sub": null,
+        "label": "Pixel 1"
+      },
+      {
+        "key": "height:hpmxyobrep0",
+        "sub": "hlmxyobrp00",
+        "label": "Layer 2"
+      },
+      {
+        "key": "height:hpmxyobrep0",
+        "sub": "base",
+        "label": "Layer 1"
+      },
+      {
+        "key": "stl:stlmxyobryv0",
+        "sub": null,
+        "label": "Tetra"
+      },
+      {
+        "key": "layer:9",
+        "sub": null,
+        "label": "Nodes"
+      },
+      {
+        "key": "layer:8",
+        "sub": null,
+        "label": "Ties"
+      },
+      {
+        "key": "layer:7",
+        "sub": null,
+        "label": "Rails"
+      },
+      {
+        "key": "bricks",
+        "sub": null,
+        "label": "Bricks"
+      },
+      {
+        "key": "bricks",
+        "sub": "5",
+        "label": "Brick frame"
+      },
+      {
+        "key": "bricks",
+        "sub": "4",
+        "label": "Wall"
+      },
+      {
+        "key": "layer:3",
+        "sub": null,
+        "label": "Vector 2"
+      },
+      {
+        "key": "layer:3",
+        "sub": "3",
+        "label": "Layer 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": null,
+        "label": "Vector 1"
+      },
+      {
+        "key": "layer:0",
+        "sub": "1",
+        "label": "Layer 2"
+      },
+      {
+        "key": "layer:0",
+        "sub": "2",
+        "label": "Layer 3"
+      },
+      {
+        "key": "layer:0",
+        "sub": "0",
+        "label": "Layer 1"
+      }
+    ]
+  },
+  "list3d": {
+    "rev": 2,
+    "pages": [
+      "esp.type.layers"
+    ],
+    "list": {
+      "id": "esp.layers.list"
+    },
+    "value": {
+      "rows": [
+        {
+          "id": "frame",
+          "label": "Wood frame"
+        },
+        {
+          "id": "height:hpmxyobrep0",
+          "label": "Pixel 1"
+        },
+        {
+          "id": "height:hpmxyobrep0|hlmxyobrp00",
+          "label": "Layer 2",
+          "indent": 1
+        },
+        {
+          "id": "height:hpmxyobrep0|base",
+          "label": "Layer 1",
+          "indent": 1
+        },
+        {
+          "id": "stl:stlmxyobryv0",
+          "label": "Tetra"
+        },
+        {
+          "id": "layer:9",
+          "label": "Nodes"
+        },
+        {
+          "id": "layer:8",
+          "label": "Ties"
+        },
+        {
+          "id": "layer:7",
+          "label": "Rails"
+        },
+        {
+          "id": "bricks",
+          "label": "Bricks"
+        },
+        {
+          "id": "bricks|5",
+          "label": "Brick frame",
+          "indent": 1
+        },
+        {
+          "id": "bricks|4",
+          "label": "Wall",
+          "indent": 1
+        },
+        {
+          "id": "layer:3",
+          "label": "Vector 2"
+        },
+        {
+          "id": "layer:3|3",
+          "label": "Layer 1",
+          "indent": 1
+        },
+        {
+          "id": "layer:0",
+          "label": "Vector 1"
+        },
+        {
+          "id": "layer:0|1",
+          "label": "Layer 2",
+          "indent": 1
+        },
+        {
+          "id": "layer:0|2",
+          "label": "Layer 3",
+          "indent": 1
+        },
+        {
+          "id": "layer:0|0",
+          "label": "Layer 1",
+          "indent": 1
+        }
+      ],
+      "selected": "layer:7"
+    }
+  },
+  "layouts": [
+    {
+      "rev": 1,
+      "pages": [
+        {
+          "id": "esp.type.layers",
+          "title": "Layers",
+          "items": [
+            {
+              "type": "list",
+              "id": "esp.layers.list"
+            }
+          ],
+          "header": "Layers"
+        }
+      ]
+    },
+    {
+      "rev": 2,
+      "pages": [
+        {
+          "id": "esp.type.layers",
+          "title": "Layers",
+          "items": [
+            {
+              "type": "list",
+              "id": "esp.layers.list"
+            }
+          ],
+          "header": "Layers"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

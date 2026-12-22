@@ -27,6 +27,29 @@ export const EDITOR_CANVAS_SELECTOR = '#editorSVGContainer > svg';
 export const BOARD_POINTER_ID = 7331;
 
 export const editorCanvasEl = (doc = document) => doc.querySelector(EDITOR_CANVAS_SELECTOR);
+/** The canvas's box: its page rules for what is drawn INSIDE it start with this (styles/editor.css). */
+export const EDITOR_CANVAS_SCOPE = '#editorSVGContainer';
+
+/** The page's own rules for the drawing (styles/editor.css: every rule `#editorSVGContainer <inside>` -- the tab's focus fade
+ *  (editor-frame-profile.js EDITOR_TAB_FOCUS: the art faded in the Brick / Pixel / Mesh tabs), a hidden layer, a locked
+ *  layer's pale look, its own colours off, the outline preview), as CSS for the standalone picture: the scope dropped (the
+ *  picture's root is the canvas itself). An <img> of the SVG has no page CSS: without these the board showed every tab's
+ *  canvas alike (owner 2026-12-22: "its not a single 2d canvas, it supposed to be lattice bricks vector focus"). Rules in
+ *  an @media block and rules on the box itself (`#editorSVGContainer > svg`, its cursor) are not the drawing's: left out. */
+export function canvasDrawingCss(doc = document) {
+  const out = [];
+  for (const sheet of [...(doc.styleSheets || [])]) {
+    let rules;
+    try { rules = sheet.cssRules; } catch (_) { continue; } // another origin's sheet: not ours
+    for (const rule of [...(rules || [])]) {
+      if (!rule.selectorText || !rule.style) continue;
+      const inside = rule.selectorText.split(',').map((x) => x.trim()).filter((x) => x.startsWith(`${EDITOR_CANVAS_SCOPE} `))
+        .map((x) => x.slice(EDITOR_CANVAS_SCOPE.length).trim()).filter((x) => x && !/^[>+~]/.test(x));
+      if (inside.length) out.push(`${inside.join(', ')} { ${rule.style.cssText} }`);
+    }
+  }
+  return out.join('\n');
+}
 
 /** The crop's margin around the board, each side: this share of the board region's longer side. */
 export const CANVAS_CROP_MARGIN = 0.03;
@@ -67,10 +90,13 @@ export function svgMarkup(svg, crop = null, size = null) {
   if (crop) { c.setAttribute('viewBox', `${crop.x} ${crop.y} ${crop.w} ${crop.h}`); c.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
   if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   if (!c.getAttribute('xmlns:xlink')) c.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+  const css = canvasDrawingCss(svg.ownerDocument || document); // the page's drawing rules, as the canvas shows them on screen
+  if (css) { const st = (svg.ownerDocument || document).createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = css; c.insertBefore(st, c.firstChild); }
   return { markup: new XMLSerializer().serializeToString(c), w, h };
 }
 
-/** The canvas's picture now: an <img> of its SVG (data: images inside it load; the page's own CSS does not apply), or null.
+/** The canvas's picture now: an <img> of its SVG (data: images inside it load; the page's CSS does not apply there, so its
+ *  drawing rules go in with the markup: canvasDrawingCss), or null.
  *  `crop` (model units, canvasCrop): only that rectangle, at its own shape fitted into `box` ([w, h] px). */
 export async function svgPicture(svg, crop = null, box = null) {
   const m = svg && svgMarkup(svg, crop, crop && box ? fitSize([crop.w, crop.h], box) : null);

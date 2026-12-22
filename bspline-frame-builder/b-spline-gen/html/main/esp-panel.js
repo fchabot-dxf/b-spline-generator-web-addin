@@ -686,6 +686,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     leaveView();
     view = 'canvas';
     ctx = pushPages({ id: 'canvas', panels: [canvasPanel('Canvas')] });
+    headsWas = headsNow();
     startCanvasFeed();
   }
   /** The canvas's pictures start: after every change of the drawing (its markup), a tab / tool / layer change, and the strokes' own. */
@@ -830,11 +831,13 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     return items.length || page !== 'options' ? items : [{ type: 'text', id: EDITOR_NO_OPTIONS, bind: EDITOR_NO_OPTIONS }];
   }
   // a page header is read when a layout goes (the client): the editor's name the tab and the tool, so a new tab or tool
-  // sends the layout again even when the items keep their ids (Pen -> Line: the same Stroke / Colour / Style)
+  // sends the layout again even when the items keep their ids (Pen -> Line: the same Stroke / Colour / Style); the Canvas
+  // role's page too (its header names the tab: "<tab> canvas" -- owner 2026-12-22, a row picked in the editor's list moved the
+  // picture to its tab while the board's header kept the first tab's name)
   let headsWas = null;
   const headsNow = () => { const tab = getEditorTab(); return `${tab}|${toolLabel(tab)}`; };
   function headersLook() {
-    if (view !== 'editor' && view !== 'types') return;
+    if (view !== 'editor' && view !== 'types' && view !== 'canvas') return;
     const now = headsNow();
     if (now !== headsWas) { headsWas = now; link.refresh?.(); }
   }

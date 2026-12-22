@@ -560,6 +560,29 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     expect(rowNamed(board, 'Gamma')).toBeTruthy();
   });
 
+  // owner 2026-12-22 ("In the layers layout some layers dont go to their setting on phone when i tap them"): on a phone the
+  // editor's list folds to its selected row (EDITOR_STACK_LAYOUTS fold), and a tap on the folded list only unfolds it --
+  // the board's tap clicked the row, so with the editor open it selected nothing (measured: tools/repro/esp_layers_phone_tap.mjs)
+  it('on a phone (the editor\'s list folded): a board tap on a row selects it and shows its tab, every tap', async () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: /max-width/.test(q), media: q, addEventListener() {}, removeEventListener() {} }));
+    const board = await onBoard();
+    refreshEditorStack();
+    expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
+    board.event({ id: LIST, kind: 'select', row: rowNamed(board, 'Beta').id });
+    await tick(CHANGE_WAIT);
+    expect(editorSelection().key).toBe('layer:2');
+    expect(getEditorTab()).toBe('artwork');
+    board.event({ id: LIST, kind: 'select', row: rowNamed(board, FRAME_LABELS.wood).id });
+    await tick(CHANGE_WAIT);
+    expect(getEditorTab()).toBe('frame');
+    expect(editorSelection().key).toBe('frame');
+    board.event({ id: LIST, kind: 'select', row: rowNamed(board, 'Alpha').id });
+    await tick(CHANGE_WAIT);
+    expect(getEditorTab()).toBe('artwork');
+    expect(editorSelection().key).toBe('layer:1');
+    expect($('editorLayerStack').classList.contains('is-folded')).toBe(true); // the phone's list stays folded to the pick
+  });
+
   it('+ Add feature: the editor\'s type picker as a board picker (its tiles, their pictures); a pick = that tile\'s click', async () => {
     const board = await onBoard();
     const add = pageOf(board, TYPE_PAGE_IDS.layers).items.find((it) => it.id === 'editorLayerStackAddGrid');
