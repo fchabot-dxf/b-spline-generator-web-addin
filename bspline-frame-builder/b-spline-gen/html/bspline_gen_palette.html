@@ -346,9 +346,9 @@
     /* The header's swap button (main/esp-panel.js ESP_HEADER_SWAP, shown only while linked with an alternate set) takes the
        icon-only connect button's place (`takesConnect`: the slot's data-swap): the client's button leaves, and the linked
        dot moves onto the swap button, at the same corner. Wider headers keep both. */
-    .esp-header-connect[data-icon-only][data-swap] > * { display: none !important; }
+    .esp-header-connect[data-icon-only][data-swap] > * { display: none; } /* the client's look is :where() rules: a plain rule wins */
     #espHeaderSwap { position: relative; }
-    .esp-header-connect[data-icon-only][data-swap] + #espHeaderSwap::after {
+    #espHeaderSwap:has(+ .esp-header-connect[data-icon-only][data-swap])::after { /* the swap sits just before the slot */
       content: ''; position: absolute; right: 5px; bottom: 5px; width: 7px; height: 7px; border-radius: 50%; /* the small button's dot */
       background: #2ecc71; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; /* the client's linked colour (espPanel.js --esp-ok) */
     }
