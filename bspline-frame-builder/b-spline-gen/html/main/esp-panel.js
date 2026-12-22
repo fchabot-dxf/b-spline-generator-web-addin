@@ -151,11 +151,12 @@ export const ESP_HEADER_SWAP = Object.freeze({
 });
 /** DECLARED: the board's PHYSICAL KEYS (SPEC 5.2 'key' widget: `key` 1, 2...; events press / hold): what an event does
  *  (a session action, ESP_SESSION_DO) while `when` (a session key) holds. A key widget goes on every page while it holds
- *  and is not in the page otherwise (an untouched device's pages are as before). Key 1 is NOT listed: it keeps the board's own
- *  default (next page). Key 2 = the PWR key the board will report (firmware not ready; "a device without that key ignores
- *  it"): a short press swaps. */
+ *  and is not in the page otherwise (an untouched device's pages are as before). Key 1 = BOOT: a press swaps (owner 2026-12-22:
+ *  "Utilise boot button seulement pour l'instant"); while an alternate is set it replaces BOOT's own next page (the board's
+ *  tab strip still changes page). Key 2 = PWR (reported from Palette 0.87, esp32-lab c56d6eb; its pin's rest level not yet
+ *  measured) is NOT listed for now: it only turns the board on. */
 export const ESP_PANEL_KEYS = Object.freeze([
-  Object.freeze({ key: 2, press: 'swap', when: ESP_SWAP_ON }),
+  Object.freeze({ key: 1, press: 'swap', when: ESP_SWAP_ON }),
 ]);
 export const ESP_KEY_ACTION = 'esp.key';
 /** A key widget's id: its page's id + this + the key's number (one widget per page: ids stay unique on the board). */

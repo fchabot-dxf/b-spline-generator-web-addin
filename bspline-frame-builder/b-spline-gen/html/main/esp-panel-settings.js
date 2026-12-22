@@ -241,7 +241,7 @@ export function renderEspPanelSettings(container, session) {
   const modeNow = el('div', { id: 'espModeNow', style: NOTE });
   // the ALTERNATE (owner 2026-12-21): a second, compact pick among the same modes (the app's icon dropdown over a select,
   // main/icon-select.js), or None; a stored set that matches no mode (what a swap left of a Custom one) shows as Custom.
-  // Picked: the header's swap button (while linked), the board menu's Swap row and key 2 flip main <-> alternate.
+  // Picked: the header's swap button (while linked), the board menu's Swap row and the BOOT key (key 1) flip main <-> alternate.
   const altSel = el('select', { id: 'espAltMode', title: 'Alternate mode: what the swap button flips to' });
   const altOption = (o) => el('option', { value: o.id, textContent: o.label, title: o.title });
   altSel.append(altOption(ESP_ALT_NONE), ...session.modes.map(altOption));
@@ -252,7 +252,7 @@ export function renderEspPanelSettings(container, session) {
     return m ? modePicture(m) : null;
   };
   const altRow = el('div', { id: 'espAltRow', style: `display:flex; align-items:center; gap:8px; margin:8px 0 0; font-size:12px; ${TOUCH}` }, el('span', { textContent: 'Alternate' }), altSel);
-  const altNote = el('div', { style: NOTE, textContent: 'The swap button (in the header while the board is linked), the board menu\'s Swap row and the board\'s key 2 flip between the mode above and this one.' });
+  const altNote = el('div', { style: NOTE, textContent: 'The swap button (in the header while the board is linked), the board menu\'s Swap row and the board\'s BOOT button flip between the mode above and this one.' });
   function drawAlt() {
     const a = alternateLabel(session.alternate, session.roleTypes);
     let custom = altSel.querySelector(`option[value="${ESP_ALT_CUSTOM.id}"]`);

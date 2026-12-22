@@ -2,7 +2,7 @@
  * The ESP board's TWO-MODE SWAP (owner 2026-12-21: flip between two layouts quickly, e.g. the canvas on the board vs the
  * menus on it). Settings: the main mode (the tiles) and an ALTERNATE (a compact pick among the same modes, or None),
  * stored per device (main/esp-panel-content.js ESP_PANEL_ALT_KEY). The swap: the header's button (linked + an alternate),
- * the board menu's Swap row, the board's key 2 (ESP_PANEL_KEYS; key 1 keeps the board's default). The swap stores the
+ * the board menu's Swap row, the board's key 1 = BOOT (ESP_PANEL_KEYS; owner 2026-12-22: BOOT only for now, PWR left alone). The swap stores the
  * whole SET in force (role, board set, the content types' hide switches as stored), so a Custom one comes back exactly.
  * The REAL palette body; the vendored client runs against a fake WebSocket that answers like the device.
  */
@@ -299,13 +299,13 @@ describe('the board\'s menu: a Swap row, first, only while an alternate is set',
   });
 });
 
-describe('the board\'s physical keys (ESP_PANEL_KEYS): key 2 (PWR) = swap while an alternate is set; key 1 untouched', () => {
-  it('declared: key 2 press = swap; key 1 not listed (the board\'s own next page)', () => {
-    expect(ESP_PANEL_KEYS.map((k) => [k.key, k.press])).toEqual([[2, 'swap']]);
-    expect(ESP_PANEL_KEYS.some((k) => k.key === 1)).toBe(false);
+describe('the board\'s physical keys (ESP_PANEL_KEYS): key 1 (BOOT) = swap while an alternate is set (Fred: "Utilise boot button seulement pour l\'instant"); key 2 (PWR) untouched', () => {
+  it('declared: key 1 (BOOT) press = swap; key 2 (PWR) not listed', () => {
+    expect(ESP_PANEL_KEYS.map((k) => [k.key, k.press])).toEqual([[1, 'swap']]);
+    expect(ESP_PANEL_KEYS.some((k) => k.key === 2)).toBe(false);
   });
 
-  it('no alternate: no key widget on any page; an alternate: one key-2 widget on EVERY page, none for key 1; a press swaps, a hold does not', async () => {
+  it('no alternate: no key widget on any page; an alternate: one key-1 (BOOT) widget on EVERY page, none for key 2; a press swaps, a hold does not', async () => {
     const { board, s } = await start({ link: true });
     tile('remote').click();
     await tick(CHANGE_WAIT);
@@ -314,16 +314,16 @@ describe('the board\'s physical keys (ESP_PANEL_KEYS): key 2 (PWR) = swap while 
     await tick(CHANGE_WAIT);
     const keys = keyWidgets(board);
     expect(keys.map((k) => k.page)).toEqual(pageIds(board));
-    for (const k of keys) expect(k).toEqual({ page: k.page, type: 'key', id: `${k.page}#key2`, key: 2 });
-    expect(keys.some((k) => k.key === 1)).toBe(false);
-    board.event({ id: `${TYPE_PAGE_IDS.layers}#key2`, kind: 'hold' });
+    for (const k of keys) expect(k).toEqual({ page: k.page, type: 'key', id: `${k.page}#key1`, key: 1 });
+    expect(keys.some((k) => k.key === 2)).toBe(false);
+    board.event({ id: `${TYPE_PAGE_IDS.layers}#key1`, kind: 'hold' });
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('remote');
-    board.event({ id: `${TYPE_PAGE_IDS.layers}#key2`, kind: 'press' });
+    board.event({ id: `${TYPE_PAGE_IDS.layers}#key1`, kind: 'press' });
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('canvas');
     // the Canvas role's own page (the preview while the editor is closed) carries it too
-    expect(keyWidgets(board).map((k) => k.id)).toEqual(pageIds(board).map((id) => `${id}#key2`));
+    expect(keyWidgets(board).map((k) => k.id)).toEqual(pageIds(board).map((id) => `${id}#key1`));
     expect(keyWidgets(board).length).toBeGreaterThan(0);
   });
 });
