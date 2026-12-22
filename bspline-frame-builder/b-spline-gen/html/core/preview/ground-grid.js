@@ -35,6 +35,9 @@ export class GroundGrid {
     this._group.visible = this._show;
   }
 
+  /** The grid's and the Z ruler's scene objects (the ESP board's render leaves them out: TerrainPreview.renderForBoard). */
+  sceneObjects() { return [this._group, this._zScale.group]; }
+
   /**
    * (Re)build the grid sized to widthIn / heightIn + 20% padding per
    * side. Skipped when grid extent hasn't changed.

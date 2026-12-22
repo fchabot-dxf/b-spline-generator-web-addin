@@ -57,7 +57,9 @@ const BOARD_SET = Object.freeze(['panels', 'tools', 'layers', 'actions']);
 /** DECLARED: the modes, presets of the boxes (Fred 2026-12-21). `board`: the types on the board; `offSite`: of those, the
  *  ones hidden in the app while linked. A type not on the board leaves its site box as it is. */
 export const ESP_MODES = Object.freeze([
-  Object.freeze({ id: 'preview', label: '3D preview', title: 'The board shows the 3D view; nothing leaves the site', board: Object.freeze(['view3d']), offSite: Object.freeze([]) }),
+  // off the site (owner 2026-12-21: "in that mode the 3D is on the board only"): the board renders its own picture
+  // (core/preview renderForBoard), so the site's view leaves the layout and the panels take its room
+  Object.freeze({ id: 'preview', label: '3D preview', title: 'The 3D view on the board only (turn it with a finger, zoom it): it leaves the site, the panels take its room', board: Object.freeze(['view3d']), offSite: Object.freeze(['view3d']) }),
   Object.freeze({ id: 'remote', label: 'Remote', title: 'Panels, Tools, Layers and Actions on the board, one tab each; everything stays on the site too', board: BOARD_SET, offSite: Object.freeze([]) }),
   Object.freeze({ id: 'fusionCompact', label: 'Fusion compact', title: 'Panels, Tools, Layers and Actions on the board, and off the site: the site keeps only the view', board: BOARD_SET, offSite: BOARD_SET }),
   Object.freeze({ id: 'canvas', label: 'Canvas', title: 'Draw on the board: the 2D editor\'s canvas, off the site (the site keeps its tools and panels)', board: Object.freeze(['canvas']), offSite: Object.freeze(['canvas']) }),

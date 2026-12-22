@@ -12,6 +12,8 @@
  *   getSnapshot(w,h)         — PNG data URL of the current scene
  *   goHome()                 — reset orbit to home isometric view
  *   fitToBoard()             — the whole board in the canvas's current size again, the angle kept (refit)
+ *   renderForBoard(w,h,pose) — the ESP board's own picture: the same scene through the board's own camera
+ *                              (board-camera.js), w x h, into an offscreen target; the on-screen view is untouched
  *   animateTo(theta,phi)     — orbit to a specific heading (ViewCube)
  *   setGroundGridVisible(v)  — toggle the reference grid
  *   buildDrapeTexture(svg,w,h) — SE11: rasterize a drape SVG string (see
@@ -43,6 +45,7 @@ import { LeaderLineOverlay } from './leader-lines.js';
 import { applyFrameToPanel, frameLoopsWorld, pointInPolygon } from './frame-mesh.js';
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
+import { boardFrame, standingPose } from './board-camera.js';
 import { SculptController } from './sculpt-controller.js';
 import { StlGizmoController, StlGizmoThreeView } from './stl-gizmo.js';
 import { CROP_PREVIEW_LOOK } from '../stl/crop.js';
@@ -58,6 +61,10 @@ import {
   topCapIndices,
 } from './terrain-mesh.js';
 import { sampleDrapeUV } from './drape-svg.js';
+
+/** The board's picture is rendered this many times larger each way and drawn down (its anti-aliasing: an offscreen
+ *  target has none of its own in three r128). */
+export const BOARD_SUPERSAMPLE = 2;
 
 export class TerrainPreview {
   /** @param {HTMLCanvasElement} canvas */
@@ -95,8 +102,9 @@ export class TerrainPreview {
     this._frameProvider = null;
     this._frameMeshes = [];
     this._frameRimDrapeMesh = null; // H23 item 67: the rim's own drape overlay, see _applyFrame
-    // ESP panel (main/esp-panel.js, Preview role): fn(canvas) runs right after each on-screen render, while the drawing
-    // buffer is still readable (no preserveDrawingBuffer). null -- the default, the panel off -- costs one check per frame.
+    // ESP panel (main/esp-panel.js): fn(canvas) runs after each frame the loop draws (also while the view is out of the
+    // layout): the board hears that the picture changed and renders its own (renderForBoard). null -- the default, the
+    // panel off -- costs one check per frame.
     this._afterRender = null;
 
     // SE11: the drape texture, if any — survives mesh rebuilds (re-applied
@@ -646,12 +654,78 @@ export class TerrainPreview {
     if (this._drapeMesh) { this._scene.remove(this._drapeMesh); this._drapeMesh.material.dispose(); }
     if (this._frameRimDrapeMesh) { this._scene.remove(this._frameRimDrapeMesh); this._frameRimDrapeMesh.material.dispose(); }
     if (this._drapeTexture) this._drapeTexture.dispose();
+    this._boardTarget?.dispose();
     this._renderer.dispose();
     if (this._viewCube) this._viewCube.dispose();
     if (this._homeBtn)  this._homeBtn.remove();
   }
 
   // ── Internal ────────────────────────────────────────────────────────
+
+  /**
+   * The ESP board's picture (owner 2026-12-21): the SAME scene, meshes and materials through the board's OWN orthographic
+   * camera (core/preview/board-camera.js boardFrame: the piece standing, framed to fill a w x h picture, `pose` turned /
+   * zoomed by the board), rendered into an offscreen target BOARD_SUPERSAMPLE times larger, read back and drawn down into
+   * a w x h canvas (`out`, else a new one). The on-screen camera, canvas and drawing buffer are not touched, so it works
+   * while the on-screen view is hidden (main/esp-panel-hide.js 'view'). The ground grid, the Z ruler and the STL
+   * placement handles are left out (aids for the on-screen view). Returns the canvas.
+   */
+  renderForBoard(width, height, pose = standingPose(), out = null) {
+    const THREE = this._THREE;
+    const w = Math.round(width), h = Math.round(height);
+    const f = boardFrame(this._boardBox(), pose, [w, h]);
+    const cam = this._boardCam || (this._boardCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1000));
+    Object.assign(cam, { left: f.left, right: f.rightEdge, top: f.top, bottom: f.bottom, near: f.near, far: f.far });
+    cam.position.set(...f.position);
+    cam.up.set(...f.up);
+    cam.lookAt(...f.target);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    const W = w * BOARD_SUPERSAMPLE, H = h * BOARD_SUPERSAMPLE;
+    if (!this._boardTarget) this._boardTarget = new THREE.WebGLRenderTarget(W, H);
+    else if (this._boardTarget.width !== W || this._boardTarget.height !== H) this._boardTarget.setSize(W, H);
+    if (!this._boardPixels || this._boardPixels.length !== W * H * 4) this._boardPixels = new Uint8Array(W * H * 4);
+    const aids = [...this._groundGrid.sceneObjects(), ...(this._stlGizmo?.sceneObjects() || [])].filter((o) => o.visible);
+    for (const o of aids) o.visible = false;
+    const r = this._renderer, was = r.getRenderTarget();
+    try {
+      r.setRenderTarget(this._boardTarget);
+      r.clear();
+      r.render(this._scene, cam);
+      r.readRenderTargetPixels(this._boardTarget, 0, 0, W, H, this._boardPixels);
+    } finally {
+      r.setRenderTarget(was);
+      for (const o of aids) o.visible = true;
+    }
+    // the target's rows run bottom-up: flipped into a W x H canvas, then drawn down to w x h (the supersample's smoothing)
+    const doc = this._canvas.ownerDocument || document;
+    const big = this._boardBig || (this._boardBig = doc.createElement('canvas'));
+    big.width = W; big.height = H;
+    const img = new ImageData(W, H), row = W * 4;
+    for (let y = 0; y < H; y++) img.data.set(this._boardPixels.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+    big.getContext('2d').putImageData(img, 0, 0);
+    const c = out || doc.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(big, 0, 0, w, h);
+    return c;
+  }
+
+  /** The piece's world bounds for the board's frame: the surface (or the iso-curves when they show), its drape, the frame's
+   *  meshes and the STL ghosts; with nothing built yet, the stock box. { min: [x, y, z], max: [x, y, z] }. */
+  _boardBox() {
+    const THREE = this._THREE;
+    const box = new THREE.Box3();
+    const parts = [this._curvesVisible ? this._curves : this._mesh, this._drapeMesh, this._frameRimDrapeMesh, ...this._frameMeshes, ...(this._stlGhosts || [])];
+    for (const o of parts) if (o && o.visible !== false) box.expandByObject(o);
+    if (box.isEmpty()) {
+      const W = this._lastWidth || 1, H = this._lastHeight || 1, [z0, z1] = this._lastZRange || [0, 0];
+      return { min: [-W / 2, -H / 2, z0], max: [W / 2, H / 2, z1] };
+    }
+    return { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] };
+  }
 
   /** ESP panel: `fn(canvas)` after each on-screen render (null: none). The loop itself is unchanged. */
   setAfterRender(fn) { this._afterRender = fn || null; }
@@ -925,12 +999,16 @@ export class TerrainPreview {
       if (this._stlGizmo?.sync()) this._needsRender = true; // the STL handles: shown / hidden (lock, sculpt) / rescaled with the zoom
 
       if (this._needsRender) {
-        this._syncZScale();
-        if (this._viewCube) {
-          this._viewCube.sync(this._camera);
-          this._viewCube.render();
+        // the view's box out of the layout (main/esp-panel-hide.js 'view': the 3D is on the ESP board only): nothing is
+        // drawn on screen; the hook still hears that the picture changed (the board renders its own, renderForBoard)
+        if (this._canvas.clientWidth > 0) {
+          this._syncZScale();
+          if (this._viewCube) {
+            this._viewCube.sync(this._camera);
+            this._viewCube.render();
+          }
+          this._renderer.render(this._scene, this._camera);
         }
-        this._renderer.render(this._scene, this._camera);
         if (this._afterRender) this._afterRender(this._canvas);
 
         if (firstFrame && this._mesh) {

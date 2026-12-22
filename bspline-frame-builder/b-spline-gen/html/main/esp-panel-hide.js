@@ -19,6 +19,14 @@
  *                  as the app's own sidebar / phone splitters do after a layout change, and applyHideInApp says so
  *                  (main/esp-panel.js then re-frames the board: preview.fitToBoard, the angle kept). Only the Palette role reaches the
  *                  sidebar on the board (main/esp-panel.js ESP_PANEL_ROLES `shows`), so only there does it hide.
+ *   how 'view'     the 3D VIEW leaves the layout (owner 2026-12-21: in the 3D preview mode "the 3D is on the board only"),
+ *                  set on the same main grid: its template one track holding the sidebar, the view and its resizer out --
+ *                  the panels take the whole height on a phone (stacked) and the whole width on a computer. The board's
+ *                  picture does not need the view: the preview renders it for the board with its own camera
+ *                  (core/preview renderForBoard), and its loop's hook still fires while the view is gone. `refit: false`:
+ *                  the view comes back at the size it left, its camera as the user left it (no re-frame).
+ * One element can carry several hows (the main grid: 'sidebar' and 'view'): the attribute holds them as a word list,
+ * the CSS matches each word (~=).
  * A page may name a `trigger` (main/esp-panel-rules.js): raised once each time its element goes hidden.
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
@@ -30,10 +38,8 @@ import { TOOL_BAR_IDS } from './editor-tool-bar.js';
 export const HIDE_ATTR = 'data-esp-hidden-in-app';
 export const EDITOR_CANVAS_BOX_ID = 'editorSVGContainer'; // the editor's drawing canvas (its SVG lives in it)
 const STYLE_ID = 'espPanelHideInApp';
-/** The app's main grid (sidebar | resizer | view), whose template the 'sidebar' hide replaces. */
+/** The app's main grid (sidebar | resizer | view), whose template the 'sidebar' and 'view' hides replace. */
 export const MAIN_GRID_SELECTOR = '.cad-main-content';
-/** The 3D view's box (the 'view3d' page). */
-export const VIEW_SELECTOR = '.cad-main-content > .cad-viewport';
 /** DECLARED: how each value of the attribute hides (`css(sel)`: its rules for the elements carrying it; `resize`: the
  *  layout changes size, so a window `resize` is sent when an element takes or lets go of it). */
 export const ESP_HIDE_HOW = Object.freeze({
@@ -45,8 +51,13 @@ export const ESP_HIDE_HOW = Object.freeze({
     css: (sel) => `${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`
       + `${sel}>.cad-sidebar,${sel}>.cad-resizer{display:none !important}`
       + `${sel}>.cad-viewport{grid-column:1 !important;grid-row:1 !important}` }),
+  // the same grid, the other way round: the sidebar takes the one track (its desktop width let go), the view leaves
+  view: Object.freeze({ resize: true, refit: false,
+    css: (sel) => `${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`
+      + `${sel}>.cad-viewport,${sel}>.cad-resizer{display:none !important}`
+      + `${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:auto !important;border-right:none !important}` }),
 });
-const HIDE_CSS = Object.entries(ESP_HIDE_HOW).map(([how, h]) => h.css(`[${HIDE_ATTR}="${how}"]`)).join('');
+const HIDE_CSS = Object.entries(ESP_HIDE_HOW).map(([how, h]) => h.css(`[${HIDE_ATTR}~="${how}"]`)).join('');
 
 const sectionEl = (key, doc) => [...doc.querySelectorAll('.cad-sidebar .panel')].find((p) => sectionKey(p.classList) === key) || null;
 
@@ -76,9 +87,10 @@ export const ESP_HIDE_IN_APP = Object.freeze([
   // view the sidebar's feature cards are Panels, not the list
   Object.freeze({ page: 'layers', how: 'gone', switches: () => [{ id: 'layers', label: 'The 2D editor\'s layer list' }], switchOf: () => 'layers',
     el: (_, doc) => doc.getElementById(LAYERS_ROOT_ID) }),
-  // 'blank': the view keeps its box, so the preview still renders the board's picture
-  Object.freeze({ page: 'view3d', how: 'blank', switches: () => [{ id: 'view3d', label: 'The 3D view' }], switchOf: () => 'view3d',
-    el: (_, doc) => doc.querySelector(VIEW_SELECTOR) }),
+  // 'view' (was 'blank', which only emptied the view's box): the board renders its own picture, so the view's box leaves
+  // the layout and the panels take its room
+  Object.freeze({ page: 'view3d', how: 'view', switches: () => [{ id: 'view3d', label: 'The 3D view' }], switchOf: () => 'view3d',
+    el: (_, doc) => doc.querySelector(MAIN_GRID_SELECTOR) }),
   // the Actions tab's buttons (`showing.ids`: main/esp-panel-menu.js actionIds), each hidden where it sits
   Object.freeze({ page: 'actions', how: 'gone', switches: () => [{ id: 'actions', label: 'The header\'s action buttons (Undo, Redo, Generate, Download / Send; the editor\'s Cancel / Apply)' }], switchOf: () => 'actions',
     els: (showing, doc) => (showing.ids || []).map((id) => doc.getElementById(id)) }),
@@ -100,20 +112,32 @@ export function hideTargets(showing, switches, doc = document) {
   return out;
 }
 
-/** THE mechanism: exactly `targets` carry the attribute (every other element that has it lets it go). Returns true when
- *  the view changed size (a `resize` how took or let go). */
+/** THE mechanism: exactly `targets` carry the attribute, each element its hows as a word list in ESP_HIDE_HOW's order
+ *  (every other element that has it lets it go). A `resize` how that comes or goes sends a window `resize`; returns true
+ *  when one of them re-frames the view (`refit`, default = `resize`: the view's box changed size). */
 export function applyHideInApp(targets, doc = document) {
-  const want = new Map(targets.map((t) => [t.el, t.how]));
-  let resized = false;
-  const sizes = (how) => { if (ESP_HIDE_HOW[how]?.resize) resized = true; };
-  for (const el of [...doc.querySelectorAll(`[${HIDE_ATTR}]`)]) if (!want.has(el)) { sizes(el.getAttribute(HIDE_ATTR)); el.removeAttribute(HIDE_ATTR); }
+  const want = new Map();
+  for (const t of targets) want.set(t.el, [...(want.get(t.el) || []), t.how]);
+  const valueOf = (hows) => Object.keys(ESP_HIDE_HOW).filter((h) => hows.includes(h)).join(' ');
+  let resized = false, refit = false;
+  const changed = (was, now) => {
+    const a = (was || '').split(/\s+/).filter(Boolean), b = (now || '').split(/\s+/).filter(Boolean);
+    for (const how of [...a.filter((h) => !b.includes(h)), ...b.filter((h) => !a.includes(h))]) {
+      const h = ESP_HIDE_HOW[how];
+      if (h?.resize) { resized = true; if (h.refit !== false) refit = true; }
+    }
+  };
+  for (const el of [...doc.querySelectorAll(`[${HIDE_ATTR}]`)]) if (!want.has(el)) { changed(el.getAttribute(HIDE_ATTR), ''); el.removeAttribute(HIDE_ATTR); }
   if (want.size && !doc.getElementById(STYLE_ID)) {
     const st = doc.createElement('style');
     st.id = STYLE_ID;
     st.textContent = HIDE_CSS;
     (doc.head || doc.documentElement).append(st);
   }
-  for (const [el, how] of want) if (el.getAttribute(HIDE_ATTR) !== how) { sizes(el.getAttribute(HIDE_ATTR)); sizes(how); el.setAttribute(HIDE_ATTR, how); }
+  for (const [el, hows] of want) {
+    const v = valueOf(hows);
+    if (el.getAttribute(HIDE_ATTR) !== v) { changed(el.getAttribute(HIDE_ATTR), v); el.setAttribute(HIDE_ATTR, v); }
+  }
   if (resized) { const win = doc.defaultView; if (win?.dispatchEvent) win.dispatchEvent(new win.Event('resize')); }
-  return resized;
+  return refit;
 }

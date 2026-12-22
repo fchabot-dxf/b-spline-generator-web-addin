@@ -22,7 +22,7 @@ import { initEditorToolBar } from '../bspline-frame-builder/b-spline-gen/html/ma
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_IMAGE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, modePicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { layoutPicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
@@ -116,7 +116,7 @@ describe('the declared tables (Fred 2026-12-21)', () => {
     expect(ESP_CONTENT_TYPES.map((t) => t.id)).toEqual(['panels', 'tools', 'layers', 'view3d', 'canvas', 'actions']);
     const four = ['panels', 'tools', 'layers', 'actions'];
     expect(ESP_MODES.map((m) => [m.id, [...m.board], [...m.offSite]])).toEqual([
-      ['preview', ['view3d'], []],
+      ['preview', ['view3d'], ['view3d']], // owner 2026-12-21: in that mode the 3D is on the board only
       ['remote', four, []],
       ['fusionCompact', four, four],
       ['canvas', ['canvas'], ['canvas']],
@@ -132,11 +132,11 @@ describe('the tile pictures: the client\'s layoutPicture (esp32-lab 0cef26c), fe
       ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
     const pic = (id) => modePicture(ESP_MODES.find((m) => m.id === id));
     expect(pic('preview')).toBe(layoutPicture({ board: [uiIconSvg('esp-view3d')], site: [
-      { x: 0, y: 0, w: 100, h: 10 }, { x: 0, y: 18, w: 30, h: 82 }, { x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5' }] }));
+      { x: 0, y: 0, w: 100, h: 10 }, { x: 0, y: 18, w: 30, h: 82 }, { x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5', leaves: true }] }));
     expect(pic('remote')).toContain(LUCIDE_SVG.list);
     expect((pic('remote').match(/<rect[^>]*height="3"/g) || []).length).toBe(4); // four tabs
     const dashed = (id) => (pic(id).match(/stroke-dasharray/g) || []).length;
-    expect([dashed('remote'), dashed('fusionCompact'), dashed('canvas'), dashed('layers')]).toEqual([0, 3, 1, 1]);
+    expect([dashed('preview'), dashed('remote'), dashed('fusionCompact'), dashed('canvas'), dashed('layers')]).toEqual([1, 0, 3, 1, 1]);
   });
 });
 
@@ -216,9 +216,14 @@ describe('what a device shows: an untouched one, and one with stored settings', 
     expect(s.mode).toBe('palette');
   });
 
-  it('stored Preview role: the 3D preview tile; stored Canvas role with its canvas switch: Canvas; without it: Custom', async () => {
+  it('stored Preview role with its 3D view switch: the 3D preview tile; without it: Custom (kept as stored); Canvas alike', async () => {
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
     let { s } = await start();
+    expect(modeNow()).toBe('custom'); // the 3D preview mode's preset changed (view3d off the site); the device keeps its own
+    expect(loadOverrides().hideInApp?.view3d).toBeUndefined();
+    stopEspPanel();
+    saveOverrides(setHideInApp(loadOverrides(), 'view3d', true));
+    ({ s } = await start());
     expect(modeNow()).toBe('preview');
     expect(tile('preview').classList.contains('active')).toBe(true);
     stopEspPanel();
@@ -264,11 +269,14 @@ describe('a mode writes the same settings Advanced writes; a box changed by hand
     expect(document.querySelector('#espModeGrid .active')).toBeNull();
   });
 
-  it('Advanced\'s role select to Preview: the boxes show the 3D view alone and the 3D preview tile', async () => {
+  it('Advanced\'s role select to Preview: the boxes show the 3D view alone; its site box unticked = the 3D preview tile', async () => {
     await start();
     $('espPanelRole').value = 'preview'; $('espPanelRole').dispatchEvent(new Event('change'));
     expect(boxes().view3d).toEqual([true, true]);
     expect(ESP_CONTENT_TYPES.filter((t) => boardBox(t.id).checked).map((t) => t.id)).toEqual(['view3d']);
+    expect(modeNow()).toBe('custom');
+    await tickBox(siteBox('view3d'), false);
+    expect(loadOverrides().hideInApp.view3d).toBe(true);
     expect(modeNow()).toBe('preview');
   });
 
@@ -283,8 +291,51 @@ describe('a mode writes the same settings Advanced writes; a box changed by hand
   });
 
   it('modeOf: a type off the board does not count its site box', () => {
-    expect(modeOf(contentState(['view3d'], { sidebar: true, canvas: true }))?.id).toBe('preview');
-    expect(modeOf(contentState(['view3d'], { view3d: true }))).toBeNull();
+    expect(modeOf(contentState(['view3d'], { view3d: true, sidebar: true, canvas: true }))?.id).toBe('preview');
+    expect(modeOf(contentState(['view3d'], { view3d: false }))).toBeNull();
+  });
+});
+
+describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () => {
+  it('linked: the view\'s box leaves the layout (the sidebar takes the grid\'s one track), its camera untouched; the board picture still comes, rendered for the board at its size', async () => {
+    const { board, s, preview } = await start({ link: true });
+    let hook = null;
+    preview.setAfterRender = vi.fn((fn) => { hook = fn; });
+    preview.renderForBoard = vi.fn((w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }));
+    s.setMode('preview');
+    await tick(CHANGE_WAIT);
+    const grid = document.querySelector('.cad-main-content');
+    expect(grid.getAttribute(HIDDEN)).toBe('view');
+    expect(document.querySelector('.cad-viewport').hasAttribute(HIDDEN)).toBe(false); // not blanked in place: out of the grid
+    const css = $('espPanelHideInApp').textContent;
+    const sel = `[${HIDDEN}~="view"]`;
+    expect(css).toContain(`${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`);
+    expect(css).toContain(`${sel}>.cad-viewport,${sel}>.cad-resizer{display:none !important}`);
+    expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:auto !important`);
+    expect(preview.fitToBoard).not.toHaveBeenCalled(); // the on-screen view's camera is left as the user left it
+    // the picture keeps coming while the view is out: the board's box size, the board's own render (not a copy)
+    board.socket.onmessage({ data: JSON.stringify({ t: 'sizes', images: { [PREVIEW_IMAGE_ID]: [232, 242] } }) });
+    expect(typeof hook).toBe('function');
+    hook(document.createElement('canvas')); // the preview's loop: its hook fires while the view is hidden
+    await tick(PREVIEW_DEBOUNCE_MS + 40);
+    expect(preview.requestRender).toHaveBeenCalled();
+    hook(document.createElement('canvas'));
+    expect(preview.renderForBoard).toHaveBeenCalledTimes(1);
+    expect(preview.renderForBoard.mock.calls[0].slice(0, 2)).toEqual([232, 242]);
+    // unlinked: the view is back
+    stopEspPanel();
+    expect(grid.hasAttribute(HIDDEN)).toBe(false);
+  });
+
+  it('Panels off the site too (the sidebar hide) and the 3D off it: the grid carries both words', async () => {
+    const { s } = await start({ link: true });
+    s.setMode('preview');
+    await tick(CHANGE_WAIT);
+    const grid = document.querySelector('.cad-main-content');
+    expect(grid.getAttribute(HIDDEN)).toBe('view');
+    await tickBox(boardBox('panels'), true);
+    await tickBox(siteBox('panels'), false);
+    expect(grid.getAttribute(HIDDEN)).toBe('sidebar view');
   });
 });
 
@@ -356,12 +407,18 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect($('editorToolbarTop').hasAttribute(HIDDEN)).toBe(false);
   });
 
-  it('one type alone (3D preview, Canvas, Layers): ONE page, so no tab strip; the pictures fill it', async () => {
+  it('one type alone (3D preview, Canvas, Layers): ONE page, so no tab strip; the pictures fill it (the 3D one above its zoom row)', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('preview');
     await tick(CHANGE_WAIT);
     expect(board.lastLayout().pages).toHaveLength(1);
-    expect(board.lastLayout().pages[0].items).toEqual([expect.objectContaining({ type: 'image', id: PREVIEW_IMAGE_ID, fill: true })]);
+    const [img, row, ...more] = board.lastLayout().pages[0].items;
+    expect(more).toEqual([]);
+    // the picture takes the page less the zoom row: 320 - header 26 - pads 8 - its gap 4 - the row 36 + its gap 4
+    expect(img).toEqual(expect.objectContaining({ type: 'image', id: PREVIEW_IMAGE_ID, draw: true, pinch: true, height: 242 }));
+    expect(img.fill).toBeUndefined();
+    expect(row).toMatchObject({ type: 'row', size: 'small' });
+    expect(row.items.map((b) => [b.type, b.label])).toEqual([['button', 'Zoom +'], ['button', 'Zoom -'], ['button', 'Reset']]);
     s.setMode('layers');
     await tick(CHANGE_WAIT);
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.layers]);

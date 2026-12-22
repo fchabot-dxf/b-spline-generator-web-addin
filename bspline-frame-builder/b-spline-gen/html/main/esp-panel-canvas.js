@@ -93,10 +93,36 @@ export function strokeToClient(svg, x, y, crop = null) {
   return { clientX: r.left + x * r.width, clientY: r.top + y * r.height };
 }
 
+/** THE reading of a board finger on a drawing image (SPEC 7 `stroke`: down / move with pts / up, or cancel when a second
+ *  finger turns it into a pinch; a `tap` = down + up):
+ *  `down(at)` (returns false when nothing takes the finger: the stroke is ignored until the next down), `move(at, from)`
+ *  for each new point (a point the finger is already at is not a move: a tap's up repeats the down's x / y), `up(at)` /
+ *  `cancel(at)` at the last point. The Canvas role replays it as pointer events (createStrokeReplay); the 3D view turns
+ *  the board's camera with it (main/esp-panel.js). */
+export function createStrokeReader({ down, move, up, cancel = up }) {
+  let active = false, last = null;
+  const ptsOf = (ev) => (Array.isArray(ev.pts) && ev.pts.length ? ev.pts : (Number.isFinite(ev.x) ? [[ev.x, ev.y]] : []));
+  const start = (at) => { active = down(at) !== false; last = active ? at : null; };
+  const finish = (how) => { if (active && last) (how === 'up' ? up : cancel)(last); active = false; last = null; };
+  return {
+    onEvent(ev) {
+      if (ev.kind === 'tap' && Number.isFinite(ev.x)) { finish('cancel'); start([ev.x, ev.y]); finish('up'); return; }
+      if (ev.kind !== 'stroke') return;
+      if (ev.phase === 'down') { finish('cancel'); start([ev.x, ev.y]); return; }
+      if (ev.phase === 'cancel') { finish('cancel'); return; } // a second finger came (a pinch, Palette 0.55): no up follows
+      if (!active) return; // a move / up whose down never came (an older layout's)
+      for (const p of ptsOf(ev)) if (!(last && p[0] === last[0] && p[1] === last[1])) { move(p, last); last = p; }
+      if (ev.phase === 'up') finish('up');
+    },
+    /** A stroke under way is let go (the page left the board, the link dropped). */
+    cancel() { finish('cancel'); },
+    get active() { return active; },
+  };
+}
+
 /** The board's strokes replayed on the canvas as a hand's pointer events. `canvas()`: the canvas element now. */
 export function createStrokeReplay(canvas, { doc = document, win = doc.defaultView, crop = () => null } = {}) {
   let target = null; // the element the finger went down on (move / up go there and bubble to the window, as captured)
-  let last = null;
   let area = null;
   const send = (type, at) => {
     const svg = canvas();
@@ -110,36 +136,28 @@ export function createStrokeReplay(canvas, { doc = document, win = doc.defaultVi
     };
     const Ctor = win?.PointerEvent || globalThis.PointerEvent;
     target.dispatchEvent(new Ctor(type, init));
-    last = at;
   };
-  const ptsOf = (ev) => (Array.isArray(ev.pts) && ev.pts.length ? ev.pts : (Number.isFinite(ev.x) ? [[ev.x, ev.y]] : []));
-  function begin(at) {
-    const svg = canvas();
-    if (!svg) return;
-    area = crop(); // the crop of the picture the finger is on, kept for the whole stroke
-    const { clientX, clientY } = strokeToClient(svg, at[0], at[1], area);
-    const hit = doc.elementFromPoint?.(clientX, clientY);
-    target = hit && svg.contains(hit) ? hit : svg;
-    send('pointerdown', at);
-  }
-  function end(type = 'pointerup') {
-    if (target && last) send(type, last);
-    target = null; last = null;
-  }
+  const end = (type) => (at) => { send(type, at); target = null; };
+  const reader = createStrokeReader({
+    down(at) {
+      const svg = canvas();
+      if (!svg) return false;
+      area = crop(); // the crop of the picture the finger is on, kept for the whole stroke
+      const { clientX, clientY } = strokeToClient(svg, at[0], at[1], area);
+      const hit = doc.elementFromPoint?.(clientX, clientY);
+      target = hit && svg.contains(hit) ? hit : svg;
+      send('pointerdown', at);
+      return true;
+    },
+    move: (at) => send('pointermove', at),
+    up: end('pointerup'),
+    cancel: end('pointercancel'),
+  });
   return {
     /** A board event on the canvas image: a stroke (down / move / up), or a tap (down + up). */
-    onEvent(ev) {
-      if (ev.kind === 'tap' && Number.isFinite(ev.x)) { end('pointercancel'); begin([ev.x, ev.y]); end(); return; }
-      if (ev.kind !== 'stroke') return;
-      if (ev.phase === 'down') { end('pointercancel'); begin([ev.x, ev.y]); return; }
-      if (!target) return; // a move / up whose down never came (an older layout's)
-      // a point the finger is already at is not a move (a tap's up repeats the down's x / y: a move there would turn the
-      // tool's tap into a zero-length drag, and the Pen would lay no dot)
-      for (const p of ptsOf(ev)) if (!(last && p[0] === last[0] && p[1] === last[1])) send('pointermove', p);
-      if (ev.phase === 'up') end();
-    },
+    onEvent: (ev) => reader.onEvent(ev),
     /** A stroke under way is let go (the page left the board, the link dropped): the editor gets a pointercancel. */
-    cancel() { end('pointercancel'); },
-    get active() { return !!target; },
+    cancel: () => reader.cancel(),
+    get active() { return reader.active; },
   };
 }
