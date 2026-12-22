@@ -1708,8 +1708,16 @@ export function createPanelLink(opts) {
     };
     try { if (usbWay() === 'webusb') navigator.usb.addEventListener('connect', plugged); else if (usbWay() === 'serial') navigator.serial.addEventListener('connect', plugged); } catch {}
   }
-  // pick: show the browser's chooser when no board was allowed yet (a user's click); false: an allowed one only
-  async function connectUsb(pick = true) {
+  // pick: show the browser's chooser when no board was allowed yet (a user's click); false: an allowed one only.
+  // One attempt at a time (B-spline: a Connect during the quiet USB reconnect on load found the port's stream
+  // locked by the first and ended "lost"): a second call gets the one in flight, and a linked USB stays
+  let usbBusy = null;
+  function connectUsb(pick = true) {
+    if (transport?.kind === 'usb') return Promise.resolve(true);
+    if (!usbBusy) usbBusy = openUsb(pick).finally(() => { usbBusy = null; });
+    return usbBusy;
+  }
+  async function openUsb(pick) {
     const way = usbWay();
     if (!way) { status('off', 'this browser has no USB for pages (Chrome on Android or a computer)'); return false; }
     want = true;

@@ -807,6 +807,22 @@ describe('Settings > Connect ESP panel over USB (esp32-lab cc034d5, Palette 0.80
     stopEspPanel();
   });
 
+  it('a Connect tapped while the app is still linking over the cable by itself (just opened): one link, it ends linked (USB)', async () => {
+    const board = serialBoard({ allowed: true });
+    vi.stubGlobal('navigator', fakeNavigator({ serial: board.serial, userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/131' }));
+    const ws = fakeBoard();
+    vi.stubGlobal('WebSocket', ws.WS);
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    $('espPanelConnect').querySelector('.esp-connect .esp-connect-button').click(); // at once: the quiet USB reconnect is in flight
+    await vi.waitFor(() => expect(s.status.state).toBe('linked'));
+    await tick(100);
+    expect(s.status.state).toBe('linked');
+    expect($('espPanelConnect').querySelector('.esp-connect-text').textContent).toBe('ESP panel: linked (USB)');
+    expect(board.lines.filter((m) => m.t === 'hello')).toHaveLength(1);
+    expect(board.asked).toBe(0);
+    stopEspPanel();
+  });
+
   it('Connect with no board on the cable: on to Wi-Fi (an http page: our board address), the USB chooser never opened', async () => {
     const board = serialBoard({ allowed: false });
     vi.stubGlobal('navigator', fakeNavigator({ serial: board.serial, userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/131' }));
@@ -1021,9 +1037,9 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 5fbbcab, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 2565dc8, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **5fbbcab**');
+    expect(readme).toContain('`espPanel.js` at commit **2565dc8**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
