@@ -13,9 +13,14 @@
  *            setOnGeometry: the end of update() and refreshFrame()) and a short quiet time -- never for a pose or a new
  *            layout (the board keeps its mesh), keyed by its content (boardMeshKey, Palette 0.65: a piece the board kept
  *            over a reload, an app switch or a dropped link shows at once, nothing sent), in one colour (boardColour:
- *            the paint covering the most of its top, else the terrain's). The board turns it under one finger and zooms / pans with two, by
+ *            the paint covering the most of its top, else the terrain's) -- on a Palette 0.67 board (BOARD_FW_FEATURES
+ *            faceColours) in FULL COLOUR instead: a colour a triangle as the 3D draws it (board-mesh.js
+ *            boardFaceColours, sent as the client's colors + faceColor, in the key too), so a paint change sends the
+ *            piece again. The board turns it under one finger and zooms / pans with two, by
  *            itself; its 'pose' events are kept for the session (BOARD_START_POSE to start: the piece standing, a
- *            slight 3/4 turn), so Zoom + / - (10 % steps) and Reset (the start pose) build on it through link.set. The
+ *            slight 3/4 turn), so Zoom + / - (10 % steps) and Reset (the start pose) build on it through link.set. On a
+ *            0.67 board (holdReset) no zoom row: two fingers zoom and a still hold resets ON THE BOARD to the layout
+ *            item's pose, so the item carries BOARD_START_POSE and the pose now rides in the client's values. The
  *            app's on-screen camera never follows the board, so the on-screen view may leave the site
  *            (main/esp-panel-hide.js 'view').
  *   palette  THE MENU (main/esp-panel-menu.js, Fred 2026-12-20): the board opens on its HOME -- Home's actions (Generate,
@@ -222,22 +227,37 @@ const LAYER_ROW_SEP = '|';
  *  bar (HDR 26), the tab strip when several pages share the board (TABS 28), PAD 4 at the top and bottom, GAP 4 after each
  *  line; the zoom row by its size (a button is ZT(D(44)): 'small' 36, ZT's touch minimum there; 'xsmall' 29, Z(44) at
  *  0.66x over its 28 px floor, Palette 0.65) and a 'row' Back's (44). The model widget takes this height, not `fill` (the
- *  board's fill is the whole view: the zoom row would need a scroll). */
+ *  board's fill is the whole view: the zoom row would need a scroll) -- except on a Palette 0.67 board, which has no zoom
+ *  row: `fill` when nothing else is on the page (view3dItems). */
 export const PREVIEW_ROOM = Object.freeze({ header: 26, tabs: 28, pad: 4, gap: 4, zoomRow: Object.freeze({ xsmall: 29, small: 36 }), backRow: 44 });
 /** DECLARED (Fred 2026-12-21: the zoom buttons at 28 px): the zoom row's size, the first of these the board's hello
  *  lists in `sizes` (Palette 0.65 adds 'xsmall'); an older board: the last, 'small'. */
 export const PREVIEW_ZOOM_SIZES = Object.freeze(['xsmall', 'small']);
 /** The zoom row's size on the board whose hello is `device`. */
 export const previewZoomSize = (device) => PREVIEW_ZOOM_SIZES.find((z) => Array.isArray(device?.sizes) && device.sizes.includes(z)) ?? PREVIEW_ZOOM_SIZES.at(-1);
-/** The 3D piece's height on a screen `screenH` px tall: the view less the zoom row (its size: zoomSize) and a 'row' Back,
- *  the gaps. */
+/** The 3D piece's height on a screen `screenH` px tall: the view less the zoom row (its size: zoomSize; null: no row, a
+ *  Palette 0.67 board) and a 'row' Back, the gaps. */
 export function previewImageHeight(screenH, { tabs = false, backRow = false, zoomSize = 'small' } = {}) {
-  const R = PREVIEW_ROOM, zoomRow = R.zoomRow[zoomSize] ?? R.zoomRow.small;
-  return Math.max(60, screenH - R.header - (tabs ? R.tabs : 0) - 2 * R.pad - R.gap - (zoomRow + R.gap) - (backRow ? R.backRow + R.gap : 0));
+  const R = PREVIEW_ROOM, zoomRow = zoomSize === null ? null : R.zoomRow[zoomSize] ?? R.zoomRow.small;
+  return Math.max(60, screenH - R.header - (tabs ? R.tabs : 0) - 2 * R.pad - R.gap - (zoomRow === null ? 0 : zoomRow + R.gap) - (backRow ? R.backRow + R.gap : 0));
 }
+/** DECLARED (esp32-lab 9f38eff, Palette 0.67): what a board does from which firmware (its hello's device.fw).
+ *  faceColours: link.model takes colors + faceColor (an older board refuses the bytes: bad-mesh); holdReset: a still
+ *  0.6 s hold on the model puts the LAYOUT item's pose back on the board itself, then a pose (final) and a hold event --
+ *  so the zoom row goes (Fred: "the zoom and reset buttons take too much space"; "can reset be just hold anywhere"). */
+export const BOARD_FW_FEATURES = Object.freeze({ faceColours: '0.67', holdReset: '0.67' });
+/** The firmware `fw` is at least `min`, number by number as the client's fwAtLeast compares ('0.7' is not >= '0.67': 7 < 67). */
+export function fwAtLeast(fw, min) {
+  if (fw === undefined || fw === null || fw === '') return false;
+  const a = String(fw).split('.').map(Number), b = String(min).split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return true;
+}
+/** The board whose hello is `device` has `feature` (BOARD_FW_FEATURES). */
+export const boardHas = (device, feature) => fwAtLeast(device?.device?.fw, BOARD_FW_FEATURES[feature]);
 /** The board's 3D buttons (the zoom row under the piece; the action PREVIEW_ZOOM_ACTION): `zoom` steps of
- *  BOARD_ZOOM_STEP from the last pose, or `reset` to BOARD_START_POSE. Kept until the owner confirms the board's own
- *  two-finger zoom. */
+ *  BOARD_ZOOM_STEP from the last pose, or `reset` to BOARD_START_POSE. Only on a board before Palette 0.67 (Fred
+ *  2026-12-21: on 0.67 two fingers zoom and a hold resets on the board itself: BOARD_FW_FEATURES holdReset). */
 export const PREVIEW_ZOOM_ACTION = 'preview.zoom';
 export const PREVIEW_ZOOM_BUTTONS = Object.freeze([
   Object.freeze({ id: 'preview3d.in', label: 'Zoom +', zoom: 1 }),
@@ -481,7 +501,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
     if (was === 'linked' && status.state === 'lost') startHideGrace();
     else if (status.state !== 'lost' && status.state !== 'connecting') endHideGrace(); // linked again, or a real end (off / taken / busy / version): no grace
-    if (status.state === 'linked' && was !== 'linked') { boardRev = null; ON_LINKED[view]?.(); } // a new link: the piece again (keyed: a board that kept it shows it, nothing sent)
+    if (status.state === 'linked' && was !== 'linked') { boardRev = null; boardKey = null; ON_LINKED[view]?.(); } // a new link: the piece again (keyed: a board that kept it shows it, nothing sent)
     if (status.state !== 'linked') { releaseHeldModifiers(); strokes.cancel(); } // the board can no longer let go of a held Alt / Shift or a finger
     syncHide(); // (Settings' and the header's connect controls are redrawn by the client itself on each state)
     syncSwap();
@@ -496,6 +516,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   // ---- the preview page: the board draws the piece itself (its 'model' widget) ----
   // the preview's geometry the board holds (its geometryRev; null: none since the link), the piece's `solid` and `color`
   let boardRev = null, meshTimer = 0, pieceSolid = null, pieceColor = null;
+  /** The content key of the coloured piece the board holds (a 0.67 board: a paint change is a new key; null: none). */
+  let boardKey = null;
   /** The board's pose for this session (its own pose events; Zoom + / - and Reset build on it). Never the app's camera. */
   let boardPose = { ...BOARD_START_POSE };
   /** The preview built new geometry (its hook, set while the board shows the piece): after the quiet time, the piece to
@@ -515,15 +537,19 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   function sendMesh() {
     if (!feeding || link.state !== 'linked') return;
     syncColour();
-    const rev = preview?.geometryRev;
-    if (boardRev === rev) return;
+    const rev = preview?.geometryRev, coloured = boardHas(link.device, 'faceColours');
+    if (!coloured && boardRev === rev) return; // full colour: a drape change (same geometry) may be a new piece too
     let mesh = null;
-    try { mesh = preview?.boardMesh?.(); } catch (e) { console.warn('[esp-panel] board mesh failed', e); }
+    try { mesh = coloured ? preview?.boardMesh?.({ colours: true }) : preview?.boardMesh?.(); } catch (e) { console.warn('[esp-panel] board mesh failed', e); }
     if (!mesh) return;
-    boardRev = rev;
+    const faces = coloured ? mesh.faces ?? null : null;
+    const key = boardMeshKey(mesh.positions, mesh.indices, faces);
+    if (coloured && boardRev === rev && boardKey === key) return;
+    boardRev = rev; boardKey = key;
     if (mesh.closed !== pieceSolid) { pieceSolid = mesh.closed; link.refresh?.(); }
-    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }, { key: boardMeshKey(mesh.positions, mesh.indices) }))
-      .then((r) => { if (!r && boardRev === rev) boardRev = null; }, (e) => { console.warn('[esp-panel] board mesh send failed', e); if (boardRev === rev) boardRev = null; });
+    const again = () => { if (boardRev === rev) boardRev = null; if (boardKey === key) boardKey = null; };
+    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }, faces ? { key, colors: faces.colors, faceColor: faces.faceColor } : { key }))
+      .then((r) => { if (!r) again(); }, (e) => { console.warn('[esp-panel] board mesh send failed', e); again(); });
   }
   /** The piece's colour now: a new one goes to the board's model widget (link.set) and into the next layouts. */
   function syncColour() {
@@ -536,11 +562,20 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** The board moved the piece (a 'pose' event: at most 10 a second, a `final` on release): kept. On release it also
    *  goes into the client's values, so a later layout's values bring the board's own view back, not an older one. */
   function onPose(ev) {
+    if (ev?.kind === 'hold') { onHoldReset(); return; }
     if (ev?.kind !== 'pose') return;
     const next = {};
     for (const k of Object.keys(BOARD_START_POSE)) next[k] = Number.isFinite(ev[k]) ? ev[k] : boardPose[k];
     boardPose = next;
     if (ev.final) link.set({ [PREVIEW_MODEL_ID]: { ...boardPose } });
+  }
+  /** A hold on the model (a Palette 0.67 board): the board put the layout item's pose -- BOARD_START_POSE -- back by
+   *  itself and sent it as a final pose just before; the app's record is the start pose. Sent again only when the record
+   *  was not that already (the pose was lost), so the client's values bring the start pose back after a layout too. */
+  function onHoldReset() {
+    const was = boardPose;
+    boardPose = { ...BOARD_START_POSE };
+    if (Object.keys(BOARD_START_POSE).some((k) => was[k] !== BOARD_START_POSE[k])) link.set({ [PREVIEW_MODEL_ID]: { ...boardPose } });
   }
   /** The app moves the board's view: the pose kept, and set on the board. */
   function setPose(pose) {
@@ -668,13 +703,19 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   const sectionControlsOf = (key) => { const p = panelOf(key); return p ? sectionItems(p, key, ov()) : []; };
   /** The 3D view: the board's own 'model' widget (one finger turns the piece, two zoom it; its pose events) in the pose
    *  kept now, `solid` once the piece is known (absent: the board's default, true), and the zoom row under it, sized so
-   *  the page needs no scroll (a 'row' Back above it: `withBack`; the board's tab strip: `tabs`). */
-  const view3dItems = (withBack, tabs = false) => [
-    { type: 'model', id: PREVIEW_MODEL_ID, action: PREVIEW_POSE_ACTION, ...boardPose, ...(pieceSolid === null ? {} : { solid: pieceSolid }),
+   *  the page needs no scroll (a 'row' Back above it: `withBack`; the board's tab strip: `tabs`). A Palette 0.67 board
+   *  (holdReset): the model alone -- `fill` (the whole page) when nothing else is on it, else the height less the Back --
+   *  in BOARD_START_POSE, where its hold puts the view back (the item's pose is the board's reset pose: the pose now goes
+   *  as a value, link.set, which the client sends again after each layout). */
+  const view3dItems = (withBack, tabs = false) => {
+    const holdReset = boardHas(link.device, 'holdReset');
+    const model = { type: 'model', id: PREVIEW_MODEL_ID, action: PREVIEW_POSE_ACTION, ...(holdReset ? BOARD_START_POSE : boardPose), ...(pieceSolid === null ? {} : { solid: pieceSolid }),
       ...(pieceColor === null ? {} : { color: pieceColor }),
-      height: previewImageHeight(link.device?.screen?.h ?? 320, { tabs, backRow: !!withBack, zoomSize: previewZoomSize(link.device) }) },
-    { type: 'row', size: previewZoomSize(link.device), items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) },
-  ];
+      ...(holdReset && !withBack ? { fill: true }
+        : { height: previewImageHeight(link.device?.screen?.h ?? 320, { tabs, backRow: !!withBack, zoomSize: holdReset ? null : previewZoomSize(link.device) }) }) };
+    if (holdReset) return [model];
+    return [model, { type: 'row', size: previewZoomSize(link.device), items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) }];
+  };
   /** The 2D editor's settings panel now (EDITOR_TABS panelId of its tab): the content types' Panels tab reaches it. */
   const editorPanelEl = () => doc.getElementById(EDITOR_TABS.find((t) => t.id === getEditorTab())?.panelId);
   /** The menu as the content types' Panels tab: no Home (Actions is a type) and no 3D view (a type too). */

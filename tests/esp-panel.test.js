@@ -23,7 +23,7 @@ import {
 import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS,
   PREVIEW_ZOOM_ACTION, PREVIEW_ZOOM_BUTTONS, PREVIEW_POSE_ACTION, BOARD_START_POSE, BOARD_ZOOM_STEP,
-  PREVIEW_ZOOM_SIZES, ESP_PANEL_CONNECT, ESP_CLOUD_CODE_PROMPT,
+  PREVIEW_ZOOM_SIZES, ESP_PANEL_CONNECT, ESP_CLOUD_CODE_PROMPT, previewImageHeight, BOARD_FW_FEATURES, fwAtLeast,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { boardMeshKey } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-mesh.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
@@ -593,6 +593,128 @@ describe('the preview on the board: the board draws the piece itself (its model 
   });
 });
 
+describe('Palette 0.67 boards (esp32-lab 9f38eff): full colour and the board\'s own hold-reset', () => {
+  const hello = (fw, sizes = ['xxsmall', 'xsmall', 'small', 'normal', 'large']) => ({ t: 'hello', device: { name: 'ESP Panel', fw }, screen: { w: 240, h: 320 }, sizes });
+  const fakeLink = (fw) => ({
+    state: 'linked', device: hello(fw), image: vi.fn(), model: vi.fn(async () => ({ t: 'meshed' })), set: vi.fn(), refresh: vi.fn(),
+    placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(),
+    pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })), connectControl: () => ({ remove: vi.fn() }),
+  });
+  /** A preview with two triangles; `faces` = what boardMesh({ colours: true }) gives now (TerrainPreview: boardFaceColours). */
+  const colouredPreview = () => {
+    const p = { hook: null, geometryRev: 0, faces: { colors: ['#a5432e', '#d4b896'], faceColor: Uint8Array.from([0, 1]) } };
+    p.setOnGeometry = vi.fn((fn) => { p.hook = fn; });
+    p.boardMesh = vi.fn((o) => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]), indices: new Uint32Array([0, 1, 2, 2, 1, 3]), closed: false, triangles: 2,
+      ...(o?.colours ? { faces: p.faces } : {}) }));
+    p.boardColour = vi.fn(() => '#a5432e');
+    return p;
+  };
+  const linked = (fw) => {
+    vi.useFakeTimers();
+    const preview = colouredPreview(), link = fakeLink(fw);
+    let adapter = null;
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
+    startEspPanel({ preview, container: $('espPanelSettings'), mount: (_p, a) => { adapter = a; return link; } });
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    const run = (action, ev) => adapter.run(action, ev);
+    const items = () => link.pushContext.mock.calls[0][0].panels[0].items();
+    return { preview, link, run, items };
+  };
+
+  it('the features are declared by firmware; the version compares number by number (the hello\'s device.fw)', () => {
+    expect(BOARD_FW_FEATURES).toEqual({ faceColours: '0.67', holdReset: '0.67' });
+    expect([fwAtLeast('0.67', '0.67'), fwAtLeast('0.70', '0.67'), fwAtLeast('1.0', '0.67'), fwAtLeast('0.66', '0.67'), fwAtLeast('0.7', '0.67'), fwAtLeast(undefined, '0.67')])
+      .toEqual([true, true, true, false, false, false]); // '0.7': 7 < 67, number by number, as the client's own fwAtLeast reads it
+  });
+
+  it('fw 0.67: the piece goes with colors + faceColor (one index a triangle, <= 256 colours) and a key that holds them', () => {
+    const { preview, link } = linked('0.67');
+    expect(link.model).toHaveBeenCalledTimes(1);
+    expect(preview.boardMesh).toHaveBeenLastCalledWith({ colours: true });
+    const [id, mesh, opts] = link.model.mock.calls[0];
+    expect(id).toBe(PREVIEW_MODEL_ID);
+    expect(opts.colors).toEqual(['#a5432e', '#d4b896']);
+    expect(opts.faceColor).toBeInstanceOf(Uint8Array);
+    expect(opts.faceColor.length).toBe(mesh.indices.length / 3);
+    expect(opts.key).toBe(boardMeshKey(mesh.positions, mesh.indices, preview.faces));
+    expect(opts.key).not.toBe(boardMeshKey(mesh.positions, mesh.indices));
+    expect(opts.key).toMatch(/^c1\./);
+  });
+
+  it('fw 0.65: exactly as before -- the key alone, no colours asked of the preview, the one colour on the widget', () => {
+    const { preview, link, items } = linked('0.65');
+    expect(preview.boardMesh).toHaveBeenCalledWith();
+    const [, mesh, opts] = link.model.mock.calls[0];
+    expect(opts).toEqual({ key: boardMeshKey(mesh.positions, mesh.indices) });
+    expect(link.set).toHaveBeenCalledWith({ piece: { color: '#a5432e' } });
+    expect(items()[0].color).toBe('#a5432e');
+  });
+
+  it('fw 0.67: a paint change (the drape hook, the same geometry) with new colours sends the piece again under a new key; the same colours send nothing', () => {
+    const { preview, link } = linked('0.67');
+    const first = link.model.mock.calls[0][2].key;
+    preview.hook();
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    expect(link.model).toHaveBeenCalledTimes(1);
+    preview.faces = { colors: ['#a5432e', '#2e6da5'], faceColor: Uint8Array.from([0, 1]) };
+    preview.hook();
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    expect(link.model).toHaveBeenCalledTimes(2);
+    const second = link.model.mock.calls[1][2];
+    expect(second.colors).toEqual(['#a5432e', '#2e6da5']);
+    expect(second.key).not.toBe(first);
+    // one face's colour index changed, the palette the same: a new key too
+    preview.faces = { colors: ['#a5432e', '#2e6da5'], faceColor: Uint8Array.from([1, 1]) };
+    preview.hook();
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    expect(link.model).toHaveBeenCalledTimes(3);
+    expect(link.model.mock.calls[2][2].key).not.toBe(second.key);
+  });
+
+  it('fw 0.67: no zoom row -- the model alone fills the Preview page, in the START pose; fw 0.65: the row as before', () => {
+    const now = linked('0.67').items();
+    expect(now).toEqual([{ type: 'model', id: PREVIEW_MODEL_ID, action: PREVIEW_POSE_ACTION, ...BOARD_START_POSE, solid: false, color: '#a5432e', fill: true }]);
+    stopEspPanel();
+    const old = linked('0.65').items();
+    expect(old).toHaveLength(2);
+    expect(old[0]).toEqual({ type: 'model', id: PREVIEW_MODEL_ID, action: PREVIEW_POSE_ACTION, ...BOARD_START_POSE, solid: false, color: '#a5432e', height: 249 });
+    expect(old[1]).toEqual({ type: 'row', size: 'xsmall', items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) });
+    // with a Back row above it (the menu's 3D view) the model takes the height less the Back, no zoom row
+    expect(previewImageHeight(320, { backRow: true, zoomSize: null })).toBe(320 - 26 - 8 - 4 - 48);
+    expect(previewImageHeight(320, { backRow: true, zoomSize: 'xsmall' })).toBe(320 - 26 - 8 - 4 - 33 - 48);
+  });
+
+  it('fw 0.67: the layout item keeps the START pose (the board\'s hold resets to it) while the board\'s own pose rides in the values', () => {
+    const { link, run, items } = linked('0.67');
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
+    expect(link.set).toHaveBeenLastCalledWith({ piece: { yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5 } }); // the client's values: sent again after each layout
+    expect(items()[0]).toMatchObject(BOARD_START_POSE);
+    stopEspPanel();
+    // a 0.65 board has no hold: its item follows the board's pose, as before
+    const old = linked('0.65');
+    old.run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
+    expect(old.items()[0]).toMatchObject({ yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5 });
+  });
+
+  it('a hold on the model: the app\'s pose record goes back to the start pose (sent only when the board\'s final pose did not say so)', () => {
+    const { link, run } = linked('0.67');
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
+    // the board resets itself: its final pose (the item's), then the hold event
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', ...BOARD_START_POSE, final: true });
+    const n = link.set.mock.calls.length;
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'hold' });
+    expect(link.set.mock.calls.length).toBe(n);
+    expect(link.set).toHaveBeenLastCalledWith({ piece: { ...BOARD_START_POSE } });
+    // the pose lost on the way: the hold alone sets the record (and the values) to the start pose
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 10, pitch: 3, zoom: 1.5, x: 0, y: 0, final: true });
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'hold' });
+    expect(link.set).toHaveBeenLastCalledWith({ piece: { ...BOARD_START_POSE } });
+    // and the record is what later steps build on: a 0.65-style zoom step from it (the action still runs if sent)
+    run(PREVIEW_ZOOM_ACTION, { id: 'preview3d.in', kind: 'tap' });
+    expect(link.set).toHaveBeenLastCalledWith({ piece: { ...BOARD_START_POSE, zoom: BOARD_START_POSE.zoom * BOARD_ZOOM_STEP } });
+  });
+});
+
 describe('Settings > Connect ESP panel', () => {
   it('the switch is declared in the Settings markup, its box empty until on; then the client\'s connect control (esp32-lab 7a1ed27), our words', async () => {
     expect($('espPanelEnabled').type).toBe('checkbox');
@@ -711,9 +833,9 @@ describe('the cloud link (Palette 0.64, SPEC 8.4): an https page with no Bluetoo
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 8b7fb6d, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 9f38eff, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **8b7fb6d**');
+    expect(readme).toContain('`espPanel.js` at commit **9f38eff**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');

@@ -286,8 +286,9 @@ export async function thumbToRgba4444(src, size = 32, assetBase) {
 // viewer; it fits 1.44 wide x 2 tall, +-16000 = 1 unit), at most `target` triangles (corners merged on a
 // grid, averaged, when it has more), in the order the board draws fastest (triangles along a Z curve of
 // their centres, corners numbered as first met: neighbours together in its memory, ~10 % on 88k).
-// Returns {v: Int16Array (x y z a corner), t: Uint16Array | Uint32Array (3 a triangle), nv, nt}.
-export function meshLevel(positions, indices, target = Infinity) {
+// Returns {v: Int16Array (x y z a corner), t: Uint16Array | Uint32Array (3 a triangle), nv, nt}, and c: Uint8Array
+// (a colour index a triangle) when faceColor gives one for each triangle of the input (0.67).
+export function meshLevel(positions, indices, target = Infinity, faceColor = null) {
   const P = positions, nP = Math.floor(P.length / 3);
   const I = indices ?? Uint32Array.from({ length: nP - nP % 3 }, (_, i) => i);
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -296,7 +297,7 @@ export function meshLevel(positions, indices, target = Infinity) {
   const sc = 16000 / Math.max((hi[0] - lo[0]) / 1.44, (hi[1] - lo[1]) / 2, 1e-9);
   const q = (c, k) => Math.max(-32767, Math.min(32767, Math.round((c - ctr[k]) * sc)));
   const merge = (cells) => {  // corners on a grid of `cells` along the longest side (Infinity: the same quantized corner); flat and twice-met triangles go
-    const map = new Map(), sum = [], tris = [], seen = new Set();
+    const map = new Map(), sum = [], tris = [], seen = new Set(), src = [];
     const at = (vi) => {
       const x = P[vi * 3], y = P[vi * 3 + 1], z = P[vi * 3 + 2];
       const key = cells === Infinity ? ((q(x, 0) + 32768) * 65536 + q(y, 1) + 32768) * 65536 + q(z, 2) + 32768 : (Math.floor((x - lo[0]) / size * cells) * 8192 + Math.floor((y - lo[1]) / size * cells)) * 8192 + Math.floor((z - lo[2]) / size * cells);
@@ -311,9 +312,9 @@ export function meshLevel(positions, indices, target = Infinity) {
       if (a === b || b === c || a === c) continue;
       const s3 = [a, b, c].sort((u, w) => u - w), key = (s3[0] * 4194304 + s3[1]) * 4194304 + s3[2];
       if (cells !== Infinity) { if (seen.has(key)) continue; seen.add(key); }
-      tris.push(a, b, c);
+      tris.push(a, b, c); src.push(i / 3);
     }
-    return { sum, tris };
+    return { sum, tris, src };
   };
   let m = merge(Infinity);
   if (m.tris.length / 3 > target) {  // the grid that gives at most `target` triangles
@@ -334,7 +335,9 @@ export function meshLevel(positions, indices, target = Infinity) {
   const renum = new Int32Array(nv0).fill(-1), v = [], T = new (nv0 <= 65536 ? Uint16Array : Uint32Array)(nt * 3);
   let nv = 0;
   order.forEach((ti, j) => { for (let k = 0; k < 3; k++) { const o = m.tris[ti * 3 + k]; if (renum[o] < 0) { renum[o] = nv++; v.push(V[o * 3], V[o * 3 + 1], V[o * 3 + 2]); } T[j * 3 + k] = renum[o]; } });
-  return { v: Int16Array.from(v), t: T, nv, nt };
+  const out = { v: Int16Array.from(v), t: T, nv, nt };
+  if (faceColor) { out.c = new Uint8Array(nt); order.forEach((ti, j) => { out.c[j] = faceColor[m.src[ti]] ?? 0; }); }
+  return out;
 }
 
 export function createPanelLink(opts) {
@@ -495,21 +498,26 @@ export function createPanelLink(opts) {
     }
     const full = o.full ?? Infinity, light = Math.min(o.light ?? 5000, full);  // Fred (0.63): the whole piece, Bluetooth too
     const P = mesh.positions ?? mesh.position ?? mesh, I = mesh.indices ?? mesh.index ?? null;
-    const levels = [['light', meshLevel(P, I, light)]];
-    const f = meshLevel(P, I, full);
+    // colours (0.67): o.colors (or mesh.colors), up to 256 '#rrggbb' (or 0xrrggbb), and o.faceColor (or
+    // mesh.faceColor), one index into them for each triangle of the input. Put them in the key too.
+    const colors = o.colors ?? mesh.colors ?? null, FC = colors ? (o.faceColor ?? mesh.faceColor ?? null) : null;
+    const pal = colors && FC ? colors.slice(0, 256).map((c) => { const n = typeof c === 'number' ? c : parseInt(String(c).replace('#', ''), 16) || 0; return ((n >> 19 & 31) << 11) | ((n >> 10 & 63) << 5) | (n >> 3 & 31); }) : null;
+    const levels = [['light', meshLevel(P, I, light, pal ? FC : null)]];
+    const f = meshLevel(P, I, full, pal ? FC : null);
     if (f.nt > levels[0][1].nt) levels.push(['full', f]); else levels[0][0] = 'full';  // small: one level does
     const max = device?.max ?? 15360, step = Math.floor((max - 160 - id.length) * 3 / 4 / 3) * 3;
     let last = null;
     for (const [level, L] of levels) {
-      const bytes = new Uint8Array(L.v.byteLength + L.t.byteLength);
+      const bytes = new Uint8Array(L.v.byteLength + L.t.byteLength + (L.c ? L.c.length : 0));
       bytes.set(new Uint8Array(L.v.buffer, L.v.byteOffset, L.v.byteLength), 0);
       bytes.set(new Uint8Array(L.t.buffer, L.t.byteOffset, L.t.byteLength), L.v.byteLength);
+      if (L.c) bytes.set(L.c, L.v.byteLength + L.t.byteLength);
       const done = new Promise((resolve) => meshWait.set(`${id}:${level}`, resolve));
       for (let i = 0; i < bytes.length; i += step) {
         if (modelTok.get(id) !== tok || state !== 'linked') { meshWait.get(`${id}:${level}`)?.(null); return null; }
         let bin = ''; const part = bytes.subarray(i, i + step);
         for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
-        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(key ? { key } : {}) } : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(key ? { key } : {}), ...(L.c ? { fc: true, pal } : {}) } : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
       }
       last = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 60000))]);
       meshWait.delete(`${id}:${level}`);

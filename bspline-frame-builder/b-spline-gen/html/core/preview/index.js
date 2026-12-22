@@ -12,10 +12,12 @@
  *   getSnapshot(w,h)         — PNG data URL of the current scene
  *   goHome()                 — reset orbit to home isometric view
  *   fitToBoard()             — the whole board in the canvas's current size again, the angle kept (refit)
- *   boardMesh()              — the ESP board's own 3D piece (board-mesh.js): the drawn terrain + frame meshes
- *                              merged in the board's frame, for its 'model' widget (no picture, no new mesh)
+ *   boardMesh({colours})     — the ESP board's own 3D piece (board-mesh.js): the drawn terrain + frame meshes
+ *                              merged in the board's frame, for its 'model' widget (no picture, no new mesh);
+ *                              with colours: true also `faces` (boardFaceColours: a colour a triangle, Palette 0.67)
  *   setOnGeometry(fn)        — fn() after each geometry change (update(), refreshFrame()): the board's mesh again;
- *                              also after a drape change (setDrapeTexture): the board's piece colour (boardColour)
+ *                              also after a drape change (setDrapeTexture): the board's piece colour (boardColour),
+ *                              and on a 0.67 board its per-face colours
  *   animateTo(theta,phi)     — orbit to a specific heading (ViewCube)
  *   setGroundGridVisible(v)  — toggle the reference grid
  *   buildDrapeTexture(svg,w,h) — SE11: rasterize a drape SVG string (see
@@ -47,7 +49,7 @@ import { LeaderLineOverlay } from './leader-lines.js';
 import { applyFrameToPanel, frameLoopsWorld, pointInPolygon } from './frame-mesh.js';
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
-import { boardMeshParts, mergeBoardMesh, boardPieceColour } from './board-mesh.js';
+import { boardMeshParts, mergeBoardMesh, boardPieceColour, boardFaceColours, BOARD_DRAPED_PARTS } from './board-mesh.js';
 import { SculptController } from './sculpt-controller.js';
 import { StlGizmoController, StlGizmoThreeView } from './stl-gizmo.js';
 import { CROP_PREVIEW_LOOK } from '../stl/crop.js';
@@ -674,18 +676,31 @@ export class TerrainPreview {
   /** The geometry's change count (each update() and refreshFrame()). */
   get geometryRev() { return this._geometryRev; }
   /** The ESP board's 3D piece: the drawn terrain (its trimmed index) and the frame's meshes (board-mesh.js
-   *  BOARD_MESH_PARTS) merged in the board's frame, { positions, indices, closed, roll, ... }; null before a build. */
-  boardMesh() { return mergeBoardMesh(boardMeshParts(this._mesh, this._frameMeshes)); }
+   *  BOARD_MESH_PARTS) merged in the board's frame, { positions, indices, closed, roll, ... }; null before a build.
+   *  `colours: true` (a Palette 0.67 board): also `faces` = board-mesh.js boardFaceColours over the same parts, the drape
+   *  drawn where this preview draws it -- the terrain whole, or its caps only when 'Colour edges' is off on a solid board
+   *  (_rebuildDrapeMesh), and the parts in BOARD_DRAPED_PARTS (the rim, _applyFrame). */
+  boardMesh({ colours = false } = {}) {
+    const parts = boardMeshParts(this._mesh, this._frameMeshes), mesh = mergeBoardMesh(parts);
+    if (!mesh || !colours) return mesh;
+    const terrainDrape = this._meshIsSolid && !this._colourEdges ? 'caps' : 'all';
+    mesh.faces = boardFaceColours(parts, TerrainPreview.prototype._drapePixels.call(this), (p) => (p === this._mesh ? terrainDrape : BOARD_DRAPED_PARTS[p?.name] ?? 'none'));
+    return mesh;
+  }
+  /** The drape canvas's pixels now ({ pixels: RGBA, width, height }; no drape: pixels null). One read a call. */
+  _drapePixels() {
+    const cv = this._drapeTexture?.image;
+    if (cv && typeof cv.getContext === 'function' && cv.width > 0 && cv.height > 0) {
+      const c = cv.getContext('2d');
+      if (c) return { pixels: c.getImageData(0, 0, cv.width, cv.height).data, width: cv.width, height: cv.height };
+    }
+    return { pixels: null, width: 0, height: 0 };
+  }
   /** The ESP board's piece colour now (board-mesh.js boardPieceColour: the colour that covers the most of the drawn top,
    *  the drape's paint where it covers, else the terrain's own), '#rrggbb'. One read of the drape canvas a call. */
   boardColour() {
-    const g = this._mesh?.geometry, cv = this._drapeTexture?.image;
-    let pixels = null, width = 0, height = 0;
-    if (cv && typeof cv.getContext === 'function' && cv.width > 0 && cv.height > 0) {
-      const c = cv.getContext('2d');
-      if (c) { pixels = c.getImageData(0, 0, cv.width, cv.height).data; width = cv.width; height = cv.height; }
-    }
-    return boardPieceColour({ pixels, width, height, uvs: g?.attributes?.uv?.array, indices: g?.index?.array });
+    const g = this._mesh?.geometry;
+    return boardPieceColour({ ...TerrainPreview.prototype._drapePixels.call(this), uvs: g?.attributes?.uv?.array, indices: g?.index?.array });
   }
 
   /** FB-APP S3 (F7): `fn(widthIn, heightIn) -> frameSolidSpec | null`. */

@@ -10,11 +10,11 @@ import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html
 import { frameSolidSpec } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { applyFrameToPanel } from '../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
 import { buildHeightField, buildTopOnlyMesh } from '../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js';
-import { mergeBoardMesh, boardMeshParts, BOARD_MESH_PARTS, boardMeshKey, boardPieceColour } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-mesh.js';
+import { mergeBoardMesh, boardMeshParts, BOARD_MESH_PARTS, boardMeshKey, boardPieceColour, boardFaceColours, boardPalette, BOARD_FACE_COLOURS, BOARD_DRAPED_PARTS } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-mesh.js';
 import { TERRAIN_BASE_COLOUR } from '../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js';
 import { BRICK_SET_COLOURS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/palette.js';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
-import { FakeTHREE, carvedPanel } from './helpers/drawn-panel.js';
+import { FakeTHREE, carvedPanel, PANEL_COLOUR } from './helpers/drawn-panel.js';
 
 // buildTopOnlyMesh also asks its geometry for bounds and a Lambert material: the shared fake, extended here only
 const THREE = {
@@ -171,5 +171,120 @@ describe('the piece\'s one colour (the model widget\'s color): what covers the m
     TerrainPreview.prototype.setDrapeTexture.call(fake, { image: canvas, dispose() {} });
     expect(heard).toBe(1);
     expect(fake._geometryRev).toBe(3); // the shape is the same: no new piece, only its colour
+  });
+});
+
+describe('per-face colours (Palette 0.67, Fred: "I need full color not just one"): each triangle as the 3D draws it', () => {
+  const W = 64, H = 64;
+  const drape = (fn) => { const px = new Uint8ClampedArray(W * H * 4); for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const v = fn(c, r); if (v) px.set(v, (r * W + c) * 4); } return px; };
+  const RED = [0xa5, 0x43, 0x2e, 255];
+  const hex = (rgb) => `#${rgb.map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+  // the carved panel's terrain material: white x its vertex colours (PANEL_COLOUR, terrain-mesh.js useColours)
+  const PANEL = hex(PANEL_COLOUR.map((x) => Math.round(255 * x)));
+  const framedWithSpec = (id) => {
+    const { mesh, grid } = carvedPanel(7, 9, 71, 91, hills, 0.5);
+    const spec = frameSolidSpec(FRAME_DEFS, normalizeFrameRecord({ templateId: id }), { widthIn: 7, heightIn: 9 });
+    return { mesh, spec, extra: applyFrameToPanel(FakeTHREE, mesh, grid, spec) };
+  };
+  /** The triangles of each part in the merged order: [part, a, b, c] a triangle. */
+  const trianglesOf = (parts) => parts.flatMap((p) => { const I = p.geometry.index.array, out = []; for (let k = 0; k < I.length; k += 3) out.push([p, I[k], I[k + 1], I[k + 2]]); return out; });
+  const uvCentre = (p, a, b, c) => { const U = p.geometry.attributes.uv.array; return [(U[a * 2] + U[b * 2] + U[c * 2]) / 3, (U[a * 2 + 1] + U[b * 2 + 1] + U[c * 2 + 1]) / 3]; };
+
+  it('a framed board with the LEFT HALF of its drape painted: the painted terrain red, the rest its material colour, the bars the frame\'s wood, the walls theirs; one index a triangle', () => {
+    const { mesh, extra, spec } = framedWithSpec('template_1');
+    const parts = boardMeshParts(mesh, extra), merged = mergeBoardMesh(parts);
+    const left = drape((c) => (c < W / 2 ? RED : null));
+    const drapeOf = (p) => (p === mesh ? 'all' : BOARD_DRAPED_PARTS[p.name] ?? 'none');
+    const f = boardFaceColours(parts, { pixels: left, width: W, height: H }, drapeOf);
+    expect(f.faceColor).toBeInstanceOf(Uint8Array);
+    expect(f.faceColor.length).toBe(merged.triangles);
+    expect(f.colors.length).toBeLessThanOrEqual(BOARD_FACE_COLOURS.max);
+    expect(BOARD_FACE_COLOURS.max).toBe(256);
+    expect(f.exact).toBe(true);
+    const tris = trianglesOf(parts), colourOf = (t) => f.colors[f.faceColor[t]];
+    let checked = { red: 0, panel: 0, bars: 0, wall: 0 };
+    tris.forEach(([p, a, b, c], t) => {
+      if (p === mesh || p.name === 'frame-panel-rim') {
+        const [u] = uvCentre(p, a, b, c);
+        if (u < 0.45) { expect(colourOf(t)).toBe('#a5432e'); checked.red++; }
+        else if (u > 0.55) { expect(colourOf(t)).toBe(PANEL); checked.panel++; }
+      } else if (p.name === 'frame-bars') { expect(colourOf(t)).toBe(spec.color.toLowerCase()); checked.bars++; }
+      else if (p.name === 'frame-panel-wall') { expect(colourOf(t)).toBe(PANEL); checked.wall++; } // its flat edge colour: the panel's
+    });
+    expect(Math.min(...Object.values(checked))).toBeGreaterThan(10);
+    expect(spec.color).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(spec.color.toLowerCase()).not.toBe(PANEL);
+    // no drape at all: the terrain is its material colour everywhere
+    const plain = boardFaceColours(parts, {}, drapeOf);
+    expect(new Set(tris.map(([p], t) => (p === mesh ? plain.colors[plain.faceColor[t]] : null)).filter(Boolean))).toEqual(new Set([PANEL]));
+  });
+
+  it('the terrain\'s own walls take the drape only when the preview draws it there ("caps": Colour edges off on a solid board)', () => {
+    const { mesh } = carvedPanel(7, 9, 36, 46, hills, 0.5); // the real buildSolidMesh: caps, then the walls
+    const all = drape(() => RED), parts = [mesh];
+    const tris = trianglesOf(parts), U = mesh.geometry.attributes.uv.array;
+    const isWall = ([, a, b, c]) => Math.abs((U[b * 2] - U[a * 2]) * (U[c * 2 + 1] - U[a * 2 + 1]) - (U[c * 2] - U[a * 2]) * (U[b * 2 + 1] - U[a * 2 + 1])) === 0;
+    const walls = tris.map((t, i) => (isWall(t) ? i : -1)).filter((i) => i >= 0);
+    expect(walls.length).toBeGreaterThan(100);
+    const caps = boardFaceColours(parts, { pixels: all, width: W, height: H }, () => 'caps');
+    const every = boardFaceColours(parts, { pixels: all, width: W, height: H }, () => 'all');
+    for (const t of walls) { expect(caps.colors[caps.faceColor[t]]).toBe(PANEL); expect(every.colors[every.faceColor[t]]).toBe('#a5432e'); }
+    expect(caps.colors[caps.faceColor[0]]).toBe('#a5432e'); // a cap: painted either way
+  });
+
+  it('more than 256 colours: a median cut to 256, deterministic, a painted fill\'s exact colour kept; every index in the palette', () => {
+    const { mesh } = carvedPanel(7, 9, 71, 91, hills, 0.5);
+    // a smooth gradient over the left half (many colours), a flat red fill over the right half
+    const grad = drape((c, r) => (c < W / 2 ? [c * 8, r * 4, (c * r) & 255, 255] : RED));
+    const parts = [mesh];
+    const f = boardFaceColours(parts, { pixels: grad, width: W, height: H }, () => 'all');
+    expect(f.distinct).toBeGreaterThan(256);
+    expect(f.exact).toBe(false);
+    expect(f.colors.length).toBe(256);
+    expect(f.colors).toContain('#a5432e');
+    expect(Math.max(...f.faceColor)).toBeLessThan(256);
+    const g = boardFaceColours(parts, { pixels: grad, width: W, height: H }, () => 'all');
+    expect(g.colors).toEqual(f.colors);
+    expect(Array.from(g.faceColor)).toEqual(Array.from(f.faceColor));
+    // the palette's own rule on a known set: <= 256 exact (heaviest first), else 256 boxes each holding its heaviest
+    const w = new Map([[0x112233, 1], [0x445566, 3]]);
+    expect(boardPalette(w).colors).toEqual([0x445566, 0x112233]);
+    const many = new Map(Array.from({ length: 1000 }, (_, i) => [i * 4099 & 0xffffff, 1 + (i % 7)]));
+    const p = boardPalette(many);
+    expect(p.colors.length).toBe(256);
+    for (const rgb of many.keys()) expect(p.indexOf.get(rgb)).toBeLessThan(256);
+    for (const c of p.colors) expect(many.has(c)).toBe(true); // a real colour of the piece, never a blend
+  });
+
+  it('the coloured key: colours change it (palette or a face\'s index); the same colours give the same key; no colours = the 0.65 key', () => {
+    const { mesh, extra } = framedWithSpec('template_2');
+    const parts = boardMeshParts(mesh, extra), m = mergeBoardMesh(parts);
+    const f = boardFaceColours(parts, { pixels: drape((c) => (c < 20 ? RED : null)), width: W, height: H }, (p) => (p === mesh ? 'all' : 'none'));
+    const plainKey = boardMeshKey(m.positions, m.indices);
+    expect(plainKey).toMatch(/^b1\./);
+    expect(boardMeshKey(m.positions, m.indices, null)).toBe(plainKey);
+    const key = boardMeshKey(m.positions, m.indices, f);
+    expect(key).toMatch(/^c1\.\d+\.\d+\.[0-9a-f]{16}$/);
+    expect(key.length).toBeLessThanOrEqual(64);
+    expect(boardMeshKey(m.positions, m.indices, { colors: f.colors.slice(), faceColor: f.faceColor.slice() })).toBe(key);
+    const fc = f.faceColor.slice(); fc[fc.length >> 1] = (fc[fc.length >> 1] + 1) % f.colors.length;
+    expect(boardMeshKey(m.positions, m.indices, { colors: f.colors, faceColor: fc })).not.toBe(key);
+    const cols = f.colors.slice(); cols[0] = cols[0] === '#000000' ? '#000001' : '#000000';
+    expect(boardMeshKey(m.positions, m.indices, { colors: cols, faceColor: f.faceColor })).not.toBe(key);
+  });
+
+  it('TerrainPreview.boardMesh({ colours: true }): faces from its own drape canvas, the terrain in caps mode when Colour edges is off on a solid board', () => {
+    const { mesh, extra } = framedWithSpec('template_1');
+    const red = drape(() => RED);
+    const canvas = { width: W, height: H, getContext: () => ({ getImageData: () => ({ data: red }) }) };
+    const fake = { _mesh: mesh, _frameMeshes: extra, _drapeTexture: { image: canvas }, _meshIsSolid: true, _colourEdges: false };
+    const m = TerrainPreview.prototype.boardMesh.call(fake, { colours: true });
+    expect(m.faces.faceColor.length).toBe(m.triangles);
+    const tris = trianglesOf(boardMeshParts(mesh, extra));
+    const at = (name) => tris.findIndex(([p]) => (name ? p.name === name : p === mesh));
+    expect(m.faces.colors[m.faces.faceColor[at(null)]]).toBe('#a5432e'); // the terrain's top
+    expect(m.faces.colors[m.faces.faceColor[at('frame-panel-rim')]]).toBe('#a5432e'); // the rim shows the drape always
+    expect(m.faces.colors[m.faces.faceColor[at('frame-panel-wall')]]).toBe(PANEL); // the walls: no drape on them
+    expect(TerrainPreview.prototype.boardMesh.call(fake).faces).toBeUndefined(); // a 0.65 board: no colours worked out
   });
 });
