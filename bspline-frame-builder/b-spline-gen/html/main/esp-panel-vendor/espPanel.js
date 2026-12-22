@@ -796,7 +796,8 @@ export function createPanelLink(opts) {
     // 128k in, 27k out, ~4 % of pixels a shade off); the zoom level keeps the same pixels at its zoom, so finer
     const box = modelBox.get(id) ?? [240, 280], pxUnit = Math.min(box[0] / 1.44, box[1] / 2) * 0.96, errPx = o.errorPx ?? 1;
     src.errPx = errPx;
-    const cut = (t, k) => { const lt = want[k][0] === 'light', r = cutter.level(id, sent ? null : { P, I, FC: FCx, mask: lightMask }, t, chunk16, lt ? 0 : errPx / pxUnit, lt, want[k][2] === 'sketch'); sent = true; return r; };
+    // the sketch takes the whole piece, not lightMask's part: a grid that coarse breaks a relief's face into pieces
+    const cut = (t, k) => { const lt = want[k][0] === 'light', sk = want[k][2] === 'sketch', r = cutter.level(id, sent ? null : { P, I, FC: FCx, mask: lightMask }, t, chunk16, lt ? 0 : errPx / pxUnit, lt && !sk, sk); sent = true; return r; };
     let next = cut(want[0][1], 0), prev = null, last = null;
     for (let k = 0; k < want.length; k++) {
       let L;
