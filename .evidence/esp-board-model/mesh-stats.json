@@ -1,0 +1,215 @@
+{
+ "pageErrors": [],
+ "boards": {
+  "terrain": {
+   "triangles": 128112,
+   "corners": 92412,
+   "closed": false,
+   "roll": false,
+   "solid": false,
+   "boundsIn": {
+    "min": [
+     -3.25,
+     -4.25,
+     -1
+    ],
+    "max": [
+     3.25,
+     4.25,
+     1.492
+    ]
+   },
+   "levels": {
+    "light": [
+     1879,
+     4946
+    ],
+    "bluetoothFull": [
+     11413,
+     24887
+    ],
+    "wifiFull": [
+     66242,
+     127606
+    ]
+   },
+   "bluetoothFullBytes": 217800,
+   "wifiFullBytes": 1928724,
+   "geometryRev": 4,
+   "pose": {
+    "yaw": -17,
+    "pitch": 12,
+    "zoom": 1,
+    "x": 0,
+    "y": 0
+   },
+   "parts": [
+    {
+     "name": "terrain",
+     "triangles": 82833,
+     "closed": false
+    },
+    {
+     "name": "frame-panel-rim",
+     "triangles": 4355,
+     "closed": false
+    },
+    {
+     "name": "frame-panel-wall",
+     "triangles": 5124,
+     "closed": false
+    },
+    {
+     "name": "frame-bars",
+     "triangles": 35800,
+     "closed": false
+    }
+   ],
+   "meshIsSolid": true,
+   "adaptive": false
+  },
+  "frame_hourglass": {
+   "triangles": 98457,
+   "corners": 91788,
+   "closed": false,
+   "roll": false,
+   "solid": false,
+   "boundsIn": {
+    "min": [
+     -3.25,
+     -4.25,
+     -1
+    ],
+    "max": [
+     3.25,
+     4.25,
+     1.492
+    ]
+   },
+   "levels": {
+    "light": [
+     1830,
+     4721
+    ],
+    "bluetoothFull": [
+     11156,
+     24925
+    ],
+    "wifiFull": [
+     52271,
+     98335
+    ]
+   },
+   "bluetoothFullBytes": 216486,
+   "wifiFullBytes": 903636,
+   "geometryRev": 5,
+   "pose": {
+    "yaw": -17,
+    "pitch": 12,
+    "zoom": 1,
+    "x": 0,
+    "y": 0
+   },
+   "parts": [
+    {
+     "name": "terrain",
+     "triangles": 53925,
+     "closed": false
+    },
+    {
+     "name": "frame-panel-rim",
+     "triangles": 4802,
+     "closed": false
+    },
+    {
+     "name": "frame-panel-wall",
+     "triangles": 4830,
+     "closed": false
+    },
+    {
+     "name": "frame-bars",
+     "triangles": 34900,
+     "closed": false
+    }
+   ],
+   "meshIsSolid": true,
+   "adaptive": false
+  },
+  "brick_wall": {
+   "triangles": 98884,
+   "corners": 91710,
+   "closed": false,
+   "roll": false,
+   "solid": false,
+   "boundsIn": {
+    "min": [
+     -3.25,
+     -4.25,
+     -1
+    ],
+    "max": [
+     3.25,
+     4.25,
+     1.602
+    ]
+   },
+   "levels": {
+    "light": [
+     1714,
+     4745
+    ],
+    "bluetoothFull": [
+     11104,
+     24799
+    ],
+    "wifiFull": [
+     52490,
+     98769
+    ]
+   },
+   "bluetoothFullBytes": 215418,
+   "wifiFullBytes": 907554,
+   "geometryRev": 6,
+   "pose": {
+    "yaw": -17,
+    "pitch": 12,
+    "zoom": 1,
+    "x": 0,
+    "y": 0
+   },
+   "parts": [
+    {
+     "name": "terrain",
+     "triangles": 54366,
+     "closed": false
+    },
+    {
+     "name": "frame-panel-rim",
+     "triangles": 4788,
+     "closed": false
+    },
+    {
+     "name": "frame-panel-wall",
+     "triangles": 4830,
+     "closed": false
+    },
+    {
+     "name": "frame-bars",
+     "triangles": 34900,
+     "closed": false
+    }
+   ],
+   "meshIsSolid": true,
+   "adaptive": false
+  }
+ },
+ "frameSet": "{\"value\":\"template_18\",\"frameMeshes\":[\"frame-panel-rim\",\"frame-panel-wall\",\"frame-bars\"]}",
+ "brickSteps": [
+  "ok",
+  "ok",
+  "ok",
+  "ok",
+  "ok",
+  "ok"
+ ]
+}
