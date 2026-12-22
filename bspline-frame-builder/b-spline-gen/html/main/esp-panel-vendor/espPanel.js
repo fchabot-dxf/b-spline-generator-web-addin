@@ -397,7 +397,7 @@ export function meshSimplify(m, target, faceColor = null, maxErr = Infinity) {
 // err (0.76): stop simplifying once a collapse would move the surface more than this, in board units (half the
 // box's height; the board shows a unit as min(w / 1.44, h / 2) * 0.96 * zoom pixels): below `target` if the shape
 // allows (Fred: "le prisme du cadre pourrait tenir sur 20 ou 30 triangles"); 0, by the count alone
-export function meshLevel(positions, indices, target = Infinity, faceColor = null, frame = null, chunk16 = false, err = 0) {
+export function meshLevel(positions, indices, target = Infinity, faceColor = null, frame = null, chunk16 = false, err = 0, sketch = false) {
   const P = positions, nP = Math.floor(P.length / 3);
   const I = indices ?? Uint32Array.from({ length: nP - nP % 3 }, (_, i) => i);
   const { lo, hi } = frame ?? meshFrame(P, I);
@@ -424,11 +424,21 @@ export function meshLevel(positions, indices, target = Infinity, faceColor = nul
     }
     return { sum, tris, src };
   };
+  // sketch (0.79, Fred: "an even simpler model at first, so there's almost never a no-model screen"): corners on a
+  // coarse grid, the cells fewer until about `target` triangles; a rough shape in tens of milliseconds, where the
+  // edge collapses below took 0.6-2.8 s on B-spline's pieces and stalled near 2 700 triangles
+  if (sketch) {
+    let cells = 24, m = merge(cells);
+    while (m.tris.length / 3 > target * 1.3 && cells > 3) { cells = Math.max(3, Math.floor(cells * Math.sqrt(target / (m.tris.length / 3)))); m = merge(cells); }
+    return pack(m);
+  }
   let m = merge(Infinity);
   // 0.76 (Fred: "il y a des trous dans le cadre", "l'arriere est aussi moins complexe plus lisse"): edge collapses
   // that cost the least shape go first, so flat backs, walls and frame faces keep few triangles and the relief
   // the rest; a collapse that would turn a face over is refused. The grid clustering before it streaked tall walls
   if (m.tris.length / 3 > target || err > 0) m = meshSimplify(m, Math.min(target, m.tris.length / 3), faceColor, err > 0 ? (err * 16000 / sc) ** 2 : Infinity);
+  return pack(m);
+  function pack(m) {
   const nv0 = m.sum.length / 4, V = new Int16Array(nv0 * 3);
   for (let n = 0; n < nv0; n++) for (let k = 0; k < 3; k++) V[n * 3 + k] = q(m.sum[n * 4 + k] / m.sum[n * 4 + 3], k);
   const nt = m.tris.length / 3, spread = (x) => { x = (x | (x << 8)) & 0x00FF00FF; x = (x | (x << 4)) & 0x0F0F0F0F; x = (x | (x << 2)) & 0x33333333; return (x | (x << 1)) & 0x55555555; };
@@ -455,6 +465,7 @@ export function meshLevel(positions, indices, target = Infinity, faceColor = nul
   if (chunked) { chunks.push([nv - base, nt - t0]); out.chunks = chunks; }
   if (faceColor) { out.c = new Uint8Array(nt); order.forEach((ti, j) => { out.c[j] = faceColor[m.src[ti]] ?? 0; }); }
   return out;
+  }
 }
 
 // zoomCut (0.73, moved out 0.75): what one view shows of the piece, half again each way, as a level in the piece's
@@ -506,7 +517,7 @@ onmessage = (e) => {
   try {
     if (q.src) src.set(q.id, { ...q.src, frame: meshFrame(q.src.P, q.src.I), part: q.src.mask ? lightPart(q.src.P, q.src.I, q.src.FC, q.src.mask) : null });
     const s = src.get(q.id);
-    const r = !s ? null : q.op === 'zoom' ? zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx) : q.masked && s.part ? meshLevel(s.P, s.part.I, q.target, s.part.FC, s.frame, q.chunk16, q.err) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16, q.err);
+    const r = !s ? null : q.op === 'zoom' ? zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx) : q.masked && s.part ? meshLevel(s.P, s.part.I, q.target, s.part.FC, s.frame, q.chunk16, q.err, q.sketch) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16, q.err, q.sketch);
     postMessage({ n: q.n, r }, r ? [r.v.buffer, r.t.buffer, ...(r.c ? [r.c.buffer] : [])] : []);
   } catch (err) { postMessage({ n: q.n, err: String(err) }); }
 };`;
@@ -518,10 +529,10 @@ onmessage = (e) => {
   const ask = (q) => new Promise((resolve, reject) => { q.n = ++n; wait.set(q.n, { resolve, reject }); w.postMessage(q); });
   const here = (id, src) => { if (src) local.set(id, { ...src, frame: meshFrame(src.P, src.I), part: src.mask ? lightPart(src.P, src.I, src.FC, src.mask) : null }); return local.get(id); };
   return {
-    async level(id, src, target, chunk16, err = 0, masked = false) {
-      if (w) { try { return await ask({ op: 'level', id, src, target, chunk16, err, masked }); } catch (e) { if (w) throw e; } }
+    async level(id, src, target, chunk16, err = 0, masked = false, sketch = false) {
+      if (w) { try { return await ask({ op: 'level', id, src, target, chunk16, err, masked, sketch }); } catch (e) { if (w) throw e; } }
       const s = here(id, src); await new Promise((r) => setTimeout(r, 0)); if (!s) return null;
-      return masked && s.part ? meshLevel(s.P, s.part.I, target, s.part.FC, s.frame, chunk16, err) : meshLevel(s.P, s.I, target, s.FC, s.frame, chunk16, err);
+      return masked && s.part ? meshLevel(s.P, s.part.I, target, s.part.FC, s.frame, chunk16, err, sketch) : meshLevel(s.P, s.I, target, s.FC, s.frame, chunk16, err, sketch);
     },
     async zoom(id, pose, box, budget, chunk16, errPx = 0) {
       if (w) { try { return await ask({ op: 'zoom', id, pose, box, budget, chunk16, errPx }); } catch (e) { if (w) throw e; } }
@@ -711,6 +722,37 @@ export function createPanelLink(opts) {
   // once, nothing sent ({have: true} in the answer).
   const keptOnBoard = {};
   const fwAtLeast = (v) => { const a = String(device?.device?.fw ?? '0').split('.').map(Number), b = v.split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) { if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0); } return true; };
+  // Install a version over Bluetooth (0.78, SPEC 8.5): bin is the app image (an ArrayBuffer, firmware.bin), with its
+  // sha256 (64 hex) and version. The board asks on its screen first; the person next to it says yes there. Parts of
+  // 16 KB, each answered before the next. Resolves {done: true} (the board restarts into it), or throws (Cancel on
+  // the board, Stop, a link that dropped, a wrong image): the running version stays as it was.
+  let otaWait = null;
+  async function installFirmware(bin, { sha256, version = '', onProgress } = {}) {
+    if (state !== 'linked' || transport?.kind !== 'bluetooth') throw new Error('installing needs the board linked over Bluetooth');
+    if (!fwAtLeast('0.78')) throw new Error('this board installs over Bluetooth from 0.78 on: let it update over Wi-Fi once, or use USB');
+    if (otaWait) throw new Error('an install is on its way');
+    const bytes = new Uint8Array(bin), PART = 16384;
+    const next = (ms) => new Promise((ok, no) => {
+      const t = setTimeout(() => { otaWait = null; no(new Error('the board did not answer')); }, ms);
+      otaWait = (m) => { clearTimeout(t); otaWait = null; if (m.t === 'error') no(new Error(m.msg ?? m.code)); else if (m.no) no(new Error('cancelled on the board')); else ok(m); };
+    });
+    const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+    try {
+      let w = next(120000);  // the person answers on the board: 2 min
+      onProgress?.({ phase: 'asking', got: 0, size: bytes.length });
+      sendNow({ t: 'ota', size: bytes.length, sha256: String(sha256 ?? '').toLowerCase(), version: String(version) });
+      await w;
+      for (let at = 0; at < bytes.length; at += PART) {
+        const end = Math.min(bytes.length, at + PART);
+        w = next(20000);
+        sendNow({ t: 'otapart', data: b64(bytes.subarray(at, end)), more: end < bytes.length });
+        const m = await w;
+        onProgress?.({ phase: m.done ? 'done' : 'sending', got: end, size: bytes.length });
+        if (m.done) return { done: true };
+      }
+      throw new Error('the board did not finish the install');
+    } finally { otaWait = null; }
+  }
   async function model(id, mesh, o = {}) {
     if (state !== 'linked') return null;
     const tok = (modelTok.get(id) ?? 0) + 1; modelTok.set(id, tok);
@@ -741,10 +783,12 @@ export function createPanelLink(opts) {
     const src = { P, I, FC: FCx, pal, key, budget: o.zoomTriangles ?? 30000, busy: true };  // 30 000 from 0.76: ~25 s over Bluetooth (Fred: "Ok")
     modelSrc.set(id, src); zoomTok.set(id, (zoomTok.get(id) ?? 0) + 1);  // a zoom level on its way stops: another piece
     const want = nIn <= light ? [['full', light]] : [['light', light], ['full', full]];
-    // a sketch first (0.76, Fred: "instead of no model there could be a very simple one instantly"): sketch (500)
-    // triangles as the light level, which the board shows at once and swaps for the real light one when that's whole
-    const sketch = o.sketch ?? 500;
-    if (fwAtLeast('0.76') && sketch > 0 && want[0][0] === 'light' && light > sketch * 2) want.unshift(['light', sketch]);
+    // a sketch first (0.76, Fred: "instead of no model there could be a very simple one instantly"): about `sketch`
+    // triangles as the light level, which the board shows at once and swaps for the real light one when that's whole.
+    // From a coarse grid (0.79, Fred: "an even simpler model at first"): 20-50 ms to cut and ~4 KB, where the edge
+    // collapses took 0.6-2.8 s and gave ~2 600 broken triangles (~35 KB, 3 s over Bluetooth) on B-spline's pieces
+    const sketch = o.sketch ?? 300;
+    if (fwAtLeast('0.76') && sketch > 0 && want[0][0] === 'light' && light > sketch * 2) want.unshift(['light', sketch, 'sketch']);
     if (fine > full && nIn > full) want.push(['fine', fine]);
     let sent = false;
     // the full and finer levels stop at errorPx (1) pixel off the input at zoom 1 in the model's box, below their
@@ -752,7 +796,7 @@ export function createPanelLink(opts) {
     // 128k in, 27k out, ~4 % of pixels a shade off); the zoom level keeps the same pixels at its zoom, so finer
     const box = modelBox.get(id) ?? [240, 280], pxUnit = Math.min(box[0] / 1.44, box[1] / 2) * 0.96, errPx = o.errorPx ?? 1;
     src.errPx = errPx;
-    const cut = (t, k) => { const lt = want[k][0] === 'light', r = cutter.level(id, sent ? null : { P, I, FC: FCx, mask: lightMask }, t, chunk16, lt ? 0 : errPx / pxUnit, lt); sent = true; return r; };
+    const cut = (t, k) => { const lt = want[k][0] === 'light', r = cutter.level(id, sent ? null : { P, I, FC: FCx, mask: lightMask }, t, chunk16, lt ? 0 : errPx / pxUnit, lt, want[k][2] === 'sketch'); sent = true; return r; };
     let next = cut(want[0][1], 0), prev = null, last = null;
     for (let k = 0; k < want.length; k++) {
       let L;
@@ -1394,7 +1438,9 @@ export function createPanelLink(opts) {
       case 'page': if (m.id) save('page', m.id); break;
       case 'ping': sendNow({ t: 'pong', n: m.n }); break;
       case 'pong': break;
+      case 'ota': otaWait?.(m); break;
       case 'error':
+        if (m.about === 'ota' || m.about === 'otapart') { otaWait?.(m); break; }
         if ((m.code === 'busy' || m.code === 'taken') && m.for && m.for !== app.id) break; // meant for another app on a shared Bluetooth link
         if (m.code === 'busy' && taking) break; // the "busy" sent on connect, before our take-over hello landed
         if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`, 'info'); }
@@ -1464,6 +1510,7 @@ export function createPanelLink(opts) {
   let cloudTry = 0, cloudFailAt = 0;  // a Bluetooth hello waiting for the cloud code (0.77); when the cloud last failed
   function linkGone(why) {
     clearTimeout(helloTimer); clearTimeout(cloudTry); cloudTry = 0;
+    otaWait?.({ t: 'error', msg: `the link dropped: ${why}` });
     const t = transport;
     transport = null;
     device = null;
@@ -1641,6 +1688,7 @@ export function createPanelLink(opts) {
 
   return {
     connectBluetooth: async () => { save('kind', 'bluetooth'); return connectBluetooth(); },
+    installFirmware,                          // installFirmware(bin, {sha256, version, onProgress}): a version over Bluetooth (0.78)
     connectWebSocket: (url) => { save('kind', 'websocket'); connectWebSocket(url); },
     autoConnect,
     connectCloud: (o = {}) => connectAuto({ ...o, via: 'cloud' }),  // the cloud link: asks for the board's code the first time (o.askCode)
