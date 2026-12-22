@@ -1,0 +1,65 @@
+{
+ "runs": [
+  [
+   "1280x800 1 col",
+   "{\"sidebarW\":260,\"columns\":null,\"starts\":[],\"colBottoms\":{\"0\":954},\"view\":\"1010x764\"}"
+  ],
+  [
+   "1280x800 2 col",
+   "{\"sidebarW\":520,\"columns\":\"2\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":273,\"y\":109}],\"colBottoms\":{\"0\":441,\"250\":616},\"view\":\"750x764\"}"
+  ],
+  [
+   "1280x800 3 col",
+   "{\"sidebarW\":780,\"columns\":\"3\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":273,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":532,\"y\":109}],\"colBottoms\":{\"0\":441,\"250\":336,\"500\":352,\"550\":383},\"view\":\"490x764\"}"
+  ],
+  [
+   "1920x1080 1 col",
+   "{\"sidebarW\":260,\"columns\":null,\"starts\":[],\"colBottoms\":{\"0\":954},\"view\":\"1650x1044\"}"
+  ],
+  [
+   "1920x1080 2 col",
+   "{\"sidebarW\":520,\"columns\":\"2\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":273,\"y\":109}],\"colBottoms\":{\"0\":441,\"250\":616},\"view\":\"1390x1044\"}"
+  ],
+  [
+   "1920x1080 3 col",
+   "{\"sidebarW\":780,\"columns\":\"3\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":273,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":532,\"y\":109}],\"colBottoms\":{\"0\":441,\"250\":336,\"500\":352,\"550\":383},\"view\":\"1130x1044\"}"
+  ],
+  [
+   "1920x1080 4 col",
+   "{\"sidebarW\":1040,\"columns\":\"4\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":273,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":533,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":792,\"y\":109}],\"colBottoms\":{\"0\":441,\"250\":336,\"500\":352,\"550\":134,\"800\":134},\"view\":\"870x1044\"}"
+  ],
+  [
+   "picker 3 col",
+   "{\"buttonX\":544,\"grid\":[544,178,342,174],\"display\":\"grid\",\"allCornersHitGrid\":true,\"hits\":[true,true,true,true,true],\"inViewport\":true}"
+  ],
+  [
+   "fold stock: before",
+   "{\"sidebarW\":780,\"columns\":\"3\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":273,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":532,\"y\":109}],\"colBottoms\":{\"0\":441,\"250\":336,\"500\":352,\"550\":383},\"view\":\"490x764\"}"
+  ],
+  [
+   "fold stock: after",
+   "{\"sidebarW\":780,\"columns\":\"3\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":273,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":532,\"y\":109}],\"colBottoms\":{\"0\":227,\"250\":336,\"500\":352,\"550\":383},\"view\":\"490x764\"}"
+  ],
+  [
+   "sticky 2 col",
+   "{\"scrollTop\":500,\"scrollH\":2000,\"stuck\":[{\"panel\":\"panel-frame\",\"headTop\":91,\"line\":91,\"x\":0},{\"panel\":\"panel-filter\",\"headTop\":91,\"line\":91,\"x\":259}]}"
+  ],
+  [
+   "drag across columns",
+   "{\"columns\":2,\"moved\":\"height:hpmxy1qtwg7\",\"onto\":\"height:hpmxy1qrvp4\",\"before\":[\"thicken\",\"height:hpmxy1qtwg7\",\"height:hpmxy1qt866\",\"height:hpmxy1qsjl5\",\"height:hpmxy1qrvp4\",\"height:hpmxy1qr7v3\",\"height:hpmxy1qqj52\",\"height:hpmxy1qpux1\",\"height:hpmxy1qp5b0\"],\"after\":[\"thicken\",\"height:hpmxy1qt866\",\"height:hpmxy1qsjl5\",\"height:hpmxy1qtwg7\",\"height:hpmxy1qrvp4\",\"height:hpmxy1qr7v3\",\"height:hpmxy1qqj52\",\"height:hpmxy1qpux1\",\"height:hpmxy1qp5b0\"],\"movedIndex\":3,\"ontoIndex\":4}"
+  ],
+  [
+   "esp view hidden 1280x800",
+   "{\"state\":\"linked\",\"attr\":\"view\"} {\"sidebarW\":1280,\"columns\":\"4\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":334,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":653,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":973,\"y\":109}],\"colBottoms\":{\"0\":416,\"300\":336,\"350\":134,\"650\":352,\"950\":134},\"view\":\"gone\"}"
+  ],
+  [
+   "esp view hidden 1920x1080",
+   "{\"state\":\"linked\",\"attr\":\"view\"} {\"sidebarW\":1920,\"columns\":\"4\",\"starts\":[{\"what\":\"sidebar-branch-head\",\"x\":494,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":973,\"y\":109},{\"what\":\"sidebar-branch-head\",\"x\":1453,\"y\":109}],\"colBottoms\":{\"0\":416,\"500\":336,\"950\":316,\"1450\":134},\"view\":\"gone\"}"
+  ],
+  [
+   "phone 390",
+   "{\"sidebarW\":390,\"columns\":null,\"starts\":[],\"colBottoms\":{\"0\":1303},\"view\":\"390x237\"}"
+  ]
+ ],
+ "errors": []
+}
