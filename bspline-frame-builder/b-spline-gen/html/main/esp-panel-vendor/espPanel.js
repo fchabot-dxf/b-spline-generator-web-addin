@@ -327,15 +327,26 @@ export function meshLevel(positions, indices, target = Infinity, faceColor = nul
   let m = merge(Infinity);
   if (m.tris.length / 3 > target) {  // the grid that gives at most `target` triangles: a surface's triangles go about
     // as the cells squared, so each try aims there (0.75, B-spline: the halving search took up to 13 merges a level)
-    let best = null, c = 256;
-    for (let it = 0; it < 6; it++) {
+    // 0.76 (B-spline: a 141x181 board's full level came out at 44 triangles): a grid finer than the mesh's own
+    // merges nothing, so the count stays put; then halve. Keep the tries between the finest that fit and the
+    // coarsest that didn't, and never go below the best seen
+    const n0 = m.tris.length / 3;
+    let best = null, lo = 0, hi = 0, c = 256;
+    for (let it = 0; it < 14; it++) {
       const r = merge(c), n = r.tris.length / 3;
-      if (n <= target && (!best || n > best.tris.length / 3)) best = r;
-      if (n <= target && n >= target * 0.9) break;
-      const next = Math.max(4, Math.min(8192, Math.round(c * Math.sqrt(target / Math.max(1, n)) * (n > target ? 0.97 : 1))));
-      if (next === c) { if (n > target) c = Math.max(4, c - 1); else break; } else c = next;
+      if (n <= target) { if (!best || n > best.tris.length / 3) best = r; lo = Math.max(lo, c); if (n >= target * 0.9) break; }
+      else hi = hi ? Math.min(hi, c) : c;
+      if (lo && hi && hi - lo <= 1) break;
+      let next = n > target && n >= n0 * 0.99 ? Math.floor(c / 2) : Math.round(c * Math.sqrt(target / Math.max(1, n)) * (n > target ? 0.97 : 1));
+      if (hi && next >= hi) next = hi - 1;
+      if (lo && next <= lo) next = lo + 1;
+      if (lo && hi && next >= hi) next = (lo + hi) >> 1;
+      next = Math.max(1, Math.min(8192, next));
+      if (next === c) break;
+      c = next;
     }
-    m = best ?? merge(4);
+    while (!best && c > 1) { c = Math.floor(c / 2); const r = merge(c); if (r.tris.length / 3 <= target) best = r; }
+    m = best ?? m;
   }
   const nv0 = m.sum.length / 4, V = new Int16Array(nv0 * 3);
   for (let n = 0; n < nv0; n++) for (let k = 0; k < 3; k++) V[n * 3 + k] = q(m.sum[n * 4 + k] / m.sum[n * 4 + 3], k);

@@ -4,8 +4,8 @@
   "drawn": {
    "triangles": 128112,
    "colours": 2,
-   "ms": 53,
-   "keyMs": 2.5,
+   "ms": 65,
+   "keyMs": 3.2,
    "closed": false
   },
   "fine": {
@@ -13,53 +13,53 @@
    "colours": 2,
    "faceColor": 128112,
    "closed": false,
-   "atOnceMs": 69,
+   "atOnceMs": 49,
    "atOnceSame": true,
-   "slices": 14,
-   "longestSliceMs": 13.9,
-   "sumSlicesMs": 123,
-   "keyMs": 3.5,
+   "slices": 5,
+   "longestSliceMs": 8.7,
+   "sumSlicesMs": 42,
+   "keyMs": 1.5,
    "key": "c1.92412.384336.20d5cc6d9222ca7c",
    "inputMB": 2.65
   },
   "clientMeshLevelOnFineInput": {
    "light": {
     "triangles": 4946,
-    "ms": 75
+    "ms": 65
    },
    "full": {
-    "triangles": 44,
-    "ms": 235
+    "triangles": 97115,
+    "ms": 263
    },
    "fine": {
     "triangles": 127606,
-    "ms": 63
+    "ms": 42
    }
   },
   "clientMeshLevelOnDrawnPiece": {
    "light": {
     "triangles": 4946,
-    "ms": 67
+    "ms": 71
    },
    "full": {
-    "triangles": 44,
-    "ms": 258
+    "triangles": 97115,
+    "ms": 225
    },
    "fine": {
     "triangles": 127606,
-    "ms": 62
+    "ms": 101
    }
   },
   "heightsStage": {
    "grid": {
     "nx": 141,
     "nz": 181,
-    "ms": 50
+    "ms": 45
    },
    "twiceDensity": {
     "nx": 281,
     "nz": 361,
-    "ms": 31
+    "ms": 19
    }
   },
   "previewMeshTriangles": 82833,
@@ -91,6 +91,17 @@
    "wireBytes": 61345,
    "parts": 1,
    "bluetoothSecondsAt11KBs": 5.4
+  },
+  "full": {
+   "triangles": 97115,
+   "corners": 44364,
+   "ix": 2,
+   "chunks": 0,
+   "colours": 2,
+   "rawBytes": 945989,
+   "wireBytes": 1262648,
+   "parts": 20,
+   "bluetoothSecondsAt11KBs": 112.1
   },
   "fine": {
    "triangles": 127606,
@@ -129,44 +140,49 @@
   }
  },
  "levelsInOrder": [
-  "light 4946 @4439",
-  "fine 127606 @4781",
-  "light 4946 @89549",
-  "fine 127606 @89898",
-  "zoom 31769 @92011"
+  "light 4946 @4481",
+  "full 97115 @4762",
+  "fine 127606 @4816",
+  "light 4946 @8560",
+  "full 97115 @8853",
+  "fine 127606 @8944",
+  "zoom 31769 @11103"
  ],
  "clientTasks": {
   "oneSend": {
-   "triggerAt": 89060,
-   "fineArrivedAt": 89898,
+   "triggerAt": 8141,
+   "fineArrivedAt": 8944,
    "tasksOver50ms": [
     {
-     "at": 89841,
-     "ms": 56
+     "at": 8889,
+     "ms": 55
     }
    ],
    "longest": {
-    "at": 89841,
-    "ms": 56
+    "at": 8889,
+    "ms": 55
    }
   },
   "zoomCut": {
-   "poseAt": 91586,
-   "zoomAt": 92011,
+   "poseAt": 10674,
+   "zoomAt": 11103,
    "tasksOver50ms": [],
    "longest": null
   },
   "levelCutsBeforeEachLight": [
    {
-    "lightAt": 4439,
+    "lightAt": 4481,
     "longestTaskBefore": {
-     "at": 86,
-     "ms": 120
+     "at": 691,
+     "ms": 92
     }
    },
    {
-    "lightAt": 89549,
-    "longestTaskBefore": null
+    "lightAt": 8560,
+    "longestTaskBefore": {
+     "at": 691,
+     "ms": 92
+    }
    }
   ],
   "workers": [
@@ -179,16 +195,20 @@
  },
  "longTasksOver50ms": [
   {
-   "at": 86,
-   "ms": 120
+   "at": 122,
+   "ms": 91
   },
   {
-   "at": 650,
-   "ms": 96
+   "at": 691,
+   "ms": 92
   },
   {
-   "at": 89841,
-   "ms": 56
+   "at": 784,
+   "ms": 76
+  },
+  {
+   "at": 8889,
+   "ms": 55
   }
  ]
 }

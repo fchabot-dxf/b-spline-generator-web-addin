@@ -3,8 +3,8 @@
   "drawn": {
    "triangles": 128112,
    "colours": 2,
-   "ms": 53,
-   "keyMs": 2.5,
+   "ms": 65,
+   "keyMs": 3.2,
    "closed": false
   },
   "fine": {
@@ -12,53 +12,53 @@
    "colours": 2,
    "faceColor": 128112,
    "closed": false,
-   "atOnceMs": 69,
+   "atOnceMs": 49,
    "atOnceSame": true,
-   "slices": 14,
-   "longestSliceMs": 13.9,
-   "sumSlicesMs": 123,
-   "keyMs": 3.5,
+   "slices": 5,
+   "longestSliceMs": 8.7,
+   "sumSlicesMs": 42,
+   "keyMs": 1.5,
    "key": "c1.92412.384336.20d5cc6d9222ca7c",
    "inputMB": 2.65
   },
   "clientMeshLevelOnFineInput": {
    "light": {
     "triangles": 4946,
-    "ms": 75
+    "ms": 65
    },
    "full": {
-    "triangles": 44,
-    "ms": 235
+    "triangles": 97115,
+    "ms": 263
    },
    "fine": {
     "triangles": 127606,
-    "ms": 63
+    "ms": 42
    }
   },
   "clientMeshLevelOnDrawnPiece": {
    "light": {
     "triangles": 4946,
-    "ms": 67
+    "ms": 71
    },
    "full": {
-    "triangles": 44,
-    "ms": 258
+    "triangles": 97115,
+    "ms": 225
    },
    "fine": {
     "triangles": 127606,
-    "ms": 62
+    "ms": 101
    }
   },
   "heightsStage": {
    "grid": {
     "nx": 141,
     "nz": 181,
-    "ms": 50
+    "ms": 45
    },
    "twiceDensity": {
     "nx": 281,
     "nz": 361,
-    "ms": 31
+    "ms": 19
    }
   },
   "previewMeshTriangles": 82833,
@@ -83,8 +83,8 @@
   "drawn": {
    "triangles": 128112,
    "colours": 140,
-   "ms": 72,
-   "keyMs": 1.8,
+   "ms": 78,
+   "keyMs": 2.9,
    "closed": false
   },
   "fine": {
@@ -92,53 +92,53 @@
    "colours": 256,
    "faceColor": 243650,
    "closed": false,
-   "atOnceMs": 256,
+   "atOnceMs": 277,
    "atOnceSame": true,
-   "slices": 37,
-   "longestSliceMs": 20,
-   "sumSlicesMs": 346,
-   "keyMs": 3.4,
+   "slices": 36,
+   "longestSliceMs": 16.2,
+   "sumSlicesMs": 318,
+   "keyMs": 8.8,
    "key": "c1.150181.730950.1cfb07a508e03e76",
    "inputMB": 4.74
   },
   "clientMeshLevelOnFineInput": {
    "light": {
     "triangles": 4978,
-    "ms": 144
+    "ms": 194
    },
    "full": {
     "triangles": 96936,
-    "ms": 298
+    "ms": 330
    },
    "fine": {
     "triangles": 142268,
-    "ms": 123
+    "ms": 175
    }
   },
   "clientMeshLevelOnDrawnPiece": {
    "light": {
     "triangles": 4946,
-    "ms": 76
+    "ms": 109
    },
    "full": {
-    "triangles": 44,
-    "ms": 184
+    "triangles": 97115,
+    "ms": 200
    },
    "fine": {
     "triangles": 127606,
-    "ms": 43
+    "ms": 74
    }
   },
   "heightsStage": {
    "grid": {
     "nx": 141,
     "nz": 181,
-    "ms": 29
+    "ms": 36
    },
    "twiceDensity": {
     "nx": 281,
     "nz": 361,
-    "ms": 20
+    "ms": 25
    }
   },
   "previewMeshTriangles": 82833,
@@ -163,8 +163,8 @@
   "drawn": {
    "triangles": 128540,
    "colours": 47,
-   "ms": 70,
-   "keyMs": 2.3,
+   "ms": 60,
+   "keyMs": 1.6,
    "closed": false
   },
   "fine": {
@@ -172,53 +172,53 @@
    "colours": 68,
    "faceColor": 399998,
    "closed": false,
-   "atOnceMs": 365,
+   "atOnceMs": 429,
    "atOnceSame": true,
-   "slices": 61,
-   "longestSliceMs": 16.5,
-   "sumSlicesMs": 551,
-   "keyMs": 6.2,
+   "slices": 47,
+   "longestSliceMs": 12.5,
+   "sumSlicesMs": 414,
+   "keyMs": 4.5,
    "key": "c1.227998.1199994.e76b83ab629319bc",
    "inputMB": 7.57
   },
   "clientMeshLevelOnFineInput": {
    "light": {
     "triangles": 4953,
-    "ms": 232
+    "ms": 206
    },
    "full": {
     "triangles": 97801,
-    "ms": 363
+    "ms": 412
    },
    "fine": {
     "triangles": 148896,
-    "ms": 433
+    "ms": 468
    }
   },
   "clientMeshLevelOnDrawnPiece": {
    "light": {
     "triangles": 4526,
-    "ms": 92
+    "ms": 95
    },
    "full": {
-    "triangles": 53,
-    "ms": 245
+    "triangles": 96337,
+    "ms": 279
    },
    "fine": {
     "triangles": 128030,
-    "ms": 85
+    "ms": 80
    }
   },
   "heightsStage": {
    "grid": {
     "nx": 141,
     "nz": 181,
-    "ms": 36
+    "ms": 27
    },
    "twiceDensity": {
     "nx": 281,
     "nz": 361,
-    "ms": 24
+    "ms": 16
    }
   },
   "previewMeshTriangles": 83276,
@@ -243,8 +243,8 @@
   "drawn": {
    "triangles": 128540,
    "colours": 47,
-   "ms": 84,
-   "keyMs": 1.5,
+   "ms": 87,
+   "keyMs": 4.3,
    "closed": false
   },
   "fine": {
@@ -252,53 +252,53 @@
    "colours": 68,
    "faceColor": 399998,
    "closed": false,
-   "atOnceMs": 402,
+   "atOnceMs": 453,
    "atOnceSame": true,
-   "slices": 58,
-   "longestSliceMs": 17.5,
-   "sumSlicesMs": 523,
-   "keyMs": 4.3,
+   "slices": 56,
+   "longestSliceMs": 17.7,
+   "sumSlicesMs": 507,
+   "keyMs": 9.6,
    "key": "c1.227998.1199994.e76b83ab629319bc",
    "inputMB": 7.57
   },
   "clientMeshLevelOnFineInput": {
    "light": {
     "triangles": 4953,
-    "ms": 256
+    "ms": 213
    },
    "full": {
     "triangles": 97801,
-    "ms": 454
+    "ms": 372
    },
    "fine": {
     "triangles": 148896,
-    "ms": 397
+    "ms": 394
    }
   },
   "clientMeshLevelOnDrawnPiece": {
    "light": {
     "triangles": 4526,
-    "ms": 102
+    "ms": 92
    },
    "full": {
-    "triangles": 53,
-    "ms": 240
+    "triangles": 96337,
+    "ms": 223
    },
    "fine": {
     "triangles": 128030,
-    "ms": 55
+    "ms": 82
    }
   },
   "heightsStage": {
    "grid": {
     "nx": 141,
     "nz": 181,
-    "ms": 40
+    "ms": 36
    },
    "twiceDensity": {
     "nx": 281,
     "nz": 361,
-    "ms": 21
+    "ms": 18
    }
   },
   "previewMeshTriangles": 83276,
