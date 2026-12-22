@@ -1,30 +1,50 @@
 /**
- * sidebar-layout.js -- F35 item 26: the main sidebar drag-resizes on desktop, and its contents use the room.
+ * sidebar-layout.js -- F35 item 26: the main sidebar drag-resizes on desktop, and its contents use the room; since owner
+ * 2026-12-21 the drag sets its COLUMN COUNT (1 to 4 columns of SIDEBAR_COLUMN_PX, main/multi-column.js).
  *
- * ONE declaration (SIDEBAR_LAYOUT) drives all of it:
+ * TWO declarations drive all of it:
+ *   SIDEBAR_LAYOUT
  *   - the #resizer drag (the shared editor/splitter.js, as the phone splitters in mobile-resizer.js), clamped to
  *     [minPx, maxPx] and always leaving `keepViewportPx` of the 3D view; the width persists per viewer
  *     (localStorage) under `storageKey`;
  *   - button/icon grids gain columns with the width: `cellMinPx` -> --sidebar-cell-min, read by the CSS auto-fill
  *     grids (styles/layout-app.css; .sidebar-desktop scopes them, so phones keep their own layout);
- *   - past `twoColumnPx` (~2x the default) the sections flow into two columns in reading order, a section never
- *     split (.cad-sidebar.sidebar-two-col, styles/layout-app.css).
+ *   SIDEBAR_COLUMNS (main/multi-column.js reads it)
+ *   - the sidebar's sections flow into columns, one more per SIDEBAR_COLUMN_PX of width (up to `maxColumns`); a release
+ *     snaps the drag to exactly 1..4 columns (`snap`); the packing keeps the order and a branch (Board, Surface, Features,
+ *     Output) whole in one column when that wastes no room (`groupSlack`). With the 3D view out of the layout (the ESP
+ *     'view' hide, main/esp-panel-hide.js) the sidebar takes the whole width: as many columns as fit, the same packing.
  * Desktop only: phones (portrait and landscape) keep mobile-resizer.js's own splitters and one column.
- * A tap on the handle cycles the declared `tapSnaps` (default <-> two columns), told by `handleTitle`.
+ * A tap on the handle cycles the column counts that fit (1 -> 2 -> ... -> 1), told by `handleTitle`.
  */
 import { makeSplitter } from '../editor/splitter.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
+import { mountMultiColumn, columnSnaps, settleWidth } from './multi-column.js';
+import { sectionKey } from './sidebar-tabs.js';
+
+/** One sidebar column's width: today's (one-column) sidebar. */
+export const SIDEBAR_COLUMN_PX = 260;
+
+/** DECLARED: the sidebar's columns (main/multi-column.js). */
+export const SIDEBAR_COLUMNS = Object.freeze({
+  columnPx: SIDEBAR_COLUMN_PX,
+  maxColumns: 4,
+  snap: true, // a release settles on whole columns; false = free drag (the owner may prefer it)
+  groupSlack: 0.1, // a branch stays whole in one column when the tallest column grows by at most 10% for it, or still fits on screen
+  containers: '#sidebarPinned, .sidebar-branch, .sidebar-branch-body, .sidebar-group', // boxes the flow enters
+  groups: '#sidebarPinned, .sidebar-branch, .sidebar-group', // a group: its heading + its cards
+  heads: '.sidebar-branch-head, .sidebar-group-head', // a heading never ends a column
+  busy: '.dragging', // a layer card being dragged: no re-pack until the drop
+  keyOf: (el) => el.id || el.dataset.stackKey || el.dataset.stackFixed || el.dataset.branch || sectionKey(el.classList) || el.className,
+});
 
 export const SIDEBAR_LAYOUT = Object.freeze({
-  defaultPx: 260, // = styles/layout-app.css :root --cad-sidebar-width
+  defaultPx: SIDEBAR_COLUMN_PX, // one column; = styles/layout-app.css :root --cad-sidebar-width
   minPx: 200,
-  maxPx: 650, // 2.5x the default
+  maxPx: SIDEBAR_COLUMNS.maxColumns * SIDEBAR_COLUMN_PX, // the widest: every column
   keepViewportPx: 300, // the 3D view never gets narrower than this
-  twoColumnPx: 520, // 2x the default: from here the sections flow into two columns
-  cellMinPx: 72, // one grid cell's minimum width: a 4-button group is 2 per row at the default, 4 at 1.5x, 2 at twoColumnPx
-  // a tap (a click without dragging) on the handle cycles these widths -- one column <-> two columns
-  tapSnaps: Object.freeze(['defaultPx', 'twoColumnPx']),
-  handleTitle: 'Drag to resize the sidebar. Click: one / two columns.',
+  cellMinPx: 72, // one grid cell's minimum width: a 4-button group is 2 per row at the default, 4 at 1.5x
+  handleTitle: 'Drag to set the sidebar\'s columns (1 to 4). Click: the next column count.',
   storageKey: 'bspline.main.sidebarWidthPx',
 });
 
@@ -34,8 +54,9 @@ export function sidebarBounds(vw, L = SIDEBAR_LAYOUT) {
   return { min: L.minPx, max };
 }
 
-/** Pure: does a sidebar `px` wide flow its sections into two columns? */
-export const isTwoColumn = (px, L = SIDEBAR_LAYOUT) => px >= L.twoColumnPx;
+let _columns = null;
+/** The sidebar's column layout (mountMultiColumn's handle), or null before init / without a sidebar. */
+export const sidebarColumns = () => _columns;
 
 export function initSidebarLayout() {
   const resizer = document.getElementById('resizer');
@@ -46,35 +67,46 @@ export function initSidebarLayout() {
   const mqlMobile = window.matchMedia(MOBILE_QUERY);
   const mqlLandscapePhone = window.matchMedia(LANDSCAPE_PHONE_QUERY);
   const desktop = () => !mqlMobile.matches && !mqlLandscapePhone.matches;
-  const setTwoColumn = (on) => sidebar.classList.toggle('sidebar-two-col', on);
+  const sections = sidebar.querySelector('.cad-sidebar-sections');
   const setDesktop = () => {
     sidebar.classList.toggle('sidebar-desktop', desktop());
     if (desktop()) resizer.title = SIDEBAR_LAYOUT.handleTitle; else resizer.removeAttribute('title');
   };
   setDesktop();
 
+  const maxPx = () => sidebarBounds(window.innerWidth).max;
   const splitter = makeSplitter(root, {
     handle: resizer,
     axis: 'width',
     enabled: desktop,
     computeRawSize: (clientX, drag) => drag.startSize + (clientX - drag.startCoord),
     applySize: (px) => root.style.setProperty('--cad-sidebar-width', `${px}px`),
-    readSize: () => sidebar.getBoundingClientRect().width,
-    snaps: () => SIDEBAR_LAYOUT.tapSnaps.map((key) => ({ name: key, px: SIDEBAR_LAYOUT[key] })),
-    initialSnapName: 'defaultPx',
+    // the width this splitter set (not the box: with the 3D view out of the layout the box is the whole width)
+    readSize: () => parseFloat(root.style.getPropertyValue('--cad-sidebar-width')) || sidebar.getBoundingClientRect().width,
+    snaps: () => columnSnaps(maxPx(), SIDEBAR_COLUMNS),
+    settle: (px) => settleWidth(px, maxPx(), SIDEBAR_COLUMNS),
+    initialSnapName: 'columns1',
     min: () => sidebarBounds(window.innerWidth).min,
-    max: () => sidebarBounds(window.innerWidth).max,
+    max: maxPx,
     storageKey: SIDEBAR_LAYOUT.storageKey,
     storage: 'local',
     onDragStart: () => { resizer.classList.add('resizing'); document.body.style.cursor = 'col-resize'; },
     onDragEnd: () => { resizer.classList.remove('resizing'); document.body.style.cursor = ''; },
-    onApply: (px) => { setTwoColumn(isTwoColumn(px)); window.dispatchEvent(new Event('resize')); },
+    onApply: () => { if (_columns) _columns.refresh(); window.dispatchEvent(new Event('resize')); },
   });
+  // the count reads the sidebar's own box: the dragged width, or the whole width when the 3D view is out of the layout
+  // the room: the sidebar's height under the pinned seed bar (where the sections start, scrolled to the top), its bottom padding off
+  const roomOf = () => {
+    const top = sections.getBoundingClientRect().top - sidebar.getBoundingClientRect().top + sidebar.scrollTop;
+    return sidebar.clientHeight - top - (parseFloat(getComputedStyle(sidebar).paddingBottom) || 0);
+  };
+  _columns = sections ? mountMultiColumn(sections, SIDEBAR_COLUMNS, { enabled: desktop, widthOf: () => sidebar.getBoundingClientRect().width, roomOf }) : null;
   // crossing into a phone layout: one column (mobile-resizer.js owns the width there); back to desktop: the
   // viewer's own width again (the landscape splitter removes --cad-sidebar-width when it lets go)
   const onModeChange = () => {
     setDesktop();
-    if (desktop()) splitter.reapply(); else setTwoColumn(false);
+    if (desktop()) splitter.reapply();
+    if (_columns) _columns.refresh(true);
   };
   mqlMobile.addEventListener('change', onModeChange);
   mqlLandscapePhone.addEventListener('change', onModeChange);

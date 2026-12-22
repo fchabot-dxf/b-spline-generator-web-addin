@@ -506,7 +506,7 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 
 
 /* F35 item 26 -- the numbers are main/sidebar-layout.js's SIDEBAR_LAYOUT (it sets --sidebar-cell-min and toggles
-   .sidebar-desktop / .sidebar-two-col); never typed here. Desktop only: a tool group (4 buttons) gains columns
+   .sidebar-desktop); never typed here. Desktop only: a tool group (4 buttons) gains columns
    with the width -- 1, 2 or 4 per row, NEVER 3 + 1: 4 when 4 declared cells fit, else 2 when 2 fit, else 1. A pure
    CSS switch on the group's own width ("x * 999" clamps): each term is huge-positive below its threshold and
    huge-negative above it, so the clamp lands on exactly 25% / 50% / 100% minus the 2px gap. */
@@ -516,10 +516,18 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
         calc((2 * var(--sidebar-cell-min) + 2px - 100%) * 999)));
     grid-template-columns: repeat(auto-fit, minmax(var(--tool-cell), 1fr));
 }
-/* past twoColumnPx the sections flow into two columns, top-to-bottom then the next column (reading order), a
-   section never split; the pinned actions stay outside, full width. Height stays auto, so the columns balance. */
-.cad-sidebar.sidebar-two-col .cad-sidebar-sections {
-    column-count: 2;
+/* COLUMNS (owner 2026-12-21, main/multi-column.js): a panel's flow in 1-4 columns. The module sets --mc-columns and
+   data-mc-columns on the container (none at one column: the layout as it always was) and marks where each column starts
+   (data-mc-start: a forced column break); the order is the flow's, top to bottom then the next column; a card is never
+   split. Height stays auto: the columns come out as tall as the tallest one the packing chose. */
+[data-mc-columns] {
+    column-count: var(--mc-columns);
+}
+[data-mc-columns] [data-mc-start] {
+    break-before: column;
+}
+/* the sidebar's (main/sidebar-layout.js SIDEBAR_COLUMNS); the pinned actions stay outside, full width */
+.cad-sidebar-sections[data-mc-columns] {
     column-gap: calc(var(--sidebar-pad) + var(--branch-indent)); /* = the stripe's reach back: column 2's stripes run into the gap, not over column 1 */
     column-rule: 1px solid var(--cad-border-standard);
 }

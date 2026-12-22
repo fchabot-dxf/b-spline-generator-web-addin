@@ -21,10 +21,10 @@
  *                  sidebar on the board (main/esp-panel.js ESP_PANEL_ROLES `shows`), so only there does it hide.
  *   how 'view'     the 3D VIEW leaves the layout (owner 2026-12-21: in the 3D preview mode "the 3D is on the board only"),
  *                  set on the same main grid: its template one track holding the sidebar, the view and its resizer out --
- *                  the panels take the whole height on a phone (stacked); on a computer a centred column at most
- *                  ESP_VIEW_HIDE_MAX_PX wide. The board's
- *                  picture does not need the view: the preview renders it for the board with its own camera
- *                  (core/preview renderForBoard), and its loop's hook still fires while the view is gone. `refit: false`:
+ *                  the panels take the whole height on a phone (stacked); on a computer the whole width, in as many
+ *                  columns as fit (main/sidebar-layout.js SIDEBAR_COLUMNS, owner 2026-12-21). The board's
+ *                  3D does not need the view: the board draws the piece itself (the model widget, fed by
+ *                  core/preview/board-mesh.js from the preview's meshes, which still update while the view is gone). `refit: false`:
  *                  the view comes back at the size it left, its camera as the user left it (no re-frame).
  * One element can carry several hows (the main grid: 'sidebar' and 'view'): the attribute holds them as a word list,
  * the CSS matches each word (~=).
@@ -41,8 +41,6 @@ export const EDITOR_CANVAS_BOX_ID = 'editorSVGContainer'; // the editor's drawin
 const STYLE_ID = 'espPanelHideInApp';
 /** The app's main grid (sidebar | resizer | view), whose template the 'sidebar' and 'view' hides replace. */
 export const MAIN_GRID_SELECTOR = '.cad-main-content';
-/** The 'view' hide: the sidebar's widest, alone in the grid (a centred column on a wide screen). */
-export const ESP_VIEW_HIDE_MAX_PX = 760;
 /** DECLARED: how each value of the attribute hides (`css(sel)`: its rules for the elements carrying it; `resize`: the
  *  layout changes size, so a window `resize` is sent when an element takes or lets go of it). */
 export const ESP_HIDE_HOW = Object.freeze({
@@ -54,13 +52,13 @@ export const ESP_HIDE_HOW = Object.freeze({
     css: (sel) => `${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`
       + `${sel}>.cad-sidebar,${sel}>.cad-resizer{display:none !important}`
       + `${sel}>.cad-viewport{grid-column:1 !important;grid-row:1 !important}` }),
-  // the same grid, the other way round: the sidebar takes the one track, the view leaves; on a wide screen the sidebar is
-  // a centred column no wider than ESP_VIEW_HIDE_MAX_PX (owner 2026-12-21: not stretched to the full width); a phone
-  // (narrower than that) keeps the full width and height
+  // the same grid, the other way round: the sidebar takes the one track, the view leaves; the sidebar takes the whole
+  // width -- on a computer its sections flow into as many columns as fit (main/multi-column.js, owner 2026-12-21: this
+  // replaced a centred column of at most 760 px); a phone keeps one column, full width and height
   view: Object.freeze({ resize: true, refit: false,
     css: (sel) => `${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`
       + `${sel}>.cad-viewport,${sel}>.cad-resizer{display:none !important}`
-      + `${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;max-width:${ESP_VIEW_HIDE_MAX_PX}px !important;justify-self:center !important;border-right:none !important}` }),
+      + `${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;border-right:none !important}` }),
 });
 const HIDE_CSS = Object.entries(ESP_HIDE_HOW).map(([how, h]) => h.css(`[${HIDE_ATTR}~="${how}"]`)).join('');
 

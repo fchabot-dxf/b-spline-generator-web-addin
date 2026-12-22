@@ -27,7 +27,7 @@ describe('the section stripe reaches the sidebar edge', () => {
     expect(lines.length).toBeGreaterThan(3);
     for (const l of lines) expect(l).not.toMatch(/\.panel-(stock|frame|filter|sculpt|view|export|resolution|stl|skeleton|layers)\b/);
   });
-  it('the two-column mode opens a column gap equal to the reach, so column 2 stripes do not cover column 1', () => {
-    expect(rule('.cad-sidebar.sidebar-two-col .cad-sidebar-sections')).toMatch(/column-gap:\s*calc\(var\(--sidebar-pad\) \+ var\(--branch-indent\)\)/);
+  it('the column mode opens a column gap equal to the reach, so column 2+ stripes do not cover the column before', () => {
+    expect(rule('.cad-sidebar-sections[data-mc-columns]')).toMatch(/column-gap:\s*calc\(var\(--sidebar-pad\) \+ var\(--branch-indent\)\)/);
   });
 });

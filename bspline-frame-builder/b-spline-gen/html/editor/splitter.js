@@ -100,6 +100,9 @@ export function extremeSnap(px, snaps) {
  *   tap-cycle, programmatic setSize/snapTo/reapply).
  * @param {() => void} [opts.onDragStart]
  * @param {() => void} [opts.onDragEnd]
+ * @param {(px: number) => number} [opts.settle] - the size a release, a fresh load (a persisted size) and a window
+ *   resize settle on (main/multi-column.js settleWidth: whole columns); default: the nearest snap within
+ *   `snapDistance` on release, else the size as it is.
  */
 export function makeSplitter(target, {
   handle,
@@ -118,6 +121,7 @@ export function makeSplitter(target, {
   onApply,
   onDragStart,
   onDragEnd,
+  settle,
 } = {}) {
   const coordProp = axis === 'width' ? 'clientX' : 'clientY';
   const doApplySize = applySize || ((px) => { target.style[axis] = `${px}px`; });
@@ -152,7 +156,7 @@ export function makeSplitter(target, {
 
   function initialSize() {
     const persisted = loadPersisted();
-    if (persisted != null) return clamp(persisted, min(), max());
+    if (persisted != null) return settle ? settle(clamp(persisted, min(), max())) : clamp(persisted, min(), max());
     const list = snaps();
     const named = initialSnapName ? list.find((s) => s.name === initialSnapName) : null;
     const first = named || list[0];
@@ -200,7 +204,7 @@ export function makeSplitter(target, {
     if (moved) {
       const raw = doReadSize();
       const near = nearestSnap(raw, snaps());
-      apply(near && Math.abs(near.px - raw) <= snapDistance ? near.px : raw);
+      apply(settle ? settle(raw) : near && Math.abs(near.px - raw) <= snapDistance ? near.px : raw);
       lastTapAt = 0; // a real drag never counts as a tap for double-tap purposes
     } else {
       const now = Date.now();
@@ -241,7 +245,7 @@ export function makeSplitter(target, {
       const s = snaps().find((x) => x.name === lastSnapName);
       if (s) { apply(s.px, { persist: false }); return; }
     }
-    apply(doReadSize(), { persist: false });
+    apply(settle ? settle(doReadSize()) : doReadSize(), { persist: false });
   });
 
   if (enabled()) apply(initialSize(), { persist: false });

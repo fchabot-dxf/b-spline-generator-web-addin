@@ -47,6 +47,7 @@ import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
 import { mountIconGrid } from './icon-select.js';
+import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import {
@@ -967,12 +968,12 @@ function startDrag(e, handle, { now = false } = {}) {
       if (ev.clientY < r.top + AUTOSCROLL.edgePx) scroller.scrollTop -= AUTOSCROLL.stepPx;
       else if (ev.clientY > r.bottom - AUTOSCROLL.edgePx) scroller.scrollTop += AUTOSCROLL.stepPx;
     }
-    let before = null;
-    for (const c of listEl.children) {
-      if (c === card || !c.dataset.stackKey) continue;
-      const r = c.getBoundingClientRect();
-      if (ev.clientY < r.top + r.height / 2) { before = c; break; }
-    }
+    // the rows in their columns (main/multi-column.js: the sidebar may flow the list into several): the pointer's column,
+    // then the first row below its middle there (one column = the plain top-to-bottom rule)
+    const rows = [...listEl.children].filter((c) => c === card || c.dataset.stackKey).map((c) => ({ c, r: c.getBoundingClientRect() }))
+      .filter((x) => x.c === card || x.r.width > 0 || x.r.height > 0); // a row not on screen has no place
+    const at = flowIndexAt(rows.map((x) => x.r), ev.clientX, ev.clientY, rows.findIndex((x) => x.c === card));
+    const before = at < 0 ? null : rows[at].c;
     // past the last row: the end of the list (the fixed rows sit on TOP, STACK_DISPLAY: a row never passes above them -- the
     // loop above only ever lands a card before a draggable row)
     if (before !== card.nextElementSibling && before !== card) { listEl.insertBefore(card, before); paintSides(listEl); }

@@ -23,7 +23,6 @@ import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/ed
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { ESP_VIEW_HIDE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-hide.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, modePicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { layoutPicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
@@ -314,9 +313,10 @@ describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () 
     const sel = `[${HIDDEN}~="view"]`;
     expect(css).toContain(`${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`);
     expect(css).toContain(`${sel}>.cad-viewport,${sel}>.cad-resizer{display:none !important}`);
-    // the sidebar alone: the whole height; a centred column at most ESP_VIEW_HIDE_MAX_PX wide (a phone is narrower: full width)
-    expect(ESP_VIEW_HIDE_MAX_PX).toBe(760);
-    expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;max-width:760px !important;justify-self:center !important`);
+    // the sidebar alone: the whole height and the WHOLE width (owner 2026-12-21: on a computer its sections flow into as
+    // many columns as fit, main/multi-column.js; this replaced a centred column capped at 760 px)
+    expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;border-right:none !important}`);
+    expect(css).not.toMatch(/max-width|justify-self/);
     expect(preview.fitToBoard).not.toHaveBeenCalled(); // the on-screen view's camera is left as the user left it
     // the piece goes to the board's model widget (no picture), and again after a geometry change while the view is out
     await tick(PREVIEW_DEBOUNCE_MS + 40);
