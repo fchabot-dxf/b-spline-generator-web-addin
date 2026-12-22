@@ -1,0 +1,75 @@
+{
+ "board": {
+  "fw": "0.65",
+  "sizes": [
+   "xxsmall",
+   "xsmall",
+   "small",
+   "normal",
+   "large"
+  ]
+ },
+ "rev": 2,
+ "page": {
+  "id": "esp.preview",
+  "title": "Preview",
+  "items": [
+   {
+    "type": "model",
+    "id": "piece",
+    "yaw": -17,
+    "pitch": 12,
+    "zoom": 1,
+    "x": 0,
+    "y": 0,
+    "solid": false,
+    "color": "#d4b896",
+    "height": 249
+   },
+   {
+    "type": "row",
+    "size": "xsmall",
+    "items": [
+     {
+      "type": "button",
+      "id": "preview3d.in",
+      "label": "Zoom +"
+     },
+     {
+      "type": "button",
+      "id": "preview3d.out",
+      "label": "Zoom -"
+     },
+     {
+      "type": "button",
+      "id": "preview3d.reset",
+      "label": "Reset"
+     }
+    ]
+   }
+  ],
+  "header": "Preview"
+ },
+ "meshesSent": [
+  {
+   "level": "light",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "nv": 1879,
+   "nt": 4946,
+   "fc": false,
+   "palLength": 0,
+   "bytes": 40950,
+   "at": 4648
+  },
+  {
+   "level": "full",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "nv": 66242,
+   "nt": 127606,
+   "fc": false,
+   "palLength": 0,
+   "bytes": 1928724,
+   "at": 4700
+  }
+ ]
+}

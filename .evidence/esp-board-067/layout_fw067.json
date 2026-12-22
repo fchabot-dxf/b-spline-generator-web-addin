@@ -1,0 +1,54 @@
+{
+ "board": {
+  "fw": "0.67",
+  "sizes": [
+   "xxsmall",
+   "xsmall",
+   "small",
+   "normal",
+   "large"
+  ]
+ },
+ "rev": 3,
+ "page": {
+  "id": "esp.preview",
+  "title": "Preview",
+  "items": [
+   {
+    "type": "model",
+    "id": "piece",
+    "yaw": -17,
+    "pitch": 12,
+    "zoom": 1,
+    "x": 0,
+    "y": 0,
+    "solid": false,
+    "color": "#d4b896",
+    "fill": true
+   }
+  ],
+  "header": "Preview"
+ },
+ "meshesSent": [
+  {
+   "level": "light",
+   "key": "c1.92412.384336.20d5cc6d9222ca7c",
+   "nv": 1879,
+   "nt": 4946,
+   "fc": true,
+   "palLength": 2,
+   "bytes": 45896,
+   "at": 4654
+  },
+  {
+   "level": "full",
+   "key": "c1.92412.384336.20d5cc6d9222ca7c",
+   "nv": 66242,
+   "nt": 127606,
+   "fc": true,
+   "palLength": 2,
+   "bytes": 2056330,
+   "at": 4717
+  }
+ ]
+}

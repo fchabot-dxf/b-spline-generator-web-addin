@@ -1,0 +1,39 @@
+{
+ "startPose": {
+  "yaw": -17,
+  "pitch": 12,
+  "zoom": 1,
+  "x": 0,
+  "y": 0
+ },
+ "layoutItemPose": {
+  "yaw": -17,
+  "pitch": 12,
+  "zoom": 1,
+  "x": 0,
+  "y": 0
+ },
+ "setsAfterTheTurn": [
+  {
+   "piece": {
+    "yaw": 40,
+    "pitch": -8,
+    "zoom": 2,
+    "x": 0.25,
+    "y": -0.5
+   }
+  }
+ ],
+ "setsAfterTheHold": [
+  {
+   "piece": {
+    "yaw": -17,
+    "pitch": 12,
+    "zoom": 1,
+    "x": 0,
+    "y": 0
+   }
+  }
+ ],
+ "linked": "linked"
+}

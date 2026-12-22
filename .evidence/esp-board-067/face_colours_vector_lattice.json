@@ -1,0 +1,1034 @@
+{
+ "case": "vector_lattice",
+ "appFaces": {
+  "triangles": 128112,
+  "colours": 140,
+  "exact": false,
+  "distinct": 318,
+  "first": [
+   "#000000",
+   "#080101",
+   "#070707",
+   "#080808",
+   "#140303",
+   "#150404",
+   "#100a0a",
+   "#0e0e0e",
+   "#131313",
+   "#161616",
+   "#1a1a1a",
+   "#1a237e"
+  ]
+ },
+ "boardMeshWithColoursMs": 56,
+ "nv": 66242,
+ "nt": 127606,
+ "fc": true,
+ "palLength": 140,
+ "key": "c1.92412.384336.073b42d037cef90a",
+ "bytes": 2056330,
+ "parts": 42,
+ "samples": [
+  {
+   "faceColour": "#d6ba94",
+   "faceDir": [
+    0.391,
+    0.339,
+    0.27
+   ],
+   "paletteIndex": 106,
+   "boardPixels": 26870,
+   "points": [
+    {
+     "boardAt": [
+      110,
+      147
+     ],
+     "boardRgb": [
+      148,
+      130,
+      99
+     ],
+     "appAt": [
+      541,
+      474
+     ],
+     "appRgb": [
+      139,
+      117,
+      88
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.011
+    },
+    {
+     "boardAt": [
+      116,
+      147
+     ],
+     "boardRgb": [
+      165,
+      146,
+      115
+     ],
+     "appAt": [
+      552,
+      481
+     ],
+     "appRgb": [
+      163,
+      138,
+      102
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.017
+    },
+    {
+     "boardAt": [
+      104,
+      147
+     ],
+     "boardRgb": [
+      148,
+      130,
+      99
+     ],
+     "appAt": [
+      526,
+      464
+     ],
+     "appRgb": [
+      105,
+      89,
+      69
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.007
+    },
+    {
+     "boardAt": [
+      110,
+      153
+     ],
+     "boardRgb": [
+      181,
+      158,
+      123
+     ],
+     "appAt": [
+      529,
+      480
+     ],
+     "appRgb": [
+      230,
+      193,
+      141
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.016
+    },
+    {
+     "boardAt": [
+      116,
+      153
+     ],
+     "boardRgb": [
+      189,
+      170,
+      132
+     ],
+     "appAt": [
+      541,
+      488
+     ],
+     "appRgb": [
+      222,
+      187,
+      136
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.022
+    }
+   ],
+   "medianHueDiff": 0.016
+  },
+  {
+   "faceColour": "#c52829",
+   "faceDir": [
+    0.709,
+    0.144,
+    0.147
+   ],
+   "paletteIndex": 96,
+   "boardPixels": 8837,
+   "points": [
+    {
+     "boardAt": [
+      110,
+      141
+     ],
+     "boardRgb": [
+      41,
+      8,
+      8
+     ],
+     "appAt": [
+      554,
+      460
+     ],
+     "appRgb": [
+      59,
+      12,
+      12
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.008
+    },
+    {
+     "boardAt": [
+      116,
+      141
+     ],
+     "boardRgb": [
+      82,
+      16,
+      16
+     ],
+     "appAt": [
+      566,
+      468
+     ],
+     "appRgb": [
+      59,
+      12,
+      12
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.008
+    },
+    {
+     "boardAt": [
+      104,
+      141
+     ],
+     "boardRgb": [
+      74,
+      12,
+      8
+     ],
+     "appAt": [
+      543,
+      449
+     ],
+     "appRgb": [
+      59,
+      12,
+      12
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.076
+    },
+    {
+     "boardAt": [
+      123,
+      142
+     ],
+     "boardRgb": [
+      82,
+      16,
+      16
+     ],
+     "appAt": [
+      582,
+      474
+     ],
+     "appRgb": [
+      59,
+      12,
+      12
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.008
+    },
+    {
+     "boardAt": [
+      98,
+      140
+     ],
+     "boardRgb": [
+      41,
+      8,
+      8
+     ],
+     "appAt": [
+      535,
+      437
+     ],
+     "appRgb": [
+      59,
+      12,
+      12
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.008
+    }
+   ],
+   "medianHueDiff": 0.008
+  },
+  {
+   "faceColour": "#efebde",
+   "faceDir": [
+    0.343,
+    0.338,
+    0.319
+   ],
+   "paletteIndex": 121,
+   "boardPixels": 5749,
+   "points": [
+    {
+     "boardAt": [
+      207,
+      101
+     ],
+     "boardRgb": [
+      49,
+      53,
+      49
+     ],
+     "appAt": [
+      847,
+      534
+     ],
+     "appRgb": [
+      214,
+      202,
+      170
+     ],
+     "hitPart": "frame-bars",
+     "hueDiff": 0.04
+    },
+    {
+     "boardAt": [
+      207,
+      95
+     ],
+     "boardRgb": [
+      49,
+      53,
+      49
+     ],
+     "appAt": [
+      859,
+      527
+     ],
+     "appRgb": [
+      214,
+      202,
+      170
+     ],
+     "hitPart": "frame-bars",
+     "hueDiff": 0.04
+    },
+    {
+     "boardAt": [
+      207,
+      107
+     ],
+     "boardRgb": [
+      49,
+      53,
+      49
+     ],
+     "appAt": [
+      835,
+      541
+     ],
+     "appRgb": [
+      214,
+      202,
+      170
+     ],
+     "hitPart": "frame-bars",
+     "hueDiff": 0.04
+    },
+    {
+     "boardAt": [
+      207,
+      89
+     ],
+     "boardRgb": [
+      49,
+      53,
+      49
+     ],
+     "appAt": [
+      870,
+      520
+     ],
+     "appRgb": [
+      214,
+      202,
+      170
+     ],
+     "hitPart": "frame-bars",
+     "hueDiff": 0.04
+    },
+    {
+     "boardAt": [
+      207,
+      113
+     ],
+     "boardRgb": [
+      74,
+      73,
+      66
+     ],
+     "appAt": [
+      823,
+      548
+     ],
+     "appRgb": [
+      174,
+      165,
+      141
+     ],
+     "hitPart": "frame-bars",
+     "hueDiff": 0.016
+    }
+   ],
+   "medianHueDiff": 0.04
+  },
+  {
+   "faceColour": "#ffffff",
+   "faceDir": [
+    0.333,
+    0.333,
+    0.333
+   ],
+   "paletteIndex": 139,
+   "boardPixels": 3717,
+   "points": [
+    {
+     "boardAt": [
+      173,
+      139
+     ],
+     "boardRgb": [
+      173,
+      178,
+      173
+     ],
+     "appAt": [
+      704,
+      509
+     ],
+     "appRgb": [
+      201,
+      196,
+      178
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.02
+    },
+    {
+     "boardAt": [
+      52,
+      145
+     ],
+     "boardRgb": [
+      115,
+      113,
+      115
+     ],
+     "appAt": [
+      427,
+      387
+     ],
+     "appRgb": [
+      76,
+      76,
+      76
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.004
+    },
+    {
+     "boardAt": [
+      174,
+      154
+     ],
+     "boardRgb": [
+      115,
+      113,
+      115
+     ],
+     "appAt": [
+      672,
+      533
+     ],
+     "appRgb": [
+      120,
+      118,
+      112
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.015
+    },
+    {
+     "boardAt": [
+      51,
+      131
+     ],
+     "boardRgb": [
+      173,
+      178,
+      173
+     ],
+     "appAt": [
+      456,
+      366
+     ],
+     "appRgb": [
+      113,
+      112,
+      106
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.011
+    },
+    {
+     "boardAt": [
+      43,
+      158
+     ],
+     "boardRgb": [
+      115,
+      113,
+      115
+     ],
+     "appAt": [
+      385,
+      386
+     ],
+     "appRgb": [
+      159,
+      155,
+      144
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.021
+    }
+   ],
+   "medianHueDiff": 0.015
+  },
+  {
+   "faceColour": "#000000",
+   "faceDir": [
+    0,
+    0,
+    0
+   ],
+   "paletteIndex": 0,
+   "boardPixels": 3609,
+   "points": [
+    {
+     "boardAt": [
+      52,
+      139
+     ],
+     "boardRgb": [
+      0,
+      0,
+      0
+     ],
+     "appAt": [
+      441,
+      376
+     ],
+     "appRgb": [
+      0,
+      0,
+      0
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0
+    },
+    {
+     "boardAt": [
+      172,
+      146
+     ],
+     "boardRgb": [
+      0,
+      0,
+      0
+     ],
+     "appAt": [
+      686,
+      514
+     ],
+     "appRgb": [
+      0,
+      0,
+      0
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0
+    },
+    {
+     "boardAt": [
+      48,
+      152
+     ],
+     "boardRgb": [
+      0,
+      0,
+      0
+     ],
+     "appAt": [
+      404,
+      392
+     ],
+     "appRgb": [
+      0,
+      0,
+      0
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0
+    },
+    {
+     "boardAt": [
+      47,
+      124
+     ],
+     "boardRgb": [
+      0,
+      0,
+      0
+     ],
+     "appAt": [
+      462,
+      349
+     ],
+     "appRgb": [
+      0,
+      0,
+      0
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0
+    },
+    {
+     "boardAt": [
+      178,
+      133
+     ],
+     "boardRgb": [
+      0,
+      0,
+      0
+     ],
+     "appAt": [
+      726,
+      504
+     ],
+     "appRgb": [
+      0,
+      0,
+      0
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0
+    }
+   ],
+   "medianHueDiff": 0
+  },
+  {
+   "faceColour": "#ffca08",
+   "faceDir": [
+    0.548,
+    0.434,
+    0.017
+   ],
+   "paletteIndex": 124,
+   "boardPixels": 1623,
+   "points": [
+    {
+     "boardAt": [
+      91,
+      134
+     ],
+     "boardRgb": [
+      123,
+      97,
+      0
+     ],
+     "appAt": [
+      540,
+      405
+     ],
+     "appRgb": [
+      146,
+      115,
+      7
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.026
+    },
+    {
+     "boardAt": [
+      91,
+      128
+     ],
+     "boardRgb": [
+      165,
+      134,
+      0
+     ],
+     "appAt": [
+      551,
+      395
+     ],
+     "appRgb": [
+      218,
+      171,
+      13
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.032
+    },
+    {
+     "boardAt": [
+      90,
+      122
+     ],
+     "boardRgb": [
+      181,
+      146,
+      0
+     ],
+     "appAt": [
+      564,
+      383
+     ],
+     "appRgb": [
+      238,
+      187,
+      16
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.036
+    },
+    {
+     "boardAt": [
+      77,
+      132
+     ],
+     "boardRgb": [
+      197,
+      158,
+      0
+     ],
+     "appAt": [
+      512,
+      389
+     ],
+     "appRgb": [
+      255,
+      255,
+      32
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.085
+    },
+    {
+     "boardAt": [
+      76,
+      126
+     ],
+     "boardRgb": [
+      197,
+      158,
+      0
+     ],
+     "appAt": [
+      519,
+      385
+     ],
+     "appRgb": [
+      172,
+      135,
+      9
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.028
+    }
+   ],
+   "medianHueDiff": 0.032
+  },
+  {
+   "faceColour": "#19207b",
+   "faceDir": [
+    0.139,
+    0.178,
+    0.683
+   ],
+   "paletteIndex": 11,
+   "boardPixels": 193,
+   "points": [
+    {
+     "boardAt": [
+      94,
+      140
+     ],
+     "boardRgb": [
+      0,
+      4,
+      25
+     ],
+     "appAt": [
+      526,
+      431
+     ],
+     "appRgb": [
+      46,
+      38,
+      19
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.678
+    },
+    {
+     "boardAt": [
+      88,
+      115
+     ],
+     "boardRgb": [
+      8,
+      16,
+      58
+     ],
+     "appAt": [
+      575,
+      373
+     ],
+     "appRgb": [
+      52,
+      50,
+      77
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.277
+    },
+    {
+     "boardAt": [
+      77,
+      140
+     ],
+     "boardRgb": [
+      16,
+      24,
+      90
+     ],
+     "appAt": [
+      496,
+      397
+     ],
+     "appRgb": [
+      42,
+      48,
+      119
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.123
+    },
+    {
+     "boardAt": [
+      116,
+      168
+     ],
+     "boardRgb": [
+      8,
+      20,
+      74
+     ],
+     "appAt": [
+      512,
+      503
+     ],
+     "appRgb": [
+      39,
+      33,
+      22
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.491
+    },
+    {
+     "boardAt": [
+      83,
+      90
+     ],
+     "boardRgb": [
+      8,
+      16,
+      66
+     ],
+     "appAt": [
+      613,
+      341
+     ],
+     "appRgb": [
+      118,
+      96,
+      36
+     ],
+     "hitPart": "terrain",
+     "hueDiff": 0.589
+    }
+   ],
+   "medianHueDiff": 0.491
+  },
+  {
+   "faceColour": "#949694",
+   "faceDir": [
+    0.332,
+    0.336,
+    0.332
+   ],
+   "paletteIndex": 80,
+   "boardPixels": 13,
+   "points": [
+    {
+     "boardAt": [
+      204,
+      95
+     ],
+     "boardRgb": [
+      33,
+      32,
+      33
+     ],
+     "appAt": [
+      863,
+      482
+     ],
+     "appRgb": [
+      180,
+      175,
+      158
+     ],
+     "hitPart": "frame-panel-wall",
+     "hueDiff": 0.029
+    },
+    {
+     "boardAt": [
+      200,
+      175
+     ],
+     "boardRgb": [
+      58,
+      57,
+      58
+     ],
+     "appAt": [
+      695,
+      573
+     ],
+     "appRgb": [
+      157,
+      149,
+      125
+     ],
+     "hitPart": "frame-panel-wall",
+     "hueDiff": 0.045
+    },
+    {
+     "boardAt": [
+      204,
+      78
+     ],
+     "boardRgb": [
+      33,
+      32,
+      33
+     ],
+     "appAt": [
+      897,
+      462
+     ],
+     "appRgb": [
+      228,
+      221,
+      200
+     ],
+     "hitPart": "frame-panel-wall",
+     "hueDiff": 0.029
+    },
+    {
+     "boardAt": [
+      206,
+      202
+     ],
+     "boardRgb": [
+      33,
+      32,
+      33
+     ],
+     "appAt": [
+      648,
+      618
+     ],
+     "appRgb": [
+      228,
+      221,
+      200
+     ],
+     "hitPart": "frame-panel-wall",
+     "hueDiff": 0.029
+    },
+    {
+     "boardAt": [
+      201,
+      47
+     ],
+     "boardRgb": [
+      33,
+      32,
+      33
+     ],
+     "appAt": [
+      963,
+      399
+     ],
+     "appRgb": [
+      198,
+      192,
+      174
+     ],
+     "hitPart": "frame-panel-wall",
+     "hueDiff": 0.028
+    }
+   ],
+   "medianHueDiff": 0.029
+  }
+ ],
+ "board": {
+  "w": 232,
+  "h": 282,
+  "solid": false,
+  "pose": {
+   "yaw": -17,
+   "pitch": 12,
+   "zoom": 1,
+   "x": 0,
+   "y": 0
+  }
+ },
+ "steps": [
+  "{\"stripeResult\":{\"tapped\":12,\"remainingUnstriped\":0}}",
+  "ok",
+  "ok"
+ ]
+}
