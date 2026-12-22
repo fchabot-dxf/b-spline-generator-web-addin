@@ -573,6 +573,7 @@ export function createPanelLink(opts) {
 
   let state = 'off';         // off | connecting | linked | lost | version
   let transport = null;      // { kind, send(text): Promise, close() }
+  let side = null, sideChain = Promise.resolve(), sideRetry = 0;  // the side link for big parts (0.82, openSide)
   let device = null;         // the device's hello
   let rev = 0;
   const values = {};         // every value the app has set: resent after each layout
@@ -673,7 +674,7 @@ export function createPanelLink(opts) {
     if (s !== 'off' && s !== 'lost') awayCheck.seen = true; // it answered (or is answering): it is on
     redrawControls();
     awayKick();
-    onStatusCb({ state: s, message, device: device?.device ?? null, transport: transport?.kind ?? null });
+    onStatusCb({ state: s, message, device: device?.device ?? null, transport: transport?.kind ?? null, side: side?.kind ?? null });
   }
 
   // ---- sending ----
@@ -684,6 +685,13 @@ export function createPanelLink(opts) {
     const t = transport;
     chain = chain.then(() => t.send(text)).catch((e) => { console.warn('espPanel: send failed', e); });
     return chain;
+  }
+  // the big parts (meshes, pictures) go over the side link when there is one (0.82, see openSide), else the link
+  function sendBulk(obj) {
+    if (!side) return sendNow(obj);
+    const text = JSON.stringify(obj) + '\n', s = side;
+    sideChain = sideChain.then(() => s.send(text)).catch((e) => { console.warn('espPanel: send failed (side link)', e); });
+    return sideChain;
   }
 
   // model(id, {positions, indices}, {light, full}) (0.59): a 3D piece for a "model" widget; the board turns it
@@ -739,7 +747,7 @@ export function createPanelLink(opts) {
       const step = stepFor(i === 0 ? JSON.stringify(head).length : 0);
       let bin = ''; const part = bytes.subarray(i, i + step);
       for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
-      await sendNow({ t: 'mesh', id, level, ...(i === 0 ? head : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+      await sendBulk({ t: 'mesh', id, level, ...(i === 0 ? head : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
       i += step;
     }
     return true;
@@ -751,14 +759,15 @@ export function createPanelLink(opts) {
   // once, nothing sent ({have: true} in the answer).
   const keptOnBoard = {};
   const fwAtLeast = (v) => { const a = String(device?.device?.fw ?? '0').split('.').map(Number), b = v.split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) { if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0); } return true; };
-  // Install a version over Bluetooth (0.78, SPEC 8.5): bin is the app image (an ArrayBuffer, firmware.bin), with its
+  // Install a version over Bluetooth (0.78, SPEC 8.5) or the board's USB cable (0.81): bin is the app image (an ArrayBuffer, firmware.bin), with its
   // sha256 (64 hex) and version. The board asks on its screen first; the person next to it says yes there. Parts of
   // 16 KB, each answered before the next. Resolves {done: true} (the board restarts into it), or throws (Cancel on
   // the board, Stop, a link that dropped, a wrong image): the running version stays as it was.
   let otaWait = null;
   async function installFirmware(bin, { sha256, version = '', onProgress } = {}) {
-    if (state !== 'linked' || transport?.kind !== 'bluetooth') throw new Error('installing needs the board linked over Bluetooth');
-    if (!fwAtLeast('0.78')) throw new Error('this board installs over Bluetooth from 0.78 on: let it update over Wi-Fi once, or use USB');
+    const usb = transport?.kind === 'usb';  // the board's USB cable too (0.81): someone is at the board either way
+    if (state !== 'linked' || !(usb || transport?.kind === 'bluetooth')) throw new Error('installing needs the board linked over Bluetooth or USB');
+    if (!fwAtLeast(usb ? '0.81' : '0.78')) throw new Error(`this board installs over ${usb ? 'USB from 0.81' : 'Bluetooth from 0.78'} on: let it update over Wi-Fi once first`);
     if (otaWait) throw new Error('an install is on its way');
     const bytes = new Uint8Array(bin), PART = 16384;
     const next = (ms) => new Promise((ok, no) => {
@@ -788,7 +797,7 @@ export function createPanelLink(opts) {
     const key = o.key ? String(o.key).slice(0, 64) : '';
     if (key && fwAtLeast('0.65')) {
       const asked = new Promise((resolve) => meshWait.set(`${id}:have`, resolve));
-      await sendNow({ t: 'mesh', id, key, use: true });
+      await sendBulk({ t: 'mesh', id, key, use: true });
       const have = await Promise.race([asked, new Promise((r) => setTimeout(() => r(null), 5000))]);
       meshWait.delete(`${id}:have`);
       if (have?.have) { keptOnBoard[id] = key; return have; }
@@ -869,16 +878,18 @@ export function createPanelLink(opts) {
   async function sendPicture(id, jpg) {
     const max = device?.max ?? 15360;
     const idb = new TextEncoder().encode(id);
-    if (transport?.sendBin) {  // Wi-Fi: binary parts [id length][id][more][bytes]
+    const bt = side ?? transport;  // the side link (cloud) when there is one
+    if (bt?.sendBin) {  // Wi-Fi, cloud: binary parts [id length][id][more][bytes]
       const step = max - idb.length - 16;
+      let c = side ? sideChain : chain;
       for (let i = 0; i < jpg.length; i += step) {
         const part = jpg.subarray(i, i + step), buf = new Uint8Array(2 + idb.length + part.length);
         buf[0] = idb.length; buf.set(idb, 1); buf[1 + idb.length] = i + step < jpg.length ? 1 : 0; buf.set(part, 2 + idb.length);
-        const t = transport;
         lastTx = Date.now();
-        chain = chain.then(() => t.sendBin(buf)).catch((e) => { console.warn('espPanel: send failed', e); });
+        c = c.then(() => bt.sendBin(buf)).catch((e) => { console.warn('espPanel: send failed', e); });
       }
-      return chain;
+      if (bt === side) sideChain = c; else chain = c;
+      return c;
     }
     const step = Math.floor((max - 120 - idb.length) * 3 / 4 / 3) * 3;  // Bluetooth: JSON, base64 parts
     for (let i = 0; i < jpg.length; i += step) {
@@ -1197,7 +1208,7 @@ export function createPanelLink(opts) {
       }
       const dot = document.createElement('span');
       dot.className = 'esp-connect-dot';
-      const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : transport?.kind === 'cloud' ? 'cloud' : transport?.kind === 'usb' ? 'USB' : '';
+      const via = (transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : transport?.kind === 'cloud' ? 'cloud' : transport?.kind === 'usb' ? 'USB' : '') + (side ? ' + cloud' : '');
       const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
       const words = state === 'linked' ? `${title}: linked${via ? ` (${via})` : ''}`
         : state === 'connecting' ? `${title}: connecting…`
@@ -1452,6 +1463,13 @@ export function createPanelLink(opts) {
         // Bluetooth hands over to the cloud (0.77, Fred: "le bluetooth prouve que je suis la", "quand j'ai pas de
         // wifi on bascule sur bluetooth"): the board gives its cloud code over Bluetooth alone; with the board on the
         // cloud, this pairs and goes there (meshes 4-5 times faster); else, or after 2 s, it stays on Bluetooth
+        // From 0.82 (Fred: "un lien pour un aspect et un autre pour un autre aspect"): Bluetooth stays the link
+        // (touches, values, the view: quick), and the cloud opens beside it for the meshes and pictures (openSide)
+        if (transport?.kind === 'bluetooth' && (opts.preferCloud ?? true) && fwAtLeast('0.82') && Date.now() - cloudFailAt > 60000) {
+          askSide();
+          linkedOn(m);
+          break;
+        }
         if (transport?.kind === 'bluetooth' && (opts.preferCloud ?? true) && fwAtLeast('0.77') && Date.now() - cloudFailAt > 60000) {
           sendNow({ t: 'cloudcode' });
           clearTimeout(cloudTry); cloudTry = setTimeout(() => { cloudTry = 0; linkedOn(m); }, 2000);
@@ -1462,6 +1480,7 @@ export function createPanelLink(opts) {
       case 'cloudcode': {
         if (!cloudTry) break;
         clearTimeout(cloudTry); cloudTry = 0;
+        if (fwAtLeast('0.82')) { if (m.up && m.code) openSide(m.code); break; }
         const hello = device;
         if (!m.up || !m.code) { linkedOn(hello); break; }
         (async () => {
@@ -1494,6 +1513,12 @@ export function createPanelLink(opts) {
       case 'ping': sendNow({ t: 'pong', n: m.n }); break;
       case 'pong': break;
       case 'ota': otaWait?.(m); break;
+      // the board updating itself from the site (0.81, Fred: "it looks frozen"): every 2 %, then it restarts and the
+      // link comes back by itself; meanwhile the app shows it (state connecting, the words say so) and sends nothing
+      case 'updating':
+        if (m.pct < 0) { if (state === 'connecting') status('linked', 'the board\'s update failed: it runs as before'); break; }
+        status('connecting', m.pct >= 100 ? 'the board restarts into its update' : `the board is updating: ${m.pct} %`);
+        break;
       case 'error':
         if (m.about === 'ota' || m.about === 'otapart') { otaWait?.(m); break; }
         if ((m.code === 'busy' || m.code === 'taken') && m.for && m.for !== app.id) break; // meant for another app on a shared Bluetooth link
@@ -1520,6 +1545,7 @@ export function createPanelLink(opts) {
 
   // ---- link up / down ----
   function linkUp(t) {
+    closeSide();  // a new link: any side link belonged to the old one
     transport = t;
     rxBuf = '';
     lastRx = Date.now();
@@ -1563,8 +1589,57 @@ export function createPanelLink(opts) {
     if (motionRate) sendNow({ t: 'motion', rate: motionRate }); // tilt was on: on again after a reconnect
   }
   let cloudTry = 0, cloudFailAt = 0;  // a Bluetooth hello waiting for the cloud code (0.77); when the cloud last failed
+  // The side link (0.82): on Bluetooth, the board's cloud code (asked over Bluetooth: someone is at the board)
+  // pairs, and a second cloud connection says hello with "side": true. From then on the meshes and pictures go
+  // there, 4-5 times faster, while touches, values and the view stay on Bluetooth. The cloud failing changes
+  // nothing: Bluetooth carries everything, as before
+  function askSide() {
+    sendNow({ t: 'cloudcode' });
+    clearTimeout(cloudTry); cloudTry = setTimeout(() => { cloudTry = 0; }, 3000);
+  }
+  function closeSide() {
+    clearTimeout(sideRetry);
+    const s = side; side = null;
+    try { s?.close(); } catch {}
+  }
+  async function openSide(code) {
+    if (side || transport?.kind !== 'bluetooth') return;
+    const main = transport;
+    try { await pairCloud(code); } catch (e) { report(`cloud beside Bluetooth: ${e.message}`); cloudFailAt = Date.now(); return; }
+    const p = cloudPairing();
+    if (!p || transport !== main) return;
+    let ws, up = false, done = false;
+    try { ws = new WebSocket(`${CLOUD.replace(/^http/, 'ws')}/panel/app?token=${p.token}`); } catch (e) { return; }
+    ws.binaryType = 'arraybuffer';
+    const s = { kind: 'cloud', send: async (text) => ws.send(text), sendBin: async (buf) => ws.send(buf), close: () => { done = true; try { ws.close(); } catch {} } };
+    const drop = () => {
+      if (done) return; done = true;
+      try { ws.close(); } catch {}
+      if (side === s) { side = null; redrawControls(); }
+      if (!up) { cloudFailAt = Date.now(); return; }
+      clearTimeout(sideRetry);  // it was up: try again in 20 s while Bluetooth stays
+      sideRetry = setTimeout(() => { if (transport === main && !side && state === 'linked') askSide(); }, 20000);
+    };
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: PROTO_V, role: 'app', app, side: true }) + '\n');
+    ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') return;
+      if (e.data.startsWith('{"t":"_cloud"')) { try { if (JSON.parse(e.data).ev === 'closed') drop(); } catch {} return; }
+      for (const raw of e.data.split('\n')) {
+        const line = raw.trim();
+        if (!line.startsWith('{')) continue;
+        if (!up) {  // the board's first answer: {"t":"side","ok":true}, or a refusal
+          let m = {}; try { m = JSON.parse(line); } catch {}
+          if (m.t === 'side' && m.ok && transport === main && !side) { up = true; side = s; redrawControls(); } else drop();
+          continue;
+        }
+        if (transport === main) handle(line);  // its answers (meshed, shown) are the board's like any other
+      }
+    };
+    ws.onclose = drop;
+  }
   function linkGone(why) {
     clearTimeout(helloTimer); clearTimeout(cloudTry); cloudTry = 0;
+    closeSide();
     otaWait?.({ t: 'error', msg: `the link dropped: ${why}` });
     const t = transport;
     transport = null;
