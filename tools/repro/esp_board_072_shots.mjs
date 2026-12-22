@@ -269,7 +269,7 @@ async function drawLevels(name, pose, title) {
       bg.putImageData(img, 0, 0);
       return bc;
     };
-    const B = window.__espBoard.levels, names = ['full', 'fine', 'zoom'].filter((k) => B[k]);
+    const B = window.__espBoard.levels, names = ['light', 'full', 'fine', 'zoom'].filter((k) => B[k]);
     const sx = 2, gap = 14, head = 44, out = document.createElement('canvas');
     out.width = names.length * (W * sx + gap); out.height = H * sx + head;
     const og = out.getContext('2d'); og.fillStyle = '#fff'; og.fillRect(0, 0, out.width, out.height); og.imageSmoothingEnabled = false;
