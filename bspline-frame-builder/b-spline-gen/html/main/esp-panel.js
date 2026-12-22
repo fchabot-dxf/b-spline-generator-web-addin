@@ -106,7 +106,7 @@ export const ESP_PANEL_CONNECT = Object.freeze({
   url: ESP_PANEL_WS_URL,
   title: 'ESP panel',
   askCode: () => askText(ESP_CLOUD_CODE_PROMPT),
-  labels: Object.freeze({ connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Connect (Bluetooth)', linked: 'Board' }),
+  labels: Object.freeze({ connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Connect (Bluetooth)', usb: 'Connect (USB)', linked: 'Board' }), // usb: the client's USB button (esp32-lab cc034d5, Palette 0.80; Fred: "je veux android usb"), where the browser reaches USB
 });
 /** The header's connect button, declared: the client's compact one (link.connectButton) in a slot made before Settings
  *  (the header's last button) while the session runs; size / look are the client's (small | medium | large, outline |

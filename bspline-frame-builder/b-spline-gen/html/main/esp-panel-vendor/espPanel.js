@@ -1010,6 +1010,13 @@ export function createPanelLink(opts) {
     status('off', 'cloud code refused'); return false;
   }
   const bleOk = () => typeof navigator !== 'undefined' && !!navigator.bluetooth;
+  // USB (0.80, Fred: "je veux android usb"): the board's own USB port (Espressif 0x303A). Android Chrome: WebUSB on the
+  // board's CDC data interface (Web Serial there lists only wired ports the phone exposes, mostly none); a computer:
+  // Web Serial (Windows keeps the CDC interface for its own driver, so WebUSB can't claim it there)
+  const ESP_USB = 0x303a;
+  const onAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent ?? '');
+  const usbWay = () => typeof navigator === 'undefined' ? null : onAndroid() ? (navigator.usb ? 'webusb' : null) : navigator.serial ? 'serial' : navigator.usb ? 'webusb' : null;
+  const usbOk = () => !!usbWay();
   // ---- is the board on? (controls with hideWhenAway) ----
   // A quick check, every 3 s while the board is not seen (every 10 s after 2 minutes of nothing), eased
   // off the moment it answers (then a slow re-check to notice it going off: 10 s on Wi-Fi, 60 s on
@@ -1118,6 +1125,7 @@ export function createPanelLink(opts) {
     takeNext = true; holder = null; retry = 0;
     const via = o.via ?? 'auto';
     const url = o.url ?? `ws://${o.host ?? 'esp32-lab.local'}:82/panel`;
+    if (via === 'usb') { connectUsb(true); return true; }
     if (via === 'wifi' || (via === 'auto' && wsOk())) { save('kind', 'websocket'); connectWebSocket(url); return true; }
     // the cloud: asked for, or paired already (Wi-Fi speed from anywhere), or no Bluetooth here (the iPad). Otherwise
     // Bluetooth, which on a 0.77 board hands over to the cloud by itself (below: cloudcode)
@@ -1148,7 +1156,7 @@ export function createPanelLink(opts) {
   // Any number of them may be on the page: they all follow the same link.
   function connectControl(container, o = {}) {
     const compact = !!o.compact;
-    const L = { connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Bluetooth',
+    const L = { connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Bluetooth', usb: 'USB',
                 connecting: 'Connecting…', lost: 'Retrying…', ...(o.labels ?? {}) };
     const title = o.title ?? 'Board';
     if (L.linked === undefined) L.linked = title;
@@ -1177,7 +1185,7 @@ export function createPanelLink(opts) {
       }
       const dot = document.createElement('span');
       dot.className = 'esp-connect-dot';
-      const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : transport?.kind === 'cloud' ? 'cloud' : '';
+      const via = transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : transport?.kind === 'cloud' ? 'cloud' : transport?.kind === 'usb' ? 'USB' : '';
       const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
       const words = state === 'linked' ? `${title}: linked${via ? ` (${via})` : ''}`
         : state === 'connecting' ? `${title}: connecting…`
@@ -1219,6 +1227,7 @@ export function createPanelLink(opts) {
       else if (state !== 'version') {
         root.append(btn('esp-connect-button', L.connect, () => connectAuto(o)));
         if ((o.via ?? 'auto') === 'auto' && bleOk() && (wsOk() || cloudPairing())) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' })));
+        if ((o.via ?? 'auto') === 'auto' && usbOk() && o.usb !== false) root.append(btn('esp-connect-alt', L.usb, () => connectAuto({ ...o, via: 'usb' })));
         if (state === 'off' && lastMsg && lastMsg !== 'turned off') { const m = document.createElement('span'); m.className = 'esp-connect-msg'; m.textContent = lastMsg; root.append(m); }
       }
     };
@@ -1657,6 +1666,64 @@ export function createPanelLink(opts) {
     ws.onclose = (e) => shut(e.code, e.reason);
   }
 
+  // pick: show the browser's chooser when no board was allowed yet (a user's click); false: an allowed one only
+  async function connectUsb(pick = true) {
+    const way = usbWay();
+    if (!way) { status('off', 'this browser has no USB for pages (Chrome on Android or a computer)'); return false; }
+    want = true;
+    save('kind', 'usb');
+    save('auto', '1');
+    status('connecting', 'USB');
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    let gone = false;
+    const lost = (why) => { if (gone) return; gone = true; if (transport?.kind === 'usb' || state === 'connecting') linkGone(why); };
+    try {
+      if (way === 'serial') {
+        let port = (await navigator.serial.getPorts()).find((p) => p.getInfo?.().usbVendorId === ESP_USB);
+        if (!port && pick) port = await navigator.serial.requestPort({ filters: [{ usbVendorId: ESP_USB }] });
+        if (!port) { want = false; status('off', 'no USB board allowed yet: Connect, then USB'); return false; }
+        if (!port.readable) await port.open({ baudRate: 115200, bufferSize: 1 << 16 });
+        const writer = port.writable.getWriter(), reader = port.readable.getReader();
+        port.ondisconnect = () => lost('USB unplugged');
+        linkUp({ kind: 'usb', send: async (text) => writer.write(enc.encode(text)),
+          close: async () => { gone = true; try { await reader.cancel(); } catch {} try { reader.releaseLock(); writer.releaseLock(); } catch {} try { await port.close(); } catch {} } });
+        (async () => { try { for (;;) { const { value, done } = await reader.read(); if (done) break; received(dec.decode(value, { stream: true })); } } catch (e) { /* unplugged or closed */ } lost('USB closed'); })();
+        return true;
+      }
+      let dev = (await navigator.usb.getDevices()).find((d) => d.vendorId === ESP_USB);
+      if (!dev && pick) dev = await navigator.usb.requestDevice({ filters: [{ vendorId: ESP_USB }] });
+      if (!dev) { want = false; status('off', 'no USB board allowed yet: Connect, then USB'); return false; }
+      if (!dev.opened) await dev.open();
+      if (!dev.configuration) await dev.selectConfiguration(1);
+      // the CDC data interface (class 10): one bulk endpoint each way. No line-control request: on this chip some
+      // DTR/RTS changes reset it (that's how esptool restarts it)
+      let ifc = null, epIn = 0, epOut = 0;
+      for (const i of dev.configuration.interfaces) {
+        const alt = i.alternates[0];
+        if (alt.interfaceClass !== 10) continue;
+        for (const e of alt.endpoints) if (e.type === 'bulk') { if (e.direction === 'in') epIn = e.endpointNumber; else epOut = e.endpointNumber; }
+        if (epIn && epOut) { ifc = i.interfaceNumber; break; }
+      }
+      if (ifc === null) throw new Error('no serial data interface on that USB device');
+      await dev.claimInterface(ifc);
+      const onGone = (e) => { if (e.device === dev) { navigator.usb.removeEventListener('disconnect', onGone); lost('USB unplugged'); } };
+      navigator.usb.addEventListener('disconnect', onGone);
+      linkUp({ kind: 'usb',
+        async send(text) { const b = enc.encode(text); for (let i = 0; i < b.length; i += 16384) await dev.transferOut(epOut, b.subarray(i, i + 16384)); },
+        close: async () => { gone = true; navigator.usb.removeEventListener('disconnect', onGone); try { await dev.releaseInterface(ifc); } catch {} try { await dev.close(); } catch {} } });
+      (async () => {
+        try { for (;;) { const r = await dev.transferIn(epIn, 16384); if (r.status !== 'ok' || !r.data) { if (r.status === 'stall') await dev.clearHalt('in', epIn); continue; } received(dec.decode(r.data, { stream: true })); } }
+        catch (e) { /* unplugged or closed */ }
+        lost('USB closed');
+      })();
+      return true;
+    } catch (e) {
+      if (e.name === 'NotFoundError') { want = false; status('off', 'no device chosen'); return false; }
+      linkGone(`USB: ${e.message}`);
+      return false;
+    }
+  }
+
   function connectWebSocket(url) {
     want = true;
     save('ws', url);
@@ -1677,6 +1744,7 @@ export function createPanelLink(opts) {
     if (load('auto', '1') === '0') return false;
     if (transport || state === 'connecting') return true; // already linking (two callers: one link)
     if (load('kind', '') === 'cloud' && cloudPairing()) { connectCloud(); return true; }
+    if (load('kind', '') === 'usb') { connectUsb(false); return true; }
     const ws = load('ws', '');
     if (load('kind', '') === 'websocket' && ws) { connectWebSocket(ws); return true; }
     const id = load('ble', '');
@@ -1689,6 +1757,7 @@ export function createPanelLink(opts) {
 
   async function reconnect() {
     if (!want || transport) return;
+    if (load('kind', '') === 'usb') { connectUsb(false); return; }
     if (load('kind', '') === 'cloud') {
       // the cloud failed just now (no Wi-Fi on the board, Fred: "quand j'ai pas de wifi on bascule sur bluetooth"):
       // the Bluetooth board this browser already allowed, no picker; it comes back to the cloud by itself (cloudcode)
@@ -1724,6 +1793,7 @@ export function createPanelLink(opts) {
     connectBluetooth: async () => { save('kind', 'bluetooth'); return connectBluetooth(); },
     installFirmware,                          // installFirmware(bin, {sha256, version, onProgress}): a version over Bluetooth (0.78)
     connectWebSocket: (url) => { save('kind', 'websocket'); connectWebSocket(url); },
+    connectUsb: () => connectUsb(true),        // the board on a USB cable (0.80): Android Chrome (WebUSB) or a computer (Web Serial)
     autoConnect,
     connectCloud: (o = {}) => connectAuto({ ...o, via: 'cloud' }),  // the cloud link: asks for the board's code the first time (o.askCode)
     pairCloud,                                // pairCloud(code) -> {board, name}: pair with the 6 digits on the board's waiting screen

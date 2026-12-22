@@ -741,6 +741,68 @@ describe('Settings > Connect ESP panel', () => {
   });
 });
 
+describe('Settings > Connect ESP panel over USB (esp32-lab cc034d5, Palette 0.80; Fred: "je veux android usb")', () => {
+  /** A board on the computer's USB (Web Serial): one port of Espressif's vendor id; newline JSON both ways, as its
+   *  Wi-Fi socket; a hello answered with a 0.80 hello. `lines` is every message from the app. */
+  function serialBoard() {
+    const board = { lines: [], asked: 0, opened: null };
+    let rx;
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    let buf = '';
+    const port = {
+      getInfo: () => ({ usbVendorId: 0x303a, usbProductId: 0x1001 }),
+      readable: null, writable: null,
+      async open(o) {
+        board.opened = o;
+        port.readable = new ReadableStream({ start(c) { rx = c; } });
+        port.writable = new WritableStream({ write(chunk) {
+          buf += dec.decode(chunk, { stream: true });
+          let nl;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+            if (!line.trim()) continue;
+            const m = JSON.parse(line);
+            board.lines.push(m);
+            if (m.t === 'hello') setTimeout(() => rx.enqueue(enc.encode(JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake USB)', fw: '0.80' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) + '\n')), 0);
+          }
+        } });
+      },
+      async close() {},
+    };
+    board.serial = { getPorts: async () => [], requestPort: async (o) => { board.asked++; board.filters = o?.filters; return port; } };
+    return board;
+  }
+
+  /** The page's navigator as plain data (happy-dom's getters cannot be copied), with `over` on top: no USB unless given. */
+  const fakeNavigator = (over) => ({ userAgent: navigator.userAgent, language: 'en-US', languages: ['en-US'], platform: 'Win32', maxTouchPoints: 0, onLine: true, ...over });
+
+  it('a computer browser with Web Serial: the control has a USB button; a tap picks the Espressif board and links over the cable', async () => {
+    const board = serialBoard();
+    vi.stubGlobal('navigator', fakeNavigator({ serial: board.serial, userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/131' }));
+    const s = startEspPanel({ container: $('espPanelSettings') });
+    const control = () => $('espPanelConnect').querySelector('.esp-connect');
+    const usb = [...control().querySelectorAll('button')].find((b) => b.textContent === 'Connect (USB)');
+    expect(usb).toBeTruthy();
+    usb.click();
+    await vi.waitFor(() => expect(s.status.state).toBe('linked'));
+    expect(board.asked).toBe(1);
+    expect(board.filters).toEqual([{ usbVendorId: 0x303a }]);
+    expect(control().querySelector('.esp-connect-text').textContent).toBe('ESP panel: linked (USB)');
+    // the app speaks over the cable as over Wi-Fi: its hello, then its layout
+    expect(board.lines[0]).toMatchObject({ t: 'hello', app: { id: 'bspline-generator' } });
+    await vi.waitFor(() => expect(board.lines.some((m) => m.t === 'layout')).toBe(true));
+    stopEspPanel();
+  });
+
+  it('a browser with no USB for pages: no USB button', () => {
+    vi.stubGlobal('navigator', fakeNavigator({}));
+    startEspPanel({ container: $('espPanelSettings') });
+    const labels = [...$('espPanelConnect').querySelectorAll('.esp-connect button')].map((b) => b.textContent);
+    expect(labels).not.toContain('Connect (USB)');
+    stopEspPanel();
+  });
+});
+
 /** A board that keeps pieces (Palette 0.65, SPEC 4.9) over its sockets, as the real one does over a page reload: its hello
  *  lists the sizes and fw 0.65, then `kept`; it answers a keyed ask (`use`) with have true / false and each level with
  *  `meshed`. `log` is every message from the app, socket by socket. */
@@ -932,9 +994,9 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js cc0ed35, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js cc034d5, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **cc0ed35**');
+    expect(readme).toContain('`espPanel.js` at commit **cc034d5**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
