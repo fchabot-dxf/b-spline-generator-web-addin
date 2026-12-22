@@ -1045,7 +1045,8 @@ export function createPanelLink(opts) {
     const via = o.via ?? 'auto';
     const url = o.url ?? `ws://${o.host ?? 'esp32-lab.local'}:82/panel`;
     if (via === 'wifi' || (via === 'auto' && wsOk())) { save('kind', 'websocket'); connectWebSocket(url); return true; }
-    // the cloud: asked for, or paired already (Wi-Fi speed from anywhere), or no Bluetooth here (the iPad)
+    // the cloud: asked for, or paired already (Wi-Fi speed from anywhere), or no Bluetooth here (the iPad). Otherwise
+    // Bluetooth, which on a 0.77 board hands over to the cloud by itself (below: cloudcode)
     if (via === 'cloud' || (via === 'auto' && (cloudPairing() || !bleOk()))) {
       if (cloudPairing()) { connectCloud(); return true; }
       status('connecting', 'cloud: the code on the board');
@@ -1143,7 +1144,7 @@ export function createPanelLink(opts) {
       else if (state === 'busy' || state === 'taken') root.append(btn('esp-connect-button', L.connect, take)); // Connect takes it
       else if (state !== 'version') {
         root.append(btn('esp-connect-button', L.connect, () => connectAuto(o)));
-        if ((o.via ?? 'auto') === 'auto' && wsOk() && bleOk()) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' })));
+        if ((o.via ?? 'auto') === 'auto' && bleOk() && (wsOk() || cloudPairing())) root.append(btn('esp-connect-alt', L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' })));
         if (state === 'off' && lastMsg && lastMsg !== 'turned off') { const m = document.createElement('span'); m.className = 'esp-connect-msg'; m.textContent = lastMsg; root.append(m); }
       }
     };
@@ -1353,15 +1354,29 @@ export function createPanelLink(opts) {
           return;
         }
         retry = 0;
-        {
-          const from = m.took?.app?.name ?? '';  // this connect took the board from that app
-          status('linked', from ? `took the board from ${from}` : '');
-          if (awayCheck.asked) toast(from ? `Took the board from ${from}` : 'Board connected', 'ok');  // a connect the user asked for
-          awayCheck.asked = false;
+        // Bluetooth hands over to the cloud (0.77, Fred: "le bluetooth prouve que je suis la", "quand j'ai pas de
+        // wifi on bascule sur bluetooth"): the board gives its cloud code over Bluetooth alone; with the board on the
+        // cloud, this pairs and goes there (meshes 4-5 times faster); else, or after 2 s, it stays on Bluetooth
+        if (transport?.kind === 'bluetooth' && (opts.preferCloud ?? true) && fwAtLeast('0.77') && Date.now() - cloudFailAt > 60000) {
+          sendNow({ t: 'cloudcode' });
+          clearTimeout(cloudTry); cloudTry = setTimeout(() => { cloudTry = 0; linkedOn(m); }, 2000);
+          break;
         }
-        sync();
-        if (motionRate) sendNow({ t: 'motion', rate: motionRate }); // tilt was on: on again after a reconnect
+        linkedOn(m);
         break;
+      case 'cloudcode': {
+        if (!cloudTry) break;
+        clearTimeout(cloudTry); cloudTry = 0;
+        const hello = device;
+        if (!m.up || !m.code) { linkedOn(hello); break; }
+        (async () => {
+          try { await pairCloud(m.code); } catch (e) { report(`cloud pairing over Bluetooth: ${e.message}`); linkedOn(hello); return; }
+          const t = transport; transport = null; device = null;  // Bluetooth let go quietly (its drop sees no transport)
+          try { t?.close(); } catch {}
+          takeNext = true; save('kind', 'cloud'); connectCloud();
+        })();
+        break;
+      }
       case 'motion': try { motionCb?.(m); } catch (e) { console.error('espPanel: motion callback', e); } break;
       case 'need': sendIcons(m.icons ?? []); break;
       case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); for (const [id, wh] of Object.entries(m.models ?? {})) modelBox.set(id, wh); break;
@@ -1429,8 +1444,26 @@ export function createPanelLink(opts) {
     status(code, msg);
   }
 
+  async function allowedBle() {  // the board's Bluetooth device this browser already allowed (no picker), if any
+    if (bleDev) return bleDev;
+    const id = load('ble', '');
+    if (!id || !navigator.bluetooth?.getDevices) return null;
+    try { return (await navigator.bluetooth.getDevices()).find((d) => d.id === id) ?? null; } catch { return null; }
+  }
+  // the link is up (after hello, or after a Bluetooth link that stayed): the app's status, then its panels
+  function linkedOn(m) {
+    {
+      const from = m.took?.app?.name ?? '';  // this connect took the board from that app
+      status('linked', from ? `took the board from ${from}` : '');
+      if (awayCheck.asked) toast(from ? `Took the board from ${from}` : 'Board connected', 'ok');  // a connect the user asked for
+      awayCheck.asked = false;
+    }
+    sync();
+    if (motionRate) sendNow({ t: 'motion', rate: motionRate }); // tilt was on: on again after a reconnect
+  }
+  let cloudTry = 0, cloudFailAt = 0;  // a Bluetooth hello waiting for the cloud code (0.77); when the cloud last failed
   function linkGone(why) {
-    clearTimeout(helloTimer);
+    clearTimeout(helloTimer); clearTimeout(cloudTry); cloudTry = 0;
     const t = transport;
     transport = null;
     device = null;
@@ -1530,6 +1563,7 @@ export function createPanelLink(opts) {
       why = reason || 'cloud link closed';
       if (code === 4003) { forgetCloud(); want = false; why = 'the cloud pairing is no longer valid: connect again with the code on the board'; }
       if (code === 4004) offlineWait = true;
+      if (state !== 'linked' || code === 4004) cloudFailAt = Date.now();  // never linked, or the board left the hub: Bluetooth next
       try { ws.close(); } catch {}
       if (transport?.kind === 'cloud' || state === 'connecting') linkGone(why);
     };
@@ -1574,7 +1608,13 @@ export function createPanelLink(opts) {
 
   async function reconnect() {
     if (!want || transport) return;
-    if (load('kind', '') === 'cloud') { connectCloud(); return; }
+    if (load('kind', '') === 'cloud') {
+      // the cloud failed just now (no Wi-Fi on the board, Fred: "quand j'ai pas de wifi on bascule sur bluetooth"):
+      // the Bluetooth board this browser already allowed, no picker; it comes back to the cloud by itself (cloudcode)
+      const dev = Date.now() - cloudFailAt < 30000 && (opts.preferCloud ?? true) ? await allowedBle() : null;
+      if (dev) { offlineWait = false; try { await bleOpen(dev); } catch (e) { linkGone(e.message); } return; }
+      connectCloud(); return;
+    }
     if (bleDev) { try { await bleOpen(bleDev); } catch (e) { linkGone(e.message); } }
     else { const ws = load('ws', ''); if (ws) connectWebSocket(ws); }
   }

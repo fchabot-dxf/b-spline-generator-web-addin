@@ -1,0 +1,55 @@
+{
+ "protocol": "https:",
+ "bluetooth": true,
+ "enable": "on",
+ "before": [
+  {
+   "compact": true,
+   "state": "off",
+   "visible": true,
+   "buttons": [
+    "esp-connect-button: ESP panel: off"
+   ],
+   "msg": null,
+   "title": "ESP panel: off"
+  },
+  {
+   "compact": false,
+   "state": "off",
+   "visible": false,
+   "buttons": [
+    "esp-connect-button: Connect"
+   ],
+   "msg": null,
+   "title": null
+  }
+ ],
+ "clicked": "esp-connect-button",
+ "dialogs": [],
+ "after": [
+  {
+   "compact": true,
+   "state": "off",
+   "visible": true,
+   "buttons": [
+    "esp-connect-button: ESP panel: off · no device chosen"
+   ],
+   "msg": null,
+   "title": "ESP panel: off · no device chosen"
+  },
+  {
+   "compact": false,
+   "state": "off",
+   "visible": false,
+   "buttons": [
+    "esp-connect-button: Connect"
+   ],
+   "msg": "no device chosen",
+   "title": null
+  }
+ ],
+ "blocked": [
+  "fetch http://127.0.0.1:9/cloud-off/projects?_=1797943739215",
+  "bluetooth.requestDevice"
+ ]
+}

@@ -98,7 +98,7 @@ export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
 export const ESP_CLOUD_CODE_PROMPT = 'Cloud code shown on the board (6 digits):';
 /** The client's connect options (link.connect / link.connectControl): it picks the way ('auto': Wi-Fi on an http / file
  *  page; on an https page the cloud once the site is paired or with no Bluetooth (the iPad), else Bluetooth: Palette
- *  0.64); our board address; the control's title and our words for its buttons; `askCode`: the cloud code asked the way
+ *  0.64; from 0.77 a Bluetooth link hands itself over to the cloud when the board is on it, esp32-lab d8e3233); our board address; the control's title and our words for its buttons; `askCode`: the cloud code asked the way
  *  the app asks for every text the board needs (esp-panel-items.js askText). */
 export const ESP_PANEL_CONNECT = Object.freeze({
   via: 'auto',
