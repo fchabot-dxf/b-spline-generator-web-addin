@@ -505,7 +505,7 @@ export function createPanelLink(opts) {
     const levels = [['light', meshLevel(P, I, light, pal ? FC : null)]];
     const f = meshLevel(P, I, full, pal ? FC : null);
     if (f.nt > levels[0][1].nt) levels.push(['full', f]); else levels[0][0] = 'full';  // small: one level does
-    const max = device?.max ?? 15360, step = Math.floor((max - 160 - id.length) * 3 / 4 / 3) * 3;
+    const max = device?.max ?? 15360;
     let last = null;
     for (const [level, L] of levels) {
       const bytes = new Uint8Array(L.v.byteLength + L.t.byteLength + (L.c ? L.c.length : 0));
@@ -513,11 +513,17 @@ export function createPanelLink(opts) {
       bytes.set(new Uint8Array(L.t.buffer, L.t.byteOffset, L.t.byteLength), L.v.byteLength);
       if (L.c) bytes.set(L.c, L.v.byteLength + L.t.byteLength);
       const done = new Promise((resolve) => meshWait.set(`${id}:${level}`, resolve));
-      for (let i = 0; i < bytes.length; i += step) {
+      // the first part also carries the level's head (nv, nt, key, and since 0.67 the colours: up to 1.5 KB),
+      // so it gets that much less data: a first part over hello.max was dropped by the board (bad-mesh after)
+      const head = { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(key ? { key } : {}), ...(L.c ? { fc: true, pal } : {}) };
+      const stepFor = (extra) => Math.max(3, Math.floor((max - 160 - id.length - extra) * 3 / 4 / 3) * 3);
+      for (let i = 0; i < bytes.length;) {
         if (modelTok.get(id) !== tok || state !== 'linked') { meshWait.get(`${id}:${level}`)?.(null); return null; }
+        const step = stepFor(i === 0 ? JSON.stringify(head).length : 0);
         let bin = ''; const part = bytes.subarray(i, i + step);
         for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
-        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(key ? { key } : {}), ...(L.c ? { fc: true, pal } : {}) } : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? head : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+        i += step;
       }
       last = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 60000))]);
       meshWait.delete(`${id}:${level}`);
@@ -1137,7 +1143,7 @@ export function createPanelLink(opts) {
         if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`, 'info'); }
         if (m.code === 'busy' || m.code === 'taken') { refused(m.code, m.msg ?? '', m.holder ?? null); break; }
         if (m.code === 'bad-image') for (const id of imgQ.keys()) imageDone(id, null);
-        if (m.code === 'bad-mesh') for (const r of meshWait.values()) r(null);
+        if (m.code === 'bad-mesh' || m.code === 'too-big') for (const r of meshWait.values()) r(null);
         if (m.code === 'bad-json' && transport?.kind === 'bluetooth' && !bleSlow) { bleSlow = true; console.warn('espPanel: Bluetooth writes without an answer garbled a message: back to answered writes'); }
         onStatusCb({ state, message: `device: ${m.code} ${m.msg ?? ''}`, device: device?.device ?? null, transport: transport?.kind ?? null }); break;
       default: if (m.t?.startsWith('_')) onEvent(m); // dev-only answers (SPEC 8.2), for tests
