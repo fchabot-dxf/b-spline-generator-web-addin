@@ -713,6 +713,18 @@
            live: without this, Generate sat in normal flow far below the
            viewport at peek, invisible, regardless of drawer height. */
         overflow: visible !important;
+        /* Never shrinks: the panel keeps its content height and the drawer
+           body scrolls it. Owner 2026-12-22 (phone, Lattice tab): "Header is
+           going down before ... the top of panel reached the top". The
+           desktop column's `#editorDrawerBody > .editor-layers-panel { flex:
+           1 1 auto }` (the editor layer stack) shrank the panel here to the
+           drawer body's height (297 of 1348 px at half), its content
+           overflowing. Its pinned head (.sticky-actions) only sticks inside
+           that box, so it scrolled away after ~120 px while the card headers
+           still pinned under it (--sticky-head-top, main/sticky-heads.js):
+           115 px below the sheet's top, over their own cards. A split panel
+           (below) still fills the body and scrolls on its own. */
+        flex: 1 0 auto;
     }
     /* a split panel (.editor-panel-split) fills the drawer body instead: its head stays, its settings scroll on their own */
     #editorMobileDrawer .editor-layers-panel.editor-panel-split {
