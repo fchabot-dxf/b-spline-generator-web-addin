@@ -635,7 +635,7 @@ export function createPanelLink(opts) {
     // finer than full (100 000 triangles unless o.full says), the whole input goes last as "fine", drawn when the
     // piece is still. Older boards: full is the whole piece (Fred, 0.63), Bluetooth too
     const three = fwAtLeast('0.72');
-    const full = o.full ?? (three ? 100000 : Infinity), light = Math.min(o.light ?? 5000, full), fine = three ? Math.min(o.fine ?? 150000, 250000) : 0;  // fine: 1.5 times full by default (Fred: "pas besoin de doubler"); a level is at most 4 MB on the board
+    const full = o.full ?? (three ? 100000 : Infinity), light = Math.min(o.light ?? 5000, full), fine = three ? Math.min(o.fine ?? 0, 250000) : 0;  // fine: none by default from 0.76 (Fred: "2 min c'est enorme", the zoom detail shows the close-ups); o.fine asks for one; a level is at most 4 MB on the board
     const P = mesh.positions ?? mesh.position ?? mesh, I = mesh.indices ?? mesh.index ?? null;
     // colours (0.67): o.colors (or mesh.colors), up to 256 '#rrggbb' (or 0xrrggbb), and o.faceColor (or
     // mesh.faceColor), one index into them for each triangle of the input. Put them in the key too.

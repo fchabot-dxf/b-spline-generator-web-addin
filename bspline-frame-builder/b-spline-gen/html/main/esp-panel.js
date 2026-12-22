@@ -16,7 +16,7 @@
  *            the paint covering the most of its top, else the terrain's) -- on a Palette 0.67 board (BOARD_FW_FEATURES
  *            faceColours) in FULL COLOUR instead: a colour a triangle as the 3D draws it (board-mesh.js
  *            boardFaceColours, sent as the client's colors + faceColor, in the key too), so a paint change sends the
- *            piece again. On a Palette 0.72+ board (fineInput) the piece is the FINE input the client cuts its fine and
+ *            piece again. On a Palette 0.72+ board (fineInput) the piece is the FINE input the client cuts its
  *            zoom levels from (boardMeshSteps: the draped triangles refined where a colour edge crosses them, up to
  *            board-mesh.js BOARD_FINE), built BOARD_FINE_SLICE_MS at a time in the background. The board turns it under one finger and zooms / pans with two, by
  *            itself; its 'pose' events are kept for the session (BOARD_START_POSE to start: the piece standing, a
@@ -247,8 +247,8 @@ export function previewImageHeight(screenH, { tabs = false, backRow = false, zoo
  *  faceColours: link.model takes colors + faceColor (an older board refuses the bytes: bad-mesh); holdReset: a still
  *  0.6 s hold on the model puts the LAYOUT item's pose back on the board itself, then a pose (final) and a hold event --
  *  so the zoom row goes (Fred: "the zoom and reset buttons take too much space"; "can reset be just hold anywhere").
- *  fineInput (esp32-lab 9e6d0b4 / 76df515, Palette 0.72-0.73): the client makes a fine level and, zoomed in, a zoom level
- *  out of an input finer than its full level, so the piece goes as the preview's boardMeshSteps makes it (its draped
+ *  fineInput (esp32-lab 9e6d0b4 / 76df515, Palette 0.72-0.73): the client cuts its levels and, zoomed in, a zoom level
+ *  out of an input finer than its full level (no fine level by default since esp32-lab 4526cb2: the zoom level shows the close-ups), so the piece goes as the preview's boardMeshSteps makes it (its draped
  *  triangles refined where a colour edge crosses them, board-mesh.js BOARD_FINE), built across frames. */
 export const BOARD_FW_FEATURES = Object.freeze({ faceColours: '0.67', holdReset: '0.67', fineInput: '0.72' });
 /** DECLARED: the fine piece (fineInput, board-mesh.js BOARD_FINE) is built a slice at a time -- each slice at most this
