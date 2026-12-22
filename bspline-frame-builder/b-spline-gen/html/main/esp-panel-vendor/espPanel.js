@@ -469,8 +469,8 @@ export function createPanelLink(opts) {
   // under a finger, zooms with two, and sends "pose" events. positions: x y z flat (a three.js
   // BufferGeometry's position array; indices: its index, or none). The board shows x right, y up, z toward
   // the viewer: a relief lying in x y with its height in z faces you. Two levels go, light first: `light`
-  // triangles (default 5000) drawn while a finger moves, `full` (default: all of it on Wi-Fi, 25 000 on
-  // Bluetooth, where 1 MB takes minutes) drawn when it stops. Send it once; again only when the piece
+  // triangles (default 5000), shown while the full one is on its way (and under a finger with turn "smooth"),
+  // then `full` (default: all of it, Bluetooth too: ~11 KB/s, a 1 MB piece in about a minute and a half). Send it once; again only when the piece
   // changes (a new layout keeps it). A newer call stops an older one still sending. Resolves with the board's
   // "meshed" answer for the full level, or null.
   const modelTok = new Map(), meshWait = new Map();
@@ -478,8 +478,7 @@ export function createPanelLink(opts) {
   async function model(id, mesh, o = {}) {
     if (state !== 'linked') return null;
     const tok = (modelTok.get(id) ?? 0) + 1; modelTok.set(id, tok);
-    const ble = transport?.kind === 'bluetooth' || !transport?.sendBin;
-    const full = o.full ?? (ble ? 25000 : Infinity), light = Math.min(o.light ?? 5000, full);
+    const full = o.full ?? Infinity, light = Math.min(o.light ?? 5000, full);  // Fred (0.63): the whole piece, Bluetooth too
     const P = mesh.positions ?? mesh.position ?? mesh, I = mesh.indices ?? mesh.index ?? null;
     const levels = [['light', meshLevel(P, I, light)]];
     const f = meshLevel(P, I, full);
