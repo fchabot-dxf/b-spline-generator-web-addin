@@ -1000,6 +1000,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     const open = !!isEditorOpen();
     if (open === editorWas) return;
     editorWas = open;
+    cardWas = openStackKey(); // a card opened while the editor was up (a row picked there, a board Layers tap) is not a new one
     if (!open && menu.level === 'editorPanel') menu = menuStart(); // the editor's panel left with it
     trigger(open ? 'editor.open' : 'editor.closed');
     if (view === 'types') { syncCanvasFeed(); relayout(); } // its Tools / Canvas tabs come and go, its Layers list changes place

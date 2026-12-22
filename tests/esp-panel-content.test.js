@@ -29,7 +29,7 @@ import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/
 import { LUCIDE_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/lucide-svg.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
-import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY, openStackRowInEditor, openStackKey } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
@@ -642,6 +642,22 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
       expect(getEditorTab()).toBe('artwork');
       expect(editorSelection().key).toBe('layer:2');
       expect(board.lastLayout().pages[0].header).toBe('Vector canvas');
+    });
+    it('a card opened while the editor was up (a row picked there, a board Layers tap) is not new once the editor closes: a later sidebar tap leaves the editor closed', async () => {
+      const { s } = await start({ link: true });
+      s.setMode('canvas');
+      await tick(CHANGE_WAIT);
+      await tapCard('layer:2'); // the editor opens on layer:2 (this role's own move)
+      await vi.waitFor(() => expect(editorUp()).toBe(true));
+      await tick(CHANGE_WAIT);
+      await openStackRowInEditor('layer:1'); // then, the editor up, another row (a board Layers tap): its card opens in the sidebar
+      await tick(CHANGE_WAIT);
+      expect(openStackKey()).toBe('layer:1');
+      closeEditor();
+      await tick(CHANGE_WAIT);
+      document.querySelector('.cad-sidebar').click(); // any tap in the sidebar (a slider in the open card)
+      await tick(CHANGE_WAIT * 4); // the editor's open waits on its loading card: long enough for it to land
+      expect(editorUp()).toBe(false);
     });
     it('another mode (Layers, 3D preview), or the board not linked: the card only opens, the editor stays closed', async () => {
       for (const mode of ['layers', 'preview']) {
