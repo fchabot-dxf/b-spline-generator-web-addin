@@ -316,16 +316,18 @@ export function meshSimplify(m, target, faceColor = null, maxErr = Infinity) {
     for (let k = 0; k < 3; k++) vt[T[t * 3 + k]].push(t);
     if (len > 0) { const a = n3[0] / len, b = n3[1] / len, c = n3[2] / len, d = -(a * V[T[t * 3] * 3] + b * V[T[t * 3] * 3 + 1] + c * V[T[t * 3] * 3 + 2]); for (let k = 0; k < 3; k++) addQ(T[t * 3 + k], a, b, c, d, 1); }
     for (let k = 0; k < 3; k++) { const p = T[t * 3 + k], q = T[t * 3 + (k + 1) % 3], key = p < q ? p * nv + q : q * nv + p, e = edges.get(key);
-      if (e === undefined) edges.set(key, t); else edges.set(key, e >= 0 && col(e) === col(t) ? -1 : -2); }  // -1 inside, -2 a colour edge (or a third face)
+      if (e === undefined) edges.set(key, t); else edges.set(key, e >= 0 ? (col(e) === col(t) ? -1 : -2) : -3); }  // -1 inside, -2 a colour edge, -3 a third face
   }
-  const big = 100;  // edges across which the outline must hold: 100 times a face
+  // across an outline (and a third face) 100 times a face; across a colour edge, with an error to stop at, as a face:
+  // a colour border then moves within the same pixel as the shape (0.76, Fred: "Ok" - painted boards kept ~100k)
+  const big = 100, colourW = maxErr < Infinity ? 1 : big;
   for (const [key, t] of edges) {
     if (t === -1) continue;
     const p = Math.floor(key / nv), q = key - p * nv;
-    let face = t; if (t === -2) face = vt[p].find((f) => T[f * 3] === q || T[f * 3 + 1] === q || T[f * 3 + 2] === q);
+    let face = t; if (t < 0) face = vt[p].find((f) => T[f * 3] === q || T[f * 3 + 1] === q || T[f * 3 + 2] === q);
     nrm(face, n3); const ex = V[q * 3] - V[p * 3], ey = V[q * 3 + 1] - V[p * 3 + 1], ez = V[q * 3 + 2] - V[p * 3 + 2];
     let a = ey * n3[2] - ez * n3[1], b = ez * n3[0] - ex * n3[2], c = ex * n3[1] - ey * n3[0]; const l = Math.hypot(a, b, c); if (!l) continue;
-    a /= l; b /= l; c /= l; const d = -(a * V[p * 3] + b * V[p * 3 + 1] + c * V[p * 3 + 2]), w = big;
+    a /= l; b /= l; c /= l; const d = -(a * V[p * 3] + b * V[p * 3 + 1] + c * V[p * 3 + 2]), w = t === -2 ? colourW : big;
     addQ(p, a, b, c, d, w); addQ(q, a, b, c, d, w);
   }
   // the heap: cheapest collapse first; an entry is stale once either end moved (ver) or went
@@ -739,6 +741,10 @@ export function createPanelLink(opts) {
     const src = { P, I, FC: FCx, pal, key, budget: o.zoomTriangles ?? 30000, busy: true };  // 30 000 from 0.76: ~25 s over Bluetooth (Fred: "Ok")
     modelSrc.set(id, src); zoomTok.set(id, (zoomTok.get(id) ?? 0) + 1);  // a zoom level on its way stops: another piece
     const want = nIn <= light ? [['full', light]] : [['light', light], ['full', full]];
+    // a sketch first (0.76, Fred: "instead of no model there could be a very simple one instantly"): sketch (500)
+    // triangles as the light level, which the board shows at once and swaps for the real light one when that's whole
+    const sketch = o.sketch ?? 500;
+    if (fwAtLeast('0.76') && sketch > 0 && want[0][0] === 'light' && light > sketch * 2) want.unshift(['light', sketch]);
     if (fine > full && nIn > full) want.push(['fine', fine]);
     let sent = false;
     // the full and finer levels stop at errorPx (1) pixel off the input at zoom 1 in the model's box, below their
@@ -746,7 +752,7 @@ export function createPanelLink(opts) {
     // 128k in, 27k out, ~4 % of pixels a shade off); the zoom level keeps the same pixels at its zoom, so finer
     const box = modelBox.get(id) ?? [240, 280], pxUnit = Math.min(box[0] / 1.44, box[1] / 2) * 0.96, errPx = o.errorPx ?? 1;
     src.errPx = errPx;
-    const cut = (t, k) => { const lt = k === 0 && want.length > 1, r = cutter.level(id, sent ? null : { P, I, FC: FCx, mask: lightMask }, t, chunk16, lt ? 0 : errPx / pxUnit, lt); sent = true; return r; };
+    const cut = (t, k) => { const lt = want[k][0] === 'light', r = cutter.level(id, sent ? null : { P, I, FC: FCx, mask: lightMask }, t, chunk16, lt ? 0 : errPx / pxUnit, lt); sent = true; return r; };
     let next = cut(want[0][1], 0), prev = null, last = null;
     for (let k = 0; k < want.length; k++) {
       let L;

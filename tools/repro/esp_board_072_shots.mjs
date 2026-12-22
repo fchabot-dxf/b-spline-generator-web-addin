@@ -86,7 +86,7 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
         if (m.t === 'ping') this.reply({ t: 'pong', n: m.n });
         if (m.t === 'hello') {
           const c = cfg();
-          this.reply({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)', fw: c.fw || '0.75' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, sizes: ['xxsmall', 'xsmall', 'small', 'normal', 'large'], max: 65536 });
+          this.reply({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)', fw: c.fw || '0.76' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, sizes: ['xxsmall', 'xsmall', 'small', 'normal', 'large'], max: 65536 });
           this.reply({ t: 'kept', models: {} });
           this.reply({ t: 'sizes', models: { piece: [${BOARD_W}, ${BOARD_H}] } });
         }
@@ -285,14 +285,14 @@ const all = {};
 const ZOOM = { yaw: 0, pitch: 0, zoom: 3, x: 0, y: 0 };
 
 // 1. the default terrain
-await load({ fw: '0.75' });
+await load({ fw: '0.76' });
 console.log('link', await espOnLinked());
 await levelAfter('full', 0); await levelAfter('fine', 0, 20);
 all.default_terrain = await measure('default_terrain', ZOOM);
 await drawLevels('default_terrain', ZOOM, 'default terrain');
 
 // 2. a framed board with a painted Vector layer (template_1 + a coloured Shape Lattice)
-await load({ fw: '0.75' });
+await load({ fw: '0.76' });
 console.log('link (vector)', await espOnLinked());
 await levelAfter('full', 0);
 let n = await levelCount('full');
@@ -330,14 +330,14 @@ async function brickWall(cfg) {
   await levelAfter('full', n0); await sleep(3000);
   return steps;
 }
-let steps = await brickWall({ fw: '0.75' });
+let steps = await brickWall({ fw: '0.76' });
 all.brick_wall = await measure('brick_wall', ZOOM);
 all.brick_wall.steps = steps;
 writeFileSync(path.join(OUT, 'levels_brick_wall.json'), JSON.stringify(all.brick_wall, null, 1));
 await drawLevels('brick_wall', ZOOM, 'brick wall');
 
 // 4. the same brick wall where no Worker can start: the client cuts on the page (its fallback): the stall it costs
-steps = await brickWall({ fw: '0.75', noWorker: true });
+steps = await brickWall({ fw: '0.76', noWorker: true });
 all.brick_wall_no_worker = await measure('brick_wall_no_worker', ZOOM);
 all.brick_wall_no_worker.steps = steps;
 writeFileSync(path.join(OUT, 'levels_brick_wall_no_worker.json'), JSON.stringify(all.brick_wall_no_worker, null, 1));
