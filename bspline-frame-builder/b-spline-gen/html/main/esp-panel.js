@@ -16,7 +16,9 @@
  *            the paint covering the most of its top, else the terrain's) -- on a Palette 0.67 board (BOARD_FW_FEATURES
  *            faceColours) in FULL COLOUR instead: a colour a triangle as the 3D draws it (board-mesh.js
  *            boardFaceColours, sent as the client's colors + faceColor, in the key too), so a paint change sends the
- *            piece again. The board turns it under one finger and zooms / pans with two, by
+ *            piece again. On a Palette 0.72+ board (fineInput) the piece is the FINE input the client cuts its fine and
+ *            zoom levels from (boardMeshSteps: the draped triangles refined where a colour edge crosses them, up to
+ *            board-mesh.js BOARD_FINE), built BOARD_FINE_SLICE_MS at a time in the background. The board turns it under one finger and zooms / pans with two, by
  *            itself; its 'pose' events are kept for the session (BOARD_START_POSE to start: the piece standing, a
  *            slight 3/4 turn), so Zoom + / - (10 % steps) and Reset (the start pose) build on it through link.set. On a
  *            0.67 board (holdReset) no zoom row: two fingers zoom and a still hold resets ON THE BOARD to the layout
@@ -244,8 +246,14 @@ export function previewImageHeight(screenH, { tabs = false, backRow = false, zoo
 /** DECLARED (esp32-lab 9f38eff, Palette 0.67): what a board does from which firmware (its hello's device.fw).
  *  faceColours: link.model takes colors + faceColor (an older board refuses the bytes: bad-mesh); holdReset: a still
  *  0.6 s hold on the model puts the LAYOUT item's pose back on the board itself, then a pose (final) and a hold event --
- *  so the zoom row goes (Fred: "the zoom and reset buttons take too much space"; "can reset be just hold anywhere"). */
-export const BOARD_FW_FEATURES = Object.freeze({ faceColours: '0.67', holdReset: '0.67' });
+ *  so the zoom row goes (Fred: "the zoom and reset buttons take too much space"; "can reset be just hold anywhere").
+ *  fineInput (esp32-lab 9e6d0b4 / 76df515, Palette 0.72-0.73): the client makes a fine level and, zoomed in, a zoom level
+ *  out of an input finer than its full level, so the piece goes as the preview's boardMeshSteps makes it (its draped
+ *  triangles refined where a colour edge crosses them, board-mesh.js BOARD_FINE), built across frames. */
+export const BOARD_FW_FEATURES = Object.freeze({ faceColours: '0.67', holdReset: '0.67', fineInput: '0.72' });
+/** DECLARED: the fine piece (fineInput, board-mesh.js BOARD_FINE) is built a slice at a time -- each slice at most this
+ *  many ms of work, then the page draws and answers (background work: no loading card, the user waits on nothing). */
+export const BOARD_FINE_SLICE_MS = 8;
 /** The firmware `fw` is at least `min`, number by number as the client's fwAtLeast compares ('0.7' is not >= '0.67': 7 < 67). */
 export function fwAtLeast(fw, min) {
   if (fw === undefined || fw === null || fw === '') return false;
@@ -516,6 +524,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   // ---- the preview page: the board draws the piece itself (its 'model' widget) ----
   // the preview's geometry the board holds (its geometryRev; null: none since the link), the piece's `solid` and `color`
   let boardRev = null, meshTimer = 0, pieceSolid = null, pieceColor = null;
+  /** The fine piece being built (buildFine): a new sendMesh or the board leaving the 3D moves it on, the old one stops. */
+  let fineJob = 0;
   /** The content key of the coloured piece the board holds (a 0.67 board: a paint change is a new key; null: none). */
   let boardKey = null;
   /** The board's pose for this session (its own pose events; Zoom + / - and Reset build on it). Never the app's camera. */
@@ -539,8 +549,31 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     syncColour();
     const rev = preview?.geometryRev, coloured = boardHas(link.device, 'faceColours');
     if (!coloured && boardRev === rev) return; // full colour: a drape change (same geometry) may be a new piece too
+    fineJob++; // a fine piece still being built is for older geometry or paint: dropped
+    if (boardHas(link.device, 'fineInput') && typeof preview?.boardMeshSteps === 'function') { buildFine(rev); return; }
     let mesh = null;
     try { mesh = coloured ? preview?.boardMesh?.({ colours: true }) : preview?.boardMesh?.(); } catch (e) { console.warn('[esp-panel] board mesh failed', e); }
+    sendPiece(mesh, rev, coloured);
+  }
+  /** The fine piece (BOARD_FW_FEATURES fineInput): preview.boardMeshSteps run BOARD_FINE_SLICE_MS at a time, a timer
+   *  between slices; sent when done unless newer geometry or paint started another (fineJob) or the board left the 3D. */
+  function buildFine(rev) {
+    const job = fineJob;
+    let gen = null;
+    try { gen = preview.boardMeshSteps({ colours: true }); } catch (e) { console.warn('[esp-panel] board mesh failed', e); return; }
+    const slice = () => {
+      if (job !== fineJob || !feeding || link.state !== 'linked') return;
+      const t0 = win.performance?.now?.() ?? Date.now();
+      let r;
+      try { do r = gen.next(); while (!r.done && (win.performance?.now?.() ?? Date.now()) - t0 < BOARD_FINE_SLICE_MS); } catch (e) { console.warn('[esp-panel] board mesh failed', e); return; }
+      if (!r.done) { win.setTimeout(slice, 0); return; }
+      if (preview?.geometryRev !== rev) return; // the geometry changed meanwhile: its own build follows (onGeometry)
+      sendPiece(r.value, rev, true);
+    };
+    slice();
+  }
+  /** The piece made (boardMesh / boardMeshSteps) to the board with its key, unless the board holds it already. */
+  function sendPiece(mesh, rev, coloured) {
     if (!mesh) return;
     const faces = coloured ? mesh.faces ?? null : null;
     const key = boardMeshKey(mesh.positions, mesh.indices, faces);
@@ -605,6 +638,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   }
   function stopPreview() {
     feeding = false;
+    fineJob++;
     preview?.setOnGeometry?.(null);
     win.clearTimeout(meshTimer);
   }

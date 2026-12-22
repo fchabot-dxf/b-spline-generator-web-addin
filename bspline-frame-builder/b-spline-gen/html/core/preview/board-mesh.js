@@ -54,7 +54,9 @@ export function boardMeshParts(terrain, frameMeshes = []) {
  * { positions: Float32Array, indices: Uint32Array, roll, closed, triangles, min, max } (min / max: the bounds after the
  * roll), or null with no triangle.
  */
-export function mergeBoardMesh(parts) {
+export function mergeBoardMesh(parts) { return runSteps(mergeBoardMeshSteps(parts)); }
+/** mergeBoardMesh a slice at a time (a generator: it yields between its long loops; runSteps runs it at once). */
+export function* mergeBoardMeshSteps(parts) {
   const geos = parts.map((p) => p.geometry ?? p).filter((g) => g?.attributes?.position?.array);
   let nv = 0, ni = 0;
   for (const g of geos) { const n = g.attributes.position.array.length / 3; nv += n; ni += g.index ? g.index.array.length : n - (n % 3); }
@@ -62,6 +64,7 @@ export function mergeBoardMesh(parts) {
   const positions = new Float32Array(nv * 3), indices = new Uint32Array(ni);
   let v = 0, t = 0;
   for (const g of geos) {
+    yield;
     const P = g.attributes.position.array, n = P.length / 3;
     positions.set(P, v * 3);
     if (g.index) { const I = g.index.array; for (let k = 0; k < I.length; k++) indices[t++] = I[k] + v; }
@@ -71,6 +74,7 @@ export function mergeBoardMesh(parts) {
   // the bounds of what is drawn (the trim leaves the terrain's cut-away corners in its position array)
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (let k = 0; k < indices.length; k++) {
+    if (k % (3 * BOARD_FINE_STEP) === 0 && k) yield;
     const o = indices[k] * 3;
     for (let a = 0; a < 3; a++) { const c = positions[o + a]; if (c < min[a]) min[a] = c; if (c > max[a]) max[a] = c; }
   }
@@ -80,16 +84,37 @@ export function mergeBoardMesh(parts) {
     const [x0, y0] = min, [x1, y1] = max;
     min[0] = -y1; max[0] = -y0; min[1] = x0; max[1] = x1;
   }
-  return { positions, indices, roll, closed: meshClosed(positions, indices, min, max), triangles: indices.length / 3, min, max };
+  yield;
+  const closed = yield* meshClosedSteps(positions, indices, min, max);
+  return { positions, indices, roll, closed, triangles: indices.length / 3, min, max };
 }
 
 /** Closed and outward, as the board will hold it: corners welded on the client's grid (BOARD_MODEL_BOX), triangles that
  *  lose a corner to the weld left out (the client drops them too); every directed edge has its reverse, volume > 0. */
-export function meshClosed(positions, indices, min, max) {
+export function meshClosed(positions, indices, min, max) { return runSteps(meshClosedSteps(positions, indices, min, max)); }
+/** A number -> number table for at most `n` keys (integers below 2^53), sized once: open addressing in typed arrays, so a
+ *  piece's million edges never pause the page to grow it (a Set / Map rehashes all it holds at once). */
+function keyTable(n) {
+  let cap = 16; while (cap < n * 1.5) cap *= 2;
+  const keys = new Float64Array(cap).fill(-1), vals = new Int32Array(cap), mask = cap - 1;
+  const slot = (key) => {
+    let h = Math.imul((key % 4294967296) ^ Math.imul(Math.floor(key / 4294967296), 0x9e3779b1), 0x85ebca77) & mask;
+    while (keys[h] !== -1 && keys[h] !== key) h = (h + 1) & mask;
+    return h;
+  };
+  let size = 0;
+  return {
+    get: (key) => { const h = slot(key); return keys[h] === key ? vals[h] : undefined; },
+    set: (key, v) => { const h = slot(key); if (keys[h] !== key) { keys[h] = key; size++; } vals[h] = v; },
+    get size() { return size; },
+  };
+}
+/** meshClosed a slice at a time (yields every BOARD_FINE_STEP triangles). */
+export function* meshClosedSteps(positions, indices, min, max) {
   const B = BOARD_MODEL_BOX;
   const sc = B.perUnit / Math.max((max[0] - min[0]) / B.wide, (max[1] - min[1]) / B.tall, 1e-9);
   const ctr = [0, 1, 2].map((a) => (min[a] + max[a]) / 2);
-  const ids = new Map(), node = new Int32Array(positions.length / 3).fill(-1);
+  const ids = keyTable(positions.length / 3), node = new Int32Array(positions.length / 3).fill(-1);
   const at = (i) => {
     if (node[i] >= 0) return node[i];
     const q = (a) => Math.round((positions[i * 3 + a] - ctr[a]) * sc) + 32768;
@@ -98,22 +123,30 @@ export function meshClosed(positions, indices, min, max) {
     if (n === undefined) { n = ids.size; ids.set(key, n); }
     return (node[i] = n);
   };
-  const edges = new Set(), tris = [];
-  let vol = 0;
+  const tris = new Int32Array(indices.length - (indices.length % 3));
+  let vol = 0, nt = 0;
   for (let k = 0; k + 2 < indices.length; k += 3) {
+    if (k % (3 * BOARD_FINE_STEP) === 0 && k) yield;
     const a = at(indices[k]), b = at(indices[k + 1]), c = at(indices[k + 2]);
     if (a === b || b === c || a === c) continue;
-    tris.push(a, b, c);
+    tris[nt++] = a; tris[nt++] = b; tris[nt++] = c;
     const A = indices[k] * 3, Bv = indices[k + 1] * 3, C = indices[k + 2] * 3;
     const ax = positions[A], ay = positions[A + 1], az = positions[A + 2];
     const bx = positions[Bv], by = positions[Bv + 1], bz = positions[Bv + 2];
     const cx = positions[C], cy = positions[C + 1], cz = positions[C + 2];
     vol += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
   }
-  const N = ids.size;
-  for (let k = 0; k < tris.length; k += 3) for (let e = 0; e < 3; e++) edges.add(tris[k + e] * N + tris[k + (e + 1) % 3]);
-  if (!edges.size) return false;
-  for (const e of edges) { const a = Math.floor(e / N), b = e - a * N; if (!edges.has(b * N + a)) return false; }
+  if (!nt) return false;
+  // every directed edge, then each one's reverse
+  const N = ids.size, edges = keyTable(nt);
+  for (let k = 0; k < nt; k += 3) {
+    if (k % (3 * BOARD_FINE_STEP) === 0 && k) yield;
+    for (let e = 0; e < 3; e++) edges.set(tris[k + e] * N + tris[k + (e + 1) % 3], 1);
+  }
+  for (let k = 0; k < nt; k += 3) {
+    if (k % (3 * BOARD_FINE_STEP) === 0) yield;
+    for (let e = 0; e < 3; e++) if (edges.get(tris[k + (e + 1) % 3] * N + tris[k + e]) === undefined) return false;
+  }
   return vol > 0;
 }
 
@@ -173,8 +206,11 @@ const hex6 = (n) => `#${(n >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
  * BOARD_PIECE_COLOUR.opaque, else -1 (the part's own colour shows there). `d`: { pixels (RGBA), width, height }.
  */
 export function drapeTriangleRgb(d, uvs, a, b, c) {
+  return drapeRgbAt(d, (uvs[a * 2] + uvs[b * 2] + uvs[c * 2]) / 3, (uvs[a * 2 + 1] + uvs[b * 2 + 1] + uvs[c * 2 + 1]) / 3);
+}
+/** The drape's pixel at (u, v) on the drape, as drapeTriangleRgb reads it (its one point sampler). */
+export function drapeRgbAt(d, u, v) {
   const { pixels, width, height } = d;
-  const u = (uvs[a * 2] + uvs[b * 2] + uvs[c * 2]) / 3, v = (uvs[a * 2 + 1] + uvs[b * 2 + 1] + uvs[c * 2 + 1]) / 3;
   const col = Math.min(width - 1, Math.max(0, Math.round(u * (width - 1))));
   const row = Math.min(height - 1, Math.max(0, sampleRowForV(v, height, DRAPE_TEXTURE_FLIPY)));
   const o = (row * width + col) * 4;
@@ -241,7 +277,9 @@ export function materialRgb(material) {
  * faceColor: Uint8Array (one index a triangle), exact (every colour as drawn: no merging), distinct (exact colours
  * before the palette) }, or null with no triangle. Pure.
  */
-export function boardFaceColours(parts, { pixels = null, width = 0, height = 0 } = {}, drapeOf = () => 'none') {
+export function boardFaceColours(parts, drape, drapeOf) { return runSteps(boardFaceColoursSteps(parts, drape, drapeOf)); }
+/** boardFaceColours a slice at a time (yields every BOARD_FINE_STEP triangles). */
+export function* boardFaceColoursSteps(parts, { pixels = null, width = 0, height = 0 } = {}, drapeOf = () => 'none') {
   const list = parts.map((p) => ({ part: p, g: p?.geometry ?? p })).filter((x) => x.g?.attributes?.position?.array);
   const hasDrape = !!pixels && width > 0 && height > 0, d = { pixels, width, height };
   let nt = 0;
@@ -257,6 +295,7 @@ export function boardFaceColours(parts, { pixels = null, width = 0, height = 0 }
     const vc = mat?.vertexColors && g.attributes.color?.array ? g.attributes.color.array : null;
     const br = (base >> 16) & 255, bg = (base >> 8) & 255, bb = base & 255;
     for (let k = 0; k + 2 < len; k += 3, t++) {
+      if (t % BOARD_FINE_STEP === BOARD_FINE_STEP - 1) yield;
       const a = I ? I[k] : k, b = I ? I[k + 1] : k + 1, c = I ? I[k + 2] : k + 2;
       let rgb = -1;
       if (mode === 'all' || (mode === 'caps' && uvArea(uvs, a, b, c) > 0)) rgb = drapeTriangleRgb(d, uvs, a, b, c);
@@ -274,6 +313,7 @@ export function boardFaceColours(parts, { pixels = null, width = 0, height = 0 }
       weight.set(rgb, (weight.get(rgb) ?? 0) + (area > 0 ? area : 0) + 1e-12);
     }
   }
+  yield;
   const { colors, indexOf } = boardPalette(weight);
   const faceColor = new Uint8Array(nt);
   for (let k = 0; k < nt; k++) faceColor[k] = indexOf.get(rgbOf[k]);
@@ -322,4 +362,167 @@ export function boardPalette(weight, max = BOARD_FACE_COLOURS.max) {
   const colors = boxes.map((b) => b.cols.reduce((best, c) => (c[1] > best[1] || (c[1] === best[1] && c[0] < best[0]) ? c : best))[0]);
   boxes.forEach((b, i) => { for (const g of b.cols) for (const rgb of g[2]) indexOf.set(rgb, i); });
   return { colors, indexOf };
+}
+
+// ---- the fine level's input (Palette 0.72, esp32-lab 9e6d0b4: three levels, SPEC 4.9) ----
+/**
+ * DECLARED (esp32-lab 76df515, Palette 0.72-0.73, SPEC 4.9): to a 0.72+ board the client's model() sends light (5 000
+ * triangles), full (100 000) and FINE (150 000, drawn when the piece is still), and on 0.73 it keeps the input and, when
+ * the piece comes to rest zoomed in (1.5 or more), sends the part seen as level ZOOM (at most 60 000) -- "give model()
+ * the finest mesh there is (4 times the full level)"; Fred: "3 et 4x pour quand on zoom". The client only DECIMATES: a
+ * finer level exists only for an input finer than the full level. The heights exist at the preview's grid only
+ * (core/engine/rebuild.js builds them, the stamp masks and the sculpt deltas at that grid; the one other grid, the Export
+ * resolution, swaps the app's whole state and rebuilds it twice under the loading card), so the piece's GEOMETRY has
+ * nothing finer to give. Its COLOURS do: the drape canvas is 8 times the grid (main/app-init.js refreshDrape) and one
+ * colour a triangle shows a painted edge in steps of the grid. So the board's input refines the draped triangles a colour
+ * edge crosses (refineBoardParts), nothing else: `triangles`, at most 4 times the full level (the SPEC's "4 times");
+ * `levels`, at most this many halvings of a triangle, 3 = the drape's own 8 times (finer, there is nothing left to see).
+ */
+export const BOARD_FINE = Object.freeze({ triangles: 400000, levels: 3 });
+/** How many triangles a refining loop works through between two yields (refineBoardPartsSteps). */
+export const BOARD_FINE_STEP = 8192;
+
+/** Runs a steps generator (refineBoardPartsSteps, boardMeshSteps) to its end at once: its value. */
+export function runSteps(gen) { let r = gen.next(); while (!r.done) r = gen.next(); return r.value; }
+
+/**
+ * The piece's parts with each DRAPED part (`drapeOf(part)` 'all' or 'caps', as boardFaceColours reads it) refined where
+ * the drape's colour changes inside a triangle: a triangle whose three corner quarters' centres ((4A + B + C) / 6, on the
+ * drape) do not all show its centre's colour (drapeRgbAt, the face colours' own sampler; 'caps': only triangles with an
+ * area on the drape) has its edges halved -- an edge only where the triangle on its other side is in the same part (its
+ * reverse edge), so the split never opens a crack or a T-junction against another part -- and every triangle on a halved
+ * edge is split along it (1, 2 or 3 halved edges: 2, 3 or 4 triangles, the winding kept). Up to `levels` rounds, the
+ * triangles facing the viewer first (projected area toward +z: the top, then the walls, then the bottom), the bigger
+ * first, while the whole piece stays within `triangles`. New corners are their edge's midpoint (position, uv, vertex
+ * colour): the surface is the same surface, only its colours get finer. A part left as it was is returned as it was; a
+ * refined one as { name, material, geometry: { attributes: { position, uv, color? }, index }, source: the drawn part }.
+ * No drape: the parts as they are. A generator: it yields every BOARD_FINE_STEP triangles (runSteps runs it at once).
+ */
+export function* refineBoardPartsSteps(parts, { pixels = null, width = 0, height = 0 } = {}, drapeOf = () => 'none', { triangles = BOARD_FINE.triangles, levels = BOARD_FINE.levels } = {}) {
+  const geoOf = (p) => p?.geometry ?? p;
+  let total = 0;
+  for (const p of parts) { const g = geoOf(p), n = g.attributes.position.array.length / 3; total += (g.index ? g.index.array.length : n - (n % 3)) / 3; }
+  let room = triangles - total;
+  if (!(pixels && width > 0 && height > 0) || room < 2) return parts.slice();
+  const d = { pixels, width, height }, out = [];
+  for (const p of parts) {
+    const g = geoOf(p), mode = g.attributes.uv?.array ? drapeOf(p) : 'none';
+    if ((mode !== 'all' && mode !== 'caps') || room < 2) { out.push(p); continue; }
+    const r = yield* refinePartSteps(g, d, mode, room, levels);
+    if (!r) { out.push(p); continue; }
+    room -= r.added;
+    out.push({ name: p.name, material: p.material, geometry: r.geometry, source: p });
+  }
+  return out;
+}
+/** refineBoardPartsSteps at once. */
+export function refineBoardParts(parts, drape, drapeOf, opts) { return runSteps(refineBoardPartsSteps(parts, drape, drapeOf, opts)); }
+
+/** One part refined (refineBoardPartsSteps): { geometry, added } or null when nothing was split. */
+function* refinePartSteps(g, d, mode, room, levels) {
+  const P0 = g.attributes.position.array, U0 = g.attributes.uv.array, C0 = g.attributes.color?.array ?? null;
+  const n0 = P0.length / 3;
+  const capV = n0 + Math.floor(room / 2) + 1; // each halved edge: one corner, two triangles
+  const pos = new Float32Array(capV * 3), uv = new Float32Array(capV * 2), col = C0 ? new Float32Array(capV * 3) : null;
+  pos.set(P0); uv.set(U0.subarray ? U0.subarray(0, n0 * 2) : U0.slice(0, n0 * 2)); if (col) col.set(C0.subarray ? C0.subarray(0, n0 * 3) : C0.slice(0, n0 * 3));
+  let idx = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: n0 - (n0 % 3) }, (_, i) => i);
+  let nv = n0, added = 0;
+  for (let level = 0; level < levels && room - added >= 2; level++) {
+    const nt = idx.length / 3;
+    // 1. the triangles a colour edge crosses
+    const cand = [];
+    for (let t = 0; t < nt; t++) {
+      if (t % BOARD_FINE_STEP === BOARD_FINE_STEP - 1) yield;
+      const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+      if (a === b || b === c || a === c) continue;
+      const ua = uv[a * 2], va = uv[a * 2 + 1], ub = uv[b * 2], vb = uv[b * 2 + 1], uc = uv[c * 2], vc = uv[c * 2 + 1];
+      if (mode === 'caps' && !(Math.abs((ub - ua) * (vc - va) - (uc - ua) * (vb - va)) > 0)) continue;
+      const c0 = drapeRgbAt(d, (ua + ub + uc) / 3, (va + vb + vc) / 3);
+      if (drapeRgbAt(d, (4 * ua + ub + uc) / 6, (4 * va + vb + vc) / 6) !== c0 || drapeRgbAt(d, (ua + 4 * ub + uc) / 6, (va + 4 * vb + vc) / 6) !== c0
+        || drapeRgbAt(d, (ua + ub + 4 * uc) / 6, (va + vb + 4 * vc) / 6) !== c0) cand.push(t);
+    }
+    if (!cand.length) break;
+    const pri = new Float64Array(nt);
+    for (const t of cand) {
+      const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+      pri[t] = (pos[b] - pos[a]) * (pos[c + 1] - pos[a + 1]) - (pos[b + 1] - pos[a + 1]) * (pos[c] - pos[a]);
+    }
+    yield;
+    cand.sort((s, t) => pri[t] - pri[s] || s - t);
+    yield;
+    // 2. each corner's triangles (counting sort): the triangle holding a directed edge p -> q
+    const start = new Int32Array(nv + 1);
+    for (let k = 0; k < idx.length; k++) start[idx[k] + 1]++;
+    yield;
+    for (let v = 0; v < nv; v++) start[v + 1] += start[v];
+    const fill = start.slice(0, nv), tv = new Int32Array(idx.length);
+    yield;
+    for (let k = 0; k < idx.length; k++) tv[fill[idx[k]]++] = (k / 3) | 0;
+    const triWith = (p, q) => {
+      for (let s = start[p]; s < start[p + 1]; s++) {
+        const t = tv[s], a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+        if ((a === p && b === q) || (b === p && c === q) || (c === p && a === q)) return t;
+      }
+      return -1;
+    };
+    yield;
+    // 3. the edges to halve, the most wanted triangles first, while the piece stays within its triangles
+    const mid = new Map(), split = new Uint8Array(nt);
+    let full = false, seen = 0;
+    for (const t of cand) {
+      if (++seen % BOARD_FINE_STEP === 0) yield;
+      const tri = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]], need = [];
+      for (let e = 0; e < 3; e++) {
+        const p = tri[e], q = tri[(e + 1) % 3], key = Math.min(p, q) * capV + Math.max(p, q);
+        if (mid.has(key) || need.some((x) => x.key === key)) continue;
+        const o = triWith(q, p);
+        if (o >= 0) need.push({ p, q, key, o });
+      }
+      if (added + 2 * need.length > room) { full = true; break; }
+      for (const { p, q, key, o } of need) {
+        for (let k = 0; k < 3; k++) pos[nv * 3 + k] = (pos[p * 3 + k] + pos[q * 3 + k]) / 2;
+        for (let k = 0; k < 2; k++) uv[nv * 2 + k] = (uv[p * 2 + k] + uv[q * 2 + k]) / 2;
+        if (col) for (let k = 0; k < 3; k++) col[nv * 3 + k] = (col[p * 3 + k] + col[q * 3 + k]) / 2;
+        mid.set(key, nv++);
+        split[t] = 1; split[o] = 1;
+        added += 2;
+      }
+    }
+    if (!mid.size) break;
+    yield;
+    // 4. every triangle on a halved edge split along it
+    const m = (p, q) => mid.get(Math.min(p, q) * capV + Math.max(p, q)) ?? -1;
+    let len = 0;
+    for (let t = 0; t < nt; t++) {
+      if (t % BOARD_FINE_STEP === BOARD_FINE_STEP - 1) yield;
+      if (!split[t]) { len += 3; continue; }
+      const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+      len += 3 * (1 + (m(a, b) >= 0) + (m(b, c) >= 0) + (m(c, a) >= 0));
+    }
+    const next = new Uint32Array(len);
+    let w = 0;
+    const tri = (x, y, z) => { next[w++] = x; next[w++] = y; next[w++] = z; };
+    for (let t = 0; t < nt; t++) {
+      if (t % BOARD_FINE_STEP === BOARD_FINE_STEP - 1) yield;
+      const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+      if (!split[t]) { tri(a, b, c); continue; }
+      const m0 = m(a, b), m1 = m(b, c), m2 = m(c, a), k = (m0 >= 0) + (m1 >= 0) + (m2 >= 0);
+      if (k === 3) { tri(a, m0, m2); tri(m0, b, m1); tri(m2, m1, c); tri(m0, m1, m2); }
+      else if (k === 2) {
+        // the two halved edges as x-y (mx) and y-z (my): (mx, y, my), (x, mx, my), (x, my, z)
+        const [x, y, z, mx, my] = m2 < 0 ? [a, b, c, m0, m1] : m0 < 0 ? [b, c, a, m1, m2] : [c, a, b, m2, m0];
+        tri(mx, y, my); tri(x, mx, my); tri(x, my, z);
+      } else if (k === 1) {
+        // the halved edge as x-y (mx): (x, mx, z), (mx, y, z)
+        const [x, y, z, mx] = m0 >= 0 ? [a, b, c, m0] : m1 >= 0 ? [b, c, a, m1] : [c, a, b, m2];
+        tri(x, mx, z); tri(mx, y, z);
+      } else tri(a, b, c);
+    }
+    idx = next;
+    if (full) break;
+  }
+  if (nv === n0) return null;
+  const attributes = { position: { array: pos.slice(0, nv * 3), itemSize: 3 }, uv: { array: uv.slice(0, nv * 2), itemSize: 2 } };
+  if (col) attributes.color = { array: col.slice(0, nv * 3), itemSize: 3 };
+  return { geometry: { attributes, index: { array: idx } }, added: idx.length / 3 - (g.index ? g.index.array.length / 3 : Math.floor(n0 / 3)) };
 }

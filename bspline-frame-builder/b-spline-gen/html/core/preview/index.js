@@ -12,9 +12,11 @@
  *   getSnapshot(w,h)         — PNG data URL of the current scene
  *   goHome()                 — reset orbit to home isometric view
  *   fitToBoard()             — the whole board in the canvas's current size again, the angle kept (refit)
- *   boardMesh({colours})     — the ESP board's own 3D piece (board-mesh.js): the drawn terrain + frame meshes
+ *   boardMesh({colours, fine}) — the ESP board's own 3D piece (board-mesh.js): the drawn terrain + frame meshes
  *                              merged in the board's frame, for its 'model' widget (no picture, no new mesh);
- *                              with colours: true also `faces` (boardFaceColours: a colour a triangle, Palette 0.67)
+ *                              with colours: true also `faces` (boardFaceColours: a colour a triangle, Palette 0.67);
+ *                              fine: true, its draped triangles refined where a colour edge crosses them (0.72+);
+ *   boardMeshSteps({colours}) — that fine piece a slice at a time (a generator; main/esp-panel.js runs it across frames)
  *   setOnGeometry(fn)        — fn() after each geometry change (update(), refreshFrame()): the board's mesh again;
  *                              also after a drape change (setDrapeTexture): the board's piece colour (boardColour),
  *                              and on a 0.67 board its per-face colours
@@ -49,7 +51,30 @@ import { LeaderLineOverlay } from './leader-lines.js';
 import { applyFrameToPanel, frameLoopsWorld, pointInPolygon } from './frame-mesh.js';
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
-import { boardMeshParts, mergeBoardMesh, boardPieceColour, boardFaceColours, BOARD_DRAPED_PARTS } from './board-mesh.js';
+import { boardMeshParts, mergeBoardMesh, mergeBoardMeshSteps, boardPieceColour, boardFaceColours, boardFaceColoursSteps, BOARD_DRAPED_PARTS, refineBoardPartsSteps, runSteps } from './board-mesh.js';
+
+/** Where preview `p` draws the drape on each part of its piece (board-mesh.js boardFaceColours' drapeOf): its terrain
+ *  whole, or its caps only when 'Colour edges' is off on a solid board (_rebuildDrapeMesh); the frame parts in
+ *  BOARD_DRAPED_PARTS (the rim, _applyFrame). A refined part (refineBoardPartsSteps) answers as its drawn `source`. */
+function boardDrapeOf(p) {
+  const terrainDrape = p._meshIsSolid && !p._colourEdges ? 'caps' : 'all';
+  return (part) => { const s = part?.source ?? part; return s === p._mesh ? terrainDrape : BOARD_DRAPED_PARTS[s?.name] ?? 'none'; };
+}
+/** The ESP board's FINE piece (Palette 0.72, board-mesh.js BOARD_FINE): the drawn parts with their draped triangles
+ *  refined where a colour edge crosses them, merged, with their per-face colours when `colours`. A generator (yields
+ *  between slices of work); the preview `p`'s meshes and drape are read when it starts. */
+function* boardMeshSteps(p, { colours = true } = {}) {
+  const drawn = boardMeshParts(p._mesh, p._frameMeshes);
+  if (!drawn.length) return null;
+  const drape = TerrainPreview.prototype._drapePixels.call(p), drapeOf = boardDrapeOf(p);
+  const parts = yield* refineBoardPartsSteps(drawn, drape, drapeOf);
+  yield;
+  const mesh = yield* mergeBoardMeshSteps(parts);
+  if (!mesh || !colours) return mesh;
+  yield;
+  mesh.faces = yield* boardFaceColoursSteps(parts, drape, drapeOf);
+  return mesh;
+}
 import { SculptController } from './sculpt-controller.js';
 import { StlGizmoController, StlGizmoThreeView } from './stl-gizmo.js';
 import { CROP_PREVIEW_LOOK } from '../stl/crop.js';
@@ -679,14 +704,22 @@ export class TerrainPreview {
    *  BOARD_MESH_PARTS) merged in the board's frame, { positions, indices, closed, roll, ... }; null before a build.
    *  `colours: true` (a Palette 0.67 board): also `faces` = board-mesh.js boardFaceColours over the same parts, the drape
    *  drawn where this preview draws it -- the terrain whole, or its caps only when 'Colour edges' is off on a solid board
-   *  (_rebuildDrapeMesh), and the parts in BOARD_DRAPED_PARTS (the rim, _applyFrame). */
-  boardMesh({ colours = false } = {}) {
-    const parts = boardMeshParts(this._mesh, this._frameMeshes), mesh = mergeBoardMesh(parts);
-    if (!mesh || !colours) return mesh;
-    const terrainDrape = this._meshIsSolid && !this._colourEdges ? 'caps' : 'all';
-    mesh.faces = boardFaceColours(parts, TerrainPreview.prototype._drapePixels.call(this), (p) => (p === this._mesh ? terrainDrape : BOARD_DRAPED_PARTS[p?.name] ?? 'none'));
-    return mesh;
+   *  (_rebuildDrapeMesh), and the parts in BOARD_DRAPED_PARTS (the rim, _applyFrame).
+   *  `fine: true` (a Palette 0.72+ board, board-mesh.js BOARD_FINE): the client's input for its fine and zoom levels --
+   *  the draped triangles a colour edge crosses refined (refineBoardParts), new arrays: the drawn meshes are only read. */
+  boardMesh({ colours = false, fine = false } = {}) {
+    const drawn = boardMeshParts(this._mesh, this._frameMeshes);
+    if (!fine) {
+      const mesh = mergeBoardMesh(drawn);
+      if (!mesh || !colours) return mesh;
+      mesh.faces = boardFaceColours(drawn, TerrainPreview.prototype._drapePixels.call(this), boardDrapeOf(this));
+      return mesh;
+    }
+    return runSteps(boardMeshSteps(this, { colours }));
   }
+  /** The fine piece (Palette 0.72, `fine` above) a slice at a time: a generator for main/esp-panel.js to run between
+   *  frames (board-mesh.js runSteps runs it at once). Reads the drawn meshes and the drape canvas when it starts. */
+  boardMeshSteps({ colours = true } = {}) { return boardMeshSteps(this, { colours }); }
   /** The drape canvas's pixels now ({ pixels: RGBA, width, height }; no drape: pixels null). One read a call. */
   _drapePixels() {
     const cv = this._drapeTexture?.image;

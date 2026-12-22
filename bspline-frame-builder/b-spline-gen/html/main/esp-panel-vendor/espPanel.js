@@ -288,11 +288,17 @@ export async function thumbToRgba4444(src, size = 32, assetBase) {
 // their centres, corners numbered as first met: neighbours together in its memory, ~10 % on 88k).
 // Returns {v: Int16Array (x y z a corner), t: Uint16Array | Uint32Array (3 a triangle), nv, nt}, and c: Uint8Array
 // (a colour index a triangle) when faceColor gives one for each triangle of the input (0.67).
-export function meshLevel(positions, indices, target = Infinity, faceColor = null) {
+// frame (0.73): {lo, hi} of the whole piece, so a part of it (the zoom level) lands where the piece does
+export function meshFrame(positions, indices) {
+  const P = positions, nP = Math.floor(P.length / 3), I = indices ?? Uint32Array.from({ length: nP - nP % 3 }, (_, i) => i);
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < I.length; i++) for (let k = 0; k < 3; k++) { const c = P[I[i] * 3 + k]; if (c < lo[k]) lo[k] = c; if (c > hi[k]) hi[k] = c; }
+  return { lo, hi };
+}
+export function meshLevel(positions, indices, target = Infinity, faceColor = null, frame = null) {
   const P = positions, nP = Math.floor(P.length / 3);
   const I = indices ?? Uint32Array.from({ length: nP - nP % 3 }, (_, i) => i);
-  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < I.length; i++) for (let k = 0; k < 3; k++) { const c = P[I[i] * 3 + k]; if (c < lo[k]) lo[k] = c; if (c > hi[k]) hi[k] = c; }
+  const { lo, hi } = frame ?? meshFrame(P, I);
   const ctr = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2), size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 1e-9);
   const sc = 16000 / Math.max((hi[0] - lo[0]) / 1.44, (hi[1] - lo[1]) / 2, 1e-9);
   const q = (c, k) => Math.max(-32767, Math.min(32767, Math.round((c - ctr[k]) * sc)));
@@ -477,6 +483,57 @@ export function createPanelLink(opts) {
   // changes (a new layout keeps it). A newer call stops an older one still sending. Resolves with the board's
   // "meshed" answer for the full level, or null.
   const modelTok = new Map(), meshWait = new Map();
+  // zoom detail (0.73, Fred: "3 et 4x pour quand on zoom"): model() keeps the app's mesh; when the piece comes to
+  // rest zoomed in (pose final, zoom >= 1.5), the part seen, with a margin, goes to the board as the "zoom"
+  // level, cut from that mesh at up to o.zoomTriangles (60 000). Give model() the finest mesh you have (4x).
+  const modelSrc = new Map(), modelBox = new Map(), zoomTok = new Map();
+  async function zoomDetail(id, pose) {
+    const src = modelSrc.get(id);
+    if (!src || !fwAtLeast('0.73') || state !== 'linked' || !(pose.zoom >= 1.5)) return;
+    const tok = (zoomTok.get(id) ?? 0) + 1; zoomTok.set(id, tok);
+    await new Promise((r) => setTimeout(r, 400));  // the finger may come back
+    if (zoomTok.get(id) !== tok || src.busy) return;
+    const { P, FC, pal, frame, key, budget } = src, nP0 = Math.floor(P.length / 3);
+    const I = src.I ?? Uint32Array.from({ length: nP0 - nP0 % 3 }, (_, i) => i);
+    const lo = frame.lo, hi = frame.hi, ctr = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2);
+    const sc = 16000 / Math.max((hi[0] - lo[0]) / 1.44, (hi[1] - lo[1]) / 2, 1e-9);
+    const yaw = pose.yaw * Math.PI / 180, pitch = pose.pitch * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const [bw, bh] = modelBox.get(id) ?? [240, 240];
+    const s = Math.min(bw / 1.44, bh / 2) * 0.96 * pose.zoom, hx = bw * 0.5 / s * 1.5, hy = bh * 0.5 / s * 1.5;  // the window seen, half again
+    const win = [pose.x - hx, pose.y - hy, pose.x + hx, pose.y + hy];
+    const nP = Math.floor(P.length / 3), inWin = new Uint8Array(nP);
+    for (let i = 0; i < nP; i++) {  // as the board turns it: yaw, then pitch (Mesh3D)
+      const x = (P[i * 3] - ctr[0]) * sc / 16000, y = (P[i * 3 + 1] - ctr[1]) * sc / 16000, z = (P[i * 3 + 2] - ctr[2]) * sc / 16000;
+      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp;
+      inWin[i] = x1 >= win[0] && x1 <= win[2] && y2 >= win[1] && y2 <= win[3] ? 1 : 0;
+    }
+    const keep = [], fc = [];
+    for (let t = 0; t + 2 < I.length; t += 3) if (inWin[I[t]] || inWin[I[t + 1]] || inWin[I[t + 2]]) { keep.push(I[t], I[t + 1], I[t + 2]); if (FC) fc.push(FC[t / 3]); }
+    if (!keep.length || zoomTok.get(id) !== tok) return;
+    const L = meshLevel(P, Uint32Array.from(keep), budget, FC ? fc : null, frame);
+    const head = { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(key ? { key } : {}), ...(L.c ? { fc: true, pal } : {}),
+      view: { yaw: pose.yaw, pitch: pose.pitch, zoom: pose.zoom, x: pose.x, y: pose.y }, win: win.map((v) => Math.round(v * 1e4) / 1e4) };
+    await sendLevel(id, 'zoom', L, head, () => zoomTok.get(id) === tok && state === 'linked');
+  }
+  async function sendLevel(id, level, L, head, live) {  // one level in parts; false if cut short
+    const max = device?.max ?? 15360;
+    const bytes = new Uint8Array(L.v.byteLength + L.t.byteLength + (L.c ? L.c.length : 0));
+    bytes.set(new Uint8Array(L.v.buffer, L.v.byteOffset, L.v.byteLength), 0);
+    bytes.set(new Uint8Array(L.t.buffer, L.t.byteOffset, L.t.byteLength), L.v.byteLength);
+    if (L.c) bytes.set(L.c, L.v.byteLength + L.t.byteLength);
+    // the first part also carries the level's head (nv, nt, key, colours, a zoom level's view and window), so
+    // it gets that much less data: a first part over hello.max was dropped by the board (bad-mesh after)
+    const stepFor = (extra) => Math.max(3, Math.floor((max - 160 - id.length - extra) * 3 / 4 / 3) * 3);
+    for (let i = 0; i < bytes.length;) {
+      if (!live()) return false;
+      const step = stepFor(i === 0 ? JSON.stringify(head).length : 0);
+      let bin = ''; const part = bytes.subarray(i, i + step);
+      for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
+      await sendNow({ t: 'mesh', id, level, ...(i === 0 ? head : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+      i += step;
+    }
+    return true;
+  }
   let bleSlow = false;  // Bluetooth: answered writes only (after a garbled message, 0.62)
   // o.key (Palette 0.65): the app's content key for this piece (a hash of positions and indices, plus
   // colours later). The board keeps each app's last pieces with their keys over a reload, another app, a
@@ -496,7 +553,11 @@ export function createPanelLink(opts) {
       if (have?.have) { keptOnBoard[id] = key; return have; }
       if (modelTok.get(id) !== tok || state !== 'linked') return null;
     }
-    const full = o.full ?? Infinity, light = Math.min(o.light ?? 5000, full);  // Fred (0.63): the whole piece, Bluetooth too
+    // levels: light (first, quick), full, and since 0.72 fine (Fred: "3 version"): with a board on 0.72+ and an input
+    // finer than full (100 000 triangles unless o.full says), the whole input goes last as "fine", drawn when the
+    // piece is still. Older boards: full is the whole piece (Fred, 0.63), Bluetooth too
+    const three = fwAtLeast('0.72');
+    const full = o.full ?? (three ? 100000 : Infinity), light = Math.min(o.light ?? 5000, full), fine = three ? Math.min(o.fine ?? 150000, 250000) : 0;  // fine: 1.5 times full by default (Fred: "pas besoin de doubler"); a level is at most 4 MB on the board
     const P = mesh.positions ?? mesh.position ?? mesh, I = mesh.indices ?? mesh.index ?? null;
     // colours (0.67): o.colors (or mesh.colors), up to 256 '#rrggbb' (or 0xrrggbb), and o.faceColor (or
     // mesh.faceColor), one index into them for each triangle of the input. Put them in the key too.
@@ -505,30 +566,19 @@ export function createPanelLink(opts) {
     const levels = [['light', meshLevel(P, I, light, pal ? FC : null)]];
     const f = meshLevel(P, I, full, pal ? FC : null);
     if (f.nt > levels[0][1].nt) levels.push(['full', f]); else levels[0][0] = 'full';  // small: one level does
-    const max = device?.max ?? 15360;
+    if (fine > full) { const z = meshLevel(P, I, fine, pal ? FC : null); if (z.nt > f.nt) levels.push(['fine', z]); }
+    const src = { P, I, FC: pal ? FC : null, pal, frame: meshFrame(P, I), key, budget: o.zoomTriangles ?? 60000, busy: true };
+    modelSrc.set(id, src); zoomTok.set(id, (zoomTok.get(id) ?? 0) + 1);  // a zoom level on its way stops: another piece
     let last = null;
     for (const [level, L] of levels) {
-      const bytes = new Uint8Array(L.v.byteLength + L.t.byteLength + (L.c ? L.c.length : 0));
-      bytes.set(new Uint8Array(L.v.buffer, L.v.byteOffset, L.v.byteLength), 0);
-      bytes.set(new Uint8Array(L.t.buffer, L.t.byteOffset, L.t.byteLength), L.v.byteLength);
-      if (L.c) bytes.set(L.c, L.v.byteLength + L.t.byteLength);
       const done = new Promise((resolve) => meshWait.set(`${id}:${level}`, resolve));
-      // the first part also carries the level's head (nv, nt, key, and since 0.67 the colours: up to 1.5 KB),
-      // so it gets that much less data: a first part over hello.max was dropped by the board (bad-mesh after)
       const head = { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(key ? { key } : {}), ...(L.c ? { fc: true, pal } : {}) };
-      const stepFor = (extra) => Math.max(3, Math.floor((max - 160 - id.length - extra) * 3 / 4 / 3) * 3);
-      for (let i = 0; i < bytes.length;) {
-        if (modelTok.get(id) !== tok || state !== 'linked') { meshWait.get(`${id}:${level}`)?.(null); return null; }
-        const step = stepFor(i === 0 ? JSON.stringify(head).length : 0);
-        let bin = ''; const part = bytes.subarray(i, i + step);
-        for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
-        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? head : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
-        i += step;
-      }
+      if (!await sendLevel(id, level, L, head, () => modelTok.get(id) === tok && state === 'linked')) { meshWait.get(`${id}:${level}`)?.(null); return null; }
       last = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 60000))]);
       meshWait.delete(`${id}:${level}`);
       if (!last) return null;
     }
+    src.busy = false;
     return last;
   }
 
@@ -1123,7 +1173,7 @@ export function createPanelLink(opts) {
         break;
       case 'motion': try { motionCb?.(m); } catch (e) { console.error('espPanel: motion callback', e); } break;
       case 'need': sendIcons(m.icons ?? []); break;
-      case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); break;
+      case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); for (const [id, wh] of Object.entries(m.models ?? {})) modelBox.set(id, wh); break;
       case 'shown': imageDone(m.id, m); break;
       case 'meshed': meshWait.get('have' in m ? `${m.id}:have` : `${m.id}:${m.level}`)?.(m); break;
       case 'kept': for (const k of Object.keys(keptOnBoard)) delete keptOnBoard[k]; Object.assign(keptOnBoard, m.models ?? {}); break;
@@ -1132,6 +1182,7 @@ export function createPanelLink(opts) {
         // the board shows this value already: keep it as the one to send with the next layout, so a resend never
         // brings back an older one (the app's answer goes on top if it changes it)
         if (m.kind === 'value' && 'value' in m && m.id in values) mergeInto(values, { [m.id]: { value: m.value } });
+        if (m.kind === 'pose' && m.final && opts.zoomDetail !== false) zoomDetail(m.id, m);  // 0.73
         onEvent(m);
         break;
       case 'page': if (m.id) save('page', m.id); break;

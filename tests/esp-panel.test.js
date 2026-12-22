@@ -23,7 +23,7 @@ import {
 import {
   startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS,
   PREVIEW_ZOOM_ACTION, PREVIEW_ZOOM_BUTTONS, PREVIEW_POSE_ACTION, BOARD_START_POSE, BOARD_ZOOM_STEP,
-  PREVIEW_ZOOM_SIZES, ESP_PANEL_CONNECT, ESP_CLOUD_CODE_PROMPT, previewImageHeight, BOARD_FW_FEATURES, fwAtLeast,
+  PREVIEW_ZOOM_SIZES, ESP_PANEL_CONNECT, ESP_CLOUD_CODE_PROMPT, previewImageHeight, BOARD_FW_FEATURES, fwAtLeast, BOARD_FINE_SLICE_MS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { boardMeshKey } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-mesh.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
@@ -622,7 +622,7 @@ describe('Palette 0.67 boards (esp32-lab 9f38eff): full colour and the board\'s 
   };
 
   it('the features are declared by firmware; the version compares number by number (the hello\'s device.fw)', () => {
-    expect(BOARD_FW_FEATURES).toEqual({ faceColours: '0.67', holdReset: '0.67' });
+    expect(BOARD_FW_FEATURES).toEqual({ faceColours: '0.67', holdReset: '0.67', fineInput: '0.72' });
     expect([fwAtLeast('0.67', '0.67'), fwAtLeast('0.70', '0.67'), fwAtLeast('1.0', '0.67'), fwAtLeast('0.66', '0.67'), fwAtLeast('0.7', '0.67'), fwAtLeast(undefined, '0.67')])
       .toEqual([true, true, true, false, false, false]); // '0.7': 7 < 67, number by number, as the client's own fwAtLeast reads it
   });
@@ -832,10 +832,77 @@ describe('the cloud link (Palette 0.64, SPEC 8.4): an https page with no Bluetoo
   });
 });
 
+describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a slice at a time', () => {
+  const hello = (fw) => ({ t: 'hello', device: { name: 'ESP Panel', fw }, screen: { w: 240, h: 320 }, sizes: ['xxsmall', 'xsmall', 'small', 'normal', 'large'] });
+  const fakeLink = (fw) => ({
+    state: 'linked', device: hello(fw), image: vi.fn(), model: vi.fn(async () => ({ t: 'meshed' })), set: vi.fn(), refresh: vi.fn(),
+    placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(),
+    pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })), connectControl: () => ({ remove: vi.fn() }),
+  });
+  const piece = (z) => ({ positions: new Float32Array([0, 0, z, 1, 0, 0, 0, 1, 0, 1, 1, 0]), indices: new Uint32Array([0, 1, 2, 2, 1, 3]), closed: false, triangles: 2,
+    faces: { colors: ['#a5432e', '#d4b896'], faceColor: Uint8Array.from([0, 1]) } });
+  /** A preview whose fine piece takes `steps` yields (each 5 ms of the clock) and is piece(z) for its geometryRev z. */
+  const finePreview = (steps = 10) => {
+    const p = { hook: null, geometryRev: 0, started: 0 };
+    p.setOnGeometry = vi.fn((fn) => { p.hook = fn; });
+    p.boardMesh = vi.fn(() => piece(-1));
+    p.boardColour = vi.fn(() => '#a5432e');
+    p.boardMeshSteps = vi.fn(function* steps_(o) { p.started++; const z = p.geometryRev; for (let i = 0; i < steps; i++) { clock += 5; yield; } return piece(z); });
+    return p;
+  };
+  let clock = 0;
+  const linked = (fw, preview = finePreview()) => {
+    vi.useFakeTimers();
+    clock = 0;
+    vi.spyOn(window.performance, 'now').mockImplementation(() => clock);
+    const link = fakeLink(fw);
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
+    startEspPanel({ preview, container: $('espPanelSettings'), mount: () => link });
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    return { preview, link };
+  };
+
+  it('fw 0.73: the piece is the preview\'s boardMeshSteps, run BOARD_FINE_SLICE_MS at a time with a timer between slices, then sent with its colours and key', () => {
+    const { preview, link } = linked('0.73');
+    expect(BOARD_FINE_SLICE_MS).toBe(8);
+    expect(preview.boardMeshSteps).toHaveBeenCalledWith({ colours: true });
+    expect(preview.boardMesh).not.toHaveBeenCalled();
+    expect(link.model).not.toHaveBeenCalled(); // 10 steps of 5 ms: more than one slice, the page drew in between
+    const slices = (n) => { for (let i = 0; i < n; i++) vi.advanceTimersByTime(1); };
+    slices(3);
+    expect(link.model).not.toHaveBeenCalled(); // still being built: 4 slices so far
+    slices(5);
+    expect(link.model).toHaveBeenCalledTimes(1);
+    const [, mesh, opts] = link.model.mock.calls[0], p = piece(0);
+    expect(Array.from(mesh.positions)).toEqual(Array.from(p.positions));
+    expect(opts).toEqual({ key: boardMeshKey(p.positions, p.indices, p.faces), colors: p.faces.colors, faceColor: p.faces.faceColor });
+    expect(opts.fine).toBeUndefined(); // the client's own fine target and zoom budget (SPEC 4.9)
+  });
+
+  it('fw 0.73: a geometry change while the fine piece is being built drops it -- only the newer piece goes to the board', () => {
+    const { preview, link } = linked('0.73');
+    vi.advanceTimersByTime(1);
+    preview.geometryRev = 1; preview.hook();
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    for (let i = 0; i < 20; i++) vi.advanceTimersByTime(1);
+    expect(preview.started).toBe(2);
+    expect(link.model).toHaveBeenCalledTimes(1);
+    expect(link.model.mock.calls[0][1].positions[2]).toBe(1); // piece(1): the newer geometry
+  });
+
+  it('fw 0.67 and older: exactly as before -- one boardMesh, no fine piece built', () => {
+    const { preview, link } = linked('0.67');
+    expect(preview.boardMeshSteps).not.toHaveBeenCalled();
+    expect(preview.boardMesh).toHaveBeenLastCalledWith({ colours: true });
+    expect(link.model).toHaveBeenCalledTimes(1);
+    expect([fwAtLeast('0.72', BOARD_FW_FEATURES.fineInput), fwAtLeast('0.73', BOARD_FW_FEATURES.fineInput), fwAtLeast('0.71', BOARD_FW_FEATURES.fineInput)]).toEqual([true, true, false]);
+  });
+});
+
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 76f781d, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 76df515, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **76f781d**');
+    expect(readme).toContain('`espPanel.js` at commit **76df515**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
