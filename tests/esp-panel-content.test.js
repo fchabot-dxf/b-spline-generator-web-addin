@@ -23,7 +23,7 @@ import { initEditorToolBar } from '../bspline-frame-builder/b-spline-gen/html/ma
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS, ESP_TAB_STORE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, tabTypes } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { tabRoot, tile, modeNow, boardBox, offBox, tabSelect, tickBox as tickTabBox, ownItems } from './esp-tab.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
@@ -153,7 +153,7 @@ describe('Settings: the shared ESP tab on top (fed from our tables), everything 
     for (const m of ESP_MODES) expect(tile(m.id).querySelector('svg'), m.id).toBeTruthy();
     expect([...document.querySelectorAll('#espBoardSettings .esp-settings-type')].map((e) => e.textContent)).toEqual(ESP_CONTENT_TYPES.map((t) => t.label));
     for (const t of ESP_CONTENT_TYPES) { expect(boardBox(t.id), t.id).toBeTruthy(); expect(offBox(t.id), t.id).toBeTruthy(); }
-    expect([...tabSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id)]);
+    expect([...tabSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id), '=now']); // '=now': "This set now", a Custom alternate
     expect(tabSelect('BOOT, short press').value).toBe('swap');
     expect(tabSelect('PWR, short press').value).toBe('none');
     const adv = $('espPanelAdvanced');
@@ -184,7 +184,7 @@ describe('what a device shows: an untouched one, and one with stored settings', 
         expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBeNull();
         expect(localStorage.getItem(ESP_PANEL_BOARD_KEY)).toBeNull();
         expect(localStorage.getItem(ESP_PANEL_OVERRIDES_KEY)).toBeNull();
-        expect(localStorage.getItem(ESP_TAB_STORE_KEY)).toBeNull(); // the tab's own store too
+        expect(localStorage.getItem(`espPanel.${ESP_PANEL_APP.id}.boardSettings`)).toBeNull(); // the tab's own store too
       } finally { window.matchMedia = real; }
     });
   }
@@ -298,6 +298,22 @@ describe('a mode writes the same settings Advanced writes; a box changed by hand
     await tickBox(boardBox('view3d'), false);
     expect(s.role).toBe('canvas');
     expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('canvas');
+  });
+
+  it('a type Advanced set apart (\'mixed\'): its Off the app box half ticked (the tab\'s partOff), the mode Custom; a tap makes it all off', async () => {
+    const { s } = await start();
+    s.setMode('remote');
+    await tick(CHANGE_WAIT);
+    saveOverrides(setHideInApp(loadOverrides(), 'tools', true)); // Advanced: the tool bar hidden, its settings row not
+    s.overridesChanged();
+    expect(s.content.site.tools).toBe('mixed');
+    expect(offBox('tools').indeterminate).toBe(true);
+    expect(s.tabState.partOff).toEqual(['tools']);
+    expect(modeNow()).toBe('custom');
+    await tickBox(offBox('tools'), true);
+    expect(loadOverrides().hideInApp).toMatchObject({ tools: true, options: true });
+    expect(s.content.site.tools).toBe(false);
+    expect(s.tabState.partOff).toEqual([]);
   });
 
   it('modeOf: a type off the board does not count its site box', () => {

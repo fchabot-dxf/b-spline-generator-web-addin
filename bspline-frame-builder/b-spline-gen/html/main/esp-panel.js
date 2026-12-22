@@ -66,12 +66,15 @@
  * app using the ESP panel shows the same way): Settings' top is the client's tab -- the connect control, the mode tiles,
  * per type "On the board" / "Off the app", "Swap with" (the ALTERNATE, owner 2026-12-21: two layouts flipped quickly) and
  * what the board's BOOT / PWR keys do (wired by the client through link.keys; ESP_TAB_KEYS the default: BOOT = swap, PWR
- * nothing). ONE SOURCE OF TRUTH: what is on the board and hidden in the app stays in OUR keys (the role, the board set, the
- * hide-in-app switches, which Advanced writes too); the tab's onChange writes them (onTab), and the tab's own stored
- * board / offSite are only their mirror, rewritten from ours before it mounts and after any change made outside it
- * (syncTab). The alternate, the swap's side and the key choices live only in the tab's store (ESP_TAB_STORE_KEY); our old
- * alternate key is carried into it once (carryOver). The header's swap button (ESP_HEADER_SWAP, linked + an alternate) and
- * the board menu's Swap row (main/esp-panel-menu.js MENU_ROOT_ROWS) call the tab's swap(), as BOOT does.
+ * nothing; a key on swap with no alternate keeps the board's own job). ONE SOURCE OF TRUTH: what is on the board and
+ * hidden in the app stays in OUR keys (the role, the board set, the hide-in-app switches, which Advanced writes too); the
+ * tab's onChange writes them (onTab), and a change made outside the tab is handed to it with tab.set (syncTab: its boxes,
+ * a 'mixed' type as its partOff). The swap keeps our main side EXACTLY: the tab's snapshot() is our set (setNow: the
+ * role, the board set, the content types' switches as stored) and comes back on the way back (applySet), as a Custom
+ * alternate's does on the way out. The alternate, the swap's side and the key choices live only in the tab's store (the
+ * client's own; we never write it); our old alternate key is handed to the tab once (carryOver). The header's swap button
+ * (ESP_HEADER_SWAP, linked + an alternate) and the board menu's Swap row (main/esp-panel-menu.js MENU_ROOT_ROWS) call
+ * the tab's swap(), as BOOT does.
  * WHICH page shows WHEN is main/esp-panel-rules.js ESP_PANEL_RULES (one declared table, the user's picks in the
  * overrides, each rule for one role): this module raises the triggers (role.preview, editor.open / editor.closed, section.touch, sidebar.hidden) and SHOW puts
  * the page a rule brings on the board; the tool-change rules become the editor pages' `front` (the client's own).
@@ -90,8 +93,8 @@ import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
 import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes,
-  ESP_TAB_KEYS, tabTypes, tabBoxes, readAlternate, carryAlternate } from './esp-panel-content.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, ESP_PANEL_BOARD_KEY, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes,
+  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate } from './esp-panel-content.js';
 import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
@@ -133,10 +136,6 @@ export const ESP_HEADER_CONNECT = Object.freeze({
   // button is made again when one changes. The slot then carries data-icon-only (its CSS square).
   iconOnly: Object.freeze({ query: '(max-width: 600px)', bodyClass: 'fusion-mode' }),
 });
-/** The shared tab's own store (the client's key: espPanel.<app id>.boardSettings, JSON { board, offSite, alt, onAlt, saved,
- *  keys }). We write it only to carry our old alternate over once and to mirror our boxes into it (main/esp-panel.js
- *  writeTabStore); the client reads and writes it itself. */
-export const ESP_TAB_STORE_KEY = `espPanel.${ESP_PANEL_APP.id}.boardSettings`;
 /** The header's SWAP button, declared (owner 2026-12-21: flip the board between two layouts quickly): made just before
  *  the connect button's slot (which stays right before Settings) while the session runs, SHOWN only while the board is linked AND an alternate
  *  is set; a tap = the swap (session.swap: exactly what that mode's tile does, or the set the last swap left). A header
@@ -414,8 +413,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let headerSwap = null;    // the header's swap button (ESP_HEADER_SWAP), when the page has the header
   let tab = null;           // the shared ESP tab (link.boardSettings), mounted in Settings' box (or a detached one)
   let tabHost = null;       // where it is mounted
-  let tabWas = null;        // the boxes the tab shows ({ board, offSite }), as last mirrored or told
-  let fromTab = 0;          // > 0 while the tab's change is written into our settings (no mirror back)
+  let tabWas = null;        // the boxes the tab shows ({ board, offSite, partOff }), as last set or told
+  let fromTab = 0;          // > 0 while the tab's change is written into our settings (nothing handed back meanwhile)
+  let mounting = false;     // the tab's first onChange (its stored state, before ours is handed to it): not ours to write
   let changed = null;       // the client's "look again" (set by its subscribe)
   let ovCache = null;       // the overrides, read once per change (overridesChanged)
   let menu = menuStart();   // the menu's place (main/esp-panel-menu.js): level, branch, section; kept while the editor is open
@@ -1033,55 +1033,93 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** The alternate the swap flips to (the tab's "Swap with": a mode id), or null. */
   function altNow() { return tab?.state?.alt || null; }
 
-  // ---- the shared ESP tab (link.boardSettings): our settings are the truth for the boxes, the tab mirrors them ----
-  const readTabStore = () => { try { return JSON.parse(storage?.getItem(ESP_TAB_STORE_KEY) || 'null'); } catch (_) { return null; } };
-  const writeTabStore = (v) => { try { storage?.setItem(ESP_TAB_STORE_KEY, JSON.stringify(v)); } catch (_) { /* not remembered */ } };
-  const sameBoxes = (a, b) => !!a && !!b && sameTypes(a.board, b.board) && sameTypes(a.offSite, b.offSite) && a.board.length === b.board.length;
-  /** Our boxes now, as the tab holds them. */
-  const boxesNow = () => tabBoxes(session.content);
-  /** Before the tab mounts: its store gets our boxes where it differs (a change made outside it also ends a swap's
-   *  alternate side, as a box changed in the tab does). The FIRST time (no store yet) our old alternate is carried over
-   *  (main/esp-panel-content.js carryAlternate; the old key stays, unread); an untouched device stores nothing. */
-  function carryOver() {
-    const want = boxesNow(), st = readTabStore();
-    if (st) { if (!sameBoxes(want, { board: st.board ?? [], offSite: st.offSite ?? [] })) writeTabStore({ ...st, board: want.board, offSite: want.offSite, onAlt: false }); return want; }
-    const alt = carryAlternate(readAlternate(storage), session.content, session.roleTypes);
-    if (alt || !sameBoxes(want, tabBoxes(modeBoxes(ESP_MODES.find((m) => m.id === ESP_DEFAULT_MODE))))) writeTabStore({ board: want.board, offSite: want.offSite, alt: '', onAlt: false, ...(alt || {}) });
-    return want;
+  // ---- the swap's sets (main/esp-panel-content.js ESP_SWAP_SET): our main side, kept exactly by the tab ----
+  /** The set in force, as STORED: the role, the board set (null: none stored), each content type's hide-in-app switch
+   *  that is stored (an absent one stays absent). An untouched device's default is stored first (it is what it shows). */
+  function setNow() {
+    keepDefault();
+    const h = loadOverrides(storage).hideInApp || {};
+    return { role, board: readBoardTypes(storage), site: Object.fromEntries(ESP_SWAP_SET.switches.filter((id) => typeof h[id] === 'boolean').map((id) => [id, h[id]])) };
   }
-  /** The tab changed (a tile, a box, the swap, BOOT): its boxes into our settings. A tile or a swap to a mode writes that
-   *  mode's boxes whole (exactly as its tile); a box ticked by hand ("custom") writes the types whose boxes changed, so a
-   *  type Advanced set apart ('mixed') stays as it is until its own box is ticked. */
+  /** A set written back exactly as setNow took it, then the board follows (the role's pages, the hides). */
+  function applySet(set) {
+    const before = mode;
+    if (Array.isArray(set.board)) { boardSet = orderTypes(set.board); writeBoardTypes(storage, boardSet); }
+    else { boardSet = null; try { storage?.removeItem(ESP_PANEL_BOARD_KEY); } catch (_) { /* not remembered */ } }
+    const o = loadOverrides(storage), h = { ...(o.hideInApp || {}) };
+    for (const id of ESP_SWAP_SET.switches) { if (typeof set.site?.[id] === 'boolean') h[id] = set.site[id]; else delete h[id]; }
+    saveOverrides({ ...o, hideInApp: h }, storage);
+    defaulted = false;
+    ovCache = null;
+    role = ESP_PANEL_ROLES.some((r) => r.id === set.role) ? set.role : 'auto';
+    writeRole(storage, role);
+    applyRole();
+    if (mode === before && mode === 'types') retakeTypes(); // the same role, maybe another board set: its tabs again
+    session.overridesChanged();
+  }
+
+  // ---- the shared ESP tab (link.boardSettings): our settings are the truth for the boxes; the tab is told with set() ----
+  const sameList = (a, b) => sameTypes(a ?? [], b ?? []) && orderTypes(a).length === orderTypes(b).length;
+  const sameBoxes = (a, b) => !!a && !!b && sameList(a.board, b.board) && sameList(a.offSite, b.offSite) && sameList(a.partOff, b.partOff);
+  /** Our boxes now, as the tab holds them (a 'mixed' type: partOff). */
+  const boxesNow = () => tabBoxes(session.content);
+  /** Our boxes to the tab when it shows others (tab.set: kept and drawn, no onChange). */
+  function tellTab() {
+    const want = boxesNow();
+    if (tab && !sameBoxes(want, tab.state)) tab.set(want);
+    tabWas = want;
+  }
+  /** Once: our old alternate key (before the shared tab) handed to the tab (a mode, or a Custom alternate holding the set
+   *  exactly), then removed: the tab keeps it from now on. */
+  function carryOver() {
+    const old = readAlternate(storage);
+    if (old) tab.set({ alt: carryAlternate(old, session.roleTypes) });
+    try { storage?.removeItem(ESP_PANEL_ALT_KEY); } catch (_) { /* not removed: carried again next time, the same */ }
+  }
+  /** The tab changed (a tile, a box, the swap, BOOT): into our settings.
+   *  - the swap back: our main side as the snapshot took it (applySet); out to a Custom alternate: its set, the same way;
+   *  - a tile or a swap out to a mode: that mode's boxes whole (exactly as its tile);
+   *  - a box ticked by hand ("custom"): the types whose boxes changed; a partly-off type left as it is. */
   function onTab(s) {
     syncSwap();
     link.update?.(); // the menu's Swap row comes and goes with the alternate
+    if (mounting) return;
     const was = tabWas;
-    tabWas = { board: [...s.board], offSite: [...s.offSite] };
-    if (sameBoxes(was, tabWas)) return;
-    const site = {};
-    for (const id of s.board) {
-      const moved = !was || !was.board.includes(id) || was.offSite.includes(id) !== s.offSite.includes(id);
-      if (s.mode !== 'custom' || moved) site[id] = !s.offSite.includes(id);
-    }
+    tabWas = { board: [...s.board], offSite: [...s.offSite], partOff: [...(s.partOff ?? [])] };
     fromTab++;
-    try { session.setContent({ board: s.board, site }); } finally { fromTab--; }
+    try {
+      if (s.swapped && s.app && typeof s.app === 'object' && typeof s.app.role === 'string') applySet(s.app);
+      else if (!sameBoxes(was, tabWas)) {
+        const site = {};
+        for (const id of s.board) {
+          if (tabWas.partOff.includes(id)) continue; // half ticked: its switches stay as they are
+          const moved = !was || !was.board.includes(id) || was.offSite.includes(id) !== s.offSite.includes(id) || (was.partOff ?? []).includes(id);
+          if (s.mode !== 'custom' || moved) site[id] = !s.offSite.includes(id);
+        }
+        session.setContent({ board: s.board, site });
+      }
+    } finally { fromTab--; }
+    tellTab(); // what we wrote is what the tab shows (a set restored, a type our switches keep apart)
   }
-  /** The tab in `host` (Settings' box; a detached one without it, so the keys and the swap still work). */
+  /** The tab in `host` (Settings' box; a detached one without it, so the keys and the swap still work), then told ours. */
   function mountTab(host) {
     tab?.destroy?.();
     tab = null;
     tabHost = host;
     if (typeof link.boardSettings !== 'function') return null;
-    tabWas = carryOver();
-    tab = link.boardSettings(host, { types: tabTypes(), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, connect: ESP_PANEL_CONNECT, onChange: onTab });
+    mounting = true;
+    try { tab = link.boardSettings(host, { types: tabTypes(), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
+    finally { mounting = false; }
+    if (!tab) return null;
+    tellTab();
+    carryOver();
     syncSwap();
     return tab;
   }
-  /** A change made outside the tab (Advanced's role or hide switches, Auto following the screen): the tab again, mirrored. */
+  /** A change made outside the tab (Advanced's role or hide switches, Auto following the screen): told to the tab. */
   function syncTab() {
-    if (fromTab || !tab || sameBoxes(boxesNow(), tabWas)) return;
-    mountTab(tabHost);
-    settings?.tabMounted?.();
+    if (fromTab || !tab || mounting) return;
+    tellTab();
   }
 
   const session = {

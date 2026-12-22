@@ -138,18 +138,27 @@ export function typeSite(type) {
 }
 /** The tab's `types`: each content type with its glyph's SVG (core/icons.js, Lucide) and its site. */
 export const tabTypes = () => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, label: t.label, glyph: uiIconSvg(t.glyph) || '', site: typeSite(t) }));
-/** Boxes ({ board, site }) as the tab holds them: the types on the board, and those of them off the app (site false).
- *  A 'mixed' site (Advanced set a type's switches apart) is not off: the tab's box is a plain yes / no. */
+/** Boxes ({ board, site }) as the tab holds them: the types on the board, those of them off the app (site false), and
+ *  those only partly off ('mixed': Advanced set a type's switches apart -- the tab's half-ticked box, esp32-lab d22252d). */
 export const tabBoxes = (content) => {
   const board = orderTypes(content.board);
-  return { board, offSite: board.filter((id) => content.site?.[id] === false) };
+  return { board, offSite: board.filter((id) => content.site?.[id] === false), partOff: board.filter((id) => content.site?.[id] === 'mixed') };
 };
+
+// ---- the SWAP's sets (owner 2026-12-21; the tab's swap since 2026-12-22): the main side kept EXACTLY ----
+/** DECLARED: what a set holds -- the role, the board set, and these hide-in-app switches (every content type's `hide`),
+ *  each as STORED (true / false / absent). The tab keeps it with the swap's way back (its snapshot()) and hands it back
+ *  (onChange swapped 'back'); a Custom alternate carries one too (swapped 'to'). main/esp-panel.js setNow / applySet.
+ *  Pins, rules, Home, the per-section switches are not part of a set: they stay as the user left them. */
+export const ESP_SWAP_SET = Object.freeze({ switches: Object.freeze([...new Set(ESP_CONTENT_TYPES.flatMap((t) => t.hide))]) });
+/** A set's boxes ({ board, site }): `roleTypes(role)` the types a role puts on the board (main/esp-panel.js). */
+export const setBoxes = (set, roleTypes) => contentState(set.role === 'types' ? (set.board ?? []) : roleTypes(set.role), set.site || {});
 
 // ---- LEGACY: the alternate before the shared tab (owner 2026-12-21), carried into the tab once ----
 /** Per device, the alternate the swap flipped to, before the shared tab held it. JSON, one of
  *    { mode: '<ESP_MODES id>' }          picked in Settings
- *    { set: { role, board, site } }      what the last swap left behind (the role, the board set, the hide switches)
- * Read once by the carry-over (main/esp-panel.js carryOver), never written; left in place. */
+ *    { set: { role, board, site } }      what the last swap left behind (ESP_SWAP_SET)
+ * Read once by the carry-over (main/esp-panel.js carryOver), which hands it to the tab (tab.set) and then removes it. */
 export const ESP_PANEL_ALT_KEY = 'bspline.espPanel.alt';
 /** The stored legacy alternate ({ mode } | { set }), or null. */
 export function readAlternate(storage) {
@@ -162,16 +171,13 @@ export function readAlternate(storage) {
     return null;
   } catch (_) { return null; }
 }
-/** The legacy alternate as the tab holds it ({ alt, onAlt, saved? }): a picked mode -> that mode; a set a mode matches ->
- *  that mode; a set no mode matches while the boxes in force match one (the swap went to the mode, the set is the main it
- *  left) -> the mode, on its side, the set saved for the way back. Neither side a mode: null (the tab's alternate is a mode
- *  id only). `content`: the boxes in force; `roleTypes(role)`: the types a role puts on the board. */
-export function carryAlternate(old, content, roleTypes) {
+/** The legacy alternate as the tab's `alt`: a picked mode -> its id; a set a mode matches -> that mode's id; any other set
+ *  -> a Custom alternate { board, offSite, partOff, label: 'Custom', app: the set } (the swap applies the set exactly).
+ *  `roleTypes(role)`: the types a role puts on the board. */
+export function carryAlternate(old, roleTypes) {
   if (!old) return null;
-  if (old.mode) return { alt: old.mode, onAlt: false };
-  const set = contentState(old.set.role === 'types' ? (old.set.board ?? []) : roleTypes(old.set.role), old.set.site || {});
-  const m = modeOf(set);
-  if (m) return { alt: m.id, onAlt: false };
-  const now = modeOf(content);
-  return now ? { alt: now.id, onAlt: true, saved: tabBoxes(set) } : null;
+  if (old.mode) return old.mode;
+  const boxes = setBoxes(old.set, roleTypes);
+  const m = modeOf(boxes);
+  return m ? m.id : { ...tabBoxes(boxes), label: 'Custom', app: old.set };
 }

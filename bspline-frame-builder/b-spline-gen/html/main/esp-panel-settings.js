@@ -230,7 +230,6 @@ export function renderEspPanelSettings(container, session) {
   tagConnect();
 
   const api = {
-    tabMounted: tagConnect, // the session mounted the tab again (a change made outside it)
     redraw() {
       roleSel.value = session.role;
       roleNow.textContent = session.role === 'auto' && session.mode ? `(now: ${session.roles.find((r) => r.id === session.mode)?.label ?? session.mode})` : '';

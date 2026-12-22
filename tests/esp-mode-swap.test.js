@@ -2,10 +2,12 @@
  * The ESP board's TWO-MODE SWAP (owner 2026-12-21: flip between two layouts quickly, e.g. the canvas on the board vs the
  * menus on it), now in the SHARED ESP TAB (owner 2026-12-22, "Ok move to shared setting": the client's link.boardSettings,
  * esp32-lab 1a0f0b2): its tiles are the main mode, its "Swap with" the ALTERNATE (a mode, or None), kept in the tab's own
- * store (main/esp-panel.js ESP_TAB_STORE_KEY). The swap is the tab's (its mode <-> the alternate, and back to the boxes it
- * left): the header's button (linked + an alternate), the board menu's Swap row and the board's BOOT key (the tab's keys:
- * ESP_TAB_KEYS, BOOT = swap, PWR = nothing; owner 2026-12-22 "Utilise boot button seulement pour l'instant") all call it.
- * Our old alternate key (ESP_PANEL_ALT_KEY) is carried into the tab once.
+ * store (the client's own; we never write it). The swap is the tab's (its mode <-> the alternate, and back): the tab keeps
+ * our main side EXACTLY (its snapshot() = the role, the board set, the switches as stored; esp32-lab d22252d), so a round
+ * trip is the identity, Auto and a 'mixed' pair included; a Custom alternate carries such a set too. The header's button
+ * (linked + an alternate), the board menu's Swap row and the board's BOOT key (the tab's keys: ESP_TAB_KEYS, BOOT = swap,
+ * PWR = nothing; owner 2026-12-22 "Utilise boot button seulement pour l'instant") all call it. Our old alternate key
+ * (ESP_PANEL_ALT_KEY) is handed to the tab once (tab.set), then removed.
  * The REAL palette body; the vendored client runs against a fake WebSocket that answers like the device.
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
@@ -24,7 +26,7 @@ import { initEditorToolBar } from '../bspline-frame-builder/b-spline-gen/html/ma
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, ESP_HEADER_SWAP, ESP_TAB_STORE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, ESP_HEADER_SWAP, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { ESP_PANEL_BOARD_KEY, ESP_PANEL_ALT_KEY, ESP_MODES, ESP_TAB_KEYS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { tile, modeNow, boardBox, offBox, tabSelect, tickBox as tickTabBox, pick } from './esp-tab.js';
 import { MENU_ROOT_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-menu.js';
@@ -100,6 +102,8 @@ const hiddenNow = () => [...document.querySelectorAll(`[${HIDDEN}]`)].map((e) =>
 const tickBox = (box, on) => tickTabBox(box, on, () => tick(CHANGE_WAIT));
 /** What a set is made of, as stored: the role, the board set, the hide-in-app switches. */
 const stored = () => ({ role: localStorage.getItem(ESP_PANEL_ROLE_KEY), board: localStorage.getItem(ESP_PANEL_BOARD_KEY), hide: loadOverrides().hideInApp });
+/** The tab's own store (the client's key; read here, never written by the app). */
+const ESP_TAB_STORE_KEY = `espPanel.${ESP_PANEL_APP.id}.boardSettings`;
 const tabStore = () => JSON.parse(localStorage.getItem(ESP_TAB_STORE_KEY));
 /** The tab's "Swap with", picked as a hand does ('' = None). */
 const pickAlt = (id) => pick(tabSelect('Swap with'), id === 'none' ? '' : id, () => tick(CHANGE_WAIT));
@@ -133,7 +137,7 @@ describe('an untouched device: no alternate, nothing new written, nothing new in
 describe('the tab\'s "Swap with": a pick among the same modes (or None), kept in the tab\'s store', () => {
   it('lists None + every mode; a pick is the alternate, the main side unchanged; None clears it', async () => {
     const { s } = await start();
-    expect([...tabSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id)]);
+    expect([...tabSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id), '=now']); // '=now': "This set now", a Custom alternate
     await pickAlt('canvas');
     expect(tabStore().alt).toBe('canvas');
     expect(s.alternate).toBe('canvas');
@@ -148,7 +152,7 @@ describe('the tab\'s "Swap with": a pick among the same modes (or None), kept in
 });
 
 describe('the swap: the tab\'s, main <-> alternate, exactly as that mode\'s tile, and back', () => {
-  it('Remote main, Canvas alternate: a swap = the Canvas tile (role, board, hides, pages); a second swap brings Remote back (its role, board, switches, pages)', async () => {
+  it('Remote main, Canvas alternate: a swap = the Canvas tile (role, board, hides, pages); a second swap restores every stored value', async () => {
     const { board, s } = await start({ link: true });
     tile('remote').click();
     await tick(CHANGE_WAIT);
@@ -160,13 +164,12 @@ describe('the swap: the tab\'s, main <-> alternate, exactly as that mode\'s tile
     expect(s.content.board).toEqual(['canvas']);
     expect(s.tabState).toMatchObject({ mode: 'canvas', alt: 'canvas', onAlt: true });
     const afterSwap = { stored: stored(), pages: pageIds(board), hidden: hiddenNow(), role: s.role };
-    // back
+    // back: exactly as before (the tab handed our snapshot back)
     expect(s.swap()).toBe(true);
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('remote');
     expect(s.tabState.onAlt).toBe(false);
-    // the same role, board set, pages and hides; the canvas switch the swap wrote stays (Canvas is off the board: no effect)
-    expect({ stored: stored(), pages: pageIds(board), hidden: hiddenNow(), role: s.role }).toEqual({ ...before, stored: { ...before.stored, hide: { ...before.stored.hide, canvas: true } } });
+    expect({ stored: stored(), pages: pageIds(board), hidden: hiddenNow(), role: s.role }).toEqual(before);
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
     // "exactly as if the user had tapped that tile": the Canvas tile from Remote gives what the swap gave
     tile('canvas').click();
@@ -174,7 +177,7 @@ describe('the swap: the tab\'s, main <-> alternate, exactly as that mode\'s tile
     expect({ stored: stored(), pages: pageIds(board), hidden: hiddenNow(), role: s.role }).toEqual(afterSwap);
   });
 
-  it('a CUSTOM main (a box by hand) comes back after two swaps; a type Advanced set apart (\'mixed\') comes back whole (the tab\'s box is yes / no)', async () => {
+  it('a CUSTOM main (a box by hand, the Tools pair set apart in Advanced: half ticked in the tab) comes back exactly after two swaps', async () => {
     const { s } = await start({ link: true });
     tile('remote').click();
     await tick(CHANGE_WAIT);
@@ -183,21 +186,58 @@ describe('the swap: the tab\'s, main <-> alternate, exactly as that mode\'s tile
     s.overridesChanged();
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('custom');
-    expect(s.content.site.tools).toBe('mixed'); // kept: the tab shows Tools on the app, nothing rewritten
-    expect(offBox('tools').checked).toBe(false);
+    expect(s.content.site.tools).toBe('mixed');
+    expect(s.tabState.partOff).toEqual(['tools']); // told to the tab: its Off the app box half ticked
+    expect(offBox('tools').indeterminate).toBe(true);
+    const custom = stored();
     await pickAlt('layers');
     s.swap();
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('layers');
-    expect(s.content.board).toEqual(['layers']);
     s.swap();
     await tick(CHANGE_WAIT);
+    expect(stored()).toEqual(custom);
     expect(modeNow()).toBe('custom');
-    expect(s.content.board).toEqual(['panels', 'tools', 'layers', 'actions']);
-    expect(s.content.site).toMatchObject({ panels: false, layers: true, actions: true });
-    // the client's swap keeps { board, offSite } only: Tools comes back on the app (its two switches off), not 'mixed'
-    expect(s.content.site.tools).toBe(true);
-    expect(s.role).toBe('types');
+    expect(s.content.site.tools).toBe('mixed');
+    expect(offBox('tools').indeterminate).toBe(true);
+  });
+
+  it('a round trip is the identity, the AUTO role and a mixed pair included (the old swap\'s rule; the tab\'s snapshot)', async () => {
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'auto');
+    saveOverrides({ ...loadOverrides(), hideInApp: { sidebar: false, tools: true, options: false } });
+    const { board, s } = await start({ link: true });
+    await tick(CHANGE_WAIT);
+    expect(s.role).toBe('auto');
+    expect(s.content.site.tools).toBe('mixed');
+    const before = { stored: stored(), pages: pageIds(board), hidden: hiddenNow(), role: s.role, mode: s.mode };
+    await pickAlt('canvas');
+    s.swap();
+    await tick(CHANGE_WAIT);
+    expect(s.role).toBe('canvas');
+    s.swap();
+    await tick(CHANGE_WAIT);
+    expect({ stored: stored(), pages: pageIds(board), hidden: hiddenNow(), role: s.role, mode: s.mode }).toEqual(before);
+    expect(localStorage.getItem(ESP_PANEL_BOARD_KEY)).toBeNull(); // absent stays absent
+  });
+
+  it('"This set now": the set on screen (with our snapshot) becomes a Custom alternate; a swap out to it and back are exact', async () => {
+    const { s } = await start({ link: true });
+    tile('remote').click();
+    await tick(CHANGE_WAIT);
+    await tickBox(offBox('panels'), true);
+    const custom = stored();
+    await pick(tabSelect('Swap with'), '=now', () => tick(CHANGE_WAIT));
+    expect(s.alternate).toMatchObject({ label: 'Custom', board: ['panels', 'tools', 'layers', 'actions'], offSite: ['panels'], app: { role: 'types', board: ['panels', 'tools', 'layers', 'actions'], site: custom.hide } });
+    tile('canvas').click();
+    await tick(CHANGE_WAIT);
+    const canvas = stored();
+    s.swap();
+    await tick(CHANGE_WAIT);
+    expect(stored()).toEqual(custom);
+    s.swap();
+    await tick(CHANGE_WAIT);
+    expect(stored()).toEqual(canvas);
+    expect(modeNow()).toBe('canvas');
   });
 
   it('an untouched device with an alternate: the first swap stores the default it showed first, so swapping back is the Layers mode as before', async () => {
@@ -210,7 +250,7 @@ describe('the swap: the tab\'s, main <-> alternate, exactly as that mode\'s tile
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('layers');
     expect(s.content.board).toEqual(['layers']);
-    expect(stored()).toEqual({ role: 'types', board: '["layers"]', hide: { layers: true, view3d: true } }); // view3d's switch: the preview side's, off the board now
+    expect(stored()).toEqual({ role: 'types', board: '["layers"]', hide: { layers: true } });
   });
 
   it('no alternate: swap does nothing', async () => {
@@ -254,7 +294,7 @@ describe('the header\'s swap button (ESP_HEADER_SWAP): beside the connect button
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('canvas');
     expect(s.tabState).toMatchObject({ mode: 'canvas', onAlt: true });
-    expect(tabStore()).toMatchObject({ alt: 'canvas', onAlt: true, saved: { board: ['layers'], offSite: ['layers'] } }); // the untouched default kept for the way back
+    expect(tabStore()).toMatchObject({ alt: 'canvas', onAlt: true, saved: { board: ['layers'], offSite: ['layers'], app: { role: 'types', board: ['layers'], site: { layers: true } } } }); // the untouched default kept for the way back
     swapBtn().click();
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('layers');
@@ -314,17 +354,15 @@ describe('the board\'s keys: the tab\'s (link.keys), BOOT (1) = swap by default,
     expect(tabSelect('PWR, short press').value).toBe('none');
   });
 
-  it('every page carries the tab\'s BOOT and PWR widgets; no alternate: a BOOT press does nothing; with one: a press swaps (a hold does not), again = back; PWR does nothing', async () => {
+  it('no alternate: no BOOT widget on any page (the board keeps its own next page); one picked: a BOOT widget on every page, a press swaps (a hold does not), again = back; PWR does nothing', async () => {
     const { board, s } = await start({ link: true });
     tile('remote').click();
     await tick(CHANGE_WAIT);
-    const keys = keyWidgets(board);
-    expect(keys.filter((k) => k.key === 1).map((k) => k.page)).toEqual(pageIds(board));
-    expect(keys.filter((k) => k.key === 2).map((k) => k.page)).toEqual(pageIds(board));
-    board.event({ id: 'esp.key1', kind: 'press' });
-    await tick(CHANGE_WAIT);
-    expect(modeNow()).toBe('remote');
+    expect(keyWidgets(board).filter((k) => k.key === 1)).toEqual([]);
+    expect(keyWidgets(board).filter((k) => k.key === 2).map((k) => k.page)).toEqual(pageIds(board)); // PWR: 'none' takes it
     await pickAlt('canvas');
+    await tick(CHANGE_WAIT);
+    expect(keyWidgets(board).filter((k) => k.key === 1).map((k) => k.page)).toEqual(pageIds(board));
     board.event({ id: 'esp.key1', kind: 'hold' });
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('remote');
@@ -341,30 +379,33 @@ describe('the board\'s keys: the tab\'s (link.keys), BOOT (1) = swap by default,
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('remote');
     expect(s.content.board).toEqual(['panels', 'tools', 'layers', 'actions']);
+    // None again: the BOOT widget goes (the board's own next page back)
+    await pickAlt('none');
+    await tick(CHANGE_WAIT);
+    expect(keyWidgets(board).filter((k) => k.key === 1)).toEqual([]);
   });
 });
 
-describe('carry-over: settings saved before the shared tab open in it the same (the old alternate key, once)', () => {
-  it('a picked alternate ({ mode }) and a hand-set main: the tab shows the same boxes, the same alternate; the board the same pages; the old key stays, unread after', async () => {
+describe('carry-over: settings saved before the shared tab open in it the same (the old alternate key handed to the tab once, then removed)', () => {
+  it('a picked alternate ({ mode }) and a hand-set main: the tab shows the same boxes, the same alternate; the board the same pages; nothing of ours rewritten', async () => {
     seedRemoteish();
     localStorage.setItem(ESP_PANEL_ALT_KEY, JSON.stringify({ mode: 'canvas' }));
     const before = stored();
-    const { board, s } = await start({ link: true });
+    const { board } = await start({ link: true });
     await tick(CHANGE_WAIT);
-    expect(stored()).toEqual(before); // nothing of ours rewritten
+    expect(stored()).toEqual(before);
     expect(modeNow()).toBe('custom');
     expect(Object.fromEntries(['panels', 'tools', 'layers', 'view3d', 'canvas', 'actions'].map((id) => [id, [boardBox(id).checked, offBox(id).checked]]))).toEqual({
       panels: [true, true], tools: [true, false], layers: [true, false], view3d: [false, false], canvas: [false, false], actions: [true, false] });
     expect(tabSelect('Swap with').value).toBe('canvas');
-    expect(tabStore()).toMatchObject({ board: ['panels', 'tools', 'layers', 'actions'], offSite: ['panels'], alt: 'canvas', onAlt: false });
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
     expect(swapShown()).toBe(true);
-    // once: the alternate set to None in the tab stays None on the next start (the old key is not read again)
+    expect(localStorage.getItem(ESP_PANEL_ALT_KEY)).toBeNull(); // handed over: the tab keeps it now
+    // once: None picked in the tab stays None on the next start
     await pickAlt('none');
     stopEspPanel();
     await start();
     expect(tabSelect('Swap with').value).toBe('');
-    expect(localStorage.getItem(ESP_PANEL_ALT_KEY)).toBe(JSON.stringify({ mode: 'canvas' }));
   });
 
   it('a set a mode matches (the main the last swap left, Remote) while the board shows Canvas: the tab swaps with Remote', async () => {
@@ -379,29 +420,52 @@ describe('carry-over: settings saved before the shared tab open in it the same (
     expect(modeNow()).toBe('remote');
   });
 
-  it('a set no mode matches (a hand-set main) while the board shows a mode (Layers): the tab is on that mode\'s side, the swap brings the set back', async () => {
+  it('a set no mode matches (a hand-set main, Auto and a mixed pair): a Custom alternate holding the set; the swap applies it exactly, and back', async () => {
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'types');
     localStorage.setItem(ESP_PANEL_BOARD_KEY, JSON.stringify(['layers']));
     saveOverrides({ ...loadOverrides(), hideInApp: { layers: true } });
-    localStorage.setItem(ESP_PANEL_ALT_KEY, JSON.stringify({ set: { role: 'types', board: ['panels', 'tools', 'layers', 'actions'], site: { sidebar: true, tools: false, options: false, layers: false, actions: false } } }));
+    const set = { role: 'auto', board: null, site: { sidebar: true, tools: true, options: false } };
+    localStorage.setItem(ESP_PANEL_ALT_KEY, JSON.stringify({ set }));
     const { s } = await start({ link: true });
     expect(modeNow()).toBe('layers');
-    expect(tabStore()).toMatchObject({ alt: 'layers', onAlt: true, saved: { board: ['panels', 'tools', 'layers', 'actions'], offSite: ['panels'] } });
+    const main = stored();
+    expect(s.alternate).toEqual({ board: ['panels', 'tools', 'layers', 'view3d', 'actions'], offSite: ['panels'], partOff: ['tools'], label: 'Custom', app: set });
+    expect(tabSelect('Swap with').value).toBe('=own');
+    expect(localStorage.getItem(ESP_PANEL_ALT_KEY)).toBeNull();
     expect(s.swap()).toBe(true);
     await tick(CHANGE_WAIT);
-    expect(modeNow()).toBe('custom');
-    expect(s.content.board).toEqual(['panels', 'tools', 'layers', 'actions']);
-    expect(s.content.site).toMatchObject({ panels: false, tools: true, layers: true, actions: true });
+    expect(stored()).toEqual({ role: 'auto', board: null, hide: { sidebar: true, tools: true, options: false } });
+    expect(s.role).toBe('auto');
+    expect(s.content.site.tools).toBe('mixed');
+    expect(s.swap()).toBe(true);
+    await tick(CHANGE_WAIT);
+    expect(stored()).toEqual(main);
+    expect(modeNow()).toBe('layers');
   });
 
-  it('a device set in Advanced only (the Palette role): the tab mirrors its boxes (Custom), the role stays Palette, the board its menu', async () => {
+  it('a device set in Advanced only (the Palette role): the tab is told its boxes (Custom), the role stays Palette, the board its menu', async () => {
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
     const { board, s } = await start({ link: true });
     await tick(CHANGE_WAIT);
     expect(s.role).toBe('palette');
     expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('palette');
     expect(modeNow()).toBe('custom');
-    expect(tabStore()).toMatchObject({ board: ['panels', 'tools', 'layers', 'view3d', 'actions'], offSite: ['panels'], alt: '' });
+    expect(s.tabState).toMatchObject({ board: ['panels', 'tools', 'layers', 'view3d', 'actions'], offSite: ['panels'], alt: '' });
     expect(pageIds(board)).toEqual(['esp.menu']);
+  });
+
+  it('the app never writes the tab\'s store: an Advanced change is told with tab.set (no onChange: nothing of ours rewritten)', async () => {
+    const { s } = await start();
+    tile('remote').click();
+    await tick(CHANGE_WAIT);
+    const set = vi.spyOn(s, 'setContent');
+    saveOverrides(setHideInApp(loadOverrides(), 'tools', true));
+    s.overridesChanged();
+    expect(s.tabState.partOff).toEqual(['tools']);
+    expect(offBox('tools').indeterminate).toBe(true);
+    expect(set).not.toHaveBeenCalled();
+    // the app names no key of the tab's store: only the client writes it (set() keeps what it is told)
+    const src = readFileSync('bspline-frame-builder/b-spline-gen/html/main/esp-panel.js', 'utf8');
+    expect(src).not.toMatch(/boardSettings`|\.boardSettings'|espPanel\.\$\{/);
   });
 });

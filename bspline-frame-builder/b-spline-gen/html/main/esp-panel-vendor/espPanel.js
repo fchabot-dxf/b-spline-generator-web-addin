@@ -1964,34 +1964,54 @@ export function createPanelLink(opts) {
   // tab shows the connect control, a tile per mode (layoutPicture), per type "On the board" and "Off the app" boxes
   // (a box changed by hand makes the mode Custom), the alternate the swap flips to, and what BOOT and PWR do. Kept per
   // app and device. The app puts the pages on the board (pushContext, panels) and hides what offSite names:
-  // onChange({mode, board, offSite, alt, onAlt, keys}) each time something changes, and once at the start.
-  //   types:   [{id, label, glyph?: '<svg..>' (Lucide), site?: {x, y, w, h} (0-100: where the app's window shows it)}]
-  //   modes:   [{id, label, title?, board: [type ids], offSite?: [type ids]}]   default: a mode id (else the first)
-  //   actions: [{id, label, run()}]: more choices for the keys (the swap, the board's next page and nothing are built in)
-  //   keys:    {1: 'next', 2: 'swap'} by default (1 = BOOT, 2 = PWR, Palette 0.87); the user picks in the tab
+  // onChange({mode, board, offSite, partOff, alt, onAlt, keys, swapped?, app?}) each time something changes, and once
+  // at the start.
+  //   types:    [{id, label, glyph?: '<svg..>' (Lucide), site?: {x, y, w, h} (0-100: where the app's window shows it)}]
+  //   modes:    [{id, label, title?, board: [type ids], offSite?: [type ids], partOff?: [type ids]}]
+  //   default:  a mode id (else the first)
+  //   actions:  [{id, label, run()}]: more choices for the keys (the swap, the board's next page and nothing are built in)
+  //   keys:     {1: 'next', 2: 'swap'} by default (1 = BOOT, 2 = PWR, Palette 0.87); the user picks in the tab. A key
+  //             on 'swap' with no alternate does the board's own job (BOOT: the next page) until one is picked
+  //   snapshot: () => any JSON: the app's own set beyond board / offSite (B-spline: a role, its exact switches), kept
+  //             when the swap leaves the main set and handed back as onChange({swapped: 'back', app})
+  // partOff (B-spline, 2026-12-22): types only partly off the app (one of a type's switches), drawn as a half box;
+  // any makes the mode Custom. The alternate is a mode id, or a set of its own {board, offSite, partOff?, label?, app?}
+  // ("Swap with: This set now" saves one, with the snapshot). The tab returns {state, swap, setMode, set, destroy}:
+  // set({board, offSite, partOff, alt}) takes a change made elsewhere in the app (its own switches), without onChange
   function boardSettings(container, spec = {}) {
     const doc = container?.ownerDocument ?? (typeof document !== 'undefined' ? document : null);
     if (!doc) return null;
     const types = spec.types ?? [], modes = spec.modes ?? [], actions = spec.actions ?? [];
     const inOrder = (a) => types.map((t) => t.id).filter((id) => (a ?? []).includes(id));
     const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-    const modeOf = (b, o) => modes.find((m) => same(inOrder(m.board), b) && same(inOrder(m.offSite), o))?.id ?? 'custom';
+    const modeOf = (b, o, p = []) => p.length ? 'custom' : modes.find((m) => same(inOrder(m.board), b) && same(inOrder(m.offSite), o) && !inOrder(m.partOff).length)?.id ?? 'custom';
     const def = modes.find((m) => m.id === spec.default) ?? modes[0];
-    const fresh = { board: inOrder(def?.board), offSite: inOrder(def?.offSite), alt: '', onAlt: false, saved: null, keys: { 1: 'next', 2: 'swap', ...(spec.keys ?? {}) } };
+    const fresh = { board: inOrder(def?.board), offSite: inOrder(def?.offSite), partOff: inOrder(def?.partOff), alt: '', onAlt: false, saved: null, keys: { 1: 'next', 2: 'swap', ...(spec.keys ?? {}) } };
     let st;
     try { st = { ...fresh, ...JSON.parse(load('boardSettings', '') || '{}') }; } catch { st = { ...fresh }; }
-    st.board = inOrder(st.board); st.offSite = inOrder(st.offSite);
+    const tidy = () => { st.board = inOrder(st.board); st.offSite = inOrder(st.offSite); st.partOff = inOrder(st.partOff).filter((id) => !st.offSite.includes(id)); };
+    tidy();
     const keep = () => save('boardSettings', JSON.stringify(st));
-    const state = () => ({ mode: modeOf(st.board, st.offSite), board: [...st.board], offSite: [...st.offSite], alt: st.alt, onAlt: st.onAlt, keys: { ...st.keys } });
-    const tell = () => { try { spec.onChange?.(state()); } catch (e) { console.error('espPanel: boardSettings onChange', e); } };
-    const useMode = (id) => { const m = modes.find((x) => x.id === id); if (m) { st.board = inOrder(m.board); st.offSite = inOrder(m.offSite); } };
-    function swap() {  // the main set <-> the alternate mode; back to the set the swap left
-      if (!st.alt || !modes.some((m) => m.id === st.alt)) return;
-      if (!st.onAlt) { st.saved = { board: st.board, offSite: st.offSite }; useMode(st.alt); st.onAlt = true; }
-      else { if (st.saved) { st.board = inOrder(st.saved.board); st.offSite = inOrder(st.saved.offSite); } st.onAlt = false; }
-      keep(); draw(); tell();
+    const copy = (v) => v == null ? v : JSON.parse(JSON.stringify(v));
+    const altSet = () => typeof st.alt === 'object' && st.alt ? st.alt : modes.find((m) => m.id === st.alt) ?? null;  // the set the swap goes to
+    const state = () => ({ mode: modeOf(st.board, st.offSite, st.partOff), board: [...st.board], offSite: [...st.offSite], partOff: [...st.partOff], alt: copy(st.alt), onAlt: st.onAlt, keys: { ...st.keys } });
+    const tell = (extra) => { try { spec.onChange?.({ ...state(), ...extra }); } catch (e) { console.error('espPanel: boardSettings onChange', e); } };
+    const useSet = (m) => { if (m) { st.board = inOrder(m.board); st.offSite = inOrder(m.offSite); st.partOff = inOrder(m.partOff); tidy(); } };
+    const useMode = (id) => useSet(modes.find((x) => x.id === id));
+    function swap() {  // the main set <-> the alternate; back to the set the swap left, with the app's own snapshot
+      const a = altSet();
+      if (!a) return;
+      if (!st.onAlt) {
+        let app = null;
+        try { app = copy(spec.snapshot?.() ?? null); } catch (e) { console.error('espPanel: boardSettings snapshot', e); }
+        st.saved = { board: st.board, offSite: st.offSite, partOff: st.partOff, app };
+        useSet(a); st.onAlt = true; keep(); draw(); tell({ swapped: 'to', app: copy(a.app ?? null) });
+      } else {
+        const back = st.saved; useSet(back); st.onAlt = false; keep(); draw(); tell({ swapped: 'back', app: copy(back?.app ?? null) });
+      }
     }
-    const runFor = (choice) => choice === 'next' ? null : choice === 'swap' ? swap : choice === 'none' ? () => {} : actions.find((a) => a.id === choice)?.run ?? null;
+    // a key on 'swap' with no alternate does the board's own job (null), and is wired again when the alternate changes
+    const runFor = (choice) => choice === 'next' ? null : choice === 'swap' ? (altSet() ? swap : null) : choice === 'none' ? () => {} : actions.find((a) => a.id === choice)?.run ?? null;
     const wireKeys = () => {
       keyFns = {};
       for (const k of ['1', '2']) { const run = runFor(st.keys[k]); if (run) keyFns[k] = (kind) => { if (kind === 'press') run(); }; }
@@ -2007,7 +2027,7 @@ export function createPanelLink(opts) {
     container.append(root);
     function draw() {
       body.replaceChildren();
-      const now = modeOf(st.board, st.offSite);
+      const now = modeOf(st.board, st.offSite, st.partOff);
       body.append(el('div', 'esp-settings-label', 'Mode'));
       const tiles = el('div', 'esp-settings-tiles');
       tiles.setAttribute('role', 'radiogroup');
@@ -2020,7 +2040,7 @@ export function createPanelLink(opts) {
         const off = inOrder(m.offSite);
         pic.innerHTML = layoutPicture({ board: glyphs, site: types.filter((t) => t.site).map((t) => ({ ...t.site, leaves: off.includes(t.id) })), width: 64 });
         b.append(pic, el('span', 'esp-settings-name', m.label));
-        b.addEventListener('click', () => { useMode(m.id); st.onAlt = false; keep(); draw(); tell(); });
+        b.addEventListener('click', () => { useMode(m.id); st.onAlt = false; keep(); draw(); wireKeys(); tell(); });
         tiles.append(b);
       }
       body.append(tiles);
@@ -2030,7 +2050,9 @@ export function createPanelLink(opts) {
       for (const t of types) {
         const box = (list, key) => {
           const c = el('input'); c.type = 'checkbox'; c.checked = list.includes(t.id); c.setAttribute('aria-label', `${t.label}: ${key === 'board' ? 'on the board' : 'off the app'}`);
+          if (key === 'offSite' && st.partOff.includes(t.id)) { c.indeterminate = true; c.title = 'Partly off the app'; }  // a click makes it all off
           c.addEventListener('change', () => {
+            st.partOff = st.partOff.filter((x) => x !== t.id);
             const cur = new Set(st[key]); if (c.checked) cur.add(t.id); else cur.delete(t.id);
             st[key] = inOrder([...cur]);
             if (key === 'board' && !c.checked) st.offSite = st.offSite.filter((x) => x !== t.id);  // off the board: back in the app
@@ -2047,24 +2069,39 @@ export function createPanelLink(opts) {
         const s = el('select'); for (const [v, l] of options) { const o = el('option', null, l); o.value = v; s.append(o); }
         s.value = value; s.addEventListener('change', () => onPick(s.value)); row.append(s); return row;
       };
-      body.append(sel('Swap with', st.alt, [['', 'None'], ...modes.map((m) => [m.id, m.label])], (v) => { st.alt = v; st.onAlt = false; keep(); draw(); tell(); }));
+      const own = typeof st.alt === 'object' && st.alt;
+      const altOpts = [['', 'None'], ...modes.map((m) => [m.id, m.label]), ...(own ? [['=own', own.label ?? 'Custom']] : []), ['=now', 'This set now']];
+      body.append(sel('Swap with', own ? '=own' : st.alt, altOpts, (v) => {
+        if (v === '=own') return;
+        if (v === '=now') {  // the set on screen now, with the app's own snapshot, becomes the alternate
+          let app = null;
+          try { app = copy(spec.snapshot?.() ?? null); } catch (e) { console.error('espPanel: boardSettings snapshot', e); }
+          st.alt = { board: [...st.board], offSite: [...st.offSite], partOff: [...st.partOff], label: 'Custom', app };
+        } else st.alt = v;
+        st.onAlt = false; keep(); draw(); wireKeys(); tell();
+      }));
       body.append(el('div', 'esp-settings-label', 'Board buttons'));
       const choices = (k) => [...(k === '1' ? [['next', 'Next page']] : []), ['swap', 'Swap mode'], ...actions.map((a) => [a.id, a.label]), ['none', 'Nothing']];
       body.append(sel('BOOT, short press', st.keys['1'], choices('1'), (v) => { st.keys['1'] = v; keep(); wireKeys(); tell(); }));
       body.append(sel('PWR, short press', st.keys['2'], choices('2'), (v) => { st.keys['2'] = v; keep(); wireKeys(); tell(); }));
-      if (st.keys['1'] === 'swap' || st.keys['2'] === 'swap') if (!st.alt) body.append(el('div', 'esp-settings-note', 'Pick a mode to swap with, or the button does nothing'));
+      if (st.keys['1'] === 'swap' || st.keys['2'] === 'swap') if (!altSet()) body.append(el('div', 'esp-settings-note', 'Until you pick what to swap with, the button does its usual job'));
     }
     draw(); wireKeys(); tell();
     return {
       get state() { return state(); },
       swap,
-      setMode(id) { useMode(id); st.onAlt = false; keep(); draw(); tell(); },
+      setMode(id) { useMode(id); st.onAlt = false; keep(); draw(); wireKeys(); tell(); },
+      set(p = {}) {  // a change made elsewhere in the app: kept and drawn, no onChange (the app made it); the swap's way back stays
+        for (const k of ['board', 'offSite', 'partOff']) if (Array.isArray(p[k])) st[k] = p[k];
+        if ('alt' in p) st.alt = copy(p.alt) ?? '';
+        tidy(); keep(); draw(); wireKeys();
+      },
       destroy() { keyFns = {}; refresh(); connCtl?.remove?.(); root.remove(); },
     };
   }
 
   return {
-    boardSettings,                            // boardSettings(el, {types, modes, default, actions, keys, onChange}): the shared ESP tab
+    boardSettings,                            // boardSettings(el, {types, modes, default, actions, keys, snapshot, onChange}): the shared ESP tab
     keys(map) { keyFns = { ...map }; refresh(); },  // keys({1: fn | null, 2: fn | null}): the board's BOOT / PWR to the app (press, hold)
     connectBluetooth: async () => { save('kind', 'bluetooth'); return connectBluetooth(); },
     restartBoard() {                          // restarts the board (0.89): over Bluetooth or USB only, no password (someone is at it)
