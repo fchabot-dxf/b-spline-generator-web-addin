@@ -23,6 +23,7 @@ import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/ed
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { ESP_VIEW_HIDE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-hide.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, modePicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { layoutPicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
@@ -311,7 +312,9 @@ describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () 
     const sel = `[${HIDDEN}~="view"]`;
     expect(css).toContain(`${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`);
     expect(css).toContain(`${sel}>.cad-viewport,${sel}>.cad-resizer{display:none !important}`);
-    expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:auto !important`);
+    // the sidebar alone: the whole height; a centred column at most ESP_VIEW_HIDE_MAX_PX wide (a phone is narrower: full width)
+    expect(ESP_VIEW_HIDE_MAX_PX).toBe(760);
+    expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;max-width:760px !important;justify-self:center !important`);
     expect(preview.fitToBoard).not.toHaveBeenCalled(); // the on-screen view's camera is left as the user left it
     // the picture keeps coming while the view is out: the board's box size, the board's own render (not a copy)
     board.socket.onmessage({ data: JSON.stringify({ t: 'sizes', images: { [PREVIEW_IMAGE_ID]: [232, 242] } }) });
