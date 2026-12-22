@@ -1,0 +1,258 @@
+{
+ "case": "framed_vector",
+ "timing": {
+  "drawn": {
+   "triangles": 128112,
+   "colours": 140,
+   "ms": 92,
+   "keyMs": 4.2,
+   "closed": false
+  },
+  "fine": {
+   "triangles": 243650,
+   "colours": 256,
+   "faceColor": 243650,
+   "closed": false,
+   "atOnceMs": 246,
+   "atOnceSame": true,
+   "slices": 28,
+   "longestSliceMs": 11.6,
+   "sumSlicesMs": 243,
+   "keyMs": 4.5,
+   "key": "c1.150181.730950.1cfb07a508e03e76",
+   "inputMB": 4.74
+  },
+  "clientMeshLevelOnFineInput": {
+   "light": {
+    "triangles": 4978,
+    "ms": 492
+   },
+   "full": {
+    "triangles": 99522,
+    "ms": 677
+   },
+   "fine": {
+    "triangles": 148750,
+    "ms": 914
+   }
+  },
+  "clientMeshLevelOnDrawnPiece": {
+   "light": {
+    "triangles": 4946,
+    "ms": 236
+   },
+   "full": {
+    "triangles": 99591,
+    "ms": 426
+   },
+   "fine": {
+    "triangles": 127606,
+    "ms": 61
+   }
+  },
+  "heightsStage": {
+   "grid": {
+    "nx": 141,
+    "nz": 181,
+    "ms": 45
+   },
+   "twiceDensity": {
+    "nx": 281,
+    "nz": 361,
+    "ms": 35
+   }
+  },
+  "previewMeshTriangles": 82833,
+  "frameMeshes": [
+   "frame-panel-rim",
+   "frame-panel-wall",
+   "frame-bars"
+  ],
+  "frameTemplate": "template_1",
+  "previewGeometry": {
+   "before": {
+    "hash": "1920d233",
+    "triangles": 82833
+   },
+   "after": {
+    "hash": "1920d233",
+    "triangles": 82833
+   }
+  }
+ },
+ "levels": {
+  "light": {
+   "triangles": 4978,
+   "corners": 1886,
+   "colours": 256,
+   "rawBytes": 46162,
+   "wireBytes": 63196,
+   "parts": 1,
+   "bluetoothSecondsAt11KBs": 5.6
+  },
+  "full": {
+   "triangles": 99522,
+   "corners": 45595,
+   "colours": 256,
+   "rawBytes": 970224,
+   "wireBytes": 1296455,
+   "parts": 20,
+   "bluetoothSecondsAt11KBs": 115.1
+  },
+  "fine": {
+   "triangles": 148750,
+   "corners": 69981,
+   "colours": 256,
+   "rawBytes": 2353636,
+   "wireBytes": 3142806,
+   "parts": 49,
+   "bluetoothSecondsAt11KBs": 279
+  },
+  "zoom": {
+   "triangles": 59432,
+   "corners": 30983,
+   "colours": 256,
+   "rawBytes": 601922,
+   "wireBytes": 805043,
+   "parts": 13,
+   "bluetoothSecondsAt11KBs": 71.5,
+   "view": {
+    "yaw": 0,
+    "pitch": 0,
+    "zoom": 3,
+    "x": 0.35,
+    "y": 0.6
+   },
+   "win": [
+    -0.0785,
+    0.0792,
+    0.7785,
+    1.1208
+   ]
+  }
+ },
+ "levelsInOrder": [
+  "light 4946 @4961",
+  "full 99591 @5002",
+  "fine 127606 @5047",
+  "light 4946 @8184",
+  "full 99591 @8209",
+  "fine 127606 @8255",
+  "light 4978 @19957",
+  "full 99522 @20008",
+  "fine 148750 @20069",
+  "light 4978 @29206",
+  "full 99522 @29248",
+  "fine 148750 @29326",
+  "zoom 59432 @36945"
+ ],
+ "clientTasks": {
+  "levelCutsBeforeEachLight": [
+   {
+    "lightAt": 4961,
+    "longestTaskBefore": {
+     "at": 4292,
+     "ms": 669
+    }
+   },
+   {
+    "lightAt": 8184,
+    "longestTaskBefore": {
+     "at": 7401,
+     "ms": 782
+    }
+   },
+   {
+    "lightAt": 19957,
+    "longestTaskBefore": {
+     "at": 17831,
+     "ms": 2126
+    }
+   },
+   {
+    "lightAt": 29206,
+    "longestTaskBefore": {
+     "at": 27110,
+     "ms": 2095
+    }
+   }
+  ],
+  "zoomCut": {
+   "poseAt": 36279,
+   "zoomAt": 36945,
+   "longestTask": {
+    "at": 36680,
+    "ms": 265
+   }
+  }
+ },
+ "longTasksOver50ms": [
+  {
+   "at": 44,
+   "ms": 86
+  },
+  {
+   "at": 579,
+   "ms": 75
+  },
+  {
+   "at": 4292,
+   "ms": 669
+  },
+  {
+   "at": 7014,
+   "ms": 84
+  },
+  {
+   "at": 7401,
+   "ms": 782
+  },
+  {
+   "at": 8256,
+   "ms": 141
+  },
+  {
+   "at": 11065,
+   "ms": 100
+  },
+  {
+   "at": 16434,
+   "ms": 51
+  },
+  {
+   "at": 17046,
+   "ms": 86
+  },
+  {
+   "at": 17831,
+   "ms": 2126
+  },
+  {
+   "at": 20012,
+   "ms": 56
+  },
+  {
+   "at": 26240,
+   "ms": 77
+  },
+  {
+   "at": 26567,
+   "ms": 51
+  },
+  {
+   "at": 27110,
+   "ms": 2095
+  },
+  {
+   "at": 29270,
+   "ms": 55
+  },
+  {
+   "at": 36680,
+   "ms": 265
+  }
+ ],
+ "steps": [
+  "{\"stripeResult\":{\"tapped\":12,\"remainingUnstriped\":0}}"
+ ]
+}

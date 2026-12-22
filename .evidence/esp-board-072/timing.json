@@ -1,0 +1,242 @@
+{
+ "default_terrain": {
+  "drawn": {
+   "triangles": 128112,
+   "colours": 2,
+   "ms": 69,
+   "keyMs": 4.5,
+   "closed": false
+  },
+  "fine": {
+   "triangles": 128112,
+   "colours": 2,
+   "faceColor": 128112,
+   "closed": false,
+   "atOnceMs": 65,
+   "atOnceSame": true,
+   "slices": 8,
+   "longestSliceMs": 10,
+   "sumSlicesMs": 64,
+   "keyMs": 3.5,
+   "key": "c1.92412.384336.20d5cc6d9222ca7c",
+   "inputMB": 2.65
+  },
+  "clientMeshLevelOnFineInput": {
+   "light": {
+    "triangles": 4946,
+    "ms": 262
+   },
+   "full": {
+    "triangles": 99591,
+    "ms": 425
+   },
+   "fine": {
+    "triangles": 127606,
+    "ms": 62
+   }
+  },
+  "clientMeshLevelOnDrawnPiece": {
+   "light": {
+    "triangles": 4946,
+    "ms": 269
+   },
+   "full": {
+    "triangles": 99591,
+    "ms": 493
+   },
+   "fine": {
+    "triangles": 127606,
+    "ms": 50
+   }
+  },
+  "heightsStage": {
+   "grid": {
+    "nx": 141,
+    "nz": 181,
+    "ms": 44
+   },
+   "twiceDensity": {
+    "nx": 281,
+    "nz": 361,
+    "ms": 34
+   }
+  },
+  "previewMeshTriangles": 82833,
+  "frameMeshes": [
+   "frame-panel-rim",
+   "frame-panel-wall",
+   "frame-bars"
+  ],
+  "frameTemplate": "template_1",
+  "previewGeometry": {
+   "before": {
+    "hash": "1920d233",
+    "triangles": 82833
+   },
+   "after": {
+    "hash": "1920d233",
+    "triangles": 82833
+   }
+  }
+ },
+ "framed_vector": {
+  "drawn": {
+   "triangles": 128112,
+   "colours": 140,
+   "ms": 92,
+   "keyMs": 4.2,
+   "closed": false
+  },
+  "fine": {
+   "triangles": 243650,
+   "colours": 256,
+   "faceColor": 243650,
+   "closed": false,
+   "atOnceMs": 246,
+   "atOnceSame": true,
+   "slices": 28,
+   "longestSliceMs": 11.6,
+   "sumSlicesMs": 243,
+   "keyMs": 4.5,
+   "key": "c1.150181.730950.1cfb07a508e03e76",
+   "inputMB": 4.74
+  },
+  "clientMeshLevelOnFineInput": {
+   "light": {
+    "triangles": 4978,
+    "ms": 492
+   },
+   "full": {
+    "triangles": 99522,
+    "ms": 677
+   },
+   "fine": {
+    "triangles": 148750,
+    "ms": 914
+   }
+  },
+  "clientMeshLevelOnDrawnPiece": {
+   "light": {
+    "triangles": 4946,
+    "ms": 236
+   },
+   "full": {
+    "triangles": 99591,
+    "ms": 426
+   },
+   "fine": {
+    "triangles": 127606,
+    "ms": 61
+   }
+  },
+  "heightsStage": {
+   "grid": {
+    "nx": 141,
+    "nz": 181,
+    "ms": 45
+   },
+   "twiceDensity": {
+    "nx": 281,
+    "nz": 361,
+    "ms": 35
+   }
+  },
+  "previewMeshTriangles": 82833,
+  "frameMeshes": [
+   "frame-panel-rim",
+   "frame-panel-wall",
+   "frame-bars"
+  ],
+  "frameTemplate": "template_1",
+  "previewGeometry": {
+   "before": {
+    "hash": "1920d233",
+    "triangles": 82833
+   },
+   "after": {
+    "hash": "1920d233",
+    "triangles": 82833
+   }
+  }
+ },
+ "brick_wall": {
+  "drawn": {
+   "triangles": 128540,
+   "colours": 47,
+   "ms": 94,
+   "keyMs": 2.3,
+   "closed": false
+  },
+  "fine": {
+   "triangles": 399998,
+   "colours": 68,
+   "faceColor": 399998,
+   "closed": false,
+   "atOnceMs": 466,
+   "atOnceSame": true,
+   "slices": 81,
+   "longestSliceMs": 36.5,
+   "sumSlicesMs": 806,
+   "keyMs": 13.4,
+   "key": "c1.227998.1199994.e76b83ab629319bc",
+   "inputMB": 7.57
+  },
+  "clientMeshLevelOnFineInput": {
+   "light": {
+    "triangles": 4953,
+    "ms": 784
+   },
+   "full": {
+    "triangles": 99844,
+    "ms": 1210
+   },
+   "fine": {
+    "triangles": 149774,
+    "ms": 1257
+   }
+  },
+  "clientMeshLevelOnDrawnPiece": {
+   "light": {
+    "triangles": 4871,
+    "ms": 308
+   },
+   "full": {
+    "triangles": 99697,
+    "ms": 420
+   },
+   "fine": {
+    "triangles": 128030,
+    "ms": 61
+   }
+  },
+  "heightsStage": {
+   "grid": {
+    "nx": 141,
+    "nz": 181,
+    "ms": 30
+   },
+   "twiceDensity": {
+    "nx": 281,
+    "nz": 361,
+    "ms": 30
+   }
+  },
+  "previewMeshTriangles": 83276,
+  "frameMeshes": [
+   "frame-panel-rim",
+   "frame-panel-wall",
+   "frame-bars"
+  ],
+  "frameTemplate": "template_1",
+  "previewGeometry": {
+   "before": {
+    "hash": "f1b82301",
+    "triangles": 83276
+   },
+   "after": {
+    "hash": "f1b82301",
+    "triangles": 83276
+   }
+  }
+ }
+}
