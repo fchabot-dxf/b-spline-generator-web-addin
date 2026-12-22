@@ -573,6 +573,7 @@ export function createPanelLink(opts) {
 
   let state = 'off';         // off | connecting | linked | lost | version
   let transport = null;      // { kind, send(text): Promise, close() }
+  let boardUpd = null;  // the board updating itself: its share (0-100), shown in the visible words (phones have no tooltips)
   let side = null, sideChain = Promise.resolve(), sideRetry = 0;  // the side link for big parts (0.82, openSide)
   let device = null;         // the device's hello
   let rev = 0;
@@ -1211,6 +1212,7 @@ export function createPanelLink(opts) {
       const via = (transport?.kind === 'bluetooth' ? 'Bluetooth' : transport?.kind === 'websocket' ? 'Wi-Fi' : transport?.kind === 'cloud' ? 'cloud' : transport?.kind === 'usb' ? 'USB' : '') + (side ? ' + cloud' : '');
       const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
       const words = state === 'linked' ? `${title}: linked${via ? ` (${via})` : ''}`
+        : state === 'connecting' && boardUpd !== null ? `${title}: ${boardUpd >= 100 ? 'board restarting…' : `board updating ${boardUpd} %`}`
         : state === 'connecting' ? `${title}: connecting…`
         : state === 'lost' ? `${title}: lost, retrying…`
         : state === 'busy' ? `${title}: in use by ${who}`
@@ -1219,6 +1221,7 @@ export function createPanelLink(opts) {
         : `${title}: off`;
       if (compact) {
         const [word, act, hint] = state === 'linked' ? [L.linked, o.onLinkedClick ? () => o.onLinkedClick() : () => disconnect(), o.onLinkedClick ? '' : 'click to disconnect']
+          : state === 'connecting' && boardUpd !== null ? [boardUpd >= 100 ? 'Restarting…' : `Updating ${boardUpd} %`, () => disconnect(), 'click to stop']
           : state === 'connecting' ? [L.connecting, () => disconnect(), 'click to stop']
           : state === 'lost' ? [L.lost, () => disconnect(), 'click to stop']
           : state === 'taken' ? [L.connect, take, 'click to take it back']
@@ -1233,6 +1236,7 @@ export function createPanelLink(opts) {
           ic.innerHTML = BOARD_ICON;
           b.setAttribute('aria-label', word);
           b.append(ic, dot);
+          if (state === 'connecting' && boardUpd !== null) b.append(w);  // the board updating: the share in sight
         } else b.append(dot, w);
         b.title = [words, lastMsg && state !== 'version' && lastMsg !== 'turned off' ? lastMsg : '', hint].filter(Boolean).join(' · ');
         if (!act) b.disabled = true;
@@ -1451,6 +1455,7 @@ export function createPanelLink(opts) {
     switch (m.t) {
       case 'hello':
         taking = false;
+        boardUpd = null;
         clearTimeout(helloTimer);
         device = m;
         if (m.v !== PROTO_V) {
@@ -1516,7 +1521,8 @@ export function createPanelLink(opts) {
       // the board updating itself from the site (0.81, Fred: "it looks frozen"): every 2 %, then it restarts and the
       // link comes back by itself; meanwhile the app shows it (state connecting, the words say so) and sends nothing
       case 'updating':
-        if (m.pct < 0) { if (state === 'connecting') status('linked', 'the board\'s update failed: it runs as before'); break; }
+        if (m.pct < 0) { boardUpd = null; if (state === 'connecting') status('linked', 'the board\'s update failed: it runs as before'); break; }
+        boardUpd = m.pct;
         status('connecting', m.pct >= 100 ? 'the board restarts into its update' : `the board is updating: ${m.pct} %`);
         break;
       case 'error':

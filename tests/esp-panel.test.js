@@ -742,7 +742,7 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('Settings > Connect ESP panel: a board updating itself (esp32-lab 17d8e5b, Palette 0.81)', () => {
-  it('the link reads connecting with its progress ("the board is updating: N %", the control text\'s tooltip), not a frozen "linked"', async () => {
+  it('the link reads connecting with its progress IN THE VISIBLE TEXT (a phone shows no tooltip; esp32-lab f5b054f), not a frozen "linked"', async () => {
     const board = fakeBoard();
     vi.stubGlobal('WebSocket', board.WS);
     const s = startEspPanel({ container: $('espPanelSettings') });
@@ -753,7 +753,7 @@ describe('Settings > Connect ESP panel: a board updating itself (esp32-lab 17d8e
     await tick(0);
     expect(s.status.state).toBe('connecting');
     expect(s.status.message).toBe('the board is updating: 40 %');
-    expect(text().title).toBe('the board is updating: 40 %');
+    expect(text().textContent).toBe('ESP panel: board updating 40 %');
     stopEspPanel();
   });
 });
@@ -1054,9 +1054,9 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js f1bd128, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js f5b054f, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **f1bd128**');
+    expect(readme).toContain('`espPanel.js` at commit **f5b054f**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
