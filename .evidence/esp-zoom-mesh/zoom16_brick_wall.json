@@ -1,0 +1,74 @@
+{
+ "pose": {
+  "yaw": 0,
+  "pitch": 0,
+  "zoom": 16,
+  "x": 0.1,
+  "y": -0.2
+ },
+ "withoutZoomMesh": {
+  "triangles": 2580,
+  "corners": 1384,
+  "rawBytes": 26364,
+  "wireBytes": 35790,
+  "bluetoothSecondsAt11KBs": 3.2,
+  "poseToZoomMs": 438,
+  "win": [
+   0.0197,
+   -0.2977,
+   0.1803,
+   -0.1023
+  ],
+  "longTasksOver50ms": [],
+  "zoomMesh": null
+ },
+ "withZoomMesh": {
+  "triangles": 7615,
+  "corners": 3928,
+  "rawBytes": 76873,
+  "wireBytes": 103200,
+  "bluetoothSecondsAt11KBs": 9.2,
+  "poseToZoomMs": 1273,
+  "win": [
+   0.0197,
+   -0.2977,
+   0.1803,
+   -0.1023
+  ],
+  "longTasksOver50ms": [],
+  "zoomMesh": {
+   "region": {
+    "lo": [
+     0.09348991513252258,
+     -1.3010525703430176,
+     0.02269851602613926
+    ],
+    "hi": [
+     0.8140018582344055,
+     -0.4623107314109802,
+     0.4891674518585205
+    ],
+    "pixel": 0.002084205493170476,
+    "pose": {
+     "yaw": 0,
+     "pitch": 0,
+     "zoom": 16,
+     "x": 0.1,
+     "y": -0.2
+    }
+   },
+   "steps": 189,
+   "sumMs": 52.3999999910593,
+   "longestStepMs": 5,
+   "t0": 47402.09999999404,
+   "wallMs": 53.599999994039536,
+   "heightAt": "function",
+   "out": {
+    "triangles": 227868,
+    "corners": 114676,
+    "terrainCells": 0,
+    "perCell": 16
+   }
+  }
+ }
+}
