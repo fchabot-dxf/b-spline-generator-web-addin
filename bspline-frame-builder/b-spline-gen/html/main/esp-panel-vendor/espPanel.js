@@ -1120,7 +1120,19 @@ export function createPanelLink(opts) {
   // A user's Connect TAKES the board (Fred, 2026-12-20: a warning, not a refusal): if another app has
   // it, that app is told "taken" (its panels come back on its screen) and this one says whose it was.
   // Reconnects by themselves (autoConnect, retries) never take: two open apps never fight over it.
-  function connectAuto(o = {}) {  // from a user click: Bluetooth's picker needs one
+  // From a user click, in Fred's order ("USB first, Wi-Fi then Bluetooth", 0.80): an allowed board on a USB cable
+  // (no chooser: a first USB board comes from the USB button), then Wi-Fi (ws:// on an http page, the cloud when
+  // paired on https), then Bluetooth's chooser (which needs the click: the USB check takes a few ms, well inside it)
+  function connectAuto(o = {}) {
+    if ((o.via ?? 'auto') === 'auto' && o.usb !== false && usbOk()) {
+      awayCheck.asked = true; takeNext = true; holder = null; retry = 0;
+      status('connecting', 'USB?');
+      usbAllowed().then(async (has) => { if (!has || !(await connectUsb(false))) connectRest(o); });
+      return true;
+    }
+    return connectRest(o);
+  }
+  function connectRest(o = {}) {
     awayCheck.asked = true;
     takeNext = true; holder = null; retry = 0;
     const via = o.via ?? 'auto';
@@ -1666,6 +1678,36 @@ export function createPanelLink(opts) {
     ws.onclose = (e) => shut(e.code, e.reason);
   }
 
+  // an allowed USB board plugged in now (no chooser): Web Serial and WebUSB list only those present
+  async function usbAllowed() {
+    if (opts.usb === false) return false;
+    const way = usbWay();
+    try {
+      if (way === 'serial') return (await navigator.serial.getPorts()).some((p) => p.getInfo?.().usbVendorId === ESP_USB);
+      if (way === 'webusb') return (await navigator.usb.getDevices()).some((d) => d.vendorId === ESP_USB);
+    } catch (e) { /* a policy or an old browser: no USB */ }
+    return false;
+  }
+  // the quiet ways after USB, in order (no chooser): the cloud when paired, else the Bluetooth board already allowed
+  async function quietOther(why) {
+    if (cloudPairing() && (opts.preferCloud ?? true)) { connectCloud(); return true; }
+    const dev = await allowedBle();
+    if (dev) { want = true; save('kind', 'bluetooth'); try { await bleOpen(dev); } catch (e) { linkGone(e.message); } return true; }
+    want = false; status('off', why); return false;
+  }
+  // an allowed board plugged in while linked another way (or not at all, the app wanting a link): USB takes over
+  // (Fred: "USB first, Wi-Fi then Bluetooth")
+  if (typeof navigator !== 'undefined' && opts.usb !== false) {
+    const plugged = async (e) => {
+      const vid = e?.device?.vendorId ?? e?.target?.getInfo?.()?.usbVendorId ?? e?.port?.getInfo?.()?.usbVendorId;
+      if (vid !== undefined && vid !== ESP_USB) return;
+      if (transport?.kind === 'usb' || load('auto', '1') === '0' || !(await usbAllowed())) return;
+      const t = transport; transport = null; device = null; clearTimeout(cloudTry); cloudTry = 0;  // the old link let go quietly
+      try { t?.close(); } catch {}
+      clearTimeout(retryTimer); takeNext = true; connectUsb(false);
+    };
+    try { if (usbWay() === 'webusb') navigator.usb.addEventListener('connect', plugged); else if (usbWay() === 'serial') navigator.serial.addEventListener('connect', plugged); } catch {}
+  }
   // pick: show the browser's chooser when no board was allowed yet (a user's click); false: an allowed one only
   async function connectUsb(pick = true) {
     const way = usbWay();
@@ -1743,8 +1785,9 @@ export function createPanelLink(opts) {
   async function autoConnect() {
     if (load('auto', '1') === '0') return false;
     if (transport || state === 'connecting') return true; // already linking (two callers: one link)
+    if (await usbAllowed()) { connectUsb(false); return true; }  // USB first (0.80)
+    if (load('kind', '') === 'usb') return quietOther('the USB board is not plugged in');
     if (load('kind', '') === 'cloud' && cloudPairing()) { connectCloud(); return true; }
-    if (load('kind', '') === 'usb') { connectUsb(false); return true; }
     const ws = load('ws', '');
     if (load('kind', '') === 'websocket' && ws) { connectWebSocket(ws); return true; }
     const id = load('ble', '');
@@ -1757,7 +1800,8 @@ export function createPanelLink(opts) {
 
   async function reconnect() {
     if (!want || transport) return;
-    if (load('kind', '') === 'usb') { connectUsb(false); return; }
+    if (await usbAllowed()) { connectUsb(false); return; }  // USB first, while it is plugged in
+    if (load('kind', '') === 'usb') { quietOther('USB unplugged'); return; }  // unplugged: the cloud, else Bluetooth
     if (load('kind', '') === 'cloud') {
       // the cloud failed just now (no Wi-Fi on the board, Fred: "quand j'ai pas de wifi on bascule sur bluetooth"):
       // the Bluetooth board this browser already allowed, no picker; it comes back to the cloud by itself (cloudcode)

@@ -97,7 +97,8 @@ export const ESP_PANEL_APP = Object.freeze({ id: 'bspline-generator', name: 'B-s
 export const ESP_PANEL_WS_URL = 'ws://esp32-lab.local:82/panel';
 /** The words asking for the board's cloud code (esp32-lab SPEC 8.4: the 6 digits on the board's waiting screen). */
 export const ESP_CLOUD_CODE_PROMPT = 'Cloud code shown on the board (6 digits):';
-/** The client's connect options (link.connect / link.connectControl): it picks the way ('auto': Wi-Fi on an http / file
+/** The client's connect options (link.connect / link.connectControl): it picks the way ('auto', esp32-lab 5fbbcab: an
+ *  allowed board on the USB cable first, no chooser -- Fred: "Usb first, Wifi then blutooth"; then Wi-Fi on an http / file
  *  page; on an https page the cloud once the site is paired or with no Bluetooth (the iPad), else Bluetooth: Palette
  *  0.64; from 0.77 a Bluetooth link hands itself over to the cloud when the board is on it, esp32-lab d8e3233); our board address; the control's title and our words for its buttons; `askCode`: the cloud code asked the way
  *  the app asks for every text the board needs (esp-panel-items.js askText). */
