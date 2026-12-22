@@ -281,6 +281,62 @@ export async function thumbToRgba4444(src, size = 32, assetBase) {
 
 // ---------- the link ----------
 
+// ---- 3D models (SPEC 4.9, 5.2 "model"; Palette 0.59): the mesh the board turns and zooms itself ----
+// meshLevel(positions, indices, target): the piece fitted to the board's box (x right, y up, z toward the
+// viewer; it fits 1.44 wide x 2 tall, +-16000 = 1 unit), at most `target` triangles (corners merged on a
+// grid, averaged, when it has more), in the order the board draws fastest (triangles along a Z curve of
+// their centres, corners numbered as first met: neighbours together in its memory, ~10 % on 88k).
+// Returns {v: Int16Array (x y z a corner), t: Uint16Array | Uint32Array (3 a triangle), nv, nt}.
+export function meshLevel(positions, indices, target = Infinity) {
+  const P = positions, nP = Math.floor(P.length / 3);
+  const I = indices ?? Uint32Array.from({ length: nP - nP % 3 }, (_, i) => i);
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < I.length; i++) for (let k = 0; k < 3; k++) { const c = P[I[i] * 3 + k]; if (c < lo[k]) lo[k] = c; if (c > hi[k]) hi[k] = c; }
+  const ctr = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2), size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 1e-9);
+  const sc = 16000 / Math.max((hi[0] - lo[0]) / 1.44, (hi[1] - lo[1]) / 2, 1e-9);
+  const q = (c, k) => Math.max(-32767, Math.min(32767, Math.round((c - ctr[k]) * sc)));
+  const merge = (cells) => {  // corners on a grid of `cells` along the longest side (Infinity: the same quantized corner); flat and twice-met triangles go
+    const map = new Map(), sum = [], tris = [], seen = new Set();
+    const at = (vi) => {
+      const x = P[vi * 3], y = P[vi * 3 + 1], z = P[vi * 3 + 2];
+      const key = cells === Infinity ? ((q(x, 0) + 32768) * 65536 + q(y, 1) + 32768) * 65536 + q(z, 2) + 32768 : (Math.floor((x - lo[0]) / size * cells) * 8192 + Math.floor((y - lo[1]) / size * cells)) * 8192 + Math.floor((z - lo[2]) / size * cells);
+      let n = map.get(key);
+      if (n === undefined) { n = sum.length / 4; map.set(key, n); sum.push(0, 0, 0, 0); }
+      sum[n * 4] += x; sum[n * 4 + 1] += y; sum[n * 4 + 2] += z; sum[n * 4 + 3]++;
+      return n;
+    };
+    const vid = new Map(), node = (vi) => { let n = vid.get(vi); if (n === undefined) { n = at(vi); vid.set(vi, n); } return n; };
+    for (let i = 0; i + 2 < I.length; i += 3) {
+      const a = node(I[i]), b = node(I[i + 1]), c = node(I[i + 2]);
+      if (a === b || b === c || a === c) continue;
+      const s3 = [a, b, c].sort((u, w) => u - w), key = (s3[0] * 4194304 + s3[1]) * 4194304 + s3[2];
+      if (cells !== Infinity) { if (seen.has(key)) continue; seen.add(key); }
+      tris.push(a, b, c);
+    }
+    return { sum, tris };
+  };
+  let m = merge(Infinity);
+  if (m.tris.length / 3 > target) {  // the grid that gives at most `target` triangles
+    let a = 8, b = 4096, best = merge(a);
+    for (let it = 0; it < 12 && b - a > 1; it++) { const mid = (a + b) >> 1, r = merge(mid); if (r.tris.length / 3 > target) b = mid; else { a = mid; best = r; } }
+    m = best;
+  }
+  const nv0 = m.sum.length / 4, V = new Int16Array(nv0 * 3);
+  for (let n = 0; n < nv0; n++) for (let k = 0; k < 3; k++) V[n * 3 + k] = q(m.sum[n * 4 + k] / m.sum[n * 4 + 3], k);
+  const nt = m.tris.length / 3, spread = (x) => { x = (x | (x << 8)) & 0x00FF00FF; x = (x | (x << 4)) & 0x0F0F0F0F; x = (x | (x << 2)) & 0x33333333; return (x | (x << 1)) & 0x55555555; };
+  const order = Array.from({ length: nt }, (_, i) => i), mort = new Uint32Array(nt);
+  for (let i = 0; i < nt; i++) {
+    let cx = 0, cy = 0; for (let k = 0; k < 3; k++) { cx += V[m.tris[i * 3 + k] * 3]; cy += V[m.tris[i * 3 + k] * 3 + 1]; }
+    const gx = Math.min(1023, Math.max(0, Math.floor((cx / 3 + 32768) / 64))), gy = Math.min(1023, Math.max(0, Math.floor((cy / 3 + 32768) / 64)));
+    mort[i] = (spread(gx) | (spread(gy) << 1)) >>> 0;
+  }
+  order.sort((a, b) => mort[a] - mort[b]);
+  const renum = new Int32Array(nv0).fill(-1), v = [], T = new (nv0 <= 65536 ? Uint16Array : Uint32Array)(nt * 3);
+  let nv = 0;
+  order.forEach((ti, j) => { for (let k = 0; k < 3; k++) { const o = m.tris[ti * 3 + k]; if (renum[o] < 0) { renum[o] = nv++; v.push(V[o * 3], V[o * 3 + 1], V[o * 3 + 2]); } T[j * 3 + k] = renum[o]; } });
+  return { v: Int16Array.from(v), t: T, nv, nt };
+}
+
 export function createPanelLink(opts) {
   const app = opts.app;
   // panels: a list, or a function giving the current list (an app whose panes bring their own panels)
@@ -407,6 +463,45 @@ export function createPanelLink(opts) {
     const t = transport;
     chain = chain.then(() => t.send(text)).catch((e) => { console.warn('espPanel: send failed', e); });
     return chain;
+  }
+
+  // model(id, {positions, indices}, {light, full}) (0.59): a 3D piece for a "model" widget; the board turns it
+  // under a finger, zooms with two, and sends "pose" events. positions: x y z flat (a three.js
+  // BufferGeometry's position array; indices: its index, or none). The board shows x right, y up, z toward
+  // the viewer: a relief lying in x y with its height in z faces you. Two levels go, light first: `light`
+  // triangles (default 5000) drawn while a finger moves, `full` (default: all of it on Wi-Fi, 25 000 on
+  // Bluetooth, where 1 MB takes minutes) drawn when it stops. Send it once; again only when the piece
+  // changes (a new layout keeps it). A newer call stops an older one still sending. Resolves with the board's
+  // "meshed" answer for the full level, or null.
+  const modelTok = new Map(), meshWait = new Map();
+  let bleSlow = false;  // Bluetooth: answered writes only (after a garbled message, 0.62)
+  async function model(id, mesh, o = {}) {
+    if (state !== 'linked') return null;
+    const tok = (modelTok.get(id) ?? 0) + 1; modelTok.set(id, tok);
+    const ble = transport?.kind === 'bluetooth' || !transport?.sendBin;
+    const full = o.full ?? (ble ? 25000 : Infinity), light = Math.min(o.light ?? 5000, full);
+    const P = mesh.positions ?? mesh.position ?? mesh, I = mesh.indices ?? mesh.index ?? null;
+    const levels = [['light', meshLevel(P, I, light)]];
+    const f = meshLevel(P, I, full);
+    if (f.nt > levels[0][1].nt) levels.push(['full', f]); else levels[0][0] = 'full';  // small: one level does
+    const max = device?.max ?? 15360, step = Math.floor((max - 160 - id.length) * 3 / 4 / 3) * 3;
+    let last = null;
+    for (const [level, L] of levels) {
+      const bytes = new Uint8Array(L.v.byteLength + L.t.byteLength);
+      bytes.set(new Uint8Array(L.v.buffer, L.v.byteOffset, L.v.byteLength), 0);
+      bytes.set(new Uint8Array(L.t.buffer, L.t.byteOffset, L.t.byteLength), L.v.byteLength);
+      const done = new Promise((resolve) => meshWait.set(`${id}:${level}`, resolve));
+      for (let i = 0; i < bytes.length; i += step) {
+        if (modelTok.get(id) !== tok || state !== 'linked') { meshWait.get(`${id}:${level}`)?.(null); return null; }
+        let bin = ''; const part = bytes.subarray(i, i + step);
+        for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
+        await sendNow({ t: 'mesh', id, level, ...(i === 0 ? { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT } : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+      }
+      last = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 60000))]);
+      meshWait.delete(`${id}:${level}`);
+      if (!last) return null;
+    }
+    return last;
   }
 
   // ---- pictures (SPEC 4.8): the app's canvas or render on the device ----
@@ -967,6 +1062,7 @@ export function createPanelLink(opts) {
       case 'need': sendIcons(m.icons ?? []); break;
       case 'sizes': for (const [id, wh] of Object.entries(m.images ?? {})) imgBox.set(id, wh); break;
       case 'shown': imageDone(m.id, m); break;
+      case 'meshed': meshWait.get(`${m.id}:${m.level}`)?.(m); break;
       case 'event':
         if (m.rev !== rev && m.kind !== 'up') return; // from an older layout (SPEC 4.2); an "up" always counts: a jog must stop
         // the board shows this value already: keep it as the one to send with the next layout, so a resend never
@@ -983,6 +1079,8 @@ export function createPanelLink(opts) {
         if (m.code === 'taken') { takenBy = m.by?.app?.name ?? (m.msg ?? '').replace(/^taken over by /, ''); toast(`${takenBy || 'Another app'} took the board`, 'info'); }
         if (m.code === 'busy' || m.code === 'taken') { refused(m.code, m.msg ?? '', m.holder ?? null); break; }
         if (m.code === 'bad-image') for (const id of imgQ.keys()) imageDone(id, null);
+        if (m.code === 'bad-mesh') for (const r of meshWait.values()) r(null);
+        if (m.code === 'bad-json' && transport?.kind === 'bluetooth' && !bleSlow) { bleSlow = true; console.warn('espPanel: Bluetooth writes without an answer garbled a message: back to answered writes'); }
         onStatusCb({ state, message: `device: ${m.code} ${m.msg ?? ''}`, device: device?.device ?? null, transport: transport?.kind ?? null }); break;
       default: if (m.t?.startsWith('_')) onEvent(m); // dev-only answers (SPEC 8.2), for tests
     }
@@ -1067,7 +1165,16 @@ export function createPanelLink(opts) {
       kind: 'bluetooth',
       async send(text) {
         const bytes = enc.encode(text);
-        for (let i = 0; i < bytes.length; i += BLE_WRITE) await rx.writeValueWithResponse(bytes.slice(i, i + BLE_WRITE));
+        // 0.62: writes without an answer, one packet each (mtu - 3, from the device's hello): several go in one
+        // connection event instead of one write and its answer per event, and none is split by the phone (512-byte
+        // writes on Android's 256 MTU were two packets and two answers each). A garbled message (bad-json) from
+        // the device puts this link back on answered writes.
+        const fast = !bleSlow && rx.properties?.writeWithoutResponse && device?.mtu > 23;
+        const step = fast ? device.mtu - 3 : BLE_WRITE;
+        for (let i = 0; i < bytes.length; i += step) {
+          const part = bytes.slice(i, i + step);
+          if (fast) await rx.writeValueWithoutResponse(part); else await rx.writeValueWithResponse(part);
+        }
       },
       close() { if (dev.gatt.connected) dev.gatt.disconnect(); },
     });
@@ -1171,6 +1278,7 @@ export function createPanelLink(opts) {
     get holder() { return holder; }, // after 'busy': { app: {id, name}, via, for_s }
     placementControl,
     image,                                    // image(id, canvas | bitmap | img | jpeg Blob, {fit, quality, background}) -> Promise<shown | null>
+    model,                                    // model(id, {positions, indices}, {light, full}) -> Promise<meshed | null> (0.59)
     imageSize: (id) => imgBox.get(id) ?? null, // [w, h] of an image widget's box on the device, to render to fit
     get state() { return state; },
     get device() { return device; },
