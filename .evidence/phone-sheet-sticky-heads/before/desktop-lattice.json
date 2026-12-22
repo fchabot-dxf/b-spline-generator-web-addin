@@ -1,0 +1,1602 @@
+{
+ "surface": "desktop-lattice",
+ "rootSel": "#editorLayersPanel",
+ "steps": [
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 0,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 463,
+     "h": 47,
+     "secTop": 462,
+     "secBottom": 583,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 13
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 592,
+     "h": 36,
+     "secTop": 591,
+     "secBottom": 788,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 142
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 797,
+     "h": 36,
+     "secTop": 796,
+     "secBottom": 1078,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 347
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 1087,
+     "h": 36,
+     "secTop": 1086,
+     "secBottom": 1230,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 637
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 1239,
+     "h": 36,
+     "secTop": 1238,
+     "secBottom": 1496,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 789
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 60,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 450,
+     "h": 47,
+     "secTop": 402,
+     "secBottom": 523,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 532,
+     "h": 36,
+     "secTop": 531,
+     "secBottom": 728,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 82
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 737,
+     "h": 36,
+     "secTop": 736,
+     "secBottom": 1018,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 287
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 1027,
+     "h": 36,
+     "secTop": 1026,
+     "secBottom": 1170,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 577
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 1179,
+     "h": 36,
+     "secTop": 1178,
+     "secBottom": 1436,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 729
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 120,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 415,
+     "h": 47,
+     "secTop": 342,
+     "secBottom": 463,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -35
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 472,
+     "h": 36,
+     "secTop": 471,
+     "secBottom": 668,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 22
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 677,
+     "h": 36,
+     "secTop": 676,
+     "secBottom": 958,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 227
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 967,
+     "h": 36,
+     "secTop": 966,
+     "secBottom": 1110,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 517
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 1119,
+     "h": 36,
+     "secTop": 1118,
+     "secBottom": 1376,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 669
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 180,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 355,
+     "h": 47,
+     "secTop": 282,
+     "secBottom": 403,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -95
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 450,
+     "h": 36,
+     "secTop": 411,
+     "secBottom": 608,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 617,
+     "h": 36,
+     "secTop": 616,
+     "secBottom": 898,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 167
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 907,
+     "h": 36,
+     "secTop": 906,
+     "secBottom": 1050,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 457
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 1059,
+     "h": 36,
+     "secTop": 1058,
+     "secBottom": 1316,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 609
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 240,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 295,
+     "h": 47,
+     "secTop": 222,
+     "secBottom": 343,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -155
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 450,
+     "h": 36,
+     "secTop": 351,
+     "secBottom": 548,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 557,
+     "h": 36,
+     "secTop": 556,
+     "secBottom": 838,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 107
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 847,
+     "h": 36,
+     "secTop": 846,
+     "secBottom": 990,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 397
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 999,
+     "h": 36,
+     "secTop": 998,
+     "secBottom": 1256,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 549
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 300,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 235,
+     "h": 47,
+     "secTop": 162,
+     "secBottom": 283,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -215
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 450,
+     "h": 36,
+     "secTop": 291,
+     "secBottom": 488,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 497,
+     "h": 36,
+     "secTop": 496,
+     "secBottom": 778,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 47
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 787,
+     "h": 36,
+     "secTop": 786,
+     "secBottom": 930,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 337
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 939,
+     "h": 36,
+     "secTop": 938,
+     "secBottom": 1196,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 489
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 360,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 175,
+     "h": 47,
+     "secTop": 102,
+     "secBottom": 223,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -275
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 391,
+     "h": 36,
+     "secTop": 231,
+     "secBottom": 428,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -59
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 450,
+     "h": 36,
+     "secTop": 436,
+     "secBottom": 718,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 727,
+     "h": 36,
+     "secTop": 726,
+     "secBottom": 870,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 277
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 879,
+     "h": 36,
+     "secTop": 878,
+     "secBottom": 1136,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 429
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 420,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 115,
+     "h": 47,
+     "secTop": 42,
+     "secBottom": 163,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -335
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 331,
+     "h": 36,
+     "secTop": 171,
+     "secBottom": 368,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -119
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 450,
+     "h": 36,
+     "secTop": 376,
+     "secBottom": 658,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 667,
+     "h": 36,
+     "secTop": 666,
+     "secBottom": 810,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 217
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 819,
+     "h": 36,
+     "secTop": 818,
+     "secBottom": 1076,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 369
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 480,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": 55,
+     "h": 47,
+     "secTop": -18,
+     "secBottom": 103,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -395
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 271,
+     "h": 36,
+     "secTop": 111,
+     "secBottom": 308,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -179
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 450,
+     "h": 36,
+     "secTop": 316,
+     "secBottom": 598,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 607,
+     "h": 36,
+     "secTop": 606,
+     "secBottom": 750,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 157
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 759,
+     "h": 36,
+     "secTop": 758,
+     "secBottom": 1016,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 309
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 540,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": -5,
+     "h": 47,
+     "secTop": -78,
+     "secBottom": 43,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -455
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 211,
+     "h": 36,
+     "secTop": 51,
+     "secBottom": 248,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -239
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 450,
+     "h": 36,
+     "secTop": 256,
+     "secBottom": 538,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 547,
+     "h": 36,
+     "secTop": 546,
+     "secBottom": 690,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 97
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 699,
+     "h": 36,
+     "secTop": 698,
+     "secBottom": 956,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 249
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 600,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": -65,
+     "h": 47,
+     "secTop": -138,
+     "secBottom": -17,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -515
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 151,
+     "h": 36,
+     "secTop": -9,
+     "secBottom": 188,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -299
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 441,
+     "h": 36,
+     "secTop": 196,
+     "secBottom": 478,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -9
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 487,
+     "h": 36,
+     "secTop": 486,
+     "secBottom": 630,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 37
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 639,
+     "h": 36,
+     "secTop": 638,
+     "secBottom": 896,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 189
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 660,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": -125,
+     "h": 47,
+     "secTop": -198,
+     "secBottom": -77,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -575
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 91,
+     "h": 36,
+     "secTop": -69,
+     "secBottom": 128,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -359
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 381,
+     "h": 36,
+     "secTop": 136,
+     "secBottom": 418,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -69
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 450,
+     "h": 36,
+     "secTop": 426,
+     "secBottom": 570,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 579,
+     "h": 36,
+     "secTop": 578,
+     "secBottom": 836,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 129
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 720,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": -185,
+     "h": 47,
+     "secTop": -258,
+     "secBottom": -137,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -635
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": 31,
+     "h": 36,
+     "secTop": -129,
+     "secBottom": 68,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -419
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 321,
+     "h": 36,
+     "secTop": 76,
+     "secBottom": 358,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -129
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 450,
+     "h": 36,
+     "secTop": 366,
+     "secBottom": 510,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 519,
+     "h": 36,
+     "secTop": 518,
+     "secBottom": 776,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 69
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 780,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": -245,
+     "h": 47,
+     "secTop": -318,
+     "secBottom": -197,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -695
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": -29,
+     "h": 36,
+     "secTop": -189,
+     "secBottom": 8,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -479
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 261,
+     "h": 36,
+     "secTop": 16,
+     "secBottom": 298,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -189
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 413,
+     "h": 36,
+     "secTop": 306,
+     "secBottom": 450,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -37
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 459,
+     "h": 36,
+     "secTop": 458,
+     "secBottom": 716,
+     "stickyTop": "153px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 9
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 796,
+   "maxScroll": 796,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 450,
+    "h": 167,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 321,
+      "h": 38
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 329,
+      "bottom": 401,
+      "h": 72
+     },
+     {
+      "el": "button#latticeGenerate.cad-btn.cad-btn-primary",
+      "top": 407,
+      "bottom": 439,
+      "h": 32
+     }
+    ]
+   },
+   "line": 450,
+   "heads": [
+    {
+     "head": "button#latticeBranch_boundary_head.drawer-branch-head",
+     "text": "▾Boundaryboard · shape · frame",
+     "top": -261,
+     "h": 47,
+     "secTop": -334,
+     "secBottom": -213,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -711
+    },
+    {
+     "head": "button#latticeBranch_rails_head.drawer-branch-head",
+     "text": "▾Railsspacing · anchor",
+     "top": -45,
+     "h": 36,
+     "secTop": -205,
+     "secBottom": -8,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -495
+    },
+    {
+     "head": "button#latticeBranch_ties_head.drawer-branch-head",
+     "text": "▾Tiescount · span · gap",
+     "top": 245,
+     "h": 36,
+     "secTop": 0,
+     "secBottom": 282,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -205
+    },
+    {
+     "head": "button#latticeBranch_nodes_head.drawer-branch-head",
+     "text": "▾Nodessize · placement",
+     "top": 397,
+     "h": 36,
+     "secTop": 290,
+     "secBottom": 434,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -53
+    },
+    {
+     "head": "button#latticeBranch_look_head.drawer-branch-head",
+     "text": "▾Lookcolours · widths",
+     "top": 450,
+     "h": 36,
+     "secTop": 442,
+     "secBottom": 700,
+     "stickyTop": "153px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    }
+   ]
+  }
+ ],
+ "chainAtStart": [
+  {
+   "el": "div#latticeBranch_boundary.drawer-branch.section-themed-card.open",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 119,
+   "clientH": 119,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "153px",
+   "top": 462
+  },
+  {
+   "el": "div#latticeDrawerTree.drawer-tree",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 1034,
+   "clientH": 1034,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "153px",
+   "top": 462
+  },
+  {
+   "el": "div#editorLatticePanelBody",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 1034,
+   "clientH": 1034,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "153px",
+   "top": 462
+  },
+  {
+   "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "overflowY": "auto",
+   "scrollTop": 0,
+   "scrollH": 1313,
+   "clientH": 517,
+   "padTop": "14px",
+   "inlineVar": "153px",
+   "seenVar": "153px",
+   "top": 283
+  },
+  {
+   "el": "div#editorDrawerBody.editor-drawer-body",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 517,
+   "clientH": 517,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 283
+  },
+  {
+   "el": "div#editorDrawerContent",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 714,
+   "clientH": 714,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 86
+  },
+  {
+   "el": "div#editorMobileDrawer.is-peek",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 0,
+   "clientH": 0,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  },
+  {
+   "el": "div.cad-modal-body",
+   "overflowY": "hidden",
+   "scrollTop": 0,
+   "scrollH": 714,
+   "clientH": 714,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 86
+  },
+  {
+   "el": "div.cad-modal-window.overhauled",
+   "overflowY": "hidden",
+   "scrollTop": 0,
+   "scrollH": 800,
+   "clientH": 800,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  },
+  {
+   "el": "div#svgEditorModal.cad-modal-overlay",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 800,
+   "clientH": 800,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  }
+ ],
+ "earlyCount": 0,
+ "areas": [
+  {
+   "scroller": ".cad-sidebar",
+   "id": "",
+   "overflowY": "auto",
+   "padTop": "14px",
+   "inlineVar": "41px",
+   "bar": {
+    "id": "",
+    "h": 55,
+    "position": "sticky",
+    "top": "-14px"
+   }
+  },
+  {
+   "scroller": ".editor-layers-panel",
+   "id": "editorLayersPanel",
+   "overflowY": "auto",
+   "padTop": "14px",
+   "inlineVar": "153px",
+   "bar": {
+    "id": "artTabsHead",
+    "h": 167,
+    "position": "sticky",
+    "top": "-14px"
+   }
+  }
+ ]
+}

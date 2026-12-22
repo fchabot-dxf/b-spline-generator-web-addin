@@ -1,0 +1,2596 @@
+{
+ "surface": "desktop-brick",
+ "rootSel": "#editorBrickPanel",
+ "steps": [
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 0,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 557,
+     "h": 37,
+     "secTop": 557,
+     "secBottom": 684,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 130
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 692,
+     "h": 37,
+     "secTop": 692,
+     "secBottom": 921,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 265
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 929,
+     "h": 37,
+     "secTop": 929,
+     "secBottom": 1084,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 502
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 1092,
+     "h": 37,
+     "secTop": 1092,
+     "secBottom": 1241,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 665
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 1249,
+     "h": 37,
+     "secTop": 1249,
+     "secBottom": 1486,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 822
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1494,
+     "h": 37,
+     "secTop": 1494,
+     "secBottom": 1799,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1067
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1815,
+     "h": 38,
+     "secTop": 1815,
+     "secBottom": 2311,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1388
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1853,
+     "h": 48,
+     "secTop": 1853,
+     "secBottom": 1971,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1426
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1979,
+     "h": 37,
+     "secTop": 1979,
+     "secBottom": 2190,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1552
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 2198,
+     "h": 37,
+     "secTop": 2198,
+     "secBottom": 2303,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1771
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 60,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 497,
+     "h": 37,
+     "secTop": 497,
+     "secBottom": 624,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 70
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 632,
+     "h": 37,
+     "secTop": 632,
+     "secBottom": 861,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 205
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 869,
+     "h": 37,
+     "secTop": 869,
+     "secBottom": 1024,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 442
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 1032,
+     "h": 37,
+     "secTop": 1032,
+     "secBottom": 1181,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 605
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 1189,
+     "h": 37,
+     "secTop": 1189,
+     "secBottom": 1426,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 762
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1434,
+     "h": 37,
+     "secTop": 1434,
+     "secBottom": 1739,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1007
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1755,
+     "h": 38,
+     "secTop": 1755,
+     "secBottom": 2251,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1328
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1793,
+     "h": 48,
+     "secTop": 1793,
+     "secBottom": 1911,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1366
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1919,
+     "h": 37,
+     "secTop": 1919,
+     "secBottom": 2130,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1492
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 2138,
+     "h": 37,
+     "secTop": 2138,
+     "secBottom": 2243,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1711
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 120,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 437,
+     "h": 37,
+     "secTop": 437,
+     "secBottom": 564,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 10
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 572,
+     "h": 37,
+     "secTop": 572,
+     "secBottom": 801,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 145
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 809,
+     "h": 37,
+     "secTop": 809,
+     "secBottom": 964,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 382
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 972,
+     "h": 37,
+     "secTop": 972,
+     "secBottom": 1121,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 545
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 1129,
+     "h": 37,
+     "secTop": 1129,
+     "secBottom": 1366,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 702
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1374,
+     "h": 37,
+     "secTop": 1374,
+     "secBottom": 1679,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 947
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1695,
+     "h": 38,
+     "secTop": 1695,
+     "secBottom": 2191,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1268
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1733,
+     "h": 48,
+     "secTop": 1733,
+     "secBottom": 1851,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1306
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1859,
+     "h": 37,
+     "secTop": 1859,
+     "secBottom": 2070,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1432
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 2078,
+     "h": 37,
+     "secTop": 2078,
+     "secBottom": 2183,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1651
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 180,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 427,
+     "h": 37,
+     "secTop": 377,
+     "secBottom": 504,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 512,
+     "h": 37,
+     "secTop": 512,
+     "secBottom": 741,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 85
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 749,
+     "h": 37,
+     "secTop": 749,
+     "secBottom": 904,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 322
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 912,
+     "h": 37,
+     "secTop": 912,
+     "secBottom": 1061,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 485
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 1069,
+     "h": 37,
+     "secTop": 1069,
+     "secBottom": 1306,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 642
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1314,
+     "h": 37,
+     "secTop": 1314,
+     "secBottom": 1619,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 887
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1635,
+     "h": 38,
+     "secTop": 1635,
+     "secBottom": 2131,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1208
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1673,
+     "h": 48,
+     "secTop": 1673,
+     "secBottom": 1791,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1246
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1799,
+     "h": 37,
+     "secTop": 1799,
+     "secBottom": 2010,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1372
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 2018,
+     "h": 37,
+     "secTop": 2018,
+     "secBottom": 2123,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1591
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 240,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 407,
+     "h": 37,
+     "secTop": 317,
+     "secBottom": 444,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -20
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 452,
+     "h": 37,
+     "secTop": 452,
+     "secBottom": 681,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 25
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 689,
+     "h": 37,
+     "secTop": 689,
+     "secBottom": 844,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 262
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 852,
+     "h": 37,
+     "secTop": 852,
+     "secBottom": 1001,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 425
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 1009,
+     "h": 37,
+     "secTop": 1009,
+     "secBottom": 1246,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 582
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1254,
+     "h": 37,
+     "secTop": 1254,
+     "secBottom": 1559,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 827
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1575,
+     "h": 38,
+     "secTop": 1575,
+     "secBottom": 2071,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1148
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1613,
+     "h": 48,
+     "secTop": 1613,
+     "secBottom": 1731,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1186
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1739,
+     "h": 37,
+     "secTop": 1739,
+     "secBottom": 1950,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1312
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1958,
+     "h": 37,
+     "secTop": 1958,
+     "secBottom": 2063,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1531
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 300,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 347,
+     "h": 37,
+     "secTop": 257,
+     "secBottom": 384,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -80
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 427,
+     "h": 37,
+     "secTop": 392,
+     "secBottom": 621,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 629,
+     "h": 37,
+     "secTop": 629,
+     "secBottom": 784,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 202
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 792,
+     "h": 37,
+     "secTop": 792,
+     "secBottom": 941,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 365
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 949,
+     "h": 37,
+     "secTop": 949,
+     "secBottom": 1186,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 522
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1194,
+     "h": 37,
+     "secTop": 1194,
+     "secBottom": 1499,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 767
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1515,
+     "h": 38,
+     "secTop": 1515,
+     "secBottom": 2011,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1088
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1553,
+     "h": 48,
+     "secTop": 1553,
+     "secBottom": 1671,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1126
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1679,
+     "h": 37,
+     "secTop": 1679,
+     "secBottom": 1890,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1252
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1898,
+     "h": 37,
+     "secTop": 1898,
+     "secBottom": 2003,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1471
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 360,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 287,
+     "h": 37,
+     "secTop": 197,
+     "secBottom": 324,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -140
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 427,
+     "h": 37,
+     "secTop": 332,
+     "secBottom": 561,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 569,
+     "h": 37,
+     "secTop": 569,
+     "secBottom": 724,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 142
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 732,
+     "h": 37,
+     "secTop": 732,
+     "secBottom": 881,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 305
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 889,
+     "h": 37,
+     "secTop": 889,
+     "secBottom": 1126,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 462
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1134,
+     "h": 37,
+     "secTop": 1134,
+     "secBottom": 1439,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 707
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1455,
+     "h": 38,
+     "secTop": 1455,
+     "secBottom": 1951,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1028
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1493,
+     "h": 48,
+     "secTop": 1493,
+     "secBottom": 1611,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1066
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1619,
+     "h": 37,
+     "secTop": 1619,
+     "secBottom": 1830,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1192
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1838,
+     "h": 37,
+     "secTop": 1838,
+     "secBottom": 1943,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1411
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 420,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 227,
+     "h": 37,
+     "secTop": 137,
+     "secBottom": 264,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -200
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 427,
+     "h": 37,
+     "secTop": 272,
+     "secBottom": 501,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 509,
+     "h": 37,
+     "secTop": 509,
+     "secBottom": 664,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 82
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 672,
+     "h": 37,
+     "secTop": 672,
+     "secBottom": 821,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 245
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 829,
+     "h": 37,
+     "secTop": 829,
+     "secBottom": 1066,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 402
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1074,
+     "h": 37,
+     "secTop": 1074,
+     "secBottom": 1379,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 647
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1395,
+     "h": 38,
+     "secTop": 1395,
+     "secBottom": 1891,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 968
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1433,
+     "h": 48,
+     "secTop": 1433,
+     "secBottom": 1551,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1006
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1559,
+     "h": 37,
+     "secTop": 1559,
+     "secBottom": 1770,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1132
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1778,
+     "h": 37,
+     "secTop": 1778,
+     "secBottom": 1883,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1351
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 480,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 167,
+     "h": 37,
+     "secTop": 77,
+     "secBottom": 204,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -260
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 404,
+     "h": 37,
+     "secTop": 212,
+     "secBottom": 441,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -23
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 449,
+     "h": 37,
+     "secTop": 449,
+     "secBottom": 604,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 22
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 612,
+     "h": 37,
+     "secTop": 612,
+     "secBottom": 761,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 185
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 769,
+     "h": 37,
+     "secTop": 769,
+     "secBottom": 1006,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 342
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 1014,
+     "h": 37,
+     "secTop": 1014,
+     "secBottom": 1319,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 587
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1335,
+     "h": 38,
+     "secTop": 1335,
+     "secBottom": 1831,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 908
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1373,
+     "h": 48,
+     "secTop": 1373,
+     "secBottom": 1491,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 946
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1499,
+     "h": 37,
+     "secTop": 1499,
+     "secBottom": 1710,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1072
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1718,
+     "h": 37,
+     "secTop": 1718,
+     "secBottom": 1823,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1291
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 540,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 107,
+     "h": 37,
+     "secTop": 17,
+     "secBottom": 144,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -320
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 344,
+     "h": 37,
+     "secTop": 152,
+     "secBottom": 381,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -83
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 427,
+     "h": 37,
+     "secTop": 389,
+     "secBottom": 544,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 552,
+     "h": 37,
+     "secTop": 552,
+     "secBottom": 701,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 125
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 709,
+     "h": 37,
+     "secTop": 709,
+     "secBottom": 946,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 282
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 954,
+     "h": 37,
+     "secTop": 954,
+     "secBottom": 1259,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 527
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1275,
+     "h": 38,
+     "secTop": 1275,
+     "secBottom": 1771,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 848
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1313,
+     "h": 48,
+     "secTop": 1313,
+     "secBottom": 1431,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 886
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1439,
+     "h": 37,
+     "secTop": 1439,
+     "secBottom": 1650,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1012
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1658,
+     "h": 37,
+     "secTop": 1658,
+     "secBottom": 1763,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1231
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 600,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": 47,
+     "h": 37,
+     "secTop": -43,
+     "secBottom": 84,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -380
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 284,
+     "h": 37,
+     "secTop": 92,
+     "secBottom": 321,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -143
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 427,
+     "h": 37,
+     "secTop": 329,
+     "secBottom": 484,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 492,
+     "h": 37,
+     "secTop": 492,
+     "secBottom": 641,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 65
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 649,
+     "h": 37,
+     "secTop": 649,
+     "secBottom": 886,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 222
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 894,
+     "h": 37,
+     "secTop": 894,
+     "secBottom": 1199,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 467
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1215,
+     "h": 38,
+     "secTop": 1215,
+     "secBottom": 1711,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 788
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1253,
+     "h": 48,
+     "secTop": 1253,
+     "secBottom": 1371,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 826
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1379,
+     "h": 37,
+     "secTop": 1379,
+     "secBottom": 1590,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 952
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1598,
+     "h": 37,
+     "secTop": 1598,
+     "secBottom": 1703,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1171
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 660,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": -13,
+     "h": 37,
+     "secTop": -103,
+     "secBottom": 24,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -440
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 224,
+     "h": 37,
+     "secTop": 32,
+     "secBottom": 261,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -203
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 387,
+     "h": 37,
+     "secTop": 269,
+     "secBottom": 424,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -40
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 432,
+     "h": 37,
+     "secTop": 432,
+     "secBottom": 581,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 5
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 589,
+     "h": 37,
+     "secTop": 589,
+     "secBottom": 826,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 162
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 834,
+     "h": 37,
+     "secTop": 834,
+     "secBottom": 1139,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 407
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1155,
+     "h": 38,
+     "secTop": 1155,
+     "secBottom": 1651,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 728
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1193,
+     "h": 48,
+     "secTop": 1193,
+     "secBottom": 1311,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 766
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1319,
+     "h": 37,
+     "secTop": 1319,
+     "secBottom": 1530,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 892
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1538,
+     "h": 37,
+     "secTop": 1538,
+     "secBottom": 1643,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1111
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 720,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": -73,
+     "h": 37,
+     "secTop": -163,
+     "secBottom": -36,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -500
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 164,
+     "h": 37,
+     "secTop": -28,
+     "secBottom": 201,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -263
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 327,
+     "h": 37,
+     "secTop": 209,
+     "secBottom": 364,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -100
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 427,
+     "h": 37,
+     "secTop": 372,
+     "secBottom": 521,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 529,
+     "h": 37,
+     "secTop": 529,
+     "secBottom": 766,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 102
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 774,
+     "h": 37,
+     "secTop": 774,
+     "secBottom": 1079,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 347
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1095,
+     "h": 38,
+     "secTop": 1095,
+     "secBottom": 1591,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 668
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1133,
+     "h": 48,
+     "secTop": 1133,
+     "secBottom": 1251,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 706
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1259,
+     "h": 37,
+     "secTop": 1259,
+     "secBottom": 1470,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 832
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1478,
+     "h": 37,
+     "secTop": 1478,
+     "secBottom": 1583,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 1051
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 780,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": -133,
+     "h": 37,
+     "secTop": -223,
+     "secBottom": -96,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -560
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 104,
+     "h": 37,
+     "secTop": -88,
+     "secBottom": 141,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -323
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 267,
+     "h": 37,
+     "secTop": 149,
+     "secBottom": 304,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -160
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 424,
+     "h": 37,
+     "secTop": 312,
+     "secBottom": 461,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -3
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 469,
+     "h": 37,
+     "secTop": 469,
+     "secBottom": 706,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 42
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 714,
+     "h": 37,
+     "secTop": 714,
+     "secBottom": 1019,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 287
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 1035,
+     "h": 38,
+     "secTop": 1035,
+     "secBottom": 1531,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 608
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1073,
+     "h": 48,
+     "secTop": 1073,
+     "secBottom": 1191,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 646
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1199,
+     "h": 37,
+     "secTop": 1199,
+     "secBottom": 1410,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 772
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1418,
+     "h": 37,
+     "secTop": 1418,
+     "secBottom": 1523,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 991
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 840,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": -193,
+     "h": 37,
+     "secTop": -283,
+     "secBottom": -156,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -620
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": 44,
+     "h": 37,
+     "secTop": -148,
+     "secBottom": 81,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -383
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 207,
+     "h": 37,
+     "secTop": 89,
+     "secBottom": 244,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -220
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 364,
+     "h": 37,
+     "secTop": 252,
+     "secBottom": 401,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -63
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 427,
+     "h": 37,
+     "secTop": 409,
+     "secBottom": 646,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 654,
+     "h": 37,
+     "secTop": 654,
+     "secBottom": 959,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 227
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 975,
+     "h": 38,
+     "secTop": 975,
+     "secBottom": 1471,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 548
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 1013,
+     "h": 48,
+     "secTop": 1013,
+     "secBottom": 1131,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 586
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1139,
+     "h": 37,
+     "secTop": 1139,
+     "secBottom": 1350,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 712
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1358,
+     "h": 37,
+     "secTop": 1358,
+     "secBottom": 1463,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 931
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorBrickPanel.editor-layers-panel",
+   "scTop": 283,
+   "scrollTop": 900,
+   "maxScroll": 1581,
+   "bar": {
+    "el": "div.sticky-actions",
+    "top": 283,
+    "bottom": 427,
+    "h": 144,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#editorToolbarBrick.ui-tab-strip.ui-tab-strip--icons",
+      "top": 283,
+      "bottom": 374,
+      "h": 91
+     },
+     {
+      "el": "button#brickGenerate.cad-btn.cad-btn-primary",
+      "top": 384,
+      "bottom": 416,
+      "h": 32
+     }
+    ]
+   },
+   "line": 427,
+   "heads": [
+    {
+     "head": "div.panel-header",
+     "text": "Bricks",
+     "top": -253,
+     "h": 37,
+     "secTop": -343,
+     "secBottom": -216,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -680
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Colour",
+     "top": -16,
+     "h": 37,
+     "secTop": -208,
+     "secBottom": 21,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -443
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Pattern",
+     "top": 147,
+     "h": 37,
+     "secTop": 29,
+     "secBottom": 184,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -280
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Accent relief",
+     "top": 304,
+     "h": 37,
+     "secTop": 192,
+     "secBottom": 341,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": -123
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Height",
+     "top": 427,
+     "h": 37,
+     "secTop": 349,
+     "secBottom": 586,
+     "stickyTop": "130px",
+     "stuck": true,
+     "early": false,
+     "pinOff": 0
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Size & joint",
+     "top": 594,
+     "h": 37,
+     "secTop": 594,
+     "secBottom": 899,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 167
+    },
+    {
+     "head": "button#brickTab_general.drawer-branch-head",
+     "text": "▾Generalbrick size · look · crumble",
+     "top": 915,
+     "h": 38,
+     "secTop": 915,
+     "secBottom": 1411,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 488
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Look · every element",
+     "top": 953,
+     "h": 48,
+     "secTop": 953,
+     "secBottom": 1071,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 526
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Crumble",
+     "top": 1079,
+     "h": 37,
+     "secTop": 1079,
+     "secBottom": 1290,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 652
+    },
+    {
+     "head": "div.panel-header",
+     "text": "Randomness",
+     "top": 1298,
+     "h": 37,
+     "secTop": 1298,
+     "secBottom": 1403,
+     "stickyTop": "130px",
+     "stuck": false,
+     "early": false,
+     "pinOff": 871
+    }
+   ]
+  }
+ ],
+ "chainAtStart": [
+  {
+   "el": "div#brickSec_wall_bricks.panel.brick-sec.panel-bricksec-wall-bricks",
+   "overflowY": "clip",
+   "scrollTop": 0,
+   "scrollH": 127,
+   "clientH": 127,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "130px",
+   "top": 557
+  },
+  {
+   "el": "div#brickWallSection",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 1266,
+   "clientH": 1266,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "130px",
+   "top": 533
+  },
+  {
+   "el": "div#brickBranch_wall_body.drawer-branch-body",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 1266,
+   "clientH": 1266,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "130px",
+   "top": 533
+  },
+  {
+   "el": "div#brickBranch_wall.drawer-branch.drawer-branch-flat.open",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 1274,
+   "clientH": 1274,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "130px",
+   "top": 533
+  },
+  {
+   "el": "div#brickDrawerTree.drawer-tree",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 1778,
+   "clientH": 1778,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "130px",
+   "top": 533
+  },
+  {
+   "el": "div",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 1870,
+   "clientH": 1870,
+   "padTop": "10px",
+   "inlineVar": null,
+   "seenVar": "130px",
+   "top": 451
+  },
+  {
+   "el": "aside#editorBrickPanel.editor-layers-panel",
+   "overflowY": "auto",
+   "scrollTop": 0,
+   "scrollH": 2098,
+   "clientH": 517,
+   "padTop": "14px",
+   "inlineVar": "130px",
+   "seenVar": "130px",
+   "top": 283
+  },
+  {
+   "el": "div#editorDrawerBody.editor-drawer-body",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 517,
+   "clientH": 517,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 283
+  },
+  {
+   "el": "div#editorDrawerContent",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 714,
+   "clientH": 714,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 86
+  },
+  {
+   "el": "div#editorMobileDrawer",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 0,
+   "clientH": 0,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  },
+  {
+   "el": "div.cad-modal-body",
+   "overflowY": "hidden",
+   "scrollTop": 0,
+   "scrollH": 714,
+   "clientH": 714,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 86
+  },
+  {
+   "el": "div.cad-modal-window.overhauled",
+   "overflowY": "hidden",
+   "scrollTop": 0,
+   "scrollH": 800,
+   "clientH": 800,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  },
+  {
+   "el": "div#svgEditorModal.cad-modal-overlay",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 800,
+   "clientH": 800,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  }
+ ],
+ "earlyCount": 0,
+ "areas": [
+  {
+   "scroller": ".cad-sidebar",
+   "id": "",
+   "overflowY": "auto",
+   "padTop": "14px",
+   "inlineVar": "41px",
+   "bar": {
+    "id": "",
+    "h": 55,
+    "position": "sticky",
+    "top": "-14px"
+   }
+  },
+  {
+   "scroller": ".editor-layers-panel",
+   "id": "editorBrickPanel",
+   "overflowY": "auto",
+   "padTop": "14px",
+   "inlineVar": "130px",
+   "bar": {
+    "id": "",
+    "h": 144,
+    "position": "sticky",
+    "top": "-14px"
+   }
+  }
+ ]
+}

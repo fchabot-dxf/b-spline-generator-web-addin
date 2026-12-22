@@ -1,0 +1,706 @@
+{
+ "surface": "desktop-vector",
+ "rootSel": "#editorLayersPanel",
+ "steps": [
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 0,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 439,
+     "h": 36,
+     "secTop": 438,
+     "secBottom": 534,
+     "stickyTop": "129px",
+     "stuck": false,
+     "early": false,
+     "low": false,
+     "pinOff": 13
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 543,
+     "h": 47,
+     "secTop": 542,
+     "secBottom": 1228,
+     "stickyTop": "129px",
+     "stuck": false,
+     "early": false,
+     "low": false,
+     "pinOff": 117
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 60,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 426,
+     "h": 36,
+     "secTop": 378,
+     "secBottom": 474,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 483,
+     "h": 47,
+     "secTop": 482,
+     "secBottom": 1168,
+     "stickyTop": "129px",
+     "stuck": false,
+     "early": false,
+     "low": false,
+     "pinOff": 57
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 120,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 377,
+     "h": 36,
+     "secTop": 318,
+     "secBottom": 414,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -49
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 422,
+     "secBottom": 1108,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 180,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 317,
+     "h": 36,
+     "secTop": 258,
+     "secBottom": 354,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -109
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 362,
+     "secBottom": 1048,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 240,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 257,
+     "h": 36,
+     "secTop": 198,
+     "secBottom": 294,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -169
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 302,
+     "secBottom": 988,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 300,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 197,
+     "h": 36,
+     "secTop": 138,
+     "secBottom": 234,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -229
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 242,
+     "secBottom": 928,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 360,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 137,
+     "h": 36,
+     "secTop": 78,
+     "secBottom": 174,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -289
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 182,
+     "secBottom": 868,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 420,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 77,
+     "h": 36,
+     "secTop": 18,
+     "secBottom": 114,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -349
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 122,
+     "secBottom": 808,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 480,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 17,
+     "h": 36,
+     "secTop": -42,
+     "secBottom": 54,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -409
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 62,
+     "secBottom": 748,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  },
+  {
+   "scroller": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "scTop": 283,
+   "scrollTop": 488,
+   "maxScroll": 488,
+   "bar": {
+    "el": "div#artTabsHead.sticky-actions",
+    "top": 283,
+    "bottom": 426,
+    "h": 143,
+    "stickyTop": "-14px",
+    "parents": [],
+    "kids": [
+     {
+      "el": "div#artTabStrip.ui-tab-strip",
+      "top": 283,
+      "bottom": 291,
+      "h": 8
+     },
+     {
+      "el": "div#editorToolbarArtwork.art-tab-tools",
+      "top": 299,
+      "bottom": 409,
+      "h": 110
+     }
+    ]
+   },
+   "line": 426,
+   "heads": [
+    {
+     "head": "button#drawBranch_layers_head.drawer-branch-head",
+     "text": "▾LayersVector 1 · 1 layer",
+     "top": 9,
+     "h": 36,
+     "secTop": -50,
+     "secBottom": 46,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": -417
+    },
+    {
+     "head": "button#drawBranch_stamp_head.drawer-branch-head",
+     "text": "▾StampRaised 0.25 in · V-bit 90°",
+     "top": 426,
+     "h": 47,
+     "secTop": 54,
+     "secBottom": 740,
+     "stickyTop": "129px",
+     "stuck": true,
+     "early": false,
+     "low": false,
+     "pinOff": 0
+    }
+   ]
+  }
+ ],
+ "chainAtStart": [
+  {
+   "el": "div#drawBranch_layers.drawer-branch.section-themed-card.open",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 94,
+   "clientH": 94,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "129px",
+   "top": 438
+  },
+  {
+   "el": "div#drawDrawerTree.drawer-tree",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 790,
+   "clientH": 790,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": "129px",
+   "top": 438
+  },
+  {
+   "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+   "overflowY": "auto",
+   "scrollTop": 0,
+   "scrollH": 1005,
+   "clientH": 517,
+   "padTop": "14px",
+   "inlineVar": "129px",
+   "seenVar": "129px",
+   "top": 283
+  },
+  {
+   "el": "div#editorDrawerBody.editor-drawer-body",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 517,
+   "clientH": 517,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 283
+  },
+  {
+   "el": "div#editorDrawerContent",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 714,
+   "clientH": 714,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 86
+  },
+  {
+   "el": "div#editorMobileDrawer.is-peek",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 0,
+   "clientH": 0,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  },
+  {
+   "el": "div.cad-modal-body",
+   "overflowY": "hidden",
+   "scrollTop": 0,
+   "scrollH": 714,
+   "clientH": 714,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 86
+  },
+  {
+   "el": "div.cad-modal-window.overhauled",
+   "overflowY": "hidden",
+   "scrollTop": 0,
+   "scrollH": 800,
+   "clientH": 800,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  },
+  {
+   "el": "div#svgEditorModal.cad-modal-overlay",
+   "overflowY": "visible",
+   "scrollTop": 0,
+   "scrollH": 800,
+   "clientH": 800,
+   "padTop": "0px",
+   "inlineVar": null,
+   "seenVar": null,
+   "top": 0
+  }
+ ],
+ "earlyCount": 0,
+ "areas": [
+  {
+   "scroller": ".cad-sidebar",
+   "id": "",
+   "overflowY": "auto",
+   "padTop": "14px",
+   "inlineVar": "41px",
+   "bar": {
+    "id": "",
+    "h": 55,
+    "position": "sticky",
+    "top": "-14px"
+   }
+  },
+  {
+   "scroller": ".editor-layers-panel",
+   "id": "editorLayersPanel",
+   "overflowY": "auto",
+   "padTop": "14px",
+   "inlineVar": "129px",
+   "bar": {
+    "id": "artTabsHead",
+    "h": 143,
+    "position": "sticky",
+    "top": "-14px"
+   }
+  }
+ ]
+}

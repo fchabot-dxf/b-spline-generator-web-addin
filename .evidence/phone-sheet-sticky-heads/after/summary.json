@@ -1,0 +1,14 @@
+{
+ "pageErrors": [],
+ "early": {
+  "brick": 0,
+  "desktop-brick": 0,
+  "desktop-lattice": 0,
+  "desktop-sidebar": 0,
+  "desktop-vector": 0,
+  "lattice": 0,
+  "sidebar": 0,
+  "vector": 0
+ },
+ "metric": "header samples pinned before their card reached the real pinned line, or pinned below that line (probe 2 px rule)"
+}
