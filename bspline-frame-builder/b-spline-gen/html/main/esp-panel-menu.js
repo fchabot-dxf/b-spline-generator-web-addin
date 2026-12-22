@@ -50,9 +50,12 @@ export const MENU_LEVELS = Object.freeze({
   branch: Object.freeze({ up: 'root' }),
   section: Object.freeze({ up: 'branch' }),
 });
-/** DECLARED: the root list's own rows around the branches (row id -> the level it opens; `when`: a MENU_ROW_WHEN name --
- *  the row is listed only while it holds). */
+/** DECLARED: the root list's own rows around the branches (row id -> the level it opens, or `run`: a session action it
+ *  runs (MENU_RUN), the place unchanged; `when`: a MENU_ROW_WHEN name -- the row is listed only while it holds). */
 export const MENU_ROOT_ROWS = Object.freeze([
+  // the swap (owner 2026-12-21: flip the board between the main layout and the alternate, main/esp-panel-content.js
+  // ESP_PANEL_ALT_KEY), first, only while an alternate is set; the same as the header's swap button
+  Object.freeze({ id: 'esp.swap', label: 'Swap layout', run: 'swap', when: 'swap' }),
   Object.freeze({ id: 'esp.mine', label: 'My controls', opens: 'mine', when: 'pins' }),
   // the 2D editor's settings panel (EDITOR_TABS panelId): the content types' Panels tab, while the editor is open
   Object.freeze({ id: 'esp.editorPanel', label: '2D editor settings', opens: 'editorPanel', when: 'editorPanel' }),
@@ -62,7 +65,10 @@ export const MENU_ROOT_ROWS = Object.freeze([
 /** DECLARED: when a root row is listed, read from the menu's `has` ({ pins, editorPanel, view3d }: what the board's menu
  *  can show now). The Palette's menu has the 3D view and no editor panel (its editor pages replace the menu); the content
  *  types' Panels tab the editor panel while the editor is open, and no 3D view (that is a type of its own). */
-export const MENU_ROW_WHEN = Object.freeze({ pins: (has) => !!has.pins, editorPanel: (has) => !!has.editorPanel, view3d: (has) => has.view3d !== false });
+export const MENU_ROW_WHEN = Object.freeze({ pins: (has) => !!has.pins, editorPanel: (has) => !!has.editorPanel, view3d: (has) => has.view3d !== false,
+  swap: (has) => !!has.swap });
+/** The session actions a root row may run (MENU_ROOT_ROWS `run`): menuStep hands the name back, the session runs it. */
+export const MENU_RUN = Object.freeze(['swap']);
 
 /** DECLARED: Home's always-there actions, the defaults of the overrides' `home` list (button ids, in order; Fred
  *  2026-12-20: "On Home there are things we need always, like the Generate button"). `size: 'wide'`: a whole row. Any
@@ -186,7 +192,7 @@ export function menuListValue(id, state, tree, titleOf, has) {
   return undefined;
 }
 
-/** A board event on the Menu -> the next place. Pure. */
+/** A board event on the Menu -> the next place ({ state }; a `run` row adds `run`: the session action to run). Pure. */
 export function menuStep(state, ev, tree) {
   const id = String(ev.id || '');
   if (id === MENU_IDS.back) {
@@ -196,6 +202,7 @@ export function menuStep(state, ev, tree) {
   }
   if (id === MENU_IDS.root && ev.kind === 'select') {
     const own = MENU_ROOT_ROWS.find((r) => r.id && r.id === ev.row);
+    if (own?.run) return { state, run: own.run }; // a row that does something: the place stays, the session runs it
     if (own) return { state: { level: own.opens, branch: null, key: null } };
     if (tree.some((b) => b.id === ev.row)) return { state: { level: 'branch', branch: ev.row, key: null } };
   }

@@ -1,0 +1,579 @@
+{
+ "phone390": {
+  "taps": [
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "tap1": "ok",
+  "tap2": "ok",
+  "before": {
+   "nav": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 53
+   },
+   "btns": [
+    {
+     "id": "btnOpenProjectManager",
+     "x": 206,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "btnFullscreen",
+     "x": 254,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "espHeaderSwap",
+     "x": 296,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "settings-btn",
+     "x": 338,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    }
+   ],
+   "swap": {
+    "x": 296,
+    "y": 8,
+    "w": 36,
+    "h": 36,
+    "hit": true,
+    "label": "Swap board layout"
+   },
+   "name": {
+    "x": 50,
+    "y": 17,
+    "w": 57,
+    "h": 18,
+    "text": "Unsaved"
+   },
+   "pageW": 390,
+   "innerW": 390,
+   "link": "linked",
+   "mode": "fusionCompact",
+   "alt": "canvas",
+   "stored": {
+    "alt": "{\"mode\":\"canvas\"}",
+    "role": "types",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   },
+   "boardPages": [
+    "esp.menu",
+    "esp.type.layers",
+    "esp.type.actions"
+   ],
+   "boardKeys": [
+    "esp.menu#key2",
+    "esp.type.layers#key2",
+    "esp.type.actions#key2"
+   ]
+  },
+  "after": {
+   "nav": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 53
+   },
+   "btns": [
+    {
+     "id": "btnGlobalUndo",
+     "x": 86,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "btnGlobalRedo",
+     "x": 128,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "btnOpenProjectManager",
+     "x": 170,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "btnDownload",
+     "x": 212,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "btnFullscreen",
+     "x": 254,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "espHeaderSwap",
+     "x": 296,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "settings-btn",
+     "x": 338,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    }
+   ],
+   "swap": {
+    "x": 296,
+    "y": 8,
+    "w": 36,
+    "h": 36,
+    "hit": true,
+    "label": "Swap board layout"
+   },
+   "name": {
+    "x": 50,
+    "y": 17,
+    "w": 22,
+    "h": 18,
+    "text": "Unsaved"
+   },
+   "pageW": 390,
+   "innerW": 390,
+   "link": "linked",
+   "mode": "canvas",
+   "alt": "fusionCompact",
+   "stored": {
+    "alt": "{\"set\":{\"role\":\"types\",\"board\":[\"panels\",\"tools\",\"layers\",\"actions\"],\"site\":{\"sidebar\":true,\"tools\":true,\"options\":true,\"layers\":true,\"actions\":true}}}",
+    "role": "canvas",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   },
+   "boardPages": [
+    "esp.preview"
+   ],
+   "boardKeys": [
+    "esp.preview#key2"
+   ]
+  },
+  "back": {
+   "nav": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 53
+   },
+   "btns": [
+    {
+     "id": "btnOpenProjectManager",
+     "x": 206,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "btnFullscreen",
+     "x": 254,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "espHeaderSwap",
+     "x": 296,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    },
+    {
+     "id": "settings-btn",
+     "x": 338,
+     "y": 8,
+     "w": 36,
+     "h": 36
+    }
+   ],
+   "swap": {
+    "x": 296,
+    "y": 8,
+    "w": 36,
+    "h": 36,
+    "hit": true,
+    "label": "Swap board layout"
+   },
+   "name": {
+    "x": 50,
+    "y": 17,
+    "w": 57,
+    "h": 18,
+    "text": "Unsaved"
+   },
+   "pageW": 390,
+   "innerW": 390,
+   "link": "linked",
+   "mode": "fusionCompact",
+   "alt": "canvas",
+   "stored": {
+    "alt": "{\"set\":{\"role\":\"canvas\",\"board\":[\"panels\",\"tools\",\"layers\",\"actions\"],\"site\":{\"sidebar\":true,\"tools\":true,\"options\":true,\"layers\":true,\"canvas\":true,\"actions\":true}}}",
+    "role": "types",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   },
+   "boardPages": [
+    "esp.menu",
+    "esp.type.layers",
+    "esp.type.actions"
+   ],
+   "boardKeys": [
+    "esp.menu#key2",
+    "esp.type.layers#key2",
+    "esp.type.actions#key2"
+   ]
+  }
+ },
+ "desktop": {
+  "taps": [
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "tap1": "ok",
+  "tap2": "ok",
+  "before": {
+   "nav": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 36
+   },
+   "btns": [
+    {
+     "id": "btnQuickSave",
+     "x": 616,
+     "y": 2,
+     "w": 45,
+     "h": 32
+    },
+    {
+     "id": "btnNewProject",
+     "x": 670,
+     "y": 2,
+     "w": 75,
+     "h": 32
+    },
+    {
+     "id": "btnOpenProjectManager",
+     "x": 753,
+     "y": 2,
+     "w": 93,
+     "h": 32
+    },
+    {
+     "id": "btnDownloadAddin",
+     "x": 854,
+     "y": 2,
+     "w": 88,
+     "h": 32
+    },
+    {
+     "id": "btnFullscreen",
+     "x": 958,
+     "y": 2,
+     "w": 40,
+     "h": 32
+    },
+    {
+     "id": "esp-connect-button",
+     "x": 1006,
+     "y": 2,
+     "w": 106,
+     "h": 32
+    },
+    {
+     "id": "espHeaderSwap",
+     "x": 1120,
+     "y": 2,
+     "w": 42,
+     "h": 32
+    },
+    {
+     "id": "settings-btn",
+     "x": 1170,
+     "y": 2,
+     "w": 94,
+     "h": 32
+    }
+   ],
+   "swap": {
+    "x": 1120,
+    "y": 2,
+    "w": 42,
+    "h": 32,
+    "hit": true,
+    "label": "Swap board layout"
+   },
+   "name": {
+    "x": 68,
+    "y": 9,
+    "w": 57,
+    "h": 18,
+    "text": "Unsaved"
+   },
+   "pageW": 1280,
+   "innerW": 1280,
+   "link": "linked",
+   "mode": "fusionCompact",
+   "alt": "canvas",
+   "stored": {
+    "alt": "{\"mode\":\"canvas\"}",
+    "role": "types",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   },
+   "boardPages": [
+    "esp.menu",
+    "esp.type.layers",
+    "esp.type.actions"
+   ],
+   "boardKeys": [
+    "esp.menu#key2",
+    "esp.type.layers#key2",
+    "esp.type.actions#key2"
+   ]
+  },
+  "after": {
+   "nav": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 36
+   },
+   "btns": [
+    {
+     "id": "btnGlobalUndo",
+     "x": 361,
+     "y": 2,
+     "w": 72,
+     "h": 32
+    },
+    {
+     "id": "btnGlobalRedo",
+     "x": 440,
+     "y": 2,
+     "w": 70,
+     "h": 32
+    },
+    {
+     "id": "btnQuickSave",
+     "x": 518,
+     "y": 2,
+     "w": 45,
+     "h": 32
+    },
+    {
+     "id": "btnNewProject",
+     "x": 572,
+     "y": 2,
+     "w": 75,
+     "h": 32
+    },
+    {
+     "id": "btnOpenProjectManager",
+     "x": 655,
+     "y": 2,
+     "w": 93,
+     "h": 32
+    },
+    {
+     "id": "btnDownloadAddin",
+     "x": 756,
+     "y": 2,
+     "w": 88,
+     "h": 32
+    },
+    {
+     "id": "btnDownload",
+     "x": 852,
+     "y": 2,
+     "w": 98,
+     "h": 32
+    },
+    {
+     "id": "btnFullscreen",
+     "x": 958,
+     "y": 2,
+     "w": 40,
+     "h": 32
+    },
+    {
+     "id": "esp-connect-button",
+     "x": 1006,
+     "y": 2,
+     "w": 106,
+     "h": 32
+    },
+    {
+     "id": "espHeaderSwap",
+     "x": 1120,
+     "y": 2,
+     "w": 42,
+     "h": 32
+    },
+    {
+     "id": "settings-btn",
+     "x": 1170,
+     "y": 2,
+     "w": 94,
+     "h": 32
+    }
+   ],
+   "swap": {
+    "x": 1120,
+    "y": 2,
+    "w": 42,
+    "h": 32,
+    "hit": true,
+    "label": "Swap board layout"
+   },
+   "name": {
+    "x": 68,
+    "y": 9,
+    "w": 57,
+    "h": 18,
+    "text": "Unsaved"
+   },
+   "pageW": 1280,
+   "innerW": 1280,
+   "link": "linked",
+   "mode": "canvas",
+   "alt": "fusionCompact",
+   "stored": {
+    "alt": "{\"set\":{\"role\":\"types\",\"board\":[\"panels\",\"tools\",\"layers\",\"actions\"],\"site\":{\"sidebar\":true,\"tools\":true,\"options\":true,\"layers\":true,\"actions\":true}}}",
+    "role": "canvas",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   },
+   "boardPages": [
+    "esp.preview"
+   ],
+   "boardKeys": [
+    "esp.preview#key2"
+   ]
+  },
+  "back": {
+   "nav": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 36
+   },
+   "btns": [
+    {
+     "id": "btnQuickSave",
+     "x": 616,
+     "y": 2,
+     "w": 45,
+     "h": 32
+    },
+    {
+     "id": "btnNewProject",
+     "x": 670,
+     "y": 2,
+     "w": 75,
+     "h": 32
+    },
+    {
+     "id": "btnOpenProjectManager",
+     "x": 753,
+     "y": 2,
+     "w": 93,
+     "h": 32
+    },
+    {
+     "id": "btnDownloadAddin",
+     "x": 854,
+     "y": 2,
+     "w": 88,
+     "h": 32
+    },
+    {
+     "id": "btnFullscreen",
+     "x": 958,
+     "y": 2,
+     "w": 40,
+     "h": 32
+    },
+    {
+     "id": "esp-connect-button",
+     "x": 1006,
+     "y": 2,
+     "w": 106,
+     "h": 32
+    },
+    {
+     "id": "espHeaderSwap",
+     "x": 1120,
+     "y": 2,
+     "w": 42,
+     "h": 32
+    },
+    {
+     "id": "settings-btn",
+     "x": 1170,
+     "y": 2,
+     "w": 94,
+     "h": 32
+    }
+   ],
+   "swap": {
+    "x": 1120,
+    "y": 2,
+    "w": 42,
+    "h": 32,
+    "hit": true,
+    "label": "Swap board layout"
+   },
+   "name": {
+    "x": 68,
+    "y": 9,
+    "w": 57,
+    "h": 18,
+    "text": "Unsaved"
+   },
+   "pageW": 1280,
+   "innerW": 1280,
+   "link": "linked",
+   "mode": "fusionCompact",
+   "alt": "canvas",
+   "stored": {
+    "alt": "{\"set\":{\"role\":\"canvas\",\"board\":[\"panels\",\"tools\",\"layers\",\"actions\"],\"site\":{\"sidebar\":true,\"tools\":true,\"options\":true,\"layers\":true,\"canvas\":true,\"actions\":true}}}",
+    "role": "types",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   },
+   "boardPages": [
+    "esp.menu",
+    "esp.type.layers",
+    "esp.type.actions"
+   ],
+   "boardKeys": [
+    "esp.menu#key2",
+    "esp.type.layers#key2",
+    "esp.type.actions#key2"
+   ]
+  }
+ },
+ "pageErrors": []
+}

@@ -65,6 +65,7 @@ export const UI_ICONS = Object.freeze({
   'esp-view3d': L('box'), // 3D view
   'esp-canvas': L('pencil'), // 2D canvas: draw on the board
   'esp-actions': L('zap'), // Actions: the header's buttons
+  'esp-swap': L('arrow-left-right'), // the header's swap button (main/esp-panel.js ESP_HEADER_SWAP): the board's main layout <-> its alternate
 
   // ---- hand-drawn (custom), kept as drawn until Fred decides ----
   'header-send': D('core/header-faces.js SEND_ICON (the phone Send to Fusion face)', ['upload', 'send', 'share'], 'upload', 'stroke 2.2'),
