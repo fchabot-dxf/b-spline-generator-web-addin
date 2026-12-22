@@ -1,0 +1,32 @@
+{
+ "httpPage": {
+  "default_terrain": [
+   {
+    "scheme": "blob",
+    "errors": [],
+    "answers": 5
+   }
+  ],
+  "framed_vector": [
+   {
+    "scheme": "blob",
+    "errors": [],
+    "answers": 11
+   }
+  ],
+  "brick_wall": [
+   {
+    "scheme": "blob",
+    "errors": [],
+    "answers": 7
+   }
+  ],
+  "brick_wall_no_worker": []
+ },
+ "filePage": {
+  "origin": "file://",
+  "href": "file:///D:/A",
+  "answer": 42,
+  "csp": []
+ }
+}
