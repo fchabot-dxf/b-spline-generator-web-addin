@@ -505,19 +505,19 @@ describe('the preview on the board: the board draws the piece itself (its model 
     expect(link.model).toHaveBeenCalledTimes(2);
   });
 
-  it('Zoom + / - step x1.1 from the board\'s last pose and Reset sets the start pose, through link.set; a pose kept from the board\'s events', () => {
+  it('Zoom + / - step x1.1 from the board\'s last pose and Reset sets the start pose, through link.set; a pose kept from the board\'s events, never echoed', () => {
     const { link, run, items } = linkedPreview();
     expect(BOARD_ZOOM_STEP).toBe(1.1);
     const tap = (id) => run(PREVIEW_ZOOM_ACTION, { id, kind: 'tap' });
     const lastSet = () => link.set.mock.calls.at(-1)[0];
     tap('preview3d.in');
     expect(lastSet()).toEqual({ piece: { yaw: -17, pitch: 12, zoom: 1.1, x: 0, y: 0 } });
-    // the board turned and zoomed it: a move, then the release (its `final` keeps the client's values in step)
+    // the board turned and zoomed it: a move, then the release -- kept, never set back (the client keeps a final pose in
+    // its values itself, esp32-lab cc0ed35; our echo landed late and snapped the board back: Fred, "it jumps back")
     const n = link.set.mock.calls.length;
     run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: false });
-    expect(link.set.mock.calls.length).toBe(n);
     run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 41.5, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
-    expect(lastSet()).toEqual({ piece: { yaw: 41.5, pitch: -8, zoom: 2, x: 0.25, y: -0.5 } });
+    expect(link.set.mock.calls.length).toBe(n);
     tap('preview3d.in');
     expect(lastSet().piece).toEqual({ yaw: 41.5, pitch: -8, zoom: expect.closeTo(2.2, 9), x: 0.25, y: -0.5 });
     tap('preview3d.out');
@@ -687,7 +687,7 @@ describe('Palette 0.67 boards (esp32-lab 9f38eff): full colour and the board\'s 
   it('fw 0.67: the layout item keeps the START pose (the board\'s hold resets to it) while the board\'s own pose rides in the values', () => {
     const { link, run, items } = linked('0.67');
     run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
-    expect(link.set).toHaveBeenLastCalledWith({ piece: { yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5 } }); // the client's values: sent again after each layout
+    expect(link.set.mock.calls.some(([v]) => v.piece?.yaw === 40)).toBe(false); // the client keeps it in its values itself (cc0ed35)
     expect(items()[0]).toMatchObject(BOARD_START_POSE);
     stopEspPanel();
     // a 0.65 board has no hold: its item follows the board's pose, as before
@@ -698,13 +698,12 @@ describe('Palette 0.67 boards (esp32-lab 9f38eff): full colour and the board\'s 
 
   it('a hold on the model: the app\'s pose record goes back to the start pose (sent only when the board\'s final pose did not say so)', () => {
     const { link, run } = linked('0.67');
-    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
-    // the board resets itself: its final pose (the item's), then the hold event
-    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', ...BOARD_START_POSE, final: true });
     const n = link.set.mock.calls.length;
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
+    // the board resets itself: its final pose (the item's), then the hold event -- nothing to send
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', ...BOARD_START_POSE, final: true });
     run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'hold' });
     expect(link.set.mock.calls.length).toBe(n);
-    expect(link.set).toHaveBeenLastCalledWith({ piece: { ...BOARD_START_POSE } });
     // the pose lost on the way: the hold alone sets the record (and the values) to the start pose
     run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 10, pitch: 3, zoom: 1.5, x: 0, y: 0, final: true });
     run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'hold' });
@@ -911,9 +910,9 @@ describe('Palette 0.72-0.73 boards (esp32-lab 76df515): the fine input, built a 
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js 4a810c6, panelProfile.js a2f135e)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab: espPanel.js cc0ed35, panelProfile.js a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('`espPanel.js` at commit **4a810c6**');
+    expect(readme).toContain('`espPanel.js` at commit **cc0ed35**');
     expect(readme).toContain('`panelProfile.js` at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');

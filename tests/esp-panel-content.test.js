@@ -435,6 +435,24 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(board.lastLayout().pages[0].items).toEqual([expect.objectContaining({ type: 'image', fill: true, draw: true })]);
   });
 
+  it('the board turns the 3D piece: its release is never set back to it (Fred: "when I rotate the view it jumps back"), yet a new layout brings the board\'s own view back', async () => {
+    const { board, s } = await start({ link: true });
+    s.setMode('preview');
+    await tick(CHANGE_WAIT);
+    const posed = () => board.sent.filter((m) => m.t === 'set' && m.values[PREVIEW_MODEL_ID]?.yaw === 40);
+    board.event({ id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 39, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: false });
+    board.event({ id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
+    await tick(CHANGE_WAIT);
+    expect(posed()).toEqual([]);
+    // another view, then the 3D view again: the layout's values carry the pose the board left it at
+    s.setMode('layers');
+    await tick(CHANGE_WAIT);
+    s.setMode('preview');
+    await tick(CHANGE_WAIT);
+    const at = board.sent.lastIndexOf(board.lastLayout());
+    expect(board.sent.slice(at).find((m) => m.t === 'set')?.values[PREVIEW_MODEL_ID]).toMatchObject({ yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5 });
+  });
+
   it('Layers in the main view: the stack\'s rows; Layers off the site hides the EDITOR\'s list only', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('layers');

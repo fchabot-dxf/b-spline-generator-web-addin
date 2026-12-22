@@ -594,15 +594,16 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     pieceColor = c;
     link.set({ [PREVIEW_MODEL_ID]: { color: c } });
   }
-  /** The board moved the piece (a 'pose' event: at most 10 a second, a `final` on release): kept. On release it also
-   *  goes into the client's values, so a later layout's values bring the board's own view back, not an older one. */
+  /** The board moved the piece (a 'pose' event: at most 10 a second, a `final` on release): kept. Never echoed with
+   *  link.set: the client keeps a final pose in its values itself (esp32-lab cc0ed35), so a later layout brings the
+   *  board's own view back; our echo arrived after the release, behind mesh parts, and snapped the board back mid-turn
+   *  (Fred: "when I rotate the view it jumps back before following again"). */
   function onPose(ev) {
     if (ev?.kind === 'hold') { onHoldReset(); return; }
     if (ev?.kind !== 'pose') return;
     const next = {};
     for (const k of Object.keys(BOARD_START_POSE)) next[k] = Number.isFinite(ev[k]) ? ev[k] : boardPose[k];
     boardPose = next;
-    if (ev.final) link.set({ [PREVIEW_MODEL_ID]: { ...boardPose } });
   }
   /** A hold on the model (a Palette 0.67 board): the board put the layout item's pose -- BOARD_START_POSE -- back by
    *  itself and sent it as a final pose just before; the app's record is the start pose. Sent again only when the record

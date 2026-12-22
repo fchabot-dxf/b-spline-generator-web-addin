@@ -470,8 +470,8 @@ export function meshLevel(positions, indices, target = Infinity, faceColor = nul
 
 // zoomCut (0.73, moved out 0.75): what one view shows of the piece, half again each way, as a level in the piece's
 // own frame; box: the model's [w, h] on the board. Runs in the cutting worker (or here without one)
-export function zoomCut(P, I, FC, frame, pose, box, budget, chunk16, errPx = 0) {
-  const nP0 = Math.floor(P.length / 3); I = I ?? Uint32Array.from({ length: nP0 - nP0 % 3 }, (_, i) => i);
+function zoomWin(P, frame, pose, box) {  // which corners one view sees, half again each way, as the board turns the piece
+  const nP0 = Math.floor(P.length / 3);
   const lo = frame.lo, hi = frame.hi, ctr = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2);
   const sc = 16000 / Math.max((hi[0] - lo[0]) / 1.44, (hi[1] - lo[1]) / 2, 1e-9);
   const yaw = pose.yaw * Math.PI / 180, pitch = pose.pitch * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -484,6 +484,18 @@ export function zoomCut(P, I, FC, frame, pose, box, budget, chunk16, errPx = 0) 
     const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp;
     inWin[i] = x1 >= win[0] && x1 <= win[2] && y2 >= win[1] && y2 <= win[3] ? 1 : 0;
   }
+  return { inWin, win, s, sc };
+}
+// the part of the piece one zoomed view sees, for an app that makes it finer (o.zoomMesh, 0.80 client): the box of the
+// input's corners in the window (piece units) and the size of a board pixel there (piece units)
+function zoomRegion(P, frame, pose, box) {
+  const { inWin, s, sc } = zoomWin(P, frame, pose, box), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < inWin.length; i++) if (inWin[i]) for (let k = 0; k < 3; k++) { const v = P[i * 3 + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
+  return lo[0] === Infinity ? null : { lo, hi, pixel: 16000 / (sc * s) };
+}
+export function zoomCut(P, I, FC, frame, pose, box, budget, chunk16, errPx = 0) {
+  const nP0 = Math.floor(P.length / 3); I = I ?? Uint32Array.from({ length: nP0 - nP0 % 3 }, (_, i) => i);
+  const { inWin, win, s } = zoomWin(P, frame, pose, box);
   const keep = [], fc = [];
   for (let t = 0; t + 2 < I.length; t += 3) if (inWin[I[t]] || inWin[I[t + 1]] || inWin[I[t + 2]]) { keep.push(I[t], I[t + 1], I[t + 2]); if (FC) fc.push(FC[t / 3]); }
   if (!keep.length) return null;
@@ -510,15 +522,15 @@ export function makeCutter() {
   const wait = new Map(), local = new Map();
   try {
     if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function') {
-      const code = [meshFrame, meshSimplify, meshLevel, zoomCut, lightPart].map(String).join('\n') + `
+      const code = [meshFrame, meshSimplify, meshLevel, zoomWin, zoomRegion, zoomCut, lightPart].map(String).join('\n') + `
 const src = new Map();
 onmessage = (e) => {
   const q = e.data;
   try {
     if (q.src) src.set(q.id, { ...q.src, frame: meshFrame(q.src.P, q.src.I), part: q.src.mask ? lightPart(q.src.P, q.src.I, q.src.FC, q.src.mask) : null });
     const s = src.get(q.id);
-    const r = !s ? null : q.op === 'zoom' ? zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx) : q.masked && s.part ? meshLevel(s.P, s.part.I, q.target, s.part.FC, s.frame, q.chunk16, q.err, q.sketch) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16, q.err, q.sketch);
-    postMessage({ n: q.n, r }, r ? [r.v.buffer, r.t.buffer, ...(r.c ? [r.c.buffer] : [])] : []);
+    const r = !s ? null : q.op === 'region' ? zoomRegion(s.P, s.frame, q.pose, q.box) : q.op === 'zoom' ? (q.fine ? zoomCut(q.fine.P, q.fine.I, q.fine.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx) : zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx)) : q.masked && s.part ? meshLevel(s.P, s.part.I, q.target, s.part.FC, s.frame, q.chunk16, q.err, q.sketch) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16, q.err, q.sketch);
+    postMessage({ n: q.n, r }, r?.v ? [r.v.buffer, r.t.buffer, ...(r.c ? [r.c.buffer] : [])] : []);
   } catch (err) { postMessage({ n: q.n, err: String(err) }); }
 };`;
       w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
@@ -534,9 +546,14 @@ onmessage = (e) => {
       const s = here(id, src); await new Promise((r) => setTimeout(r, 0)); if (!s) return null;
       return masked && s.part ? meshLevel(s.P, s.part.I, target, s.part.FC, s.frame, chunk16, err, sketch) : meshLevel(s.P, s.I, target, s.FC, s.frame, chunk16, err, sketch);
     },
-    async zoom(id, pose, box, budget, chunk16, errPx = 0) {
-      if (w) { try { return await ask({ op: 'zoom', id, pose, box, budget, chunk16, errPx }); } catch (e) { if (w) throw e; } }
-      const s = local.get(id); return s ? zoomCut(s.P, s.I, s.FC, s.frame, pose, box, budget, chunk16, errPx) : null;
+    async zoom(id, pose, box, budget, chunk16, errPx = 0, fine = null) {  // fine: {P, I, FC}, the app's finer mesh of the view
+      if (w) { try { return await ask({ op: 'zoom', id, pose, box, budget, chunk16, errPx, fine }); } catch (e) { if (w) throw e; } }
+      const s = local.get(id); if (!s) return null;
+      return fine ? zoomCut(fine.P, fine.I, fine.FC, s.frame, pose, box, budget, chunk16, errPx) : zoomCut(s.P, s.I, s.FC, s.frame, pose, box, budget, chunk16, errPx);
+    },
+    async region(id, pose, box) {
+      if (w) { try { return await ask({ op: 'region', id, pose, box }); } catch (e) { if (w) throw e; } }
+      const s = local.get(id); return s ? zoomRegion(s.P, s.frame, pose, box) : null;
     },
   };
 }
@@ -689,8 +706,20 @@ export function createPanelLink(opts) {
     const tok = (zoomTok.get(id) ?? 0) + 1; zoomTok.set(id, tok);
     await new Promise((r) => setTimeout(r, 400));  // the finger may come back
     if (zoomTok.get(id) !== tok || src.busy) return;
-    let L = null;
-    try { L = await cutter.zoom(id, pose, modelBox.get(id) ?? [240, 240], src.budget, fwAtLeast('0.75'), src.errPx); } catch (e) { console.warn('espPanel: zoom cut', e); }
+    let L = null, fine = null;
+    const box = modelBox.get(id) ?? [240, 240];
+    // finer than the piece (0.80 client, Fred: "16 is fine, I just want more detail"): the app makes the part the view
+    // sees again, finer (o.zoomMesh(region) -> {positions, indices, faceColor} | null, in the piece's units, colours
+    // as indices into the same colours); region: {lo, hi} the box seen, pixel: the size of a board pixel there
+    if (src.zoomMesh) {
+      try {
+        const region = await cutter.region(id, pose, box);
+        const m = region && zoomTok.get(id) === tok ? await src.zoomMesh({ ...region, pose: { yaw: pose.yaw, pitch: pose.pitch, zoom: pose.zoom, x: pose.x, y: pose.y } }) : null;
+        if (m) fine = { P: m.positions ?? m.position ?? m, I: m.indices ?? m.index ?? null, FC: src.FC ? (m.faceColor ?? null) : null };
+      } catch (e) { console.warn('espPanel: the app\'s zoomMesh', e); }
+      if (zoomTok.get(id) !== tok) return;
+    }
+    try { L = await cutter.zoom(id, pose, box, src.budget, fwAtLeast('0.75'), src.errPx, fine); } catch (e) { console.warn('espPanel: zoom cut', e); }
     if (!L || zoomTok.get(id) !== tok) return;
     const head = { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(L.chunks ? { chunks: L.chunks } : {}), ...(src.key ? { key: src.key } : {}), ...(L.c ? { fc: true, pal: src.pal } : {}),
       view: { yaw: pose.yaw, pitch: pose.pitch, zoom: pose.zoom, x: pose.x, y: pose.y }, win: L.win };
@@ -780,7 +809,7 @@ export function createPanelLink(opts) {
     // relief's face alone, say, without its frame, walls and back, which come with the full level
     const lightMask = o.lightMask ?? mesh.lightMask ?? null;
     const FCx = pal ? FC : null, chunk16 = fwAtLeast('0.75'), nIn = I ? Math.floor(I.length / 3) : Math.floor(P.length / 9);
-    const src = { P, I, FC: FCx, pal, key, budget: o.zoomTriangles ?? 30000, busy: true };  // 30 000 from 0.76: ~25 s over Bluetooth (Fred: "Ok")
+    const src = { P, I, FC: FCx, pal, key, budget: o.zoomTriangles ?? 30000, busy: true, zoomMesh: typeof o.zoomMesh === 'function' ? o.zoomMesh : null };  // 30 000 from 0.76: ~25 s over Bluetooth (Fred: "Ok")
     modelSrc.set(id, src); zoomTok.set(id, (zoomTok.get(id) ?? 0) + 1);  // a zoom level on its way stops: another piece
     const want = nIn <= light ? [['full', light]] : [['light', light], ['full', full]];
     // a sketch first (0.76, Fred: "instead of no model there could be a very simple one instantly"): about `sketch`
@@ -1433,6 +1462,10 @@ export function createPanelLink(opts) {
         // the board shows this value already: keep it as the one to send with the next layout, so a resend never
         // brings back an older one (the app's answer goes on top if it changes it)
         if (m.kind === 'value' && 'value' in m && m.id in values) mergeInto(values, { [m.id]: { value: m.value } });
+        // a model's pose too (B-spline, Fred: "when I rotate the view it jumps back before following again"): kept, not
+        // sent, so an app never echoes it with set(). An echo landed after the release, behind mesh parts over
+        // Bluetooth, and snapped the board back to that pose while the finger had already started the next turn
+        if (m.kind === 'pose' && m.final) mergeInto(values, { [m.id]: Object.fromEntries(['yaw', 'pitch', 'zoom', 'x', 'y'].filter((k) => k in m).map((k) => [k, m[k]])) });
         if (m.kind === 'pose' && m.final && opts.zoomDetail !== false) zoomDetail(m.id, m);  // 0.73
         onEvent(m);
         break;
