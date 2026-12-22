@@ -51,7 +51,7 @@ import { LeaderLineOverlay } from './leader-lines.js';
 import { applyFrameToPanel, frameLoopsWorld, pointInPolygon } from './frame-mesh.js';
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
-import { boardMeshParts, mergeBoardMesh, mergeBoardMeshSteps, boardPieceColour, boardFaceColours, boardFaceColoursSteps, BOARD_DRAPED_PARTS, refineBoardPartsSteps, runSteps } from './board-mesh.js';
+import { boardMeshParts, mergeBoardMesh, mergeBoardMeshSteps, boardPieceColour, boardFaceColours, boardFaceColoursSteps, BOARD_DRAPED_PARTS, refineBoardPartsSteps, runSteps, boardLightMask, boardLightMaskSteps } from './board-mesh.js';
 
 /** Where preview `p` draws the drape on each part of its piece (board-mesh.js boardFaceColours' drapeOf): its terrain
  *  whole, or its caps only when 'Colour edges' is off on a solid board (_rebuildDrapeMesh); the frame parts in
@@ -70,7 +70,9 @@ function* boardMeshSteps(p, { colours = true } = {}) {
   const parts = yield* refineBoardPartsSteps(drawn, drape, drapeOf);
   yield;
   const mesh = yield* mergeBoardMeshSteps(parts);
-  if (!mesh || !colours) return mesh;
+  if (!mesh) return mesh;
+  mesh.lightMask = yield* boardLightMaskSteps(parts);
+  if (!colours) return mesh;
   yield;
   mesh.faces = yield* boardFaceColoursSteps(parts, drape, drapeOf);
   return mesh;
@@ -711,7 +713,9 @@ export class TerrainPreview {
     const drawn = boardMeshParts(this._mesh, this._frameMeshes);
     if (!fine) {
       const mesh = mergeBoardMesh(drawn);
-      if (!mesh || !colours) return mesh;
+      if (!mesh) return mesh;
+      mesh.lightMask = boardLightMask(drawn);
+      if (!colours) return mesh;
       mesh.faces = boardFaceColours(drawn, TerrainPreview.prototype._drapePixels.call(this), boardDrapeOf(this));
       return mesh;
     }

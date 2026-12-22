@@ -89,6 +89,33 @@ export function* mergeBoardMeshSteps(parts) {
   return { positions, indices, roll, closed, triangles: indices.length / 3, min, max };
 }
 
+/**
+ * The light level's triangles (esp32-lab 4da8f10, Palette 0.76 `lightMask`; Fred: "et si le grossier n'avait juste pas
+ * de cadre", "et pas d'epaisseur non plus"): one flag a triangle of the merged piece, in mergeBoardMesh's order -- 1 for
+ * the relief's top face, 0 for the rest (the frame's parts, the walls, the back), which comes with the full level.
+ * The top face: the terrain part's (the first, boardMeshParts) triangles with an area on the drape's uv (a wall's corners
+ * repeat the uv of the top corner above them: none) facing +z (the bottom cap is wound the other way). A refined part
+ * (refineBoardPartsSteps) answers the same: its new corners are midpoints. A generator (runSteps runs it at once).
+ */
+export function* boardLightMaskSteps(parts) {
+  const geos = parts.map((p) => p.geometry ?? p).filter((g) => g?.attributes?.position?.array);
+  let nt = 0;
+  for (const g of geos) { const n = g.attributes.position.array.length / 3; nt += (g.index ? g.index.array.length : n - (n % 3)) / 3; }
+  const mask = new Uint8Array(nt), g = geos[0], U = g?.attributes.uv?.array;
+  if (!U) return mask;
+  const P = g.attributes.position.array, n = P.length / 3, I = g.index?.array ?? null, len = I ? I.length : n - (n % 3);
+  for (let k = 0, t = 0; k < len; k += 3, t++) {
+    if (t % BOARD_FINE_STEP === BOARD_FINE_STEP - 1) yield;
+    const a = I ? I[k] : k, b = I ? I[k + 1] : k + 1, c = I ? I[k + 2] : k + 2;
+    const uvArea = (U[b * 2] - U[a * 2]) * (U[c * 2 + 1] - U[a * 2 + 1]) - (U[c * 2] - U[a * 2]) * (U[b * 2 + 1] - U[a * 2 + 1]);
+    const up = (P[b * 3] - P[a * 3]) * (P[c * 3 + 1] - P[a * 3 + 1]) - (P[b * 3 + 1] - P[a * 3 + 1]) * (P[c * 3] - P[a * 3]);
+    if (uvArea !== 0 && up > 0) mask[t] = 1;
+  }
+  return mask;
+}
+/** boardLightMaskSteps at once. */
+export function boardLightMask(parts) { return runSteps(boardLightMaskSteps(parts)); }
+
 /** Closed and outward, as the board will hold it: corners welded on the client's grid (BOARD_MODEL_BOX), triangles that
  *  lose a corner to the weld left out (the client drops them too); every directed edge has its reverse, volume > 0. */
 export function meshClosed(positions, indices, min, max) { return runSteps(meshClosedSteps(positions, indices, min, max)); }

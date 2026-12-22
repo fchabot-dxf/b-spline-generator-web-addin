@@ -581,7 +581,9 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     boardRev = rev; boardKey = key;
     if (mesh.closed !== pieceSolid) { pieceSolid = mesh.closed; link.refresh?.(); }
     const again = () => { if (boardRev === rev) boardRev = null; if (boardKey === key) boardKey = null; };
-    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }, faces ? { key, colors: faces.colors, faceColor: faces.faceColor } : { key }))
+    // lightMask (esp32-lab 4da8f10): the light level shows the relief's top face only (board-mesh.js boardLightMask)
+    const light = mesh.lightMask ? { lightMask: mesh.lightMask } : {};
+    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }, faces ? { key, colors: faces.colors, faceColor: faces.faceColor, ...light } : { key, ...light }))
       .then((r) => { if (!r) again(); }, (e) => { console.warn('[esp-panel] board mesh send failed', e); again(); });
   }
   /** The piece's colour now: a new one goes to the board's model widget (link.set) and into the next layouts. */

@@ -10,7 +10,7 @@ import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html
 import { frameSolidSpec } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { applyFrameToPanel } from '../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
 import { buildHeightField, buildTopOnlyMesh } from '../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js';
-import { mergeBoardMesh, boardMeshParts, BOARD_MESH_PARTS, boardMeshKey, boardPieceColour, boardFaceColours, boardPalette, BOARD_FACE_COLOURS, BOARD_DRAPED_PARTS, BOARD_FINE, drapeRgbAt } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-mesh.js';
+import { mergeBoardMesh, boardMeshParts, BOARD_MESH_PARTS, boardMeshKey, boardPieceColour, boardFaceColours, boardPalette, BOARD_FACE_COLOURS, BOARD_DRAPED_PARTS, BOARD_FINE, drapeRgbAt, boardLightMask } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-mesh.js';
 import { extractSolidExportArrays } from '../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js';
 import { createHash } from 'node:crypto';
 import { TERRAIN_BASE_COLOUR } from '../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js';
@@ -402,5 +402,48 @@ describe('the fine input (Palette 0.72-0.73, esp32-lab 76df515: light, full, fin
     expect(n).toBeGreaterThan(20);
     const once = TerrainPreview.prototype.boardMesh.call(fake, { colours: true, fine: true });
     expect(boardMeshKey(r.value.positions, r.value.indices, r.value.faces)).toBe(boardMeshKey(once.positions, once.indices, once.faces));
+  });
+});
+
+describe('the light level shows the relief\'s face only (esp32-lab 4da8f10 lightMask; Fred: "pas de cadre", "pas d\'epaisseur non plus")', () => {
+  const count = (m) => m.reduce((a, v) => a + (v ? 1 : 0), 0);
+  // the real buildSolidMesh lays its corners out as [top (nx * nz), bottom (nx * nz), walls]: a top-face triangle has
+  // its three corners among the first nx * nz
+  const topOnlyCorners = (I, k, nTop) => I[k] < nTop && I[k + 1] < nTop && I[k + 2] < nTop;
+  it('a thickened board, no frame: exactly the top cap -- not the walls, not the bottom', () => {
+    const nx = 36, nz = 46, { mesh } = carvedPanel(7, 9, nx, nz, hills, 0.5);
+    const parts = boardMeshParts(mesh, []), m = mergeBoardMesh(parts), mask = boardLightMask(parts);
+    expect(mask.length).toBe(m.triangles);
+    expect(count(mask)).toBe((nx - 1) * (nz - 1) * 2);
+    for (let k = 0; k < m.indices.length; k += 3) expect([k / 3, !!mask[k / 3]]).toEqual([k / 3, topOnlyCorners(m.indices, k, nx * nz)]);
+  });
+  it('a top-only board (no Thicken): every triangle', () => {
+    const top = buildTopOnlyMesh(THREE, buildHeightField(new Float32Array(9 * 12).map((_, i) => (i % 7) * 0.1), 9, 12, 7, 9), null, {});
+    const mask = boardLightMask(boardMeshParts(top, []));
+    expect(count(mask)).toBe(tris(top));
+  });
+  it('a framed board (template_1): the frame\'s parts all 0, the trimmed terrain\'s top face all 1, in the merged piece\'s order', () => {
+    const { mesh, extra } = framed('template_1'), parts = boardMeshParts(mesh, extra);
+    expect(parts.length).toBeGreaterThan(1);
+    const m = mergeBoardMesh(parts), mask = boardLightMask(parts), nT = tris(mesh), nTop = 71 * 91;
+    expect(mask.length).toBe(m.triangles);
+    expect(count(mask.subarray(nT))).toBe(0);
+    let top = 0;
+    for (let k = 0; k < nT * 3; k += 3) { const want = topOnlyCorners(m.indices, k, nTop); top += want; expect(!!mask[k / 3]).toBe(want); }
+    expect(top).toBeGreaterThan(1000);
+  });
+  it('the fine piece (refined where colour edges cross): a flag a triangle, the flagged face the same area as the drawn top', () => {
+    const W = 256, H = 256, px = new Uint8ClampedArray(W * H * 4);
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (((c + r) >> 4) % 2) px.set([0xa5, 0x43, 0x2e, 255], (r * W + c) * 4);
+    const { mesh, extra } = framed('template_1');
+    const fake = { _mesh: mesh, _frameMeshes: extra, _drapeTexture: { image: { width: W, height: H, getContext: () => ({ getImageData: () => ({ data: px }) }) } }, _meshIsSolid: true, _colourEdges: true };
+    const drawn = TerrainPreview.prototype.boardMesh.call(fake, { colours: true });
+    const fine = TerrainPreview.prototype.boardMesh.call(fake, { colours: true, fine: true });
+    expect(fine.triangles).toBeGreaterThan(drawn.triangles);
+    expect(fine.lightMask.length).toBe(fine.triangles);
+    expect(drawn.lightMask.length).toBe(drawn.triangles);
+    const area = (m) => { let a = 0; const P = m.positions, I = m.indices; for (let k = 0; k < I.length; k += 3) if (m.lightMask[k / 3]) { const A = I[k] * 3, B = I[k + 1] * 3, C = I[k + 2] * 3; a += ((P[B] - P[A]) * (P[C + 1] - P[A + 1]) - (P[B + 1] - P[A + 1]) * (P[C] - P[A])) / 2; } return a; };
+    expect(area(drawn)).toBeGreaterThan(30);
+    expect(Math.abs(area(fine) - area(drawn)) / area(drawn)).toBeLessThan(1e-4);
   });
 });

@@ -479,6 +479,16 @@ export function zoomCut(P, I, FC, frame, pose, box, budget, chunk16, errPx = 0) 
   return L;
 }
 
+// lightPart (0.76, Fred: "et si le grossier n'avait juste pas de cadre", "et pas d'epaisseur non plus"): the
+// triangles an app's lightMask keeps (one flag a triangle of the input), with their colours, for the light level
+export function lightPart(P, I, FC, mask) {
+  const nP = Math.floor(P.length / 3); I = I ?? Uint32Array.from({ length: nP - nP % 3 }, (_, i) => i);
+  if (!mask) return { I, FC };
+  const keep = [], fc = [];
+  for (let t = 0; t + 2 < I.length; t += 3) if (mask[t / 3]) { keep.push(I[t], I[t + 1], I[t + 2]); if (FC) fc.push(FC[t / 3]); }
+  return keep.length ? { I: Uint32Array.from(keep), FC: FC ? fc : null } : { I, FC };
+}
+
 // The cutting (0.75, B-spline: cutting the levels on the page froze it 0.8-3 s): in a worker made from these very
 // functions, so the page keeps running; where a worker can't start (Node, a strict CSP), here, as before.
 // cutter.level(id, src | null, target, chunk16, err) and cutter.zoom(id, pose, box, budget, chunk16, errPx) -> Promise<level>
@@ -487,14 +497,14 @@ export function makeCutter() {
   const wait = new Map(), local = new Map();
   try {
     if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function') {
-      const code = [meshFrame, meshSimplify, meshLevel, zoomCut].map(String).join('\n') + `
+      const code = [meshFrame, meshSimplify, meshLevel, zoomCut, lightPart].map(String).join('\n') + `
 const src = new Map();
 onmessage = (e) => {
   const q = e.data;
   try {
-    if (q.src) src.set(q.id, { ...q.src, frame: meshFrame(q.src.P, q.src.I) });
+    if (q.src) src.set(q.id, { ...q.src, frame: meshFrame(q.src.P, q.src.I), part: q.src.mask ? lightPart(q.src.P, q.src.I, q.src.FC, q.src.mask) : null });
     const s = src.get(q.id);
-    const r = !s ? null : q.op === 'zoom' ? zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16, q.err);
+    const r = !s ? null : q.op === 'zoom' ? zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx) : q.masked && s.part ? meshLevel(s.P, s.part.I, q.target, s.part.FC, s.frame, q.chunk16, q.err) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16, q.err);
     postMessage({ n: q.n, r }, r ? [r.v.buffer, r.t.buffer, ...(r.c ? [r.c.buffer] : [])] : []);
   } catch (err) { postMessage({ n: q.n, err: String(err) }); }
 };`;
@@ -504,11 +514,12 @@ onmessage = (e) => {
     }
   } catch (e) { w = null; }
   const ask = (q) => new Promise((resolve, reject) => { q.n = ++n; wait.set(q.n, { resolve, reject }); w.postMessage(q); });
-  const here = (id, src) => { if (src) local.set(id, { ...src, frame: meshFrame(src.P, src.I) }); return local.get(id); };
+  const here = (id, src) => { if (src) local.set(id, { ...src, frame: meshFrame(src.P, src.I), part: src.mask ? lightPart(src.P, src.I, src.FC, src.mask) : null }); return local.get(id); };
   return {
-    async level(id, src, target, chunk16, err = 0) {
-      if (w) { try { return await ask({ op: 'level', id, src, target, chunk16, err }); } catch (e) { if (w) throw e; } }
-      const s = here(id, src); await new Promise((r) => setTimeout(r, 0)); return s ? meshLevel(s.P, s.I, target, s.FC, s.frame, chunk16, err) : null;
+    async level(id, src, target, chunk16, err = 0, masked = false) {
+      if (w) { try { return await ask({ op: 'level', id, src, target, chunk16, err, masked }); } catch (e) { if (w) throw e; } }
+      const s = here(id, src); await new Promise((r) => setTimeout(r, 0)); if (!s) return null;
+      return masked && s.part ? meshLevel(s.P, s.part.I, target, s.part.FC, s.frame, chunk16, err) : meshLevel(s.P, s.I, target, s.FC, s.frame, chunk16, err);
     },
     async zoom(id, pose, box, budget, chunk16, errPx = 0) {
       if (w) { try { return await ask({ op: 'zoom', id, pose, box, budget, chunk16, errPx }); } catch (e) { if (w) throw e; } }
@@ -721,6 +732,9 @@ export function createPanelLink(opts) {
     const colors = o.colors ?? mesh.colors ?? null, FC = colors ? (o.faceColor ?? mesh.faceColor ?? null) : null;
     const pal = colors && FC ? colors.slice(0, 256).map((c) => { const n = typeof c === 'number' ? c : parseInt(String(c).replace('#', ''), 16) || 0; return ((n >> 19 & 31) << 11) | ((n >> 10 & 63) << 5) | (n >> 3 & 31); }) : null;
     // cut in the worker (0.75), each level while the one before goes out; over 65 536 corners in 2-byte chunks (0.75)
+    // o.lightMask (or mesh.lightMask, 0.76): one flag a triangle of the input, true for those the light level shows: a
+    // relief's face alone, say, without its frame, walls and back, which come with the full level
+    const lightMask = o.lightMask ?? mesh.lightMask ?? null;
     const FCx = pal ? FC : null, chunk16 = fwAtLeast('0.75'), nIn = I ? Math.floor(I.length / 3) : Math.floor(P.length / 9);
     const src = { P, I, FC: FCx, pal, key, budget: o.zoomTriangles ?? 30000, busy: true };  // 30 000 from 0.76: ~25 s over Bluetooth (Fred: "Ok")
     modelSrc.set(id, src); zoomTok.set(id, (zoomTok.get(id) ?? 0) + 1);  // a zoom level on its way stops: another piece
@@ -732,7 +746,7 @@ export function createPanelLink(opts) {
     // 128k in, 27k out, ~4 % of pixels a shade off); the zoom level keeps the same pixels at its zoom, so finer
     const box = modelBox.get(id) ?? [240, 280], pxUnit = Math.min(box[0] / 1.44, box[1] / 2) * 0.96, errPx = o.errorPx ?? 1;
     src.errPx = errPx;
-    const cut = (t, k) => { const r = cutter.level(id, sent ? null : { P, I, FC: FCx }, t, chunk16, k === 0 && want.length > 1 ? 0 : errPx / pxUnit); sent = true; return r; };
+    const cut = (t, k) => { const lt = k === 0 && want.length > 1, r = cutter.level(id, sent ? null : { P, I, FC: FCx, mask: lightMask }, t, chunk16, lt ? 0 : errPx / pxUnit, lt); sent = true; return r; };
     let next = cut(want[0][1], 0), prev = null, last = null;
     for (let k = 0; k < want.length; k++) {
       let L;
