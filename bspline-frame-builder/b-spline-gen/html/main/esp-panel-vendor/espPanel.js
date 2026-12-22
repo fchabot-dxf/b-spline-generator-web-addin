@@ -295,9 +295,107 @@ export function meshFrame(positions, indices) {
   for (let i = 0; i < I.length; i++) for (let k = 0; k < 3; k++) { const c = P[I[i] * 3 + k]; if (c < lo[k]) lo[k] = c; if (c > hi[k]) hi[k] = c; }
   return { lo, hi };
 }
+// meshSimplify (0.76): quadric edge collapses (Garland & Heckbert) down to `target` triangles, on a welded mesh
+// { sum: [x, y, z, count] a corner, tris, src: each triangle's input index }; returns the same shape. Each corner
+// carries the planes of its faces (weighted by area); open edges and colour edges add a steep plane across them,
+// so outlines, a zoom window's cut and colour borders stay put. A corner moves to one end or the middle of its
+// edge, whichever costs least; a collapse is refused when a face around it would turn over (or nearly), or when it
+// would fold the surface (the two ends share more neighbours than the edge's own faces)
+export function meshSimplify(m, target, faceColor = null, maxErr = Infinity) {
+  const nv = m.sum.length / 4, V = new Float64Array(nv * 3);
+  for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) V[i * 3 + k] = m.sum[i * 4 + k] / m.sum[i * 4 + 3];
+  const T = Int32Array.from(m.tris), nt = T.length / 3, alive = new Uint8Array(nt).fill(1), dead = new Uint8Array(nv), ver = new Int32Array(nv);
+  const Q = new Float64Array(nv * 10), vt = Array.from({ length: nv }, () => []);
+  const addQ = (v, a, b, c, d, w) => { const o = v * 10; Q[o] += w * a * a; Q[o + 1] += w * a * b; Q[o + 2] += w * a * c; Q[o + 3] += w * a * d; Q[o + 4] += w * b * b; Q[o + 5] += w * b * c; Q[o + 6] += w * b * d; Q[o + 7] += w * c * c; Q[o + 8] += w * c * d; Q[o + 9] += w * d * d; };
+  const nrm = (t, out) => { const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+    const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2];
+    out[0] = uy * wz - uz * wy; out[1] = uz * wx - ux * wz; out[2] = ux * wy - uy * wx; return out; };
+  const edges = new Map(), n3 = [0, 0, 0], col = (t) => (faceColor ? faceColor[m.src[t]] ?? 0 : 0);
+  for (let t = 0; t < nt; t++) {
+    nrm(t, n3); const len = Math.hypot(n3[0], n3[1], n3[2]);
+    for (let k = 0; k < 3; k++) vt[T[t * 3 + k]].push(t);
+    if (len > 0) { const a = n3[0] / len, b = n3[1] / len, c = n3[2] / len, d = -(a * V[T[t * 3] * 3] + b * V[T[t * 3] * 3 + 1] + c * V[T[t * 3] * 3 + 2]); for (let k = 0; k < 3; k++) addQ(T[t * 3 + k], a, b, c, d, 1); }
+    for (let k = 0; k < 3; k++) { const p = T[t * 3 + k], q = T[t * 3 + (k + 1) % 3], key = p < q ? p * nv + q : q * nv + p, e = edges.get(key);
+      if (e === undefined) edges.set(key, t); else edges.set(key, e >= 0 && col(e) === col(t) ? -1 : -2); }  // -1 inside, -2 a colour edge (or a third face)
+  }
+  const big = 100;  // edges across which the outline must hold: 100 times a face
+  for (const [key, t] of edges) {
+    if (t === -1) continue;
+    const p = Math.floor(key / nv), q = key - p * nv;
+    let face = t; if (t === -2) face = vt[p].find((f) => T[f * 3] === q || T[f * 3 + 1] === q || T[f * 3 + 2] === q);
+    nrm(face, n3); const ex = V[q * 3] - V[p * 3], ey = V[q * 3 + 1] - V[p * 3 + 1], ez = V[q * 3 + 2] - V[p * 3 + 2];
+    let a = ey * n3[2] - ez * n3[1], b = ez * n3[0] - ex * n3[2], c = ex * n3[1] - ey * n3[0]; const l = Math.hypot(a, b, c); if (!l) continue;
+    a /= l; b /= l; c /= l; const d = -(a * V[p * 3] + b * V[p * 3 + 1] + c * V[p * 3 + 2]), w = big;
+    addQ(p, a, b, c, d, w); addQ(q, a, b, c, d, w);
+  }
+  // the heap: cheapest collapse first; an entry is stale once either end moved (ver) or went
+  const hc = [], hid = [], ea = [], eb = [], eva = [], evb = [], ep = [], costOf = [];
+  const S = new Float64Array(10);
+  const push = (u, v) => {
+    for (let k = 0; k < 10; k++) S[k] = Q[u * 10 + k] + Q[v * 10 + k];
+    let best = Infinity, pick = 0;
+    for (let c = 0; c < 3; c++) { const x = c === 0 ? V[u * 3] : c === 1 ? V[v * 3] : (V[u * 3] + V[v * 3]) / 2, y = c === 0 ? V[u * 3 + 1] : c === 1 ? V[v * 3 + 1] : (V[u * 3 + 1] + V[v * 3 + 1]) / 2, z = c === 0 ? V[u * 3 + 2] : c === 1 ? V[v * 3 + 2] : (V[u * 3 + 2] + V[v * 3 + 2]) / 2;
+      const e = S[0] * x * x + 2 * S[1] * x * y + 2 * S[2] * x * z + 2 * S[3] * x + S[4] * y * y + 2 * S[5] * y * z + 2 * S[6] * y + S[7] * z * z + 2 * S[8] * z + S[9];
+      if (e < best) { best = e; pick = c; } }
+    const id = ea.length; ea.push(u); eb.push(v); eva.push(ver[u]); evb.push(ver[v]); ep.push(pick); costOf.push(best);
+    let i = hc.length; hc.push(best); hid.push(id);
+    while (i > 0) { const pa = (i - 1) >> 1; if (hc[pa] <= hc[i]) break; [hc[pa], hc[i]] = [hc[i], hc[pa]]; [hid[pa], hid[i]] = [hid[i], hid[pa]]; i = pa; }
+  };
+  const pop = () => {
+    const id = hid[0], lc = hc.pop(), li = hid.pop();
+    if (hc.length) { hc[0] = lc; hid[0] = li; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let s = i; if (l < hc.length && hc[l] < hc[s]) s = l; if (r < hc.length && hc[r] < hc[s]) s = r; if (s === i) break; [hc[s], hc[i]] = [hc[i], hc[s]]; [hid[s], hid[i]] = [hid[i], hid[s]]; i = s; } }
+    return id;
+  };
+  for (const key of edges.keys()) { const p = Math.floor(key / nv); push(p, key - p * nv); }
+  const mark = new Int32Array(nv), na = [0, 0, 0], nb = [0, 0, 0], P3 = [0, 0, 0];
+  let live = nt, stampN = 0;
+  const byErr = maxErr < Infinity;  // with an error: on past the target while collapses stay under it
+  while ((live > target || byErr) && live > 4 && hc.length) {
+    const id = pop(), u = ea[id], v = eb[id];
+    if (dead[u] || dead[v] || eva[id] !== ver[u] || evb[id] !== ver[v]) continue;
+    if (costOf[id] > maxErr && live <= target) break;  // the cheapest left already shows: stop below the target (Fred: the frame's prism on 20 or 30 triangles)
+    const c = ep[id];
+    P3[0] = c === 0 ? V[u * 3] : c === 1 ? V[v * 3] : (V[u * 3] + V[v * 3]) / 2; P3[1] = c === 0 ? V[u * 3 + 1] : c === 1 ? V[v * 3 + 1] : (V[u * 3 + 1] + V[v * 3 + 1]) / 2; P3[2] = c === 0 ? V[u * 3 + 2] : c === 1 ? V[v * 3 + 2] : (V[u * 3 + 2] + V[v * 3 + 2]) / 2;
+    // the fold check: corners next to both ends, against the faces on the edge
+    stampN++; let shared = 0, onEdge = 0;
+    for (const t of vt[u]) if (alive[t]) for (let k = 0; k < 3; k++) { const w = T[t * 3 + k]; if (w !== u) mark[w] = stampN; }
+    const seenW = new Set();
+    for (const t of vt[v]) if (alive[t]) { let hasU = false; for (let k = 0; k < 3; k++) if (T[t * 3 + k] === u) hasU = true; if (hasU) onEdge++;
+      for (let k = 0; k < 3; k++) { const w = T[t * 3 + k]; if (w !== v && w !== u && mark[w] === stampN && !seenW.has(w)) { seenW.add(w); shared++; } } }
+    if (shared > onEdge) continue;
+    // the turn-over check, on every face that stays
+    let ok = true;
+    for (const end of [u, v]) { for (const t of vt[end]) { if (!alive[t]) continue;
+      let hasU = false, hasV = false; for (let k = 0; k < 3; k++) { if (T[t * 3 + k] === u) hasU = true; if (T[t * 3 + k] === v) hasV = true; }
+      if (hasU && hasV) continue;
+      nrm(t, na); const o = end * 3, ox = V[o], oy = V[o + 1], oz = V[o + 2]; V[o] = P3[0]; V[o + 1] = P3[1]; V[o + 2] = P3[2]; nrm(t, nb); V[o] = ox; V[o + 1] = oy; V[o + 2] = oz;
+      const la = Math.hypot(na[0], na[1], na[2]), lb = Math.hypot(nb[0], nb[1], nb[2]);
+      if (lb <= la * 1e-3 || na[0] * nb[0] + na[1] * nb[1] + na[2] * nb[2] < 0.2 * la * lb) { ok = false; break; } }
+      if (!ok) break; }
+    if (!ok) continue;
+    // collapse u into v
+    dead[u] = 1; V[v * 3] = P3[0]; V[v * 3 + 1] = P3[1]; V[v * 3 + 2] = P3[2];
+    for (let k = 0; k < 10; k++) Q[v * 10 + k] += Q[u * 10 + k];
+    for (const t of vt[u]) { if (!alive[t]) continue;
+      let hasV = false; for (let k = 0; k < 3; k++) if (T[t * 3 + k] === v) hasV = true;
+      if (hasV) { alive[t] = 0; live--; continue; }
+      for (let k = 0; k < 3; k++) if (T[t * 3 + k] === u) T[t * 3 + k] = v;
+      vt[v].push(t); }
+    vt[u] = []; vt[v] = vt[v].filter((t) => alive[t]); ver[v]++;
+    const nb2 = new Set(); for (const t of vt[v]) for (let k = 0; k < 3; k++) { const w = T[t * 3 + k]; if (w !== v) nb2.add(w); }
+    for (const w of nb2) push(v, w);
+  }
+  const keep = new Int32Array(nv).fill(-1), sum = [], tris = [], src = [];
+  for (let t = 0; t < nt; t++) if (alive[t]) { for (let k = 0; k < 3; k++) { const w = T[t * 3 + k]; if (keep[w] < 0) { keep[w] = sum.length / 4; sum.push(V[w * 3], V[w * 3 + 1], V[w * 3 + 2], 1); } tris.push(keep[w]); } src.push(m.src[t]); }
+  return { sum, tris, src };
+}
+
 // chunk16 (0.75): over 65 536 corners, the level goes in chunks of at most 65 536 corners, each with 2-byte indices
 // from its own first corner (out.chunks: [[nv, nt], ...]); else 4-byte indices
-export function meshLevel(positions, indices, target = Infinity, faceColor = null, frame = null, chunk16 = false) {
+// err (0.76): stop simplifying once a collapse would move the surface more than this, in board units (half the
+// box's height; the board shows a unit as min(w / 1.44, h / 2) * 0.96 * zoom pixels): below `target` if the shape
+// allows (Fred: "le prisme du cadre pourrait tenir sur 20 ou 30 triangles"); 0, by the count alone
+export function meshLevel(positions, indices, target = Infinity, faceColor = null, frame = null, chunk16 = false, err = 0) {
   const P = positions, nP = Math.floor(P.length / 3);
   const I = indices ?? Uint32Array.from({ length: nP - nP % 3 }, (_, i) => i);
   const { lo, hi } = frame ?? meshFrame(P, I);
@@ -325,29 +423,10 @@ export function meshLevel(positions, indices, target = Infinity, faceColor = nul
     return { sum, tris, src };
   };
   let m = merge(Infinity);
-  if (m.tris.length / 3 > target) {  // the grid that gives at most `target` triangles: a surface's triangles go about
-    // as the cells squared, so each try aims there (0.75, B-spline: the halving search took up to 13 merges a level)
-    // 0.76 (B-spline: a 141x181 board's full level came out at 44 triangles): a grid finer than the mesh's own
-    // merges nothing, so the count stays put; then halve. Keep the tries between the finest that fit and the
-    // coarsest that didn't, and never go below the best seen
-    const n0 = m.tris.length / 3;
-    let best = null, lo = 0, hi = 0, c = 256;
-    for (let it = 0; it < 14; it++) {
-      const r = merge(c), n = r.tris.length / 3;
-      if (n <= target) { if (!best || n > best.tris.length / 3) best = r; lo = Math.max(lo, c); if (n >= target * 0.9) break; }
-      else hi = hi ? Math.min(hi, c) : c;
-      if (lo && hi && hi - lo <= 1) break;
-      let next = n > target && n >= n0 * 0.99 ? Math.floor(c / 2) : Math.round(c * Math.sqrt(target / Math.max(1, n)) * (n > target ? 0.97 : 1));
-      if (hi && next >= hi) next = hi - 1;
-      if (lo && next <= lo) next = lo + 1;
-      if (lo && hi && next >= hi) next = (lo + hi) >> 1;
-      next = Math.max(1, Math.min(8192, next));
-      if (next === c) break;
-      c = next;
-    }
-    while (!best && c > 1) { c = Math.floor(c / 2); const r = merge(c); if (r.tris.length / 3 <= target) best = r; }
-    m = best ?? m;
-  }
+  // 0.76 (Fred: "il y a des trous dans le cadre", "l'arriere est aussi moins complexe plus lisse"): edge collapses
+  // that cost the least shape go first, so flat backs, walls and frame faces keep few triangles and the relief
+  // the rest; a collapse that would turn a face over is refused. The grid clustering before it streaked tall walls
+  if (m.tris.length / 3 > target || err > 0) m = meshSimplify(m, Math.min(target, m.tris.length / 3), faceColor, err > 0 ? (err * 16000 / sc) ** 2 : Infinity);
   const nv0 = m.sum.length / 4, V = new Int16Array(nv0 * 3);
   for (let n = 0; n < nv0; n++) for (let k = 0; k < 3; k++) V[n * 3 + k] = q(m.sum[n * 4 + k] / m.sum[n * 4 + 3], k);
   const nt = m.tris.length / 3, spread = (x) => { x = (x | (x << 8)) & 0x00FF00FF; x = (x | (x << 4)) & 0x0F0F0F0F; x = (x | (x << 2)) & 0x33333333; return (x | (x << 1)) & 0x55555555; };
@@ -378,7 +457,7 @@ export function meshLevel(positions, indices, target = Infinity, faceColor = nul
 
 // zoomCut (0.73, moved out 0.75): what one view shows of the piece, half again each way, as a level in the piece's
 // own frame; box: the model's [w, h] on the board. Runs in the cutting worker (or here without one)
-export function zoomCut(P, I, FC, frame, pose, box, budget, chunk16) {
+export function zoomCut(P, I, FC, frame, pose, box, budget, chunk16, errPx = 0) {
   const nP0 = Math.floor(P.length / 3); I = I ?? Uint32Array.from({ length: nP0 - nP0 % 3 }, (_, i) => i);
   const lo = frame.lo, hi = frame.hi, ctr = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2);
   const sc = 16000 / Math.max((hi[0] - lo[0]) / 1.44, (hi[1] - lo[1]) / 2, 1e-9);
@@ -395,27 +474,27 @@ export function zoomCut(P, I, FC, frame, pose, box, budget, chunk16) {
   const keep = [], fc = [];
   for (let t = 0; t + 2 < I.length; t += 3) if (inWin[I[t]] || inWin[I[t + 1]] || inWin[I[t + 2]]) { keep.push(I[t], I[t + 1], I[t + 2]); if (FC) fc.push(FC[t / 3]); }
   if (!keep.length) return null;
-  const L = meshLevel(P, Uint32Array.from(keep), budget, FC ? fc : null, frame, chunk16);
+  const L = meshLevel(P, Uint32Array.from(keep), budget, FC ? fc : null, frame, chunk16, errPx / s);
   L.win = win.map((v) => Math.round(v * 1e4) / 1e4);
   return L;
 }
 
 // The cutting (0.75, B-spline: cutting the levels on the page froze it 0.8-3 s): in a worker made from these very
 // functions, so the page keeps running; where a worker can't start (Node, a strict CSP), here, as before.
-// cutter.level(id, src | null, target, chunk16) and cutter.zoom(id, pose, box, budget, chunk16) -> Promise<level>
+// cutter.level(id, src | null, target, chunk16, err) and cutter.zoom(id, pose, box, budget, chunk16, errPx) -> Promise<level>
 export function makeCutter() {
   let w = null, n = 0;
   const wait = new Map(), local = new Map();
   try {
     if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function') {
-      const code = [meshFrame, meshLevel, zoomCut].map(String).join('\n') + `
+      const code = [meshFrame, meshSimplify, meshLevel, zoomCut].map(String).join('\n') + `
 const src = new Map();
 onmessage = (e) => {
   const q = e.data;
   try {
     if (q.src) src.set(q.id, { ...q.src, frame: meshFrame(q.src.P, q.src.I) });
     const s = src.get(q.id);
-    const r = !s ? null : q.op === 'zoom' ? zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16);
+    const r = !s ? null : q.op === 'zoom' ? zoomCut(s.P, s.I, s.FC, s.frame, q.pose, q.box, q.budget, q.chunk16, q.errPx) : meshLevel(s.P, s.I, q.target, s.FC, s.frame, q.chunk16, q.err);
     postMessage({ n: q.n, r }, r ? [r.v.buffer, r.t.buffer, ...(r.c ? [r.c.buffer] : [])] : []);
   } catch (err) { postMessage({ n: q.n, err: String(err) }); }
 };`;
@@ -427,13 +506,13 @@ onmessage = (e) => {
   const ask = (q) => new Promise((resolve, reject) => { q.n = ++n; wait.set(q.n, { resolve, reject }); w.postMessage(q); });
   const here = (id, src) => { if (src) local.set(id, { ...src, frame: meshFrame(src.P, src.I) }); return local.get(id); };
   return {
-    async level(id, src, target, chunk16) {
-      if (w) { try { return await ask({ op: 'level', id, src, target, chunk16 }); } catch (e) { if (w) throw e; } }
-      const s = here(id, src); await new Promise((r) => setTimeout(r, 0)); return s ? meshLevel(s.P, s.I, target, s.FC, s.frame, chunk16) : null;
+    async level(id, src, target, chunk16, err = 0) {
+      if (w) { try { return await ask({ op: 'level', id, src, target, chunk16, err }); } catch (e) { if (w) throw e; } }
+      const s = here(id, src); await new Promise((r) => setTimeout(r, 0)); return s ? meshLevel(s.P, s.I, target, s.FC, s.frame, chunk16, err) : null;
     },
-    async zoom(id, pose, box, budget, chunk16) {
-      if (w) { try { return await ask({ op: 'zoom', id, pose, box, budget, chunk16 }); } catch (e) { if (w) throw e; } }
-      const s = local.get(id); return s ? zoomCut(s.P, s.I, s.FC, s.frame, pose, box, budget, chunk16) : null;
+    async zoom(id, pose, box, budget, chunk16, errPx = 0) {
+      if (w) { try { return await ask({ op: 'zoom', id, pose, box, budget, chunk16, errPx }); } catch (e) { if (w) throw e; } }
+      const s = local.get(id); return s ? zoomCut(s.P, s.I, s.FC, s.frame, pose, box, budget, chunk16, errPx) : null;
     },
   };
 }
@@ -587,7 +666,7 @@ export function createPanelLink(opts) {
     await new Promise((r) => setTimeout(r, 400));  // the finger may come back
     if (zoomTok.get(id) !== tok || src.busy) return;
     let L = null;
-    try { L = await cutter.zoom(id, pose, modelBox.get(id) ?? [240, 240], src.budget, fwAtLeast('0.75')); } catch (e) { console.warn('espPanel: zoom cut', e); }
+    try { L = await cutter.zoom(id, pose, modelBox.get(id) ?? [240, 240], src.budget, fwAtLeast('0.75'), src.errPx); } catch (e) { console.warn('espPanel: zoom cut', e); }
     if (!L || zoomTok.get(id) !== tok) return;
     const head = { nv: L.nv, nt: L.nt, ix: L.t.BYTES_PER_ELEMENT, ...(L.chunks ? { chunks: L.chunks } : {}), ...(src.key ? { key: src.key } : {}), ...(L.c ? { fc: true, pal: src.pal } : {}),
       view: { yaw: pose.yaw, pitch: pose.pitch, zoom: pose.zoom, x: pose.x, y: pose.y }, win: L.win };
@@ -648,13 +727,18 @@ export function createPanelLink(opts) {
     const want = nIn <= light ? [['full', light]] : [['light', light], ['full', full]];
     if (fine > full && nIn > full) want.push(['fine', fine]);
     let sent = false;
-    const cut = (t) => { const r = cutter.level(id, sent ? null : { P, I, FC: FCx }, t, chunk16); sent = true; return r; };
-    let next = cut(want[0][1]), prev = null, last = null;
+    // the full and finer levels stop at errorPx (1) pixel off the input at zoom 1 in the model's box, below their
+    // count when the shape allows; light goes by its count. Fred chose 1 px from pictures at 0.25-4 px (frame piece:
+    // 128k in, 27k out, ~4 % of pixels a shade off); the zoom level keeps the same pixels at its zoom, so finer
+    const box = modelBox.get(id) ?? [240, 280], pxUnit = Math.min(box[0] / 1.44, box[1] / 2) * 0.96, errPx = o.errorPx ?? 1;
+    src.errPx = errPx;
+    const cut = (t, k) => { const r = cutter.level(id, sent ? null : { P, I, FC: FCx }, t, chunk16, k === 0 && want.length > 1 ? 0 : errPx / pxUnit); sent = true; return r; };
+    let next = cut(want[0][1], 0), prev = null, last = null;
     for (let k = 0; k < want.length; k++) {
       let L;
       try { L = await next; } catch (e) { console.warn('espPanel: cutting the model', e); return null; }
       if (modelTok.get(id) !== tok || state !== 'linked') return null;
-      if (k + 1 < want.length) next = cut(want[k + 1][1]);  // the next level cuts while this one goes
+      if (k + 1 < want.length) next = cut(want[k + 1][1], k + 1);  // the next level cuts while this one goes
       const level = want[k][0];
       if (!L || (prev && L.nt <= prev.nt)) continue;  // no finer than the one before: not sent
       prev = L;
