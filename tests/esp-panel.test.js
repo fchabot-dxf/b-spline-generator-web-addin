@@ -21,10 +21,9 @@ import {
   ESP_PANEL_OVERRIDES_KEY, CONTROL_WIDGETS, setRuleTarget, setPinned, setHome, moveHome, setHideInApp,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import {
-  startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS,
-  PREVIEW_ZOOM_ACTION, PREVIEW_ZOOM_BUTTONS,
+  startEspPanel, stopEspPanel, resolveEspPanelRole, ESP_PANEL_ROLE_KEY, ESP_PANEL_SKIN, sectionSkin, ESP_PANEL_APP, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS,
+  PREVIEW_ZOOM_ACTION, PREVIEW_ZOOM_BUTTONS, PREVIEW_POSE_ACTION, BOARD_START_POSE, BOARD_ZOOM_STEP,
 } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { standingPose, poseAxes, BOARD_ZOOM_STEP, BOARD_TURN_STEP_DEG } from '../bspline-frame-builder/b-spline-gen/html/core/preview/board-camera.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { mountPanelProfile } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/panelProfile.js';
 import { notoEmojify } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
@@ -344,14 +343,14 @@ describe('(d) off: nothing loads, listens or changes', () => {
   it('the switch is off by default and never imports the panel module; on imports and starts it; off stops it', async () => {
     const load = vi.fn(async () => mod);
     const mod = { startEspPanel: vi.fn(), stopEspPanel: vi.fn() };
-    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const preview = { setOnGeometry: vi.fn() };
     const addDoc = vi.spyOn(document, 'addEventListener');
     const b = bindEspPanelSwitch(preview, { load });
     expect($('espPanelEnabled').checked).toBe(false);
     await tick(0);
     expect(load).not.toHaveBeenCalled();
     expect(b.loaded).toBe(false);
-    expect(preview.setAfterRender).not.toHaveBeenCalled();
+    expect(preview.setOnGeometry).not.toHaveBeenCalled();
     expect(addDoc).not.toHaveBeenCalled();
     expect($('espPanelSettings').hidden).toBe(true);
     // on
@@ -391,20 +390,25 @@ describe('(d) off: nothing loads, listens or changes', () => {
     expect(files.filter((f) => /\/main\/esp-panel(?!-switch\.js)[^/]*\.js$|esp-panel-vendor/.test(f))).toEqual([]);
   });
 
-  it('the preview\'s loop calls no hook until one is set, and stopping the panel takes it away', async () => {
-    const { TerrainPreview } = await import('../bspline-frame-builder/b-spline-gen/html/core/preview/index.js');
-    expect(typeof TerrainPreview.prototype.setAfterRender).toBe('function');
-    const fake = { _afterRender: null };
-    TerrainPreview.prototype.setAfterRender.call(fake, () => {});
-    expect(typeof fake._afterRender).toBe('function');
-    TerrainPreview.prototype.setAfterRender.call(fake, null);
-    expect(fake._afterRender).toBeNull();
-    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+  it('the preview calls no geometry hook until one is set, counts every change, and stopping the panel takes the hook away', async () => {
+    const { TerrainPreview, noteGeometryChange } = await import('../bspline-frame-builder/b-spline-gen/html/core/preview/index.js');
+    const fake = { _onGeometry: null, _geometryRev: 0 };
+    noteGeometryChange(fake);
+    expect(fake._geometryRev).toBe(1);
+    const fn = vi.fn();
+    TerrainPreview.prototype.setOnGeometry.call(fake, fn);
+    noteGeometryChange(fake);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fake._geometryRev).toBe(2);
+    TerrainPreview.prototype.setOnGeometry.call(fake, null);
+    expect(fake._onGeometry).toBeNull();
+    expect('renderForBoard' in TerrainPreview.prototype).toBe(false); // the picture path is gone
+    const preview = { setOnGeometry: vi.fn() };
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
     startEspPanel({ preview, container: $('espPanelSettings') });
-    expect(preview.setAfterRender).toHaveBeenLastCalledWith(expect.any(Function));
+    expect(preview.setOnGeometry).toHaveBeenLastCalledWith(expect.any(Function));
     stopEspPanel();
-    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+    expect(preview.setOnGeometry).toHaveBeenLastCalledWith(null);
     expect($('espPanelSettings').hidden).toBe(true);
   });
 });
@@ -423,7 +427,7 @@ describe('(e) the board\'s role', () => {
   it('the session follows Auto, stores a chosen role per device, and switches at once', () => {
     saveOverrides(setHideInApp(loadOverrides(), 'sidebar', true));
     const win = { matchMedia: mediaAt(390), localStorage, setTimeout: (...a) => setTimeout(...a), clearTimeout: (t) => clearTimeout(t), setInterval: (...a) => setInterval(...a), clearInterval: (t) => clearInterval(t) };
-    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const preview = { setOnGeometry: vi.fn() };
     const s = startEspPanel({ preview, container: $('espPanelSettings'), win, storage: localStorage });
     expect(s.role).toBe('auto');
     expect(s.mode).toBe('preview');
@@ -432,161 +436,110 @@ describe('(e) the board\'s role', () => {
     $('espPanelRole').dispatchEvent(new Event('change'));
     expect(s.mode).toBe('palette');
     expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('palette');
-    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+    expect(preview.setOnGeometry).toHaveBeenLastCalledWith(null);
   });
 });
 
-describe('the preview on the board', () => {
-  // the client's side of the link, as the profile uses it (no network): the board's box 232 x 258
+describe('the preview on the board: the board draws the piece itself (its model widget, esp32-lab SPEC 4.9 / 5.2)', () => {
+  // the client's side of the link, as the profile gives it (no network)
   const fakeLink = () => ({
-    state: 'linked', device: { screen: { w: 240, h: 320 } }, imageSize: () => [232, 258], image: vi.fn(),
+    state: 'linked', device: { screen: { w: 240, h: 320 } }, image: vi.fn(), model: vi.fn(async () => ({ t: 'meshed' })), set: vi.fn(), refresh: vi.fn(),
     placement: () => 'device', setPlacement: vi.fn(), update: vi.fn(), autoConnect: vi.fn(), destroy: vi.fn(),
     pushContext: vi.fn(() => ({ release: vi.fn(), update: vi.fn() })), connectControl: () => ({ remove: vi.fn() }),
   });
-  const boardPreview = () => {
-    const p = { hook: null, requestRender: vi.fn() };
-    p.setAfterRender = (fn) => { p.hook = fn; };
-    p.renderForBoard = vi.fn((w, h, pose) => Object.assign(document.createElement('canvas'), { width: w, height: h, pose }));
+  /** A preview as TerrainPreview is to the panel: its geometry hook and counter, its board mesh (an open sheet here). */
+  const boardPreview = ({ closed = false } = {}) => {
+    const p = { hook: null, geometryRev: 0 };
+    p.setOnGeometry = vi.fn((fn) => { p.hook = fn; });
+    p.boardMesh = vi.fn(() => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: new Uint32Array([0, 1, 2]), closed }));
+    p.change = () => { p.geometryRev++; p.hook?.(); }; // what update() / refreshFrame() do
     return p;
   };
-  /** Linked in the Preview role, its first picture sent; returns the session's RUN through the profile's adapter. */
-  const linkedPreview = () => {
+  /** Linked in the Preview role, the first piece sent; the session's RUN through the profile's adapter. */
+  const linkedPreview = (opts) => {
     vi.useFakeTimers();
-    const preview = boardPreview(), link = fakeLink();
+    const preview = boardPreview(opts), link = fakeLink();
     let adapter = null;
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
     startEspPanel({ preview, container: $('espPanelSettings'), mount: (_p, a) => { adapter = a; return link; } });
     vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
-    preview.hook(document.createElement('canvas'));
     const run = (action, ev) => adapter.run(action, ev);
-    const stroke = (phase, x, y, pts) => run('preview.tap', { id: PREVIEW_IMAGE_ID, kind: 'stroke', phase, x, y, ...(pts ? { pts } : {}) });
-    const lastPose = () => preview.renderForBoard.mock.calls.at(-1)[2];
-    return { preview, link, run, stroke, lastPose };
-  };
-  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
-  const sameView = (p, q) => { const a = poseAxes(p), b = poseAxes(q); return near(a.right, b.right) && near(a.up, b.up) && near(a.back, b.back); };
-  /** A drag of `along` pictures in n moves, from (x0, y0), as one stroke (down, moves with pts, up). */
-  const drag = (stroke, [x0, y0], [dx, dy], n = 60) => {
-    stroke('down', x0, y0);
-    for (let i = 1; i <= n; i++) stroke('move', x0 + (dx * i) / n, y0 + (dy * i) / n, [[x0 + (dx * i) / n, y0 + (dy * i) / n]]);
-    stroke('up', x0 + dx, y0 + dy, []);
+    const items = () => link.pushContext.mock.calls[0][0].panels[0].items();
+    return { preview, link, run, items };
   };
 
-  it('a render while linked waits for the quiet time, asks for one more frame and sends THE BOARD\'S OWN render at the board\'s size (never the on-screen canvas)', () => {
-    vi.useFakeTimers();
-    const preview = boardPreview(), link = fakeLink();
-    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'preview');
-    startEspPanel({ preview, container: $('espPanelSettings'), mount: () => link });
+  it('the 3D page is the model widget (no picture) in the start pose, above the zoom row; the piece goes once, at the quiet time after linking', () => {
+    const { preview, link, items } = linkedPreview();
     const ctx = link.pushContext.mock.calls[0][0];
     expect(ctx.panels[0].header).toBe('Preview');
-    expect(ESP_PANEL_APP.name).toBe('B-spline');
-    // the picture (a finger turns it, two zoom it) above the thin zoom row, sized so the page needs no scroll
-    expect(ctx.panels[0].items).toEqual([
-      { type: 'image', id: PREVIEW_IMAGE_ID, action: 'preview.tap', draw: true, pinch: true, height: 242 },
-      { type: 'row', size: 'small', items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) },
-    ]);
-    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS); // the first picture after turning on
-    expect(preview.requestRender).toHaveBeenCalledTimes(1);
-    const src = document.createElement('canvas');
-    preview.hook(src);
-    expect(preview.renderForBoard).toHaveBeenCalledTimes(1);
-    const [w, h, pose] = preview.renderForBoard.mock.calls[0];
-    expect([w, h]).toEqual([232, 258]); // the board's box (link.imageSize)
-    expect(sameView(pose, standingPose())).toBe(true); // the standing view to start
-    expect(link.image).toHaveBeenCalledTimes(1);
-    expect(link.image.mock.calls[0][0]).toBe(PREVIEW_IMAGE_ID);
-    expect(link.image.mock.calls[0][1]).toBe(preview.renderForBoard.mock.results[0].value);
-    expect(link.image.mock.calls[0][1]).not.toBe(src);
-    // an orbit on screen: many renders, no picture until it settles, then exactly one more frame is asked for and sent
-    for (let i = 0; i < 10; i++) { preview.hook(src); vi.advanceTimersByTime(16); }
-    expect(link.image).toHaveBeenCalledTimes(1);
+    const [model, row, ...more] = items();
+    expect(more).toEqual([]);
+    expect(model).toEqual({ type: 'model', id: PREVIEW_MODEL_ID, action: PREVIEW_POSE_ACTION, yaw: -17, pitch: 12, zoom: 1, x: 0, y: 0, solid: false, height: 242 });
+    expect(items().some((it) => it.type === 'image')).toBe(false);
+    expect(row).toEqual({ type: 'row', size: 'small', items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) });
+    expect(link.model).toHaveBeenCalledTimes(1);
+    const [id, mesh] = link.model.mock.calls[0];
+    expect(id).toBe('piece');
+    expect(mesh.positions).toBe(preview.boardMesh.mock.results[0].value.positions);
+    expect(mesh.indices).toBe(preview.boardMesh.mock.results[0].value.indices);
+    expect(link.image).not.toHaveBeenCalled();
+    expect(link.refresh).toHaveBeenCalled(); // the open piece's solid: false goes with a layout
+  });
+
+  it('a burst of geometry changes sends the piece exactly once (debounced); a pose, a Zoom / Reset or a new layout sends none', () => {
+    const { preview, link, run } = linkedPreview();
+    expect(link.model).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 8; i++) { preview.change(); vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS / 4); }
+    expect(link.model).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
-    expect(preview.requestRender).toHaveBeenCalledTimes(2);
-    preview.hook(src);
-    expect(link.image).toHaveBeenCalledTimes(2);
-    expect(preview.renderForBoard).toHaveBeenCalledTimes(2);
-    // not linked: renders cost nothing
-    link.state = 'off';
-    preview.hook(src);
-    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS * 2);
-    expect(preview.requestRender).toHaveBeenCalledTimes(2);
+    expect(link.model).toHaveBeenCalledTimes(2);
+    expect(preview.boardMesh).toHaveBeenCalledTimes(2);
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 30, pitch: 5, zoom: 2, x: 0.1, y: -0.2, final: false });
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 31, pitch: 5, zoom: 2, x: 0.1, y: -0.2, final: true });
+    run(PREVIEW_ZOOM_ACTION, { id: 'preview3d.in', kind: 'tap' });
+    run(PREVIEW_ZOOM_ACTION, { id: 'preview3d.reset', kind: 'tap' });
+    link.pushContext.mock.calls[0][0].panels[0].items(); // a new layout
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS * 4);
+    expect(link.model).toHaveBeenCalledTimes(2);
   });
 
-  it('a finger turns the board\'s camera in 10-degree steps, a picture per step crossed: half a picture across = 9 pictures; a whole turn = 36', () => {
-    const { preview, stroke, lastPose } = linkedPreview();
-    expect(BOARD_TURN_STEP_DEG).toBe(10);
-    const before = preview.renderForBoard.mock.calls.length;
-    drag(stroke, [0.25, 0.5], [0.5, 0]); // half a picture = 90 degrees
-    expect(preview.renderForBoard.mock.calls.length - before).toBe(9);
-    // four more half-picture drags: 360 degrees in all, 36 pictures, back at the standing view
-    for (let i = 0; i < 3; i++) drag(stroke, [0.25, 0.5], [0.5, 0]);
-    expect(preview.renderForBoard.mock.calls.length - before).toBe(36);
-    expect(sameView(lastPose(), standingPose())).toBe(true);
-  });
-
-  it('free in every direction: dragging up far enough goes over the top, round the back and under, and comes back to the start without a flip', () => {
-    const { preview, stroke, lastPose } = linkedPreview();
-    const start = standingPose();
-    drag(stroke, [0.5, 0.9], [0, -0.5]); // 90 degrees up: the piece's top tips away, the camera goes under it
-    expect(poseAxes(lastPose()).back[1]).toBeLessThan(-0.9); // looking up from below
-    drag(stroke, [0.5, 0.9], [0, -0.5]); // 180: the piece's back
-    expect(poseAxes(lastPose()).back[2]).toBeLessThan(0);
-    drag(stroke, [0.5, 0.9], [0, -0.5]);
-    drag(stroke, [0.5, 0.9], [0, -0.5]); // 360
-    expect(sameView(lastPose(), start)).toBe(true);
-    // every step on the way turned the view by one step only (no jump: no flip at a pole)
-    const calls = preview.renderForBoard.mock.calls.map((c) => poseAxes(c[2]).back);
-    for (let i = 2; i < calls.length; i++) {
-      const cos = calls[i].reduce((a, v, k) => a + v * calls[i - 1][k], 0);
-      expect(Math.acos(Math.min(1, cos)) * 180 / Math.PI).toBeLessThan(BOARD_TURN_STEP_DEG + 1e-6);
-    }
-    // a diagonal drag turns both ways at once
-    const was = poseAxes(lastPose());
-    drag(stroke, [0.2, 0.2], [0.3, 0.3]);
-    const now = poseAxes(lastPose());
-    expect(now.back[0]).not.toBeCloseTo(was.back[0], 3);
-    expect(now.back[1]).not.toBeCloseTo(was.back[1], 3);
-  });
-
-  it('a stroke cancelled by a pinch\'s second finger gives back every step it made (the pose at its down)', () => {
-    const { preview, stroke, lastPose } = linkedPreview();
-    drag(stroke, [0.2, 0.5], [0.2, 0]);
-    const atDown = lastPose();
-    stroke('down', 0.3, 0.3);
-    for (let i = 1; i <= 20; i++) stroke('move', 0.3 + i * 0.02, 0.3 + i * 0.01, [[0.3 + i * 0.02, 0.3 + i * 0.01]]);
-    expect(sameView(lastPose(), atDown)).toBe(false);
-    const n = preview.renderForBoard.mock.calls.length;
-    stroke('cancel', 0.7, 0.5);
-    expect(preview.renderForBoard.mock.calls.length).toBe(n + 1);
-    expect(sameView(lastPose(), atDown)).toBe(true);
-    expect(lastPose().zoom).toBe(atDown.zoom);
-  });
-
-  it('zoom: a button press is one 10 % step; a pinch multiplies its scales and moves by whole steps (a picture per step, one at its end); Reset stands it again', () => {
-    const { preview, run, lastPose } = linkedPreview();
+  it('Zoom + / - step x1.1 from the board\'s last pose and Reset sets the start pose, through link.set; a pose kept from the board\'s events', () => {
+    const { link, run, items } = linkedPreview();
     expect(BOARD_ZOOM_STEP).toBe(1.1);
     const tap = (id) => run(PREVIEW_ZOOM_ACTION, { id, kind: 'tap' });
+    const lastSet = () => link.set.mock.calls.at(-1)[0];
     tap('preview3d.in');
-    expect(lastPose().zoom).toBeCloseTo(1.1, 9);
+    expect(lastSet()).toEqual({ piece: { yaw: -17, pitch: 12, zoom: 1.1, x: 0, y: 0 } });
+    // the board turned and zoomed it: a move, then the release (its `final` keeps the client's values in step)
+    const n = link.set.mock.calls.length;
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: false });
+    expect(link.set.mock.calls.length).toBe(n);
+    run(PREVIEW_POSE_ACTION, { id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 41.5, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
+    expect(lastSet()).toEqual({ piece: { yaw: 41.5, pitch: -8, zoom: 2, x: 0.25, y: -0.5 } });
     tap('preview3d.in');
+    expect(lastSet().piece).toEqual({ yaw: 41.5, pitch: -8, zoom: expect.closeTo(2.2, 9), x: 0.25, y: -0.5 });
     tap('preview3d.out');
-    expect(lastPose().zoom).toBeCloseTo(1.1, 9);
-    const n = preview.renderForBoard.mock.calls.length;
-    const pinch = (scale, final = false) => run('preview.tap', { id: PREVIEW_IMAGE_ID, kind: 'pinch', scale, x: 0.5, y: 0.5, final });
-    pinch(1.05); // 1.05: under a step, no picture
-    expect(preview.renderForBoard.mock.calls.length).toBe(n);
-    pinch(1.05); // 1.1025: one step
-    expect(preview.renderForBoard.mock.calls.length).toBe(n + 1);
-    expect(lastPose().zoom).toBeCloseTo(1.1 * 1.1, 9);
-    pinch(1.21); // the product 1.334: three steps in all
-    expect(lastPose().zoom).toBeCloseTo(1.1 ** 4, 9);
-    pinch(1, true); // the end: one more picture
-    expect(preview.renderForBoard.mock.calls.length).toBe(n + 3);
-    pinch(1 / 1.21); // a new pinch, fingers together: two steps out
-    expect(lastPose().zoom).toBeCloseTo(1.1 ** 2, 9);
+    tap('preview3d.out');
+    expect(lastSet().piece.zoom).toBeCloseTo(2 / 1.1, 9);
+    expect(items()[0]).toMatchObject({ yaw: 41.5, pitch: -8, x: 0.25, y: -0.5 }); // a new layout keeps the board's view
     tap('preview3d.reset');
-    expect(sameView(lastPose(), standingPose())).toBe(true);
-    expect(lastPose().zoom).toBe(1);
+    expect(lastSet()).toEqual({ piece: { ...BOARD_START_POSE } });
+    expect(BOARD_START_POSE).toEqual({ yaw: -17, pitch: 12, zoom: 1, x: 0, y: 0 });
+  });
+
+  it('a closed piece: solid true; geometry changed while the board showed something else goes when it shows the piece again', () => {
+    vi.useFakeTimers();
+    const preview = boardPreview({ closed: true }), link = fakeLink();
+    localStorage.setItem(ESP_PANEL_ROLE_KEY, 'palette');
+    const s = startEspPanel({ preview, container: $('espPanelSettings'), mount: () => link });
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS * 2);
+    expect(link.model).not.toHaveBeenCalled(); // the board shows no piece
+    preview.change();
+    s.setMode('preview');
+    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    expect(link.model).toHaveBeenCalledTimes(1);
+    const panel = link.pushContext.mock.calls.at(-1)[0].panels[0];
+    expect(panel.items()[0].solid).toBe(true);
   });
 });
 
@@ -618,13 +571,21 @@ describe('Settings > Connect ESP panel', () => {
 });
 
 describe('the vendored client is the esp32-lab one, unchanged', () => {
-  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab 6ed6400)', () => {
+  it('matches the hashes noted in main/esp-panel-vendor/README.md (esp32-lab a2f135e)', () => {
     const readme = readFileSync(`${APP}/main/esp-panel-vendor/README.md`, 'utf8');
-    expect(readme).toContain('6ed6400');
+    expect(readme).toContain('at commit **a2f135e**');
     for (const f of ['espPanel.js', 'panelProfile.js']) {
       const sha = createHash('sha256').update(readFileSync(`${APP}/main/esp-panel-vendor/${f}`)).digest('hex');
       expect(readme).toContain(`| ${f} | ${sha} |`);
     }
+  });
+
+  it('the profile passes the client\'s model() and set() through (a2f135e): the 3D piece and its view', () => {
+    const p = mountPanelProfile({ app: ESP_PANEL_APP, panels: [] }, { get: () => undefined, run: () => {} }, { autoConnect: false });
+    try {
+      expect(typeof p.model).toBe('function');
+      expect(typeof p.set).toBe('function');
+    } finally { p.destroy(); }
   });
 });
 
@@ -778,21 +739,21 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
   });
 
   it('3D view: a root row; the preview\'s picture on the menu page (fed only while it shows), Back the home', async () => {
-    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const preview = { setOnGeometry: vi.fn() };
     const { board, s } = await start({ preview });
-    expect(preview.setAfterRender).not.toHaveBeenCalled();
+    expect(preview.setOnGeometry).not.toHaveBeenCalled();
     board.event({ id: 'esp.menu.root', kind: 'select', row: 'esp.view3d' });
     await settle();
     expect(page(board).header).toBe('3D view');
     expect(page(board).back).toEqual({ id: 'esp.menu.back' });
-    // Back is in the title bar: the picture fills the page above its zoom row
-    expect(page(board).items).toEqual([{ type: 'image', id: PREVIEW_IMAGE_ID, draw: true, pinch: true, height: 242 },
+    // Back is in the title bar: the board's own 3D piece fills the page above its zoom row
+    expect(page(board).items).toEqual([{ type: 'model', id: PREVIEW_MODEL_ID, yaw: -17, pitch: 12, zoom: 1, x: 0, y: 0, height: 242 },
       { type: 'row', size: 'small', items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label })) }]);
-    expect(preview.setAfterRender).toHaveBeenLastCalledWith(expect.any(Function));
+    expect(preview.setOnGeometry).toHaveBeenLastCalledWith(expect.any(Function));
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await settle();
     expect(s.menu.level).toBe('root');
-    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+    expect(preview.setOnGeometry).toHaveBeenLastCalledWith(null);
   });
 
   it('Home\'s actions: a tap is the real button\'s click; enabled follows the real button (Undo / Redo with nothing to undo)', async () => {

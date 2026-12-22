@@ -6,16 +6,16 @@
  * (main/esp-panel-switch.js); off, nothing here loads, listens or renders.
  *
  * ROLES (ESP_PANEL_ROLES, per device; Fred: "anything that gets built needs to be reassignable"):
- *   preview  the 3D preview on the board: one image widget and a thin zoom row under it. The picture is RENDERED FOR
- *            THE BOARD (owner 2026-12-21; core/preview TerrainPreview.renderForBoard): the same scene through the
- *            board's own camera (core/preview/board-camera.js), the piece standing and filling the board's picture --
- *            never a copy of the on-screen view, whose camera it does not touch, so the on-screen view may leave the
- *            site (main/esp-panel-hide.js 'view'). After each on-screen change of the picture (the preview's loop only
- *            renders when something changed; its hook still fires while the view is hidden) and a short quiet time,
- *            one board picture is rendered and sent with link.image (one in flight, latest wins). The board turns and
- *            zooms its own camera, in declared steps, a picture only when a step is crossed: a finger drag turns it
- *            freely (a trackball), a pinch (Palette 0.55) or the Zoom + / - buttons zoom it, Reset stands it again. The
- *            pose lives for the session only.
+ *   preview  the 3D preview on the board: the board DRAWS THE PIECE ITSELF (esp32-lab 'model' widget, Palette 0.59+,
+ *            SPEC 4.9 / 5.2) and a thin zoom row under it. The geometry the preview already built (core/preview
+ *            TerrainPreview.boardMesh, core/preview/board-mesh.js: the terrain + the frame's meshes, in the board's
+ *            frame) goes with link.model once, then again only after the preview's geometry changes (its own hook,
+ *            setOnGeometry: the end of update() and refreshFrame()) and a short quiet time -- never for a pose or a new
+ *            layout (the board keeps its mesh). The board turns it under one finger and zooms / pans with two, by
+ *            itself; its 'pose' events are kept for the session (BOARD_START_POSE to start: the piece standing, a
+ *            slight 3/4 turn), so Zoom + / - (10 % steps) and Reset (the start pose) build on it through link.set. The
+ *            app's on-screen camera never follows the board, so the on-screen view may leave the site
+ *            (main/esp-panel-hide.js 'view').
  *   palette  THE MENU (main/esp-panel-menu.js, Fred 2026-12-20): the board opens on its HOME -- Home's actions (Generate,
  *            Undo, Redo: the user's `home` list), My controls (while a pin is on the page), the sidebar's branches, the
  *            3D view -- and walks one tree: branch -> its sections -> a section's controls (GENERATED from the markup,
@@ -68,8 +68,7 @@ import { isEditorOpen } from '../core/history.js';
 import { renderEspPanelSettings } from './esp-panel-settings.js';
 import { showToast } from '../core/toast.js';
 import { hideTargets, applyHideInApp } from './esp-panel-hide.js';
-import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, createStrokeReader, canvasCrop } from './esp-panel-canvas.js';
-import { standingPose, createTurnSteps, turnPoseSteps, createZoomSteps, zoomPoseSteps } from '../core/preview/board-camera.js';
+import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPicture, fitSize, createStrokeReplay, canvasCrop } from './esp-panel-canvas.js';
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes } from './esp-panel-content.js';
@@ -160,7 +159,9 @@ export const sectionSkin = (key) => ({
   header: { from: `.cad-sidebar .panel.${key} > .panel-header`, prop: 'background-color' },
   headerInk: { from: `.cad-sidebar .panel.${key} > .panel-header`, prop: 'color' },
 });
-export const PREVIEW_IMAGE_ID = 'preview3d';
+/** The board's 3D piece: its 'model' widget's id (SPEC 5.2) and the action its pose events run. */
+export const PREVIEW_MODEL_ID = 'piece';
+export const PREVIEW_POSE_ACTION = 'preview.pose';
 export const PREVIEW_PAGE_ID = 'esp.preview';
 /** The content types' own pages (their tabs; Panels is the menu's page, 3D view and Canvas the roles' own). */
 export const TYPE_PAGE_IDS = Object.freeze({ panels: MENU_PAGE_ID, tools: 'esp.type.tools', layers: 'esp.type.layers', view3d: PREVIEW_PAGE_ID, canvas: CANVAS_PAGE_ID, actions: 'esp.type.actions' });
@@ -170,23 +171,32 @@ export const LAYERS_LIST_ID = 'esp.layers.list';
 export const LAYERS_ACTION = 'esp.layers';
 /** A row id of the main view's layer list: the stack key, an inner layer's id after LAYER_ROW_SEP. */
 const LAYER_ROW_SEP = '|';
-/** The board's room round the 3D picture, so its page needs no scroll (esp32-lab libraries/Panel EspPanel.h): the header
+/** The board's room round the 3D piece, so its page needs no scroll (esp32-lab libraries/Panel EspPanel.h): the header
  *  bar (HDR 26), the tab strip when several pages share the board (TABS 28), PAD 4 at the top and bottom, GAP 4 after each
- *  line; the zoom row's 'small' buttons (36, ZT's touch minimum) and a 'row' Back's (44). */
+ *  line; the zoom row's 'small' buttons (36, ZT's touch minimum) and a 'row' Back's (44). The model widget takes this
+ *  height, not `fill` (the board's fill is the whole view: the zoom row would need a scroll). */
 export const PREVIEW_ROOM = Object.freeze({ header: 26, tabs: 28, pad: 4, gap: 4, zoomRow: 36, backRow: 44 });
-/** The 3D picture's height on a screen `screenH` px tall: the view less the zoom row (and a 'row' Back), the gaps. */
+/** The 3D piece's height on a screen `screenH` px tall: the view less the zoom row (and a 'row' Back), the gaps. */
 export function previewImageHeight(screenH, { tabs = false, backRow = false } = {}) {
   const R = PREVIEW_ROOM;
   return Math.max(60, screenH - R.header - (tabs ? R.tabs : 0) - 2 * R.pad - R.gap - (R.zoomRow + R.gap) - (backRow ? R.backRow + R.gap : 0));
 }
-/** The board's 3D buttons (the zoom row under its picture; the action PREVIEW_ZOOM_ACTION): `zoom` steps
- *  (core/preview/board-camera.js BOARD_ZOOM_STEP), or `reset` to the standing view. */
+/** The board's 3D buttons (the zoom row under the piece; the action PREVIEW_ZOOM_ACTION): `zoom` steps of
+ *  BOARD_ZOOM_STEP from the last pose, or `reset` to BOARD_START_POSE. Kept until the owner confirms the board's own
+ *  two-finger zoom. */
 export const PREVIEW_ZOOM_ACTION = 'preview.zoom';
 export const PREVIEW_ZOOM_BUTTONS = Object.freeze([
   Object.freeze({ id: 'preview3d.in', label: 'Zoom +', zoom: 1 }),
   Object.freeze({ id: 'preview3d.out', label: 'Zoom -', zoom: -1 }),
   Object.freeze({ id: 'preview3d.reset', label: 'Reset', reset: true }),
 ]);
+/** DECLARED (owner 2026-12-21, "steps ... like 10 %"): a Zoom + / - press multiplies / divides the zoom by this. */
+export const BOARD_ZOOM_STEP = 1.1;
+/** DECLARED: the board's start / Reset pose, in the model widget's own terms (SPEC 5.2; esp32-lab Mesh3D.h draw: the
+ *  piece turned by yaw about the vertical axis, then by pitch about the horizontal one, degrees; zoom 1 = it fits; x, y
+ *  the point at the centre). The standing view the retired picture camera had (yaw 17, pitch 12: the camera a little to
+ *  the right and above): the widget turns the PIECE, so yaw -17 shows its right edge and pitch +12 its top. */
+export const BOARD_START_POSE = Object.freeze({ yaw: -17, pitch: 12, zoom: 1, x: 0, y: 0 });
 /** The editor context's own state keys (its partial adapter answers them): the tool (a change brings a page forward,
  *  ESP_PANEL_RULES 'tool.change'), whether it has settings, the words an empty Tool options page shows. */
 export const EDITOR_TOOL_STATE = 'esp.editor.tool';
@@ -197,11 +207,11 @@ const RULE_WHEN = Object.freeze({ hasOptions: EDITOR_HAS_OPTIONS, noOptions: Obj
 /** The editor's DOM events after which the board looks again (a tool, a tab, the selection, the layers changed). */
 const EDITOR_EVENTS = Object.freeze(['editorModeChanged', 'editorTabChanged', 'editorSelectionChanged', 'editorLayersChanged', 'editorCommit']);
 const EDITOR_MODAL_ID = 'svgEditorModal';
-export const PREVIEW_DEBOUNCE_MS = 250;   // quiet time after the last render before a picture is taken
+export const PREVIEW_DEBOUNCE_MS = 250;   // quiet time after the last geometry change before the piece goes to the board
 export const CHANGE_THROTTLE_MS = 100;    // the board's values follow the page at most this often
 export const ESP_HIDE_GRACE_MS = 10000;  // a dropped link ('lost', the client retrying) keeps the pages hidden this long: a weak link flickered the sidebar (owner's report 2026-12-21)
 export const VALUE_POLL_MS = 1000;        // values written by code (undo, a load) fire no event: looked at this often while linked
-const PREVIEW_BACKGROUND = '#ffffff';     // the preview's own clear colour (core/preview/index.js setClearColor)
+const PREVIEW_BACKGROUND = '#ffffff';     // the canvas picture's background (drawFitted)
 
 const readRole = (storage) => { try { const r = storage?.getItem(ESP_PANEL_ROLE_KEY); return ESP_PANEL_ROLES.some((x) => x.id === r) ? r : 'auto'; } catch (_) { return 'auto'; } };
 const writeRole = (storage, r) => { try { storage?.setItem(ESP_PANEL_ROLE_KEY, r); } catch (_) { /* not remembered */ } };
@@ -214,11 +224,7 @@ export function resolveEspPanelRole(role, matchMedia = globalThis.matchMedia) {
   return phone ? 'preview' : 'palette';
 }
 
-/** The hook for a tap on the board's preview picture: ev.x, ev.y in 0..1 of the image BOX (the picture is fitted
- *  inside it, centred). v1 does nothing with it. */
-export function onPreviewTap(ev) { void ev; }
-
-/** A source canvas fitted (whole, centred) into a w x h canvas on the preview's background. */
+/** A source canvas fitted (whole, centred) into a w x h canvas on a white background. */
 export function drawFitted(target, src, [w, h]) {
   target.width = w; target.height = h;
   const g = target.getContext('2d');
@@ -333,7 +339,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   };
   /** DECLARED: what each item action does (the items carry the action name). */
   const RUN = Object.freeze({
-    'preview.tap': (ev) => onPreviewEvent(ev),
+    [PREVIEW_POSE_ACTION]: (ev) => onPose(ev),
     [PREVIEW_ZOOM_ACTION]: (ev) => onZoomButton(ev),
     [ESP_CONTROL_ACTION]: (ev) => onControl(ev), // a pinned item's id names its control
     [MENU_ACTION]: (ev) => onMenu(ev),
@@ -376,7 +382,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     status = { state: s.state ?? status.state, message: s.message ?? '', transport: s.transport ?? null };
     if (was === 'linked' && status.state === 'lost') startHideGrace();
     else if (status.state !== 'lost' && status.state !== 'connecting') endHideGrace(); // linked again, or a real end (off / taken / busy / version): no grace
-    if (status.state === 'linked' && was !== 'linked') ON_LINKED[view]?.();
+    if (status.state === 'linked' && was !== 'linked') { boardRev = null; ON_LINKED[view]?.(); } // a new link: the board holds no piece
     if (status.state !== 'linked') { releaseHeldModifiers(); strokes.cancel(); } // the board can no longer let go of a held Alt / Shift or a finger
     syncHide(); // (Settings' and the header's connect controls are redrawn by the client itself on each state)
   };
@@ -387,90 +393,71 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   // pages carry no on-screen element, so nothing on screen is hidden
   for (const id of new Set([PREVIEW_PAGE_ID, MENU_PAGE_ID, MINE_PAGE_ID, CANVAS_PAGE_ID, ...EDITOR_PAGES.map((p) => p.id), ...Object.values(TYPE_PAGE_IDS)])) if (link.placement?.(id) !== 'device') link.setPlacement?.(id, 'device');
 
-  // ---- the preview page ----
-  const cap = doc.createElement('canvas');
-  let wantFrame = false, captureTimer = 0;
-  function scheduleCapture() {
-    win.clearTimeout(captureTimer);
-    captureTimer = win.setTimeout(() => { wantFrame = true; preview?.requestRender?.(); }, PREVIEW_DEBOUNCE_MS);
+  // ---- the preview page: the board draws the piece itself (its 'model' widget) ----
+  // the preview's geometry the board holds (its geometryRev; null: none since the link), the piece's `solid`
+  let boardRev = null, meshTimer = 0, pieceSolid = null;
+  /** The board's pose for this session (its own pose events; Zoom + / - and Reset build on it). Never the app's camera. */
+  let boardPose = { ...BOARD_START_POSE };
+  /** The preview built new geometry (its hook, set while the board shows the piece): after the quiet time, the piece to
+   *  the board once. */
+  const onGeometry = () => scheduleMesh();
+  function scheduleMesh() {
+    win.clearTimeout(meshTimer);
+    meshTimer = win.setTimeout(sendMesh, PREVIEW_DEBOUNCE_MS);
   }
-  /** The on-screen picture changed (the preview's hook): after the quiet time, one board picture. */
-  function afterRender() {
-    if (link.state !== 'linked') return;
-    if (!wantFrame) { scheduleCapture(); return; } // the picture changed: wait for it to settle
-    wantFrame = false;
-    sendBoard();
+  /** The piece to the board (link.model) when the board shows it and does not hold this geometry yet (the preview's
+   *  geometryRev: changes made while the board showed something else count too). Its `solid` (a closed piece: faces
+   *  turned away skipped) is a layout prop: a new value goes with a new layout (the board keeps the mesh). */
+  function sendMesh() {
+    const rev = preview?.geometryRev;
+    if (!feeding || link.state !== 'linked' || boardRev === rev) return;
+    let mesh = null;
+    try { mesh = preview?.boardMesh?.(); } catch (e) { console.warn('[esp-panel] board mesh failed', e); }
+    if (!mesh) return;
+    boardRev = rev;
+    if (mesh.closed !== pieceSolid) { pieceSolid = mesh.closed; link.refresh?.(); }
+    Promise.resolve(link.model(PREVIEW_MODEL_ID, { positions: mesh.positions, indices: mesh.indices }))
+      .then((r) => { if (!r && boardRev === rev) boardRev = null; }, (e) => { console.warn('[esp-panel] board mesh send failed', e); if (boardRev === rev) boardRev = null; });
   }
-  // ---- the board's own camera (core/preview/board-camera.js): its pose for this session only ----
-  let boardPose = standingPose();
-  let imageAsked = previewImageHeight(320); // the 3D picture's height the page asks for now (view3dItems)
-  /** One board picture: the preview renders the scene for the board, at the board's image size, through its pose. */
-  function sendBoard() {
-    if (link.state !== 'linked') return;
-    try {
-      // the board's box for the picture ("sizes"); before it has said, the box the page asked for (view3dItems)
-      const [w, h] = link.imageSize(PREVIEW_IMAGE_ID) || [(link.device?.screen?.w ?? 240) - 2 * PREVIEW_ROOM.pad, imageAsked];
-      link.image(PREVIEW_IMAGE_ID, preview.renderForBoard(w, h, boardPose, cap));
-    } catch (e) { console.warn('[esp-panel] board render failed', e); }
+  /** The board moved the piece (a 'pose' event: at most 10 a second, a `final` on release): kept. On release it also
+   *  goes into the client's values, so a later layout's values bring the board's own view back, not an older one. */
+  function onPose(ev) {
+    if (ev?.kind !== 'pose') return;
+    const next = {};
+    for (const k of Object.keys(BOARD_START_POSE)) next[k] = Number.isFinite(ev[k]) ? ev[k] : boardPose[k];
+    boardPose = next;
+    if (ev.final) link.set({ [PREVIEW_MODEL_ID]: { ...boardPose } });
   }
-  /** A finger drag turns the board's camera, free in every direction, in whole steps (a picture per step crossed); a
-   *  stroke cancelled by a pinch's second finger (phase 'cancel') gives back every step it made. */
-  let turn = null; // the stroke under way: its steps, the pose at its down
-  const boardTurn = createStrokeReader({
-    down: () => { turn = { steps: createTurnSteps(), from: boardPose }; },
-    move(at, from) {
-      const [sx, sy] = turn.steps.by(at[0] - from[0], at[1] - from[1]);
-      if (sx || sy) { boardPose = turnPoseSteps(boardPose, sx, sy); sendBoard(); }
-    },
-    up: () => { turn = null; },
-    cancel: () => { const back = turn && turn.from !== boardPose; if (turn) boardPose = turn.from; turn = null; if (back) sendBoard(); },
-  });
-  /** THE board zoom: `n` whole steps (a button press +-1, a pinch its steps), a picture when it moved. */
-  function zoomBoard(n) {
-    if (!n) return;
-    boardPose = zoomPoseSteps(boardPose, n);
-    sendBoard();
-  }
-  let pinch = null; // the pinch under way: its steps
-  /** A pinch (Palette 0.55: { kind: 'pinch', scale since its last event, final }): whole zoom steps, one picture at its end. */
-  function onPinch(ev) {
-    pinch = pinch || createZoomSteps();
-    zoomBoard(pinch.by(ev.scale ?? 1)); // a final with no scale of its own moves nothing
-    if (ev.final) { pinch = null; sendBoard(); }
-  }
-  /** A board event on the 3D picture: a stroke turns, a pinch zooms, a plain tap is onPreviewTap's. */
-  function onPreviewEvent(ev) {
-    if (ev?.kind === 'pinch') onPinch(ev);
-    else if (ev?.kind === 'stroke') boardTurn.onEvent(ev);
-    else onPreviewTap(ev);
+  /** The app moves the board's view: the pose kept, and set on the board. */
+  function setPose(pose) {
+    boardPose = { ...pose };
+    link.set({ [PREVIEW_MODEL_ID]: { ...boardPose } });
   }
   function onZoomButton(ev) {
     const b = PREVIEW_ZOOM_BUTTONS.find((x) => x.id === ev?.id);
     if (!b) return;
-    if (b.reset) { boardTurn.cancel(); boardPose = standingPose(); sendBoard(); } else zoomBoard(b.zoom);
+    if (b.reset) setPose(BOARD_START_POSE);
+    else setPose({ ...boardPose, zoom: boardPose.zoom * BOARD_ZOOM_STEP ** b.zoom });
   }
   function showPreview() {
     if (view === 'preview') return;
     leaveView();
     view = 'preview';
-    ctx = link.pushContext({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', header: 'Preview', items: view3dItems(false) }] });
+    ctx = link.pushContext({ id: 'preview', panels: [{ id: PREVIEW_PAGE_ID, title: 'Preview', header: 'Preview', items: () => view3dItems(false) }] });
     syncFeed();
   }
-  // the preview's pictures flow while the board shows one: the Preview role's page, or the menu's 3D view
+  // the piece goes to the board while the board shows it: the Preview role's page, the menu's 3D view, the 3D view type
   let feeding = false;
   const feedWanted = () => view === 'preview' || (view === 'menu' && menu.level === 'view3d') || (view === 'types' && typesNow().includes('view3d'));
   function syncFeed() {
     const want = feedWanted();
-    if (want && !feeding) { feeding = true; preview?.setAfterRender?.(afterRender); scheduleCapture(); }
+    if (want && !feeding) { feeding = true; preview?.setOnGeometry?.(onGeometry); scheduleMesh(); }
     else if (!want && feeding) stopPreview();
   }
   function stopPreview() {
     feeding = false;
-    turn = null; pinch = null; // a stroke or pinch under way ends where it got (the pose is kept for the session)
-    boardTurn.cancel();
-    preview?.setAfterRender?.(null);
-    win.clearTimeout(captureTimer);
-    wantFrame = false;
+    preview?.setOnGeometry?.(null);
+    win.clearTimeout(meshTimer);
   }
   // ---- the editor's canvas page (Canvas role): its picture after each change, a board stroke as a hand's pointer ----
   const canvasCap = doc.createElement('canvas');
@@ -531,8 +518,8 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     canvasAgain = false;
   }
   /** DECLARED: what a view does when the board links (its first picture), and when it leaves the board. */
-  const ON_LINKED = Object.freeze({ preview: () => scheduleCapture(), menu: () => { if (feeding) scheduleCapture(); }, canvas: () => scheduleCanvas(),
-    types: () => { if (feeding) scheduleCapture(); if (canvasFeeding) scheduleCanvas(); } });
+  const ON_LINKED = Object.freeze({ preview: () => scheduleMesh(), menu: () => { if (feeding) scheduleMesh(); }, canvas: () => scheduleCanvas(),
+    types: () => { if (feeding) scheduleMesh(); if (canvasFeeding) scheduleCanvas(); } });
   const ON_LEAVE = Object.freeze({ preview: () => stopPreview(), menu: () => stopPreview(), canvas: () => stopCanvas(), types: () => { stopPreview(); stopCanvas(); } });
 
   /** What the board shows goes: its context released, a held modifier let go. */
@@ -565,11 +552,12 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   };
   // ---- the menu (main/esp-panel-menu.js): ONE page, its header and items following the place in the tree ----
   const sectionControlsOf = (key) => { const p = panelOf(key); return p ? sectionItems(p, key, ov()) : []; };
-  /** The 3D view: its picture (a finger turns it, `draw`; two zoom it, `pinch`) and the zoom row under it, sized so the
-   *  page needs no scroll (a 'row' Back above it: `withBack`; the board's tab strip: `tabs`). */
+  /** The 3D view: the board's own 'model' widget (one finger turns the piece, two zoom it; its pose events) in the pose
+   *  kept now, `solid` once the piece is known (absent: the board's default, true), and the zoom row under it, sized so
+   *  the page needs no scroll (a 'row' Back above it: `withBack`; the board's tab strip: `tabs`). */
   const view3dItems = (withBack, tabs = false) => [
-    { type: 'image', id: PREVIEW_IMAGE_ID, action: 'preview.tap', draw: true, pinch: true,
-      height: (imageAsked = previewImageHeight(link.device?.screen?.h ?? 320, { tabs, backRow: !!withBack })) },
+    { type: 'model', id: PREVIEW_MODEL_ID, action: PREVIEW_POSE_ACTION, ...boardPose, ...(pieceSolid === null ? {} : { solid: pieceSolid }),
+      height: previewImageHeight(link.device?.screen?.h ?? 320, { tabs, backRow: !!withBack }) },
     { type: 'row', size: 'small', items: PREVIEW_ZOOM_BUTTONS.map((b) => ({ type: 'button', id: b.id, label: b.label, action: PREVIEW_ZOOM_ACTION })) },
   ];
   /** The 2D editor's settings panel now (EDITOR_TABS panelId of its tab): the content types' Panels tab reaches it. */
@@ -711,7 +699,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     tools: () => ({ id: TYPE_PAGE_IDS.tools, title: typeTab('tools'), header: () => `${editorTabLabel(getEditorTab())} tools`.slice(0, 40), items: typeToolsItems, when: EDITOR_OPEN }),
     layers: () => ({ id: TYPE_PAGE_IDS.layers, title: typeTab('layers'), header: 'Layers',
       items: () => (isEditorOpen() ? editorItems('layers') : [{ type: 'list', id: LAYERS_LIST_ID, bind: LAYERS_LIST_ID, action: LAYERS_ACTION }]) }),
-    view3d: () => ({ id: TYPE_PAGE_IDS.view3d, title: typeTab('view3d'), header: '3D view', items: view3dItems(false, typesNow().length > 1) }),
+    view3d: () => ({ id: TYPE_PAGE_IDS.view3d, title: typeTab('view3d'), header: '3D view', items: () => view3dItems(false, typesNow().length > 1) }),
     canvas: () => ({ ...canvasPanel(typeTab('canvas')), when: EDITOR_OPEN }),
     actions: () => ({ id: TYPE_PAGE_IDS.actions, title: typeTab('actions'), header: 'Actions', items: () => homeItems(actionIds(ov().home, !!isEditorOpen()), doc, 'grid') }),
   });

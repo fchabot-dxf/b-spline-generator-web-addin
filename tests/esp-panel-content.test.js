@@ -22,7 +22,7 @@ import { initEditorToolBar } from '../bspline-frame-builder/b-spline-gen/html/ma
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_IMAGE_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { ESP_VIEW_HIDE_MAX_PX } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-hide.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, modePicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { layoutPicture } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
@@ -97,7 +97,7 @@ afterEach(() => { stopEspPanel(); releaseHeldModifiers(); vi.unstubAllGlobals();
 const start = async ({ link = false } = {}) => {
   const board = fakeBoard();
   vi.stubGlobal('WebSocket', board.WS);
-  const preview = { setAfterRender: vi.fn(), requestRender: vi.fn(), fitToBoard: vi.fn() };
+  const preview = { setOnGeometry: vi.fn(), fitToBoard: vi.fn() };
   const s = startEspPanel({ container: $('espPanelSettings'), preview });
   if (link) { s.connectWifi(); await linked(s); }
   return { board, s, preview };
@@ -298,11 +298,13 @@ describe('a mode writes the same settings Advanced writes; a box changed by hand
 });
 
 describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () => {
-  it('linked: the view\'s box leaves the layout (the sidebar takes the grid\'s one track), its camera untouched; the board picture still comes, rendered for the board at its size', async () => {
+  it('linked: the view\'s box leaves the layout (the sidebar takes the grid\'s one track), its camera untouched; the board still gets the piece (its own model) after each geometry change', async () => {
     const { board, s, preview } = await start({ link: true });
     let hook = null;
-    preview.setAfterRender = vi.fn((fn) => { hook = fn; });
-    preview.renderForBoard = vi.fn((w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }));
+    preview.setOnGeometry = vi.fn((fn) => { hook = fn; });
+    preview.geometryRev = 0;
+    preview.boardMesh = vi.fn(() => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: new Uint32Array([0, 1, 2]), closed: false }));
+    const model = vi.spyOn(s.link, 'model');
     s.setMode('preview');
     await tick(CHANGE_WAIT);
     const grid = document.querySelector('.cad-main-content');
@@ -316,15 +318,16 @@ describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () 
     expect(ESP_VIEW_HIDE_MAX_PX).toBe(760);
     expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;max-width:760px !important;justify-self:center !important`);
     expect(preview.fitToBoard).not.toHaveBeenCalled(); // the on-screen view's camera is left as the user left it
-    // the picture keeps coming while the view is out: the board's box size, the board's own render (not a copy)
-    board.socket.onmessage({ data: JSON.stringify({ t: 'sizes', images: { [PREVIEW_IMAGE_ID]: [232, 242] } }) });
-    expect(typeof hook).toBe('function');
-    hook(document.createElement('canvas')); // the preview's loop: its hook fires while the view is hidden
+    // the piece goes to the board's model widget (no picture), and again after a geometry change while the view is out
     await tick(PREVIEW_DEBOUNCE_MS + 40);
-    expect(preview.requestRender).toHaveBeenCalled();
-    hook(document.createElement('canvas'));
-    expect(preview.renderForBoard).toHaveBeenCalledTimes(1);
-    expect(preview.renderForBoard.mock.calls[0].slice(0, 2)).toEqual([232, 242]);
+    expect(model).toHaveBeenCalledTimes(1);
+    expect(model.mock.calls[0][0]).toBe(PREVIEW_MODEL_ID);
+    expect(board.sent.some((m) => m.t === 'mesh' && m.id === PREVIEW_MODEL_ID)).toBe(true);
+    expect(board.sent.some((m) => m.t === 'image')).toBe(false);
+    expect(typeof hook).toBe('function');
+    preview.geometryRev++; hook(); // update(): the hook fires while the view is hidden
+    await tick(PREVIEW_DEBOUNCE_MS + 40);
+    expect(model).toHaveBeenCalledTimes(2);
     // unlinked: the view is back
     stopEspPanel();
     expect(grid.hasAttribute(HIDDEN)).toBe(false);
@@ -410,15 +413,15 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect($('editorToolbarTop').hasAttribute(HIDDEN)).toBe(false);
   });
 
-  it('one type alone (3D preview, Canvas, Layers): ONE page, so no tab strip; the pictures fill it (the 3D one above its zoom row)', async () => {
+  it('one type alone (3D preview, Canvas, Layers): ONE page, so no tab strip; the canvas picture fills it, the 3D piece sits above its zoom row', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('preview');
     await tick(CHANGE_WAIT);
     expect(board.lastLayout().pages).toHaveLength(1);
     const [img, row, ...more] = board.lastLayout().pages[0].items;
     expect(more).toEqual([]);
-    // the picture takes the page less the zoom row: 320 - header 26 - pads 8 - its gap 4 - the row 36 + its gap 4
-    expect(img).toEqual(expect.objectContaining({ type: 'image', id: PREVIEW_IMAGE_ID, draw: true, pinch: true, height: 242 }));
+    // the piece takes the page less the zoom row: 320 - header 26 - pads 8 - its gap 4 - the row 36 + its gap 4
+    expect(img).toEqual(expect.objectContaining({ type: 'model', id: PREVIEW_MODEL_ID, yaw: -17, pitch: 12, zoom: 1, height: 242 }));
     expect(img.fill).toBeUndefined();
     expect(row).toMatchObject({ type: 'row', size: 'small' });
     expect(row.items.map((b) => [b.type, b.label])).toEqual([['button', 'Zoom +'], ['button', 'Zoom -'], ['button', 'Reset']]);

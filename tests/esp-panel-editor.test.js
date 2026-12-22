@@ -829,7 +829,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     document.head.append(layoutCss);
   });
   afterAll(() => { layoutCss.remove(); });
-  const linkIn = async (role = 'palette', { link = true, preview = { setAfterRender: vi.fn(), requestRender: vi.fn(), fitToBoard: vi.fn() } } = {}) => {
+  const linkIn = async (role = 'palette', { link = true, preview = { setOnGeometry: vi.fn(), fitToBoard: vi.fn() } } = {}) => {
     const board = fakeBoard();
     vi.stubGlobal('WebSocket', board.WS);
     localStorage.setItem(ESP_PANEL_ROLE_KEY, role);
@@ -1123,7 +1123,7 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     const shots = [];
     // the capture's shape: a drawable picture of the canvas, at its size on screen (the real one: svgPicture, an <img>)
     const capture = async (el) => { shots.push(el); const c = document.createElement('canvas'); c.width = RECT.width; c.height = RECT.height; return c; };
-    const preview = { setAfterRender: vi.fn(), requestRender: vi.fn() };
+    const preview = { setOnGeometry: vi.fn() };
     const s = startEspPanel({ container: $('espPanelSettings'), preview, capture });
     s.connectWifi();
     await linked(s);
@@ -1144,7 +1144,7 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     expect(s.mode).toBe('canvas');
     expect(s.view).toBe('preview');
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([PREVIEW_PAGE_ID]);
-    expect(preview.setAfterRender).toHaveBeenLastCalledWith(expect.any(Function));
+    expect(preview.setOnGeometry).toHaveBeenLastCalledWith(expect.any(Function));
     const image = vi.spyOn(s.link, 'image');
     openEditor();
     await tick(0);
@@ -1153,7 +1153,7 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
     expect(page.map((p) => p.id)).toEqual([CANVAS_PAGE_ID]);
     expect(page[0].items).toEqual([{ type: 'image', id: CANVAS_IMAGE_ID, fill: true, draw: true, ink: true }]);
     expect(page[0].header).toBe('Vector canvas');
-    expect(preview.setAfterRender).toHaveBeenLastCalledWith(null);
+    expect(preview.setOnGeometry).toHaveBeenLastCalledWith(null);
     await tick(PREVIEW_DEBOUNCE_MS + 60);
     expect(shots).toEqual([svg]);
     expect(image).toHaveBeenCalledTimes(1);
@@ -1292,7 +1292,7 @@ describe('the Canvas role: the editor\'s drawing canvas on the board, a finger s
       localStorage.setItem(ESP_PANEL_ROLE_KEY, 'canvas');
       const asked = [];
       const capture = async (el, crop, box) => { asked.push({ el, crop, box }); const c = document.createElement('canvas'); [c.width, c.height] = fitSize([crop.w, crop.h], box); return c; };
-      const s = startEspPanel({ container: $('espPanelSettings'), preview: { setAfterRender: vi.fn(), requestRender: vi.fn() }, capture });
+      const s = startEspPanel({ container: $('espPanelSettings'), preview: { setOnGeometry: vi.fn() }, capture });
       s.connectWifi();
       await linked(s);
       const image = vi.spyOn(s.link, 'image');
