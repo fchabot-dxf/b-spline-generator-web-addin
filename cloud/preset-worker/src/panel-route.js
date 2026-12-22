@@ -23,6 +23,11 @@
 // heartbeat is answered without waking the hub (auto-response), so an idle board costs nothing.
 
 const HUB = 'hub';
+// Boards older than this are refused: on 0.64-0.66 the cloud link's TLS left no room for the update check's,
+// so a board on the cloud never took a newer version. Refused, it stays off the hub and updates (0.67 lets go
+// of the hub for each check).
+const BOARD_MIN_FW = [0, 67];
+const fwOk = (fw) => { const a = String(fw).split('.').map((n) => parseInt(n, 10) || 0); for (let i = 0; i < BOARD_MIN_FW.length; i++) { if ((a[i] ?? 0) !== BOARD_MIN_FW[i]) return (a[i] ?? 0) > BOARD_MIN_FW[i]; } return true; };
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -71,6 +76,7 @@ export class PanelHub {
     if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'a WebSocket is expected' }, 426);
     const id = clean(url.searchParams.get('id'), 40), key = url.searchParams.get('key') ?? '';
     if (!id || key.length < 16) return json({ error: 'id and key (16+ characters) needed' }, 400);
+    if (!fwOk(url.searchParams.get('fw') ?? '')) return json({ error: `firmware ${BOARD_MIN_FW.join('.')} or newer needed: update first` }, 426);
     const st = this.ctx.storage;
     const rec = await st.get(`board:${id}`);
     const h = await sha(key);
