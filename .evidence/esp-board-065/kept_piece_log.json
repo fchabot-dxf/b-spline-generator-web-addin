@@ -1,0 +1,1020 @@
+{
+ "summary": {
+  "page-1": {
+   "meshDataParts": 41,
+   "key": "b1.92412.384336.dc915eeefe039d36"
+  },
+  "page-2-after-reload": {
+   "linkedByItself": "linked",
+   "meshDataParts": 0,
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "keyOfThePieceNow": "b1.92412.384336.dc915eeefe039d36",
+   "boardSaidKept": {
+    "piece": "b1.92412.384336.dc915eeefe039d36"
+   }
+  },
+  "page-2-brick-wall": {
+   "meshDataParts": 41,
+   "key": "b1.92255.385626.d49ee8d35c766416"
+  }
+ },
+ "log": [
+  {
+   "page": "page-1",
+   "at": 3951,
+   "dir": "board->app",
+   "t": "hello",
+   "v": 1,
+   "role": "device",
+   "device": {
+    "name": "ESP Panel (fake)",
+    "fw": "0.65"
+   },
+   "screen": {
+    "w": 240,
+    "h": 320
+   },
+   "icon": {
+    "size": 32,
+    "format": "a4"
+   },
+   "sizes": [
+    "xxsmall",
+    "xsmall",
+    "small",
+    "normal",
+    "large"
+   ],
+   "max": 65536
+  },
+  {
+   "page": "page-1",
+   "at": 3951,
+   "dir": "board->app",
+   "t": "kept",
+   "models": {}
+  },
+  {
+   "page": "page-1",
+   "at": 4246,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "use": true
+  },
+  {
+   "page": "page-1",
+   "at": 4246,
+   "dir": "board->app",
+   "t": "meshed",
+   "id": "piece",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "have": false
+  },
+  {
+   "page": "page-1",
+   "at": 4580,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "level": "light",
+   "nv": 1879,
+   "nt": 4946,
+   "dataChars": 54600
+  },
+  {
+   "page": "page-1",
+   "at": 4580,
+   "dir": "board->app",
+   "t": "meshed",
+   "id": "piece",
+   "level": "light",
+   "nv": 1879,
+   "nt": 4946
+  },
+  {
+   "page": "page-1",
+   "at": 4582,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "level": "full",
+   "nv": 66242,
+   "nt": 127606,
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4583,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4584,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4586,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4587,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4589,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4590,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4591,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4592,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4593,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4594,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4596,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4597,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4599,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4601,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4603,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4604,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4606,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4607,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4609,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4610,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4612,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4613,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4615,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4616,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4618,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4619,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4621,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4622,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4624,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4626,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4627,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4629,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4630,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4632,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4633,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4635,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4636,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4637,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-1",
+   "at": 4638,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "dataChars": 22280
+  },
+  {
+   "page": "page-1",
+   "at": 4638,
+   "dir": "board->app",
+   "t": "meshed",
+   "id": "piece",
+   "level": "full",
+   "nv": 66242,
+   "nt": 127606
+  },
+  {
+   "page": "page-2-after-reload",
+   "at": 222,
+   "dir": "board->app",
+   "t": "hello",
+   "v": 1,
+   "role": "device",
+   "device": {
+    "name": "ESP Panel (fake)",
+    "fw": "0.65"
+   },
+   "screen": {
+    "w": 240,
+    "h": 320
+   },
+   "icon": {
+    "size": 32,
+    "format": "a4"
+   },
+   "sizes": [
+    "xxsmall",
+    "xsmall",
+    "small",
+    "normal",
+    "large"
+   ],
+   "max": 65536
+  },
+  {
+   "page": "page-2-after-reload",
+   "at": 222,
+   "dir": "board->app",
+   "t": "kept",
+   "models": {
+    "piece": "b1.92412.384336.dc915eeefe039d36"
+   }
+  },
+  {
+   "page": "page-2-after-reload",
+   "at": 1025,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "use": true
+  },
+  {
+   "page": "page-2-after-reload",
+   "at": 1025,
+   "dir": "board->app",
+   "t": "meshed",
+   "id": "piece",
+   "key": "b1.92412.384336.dc915eeefe039d36",
+   "have": true,
+   "level": "full",
+   "nv": 66242,
+   "nt": 127606
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 17868,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "key": "b1.92255.385626.d49ee8d35c766416",
+   "use": true
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 17868,
+   "dir": "board->app",
+   "t": "meshed",
+   "id": "piece",
+   "key": "b1.92255.385626.d49ee8d35c766416",
+   "have": false
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18189,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "key": "b1.92255.385626.d49ee8d35c766416",
+   "level": "light",
+   "nv": 1707,
+   "nt": 4902,
+   "dataChars": 52872
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18189,
+   "dir": "board->app",
+   "t": "meshed",
+   "id": "piece",
+   "level": "light",
+   "nv": 1707,
+   "nt": 4902
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18193,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "key": "b1.92255.385626.d49ee8d35c766416",
+   "level": "full",
+   "nv": 66475,
+   "nt": 128045,
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18194,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18195,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18196,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18197,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18197,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18198,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18199,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18200,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18213,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18214,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18217,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18223,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18225,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18227,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18228,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18230,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18231,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18232,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18233,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18234,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18235,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18236,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18237,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18238,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18244,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18245,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18247,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18249,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18250,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18251,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18252,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18254,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18255,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18257,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18259,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18261,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18263,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18264,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "more": true,
+   "dataChars": 65368
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18265,
+   "dir": "app->board",
+   "t": "mesh",
+   "id": "piece",
+   "level": "full",
+   "dataChars": 31168
+  },
+  {
+   "page": "page-2-brick-wall",
+   "at": 18265,
+   "dir": "board->app",
+   "t": "meshed",
+   "id": "piece",
+   "level": "full",
+   "nv": 66475,
+   "nt": 128045
+  }
+ ]
+}

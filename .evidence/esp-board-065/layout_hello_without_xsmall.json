@@ -1,0 +1,70 @@
+{
+ "board": {
+  "fw": "0.64",
+  "sizes": [
+   "small",
+   "normal",
+   "large"
+  ]
+ },
+ "layoutRev": 2,
+ "page": {
+  "id": "esp.preview",
+  "title": "Preview",
+  "items": [
+   {
+    "type": "model",
+    "id": "piece",
+    "yaw": -17,
+    "pitch": 12,
+    "zoom": 1,
+    "x": 0,
+    "y": 0,
+    "solid": false,
+    "color": "#d4b896",
+    "height": 242
+   },
+   {
+    "type": "row",
+    "size": "small",
+    "items": [
+     {
+      "type": "button",
+      "id": "preview3d.in",
+      "label": "Zoom +"
+     },
+     {
+      "type": "button",
+      "id": "preview3d.out",
+      "label": "Zoom -"
+     },
+     {
+      "type": "button",
+      "id": "preview3d.reset",
+      "label": "Reset"
+     }
+    ]
+   }
+  ],
+  "header": "Preview"
+ },
+ "colourSets": [
+  "#d4b896",
+  "#d4b896"
+ ],
+ "previewRoom": {
+  "header": 26,
+  "tabs": 28,
+  "pad": 4,
+  "gap": 4,
+  "zoomRow": {
+   "xsmall": 29,
+   "small": 36
+  },
+  "backRow": 44
+ },
+ "zoomSizes": [
+  "xsmall",
+  "small"
+ ]
+}

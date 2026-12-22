@@ -1,0 +1,46 @@
+{
+ "rule": "core/preview/board-mesh.js boardPieceColour: the colour covering the most of the drawn top (area on the drape, at each drawn triangle), the drape paint where opaque, else the terrain material base colour (terrain-mesh.js TERRAIN_BASE_COLOUR)",
+ "defaultTerrain": {
+  "setsSent": [
+   "#d4b896",
+   "#d4b896"
+  ],
+  "layoutModelColor": "#d4b896",
+  "boardColourNow": "#d4b896",
+  "triangles": 128112
+ },
+ "afterReload": {
+  "setsSent": [
+   "#d4b896",
+   "#d4b896"
+  ],
+  "layoutModelColor": "#d4b896"
+ },
+ "brickWall": {
+  "steps": [
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "setsSent": [
+   "#d4b896",
+   "#d4b896",
+   "#a5432e"
+  ],
+  "layoutModelColor": "#d4b896",
+  "boardColourNow": "#a5432e",
+  "triangles": 128542,
+  "lookMode": "colour",
+  "wallPalette": {
+   "field": "#a5432e",
+   "motif": "#3f8f72",
+   "accent": "#c9a227",
+   "stone": "#a3a39b"
+  }
+ },
+ "pageErrors": []
+}
