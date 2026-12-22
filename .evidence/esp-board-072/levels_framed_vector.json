@@ -4,8 +4,8 @@
   "drawn": {
    "triangles": 128112,
    "colours": 140,
-   "ms": 92,
-   "keyMs": 4.2,
+   "ms": 72,
+   "keyMs": 1.8,
    "closed": false
   },
   "fine": {
@@ -13,53 +13,53 @@
    "colours": 256,
    "faceColor": 243650,
    "closed": false,
-   "atOnceMs": 246,
+   "atOnceMs": 256,
    "atOnceSame": true,
-   "slices": 28,
-   "longestSliceMs": 11.6,
-   "sumSlicesMs": 243,
-   "keyMs": 4.5,
+   "slices": 37,
+   "longestSliceMs": 20,
+   "sumSlicesMs": 346,
+   "keyMs": 3.4,
    "key": "c1.150181.730950.1cfb07a508e03e76",
    "inputMB": 4.74
   },
   "clientMeshLevelOnFineInput": {
    "light": {
     "triangles": 4978,
-    "ms": 492
+    "ms": 144
    },
    "full": {
-    "triangles": 99522,
-    "ms": 677
+    "triangles": 96936,
+    "ms": 298
    },
    "fine": {
-    "triangles": 148750,
-    "ms": 914
+    "triangles": 142268,
+    "ms": 123
    }
   },
   "clientMeshLevelOnDrawnPiece": {
    "light": {
     "triangles": 4946,
-    "ms": 236
+    "ms": 76
    },
    "full": {
-    "triangles": 99591,
-    "ms": 426
+    "triangles": 44,
+    "ms": 184
    },
    "fine": {
     "triangles": 127606,
-    "ms": 61
+    "ms": 43
    }
   },
   "heightsStage": {
    "grid": {
     "nx": 141,
     "nz": 181,
-    "ms": 45
+    "ms": 29
    },
    "twiceDensity": {
     "nx": 281,
     "nz": 361,
-    "ms": 35
+    "ms": 20
    }
   },
   "previewMeshTriangles": 82833,
@@ -84,38 +84,46 @@
   "light": {
    "triangles": 4978,
    "corners": 1886,
+   "ix": 2,
+   "chunks": 0,
    "colours": 256,
    "rawBytes": 46162,
    "wireBytes": 63196,
    "parts": 1,
    "bluetoothSecondsAt11KBs": 5.6
   },
-  "full": {
-   "triangles": 99522,
-   "corners": 45595,
-   "colours": 256,
-   "rawBytes": 970224,
-   "wireBytes": 1296455,
-   "parts": 20,
-   "bluetoothSecondsAt11KBs": 115.1
-  },
   "fine": {
-   "triangles": 148750,
-   "corners": 69981,
+   "triangles": 142268,
+   "corners": 66368,
+   "ix": 2,
+   "chunks": 2,
    "colours": 256,
-   "rawBytes": 2353636,
-   "wireBytes": 3142806,
-   "parts": 49,
-   "bluetoothSecondsAt11KBs": 279
+   "rawBytes": 1394084,
+   "wireBytes": 1862199,
+   "parts": 29,
+   "bluetoothSecondsAt11KBs": 165.3
+  },
+  "full": {
+   "triangles": 96936,
+   "corners": 44448,
+   "ix": 2,
+   "chunks": 0,
+   "colours": 256,
+   "rawBytes": 945240,
+   "wireBytes": 1263143,
+   "parts": 20,
+   "bluetoothSecondsAt11KBs": 112.1
   },
   "zoom": {
-   "triangles": 59432,
-   "corners": 30983,
+   "triangles": 48121,
+   "corners": 24173,
+   "ix": 2,
+   "chunks": 0,
    "colours": 256,
-   "rawBytes": 601922,
-   "wireBytes": 805043,
-   "parts": 13,
-   "bluetoothSecondsAt11KBs": 71.5,
+   "rawBytes": 481885,
+   "wireBytes": 644809,
+   "parts": 10,
+   "bluetoothSecondsAt11KBs": 57.2,
    "view": {
     "yaw": 0,
     "pitch": 0,
@@ -132,124 +140,124 @@
   }
  },
  "levelsInOrder": [
-  "light 4946 @4961",
-  "full 99591 @5002",
-  "fine 127606 @5047",
-  "light 4946 @8184",
-  "full 99591 @8209",
-  "fine 127606 @8255",
-  "light 4978 @19957",
-  "full 99522 @20008",
-  "fine 148750 @20069",
-  "light 4978 @29206",
-  "full 99522 @29248",
-  "fine 148750 @29326",
-  "zoom 59432 @36945"
+  "light 4946 @4433",
+  "fine 127606 @4738",
+  "light 4946 @88135",
+  "fine 127606 @88468",
+  "light 4978 @98767",
+  "full 96936 @99090",
+  "fine 142268 @99274",
+  "light 4978 @107903",
+  "full 96936 @108204",
+  "fine 142268 @108354",
+  "light 4978 @117821",
+  "full 96936 @118150",
+  "fine 142268 @118307",
+  "zoom 48121 @120513"
  ],
  "clientTasks": {
+  "oneSend": {
+   "triggerAt": 116940,
+   "fineArrivedAt": 118307,
+   "tasksOver50ms": [
+    {
+     "at": 118252,
+     "ms": 55
+    }
+   ],
+   "longest": {
+    "at": 118252,
+    "ms": 55
+   }
+  },
+  "zoomCut": {
+   "poseAt": 119984,
+   "zoomAt": 120513,
+   "tasksOver50ms": [],
+   "longest": null
+  },
   "levelCutsBeforeEachLight": [
    {
-    "lightAt": 4961,
+    "lightAt": 4433,
     "longestTaskBefore": {
-     "at": 4292,
-     "ms": 669
+     "at": 45,
+     "ms": 89
     }
    },
    {
-    "lightAt": 8184,
+    "lightAt": 88135,
     "longestTaskBefore": {
-     "at": 7401,
-     "ms": 782
+     "at": 87579,
+     "ms": 109
     }
    },
    {
-    "lightAt": 19957,
+    "lightAt": 98767,
     "longestTaskBefore": {
-     "at": 17831,
-     "ms": 2126
+     "at": 91623,
+     "ms": 100
     }
    },
    {
-    "lightAt": 29206,
+    "lightAt": 107903,
     "longestTaskBefore": {
-     "at": 27110,
-     "ms": 2095
+     "at": 106859,
+     "ms": 131
     }
+   },
+   {
+    "lightAt": 117821,
+    "longestTaskBefore": null
    }
   ],
-  "zoomCut": {
-   "poseAt": 36279,
-   "zoomAt": 36945,
-   "longestTask": {
-    "at": 36680,
-    "ms": 265
+  "workers": [
+   {
+    "scheme": "blob",
+    "errors": [],
+    "answers": 16
    }
-  }
+  ]
  },
  "longTasksOver50ms": [
   {
-   "at": 44,
-   "ms": 86
+   "at": 45,
+   "ms": 89
   },
   {
-   "at": 579,
-   "ms": 75
+   "at": 546,
+   "ms": 72
   },
   {
-   "at": 4292,
-   "ms": 669
+   "at": 87579,
+   "ms": 109
   },
   {
-   "at": 7014,
-   "ms": 84
+   "at": 88784,
+   "ms": 122
   },
   {
-   "at": 7401,
-   "ms": 782
-  },
-  {
-   "at": 8256,
-   "ms": 141
-  },
-  {
-   "at": 11065,
+   "at": 91623,
    "ms": 100
   },
   {
-   "at": 16434,
-   "ms": 51
-  },
-  {
-   "at": 17046,
-   "ms": 86
-  },
-  {
-   "at": 17831,
-   "ms": 2126
-  },
-  {
-   "at": 20012,
+   "at": 97043,
    "ms": 56
   },
   {
-   "at": 26240,
-   "ms": 77
+   "at": 97677,
+   "ms": 80
   },
   {
-   "at": 26567,
-   "ms": 51
+   "at": 98013,
+   "ms": 63
   },
   {
-   "at": 27110,
-   "ms": 2095
+   "at": 106859,
+   "ms": 131
   },
   {
-   "at": 29270,
+   "at": 118252,
    "ms": 55
-  },
-  {
-   "at": 36680,
-   "ms": 265
   }
  ],
  "steps": [

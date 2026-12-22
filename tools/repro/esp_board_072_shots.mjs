@@ -1,5 +1,5 @@
-// ESP board Palette 0.72-0.73 evidence (esp-board-072): the REAL app in headless Chrome, a FAKE board (the page's
-// WebSocket answers like the device on fw 0.73; nothing goes to esp32-lab.local or the cloud), as
+// ESP board Palette 0.72-0.75 evidence (esp-board-072): the REAL app in headless Chrome, a FAKE board (the page's
+// WebSocket answers like the device on fw 0.75 (levels cut in the client's Worker, 2-byte chunks past 65 536 corners); nothing goes to esp32-lab.local or the cloud), as
 // tools/repro/esp_board_067_shots.mjs:
 //   1  the levels the client sends (light / full / fine, then `zoom` after a zoomed final pose: SPEC 4.9 "Zoom detail"),
 //      their triangles, raw bytes and wire bytes (the JSON messages, base64 data) and the time at 11 KB/s (Bluetooth,
@@ -10,6 +10,9 @@
 //      and the longest slice as esp-panel.js runs it, BOARD_FINE_SLICE_MS), its key, the client's own meshLevel per level
 //      on that input, the long tasks (> 50 ms) the page saw while the piece was sent, the input's memory; and, for the
 //      report, the heights stage at the preview's grid and at twice its density (generateHeightmap): timing.json
+//   4  the long tasks of ONE send on its own (the same piece under a new geometry count: the fine piece built, the levels
+//      cut and sent) and of the zoom cut; the Worker the client made (its scheme, errors, answers); the same brick wall
+//      with no Worker (the client's fallback: cutting on the page); a blob: Worker from a file:// page: worker_check.json
 //   cases: the default terrain, a framed board with a painted Vector layer (template_1 + a Shape Lattice coloured,
 //   tools/repro/_edge_colour_scenario.mjs), a brick wall (the Brick layer's Wall tool)
 //   node tools/repro/esp_board_072_shots.mjs [outdir] [httpPort] [cdpPort]
@@ -54,6 +57,17 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
   try { localStorage.clear(); } catch (e) {}
   let s = 12345; Math.random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   window.__longTasks = [];
+  // the client's cutting Worker (0.75): each one made (its URL's scheme), its errors, the messages it answered; a run with
+  // cfg.noWorker has none (the client then cuts on the page: the fallback's stall)
+  window.__workers = [];
+  if ((() => { try { return JSON.parse(SS.getItem('__fbCfg') || '{}').noWorker; } catch (e) { return false; } })()) { try { delete window.Worker; } catch (e) {} window.Worker = undefined; }
+  else if (window.Worker) {
+    const W0 = window.Worker;
+    window.Worker = class extends W0 {
+      constructor(u, o) { super(u, o); const rec = { scheme: String(u).split(':')[0], errors: [], answers: 0 }; window.__workers.push(rec);
+        this.addEventListener('error', (e) => rec.errors.push(e.message || 'error')); this.addEventListener('message', () => { rec.answers++; }); }
+    };
+  }
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__longTasks.push({ at: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
   const realFetch = window.fetch;
   window.fetch = (input, init) => { const u = typeof input === 'string' ? input : input && input.url; return /esp32-lab[.]local/.test(String(u)) ? Promise.resolve(new Response('', { status: 200 })) : realFetch(input, init); };
@@ -72,19 +86,19 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
         if (m.t === 'ping') this.reply({ t: 'pong', n: m.n });
         if (m.t === 'hello') {
           const c = cfg();
-          this.reply({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)', fw: c.fw || '0.73' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, sizes: ['xxsmall', 'xsmall', 'small', 'normal', 'large'], max: 65536 });
+          this.reply({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)', fw: c.fw || '0.75' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, sizes: ['xxsmall', 'xsmall', 'small', 'normal', 'large'], max: 65536 });
           this.reply({ t: 'kept', models: {} });
           this.reply({ t: 'sizes', models: { piece: [${BOARD_W}, ${BOARD_H}] } });
         }
         if (m.t === 'mesh') {
           if (m.use) { this.reply({ t: 'meshed', id: m.id, key: m.key, have: false }); continue; }
           if (!m.data) continue;
-          if (m.nv !== undefined) { this.level = { id: m.id, level: m.level, key: m.key, nv: m.nv, nt: m.nt, ix: m.ix, fc: !!m.fc, pal: m.pal || null, view: m.view || null, win: m.win || null, parts: [], wire: 0, t0: performance.now() }; }
+          if (m.nv !== undefined) { this.level = { id: m.id, level: m.level, key: m.key, nv: m.nv, nt: m.nt, ix: m.ix, chunks: m.chunks || null, fc: !!m.fc, pal: m.pal || null, view: m.view || null, win: m.win || null, parts: [], wire: 0, t0: performance.now() }; }
           this.level.parts.push(m.data); this.level.wire += line.length;
           if (!m.more) {
             const L = this.level, bin = L.parts.map((p) => atob(p)).join('');
             window.__espBoard.levels[L.level] = { ...L, bytes: bin.length, data: btoa(bin), parts: L.parts.length };
-            window.__espBoard.meshes.push({ level: L.level, key: L.key, nv: L.nv, nt: L.nt, fc: L.fc, palLength: L.pal ? L.pal.length : 0, bytes: bin.length, wire: L.wire, parts: L.parts.length, at: Math.round(performance.now()), view: L.view, win: L.win });
+            window.__espBoard.meshes.push({ level: L.level, key: L.key, nv: L.nv, nt: L.nt, ix: L.ix, chunks: L.chunks ? L.chunks.length : 0, fc: L.fc, palLength: L.pal ? L.pal.length : 0, bytes: bin.length, wire: L.wire, parts: L.parts.length, at: Math.round(performance.now()), view: L.view, win: L.win });
             this.reply({ t: 'meshed', id: m.id, level: m.level, nv: L.nv, nt: L.nt });
           }
         }
@@ -130,6 +144,12 @@ const click = (elId, wait = 1200) => ev(`(async()=>{ const b=document.getElement
 
 /** The cost in the page, the piece's sizes; then the board's own pose event zoomed in (the client's zoom level). */
 async function measure(name, zoomPose) {
+  // one send on its own, the page quiet: the same piece under a new geometry count (the fake board never keeps it), so
+  // the app builds the fine piece (sliced) and the client cuts and sends light, full, fine; every long task from the
+  // trigger to the fine level's arrival
+  const nf = await levelCount('fine');
+  const sendAt = await ev(`(() => { const pv = window.__preview; pv._geometryRev++; pv._onGeometry(); return Math.round(performance.now()); })()`);
+  await levelAfter('fine', nf, 120);
   // the board's own pose: zoomed in, final -> the client cuts the zoom level (0.73)
   const nz = await levelCount('zoom');
   const zoomAt = await ev(`(() => { const B = window.__espBoard, rev = B.layouts.at(-1).rev; B.ws.reply({ t: 'event', rev, id: 'piece', kind: 'pose', ...${JSON.stringify(zoomPose)}, final: true }); return Math.round(performance.now()); })()`);
@@ -170,12 +190,19 @@ async function measure(name, zoomPose) {
   const KBs = 11 * 1024;
   const last = {};
   for (const m of meshes) last[m.level] = m;
-  const levels = Object.fromEntries(Object.entries(last).map(([lv, m]) => [lv, { triangles: m.nt, corners: m.nv, colours: m.palLength, rawBytes: m.bytes, wireBytes: m.wire, parts: m.parts, bluetoothSecondsAt11KBs: +(m.wire / KBs).toFixed(1), ...(m.view ? { view: m.view, win: m.win } : {}) }]));
+  const levels = Object.fromEntries(Object.entries(last).map(([lv, m]) => [lv, { triangles: m.nt, corners: m.nv, ix: m.ix, chunks: m.chunks, colours: m.palLength, rawBytes: m.bytes, wireBytes: m.wire, parts: m.parts, bluetoothSecondsAt11KBs: +(m.wire / KBs).toFixed(1), ...(m.view ? { view: m.view, win: m.win } : {}) }]));
   // the long tasks around the sends: the client's model() cuts all its levels before the light one goes (one task just
   // before light arrives); the zoom cut runs between the pose event and the zoom level
   const lights = meshes.filter((m) => m.level === 'light'), zoom = meshes.filter((m) => m.level === 'zoom').at(-1);
   const before = (at, from) => longTasks.filter((x) => x.at >= from && x.at + x.ms <= at + 5).sort((a, b) => b.ms - a.ms)[0] ?? null;
-  const clientTasks = { levelCutsBeforeEachLight: lights.map((m) => ({ lightAt: m.at, longestTaskBefore: before(m.at, m.at - 8000) })), zoomCut: zoom ? { poseAt: zoomAt, zoomAt: zoom.at, longestTask: before(zoom.at, zoomAt) } : null };
+  const fineAt = meshes.filter((m) => m.level === 'fine' && m.at > sendAt).at(0)?.at ?? null;
+  const within = (from, to) => longTasks.filter((x) => x.at >= from && x.at <= to);
+  const clientTasks = {
+    oneSend: { triggerAt: sendAt, fineArrivedAt: fineAt, tasksOver50ms: fineAt ? within(sendAt, fineAt) : null, longest: fineAt ? before(fineAt, sendAt) : null },
+    zoomCut: zoom ? { poseAt: zoomAt, zoomAt: zoom.at, tasksOver50ms: within(zoomAt, zoom.at), longest: before(zoom.at, zoomAt) } : null,
+    levelCutsBeforeEachLight: lights.map((m) => ({ lightAt: m.at, longestTaskBefore: before(m.at, m.at - 8000) })),
+    workers: await ev(`window.__workers`),
+  };
   const out = { case: name, timing: t, levels, levelsInOrder: meshes.map((m) => `${m.level} ${m.nt} @${m.at}`), clientTasks, longTasksOver50ms: longTasks.filter((x) => x.ms > 50) };
   writeFileSync(path.join(OUT, `levels_${name}.json`), JSON.stringify(out, null, 1));
   console.log(name, JSON.stringify({ clientTasks, preview: t.previewGeometry, drawn: t.drawn, fine: t.fine, client: t.clientMeshLevelOnFineInput, clientDrawn: t.clientMeshLevelOnDrawnPiece, heights: t.heightsStage, levels }));
@@ -191,6 +218,8 @@ async function drawLevels(name, pose, title) {
       const nv = L.nv, nt = L.nt, ix = L.ix, V = new Int16Array(nv * 3), Ti = new Uint32Array(nt * 3), FC = new Uint8Array(nt);
       for (let i = 0; i < nv * 3; i++) V[i] = dv.getInt16(i * 2, true);
       const t0 = nv * 6; for (let i = 0; i < nt * 3; i++) Ti[i] = ix === 2 ? dv.getUint16(t0 + i * 2, true) : dv.getUint32(t0 + i * 4, true);
+      // chunks (0.75, SPEC 4.9): each chunk's indices count from its own first corner
+      if (L.chunks) { let vb = 0, tb = 0; for (const [cv, ct] of L.chunks) { for (let i = tb * 3; i < (tb + ct) * 3; i++) Ti[i] += vb; vb += cv; tb += ct; } }
       const c0 = t0 + nt * 3 * ix; if (L.fc) for (let i = 0; i < nt; i++) FC[i] = raw[c0 + i];
       const pal = L.pal || [];
       const rgb565 = (c) => [((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31].map(Math.round);
@@ -256,14 +285,14 @@ const all = {};
 const ZOOM = { yaw: 0, pitch: 0, zoom: 3, x: 0, y: 0 };
 
 // 1. the default terrain
-await load({ fw: '0.73' });
+await load({ fw: '0.75' });
 console.log('link', await espOnLinked());
 await levelAfter('full', 0); await levelAfter('fine', 0, 20);
 all.default_terrain = await measure('default_terrain', ZOOM);
 await drawLevels('default_terrain', ZOOM, 'default terrain');
 
 // 2. a framed board with a painted Vector layer (template_1 + a coloured Shape Lattice)
-await load({ fw: '0.73' });
+await load({ fw: '0.75' });
 console.log('link (vector)', await espOnLinked());
 await levelAfter('full', 0);
 let n = await levelCount('full');
@@ -282,26 +311,53 @@ all.framed_vector.steps = [JSON.stringify(scen)];
 writeFileSync(path.join(OUT, 'levels_framed_vector.json'), JSON.stringify(all.framed_vector, null, 1));
 await drawLevels('framed_vector', ZV, 'framed board + painted Vector layer');
 
-// 3. a brick wall
-await load({ fw: '0.73' });
-console.log('link (bricks)', await espOnLinked());
-await levelAfter('full', 0);
-n = await levelCount('full');
-const steps = [];
-steps.push(await click('viewMode_2d', 3000));
-for (let i = 0; i < 30 && !(await ev('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
-steps.push(await click('editorLayerStackAddBtn', 600));
-steps.push(await click('editorLayerStackAdd_brick', 2500));
-steps.push(await click('brickTool_wall', 900));
-steps.push(await click('brickGenerate', 4000));
-steps.push(await click('editorApply', 4000));
-steps.push(await click('viewMode_3d', 3000));
-await ready();
-await levelAfter('full', n); await sleep(3000);
+// 3. a brick wall (the Brick layer's Wall tool)
+async function brickWall(cfg) {
+  await load(cfg);
+  console.log('link (bricks)', await espOnLinked());
+  await levelAfter('full', 0);
+  const n0 = await levelCount('full');
+  const steps = [];
+  steps.push(await click('viewMode_2d', 3000));
+  for (let i = 0; i < 30 && !(await ev('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
+  steps.push(await click('editorLayerStackAddBtn', 600));
+  steps.push(await click('editorLayerStackAdd_brick', 2500));
+  steps.push(await click('brickTool_wall', 900));
+  steps.push(await click('brickGenerate', 4000));
+  steps.push(await click('editorApply', 4000));
+  steps.push(await click('viewMode_3d', 3000));
+  await ready();
+  await levelAfter('full', n0); await sleep(3000);
+  return steps;
+}
+let steps = await brickWall({ fw: '0.75' });
 all.brick_wall = await measure('brick_wall', ZOOM);
 all.brick_wall.steps = steps;
 writeFileSync(path.join(OUT, 'levels_brick_wall.json'), JSON.stringify(all.brick_wall, null, 1));
 await drawLevels('brick_wall', ZOOM, 'brick wall');
+
+// 4. the same brick wall where no Worker can start: the client cuts on the page (its fallback): the stall it costs
+steps = await brickWall({ fw: '0.75', noWorker: true });
+all.brick_wall_no_worker = await measure('brick_wall_no_worker', ZOOM);
+all.brick_wall_no_worker.steps = steps;
+writeFileSync(path.join(OUT, 'levels_brick_wall_no_worker.json'), JSON.stringify(all.brick_wall_no_worker, null, 1));
+
+// 5. a blob: Worker from a file:// page (as Fusion's palette loads bspline_gen_palette.html: file:///...?host=fusion), in
+// this Chrome: does it start and answer? (Fusion's own QtWebEngine is not run here)
+await send('Page.navigate', { url: 'file:///' + path.join(REPO, 'bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html').replace(/\\/g, '/') + '?host=fusion' });
+await sleep(2500);
+const fileWorker = await ev(`(async () => {
+  const out = { origin: location.origin, href: location.href.split('?')[0].slice(0, 12) };
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob(['onmessage = (e) => postMessage(e.data * 2)'], { type: 'text/javascript' })));
+    out.answer = await new Promise((r) => { w.onmessage = (e) => r(e.data); w.onerror = (e) => r('error: ' + (e.message || 'worker error')); w.postMessage(21); setTimeout(() => r('no answer in 3 s'), 3000); });
+    w.terminate();
+  } catch (e) { out.answer = 'threw: ' + e.message; }
+  out.csp = [...document.querySelectorAll('meta[http-equiv]')].map((m) => m.httpEquiv + ': ' + m.content);
+  return out;
+})()`);
+console.log('file:// blob worker', JSON.stringify(fileWorker));
+writeFileSync(path.join(OUT, 'worker_check.json'), JSON.stringify({ httpPage: Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.clientTasks.workers])), filePage: fileWorker }, null, 1));
 
 writeFileSync(path.join(OUT, 'timing.json'), JSON.stringify(Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.timing])), null, 1));
 console.log('errors', pageErrors.slice(0, 5));

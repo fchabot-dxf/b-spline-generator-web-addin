@@ -4,7 +4,7 @@
   "drawn": {
    "triangles": 128540,
    "colours": 47,
-   "ms": 94,
+   "ms": 70,
    "keyMs": 2.3,
    "closed": false
   },
@@ -13,53 +13,53 @@
    "colours": 68,
    "faceColor": 399998,
    "closed": false,
-   "atOnceMs": 466,
+   "atOnceMs": 365,
    "atOnceSame": true,
-   "slices": 81,
-   "longestSliceMs": 36.5,
-   "sumSlicesMs": 806,
-   "keyMs": 13.4,
+   "slices": 61,
+   "longestSliceMs": 16.5,
+   "sumSlicesMs": 551,
+   "keyMs": 6.2,
    "key": "c1.227998.1199994.e76b83ab629319bc",
    "inputMB": 7.57
   },
   "clientMeshLevelOnFineInput": {
    "light": {
     "triangles": 4953,
-    "ms": 784
+    "ms": 232
    },
    "full": {
-    "triangles": 99844,
-    "ms": 1210
+    "triangles": 97801,
+    "ms": 363
    },
    "fine": {
-    "triangles": 149774,
-    "ms": 1257
+    "triangles": 148896,
+    "ms": 433
    }
   },
   "clientMeshLevelOnDrawnPiece": {
    "light": {
-    "triangles": 4871,
-    "ms": 308
+    "triangles": 4526,
+    "ms": 92
    },
    "full": {
-    "triangles": 99697,
-    "ms": 420
+    "triangles": 53,
+    "ms": 245
    },
    "fine": {
     "triangles": 128030,
-    "ms": 61
+    "ms": 85
    }
   },
   "heightsStage": {
    "grid": {
     "nx": 141,
     "nz": 181,
-    "ms": 30
+    "ms": 36
    },
    "twiceDensity": {
     "nx": 281,
     "nz": 361,
-    "ms": 30
+    "ms": 24
    }
   },
   "previewMeshTriangles": 83276,
@@ -84,38 +84,46 @@
   "light": {
    "triangles": 4953,
    "corners": 1717,
+   "ix": 2,
+   "chunks": 0,
    "colours": 68,
    "rawBytes": 44973,
    "wireBytes": 60511,
    "parts": 1,
    "bluetoothSecondsAt11KBs": 5.4
   },
-  "full": {
-   "triangles": 99844,
-   "corners": 46078,
-   "colours": 68,
-   "rawBytes": 975376,
-   "wireBytes": 1302230,
-   "parts": 20,
-   "bluetoothSecondsAt11KBs": 115.6
-  },
   "fine": {
-   "triangles": 149774,
-   "corners": 69330,
+   "triangles": 148896,
+   "corners": 68886,
+   "ix": 2,
+   "chunks": 2,
    "colours": 68,
-   "rawBytes": 2363042,
-   "wireBytes": 3154249,
-   "parts": 49,
-   "bluetoothSecondsAt11KBs": 280
+   "rawBytes": 1455588,
+   "wireBytes": 1943169,
+   "parts": 30,
+   "bluetoothSecondsAt11KBs": 172.5
+  },
+  "full": {
+   "triangles": 97801,
+   "corners": 45380,
+   "ix": 2,
+   "chunks": 0,
+   "colours": 68,
+   "rawBytes": 956887,
+   "wireBytes": 1277578,
+   "parts": 20,
+   "bluetoothSecondsAt11KBs": 113.4
   },
   "zoom": {
-   "triangles": 59702,
-   "corners": 30501,
+   "triangles": 56350,
+   "corners": 28681,
+   "ix": 2,
+   "chunks": 0,
    "colours": 68,
-   "rawBytes": 600920,
-   "wireBytes": 802606,
-   "parts": 13,
-   "bluetoothSecondsAt11KBs": 71.3,
+   "rawBytes": 566536,
+   "wireBytes": 756700,
+   "parts": 12,
+   "bluetoothSecondsAt11KBs": 67.2,
    "view": {
     "yaw": 0,
     "pitch": 0,
@@ -132,80 +140,85 @@
   }
  },
  "levelsInOrder": [
-  "light 4946 @4989",
-  "full 99591 @5019",
-  "fine 127606 @5082",
-  "light 4953 @22950",
-  "full 99844 @22979",
-  "fine 149774 @23032",
-  "zoom 59702 @33685"
+  "light 4946 @4377",
+  "fine 127606 @4718",
+  "light 4953 @100480",
+  "full 97801 @100884",
+  "fine 148896 @101332",
+  "light 4953 @113796",
+  "full 97801 @114147",
+  "fine 148896 @114525",
+  "zoom 56350 @116621"
  ],
  "clientTasks": {
+  "oneSend": {
+   "triggerAt": 112571,
+   "fineArrivedAt": 114525,
+   "tasksOver50ms": [],
+   "longest": null
+  },
+  "zoomCut": {
+   "poseAt": 116123,
+   "zoomAt": 116621,
+   "tasksOver50ms": [],
+   "longest": null
+  },
   "levelCutsBeforeEachLight": [
    {
-    "lightAt": 4989,
+    "lightAt": 4377,
     "longestTaskBefore": {
-     "at": 4318,
-     "ms": 671
+     "at": 554,
+     "ms": 86
     }
    },
    {
-    "lightAt": 22950,
+    "lightAt": 100480,
     "longestTaskBefore": {
-     "at": 19847,
-     "ms": 3103
+     "at": 98926,
+     "ms": 112
     }
+   },
+   {
+    "lightAt": 113796,
+    "longestTaskBefore": null
    }
   ],
-  "zoomCut": {
-   "poseAt": 32890,
-   "zoomAt": 33685,
-   "longestTask": {
-    "at": 33302,
-    "ms": 382
+  "workers": [
+   {
+    "scheme": "blob",
+    "errors": [],
+    "answers": 10
    }
-  }
+  ]
  },
  "longTasksOver50ms": [
   {
-   "at": 35,
-   "ms": 78
-  },
-  {
-   "at": 548,
-   "ms": 89
-  },
-  {
-   "at": 4318,
-   "ms": 671
-  },
-  {
-   "at": 5025,
-   "ms": 56
-  },
-  {
-   "at": 7033,
-   "ms": 112
-  },
-  {
-   "at": 10627,
+   "at": 52,
    "ms": 83
   },
   {
-   "at": 14149,
-   "ms": 62
+   "at": 554,
+   "ms": 86
   },
   {
-   "at": 18562,
-   "ms": 100
+   "at": 87513,
+   "ms": 111
   },
   {
-   "at": 19847,
-   "ms": 3103
+   "at": 91114,
+   "ms": 51
   },
   {
-   "at": 33302,
-   "ms": 382
+   "at": 94613,
+   "ms": 52
+  },
+  {
+   "at": 98926,
+   "ms": 112
+  },
+  {
+   "at": 99081,
+   "ms": 112
   }
  ],
  "steps": [
