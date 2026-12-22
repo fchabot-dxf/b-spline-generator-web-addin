@@ -35,6 +35,10 @@
 
 import { handlePageViews } from './pageviews-route.js';
 import { handleBus } from './bus-route.js';
+import { handlePanel, PanelHub } from './panel-route.js';
+
+// The ESP Panel cloud link's Durable Object (panel-route.js): exported for the PANEL_HUB binding.
+export { PanelHub };
 import { readBoundedBody } from './body.js';
 import { checkEditGate, isGateKey } from './edit-gate.js';
 import { INDEX_KEY, defineIndex, listItems, indexUpsert, indexRemove, rememberIfMissing } from './presets-index.js';
@@ -66,6 +70,10 @@ export default {
 
     // Appreciation Arts Plastiques: commits straight to GitHub (separate auth).
     const url = new URL(request.url);
+
+    // ESP Panel cloud link (/panel/...): boards and apps meet in the PanelHub object. null for other URLs.
+    const panel = await handlePanel(request, env, url);
+    if (panel) return panel;
     if (url.pathname.startsWith('/appreciation-arts-plastiques/')) {
       return handleArt(request, env, method, url);
     }

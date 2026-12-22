@@ -39,3 +39,12 @@ migrations_dir = "migrations"
 binding = "BUS_DATA"
 id = "22def93dd78e4442b5cff16279d97e2b"
 
+# ESP Panel cloud link (esp32-lab): boards and apps meet in one PanelHub object (src/panel-route.js).
+# SQLite-backed: the class kind the free plan allows.
+[[durable_objects.bindings]]
+name = "PANEL_HUB"
+class_name = "PanelHub"
+
+[[migrations]]
+tag = "panel-v1"
+new_sqlite_classes = ["PanelHub"]
