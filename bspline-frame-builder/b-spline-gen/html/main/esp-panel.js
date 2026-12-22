@@ -112,8 +112,8 @@ export const ESP_HEADER_CONNECT = Object.freeze({
 });
 /** Session key: an alternate is set (main/esp-panel-content.js ESP_PANEL_ALT_KEY): the swap's button, menu row and keys. */
 export const ESP_SWAP_ON = 'esp.swap.on';
-/** The header's SWAP button, declared (owner 2026-12-21: flip the board between two layouts quickly): made after the
- *  connect button's slot (before Settings) while the session runs, SHOWN only while the board is linked AND an alternate
+/** The header's SWAP button, declared (owner 2026-12-21: flip the board between two layouts quickly): made just before
+ *  the connect button's slot (which stays right before Settings) while the session runs, SHOWN only while the board is linked AND an alternate
  *  is set; a tap = the swap (session.swap: exactly what that mode's tile does, or the set the last swap left). A header
  *  icon button like its neighbours (.cad-nav-btn: 32 px, 36 on a phone), icon only everywhere: `label` is its
  *  accessible name.
@@ -125,7 +125,7 @@ export const ESP_SWAP_ON = 'esp.swap.on';
  *  there could only have said "Board" (a tap: Disconnect, which Settings keeps); the link dropping brings it back. */
 export const ESP_HEADER_SWAP = Object.freeze({
   id: 'espHeaderSwap',
-  before: 'settings-btn',
+  before: ESP_HEADER_CONNECT.id, // the connect slot: the order is [swap][connect][Settings]
   icon: 'esp-swap', // core/icons.js UI_ICONS (Lucide arrow-left-right)
   label: 'Swap board layout',
   title: 'Swap the board\'s layout: main <-> alternate (Settings > ESP panel)',
@@ -311,8 +311,8 @@ function mountHeaderConnect(link, doc, win) {
   return { remove() { mql?.removeEventListener?.('change', make); bodyObs?.disconnect(); button.remove(); slot.remove(); } };
 }
 
-/** The header's swap button (ESP_HEADER_SWAP): before Settings (so after the connect button's slot), hidden until
- *  show(true); null when the page has no header. */
+/** The header's swap button (ESP_HEADER_SWAP): just before the connect button's slot, hidden until show(true); null
+ *  when the page has no header (or no connect slot). */
 function mountHeaderSwap(doc, onTap) {
   const before = doc.getElementById(ESP_HEADER_SWAP.before);
   if (!before?.parentElement) return null;
@@ -328,7 +328,7 @@ function mountHeaderSwap(doc, onTap) {
   b.addEventListener('click', onTap);
   before.parentElement.insertBefore(b, before);
   // the connect button's slot says the swap shows (ESP_HEADER_SWAP.takesConnect: its CSS, where the slot is icon-only)
-  const slot = () => (ESP_HEADER_SWAP.takesConnect ? doc.getElementById(ESP_HEADER_CONNECT.id) : null);
+  const slot = () => (ESP_HEADER_SWAP.takesConnect ? before : null);
   return {
     el: b,
     show(on) { b.style.display = on ? '' : 'none'; slot()?.toggleAttribute(ESP_HEADER_SWAP.slotAttr, !!on); },

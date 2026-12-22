@@ -225,7 +225,7 @@ describe('the swap: main <-> alternate, exactly as that mode\'s tile, and back e
 });
 
 describe('the header\'s swap button (ESP_HEADER_SWAP): beside the connect button, only while linked with an alternate', () => {
-  it('a Lucide icon (arrow-left-right), after the connect slot and before Settings, a header icon button', async () => {
+  it('a Lucide icon (arrow-left-right), just before the connect slot (which stays right before Settings), a header icon button', async () => {
     await start();
     expect(UI_ICONS[ESP_HEADER_SWAP.icon]).toEqual({ lucide: 'arrow-left-right' });
     expect(LUCIDE_SVG['arrow-left-right']).toBeTruthy();
@@ -234,8 +234,8 @@ describe('the header\'s swap button (ESP_HEADER_SWAP): beside the connect button
     expect(b.classList.contains('cad-nav-btn')).toBe(true);
     expect(b.getAttribute('aria-label')).toBe(ESP_HEADER_SWAP.label);
     expect(b.querySelector('svg.lucide-arrow-left-right')).toBeTruthy();
-    expect(b.previousElementSibling.id).toBe('espHeaderConnect');
-    expect(b.nextElementSibling.id).toBe('settings-btn');
+    expect(b.nextElementSibling.id).toBe('espHeaderConnect');
+    expect(b.nextElementSibling.nextElementSibling.id).toBe('settings-btn');
   });
 
   it('not linked + an alternate: hidden; linked, no alternate: hidden; linked + an alternate: shown, a tap swaps; None: hidden again; ESP off: gone', async () => {
@@ -249,7 +249,7 @@ describe('the header\'s swap button (ESP_HEADER_SWAP): beside the connect button
     // where the connect button is icon-only (a phone, the Fusion palette) the swap takes its place: the slot says so (CSS)
     expect(ESP_HEADER_SWAP.takesConnect).toBe(true);
     expect($('espHeaderConnect').hasAttribute(ESP_HEADER_SWAP.slotAttr)).toBe(true);
-    expect(HTML).toMatch(/\.esp-header-connect\[data-icon-only\]\[data-swap\] > \* \{ display: none !important; \}/);
+    expect(HTML).toMatch(/\.esp-header-connect\[data-icon-only\]\[data-swap\] > \* \{ display: none; \}/);
     swapBtn().click();
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('canvas');

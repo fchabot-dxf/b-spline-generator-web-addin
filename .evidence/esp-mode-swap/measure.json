@@ -298,17 +298,17 @@
      "h": 32
     },
     {
-     "id": "esp-connect-button",
+     "id": "espHeaderSwap",
      "x": 1006,
      "y": 2,
-     "w": 106,
+     "w": 42,
      "h": 32
     },
     {
-     "id": "espHeaderSwap",
-     "x": 1120,
+     "id": "esp-connect-button",
+     "x": 1056,
      "y": 2,
-     "w": 42,
+     "w": 106,
      "h": 32
     },
     {
@@ -320,7 +320,7 @@
     }
    ],
    "swap": {
-    "x": 1120,
+    "x": 1006,
     "y": 2,
     "w": 42,
     "h": 32,
@@ -420,17 +420,17 @@
      "h": 32
     },
     {
-     "id": "esp-connect-button",
+     "id": "espHeaderSwap",
      "x": 1006,
      "y": 2,
-     "w": 106,
+     "w": 42,
      "h": 32
     },
     {
-     "id": "espHeaderSwap",
-     "x": 1120,
+     "id": "esp-connect-button",
+     "x": 1056,
      "y": 2,
-     "w": 42,
+     "w": 106,
      "h": 32
     },
     {
@@ -442,7 +442,7 @@
     }
    ],
    "swap": {
-    "x": 1120,
+    "x": 1006,
     "y": 2,
     "w": 42,
     "h": 32,
@@ -517,17 +517,17 @@
      "h": 32
     },
     {
-     "id": "esp-connect-button",
+     "id": "espHeaderSwap",
      "x": 1006,
      "y": 2,
-     "w": 106,
+     "w": 42,
      "h": 32
     },
     {
-     "id": "espHeaderSwap",
-     "x": 1120,
+     "id": "esp-connect-button",
+     "x": 1056,
      "y": 2,
-     "w": 42,
+     "w": 106,
      "h": 32
     },
     {
@@ -539,7 +539,7 @@
     }
    ],
    "swap": {
-    "x": 1120,
+    "x": 1006,
     "y": 2,
     "w": 42,
     "h": 32,
