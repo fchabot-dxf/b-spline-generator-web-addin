@@ -470,3 +470,22 @@ describe('carry-over: settings saved before the shared tab open in it the same (
     expect(src).not.toMatch(/boardSettings`|\.boardSettings'|espPanel\.\$\{/);
   });
 });
+
+describe('a page is never gone from both the app and the board: an off-the-app box hides its type only while the type is on the board', () => {
+  it('3D preview, back to Layers, Swap with Canvas, the swap: the 3D view stays in the app (Canvas does not put it on the board), the header keeps its Board and swap buttons; back on 3D preview it leaves again', async () => {
+    const { s } = await start({ link: true });
+    const viewHidden = () => /\bview\b/.test(document.querySelector('.cad-main-content')?.getAttribute(HIDDEN) ?? '');
+    tile('preview').click(); await tick(CHANGE_WAIT);
+    expect(viewHidden(), '3D preview: the view on the board only').toBe(true);
+    tile('layers').click(); await tick(CHANGE_WAIT);
+    expect(viewHidden(), 'Layers').toBe(false);
+    await pickAlt('canvas');
+    swapBtn().click(); await tick(CHANGE_WAIT);
+    expect(s.content.board).toEqual(['canvas']);
+    expect({ swap: swapShown(), board: !!document.querySelector('#espHeaderConnect .esp-connect-button') }, 'the header\'s swap and Board buttons').toEqual({ swap: true, board: true });
+    expect(viewHidden(), 'Canvas (the swap): the 3D view, not on the board, stays in the app').toBe(false);
+    swapBtn().click(); await tick(CHANGE_WAIT); // back to Layers
+    tile('preview').click(); await tick(CHANGE_WAIT);
+    expect(viewHidden(), '3D preview again: the view leaves the app as the user set it').toBe(true);
+  });
+});

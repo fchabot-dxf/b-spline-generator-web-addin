@@ -986,7 +986,16 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** The role's pages: its `shows`; the content types' role: every page of each type on the board (its tabs are all there). */
   const rolePages = () => (mode === 'types' ? typesNow().flatMap((id) => ESP_CONTENT_TYPES.find((t) => t.id === id).pages)
     : (ESP_PANEL_ROLES.find((r) => r.id === mode)?.shows ?? [])).map(hidePage);
-  const showingNow = () => [...rolePages(), ...(VIEW_PAGES[view]?.() ?? [])];
+  /** A hide page's content type (ESP_CONTENT_TYPES `pages`; a sidebar section is Panels'); null: none. */
+  const typeOfPage = (page) => (page === 'section' ? 'panels' : ESP_CONTENT_TYPES.find((t) => t.pages.includes(page))?.id ?? null);
+  /** The pages the board shows now, as the hide reads them: a page hides in the app ONLY while its type is on the board in
+   *  the mode or swap in force (advisor 2026-12-22: a page is never gone from both). The board's own fallback is not its
+   *  type: the Canvas role shows the 3D preview while the editor is closed (view 'preview'), and the 3D view's box, set by
+   *  3D preview earlier, kept the view out of the app. The stored boxes stay as they are: back on 3D preview, it leaves again. */
+  const showingNow = () => {
+    const on = boardTypesNow();
+    return [...rolePages(), ...(VIEW_PAGES[view]?.() ?? [])].filter((p) => { const t = typeOfPage(p.page); return !t || on.includes(t); });
+  };
   let hiddenWas = new Set(); // the pages hidden in the app now: a page that goes hidden raises its `trigger` once
   function syncHide() {
     if (!link) return;
