@@ -431,7 +431,6 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let tab = null;           // the shared ESP tab (link.boardSettings), mounted in Settings' box (or none: its state alone, for the Board menu)
   let tabHost = null;       // where it is mounted
   let tabWas = null;        // the boxes the tab shows ({ board, offSite, partOff }), as last set or told
-  let tabKeys = null;       // the BOOT / PWR choices the tab last told (JSON), to draw its views again on a pick (onTab)
   let fromTab = 0;          // > 0 while the tab's change is written into our settings (nothing handed back meanwhile)
   let mounting = false;     // the tab's first onChange (its stored state, before ours is handed to it): not ours to write
   let changed = null;       // the client's "look again" (set by its subscribe)
@@ -1101,12 +1100,6 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   function onTab(s) {
     syncSwap();
     link.update?.(); // the menu's Swap row comes and goes with the alternate
-    // STOPGAP (esp32-lab 3705a71): the client redraws every view of the tab's state on a mode / box / Swap-with change,
-    // not on a BOOT / PWR pick -- the tab in Settings kept showing the old choice after a pick in the Board menu, and
-    // the reverse. tab.set({}) changes nothing and draws every view (the client's own redraw); reported to the ESP session.
-    const keys = JSON.stringify(s.keys ?? null), keysMoved = tabKeys !== null && keys !== tabKeys;
-    tabKeys = keys;
-    if (keysMoved && tab && !mounting) tab.set({}); // set() tells no onChange: no loop
     if (mounting) return;
     const was = tabWas;
     tabWas = { board: [...s.board], offSite: [...s.offSite], partOff: [...(s.partOff ?? [])] };

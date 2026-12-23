@@ -277,6 +277,8 @@ describe('the header and Settings show the same link state; Settings keeps the f
     await start();
     expect(ctlButtons()).toEqual(['Connect', 'Connect (Bluetooth)']);
     expect(head().querySelectorAll('button').length).toBe(1);
+    headBtn().click();                                         // the Board menu: the client's own short words (esp32-lab de47270 menuLabels; we pass none)
+    expect(menuActs()).toEqual(['Connect', 'Bluetooth']);
   });
 
   it('the Bluetooth note no longer promises a reconnect by itself (measured on Chrome 159: only with the "Experimental Web Platform features" flag)', async () => {
