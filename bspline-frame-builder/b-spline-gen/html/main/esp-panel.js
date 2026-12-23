@@ -157,20 +157,18 @@ function openMoreSettings(doc) {
  *  is set; a tap = the swap (session.swap: exactly what that mode's tile does, or the set the last swap left). A header
  *  icon button like its neighbours (.cad-nav-btn: 32 px, 36 on a phone), icon only everywhere: `label` is its
  *  accessible name.
- *  `takesConnect`: where the connect button is icon-only (ESP_HEADER_CONNECT.iconOnly: a portrait phone, the Fusion
- *  palette -- the header short of room), the swap button TAKES the connect button's place while it shows (the slot
- *  carries `slotAttr`; bspline_gen_palette.html .esp-header-connect hides the client's button then and puts its linked
- *  dot on the swap button). Measured 2026-12-21 at 390 px: an eighth 36 px button beside it left the project name 0 px
- *  wide (the header's rule: it yields, but stays readable). The swap shows only while linked, so the connect button
- *  there could only have said "Board" (a tap: Disconnect, which Settings keeps); the link dropping brings it back. */
+ *  `iconOnlyHides`: where the connect button is icon-only (ESP_HEADER_CONNECT.iconOnly: a portrait phone, the Fusion
+ *  palette -- the header short of room) there is NO header swap button: the Board button stays, and the swap is the Board
+ *  menu's own action (and BOOT). Owner 2026-12-23 "B" (asked: A both buttons, B Swap moves into the Board menu): an eighth
+ *  36 px button left the project name 0 px wide at 390 px (measured 2026-12-21), and the swap taking the Board button's
+ *  place (the 12-21 rule) hid the Board menu while it showed. Wider headers keep both. */
 export const ESP_HEADER_SWAP = Object.freeze({
   id: 'espHeaderSwap',
   before: ESP_HEADER_CONNECT.id, // the connect slot: the order is [swap][connect][Settings]
   icon: 'esp-swap', // core/icons.js UI_ICONS (Lucide arrow-left-right)
   label: 'Swap board layout',
   title: 'Swap the board\'s layout: main <-> alternate (Settings > ESP panel)',
-  takesConnect: true,
-  slotAttr: 'data-swap',
+  iconOnlyHides: true,
 });
 /** The client's toast kinds (esp32-lab 7a1ed27: 'ok' a connect or a take, 'info' another app took the board, 'warn') ->
  *  core/toast.js types: losing the board is worth the orange one. */
@@ -354,6 +352,7 @@ function watchScreen(doc, win) {
   return {
     phone: () => !!mql?.matches,
     fusion: () => !!doc.body?.classList.contains(bodyClass),
+    iconOnly() { return this.phone() || this.fusion(); }, // ESP_HEADER_CONNECT.iconOnly: either one
     on(fn) { fns.add(fn); return () => fns.delete(fn); },
     remove() { fns.clear(); mql?.removeEventListener?.('change', changed); bodyObs?.disconnect(); },
   };
@@ -371,7 +370,7 @@ function mountHeaderConnect(link, doc, screen) {
   slot.id = ESP_HEADER_CONNECT.id;
   slot.className = 'esp-header-connect';
   before.parentElement.insertBefore(slot, before);
-  const iconOnly = () => screen.phone() || screen.fusion();
+  const iconOnly = () => screen.iconOnly();
   let button = null;
   let made = null;
   const make = () => {
@@ -387,9 +386,10 @@ function mountHeaderConnect(link, doc, screen) {
   return { remove() { off(); button.remove(); slot.remove(); } };
 }
 
-/** The header's swap button (ESP_HEADER_SWAP): just before the connect button's slot, hidden until show(true); null
- *  when the page has no header (or no connect slot). */
-function mountHeaderSwap(doc, onTap) {
+/** The header's swap button (ESP_HEADER_SWAP): just before the connect button's slot, hidden until show(true) -- and
+ *  hidden where the connect button is icon-only (`iconOnlyHides`, read from `screen`, again when it changes); null when
+ *  the page has no header (or no connect slot). */
+function mountHeaderSwap(doc, onTap, screen) {
   const before = doc.getElementById(ESP_HEADER_SWAP.before);
   if (!before?.parentElement) return null;
   doc.getElementById(ESP_HEADER_SWAP.id)?.remove();
@@ -403,12 +403,13 @@ function mountHeaderSwap(doc, onTap) {
   b.style.display = 'none'; // .cad-nav-btn's display: flex beats [hidden]: the header's own way (main.js hides the add-in's so)
   b.addEventListener('click', onTap);
   before.parentElement.insertBefore(b, before);
-  // the connect button's slot says the swap shows (ESP_HEADER_SWAP.takesConnect: its CSS, where the slot is icon-only)
-  const slot = () => (ESP_HEADER_SWAP.takesConnect ? before : null);
+  let wanted = false;
+  const apply = () => { b.style.display = wanted && !(ESP_HEADER_SWAP.iconOnlyHides && screen.iconOnly()) ? '' : 'none'; };
+  const off = screen.on(apply);
   return {
     el: b,
-    show(on) { b.style.display = on ? '' : 'none'; slot()?.toggleAttribute(ESP_HEADER_SWAP.slotAttr, !!on); },
-    remove() { slot()?.removeAttribute(ESP_HEADER_SWAP.slotAttr); b.remove(); },
+    show(on) { wanted = !!on; apply(); },
+    remove() { off(); b.remove(); },
   };
 }
 
@@ -1262,7 +1263,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   settings = container ? renderEspPanelSettings(container, session) : null;
   if (!tab) mountTab(null); // no Settings box: the tab's state all the same (its keys, the swap, the Board menu's settings), no tab drawn (esp32-lab 4ec9221)
   headerConnect = mountHeaderConnect(link, doc, screen);
-  headerSwap = mountHeaderSwap(doc, () => session.swap());
+  headerSwap = mountHeaderSwap(doc, () => session.swap(), screen);
   syncSwap();
   applyRole();
   Promise.resolve(link.autoConnect?.()).catch((e) => console.warn('[esp-panel] autoConnect', e));

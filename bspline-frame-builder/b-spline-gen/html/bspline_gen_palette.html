@@ -343,15 +343,6 @@
     .esp-header-connect[data-icon-only] .esp-connect-button { position: relative; width: var(--cad-navbar-touch, 32px); min-width: 0; padding: 0; }
     .esp-header-connect[data-icon-only] .esp-connect-icon svg { width: 18px; height: 18px; }
     .esp-header-connect[data-icon-only] .esp-connect-dot { position: absolute; right: 5px; bottom: 5px; box-shadow: 0 0 0 1.5px #fff; }
-    /* The header's swap button (main/esp-panel.js ESP_HEADER_SWAP, shown only while linked with an alternate set) takes the
-       icon-only connect button's place (`takesConnect`: the slot's data-swap): the client's button leaves, and the linked
-       dot moves onto the swap button, at the same corner. Wider headers keep both. */
-    .esp-header-connect[data-icon-only][data-swap] > * { display: none; } /* the client's look is :where() rules: a plain rule wins */
-    #espHeaderSwap { position: relative; }
-    #espHeaderSwap:has(+ .esp-header-connect[data-icon-only][data-swap])::after { /* the swap sits just before the slot */
-      content: ''; position: absolute; right: 5px; bottom: 5px; width: 7px; height: 7px; border-radius: 50%; /* the small button's dot */
-      background: #2ecc71; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; /* the client's linked colour (espPanel.js --esp-ok) */
-    }
     /* Settings > Connect ESP panel: the client's full connect control (link.connectControl, its .esp-connect classes)
        in the app's own look -- the Settings buttons' (.cad-btn .cad-btn-secondary), 28 px touch targets. */
     /* Settings > ESP panel: the SHARED ESP TAB (#espBoardSettings) and the header button's BOARD MENU (.esp-menu: the client's

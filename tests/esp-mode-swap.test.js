@@ -282,14 +282,9 @@ describe('the header\'s swap button (ESP_HEADER_SWAP): beside the connect button
     localStorage.setItem(ESP_TAB_STORE_KEY, JSON.stringify({ alt: 'canvas' }));
     const { s } = await start();
     expect(swapShown()).toBe(false);
-    expect($('espHeaderConnect').hasAttribute(ESP_HEADER_SWAP.slotAttr)).toBe(false);
     s.connectWifi();
     await linked(s);
     expect(swapShown()).toBe(true);
-    // where the connect button is icon-only (a phone, the Fusion palette) the swap takes its place: the slot says so (CSS)
-    expect(ESP_HEADER_SWAP.takesConnect).toBe(true);
-    expect($('espHeaderConnect').hasAttribute(ESP_HEADER_SWAP.slotAttr)).toBe(true);
-    expect(HTML).toMatch(/\.esp-header-connect\[data-icon-only\]\[data-swap\] > \* \{ display: none; \}/);
     swapBtn().click();
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('canvas');
@@ -300,9 +295,37 @@ describe('the header\'s swap button (ESP_HEADER_SWAP): beside the connect button
     expect(modeNow()).toBe('layers');
     await pickAlt('none');
     expect(swapShown()).toBe(false);
-    expect($('espHeaderConnect').hasAttribute(ESP_HEADER_SWAP.slotAttr)).toBe(false); // the connect button back
     stopEspPanel();
     expect(swapBtn()).toBeNull();
+  });
+
+  it('icon-only header (the Fusion palette; owner 2026-12-23 B): no swap button, the Board button stays; back to a wide header: both', async () => {
+    localStorage.setItem(ESP_TAB_STORE_KEY, JSON.stringify({ alt: 'canvas' }));
+    const { s } = await start();
+    s.connectWifi();
+    await linked(s);
+    const board = () => document.querySelector('#espHeaderConnect .esp-connect-button');
+    expect({ swap: swapShown(), board: !!board() }, 'a wide header').toEqual({ swap: true, board: true });
+    document.body.classList.add('fusion-mode');
+    await tick(0);
+    expect({ swap: swapShown(), board: !!board(), iconOnly: $('espHeaderConnect').hasAttribute('data-icon-only') }, 'the Fusion palette')
+      .toEqual({ swap: false, board: true, iconOnly: true });
+    expect(HTML, 'no CSS hides the Board button for the swap any more').not.toMatch(/data-swap/);
+    // the swap there is the Board menu's own button (esp32-lab e990493): a tap swaps, the menu stays open, a second swaps back
+    board().click();
+    const menuSwap = () => document.querySelector('.esp-menu .esp-settings-swap');
+    expect(menuSwap(), 'the Board menu\'s Swap button').toBeTruthy();
+    expect(menuSwap().textContent).toMatch(/^Swap to /);
+    menuSwap().click();
+    await tick(CHANGE_WAIT);
+    expect({ mode: modeNow(), menuOpen: !!document.querySelector('.esp-menu'), label: menuSwap()?.textContent }).toEqual({ mode: 'canvas', menuOpen: true, label: 'Swap back' });
+    menuSwap().click();
+    await tick(CHANGE_WAIT);
+    expect(modeNow()).toBe('layers');
+    board().click(); // close the menu
+    document.body.classList.remove('fusion-mode');
+    await tick(0);
+    expect({ swap: swapShown(), board: !!board() }, 'wide again').toEqual({ swap: true, board: true });
   });
 
   it('linked without an alternate: hidden; the link going away hides it', async () => {
