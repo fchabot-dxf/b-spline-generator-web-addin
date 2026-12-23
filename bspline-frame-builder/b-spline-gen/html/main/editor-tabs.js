@@ -28,12 +28,16 @@ export const SHARED_ART_TOOLS = Object.freeze(['toolSelect', 'toolCut', 'toolEra
 export const EDITOR_TABS = [
   // `undo`: the stack the editor's Undo / Redo (buttons and Ctrl+Z) act on in this tab -- a main/frame-panel.js
   // EDITOR_UNDO_STACKS key; absent = the editor's own (the artwork) stack
-  { id: 'frame', clears: 'frame', label: FRAME_LABELS.wood, buttonId: 'editorTabFrame', panelId: 'editorFramePanel', toolbarId: 'editorToolbarFrame',
+  { id: 'frame', clears: 'frame', label: FRAME_LABELS.wood, buttonId: 'editorTabFrame', panelId: 'editorFramePanel',
     modes: ['select'], undo: 'frame' },
   // Redesign phase 2 (Fred): the Artwork tab is DRAW, and the lattices have their own top-level LATTICE tab. Both edit
-  // the same drawing: they share the art panel and its tool row (panelId / toolbarId), and `artTabs` says which of
-  // main/art-tabs.js ART_TABS each shows. The ids stay (editorTabArtwork, 'artwork'): the matrix, saved state, tests.
-  { id: 'artwork', clears: 'artwork', label: 'Vector', buttonId: 'editorTabArtwork', panelId: 'editorLayersPanel', toolbarId: 'editorToolbarArtwork',
+  // the same drawing: they share the art panel and its tool row (panelId; the tool row is main/editor-tool-bar.js
+  // TOOL_BAR_TOOLS'), and `artTabs` says which of main/art-tabs.js ART_TABS each shows. The ids stay (editorTabArtwork,
+  // 'artwork'): the matrix, saved state, tests.
+  // THE TOOLS (owner 2026-12-23, "every tool goes in the top bar"): no tab owns a tool row here any more (the former
+  // `toolbarId` / `toolRowId`): the top bar declares where each tab's tool buttons are (main/editor-tool-bar.js TOOL_BAR_TOOLS)
+  // and shows the active tab's. `tools`: the buttons a shared row shows for this tab.
+  { id: 'artwork', clears: 'artwork', label: 'Vector', buttonId: 'editorTabArtwork', panelId: 'editorLayersPanel',
     modes: ['select', 'node', 'text', 'draw', 'line', 'rect', 'circle', 'erase', 'cut', 'stripe'],
     artTabs: ['general', 'draw', 'text', 'edit'], artDefault: 'edit',
     tools: [...SHARED_ART_TOOLS, 'toolNode', 'toolDraw', 'toolLine', 'toolRect', 'toolCircle', 'toolExpand', 'toolText'],
@@ -41,14 +45,12 @@ export const EDITOR_TABS = [
     // The CONTEXT BAR (owner 2026-11-27): the stroke / colour / style, font and expand groups (the drawer's former General,
     // Text and Expand branches) are the active tool's row of the bar (main/editor-tool-bar.js EDITOR_TOOL_BAR.artwork)
     drawerTree: 'drawDrawerTree' },
-  { id: 'lattice', label: 'Lattice', buttonId: 'editorTabLattice', panelId: 'editorLayersPanel', toolbarId: 'editorToolbarArtwork',
+  { id: 'lattice', label: 'Lattice', buttonId: 'editorTabLattice', panelId: 'editorLayersPanel',
     modes: ['select', 'lattice', 'shapeLattice', 'cut', 'erase', 'stripe'],
     artTabs: ['lattice', 'shape'], artDefault: 'lattice',
     tools: [...SHARED_ART_TOOLS, 'toolLattice', 'toolShapeLattice'] },
-  // F35 item 43: no left rail -- the Brick tools are the tab strip at the top of its own panel (#editorToolbarBrick)
-  // `toolRowId`: where a tab with no left rail keeps its tool buttons (here the tab strip heading its panel): the ESP panel's
-  // Tools page reads a tab's `toolbarId`, else this (main/esp-panel-editor.js)
-  { id: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel', toolbarId: null, toolRowId: 'editorToolbarBrick',
+  // F35 item 43: no left rail -- the Brick tools are a tab strip (#editorToolbarBrick), in the top bar since owner 2026-12-23
+  { id: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel',
     modes: ['select', 'brickBrush', 'cut', 'stripe', 'brickAccentClick', 'brickElementSelect', 'brickWallArea', 'brickHeightPick', 'brickBlocks'],
     // `peekEssentials` (Fred, live: "Wall is missing the generate button"): what must show IN FULL when the
     // phone / narrow-palette drawer sits at peek height (editor/editor-drawer.js measures them into its peek
@@ -61,15 +63,13 @@ export const EDITOR_TABS = [
     // editor layer stack lists the layers; the Brick start hint lives in #brickLayersSlot itself)
   },
   // HEIGHT-PAINTER (HEIGHT-PAINTER-DESIGN.md slice 1): paint height patches ON the shared canvas (main/height-panel.js);
-  // its brush is the 'heightBrush' gesture mode (editor/editor-height-tool.js).
-  // Owner 2026-11-23 (Draw's frame): no left rail -- the tool row (`toolbarId`) is the pinned head of its own panel
-  // (#heightToolsHead, [data-panel-head]), as Draw's #editorToolbarArtwork heads its panel; the settings (a collapse tree,
-  // main/height-panel.js HEIGHT_DRAWER_TREE) scroll under it. On a phone that head is the drawer's, shown in full at peek.
-  { id: 'height', label: 'Pixel', buttonId: 'editorTabHeight', panelId: 'editorHeightPanel', toolbarId: 'editorToolbarHeight',
-    modes: ['select', 'heightBrush'], peekEssentials: ['#heightToolsHead'] },
+  // its brush is the 'heightBrush' gesture mode (editor/editor-height-tool.js). Its tool row (#editorToolbarHeight) was the
+  // pinned head of its panel (#heightToolsHead, a peek essential); the top bar's since owner 2026-12-23.
+  { id: 'height', label: 'Pixel', buttonId: 'editorTabHeight', panelId: 'editorHeightPanel',
+    modes: ['select', 'heightBrush'] },
   // EDITOR LAYER STACK (Fred 2026-11-23): an STL row selected. No tab button (the stack's row is the picker); its 2D placement
   // view is planned -- for now the panel points to the sidebar card (#editorStlPanel).
-  { id: 'stl', label: 'Mesh', buttonId: null, panelId: 'editorStlPanel', toolbarId: null, modes: ['select'] },
+  { id: 'stl', label: 'Mesh', buttonId: null, panelId: 'editorStlPanel', modes: ['select'] },
 ];
 /** EDITOR LAYER STACK: what shows in full at peek on EVERY tab, before the tab's own `peekEssentials` -- the stack (on a
  *  phone folded to the selected row, main/layer-stack.js EDITOR_STACK_LAYOUTS). */
@@ -107,14 +107,13 @@ const TOOLBAR_TOP_GROUPS_BY_TAB = {
 export function setEditorTab(tab) {
   const match = EDITOR_TABS.find((t) => t.id === tab);
   _editorTab = match ? match.id : 'artwork';
-  // a panel / tool row is shown when the ACTIVE tab uses it (Draw and Lattice share theirs)
+  // a panel is shown when the ACTIVE tab uses it (Draw and Lattice share theirs); the tab's tool row is the top bar's
+  // (main/editor-tool-bar.js syncToolBarTools, on the 'editorTabChanged' below)
   const on = EDITOR_TABS.find((t) => t.id === _editorTab);
   for (const t of EDITOR_TABS) {
     document.getElementById(t.buttonId)?.classList.toggle('active', t.id === _editorTab);
     const panel = document.getElementById(t.panelId);
     if (panel) panel.style.display = t.panelId === on.panelId ? '' : 'none';
-    const toolbar = document.getElementById(t.toolbarId);
-    if (toolbar) toolbar.style.display = t.toolbarId && t.toolbarId === on.toolbarId ? 'flex' : 'none';
   }
   // Mobile: the editor's bottom drawer gets the active tab's declared peek essentials (editor/ never imports main/, so as data on
   // the drawer element; editor-drawer.js re-measures its peek floor on 'editorTabChanged' below).

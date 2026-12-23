@@ -833,29 +833,12 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 .sidebar-group {
     scroll-margin-top: 64px; /* the decor alias scrolls here, clear of the sticky seed bar */
 }
-/* item 43: the Brick panel's strip heads its pinned block, edge to edge, Generate under it */
-#editorBrickPanel > .sticky-actions > #editorToolbarBrick {
-    margin: -12px -14px 10px;
-}
-/* the Art tabs: the strip heads the Artwork panel's pinned block, the active tab's tools under it (a wrapping row) */
-#artTabsHead > #artTabStrip {
-    margin: -12px -14px 8px;
-}
-#artTabsHead > .art-tab-tools {
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 6px;
-}
-/* the Height tab's tools head its panel the same way (owner 2026-11-23: Draw's frame), every tool on screen. Advisor
-   2026-11-23: two EVEN rows, never 9 + 1 -- a grid of five columns (each 34..72 px, the button centred): 5 + 5 for ten
-   tools, spread over the phone's width, Draw's density in the 236 px desktop panel. display wins over the inline
-   display:flex editor-tabs.js setEditorTab writes on the active tab's toolbar (its panel hides it on any other tab). */
-[data-panel-head] > .panel-tool-row {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(34px, 72px));
-    justify-items: center;
-    gap: 4px;
-}
+/* (item 43's Brick tab strip, the Art tabs' tool row and the Height tab's 5-column tool grid headed their panels' pinned
+   blocks; they are the top bar's since owner 2026-12-23 -- every tool in the top bar, styles/editor.css "THE TOP BAR".) */
+/* the Art tabs' strip is never shown (main/art-tabs.js); the Artwork panel's head shows only when it holds something -- a
+   lattice tool's pinned Generate (editor/lattice-side-column.js) -- so no empty pinned band sits over the panel */
+#artTabsHead > #artTabStrip { display: none !important; }
+#artTabsHead:not(:has(> :not(#artTabStrip):not([style*="display: none"]):not([style*="display:none"]):not([hidden]))) { display: none !important; }
 #artTabsHead > #artGeneralBody > div {
     flex-wrap: wrap;
     margin-bottom: 6px;

@@ -18,14 +18,29 @@
  * items included (toolBarItemCount; tests/editor-tool-bar.test.js holds every declared row to it). The rest go in the '⋯'.
  *
  * The tool key: the editor's gesture mode (window.svgEditor._currentMode), unless the tab registers its own `tool()` (the
- * Brick tab: its tool + sub-tool; the Height tab: its HEIGHT_TOOLS id). The bar shows nothing on a tab / tool with no row.
+ * Brick tab: its tool + sub-tool; the Height tab: its HEIGHT_TOOLS id); TOOL_BAR_SELECTION_ROWS turns it into the selection's
+ * row while something is selected. The bar shows nothing on a tab / tool with no row.
+ *
+ * EVERY TOOL IN THE TOP BAR (owner 2026-12-23, the 2D editor redesign step 2): #editorToolbarTop is TWO rows on a phone -- the
+ * tools (#editorToolBarTools), then the settings (#editorToolBarSettings: this context bar and the aids beside it); one row
+ * of both side by side on a wider screen. The rows never come and go (a tab with no tools shows a hint; a tool with no
+ * settings leaves its row empty), so the canvas never moves when the feature or the tool changes (advisor, audit Q5).
+ *   TOOL_BAR_TOOLS[tab]    the element holding the tab's tool buttons (moved into the tools row once, kept there: ids,
+ *                          handlers, shortcuts, active states untouched), or `hint` for a tab with none
+ *   TOOL_BAR_OPTIONS[tab]  the tools with OPTIONS: a corner mark on the button; a tap on the ARMED tool opens them, a
+ *                          choice popover (main/icon-select.js, the app's one picker) of an existing row's buttons -- a
+ *                          pick clicks that button, so the option keeps its one home, its wiring and its tests
  */
 import { getEditorTab } from './editor-tabs.js';
+import { mountIconSelect, isIconSelect, refreshIconSelect } from './icon-select.js';
 
 export const TOOL_BAR_MAX_ITEMS = 6;
-/** `top`: the editor's whole top strip, the context bar's parent with every drawing-aid group beside it (grid, stroke,
- *  colour, style, font, expand): what the ESP panel's Tools hides off the site (main/esp-panel-hide.js 'options'). */
-export const TOOL_BAR_IDS = Object.freeze({ group: 'editorToolBarGroup', bar: 'editorToolBar', parked: 'editorToolBarParked', top: 'editorToolbarTop' });
+/** `top`: the editor's whole top bar (both rows); `tools`: its tools row (what the ESP panel's Toolbar hides off the site,
+ *  main/esp-panel-hide.js 'tools'); `settings`: its settings row, the context bar's parent with every drawing-aid group
+ *  beside it (grid, stroke, colour, style, font, expand: the ESP panel's Tool settings, 'options'); `hint`: the tools row's
+ *  line on a tab with no tools; `options`: the select behind the tool options popover. */
+export const TOOL_BAR_IDS = Object.freeze({ group: 'editorToolBarGroup', bar: 'editorToolBar', parked: 'editorToolBarParked', top: 'editorToolbarTop',
+  tools: 'editorToolBarTools', settings: 'editorToolBarSettings', hint: 'editorToolBarHint', options: 'editorToolOptionsSelect' });
 
 const h = (id, counts) => Object.freeze(counts ? { host: id, counts } : { host: id });
 const row = (...items) => Object.freeze(items);
@@ -62,6 +77,8 @@ export function pictoButton(btn, icon) {
 // the drawing tools' look (Stroke width, Colour, Style), on the selection too; the Font group (its family, size and the
 // Symbols keyboard) shows in Select while a text is selected (editor-ui.js TOOLBAR_GROUPS hides the stroke for a text)
 const STROKE = h('editorStrokeGroup'), COLOUR = h('editorColorGroup'), FONT = h('editorFontGroup', 3);
+/** The selection's size and position (X, Y, W, H in inches: editor/properties-shape-geom.js), one group of two pairs. */
+const GEOM = h('editorShapeGeomGroup', 2);
 const STYLE = Object.freeze({ host: 'editorFillModeGroup',
   pictos: Object.freeze({ editorFillModeStroke: TOOL_BAR_ICONS.styleStroke, editorFillModeFill: TOOL_BAR_ICONS.styleFill, editorFillModeBoth: TOOL_BAR_ICONS.styleBoth }) });
 const DRAWING = row(STROKE, COLOUR, STYLE);
@@ -89,6 +106,11 @@ const SEL_BTN = Object.freeze({ feather: h('heightSelFeather'), all: h('heightSe
 export const EDITOR_TOOL_BAR = Object.freeze({
   artwork: Object.freeze({
     select: row(STROKE, COLOUR, STYLE, FONT),
+    // a SELECTED shape (owner 2026-12-23, "Only its shape"): ONLY the shape's own settings -- its stroke width, colour, fill
+    // style and its size / position (numbers, editor/properties-shape-geom.js); a layer's settings (Relief, Height, Strength,
+    // Z offset, the tool profile...) stay in the panels. A text: its colour, font and size / position (TOOL_BAR_SELECTION_ROWS)
+    'select.shape': row(STROKE, COLOUR, STYLE, GEOM),
+    'select.text': row(COLOUR, FONT, GEOM),
     node: DRAWING,
     draw: DRAWING, line: DRAWING, rect: DRAWING, circle: DRAWING,
     erase: row(STROKE), // the eraser's width is the stroke width
@@ -158,8 +180,8 @@ export const EDITOR_TOOL_BAR = Object.freeze({
 });
 /** The drawing AIDS beside the bar in the top strip (#editorToolbarTop): per tab, which tools show each ('*': every tool).
  *  The Grid (show / snap / size) is the drawing tools' aid -- on the Brick tab only for the brushes that draw strokes
- *  (advisor audit 2026-11-27: it showed for Wall / Frame / Scissors too). The strip itself hides when neither the bar nor an
- *  aid has anything for the active tool (the Wood frame and STL tabs: no blank band). */
+ *  (advisor audit 2026-11-27: it showed for Wall / Frame / Scissors too). (The strip no longer hides when neither has
+ *  anything -- the Wood frame, a Mesh: owner 2026-12-23, the rows stay so the canvas never moves.) */
 export const TOOL_BAR_AIDS = Object.freeze({
   artwork: Object.freeze({ editorGridGroup: '*' }),
   lattice: Object.freeze({ editorGridGroup: '*' }),
@@ -168,6 +190,57 @@ export const TOOL_BAR_AIDS = Object.freeze({
 const aidShows = (tools, tool) => tools === '*' || (tool != null && tools.includes(String(tool).split('.')[0]));
 /** Appended to every row of a tab: the Height tab's stock line (main/height-panel.js heightStockLines). */
 export const TOOL_BAR_END = Object.freeze({ height: row({ widget: 'stock' }) });
+
+/** The SELECTION's rows (owner 2026-12-23, "Only its shape"): per tab, per tool, `(editor) => row key | null` -- the row
+ *  shown while something is selected with that tool (null: the tool's own row). */
+const selectedEls = (ed) => (ed && ed._selectedElements) || [];
+const isTextEl = (el) => { const n = el && (el.node || el); return !!n && (n.tagName === 'text' || n.nodeName === 'text'); };
+export const TOOL_BAR_SELECTION_ROWS = Object.freeze({
+  artwork: Object.freeze({ select: (ed) => (!selectedEls(ed).length ? null : selectedEls(ed).some(isTextEl) ? 'select.text' : 'select.shape') }),
+});
+
+/** THE TOOLS ROW (owner 2026-12-23): per editor tab (main/editor-tabs.js EDITOR_TABS id), where its tool buttons are --
+ *  `host` (the element moved into #editorToolBarTools; Vector and Lattice share theirs, each showing its declared `tools`,
+ *  main/art-tabs.js) -- or the `hint` its tools row shows instead (no tools: the row stays, the canvas never moves). */
+export const TOOL_BAR_TOOLS = Object.freeze({
+  artwork: Object.freeze({ host: 'editorToolbarArtwork' }),
+  lattice: Object.freeze({ host: 'editorToolbarArtwork' }),
+  brick: Object.freeze({ host: 'editorToolbarBrick' }),
+  height: Object.freeze({ host: 'editorToolbarHeight' }),
+  frame: Object.freeze({ hint: 'No tools: drag the frame\'s handles on the canvas' }),
+  stl: Object.freeze({ hint: 'No tools yet: a Mesh is placed from its sidebar card' }),
+});
+/** Every tool host (tests, the ESP panel). */
+export const toolBarToolHosts = () => [...new Set(Object.values(TOOL_BAR_TOOLS).map((t) => t.host).filter(Boolean))];
+/** The element holding a tab's tool buttons (null: none -- the Wood frame, a Mesh). */
+export const toolBarToolsRoot = (tab, doc = typeof document !== 'undefined' ? document : null) => {
+  const id = (TOOL_BAR_TOOLS[tab] || {}).host;
+  return id && doc ? doc.getElementById(id) : null;
+};
+
+/** TOOL OPTIONS (owner 2026-12-23: "a tool with options gets a corner mark; tapping the armed tool again opens its options"):
+ *  per tab, the tools that have them -- `button` the tool's button (a selector in the tools row), `from` the existing row
+ *  whose buttons ARE the choices (wherever it sits: the settings row, parked), `label` the popover's name. The popover is
+ *  main/icon-select.js over #editorToolOptionsSelect; a pick clicks the chosen button (its handler, its active state). */
+const opt = (button, from, label) => Object.freeze({ button, from, label });
+const STRIPE_OPTIONS = opt('#toolStripe', '#stripeDriveRow', 'Stripe by');
+export const TOOL_BAR_OPTIONS = Object.freeze({
+  artwork: Object.freeze([STRIPE_OPTIONS]),
+  lattice: Object.freeze([opt('#toolLattice', '#editorLatticeKindRow', 'Lattice: add'), opt('#toolShapeLattice', '#editorShapeLatticeKindRow', 'Shape lattice: add'), STRIPE_OPTIONS]),
+  // the brick tools' sub-tools (main/brick-panel.js BRICK_SUB_TOOLS: Draw / Select / Heights / Blocks / Stripe / Area)
+  brick: Object.freeze(['wall', 'frame', 'brush', 'raisedBrush'].map((t) => opt(`#brickTool_${t}`, `#brickSubTools_${t}`, 'Mode'))),
+  // the Marquee's shape (Rectangle | Ellipse: main/height-panel.js selShape, its row's chips)
+  height: Object.freeze([opt('[data-height-tool="marquee"]', '[data-tool-bar-tab="height"][data-tool-bar-tool="marquee"] [data-height-control-bar="selShape"]', 'Marquee shape')]),
+});
+/** The choices of a declared option: the `from` row's shown buttons -- { el, label, active }. */
+export function toolOptionChoices(o, doc = typeof document !== 'undefined' ? document : null) {
+  const box = doc && doc.querySelector(o.from);
+  if (!box) return [];
+  return [...box.querySelectorAll('button')].filter((b) => b.style.display !== 'none' && !b.hidden)
+    .map((b) => ({ el: b, label: (b.getAttribute('aria-label') || b.title || b.textContent || '').replace(/\s+/g, ' ').trim(), active: b.classList.contains('active') }));
+}
+/** The declared option of a tool button in `tab`, or null. */
+export const toolOptionOf = (tab, btn) => (btn ? (TOOL_BAR_OPTIONS[tab] || []).find((o) => btn.matches(o.button)) || null : null);
 
 /** A tool's row as shown: its declared items, then its tab's end items. */
 export const toolBarItems = (tab, tool) => [...((EDITOR_TOOL_BAR[tab] || {})[tool] || []), ...(TOOL_BAR_END[tab] || [])];
@@ -187,7 +260,10 @@ const rowKey = (tab, tool) => `${tab}:${tool}`;
 /** The active tab's tool key (null: no row). */
 export function activeToolBarKey(tab = getEditorTab()) {
   const t = _tabs[tab];
-  const tool = t && t.tool ? t.tool() : editorMode();
+  let tool = t && t.tool ? t.tool() : editorMode();
+  const sel = tool != null ? (TOOL_BAR_SELECTION_ROWS[tab] || {})[tool] : null;
+  const selKey = sel ? sel(typeof window !== 'undefined' ? window.svgEditor : null) : null;
+  if (selKey && (EDITOR_TOOL_BAR[tab] || {})[selKey]) tool = selKey;
   return tool != null && (EDITOR_TOOL_BAR[tab] || {})[tool] ? tool : null;
 }
 
@@ -343,7 +419,7 @@ export function syncToolBar() {
   }
   const group = $(TOOL_BAR_IDS.group);
   if (group) { group.hidden = !shown; group.style.display = shown ? 'flex' : 'none'; }
-  // the aids beside the bar, per tool (TOOL_BAR_AIDS; '*' = left to the tab's own rules), then the strip itself
+  // the aids beside the bar, per tool (TOOL_BAR_AIDS; '*' = left to the tab's own rules)
   const tt = _tabs[tab];
   const rawTool = tt && tt.tool ? tt.tool() : editorMode();
   let aids = false;
@@ -353,9 +429,87 @@ export function syncToolBar() {
     const n = $(gid);
     if (n && tools !== '*') n.style.display = on ? 'flex' : 'none';
   }
-  const top = group ? group.parentElement : null;
-  if (top && top.id === TOOL_BAR_IDS.top) top.style.display = shown || aids ? 'flex' : 'none';
+  // (the strip used to hide when neither the bar nor an aid had anything -- the Wood frame, a Mesh -- and the canvas jumped
+  // 38-48 px: owner / advisor 2026-12-23, audit Q5, the rows stay; an empty settings row is an empty band of its fixed height)
+  void aids;
+  syncToolBarTools(tab);
   syncToolBarScrollHint();
+}
+
+/** The tools row (TOOL_BAR_TOOLS): the active tab's tool host moved in (once) and shown, every other host hidden, the hint
+ *  for a tab with none; the buttons with options (TOOL_BAR_OPTIONS) marked. Safe any time. */
+export function syncToolBarTools(tab = getEditorTab()) {
+  const row = $(TOOL_BAR_IDS.tools);
+  if (!row) return;
+  const def = TOOL_BAR_TOOLS[tab] || {};
+  const hint = $(TOOL_BAR_IDS.hint);
+  for (const id of toolBarToolHosts()) {
+    const n = $(id);
+    if (!n) continue;
+    if (n.parentElement !== row) row.insertBefore(n, hint && hint.parentElement === row ? hint : null);
+    const on = id === def.host;
+    if (on) { if (n.style.display === 'none') n.style.display = 'flex'; } else n.style.display = 'none';
+  }
+  if (hint) { hint.textContent = def.host ? '' : (def.hint || ''); hint.hidden = !!def.host || !def.hint; }
+  const marked = new Set();
+  for (const o of TOOL_BAR_OPTIONS[tab] || []) for (const b of row.querySelectorAll(o.button)) { b.setAttribute('data-tool-options', o.label); marked.add(b); }
+  for (const b of row.querySelectorAll('[data-tool-options]')) if (!marked.has(b)) b.removeAttribute('data-tool-options');
+}
+
+// ---- the TOOL OPTIONS popover (TOOL_BAR_OPTIONS): one picker over #editorToolOptionsSelect, its chip parked over the tool ----
+let _optNow = null; // { option, choices } while the popover is built for a tool
+/** The popover's picker (mounted once): main/icon-select.js over the hidden select; its chip is invisible, placed over the
+ *  tool's button when opened, so the grid opens under the tool. A pick clicks the chosen row button. */
+function optionsPicker() {
+  const select = $(TOOL_BAR_IDS.options);
+  if (!select) return null;
+  if (!isIconSelect(select)) {
+    const tile = (c) => `<span class="tool-options-tile">${c.el.querySelector('svg') ? c.el.querySelector('svg').outerHTML : ''}<span>${c.label.replace(/[<&]/g, (x) => (x === '<' ? '&lt;' : '&amp;'))}</span></span>`;
+    const wrap = mountIconSelect(select, {
+      label: 'Tool options',
+      columns: { phone: 3, desktop: 4 },
+      tilePx: 72,
+      pickSame: true,
+      iconFor: (v) => { const c = _optNow && _optNow.choices[Number(v)]; return c ? tile(c) : ''; },
+    });
+    if (!wrap) return null;
+    wrap.id = 'editorToolOptionsPick';
+    wrap.classList.add('tool-options-pick');
+    const chip = wrap.querySelector('.icon-select-button');
+    if (chip) { chip.id = 'editorToolOptionsChip'; chip.tabIndex = -1; chip.setAttribute('aria-hidden', 'true'); }
+    select.addEventListener('change', () => {
+      const c = _optNow && _optNow.choices[Number(select.value)];
+      if (c && c.el.isConnected) c.el.click();
+    });
+  }
+  return select.nextElementSibling && select.nextElementSibling.classList.contains('icon-select') ? select.nextElementSibling : document.getElementById('editorToolOptionsPick');
+}
+/** Opens the options of the tool button `btn` (its declared TOOL_BAR_OPTIONS entry) under it. Returns the popover's grid,
+ *  or null (no options, no choices). Tests, the matrix and the second tap call it. */
+export function openToolOptions(btn, tab = getEditorTab()) {
+  const o = toolOptionOf(tab, btn);
+  const choices = o ? toolOptionChoices(o) : [];
+  const wrap = choices.length ? optionsPicker() : null;
+  const select = $(TOOL_BAR_IDS.options);
+  if (!wrap || !select) return null;
+  _optNow = { option: o, choices };
+  select.innerHTML = '';
+  choices.forEach((c, i) => { const op = document.createElement('option'); op.value = String(i); op.textContent = c.label; select.appendChild(op); });
+  const cur = choices.findIndex((c) => c.active);
+  select.selectedIndex = cur;
+  refreshIconSelect(select);
+  const chip = wrap.querySelector('.icon-select-button'), grid = wrap.querySelector('.icon-select-grid');
+  if (!chip || !grid) return null;
+  const r = btn.getBoundingClientRect();
+  Object.assign(chip.style, { position: 'fixed', left: `${Math.round(r.left)}px`, top: `${Math.round(r.top)}px`, width: `${Math.round(r.width)}px`, height: `${Math.round(r.height)}px`, minWidth: '0' });
+  grid.setAttribute('aria-label', o.label);
+  if (grid.style.display === 'none') chip.click();
+  return grid;
+}
+/** The open popover's grid, or null. */
+export function toolOptionsGrid() {
+  const g = document.querySelector('#editorToolOptionsPick .icon-select-grid');
+  return g && g.style.display !== 'none' ? g : null;
 }
 
 /** Owner 2026-11-27 (phone: "oh scrolling may work"): the bar may scroll sideways on a narrow screen; an edge that has more
@@ -382,6 +536,16 @@ function _wire() {
   if (typeof window !== 'undefined') window.addEventListener('resize', () => syncToolBarScrollHint());
   // a hosted row re-rendering itself (the Brick Heights row) changes the bar's width with no sync of ours
   if (typeof ResizeObserver === 'function' && $(TOOL_BAR_IDS.bar)) new ResizeObserver(() => syncToolBarScrollHint()).observe($(TOOL_BAR_IDS.bar));
+  // a tap on the ARMED tool (one with options) opens its options: read before the tool's own handler runs (capture), opened
+  // once the tap is done (the picker closes on any click outside itself, this one included). A pointer tap or the keyboard
+  // on the focused button -- not a shortcut letter (its click() has no detail and no focus: K twice re-arms, nothing more)
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest(`#${TOOL_BAR_IDS.tools} button`) : null;
+    const tab = getEditorTab();
+    if (!btn || !toolOptionOf(tab, btn) || !btn.classList.contains('active')) return;
+    if (!(e.detail > 0 || document.activeElement === btn)) return;
+    setTimeout(() => openToolOptions(btn, tab), 0);
+  }, true);
 }
 
 /** Wires the bar (main.js, once): its rows follow the tab and the tool from now on. */
@@ -390,4 +554,4 @@ export function initEditorToolBar() {
   syncToolBar();
 }
 /** Tests: forget the registered tabs and the open sheet. */
-export function _resetToolBarForTests() { for (const k of Object.keys(_tabs)) delete _tabs[k]; _open = null; _lastKey = null; }
+export function _resetToolBarForTests() { for (const k of Object.keys(_tabs)) delete _tabs[k]; _open = null; _lastKey = null; _optNow = null; }

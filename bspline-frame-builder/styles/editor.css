@@ -152,7 +152,7 @@
     }
 }
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
-    #editorToolbarTop > :empty {
+    #editorToolBarSettings > :empty {
         display: none !important;
     }
 }
@@ -164,82 +164,29 @@
 
 /* T32 (Fred: undo/redo out of the left tool rail): ONE group
    (bspline_gen_palette.html's #editorUndo/#editorRedo, ids/bindings
-   unchanged), placed in the header's own normal flow on a fine pointer —
-   this base rule is all a mouse/pen user needs, since the buttons then
-   just sit inline next to Download SVG using their existing .tool-btn
-   look. No JS layout switching; everything below this point is the
-   pointer:coarse override that turns the SAME element into a floating
-   pill instead. */
+   unchanged), in the header's own normal flow on EVERY screen (owner
+   2026-12-23: the coarse pointer's floating bottom-left pill and its
+   no-room hide -- editor.js's ResizeObserver -- are gone; on a 390 px
+   phone the header fits Undo, Redo, the more menu, Cancel and Apply). */
 .editor-history {
     display: flex;
     align-items: center;
     gap: 4px;
 }
-
 @media (pointer: coarse) {
-    /* Moved OUT of normal flow — SA-MOBILE-4's own .editor-sidebar .tool-btn
-       44px rule no longer reaches these buttons now that they've left the
-       sidebar, so it's redeclared here rather than inherited. */
+    /* a touch target >= 28 px (AGENTS.md: phone first), the header's row height */
     .editor-history .tool-btn {
-        width: 44px;
-        height: 44px;
-        padding: 5px;
-    }
-    .editor-history {
-        /* MOB2: position:fixed against the VIEWPORT, anchored via
-           --canvas-left/--canvas-bottom-offset (editor.js's initEditor,
-           a ResizeObserver on #editorCanvasContainer — same idiom as
-           --drawer-height below). Previously position:absolute
-           against .cad-modal-window (the full 100vh modal), which put
-           the pill at the bottom-LEFT OF THE MODAL rather than the
-           canvas — harmless on a row layout (canvas fills the modal
-           below the header) but wrong once .cad-modal-body goes column
-           at <=720px and the Layers panel takes the canvas's old "bottom
-           of modal" territory, landing the pill on top of it. The
-           --canvas-left/--canvas-bottom-offset default to 0 (canvas
-           flush with the viewport) so a page that hasn't run the
-           observer yet still renders at the same 12px inset as before. */
-        position: fixed;
-        left: calc(var(--canvas-left, 0px) + 12px);
-        bottom: calc(var(--canvas-bottom-offset, 0px) + 12px + env(safe-area-inset-bottom, 0px) + var(--job-strip-2d-height, 0px));
-        z-index: 55; /* above #editorSVGContainer's z-index:2, below the Pattern sheet's z-index:60 */
-        background: rgba(255, 255, 255, 0.92);
-        border-radius: 999px;
+        width: 32px;
+        height: 32px;
         padding: 4px;
-        gap: 6px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     }
 }
 
 @media (pointer: coarse) and (max-width: 767px) and (orientation: portrait), (pointer: coarse) and (max-width: 767px) and (min-height: 501px) {
-    /* T32/MOB3: lift the pill above the mobile drawer (editor-drawer.js)
-       when it's open — but the drawer only becomes a FIXED, viewport-
-       bottom element under this SAME width breakpoint; outside it (e.g. a
-       coarse-pointer tablet in landscape) the panels are normal side
-       columns that never overlap the canvas bottom, so this lift is
-       scoped to exactly the condition where a collision is actually
-       possible. --drawer-height (0px when the drawer is hidden — MOB2's
-       own --lattice-sheet-height retired along with the old separate
-       Lattice-sheet/Layers-strip mechanism it tracked) is kept in sync by
-       editor-drawer.js's own ResizeObserver on #editorMobileDrawer. */
-    .editor-history {
-        bottom: calc(var(--canvas-bottom-offset, 0px) + 12px + env(safe-area-inset-bottom, 0px) + var(--drawer-height, 0px) + var(--job-strip-2d-height, 0px));
-    }
-    /* MOB3b: at the drawer's full height the canvas area this pill floats
-       in has shrunk to nothing (or less), and the bottom:calc() above has
-       no way to know that — it just keeps lifting the pill, landing it on
-       top of the STROKE toolbar row instead of floating above the drawer.
-       editor.js's own ResizeObserver toggles this class once there's no
-       longer room for the pill between the toolbar and the drawer's top
-       edge; simpler than docking it into the drawer header, and it comes
-       back the instant the drawer shrinks again. */
-    .editor-history.editor-history-no-room {
-        display: none;
-    }
-    /* workflow audit #6: the tool hint (where scissors / stripe explain themselves) floats just above the pill,
-       which sits above the drawer -- it used to be hidden under the drawer */
+    /* workflow audit #6: the tool hint (where scissors / stripe explain themselves) floats above the drawer -- it used to
+       be hidden under it (the undo pill it sat over left with owner 2026-12-23: undo is in the header) */
     #editorStatusHint {
-        bottom: calc(var(--canvas-bottom-offset, 0px) + 76px + env(safe-area-inset-bottom, 0px) + var(--drawer-height, 0px) + var(--job-strip-2d-height, 0px)) !important;
+        bottom: calc(var(--canvas-bottom-offset, 0px) + 12px + env(safe-area-inset-bottom, 0px) + var(--drawer-height, 0px) + var(--job-strip-2d-height, 0px)) !important;
     }
 }
 
@@ -2633,12 +2580,85 @@
 .tool-bar-row .icon-select-name { display: none !important; }
 .tool-bar-row .icon-select-button { padding: 0 6px !important; white-space: nowrap; }
 /* the Stripe colours A / B / C: each letter beside its swatch (one line: the bar's height) */
-.tool-bar-row #stripeColorSwatches > label { flex-direction: row !important; gap: 4px !important; }/* the bar shares the top row with Grid / the touch actions: it shrinks (and scrolls sideways) rather than pushing them to a
-   second line (measured at 390 px: a wide Stripe row wrapped Grid under it, the top bar 89 px instead of 38) */
-#editorToolbarTop { flex-wrap: nowrap !important; }
-#editorToolbarTop > #editorToolBarGroup { flex: 0 1 auto !important; flex-shrink: 1 !important; min-width: 0 !important; }/* ONE strip height on every tab and tool (advisor audit 2026-11-27: the strip's height moved the canvas -- Lattice 66 px,
-   the Height tab 45 vs 38 on a phone): a fixed height per pointer, the bar one row inside it (it scrolls, never wraps) */
-#editorToolbarTop { height: 38px !important; min-height: 38px !important; box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !important; overflow-y: hidden !important; }
-@media (max-width: 767px), (pointer: coarse) {
-    #editorToolbarTop { height: 48px !important; min-height: 48px !important; }
+.tool-bar-row #stripeColorSwatches > label { flex-direction: row !important; gap: 4px !important; }
+
+/* =========================================================================================================================
+   THE TOP BAR (owner 2026-12-23, the 2D editor redesign step 2: "every tool goes in the top bar"; main/editor-tool-bar.js).
+   #editorToolbarTop holds TWO rows: the tools (#editorToolBarTools: the active tab's tool buttons, TOOL_BAR_TOOLS) and the
+   settings (#editorToolBarSettings: the context bar -- the armed tool's / the selection's settings -- and the aids beside
+   it). A phone stacks them (the tools, then the settings); a wider screen puts them side by side on one row. Each row has
+   ONE fixed height per pointer and never comes or goes (a tab with no tools shows its hint; a tool with no settings leaves
+   its row empty), so the canvas never moves when the feature or the tool changes (advisor, audit Q5). The bar's height is
+   its rows' (the ESP panel hiding a row off the site takes its room back). These rules come last: they win over the older
+   one-row strip rules above (their !important included).
+   ========================================================================================================================= */
+#editorToolbarTop {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch !important;
+    height: auto !important; min-height: 0 !important; padding: 0 !important; gap: 0 !important;
+    overflow: hidden !important; box-sizing: border-box; touch-action: auto; scroll-snap-type: none;
+}
+#editorToolBarTools, #editorToolBarSettings { box-sizing: border-box; height: 38px; min-width: 0; display: flex; align-items: center; flex-wrap: nowrap; }
+#editorToolBarTools[style*="display: none"], #editorToolBarSettings[style*="display: none"] { display: none !important; }
+/* the tools: one line, scrolling sideways inside itself if a tab ever has more than fits (11 Vector tools fit 390 px) */
+#editorToolBarTools {
+    flex: 0 0 auto !important; max-width: 60%; gap: 2px; padding: 0 6px; overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-x: contain; scrollbar-width: none; border-right: 1px solid var(--cad-border-standard);
+}
+#editorToolBarTools::-webkit-scrollbar { display: none; }
+#editorToolBarSettings {
+    flex: 1 1 auto !important; gap: 4px 16px; padding: 0 12px; overflow: hidden;
+}
+#editorToolBarSettings > #editorToolBarGroup { flex: 0 1 auto !important; flex-shrink: 1 !important; min-width: 0 !important; }
+/* each tab's tool host: a row of buttons on the bar's line (the hosts' old panel-head looks -- a wrapping row, a 5-column
+   grid, an icon + label tab strip -- end here) */
+#editorToolBarTools > .editor-tool-bar-host {
+    display: flex; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 2px !important;
+    margin: 0 !important; padding: 0 !important; border: none !important; background: none !important; flex: 0 0 auto;
+}
+#editorToolBarTools > .editor-tool-bar-host[style*="display: none"] { display: none !important; }
+#editorToolBarTools .tool-btn, #editorToolBarTools .ui-tab {
+    position: relative; flex: 0 0 auto; width: 30px !important; min-width: 30px !important; height: 30px !important;
+    padding: 0 !important; margin: 0 !important; display: inline-flex; align-items: center; justify-content: center;
+}
+#editorToolBarTools .tool-btn[style*="display: none"], #editorToolBarTools .ui-tab[style*="display: none"] { display: none !important; }
+#editorToolBarTools .tool-divider { width: 1px !important; height: 20px !important; margin: 0 3px !important; flex: 0 0 1px; align-self: center; background: #ddd; }
+/* the brick tools: the tab strip's icon only (its name is the button's title) */
+#editorToolBarTools .ui-tab { border: 1px solid transparent !important; border-radius: 4px !important; background: transparent !important; box-shadow: none !important; }
+#editorToolBarTools .ui-tab.active { background: #e5f3ff !important; border-color: var(--cad-accent) !important; }
+#editorToolBarTools .ui-tab .ui-tab-label { display: none !important; }
+#editorToolBarTools .ui-tab .ui-tab-icon { display: inline-flex; margin: 0 !important; }
+#editorToolBarTools .ui-tab .ui-tab-icon svg { width: 22px; height: 22px; }
+#editorToolBarTools .tool-btn svg { max-width: 22px; max-height: 22px; }
+/* a tab with no tools: its hint, in the row's place */
+#editorToolBarHint { font-size: 12px; color: var(--cad-text-muted, #666); white-space: nowrap; padding: 0 6px; }
+/* TOOL OPTIONS (TOOL_BAR_OPTIONS): the corner mark on a tool that has them (a tap on the armed tool opens them) */
+#editorToolBarTools [data-tool-options]::after {
+    content: ''; position: absolute; right: 2px; bottom: 2px; width: 0; height: 0; pointer-events: none;
+    border-left: 5px solid transparent; border-bottom: 5px solid currentColor; opacity: 0.75;
+}
+/* the options popover's picker: its chip invisible over the tool (the grid opens under it), no room of its own */
+#editorToolOptionsPick { position: absolute !important; width: 0; height: 0; overflow: visible; margin: 0 !important; }
+#editorToolOptionsPick .icon-select-name { display: none !important; }
+#editorToolOptionsChip { opacity: 0 !important; pointer-events: none !important; z-index: 1; padding: 0 !important; border: none !important; }
+#editorToolOptionsPick .icon-select-grid .tool-options-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 1.2; text-align: center; color: #333; }
+#editorToolOptionsPick .icon-select-grid .tool-options-tile svg { width: 24px; height: 24px; }
+/* the selection's size and position (editor/properties-shape-geom.js): four small number fields */
+#editorShapeGeomGroup { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+#editorShapeGeomGroup .shape-geom-field { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #666; }
+#editorShapeGeomGroup input { width: 52px; height: 24px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 3px; background: #f9f9f9; font-size: 11px; text-align: center; padding: 0 2px; }
+@media (pointer: coarse) {
+    #editorToolBarTools, #editorToolBarSettings { height: 48px; }
+    #editorToolBarTools .tool-btn, #editorToolBarTools .ui-tab { width: 36px !important; min-width: 36px !important; height: 36px !important; }
+    #editorShapeGeomGroup input { height: 32px; }
+}
+/* the PHONE (editor/breakpoints.js EDITOR_MOBILE_QUERY): two rows, the tools over the settings, each the full width. 11 Vector
+   tools at 32 px fit the 390 px row; touch targets stay >= 28 px */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px), (max-width: 767px) and (pointer: fine), (max-width: 767px) and (pointer: none) {
+    #editorToolbarTop { flex-direction: column !important; }
+    #editorToolBarTools { height: 44px; max-width: none; width: 100%; padding: 0 4px; gap: 1px; border-right: none; border-bottom: 1px solid var(--cad-border-standard); }
+    #editorToolBarSettings { height: 48px; width: 100%; padding: 0 8px; gap: 8px; overflow-x: auto; overflow-y: hidden; }
+    #editorToolBarTools > .editor-tool-bar-host { gap: 1px !important; }
+    #editorToolBarTools .tool-btn, #editorToolBarTools .ui-tab { width: 32px !important; min-width: 32px !important; height: 32px !important; }
+    #editorToolBarTools .tool-divider { margin: 0 2px !important; }
+    #editorShapeGeomGroup input { width: 48px; }
 }

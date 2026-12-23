@@ -733,6 +733,58 @@ function _combinedBbox(els) {
     return { x: minX, y: minY, w: maxX - minX, h: maxY - minY, x2: maxX, y2: maxY };
 }
 
+/** The selection's box in world units (board inches): the dashed box the handles sit on -- { x, y, w, h }, or null when
+ *  nothing is selected. (Owner 2026-12-23, "Only its shape": a selected shape's size / position numbers in the settings row,
+ *  editor/properties-shape-geom.js.) */
+export function selectionBox(editor) {
+    const sel = (editor && editor._selectedElements) || [];
+    if (!sel.length) return null;
+    const b = sel.length === 1 ? worldBbox(sel[0]) : _combinedBbox(sel);
+    if (!b || !Number.isFinite(b.w) || !Number.isFinite(b.h)) return null;
+    return { x: b.x, y: b.y, w: b.w, h: b.h };
+}
+
+/** A typed size / position for the selection (any of x, y, w, h, board inches), applied by the SAME rules a drag uses --
+ *  X / Y: the body drag's translate (every selected element moved by the same delta); W / H: a side scale handle ('e' /
+ *  's', the anchor the opposite side) through beginTransform / applyTransformDrag, each element by its own HANDLE_EDIT
+ *  kind (a single shape in its own frame: a rotated shape scales along its own axis, so its world box is near, not exactly,
+ *  the typed size). Returns whether anything moved; the caller ends the edit (commitEdit: one undo step). */
+export function setSelectionBox(editor, next) {
+    const sel = (editor && editor._selectedElements) || [];
+    const box = selectionBox(editor);
+    if (!box || !next) return false;
+    let moved = false;
+    const scaleAxis = (id, want, have) => {
+        if (!(have > 1e-9) || !Number.isFinite(want) || Math.abs(want - have) < 1e-9) return;
+        const def = SCALE_HANDLES.find((d) => d.id === id);
+        const cur = (editor._selectedElements || []).length > 1 ? _combinedBbox(editor._selectedElements) : null;
+        // the same record a drawn side handle carries (world handle / anchor points; a single shape's own frame is
+        // re-derived from its bbox by beginTransform)
+        const rec = { kind: 'scale', id, sx: def.sx, sy: def.sy,
+            hx: cur ? cur.x + cur.w * def.hx : 0, hy: cur ? cur.y + cur.h * def.hy : 0,
+            ax: cur ? cur.x + cur.w * def.ax : 0, ay: cur ? cur.y + cur.h * def.ay : 0 };
+        const state = beginTransform(editor, rec, { x: rec.hx, y: rec.hy });
+        if (!state) return;
+        const f = want / have;
+        // the pointer that takes the handle to f x its drag-start span, in the drag's own frame
+        const local = { x: state.anchorPt.x + (state.handlePt.x - state.anchorPt.x) * (id === 'e' ? f : 1),
+            y: state.anchorPt.y + (state.handlePt.y - state.anchorPt.y) * (id === 's' ? f : 1) };
+        const pt = state.frame === 'local' ? transformPoint(state.els[0].el.matrix(), local) : local;
+        applyTransformDrag(editor, state, pt, { alt: true }); // alt: a typed number is not snapped
+        moved = moved || !!state.moved;
+    };
+    if (Number.isFinite(next.w)) scaleAxis('e', next.w, box.w);
+    if (Number.isFinite(next.h)) scaleAxis('s', next.h, (selectionBox(editor) || box).h);
+    const now = selectionBox(editor) || box;
+    const dx = Number.isFinite(next.x) ? next.x - now.x : 0, dy = Number.isFinite(next.y) ? next.y - now.y : 0;
+    if (Math.abs(dx) > 1e-9 || Math.abs(dy) > 1e-9) {
+        for (const el of (editor._selectedElements || sel)) el.translate(dx, dy);
+        moved = true;
+    }
+    if (moved) { editor._updateHandles?.(); editor._updateSelectionHighlight?.(); }
+    return moved;
+}
+
 /**
  * Delete the element's transform attribute, returning it to identity.
  * The element snaps back to wherever its raw coordinates put it.

@@ -2,9 +2,9 @@
  * main/esp-panel-editor.js -- the ESP panel's EDITOR pages (Palette role, while the 2D editor is open): WHERE each page
  * reads its controls; the controls -> items mapping is main/esp-panel-items.js CONTROL_WIDGETS (the one generator).
  *
- *   Tools         the current editor tab's tool buttons (EDITOR_TABS `toolbarId`, else `toolRowId`: Vector / Lattice's
- *                 tool row -- this tab's declared `tools` only, the two tabs share it --, Pixel's rail, Brick's tab
- *                 strip), then the held modifiers Alt / Shift (core/held-modifiers.js HELD_MODIFIERS)
+ *   Tools         the current editor tab's tool buttons (the top bar's tools row: main/editor-tool-bar.js TOOL_BAR_TOOLS --
+ *                 Vector / Lattice's tool row, this tab's declared `tools` only, the two tabs share it --, Pixel's rail,
+ *                 Brick's tab strip), then the held modifiers Alt / Shift (core/held-modifiers.js HELD_MODIFIERS)
  *   Tool options  the active tool's row of the context bar (main/editor-tool-bar.js EDITOR_TOOL_BAR[tab][tool]: the
  *                 row and every group it hosts, its '⋯' sheet included)
  *   Layers        the editor's feature / layer list (#editorLayerStack, main/layer-stack.js)
@@ -12,7 +12,7 @@
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { EDITOR_TABS } from './editor-tabs.js';
-import { TOOL_BAR_IDS, activeToolBarKey, toolBarItems, EDITOR_TOOL_BAR } from './editor-tool-bar.js';
+import { TOOL_BAR_IDS, activeToolBarKey, toolBarItems, EDITOR_TOOL_BAR, toolBarToolsRoot } from './editor-tool-bar.js';
 import { controlsIn, itemsOf, applyOverrides, overridesAt, modifierControls } from './esp-panel-items.js';
 
 /** The editor's pages on the board, in tab order (`page`: the ESP_PANEL_PAGES id main/esp-panel-rules.js brings). */
@@ -30,9 +30,7 @@ export const editorTabLabel = (tab) => (tabDef(tab) || {}).label || tab;
 
 /** Where a tab's tool buttons are (null: none -- the Wood frame, Mesh). */
 export function editorToolsRoot(tab, doc = document) {
-  const d = tabDef(tab);
-  const id = d && (d.toolbarId || d.toolRowId);
-  return id ? doc.getElementById(id) : null;
+  return toolBarToolsRoot(tab, doc);
 }
 /** The Tools page's controls: the tab's tool buttons (its declared `tools` where a row is shared), then Alt / Shift. */
 export function editorToolControls(tab, { includeHidden = false, doc = document } = {}) {

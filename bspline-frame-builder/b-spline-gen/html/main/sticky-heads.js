@@ -25,7 +25,10 @@ export function stickyHeadTop(heightPx, position, topPx, scrollerPadTopPx = 0) {
 export function measureStickyHeads(root = document) {
   for (const a of STICKY_HEAD_AREAS) {
     for (const scroller of root.querySelectorAll(a.scroller)) {
-      const bar = a.bar ? scroller.querySelector(a.bar) : null;
+      // a bar that is not rendered (the Artwork panel's head with nothing in it, owner 2026-12-23: its tools are the top
+      // bar's) pins nothing: headers park flush, as with no bar at all (its sticky `top` alone would cut them)
+      let bar = a.bar ? scroller.querySelector(a.bar) : null;
+      if (bar && getComputedStyle(bar).display === 'none') bar = null;
       const pad = parseFloat(getComputedStyle(scroller).paddingTop);
       let px = stickyHeadTop(0, 'static', 0, pad);
       if (bar) { const cs = getComputedStyle(bar); px = stickyHeadTop(bar.getBoundingClientRect().height, cs.position, parseFloat(cs.top), pad); }

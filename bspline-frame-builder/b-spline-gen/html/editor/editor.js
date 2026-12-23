@@ -231,20 +231,10 @@ export class VectorEditor {
         initDrawer(this);
         initHeaderOverflowMenu();
 
-        // MOB2: keep the floating undo/redo pill (T32, pointer:coarse,
-        // styles/editor.css's .editor-history) anchored to the CANVAS's
-        // own rendered rect, not the whole modal window — the pill's old
-        // position:absolute resolved against .cad-modal-window (the full
-        // 100vh modal), so once .cad-modal-body goes column at <=720px
-        // the Layers panel shares the canvas's old "bottom of modal"
-        // territory and the pill landed on top of it. Same ResizeObserver
-        // idiom properties-lattice.js already uses for
-        // --lattice-sheet-height: publish the canvas container's live
-        // viewport rect as CSS custom properties; the pill's CSS then
-        // resolves itself with position:fixed against the viewport using
-        // them, correct whether the layout is row (desktop/tablet) or
-        // column (phone) — one observer covers every reflow, no separate
-        // per-breakpoint branch.
+        // MOB2: publish the canvas container's live viewport rect as CSS custom properties (--canvas-left /
+        // --canvas-bottom-offset: the status hint and the floaters place themselves with them), and the floaters' no-room
+        // class. (It also anchored the coarse pointer's floating undo/redo pill: gone, owner 2026-12-23 -- undo is in the
+        // header on every screen.)
         const canvasEl = document.getElementById('editorCanvasContainer');
         const mobileDrawerEl = document.getElementById('editorMobileDrawer');
         if (canvasEl && typeof ResizeObserver !== 'undefined') {
@@ -252,27 +242,11 @@ export class VectorEditor {
                 const r = canvasEl.getBoundingClientRect();
                 document.documentElement.style.setProperty('--canvas-left', `${r.left}px`);
                 document.documentElement.style.setProperty('--canvas-bottom-offset', `${window.innerHeight - r.bottom}px`);
-                // MOB3b (Fred, real phone: the pill floated OVER the STROKE
-                // toolbar row at the drawer's full height) — the pill's own
-                // bottom:calc() formula lifts it clear of the drawer with no
-                // idea whether that leaves it ABOVE the toolbar or on top of
-                // it; the canvas area it's meant to float in had shrunk to
-                // nothing (drawer top can sit above the canvas's own nominal
-                // top once the drawer covers it entirely). Hiding it outright
-                // once there's no room is the simpler of the finding's own
-                // two options (vs. docking it into the drawer header, which
-                // would need new markup there) — it reappears the instant
-                // the drawer shrinks back down, since this recomputes live.
+                // MOB3b: the canvas's top floaters hide once there's no room left between the toolbar and the drawer's top.
                 canvasEl.classList.toggle(CANVAS_NO_ROOM_CLASS, floatersHaveNoRoom({
                     drawerTop: mobileDrawerEl ? mobileDrawerEl.getBoundingClientRect().top : window.innerHeight, canvasTop: r.top,
                     drawerFixed: !!mobileDrawerEl && getComputedStyle(mobileDrawerEl).position === 'fixed' }));
-                const pillEl = document.querySelector('.editor-history');
-                if (pillEl) {
-                    const drawerTop = mobileDrawerEl ? mobileDrawerEl.getBoundingClientRect().top : window.innerHeight;
-                    const availableAboveDrawer = drawerTop - r.top;
-                    const PILL_MARGIN_PX = 24; // the pill's own 12px inset, twice over, as breathing room
-                    pillEl.classList.toggle('editor-history-no-room', availableAboveDrawer < pillEl.offsetHeight + PILL_MARGIN_PX);
-                }
+                // (the undo pill's no-room hide left with the pill, owner 2026-12-23: Undo / Redo are in the header on every screen)
             };
             new ResizeObserver(syncCanvasRectVars).observe(canvasEl);
             if (mobileDrawerEl) new ResizeObserver(syncCanvasRectVars).observe(mobileDrawerEl);
@@ -650,7 +624,13 @@ export class VectorEditor {
     // live-browser proof, not the suite — see WORK-LOG.
     _getNearbyElement(pt, tol, opts) { return getNearbyElement(this, pt, tol, opts); }
     _getMousePoint(e) { return getPointerPos(this, e); }
-    _updateHandles() { return updateHandles(this); }
+    _updateHandles() {
+        const r = updateHandles(this);
+        // the selection box was redrawn (a drag, a handle, an undo): the top bar's size / position numbers follow it
+        // (editor/properties-shape-geom.js)
+        if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('editorHandlesDrawn'));
+        return r;
+    }
     _updateSelectionHighlight() { return updateSelectionHighlight(this); }
     _select(el) { return select(this, el); }
     // SE8f: imported from editor-ui.js since the multi-selection refactor

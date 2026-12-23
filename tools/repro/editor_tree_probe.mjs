@@ -489,8 +489,107 @@ async function jobSidebarJumps() {
   writeFileSync(path.join(OUT, `sidebar-jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
 }
 
+// ---------------------------------------------------------------- the TOP BAR (owner 2026-12-23, the editor redesign step 2:
+// every tool in the top bar, undo / redo in the header). Both builds load the SAME saved full board (fixtures/full.json).
+//   topbar-shots  per feature (Vector with and without a selected shape, Lattice, Pixel, Bricks, Wood frame, Mesh) a shot at
+//                 1280x800 and 390x844, plus a tool's options open (the branch; origin/main has none) and the header's sizes
+//   topbar-jumps  the canvas top and the first panel head, before / after every feature change and every tool arm (every frame
+//                 watched: the widest swing too)
+ROW_OF.frame = (rs) => rs.find((r) => r.type === 'fixed:frame');
+// the tool buttons of the tab on screen, wherever the build keeps them (origin/main: the panel heads; the branch: the top bar)
+const TOOL_BUTTONS = `JSON.stringify([...document.querySelectorAll('#editorToolbarArtwork > .tool-btn, #editorToolbarHeight > [data-height-tool], #editorToolbarBrick > .ui-tab')]
+  .filter((b) => b.getClientRects().length && getComputedStyle(b).display !== 'none').map((b) => { if (!b.id) b.id = '__tb_' + (b.dataset.heightTool || b.dataset.tab || Math.random().toString(36).slice(2)); return b.id; }))`;
+const TB_REFS = `(() => { const A = (window.__T = {}); const R = (v) => Math.round(v * 10) / 10;
+  const shown = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
+  A.el = { canvas: () => document.getElementById('editorSVGContainer'),
+    firstHead: () => [...document.querySelectorAll('#editorDrawerBody .drawer-branch > .drawer-branch-head, #editorDrawerBody .panel:not(.panel-sub) > .panel-header')].find((e) => shown(e) && e.getBoundingClientRect().height > 0) || null,
+    drawer: () => document.getElementById('editorDrawerBody') };
+  A.tops = () => Object.fromEntries(Object.entries(A.el).map(([k, f]) => { const e = f(); return [k, e && shown(e) ? R(e.getBoundingClientRect().top) : null]; }));
+  const W = (A.W = { before: A.tops(), min: {}, max: {}, stop: false });
+  const tick = () => { for (const [k, f] of Object.entries(A.el)) { const e = f(); if (!e || !shown(e)) continue; const t = e.getBoundingClientRect().top; W.min[k] = Math.min(W.min[k] ?? t, t); W.max[k] = Math.max(W.max[k] ?? t, t); } if (!W.stop) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  A.stop = () => { W.stop = true; const after = A.tops(); const out = {}; for (const k of Object.keys(A.el)) { const b = W.before[k], a = after[k]; out[k] = { before: b, after: a, dy: b != null && a != null ? R(a - b) : null, swing: W.max[k] != null ? R(W.max[k] - W.min[k]) : null }; } return JSON.stringify(out); };
+  return 1; })()`;
+async function tbMeasure(label, act, wait = 1200) {
+  await ev(TB_REFS);
+  const r = await act();
+  await sleep(wait);
+  return { label, act: r, ...(await evj('window.__T.stop()')) };
+}
+/** The phone's tree folded again after a pick (so the panels are what the shots show). */
+async function refold() { if (SZ.touch && !(await folded()) && (await ev(`!!document.getElementById('editorLayerStackPathToggle')`))) await realTap('#editorLayerStackPathToggle', 600); }
+/** A Vector shape selected with the Select tool (the first path of the active Vector layer). */
+const selectShape = () => ev(`(async () => { document.getElementById('toolSelect')?.click(); await new Promise((r) => setTimeout(r, 300)); const ed = window.svgEditor;
+  const id = (await import('/b-spline-gen/html/editor/layers.js')).getActiveLayer(ed);
+  const el = [...ed._sketchLayer.node.querySelectorAll('path, line, rect, ellipse, circle, polyline')].find((n) => n.getAttribute('data-layer') === id) || ed._sketchLayer.node.querySelector('path');
+  if (!el) return 'no shape'; ed._select(el.instance || SVG(el)); await new Promise((r) => setTimeout(r, 500)); return String((ed._selectedElements || []).length); })()`);
+const HEADER_SIZES = `JSON.stringify(['editorBack', 'editorUndo', 'editorRedo', 'editorHeaderMore', 'editorCancel', 'editorApply'].map((id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return [id, null];
+  const r = e.getBoundingClientRect(); const h = document.getElementById('svgEditorHeader').getBoundingClientRect(); return [id, { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), inHeader: r.top >= h.top - 1 && r.bottom <= h.bottom + 1 && r.right <= window.innerWidth + 1 }]; }))`;
+async function tbPick(kind, wait = 1400) { const t = await pick(kind, wait); await refold(); return t; }
+async function jobTopbarShots() {
+  const entries = await fullBoard();
+  const shots = [], header = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    const dir = `${LABEL}/${sk}-${S.w}x${S.h}`;
+    for (const kind of ['vectorLayer', 'lattice', 'pixelLayer', 'bricks', 'frame', 'mesh']) {
+      const t = await tbPick(kind);
+      const name = kind.replace('Layer', '');
+      shots.push(await shot(`${dir}/${name}.png`));
+      if (kind === 'vectorLayer') {
+        const n = await selectShape();
+        shots.push(await shot(`${dir}/vector-shape-selected.png`));
+        console.log('shape selected', sk, n);
+        await ev(`(window.svgEditor._deselect?.(), document.getElementById('toolSelect')?.click(), 1)`);
+      }
+      console.log('shot', sk, kind, t);
+    }
+    // a tool's options open: the Pixel Marquee (its shape), armed then tapped again (the branch only)
+    await tbPick('pixelLayer');
+    const mq = await evj(`JSON.stringify((() => { const b = document.querySelector('[data-height-tool="marquee"]'); if (!b) return null; b.id = b.id || '__tbMarquee'; return b.id; })())`);
+    if (mq) { await realTap('#' + mq, 700); await realTap('#' + mq, 900); shots.push(await shot(`${dir}/tool-options-open.png`)); }
+    await ev(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 1)`);
+    header[sk] = await evj(HEADER_SIZES);
+    console.log('header', sk, JSON.stringify(header[sk]));
+  }
+  writeFileSync(path.join(OUT, `topbar-shots-${LABEL}.json`), JSON.stringify({ shots, header, pageErrors }, null, 1));
+}
+async function jobTopbarJumps() {
+  const entries = await fullBoard();
+  const out = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    const rows = [];
+    await tbPick('vector');
+    // every feature change, in a ring back to the start
+    let from = 'vector';
+    for (const kind of ['lattice', 'pixel', 'bricks', 'frame', 'mesh', 'vector']) {
+      await unfold();
+      const r = ROW_OF[kind](await evj(ROWS));
+      rows.push(await tbMeasure(`feature ${from} -> ${kind}`, async () => (r ? realTap('#' + r.id, 0) : 'no row'), 1600));
+      await refold();
+      from = kind;
+    }
+    // every tool arm, on each feature that has tools
+    for (const kind of ['vector', 'lattice', 'pixel', 'bricks']) {
+      await tbPick(kind);
+      const ids = await evj(TOOL_BUTTONS);
+      for (const id of ids) {
+        rows.push(await tbMeasure(`${kind}: arm ${id}`, () => realTap('#' + id, 0), 900));
+        await ev(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 1)`);
+        await sleep(250);
+      }
+    }
+    out[sk] = rows;
+    console.log('topbar-jumps', sk, JSON.stringify(rows.map((r) => [r.label, r.canvas?.dy, r.canvas?.swing, r.firstHead?.dy, r.firstHead?.swing])));
+  }
+  writeFileSync(path.join(OUT, `topbar-jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
+}
+
 try {
   if (JOB === 'fixtures') await jobFixtures();
+  else if (JOB === 'topbar-shots') await jobTopbarShots();
+  else if (JOB === 'topbar-jumps') await jobTopbarJumps();
   else if (JOB === 'pin') await jobPin();
   else if (JOB === 'shots') await jobShots();
   else if (JOB === 'jumps') await jobJumps();

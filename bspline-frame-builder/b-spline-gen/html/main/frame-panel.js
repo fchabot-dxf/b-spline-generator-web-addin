@@ -99,7 +99,7 @@ export function editFrameNow(patch, label = 'Frame change') {
   });
 }
 function _syncUndo() {
-  if ($('editorFrameUndo')) $('editorFrameUndo').disabled = _frameHistory.length === 0;
+  // (the Frame panel's own Undo button left, owner 2026-12-23: the header's Undo runs the same EDITOR_UNDO_STACKS.frame)
   if (typeof window !== 'undefined' && window.svgEditor) updateHistoryButtons(window.svgEditor); // the toolbar arrows, on the Frame tab
 }
 
@@ -1075,7 +1075,6 @@ export function initFramePanel() {
   $('editorFrameTemplate')?.addEventListener('change', (e) => editFrame({ templateId: e.target.value || null, params: {} }));
   $('editorFrameGenerate')?.addEventListener('click', () => generateFrame());
   $('btnDeleteFrame')?.addEventListener('click', () => withLoadingStageShownFirst('frame', () => deleteFrame())); // F26 item 2 (b)
-  $('editorFrameUndo')?.addEventListener('click', () => withLoadingStageShownFirst('frame', () => undoFrame()));
   // the editor's Undo / Redo (toolbar and Ctrl/Cmd+Z, main/global-events.js) act on the active tab's declared stack:
   // the Frame tab undoes the FRAME (the artwork is locked there, F8)
   setHistoryRoute(_activeUndoStack);
