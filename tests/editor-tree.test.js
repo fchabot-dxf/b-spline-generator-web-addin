@@ -127,6 +127,19 @@ describe('two levels only: feature > layer, no shape rows', () => {
   });
 });
 
+describe('the Properties\' buttons wrap (advisor 2026-12-23): every one visible, no sideways scroll', () => {
+  it('the actions row wraps and never scrolls sideways (the stylesheet\'s own rule); its buttons keep >= 28 px, 32 px on a coarse pointer', () => {
+    const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
+    const rule = (sel, from = 0) => { const at = css.indexOf(`${sel} {`, from); return at < 0 ? '' : css.slice(at, css.indexOf('}', at)); };
+    const actions = rule('.ed-props-actions');
+    expect(actions).toMatch(/flex-wrap:\s*wrap/);
+    expect(actions).not.toMatch(/overflow(-x)?:\s*(auto|scroll)/);
+    expect(rule('.ed-props-btn')).toMatch(/min-height:\s*28px/);
+    const coarse = css.slice(css.indexOf('@media (pointer: coarse)', css.indexOf('.ed-props-btn {')));
+    expect(coarse.slice(0, coarse.indexOf('\n}'))).toMatch(/\.ed-props-btn[^{]*\{\s*min-height:\s*32px/);
+  });
+});
+
 describe('the Properties hold the former ⋯ actions (outside the list); the rows keep only their eye', () => {
   it('a Vector: Name first, then Stamp / Colours, + Layer, Lock / Delete; its layer: Name, its move, + Layer, Delete; no ⋯ on any row; a list refresh keeps the area', async () => {
     mount();

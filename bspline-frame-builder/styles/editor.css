@@ -2488,8 +2488,8 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 .ed-stack[data-layout="phone"] .ed-stack-tree .ed-stack-list { max-height: none; overflow: visible; }
-/* the PROPERTIES of the selected row (EDITOR_TREE props): the Name box, then one row of its entries -- always these two
-   lines (the entries scroll sideways past the width), so selecting another row never moves the panels below */
+/* the PROPERTIES of the selected row (EDITOR_TREE props): the Name box, then its entries -- they WRAP onto more lines
+   (advisor 2026-12-23: every button visible, no sideways scroll -- Delete sat behind a scrollbar at 1280x800) */
 .ed-props {
     flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 6px; box-sizing: border-box;
     background: #fafafa; border-bottom: 2px solid var(--cad-border-standard);
@@ -2498,7 +2498,7 @@
 .ed-props-label { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #666; }
 .ed-props-input { flex: 1 1 auto; min-width: 0; min-height: 28px; box-sizing: border-box; font: inherit; font-size: 12px; padding: 2px 6px; }
 .ed-props-input[readonly] { background: transparent; border-color: transparent; font-weight: 700; }
-.ed-props-actions { display: flex; flex-wrap: nowrap; gap: 4px; min-height: 30px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.ed-props-actions { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; overflow: visible; }
 .ed-props-btn {
     flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 8px; box-sizing: border-box;
     border: 1px solid #ccc; border-radius: 4px; background: #fff; color: inherit; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
