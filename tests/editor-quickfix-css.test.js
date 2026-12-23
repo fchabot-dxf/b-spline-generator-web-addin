@@ -41,4 +41,23 @@ describe('editor quick fixes: stylesheet rules', () => {
       expect(parseFloat(decls(EDITOR, sel).match(/font-size:\s*([\d.]+)px/)[1])).toBeGreaterThanOrEqual(11);
     }
   });
+
+  it('on a coarse pointer the branch chevron and a checkbox take a 28 px hit area (item 4)', () => {
+    // the @media (pointer: coarse) blocks of the editor sheet, brace-matched
+    const blocks = [];
+    for (let i = EDITOR.indexOf('@media (pointer: coarse) {'); i >= 0; i = EDITOR.indexOf('@media (pointer: coarse) {', i + 1)) {
+      let depth = 0; let j = EDITOR.indexOf('{', i);
+      for (let k = j; k < EDITOR.length; k++) { if (EDITOR[k] === '{') depth++; if (EDITOR[k] === '}' && --depth === 0) { blocks.push(EDITOR.slice(j + 1, k)); break; } }
+    }
+    const coarse = (sel) => blocks.map((b) => decls(b, sel)).join(';');
+    // the chevron's pseudo-element reaches 7 px out on every side: 14 + 14 = 28 wide
+    const caret = coarse('.drawer-branch-caret::before');
+    expect(caret).toMatch(/inset:\s*-7px/);
+    expect(coarse('.drawer-branch-caret')).toMatch(/position:\s*relative/);
+    // a checkbox: its label is a 28 px row with a strip reaching 8 px left of the box (box centre -> edge >= 14 px)
+    expect(coarse('#svgEditorModal label:has(> input[type="checkbox"])')).toMatch(/min-height:\s*28px/);
+    const strip = coarse('#svgEditorModal label:has(> input[type="checkbox"])::before');
+    expect(strip).toMatch(/left:\s*-8px/);
+    expect(strip).toMatch(/width:\s*8px/);
+  });
 });

@@ -2241,6 +2241,15 @@
     color: var(--cad-text-muted);
     font-size: 11px;
 }
+/* Audit quick fix 4 (P3, P6): on a coarse pointer the 14 x 15 branch chevron and the 13 x 13 checkboxes are 28 px targets.
+   The visible size stays; the extra is a transparent hit area -- a ::before on the chevron, and on a checkbox's own label
+   (a checkbox takes no pseudo-element; a tap on its label toggles it) a strip to its left plus a 28 px row height. */
+@media (pointer: coarse) {
+    .drawer-branch-caret { position: relative; }
+    .drawer-branch-caret::before { content: ''; position: absolute; inset: -7px; }
+    #svgEditorModal label:has(> input[type="checkbox"]) { position: relative; min-height: 28px; }
+    #svgEditorModal label:has(> input[type="checkbox"])::before { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 8px; }
+}
 .drawer-branch-title {
     font-weight: 700;
     font-size: 14px;
