@@ -126,7 +126,10 @@ export function initClearMenu() {
   document.body.appendChild(menu);
   const close = () => { menu.style.display = 'none'; button.setAttribute('aria-expanded', 'false'); };
   const open = () => {
-    const r = button.getBoundingClientRect();
+    // on a phone the Clear button is hidden inside the header's overflow picker (editor/editor-drawer.js): hang the menu
+    // under that picker's chip then (a hidden button has no box)
+    const anchor = button.getClientRects().length ? button : (document.getElementById('editorHeaderMore') || button);
+    const r = anchor.getBoundingClientRect();
     menu.style.display = 'flex';
     const w = menu.getBoundingClientRect().width;
     menu.style.left = `${Math.max(4, Math.min(r.left, (window.innerWidth || r.left + w) - w - 4))}px`;

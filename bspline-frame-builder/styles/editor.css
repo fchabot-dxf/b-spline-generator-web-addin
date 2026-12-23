@@ -640,13 +640,14 @@
    inline siblings inside .editor-header-actions exactly as before (this
    wrapper adds a DOM level around them, but display:contents removes it
    from the box tree, so nothing about their rendered position changes).
-   #editorHeaderMore (the ⋯ trigger) stays hidden until the mobile
-   breakpoint below needs it. */
+   #editorHeaderMorePick (the ⋯ picker, main/icon-select.js on
+   #editorHeaderMoreSelect) stays hidden until the mobile breakpoint
+   below needs it. */
 #editorHeaderMoreMenu {
     display: contents;
 }
-#editorHeaderMore {
-    display: none;
+#editorHeaderMorePick {
+    display: none !important; /* !important: the picker writes its own inline display:flex */
 }
 
 /* =========================================================================
@@ -1245,51 +1246,31 @@
     #svgEditorHeader > div:first-child { gap: 6px !important; min-width: 0; flex: 0 1 auto; }
     #editorModeTabs .editor-fillmode-btn { padding: 3px 8px !important; }
     #editorCancel, #editorApply { padding: 4px 8px !important; }
-    #editorHeaderMore { padding: 4px 6px !important; }
 
     #svgEditorHeader > .editor-header-actions > #editorCancel,
     #svgEditorHeader > .editor-header-actions > #editorApply {
         order: 1;
     }
 
-    /* MOB3: Download SVG / Clear move into an explicit ⋯ overflow menu
-       (below) instead of the OLD "let them scroll off" fallback — with
-       nothing left to prioritize by scroll position, the order:2 this
-       block used to give them is retired (they're simply hidden inside
-       #editorHeaderMoreMenu until the ⋯ trigger is tapped, not competing
-       for header space at all). #editorHeaderMore (the ⋯ trigger itself)
-       sits after Cancel/Apply in DOM order already, so it needs no order
-       override to stay visually last. */
-    #editorHeaderMore {
+    /* MOB3: Download SVG / Clear move into an explicit overflow picker (the ⋮ chip after Cancel / Apply, in DOM order, so it
+       needs no order override to stay last) instead of the OLD "let them scroll off" fallback: the inline buttons hide inside
+       #editorHeaderMoreMenu and the picker's tiles click them (editor/editor-drawer.js initHeaderOverflowMenu). The picker is
+       the app's one (main/icon-select.js): its chip is the header's compact button size, its name hidden, its grid the
+       shared popover. */
+    #editorHeaderMorePick {
         display: inline-flex !important;
-        align-items: center;
-        justify-content: center;
+        flex: none;
     }
-
-    /* The actual popover: hidden until #editorHeaderMore's own click
-       handler (main/ui-bindings.js or a small dedicated wire-up) toggles
-       `.open` — anchored `position:fixed` off the trigger's own
-       getBoundingClientRect, the SAME idiom the color mosaic popover
-       (properties-shape.js, .color-mosaic-popover) already uses, so
-       there's no dependency on being a positioned-ancestor's descendant. */
+    #editorHeaderMorePick .icon-select-name {
+        display: none;
+    }
+    #editorHeaderMorePick .icon-select-button {
+        height: 28px !important;
+        min-width: 32px !important;
+        padding: 0 6px !important;
+    }
     #editorHeaderMoreMenu {
         display: none;
-        position: fixed;
-        flex-direction: column;
-        gap: 6px;
-        background: #fff;
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-        padding: 8px;
-        z-index: 70; /* above the drawer's own 60 — this is a header popover, always on top of it */
-    }
-    #editorHeaderMoreMenu.open {
-        display: flex;
-    }
-    #editorHeaderMoreMenu #editorDownload,
-    #editorHeaderMoreMenu #editorClear {
-        white-space: nowrap;
     }
 
     .editor-toolbar-top {

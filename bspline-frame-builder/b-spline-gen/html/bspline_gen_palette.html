@@ -1950,8 +1950,9 @@
                #editorHeaderMoreMenu is `display:contents` on desktop
                (styles/editor.css) — its two buttons stay normal, always-
                visible inline siblings there, byte-identical to before;
-               only the mobile breakpoint turns it into an actual hidden-
-               until-tapped popover. editor/tools/action-tools.js wires
+               only the mobile breakpoint hides it, and the overflow picker
+               after it (#editorHeaderMoreSelect) clicks these same buttons.
+               editor/tools/action-tools.js wires
                bind('editorDownload', ...) to saveSvgDownload (F35 item 56:
                every layer, named groups, flat bricks) + a file-save-as —
                moving these buttons' DOM POSITION doesn't affect that
@@ -1960,7 +1961,9 @@
             <button id="editorDownload" class="cad-btn cad-btn-secondary" style="font-size:11px; padding: 4px 12px;">Download SVG</button>
             <button id="editorClear" class="cad-btn cad-btn-secondary" style="font-size:11px; padding: 4px 12px;">Clear</button>
           </div>
-          <button type="button" id="editorHeaderMore" class="cad-btn cad-btn-secondary" title="More actions" aria-haspopup="true" aria-expanded="false" style="display:none; font-size:14px; font-weight:700; padding:4px 10px; line-height:1;">&#8942;</button>
+          <!-- the narrow screens' overflow picker (editor/editor-drawer.js HEADER_MORE_ACTIONS, mounted on main/icon-select.js:
+               its chip becomes #editorHeaderMore inside #editorHeaderMorePick). Hidden on desktop (styles/editor.css). -->
+          <select id="editorHeaderMoreSelect" aria-label="More actions"></select>
           <button id="editorCancel" class="cad-btn cad-btn-secondary" style="font-size:11px; padding: 4px 12px;">Cancel</button>
           <button id="editorApply" class="cad-btn cad-btn-primary" style="font-size:11px; padding: 4px 14px;">Apply</button>
         </div>
