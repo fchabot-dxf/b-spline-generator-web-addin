@@ -26,4 +26,19 @@ describe('editor quick fixes: stylesheet rules', () => {
     expect(decls(EDITOR, '.tool-btn:focus-visible')).toMatch(/outline:\s*\d+px solid/);
     expect(EDITOR).not.toMatch(/\.tool-btn:focus\s*\{/);
   });
+
+  it('no label or hint in the editor is under 11 px (item 3)', () => {
+    const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+    const editorMarkup = html.slice(html.indexOf('id="svgEditorModal"'), html.indexOf('id="svgEditorTopView"'));
+    expect(editorMarkup.length).toBeGreaterThan(50000);
+    expect(editorMarkup.match(/font-size:\s*(?:[0-9]|10)(?:\.\d+)?px/g) || []).toEqual([]);
+    // the same labels built in script
+    const heightPanel = readFileSync('bspline-frame-builder/b-spline-gen/html/main/height-panel.js', 'utf8');
+    expect(heightPanel.match(/BAR_LABEL_STYLE = '[^']*font-size:(\d+)px/)[1] * 1).toBeGreaterThanOrEqual(11);
+    // the shared-class sizes, raised for the editor only
+    for (const sel of ['.color-toggle-caret', '.color-mosaic-label']) expect(parseFloat(decls(EDITOR, sel).match(/font-size:\s*([\d.]+)px/)[1])).toBeGreaterThanOrEqual(11);
+    for (const sel of ['#svgEditorModal .ui-tab-strip--icons .ui-tab', '#svgEditorModal .editor-fillmode-btn', '#svgEditorModal .photo-layer-note', '#svgEditorModal .control-help-note']) {
+      expect(parseFloat(decls(EDITOR, sel).match(/font-size:\s*([\d.]+)px/)[1])).toBeGreaterThanOrEqual(11);
+    }
+  });
 });

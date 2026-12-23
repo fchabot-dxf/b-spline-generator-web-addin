@@ -130,11 +130,11 @@ export function mountSelectedPiecePanel(editor, bodyEl, scope) {
     <div class="lattice-piece-panel-kind" style="font-size:11px; color:#666; margin-bottom:6px;"></div>
     <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
       <label style="font-size:11px; flex:1;">Colour</label>
-      <span class="lattice-piece-color-mixed" style="font-size:10px; color:#888; display:none;">Mixed</span>
+      <span class="lattice-piece-color-mixed" style="font-size:11px; color:#888; display:none;">Mixed</span>
       <button type="button" class="panel-color-swatch lattice-piece-color" title="Piece colour"
         style="width:32px; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
       <button type="button" class="lattice-piece-color-reset" title="Reset to layer colour"
-        style="font-size:10px; padding:2px 6px; cursor:pointer;">Reset</button>
+        style="font-size:11px; padding:2px 6px; cursor:pointer;">Reset</button>
     </div>
     </div>
     <div class="lattice-piece-width-row" style="display:flex; gap:8px; align-items:center;">

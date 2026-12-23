@@ -458,7 +458,7 @@
     flex-shrink: 0;
 }
 .color-toggle-caret {
-    font-size: 9px;
+    font-size: 11px;
     color: #666;
     line-height: 1;
 }
@@ -501,7 +501,7 @@
     border-top: 1px solid #eee;
 }
 .color-mosaic-label {
-    font-size: 9px;
+    font-size: 11px;
     text-transform: uppercase;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -1627,6 +1627,13 @@
    icon cell, 32 px on a coarse pointer), so the fill-style chips were cut by 4-9 px. In the editor the group grows to its
    cells (24 px stays the floor for a text-only group); an inline height (a group that sets its own) still wins. */
 #svgEditorModal .segmented-group { height: auto; min-height: 24px; }
+/* Audit quick fix 3 (T8, P7): no label or hint in the editor is under 11 px. The rest of the app keeps its own sizes
+   (the sidebar shares these classes), so the floor is scoped to the editor modal; the inline 9-10 px labels in the
+   editor's markup (palette html, height / brick / lattice panels) were raised at their source. */
+#svgEditorModal .ui-tab-strip--icons .ui-tab { font-size: 11px; }
+#svgEditorModal .editor-fillmode-btn,
+#svgEditorModal .photo-layer-note,
+#svgEditorModal .control-help-note { font-size: 11px; }
 
 .layer-row .editor-fillmode-btn {
     position: relative;
