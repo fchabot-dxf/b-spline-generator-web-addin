@@ -95,7 +95,7 @@ import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPict
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, ESP_PANEL_BOARD_KEY, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes,
-  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate } from './esp-panel-content.js';
+  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate, windowShape, espWindow } from './esp-panel-content.js';
 import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
@@ -338,11 +338,32 @@ export function drawFitted(target, src, [w, h]) {
 
 let S = null;
 
+/** The screen as ESP_HEADER_CONNECT.iconOnly reads it: `phone()` its query, `fusion()` its body class; on(fn) calls fn
+ *  when either changes (the Fusion palette's class lands after the page loads: main.js polls for Fusion, maybe after the
+ *  session started). ONE reading for the header's icon-only button and the tab's window shape (windowShape). */
+function watchScreen(doc, win) {
+  const { query, bodyClass } = ESP_HEADER_CONNECT.iconOnly;
+  let mql = null;
+  try { mql = win?.matchMedia?.(query) ?? null; } catch (_) { mql = null; }
+  const fns = new Set();
+  const changed = () => { for (const fn of [...fns]) fn(); };
+  mql?.addEventListener?.('change', changed);
+  const Obs = win?.MutationObserver;
+  const bodyObs = Obs && doc.body ? new Obs(changed) : null;
+  bodyObs?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  return {
+    phone: () => !!mql?.matches,
+    fusion: () => !!doc.body?.classList.contains(bodyClass),
+    on(fn) { fns.add(fn); return () => fns.delete(fn); },
+    remove() { fns.clear(); mql?.removeEventListener?.('change', changed); bodyObs?.disconnect(); },
+  };
+}
+
 /** The header's connect button (ESP_HEADER_CONNECT): a slot before Settings holding the client's link.connectButton
- *  (icon-only on a portrait phone or in the Fusion palette, ESP_HEADER_CONNECT.iconOnly: made again when that changes; a
- *  click opens the client's Board menu, its "More settings..." line Settings' ESP rows: ESP_HEADER_CONNECT.more);
- *  null when the page has no header. remove() takes both out. */
-function mountHeaderConnect(link, doc, win) {
+ *  (icon-only on a portrait phone or in the Fusion palette, ESP_HEADER_CONNECT.iconOnly through `screen` (watchScreen):
+ *  made again when that changes; a click opens the client's Board menu, its "More settings..." line Settings' ESP rows:
+ *  ESP_HEADER_CONNECT.more); null when the page has no header. remove() takes both out. */
+function mountHeaderConnect(link, doc, screen) {
   const before = doc.getElementById(ESP_HEADER_CONNECT.before);
   if (!before?.parentElement) return null;
   doc.getElementById(ESP_HEADER_CONNECT.id)?.remove();
@@ -350,10 +371,7 @@ function mountHeaderConnect(link, doc, win) {
   slot.id = ESP_HEADER_CONNECT.id;
   slot.className = 'esp-header-connect';
   before.parentElement.insertBefore(slot, before);
-  const { query, bodyClass } = ESP_HEADER_CONNECT.iconOnly;
-  let mql = null;
-  try { mql = win?.matchMedia?.(query) ?? null; } catch (_) { mql = null; }
-  const iconOnly = () => !!mql?.matches || !!doc.body?.classList.contains(bodyClass);
+  const iconOnly = () => screen.phone() || screen.fusion();
   let button = null;
   let made = null;
   const make = () => {
@@ -365,12 +383,8 @@ function mountHeaderConnect(link, doc, win) {
     button = link.connectButton(slot, { ...ESP_HEADER_CONNECT.options, iconOnly: icon, more: () => openMoreSettings(doc) });
   };
   make();
-  mql?.addEventListener?.('change', make);
-  // the Fusion palette's class lands after the page loads (main.js polls for Fusion), maybe after the session started
-  const Obs = win?.MutationObserver;
-  const bodyObs = Obs && doc.body ? new Obs(make) : null;
-  bodyObs?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
-  return { remove() { mql?.removeEventListener?.('change', make); bodyObs?.disconnect(); button.remove(); slot.remove(); } };
+  const off = screen.on(make);
+  return { remove() { off(); button.remove(); slot.remove(); } };
 }
 
 /** The header's swap button (ESP_HEADER_SWAP): just before the connect button's slot, hidden until show(true); null
@@ -430,6 +444,12 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let headerSwap = null;    // the header's swap button (ESP_HEADER_SWAP), when the page has the header
   let tab = null;           // the shared ESP tab (link.boardSettings), mounted in Settings' box (or none: its state alone, for the Board menu)
   let tabHost = null;       // where it is mounted
+  // the tab's window in its layout picture (ESP_SITE_REGIONS): its shape from the screen the header's button reads; the
+  // tab and the menu redrawn when the shape changes (the client reads `window` and each site on every draw)
+  const screen = watchScreen(doc, win);
+  const shapeNow = () => windowShape({ fusion: screen.fusion(), phone: screen.phone() });
+  let drawnShape = shapeNow();
+  screen.on(() => { const now = shapeNow(); if (now === drawnShape) return; drawnShape = now; tab?.set?.({}); });
   let tabWas = null;        // the boxes the tab shows ({ board, offSite, partOff }), as last set or told
   let fromTab = 0;          // > 0 while the tab's change is written into our settings (nothing handed back meanwhile)
   let mounting = false;     // the tab's first onChange (its stored state, before ours is handed to it): not ours to write
@@ -1126,7 +1146,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     tabHost = host;
     if (typeof link.boardSettings !== 'function') return null;
     mounting = true;
-    try { tab = link.boardSettings(host, { types: tabTypes(), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
+    try { tab = link.boardSettings(host, { types: tabTypes(shapeNow), window: () => espWindow(shapeNow()), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
     finally { mounting = false; }
     if (!tab) return null;
     tellTab();
@@ -1224,13 +1244,14 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       tab = null;
       settings?.remove();
       headerConnect?.remove(); // the controls first: the link's last 'off' then starts no board check (hideWhenAway)
+      screen.remove();
       headerSwap?.remove();
       link.destroy();
     },
   };
   settings = container ? renderEspPanelSettings(container, session) : null;
   if (!tab) mountTab(null); // no Settings box: the tab's state all the same (its keys, the swap, the Board menu's settings), no tab drawn (esp32-lab 4ec9221)
-  headerConnect = mountHeaderConnect(link, doc, win);
+  headerConnect = mountHeaderConnect(link, doc, screen);
   headerSwap = mountHeaderSwap(doc, () => session.swap());
   syncSwap();
   applyRole();

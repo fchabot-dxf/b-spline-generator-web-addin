@@ -22,19 +22,48 @@ import { uiIconSvg } from '../core/icons.js';
 /** Per device: the board's types while the role is 'types' (a JSON array of ESP_CONTENT_TYPES ids). */
 export const ESP_PANEL_BOARD_KEY = 'bspline.espPanel.board';
 
-/** DECLARED: where the app's window shows each content type in a layout picture (the client's layoutPicture `site`:
- *  regions in a 100 x 100 frame of the window); the shared tab gives each type its share of its region (typeSite). */
+/** DECLARED: the app's window in the layout picture, per shape (the client's boardSettings `window`, esp32-lab 8b0127b:
+ *  'wide' a PC window, 'tall' a side panel, 'phone' upright; windowShape picks one), as its three regions in a 100 x 100
+ *  frame of the window: the header (`top`), the sidebar, the 3D view (`view`). They are what never moves (the window's
+ *  `parts`, drawn faint) and where each content type sits (its `site`, its share of its region: typeSite). MEASURED, not
+ *  guessed (2026-12-22, a fresh page in headless Chrome, getBoundingClientRect / the window): .cad-navbar, .cad-sidebar,
+ *  .cad-viewport (the 10 px #resizer between them is the gap) --
+ *    wide  1280 x 800:                          header h 4.5; sidebar x 0 w 20.3; view x 21.1 w 78.9 (both y 4.5 to 100)
+ *    tall  1000 x 731 + body.fusion-mode (the matrix's Fusion palette): header h 4.9; sidebar w 26; view x 27 w 73
+ *    phone 390 x 844 (the sidebar under the view): header h 6.3; view y 6.3 h 28.1; sidebar y 35.8 to 100
+ *  The header row is DRAWN 9 high in every shape (measured 4.5 to 6.3: about 1 px in the 192 px picture, too thin for
+ *  its two types, Tools and Actions, to read), the rows under it starting at 9. The 2D editor is no region: it opens as a
+ *  modal over the whole window (#svgEditorModal, 0 0 100 100 at all three sizes), so its types (Tools, Layers, Canvas)
+ *  keep the region of the frame they stand for. Literals, not read live from the DOM: the picture shows the app's own
+ *  layout, not the moment's (a dragged resizer, a closed sidebar, the editor open), and a test page has no layout. */
 export const ESP_SITE_REGIONS = Object.freeze({
-  top: Object.freeze({ x: 0, y: 0, w: 100, h: 10 }),
-  sidebar: Object.freeze({ x: 0, y: 18, w: 30, h: 82 }),
-  view: Object.freeze({ x: 34, y: 18, w: 66, h: 82, fill: '#cfe6f5' }),
+  wide: Object.freeze({
+    top: Object.freeze({ x: 0, y: 0, w: 100, h: 9 }),
+    sidebar: Object.freeze({ x: 0, y: 9, w: 20.3, h: 91 }),
+    view: Object.freeze({ x: 21.1, y: 9, w: 78.9, h: 91, fill: '#cfe6f5' }),
+  }),
+  tall: Object.freeze({
+    top: Object.freeze({ x: 0, y: 0, w: 100, h: 9 }),
+    sidebar: Object.freeze({ x: 0, y: 9, w: 26, h: 91 }),
+    view: Object.freeze({ x: 27, y: 9, w: 73, h: 91, fill: '#cfe6f5' }),
+  }),
+  phone: Object.freeze({
+    top: Object.freeze({ x: 0, y: 0, w: 100, h: 9 }),
+    view: Object.freeze({ x: 0, y: 9, w: 100, h: 25.4, fill: '#cfe6f5' }),
+    sidebar: Object.freeze({ x: 0, y: 35.8, w: 100, h: 64.2 }),
+  }),
 });
+/** The window's shape, picked as the header's icon-only button is (ESP_HEADER_CONNECT.iconOnly, read by the session):
+ *  the Fusion palette (its body class) a side panel, else a portrait phone (its query) a phone, else a PC window. */
+export const windowShape = ({ fusion = false, phone = false } = {}) => (fusion ? 'tall' : phone ? 'phone' : 'wide');
+/** The tab's `window` for a shape: { shape, parts }, the parts its regions without their colour. */
+export const espWindow = (shape) => ({ shape, parts: Object.values(ESP_SITE_REGIONS[shape]).map(({ x, y, w, h }) => ({ x, y, w, h })) });
 
 /** DECLARED: the content types, in tab order. `hide`: the hide-in-app switches (main/esp-panel-hide.js ESP_HIDE_IN_APP,
  *  switch id = its page) its "also on the site" box writes (off = every one of them on); `pages`: the hide pages it puts on
  *  the board while it is there; `tab`: the board tab's title (16 characters at most, SPEC); `glyph`: its picture on the
  *  board in a layout picture (core/icons.js UI_ICONS, Lucide); `region`: where it sits in the app's window
- *  (ESP_SITE_REGIONS). */
+ *  (ESP_SITE_REGIONS, per shape). */
 export const ESP_CONTENT_TYPES = Object.freeze([
   Object.freeze({ id: 'panels', glyph: 'esp-panels', region: 'sidebar', label: 'Panels', tab: 'Panels', title: 'Every panel (the sidebar\'s sections, the 2D editor\'s settings), browsed on the board through its menu',
     hide: Object.freeze(['sidebar']), pages: Object.freeze(['sidebar']) }),
@@ -129,15 +158,16 @@ export function siteSwitches(board, site) {
 /** DECLARED (owner 2026-12-22, "Utilise boot button seulement pour l'instant"): the board keys' choices for a device
  *  that has none stored -- BOOT (1) = the swap, PWR (2) = nothing. The user changes them in the tab. */
 export const ESP_TAB_KEYS = Object.freeze({ 1: 'swap', 2: 'none' });
-/** A type's rectangle in the app's window (the tab's `site`, layoutPicture regions): its region of ESP_SITE_REGIONS,
- *  split side by side among the region's types in table order (one rectangle per type: the tab dashes a type's own). */
-export function typeSite(type) {
-  const r = ESP_SITE_REGIONS[type.region], same = ESP_CONTENT_TYPES.filter((t) => t.region === type.region);
+/** A type's rectangle in the app's window (the tab's `site`, layoutPicture regions): its region of ESP_SITE_REGIONS at
+ *  `shape`, split side by side among the region's types in table order (one rectangle per type: the tab dashes a type's own). */
+export function typeSite(type, shape = 'wide') {
+  const r = ESP_SITE_REGIONS[shape][type.region], same = ESP_CONTENT_TYPES.filter((t) => t.region === type.region);
   const w = r.w / same.length;
   return { x: r.x + same.indexOf(type) * w, y: r.y, w, h: r.h, ...(r.fill ? { fill: r.fill } : {}) };
 }
-/** The tab's `types`: each content type with its glyph's SVG (core/icons.js, Lucide) and its site. */
-export const tabTypes = () => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, label: t.label, glyph: uiIconSvg(t.glyph) || '', site: typeSite(t) }));
+/** The tab's `types`: each content type with its glyph's SVG (core/icons.js, Lucide) and its site at the shape `shape()`
+ *  gives (read on each draw: the client reads a type's site whenever it draws, and its types only once). */
+export const tabTypes = (shape = () => 'wide') => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, label: t.label, glyph: uiIconSvg(t.glyph) || '', get site() { return typeSite(t, shape()); } }));
 /** Boxes ({ board, site }) as the tab holds them: the types on the board, those of them off the app (site false), and
  *  those only partly off ('mixed': Advanced set a type's switches apart -- the tab's half-ticked box, esp32-lab d22252d). */
 export const tabBoxes = (content) => {

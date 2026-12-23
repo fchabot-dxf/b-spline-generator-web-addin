@@ -24,7 +24,7 @@ import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/ed
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, tabTypes } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, ESP_SITE_REGIONS, modeOf, contentState, tabTypes, typeSite, espWindow, windowShape } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { tabRoot, tile, modeNow, boardBox, offBox, tabSelect, tickBox as tickTabBox, ownItems } from './esp-tab.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { LUCIDE_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/lucide-svg.js';
@@ -128,11 +128,13 @@ describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-l
     expect(ESP_CONTENT_TYPES.map((t) => [t.id, UI_ICONS[t.glyph].lucide, t.region])).toEqual([
       ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'view'],
       ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
-    // the tab's types: the glyph's SVG and each type's share of its region (side by side, in table order)
-    expect(tabTypes().map((t) => [t.id, t.glyph === uiIconSvg(ESP_CONTENT_TYPES.find((x) => x.id === t.id).glyph), t.site])).toEqual([
-      ['panels', true, { x: 0, y: 18, w: 30, h: 82 }], ['tools', true, { x: 0, y: 0, w: 50, h: 10 }],
-      ['layers', true, { x: 34, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['view3d', true, { x: 56, y: 18, w: 22, h: 82, fill: '#cfe6f5' }],
-      ['canvas', true, { x: 78, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 10 }]]);
+    // the tab's types: the glyph's SVG and each type's share of its region (side by side, in table order); a PC window
+    // by default (the measured 1280 x 800 frame, esp32-lab 8b0127b: ESP_SITE_REGIONS.wide)
+    const r1 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
+    expect(tabTypes().map((t) => [t.id, t.glyph === uiIconSvg(ESP_CONTENT_TYPES.find((x) => x.id === t.id).glyph), r1(t.site)])).toEqual([
+      ['panels', true, { x: 0, y: 9, w: 20.3, h: 91 }], ['tools', true, { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', true, { x: 21.1, y: 9, w: 26.3, h: 91, fill: '#cfe6f5' }], ['view3d', true, { x: 47.4, y: 9, w: 26.3, h: 91, fill: '#cfe6f5' }],
+      ['canvas', true, { x: 73.7, y: 9, w: 26.3, h: 91, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 9 }]]);
     await start();
     /** The one preview with the mode `id` in force (its tile tapped). */
     const pic = (id) => { tile(id).click(); return document.querySelector('#espBoardSettings .esp-settings-preview').innerHTML; };
@@ -143,6 +145,44 @@ describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-l
     expect(ESP_MODES.map((m) => { const svg = pic(m.id); return [m.id, tabs(svg), dashed(svg)]; }))
       .toEqual([['preview', 0, 1], ['remote', 4, 0], ['fusionCompact', 4, 4], ['canvas', 0, 1], ['layers', 0, 1]]);
     for (const [id, icon] of [['preview', 'box'], ['canvas', 'pencil'], ['layers', 'layers']]) expect(pic(id), id).toContain(glyphOf(icon));
+  });
+});
+
+describe('the preview\'s window (esp32-lab 8b0127b window: { shape, parts }): our measured frame per shape, each type\'s site inside its part', () => {
+  const r1 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
+  const inside = (a, b) => a.x >= b.x - 1e-9 && a.y >= b.y - 1e-9 && a.x + a.w <= b.x + b.w + 1e-9 && a.y + a.h <= b.y + b.h + 1e-9;
+  it('the shape: Fusion (its body class) a side panel, else a portrait phone a phone, else a PC window', () => {
+    expect([[{}, 'wide'], [{ phone: true }, 'phone'], [{ fusion: true }, 'tall'], [{ fusion: true, phone: true }, 'tall']]
+      .map(([o]) => windowShape(o))).toEqual(['wide', 'phone', 'tall', 'tall']);
+  });
+  it('each shape: header, sidebar, view as its parts, inside 0-100 and apart; every type\'s site inside its region\'s part, the sites of a region side by side', () => {
+    for (const shape of ['wide', 'tall', 'phone']) {
+      const win = espWindow(shape);
+      expect(win.shape).toBe(shape);
+      expect(win.parts.length, shape).toBe(3);
+      for (const p of win.parts) {
+        expect(Object.keys(p).sort(), shape).toEqual(['h', 'w', 'x', 'y']);
+        expect(inside(p, { x: 0, y: 0, w: 100, h: 100 }), `${shape} ${JSON.stringify(p)}`).toBe(true);
+        expect(p.w > 0 && p.h > 0, shape).toBe(true);
+      }
+      for (const [i, a] of win.parts.entries()) for (const b of win.parts.slice(i + 1)) // no two parts overlap
+        expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${shape} overlap`).toBe(true);
+      for (const t of ESP_CONTENT_TYPES) {
+        const { fill, ...r } = ESP_SITE_REGIONS[shape][t.region];
+        expect(inside(typeSite(t, shape), r), `${shape} ${t.id}`).toBe(true);
+      }
+      // the tab's types read the shape on each draw (a getter: the client copies its types once)
+      let now = 'wide';
+      const types = tabTypes(() => now);
+      now = shape;
+      expect(types.map((t) => t.site)).toEqual(ESP_CONTENT_TYPES.map((t) => typeSite(t, shape)));
+    }
+    // the phone stacks the view over the sidebar (measured at 390 x 844); the Fusion palette's sidebar is 26 wide (1000 px)
+    expect(tabTypes(() => 'phone').map((t) => [t.id, r1(t.site)])).toEqual([
+      ['panels', { x: 0, y: 35.8, w: 100, h: 64.2 }], ['tools', { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', { x: 0, y: 9, w: 33.3, h: 25.4, fill: '#cfe6f5' }], ['view3d', { x: 33.3, y: 9, w: 33.3, h: 25.4, fill: '#cfe6f5' }],
+      ['canvas', { x: 66.7, y: 9, w: 33.3, h: 25.4, fill: '#cfe6f5' }], ['actions', { x: 50, y: 0, w: 50, h: 9 }]]);
+    expect(r1(tabTypes(() => 'tall')[0].site)).toEqual({ x: 0, y: 9, w: 26, h: 91 });
   });
 });
 

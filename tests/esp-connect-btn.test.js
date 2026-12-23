@@ -492,3 +492,40 @@ describe('the Board menu (esp32-lab 4ec9221): the header button opens the link a
     expect($('espBoardSettings').closest('[data-settings-pane]').dataset.settingsPane).toBe('devices');
   });
 });
+
+describe('the preview draws OUR window (esp32-lab 8b0127b window: { shape, parts }): its shape picked as the header button\'s icon-only is, in the tab and the menu', () => {
+  // layoutPicture's window: a PC window 42 x 31.5, a side panel 19 x 34, a phone 17.5 x 33; each part a faint block
+  const SHAPE_OF = { '42x31.5': 'wide', '19x34': 'tall', '17.5x33': 'phone' };
+  const drawn = (root) => {
+    const svg = root?.querySelector('.esp-settings-preview svg')?.outerHTML ?? '';
+    const m = svg.match(/width="([\d.]+)" height="([\d.]+)" rx="[23]" fill="currentColor" fill-opacity="0.04"/);
+    return { shape: m ? SHAPE_OF[`${m[1]}x${m[2]}`] ?? `${m[1]}x${m[2]}` : null, parts: (svg.match(/rx="0.8" fill="currentColor" opacity="0.1"/g) || []).length };
+  };
+  const both = () => { if (!menu()) headBtn().click(); const r = { tab: drawn($('espBoardSettings')), menu: drawn(menu()) }; headBtn().click(); return r; };
+  const parts = 3; // header, sidebar, view (ESP_SITE_REGIONS)
+  const media = (phone) => vi.stubGlobal('matchMedia', (q) => ({ matches: phone && /max-width:\s*600px/.test(q), addEventListener() {}, removeEventListener() {} }));
+
+  it('a PC browser: wide; a portrait phone (<= 600 px): phone; the Fusion palette (body.fusion-mode): tall, also when its class lands after the start; our header, sidebar and view as its parts', async () => {
+    try {
+      media(false);
+      await start();
+      expect(both()).toEqual({ tab: { shape: 'wide', parts }, menu: { shape: 'wide', parts } });
+      stopEspPanel();
+      media(true);
+      await start();
+      expect(both()).toEqual({ tab: { shape: 'phone', parts }, menu: { shape: 'phone', parts } });
+      stopEspPanel();
+      media(false);
+      document.body.classList.add('fusion-mode');
+      await start();
+      expect(both()).toEqual({ tab: { shape: 'tall', parts }, menu: { shape: 'tall', parts } });
+      stopEspPanel();
+      document.body.classList.remove('fusion-mode');
+      await start();
+      expect(drawn($('espBoardSettings')).shape).toBe('wide');
+      document.body.classList.add('fusion-mode'); // main.js onFusionDetected, after the session started: the tab redrawn
+      await until(() => drawn($('espBoardSettings')).shape === 'tall');
+      expect(both()).toEqual({ tab: { shape: 'tall', parts }, menu: { shape: 'tall', parts } });
+    } finally { document.body.classList.remove('fusion-mode'); }
+  });
+});
