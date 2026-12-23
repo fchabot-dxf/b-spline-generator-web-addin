@@ -1624,6 +1624,9 @@
 #svgEditorModal .editor-fillmode-btn,
 #svgEditorModal .photo-layer-note,
 #svgEditorModal .control-help-note { font-size: 11px; }
+/* the 11 px floor made the Shape segment-style row (Auto | Straight | Curve | Kink) 12 px wider than its panel (layout matrix,
+   "Panel fit"): tighter tracking and side padding give that width back */
+#svgEditorModal .segment-style-group > .editor-fillmode-btn { letter-spacing: 0; padding: 0 3px; }
 
 .layer-row .editor-fillmode-btn {
     position: relative;
