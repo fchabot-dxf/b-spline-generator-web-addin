@@ -1,0 +1,89 @@
+{
+ "phone390": {
+  "taps": [
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "menu": {
+   "rect": [
+    0,
+    127,
+    390,
+    717
+   ],
+   "labels": [
+    "3D preview",
+    "Remote",
+    "Canvas",
+    "Layers",
+    "Panels: on the board",
+    "Panels: off the app",
+    "Tools: on the board",
+    "Tools: off the app",
+    "Layers: on the board",
+    "Layers: off the app",
+    "3D view: on the board",
+    "3D view: off the app",
+    "2D canvas: on the board",
+    "2D canvas: off the app",
+    "Actions: on the board",
+    "Actions: off the app",
+    "BOOT, short pressNext pageSwap modeNothing",
+    "BOOT, short press",
+    "PWR, short pressSwap modeNothing",
+    "PWR, short press",
+    "Swap withNone3D previewRemoteCanvasLayersThis set now",
+    "Swap with"
+   ],
+   "stored": {
+    "role": "types",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   }
+  }
+ },
+ "desktop": {
+  "taps": [
+   "ok",
+   "ok",
+   "ok"
+  ],
+  "menu": {
+   "rect": [
+    822,
+    42,
+    340,
+    751
+   ],
+   "labels": [
+    "3D preview",
+    "Remote",
+    "Canvas",
+    "Layers",
+    "Panels: on the board",
+    "Panels: off the app",
+    "Tools: on the board",
+    "Tools: off the app",
+    "Layers: on the board",
+    "Layers: off the app",
+    "3D view: on the board",
+    "3D view: off the app",
+    "2D canvas: on the board",
+    "2D canvas: off the app",
+    "Actions: on the board",
+    "Actions: off the app",
+    "BOOT, short pressNext pageSwap modeNothing",
+    "BOOT, short press",
+    "PWR, short pressSwap modeNothing",
+    "PWR, short press",
+    "Swap withNone3D previewRemoteCanvasLayersThis set now",
+    "Swap with"
+   ],
+   "stored": {
+    "role": "types",
+    "board": "[\"panels\",\"tools\",\"layers\",\"actions\"]"
+   }
+  }
+ },
+ "pageErrors": []
+}

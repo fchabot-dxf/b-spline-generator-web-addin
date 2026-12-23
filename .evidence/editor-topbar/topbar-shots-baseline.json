@@ -1,0 +1,129 @@
+{
+ "shots": [
+  ".evidence/editor-topbar/baseline/desktop-1280x800/vector.png",
+  ".evidence/editor-topbar/baseline/desktop-1280x800/vector-shape-selected.png",
+  ".evidence/editor-topbar/baseline/desktop-1280x800/lattice.png",
+  ".evidence/editor-topbar/baseline/desktop-1280x800/pixel.png",
+  ".evidence/editor-topbar/baseline/desktop-1280x800/bricks.png",
+  ".evidence/editor-topbar/baseline/desktop-1280x800/frame.png",
+  ".evidence/editor-topbar/baseline/desktop-1280x800/mesh.png",
+  ".evidence/editor-topbar/baseline/desktop-1280x800/tool-options-open.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/vector.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/vector-shape-selected.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/lattice.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/pixel.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/bricks.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/frame.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/mesh.png",
+  ".evidence/editor-topbar/baseline/phone-390x844/tool-options-open.png"
+ ],
+ "header": {
+  "desktop": [
+   [
+    "editorBack",
+    null
+   ],
+   [
+    "editorUndo",
+    {
+     "x": 837,
+     "y": 7,
+     "w": 34,
+     "h": 34,
+     "inHeader": true
+    }
+   ],
+   [
+    "editorRedo",
+    {
+     "x": 875,
+     "y": 7,
+     "w": 34,
+     "h": 34,
+     "inHeader": true
+    }
+   ],
+   [
+    "editorHeaderMore",
+    null
+   ],
+   [
+    "editorCancel",
+    {
+     "x": 1106,
+     "y": 12,
+     "w": 75,
+     "h": 24,
+     "inHeader": true
+    }
+   ],
+   [
+    "editorApply",
+    {
+     "x": 1189,
+     "y": 12,
+     "w": 75,
+     "h": 24,
+     "inHeader": true
+    }
+   ]
+  ],
+  "phone": [
+   [
+    "editorBack",
+    null
+   ],
+   [
+    "editorUndo",
+    {
+     "x": 16,
+     "y": 362,
+     "w": 44,
+     "h": 44,
+     "inHeader": false
+    }
+   ],
+   [
+    "editorRedo",
+    {
+     "x": 66,
+     "y": 362,
+     "w": 44,
+     "h": 44,
+     "inHeader": false
+    }
+   ],
+   [
+    "editorHeaderMore",
+    {
+     "x": 241,
+     "y": 9,
+     "w": 32,
+     "h": 28,
+     "inHeader": true
+    }
+   ],
+   [
+    "editorCancel",
+    {
+     "x": 279,
+     "y": 8,
+     "w": 50,
+     "h": 30,
+     "inHeader": true
+    }
+   ],
+   [
+    "editorApply",
+    {
+     "x": 335,
+     "y": 8,
+     "w": 47,
+     "h": 30,
+     "inHeader": true
+    }
+   ]
+  ]
+ },
+ "pageErrors": []
+}

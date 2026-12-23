@@ -1,0 +1,1681 @@
+{
+ "out": {
+  "desktop": [
+   {
+    "label": "feature vector -> lattice",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "feature lattice -> pixel",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": 630,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "feature pixel -> bricks",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 48,
+     "dy": -38,
+     "swing": 38
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 545,
+     "dy": -85,
+     "swing": 85
+    },
+    "drawer": {
+     "before": 461,
+     "after": 393,
+     "dy": -68,
+     "swing": 68
+    }
+   },
+   {
+    "label": "feature bricks -> frame",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 48,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 545,
+     "after": null,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 393,
+     "after": 393,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "feature frame -> mesh",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 48,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 393,
+     "after": 393,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "feature mesh -> vector",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 86,
+     "dy": 38,
+     "swing": 38
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 393,
+     "after": 461,
+     "dy": 68,
+     "swing": 68
+    }
+   },
+   {
+    "label": "vector: arm toolSelect",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolCut",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolErase",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolStripe",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolNode",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolDraw",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolLine",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolRect",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolCircle",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolExpand",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolText",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolSelect",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolCut",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolErase",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolStripe",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolLattice",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": 623,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolShapeLattice",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": 623,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_brush",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_eraser",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_shapeStamp",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_marquee",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_selectLasso",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_wand",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_eyedropper",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_move",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_gradient",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_fill",
+    "act": "ok",
+    "canvas": {
+     "before": 86,
+     "after": 86,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 630,
+     "after": 630,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 461,
+     "after": 461,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_wall",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 86,
+     "dy": 38,
+     "swing": 38
+    },
+    "firstHead": {
+     "before": 545,
+     "after": 716,
+     "dy": 171,
+     "swing": 171
+    },
+    "drawer": {
+     "before": 393,
+     "after": 431,
+     "dy": 38,
+     "swing": 38
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_frame",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 86,
+     "dy": 38,
+     "swing": 38
+    },
+    "firstHead": {
+     "before": 545,
+     "after": 731,
+     "dy": 186,
+     "swing": 186
+    },
+    "drawer": {
+     "before": 393,
+     "after": 431,
+     "dy": 38,
+     "swing": 38
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_brush",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 86,
+     "dy": 38,
+     "swing": 38
+    },
+    "firstHead": {
+     "before": 545,
+     "after": 654,
+     "dy": 109,
+     "swing": 109
+    },
+    "drawer": {
+     "before": 393,
+     "after": 431,
+     "dy": 38,
+     "swing": 38
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_raisedBrush",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 86,
+     "dy": 38,
+     "swing": 38
+    },
+    "firstHead": {
+     "before": 545,
+     "after": 654,
+     "dy": 109,
+     "swing": 109
+    },
+    "drawer": {
+     "before": 393,
+     "after": 431,
+     "dy": 38,
+     "swing": 38
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_scissors",
+    "act": "ok",
+    "canvas": {
+     "before": 48,
+     "after": 48,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 545,
+     "after": 606,
+     "dy": 61,
+     "swing": 61
+    },
+    "drawer": {
+     "before": 393,
+     "after": 393,
+     "dy": 0,
+     "swing": 0
+    }
+   }
+  ],
+  "phone": [
+   {
+    "label": "feature vector -> lattice",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "feature lattice -> pixel",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": 742,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "feature pixel -> bricks",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 47,
+     "dy": -48,
+     "swing": 48
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 694,
+     "dy": -48,
+     "swing": 48
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "feature bricks -> frame",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 47,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 694,
+     "after": null,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 586,
+     "dy": -2,
+     "swing": 2
+    }
+   },
+   {
+    "label": "feature frame -> mesh",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 47,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 586,
+     "after": 588,
+     "dy": 2,
+     "swing": 2
+    }
+   },
+   {
+    "label": "feature mesh -> vector",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 95,
+     "dy": 48,
+     "swing": 48
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolSelect",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolCut",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolErase",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolStripe",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolNode",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolDraw",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolLine",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolRect",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolCircle",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolExpand",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "vector: arm toolText",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolSelect",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolCut",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolErase",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolStripe",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": null,
+     "dy": null,
+     "swing": null
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolLattice",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": 712,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "lattice: arm toolShapeLattice",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": null,
+     "after": 712,
+     "dy": null,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_brush",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_eraser",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_shapeStamp",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_marquee",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_selectLasso",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_wand",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_eyedropper",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_move",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_gradient",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "pixel: arm __tb_fill",
+    "act": "ok",
+    "canvas": {
+     "before": 95,
+     "after": 95,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 742,
+     "after": 742,
+     "dy": 0,
+     "swing": 0
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_wall",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 95,
+     "dy": 48,
+     "swing": 48
+    },
+    "firstHead": {
+     "before": 694,
+     "after": 797,
+     "dy": 103,
+     "swing": 103
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_frame",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 95,
+     "dy": 48,
+     "swing": 48
+    },
+    "firstHead": {
+     "before": 694,
+     "after": 812,
+     "dy": 118,
+     "swing": 118
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_brush",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 95,
+     "dy": 48,
+     "swing": 48
+    },
+    "firstHead": {
+     "before": 694,
+     "after": 750,
+     "dy": 56,
+     "swing": 56
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_raisedBrush",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 95,
+     "dy": 48,
+     "swing": 48
+    },
+    "firstHead": {
+     "before": 694,
+     "after": 750,
+     "dy": 56,
+     "swing": 56
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "bricks: arm brickTool_scissors",
+    "act": "ok",
+    "canvas": {
+     "before": 47,
+     "after": 47,
+     "dy": 0,
+     "swing": 0
+    },
+    "firstHead": {
+     "before": 694,
+     "after": 740,
+     "dy": 46,
+     "swing": 46
+    },
+    "drawer": {
+     "before": 588,
+     "after": 588,
+     "dy": 0,
+     "swing": 0
+    }
+   }
+  ]
+ },
+ "pageErrors": []
+}
