@@ -24,7 +24,7 @@ import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/ed
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, modeOf, contentState, tabTypes } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, ESP_SITE_REGIONS, modeOf, contentState, tabTypes, typeSite, espWindow, windowLayout } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { tabRoot, tile, modeNow, boardBox, offBox, tabSelect, tickBox as tickTabBox, ownItems } from './esp-tab.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { LUCIDE_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/lucide-svg.js';
@@ -123,34 +123,95 @@ describe('the declared tables (Fred 2026-12-21)', () => {
   });
 });
 
-describe('the tile pictures: the shared tab draws the client\'s layoutPicture (esp32-lab 0cef26c) from ESP_CONTENT_TYPES glyph + region', () => {
-  it('each type\'s glyph is its Lucide icon, its site its share of its region; a tile: the mode\'s board glyphs (a tab strip for several), its off-the-app types dashed', async () => {
+describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-lab 0cef26c; one preview of the set in use since 2aea87d) from ESP_CONTENT_TYPES glyph + region', () => {
+  it('each type\'s glyph is its Lucide icon, its site its share of its region; per mode: its board glyphs (a tab strip for several), its off-the-app types dashed', async () => {
     expect(ESP_CONTENT_TYPES.map((t) => [t.id, UI_ICONS[t.glyph].lucide, t.region])).toEqual([
-      ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'view'],
+      ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'sidebar'],
       ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
-    // the tab's types: the glyph's SVG and each type's share of its region (side by side, in table order)
-    expect(tabTypes().map((t) => [t.id, t.glyph === uiIconSvg(ESP_CONTENT_TYPES.find((x) => x.id === t.id).glyph), t.site])).toEqual([
-      ['panels', true, { x: 0, y: 18, w: 30, h: 82 }], ['tools', true, { x: 0, y: 0, w: 50, h: 10 }],
-      ['layers', true, { x: 34, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['view3d', true, { x: 56, y: 18, w: 22, h: 82, fill: '#cfe6f5' }],
-      ['canvas', true, { x: 78, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 10 }]]);
+    // the tab's types: the glyph's SVG and each type's share of its region (ESP_REGION_SHARE: the header side by side, the
+    // sidebar stacked -- Panels over the Features list --, the view whole for each: they take turns there); a browser by
+    // default (the measured 1280 x 800 frame, esp32-lab 8b0127b: ESP_SITE_REGIONS.pc)
+    const r1 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
+    expect(tabTypes().map((t) => [t.id, t.glyph === uiIconSvg(ESP_CONTENT_TYPES.find((x) => x.id === t.id).glyph), r1(t.site)])).toEqual([
+      ['panels', true, { x: 0, y: 9, w: 20.3, h: 45.5 }], ['tools', true, { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', true, { x: 0, y: 54.5, w: 20.3, h: 45.5 }], ['view3d', true, { x: 21.1, y: 9, w: 78.9, h: 91, fill: '#cfe6f5' }],
+      ['canvas', true, { x: 21.1, y: 9, w: 78.9, h: 91, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 9 }]]);
     await start();
-    const pic = (id) => tile(id).querySelector('.esp-settings-pic').innerHTML;
-    expect(pic('remote')).toContain(LUCIDE_SVG.list.match(/ d="([^"]+)"/)[1]); // the first type's glyph (Panels: list)
-    expect((pic('remote').match(/<rect[^>]*height="3"/g) || []).length).toBe(4); // four tabs
-    const dashed = (id) => (pic(id).match(/stroke-dasharray/g) || []).length;
-    expect(ESP_MODES.map((m) => [m.id, dashed(m.id)])).toEqual([['preview', 1], ['remote', 0], ['fusionCompact', 4], ['canvas', 1], ['layers', 1]]);
+    /** The one preview with the mode `id` in force (its tile tapped). */
+    const pic = (id) => { tile(id).click(); return document.querySelector('#espBoardSettings .esp-settings-preview').innerHTML; };
+    const tabs = (svg) => (svg.match(/<rect[^>]*height="1" rx="0.5"/g) || []).length; // the board's tab strip (2aea87d)
+    const dashed = (svg) => (svg.match(/stroke-dasharray/g) || []).length;
+    const glyphOf = (icon) => LUCIDE_SVG[icon].match(/ d="([^"]+)"/)[1];
+    expect(pic('remote')).toContain(glyphOf('list')); // the first type's glyph (Panels: list)
+    expect(ESP_MODES.map((m) => { const svg = pic(m.id); return [m.id, tabs(svg), dashed(svg)]; }))
+      .toEqual([['preview', 0, 1], ['remote', 4, 0], ['fusionCompact', 4, 4], ['canvas', 0, 1], ['layers', 0, 1]]);
+    for (const [id, icon] of [['preview', 'box'], ['canvas', 'pencil'], ['layers', 'layers']]) expect(pic(id), id).toContain(glyphOf(icon));
+  });
+});
+
+describe('the preview\'s window (esp32-lab 8b0127b window: { shape, parts }): our measured frame per layout, each type\'s site inside its part', () => {
+  const r1 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
+  const inside = (a, b) => a.x >= b.x - 1e-9 && a.y >= b.y - 1e-9 && a.x + a.w <= b.x + b.w + 1e-9 && a.y + a.h <= b.y + b.h + 1e-9;
+  it('the layout: the Fusion palette (its body class) first, else a portrait phone, else a browser; Fusion and the browser are both wide windows, the phone a phone', () => {
+    expect([{}, { phone: true }, { fusion: true }, { fusion: true, phone: true }].map((o) => windowLayout(o))).toEqual(['pc', 'phone', 'fusion', 'fusion']);
+    expect(['pc', 'fusion', 'phone'].map((l) => espWindow(l).shape)).toEqual(['wide', 'wide', 'phone']);
+  });
+  it('each layout: header, sidebar, view as its parts, inside 0-100 and apart; every type\'s site inside its region\'s part', () => {
+    for (const layout of ['pc', 'fusion', 'phone']) {
+      const win = espWindow(layout);
+      expect(win.parts.length, layout).toBe(3);
+      for (const p of win.parts) {
+        expect(Object.keys(p).sort(), layout).toEqual(['h', 'w', 'x', 'y']);
+        expect(inside(p, { x: 0, y: 0, w: 100, h: 100 }), `${layout} ${JSON.stringify(p)}`).toBe(true);
+        expect(p.w > 0 && p.h > 0, layout).toBe(true);
+      }
+      for (const [i, a] of win.parts.entries()) for (const b of win.parts.slice(i + 1)) // no two parts overlap
+        expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${layout} overlap`).toBe(true);
+      for (const t of ESP_CONTENT_TYPES) {
+        const { fill, ...r } = ESP_SITE_REGIONS[layout][t.region];
+        expect(inside(typeSite(t, layout), r), `${layout} ${t.id}`).toBe(true);
+      }
+      // the tab's types read the layout on each draw (a getter: the client copies its types once)
+      let now = 'pc';
+      const types = tabTypes(() => now);
+      now = layout;
+      expect(types.map((t) => t.site)).toEqual(ESP_CONTENT_TYPES.map((t) => typeSite(t, layout)));
+    }
+    // the Fusion palette (1000 x 850, docked right): the sidebar 26 wide on the left, the view from 27 (measured)
+    expect(espWindow('fusion').parts).toEqual([{ x: 0, y: 0, w: 100, h: 9 }, { x: 0, y: 9, w: 26, h: 91 }, { x: 27, y: 9, w: 73, h: 91 }]);
+    expect(tabTypes(() => 'fusion').map((t) => [t.id, r1(t.site)])).toEqual([
+      ['panels', { x: 0, y: 9, w: 26, h: 45.5 }], ['tools', { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', { x: 0, y: 54.5, w: 26, h: 45.5 }], ['view3d', { x: 27, y: 9, w: 73, h: 91, fill: '#cfe6f5' }],
+      ['canvas', { x: 27, y: 9, w: 73, h: 91, fill: '#cfe6f5' }], ['actions', { x: 50, y: 0, w: 50, h: 9 }]]);
+    // the phone stacks the view over the sidebar (measured at 390 x 844)
+    expect(tabTypes(() => 'phone').map((t) => [t.id, r1(t.site)])).toEqual([
+      ['panels', { x: 0, y: 35.8, w: 100, h: 32.1 }], ['tools', { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', { x: 0, y: 67.9, w: 100, h: 32.1 }], ['view3d', { x: 0, y: 9, w: 100, h: 25.4, fill: '#cfe6f5' }],
+      ['canvas', { x: 0, y: 9, w: 100, h: 25.4, fill: '#cfe6f5' }], ['actions', { x: 50, y: 0, w: 50, h: 9 }]]);
+  });
+  it('the 3D view and the 2D canvas take turns in the view: each fills the whole view in every layout (owner 2026-12-23: not a third of it); Layers is the sidebar\'s Features list, under Panels', () => {
+    for (const layout of ['pc', 'fusion', 'phone']) {
+      const { fill, ...view } = ESP_SITE_REGIONS[layout].view, side = ESP_SITE_REGIONS[layout].sidebar;
+      for (const id of ['view3d', 'canvas']) {
+        const { fill: f, ...r } = typeSite(ESP_CONTENT_TYPES.find((t) => t.id === id), layout);
+        expect(r, `${layout} ${id}`).toEqual(view);
+      }
+      const [panels, layers] = ['panels', 'layers'].map((id) => typeSite(ESP_CONTENT_TYPES.find((t) => t.id === id), layout));
+      expect({ under: Math.abs(layers.y - (panels.y + panels.h)) < 1e-9, x: layers.x, w: layers.w, bottom: layers.y + layers.h }, layout)
+        .toEqual({ under: true, x: side.x, w: side.w, bottom: side.y + side.h });
+    }
   });
 });
 
 describe('Settings: the shared ESP tab on top (fed from our tables), everything else in a closed Advanced fold', () => {
-  it('the tab: its connect control (#espPanelConnect), a tile per ESP_MODES entry with its picture, On the board / Off the app for the six types, Swap with, BOOT / PWR; the notes; Advanced closed holding the role, rules, Home, pins, lists, hide switches', async () => {
+  it('the tab: its connect control (#espPanelConnect), a tile per ESP_MODES entry over one preview, On the board / Off the app for the six types, Swap with, BOOT / PWR; the notes; Advanced closed holding the role, rules, Home, pins, lists, hide switches', async () => {
     await start();
     expect(tabRoot()).toBeTruthy();
     expect($('espPanelConnect').classList.contains('esp-settings-connect')).toBe(true);
     expect($('espPanelConnect').querySelector('.esp-connect')).toBeTruthy();
     const tiles = [...document.querySelectorAll('#espBoardSettings .esp-settings-tile')];
     expect(tiles.map((b) => [b.textContent, b.title])).toEqual(ESP_MODES.map((m) => [m.label, m.title]));
-    for (const m of ESP_MODES) expect(tile(m.id).querySelector('svg'), m.id).toBeTruthy();
+    expect(document.querySelector('#espBoardSettings .esp-settings-preview svg')).toBeTruthy(); // one preview (2aea87d; the tiles are words)
     expect([...document.querySelectorAll('#espBoardSettings .esp-settings-type')].map((e) => e.textContent)).toEqual(ESP_CONTENT_TYPES.map((t) => t.label));
     for (const t of ESP_CONTENT_TYPES) { expect(boardBox(t.id), t.id).toBeTruthy(); expect(offBox(t.id), t.id).toBeTruthy(); }
     expect([...tabSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id), '=now']); // '=now': "This set now", a Custom alternate

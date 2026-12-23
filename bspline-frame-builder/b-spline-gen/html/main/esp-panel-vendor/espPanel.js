@@ -192,6 +192,38 @@ export function splitEmoji(label) {  // -> { emoji: the leading one or '', label
   return { emoji: m ? m[0] : '', label: m || EMOJI_ALL.test(label) ? rest : label };
 }
 
+// The Board menu looks the same in every app (HeightMap: its `button { padding; min-height: 38px }` and
+// `button[aria-pressed=true] { background: accent }` turned the menu's segments into full app buttons; Sketch Studio:
+// Tailwind's preflight took the borders). The client's rules are weightless :where() so an app's own look wins on
+// the controls it places itself (the connect button, a settings tab); the menu is ours, so its rules get a weighted
+// copy scoped under .esp-menu.esp-menu, after a reset of the buttons and selects in it. Pure: CSS text in, the
+// weighted copy out. Each :where(...) rule of the menu (.esp-menu*) and of the settings (.esp-settings*) is copied:
+//   .esp-menu itself (and its [state] / :focus)  -> P         (0,2,0)
+//   .esp-menu-sheet (a class on the menu itself) -> P.esp-menu-sheet
+//   .esp-menu-back (beside the menu, not in it)  -> not copied
+//   anything else                                -> P <it>    (0,3,0) and up, over the reset's (0,2,1)
+// Settings copies come first, the menu's after, so the menu's own settings rules (.esp-menu .esp-settings-label) win.
+export function menuWeight(css) {
+  const P = '.esp-menu.esp-menu', rules = [];
+  for (let i = css.indexOf(':where('); i >= 0; i = css.indexOf(':where(', i)) {
+    let d = 0, j = i + 6;
+    for (; j < css.length; j++) { if (css[j] === '(') d++; else if (css[j] === ')' && --d === 0) break; }
+    const sel = css.slice(i + 7, j), open = css.indexOf('{', j), close = css.indexOf('}', open);
+    rules.push({ sel, tail: css.slice(j + 1, open).trim(), body: css.slice(open + 1, close) });
+    i = close;
+  }
+  const split = (sel) => { const out = []; let d = 0, k = 0; for (let j = 0; j < sel.length; j++) { if (sel[j] === '(') d++; else if (sel[j] === ')') d--; else if (sel[j] === ',' && !d) { out.push(sel.slice(k, j).trim()); k = j + 1; } } out.push(sel.slice(k).trim()); return out; };
+  const scope = (part) => /^\.esp-menu-back\b/.test(part) ? null
+    : /^\.esp-menu-sheet\b/.test(part) ? P + part
+    : /^\.esp-menu(?![\w-])/.test(part) ? P + part.slice(9)
+    : `${P} ${part}`;
+  const copy = (r) => { const parts = split(r.sel).map(scope).filter(Boolean); return parts.length ? `${parts.map((x) => x + r.tail).join(',')}{${r.body}}\n` : ''; };
+  const settings = rules.filter((r) => /^\.esp-settings/.test(r.sel)).map(copy).join('');
+  const menu = rules.filter((r) => /^\.esp-menu/.test(r.sel)).map(copy).join('');
+  return `\n${P} button,${P} select{margin:0;min-height:0;min-width:0;width:auto;height:auto;box-shadow:none;text-transform:none;
+  letter-spacing:normal;background:transparent;border:0;padding:0;font:inherit;color:inherit;line-height:inherit}\n` + settings + menu;
+}
+
 // A small picture of a board layout, for an app's ESP settings (a mode tile, a preview next to the choices):
 // the board on the left, the app's window on the right (Fred: "the preview of what it would look like",
 // first drawn by B-spline, made generic 2026-12-21). Pure, returns SVG markup (64 x 40 units).
@@ -201,33 +233,56 @@ export function splitEmoji(label) {  // -> { emoji: the leading one or '', label
 //   site:  the app's own window as regions, each { x, y, w, h } in a 100 x 100 frame of the window,
 //          plus leaves: true (it leaves the site while linked: a dashed empty box) and fill (a colour;
 //          default light grey). Draw only the regions that matter; none = a plain window.
+//   window: the app's window as the app draws it (Fred, 2026-12-22: "each app have their own layout for the main
+//          display"): { shape, parts }. shape: 'wide' (a PC window, the default), 'tall' (a side panel: a Fusion
+//          palette) or 'phone' (upright). parts: the regions that never move, { x, y, w, h } like site's (the 3D view,
+//          a canvas, a status bar), drawn fainter than the pages so these stand out.
 //   width: the picture's width in pixels (default 64; height follows).
-// Colours: the board's edge in currentColor (it follows the text, a selected tile's too); its face white,
-// the glyph and current tab dark on it.
-export function layoutPicture({ board = [], site = [], width = 64 } = {}) {
-  const n = board.length, esc = (v) => String(v).replace(/[<>"&]/g, '');
+// Colours: all currentColor at set strengths (Fred, 2026-12-22: "the drawing doesnt look good" - the white board face
+// and grey window glared on a dark menu), so it follows the text in light and dark, a selected tile's too. The board:
+// a case with its screen, the page's glyph in it, a tab per page when several. The window: a title bar, the regions
+// as soft blocks, a region that leaves the site a dashed outline.
+export function layoutPicture({ board = [], site = [], window: win = {}, width = 64 } = {}) {
+  const n = board.length, esc = (v) => String(v).replace(/[<>"&]/g, ''), f = (v) => (+v).toFixed(2);
   const inner = (g) => String(g || '').replace(/^\s*<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
-  const bx = 2, by = 3, bw = 24, bh = 34;  // the board, 3:4 like the real one
-  const ink = '#222';  // on the board's white face, so a selected tile (white text) still shows it
+  // the board, 3:4 like the real one, its screen inset; smaller than the window (Fred: "make the board smaller"), the
+  // pair centred in the picture
+  // a chin under the screen, as on the real board (Fred: "give it a small footer", the black strip below its screen)
+  const shape = ['tall', 'phone'].includes(win?.shape) ? win.shape : 'wide';
+  const [sw, sh] = { wide: [42, 31.5], tall: [19, 34], phone: [17.5, 33] }[shape];
+  const bw = 12, bh = 17, bx = (64 - bw - 4 - sw) / 2, by = 20 - bh / 2, chin = 3.6, px = bx + 1.1, py = by + 1.1, pw = bw - 2.2, ph = bh - 1.1 - chin;
   let tabs = '';
-  if (n > 1) for (let i = 0; i < n; i++) {
-    const tw = (bw - 4) / n;
-    tabs += `<rect x="${(bx + 2 + i * tw).toFixed(2)}" y="${by + 3}" width="${(tw - 1).toFixed(2)}" height="3" fill="${i === 0 ? ink : '#bbb'}"/>`;
+  if (n > 1) {
+    const gap = 0.6, tw = (pw - 2 - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i++) tabs += `<rect x="${f(px + 1 + i * (tw + gap))}" y="${f(py + 1)}" width="${f(tw)}" height="1" rx="0.5" fill="currentColor" opacity="${i === 0 ? 0.9 : 0.3}"/>`;
   }
-  const g = n ? inner(board[0]) : '', gs = 16, gx = bx + (bw - gs) / 2, gy = by + (n > 1 ? 10 : 9);
-  const glyph = g ? `<g transform="translate(${gx} ${gy}) scale(${gs / 24})" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${g}</g>` : '';
-  const sx = 31, sy = 6, sw = 30, sh = 27;  // the app's window
-  const regions = site.map((r) => {
-    const x = sx + 1 + (+r.x || 0) * (sw - 2) / 100, y = sy + 1 + (+r.y || 0) * (sh - 2) / 100;
-    const w = (+r.w || 0) * (sw - 2) / 100, h = (+r.h || 0) * (sh - 2) / 100;
-    const box = `x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"`;
-    return r.leaves ? `<rect ${box} fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="2 1.5"/>`
-      : `<rect ${box} fill="${esc(r.fill || '#d6d6d6')}"/>`;
-  }).join('');
+  const g = n ? inner(board[0]) : '', gs = 6.5, gx = px + (pw - gs) / 2, gy = py + (ph - gs) / 2 + (n > 1 ? 1.2 : 0);
+  const glyph = g ? `<g transform="translate(${f(gx)} ${f(gy)}) scale(${f(gs / 24)})" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${g}</g>` : '';
+  // the app's window, centred on the board's height: a PC window (4:3, bigger: Fred, "or make other screens bigger"),
+  // a side panel, a phone (no title bar: a notch, a home bar)
+  const sx = bx + bw + 4, sy = 20 - sh / 2, phone = shape === 'phone', bar = phone ? 2.6 : shape === 'tall' ? 3.4 : 4;
+  const cx = sx + (phone ? 1.2 : 1.4), cy = sy + bar + (phone ? 0.4 : 1.2), cw = sw - (phone ? 2.4 : 2.8), ch = sh - bar - (phone ? 3.4 : 2.6);
+  const block = (r, strength) => {
+    const x = cx + (+r.x || 0) * cw / 100 + 0.4, y = cy + (+r.y || 0) * ch / 100 + 0.4;
+    const w = Math.max(0, (+r.w || 0) * cw / 100 - 0.8), h = Math.max(0, (+r.h || 0) * ch / 100 - 0.8);
+    const box = `x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="0.8"`;
+    return r.leaves ? `<rect ${box} fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="0.6" stroke-dasharray="1.4 1"/>`
+      : r.fill ? `<rect ${box} fill="${esc(r.fill)}"/>` : `<rect ${box} fill="currentColor" opacity="${strength}"/>`;
+  };
+  const parts = (Array.isArray(win?.parts) ? win.parts : []).map((r) => block({ ...r, leaves: false }, 0.1)).join('');
+  const regions = site.map((r) => block(r, 0.24)).join('');
+  const chrome = phone
+    ? `<rect x="${f(sx + sw / 2 - 2.5)}" y="${f(sy + 0.9)}" width="5" height="1" rx="0.5" fill="currentColor" opacity="0.45"/>`
+      + `<rect x="${f(sx + sw / 2 - 3)}" y="${f(sy + sh - 1.8)}" width="6" height="0.7" rx="0.35" fill="currentColor" opacity="0.45"/>`
+    : `<path d="M${sx} ${sy + bar}h${sw}" stroke="currentColor" stroke-opacity="0.3" stroke-width="0.6"/>`
+      + [0, 1, 2].map((i) => `<circle cx="${f(sx + 2.4 + i * 1.9)}" cy="${f(sy + bar / 2)}" r="0.6" fill="currentColor" opacity="0.45"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="${+width || 64}" height="${((+width || 64) * 40 / 64).toFixed(1)}" aria-hidden="true">`
-    + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="3" fill="#fff" stroke="currentColor" stroke-width="1.5"/>${tabs}${glyph}`
-    + `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="1.5" fill="#fff" stroke="#888"/>${regions}`
-    + `<path d="M28 37h36" stroke="#888" stroke-width="1.5"/></svg>`;
+    + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="2.2" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="0.8"/>`
+    + `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="1.1" fill="currentColor" opacity="0.1"/>${tabs}${glyph}`
+    + `<path d="M${bx + 0.4} ${f(by + bh - chin + 0.5)}h${bw - 0.8}v${f(chin - 2.2)}a1.8 1.8 0 0 1 -1.8 1.8h${-(bw - 4.4)}a1.8 1.8 0 0 1 -1.8 -1.8z" fill="currentColor" opacity="0.22"/>`
+    + `<path d="M${bx} ${f(by + bh - chin + 0.5)}h${bw}" stroke="currentColor" stroke-width="0.6"/>`
+    + `<rect x="${f(sx)}" y="${f(sy)}" width="${sw}" height="${sh}" rx="${phone ? 3 : 2}" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.8"/>`
+    + `${chrome}${parts}${regions}</svg>`;
 }
 
 // A picture -> rgba4444 (SPEC 6): a colour thumbnail, size x size, fitted and centred, per pixel two
@@ -648,20 +703,81 @@ export function createPanelLink(opts) {
 :where(.esp-connect-compact[data-look=filled] .esp-connect-dot){background:#fff}
 :where(.esp-connect-msg){opacity:.7}
 :where(.esp-connect-icon){display:inline-flex}
-:where(.esp-settings){display:flex;flex-direction:column;gap:8px}
+:where(.esp-settings){display:flex;flex-direction:column;gap:8px;--esp-line:color-mix(in srgb,currentColor 12%,transparent);--esp-fill:color-mix(in srgb,currentColor 6%,transparent)}
+:where(.esp-settings-body){display:flex;flex-direction:column;gap:8px}
 :where(.esp-settings-label){font-size:.85em;opacity:.7;margin-top:6px}
+:where(.esp-settings-sep){margin-top:10px}
 :where(.esp-settings-tiles){display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
-:where(.esp-settings-tile){font:inherit;font-size:.85em;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 25%,transparent);
-  border-radius:8px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:28px}
-:where(.esp-settings-tile.on){border:2px solid currentColor;padding:5px 3px}
+:where(.esp-settings-seg){display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--esp-fill)}
+:where(.esp-settings-tile){font:inherit;font-size:.9em;color:inherit;background:transparent;border:0;border-radius:7px;padding:6px 8px;cursor:pointer;flex:1 1 0;min-width:0;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.esp-settings-tile:hover){background:var(--esp-fill)}
+:where(.esp-settings-tile.on){background:var(--esp-menu-bg,Canvas);box-shadow:0 1px 2px rgba(0,0,0,.25);font-weight:600}
 :where(.esp-settings-pic){display:inline-flex}
-:where(.esp-settings-note){font-size:.8em;opacity:.7}
-:where(.esp-settings-types){display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center;font-size:.9em}
-:where(.esp-settings-head){font-size:.8em;opacity:.7;text-align:center}
-:where(.esp-settings-types input){justify-self:center;min-width:18px;min-height:18px}
-:where(.esp-settings-row){display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.9em}
-:where(.esp-settings-row select){font:inherit;min-height:28px}
+:where(.esp-settings-preview){display:flex;justify-content:center;padding:14px 8px 10px;border-radius:10px;background:var(--esp-fill)}
+:where(.esp-settings-preview svg){max-width:100%;height:auto}
+:where(.esp-settings-swap){font:inherit;font-size:.92em;font-weight:600;color:inherit;background:var(--esp-fill);border:1px solid var(--esp-line);border-radius:9px;min-height:36px;padding:6px 10px;cursor:pointer;width:100%}
+:where(.esp-settings-swap:hover){background:var(--esp-line)}
+:where(.esp-settings-swap:disabled){opacity:.45;cursor:default}
+:where(.esp-settings-note){font-size:.8em;opacity:.65}
+:where(.esp-settings-fold){border:1px solid var(--esp-line);border-radius:9px;padding:0 10px}
+:where(.esp-settings-fold summary){list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:34px;font-size:.92em}
+:where(.esp-settings-fold summary::-webkit-details-marker){display:none}
+:where(.esp-settings-chev){width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);opacity:.5;margin:0 4px 3px 0;transition:transform .15s}
+:where(.esp-settings-fold[open] .esp-settings-chev){transform:rotate(225deg);margin-bottom:-3px}
+:where(.esp-settings-fold[open]){padding-bottom:10px}
+:where(.esp-settings-types){display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center;font-size:.9em}
+:where(.esp-settings-head){font-size:.78em;opacity:.6;text-align:center}
+:where(.esp-settings-types input){justify-self:center;width:16px;height:16px;margin:0;accent-color:currentColor}
+:where(.esp-settings-row){display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.92em;min-height:32px}
+:where(.esp-settings-row select){font:inherit;font-size:.95em;color:inherit;background:var(--esp-fill);border:1px solid var(--esp-line);border-radius:7px;padding:4px 8px;min-height:30px;max-width:55%}
 :where(.esp-connect-icon svg){display:block}
+:where(.esp-menu){position:fixed;z-index:2147483646;width:340px;max-width:calc(100vw - 16px);box-sizing:border-box;overflow:auto;
+  background:var(--esp-menu-bg,#fff);color:var(--esp-menu-fg,#222);border:1px solid color-mix(in srgb,currentColor 14%,transparent);
+  border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.22);padding:16px;font-size:13px;line-height:1.4;
+  display:flex;flex-direction:column;gap:14px;
+  --esp-ok:#22a55a;--esp-wait:#e0951a;--esp-off:#8a8f98;--esp-bad:#d9483b;--esp-c:var(--esp-off);
+  --esp-line:color-mix(in srgb,currentColor 12%,transparent);--esp-fill:color-mix(in srgb,currentColor 6%,transparent)}
+:where(.esp-menu:focus){outline:none}
+:where(.esp-menu,.esp-menu-back){inset:auto;margin:0;height:auto}
+:where(.esp-menu[data-state=linked]){--esp-c:var(--esp-ok)}
+:where(.esp-menu[data-state=connecting],.esp-menu[data-state=lost]){--esp-c:var(--esp-wait)}
+:where(.esp-menu[data-state=busy],.esp-menu[data-state=version]){--esp-c:var(--esp-bad)}
+:where(.esp-menu-sheet){left:0;right:0;bottom:0;width:auto;max-width:none;max-height:85vh;border-radius:18px 18px 0 0;padding:10px 20px 24px;border-bottom:0}
+:where(.esp-menu-back){position:fixed;inset:0;width:auto;height:auto;border:0;padding:0;background:rgba(0,0,0,.4);z-index:2147483645}
+:where(.esp-menu-grab){width:36px;height:4px;border-radius:2px;background:var(--esp-line);margin:0 auto -6px}
+:where(.esp-menu-head){display:flex;align-items:center;gap:12px}
+:where(.esp-menu-txt){flex:1;min-width:0}
+:where(.esp-menu-ic){width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--esp-c);background:color-mix(in srgb,var(--esp-c) 14%,transparent)}
+:where(.esp-menu-ic svg){display:block}
+:where(.esp-menu-title){font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.esp-menu-sub){font-size:12px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.esp-menu button){font:inherit;color:inherit;cursor:pointer}
+:where(.esp-menu-act){flex:none;font-size:12px;font-weight:500;background:transparent;border:1px solid var(--esp-line);border-radius:8px;padding:5px 10px}
+:where(.esp-menu-act:hover){background:var(--esp-fill)}
+:where(.esp-menu-danger){color:var(--esp-bad);border-color:color-mix(in srgb,var(--esp-bad) 35%,transparent)}
+:where(.esp-menu-danger:hover){background:color-mix(in srgb,var(--esp-bad) 10%,transparent)}
+:where(.esp-menu-primary){width:100%;min-height:36px;font-weight:600;font-size:13px;border:0;border-radius:9px;margin-top:12px;
+  background:var(--esp-menu-fg,#222);color:var(--esp-menu-bg,#fff)}
+:where(.esp-menu-primary:hover){opacity:.9}
+:where(.esp-menu-alts){display:flex;align-items:center;gap:4px;justify-content:center;margin-top:6px;font-size:12px}
+:where(.esp-menu-alts:not(:has(.esp-menu-or))){justify-content:flex-end;margin-top:4px}
+:where(.esp-menu-or){opacity:.55;margin-right:2px}
+:where(.esp-menu-link){background:transparent;border:0;padding:3px 6px;border-radius:6px;font-size:12px;font-weight:500;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--esp-line)}
+:where(.esp-menu-link:hover){background:var(--esp-fill)}
+:where(.esp-menu-sec){border-top:1px solid var(--esp-line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+:where(.esp-menu-lab){font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;opacity:.55}
+:where(.esp-menu-row){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+:where(.esp-menu-seg){display:inline-flex;padding:2px;border-radius:8px;background:var(--esp-fill);flex:none}
+:where(.esp-menu-seg button){font-size:12px;background:transparent;border:0;border-radius:6px;padding:4px 10px}
+:where(.esp-menu-seg button[aria-pressed=true]){background:var(--esp-menu-bg,#fff);box-shadow:0 1px 2px rgba(0,0,0,.25);font-weight:600}
+:where(.esp-menu-more){background:transparent;border:0;border-top:1px solid var(--esp-line);margin:0 -16px -4px;padding:12px 16px 0;text-align:left;
+  font-size:13px;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+:where(.esp-menu-more)::after{content:"›";font-size:16px;opacity:.5}
+:where(.esp-menu .esp-settings-connect){display:none}
+:where(.esp-menu .esp-settings){gap:8px}
+:where(.esp-menu .esp-settings-label){font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;opacity:.55;margin:0}
+:where(.esp-menu .esp-settings-sep){margin-top:8px}
 :where(.esp-toast){position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;
   background:#222;color:#fff;padding:8px 14px;border-radius:8px;font:inherit;font-size:14px;
   box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none;
@@ -669,6 +785,7 @@ export function createPanelLink(opts) {
 :where(.esp-toast[data-kind=ok]){--esp-toast-c:#2ecc71}
 :where(.esp-toast[data-kind=warn]){--esp-toast-c:#f0a020}
 :where(.esp-toast[data-shown]){opacity:1}`;
+    st.textContent += menuWeight(st.textContent);
     document.head.prepend(st);  // first in <head>: the app's own sheets come after it
   }
 
@@ -877,6 +994,115 @@ export function createPanelLink(opts) {
     return last;
   }
 
+  // heights(id, map, o) (board 0.91; Fred: "les maps de hauteur au lieu d'un modele 3D", "certaines apps ont aussi de
+  // la couleur a mapper"): a relief as a height map; the board makes the 3D, its levels and its zoom detail itself.
+  //   map: {data, w, h, size: [width, depth, top], base, walls, colors, colorIndex, rgba, mask, empty}
+  //     data: w * h heights, row 0 at the top (far): Uint16Array (16 bits), Uint8Array (8 bits): size[2] is the height
+  //           of the top value; or Float32Array / numbers: heights in size's unit (size[2] not needed; the bottom of
+  //           the span is 0, or the lowest height when one is below 0)
+  //     no material (board 0.92; HeightMap's cut-outs, B-spline's outline and window): NaN in float data, or `empty`
+  //           (a height that means none), or `mask` (w * h, 0 = none). A triangle is kept when its 3 corners have
+  //           material; the board walls the outline and the holes down to the base
+  //     size: the map's width and depth (and top), any one unit (default: a point = 1)
+  //     base: the slab under the lowest point (default 3 % of the larger side); walls: false for the face alone
+  //     colours: colors (up to 256 '#rrggbb' or 0xrrggbb) with colorIndex (w * h, one a point), or rgba (w * h * 4,
+  //           an ImageData's data, the same size as the map): cut to 256 colours here
+  //   o: {key, light (5000), full (100000), preview (true: a 128-point map first, shown in a second)}
+  // A board before 0.91 gets the mesh made here (model()). Resolves with the board's "meshed" answer, or null.
+  function hmBits(map) {  // the map as 8 or 16 bits, the height of the top value, and where there is material (or null)
+    const d = map.data, sz = map.size ?? [map.w - 1, map.h - 1], n = map.w * map.h;
+    let solid = null;
+    const none = (i) => { if (!solid) solid = new Uint8Array(n).fill(1); solid[i] = 0; };
+    if (map.mask) for (let i = 0; i < n; i++) if (!map.mask[i]) none(i);
+    if (map.empty != null) for (let i = 0; i < n; i++) if (d[i] === map.empty) none(i);
+    if (d instanceof Uint8Array || d instanceof Uint16Array) return { q: d, bits: d instanceof Uint8Array ? 8 : 16, top: sz[2] ?? 0.1 * Math.max(map.w, map.h), lo: 0, solid };
+    for (let i = 0; i < n; i++) if (Number.isNaN(+d[i])) none(i);
+    // heights keep their height above 0 (HeightMap: the lowest point above the slab), unless some are below it
+    let lo = 0, hi = -Infinity; for (let i = 0; i < n; i++) { if (solid && !solid[i]) continue; const v = +d[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    const span = hi > lo ? hi - lo : 1, q = new Uint16Array(n);
+    for (let i = 0; i < n; i++) q[i] = solid && !solid[i] ? 0 : Math.round((+d[i] - lo) / span * 65535);
+    return { q, bits: 16, top: span, lo, solid };
+  }
+  function hmColours(map) {  // -> {pal: [rgb565], ci: Uint8Array} | null
+    const n = map.w * map.h, to565 = (c) => { const v = typeof c === 'number' ? c : parseInt(String(c).replace('#', ''), 16) || 0; return ((v >> 19 & 31) << 11) | ((v >> 10 & 63) << 5) | (v >> 3 & 31); };
+    if (map.colors && map.colorIndex) return { pal: map.colors.slice(0, 256).map(to565), ci: Uint8Array.from(map.colorIndex.subarray ? map.colorIndex.subarray(0, n) : map.colorIndex.slice(0, n)) };
+    if (!map.rgba) return null;
+    const px = map.rgba, cnt = new Uint32Array(4096), sum = new Float64Array(4096 * 3), bin = new Uint16Array(n);
+    for (let i = 0; i < n; i++) { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], k = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4); bin[i] = k; cnt[k]++; sum[k * 3] += r; sum[k * 3 + 1] += g; sum[k * 3 + 2] += b; }
+    const used = [...cnt.keys()].filter((k) => cnt[k]).sort((a, b) => cnt[b] - cnt[a]), top = used.slice(0, 256);
+    const rgb = top.map((k) => [sum[k * 3] / cnt[k], sum[k * 3 + 1] / cnt[k], sum[k * 3 + 2] / cnt[k]]), of = new Int16Array(4096).fill(-1);
+    top.forEach((k, i) => { of[k] = i; });
+    for (const k of used) if (of[k] < 0) {  // a rarer colour: the nearest kept one
+      const c = [sum[k * 3] / cnt[k], sum[k * 3 + 1] / cnt[k], sum[k * 3 + 2] / cnt[k]]; let best = 0, bd = Infinity;
+      rgb.forEach((p, i) => { const dd = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2; if (dd < bd) { bd = dd; best = i; } }); of[k] = best;
+    }
+    const ci = new Uint8Array(n); for (let i = 0; i < n; i++) ci[i] = of[bin[i]];
+    return { pal: rgb.map(([r, g, b]) => ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)), ci };
+  }
+  function hmSmaller(map, most) {  // the map at most `most` points a side (nearest point), for the quick first one
+    const f = Math.max(map.w, map.h) / most; if (f <= 1) return map;
+    const w = Math.max(2, Math.round(map.w / f)), h = Math.max(2, Math.round(map.h / f)), at = (x, y) => Math.round(y * (map.h - 1) / (h - 1)) * map.w + Math.round(x * (map.w - 1) / (w - 1));
+    const pick = (a) => { const o = new a.constructor(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[y * w + x] = a[at(x, y)]; return o; };
+    return { ...map, w, h, data: pick(map.data), ...(map.colorIndex ? { colorIndex: pick(map.colorIndex) } : {}), ...(map.ci ? { ci: pick(map.ci) } : {}), ...(map.solid ? { solid: pick(map.solid) } : {}) };
+  }
+  function heightsMesh(map, hb, col) {  // a board before 0.91: the relief's face as a mesh, for model()
+    const { w, h } = map, sz = map.size ?? [w - 1, h - 1], P = new Float32Array(w * h * 3), I = new Uint32Array((w - 1) * (h - 1) * 6), dz = hb.top / (hb.bits === 8 ? 255 : 65535);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i; P[k * 3] = i * sz[0] / (w - 1); P[k * 3 + 1] = (h - 1 - j) * sz[1] / (h - 1); P[k * 3 + 2] = hb.q[k] * dz; }
+    const fc = col ? new Uint8Array((w - 1) * (h - 1) * 2) : null; let t = 0;
+    const S = (k) => !hb.solid || hb.solid[k];  // a triangle with material at its 3 corners
+    for (let j = 0; j + 1 < h; j++) for (let i = 0; i + 1 < w; i++) {
+      const a = j * w + i, b = a + w;
+      for (const tr of [[a, b, a + 1], [a + 1, b, b + 1]]) if (tr.every(S)) { I.set(tr, t * 3); if (fc) fc[t] = col.ci[a]; t++; }
+    }
+    return { positions: P, indices: I.subarray(0, t * 3), ...(col ? { colors: col.pal.map((c) => ((c >> 11 & 31) << 19) | ((c >> 5 & 63) << 10) | ((c & 31) << 3)), faceColor: fc } : {}) };
+  }
+  async function heights(id, map, o = {}) {
+    if (state !== 'linked') return null;
+    if (!(map?.w >= 2 && map?.h >= 2 && map.data?.length >= map.w * map.h)) throw new Error('heights: a map needs w, h (2 or more) and w * h heights in data');
+    const hb = hmBits(map), col = hmColours(map);
+    if (!fwAtLeast('0.91')) return model(id, heightsMesh(map, hb, col), o);
+    const tok = (modelTok.get(id) ?? 0) + 1; modelTok.set(id, tok);
+    modelSrc.delete(id); zoomTok.set(id, (zoomTok.get(id) ?? 0) + 1);  // the board makes the zoom level from the map
+    const key = o.key ? String(o.key).slice(0, 64) : '';
+    const live = () => modelTok.get(id) === tok && state === 'linked';
+    if (key) {
+      const asked = new Promise((resolve) => meshWait.set(`${id}:have`, resolve));
+      await sendBulk({ t: 'mesh', id, key, use: true });
+      const have = await Promise.race([asked, new Promise((r) => setTimeout(() => r(null), 5000))]);
+      meshWait.delete(`${id}:have`);
+      if (have?.have) { keptOnBoard[id] = key; return have; }
+      if (!live()) return null;
+    }
+    const sz = map.size ?? [map.w - 1, map.h - 1];
+    if (hb.solid && !fwAtLeast('0.92')) return model(id, heightsMesh(map, hb, col), o);  // a 0.91 board has no mask: the mesh
+    const one = async (m, q, ci, k, solid) => {
+      const n = m.w * m.h, nh = n * (hb.bits / 8), nm = solid ? Math.ceil(n / 8) : 0, bytes = new Uint8Array(nh + nm + (ci ? n : 0));
+      bytes.set(new Uint8Array(q.buffer, q.byteOffset, nh), 0);  // little-endian, as the board reads it
+      if (solid) for (let i = 0; i < n; i++) if (solid[i]) bytes[nh + (i >> 3)] |= 1 << (i & 7);  // 1 bit a point, LSB first
+      if (ci) bytes.set(ci, nh + nm);
+      const head = { w: m.w, h: m.h, bits: hb.bits, size: [sz[0], sz[1], hb.top], ...(solid ? { mask: true } : {}), ...(map.base != null ? { base: map.base } : {}), ...(map.walls === false ? { walls: false } : {}),
+        ...(ci ? { fc: true, pal: col.pal } : {}), ...(o.light ? { light: o.light } : {}), ...(o.full ? { full: o.full } : {}), ...(k ? { key: k } : {}) };
+      const max = device?.max ?? 15360, done = new Promise((resolve) => meshWait.set(`${id}:full`, resolve));
+      for (let i = 0; i < bytes.length;) {
+        if (!live()) { meshWait.delete(`${id}:full`); return null; }
+        const step = Math.max(3, Math.floor((max - 160 - id.length - (i === 0 ? JSON.stringify(head).length : 0)) * 3 / 4 / 3) * 3);
+        let bin = ''; const part = bytes.subarray(i, i + step);
+        for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
+        await sendBulk({ t: 'heights', id, ...(i === 0 ? head : {}), data: btoa(bin), ...(i + step < bytes.length ? { more: true } : {}) });
+        i += step;
+      }
+      const r = await Promise.race([done, new Promise((res) => setTimeout(() => res(null), 60000))]);
+      meshWait.delete(`${id}:full`);
+      return r;
+    };
+    // the quick one first (Fred: 1024 in 16 bits is ~3 min over Bluetooth): 128 points a side, under a second
+    if (o.preview !== false && Math.max(map.w, map.h) > 160) {
+      const s = hmSmaller({ ...map, data: hb.q, ci: col?.ci, solid: hb.solid }, 128);
+      if (!await one(s, s.data, s.ci ?? null, key ? `${key}~` : '', s.solid ?? null) || !live()) return null;
+    }
+    return one(map, hb.q, col?.ci ?? null, key, hb.solid);
+  }
+
   // ---- pictures (SPEC 4.8): the app's canvas or render on the device ----
   // image(id, source): source is a canvas, an ImageBitmap, an <img> or a JPEG Blob. It is drawn to fit the
   // device's box (from "sizes"), sent as JPEG in parts no bigger than hello.max, one picture in flight per
@@ -971,12 +1197,17 @@ export function createPanelLink(opts) {
   // app's own font and colours (inherit / currentColor); style it further with the .esp-place classes.
   const controls = new Set();
   function redrawControls() { for (const c of controls) c(); }
+  // the panels for the Board | Screen switches, without building a layout: opts.panels() may reset what it learns as a
+  // layout is made (panelProfile clears its widgets there and learns them again from items(); HeightMap: opening the
+  // Board menu, which listed the panels that way, stopped every value to the board until the next layout). With
+  // allPanels (every panel declared, shown or not) the switches need nothing else
+  const switchPanels = () => opts.allPanels ? [] : panelsNow();
   function placementControl(container, { title = 'ESP panel' } = {}) {
     const root = document.createElement('div');
     root.className = 'esp-place';
     root.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:inherit;color:inherit';
     const draw = () => {
-      for (const p of panelsNow()) knownPanels.set(p.id, p);
+      for (const p of switchPanels()) knownPanels.set(p.id, p);
       // every panel the app declares, also one hidden now (a `when`): its switch is there before it shows
       try { for (const p of opts.allPanels?.() ?? []) if (!knownPanels.has(p.id)) knownPanels.set(p.id, p); } catch (e) { console.warn('espPanel: allPanels()', e); }
       root.replaceChildren();
@@ -1166,6 +1397,7 @@ export function createPanelLink(opts) {
     return connectRest(o);
   }
   function connectRest(o = {}) {
+    if (state === 'linked' && transport) { oneLink('connect'); return true; }  // linked already: no second link (it would take the board from this one)
     awayCheck.asked = true;
     takeNext = true; holder = null; retry = 0;
     const via = o.via ?? 'auto';
@@ -1240,6 +1472,22 @@ export function createPanelLink(opts) {
         : state === 'taken' ? `${title}: taken by ${takenBy || who}`
         : state === 'version' ? `${title}: ${lastMsg}`
         : `${title}: off`;
+      if (compact && o.menu !== false) {  // the Board menu (below): a click opens it, whatever the state
+        const word = state === 'linked' ? L.linked : state === 'connecting' && boardUpd !== null ? (boardUpd >= 100 ? 'Restarting…' : `Updating ${boardUpd} %`)
+          : state === 'connecting' ? L.connecting : state === 'lost' ? L.lost : state === 'version' ? title : L.connect;
+        menuAnchors.set(root, o);
+        const b = btn('esp-connect-button', '', (e) => openMenu(root, o));
+        b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', String(menuOpen?.anchor === root));
+        const w = document.createElement('span'); w.className = 'esp-connect-word'; w.textContent = word;
+        if (o.iconOnly) {
+          const ic = document.createElement('span'); ic.className = 'esp-connect-icon'; ic.innerHTML = BOARD_ICON;
+          b.setAttribute('aria-label', word); b.append(ic, dot);
+          if (state === 'connecting' && boardUpd !== null) b.append(w);
+        } else b.append(dot, w);
+        b.title = [words, 'click for the board menu'].join(' · ');
+        root.append(b);
+        return;
+      }
       if (compact) {
         const [word, act, hint] = state === 'linked' ? [L.linked, o.onLinkedClick ? () => o.onLinkedClick() : () => disconnect(), o.onLinkedClick ? '' : 'click to disconnect']
           : state === 'connecting' && boardUpd !== null ? [boardUpd >= 100 ? 'Restarting…' : `Updating ${boardUpd} %`, () => disconnect(), 'click to stop']
@@ -1285,9 +1533,172 @@ export function createPanelLink(opts) {
     if (o.hideWhenAway) { awayCheck.opts.add(o); awayKick(); }
     draw();
     container?.append(root);
-    return { element: root, redraw: draw, remove() { controls.delete(draw); msgListeners.delete(onMsg); awayCheck.opts.delete(o); root.remove(); } };
+    return { element: root, redraw: draw, remove() { controls.delete(draw); msgListeners.delete(onMsg); awayCheck.opts.delete(o); menuAnchors.delete(root); if (menuOpen?.anchor === root) closeMenu(); root.remove(); } };
   }
   const connectButton = (container, o = {}) => connectControl(container, { ...o, compact: true });
+
+  // ---- the Board menu (client; Fred, 2026-12-22: "can the setting for the board be in the button, instead of setting
+  // of each app", "button can be a button right"): a click on the Board button opens it, the same in every app. First
+  // the link: its state, the action it needs, the other ways to link; then the board's settings the app has: its
+  // boardSettings (modes, boxes, swap, keys), or else a Board | Screen switch per panel; then the app's own "More
+  // settings" (onLinkedClick / more). A popover under the button, a sheet from the bottom on a narrow screen. Esc, a
+  // click outside, or the button again closes it. connectButton(el, {menu: false}) keeps the old one-action button.
+  let menuOpen = null;  // {anchor, close}
+  const menuAnchors = new Map();  // the Board buttons on the page and their options, for link.openMenu()
+  // link.openMenu() (HeightMap: the first link shows where the switches are): the menu of the first Board button in
+  // sight, or a sheet when none shows. false: no Board button on the page
+  function openMenuNow(o) {
+    if (menuOpen) return true;
+    const seen = [...menuAnchors.keys()].filter((a) => a.isConnected);
+    const a = seen.find((x) => x.offsetParent !== null) ?? seen[0];
+    if (!a) return false;
+    openMenu(a, { ...menuAnchors.get(a), ...(o ?? {}) }, !(a.offsetParent !== null));
+    return true;
+  }
+  const LUCIDE = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const VIA_ICON = {
+    websocket: LUCIDE('<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>'),
+    bluetooth: LUCIDE('<path d="m7 7 10 10-5 5V2l5 5L7 17"/>'),
+    usb: LUCIDE('<circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/>'),
+    cloud: LUCIDE('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>'),
+  };
+  function closeMenu() { menuOpen?.close(); }
+  function openMenu(anchor, o = {}, asSheet = false) {
+    const again = menuOpen?.anchor === anchor;
+    closeMenu();
+    if (again) return;  // the button again: closed
+    connectStyle();
+    const doc = anchor.ownerDocument, win = doc.defaultView;
+    const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+    const sheet = asSheet || (win?.innerWidth ?? 800) < 600;
+    const m = el('div', 'esp-menu' + (sheet ? ' esp-menu-sheet' : ''));
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', o.title ?? 'Board'); m.tabIndex = -1;
+    // the app's own colours: the first background that shows, up from the button, and the text colour of the element
+    // that paints it (Sketch Studio: its footer button is dim on purpose, text-slate-400, and the whole menu took that
+    // grey from the button); else the page's. Too little contrast with the background: near-black or near-white.
+    // o.menuColors { bg, fg } sets them outright
+    const cs = (e) => win.getComputedStyle(e);
+    let bg = '', owner = null;
+    for (let e = anchor; e && !bg; e = e.parentElement) { const c = cs(e).backgroundColor; if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)/.test(c)) { bg = c; owner = e; } }
+    bg = o.menuColors?.bg || bg || '#fff';
+    let fg = o.menuColors?.fg || cs(owner ?? doc.body ?? anchor).color || '#222';
+    const lum = (c) => { const h = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(String(c).trim());
+      const n = h ? (h[1].length === 3 ? [...h[1]].map((x) => parseInt(x + x, 16)) : [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)))
+        : String(c).match(/[\d.]+/g)?.map(Number); if (!n || n.length < 3) return null;
+      const l = n.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+    const lb = lum(bg) ?? 1, lf = lum(fg);
+    if (!o.menuColors?.fg && lf !== null && (Math.max(lb, lf) + 0.05) / (Math.min(lb, lf) + 0.05) < 4.5) fg = lb < 0.18 ? '#f2f2f2' : '#1c1c1c';
+    m.style.setProperty('--esp-menu-bg', bg); m.style.setProperty('--esp-menu-fg', fg);
+    m.style.colorScheme = lb < 0.18 ? 'dark' : 'light';
+    m.style.fontFamily = cs(anchor).fontFamily;
+    const back = sheet ? el('div', 'esp-menu-back') : null;
+    const head = el('div', 'esp-menu-sec'); head.style.cssText = 'border:0;padding:0';
+    // the menu's own words (menuLabels): the connect control's labels (B-spline's "Connect (Bluetooth)") don't fit here
+    const L = { connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Bluetooth', usb: 'USB', restart: 'Restart board', swapTo: 'Swap to {mode}', swapBack: 'Swap back', ...(o.menuLabels ?? {}) };
+    let lastMsg = '';
+    const drawHead = () => {
+      m.dataset.state = state;
+      head.replaceChildren();
+      const top = el('div', 'esp-menu-head'), ic = el('span', 'esp-menu-ic'), txt = el('div');
+      ic.innerHTML = state === 'linked' ? (VIA_ICON[transport?.kind] ?? BOARD_ICON) : BOARD_ICON;
+      const via = { websocket: 'Wi-Fi', bluetooth: 'Bluetooth', cloud: 'cloud', usb: 'USB' }[transport?.kind] ?? '';
+      const who = holder?.app?.name ?? holder?.app?.id ?? 'another app';
+      const t = state === 'linked' ? `Linked${via ? ` · ${via}${side ? ' + cloud' : ''}` : ''}`
+        : state === 'connecting' && boardUpd !== null ? (boardUpd >= 100 ? 'Board restarting…' : `Board updating ${boardUpd} %`)
+        : state === 'connecting' ? 'Connecting…' : state === 'lost' ? 'Lost, retrying…' : state === 'busy' ? `In use by ${who}`
+        : state === 'taken' ? `Taken by ${takenBy || who}` : state === 'version' ? 'Needs an update' : 'Not linked';
+      const dv = device?.device;
+      const sub = state === 'linked' && dv ? [dv.name, dv.fw ? `version ${dv.fw}` : ''].filter(Boolean).join(' · ') : (lastMsg && lastMsg !== 'turned off' ? lastMsg : '');
+      txt.className = 'esp-menu-txt';
+      txt.append(el('div', 'esp-menu-title', t)); if (sub) txt.append(el('div', 'esp-menu-sub', sub));
+      top.append(ic, txt);
+      // the layout (Fred: "more pro and clean"): a link that is up or on its way keeps its one action on the title row;
+      // off, Connect is the one big button, the other ways small links under it
+      const btnOf = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+      const more = el('div', 'esp-menu-alts');
+      const take = () => { awayCheck.asked = true; takeNext = true; want = true; holder = null; retry = 0; reconnect(); };
+      let big = null;
+      if (state === 'linked') {
+        top.append(btnOf(L.disconnect, () => disconnect(), 'esp-menu-act esp-menu-danger'));
+        if (['bluetooth', 'usb'].includes(transport?.kind) && fwAtLeast('0.89')) more.append(btnOf(L.restart, () => sendNow({ t: 'restart' }), 'esp-menu-link'));
+      } else if (state === 'connecting' || state === 'lost') top.append(btnOf(L.stop, () => disconnect(), 'esp-menu-act'));
+      else if (state === 'busy' || state === 'taken') big = btnOf(L.takeOver, take, 'esp-menu-primary');
+      else if (state !== 'version') {
+        big = btnOf(L.connect, () => connectAuto(o), 'esp-menu-primary');
+        const alt = [];
+        if ((o.via ?? 'auto') === 'auto' && bleOk() && (wsOk() || cloudPairing())) alt.push(btnOf(L.bluetooth, () => connectAuto({ ...o, via: 'bluetooth' }), 'esp-menu-link'));
+        if ((o.via ?? 'auto') === 'auto' && usbOk() && o.usb !== false) alt.push(btnOf(L.usb, () => connectAuto({ ...o, via: 'usb' }), 'esp-menu-link'));
+        if (alt.length) { more.append(el('span', 'esp-menu-or', 'or by')); more.append(...alt); }
+      }
+      head.append(top); if (big) head.append(big); if (more.childElementCount) head.append(more);
+    };
+    // the board's settings: the app's boardSettings, or a Board | Screen switch per panel
+    const set = el('div', 'esp-menu-sec');
+    let bsView = null;
+    const drawPlaces = () => {
+      if (bsCtl) return;
+      for (const p of switchPanels()) knownPanels.set(p.id, p);
+      try { for (const p of opts.allPanels?.() ?? []) if (!knownPanels.has(p.id)) knownPanels.set(p.id, p); } catch (e) { console.warn('espPanel: allPanels()', e); }
+      set.replaceChildren();
+      if (!knownPanels.size) { set.style.display = 'none'; return; }
+      set.style.display = '';
+      set.append(el('div', 'esp-menu-lab', 'On the board'));
+      for (const p of knownPanels.values()) {
+        const where = placement(p.id), row = el('div', 'esp-menu-row'), seg = el('span', 'esp-menu-seg');
+        for (const [w, label] of [['device', 'Board'], ['screen', 'Screen']]) {
+          const b = el('button', null, label); b.type = 'button'; b.setAttribute('aria-pressed', String(where === w));
+          b.onclick = () => setPlacement(p.id, w); seg.append(b);
+        }
+        row.append(el('span', null, p.title ?? p.id), seg); set.append(row);
+      }
+    };
+    if (bsCtl) bsView = bsCtl.mount(set, { connect: false, swapLabels: L }); else drawPlaces();
+    if (sheet) m.append(el('div', 'esp-menu-grab'));
+    m.append(head, set);
+    const more = o.more ?? o.onLinkedClick;
+    if (typeof more === 'function') { const b = el('button', 'esp-menu-more', o.moreLabel ?? 'More settings…'); b.type = 'button'; b.onclick = () => { closeMenu(); more(); }; m.append(b); }
+    const draw = () => { drawHead(); drawPlaces(); };
+    const onMsg = (x) => { lastMsg = x; };
+    drawHead();
+    if (back) doc.body.append(back);
+    doc.body.append(m);
+    // the top layer (Sketch Studio: its `body * { z-index: auto }` buried the menu under the canvas): a manual popover sits
+    // above everything the page draws, whatever its z-index; manual: no light dismiss, Esc and outside clicks are ours below.
+    // Without popovers (older browsers) the z-index stays
+    if (typeof m.showPopover === 'function') {
+      for (const n of [back, m]) if (n) { n.setAttribute('popover', 'manual'); try { n.showPopover(); } catch (e) { n.removeAttribute('popover'); } }
+    }
+    const place = () => {  // a popover under the button, inside the window
+      if (sheet) return;
+      const r = anchor.getBoundingClientRect(), w = m.offsetWidth, vw = win.innerWidth, vh = win.innerHeight;
+      const left = Math.max(8, Math.min(r.right - w, vw - w - 8)), below = r.bottom + 8;
+      m.style.left = `${left}px`;
+      if (below + 200 < vh || r.top < vh / 2) { m.style.top = `${below}px`; m.style.maxHeight = `${vh - below - 8}px`; }
+      else { m.style.bottom = `${vh - r.top + 8}px`; m.style.maxHeight = `${r.top - 16}px`; }
+    };
+    place();
+    const outside = (e) => { if (!m.contains(e.target) && !anchor.contains(e.target)) closeMenu(); };
+    const key = (e) => { if (e.key === 'Escape') { closeMenu(); anchor.querySelector('button')?.focus(); } };
+    // a real resize moves the button: the popover closes. Not a synthetic one (B-spline sends `resize` for its 3D view when
+    // a mode hides a panel, and picking a mode closed the menu): only when the window's size really changed
+    const size0 = [win.innerWidth, win.innerHeight];
+    const gone = () => { if (!sheet && (win.innerWidth !== size0[0] || win.innerHeight !== size0[1])) closeMenu(); };
+    doc.addEventListener('pointerdown', outside, true); doc.addEventListener('keydown', key); win.addEventListener('resize', gone);
+    controls.add(draw); msgListeners.add(onMsg);
+    menuOpen = {
+      anchor, element: m, o, sheet: asSheet,
+      close() {
+        if (menuOpen?.element !== m) return;
+        menuOpen = null;
+        controls.delete(draw); msgListeners.delete(onMsg); bsView?.remove();
+        doc.removeEventListener('pointerdown', outside, true); doc.removeEventListener('keydown', key); win.removeEventListener('resize', gone);
+        m.remove(); back?.remove();
+        redrawControls();
+      },
+    };
+    redrawControls();  // the button shows it is open (aria-expanded)
+    m.focus({ preventScroll: true });  // the dialog, not its first button (Enter would disconnect; HeightMap's shots showed it ringed)
+  }
   // the board, as a small outline (currentColor): a screen in a case with a cable. A drawn icon (no Lucide match),
   // kept in the asset library: https://fchabot-assets.pages.dev/custom-icons/board.svg (change it there first, then here)
   const BOARD_ICON = '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" '
@@ -1886,17 +2297,25 @@ export function createPanelLink(opts) {
     }
   }
 
+  // one link at a time (HeightMap, 2026-12-22: a second socket to the same board opened 0.2 s after a heights preview, said
+  // hello with take, and the board gave it to that socket: "taken" closed both, and the whole map never went). A call
+  // while linked does nothing and says where it came from; a socket still opening gives way to the new one.
+  let wsOpening = null;
+  function oneLink(what) { console.warn(`espPanel: ${what} while linked: ignored (one link at a time). Called from:\n${new Error().stack?.split('\n').slice(2, 6).join('\n') ?? ''}`); }
   function connectWebSocket(url) {
+    if (transport && (state === 'linked' || state === 'connecting')) { oneLink('connectWebSocket'); return; }
+    if (wsOpening) { const old = wsOpening; wsOpening = null; old.onopen = old.onclose = old.onmessage = null; try { old.close(); } catch {} }
     want = true;
     save('ws', url);
     save('auto', '1');
     status('connecting', url);
     let ws;
     try { ws = new WebSocket(url); } catch (e) { linkGone(e.message); return; }
+    wsOpening = ws;
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => linkUp({ kind: 'websocket', send: async (text) => ws.send(text), sendBin: async (buf) => ws.send(buf), close: () => ws.close() });
+    ws.onopen = () => { if (wsOpening === ws) wsOpening = null; linkUp({ kind: 'websocket', send: async (text) => ws.send(text), sendBin: async (buf) => ws.send(buf), close: () => ws.close() }); };
     ws.onmessage = (e) => received(typeof e.data === 'string' ? e.data + (e.data.endsWith('\n') ? '' : '\n') : '');
-    ws.onclose = () => { if (transport?.kind === 'websocket' || state === 'connecting') linkGone('WebSocket closed'); };
+    ws.onclose = () => { if (wsOpening === ws) wsOpening = null; if (transport?.kind === 'websocket' || state === 'connecting') linkGone('WebSocket closed'); };
   }
 
   // Reconnect to the device used last time, without the picker (Bluetooth needs a device the browser
@@ -1908,6 +2327,9 @@ export function createPanelLink(opts) {
     const n = stopN;
     const usbHere = await usbAllowed();
     if (n !== stopN) return false;  // stopped meanwhile
+    // linked or linking meanwhile (HeightMap's board turns: the USB check took seconds in a headless Edge, the page linked
+    // over Wi-Fi meanwhile, and this went on to a second socket that took the board from the first)
+    if (transport || state === 'connecting' || state === 'linked') return true;
     if (usbHere) { connectUsb(false); return true; }  // USB first (0.80)
     if (load('kind', '') === 'usb') return quietOther('the USB board is not plugged in');
     if (load('kind', '') === 'cloud' && cloudPairing()) { connectCloud(); return true; }
@@ -1924,7 +2346,7 @@ export function createPanelLink(opts) {
   async function reconnect() {
     if (!want || transport) return;
     const usbHere = await usbAllowed();
-    if (!want || transport) return;  // stopped (or linked) meanwhile
+    if (!want || transport || state === 'connecting' || state === 'linked') return;  // stopped, linked or linking meanwhile
     if (usbHere) { connectUsb(false); return; }  // USB first, while it is plugged in
     if (load('kind', '') === 'usb') { quietOther('USB unplugged'); return; }  // unplugged: the cloud, else Bluetooth
     if (load('kind', '') === 'cloud') {
@@ -1978,9 +2400,9 @@ export function createPanelLink(opts) {
   // any makes the mode Custom. The alternate is a mode id, or a set of its own {board, offSite, partOff?, label?, app?}
   // ("Swap with: This set now" saves one, with the snapshot). The tab returns {state, swap, setMode, set, destroy}:
   // set({board, offSite, partOff, alt}) takes a change made elsewhere in the app (its own switches), without onChange
-  function boardSettings(container, spec = {}) {
-    const doc = container?.ownerDocument ?? (typeof document !== 'undefined' ? document : null);
-    if (!doc) return null;
+  // One state behind every view of it (the app's tab, the Board button's menu): makeBoardSettings(spec) holds it, mount()
+  // draws a view of it anywhere, and a change in one view draws them all again (client, the Board menu)
+  function makeBoardSettings(spec = {}) {
     const types = spec.types ?? [], modes = spec.modes ?? [], actions = spec.actions ?? [];
     const inOrder = (a) => types.map((t) => t.id).filter((id) => (a ?? []).includes(id));
     const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -2005,9 +2427,9 @@ export function createPanelLink(opts) {
         let app = null;
         try { app = copy(spec.snapshot?.() ?? null); } catch (e) { console.error('espPanel: boardSettings snapshot', e); }
         st.saved = { board: st.board, offSite: st.offSite, partOff: st.partOff, app };
-        useSet(a); st.onAlt = true; keep(); draw(); tell({ swapped: 'to', app: copy(a.app ?? null) });
+        useSet(a); st.onAlt = true; keep(); redraw(); tell({ swapped: 'to', app: copy(a.app ?? null) });
       } else {
-        const back = st.saved; useSet(back); st.onAlt = false; keep(); draw(); tell({ swapped: 'back', app: copy(back?.app ?? null) });
+        const back = st.saved; useSet(back); st.onAlt = false; keep(); redraw(); tell({ swapped: 'back', app: copy(back?.app ?? null) });
       }
     }
     // a key on 'swap' with no alternate does the board's own job (null), and is wired again when the alternate changes
@@ -2018,34 +2440,63 @@ export function createPanelLink(opts) {
       for (const k of ['1', '2']) { if (k === '2' && st.keys[k] === 'none') continue; const run = runFor(st.keys[k]); if (run) keyFns[k] = (kind) => { if (kind === 'press') run(); }; }
       refresh();
     };
-    const root = doc.createElement('div');
-    root.className = 'esp-settings';
-    const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-    const conn = el('div', 'esp-settings-connect');
-    const connCtl = connectControl(conn, spec.connect ?? {});
-    const body = el('div', 'esp-settings-body');
-    root.append(conn, body);
-    container.append(root);
-    function draw() {
+    const views = new Set();
+    function redraw() { for (const v of views) v(); }
+    function mount(container, { connect = true, swapLabels = null } = {}) {  // swapLabels {swapTo, swapBack}: with a Swap button (the menu)
+      const doc = container?.ownerDocument ?? document;
+      const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+      connectStyle();
+      const root = el('div', 'esp-settings');
+      let connCtl = null;
+      if (connect) { const conn = el('div', 'esp-settings-connect'); connCtl = connectControl(conn, spec.connect ?? {}); root.append(conn); }
+      const body = el('div', 'esp-settings-body');
+      root.append(body);
+      container?.append(root);
+      const fold = { open: null };  // the boxes' fold, open or shut, kept across redraws (null: shut unless Custom)
+      const v = () => drawBody(body, el, fold, swapLabels);
+      views.add(v); v();
+      return { element: root, remove() { views.delete(v); connCtl?.remove?.(); root.remove(); } };
+    }
+    function drawBody(body, el, fold = { open: null }, swapLabels = null) {
       body.replaceChildren();
       const now = modeOf(st.board, st.offSite, st.partOff);
       body.append(el('div', 'esp-settings-label', 'Mode'));
-      const tiles = el('div', 'esp-settings-tiles');
+      const tiles = el('div', 'esp-settings-tiles esp-settings-seg');
       tiles.setAttribute('role', 'radiogroup');
+      // one preview of the set in use (Fred, 2026-12-22: "instead of many small preview, use only one that changes when
+      // changing the mode tile"): the board and the app's window as they are now, Custom included; the tiles are words
+      const pic = el('div', 'esp-settings-preview');
+      const glyphs = inOrder(st.board).map((id) => types.find((t) => t.id === id)?.glyph ?? '');
+      const off = inOrder(st.offSite);
+      let win = spec.window;
+      try { if (typeof win === 'function') win = win(); } catch (e) { console.warn('espPanel: boardSettings window()', e); win = undefined; }
+      pic.innerHTML = layoutPicture({ board: glyphs, site: types.filter((t) => t.site).map((t) => ({ ...t.site, leaves: off.includes(t.id) })), window: win, width: 192 });
       for (const m of modes) {
         const b = el('button', 'esp-settings-tile' + (now === m.id ? ' on' : ''));
         b.type = 'button'; b.title = m.title ?? m.label;
         b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(now === m.id));
-        const pic = el('span', 'esp-settings-pic');
-        const glyphs = inOrder(m.board).map((id) => types.find((t) => t.id === id)?.glyph ?? '');
-        const off = inOrder(m.offSite);
-        pic.innerHTML = layoutPicture({ board: glyphs, site: types.filter((t) => t.site).map((t) => ({ ...t.site, leaves: off.includes(t.id) })), width: 64 });
-        b.append(pic, el('span', 'esp-settings-name', m.label));
-        b.addEventListener('click', () => { useMode(m.id); st.onAlt = false; keep(); draw(); wireKeys(); tell(); });
+        b.append(el('span', 'esp-settings-name', m.label));
+        b.addEventListener('click', () => { useMode(m.id); st.onAlt = false; keep(); redraw(); wireKeys(); tell(); });
         tiles.append(b);
       }
-      body.append(tiles);
-      if (now === 'custom') body.append(el('div', 'esp-settings-note', 'Custom: your own choice below'));
+      body.append(tiles, pic);
+      // the swap in one tap (B-spline, 2026-12-23: a phone's header has no room for its own Swap button). Only with an
+      // alternate; greyed when its mode is already the one in use, as there is nothing to swap to
+      const alt = swapLabels && altSet();
+      if (alt) {
+        const b = el('button', 'esp-settings-swap', st.onAlt ? swapLabels.swapBack : swapLabels.swapTo.replace('{mode}', () => alt.label ?? 'Custom'));
+        b.type = 'button'; b.disabled = !st.onAlt && now === st.alt;
+        b.addEventListener('click', swap);
+        body.append(b);
+      }
+      // the boxes folded (Fred, 2026-12-22: "we can collapse the checkbox maybe?"): the tiles say it all; open them to
+      // make your own set (open by itself on Custom)
+      const det = el('details', 'esp-settings-fold');
+      det.open = fold.open ?? now === 'custom';
+      const sum = el('summary', 'esp-settings-sum');
+      sum.append(el('span', null, now === 'custom' ? 'Custom: your own choice' : 'Choose page by page'), el('span', 'esp-settings-chev'));
+      det.append(sum);
+      det.addEventListener('toggle', () => { fold.open = det.open; });
       const table = el('div', 'esp-settings-types');
       table.append(el('span', 'esp-settings-head', ''), el('span', 'esp-settings-head', 'On the board'), el('span', 'esp-settings-head', 'Off the app'));
       for (const t of types) {
@@ -2058,18 +2509,23 @@ export function createPanelLink(opts) {
             st[key] = inOrder([...cur]);
             if (key === 'board' && !c.checked) st.offSite = st.offSite.filter((x) => x !== t.id);  // off the board: back in the app
             if (key === 'offSite' && c.checked && !st.board.includes(t.id)) st.board = inOrder([...st.board, t.id]);  // off the app: on the board
-            st.onAlt = false; keep(); draw(); tell();
+            st.onAlt = false; keep(); redraw(); tell();
           });
           return c;
         };
         table.append(el('span', 'esp-settings-type', t.label), box(st.board, 'board'), box(st.offSite, 'offSite'));
       }
-      body.append(table);
+      det.append(table);
+      body.append(det);
       const sel = (label, value, options, onPick) => {
         const row = el('label', 'esp-settings-row'); row.append(el('span', null, label));
         const s = el('select'); for (const [v, l] of options) { const o = el('option', null, l); o.value = v; s.append(o); }
         s.value = value; s.addEventListener('change', () => onPick(s.value)); row.append(s); return row;
       };
+      body.append(el('div', 'esp-settings-label esp-settings-sep', 'Board buttons'));
+      const choices = (k) => [...(k === '1' ? [['next', 'Next page']] : []), ['swap', 'Swap mode'], ...actions.map((a) => [a.id, a.label]), ['none', 'Nothing']];
+      body.append(sel('BOOT, short press', st.keys['1'], choices('1'), (v) => { st.keys['1'] = v; keep(); redraw(); wireKeys(); tell(); }));
+      body.append(sel('PWR, short press', st.keys['2'], choices('2'), (v) => { st.keys['2'] = v; keep(); redraw(); wireKeys(); tell(); }));
       const own = typeof st.alt === 'object' && st.alt;
       const altOpts = [['', 'None'], ...modes.map((m) => [m.id, m.label]), ...(own ? [['=own', own.label ?? 'Custom']] : []), ['=now', 'This set now']];
       body.append(sel('Swap with', own ? '=own' : st.alt, altOpts, (v) => {
@@ -2079,30 +2535,47 @@ export function createPanelLink(opts) {
           try { app = copy(spec.snapshot?.() ?? null); } catch (e) { console.error('espPanel: boardSettings snapshot', e); }
           st.alt = { board: [...st.board], offSite: [...st.offSite], partOff: [...st.partOff], label: 'Custom', app };
         } else st.alt = v;
-        st.onAlt = false; keep(); draw(); wireKeys(); tell();
+        st.onAlt = false; keep(); redraw(); wireKeys(); tell();
       }));
-      body.append(el('div', 'esp-settings-label', 'Board buttons'));
-      const choices = (k) => [...(k === '1' ? [['next', 'Next page']] : []), ['swap', 'Swap mode'], ...actions.map((a) => [a.id, a.label]), ['none', 'Nothing']];
-      body.append(sel('BOOT, short press', st.keys['1'], choices('1'), (v) => { st.keys['1'] = v; keep(); wireKeys(); tell(); }));
-      body.append(sel('PWR, short press', st.keys['2'], choices('2'), (v) => { st.keys['2'] = v; keep(); wireKeys(); tell(); }));
       if (st.keys['1'] === 'swap' || st.keys['2'] === 'swap') if (!altSet()) body.append(el('div', 'esp-settings-note', 'Until you pick what to swap with, the button does its usual job'));
     }
-    draw(); wireKeys(); tell();
+    wireKeys(); tell();
     return {
+      spec, views, mount,
       get state() { return state(); },
       swap,
-      setMode(id) { useMode(id); st.onAlt = false; keep(); draw(); wireKeys(); tell(); },
+      setMode(id) { useMode(id); st.onAlt = false; keep(); redraw(); wireKeys(); tell(); },
       set(p = {}) {  // a change made elsewhere in the app: kept and drawn, no onChange (the app made it); the swap's way back stays
         for (const k of ['board', 'offSite', 'partOff']) if (Array.isArray(p[k])) st[k] = p[k];
         if ('alt' in p) st.alt = copy(p.alt) ?? '';
-        tidy(); keep(); draw(); wireKeys();
+        tidy(); keep(); redraw(); wireKeys();
       },
-      destroy() { keyFns = {}; refresh(); connCtl?.remove?.(); root.remove(); },
+      release() { keyFns = {}; refresh(); },
+      redraw() { redraw(); },  // the tab and the menu drawn again (a spec.window that changed: B-spline's Fusion mode landing late)
+    };
+  }
+  // boardSettings(container, spec): the shared ESP tab in the app's settings, as before; the same spec also gives the
+  // Board button's menu its Mode, boxes, swap and keys. container null: the menu only (no tab)
+  let bsCtl = null;
+  function boardSettings(container, spec = {}) {
+    if (typeof document === 'undefined') return null;
+    if (!bsCtl || bsCtl.spec !== spec) {
+      bsCtl = makeBoardSettings(spec);
+      if (menuOpen) { const { anchor, o, sheet } = menuOpen; closeMenu(); openMenu(anchor, o, sheet); }  // an open menu: the new state (B-spline: a remount left it on the old one)
+    }
+    const c = bsCtl, view = container ? c.mount(container, { connect: spec.connectControl !== false }) : null;
+    return {
+      get state() { return c.state; },
+      swap: c.swap, setMode: c.setMode, set: c.set, redraw: c.redraw,
+      // a newer boardSettings owns the keys now: an old tab's destroy leaves them (B-spline: a remount's late destroy cleared them)
+      destroy() { view?.remove(); if (bsCtl === c) { c.release(); bsCtl = null; if (menuOpen) closeMenu(); } },
     };
   }
 
   return {
     boardSettings,                            // boardSettings(el, {types, modes, default, actions, keys, snapshot, onChange}): the shared ESP tab
+    openMenu: (o) => openMenuNow(o),          // openMenu(): opens the Board button's menu (a sheet when the button is hidden); false: no Board button
+    closeMenu: () => closeMenu(),
     keys(map) { keyFns = { ...map }; refresh(); },  // keys({1: fn | null, 2: fn | null}): the board's BOOT / PWR to the app (press, hold)
     connectBluetooth: async () => { save('kind', 'bluetooth'); return connectBluetooth(); },
     restartBoard() {                          // restarts the board (0.89): over Bluetooth or USB only, no password (someone is at it)
@@ -2136,12 +2609,14 @@ export function createPanelLink(opts) {
     placementControl,
     image,                                    // image(id, canvas | bitmap | img | jpeg Blob, {fit, quality, background}) -> Promise<shown | null>
     model,                                    // model(id, {positions, indices}, {light, full, key}) -> Promise<meshed | null> (0.59; key 0.65: a kept piece shows at once)
+    heights,                                  // heights(id, {data, w, h, size, base, walls, colors, colorIndex | rgba, mask | empty | NaN}, {key}) -> Promise<meshed | null>: a relief as a height map (board 0.91)
     get kept() { return { ...keptOnBoard }; }, // the pieces the board keeps for this app: model id -> key (0.65, after hello)
     imageSize: (id) => imgBox.get(id) ?? null, // [w, h] of an image widget's box on the device, to render to fit
     get state() { return state; },
     get device() { return device; },
     get onDevice() { return new Set(onDevice); },
     destroy() {
+      closeMenu();  // B-spline: an open menu outlived the link
       disconnect(); clearInterval(keepAlive);
       clearTimeout(awayCheck.timer); awayCheck.opts.clear(); awayCheck.watchCtl?.abort();   // the board check stops with the link
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);

@@ -56,7 +56,8 @@
  * the switch.
  * CONNECTING is the client's, the same in every app (esp32-lab 7a1ed27, panel/INTEGRATING.md step 4): the header holds its
  * compact connect button (link.connectButton, ESP_HEADER_CONNECT: the state dot and a word -- Connect / Connecting... /
- * Board / Retrying...; busy and taken read Connect, a tap takes it -- the full state in its tooltip, a click does what the state needs), Settings its full
+ * Board / Retrying...; busy and taken read Connect -- the full state in its tooltip; a click opens the client's BOARD MENU,
+ * esp32-lab 4ec9221: the state, the action it needs (a Connect there takes it), the shared tab's settings, "More settings..."), Settings its full
  * control (link.connectControl, main/esp-panel-settings.js). Both are drawn by the client from its one link state; the
  * header button exists only while the session does (the Settings switch on), so off it is not in the page; on, it shows
  * only while the board is on (hideWhenAway). A user's Connect TAKES the board from another app (Fred 2026-12-20; the
@@ -94,7 +95,7 @@ import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPict
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, ESP_PANEL_BOARD_KEY, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes,
-  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate } from './esp-panel-content.js';
+  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate, windowLayout, espWindow } from './esp-panel-content.js';
 import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
@@ -135,26 +136,39 @@ export const ESP_HEADER_CONNECT = Object.freeze({
   // the Fusion palette (body.fusion-mode, main.js onFusionDetected: ~1000 px of header buttons). Either one is enough; the
   // button is made again when one changes. The slot then carries data-icon-only (its CSS square).
   iconOnly: Object.freeze({ query: '(max-width: 600px)', bodyClass: 'fusion-mode' }),
+  // THE BOARD MENU (esp32-lab 4ec9221, owner 2026-12-22 "can the setting for the board be in the button"): a click on the
+  // button opens the client's menu -- the link's state and the action it needs, then the board's settings: the SAME state
+  // as Settings' shared ESP tab (link.boardSettings, mountTab: our modes, boxes, swap and keys; a change in one shows in
+  // the other), so no option here. Its "More settings..." line (the client's `more`) opens Settings: a click on `open`,
+  // the tab `tab` (main/settings-tabs.js SETTINGS_TABS: its strip button #settingsTab_<tab>), the row `row` brought into
+  // view (the switch, the connect notes and Advanced). No spot passes the client's {menu: false} (the old one-action
+  // button): this is the app's only connectButton; Settings holds the full connectControl.
+  more: Object.freeze({ open: 'settings-btn', tab: 'devices', row: 'espPanelSection' }),
 });
+/** The Board menu's "More settings...": Settings opened on ESP_HEADER_CONNECT.more's tab, at its row. */
+function openMoreSettings(doc) {
+  const { open, tab, row } = ESP_HEADER_CONNECT.more;
+  doc.getElementById(open)?.click();
+  doc.getElementById(`settingsTab_${tab}`)?.click();
+  doc.getElementById(row)?.scrollIntoView?.({ block: 'start' });
+}
 /** The header's SWAP button, declared (owner 2026-12-21: flip the board between two layouts quickly): made just before
  *  the connect button's slot (which stays right before Settings) while the session runs, SHOWN only while the board is linked AND an alternate
  *  is set; a tap = the swap (session.swap: exactly what that mode's tile does, or the set the last swap left). A header
  *  icon button like its neighbours (.cad-nav-btn: 32 px, 36 on a phone), icon only everywhere: `label` is its
  *  accessible name.
- *  `takesConnect`: where the connect button is icon-only (ESP_HEADER_CONNECT.iconOnly: a portrait phone, the Fusion
- *  palette -- the header short of room), the swap button TAKES the connect button's place while it shows (the slot
- *  carries `slotAttr`; bspline_gen_palette.html .esp-header-connect hides the client's button then and puts its linked
- *  dot on the swap button). Measured 2026-12-21 at 390 px: an eighth 36 px button beside it left the project name 0 px
- *  wide (the header's rule: it yields, but stays readable). The swap shows only while linked, so the connect button
- *  there could only have said "Board" (a tap: Disconnect, which Settings keeps); the link dropping brings it back. */
+ *  `iconOnlyHides`: where the connect button is icon-only (ESP_HEADER_CONNECT.iconOnly: a portrait phone, the Fusion
+ *  palette -- the header short of room) there is NO header swap button: the Board button stays, and the swap is the Board
+ *  menu's own action (and BOOT). Owner 2026-12-23 "B" (asked: A both buttons, B Swap moves into the Board menu): an eighth
+ *  36 px button left the project name 0 px wide at 390 px (measured 2026-12-21), and the swap taking the Board button's
+ *  place (the 12-21 rule) hid the Board menu while it showed. Wider headers keep both. */
 export const ESP_HEADER_SWAP = Object.freeze({
   id: 'espHeaderSwap',
   before: ESP_HEADER_CONNECT.id, // the connect slot: the order is [swap][connect][Settings]
   icon: 'esp-swap', // core/icons.js UI_ICONS (Lucide arrow-left-right)
   label: 'Swap board layout',
   title: 'Swap the board\'s layout: main <-> alternate (Settings > ESP panel)',
-  takesConnect: true,
-  slotAttr: 'data-swap',
+  iconOnlyHides: true,
 });
 /** The client's toast kinds (esp32-lab 7a1ed27: 'ok' a connect or a take, 'info' another app took the board, 'warn') ->
  *  core/toast.js types: losing the board is worth the orange one. */
@@ -322,10 +336,33 @@ export function drawFitted(target, src, [w, h]) {
 
 let S = null;
 
+/** The screen as ESP_HEADER_CONNECT.iconOnly reads it: `phone()` its query, `fusion()` its body class; on(fn) calls fn
+ *  when either changes (the Fusion palette's class lands after the page loads: main.js polls for Fusion, maybe after the
+ *  session started). ONE reading for the header's icon-only button and the tab's window layout (windowLayout). */
+function watchScreen(doc, win) {
+  const { query, bodyClass } = ESP_HEADER_CONNECT.iconOnly;
+  let mql = null;
+  try { mql = win?.matchMedia?.(query) ?? null; } catch (_) { mql = null; }
+  const fns = new Set();
+  const changed = () => { for (const fn of [...fns]) fn(); };
+  mql?.addEventListener?.('change', changed);
+  const Obs = win?.MutationObserver;
+  const bodyObs = Obs && doc.body ? new Obs(changed) : null;
+  bodyObs?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  return {
+    phone: () => !!mql?.matches,
+    fusion: () => !!doc.body?.classList.contains(bodyClass),
+    iconOnly() { return this.phone() || this.fusion(); }, // ESP_HEADER_CONNECT.iconOnly: either one
+    on(fn) { fns.add(fn); return () => fns.delete(fn); },
+    remove() { fns.clear(); mql?.removeEventListener?.('change', changed); bodyObs?.disconnect(); },
+  };
+}
+
 /** The header's connect button (ESP_HEADER_CONNECT): a slot before Settings holding the client's link.connectButton
- *  (icon-only on a portrait phone or in the Fusion palette, ESP_HEADER_CONNECT.iconOnly: made again when that changes);
- *  null when the page has no header. remove() takes both out. */
-function mountHeaderConnect(link, doc, win) {
+ *  (icon-only on a portrait phone or in the Fusion palette, ESP_HEADER_CONNECT.iconOnly through `screen` (watchScreen):
+ *  made again when that changes; a click opens the client's Board menu, its "More settings..." line Settings' ESP rows:
+ *  ESP_HEADER_CONNECT.more); null when the page has no header. remove() takes both out. */
+function mountHeaderConnect(link, doc, screen) {
   const before = doc.getElementById(ESP_HEADER_CONNECT.before);
   if (!before?.parentElement) return null;
   doc.getElementById(ESP_HEADER_CONNECT.id)?.remove();
@@ -333,10 +370,7 @@ function mountHeaderConnect(link, doc, win) {
   slot.id = ESP_HEADER_CONNECT.id;
   slot.className = 'esp-header-connect';
   before.parentElement.insertBefore(slot, before);
-  const { query, bodyClass } = ESP_HEADER_CONNECT.iconOnly;
-  let mql = null;
-  try { mql = win?.matchMedia?.(query) ?? null; } catch (_) { mql = null; }
-  const iconOnly = () => !!mql?.matches || !!doc.body?.classList.contains(bodyClass);
+  const iconOnly = () => screen.iconOnly();
   let button = null;
   let made = null;
   const make = () => {
@@ -345,20 +379,17 @@ function mountHeaderConnect(link, doc, win) {
     made = icon;
     button?.remove();
     slot.toggleAttribute('data-icon-only', icon);
-    button = link.connectButton(slot, { ...ESP_HEADER_CONNECT.options, iconOnly: icon });
+    button = link.connectButton(slot, { ...ESP_HEADER_CONNECT.options, iconOnly: icon, more: () => openMoreSettings(doc) });
   };
   make();
-  mql?.addEventListener?.('change', make);
-  // the Fusion palette's class lands after the page loads (main.js polls for Fusion), maybe after the session started
-  const Obs = win?.MutationObserver;
-  const bodyObs = Obs && doc.body ? new Obs(make) : null;
-  bodyObs?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
-  return { remove() { mql?.removeEventListener?.('change', make); bodyObs?.disconnect(); button.remove(); slot.remove(); } };
+  const off = screen.on(make);
+  return { remove() { off(); button.remove(); slot.remove(); } };
 }
 
-/** The header's swap button (ESP_HEADER_SWAP): just before the connect button's slot, hidden until show(true); null
- *  when the page has no header (or no connect slot). */
-function mountHeaderSwap(doc, onTap) {
+/** The header's swap button (ESP_HEADER_SWAP): just before the connect button's slot, hidden until show(true) -- and
+ *  hidden where the connect button is icon-only (`iconOnlyHides`, read from `screen`, again when it changes); null when
+ *  the page has no header (or no connect slot). */
+function mountHeaderSwap(doc, onTap, screen) {
   const before = doc.getElementById(ESP_HEADER_SWAP.before);
   if (!before?.parentElement) return null;
   doc.getElementById(ESP_HEADER_SWAP.id)?.remove();
@@ -372,12 +403,13 @@ function mountHeaderSwap(doc, onTap) {
   b.style.display = 'none'; // .cad-nav-btn's display: flex beats [hidden]: the header's own way (main.js hides the add-in's so)
   b.addEventListener('click', onTap);
   before.parentElement.insertBefore(b, before);
-  // the connect button's slot says the swap shows (ESP_HEADER_SWAP.takesConnect: its CSS, where the slot is icon-only)
-  const slot = () => (ESP_HEADER_SWAP.takesConnect ? before : null);
+  let wanted = false;
+  const apply = () => { b.style.display = wanted && !(ESP_HEADER_SWAP.iconOnlyHides && screen.iconOnly()) ? '' : 'none'; };
+  const off = screen.on(apply);
   return {
     el: b,
-    show(on) { b.style.display = on ? '' : 'none'; slot()?.toggleAttribute(ESP_HEADER_SWAP.slotAttr, !!on); },
-    remove() { slot()?.removeAttribute(ESP_HEADER_SWAP.slotAttr); b.remove(); },
+    show(on) { wanted = !!on; apply(); },
+    remove() { off(); b.remove(); },
   };
 }
 
@@ -411,8 +443,15 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let settings = null;      // the Settings box (main/esp-panel-settings.js), when there is one
   let headerConnect = null; // the header's connect button (ESP_HEADER_CONNECT), when the page has the header
   let headerSwap = null;    // the header's swap button (ESP_HEADER_SWAP), when the page has the header
-  let tab = null;           // the shared ESP tab (link.boardSettings), mounted in Settings' box (or a detached one)
+  let tab = null;           // the shared ESP tab (link.boardSettings), mounted in Settings' box (or none: its state alone, for the Board menu)
   let tabHost = null;       // where it is mounted
+  // the tab's window in its layout picture (ESP_SITE_REGIONS): its layout from the screen the header's button reads; the
+  // tab and the menu drawn again when the layout changes (the client reads `window` and each site on every draw;
+  // its redraw(), esp32-lab c4be9f7)
+  const screen = watchScreen(doc, win);
+  const layoutNow = () => windowLayout({ fusion: screen.fusion(), phone: screen.phone() });
+  let drawnLayout = layoutNow();
+  screen.on(() => { const now = layoutNow(); if (now === drawnLayout) return; drawnLayout = now; tab?.redraw?.(); });
   let tabWas = null;        // the boxes the tab shows ({ board, offSite, partOff }), as last set or told
   let fromTab = 0;          // > 0 while the tab's change is written into our settings (nothing handed back meanwhile)
   let mounting = false;     // the tab's first onChange (its stored state, before ours is handed to it): not ours to write
@@ -948,7 +987,16 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   /** The role's pages: its `shows`; the content types' role: every page of each type on the board (its tabs are all there). */
   const rolePages = () => (mode === 'types' ? typesNow().flatMap((id) => ESP_CONTENT_TYPES.find((t) => t.id === id).pages)
     : (ESP_PANEL_ROLES.find((r) => r.id === mode)?.shows ?? [])).map(hidePage);
-  const showingNow = () => [...rolePages(), ...(VIEW_PAGES[view]?.() ?? [])];
+  /** A hide page's content type (ESP_CONTENT_TYPES `pages`; a sidebar section is Panels'); null: none. */
+  const typeOfPage = (page) => (page === 'section' ? 'panels' : ESP_CONTENT_TYPES.find((t) => t.pages.includes(page))?.id ?? null);
+  /** The pages the board shows now, as the hide reads them: a page hides in the app ONLY while its type is on the board in
+   *  the mode or swap in force (advisor 2026-12-22: a page is never gone from both). The board's own fallback is not its
+   *  type: the Canvas role shows the 3D preview while the editor is closed (view 'preview'), and the 3D view's box, set by
+   *  3D preview earlier, kept the view out of the app. The stored boxes stay as they are: back on 3D preview, it leaves again. */
+  const showingNow = () => {
+    const on = boardTypesNow();
+    return [...rolePages(), ...(VIEW_PAGES[view]?.() ?? [])].filter((p) => { const t = typeOfPage(p.page); return !t || on.includes(t); });
+  };
   let hiddenWas = new Set(); // the pages hidden in the app now: a page that goes hidden raises its `trigger` once
   function syncHide() {
     if (!link) return;
@@ -1101,14 +1149,15 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     } finally { fromTab--; }
     tellTab(); // what we wrote is what the tab shows (a set restored, a type our switches keep apart)
   }
-  /** The tab in `host` (Settings' box; a detached one without it, so the keys and the swap still work), then told ours. */
+  /** The tab in `host` (Settings' box; null without it: the state alone, so the keys, the swap and the header's Board menu
+   *  still work), then told ours. The client keeps ONE state per link: the Board menu shows the same one (esp32-lab 4ec9221). */
   function mountTab(host) {
     tab?.destroy?.();
     tab = null;
     tabHost = host;
     if (typeof link.boardSettings !== 'function') return null;
     mounting = true;
-    try { tab = link.boardSettings(host, { types: tabTypes(), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
+    try { tab = link.boardSettings(host, { types: tabTypes(layoutNow), window: () => espWindow(layoutNow()), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
     finally { mounting = false; }
     if (!tab) return null;
     tellTab();
@@ -1206,14 +1255,15 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
       tab = null;
       settings?.remove();
       headerConnect?.remove(); // the controls first: the link's last 'off' then starts no board check (hideWhenAway)
+      screen.remove();
       headerSwap?.remove();
       link.destroy();
     },
   };
   settings = container ? renderEspPanelSettings(container, session) : null;
-  if (!tab) mountTab(doc.createElement('div')); // no Settings box: the tab (its keys, the swap) all the same, unseen
-  headerConnect = mountHeaderConnect(link, doc, win);
-  headerSwap = mountHeaderSwap(doc, () => session.swap());
+  if (!tab) mountTab(null); // no Settings box: the tab's state all the same (its keys, the swap, the Board menu's settings), no tab drawn (esp32-lab 4ec9221)
+  headerConnect = mountHeaderConnect(link, doc, screen);
+  headerSwap = mountHeaderSwap(doc, () => session.swap(), screen);
   syncSwap();
   applyRole();
   Promise.resolve(link.autoConnect?.()).catch((e) => console.warn('[esp-panel] autoConnect', e));

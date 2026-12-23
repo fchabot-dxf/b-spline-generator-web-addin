@@ -14,7 +14,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
-import { startEspPanel, stopEspPanel, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { startEspPanel, stopEspPanel, ESP_PANEL_APP, ESP_HEADER_CONNECT } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
+import { ESP_MODES, tabTypes, orderTypes } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { tile, modeNow, boardBox, tabSelect, tickBox, pick } from './esp-tab.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
 import { mountSettingsTabs } from '../bspline-frame-builder/b-spline-gen/html/main/settings-tabs.js';
@@ -35,6 +37,14 @@ const head = () => $('espHeaderConnect')?.querySelector('.esp-connect');
 const headBtn = () => head()?.querySelector('.esp-connect-button');
 const word = () => headBtn()?.querySelector('.esp-connect-word')?.textContent;
 const ctl = () => $('espPanelConnect')?.querySelector('.esp-connect');
+/** The header button's BOARD MENU (esp32-lab 4ec9221: a click opens it, in <body>), its link buttons' words (2aea87d: the
+ *  status row's Disconnect / Stop, the full-width Connect / Take over, the small "or by" Bluetooth / USB links). */
+const menu = () => document.querySelector('.esp-menu');
+const MENU_ACTS = '.esp-menu-act, .esp-menu-primary, .esp-menu-link';
+const menuActs = () => [...(menu()?.querySelectorAll(MENU_ACTS) ?? [])].map((b) => b.textContent);
+/** What one tap on the header button did before the menu: now the button opens the menu and its main action runs (what the
+ *  state needs: Connect / Take over, the full-width one; Stop / Disconnect, the status row's). */
+const headTap = () => { if (!menu()) headBtn().click(); (menu().querySelector('.esp-menu-primary') ?? menu().querySelector('.esp-menu-act')).click(); };
 const ctlButtons = () => [...ctl().querySelectorAll('button')].map((b) => b.textContent);
 
 /** A fake board on a fake WebSocket. mode 'ok': answers hello like the device; 'busy': another app holds it (SPEC 8.3:
@@ -143,11 +153,11 @@ describe('the header button only while the board is on (hideWhenAway); Settings 
   });
 });
 
-describe('one tap: the client connects, the way it picks', () => {
-  it('on this http page a tap goes by Wi-Fi to our board address; linked = "Board"', async () => {
+describe('the header button opens the Board menu; its action connects, the way the client picks', () => {
+  it('on this http page the menu\'s Connect goes by Wi-Fi to our board address; linked = "Board"', async () => {
     const { board, s } = await start();
     expect(location.protocol).toBe('http:');
-    headBtn().click();
+    headTap();
     expect(board.sockets.at(-1).url).toBe(WS_URL);
     await until(() => s.status.state === 'linked');
     expect(s.status.transport).toBe('websocket');
@@ -155,11 +165,12 @@ describe('one tap: the client connects, the way it picks', () => {
     expect(headBtn().title).toContain('ESP panel: linked (Wi-Fi)');
   });
 
-  it('a tap while linked disconnects, and the next visit does not reconnect until the next connect', async () => {
+  it('the menu\'s Disconnect while linked disconnects, and the next visit does not reconnect until the next connect', async () => {
     let { board, s } = await start();
-    headBtn().click();
+    headTap();
     await until(() => s.status.state === 'linked');
-    headBtn().click();
+    expect(menuActs()[0]).toBe('Disconnect');
+    headTap();
     await tick(0);
     expect(s.status.state).toBe('off');
     expect(word()).toBe('Connect');
@@ -172,7 +183,7 @@ describe('one tap: the client connects, the way it picks', () => {
 
   it('after a link, the next visit links by itself (the client\'s autoConnect), once', async () => {
     let { board, s } = await start();
-    headBtn().click();
+    headTap();
     await until(() => s.status.state === 'linked');
     stopEspPanel();                           // destroy() goes through the client's disconnect;
     localStorage.setItem(AUTO_KEY, '1');      // closing the page does not
@@ -183,11 +194,12 @@ describe('one tap: the client connects, the way it picks', () => {
     expect(word()).toBe('Board');
   });
 
-  it('a tap while connecting stops it', async () => {
+  it('the menu\'s Stop while connecting stops it', async () => {
     const { s } = await start('silent');
-    headBtn().click();
+    headTap();
     expect(word()).toBe('Connecting…');
-    headBtn().click();
+    expect(menuActs()).toEqual(['Stop']);
+    headTap();
     await tick(0);
     expect(s.status.state).toBe('off');
     expect(word()).toBe('Connect');
@@ -201,7 +213,7 @@ describe('the header and Settings show the same link state; Settings keeps the f
     same();
     expect(ctlButtons()[0]).toBe('Connect');
     expect(ctl().querySelector('.esp-connect-text').textContent).toBe('ESP panel: off');
-    headBtn().click();                                         // connecting, from the header
+    headTap();                                                 // connecting, from the header's menu
     same();
     expect(word()).toBe('Connecting…');
     expect(ctlButtons()).toEqual(['Stop']);
@@ -236,7 +248,7 @@ describe('the header and Settings show the same link state; Settings keeps the f
 
   it('a tap on Connect TAKES a board another app holds, with the app\'s toast; a reconnect by itself never takes', async () => {
     let { board, s } = await start('busy');
-    headBtn().click();
+    headTap();
     await until(() => s.status.state === 'linked');
     expect(board.hellos().at(-1).take).toBe(true);
     expect(ctl().dataset.state).toBe('linked');
@@ -252,7 +264,7 @@ describe('the header and Settings show the same link state; Settings keeps the f
 
   it('another app takes the board from us: its note in our toast, both controls say Connect again', async () => {
     const { board, s } = await start();
-    headBtn().click();
+    headTap();
     await until(() => s.status.state === 'linked');
     board.takenBy('Sketch Studio');
     await tick(0);
@@ -267,6 +279,8 @@ describe('the header and Settings show the same link state; Settings keeps the f
     await start();
     expect(ctlButtons()).toEqual(['Connect', 'Connect (Bluetooth)']);
     expect(head().querySelectorAll('button').length).toBe(1);
+    headBtn().click();                                         // the Board menu: the client's own short words (esp32-lab de47270 menuLabels; we pass none)
+    expect(menuActs()).toEqual(['Connect', 'Bluetooth']);
   });
 
   it('the Bluetooth note no longer promises a reconnect by itself (measured on Chrome 159: only with the "Experimental Web Platform features" flag)', async () => {
@@ -294,7 +308,7 @@ describe('the client\'s own look, restyled by plain CSS (esp32-lab 7a1ed27: no i
     expect(headBtn().querySelector('.esp-connect-dot')).not.toBeNull();
     expect(headBtn().querySelector('.esp-connect-word')).toBeNull();
     expect(headBtn().getAttribute('aria-label')).toBe('Connect');
-    headBtn().click();
+    headTap();
     await until(() => s.status.state === 'linked');
     expect(headBtn().getAttribute('aria-label')).toBe('Board');
     expect(headBtn().title).toContain('ESP panel: linked (Wi-Fi)');
@@ -367,5 +381,179 @@ describe('Settings tabs (main/settings-tabs.js SETTINGS_TABS): every ESP Setting
     const pane = (id) => $(id)?.closest('[data-settings-pane]')?.dataset.settingsPane;
     const ids = ['espPanelEnabled', 'espPanelConnect', 'espPanelHome', 'espPanelHomeAdd', 'espPanelHide', 'espPanelRules', 'espPanelControls', 'espPanelRole'];
     expect(Object.fromEntries(ids.map((id) => [id, pane(id)]))).toEqual(Object.fromEntries(ids.map((id) => [id, 'devices'])));
+  });
+});
+
+describe('the Board menu (esp32-lab 4ec9221): the header button opens the link and OUR board settings, in step with Settings\' ESP tab', () => {
+  /** In the open menu: its mode tiles (one per ESP_MODES entry, in order), a type's "On the board" box, a select by its row's words. */
+  const mTiles = () => [...menu().querySelectorAll('.esp-settings-tile')];
+  const mTile = (id) => mTiles()[ESP_MODES.findIndex((m) => m.id === id)];
+  const mMode = () => { const i = mTiles().findIndex((t) => t.classList.contains('on')); return i < 0 ? 'custom' : ESP_MODES[i].id; };
+  const mBoardBox = (id) => menu().querySelector(`input[aria-label="${tabTypes().find((t) => t.id === id).label}: on the board"]`);
+  const mFold = () => menu().querySelector('details.esp-settings-fold');
+  const mSelect = (words) => [...menu().querySelectorAll('.esp-settings-row')].find((r) => r.textContent.startsWith(words))?.querySelector('select') ?? null;
+  const stored = () => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]));
+
+  it('(a) a click on the header button opens a menu holding our modes (a tile per ESP_MODES), our content types\' boxes, Swap with / BOOT / PWR; nothing written; the button again closes it', async () => {
+    const { s } = await start();
+    const before = stored();
+    expect(menu()).toBeNull();
+    headBtn().click();
+    expect(menu()?.getAttribute('role')).toBe('dialog');
+    expect(headBtn().getAttribute('aria-expanded')).toBe('true');
+    expect(menuActs()).toEqual(['Connect']);                               // the state's action first
+    expect(document.activeElement).toBe(menu());                           // the dialog has the focus, not its first button (esp32-lab c88a037: Enter disconnected)
+    expect(mTiles().map((t) => t.querySelector('.esp-settings-name').textContent)).toEqual(ESP_MODES.map((m) => m.label));
+    expect(mMode()).toBe(s.tabState.mode);                                 // the mode in force, as the tab shows it
+    expect(mMode()).toBe(modeNow());
+    expect([...menu().querySelectorAll('.esp-settings-type')].map((n) => n.textContent)).toEqual(tabTypes().map((t) => t.label));
+    for (const w of ['Swap with', 'BOOT, short press', 'PWR, short press']) expect(mSelect(w)?.value, w).toBe(tabSelect(w).value);
+    expect([...mSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id), '=now']);
+    // esp32-lab 2aea87d: one preview of the set in use; the boxes folded (shut: a mode is in force); Swap with after BOOT / PWR
+    expect(menu().querySelector('.esp-settings-preview svg')).not.toBeNull();
+    expect(mFold().open).toBe(false);
+    expect(mFold().querySelector('summary').textContent).toBe('Choose page by page');
+    expect(mFold().contains(mBoardBox('layers'))).toBe(true);
+    expect([...menu().querySelectorAll('.esp-settings-row > span:first-child')].map((n) => n.textContent)).toEqual(['BOOT, short press', 'PWR, short press', 'Swap with']);
+    expect(menu().querySelector('.esp-settings-connect')).toBeNull();     // the link is the menu's head: no second connect control
+    expect(stored()).toEqual(before);                                      // opening it writes nothing (an untouched device stays untouched)
+    headBtn().click();                                                     // the button again: closed
+    expect(menu()).toBeNull();
+    expect(headBtn().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('(a) without a Settings box (no #espPanelSettings) the menu still holds our modes: the tab\'s state alone, no tab drawn', async () => {
+    const board = fakeBoard();
+    vi.stubGlobal('WebSocket', board.WS);
+    vi.stubGlobal('fetch', board.fetch);
+    const s = startEspPanel({ container: null });
+    await until(() => shown(head()));
+    expect(document.querySelector('.esp-settings')).toBeNull();           // no tab anywhere in the page (not even a detached one's connect control)
+    headBtn().click();
+    expect(mTiles().map((t) => t.querySelector('.esp-settings-name').textContent)).toEqual(ESP_MODES.map((m) => m.label));
+    mTile('canvas').click();
+    expect(s.tabState.mode).toBe('canvas');
+    expect(s.role).toBe('canvas');
+  });
+
+  it('(b) a change made in the menu shows in the Settings tab and in our settings; a change made in the tab shows in the open menu', async () => {
+    const { s } = await start();
+    headBtn().click();
+    // menu -> tab and our settings: a mode tile
+    const pickMode = ESP_MODES.find((m) => m.id === 'remote');
+    expect(mMode()).not.toBe(pickMode.id);
+    mTile(pickMode.id).click();
+    await tick(0);
+    expect(s.tabState.mode).toBe(pickMode.id);
+    expect(modeNow()).toBe(pickMode.id);                                   // the tab's tile
+    expect(s.content.board).toEqual(orderTypes(pickMode.board));          // our boxes (the role / board set) followed
+    expect(mMode()).toBe(pickMode.id);
+    // menu -> tab: a select (Swap with)
+    await pick(mSelect('Swap with'), 'canvas', () => tick(0));
+    expect(tabSelect('Swap with').value).toBe('canvas');
+    expect(s.alternate).toBe('canvas');
+    // tab -> menu: a box ticked in the tab, the menu open meanwhile
+    const off = tabTypes().map((t) => t.id).find((id) => !pickMode.board.includes(id));
+    expect(mBoardBox(off).checked).toBe(false);
+    await tickBox(boardBox(off), true, () => tick(0));
+    expect(s.content.board).toContain(off);
+    expect(mBoardBox(off).checked).toBe(true);                             // the open menu redrew
+    expect(mMode()).toBe('custom');
+    expect(mFold().open).toBe(true);                                       // Custom: the boxes open by themselves (2aea87d)
+    expect(mFold().querySelector('summary').textContent).toBe('Custom: your own choice');
+    expect(mMode()).toBe(modeNow());
+    // tab -> menu: a key choice; a tile
+    await pick(tabSelect('PWR, short press'), 'swap', () => tick(0));
+    expect(mSelect('PWR, short press').value).toBe('swap');
+    await pick(mSelect('BOOT, short press'), 'none', () => tick(0));       // menu -> tab: a key choice
+    expect(tabSelect('BOOT, short press').value).toBe('none');
+    expect(s.tabState.keys).toEqual({ 1: 'none', 2: 'swap' });
+    tile('preview').click();
+    await tick(0);
+    expect(mMode()).toBe('preview');
+    expect(s.role).toBe('preview');
+  });
+
+  it('"More settings…" (ESP_HEADER_CONNECT.more) closes the menu and opens Settings on the Devices tab, at the ESP rows', async () => {
+    const tabs = mountSettingsTabs(document);
+    tabs.select('general');
+    const opened = vi.fn();
+    $('settings-btn').addEventListener('click', opened);                  // the header's Settings button (the page's inline handler opens the modal)
+    await start();
+    headBtn().click();
+    const more = menu().querySelector('.esp-menu-more');
+    expect(more?.textContent).toBe('More settings…');
+    more.click();
+    expect(menu()).toBeNull();
+    expect(opened).toHaveBeenCalledTimes(1);                               // Settings' own button: the page opens its modal
+    expect(tabs.current()).toBe('devices');
+    expect($('espPanelSection').closest('[data-settings-pane]').hidden).toBe(false);
+    expect(ESP_HEADER_CONNECT.more).toEqual({ open: 'settings-btn', tab: 'devices', row: 'espPanelSection' });
+    expect($('espBoardSettings').closest('[data-settings-pane]').dataset.settingsPane).toBe('devices');
+  });
+});
+
+describe('the preview draws OUR window (esp32-lab 8b0127b window: { shape, parts }): its layout picked as the header button\'s icon-only is, in the tab and the menu', () => {
+  // layoutPicture's window: a PC window 42 x 31.5, a phone 17.5 x 33; each part a faint block, read back in the frame's
+  // 0-100 (block(): x = cx + x * cw / 100 + 0.4, w = w * cw / 100 - 0.8; the frame inset 1.4 / 1.2 in a wide window)
+  const SHAPE_OF = { '42x31.5': 'wide', '19x34': 'tall', '17.5x33': 'phone' };
+  const drawn = (root) => {
+    const svg = root?.querySelector('.esp-settings-preview svg')?.outerHTML ?? '';
+    const m = svg.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[23]" fill="currentColor" fill-opacity="0.04"/);
+    if (!m) return { shape: null, parts: [] };
+    const [sx, sy, sw, sh] = m.slice(1).map(Number), shape = SHAPE_OF[`${m[3]}x${m[4]}`] ?? `${m[3]}x${m[4]}`;
+    const cx = sx + 1.4, cy = sy + 4 + 1.2, cw = sw - 2.8, ch = sh - 4 - 2.6; // a wide window's frame (8b0127b)
+    const parts = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="0.8" fill="currentColor" opacity="0.1"/g)]
+      .map((p) => p.slice(1).map(Number)).map(([x, y, w, h]) => shape !== 'wide' ? 'part'
+        : { x: Math.round((x - 0.4 - cx) / cw * 1000) / 10, w: Math.round((w + 0.8) / cw * 1000) / 10 });
+    return { shape, parts };
+  };
+  const both = () => { if (!menu()) headBtn().click(); const r = { tab: drawn($('espBoardSettings')), menu: drawn(menu()) }; headBtn().click(); return r; };
+  const media = (phone) => vi.stubGlobal('matchMedia', (q) => ({ matches: phone && /max-width:\s*600px/.test(q), addEventListener() {}, removeEventListener() {} }));
+  // the measured frames' columns (ESP_SITE_REGIONS): header, sidebar, view
+  const PC = [{ x: 0, w: 100 }, { x: 0, w: 20.3 }, { x: 21.1, w: 78.9 }];
+  const FUSION = [{ x: 0, w: 100 }, { x: 0, w: 26 }, { x: 27, w: 73 }];
+
+  it('a browser: wide, our 1280 frame; a portrait phone (<= 600 px): phone; the Fusion palette (body.fusion-mode): wide with ITS frame (1000 x 850), also when its class lands after the start', async () => {
+    try {
+      media(false);
+      await start();
+      expect(both()).toEqual({ tab: { shape: 'wide', parts: PC }, menu: { shape: 'wide', parts: PC } });
+      stopEspPanel();
+      media(true);
+      await start();
+      expect(both()).toEqual({ tab: { shape: 'phone', parts: ['part', 'part', 'part'] }, menu: { shape: 'phone', parts: ['part', 'part', 'part'] } });
+      stopEspPanel();
+      media(false);
+      document.body.classList.add('fusion-mode');
+      await start();
+      expect(both()).toEqual({ tab: { shape: 'wide', parts: FUSION }, menu: { shape: 'wide', parts: FUSION } });
+      stopEspPanel();
+      document.body.classList.remove('fusion-mode');
+      await start();
+      expect(drawn($('espBoardSettings')).parts).toEqual(PC);
+      document.body.classList.add('fusion-mode'); // main.js onFusionDetected, after the session started: the tab drawn again
+      await until(() => JSON.stringify(drawn($('espBoardSettings')).parts) === JSON.stringify(FUSION));
+      expect(both()).toEqual({ tab: { shape: 'wide', parts: FUSION }, menu: { shape: 'wide', parts: FUSION } });
+    } finally { document.body.classList.remove('fusion-mode'); }
+  });
+});
+
+describe('the PC popover stays open while a mode is picked in it, linked (esp32-lab c4be9f7: only a real resize closes it)', () => {
+  it('linked, the popover open: a mode tile, then the synthetic resize the app sends when a mode hides a panel (esp-panel-hide.js, for the 3D view) -- the same popover stays open, on the new mode; Esc still closes it', async () => {
+    const { s } = await start();
+    headTap();
+    await until(() => s.status.state === 'linked');
+    if (!menu()) headBtn().click();
+    const open = menu();
+    expect(open.classList.contains('esp-menu-sheet')).toBe(false); // the PC popover (jsdom: 1024 px wide)
+    const pick = ESP_MODES.find((m) => m.offSite.includes('panels')); // hides the sidebar (ESP_HIDE_HOW.sidebar: resize)
+    [...open.querySelectorAll('.esp-settings-tile')][ESP_MODES.indexOf(pick)].click();
+    window.dispatchEvent(new window.Event('resize')); // the window's size unchanged, as esp-panel-hide.js sends it
+    await tick(20);
+    expect(menu(), 'the popover closed on the synthetic resize').toBe(open);
+    expect([...menu().querySelectorAll('.esp-settings-tile')].findIndex((t) => t.classList.contains('on'))).toBe(ESP_MODES.indexOf(pick));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(menu()).toBeNull();
   });
 });
