@@ -1886,7 +1886,7 @@ function renderControl(c) {
 }
 
 // ── the options bar (HEIGHT_OPTIONS_BAR): each control rendered compact, bound to the SAME setting as the panel's ──────────
-const BAR_LABEL_STYLE = 'color:#666; text-transform:uppercase; font-weight:700; font-size:9px; letter-spacing:0.08em;';
+const BAR_LABEL_STYLE = 'color:#666; text-transform:uppercase; font-weight:700; font-size:11px; letter-spacing:0.08em;';
 const BAR_TOUCH = 'min-height:var(--touch-target-min, 24px);';
 /** One bar control: a stepper (number) for a slider, the segmented buttons for a choice (the panel's own data-height-choice
  *  buttons: one wiring and one active-state sync serve both), a check. `data-height-bar` names its control. */
@@ -2050,7 +2050,7 @@ const GROUP_HEADS = Object.freeze({
     const sw = el('div', { id: 'heightGreySwatches', style: 'display:flex; flex-wrap:wrap; gap:3px; margin-bottom:6px;' }, GREY_SWATCHES.map((pct) => {
       const g = Math.round(2.55 * pct);
       return el('button', { type: 'button', class: 'height-grey-swatch', 'data-height-grey': String(pct), title: `${pct} % grey`,
-        style: `flex:1 0 15%; min-height:34px; padding:2px; border:1px solid #888; border-radius:3px; background:rgb(${g}, ${g}, ${g}); color:${pct >= 50 ? '#000' : '#fff'}; font-size:10px; line-height:1.15; cursor:pointer;` },
+        style: `flex:1 0 15%; min-height:34px; padding:2px; border:1px solid #888; border-radius:3px; background:rgb(${g}, ${g}, ${g}); color:${pct >= 50 ? '#000' : '#fff'}; font-size:11px; line-height:1.15; cursor:pointer;` },
       [el('span', { text: `${pct} %`, style: 'display:block; font-weight:600;' }), el('span', { class: 'height-grey-in', style: 'display:block;' })]);
     }));
     const ramp = el('div', { id: 'heightGreyRamp', title: 'Tap anywhere: that grey', style: 'position:relative; height:30px; border:1px solid #888; border-radius:3px; background:linear-gradient(to right, #000, #fff); cursor:crosshair; touch-action:none; margin-bottom:4px;' },

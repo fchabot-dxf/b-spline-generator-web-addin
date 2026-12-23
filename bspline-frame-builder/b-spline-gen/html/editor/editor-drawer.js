@@ -18,6 +18,9 @@
  */
 import { el, on } from './dom.js';
 import { makeSplitter } from './splitter.js';
+import { mountIconSelect, isIconSelect } from '../main/icon-select.js';
+import { uiIconHtml } from '../core/icons.js';
+import { HEADER_BUTTON_FACES } from '../core/header-faces.js';
 import { EDITOR_LANDSCAPE_PHONE_QUERY as LANDSCAPE_PHONE_QUERY } from './breakpoints.js'; // the editor's own (phone < 768 px)
 
 /** Declared once — the tools with their own options panel (a future one is one entry here): entering one opens the
@@ -94,56 +97,48 @@ export function landscapeWidthPx(state, viewportWidth) {
 }
 
 
-/** MOB3: Download SVG / Clear's ⋯ overflow menu (narrow/coarse only —
- *  desktop keeps them inline, styles/editor.css's `display:contents` on
- *  #editorHeaderMoreMenu). Positioning/outside-click/Escape-to-close
- *  mirror editor-color.js's openColorMosaic popover exactly (viewport-
- *  relative getBoundingClientRect, clamped so it can't overflow the
- *  right/bottom edge) — the SAME popover shape, not a second one, even
- *  though this menu is a static pre-existing element rather than one
- *  built fresh per open. */
-export function initHeaderOverflowMenu() {
-  const trigger = el('editorHeaderMore');
-  const menu = el('editorHeaderMoreMenu');
-  if (!trigger || !menu) return;
+/** The header's overflow actions on a narrow / coarse screen (declared once; a new one is one more entry): the picker's tile
+ *  clicks the header button `buttonId` -- the same handler the desktop's inline button runs. */
+export const HEADER_MORE_ACTIONS = Object.freeze([
+  Object.freeze({ value: 'download', label: 'Download SVG', buttonId: 'editorDownload', icon: () => HEADER_BUTTON_FACES.btnDownload.web.phoneIcon.replace('width="18" height="18"', 'width="24" height="24"') }),
+  Object.freeze({ value: 'clear', label: 'Clear', buttonId: 'editorClear', icon: () => uiIconHtml('ink_eraser', { style: 'font-size:24px;' }) }),
+]);
 
-  function position() {
-    const rect = trigger.getBoundingClientRect();
-    const margin = 8;
-    const mw = menu.offsetWidth;
-    const mh = menu.offsetHeight;
-    let left = rect.right - mw;
-    let top = rect.bottom + 6;
-    if (left < margin) left = margin;
-    if (top + mh + margin > window.innerHeight) top = Math.max(margin, rect.top - mh - 6);
-    menu.style.left = `${left}px`;
-    menu.style.top = `${top}px`;
+/** MOB3: Download SVG / Clear's ⋯ overflow menu (narrow/coarse only -- desktop keeps them inline, styles/editor.css's
+ *  `display:contents` on #editorHeaderMoreMenu). Rebuilt on the app's one picker (main/icon-select.js, AGENTS.md rule 2)
+ *  instead of its own popover: a <select> of HEADER_MORE_ACTIONS whose chip is the ⋮ trigger (#editorHeaderMore) and whose
+ *  grid shows the actions as tiles. A pick never keeps a value: it clicks the action's header button and goes back to the
+ *  placeholder, so the next pick of the same action fires again. */
+export function initHeaderOverflowMenu() {
+  const select = el('editorHeaderMoreSelect');
+  if (!select || isIconSelect(select)) return;
+  for (const a of HEADER_MORE_ACTIONS) {
+    const o = document.createElement('option');
+    o.value = a.value; o.textContent = a.label;
+    select.appendChild(o);
   }
-  function close() {
-    menu.classList.remove('open');
-    trigger.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('mousedown', onOutsideMouseDown, true);
-    document.removeEventListener('keydown', onKeydown, true);
-  }
-  function onOutsideMouseDown(e) {
-    if (!menu.contains(e.target) && e.target !== trigger) close();
-  }
-  function onKeydown(e) {
-    if (e.key === 'Escape') close();
-  }
-  on(trigger, 'click', (e) => {
-    e.stopPropagation();
-    if (menu.classList.contains('open')) { close(); return; }
-    menu.classList.add('open');
-    trigger.setAttribute('aria-expanded', 'true');
-    position();
-    document.addEventListener('mousedown', onOutsideMouseDown, true);
-    document.addEventListener('keydown', onKeydown, true);
+  select.selectedIndex = -1; // no value: the chip shows the ⋮, never an action
+  const tile = (a) => `<span style="display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; line-height:1.2; text-align:center;">`
+    + `${a.icon()}<span>${a.label}</span></span>`;
+  const wrap = mountIconSelect(select, {
+    label: 'More actions',
+    columns: HEADER_MORE_ACTIONS.length,
+    iconFor: (v) => {
+      const a = HEADER_MORE_ACTIONS.find((x) => x.value === v);
+      return a ? tile(a) : '<span style="font-size:16px; font-weight:700; line-height:1;">&#8942;</span>';
+    },
   });
-  // A tap on either action inside the menu should close it, same as any
-  // other popover — Download/Clear's own handlers (action-tools.js) fire
-  // from the SAME click, unaffected by this menu closing itself.
-  on(menu, 'click', close);
+  if (!wrap) return;
+  wrap.id = 'editorHeaderMorePick';
+  const chip = wrap.querySelector('.icon-select-button');
+  if (chip) { chip.id = 'editorHeaderMore'; chip.title = 'More actions'; }
+  on(select, 'change', () => {
+    const a = HEADER_MORE_ACTIONS.find((x) => x.value === select.value);
+    select.value = '';
+    // after this click has finished bubbling: the Clear menu closes on any click outside itself, so opening it from inside
+    // the tile's own click would close it again at once
+    setTimeout(() => { if (chip) chip.title = 'More actions'; if (a) el(a.buttonId)?.click(); }, 0);
+  });
 }
 
 export function initDrawer(editor) {

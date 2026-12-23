@@ -75,6 +75,13 @@
     outline: none;
 }
 
+/* Audit quick fix 2 (T7): `outline:none` above left a keyboard user with no sign of which tool has focus. :focus-visible
+   rings it for keyboard focus only -- a tap or click never shows it. */
+.tool-btn:focus-visible {
+    outline: 2px solid #1f6fd1;
+    outline-offset: 1px;
+}
+
 .tool-btn:hover {
     background: #eee;
     color: #333;
@@ -451,7 +458,7 @@
     flex-shrink: 0;
 }
 .color-toggle-caret {
-    font-size: 9px;
+    font-size: 11px;
     color: #666;
     line-height: 1;
 }
@@ -494,7 +501,7 @@
     border-top: 1px solid #eee;
 }
 .color-mosaic-label {
-    font-size: 9px;
+    font-size: 11px;
     text-transform: uppercase;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -633,13 +640,14 @@
    inline siblings inside .editor-header-actions exactly as before (this
    wrapper adds a DOM level around them, but display:contents removes it
    from the box tree, so nothing about their rendered position changes).
-   #editorHeaderMore (the ⋯ trigger) stays hidden until the mobile
-   breakpoint below needs it. */
+   #editorHeaderMorePick (the ⋯ picker, main/icon-select.js on
+   #editorHeaderMoreSelect) stays hidden until the mobile breakpoint
+   below needs it. */
 #editorHeaderMoreMenu {
     display: contents;
 }
-#editorHeaderMore {
-    display: none;
+#editorHeaderMorePick {
+    display: none !important; /* !important: the picker writes its own inline display:flex */
 }
 
 /* =========================================================================
@@ -671,6 +679,15 @@
         width: auto; /* the desktop column's own width / border (above) are the drawer's here */
         border-left: none;
         background: none;
+    }
+
+    /* Audit quick fix 9 (P2): layout-app.css pins a panel's head at `top: -14px`, cancelling the sidebar's 14 px padding.
+       On the desktop column the panel is its own scroller and has that padding, so it lands flush; here the drawer's
+       scroller has none, so the pinned head sat 14 px above the sheet and cut the top of the Brick / Art tab strip
+       (8 px of the tab icons, measured). Flush at 0 here; main/sticky-heads.js re-measures the bar from its `top`. */
+    #editorMobileDrawer .editor-layers-panel > .sticky-actions,
+    #editorMobileDrawer .editor-lattice-panel > .sticky-actions {
+        top: 0;
     }
 
     /* ID selector, not just `.editor-drawer-body` — needed to beat the
@@ -1229,51 +1246,31 @@
     #svgEditorHeader > div:first-child { gap: 6px !important; min-width: 0; flex: 0 1 auto; }
     #editorModeTabs .editor-fillmode-btn { padding: 3px 8px !important; }
     #editorCancel, #editorApply { padding: 4px 8px !important; }
-    #editorHeaderMore { padding: 4px 6px !important; }
 
     #svgEditorHeader > .editor-header-actions > #editorCancel,
     #svgEditorHeader > .editor-header-actions > #editorApply {
         order: 1;
     }
 
-    /* MOB3: Download SVG / Clear move into an explicit ⋯ overflow menu
-       (below) instead of the OLD "let them scroll off" fallback — with
-       nothing left to prioritize by scroll position, the order:2 this
-       block used to give them is retired (they're simply hidden inside
-       #editorHeaderMoreMenu until the ⋯ trigger is tapped, not competing
-       for header space at all). #editorHeaderMore (the ⋯ trigger itself)
-       sits after Cancel/Apply in DOM order already, so it needs no order
-       override to stay visually last. */
-    #editorHeaderMore {
+    /* MOB3: Download SVG / Clear move into an explicit overflow picker (the ⋮ chip after Cancel / Apply, in DOM order, so it
+       needs no order override to stay last) instead of the OLD "let them scroll off" fallback: the inline buttons hide inside
+       #editorHeaderMoreMenu and the picker's tiles click them (editor/editor-drawer.js initHeaderOverflowMenu). The picker is
+       the app's one (main/icon-select.js): its chip is the header's compact button size, its name hidden, its grid the
+       shared popover. */
+    #editorHeaderMorePick {
         display: inline-flex !important;
-        align-items: center;
-        justify-content: center;
+        flex: none;
     }
-
-    /* The actual popover: hidden until #editorHeaderMore's own click
-       handler (main/ui-bindings.js or a small dedicated wire-up) toggles
-       `.open` — anchored `position:fixed` off the trigger's own
-       getBoundingClientRect, the SAME idiom the color mosaic popover
-       (properties-shape.js, .color-mosaic-popover) already uses, so
-       there's no dependency on being a positioned-ancestor's descendant. */
+    #editorHeaderMorePick .icon-select-name {
+        display: none;
+    }
+    #editorHeaderMorePick .icon-select-button {
+        height: 28px !important;
+        min-width: 32px !important;
+        padding: 0 6px !important;
+    }
     #editorHeaderMoreMenu {
         display: none;
-        position: fixed;
-        flex-direction: column;
-        gap: 6px;
-        background: #fff;
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-        padding: 8px;
-        z-index: 70; /* above the drawer's own 60 — this is a header popover, always on top of it */
-    }
-    #editorHeaderMoreMenu.open {
-        display: flex;
-    }
-    #editorHeaderMoreMenu #editorDownload,
-    #editorHeaderMoreMenu #editorClear {
-        white-space: nowrap;
     }
 
     .editor-toolbar-top {
@@ -1616,6 +1613,21 @@
    for the name on top of that, matching the item's own "buttons
    compact" half. */
 .layer-row .segmented-group { height: auto; flex-shrink: 0; }
+/* Audit quick fix 1 (T5): the app-wide .segmented-group is a fixed 24 px, but the editor's cells are taller (a 28 px
+   icon cell, 32 px on a coarse pointer), so the fill-style chips were cut by 4-9 px. In the editor the group grows to its
+   cells (24 px stays the floor for a text-only group); an inline height (a group that sets its own) still wins. */
+#svgEditorModal .segmented-group { height: auto; min-height: 24px; }
+/* Audit quick fix 3 (T8, P7): no label or hint in the editor is under 11 px. The rest of the app keeps its own sizes
+   (the sidebar shares these classes), so the floor is scoped to the editor modal; the inline 9-10 px labels in the
+   editor's markup (palette html, height / brick / lattice panels) were raised at their source. */
+#svgEditorModal .ui-tab-strip--icons .ui-tab { font-size: 11px; }
+#svgEditorModal .editor-fillmode-btn,
+#svgEditorModal .photo-layer-note,
+#svgEditorModal .control-help-note { font-size: 11px; }
+/* the 11 px floor made the Shape segment-style row (Auto | Straight | Curve | Kink) 12 px wider than its panel (layout matrix,
+   "Panel fit"): tighter tracking and side padding give that width back */
+#svgEditorModal .segment-style-group > .editor-fillmode-btn { letter-spacing: 0; padding: 0 3px; }
+
 .layer-row .editor-fillmode-btn {
     position: relative;
     min-width: 24px;
@@ -1900,6 +1912,16 @@
 .editor-layers-panel.editor-panel-split {
     overflow: hidden;
     padding-bottom: 0;
+}
+/* Audit quick fix 5 (P4): folding the Brick panel's last section (or its whole General branch) shortened the page under a
+   reader resting at the end, so the scroll clamped and every section slid down 28-472 px. A bottom spacer the height of
+   the tallest fold (the General branch, measured 399 px at 1280x800, 472 at 390x844) keeps room to scroll: the folded
+   page is still as long as the scroll position needs. Measured: slide 399 / 472 px -> 0. */
+#editorBrickPanel::after {
+    content: '';
+    display: block;
+    flex: none;
+    height: 60vh;
 }
 .editor-panel-split > .sticky-actions {
     position: relative;
@@ -2221,6 +2243,15 @@
     width: 14px;
     color: var(--cad-text-muted);
     font-size: 11px;
+}
+/* Audit quick fix 4 (P3, P6): on a coarse pointer the 14 x 15 branch chevron and the 13 x 13 checkboxes are 28 px targets.
+   The visible size stays; the extra is a transparent hit area -- a ::before on the chevron, and on a checkbox's own label
+   (a checkbox takes no pseudo-element; a tap on its label toggles it) a strip to its left plus a 28 px row height. */
+@media (pointer: coarse) {
+    .drawer-branch-caret { position: relative; }
+    .drawer-branch-caret::before { content: ''; position: absolute; inset: -7px; }
+    #svgEditorModal label:has(> input[type="checkbox"]) { position: relative; min-height: 28px; }
+    #svgEditorModal label:has(> input[type="checkbox"])::before { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 8px; }
 }
 .drawer-branch-title {
     font-weight: 700;

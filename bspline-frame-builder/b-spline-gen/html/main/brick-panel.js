@@ -775,7 +775,7 @@ export function renderPatternBuilder() {
   const L = ACCENT_TILE_LIMITS;
   box.innerHTML = '';
   const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
-  const label = (text) => el('div', 'font-size:10px; font-weight:600; opacity:0.7; margin:6px 0 3px;', text);
+  const label = (text) => el('div', 'font-size:11px; font-weight:600; opacity:0.7; margin:6px 0 3px;', text);
   // base pattern (31c): the coursed bonds as engine-drawn icons
   box.appendChild(label('Base pattern'));
   const bases = el('div', 'display:flex; gap:4px; flex-wrap:wrap;');
@@ -864,7 +864,7 @@ export function renderPatternBuilder() {
   }
   wrap.appendChild(grid);
   box.appendChild(wrap);
-  if (custom) box.appendChild(el('div', 'font-size:10px; opacity:0.7; margin:-4px 0 6px;', 'Tap a brick to raise it · drag across cells to join · tap a joint to split · ‹ › offset a course'));
+  if (custom) box.appendChild(el('div', 'font-size:11px; opacity:0.7; margin:-4px 0 6px;', 'Tap a brick to raise it · drag across cells to join · tap a joint to split · ‹ › offset a course'));
   // start from a built-in preset (its tile; the preset itself stays)
   const from = el('select', 'width:100%; font-size:11px; margin-bottom:6px;');
   from.id = 'brickBuilderStartFrom';
@@ -967,7 +967,7 @@ function renderAccentRowFor(container, target, iconPx) {
     btn.title = c.label;
     btn.setAttribute('aria-label', c.label);
     btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
-    btn.innerHTML = c.id === 'none' ? '<span style="font-size:9px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: a.levelIn < 0 }) || c.label);
+    btn.innerHTML = c.id === 'none' ? '<span style="font-size:11px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: a.levelIn < 0 }) || c.label);
     btn.addEventListener('click', () => setElementAccent(target, { preset: c.id }));
     popover.appendChild(btn);
   }
@@ -979,7 +979,7 @@ function renderAccentRowFor(container, target, iconPx) {
   click.id = `brickAccentClick_${key}`;
   click.textContent = 'Click';
   click.title = 'Click bricks of this element on the canvas to raise / sink them';
-  click.style.cssText = 'font-size:10px; padding:0 6px; min-width:0;';
+  click.style.cssText = 'font-size:11px; padding:0 6px; min-width:0;';
   click.addEventListener('click', () => toggleAccentClickMode(target));
   row.appendChild(click);
   if (a.preset !== 'none') {
@@ -987,7 +987,7 @@ function renderAccentRowFor(container, target, iconPx) {
     level.type = 'number'; level.id = `brickAccentLevel_${key}`; level.value = String(a.levelIn);
     level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); level.step = String(ACCENT_LEVEL_RANGE.step);
     level.title = 'Accent level (in): + raises, - sinks';
-    level.style.cssText = 'width:64px; font-size:10px;';
+    level.style.cssText = 'width:64px; font-size:11px;';
     level.addEventListener('change', () => setElementAccent(target, { levelIn: level.value }));
     row.appendChild(level);
   }
@@ -2237,7 +2237,7 @@ export function renderFramePresetList(container) {
     h.id = id;
     h.className = 'brick-preset-group';
     h.textContent = text;
-    h.style.cssText = 'flex:1 0 100%; font-size:10px; font-weight:600; opacity:0.65; margin:2px 0 0;';
+    h.style.cssText = 'flex:1 0 100%; font-size:11px; font-weight:600; opacity:0.65; margin:2px 0 0;';
     container.appendChild(h);
   };
   if (presets.some((p) => p.fits)) heading(FITS_FRAME_LABEL[0].toUpperCase() + FITS_FRAME_LABEL.slice(1), 'brickFramePresetGroup_fits');
@@ -2400,7 +2400,7 @@ function renderWindowSurround() {
     presets.innerHTML = '';
     // Fred 2026-10-10: "Same as frame" first -- the surround lays the Frame's own bands + corner (SURROUND_FOLLOW)
     presets.appendChild(_iconButton(`brickSurroundPreset_${SURROUND_FOLLOW}`, 'Same as frame', "Same as frame: the window's surround lays the Frame's own bands and corner",
-      '<span style="font-size:10px; line-height:30px; padding:0 6px;">Same as frame</span>', () => setWindowSurround({ preset: SURROUND_FOLLOW })));
+      '<span style="font-size:11px; line-height:30px; padding:0 6px;">Same as frame</span>', () => setWindowSurround({ preset: SURROUND_FOLLOW })));
     for (const c of SURROUND_CHOICES()) {
       presets.appendChild(_iconButton(`brickSurroundPreset_${c.id}`, c.label, c.id === SURROUND_NONE ? 'No surround' : c.label, framePresetIconSvg(c.id, 30),
         () => setWindowSurround({ preset: c.id })));
@@ -2527,7 +2527,7 @@ export function renderWallPatternList(container) {
       h.className = 'brick-pattern-family-heading';
       h.id = `brickPatternFamily_${fam.id}`;
       h.textContent = fam.label;
-      h.style.cssText = 'flex:0 0 100%; font-size:10px; opacity:0.65; margin:4px 0 2px;';
+      h.style.cssText = 'flex:0 0 100%; font-size:11px; opacity:0.65; margin:4px 0 2px;';
       container.appendChild(h);
     }
     const btn = document.createElement('button');
@@ -2603,7 +2603,7 @@ function renderWallRotation() {
   row.innerHTML = '';
   const label = document.createElement('span');
   label.textContent = 'Rotation';
-  label.style.cssText = 'font-size:10px; opacity:0.65; width:70px;';
+  label.style.cssText = 'font-size:11px; opacity:0.65; width:70px;';
   row.appendChild(label);
   const current = Number(P.brickSettings.wallRotationDeg) || 0;
   for (const deg of WALL_ROTATIONS) {
@@ -2649,7 +2649,7 @@ function renderPatternParams() {
     line.style.cssText = 'display:flex; gap:4px; align-items:center; flex-wrap:nowrap; margin-bottom:4px;';
     const label = document.createElement('span');
     label.textContent = p.label || key;
-    label.style.cssText = 'font-size:10px; opacity:0.65; width:70px;';
+    label.style.cssText = 'font-size:11px; opacity:0.65; width:70px;';
     line.appendChild(label);
     p.options.forEach((v, i) => {
       const b = document.createElement('button');
@@ -2818,7 +2818,7 @@ function renderWallAreaRow() {
   row.innerHTML = '';
   const label = document.createElement('span');
   label.textContent = 'Width';
-  label.style.cssText = 'font-size:10px; opacity:0.65; margin-right:2px;';
+  label.style.cssText = 'font-size:11px; opacity:0.65; margin-right:2px;';
   row.appendChild(label);
   const current = Number(P.brickSettings.wallAreaWidthIn) || 1;
   for (const w of WALL_AREA_WIDTHS) {
@@ -2960,7 +2960,7 @@ export function renderHeightPickRow() {
       idx.size ? `${idx.size} brick${idx.size === 1 ? '' : 's'} picked${level === null ? ' · mixed' : level ? ` · ${level > 0 ? '+' : ''}${level} in` : ''}` : 'No bricks picked');
     chip.id = 'brickHeightPicked';
     const top = flex('margin:0 0 6px;');
-    top.append(chip, el('span', 'font-size:10px; opacity:0.65;', 'tap to pick / unpick · drag a box · Esc clears'));
+    top.append(chip, el('span', 'font-size:11px; opacity:0.65;', 'tap to pick / unpick · drag a box · Esc clears'));
     const stepRow = flex('margin:0 0 6px;');
     const num = el('input', 'width:72px; min-height:28px; text-align:center;');
     num.type = 'number'; num.id = 'brickHeightStep'; num.step = '0.015625'; num.value = String(_heightStep);
@@ -3053,7 +3053,7 @@ export function renderBlocksRow() {
       if (isUserLocked(frameLayer)) { toastLayerLocked(frameLayer); return; }
       _blocksNote = null; _applyBlocks([]);
     });
-    top.append(chip, el('span', 'font-size:10px; opacity:0.65;', 'tap a block to remove'), clear);
+    top.append(chip, el('span', 'font-size:11px; opacity:0.65;', 'tap a block to remove'), clear);
     row.append(top);
   }
   if (_blocksNote) { const note = el('div', 'font-size:11px; color:#b4232a; margin:0 0 6px;', _blocksNote); note.id = 'brickBlocksNote'; row.append(note); }
@@ -3407,7 +3407,7 @@ function renderQuickSettings(container) {
       chip.className = 'brick-quick-mixed';
       chip.textContent = row.mixed.label;
       chip.title = row.mixed.title;
-      chip.style.cssText = 'display:none; align-self:center; font-size:10px; font-style:italic; opacity:0.75; padding:2px 6px; border:1px dashed currentColor; border-radius:4px;';
+      chip.style.cssText = 'display:none; align-self:center; font-size:11px; font-style:italic; opacity:0.75; padding:2px 6px; border:1px dashed currentColor; border-radius:4px;';
       list.appendChild(chip);
     }
     container.appendChild(list);
