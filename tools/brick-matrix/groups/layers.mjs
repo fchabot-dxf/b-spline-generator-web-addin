@@ -377,9 +377,10 @@ async function runBrickLayers() {
     const tB = a.fold ? await realTap(a.fold) : 'no chevron'; await sleep(500);
     const b = (await side()).rows.find((x) => x.key === r.key) || {};
     const says = (x) => x.glyph === (x.open ? '▾' : '▸') && x.exp === String(!!x.open); // the chevron shows the card's state
-    // the Bricks and a Vector (Fred 2026-11-30: a Vector's inner layers, as Pixel's paint layers): open = its inner rows
-    // shown, before its card; closed = none; every other row: no inner rows
-    const folds = (x) => x.key === 'bricks' || x.type === 'draw';
+    // the Bricks and a Vector (Fred 2026-11-30: a Vector's inner layers, as Pixel's paint layers), a generated Lattice (owner
+    // 2026-12-23, "Reduced layer in main": ONE feature, its kind layers its layer rows): open = its inner rows shown, before
+    // its card; closed = none; every other row: no inner rows
+    const folds = (x) => x.key === 'bricks' || x.type === 'draw' || x.type === 'lattice';
     const inner = (x) => (folds(x) && x.open ? x.inner > 0 && x.kids === 'head,inner,card' : x.inner === 0);
     per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b) && inner(r) && inner(a) && inner(b) && a.chevPx >= 24,
       txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}${a.inner ? ` (${a.inner} inner)` : ''}->${tB === 'ok' ? b.glyph : tB}; chevron ${a.chevPx}px` });

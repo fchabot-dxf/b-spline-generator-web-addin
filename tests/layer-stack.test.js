@@ -166,7 +166,8 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     expect(P.layerOrder).toBeNull(); // nothing written by showing it
     // the display reads like the piece (STACK_DISPLAY, Fred 2026-11-25): the stamp order reversed, top-only detail on top
     // the fixed Wood frame row on top (STACK_DISPLAY fixedRows, Fred 2026-11-27), never a stack key
-    expect(cards().map((c) => c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'))).toEqual(['fixed', 'stl', 'line', 'height', 'stl', 'draw', 'brick', 'lattice', 'lattice', 'draw']);
+    // a generated Lattice (Rails + Ties) is ONE feature card (owner 2026-12-23, "Reduced layer in main": the editor tree's rows)
+    expect(cards().map((c) => c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'))).toEqual(['fixed', 'stl', 'line', 'height', 'stl', 'draw', 'brick', 'lattice', 'draw']);
     for (const [type, T] of Object.entries(FEATURE_TYPES)) {
       expect(SECTION_THEMES[T.theme], type).toBeTruthy();
       expect(T.icon, type).toBeTruthy();
@@ -181,16 +182,18 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     }
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
     expect(card('bricks').querySelector('.layer-card-title').textContent).toBe('Bricks');
-    expect($('layerStackSummary').textContent).toBe('8 features');
+    expect($('layerStackSummary').textContent).toBe('7 features');
   });
   it('a card opens inline (one at a time): a Draw card shows its stamp summary + its editor door and makes its layer active', () => {
     mount();
-    card('layer:2').querySelector('.layer-card-name').click();
-    expect(card('layer:2').classList.contains('collapsed')).toBe(false);
+    card('layer:1').querySelector('.layer-card-name').click(); // the Lattice feature (Rails + Ties: one card)
+    expect(card('layer:1').classList.contains('collapsed')).toBe(false);
+    expect(window.svgEditor._activeLayer).toBe('1');
+    $('layerCardSub_layer_1__2').click(); // its Ties layer row: that layer active, the card stays open
     expect(window.svgEditor._activeLayer).toBe('2');
-    expect(card('layer:2').querySelector('.layer-card-door').textContent).toBe('Open in the Lattice tab ›');
+    expect(card('layer:1').querySelector('.layer-card-door').textContent).toBe('Open in the Lattice tab ›');
     card('layer:0').querySelector('.layer-card-name').click();
-    expect(card('layer:2').classList.contains('collapsed')).toBe(true);
+    expect(card('layer:1').classList.contains('collapsed')).toBe(true);
     expect(card('layer:0').querySelector('.layer-card-summary').textContent).toBe('Raised 0.25 in · V-bit 90°');
     expect(card('layer:0').querySelector('.layer-card-door').textContent).toBe('Open in the Vector tab ›');
   });

@@ -104,17 +104,21 @@ const idsOf = (item) => recordsOf(item).map((l) => l.id);
 // layer's OWN stamp settings (the rows supersede that layer's controls in the card, FEATURE_CARD_ROWS `supersedes`) -- they
 // edit the SELECTED inner layer, as the hosted Stamp settings beside them do; Strength and Z offset are the FEATURE's (no
 // per-layer control of their own) -- written to every inner layer at once, ONE commit (the Bricks card's 'ground' route). A
-// one-layer Vector: its one layer, exactly as before.
+// one-layer Vector: its one layer, exactly as before. A generated Lattice (EDITOR_TREE groups: ONE feature in the sidebar
+// too, owner 2026-12-23) keeps what each kind layer's own card edited: EVERY row edits its SELECTED kind layer (featRef /
+// featIds), as the Rails / Ties / Nodes cards did one layer each.
+const featRef = (item) => (item.group ? innerOf(item) : item.ref);
+const featIds = (item) => (item.group ? [innerOf(item).id] : idsOf(item));
 const EDITOR_LAYER_ROWS = Object.freeze({
   relief: Object.freeze({
     get: (item) => (num(innerOf(item).depth) < 0 ? 'carved' : 'raised'),
     set: (item, v) => { const l = innerOf(item), d = Math.abs(num(l.depth)); return setLayerStampField(editor(), l.id, 'depth', v === 'carved' ? -d : d); },
   }),
   strength: Object.freeze({
-    get: (item) => strengthPercent(item.ref.strength),
-    set: (item, pct) => setLayerStampField(editor(), idsOf(item), STAMP_STRENGTH.field, strengthValue(pct)),
+    get: (item) => strengthPercent(featRef(item).strength),
+    set: (item, pct) => setLayerStampField(editor(), featIds(item), STAMP_STRENGTH.field, strengthValue(pct)),
   }),
-  zOffset: Object.freeze({ get: (item) => num(item.ref.zOffset), set: (item, v) => setLayerStampField(editor(), idsOf(item), 'zOffset', unlessZero(v)) }),
+  zOffset: Object.freeze({ get: (item) => num(featRef(item).zOffset), set: (item, v) => setLayerStampField(editor(), featIds(item), 'zOffset', unlessZero(v)) }),
   soften: Object.freeze({
     get: (item) => round3(num(innerOf(item).edgeFilletRadius)),
     set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'edgeFilletRadius', v),
@@ -250,13 +254,14 @@ export const FEATURE_TYPES = Object.freeze({
       return made ? `layer:${made.id}` : null;
     },
   }),
-  // A sidebar row is ONE kind layer (Rails, Ties, Nodes: stackItems, as before). The EDITOR tree shows a generated Lattice as
-  // ONE feature (owner 2026-12-23; EDITOR_TREE groups: editorTreeItems): `item.group`, `item.layers` = its kind layers in
-  // stamp order, `ref` = the pattern's owner (the Rails layer). Every field below reads a one-layer item exactly as before.
+  // A stack item is ONE kind layer (Rails, Ties, Nodes: stackItems, as before). BOTH lists show a generated Lattice as ONE
+  // feature (owner 2026-12-23, the editor tree; the sidebar the same day, "Reduced layer in main"; EDITOR_TREE groups:
+  // editorTreeItems): `item.group`, `item.layers` = its kind layers in stamp order, `ref` = the pattern's owner (the Rails
+  // layer). Every field below reads a one-layer item exactly as before; the sidebar card's summary is its selected kind layer's.
   lattice: Object.freeze({
     label: 'Lattice', theme: 'lattice', icon: SECTION_ICONS.lattice, editorTab: 'lattice', tabLabel: 'Lattice',
     name: (item) => (item.group ? item.groupName : item.ref.name || 'Lattice'),
-    summary: (item) => stampSummaryText(layerStampTarget(item.ref)),
+    summary: (item) => stampSummaryText(layerStampTarget(featRef(item))),
     placement: (item) => placementOf(item.ref.placement),
     setPlacement: (item, v) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'placement', v === 'afterBack' ? 'afterBack' : undefined)
       : setLayerPlacement(editor(), item.ref.id, v)),
@@ -633,7 +638,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
       [el('span', { class: 'layer-card-title', text: name }), typeLine ? el('span', { class: 'layer-card-type', text: typeLine }) : null]),
     stl ? el('span', { class: 'stl-row-warn', 'data-stl-warn': item.ref.id, role: 'img', 'aria-label': 'Over the stock', text: '⚠', hidden: true }) : null,
     side && T.remove ? el('button', { type: 'button', class: 'layer-card-del stl-row-del', ...(stl ? { 'data-stl-del': item.ref.id } : {}), title: `Remove ${name}`, 'aria-label': `Remove ${name}`, text: '🗑' }) : null,
-    ...(V.controls && !fixed ? rowControls(item, null, name, V.controls) : []),
+    ...(V.controls && !fixed ? rowControls(V, item, null, name) : []),
     V.unfoldMark ? el('span', { class: 'ed-stack-unfold', 'aria-hidden': 'true', text: '▾' }) : null,
   ]);
   const box = head.querySelector('.layer-card-enable');
@@ -648,7 +653,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
       list.appendChild(el('div', { class: `ed-stack-sub${on ? ' is-selected' : ''}`, 'data-ed-sub-row': s.id }, [
         el('button', { type: 'button', class: 'ed-stack-sub-pick', id: V.rowId(item.key, s.id), 'data-ed-select': item.key, 'data-ed-sub': s.id, 'aria-pressed': String(on), title: s.name },
           [el('span', { class: 'ed-stack-sub-icon', 'aria-hidden': 'true', text: s.icon }), el('span', { class: 'ed-stack-sub-name', text: s.name })]),
-        ...(V.controls ? rowControls(item, s.id, s.name, V.controls) : []),
+        ...(V.controls ? rowControls(V, item, s.id, s.name) : []),
       ]));
     }
     card.append(list);
@@ -682,7 +687,7 @@ function fillBody(item, body) {
  *  undo the editor's layers -- so a handler built with the card must never read the item it was built with: it went stale
  *  after the first write (Fred 2026-11-30: a Pixel card's Carved, then Raised did nothing -- the stale record still read
  *  'raised'). The card's handlers resolve it by key at event time. */
-const liveItem = (item) => stackItems().find((i) => i.key === item.key) || item;
+const liveItem = (item) => viewItems(STACK_VIEWS.sidebar).find((i) => i.key === item.key) || item; // its row now (a Lattice: its group)
 
 /** The card's FEATURE_CARD_ROWS its type declares, while the feature carves 3D. */
 function fillRows(item, body) {
@@ -802,10 +807,12 @@ export function refreshLayerStack() {
   if (_drag) { _dirty = true; return; }
   if (_rendering) { _dirty = true; return; }
   _rendering = true;
+  let keep = null; // a rebuild's sidebar scroll: { scroller, top }
   try {
-    const items = stackItems();
     const V = STACK_VIEWS.sidebar;
-    if (_openKey && _openKey !== THICKEN_LINE_KEY && !isFixedKey(_openKey) && !items.some((i) => i.key === _openKey)) _openKey = null;
+    const items = viewItems(V); // its rows (STACK_VIEWS tree: a generated Lattice is ONE feature)
+    // a Lattice kind layer's key opened (an older open, a key from elsewhere): its group's row; a key gone: none
+    if (_openKey && _openKey !== THICKEN_LINE_KEY && !isFixedKey(_openKey) && !items.some((i) => i.key === _openKey)) _openKey = (sidebarRowOf(_openKey, items) || {}).key || null;
     // each feature's ACTIVE inner layer (FEATURE_TYPES activeSub): its inner row shows selected, and a CHANGE opens the
     // feature once (openForSub: never again while the user keeps it folded)
     const subSel = new Map(items.map((i) => [i.key, activeSubOf(i)]));
@@ -824,9 +831,12 @@ export function refreshLayerStack() {
         if (it && line) line.textContent = FEATURE_TYPES[it.type].summary(it);
         if (it) syncRows(c, it);
       }
+      syncRowControls(listEl, items); // the eyes (and a Lattice kind row's Stamp) re-read in place
       const st = byId('layerStackThickenState'); if (st) st.textContent = thickenState();
     } else {
       _lastSig = sig;
+      const scroller = scrollParent(listEl);
+      if (scroller) keep = { scroller, top: scroller.scrollTop };
       parkHosted();
       listEl.innerHTML = '';
       // the fixed rows on top (STACK_DISPLAY fixedRows), then -- read like the piece -- the top-only detail, the line, the
@@ -842,15 +852,26 @@ export function refreshLayerStack() {
   } finally { _rendering = false; }
   syncStlPanel(); // the STL cards' state + its settings in the open one (and the job-timeline lock back on them)
   syncSuperseded(); // after every block has moved: a hosted control a card row supersedes is hidden in that card only
+  // a rebuild never scrolls the sidebar (measured 2026-12-23, the Lattice's kind-row tap: the emptied list clamped the
+  // sidebar's scroll -- 166 px at 1280x800 -- and the hosted settings parked out and back pulled it 702 px at 390x844);
+  // only the end of the content can move it (a card closed near the bottom)
+  if (keep && keep.scroller.scrollTop !== keep.top) keep.scroller.scrollTop = keep.top;
   if (_dirty) { _dirty = false; refreshLayerStack(); return; }
   refreshEditorStack(); // the editor's view of the same stack
 }
 
 /** Open one card (or the Thicken line) by its key and scroll it into view: the job timeline's Back opens the line. */
 export function openLayerStackItem(key) {
-  const item = stackItems().find((i) => i.key === key);
+  const member = stackItems().find((i) => i.key === key);
+  const row = sidebarRowOf(key);
+  // a Lattice kind layer's key (STACK_VIEWS tree): its group's card opens, that kind layer the selected one (as its own card
+  // did); the group's own key: its selected kind layer stays (innerOf)
+  const group = !!(row && row.members);
+  const item = group ? row : member;
+  const kindLayer = group && member && row.key !== key ? member.ref : null;
+  if (group) key = row.key;
   if (item && item.type === 'stl') { _openKey = null; if (!isOpen(item)) toggleStlCard(item.ref.id); }
-  else { _openKey = key; closeStlCards(); if (item && (item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), innerOf(item).id); }
+  else { _openKey = key; closeStlCards(); if (item && (item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), (kindLayer || innerOf(item)).id); }
   refreshLayerStack();
   const card = [...(byId('layerStackList')?.children || [])].find((c) => (c.dataset.stackKey || c.dataset.stackFixed) === key);
   if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'nearest' });
@@ -862,7 +883,8 @@ export function openLayerStackItem(key) {
  *  [{ key, sub, label, indent }] */
 export function stackListRows(items = stackItems()) {
   const rows = STACK_FIXED_ROWS.map((f) => ({ key: f.key, sub: null, label: f.name(), indent: 0 }));
-  for (const i of [...displayOrder(items, 'afterBack'), ...displayOrder(items, 'withSurface')]) {
+  const shown = viewItems(STACK_VIEWS.sidebar, items); // the rows the lists show (STACK_VIEWS tree: a Lattice is ONE feature)
+  for (const i of [...displayOrder(shown, 'afterBack'), ...displayOrder(shown, 'withSurface')]) {
     const T = FEATURE_TYPES[i.type];
     rows.push({ key: i.key, sub: null, label: T.name(i), indent: 0 });
     for (const s of T.subRows ? T.subRows(i) : []) rows.push({ key: i.key, sub: String(s.id), label: s.name, indent: 1 });
@@ -873,7 +895,7 @@ export function stackListRows(items = stackItems()) {
  *  then its feature's card opened and scrolled into view (openLayerStackItem). */
 export async function openStackRow(key, sub = null) {
   if (sub != null) {
-    const item = stackItems().find((i) => i.key === key), T = item && FEATURE_TYPES[item.type];
+    const item = sidebarRowOf(key), T = item && FEATURE_TYPES[item.type];
     if (T && T.pick) await T.pick(item, sub);
   }
   return openLayerStackItem(key);
@@ -901,8 +923,9 @@ export function openStackKey() {
 
 function toggleItem(key) {
   if (key === THICKEN_LINE_KEY || isFixedKey(key)) { _openKey = _openKey === key ? null : key; closeStlCards(); refreshLayerStack(); return; }
-  const item = stackItems().find((i) => i.key === key);
+  const item = sidebarRowOf(key); // its row (a generated Lattice: the group, STACK_VIEWS tree)
   if (!item) return;
+  key = item.key;
   if (item.type === 'stl') { _openKey = null; toggleStlCard(item.ref.id); refreshLayerStack(); return; }
   const opening = _openKey !== key;
   _openKey = opening ? key : null;
@@ -1098,18 +1121,33 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *                     sidebar" was a misunderstanding, reversed 2026-11-30); an inner row tap is the type's own pick
  *    select           the view highlights the SELECTED row (is-selected / aria-pressed)
  *    enableBox        the header's Stamp box (the editor: its Properties hold Stamp)
- *    controls         'eye': the eye on each row and inner row (rowControls); the editor's other row controls (the old ⋯
- *                     menu and its row toggles) are its PROPERTIES area (owner 2026-12-23, EDITOR_TREE props)
+ *    controls         'eye': the eye on each row and inner row (rowControls; both views since owner 2026-12-23, "Reduced
+ *                     layer in main"); the editor's other row controls (the old ⋯ menu and its row toggles) are its
+ *                     PROPERTIES area (owner 2026-12-23, EDITOR_TREE props)
+ *    eyeId(key, sub)  a row's eye button id (each view its own: both lists are in the page at once)
+ *    memberToggles    the EDITOR_ROW_MENU `row` entries a GROUP's layer row shows beside its eye (EDITOR_TREE groups): the
+ *                     sidebar keeps each Lattice kind layer's own Stamp box (its own card's head had one); the editor none
+ *                     (its Properties hold them)
+ *    tree             the rows are EDITOR_TREE's (editorTreeItems: a generated Lattice ONE feature, its kind layers its
+ *                     layer rows) -- display only: the stack's items, keys, order and placements are what they were; a
+ *                     drop moves a group's keys together (stackSequence). Both views (the sidebar: owner 2026-12-23,
+ *                     "Reduced layer in main" = the editor tree's rows, its settings staying in the cards)
  *    unfoldMark       the trailing ▾ a folded list shows (none: the phone's folded tree is its one path row now) */
 const safeId = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, '_');
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ id: 'sidebar', list: 'layerStackList', pane: null, tap: 'expand',
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
-    cardClass: Object.freeze([]), fixedClass: null, fields: 'openCard', chevron: 'featureFold', innerRows: true, select: false, enableBox: true, controls: false, unfoldMark: false }),
+    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: Object.freeze(['stamp']), tree: true,
+    cardClass: Object.freeze([]), fixedClass: null, fields: 'openCard', chevron: 'featureFold', innerRows: true, select: false, enableBox: true, controls: 'eye', unfoldMark: false }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
+    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye', unfoldMark: false }),
 });
+/** A view's rows: the stack's items, grouped by EDITOR_TREE when the view declares `tree`. */
+const viewItems = (V, items = stackItems()) => (V.tree ? editorTreeItems(items) : items);
+/** The sidebar row holding stack key `key` (a Lattice kind layer: its group's row), or null. */
+const sidebarRowOf = (key, rows = viewItems(STACK_VIEWS.sidebar)) => rows.find((i) => i.key === key) || rows.find((i) => i.members && i.members.includes(key)) || null;
 /** The fixed rows, on TOP of both stacks (STACK_DISPLAY fixedRows): never dragged, never removed, no lock icon and no
  *  'locked' word (Fred 2026-11-27: the gap and the missing drag handle say it). The Wood frame: the board's wood frame,
  *  its editor tab 'frame' (the editor selects it; the sidebar card's door opens it). */
@@ -1502,25 +1540,64 @@ function runRowEntry(key, sub, id) {
   const s = rowSubject(treeItem(key), sub);
   const m = rowMenuItems(s).find((x) => x.id === id && x.row);
   if (!m) return null;
-  return Promise.resolve(m.run(s, rowNow(key, sub))).then(() => refreshEditorStack());
+  return Promise.resolve(m.run(s, rowNow(key, sub))).then(() => refreshBothStacks());
 }
+/** Both lists re-read (the sidebar's refresh ends with the editor's; no sidebar on the page: the editor's alone). */
+const refreshBothStacks = () => (byId(STACK_VIEWS.sidebar.list) ? refreshLayerStack() : refreshEditorStack());
 
+/** An eye button's look for `shown` (built by eyeButton; re-painted in place by syncRowControls). */
+function paintEye(b, shown) {
+  b.className = `ed-stack-eye${shown ? '' : ' is-hidden'}`;
+  b.setAttribute('aria-pressed', String(shown));
+  b.setAttribute('aria-label', `${shown ? 'Hide' : 'Show'} ${b.dataset.eyeName || ''}`.trim());
+  b.title = shown ? 'Hide (it still carves and exports)' : 'Show';
+  b.innerHTML = eyeIconSVG(shown);
+}
 /** A row's eye button (none for a kind EDITOR_ROW_EYE does not declare): `id` its element id. */
 function eyeButton(item, sub, name, id) {
   const s = rowSubject(item, sub);
   const eye = s && EDITOR_ROW_EYE[s.kind];
   if (!eye) return null;
-  const shown = !!eye.get(s);
-  const b = el('button', { type: 'button', class: `ed-stack-eye${shown ? '' : ' is-hidden'}`, id, 'data-ed-eye': item.key, ...(sub != null ? { 'data-ed-sub': sub } : {}),
-    'aria-pressed': String(shown), 'aria-label': `${shown ? 'Hide' : 'Show'} ${name}`, title: shown ? 'Hide (it still carves and exports)' : 'Show' });
-  b.innerHTML = eyeIconSVG(shown);
+  const b = el('button', { type: 'button', id, 'data-ed-eye': item.key, ...(sub != null ? { 'data-ed-sub': sub } : {}), 'data-eye-name': name });
+  paintEye(b, !!eye.get(s));
   return b;
 }
-/** A row's controls: its EYE only (owner 2026-12-23, STACK_VIEWS.editor controls 'eye': the old ⋯ menu and its row toggles
- *  are the tree's Properties now, EDITOR_TREE props). */
-function rowControls(item, sub, name) {
-  const b = eyeButton(item, sub, name, `edStackEye_${edRowId(item.key, sub).slice('edStackRow_'.length)}`);
-  return b ? [b] : [];
+/** A member row's toggle look (STACK_VIEWS memberToggles: an EDITOR_ROW_MENU entry's `row`), for `on`. */
+function paintTog(b, m, s, on) {
+  b.className = `ed-stack-tog${on ? '' : ' is-off'}`;
+  b.setAttribute('aria-pressed', String(on));
+  b.title = `${m.label(s)} (${on ? 'on' : 'off'})`;
+  b.innerHTML = m.row.svg(on);
+}
+/** A row's controls: its EYE (owner 2026-12-23, STACK_VIEWS controls 'eye': the editor's old ⋯ menu and its row toggles are
+ *  the tree's Properties now, EDITOR_TREE props); on a group's layer row, the view's memberToggles (the sidebar: each kind
+ *  layer's own Stamp box, which its own card's head had before the Lattice became one feature). */
+function rowControls(V, item, sub, name) {
+  const out = [];
+  const eye = eyeButton(item, sub, name, V.eyeId(item.key, sub));
+  // a member's toggles BEFORE its eye: every eye stays at the row's end, in one column with the feature row's
+  if (item.group && sub != null && V.memberToggles) {
+    const s = rowSubject(item, sub);
+    for (const m of rowMenuItems(s).filter((x) => x.row && V.memberToggles.includes(x.id))) {
+      const b = el('button', { type: 'button', id: `${V.eyeId(item.key, sub)}_${m.id}`, 'data-row-entry': m.id, 'data-ed-key': item.key, 'data-ed-sub': sub, 'aria-label': `${m.label(s)}: ${name}` });
+      paintTog(b, m, s, !!m.row.on(s));
+      out.push(b);
+    }
+  }
+  if (eye) out.push(eye);
+  return out;
+}
+/** The row controls on screen re-read their state in place (a list whose cards stay: the sidebar's unchanged signature). */
+function syncRowControls(listEl, rows) {
+  const byKey = new Map(rows.map((i) => [i.key, i]));
+  for (const b of listEl.querySelectorAll('[data-ed-eye]')) {
+    const s = rowSubject(byKey.get(b.dataset.edEye), b.dataset.edSub != null ? b.dataset.edSub : null), eye = s && EDITOR_ROW_EYE[s.kind];
+    if (eye) paintEye(b, !!eye.get(s));
+  }
+  for (const b of listEl.querySelectorAll('[data-row-entry]')) {
+    const s = rowSubject(byKey.get(b.dataset.edKey), b.dataset.edSub), m = s && rowMenuItems(s).find((x) => x.id === b.dataset.rowEntry && x.row);
+    if (m) paintTog(b, m, s, !!m.row.on(s));
+  }
 }
 
 // ── the PROPERTIES area (EDITOR_TREE props) ────────────────────────────────────────────────────────────────────────────
@@ -1669,7 +1746,7 @@ export function refreshEditorStack() {
   const listEl = byId(STACK_VIEWS.editor.list), pane = byId(STACK_VIEWS.editor.pane);
   if (!listEl || _drag || _edRenaming) return;
   const V = STACK_VIEWS.editor;
-  const items = editorTreeItems(stackItems());
+  const items = viewItems(V);
   const sel = editorSelection(stackItems());
   // a sub-layer picked elsewhere (the Height panel's list, a Brick tab) opens its row ONCE so it shows (openForSub)
   for (const i of items) openForSub(V, i.key, sel.key === i.key ? sel.sub : null);
@@ -1720,7 +1797,7 @@ function toggleSubs(V, key) {
 function toggleEye(btn) {
   const s = rowSubject(treeItem(btn.dataset.edEye), btn.dataset.edSub != null ? btn.dataset.edSub : null);
   const eye = s && EDITOR_ROW_EYE[s.kind];
-  if (eye) Promise.resolve(eye.set(s, !eye.get(s))).then(() => refreshEditorStack());
+  if (eye) Promise.resolve(eye.set(s, !eye.get(s))).then(() => refreshBothStacks());
 }
 
 let _edDocWired = false;
@@ -1812,10 +1889,15 @@ export function initLayerStack(hooks = {}) {
   listEl.addEventListener('pointerdown', armRowDrag); // ROW_DRAG: a row's head, or the Thicken line's handle
   listEl.addEventListener('click', swallowDragClick, true);
   listEl.addEventListener('click', (e) => {
+    // a row's eye / a Lattice kind row's Stamp (STACK_VIEWS controls, memberToggles): their own write, nothing opens
+    const eyeBtn = e.target.closest('[data-ed-eye]');
+    if (eyeBtn) { toggleEye(eyeBtn); return; }
+    const tog = e.target.closest('[data-row-entry]');
+    if (tog) { runRowEntry(tog.dataset.edKey, tog.dataset.edSub, tog.dataset.rowEntry); return; }
     // an inner row (STACK_VIEWS innerRows): the type's own pick (UI state only: its active layer / paint layer)
     const subBtn = e.target.closest('.ed-stack-sub-pick');
     if (subBtn) {
-      const item = stackItems().find((i) => i.key === subBtn.dataset.edSelect), T = item && FEATURE_TYPES[item.type];
+      const item = sidebarRowOf(subBtn.dataset.edSelect), T = item && FEATURE_TYPES[item.type];
       if (T && T.pick) Promise.resolve(T.pick(item, subBtn.dataset.edSub)).then(() => refreshLayerStack());
       return;
     }
@@ -1826,7 +1908,7 @@ export function initLayerStack(hooks = {}) {
     if (card.dataset.stackFixed) { toggleItem(card.dataset.stackFixed); return; }
     const del = e.target.closest('.layer-card-del');
     if (del) {
-      const item = stackItems().find((i) => i.key === card.dataset.stackKey);
+      const item = sidebarRowOf(card.dataset.stackKey);
       if (item && FEATURE_TYPES[item.type].remove) FEATURE_TYPES[item.type].remove(item); // one write, one undo step; it opens nothing
       return;
     }
@@ -1835,7 +1917,7 @@ export function initLayerStack(hooks = {}) {
   listEl.addEventListener('change', (e) => {
     const box = e.target.closest('.layer-card-enable');
     if (!box) return;
-    const item = stackItems().find((i) => i.key === box.closest('[data-stack-key]').dataset.stackKey);
+    const item = sidebarRowOf(box.closest('[data-stack-key]').dataset.stackKey); // a Lattice: the whole feature (each kind row keeps its own)
     if (item && FEATURE_TYPES[item.type].enabled) FEATURE_TYPES[item.type].enabled.set(item, box.checked);
   });
   initEditorStack();
