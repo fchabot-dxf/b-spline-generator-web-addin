@@ -1,0 +1,17 @@
+{
+ "lattice": {
+  "build": "ok",
+  "keys": 3,
+  "sessionBytes": 119978
+ },
+ "vector2": {
+  "build": "ok",
+  "keys": 3,
+  "sessionBytes": 112195
+ },
+ "pixel2": {
+  "build": "2",
+  "keys": 3,
+  "sessionBytes": 355372
+ }
+}
