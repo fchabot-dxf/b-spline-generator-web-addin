@@ -232,7 +232,10 @@ export function menuWeight(css) {
 //          inner paths), drawn in a 24 x 24 box with Lucide's strokes; '' for none. The first page's shows.
 //   site:  the app's own window as regions, each { x, y, w, h } in a 100 x 100 frame of the window,
 //          plus leaves: true (it leaves the site while linked: a dashed empty box) and fill (a colour;
-//          default light grey). Draw only the regions that matter; none = a plain window.
+//          default light grey). Draw only the regions that matter; none = a plain window. glyph: the region's icon (as
+//          the board's entries), centred in it and sized to fit, in a dashed one too, so the picture says WHAT is there
+//          or left (Fred, 2026-12-23: "the main display image should have panel type icons too"). Regions with the very
+//          same box show theirs side by side; a box too thin for a readable one shows none.
 //   window: the app's window as the app draws it (Fred, 2026-12-22: "each app have their own layout for the main
 //          display"): { shape, parts }. shape: 'wide' (a PC window, the default), 'tall' (a side panel: a Fusion
 //          palette) or 'phone' (upright). parts: the regions that never move, { x, y, w, h } like site's (the 3D view,
@@ -262,15 +265,25 @@ export function layoutPicture({ board = [], site = [], window: win = {}, width =
   // a side panel, a phone (no title bar: a notch, a home bar)
   const sx = bx + bw + 4, sy = 20 - sh / 2, phone = shape === 'phone', bar = phone ? 2.6 : shape === 'tall' ? 3.4 : 4;
   const cx = sx + (phone ? 1.2 : 1.4), cy = sy + bar + (phone ? 0.4 : 1.2), cw = sw - (phone ? 2.4 : 2.8), ch = sh - bar - (phone ? 3.4 : 2.6);
+  const boxOf = (r) => [cx + (+r.x || 0) * cw / 100 + 0.4, cy + (+r.y || 0) * ch / 100 + 0.4,
+    Math.max(0, (+r.w || 0) * cw / 100 - 0.8), Math.max(0, (+r.h || 0) * ch / 100 - 0.8)];
   const block = (r, strength) => {
-    const x = cx + (+r.x || 0) * cw / 100 + 0.4, y = cy + (+r.y || 0) * ch / 100 + 0.4;
-    const w = Math.max(0, (+r.w || 0) * cw / 100 - 0.8), h = Math.max(0, (+r.h || 0) * ch / 100 - 0.8);
+    const [x, y, w, h] = boxOf(r);
     const box = `x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="0.8"`;
     return r.leaves ? `<rect ${box} fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="0.6" stroke-dasharray="1.4 1"/>`
       : r.fill ? `<rect ${box} fill="${esc(r.fill)}"/>` : `<rect ${box} fill="currentColor" opacity="${strength}"/>`;
   };
   const parts = (Array.isArray(win?.parts) ? win.parts : []).map((r) => block({ ...r, leaves: false }, 0.1)).join('');
   const regions = site.map((r) => block(r, 0.24)).join('');
+  // the regions' icons, over every block: at most the board's own glyph size, those of one box in a row
+  const rows = new Map();
+  for (const r of site) if (inner(r.glyph).trim()) { const k = boxOf(r).map(f).join(); rows.set(k, [...(rows.get(k) ?? []), r]); }
+  const icons = [...rows.values()].map((rs) => {
+    const [x, y, w, h] = boxOf(rs[0]), gap = 1, s = Math.min(gs, h * 0.95, (w * 0.85 - gap * (rs.length - 1)) / rs.length);
+    if (s < 1.8) return '';
+    const x0 = x + (w - s * rs.length - gap * (rs.length - 1)) / 2;
+    return rs.map((r, i) => `<g class="esp-pic-icon" transform="translate(${f(x0 + i * (s + gap))} ${f(y + (h - s) / 2)}) scale(${(s / 24).toFixed(4)})" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="${r.leaves ? 0.55 : 0.75}">${inner(r.glyph)}</g>`).join('');
+  }).join('');
   const chrome = phone
     ? `<rect x="${f(sx + sw / 2 - 2.5)}" y="${f(sy + 0.9)}" width="5" height="1" rx="0.5" fill="currentColor" opacity="0.45"/>`
       + `<rect x="${f(sx + sw / 2 - 3)}" y="${f(sy + sh - 1.8)}" width="6" height="0.7" rx="0.35" fill="currentColor" opacity="0.45"/>`
@@ -282,7 +295,7 @@ export function layoutPicture({ board = [], site = [], window: win = {}, width =
     + `<path d="M${bx + 0.4} ${f(by + bh - chin + 0.5)}h${bw - 0.8}v${f(chin - 2.2)}a1.8 1.8 0 0 1 -1.8 1.8h${-(bw - 4.4)}a1.8 1.8 0 0 1 -1.8 -1.8z" fill="currentColor" opacity="0.22"/>`
     + `<path d="M${bx} ${f(by + bh - chin + 0.5)}h${bw}" stroke="currentColor" stroke-width="0.6"/>`
     + `<rect x="${f(sx)}" y="${f(sy)}" width="${sw}" height="${sh}" rx="${phone ? 3 : 2}" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.8"/>`
-    + `${chrome}${parts}${regions}</svg>`;
+    + `${chrome}${parts}${regions}${icons}</svg>`;
 }
 
 // A picture -> rgba4444 (SPEC 6): a colour thumbnail, size x size, fitted and centred, per pixel two
@@ -714,7 +727,7 @@ export function createPanelLink(opts) {
 :where(.esp-settings-tile:hover){background:var(--esp-fill)}
 :where(.esp-settings-tile.on){background:var(--esp-menu-bg,Canvas);box-shadow:0 1px 2px rgba(0,0,0,.25);font-weight:600}
 :where(.esp-settings-pic){display:inline-flex}
-:where(.esp-settings-preview){display:flex;justify-content:center;padding:14px 8px 10px;border-radius:10px;background:var(--esp-fill)}
+:where(.esp-settings-preview){display:flex;justify-content:center;padding:4px 8px;border-radius:10px;background:var(--esp-fill)}
 :where(.esp-settings-preview svg){max-width:100%;height:auto}
 :where(.esp-settings-swap){font:inherit;font-size:.92em;font-weight:600;color:inherit;background:var(--esp-fill);border:1px solid var(--esp-line);border-radius:9px;min-height:36px;padding:6px 10px;cursor:pointer;width:100%}
 :where(.esp-settings-swap:hover){background:var(--esp-line)}
@@ -2470,7 +2483,7 @@ export function createPanelLink(opts) {
       const off = inOrder(st.offSite);
       let win = spec.window;
       try { if (typeof win === 'function') win = win(); } catch (e) { console.warn('espPanel: boardSettings window()', e); win = undefined; }
-      pic.innerHTML = layoutPicture({ board: glyphs, site: types.filter((t) => t.site).map((t) => ({ ...t.site, leaves: off.includes(t.id) })), window: win, width: 192 });
+      pic.innerHTML = layoutPicture({ board: glyphs, site: types.filter((t) => t.site).map((t) => ({ glyph: t.glyph, ...t.site, leaves: off.includes(t.id) })), window: win, width: 256 });
       for (const m of modes) {
         const b = el('button', 'esp-settings-tile' + (now === m.id ? ' on' : ''));
         b.type = 'button'; b.title = m.title ?? m.label;
