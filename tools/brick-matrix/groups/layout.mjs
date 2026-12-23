@@ -521,7 +521,10 @@ async function runFoldedSwipe() {
       await send('Page.reload', {}); await waitApp(); await openBrickTab();
       const picked = await go(F.row, 900);
       // the editor tree (owner 2026-12-23): a pick folds the phone's tree to its one 'Feature › Layer' path row; the path
-      // row's Layers button toggles it
+      // row's Layers button toggles it. The Vector's settings to scroll (its Stamp) are its LAYER's: that row picked
+      // (EDITOR_PANEL_SCOPES) -- unfold, tap its layer row (which folds the tree again)
+      if (await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`)) await click('editorLayerStackPathToggle', 700);
+      await js(`(async () => { const c = document.querySelector('#editorLayerStackList > .is-selected[data-stack-type="draw"]'); const b = c && c.querySelector('.ed-stack-sub [data-ed-select]'); if (b) b.click(); await new Promise((r) => setTimeout(r, 900)); return 1; })()`);
       if (!(await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`))) await click('editorLayerStackPathToggle', 700);
       // the settings' folds opened, as a finger does: something to scroll
       await js(`(async () => { const root = document.getElementById(${JSON.stringify(F.panel)}); for (let p = 0; p < 2; p++) for (const h of root.querySelectorAll('.drawer-branch:not(.open) > .drawer-branch-head, .panel:not(.panel-sub) > .panel-header.collapsed')) if (h.getClientRects().length) { h.click(); await new Promise((r) => setTimeout(r, 120)); } await new Promise((r) => setTimeout(r, 500)); return 1; })()`);

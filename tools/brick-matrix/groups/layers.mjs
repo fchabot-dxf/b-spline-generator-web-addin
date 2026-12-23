@@ -333,6 +333,9 @@ async function runBrickLayers() {
   const bk = await jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="bricks"]');
     return { selected: !!c && c.classList.contains('is-selected'), cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
   await openEditorTab('row:draw'); await sleep(800);
+  // the editor tree (owner 2026-12-23): the Stamp settings are the LAYER's -- its layer row picked (EDITOR_PANEL_SCOPES)
+  const vLayer = await js(`(()=>{ const c=document.querySelector('#editorLayerStackList > .is-selected[data-stack-type="draw"]'); const b=c && c.querySelector('.ed-stack-sub [data-ed-select]'); return b ? b.id : ''; })()`);
+  if (vLayer) { await realTap(vLayer); await sleep(800); }
   const head = await js(`(()=>{ const h=document.getElementById('drawBranch_stamp_head'); const b=document.getElementById('drawBranch_stamp_body'); return h && b && !b.getClientRects().length ? 'closed' : (h ? 'open' : 'none'); })()`);
   if (head === 'closed') { await realTap('drawBranch_stamp_head'); await sleep(600); }
   const depth = () => js(`(()=>{ const ed=window.svgEditor; const l=(ed._layers||[]).find((x)=>String(x.id)===String(ed._activeLayer)); return l ? Number(l.depth) : null; })()`);
@@ -638,12 +641,13 @@ async function runEditorTree() {
     const a0 = await jsJSON(PHONE);
     const u = await realTap(T.pathToggle); await sleep(700);
     const a1 = await jsJSON(PHONE);
-    const pick = await js(`(()=>{ const b=[...document.querySelectorAll('#editorLayerStackList [data-ed-select]')].find((x)=>x.getClientRects().length && x.id !== 'edStackRow_frame' && !x.closest('.is-selected')); return b ? b.id : ''; })()`);
+    // a LAYER row of another feature: the path then reads 'Feature › Layer'
+    const pick = await js(`(()=>{ const b=[...document.querySelectorAll('#editorLayerStackList .ed-stack-sub [data-ed-select]')].find((x)=>x.getClientRects().length && !x.closest('.is-selected')); return b ? b.id : ''; })()`);
     const k = pick ? await realTap(pick) : 'no other row'; await sleep(900);
     const a2 = await jsJSON(PHONE);
     checkRow('layers', names[2],
-      picked === 'ok' && a0.folded && a0.path.includes('›') && !a0.treeShown && a0.pathH >= T.minTouchPx && a0.btnH >= T.minTouchPx
-        && u === 'ok' && !a1.folded && a1.treeShown && a1.floats && a1.props === a0.props && k === 'ok' && a2.folded && !a2.treeShown && a2.path !== '',
+      picked === 'ok' && a0.folded && a0.path !== '' && !a0.treeShown && a0.pathH >= T.minTouchPx && a0.btnH >= T.minTouchPx
+        && u === 'ok' && !a1.folded && a1.treeShown && a1.floats && a1.props === a0.props && k === 'ok' && a2.folded && !a2.treeShown && a2.path.includes('›') && a2.path !== a0.path,
       `pick ${picked}: folded ${a0.folded}, path '${a0.path}' (${a0.pathH} px), Layers button ${a0.btnH} px; Layers tap ${u}: folded ${a1.folded}, tree shown ${a1.treeShown}, floats ${a1.floats}, `
         + `Properties top ${a0.props} -> ${a1.props}; row tap ${k}: folded ${a2.folded}, path '${a2.path}'`);
   } finally {
