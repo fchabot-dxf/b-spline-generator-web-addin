@@ -95,7 +95,7 @@ import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPict
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, ESP_PANEL_BOARD_KEY, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes,
-  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate, windowShape, espWindow } from './esp-panel-content.js';
+  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate, windowLayout, espWindow } from './esp-panel-content.js';
 import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
@@ -340,7 +340,7 @@ let S = null;
 
 /** The screen as ESP_HEADER_CONNECT.iconOnly reads it: `phone()` its query, `fusion()` its body class; on(fn) calls fn
  *  when either changes (the Fusion palette's class lands after the page loads: main.js polls for Fusion, maybe after the
- *  session started). ONE reading for the header's icon-only button and the tab's window shape (windowShape). */
+ *  session started). ONE reading for the header's icon-only button and the tab's window layout (windowLayout). */
 function watchScreen(doc, win) {
   const { query, bodyClass } = ESP_HEADER_CONNECT.iconOnly;
   let mql = null;
@@ -444,12 +444,13 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   let headerSwap = null;    // the header's swap button (ESP_HEADER_SWAP), when the page has the header
   let tab = null;           // the shared ESP tab (link.boardSettings), mounted in Settings' box (or none: its state alone, for the Board menu)
   let tabHost = null;       // where it is mounted
-  // the tab's window in its layout picture (ESP_SITE_REGIONS): its shape from the screen the header's button reads; the
-  // tab and the menu redrawn when the shape changes (the client reads `window` and each site on every draw)
+  // the tab's window in its layout picture (ESP_SITE_REGIONS): its layout from the screen the header's button reads; the
+  // tab and the menu drawn again when the layout changes (the client reads `window` and each site on every draw;
+  // its redraw(), esp32-lab c4be9f7)
   const screen = watchScreen(doc, win);
-  const shapeNow = () => windowShape({ fusion: screen.fusion(), phone: screen.phone() });
-  let drawnShape = shapeNow();
-  screen.on(() => { const now = shapeNow(); if (now === drawnShape) return; drawnShape = now; tab?.set?.({}); });
+  const layoutNow = () => windowLayout({ fusion: screen.fusion(), phone: screen.phone() });
+  let drawnLayout = layoutNow();
+  screen.on(() => { const now = layoutNow(); if (now === drawnLayout) return; drawnLayout = now; tab?.redraw?.(); });
   let tabWas = null;        // the boxes the tab shows ({ board, offSite, partOff }), as last set or told
   let fromTab = 0;          // > 0 while the tab's change is written into our settings (nothing handed back meanwhile)
   let mounting = false;     // the tab's first onChange (its stored state, before ours is handed to it): not ours to write
@@ -1146,7 +1147,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     tabHost = host;
     if (typeof link.boardSettings !== 'function') return null;
     mounting = true;
-    try { tab = link.boardSettings(host, { types: tabTypes(shapeNow), window: () => espWindow(shapeNow()), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
+    try { tab = link.boardSettings(host, { types: tabTypes(layoutNow), window: () => espWindow(layoutNow()), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
     finally { mounting = false; }
     if (!tab) return null;
     tellTab();

@@ -493,39 +493,48 @@ describe('the Board menu (esp32-lab 4ec9221): the header button opens the link a
   });
 });
 
-describe('the preview draws OUR window (esp32-lab 8b0127b window: { shape, parts }): its shape picked as the header button\'s icon-only is, in the tab and the menu', () => {
-  // layoutPicture's window: a PC window 42 x 31.5, a side panel 19 x 34, a phone 17.5 x 33; each part a faint block
+describe('the preview draws OUR window (esp32-lab 8b0127b window: { shape, parts }): its layout picked as the header button\'s icon-only is, in the tab and the menu', () => {
+  // layoutPicture's window: a PC window 42 x 31.5, a phone 17.5 x 33; each part a faint block, read back in the frame's
+  // 0-100 (block(): x = cx + x * cw / 100 + 0.4, w = w * cw / 100 - 0.8; the frame inset 1.4 / 1.2 in a wide window)
   const SHAPE_OF = { '42x31.5': 'wide', '19x34': 'tall', '17.5x33': 'phone' };
   const drawn = (root) => {
     const svg = root?.querySelector('.esp-settings-preview svg')?.outerHTML ?? '';
-    const m = svg.match(/width="([\d.]+)" height="([\d.]+)" rx="[23]" fill="currentColor" fill-opacity="0.04"/);
-    return { shape: m ? SHAPE_OF[`${m[1]}x${m[2]}`] ?? `${m[1]}x${m[2]}` : null, parts: (svg.match(/rx="0.8" fill="currentColor" opacity="0.1"/g) || []).length };
+    const m = svg.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[23]" fill="currentColor" fill-opacity="0.04"/);
+    if (!m) return { shape: null, parts: [] };
+    const [sx, sy, sw, sh] = m.slice(1).map(Number), shape = SHAPE_OF[`${m[3]}x${m[4]}`] ?? `${m[3]}x${m[4]}`;
+    const cx = sx + 1.4, cy = sy + 4 + 1.2, cw = sw - 2.8, ch = sh - 4 - 2.6; // a wide window's frame (8b0127b)
+    const parts = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="0.8" fill="currentColor" opacity="0.1"/g)]
+      .map((p) => p.slice(1).map(Number)).map(([x, y, w, h]) => shape !== 'wide' ? 'part'
+        : { x: Math.round((x - 0.4 - cx) / cw * 1000) / 10, w: Math.round((w + 0.8) / cw * 1000) / 10 });
+    return { shape, parts };
   };
   const both = () => { if (!menu()) headBtn().click(); const r = { tab: drawn($('espBoardSettings')), menu: drawn(menu()) }; headBtn().click(); return r; };
-  const parts = 3; // header, sidebar, view (ESP_SITE_REGIONS)
   const media = (phone) => vi.stubGlobal('matchMedia', (q) => ({ matches: phone && /max-width:\s*600px/.test(q), addEventListener() {}, removeEventListener() {} }));
+  // the measured frames' columns (ESP_SITE_REGIONS): header, sidebar, view
+  const PC = [{ x: 0, w: 100 }, { x: 0, w: 20.3 }, { x: 21.1, w: 78.9 }];
+  const FUSION = [{ x: 0, w: 100 }, { x: 0, w: 26 }, { x: 27, w: 73 }];
 
-  it('a PC browser: wide; a portrait phone (<= 600 px): phone; the Fusion palette (body.fusion-mode): tall, also when its class lands after the start; our header, sidebar and view as its parts', async () => {
+  it('a browser: wide, our 1280 frame; a portrait phone (<= 600 px): phone; the Fusion palette (body.fusion-mode): wide with ITS frame (1000 x 850), also when its class lands after the start', async () => {
     try {
       media(false);
       await start();
-      expect(both()).toEqual({ tab: { shape: 'wide', parts }, menu: { shape: 'wide', parts } });
+      expect(both()).toEqual({ tab: { shape: 'wide', parts: PC }, menu: { shape: 'wide', parts: PC } });
       stopEspPanel();
       media(true);
       await start();
-      expect(both()).toEqual({ tab: { shape: 'phone', parts }, menu: { shape: 'phone', parts } });
+      expect(both()).toEqual({ tab: { shape: 'phone', parts: ['part', 'part', 'part'] }, menu: { shape: 'phone', parts: ['part', 'part', 'part'] } });
       stopEspPanel();
       media(false);
       document.body.classList.add('fusion-mode');
       await start();
-      expect(both()).toEqual({ tab: { shape: 'tall', parts }, menu: { shape: 'tall', parts } });
+      expect(both()).toEqual({ tab: { shape: 'wide', parts: FUSION }, menu: { shape: 'wide', parts: FUSION } });
       stopEspPanel();
       document.body.classList.remove('fusion-mode');
       await start();
-      expect(drawn($('espBoardSettings')).shape).toBe('wide');
-      document.body.classList.add('fusion-mode'); // main.js onFusionDetected, after the session started: the tab redrawn
-      await until(() => drawn($('espBoardSettings')).shape === 'tall');
-      expect(both()).toEqual({ tab: { shape: 'tall', parts }, menu: { shape: 'tall', parts } });
+      expect(drawn($('espBoardSettings')).parts).toEqual(PC);
+      document.body.classList.add('fusion-mode'); // main.js onFusionDetected, after the session started: the tab drawn again
+      await until(() => JSON.stringify(drawn($('espBoardSettings')).parts) === JSON.stringify(FUSION));
+      expect(both()).toEqual({ tab: { shape: 'wide', parts: FUSION }, menu: { shape: 'wide', parts: FUSION } });
     } finally { document.body.classList.remove('fusion-mode'); }
   });
 });
