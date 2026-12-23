@@ -1,0 +1,4043 @@
+{
+ "pageErrors": [],
+ "results": {
+  "412x765": {
+   "vp": "412x765",
+   "folded": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 382,
+      "bottom": 765,
+      "h": 383,
+      "sh": 382,
+      "ch": 382,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 383,
+      "bottom": 411,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 411,
+      "bottom": 765,
+      "h": 354,
+      "sh": 354,
+      "ch": 354,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 411,
+      "bottom": 507,
+      "h": 96,
+      "sh": 94,
+      "ch": 94,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 413,
+      "bottom": 499,
+      "h": 86,
+      "sh": 86,
+      "ch": 86,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 507,
+      "bottom": 765,
+      "h": 258,
+      "sh": 314,
+      "ch": 258,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 507,
+      "bottom": 821,
+      "h": 314,
+      "sh": 314,
+      "ch": 314,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 451,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 413,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 413,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 413,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.is-folded",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 96,
+        "sh": 94,
+        "ch": 94
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 765,
+        "sh": 765,
+        "ch": 765
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 854,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 56,
+        "top": 507,
+        "h": 258,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": []
+     },
+     "overBodyTop": {
+      "y": 567,
+      "hit": [
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 523,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 507,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 507,
+        "h": 314,
+        "sh": 314,
+        "ch": 314
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 507,
+        "h": 258,
+        "sh": 314,
+        "ch": 258
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 765,
+        "sh": 765,
+        "ch": 765
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 56,
+        "top": 507,
+        "h": 258,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 56,
+        "max": 56
+       }
+      ]
+     },
+     "overBodyLow": {
+      "y": 735,
+      "hit": [
+       {
+        "el": "button#drawBranch_stamp_head.drawer-branch-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 725,
+        "h": 35,
+        "sh": 35,
+        "ch": 35
+       },
+       {
+        "el": "div#drawBranch_stamp.drawer-branch.section-themed-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 724,
+        "h": 37,
+        "sh": 35,
+        "ch": 35
+       },
+       {
+        "el": "div#drawDrawerTree.drawer-tree",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 624,
+        "h": 137,
+        "sh": 137,
+        "ch": 137
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 507,
+        "h": 314,
+        "sh": 314,
+        "ch": 314
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 507,
+        "h": 258,
+        "sh": 314,
+        "ch": 258
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 56,
+        "top": 507,
+        "h": 258,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 56,
+        "max": 56
+       }
+      ]
+     }
+    }
+   },
+   "folded-open": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 382,
+      "bottom": 765,
+      "h": 383,
+      "sh": 382,
+      "ch": 382,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 383,
+      "bottom": 411,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 411,
+      "bottom": 765,
+      "h": 354,
+      "sh": 354,
+      "ch": 354,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 411,
+      "bottom": 507,
+      "h": 96,
+      "sh": 94,
+      "ch": 94,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 413,
+      "bottom": 499,
+      "h": 86,
+      "sh": 86,
+      "ch": 86,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 507,
+      "bottom": 765,
+      "h": 258,
+      "sh": 1025,
+      "ch": 258,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 507,
+      "bottom": 1532,
+      "h": 1025,
+      "sh": 1025,
+      "ch": 1025,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 451,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 413,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 413,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 413,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.is-folded",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 96,
+        "sh": 94,
+        "ch": 94
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 765,
+        "sh": 765,
+        "ch": 765
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 767,
+        "top": 507,
+        "h": 258,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": []
+     },
+     "overBodyTop": {
+      "y": 567,
+      "hit": [
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 523,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 507,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 507,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 507,
+        "h": 258,
+        "sh": 1025,
+        "ch": 258
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 765,
+        "sh": 765,
+        "ch": 765
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 767,
+        "top": 507,
+        "h": 258,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 158,
+        "max": 767
+       }
+      ]
+     },
+     "overBodyLow": {
+      "y": 735,
+      "hit": [
+       {
+        "el": "button#drawBranch_stamp_head.drawer-branch-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 725,
+        "h": 36,
+        "sh": 35,
+        "ch": 35
+       },
+       {
+        "el": "div#drawBranch_stamp.drawer-branch.section-themed-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 724,
+        "h": 748,
+        "sh": 746,
+        "ch": 746
+       },
+       {
+        "el": "div#drawDrawerTree.drawer-tree",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 624,
+        "h": 848,
+        "sh": 848,
+        "ch": 848
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 507,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 507,
+        "h": 258,
+        "sh": 1025,
+        "ch": 258
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 767,
+        "top": 507,
+        "h": 258,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 339,
+        "max": 767
+       }
+      ]
+     }
+    }
+   },
+   "unfolded": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 382,
+      "bottom": 765,
+      "h": 383,
+      "sh": 382,
+      "ch": 382,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 383,
+      "bottom": 411,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 411,
+      "bottom": 765,
+      "h": 354,
+      "sh": 354,
+      "ch": 354,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 411,
+      "bottom": 688,
+      "h": 277,
+      "sh": 275,
+      "ch": 275,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 445,
+      "bottom": 680,
+      "h": 235,
+      "sh": 364,
+      "ch": 235,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "235px",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 688,
+      "bottom": 765,
+      "h": 77,
+      "sh": 1025,
+      "ch": 77,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 688,
+      "bottom": 1713,
+      "h": 1025,
+      "sh": 1025,
+      "ch": 1025,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 451,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 445,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 445,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 445,
+        "h": 235,
+        "sh": 364,
+        "ch": 235
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.can-fold",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 277,
+        "sh": 275,
+        "ch": 275
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 765,
+        "sh": 765,
+        "ch": 765
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 445,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 948,
+        "top": 688,
+        "h": 77,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "from": 0,
+        "to": 15,
+        "max": 129
+       }
+      ]
+     },
+     "overBodyTop": {
+      "y": 725,
+      "hit": [
+       {
+        "el": "svg",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "static",
+        "top": 712,
+        "h": 18,
+        "sh": 18,
+        "ch": 18
+       },
+       {
+        "el": "button#toolDraw.tool-btn",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "relative",
+        "top": 704,
+        "h": 34,
+        "sh": 32,
+        "ch": 32
+       },
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 704,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 688,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 688,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 688,
+        "h": 77,
+        "sh": 1025,
+        "ch": 77
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 445,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 948,
+        "top": 688,
+        "h": 77,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 245,
+        "max": 948
+       }
+      ]
+     },
+     "overBodyLow": {
+      "y": 735,
+      "hit": [
+       {
+        "el": "button#toolDraw.tool-btn",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "relative",
+        "top": 704,
+        "h": 34,
+        "sh": 32,
+        "ch": 32
+       },
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 704,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 688,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 688,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 688,
+        "h": 77,
+        "sh": 1025,
+        "ch": 77
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 445,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 948,
+        "top": 688,
+        "h": 77,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 339,
+        "max": 948
+       }
+      ]
+     }
+    }
+   },
+   "unfolded-open": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 382,
+      "bottom": 765,
+      "h": 383,
+      "sh": 382,
+      "ch": 382,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 383,
+      "bottom": 411,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 411,
+      "bottom": 765,
+      "h": 354,
+      "sh": 354,
+      "ch": 354,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 411,
+      "bottom": 688,
+      "h": 277,
+      "sh": 275,
+      "ch": 275,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 445,
+      "bottom": 680,
+      "h": 235,
+      "sh": 364,
+      "ch": 235,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "235px",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 688,
+      "bottom": 765,
+      "h": 77,
+      "sh": 1025,
+      "ch": 77,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 688,
+      "bottom": 1713,
+      "h": 1025,
+      "sh": 1025,
+      "ch": 1025,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 451,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 445,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 445,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 445,
+        "h": 235,
+        "sh": 364,
+        "ch": 235
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.can-fold",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 277,
+        "sh": 275,
+        "ch": 275
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 765,
+        "sh": 765,
+        "ch": 765
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 445,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 948,
+        "top": 688,
+        "h": 77,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "from": 0,
+        "to": 15,
+        "max": 129
+       }
+      ]
+     },
+     "overBodyTop": {
+      "y": 725,
+      "hit": [
+       {
+        "el": "svg",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "static",
+        "top": 712,
+        "h": 18,
+        "sh": 18,
+        "ch": 18
+       },
+       {
+        "el": "button#toolDraw.tool-btn",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "relative",
+        "top": 704,
+        "h": 34,
+        "sh": 32,
+        "ch": 32
+       },
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 704,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 688,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 688,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 688,
+        "h": 77,
+        "sh": 1025,
+        "ch": 77
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 445,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 948,
+        "top": 688,
+        "h": 77,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 337,
+        "max": 948
+       }
+      ]
+     },
+     "overBodyLow": {
+      "y": 735,
+      "hit": [
+       {
+        "el": "button#toolDraw.tool-btn",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "relative",
+        "top": 704,
+        "h": 34,
+        "sh": 32,
+        "ch": 32
+       },
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 704,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 688,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 688,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 688,
+        "h": 77,
+        "sh": 1025,
+        "ch": 77
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 411,
+        "h": 354,
+        "sh": 354,
+        "ch": 354
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 382,
+        "h": 383,
+        "sh": 382,
+        "ch": 382
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 670,
+        "sh": 670,
+        "ch": 670
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 765,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1234,
+        "top": 279,
+        "h": 486,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 445,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 948,
+        "top": 688,
+        "h": 77,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 322,
+        "max": 948
+       }
+      ]
+     }
+    }
+   }
+  },
+  "412x915": {
+   "vp": "412x915",
+   "folded": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 457,
+      "bottom": 915,
+      "h": 458,
+      "sh": 457,
+      "ch": 457,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 458,
+      "bottom": 486,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 486,
+      "bottom": 915,
+      "h": 429,
+      "sh": 429,
+      "ch": 429,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 486,
+      "bottom": 582,
+      "h": 96,
+      "sh": 94,
+      "ch": 94,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 488,
+      "bottom": 574,
+      "h": 86,
+      "sh": 86,
+      "ch": 86,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 582,
+      "bottom": 915,
+      "h": 333,
+      "sh": 333,
+      "ch": 333,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 582,
+      "bottom": 915,
+      "h": 333,
+      "sh": 333,
+      "ch": 333,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 526,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 488,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 488,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 488,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.is-folded",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 96,
+        "sh": 94,
+        "ch": 94
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 854,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 582,
+        "h": 333,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": []
+     },
+     "overBodyTop": {
+      "y": 642,
+      "hit": [
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 598,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 582,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 582,
+        "h": 333,
+        "sh": 333,
+        "ch": 333
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 582,
+        "h": 333,
+        "sh": 333,
+        "ch": 333
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 582,
+        "h": 333,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": []
+     },
+     "overBodyLow": {
+      "y": 885,
+      "hit": [
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 582,
+        "h": 333,
+        "sh": 333,
+        "ch": 333
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 582,
+        "h": 333,
+        "sh": 333,
+        "ch": 333
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       },
+       {
+        "el": "div#svgEditorModal.cad-modal-overlay",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 582,
+        "h": 333,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": []
+     }
+    }
+   },
+   "folded-open": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 457,
+      "bottom": 915,
+      "h": 458,
+      "sh": 457,
+      "ch": 457,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 458,
+      "bottom": 486,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 486,
+      "bottom": 915,
+      "h": 429,
+      "sh": 429,
+      "ch": 429,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 486,
+      "bottom": 582,
+      "h": 96,
+      "sh": 94,
+      "ch": 94,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 488,
+      "bottom": 574,
+      "h": 86,
+      "sh": 86,
+      "ch": 86,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 582,
+      "bottom": 915,
+      "h": 333,
+      "sh": 1025,
+      "ch": 333,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 582,
+      "bottom": 1607,
+      "h": 1025,
+      "sh": 1025,
+      "ch": 1025,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 526,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 488,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 488,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 488,
+        "h": 86,
+        "sh": 86,
+        "ch": 86
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.is-folded",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 96,
+        "sh": 94,
+        "ch": 94
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 692,
+        "top": 582,
+        "h": 333,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": []
+     },
+     "overBodyTop": {
+      "y": 642,
+      "hit": [
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 598,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 582,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 582,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 582,
+        "h": 333,
+        "sh": 1025,
+        "ch": 333
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 692,
+        "top": 582,
+        "h": 333,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 157,
+        "max": 692
+       }
+      ]
+     },
+     "overBodyLow": {
+      "y": 885,
+      "hit": [
+       {
+        "el": "label.cad-label",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 870,
+        "h": 16,
+        "sh": 16,
+        "ch": 16
+       },
+       {
+        "el": "div#stampLayerSettings",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 844,
+        "h": 682,
+        "sh": 682,
+        "ch": 682
+       },
+       {
+        "el": "div#drawStampBody",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 844,
+        "h": 682,
+        "sh": 682,
+        "ch": 682
+       },
+       {
+        "el": "div#drawBranch_stamp_body.drawer-branch-body",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 836,
+        "h": 710,
+        "sh": 710,
+        "ch": 710
+       },
+       {
+        "el": "div#drawBranch_stamp.drawer-branch.section-themed-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 799,
+        "h": 748,
+        "sh": 746,
+        "ch": 746
+       },
+       {
+        "el": "div#drawDrawerTree.drawer-tree",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 699,
+        "h": 848,
+        "sh": 848,
+        "ch": 848
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 582,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 582,
+        "h": 333,
+        "sh": 1025,
+        "ch": 333
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 692,
+        "top": 582,
+        "h": 333,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 333,
+        "max": 692
+       }
+      ]
+     }
+    }
+   },
+   "unfolded": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 457,
+      "bottom": 915,
+      "h": 458,
+      "sh": 457,
+      "ch": 457,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 458,
+      "bottom": 486,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 486,
+      "bottom": 915,
+      "h": 429,
+      "sh": 429,
+      "ch": 429,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 486,
+      "bottom": 763,
+      "h": 277,
+      "sh": 275,
+      "ch": 275,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 520,
+      "bottom": 755,
+      "h": 235,
+      "sh": 364,
+      "ch": 235,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "235px",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 763,
+      "bottom": 915,
+      "h": 152,
+      "sh": 1025,
+      "ch": 152,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 763,
+      "bottom": 1788,
+      "h": 1025,
+      "sh": 1025,
+      "ch": 1025,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 526,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 520,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 520,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 520,
+        "h": 235,
+        "sh": 364,
+        "ch": 235
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.can-fold",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 277,
+        "sh": 275,
+        "ch": 275
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 520,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 873,
+        "top": 763,
+        "h": 152,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "from": 0,
+        "to": 15,
+        "max": 129
+       }
+      ]
+     },
+     "overBodyTop": {
+      "y": 823,
+      "hit": [
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 779,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 763,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 763,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 763,
+        "h": 152,
+        "sh": 1025,
+        "ch": 152
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 520,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 873,
+        "top": 763,
+        "h": 152,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 245,
+        "max": 873
+       }
+      ]
+     },
+     "overBodyLow": {
+      "y": 885,
+      "hit": [
+       {
+        "el": "button#drawBranch_layers_head.drawer-branch-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 881,
+        "h": 36,
+        "sh": 35,
+        "ch": 35
+       },
+       {
+        "el": "div#drawBranch_layers.drawer-branch.section-themed-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 880,
+        "h": 92,
+        "sh": 90,
+        "ch": 90
+       },
+       {
+        "el": "div#drawDrawerTree.drawer-tree",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 880,
+        "h": 848,
+        "sh": 848,
+        "ch": 848
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 763,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 763,
+        "h": 152,
+        "sh": 1025,
+        "ch": 152
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 520,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 873,
+        "top": 763,
+        "h": 152,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 342,
+        "max": 873
+       }
+      ]
+     }
+    }
+   },
+   "unfolded-open": {
+    "boxes": {
+     "editorMobileDrawer": {
+      "top": 457,
+      "bottom": 915,
+      "h": 458,
+      "sh": 457,
+      "ch": 457,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorDrawerHandle": {
+      "top": 458,
+      "bottom": 486,
+      "h": 28,
+      "sh": 28,
+      "ch": 28,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "auto",
+      "maxH": "none",
+      "touchAction": "none",
+      "display": "flex"
+     },
+     "editorDrawerContent": {
+      "top": 486,
+      "bottom": 915,
+      "h": 429,
+      "sh": 429,
+      "ch": 429,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStack": {
+      "top": 486,
+      "bottom": 763,
+      "h": 277,
+      "sh": 275,
+      "ch": 275,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "0 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     },
+     "editorLayerStackList": {
+      "top": 520,
+      "bottom": 755,
+      "h": 235,
+      "sh": 364,
+      "ch": 235,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "0 1 auto",
+      "minH": "auto",
+      "maxH": "235px",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorDrawerBody": {
+      "top": 763,
+      "bottom": 915,
+      "h": 152,
+      "sh": 1025,
+      "ch": 152,
+      "st": 0,
+      "overflowY": "auto",
+      "flex": "1 1 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "pan-y",
+      "display": "flex"
+     },
+     "editorLayersPanel": {
+      "top": 763,
+      "bottom": 1788,
+      "h": 1025,
+      "sh": 1025,
+      "ch": 1025,
+      "st": 0,
+      "overflowY": "visible",
+      "flex": "1 0 auto",
+      "minH": "0px",
+      "maxH": "none",
+      "touchAction": "auto",
+      "display": "flex"
+     }
+    },
+    "swipes": {
+     "overStackRow": {
+      "y": 526,
+      "hit": [
+       {
+        "el": "div.panel-header.layer-card-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 520,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div.panel.layer-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 520,
+        "h": 44,
+        "sh": 44,
+        "ch": 44
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 520,
+        "h": 235,
+        "sh": 364,
+        "ch": 235
+       },
+       {
+        "el": "div#editorLayerStack.ed-stack.can-fold",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 277,
+        "sh": 275,
+        "ch": 275
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 520,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 873,
+        "top": 763,
+        "h": 152,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "from": 0,
+        "to": 15,
+        "max": 129
+       }
+      ]
+     },
+     "overBodyTop": {
+      "y": 823,
+      "hit": [
+       {
+        "el": "div#editorToolbarArtwork.art-tab-tools",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 779,
+        "h": 72,
+        "sh": 72,
+        "ch": 72
+       },
+       {
+        "el": "div#artTabsHead.sticky-actions",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 763,
+        "h": 105,
+        "sh": 104,
+        "ch": 104
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 763,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 763,
+        "h": 152,
+        "sh": 1025,
+        "ch": 152
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       },
+       {
+        "el": "div.cad-modal-window.overhauled",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 0,
+        "h": 915,
+        "sh": 915,
+        "ch": 915
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 520,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 873,
+        "top": 763,
+        "h": 152,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 245,
+        "max": 873
+       }
+      ]
+     },
+     "overBodyLow": {
+      "y": 885,
+      "hit": [
+       {
+        "el": "button#drawBranch_layers_head.drawer-branch-head",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "sticky",
+        "top": 881,
+        "h": 36,
+        "sh": 35,
+        "ch": 35
+       },
+       {
+        "el": "div#drawBranch_layers.drawer-branch.section-themed-card",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 880,
+        "h": 92,
+        "sh": 90,
+        "ch": 90
+       },
+       {
+        "el": "div#drawDrawerTree.drawer-tree",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 880,
+        "h": 848,
+        "sh": 848,
+        "ch": 848
+       },
+       {
+        "el": "aside#editorLayersPanel.editor-layers-panel.section-themed-panel",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 763,
+        "h": 1025,
+        "sh": 1025,
+        "ch": 1025
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "touchAction": "pan-y",
+        "overflowY": "auto",
+        "position": "static",
+        "top": 763,
+        "h": 152,
+        "sh": 1025,
+        "ch": 152
+       },
+       {
+        "el": "div#editorDrawerContent",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "static",
+        "top": 486,
+        "h": 429,
+        "sh": 429,
+        "ch": 429
+       },
+       {
+        "el": "div#editorMobileDrawer",
+        "touchAction": "auto",
+        "overflowY": "visible",
+        "position": "fixed",
+        "top": 457,
+        "h": 458,
+        "sh": 457,
+        "ch": 457
+       },
+       {
+        "el": "div.cad-modal-body",
+        "touchAction": "auto",
+        "overflowY": "hidden",
+        "position": "relative",
+        "top": 95,
+        "h": 820,
+        "sh": 820,
+        "ch": 820
+       }
+      ],
+      "before": [
+       {
+        "el": "html",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 0,
+        "h": 915,
+        "overflowY": "hidden",
+        "touchAction": "pan-x pan-y"
+       },
+       {
+        "el": "aside.cad-sidebar",
+        "scrollTop": 0,
+        "max": 1129,
+        "top": 324,
+        "h": 591,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       },
+       {
+        "el": "div#editorLayerStackList.layer-stack.ed-stack-list",
+        "scrollTop": 0,
+        "max": 129,
+        "top": 520,
+        "h": 235,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "scrollTop": 0,
+        "max": 873,
+        "top": 763,
+        "h": 152,
+        "overflowY": "auto",
+        "touchAction": "pan-y"
+       },
+       {
+        "el": "textarea#editorHiddenInput",
+        "scrollTop": 0,
+        "max": 0,
+        "top": 95,
+        "h": 23,
+        "overflowY": "auto",
+        "touchAction": "auto"
+       }
+      ],
+      "moved": [
+       {
+        "el": "div#editorDrawerBody.editor-drawer-body",
+        "from": 0,
+        "to": 245,
+        "max": 873
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}
