@@ -23,8 +23,8 @@ import { uiIconHtml } from '../core/icons.js';
 import { HEADER_BUTTON_FACES } from '../core/header-faces.js';
 import { EDITOR_LANDSCAPE_PHONE_QUERY as LANDSCAPE_PHONE_QUERY } from './breakpoints.js'; // the editor's own (phone < 768 px)
 
-/** Declared once — the tools with their own options panel (a future one is one entry here): entering one opens the
- *  drawer at peek. The Art tabs (Fred: "what's stripe and brick?") retired the drawer's tool | panel tab pair -- the
+/** Declared once — the tools with their own options panel (a future one is one entry here). (Entering one used to snap
+ *  the drawer to peek: retired, owner 2026-12-23 -- the drawer stays put when a tool is armed.) The Art tabs (Fred: "what's stripe and brick?") retired the drawer's tool | panel tab pair -- the
  *  panel's settings mount under Layers on every viewport now (lattice-side-column.js TOOL_PANEL_MOUNTS). */
 export const TOOL_PANELS = {
   lattice: { panelId: 'editorLatticePanel' },
@@ -33,8 +33,10 @@ export const TOOL_PANELS = {
 };
 
 export const DRAWER_SNAP_STATES = ['peek', 'half', 'full'];
-/** The editor layer stack's folded phone list was opened (main/layer-stack.js): the drawer makes room for it. */
+/** The editor tree's folded phone row was unfolded (main/layer-stack.js): a drawer at peek makes room for it. */
 export const STACK_UNFOLDED_EVENT = 'editorLayerStackUnfolded';
+/** The room the phone's floating tree needs under its path row (a few rows) before the drawer rises from peek. */
+export const STACK_TREE_MIN_ROOM_PX = 160;
 const DRAWER_HEIGHT_STORAGE_KEY = 'bspline.editor.drawerHeightPx';
 
 /** Peek is a fixed px height (the dispatch's own "~96px: essentials
@@ -252,15 +254,15 @@ export function initDrawer(editor) {
     const stack = el('editorLayerStack');
     if (stack) mo.observe(stack, { attributes: true, attributeFilter: ['style', 'class'], childList: true, subtree: true });
   }
-  // the phone's folded layer list opened by a tap: a drawer too low to show it whole rises to half (full if half is not
-  // enough) -- measured: below the screen edge its rows could not be tapped
+  // the phone's tree unfolded (Layers): it FLOATS over the panels below its path row (owner 2026-12-23: the panels stay
+  // put), as tall as the drawer has room for. Only a drawer at PEEK (too little room under the path row for
+  // STACK_TREE_MIN_ROOM_PX of rows) rises to half; at half or full nothing moves.
   document.addEventListener(STACK_UNFOLDED_EVENT, () => requestAnimationFrame(() => {
     const stack = el('editorLayerStack');
     if (!stack || isLandscapeMode() || drawer.classList.contains('is-dragging')) return;
-    const r = stack.getBoundingClientRect();
-    if (r.bottom <= window.innerHeight + 0.5) return;
-    const need = r.height + handle.offsetHeight + 8;
-    splitter.snapTo(need <= drawerHeightPx('half', window.innerHeight) ? 'half' : 'full');
+    const room = drawer.getBoundingClientRect().bottom - stack.getBoundingClientRect().bottom;
+    if (room >= STACK_TREE_MIN_ROOM_PX) return;
+    splitter.snapTo('half');
   }));
 
   // MOB4: landscape phone's own side-column splitter — a SECOND
@@ -321,26 +323,7 @@ export function initDrawer(editor) {
     new ResizeObserver(syncDrawerHeightVar).observe(drawer);
   }
 
-  document.addEventListener('editorModeChanged', (e) => {
-    if (e.detail && e.detail.editor === editor) {
-      // T58: generalized from `mode === 'lattice'` — ANY tool with its own
-      // TOOL_PANELS entry snaps the drawer open at peek on entry, not just
-      // the Lattice tool specifically (the dispatch's own reasoning —
-      // "surface the new tool's options" — applies equally to a second
-      // tool's own panel).
-      // UI1 fix-first #1: `splitter.snapTo()` applies unconditionally —
-      // it doesn't check ITS OWN `enabled` gate (splitter.js's `snapTo` is
-      // a thin wrapper around `apply()`, same as `setSize`/`reapply`).
-      // Un-guarded, this call set `drawer.style.height` to peek's ~96-140px
-      // even in landscape (opening a tool while already landscape, no
-      // rotation involved) — landscape's own CSS never sets height at all
-      // (a normal flex-row sibling, sized by width only), so that stray
-      // inline height silently capped the WHOLE side column, leaving
-      // everything past Add+Regenerate blank (confirmed live via
-      // screenshot: ui-landscape-peek.png). Peek/half/full are a portrait
-      // bottom-drawer concept only — landscape's side column always shows
-      // full content (scrolling), so this must never fire there.
-      if (TOOL_PANELS[e.detail.mode] && !isLandscapeMode()) splitter.snapTo('peek');
-    }
-  });
+  // (Arming a TOOL_PANELS tool -- Stripe, Lattice, Shape Lattice -- used to snap the drawer down to peek here, "to surface the
+  // tool's options". Owner 2026-12-23 (the editor tree; audit T2): the drawer must NOT snap / drop when a tool is armed --
+  // measured, it dropped 290-326 px and the tool row landed below a 844 px screen. The drawer stays where the user left it.)
 }

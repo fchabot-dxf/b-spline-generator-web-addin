@@ -30,7 +30,7 @@ import { MOBILE_QUERY } from '../bspline-frame-builder/b-spline-gen/html/editor/
 import { PANEL_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
-import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY, openStackRowInEditor, openStackKey } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY, openStackRowInEditor, openStackKey, openRowMenu } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
@@ -622,8 +622,11 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     return board;
   };
   const rowNamed = (board, label) => board.value(LIST).rows.find((r) => r.label === label);
+  // the app's own entries (EDITOR_ROW_MENU, the old row ⋯ menu: the editor tree's rows carry no ⋯ since owner 2026-12-23 --
+  // their entries are the tree's Properties; openRowMenu still draws them as the popover, for a menu drawn elsewhere)
   const appMenuLabels = async (rowId) => {
-    $(`edStackMenu_${rowId.slice('edStackRow_'.length)}`).click();
+    const pick = $(rowId);
+    await openRowMenu(pick.dataset.edSelect, pick.dataset.edSub ?? null, pick);
     await tick(CHANGE_WAIT);
     return [...document.querySelectorAll('.context-menu-popover .context-menu-row-label')].map((n) => n.textContent);
   };

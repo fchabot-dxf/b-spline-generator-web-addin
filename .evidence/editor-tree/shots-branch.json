@@ -1,0 +1,20 @@
+{
+ "shots": [
+  ".evidence/editor-tree/desktop-1280x800/pixel.png",
+  ".evidence/editor-tree/desktop-1280x800/vector.png",
+  ".evidence/editor-tree/desktop-1280x800/lattice.png",
+  ".evidence/editor-tree/desktop-1280x800/bricks.png",
+  ".evidence/editor-tree/desktop-1280x800/mesh.png",
+  ".evidence/editor-tree/phone-390x844/pixel-folded.png",
+  ".evidence/editor-tree/phone-390x844/pixel-unfolded.png",
+  ".evidence/editor-tree/phone-390x844/vector-folded.png",
+  ".evidence/editor-tree/phone-390x844/vector-unfolded.png",
+  ".evidence/editor-tree/phone-390x844/lattice-folded.png",
+  ".evidence/editor-tree/phone-390x844/lattice-unfolded.png",
+  ".evidence/editor-tree/phone-390x844/bricks-folded.png",
+  ".evidence/editor-tree/phone-390x844/bricks-unfolded.png",
+  ".evidence/editor-tree/phone-390x844/mesh-folded.png",
+  ".evidence/editor-tree/phone-390x844/mesh-unfolded.png"
+ ],
+ "pageErrors": []
+}

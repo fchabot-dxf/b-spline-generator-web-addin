@@ -61,11 +61,12 @@ export const BLIND_BUDGET = {
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },
     // the Art tab (seat A's re-time 2026-10-09, main e6c4f35: 0.56-0.9 s with no feedback at all) -- in order, each on
     // the last one's board: a Generate, its Undo, the Redo, a Shape Generate, its Undo
-    // redesign phase 2: the lattices are the top-level Lattice tab's (a real tap reaches its own Art tabs, not Draw's)
-    { name: 'Art: Lattice Generate', open: 'row:draw', pre: ['row:lattice', 'artTab_lattice'], act: { tap: 'latticeGenerate' } },
+    // redesign phase 2: the lattices are the top-level Lattice tab's (a real tap reaches its own Art tabs, not Draw's);
+    // the editor tree (owner 2026-12-23): the Lattice tab shows no Art-tab strip -- its tool row holds both lattice tools
+    { name: 'Art: Lattice Generate', open: 'row:draw', pre: ['row:lattice', 'toolLattice'], act: { tap: 'latticeGenerate' } },
     { name: 'Art: Undo after a Generate', act: { tap: 'editorUndo' } },
     { name: 'Art: Redo', act: { tap: 'editorRedo' } },
-    { name: 'Art: Shape Generate', pre: ['row:lattice', 'artTab_shape'], act: { tap: 'shapeLatticeGenerate' } },
+    { name: 'Art: Shape Generate', pre: ['row:lattice', 'toolShapeLattice'], act: { tap: 'shapeLatticeGenerate' } },
     { name: 'Art: Undo after a Shape Generate', act: { tap: 'editorUndo' } },
     // seat D 2026-10-09 (Fred's projects: 3D after a Generate ~120 ms blind): the phone's 3D toggle = Apply; its first
     // step 'saving the drawing' is on screen before the commit

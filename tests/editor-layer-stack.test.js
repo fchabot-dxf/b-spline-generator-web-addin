@@ -30,8 +30,8 @@ import { takeUndoParts, restoreUndoParts } from '../bspline-frame-builder/b-spli
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const $ = (id) => document.getElementById(id);
 const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
-  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div class="ed-stack-head"><span id="editorLayerStackCount"></span>'
-  + '<div id="editorLayerStackAddGrid"></div><button id="editorLayerStackFold"></button></div><div id="editorLayerStackList"></div></div><div id="editorDrawerBody"></div></div></div>';
+  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div id="editorLayerStackPath"></div><div id="editorLayerStackTree"><div class="ed-stack-head"><span id="editorLayerStackCount"></span>'
+  + '<div id="editorLayerStackAddGrid"></div><button id="editorLayerStackFold"></button></div><div id="editorLayerStackList"></div></div></div><div id="editorLayerProps"></div><div id="editorDrawerBody"></div></div></div>';
 const KEYS = ['stlLayers', 'heightLayers', 'layerOrder'];
 const saved = {};
 function mkEditor() {
@@ -72,8 +72,13 @@ describe('the palette: the stack above the selected layer\'s settings; the tab s
     const content = doc.getElementById('editorDrawerContent');
     const stack = doc.getElementById('editorLayerStack');
     expect(stack.parentElement).toBe(content);
-    expect(stack.nextElementSibling.id).toBe('editorDrawerBody');
-    expect(stack.querySelector('#editorLayerStackList')).toBeTruthy();
+    // the editor tree (owner 2026-12-23): the phone's path row, the tree box (head + list), then -- OUTSIDE the stack, so a
+    // list refresh never wipes it -- the Properties, then the settings body
+    expect([...stack.children].map((c) => c.id)).toEqual(['editorLayerStackPath', 'editorLayerStackTree']);
+    expect(stack.querySelector('#editorLayerStackTree #editorLayerStackList')).toBeTruthy();
+    expect(stack.nextElementSibling.id).toBe('editorLayerProps');
+    expect(stack.nextElementSibling.nextElementSibling.id).toBe('editorDrawerBody');
+    expect(doc.getElementById('editorLayerStackTitle').textContent).toBe('Layers');
     for (const id of ['editorTabFrame', 'editorTabArtwork', 'editorTabLattice', 'editorTabBrick', 'editorTabHeight']) expect(HTML.includes(`id="${id}"`), id).toBe(true);
     // an STL row's panel: a declared tab with no button
     expect(EDITOR_TABS.find((t) => t.id === 'stl')).toMatchObject({ panelId: 'editorStlPanel', buttonId: null });
@@ -147,9 +152,10 @@ describe('selecting a row switches the editor to that layer\'s tools', () => {
       expect(caret, k).toBeGreaterThanOrEqual(0);
       expect(caret, k).toBeLessThan(kids.findIndex((c) => c.classList.contains('layer-card-icon')));
     }
-    // Fred 2026-11-30: a Vector folds its inner layers (as a Pixel its paint layers); a Lattice has none
+    // Fred 2026-11-30: a Vector folds its inner layers (as a Pixel its paint layers); owner 2026-12-23: a generated Lattice
+    // is ONE feature folding its kind layers (here its Rails)
     expect(head('layer:0').querySelector('[data-ed-caret]')).not.toBeNull();
-    expect(head('layer:1').querySelector('[data-ed-caret]')).toBeNull();
+    expect(head('layer:1').querySelector('[data-ed-caret]')).not.toBeNull();
   });
   it('an STL row selects the STL panel (no 2D view yet)', async () => {
     mount();
@@ -159,8 +165,8 @@ describe('selecting a row switches the editor to that layer\'s tools', () => {
   });
 });
 
-describe('per breakpoint: the phone folds the list to the selected row', () => {
-  it('phone: folded after a pick, a tap unfolds it; desktop: never folded', async () => {
+describe('per breakpoint: the phone folds the tree to the selected path row', () => {
+  it('phone: folded after a pick, its Layers button unfolds it (the drawer told), a pick folds it; desktop: never folded', async () => {
     // Fred 2026-11-24: the drawer (and the fold) only below 768 px; a tablet / a narrow window gets the desktop column
     expect(EDITOR_STACK_LAYOUTS.map((L) => [L.id, L.fold])).toEqual([['phone', true], ['desktop', false]]);
     expect(EDITOR_STACK_LAYOUTS[0].query).toContain('(max-width: 767px)');
@@ -169,11 +175,14 @@ describe('per breakpoint: the phone folds the list to the selected row', () => {
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
     expect($('editorLayerStack').dataset.layout).toBe('phone');
     const unfolded = vi.fn();
-    document.addEventListener('editorLayerStackUnfolded', unfolded); // editor-drawer.js STACK_UNFOLDED_EVENT: the drawer makes room
-    $(edRowId('layer:0')).click();
+    document.addEventListener('editorLayerStackUnfolded', unfolded); // editor-drawer.js STACK_UNFOLDED_EVENT: a drawer at peek makes room
+    $('editorLayerStackPathToggle').click();
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(false);
     expect(unfolded).toHaveBeenCalledTimes(1);
     document.removeEventListener('editorLayerStackUnfolded', unfolded);
+    $(edRowId('bricks')).click();
+    for (let i = 0; i < 50 && !$('editorLayerStack').classList.contains('is-folded'); i++) await settle();
+    expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
     _resetLayerStackForTests();
     mount();
     await selectEditorRow('layer:0');
@@ -206,7 +215,7 @@ describe('a NEW layer is named by its type', () => {
   });
 });
 
-describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls live in ONE ⋯ menu', () => {
+describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls are the ⋯ entries -- the tree\'s Properties (owner 2026-12-23)', () => {
   const item = (key) => stackItems().find((i) => i.key === key);
   it('the eye on a Draw row, on the Bricks row and on each Brick part; it hides / shows the layer (no Stamp box on a row)', async () => {
     mount();
@@ -226,7 +235,7 @@ describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls
     expect(rowMenuItems(rowSubject(item('bricks'), '3')).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
     expect(rowMenuItems(rowSubject(item('stl:s1'))).map((m) => m.id)).toEqual(['stamp', 'delete']);
     // + a Vector's inner layer and a several-layer Vector's row (Fred 2026-11-30, tests/vector-inner-layers.test.js)
-    expect(Object.keys(EDITOR_ROW_EYE)).toEqual(['layer', 'inner', 'vector', 'bricks', 'paint']);
+    expect(Object.keys(EDITOR_ROW_EYE)).toEqual(['layer', 'inner', 'vector', 'lattice', 'patch', 'bricks', 'paint']);
     // a height patch's paint layers: up / down / delete as the Height panel's retired rows had them
     const rec = { id: 'h', name: 'Height 1', layers: [{ id: 'a', name: 'Paint 1', kind: 'paint', raster: { cols: 1, rows: 1 } }, { id: 'b', name: 'Paint 2', kind: 'paint', raster: { cols: 1, rows: 1 } }] };
     P.heightLayers = [rec];
@@ -234,47 +243,41 @@ describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls
     expect(rowMenuItems({ kind: 'patch', id: 'h' }).map((m) => m.id)).toEqual(['rename', 'stamp', 'delete']);
     expect(EDITOR_ROW_MENU.map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'up', 'down', 'delete']);
   });
-  it('the ⋯ button opens the editor\'s own context-menu popover; a pick runs the app\'s mutator (lock, carve)', async () => {
+  it('the Properties (no ⋯ on a row): a pick runs the app\'s mutator (lock, carve); the ⋯ entries still open as a popover elsewhere', async () => {
     mount();
     window.svgEditor._onChange = vi.fn();
-    const pick = async (label) => {
-      $('edStackMenu_layer_0').click();
-      for (let i = 0; i < 100 && !document.querySelector('.context-menu-popover'); i++) await new Promise((r) => setTimeout(r, 30));
-      const row = [...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r) => r.textContent.includes(label));
-      expect(row, label).toBeTruthy();
-      row.click();
-      await settle();
-    };
-    await pick('Lock');
+    expect(document.querySelectorAll('#editorLayerStackList [data-ed-menu]').length).toBe(0);
+    await selectEditorRow('layer:0');
+    $('edProps_lock').click();
+    for (let i = 0; i < 50 && !isUserLocked(window.svgEditor._layers[0]); i++) await settle();
     expect(isUserLocked(window.svgEditor._layers[0])).toBe(true);
     expect(rowMenuItems(rowSubject(item('layer:0'))).map((m) => m.id)).not.toContain('delete'); // a locked layer is never deleted
-    await pick('Stamp into the surface');
+    expect($('edProps_delete')).toBeNull();
+    $('edProps_stamp').click();
+    for (let i = 0; i < 50 && window.svgEditor._layers[0].carve !== false; i++) await settle();
     expect(window.svgEditor._layers[0].carve).toBe(false);
-    expect(document.querySelector('.context-menu-popover')).toBeNull(); // a pick closes it
-    expect(await openRowMenu('frame')).toBeNull(); // the Frame row has no menu
+    expect(await openRowMenu('frame')).toBeNull(); // the Frame row has no entries
   });
-  it('⋯ > Rename: the row\'s name becomes a box; Enter writes it (renameLayer), Esc puts it back', async () => {
+  it('the Properties\' Name box: Enter writes it (renameLayer), Esc puts it back', async () => {
     mount();
     window.svgEditor._onChange = vi.fn();
-    const rename = async () => {
-      $('edStackMenu_layer_0').click();
-      for (let i = 0; i < 100 && !document.querySelector('.context-menu-popover'); i++) await new Promise((r) => setTimeout(r, 30));
-      [...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r) => r.textContent.includes('Rename')).click();
-      await settle();
-      return document.querySelector('#editorLayerStackList .ed-stack-rename');
-    };
-    let box = await rename();
+    await selectEditorRow('layer:0');
+    let box = $('edPropsName');
     expect(box.value).toBe('Lines');
+    box.focus();
     box.value = 'Outline';
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    await settle();
+    box.dispatchEvent(new Event('change', { bubbles: true })); // the browser's change on the blur Enter makes
+    for (let i = 0; i < 50 && window.svgEditor._layers[0].name !== 'Outline'; i++) await settle();
     expect(window.svgEditor._layers[0].name).toBe('Outline');
     expect($(edRowId('layer:0')).textContent).toBe('Outline');
-    box = await rename();
+    box = $('edPropsName');
+    box.focus();
     box.value = 'Nope';
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle();
     expect(window.svgEditor._layers[0].name).toBe('Outline');
+    expect($('edPropsName').value).toBe('Outline');
   });
   it('the old Layers list is gone from the palette (its controls all have a home above)', () => {
     for (const id of ['editorLayersList', 'editorLayersHeader', 'editorAddLayer', 'drawLayersBody']) expect(HTML.includes(`id="${id}"`), id).toBe(false);

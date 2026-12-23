@@ -18,18 +18,33 @@ export const BRICK_LAYERS = {
   // F35 item 40 (Fred: "We don't see layers still"), since the editor layer stack (2026-11-24): the stack lists every layer
   // ABOVE the Brick panel, with a tool picked too; a new wall still goes on its own Wall layer, whichever layer is active
   brickTab: { stack: 'editorLayerStackList', wallTool: 'brickTool_wall', generate: 'brickGenerate' },
-  // Fred 2026-11-30 ("add the toggle on the layers"): the ⋯ entries declared `row` (main/layer-stack.js EDITOR_ROW_MENU) as
-  // icons on the editor row: edStackTog_<entry id>_<row id part>
-  rowToggle: (entry, layerId) => `edStackTog_${entry}_layer_${String(layerId).replace(/[^A-Za-z0-9_-]/g, '_')}`,
+  // Fred 2026-11-30 ("add the toggle on the layers"): the ⋯ entries declared `row` (main/layer-stack.js EDITOR_ROW_MENU) were
+  // icons on the editor row; owner 2026-12-23 (the editor TREE): the row keeps its eye only -- every ⋯ entry is a button of
+  // the selected row's Properties (#editorLayerProps): edProps_<entry id>, its aria-label the entry's label
+  propsButton: (entry) => `edProps_${entry}`,
 };
 
-// ---- a Vector's INNER layers (Fred 2026-11-30, "the SAME way Pixel has paint layers"): '＋ Layer' in the Draw tree's
-// Layers branch adds 'Layer N' above the selected one (the new drawing target); the Vector row folds its inner rows in
-// both stacks (main/layer-stack.js FEATURE_TYPES.draw subRows)
+// ---- a Vector's INNER layers (Fred 2026-11-30, "the SAME way Pixel has paint layers"): '＋ Layer' adds 'Layer N' above the
+// selected one (the new drawing target); the Vector row folds its inner rows in both stacks (main/layer-stack.js
+// FEATURE_TYPES.draw subRows). Owner 2026-12-23 (the editor TREE): '＋ Layer' is the selected Vector's Properties button
+// (main/layer-stack.js PROPS_EXTRA), the Draw tree's own Layers branch gone
 export const VECTOR_LAYERS = {
-  add: 'drawLayerAdd', branchHead: 'drawBranch_layers_head', branchBody: 'drawBranch_layers_body', pen: 'toolDraw', select: 'toolSelect',
+  add: 'edProps_addLayer', pen: 'toolDraw', select: 'toolSelect',
   stroke: [[0.3, 0.7], [0.45, 0.62], [0.6, 0.72]], // away from seedClearBoard's own stroke
   introducedBy: 'vector-layers',
+};
+
+// ---- the editor TREE (owner 2026-12-23, step 1 of the 2D editor redesign; main/layer-stack.js EDITOR_TREE): the editor's
+// list is a "Layers" box holding feature > layer rows (no shape rows; eye + chevron on a row, no ⋯), a generated Lattice ONE
+// feature holding Nodes / Ties / Rails; the selected row's Properties (#editorLayerProps, outside the list) hold the ⋯ entries;
+// the panels follow the selection; on a phone the tree folds to one 'Feature › Layer' path row whose Layers button floats it
+// over the panels (no push) and a pick folds it back. Real input throughout.
+export const EDITOR_TREE_ROWS = {
+  desktop: { width: 1400, height: 900 }, phone: { width: 390, height: 844 },
+  latticeOpen: ['row:draw', 'artTab_lattice', 'toolLattice'], latticeGenerate: 'latticeGenerate',
+  latticeKinds: ['Nodes', 'Ties', 'Rails'], props: 'editorLayerProps', body: 'editorDrawerBody', stampPanel: 'drawBranch_stamp',
+  pathText: 'editorLayerStackPathText', pathToggle: 'editorLayerStackPathToggle', minTouchPx: 28,
+  introducedBy: 'editor-tree',
 };
 
 // ---- a Pixel card's Relief in the SIDEBAR (Fred 2026-11-30, live site: "Height 1", 6 paint layers, Strength 23 % --
@@ -44,7 +59,7 @@ export const PIXEL_CARD_RELIEF = {
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow;
 export function bind(ctx) { ({ sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow } = ctx); }
-export async function run() { await runBrickLayers(); await runVectorInnerLayers(); await runPixelCardRelief(); }
+export async function run() { await runBrickLayers(); await runVectorInnerLayers(); await runPixelCardRelief(); await runEditorTree(); }
 
 // ---------------------------------------------------------------- bricks on layers (BRICK_LAYERS above)
 // F35 item 22 slice 3 (37, fb-app bb9e664): Wall / Frame / Brush land on the ACTIVE layer beside art; a fresh board
@@ -100,7 +115,8 @@ async function menuRow(label) {
   return js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(label)}); if(!b) return 'missing'; b.click(); return 'ok'; })()`);
 }
 // ---- the editor layer stack (Fred 2026-11-24): a layer is reached by ITS row -- a Brick part is a sub-row of the Bricks row,
-// folded open by its caret first -- and its old row buttons (carve, ...) are its ⋯ menu's items; all with REAL input
+// folded open by its caret first -- and its old row buttons (carve, ...) are its Properties' buttons (owner 2026-12-23: the
+// ⋯ menu moved under the tree, #editorLayerProps); all with REAL input
 const layerRowId = (layerId) => js(`(()=>{ const k=${JSON.stringify(String(layerId))}.replace(/[^A-Za-z0-9_-]/g, '_');
   const own=document.getElementById('edStackRow_layer_' + k); if (own) return own.id; const sub=document.getElementById('edStackRow_bricks__' + k); return sub ? sub.id : ''; })()`);
 async function openSubRows(rowId) {
@@ -121,9 +137,13 @@ async function layerMenu(layerId, label) {
   const id = await layerRowId(layerId);
   if (!id) return 'no row';
   await openSubRows(id);
-  const a = await realTap(`edStackMenu_${id.slice('edStackRow_'.length)}`); await sleep(600);
-  if (a !== 'ok') return `menu ${a}`;
-  const item = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(label)}); if(!b) return ''; b.id='__mxMenuRow'; return b.id; })()`);
+  const a = await realTap(id); await sleep(600); // the row selected: its Properties under the tree
+  if (a !== 'ok') return `row ${a}`;
+  return propsTap(label);
+}
+/** A Properties button of the selected row, by its entry's label (its aria-label), with a real tap. */
+async function propsTap(label) {
+  const item = await js(`(()=>{ const b=[...document.querySelectorAll('#editorLayerProps [data-ed-prop]')].find((x)=>x.getAttribute('aria-label')===${JSON.stringify(label)}); return b ? b.id : ''; })()`);
   if (!item) return 'no item';
   const r = await realTap(item); await sleep(600);
   return r;
@@ -291,20 +311,19 @@ async function runBrickLayers() {
   checkRow('layers', 'Draw layer: a fresh board has none; the only one can be deleted, leaving none',
     fresh === 0 && !!loneId && del === 'ok' && after.layers.length === 0 && (await drawRows()) === 0,
     `fresh Draw rows ${fresh}; lone layer ${loneId || 'none'}; Delete tap ${del}; layers after ${after.layers.length}`);
-  // 10. Fred 2026-11-27 (bricks cant be deleted): the Bricks row's menu > Delete removes every brick + brick layer; one Ctrl+Z restores
+  // 10. Fred 2026-11-27 (bricks cant be deleted): the Bricks row's Delete (its Properties, owner 2026-12-23) removes every brick + brick layer; one Ctrl+Z restores
   await reloadWithStorage({});
   await openEditorTab('row:brick');
   await click('brickTool_wall', 800); await click('brickGenerate', 2000);
   const b0 = await layersRead();
-  const m = await realTap('edStackMenu_bricks'); await sleep(600);
-  const item = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()==='Delete'); if(!b) return ''; b.id='__mxMenuRow'; return b.id; })()`);
-  const d = item ? await realTap(item) : 'no Delete item'; await sleep(1200);
+  const m = await realTap('edStackRow_bricks'); await sleep(600);
+  const d = await propsTap('Delete'); await sleep(1200);
   const b1 = await layersRead();
   await key('z'); await sleep(1500);
   const b2 = await layersRead();
   checkRow('layers', 'Bricks row > Delete: every brick + brick layer goes; one undo brings them back',
     m === 'ok' && d === 'ok' && b0.wallN > 0 && b1.wallN === 0 && !b1.layers.some((l) => l.brickKind) && b2.wallN === b0.wallN && b2.layers.filter((l) => l.brickKind).length === b0.layers.filter((l) => l.brickKind).length,
-    `menu ${m}, Delete ${d}; wall bricks ${b0.wallN} -> ${b1.wallN} -> undo ${b2.wallN}; brick layers ${b0.layers.filter((l) => l.brickKind).length} -> ${b1.layers.filter((l) => l.brickKind).length} -> ${b2.layers.filter((l) => l.brickKind).length}`);
+    `row ${m}, Delete ${d}; wall bricks ${b0.wallN} -> ${b1.wallN} -> undo ${b2.wallN}; brick layers ${b0.layers.filter((l) => l.brickKind).length} -> ${b1.layers.filter((l) => l.brickKind).length} -> ${b2.layers.filter((l) => l.brickKind).length}`);
   // 11. the FEATURE stack's one card (main/layer-stack.js stackCard) -- owner 2026-11-28: the editor's rows do NOT expand
   // their fields; the shared fields stay in the editor's panel below. With the Bricks row selected the stack holds no card
   // row; with a Vector row selected the Draw tab's OWN Relief (its Stamp branch) is on screen, never superseded, and REAL
@@ -314,6 +333,9 @@ async function runBrickLayers() {
   const bk = await jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="bricks"]');
     return { selected: !!c && c.classList.contains('is-selected'), cardRows: document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length }; })())`);
   await openEditorTab('row:draw'); await sleep(800);
+  // the editor tree (owner 2026-12-23): the Stamp settings are the LAYER's -- its layer row picked (EDITOR_PANEL_SCOPES)
+  const vLayer = await js(`(()=>{ const c=document.querySelector('#editorLayerStackList > .is-selected[data-stack-type="draw"]'); const b=c && c.querySelector('.ed-stack-sub [data-ed-select]'); return b ? b.id : ''; })()`);
+  if (vLayer) { await realTap(vLayer); await sleep(800); }
   const head = await js(`(()=>{ const h=document.getElementById('drawBranch_stamp_head'); const b=document.getElementById('drawBranch_stamp_body'); return h && b && !b.getClientRects().length ? 'closed' : (h ? 'open' : 'none'); })()`);
   if (head === 'closed') { await realTap('drawBranch_stamp_head'); await sleep(600); }
   const depth = () => js(`(()=>{ const ed=window.svgEditor; const l=(ed._layers||[]).find((x)=>String(x.id)===String(ed._activeLayer)); return l ? Number(l.depth) : null; })()`);
@@ -366,37 +388,34 @@ async function runBrickLayers() {
   checkRow('layers', 'Feature stack (sidebar): the Wood frame on top; every chevron folds its whole feature (inner rows, then card)',
     s0s.first === 'frame' && !s0s.handle && s0s.gap && per.length >= 3 && per.some((p) => p.key === 'bricks') && per.every((p) => p.ok) && order0 === order1,
     `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); chevrons: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
-  // 13. Fred 2026-11-30 ("add the toggle on the layers"): a Vector row's STAMP icon, a REAL tap (the Bricks row selected): the
-  // layer stops stamping -- the 3D changes, the icon and the ⋯ menu say off, the Vector row is NOT selected; a second tap
-  // puts the 3D back exactly
+  // 13. Fred 2026-11-30 ("add the toggle on the layers"); owner 2026-12-23 (the editor TREE: the toggles are the selected
+  // row's Properties): the Vector row selected (a REAL tap), its Properties' STAMP toggle (a REAL tap): the layer stops
+  // stamping -- the 3D changes, the toggle says off, the row stays selected; a second tap puts the 3D back exactly
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
   const vecId = await js(`String(((window.svgEditor._layers || []).find((l) => !l.brickKind) || {}).id ?? '')`);
   await apply(); const V0 = await heightsSettled(null);
+  const vecRow = `edStackRow_layer_${String(vecId).replace(/[^A-Za-z0-9_-]/g, '_')}`;
   const tapStamp = async () => {
     await openEditorTab('row:brick'); await sleep(600);
-    const t = vecId ? await realTap(B.rowToggle('stamp', vecId)) : 'no Vector layer'; await sleep(900);
+    const r = vecId ? await realTap(vecRow) : 'no Vector layer'; await sleep(600);
+    const t = r === 'ok' ? await realTap(B.propsButton('stamp')) : `row ${r}`; await sleep(900);
     return t;
   };
-  const rowState = () => jsJSON(`JSON.stringify((()=>{ const t=document.getElementById(${JSON.stringify(B.rowToggle('stamp', vecId))}); const c=document.querySelector('#editorLayerStackList > [data-stack-key="layer:${vecId}"]');
+  const rowState = () => jsJSON(`JSON.stringify((()=>{ const t=document.getElementById(${JSON.stringify(B.propsButton('stamp'))}); const c=document.querySelector('#editorLayerStackList > [data-stack-key="layer:${vecId}"]');
     const l=(window.svgEditor._layers || []).find((x) => String(x.id) === ${JSON.stringify(vecId)}) || {};
     return { pressed: t ? t.getAttribute('aria-pressed') : 'none', off: !!t && t.classList.contains('is-off'), rowSelected: !!c && c.classList.contains('is-selected'),
-      bricksSelected: !!document.querySelector('#editorLayerStackList > [data-stack-key="bricks"].is-selected'), carve: l.carve !== false }; })())`);
+      onRow: !!c && !!c.querySelector('[data-ed-tog], [data-ed-menu]'), carve: l.carve !== false }; })())`);
   const t1 = await tapStamp();
   const r1 = await rowState();
-  // the ⋯ menu's Stamp entry, read off the open popover (its check box glyph), then closed with Esc
-  const mm = vecId ? await realTap(`edStackMenu_layer_${String(vecId).replace(/[^A-Za-z0-9_-]/g, '_')}`) : 'no Vector layer'; await sleep(600);
-  const menuStamp = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(B.carveItem)}); return b ? (b.textContent.includes('☐') ? 'unchecked' : b.textContent.includes('☑') ? 'checked' : 'no box') : 'no item'; })()`);
-  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-  await sleep(400);
   await apply(); const V1 = await heightsSettled(V0);
   const t2 = await tapStamp();
   const r2 = await rowState();
   await apply(); const V2 = await heightsSettled(V1);
-  checkRow('layers', 'Vector row stamp icon (real tap): 3D changes, ⋯ shows it off, row not selected; again -> 3D back',
-    !!vecId && t1 === 'ok' && t2 === 'ok' && mm === 'ok' && r1.pressed === 'false' && r1.off && !r1.carve && !r1.rowSelected && r1.bricksSelected && menuStamp === 'unchecked'
-      && V1 !== V0 && r2.pressed === 'true' && r2.carve && !r2.rowSelected && V2 === V0,
-    `Vector layer ${vecId || 'none'}; tap ${t1}: pressed ${r1.pressed}, struck ${r1.off}, carve ${r1.carve}, row selected ${r1.rowSelected} (Bricks selected ${r1.bricksSelected}); ⋯ ${mm}: Stamp ${menuStamp}; 3D ${V0} -> ${V1}; tap ${t2}: pressed ${r2.pressed}, carve ${r2.carve} -> 3D ${V2}`);
+  checkRow('layers', 'Vector Properties Stamp toggle (real taps): 3D changes, the toggle says off, row stays selected; again -> 3D back',
+    !!vecId && t1 === 'ok' && t2 === 'ok' && r1.pressed === 'false' && r1.off && !r1.carve && r1.rowSelected && !r1.onRow
+      && V1 !== V0 && r2.pressed === 'true' && r2.carve && r2.rowSelected && V2 === V0,
+    `Vector layer ${vecId || 'none'}; tap ${t1}: pressed ${r1.pressed}, struck ${r1.off}, carve ${r1.carve}, row selected ${r1.rowSelected}, toggles on the row ${r1.onRow}; 3D ${V0} -> ${V1}; tap ${t2}: pressed ${r2.pressed}, carve ${r2.carve} -> 3D ${V2}`);
   // 14. Fred 2026-11-30 ("Remove hamburger and allow dragging from anywhere"; main/layer-stack.js ROW_DRAG): no ≡ on a row;
   // a REAL mouse press on the Vector row's NAME, moved past the Bricks row, reorders (the Bricks row stays selected: the
   // release is no click); one Ctrl+Z puts the order back
@@ -464,12 +483,10 @@ async function runVectorInnerLayers() {
     'Vector inner layers: the chevron (real taps) folds / unfolds the Vector\'s inner rows, in the editor and the sidebar'];
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
-  if (!(await exists(V.add))) { for (const n of names) checkRow('layers', n, false, '', V.introducedBy); return; }
   await apply(); const H0 = await heightsSettled(null);
-  await openEditorTab('row:draw'); await sleep(600);
+  await openEditorTab('row:draw'); await sleep(600); // the Vector row selected: its Properties hold '＋ Layer'
+  if (!(await exists(V.add))) { for (const n of names) checkRow('layers', n, false, '', V.introducedBy); return; }
   const s0 = await jsJSON(VSTATE);
-  // the Layers branch is open at first (DRAW_TREE_DEFAULT_OPEN); a remembered fold opens by its header
-  if (!(await js(`(()=>{ const b=document.getElementById(${JSON.stringify(V.branchBody)}); return !!b && b.getClientRects().length > 0; })()`))) { await realTap(V.branchHead); await sleep(500); }
   const tap = await realTap(V.add); await sleep(2000);
   const s1 = await jsJSON(VSTATE);
   const pen = await realTap(V.pen); await sleep(400);
@@ -555,4 +572,86 @@ async function runPixelCardRelief() {
     t1 === 'ok' && t2 === 'ok' && s0.layers === R.paintLayers && s0.strength === R.strength / 100 && s0.raise !== false && s0.on === 'raised'
       && s1.raise === false && s1.on === 'carved' && H1 !== H0 && s2.raise === true && s2.on === 'raised' && H2 === H0,
     `${s0.layers} paint layers, strength ${s0.strength}; Carved tap ${t1}: raise ${s0.raise} -> ${s1.raise} (button ${s1.on}), 3D ${H0} -> ${H1}; Raised tap ${t2}: raise ${s2.raise} (button ${s2.on}), 3D ${H2}${H2 === H0 ? ' (back)' : ' (NOT back)'}`);
+}
+
+// ---------------------------------------------------------------- the editor tree (EDITOR_TREE_ROWS above)
+// the tree as drawn: each feature row (its name, eye, ⋯ / toggles left on it), its layer rows, a third level (none expected)
+const TREE_STATE = `JSON.stringify((()=>{ const L=document.getElementById('editorLayerStackList'); if (!L) return null;
+  const cards=[...L.querySelectorAll(':scope > [data-stack-key]')].filter((c)=>c.dataset.stackKey !== 'thicken');
+  return { rows: cards.map((c)=>({ key: c.dataset.stackKey, type: c.dataset.stackType || '', name: ((c.querySelector(':scope > .layer-card-head .layer-card-name')||{}).textContent||'').trim(),
+      members: c.dataset.stackMembers || '', eye: !!c.querySelector(':scope > .layer-card-head [data-ed-eye]'), sel: c.classList.contains('is-selected'),
+      subs: [...c.querySelectorAll(':scope > .ed-stack-subs > .ed-stack-sub')].map((r)=>((r.querySelector('.ed-stack-sub-name')||{}).textContent||'').trim()) })),
+    menus: L.querySelectorAll('[data-ed-menu], [data-ed-tog]').length, deep: L.querySelectorAll('.ed-stack-sub .ed-stack-sub, .ed-stack-subs .ed-stack-subs').length,
+    propsOutside: !!document.getElementById('editorLayerProps') && !L.contains(document.getElementById('editorLayerProps')) }; })())`;
+// the first settings panel's top, the Properties' top, the Name box, the Properties buttons, the Stamp panel shown
+const PANELS_AT = `JSON.stringify((()=>{ const top=(id)=>{ const e=document.getElementById(id); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; };
+  const st=document.getElementById('drawBranch_stamp');
+  return { props: top('editorLayerProps'), body: top('editorDrawerBody'), name: (document.getElementById('edPropsName')||{}).value || '',
+    actions: [...document.querySelectorAll('#editorLayerProps [data-ed-prop]')].map((b)=>b.dataset.edProp), stamp: !!st && st.getClientRects().length > 0,
+    scope: (document.getElementById('editorDrawerContent')||{}).dataset?.edScope || '' }; })())`;
+async function runEditorTree() {
+  const T = EDITOR_TREE_ROWS;
+  const names = ['Editor tree (real taps): a generated Lattice is ONE "Lattice N" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows',
+    'Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel',
+    'Editor tree on a phone 390x844 (real taps): folded to one "Feature › Layer" row + a Layers button (>= 28 px); unfolded it floats (panels stay); a pick folds it'];
+  await send('Emulation.setDeviceMetricsOverride', { ...T.desktop, deviceScaleFactor: 1, mobile: false });
+  await reloadWithStorage({});
+  await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  if (!(await exists(T.props))) { for (const n of names) checkRow('layers', n, false, '', T.introducedBy); return; }
+  for (const id of T.latticeOpen) await go(id, 700);
+  await click(T.latticeGenerate, 3500);
+  await openEditorTab('row:draw'); await sleep(600);
+  // 1. the tree's shape
+  const t = await jsJSON(TREE_STATE);
+  const lat = t ? t.rows.filter((r) => r.type === 'lattice') : [];
+  const kinds = lat[0] ? [...lat[0].subs].sort().join('|') : '';
+  checkRow('layers', names[0],
+    !!t && lat.length === 1 && /^Lattice \d+$/.test(lat[0].name) && kinds === [...T.latticeKinds].sort().join('|') && lat[0].members.split('|').length === 3
+      && t.rows.filter((r) => r.key !== 'frame').every((r) => r.eye) && t.menus === 0 && t.deep === 0 && t.propsOutside,
+    t ? `rows ${t.rows.map((r) => `${r.name}${r.subs.length ? ` [${r.subs.join(', ')}]` : ''}`).join('; ')}; lattice rows ${lat.length}; ⋯/toggles on rows ${t.menus}; third level ${t.deep}; Properties outside the list ${t.propsOutside}` : 'no list');
+  // 2. Properties follow the selection: the Vector FEATURE row, then its LAYER row; a chevron tap moves nothing
+  const vec = t ? t.rows.find((r) => r.type === 'draw') : null;
+  const featId = vec ? `edStackRow_${vec.key.replace(/[^A-Za-z0-9_-]/g, '_')}` : '';
+  const subId = vec ? await js(`(()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="${vec.key}"]'); const b=c && c.querySelector('.ed-stack-sub [data-ed-select]'); return b ? b.id : ''; })()`) : '';
+  const f1 = featId ? await realTap(featId) : 'no Vector row'; await sleep(700);
+  const pf = await jsJSON(PANELS_AT);
+  const openIt = vec ? await js(`(()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="${vec.key}"]'); if (!c || c.classList.contains('subs-open')) return ''; const k=c.querySelector('[data-ed-caret]'); if (!k) return ''; k.id=k.id || '__mxVecCaret'; return k.id; })()`) : '';
+  if (openIt) { await realTap(openIt); await sleep(400); }
+  const f2 = subId ? await realTap(subId) : 'no layer row'; await sleep(700);
+  const pl = await jsJSON(PANELS_AT);
+  const caret = vec ? await js(`(()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-key="${lat[0] ? lat[0].key : vec.key}"] > .layer-card-head [data-ed-caret]'); if (!c) return ''; c.id=c.id || '__mxTreeCaret'; return c.id; })()`) : '';
+  const c1 = caret ? await realTap(caret) : 'no chevron'; await sleep(500);
+  const pc = await jsJSON(PANELS_AT);
+  checkRow('layers', names[1],
+    f1 === 'ok' && f2 === 'ok' && c1 === 'ok' && pf.scope.endsWith(':feature') && pl.scope.endsWith(':layer') && pf.actions.includes('stamp') && pf.actions.includes('delete')
+      && pl.actions.includes('addLayer') && !pf.stamp && pl.stamp && pc.props === pl.props && pc.body === pl.body,
+    `feature tap ${f1}: Name '${pf.name}', [${pf.actions.join(', ')}], Stamp panel ${pf.stamp} (${pf.scope}); layer tap ${f2}: Name '${pl.name}', [${pl.actions.join(', ')}], Stamp panel ${pl.stamp} (${pl.scope}); `
+      + `chevron ${c1}: Properties top ${pl.props} -> ${pc.props}, panels top ${pl.body} -> ${pc.body}`);
+  // 3. the phone
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'any-pointer', value: 'coarse' }, { name: 'hover', value: 'none' }] });
+  try {
+    await send('Emulation.setDeviceMetricsOverride', { ...T.phone, deviceScaleFactor: 1, mobile: true });
+    await js(`(() => { try { sessionStorage.removeItem('bspline.editor.drawerHeightPx'); } catch (_) {} return 1; })()`);
+    await send('Page.reload', {}); await waitApp();
+    const picked = await go('row:draw', 900);
+    const PHONE = `JSON.stringify((()=>{ const s=document.getElementById('editorLayerStack'), p=document.getElementById(${JSON.stringify(T.pathText)}), b=document.getElementById(${JSON.stringify(T.pathToggle)}), tr=document.getElementById('editorLayerStackTree');
+      const h=(e)=>e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().height) : 0; const pr=document.getElementById(${JSON.stringify(T.props)});
+      return { folded: !!s && s.classList.contains('is-folded'), path: p ? p.dataset.path || '' : '', pathH: h(p && p.parentElement), btnH: h(b), treeShown: h(tr) > 0,
+        floats: !!tr && getComputedStyle(tr).position === 'absolute', props: pr && pr.getClientRects().length ? Math.round(pr.getBoundingClientRect().top) : null }; })())`;
+    const a0 = await jsJSON(PHONE);
+    const u = await realTap(T.pathToggle); await sleep(700);
+    const a1 = await jsJSON(PHONE);
+    // a LAYER row of another feature: the path then reads 'Feature › Layer'
+    const pick = await js(`(()=>{ const b=[...document.querySelectorAll('#editorLayerStackList .ed-stack-sub [data-ed-select]')].find((x)=>x.getClientRects().length && !x.closest('.is-selected')); return b ? b.id : ''; })()`);
+    const k = pick ? await realTap(pick) : 'no other row'; await sleep(900);
+    const a2 = await jsJSON(PHONE);
+    checkRow('layers', names[2],
+      picked === 'ok' && a0.folded && a0.path !== '' && !a0.treeShown && a0.pathH >= T.minTouchPx && a0.btnH >= T.minTouchPx
+        && u === 'ok' && !a1.folded && a1.treeShown && a1.floats && a1.props === a0.props && k === 'ok' && a2.folded && !a2.treeShown && a2.path.includes('›') && a2.path !== a0.path,
+      `pick ${picked}: folded ${a0.folded}, path '${a0.path}' (${a0.pathH} px), Layers button ${a0.btnH} px; Layers tap ${u}: folded ${a1.folded}, tree shown ${a1.treeShown}, floats ${a1.floats}, `
+        + `Properties top ${a0.props} -> ${a1.props}; row tap ${k}: folded ${a2.folded}, path '${a2.path}'`);
+  } finally {
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    await send('Emulation.setDeviceMetricsOverride', { ...T.desktop, deviceScaleFactor: 1, mobile: false });
+  }
 }

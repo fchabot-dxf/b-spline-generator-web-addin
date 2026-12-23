@@ -1,0 +1,229 @@
+{
+ "out": {
+  "desktop": [
+   {
+    "label": "row tap (Vector -> Pixel)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer row tap (Pixel -> its paint layer)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (Pixel layers fold)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "fold title (the first panel head)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "tool arm (Pen)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   }
+  ],
+  "phone": [
+   {
+    "label": "row tap (Vector -> Pixel)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer row tap (Pixel -> its paint layer)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (Pixel layers fold)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "fold title (the first panel head)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "phone: unfold the list",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "tool arm (Pen)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    }
+   }
+  ]
+ },
+ "pageErrors": []
+}

@@ -2196,15 +2196,24 @@
                its buttons stay for ids). The list sizes to its content and scrolls on its own past its declared row count
                (EDITOR_STACK_LAYOUTS); the settings below (#editorDrawerBody) scroll separately. Phone: the list folds to the
                selected row. -->
+          <!-- THE EDITOR TREE (owner 2026-12-23; main/layer-stack.js EDITOR_TREE): a "Layers" box, feature > layer, two levels
+               (no shape rows). Phone: the tree folds to ONE path row "Feature › Layer" (#editorLayerStackPath) with a Layers
+               button; unfolded, #editorLayerStackTree FLOATS over the panels (they stay put). The PROPERTIES of the selected
+               row (#editorLayerProps: Name, its toggles, Lock / Delete -- the old row ⋯ menu) sit OUTSIDE the list, so a list
+               refresh never wipes them; the selected row's panels follow below (EDITOR_PANEL_SCOPES). -->
           <div id="editorLayerStack" class="ed-stack">
-            <div class="ed-stack-head">
-              <span class="ed-stack-title">Features</span>
-              <span id="editorLayerStackCount" class="layer-stack-count"></span>
-              <div id="editorLayerStackAddGrid" class="layer-stack-add-grid"></div>
-              <button type="button" id="editorLayerStackFold" class="ed-stack-fold" title="Fold the list to the selected feature" aria-label="Fold the feature list">▴</button>
+            <div id="editorLayerStackPath" class="ed-stack-path"></div>
+            <div id="editorLayerStackTree" class="ed-stack-tree">
+              <div class="ed-stack-head">
+                <span id="editorLayerStackTitle" class="ed-stack-title">Layers</span>
+                <span id="editorLayerStackCount" class="layer-stack-count"></span>
+                <div id="editorLayerStackAddGrid" class="layer-stack-add-grid"></div>
+                <button type="button" id="editorLayerStackFold" class="ed-stack-fold" title="Fold the layers to the selected one" aria-label="Fold the layers">▴</button>
+              </div>
+              <div id="editorLayerStackList" class="layer-stack ed-stack-list" role="list"></div>
             </div>
-            <div id="editorLayerStackList" class="layer-stack ed-stack-list" role="list"></div>
           </div>
+          <div id="editorLayerProps" class="ed-props" aria-label="Properties of the selected layer"></div>
           <div id="editorDrawerBody" class="editor-drawer-body">
         <!-- Lattice Pattern Panel (SE7b) — lives inside the modal, above
              Layers, so it sits next to the canvas it acts on. Shown only
@@ -3474,12 +3483,8 @@
                  ranges unchanged; main/stamp/* binds them, every read / write through core/stamp/target.js stampTarget).
                  data-job-lock="stamp-panel": a job-timeline-locked layer keeps them read-only (main/job-timeline-lock.js
                  syncStampTabLock). The Transform is the whole layer's (data-stamp-scope="layer"). -->
-            <!-- Fred 2026-11-30 (a Vector's inner layers, "the SAME way Pixel has paint layers"): the Draw tree's Layers branch
-                 (main/draw-tree.js) holds '+ Layer' where the Pixel tree holds '+ Paint layer' (main/layer-stack.js
-                 addVectorLayer); the layers themselves are rows of the stack above -->
-            <div id="drawLayerActions" class="photo-layer-buttons">
-              <button type="button" id="drawLayerAdd" class="cad-btn cad-btn-secondary" title="An empty layer above the selected one">＋ Layer</button>
-            </div>
+            <!-- (the Draw tree's Layers branch and its '+ Layer', #drawLayerActions, retired with the editor tree, owner 2026-12-23:
+                 a Vector's layers are the tree's rows, its '+ Layer' the Properties' -- main/layer-stack.js PROPS_EXTRA) -->
             <div id="drawStampBody">
             <div id="stampLayerSettings" data-job-lock="stamp-panel">
           <div class="cad-status-text" style="font-size:11px; opacity:0.7; margin-bottom:12px;">For the selected layer.</div>

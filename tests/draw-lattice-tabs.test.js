@@ -52,13 +52,15 @@ describe('the tabs in the page', () => {
     expect(document.getElementById('editorLayersPanel').style.display).toBe('none');
   });
 
-  // phase 4: the Draw drawer is a collapse tree (main/draw-tree.js) -- its tab shows no strip; the Lattice tab keeps its own
-  it('each art tab\'s strip shows its own Art tabs only (Draw none: its drawer is a tree)', () => {
+  // phase 4: the Draw drawer is a collapse tree (main/draw-tree.js) -- its tab shows no strip; owner 2026-12-23 (the editor
+  // TREE: its selection picks the panels): the Lattice tab shows none either -- its tool row holds both of its tools
+  it('no art tab shows a strip (Draw: its drawer is a tree; Lattice: its tool row holds Lattice + Shape Lattice)', () => {
     const shown = () => ART_TABS.filter((t) => document.getElementById(`artTab_${t.id}`).style.display !== 'none').map((t) => t.id);
     expect(shown()).toEqual([]);
     setEditorTab('lattice');
-    expect(shown()).toEqual(['lattice', 'shape']);
+    expect(shown()).toEqual([]);
     expect(activeArtTab()).toBe('lattice'); // the Lattice tab's declared default
+    for (const id of ['toolLattice', 'toolShapeLattice']) expect(document.getElementById(id).style.display, id).toBe('');
   });
 
   it('the alias: artTab_lattice picked from Draw switches to the Lattice tab, then shows its tools', () => {

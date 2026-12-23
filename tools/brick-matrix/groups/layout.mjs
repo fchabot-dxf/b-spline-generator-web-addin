@@ -520,11 +520,16 @@ async function runFoldedSwipe() {
       await js(`(() => { try { sessionStorage.removeItem('bspline.editor.drawerHeightPx'); } catch (_) {} return 1; })()`);
       await send('Page.reload', {}); await waitApp(); await openBrickTab();
       const picked = await go(F.row, 900);
-      if (!(await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`))) await click('editorLayerStackFold', 700);
+      // the editor tree (owner 2026-12-23): a pick folds the phone's tree to its one 'Feature › Layer' path row; the path
+      // row's Layers button toggles it. The Vector's settings to scroll (its Stamp) are its LAYER's: that row picked
+      // (EDITOR_PANEL_SCOPES) -- unfold, tap its layer row (which folds the tree again)
+      if (await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`)) await click('editorLayerStackPathToggle', 700);
+      await js(`(async () => { const c = document.querySelector('#editorLayerStackList > .is-selected[data-stack-type="draw"]'); const b = c && c.querySelector('.ed-stack-sub [data-ed-select]'); if (b) b.click(); await new Promise((r) => setTimeout(r, 900)); return 1; })()`);
+      if (!(await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`))) await click('editorLayerStackPathToggle', 700);
       // the settings' folds opened, as a finger does: something to scroll
       await js(`(async () => { const root = document.getElementById(${JSON.stringify(F.panel)}); for (let p = 0; p < 2; p++) for (const h of root.querySelectorAll('.drawer-branch:not(.open) > .drawer-branch-head, .panel:not(.panel-sub) > .panel-header.collapsed')) if (h.getClientRects().length) { h.click(); await new Promise((r) => setTimeout(r, 120)); } await new Promise((r) => setTimeout(r, 500)); return 1; })()`);
       const at = await jsJSON(`JSON.stringify((() => { const s = document.getElementById(${JSON.stringify(F.stack)}), t = document.getElementById(${JSON.stringify(F.tools)});
-        const row = s && [...s.querySelectorAll('#editorLayerStackList > [data-stack-key]')].find((c) => c.getClientRects().length); const r = row ? row.getBoundingClientRect() : null, tr = t ? t.getBoundingClientRect() : null;
+        const row = document.getElementById('editorLayerStackPathText'); const r = row && row.getClientRects().length ? row.getBoundingClientRect() : null, tr = t ? t.getBoundingClientRect() : null;
         return { folded: !!s && s.classList.contains('is-folded'), x: Math.round(innerWidth / 2) + 30, row: r ? Math.round(r.top + Math.min(20, r.height / 2)) : null, tools: tr ? Math.round(tr.top + tr.height / 2) : null }; })())`);
       const onRow = at.row != null ? await swipeMoves(at.x, at.row, F.swipePx) : [];
       const onTools = at.tools != null ? await swipeMoves(at.x, at.tools, F.swipePx) : [];

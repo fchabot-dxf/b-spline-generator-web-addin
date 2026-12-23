@@ -55,15 +55,14 @@ function _layoutToolRow(top) {
   divider.style.display = '';
   row.style.display = 'flex';
 }
-/** The strip shows the active top tab's own Art tabs only. */
+/** The strip is never shown. Phase 4 hid it on the Draw tab (its collapse tree replaced it); the editor TREE (owner
+ *  2026-12-23) hides it on the Lattice tab too: the tree's selection is what picks the panels (main/layer-stack.js
+ *  EDITOR_PANEL_SCOPES), the tool row holds every tool -- this second tab level only carries a pick out. Its buttons stay in
+ *  the page (the brick matrix and the shortcuts still reach them). */
 function _showStripFor(top) {
   const def = EDITOR_TABS.find((t) => t.id === top) || {};
-  const own = def.artTabs;
-  if (!own) return;
-  // phase 4: a tab whose drawer is a collapse tree (EDITOR_TABS `drawerTree`) shows no strip -- the tree replaced it
-  // (its buttons stay in the page: the brick matrix and the shortcuts still reach them)
-  if (def.drawerTree) { for (const t of ART_TABS) { const b = document.getElementById(`artTab_${t.id}`); if (b) b.style.display = 'none'; } return; }
-  for (const t of ART_TABS) { const b = document.getElementById(`artTab_${t.id}`); if (b) b.style.display = own.includes(t.id) ? '' : 'none'; }
+  if (!def.artTabs) return;
+  for (const t of ART_TABS) { const b = document.getElementById(`artTab_${t.id}`); if (b) b.style.display = 'none'; }
 }
 
 let _tab = ART_DEFAULT_TAB;
