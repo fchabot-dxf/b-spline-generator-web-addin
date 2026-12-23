@@ -538,3 +538,22 @@ describe('the preview draws OUR window (esp32-lab 8b0127b window: { shape, parts
     } finally { document.body.classList.remove('fusion-mode'); }
   });
 });
+
+describe('the PC popover stays open while a mode is picked in it, linked (esp32-lab c4be9f7: only a real resize closes it)', () => {
+  it('linked, the popover open: a mode tile, then the synthetic resize the app sends when a mode hides a panel (esp-panel-hide.js, for the 3D view) -- the same popover stays open, on the new mode; Esc still closes it', async () => {
+    const { s } = await start();
+    headTap();
+    await until(() => s.status.state === 'linked');
+    if (!menu()) headBtn().click();
+    const open = menu();
+    expect(open.classList.contains('esp-menu-sheet')).toBe(false); // the PC popover (jsdom: 1024 px wide)
+    const pick = ESP_MODES.find((m) => m.offSite.includes('panels')); // hides the sidebar (ESP_HIDE_HOW.sidebar: resize)
+    [...open.querySelectorAll('.esp-settings-tile')][ESP_MODES.indexOf(pick)].click();
+    window.dispatchEvent(new window.Event('resize')); // the window's size unchanged, as esp-panel-hide.js sends it
+    await tick(20);
+    expect(menu(), 'the popover closed on the synthetic resize').toBe(open);
+    expect([...menu().querySelectorAll('.esp-settings-tile')].findIndex((t) => t.classList.contains('on'))).toBe(ESP_MODES.indexOf(pick));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(menu()).toBeNull();
+  });
+});

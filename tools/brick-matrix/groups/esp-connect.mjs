@@ -51,6 +51,7 @@ export const ESP_CONNECT = {
   introducedBy: 'esp-connect-btn',
   swap: { alternate: 'canvas', introducedBy: 'esp-mode-swap' }, // the alternate the swap rows pick; the build that added the button
   menu: { sheetBelowPx: 600, tapMode: 'remote', introducedBy: 'esp-board-menu', // the client's sheet breakpoint (espPanel.js openMenu); the tile the in-step row taps (Remote: nothing leaves the app)
+    hideMode: 'fusionCompact', // the tile the popover row taps: it hides the sidebar, so the app sends its synthetic resize
     customBox: 'Panels: on the board', // the box the Custom row ticks (the Layers mode has Panels off the board: ticked, the set is Custom)
     rows: Object.freeze(['BOOT, short press', 'PWR, short press', 'Swap with']) }, // the menu's select rows in their order (esp32-lab 2aea87d: Swap with last)
 };
@@ -239,6 +240,21 @@ async function checkMenu(sz, row) {
   row(`in step with Settings' tab: a real tap on the menu's ${M.tapMode} tile moves the mode and the tab; the tab's ${was} tile moves the open menu back`,
     t1 === 'ok' && was !== M.tapMode && a1.open && a1.mode === M.tapMode && a1.tabMode === M.tapMode && a1.menuMode === M.tapMode && a2.open && a2.mode === was && a2.menuMode === was && a2.tabMode === was,
     `tap ${t1}; ${was} -> menu ${a1.menuMode} / in force ${a1.mode} / tab ${a1.tabMode} -> back: menu ${a2.menuMode} / in force ${a2.mode} / tab ${a2.tabMode}`);
+  // the popover stays open while a mode is picked (esp32-lab c4be9f7): a real tap on a mode that hides the sidebar, which
+  // sends the app's synthetic resize (esp-panel-hide.js, for the 3D view); before it the popover closed on any resize
+  if (sz.width >= M.sheetBelowPx) {
+    await js(`(() => { window.__mxResizes = 0; window.addEventListener('resize', () => { window.__mxResizes++; }); return 1; })()`);
+    const before = await js(`(() => { const m = document.querySelector('.esp-menu'); if (m) m.dataset.mxOpen = '1'; return !!m; })()`);
+    const t5 = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${(await idxOf(M.hideMode)) + 1})`);
+    await sleep(700);
+    const h = await jsJSON(MENU);
+    const same = await js(`document.querySelector('.esp-menu')?.dataset.mxOpen === '1'`);
+    const resizes = await js('window.__mxResizes');
+    row(`the popover, linked: a real tap on the ${M.hideMode} tile (it hides the sidebar: the app sends a resize) leaves the SAME popover open, on ${M.hideMode} (esp32-lab c4be9f7)`,
+      before && t5 === 'ok' && resizes > 0 && h.open && same && h.menuMode === M.hideMode && h.mode === M.hideMode,
+      `tap ${t5}; resize events ${resizes}; open ${h.open} (the same one ${same}); menu ${h.menuMode} / in force ${h.mode} / tab ${h.tabMode}`);
+    await backToWas();
+  }
   // Custom: a real tap opens "Choose page by page", a real tap on a box makes the set Custom (the fold stays open)
   const t3 = await tapAt('.esp-menu details.esp-settings-fold > summary');
   await sleep(200);
