@@ -69,13 +69,15 @@ export const espWindow = (layout) => { const L = ESP_SITE_REGIONS[layout];
  *  switch id = its page) its "also on the site" box writes (off = every one of them on); `pages`: the hide pages it puts on
  *  the board while it is there; `tab`: the board tab's title (16 characters at most, SPEC); `glyph`: its picture on the
  *  board in a layout picture (core/icons.js UI_ICONS, Lucide); `region`: where it sits in the app's window
- *  (ESP_SITE_REGIONS, per layout). */
+ *  (ESP_SITE_REGIONS, per layout), or null: nowhere in the main window, so the picture draws no site for it (Layers: the
+ *  list it hides is the 2D editor's, and the picture is the main window; owner 2026-12-23 "Is that really layers" -- the
+ *  sidebar's Features cards are Panels, not the list). */
 export const ESP_CONTENT_TYPES = Object.freeze([
   Object.freeze({ id: 'panels', glyph: 'esp-panels', region: 'sidebar', label: 'Panels', tab: 'Panels', title: 'Every panel (the sidebar\'s sections, the 2D editor\'s settings), browsed on the board through its menu',
     hide: Object.freeze(['sidebar']), pages: Object.freeze(['sidebar']) }),
   Object.freeze({ id: 'tools', glyph: 'esp-tools', region: 'top', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s top bar: its tools and the tool\'s settings row (stroke width, size, colour...), while the editor is open',
     hide: Object.freeze(['tools', 'options']), pages: Object.freeze(['tools', 'options']) }),
-  Object.freeze({ id: 'layers', glyph: 'esp-layers', region: 'sidebar', label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap opens the 2D editor on it, selected',
+  Object.freeze({ id: 'layers', glyph: 'esp-layers', region: null, label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap opens the 2D editor on it, selected',
     hide: Object.freeze(['layers']), pages: Object.freeze(['layers']) }),
   Object.freeze({ id: 'view3d', glyph: 'esp-view3d', region: 'view', label: '3D view', tab: '3D view', title: 'The 3D preview\'s picture',
     hide: Object.freeze(['view3d']), pages: Object.freeze(['view3d']) }),
@@ -166,12 +168,12 @@ export function siteSwitches(board, site) {
 export const ESP_TAB_KEYS = Object.freeze({ 1: 'swap', 2: 'none' });
 /** DECLARED: how a region's types share it in the picture (owner 2026-12-23, the Canvas mode's picture showed the canvas as a
  *  third of the view: "Right i thought so"). 'turns': they take turns in the same place, each gets the whole region (the
- *  3D view and the 2D canvas both fill the view); 'stack': one under the other in table order (the sidebar: its panels,
- *  the Features list under them); 'side': side by side in table order (the header: the editor's tools, the buttons). */
+ *  3D view and the 2D canvas both fill the view); 'stack': one under the other in table order (the sidebar); 'side': side by side in table order (the header: the editor's tools, the buttons). */
 export const ESP_REGION_SHARE = Object.freeze({ top: 'side', sidebar: 'stack', view: 'turns' });
 /** A type's rectangle in the app's window (the tab's `site`, layoutPicture regions): its region of ESP_SITE_REGIONS in
  *  `layout`, shared among the region's types as ESP_REGION_SHARE says (one rectangle per type: the tab dashes a type's own). */
 export function typeSite(type, layout = 'pc') {
+  if (!type.region) return null; // no site in the main window: the client draws none (it skips a type without one)
   const r = ESP_SITE_REGIONS[layout][type.region], same = ESP_CONTENT_TYPES.filter((t) => t.region === type.region);
   const i = same.indexOf(type), fill = r.fill ? { fill: r.fill } : {}, share = ESP_REGION_SHARE[type.region];
   if (share === 'turns') return { x: r.x, y: r.y, w: r.w, h: r.h, ...fill };
