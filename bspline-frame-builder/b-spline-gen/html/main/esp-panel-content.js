@@ -182,8 +182,6 @@ export function typeSite(type, layout = 'pc') {
   const w = r.w / same.length;
   return { x: r.x + i * w, y: r.y, w, h: r.h, ...fill };
 }
-/** The tab's `types`: each content type with its glyph's SVG (core/icons.js, Lucide) and its site in the layout `layout()`
- *  gives (read on each draw: the client reads a type's site whenever it draws, and its types only once). */
 /** In a region whose types take turns (ESP_REGION_SHARE 'turns': one box for all), the ONE type that draws there now: the
  *  first of them on the board (`board`: the set the tab draws), else the first in table order -- one box, one icon
  *  (esp32-lab de19612 draws a type's icon in its box; two identical boxes would stack darker). Other regions: every type. */
@@ -192,8 +190,11 @@ export const drawsSite = (type, board = []) => {
   const same = ESP_CONTENT_TYPES.filter((t) => t.region === type.region);
   return (same.find((t) => board.includes(t.id)) ?? same[0]) === type;
 };
-export const tabTypes = (layout = () => 'pc', board = () => []) => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, kind: t.kind, label: t.label,
-  get site() { return drawsSite(t, board() ?? []) ? typeSite(t, layout()) : null; } }));
+/** The tab's `types`: each content type with its shared `kind` (the client's PANEL_TYPES gives the icon) and its `site`
+ *  as a function the client calls on every draw with the set it draws (esp32-lab 9e2e8a0: site({ board, offSite })): its
+ *  box in the layout `layout()` gives, or null (no box: drawsSite). */
+export const tabTypes = (layout = () => 'pc') => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, kind: t.kind, label: t.label,
+  site: ({ board = [] } = {}) => (drawsSite(t, board) ? typeSite(t, layout()) : null) }));
 /** Boxes ({ board, site }) as the tab holds them: the types on the board, those of them off the app (site false), and
  *  those only partly off ('mixed': Advanced set a type's switches apart -- the tab's half-ticked box, esp32-lab d22252d). */
 export const tabBoxes = (content) => {
