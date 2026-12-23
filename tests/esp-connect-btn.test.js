@@ -397,6 +397,7 @@ describe('the Board menu (esp32-lab 4ec9221): the header button opens the link a
     expect(menu()?.getAttribute('role')).toBe('dialog');
     expect(headBtn().getAttribute('aria-expanded')).toBe('true');
     expect(menuActs()).toEqual(['Connect']);                               // the state's action first
+    expect(document.activeElement).toBe(menu());                           // the dialog has the focus, not its first button (esp32-lab c88a037: Enter disconnected)
     expect(mTiles().map((t) => t.querySelector('.esp-settings-name').textContent)).toEqual(ESP_MODES.map((m) => m.label));
     expect(mMode()).toBe(s.tabState.mode);                                 // the mode in force, as the tab shows it
     expect(mMode()).toBe(modeNow());
