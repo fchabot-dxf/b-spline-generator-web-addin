@@ -32,28 +32,29 @@ export const ESP_PANEL_BOARD_KEY = 'bspline.espPanel.board';
  *    fusion the Fusion palette, 1000 x 850 + body.fusion-mode (b-spline-gen.py palettes.add, docked right: a wide
  *           window, the sidebar left of the view): header h 4.2; sidebar w 26; view x 27 w 73 (both y 4.2 to 100)
  *    phone  390 x 844 (the sidebar under the view): header h 6.3; view y 6.3 h 28.1; sidebar y 35.8 to 100
- *  The header row is DRAWN 9 high in every layout (measured 4.2 to 6.3: about 1 px in the 192 px picture, too thin for
- *  its two types, Tools and Actions, to read), the rows under it starting at 9. The 2D editor is no region: it opens as a
+ *  The header row is DRAWN 14 high in every layout (measured 4.2 to 6.3: too thin for its two types' icons, Tools and
+ *  Actions, to read; 9 until esp32-lab de19612 drew a type's icon in its box, which shows none in a box too thin), the rows
+ *  under it starting at 14 (the phone's view keeps its measured bottom, 34.4). The 2D editor is no region: it opens as a
  *  modal over the whole window (#svgEditorModal, 0 0 100 100 at every size), so its types (Tools, Layers, Canvas) keep
  *  the region of the frame they stand for. Literals, not read live from the DOM: the picture shows the app's own layout,
  *  not the moment's (a dragged resizer, a closed sidebar, the editor open), and a test page has no layout. */
 export const ESP_SITE_REGIONS = Object.freeze({
   pc: Object.freeze({
     shape: 'wide',
-    top: Object.freeze({ x: 0, y: 0, w: 100, h: 9 }),
-    sidebar: Object.freeze({ x: 0, y: 9, w: 20.3, h: 91 }),
-    view: Object.freeze({ x: 21.1, y: 9, w: 78.9, h: 91, fill: '#cfe6f5' }),
+    top: Object.freeze({ x: 0, y: 0, w: 100, h: 14 }),
+    sidebar: Object.freeze({ x: 0, y: 14, w: 20.3, h: 86 }),
+    view: Object.freeze({ x: 21.1, y: 14, w: 78.9, h: 86, fill: '#cfe6f5' }),
   }),
   fusion: Object.freeze({
     shape: 'wide',
-    top: Object.freeze({ x: 0, y: 0, w: 100, h: 9 }),
-    sidebar: Object.freeze({ x: 0, y: 9, w: 26, h: 91 }),
-    view: Object.freeze({ x: 27, y: 9, w: 73, h: 91, fill: '#cfe6f5' }),
+    top: Object.freeze({ x: 0, y: 0, w: 100, h: 14 }),
+    sidebar: Object.freeze({ x: 0, y: 14, w: 26, h: 86 }),
+    view: Object.freeze({ x: 27, y: 14, w: 73, h: 86, fill: '#cfe6f5' }),
   }),
   phone: Object.freeze({
     shape: 'phone',
-    top: Object.freeze({ x: 0, y: 0, w: 100, h: 9 }),
-    view: Object.freeze({ x: 0, y: 9, w: 100, h: 25.4, fill: '#cfe6f5' }),
+    top: Object.freeze({ x: 0, y: 0, w: 100, h: 14 }),
+    view: Object.freeze({ x: 0, y: 14, w: 100, h: 20.4, fill: '#cfe6f5' }),
     sidebar: Object.freeze({ x: 0, y: 35.8, w: 100, h: 64.2 }),
   }),
 });
@@ -183,7 +184,16 @@ export function typeSite(type, layout = 'pc') {
 }
 /** The tab's `types`: each content type with its glyph's SVG (core/icons.js, Lucide) and its site in the layout `layout()`
  *  gives (read on each draw: the client reads a type's site whenever it draws, and its types only once). */
-export const tabTypes = (layout = () => 'pc') => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, label: t.label, glyph: uiIconSvg(t.glyph) || '', get site() { return typeSite(t, layout()); } }));
+/** In a region whose types take turns (ESP_REGION_SHARE 'turns': one box for all), the ONE type that draws there now: the
+ *  first of them on the board (`board`: the set the tab draws), else the first in table order -- one box, one icon
+ *  (esp32-lab de19612 draws a type's icon in its box; two identical boxes would stack darker). Other regions: every type. */
+export const drawsSite = (type, board = []) => {
+  if (ESP_REGION_SHARE[type.region] !== 'turns') return true;
+  const same = ESP_CONTENT_TYPES.filter((t) => t.region === type.region);
+  return (same.find((t) => board.includes(t.id)) ?? same[0]) === type;
+};
+export const tabTypes = (layout = () => 'pc', board = () => []) => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, label: t.label, glyph: uiIconSvg(t.glyph) || '',
+  get site() { return drawsSite(t, board() ?? []) ? typeSite(t, layout()) : null; } }));
 /** Boxes ({ board, site }) as the tab holds them: the types on the board, those of them off the app (site false), and
  *  those only partly off ('mixed': Advanced set a type's switches apart -- the tab's half-ticked box, esp32-lab d22252d). */
 export const tabBoxes = (content) => {

@@ -1157,7 +1157,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     tabHost = host;
     if (typeof link.boardSettings !== 'function') return null;
     mounting = true;
-    try { tab = link.boardSettings(host, { types: tabTypes(layoutNow), window: () => espWindow(layoutNow()), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
+    try { tab = link.boardSettings(host, { types: tabTypes(layoutNow, () => tab?.state?.board), window: () => espWindow(layoutNow()), modes: ESP_MODES, default: ESP_DEFAULT_MODE, keys: ESP_TAB_KEYS, snapshot: setNow, connect: ESP_PANEL_CONNECT, onChange: onTab }); }
     finally { mounting = false; }
     if (!tab) return null;
     tellTab();
