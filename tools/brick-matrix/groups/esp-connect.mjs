@@ -18,9 +18,9 @@
 //   project name still readable (it yields room, ends in "..."),
 //   nothing past the screen, the connect button on screen and hit-testable, >= 28 px tall on a touch screen, and the
 //   Settings control showing the same link state. A header screenshot per size x state: espcb_<size>_<state>.png.
-//   Linked, an ALTERNATE set (the shared ESP tab's "Swap with"; main/esp-panel.js ESP_HEADER_SWAP, owner 2026-12-21): the swap button shows -- in the
-//   icon-only connect button's place on a portrait phone and in the Fusion palette (`takesConnect`), beside the connect
-//   button elsewhere -- the header still one row, no button squeezed, the name readable, the swap on screen, hit-testable,
+//   Linked, an ALTERNATE set (the shared ESP tab's "Swap with"; main/esp-panel.js ESP_HEADER_SWAP, owner 2026-12-21): the swap button shows
+//   beside the connect button on a wide header; on a portrait phone and in the Fusion palette (owner 2026-12-23 B, `iconOnlyHides`) there is
+//   none, the Board button stays and the Board menu's own Swap button (esp32-lab e990493) swaps -- the header still one row, no button squeezed, the name readable, the swap on screen, hit-testable,
 //   >= 28 px on a touch screen; a real tap swaps (the mode flips), a second one swaps back; None hides it again.
 //   THE BOARD MENU itself (esp32-lab 4ec9221, its 2aea87d look; main/esp-panel.js ESP_HEADER_CONNECT.more), opened with a real
 //   tap -- a popover at 600 px and wider, a bottom sheet below, in the browser's top layer, inside the screen at every size:
@@ -314,9 +314,32 @@ async function checkSwap(sz, a, row) {
   const moved = Object.keys(a.btns).filter((id) => !sameSize(h.btns[id], a.btns[id], E.tolPx));
   const nameOk = !a.name || (h.name && h.name.w >= Math.min(a.name.w, E.minNamePx));
   const w = h.swap || {};
+  if (iconOnly) {
+    // owner 2026-12-23 B: no header swap where the connect button is icon-only; the Board button stays, the swap is the menu's
+    const c = h.conn || {};
+    row('linked + an alternate (icon-only header): NO swap button, the Board button stays, nothing squeezed, the name readable',
+      !h.swap && !!h.conn && c.onScreen && c.hit && same(h.nav, a.nav, E.tolPx) && !moved.length && nameOk && h.pageW <= h.innerW,
+      `swap ${h.swap ? rect(w.rect) : 'none'}; Board ${h.conn ? rect(c.rect) : 'none'} on screen ${c.onScreen}, hit ${c.hit}; header ${rect(h.nav)} vs ${rect(a.nav)}; squeezed: ${moved.join(', ') || 'none'}; `
+      + `name ${rect(h.name)} (was ${rect(a.name)}); page ${h.pageW}/${h.innerW}`);
+    const SW = '.esp-menu .esp-settings-swap';
+    const swapState = () => jsJSON(`(async () => JSON.stringify(await (async () => { const b = document.querySelector(${JSON.stringify(SW)}); const s = ${SESSION};
+      return { open: !!document.querySelector('.esp-menu'), label: b ? b.textContent : null, h: b ? Math.round(b.getBoundingClientRect().height) : 0, mode: s && s.tabState ? s.tabState.mode : null }; })()))()`);
+    await openMenuByTap();
+    const s0 = await swapState();
+    const t1 = await tapAt(SW); await sleep(500);
+    const s1 = await swapState();
+    await headerShot(`espcb_${sz.tag}_d3_menu_swap`, h.nav);
+    const t2 = await tapAt(SW); await sleep(500);
+    const s2 = await swapState();
+    await pressEsc(); await sleep(300);
+    const big = !sz.mobile || s0.h >= E.minTouchPx - 0.5;
+    row(`the Board menu's Swap button (esp32-lab e990493): a real tap = the ${W.alternate} mode, the menu stays open, "Swap back"; a second tap: back`,
+      t1 === 'ok' && t2 === 'ok' && /^Swap to /.test(s0.label || '') && big && s1.mode === W.alternate && s1.open && s1.label === 'Swap back' && s2.mode === modeWas,
+      `taps ${t1}/${t2}; "${s0.label}" ${s0.h} px -> ${s1.mode} open ${s1.open} "${s1.label}" -> ${s2.mode} (was ${modeWas})`);
+  } else {
   const tall = !sz.mobile || (w.rect && w.rect.h >= E.minTouchPx - 0.5);
-  row(`linked + an alternate: the swap button ${iconOnly ? 'in the icon-only connect button\'s place' : 'beside the connect button'}, nothing squeezed, the name readable`,
-    !!h.swap && w.onScreen && w.hit && tall && w.connectShown === !iconOnly && same(h.nav, a.nav, E.tolPx) && !moved.length && nameOk && h.pageW <= h.innerW,
+  row('linked + an alternate: the swap button beside the connect button, nothing squeezed, the name readable',
+    !!h.swap && w.onScreen && w.hit && tall && w.connectShown && same(h.nav, a.nav, E.tolPx) && !moved.length && nameOk && h.pageW <= h.innerW,
     `swap ${rect(w.rect)} on screen ${w.onScreen}, hit ${w.hit}; connect shown ${w.connectShown}; header ${rect(h.nav)} vs ${rect(a.nav)}; squeezed: ${moved.join(', ') || 'none'}; `
     + `name ${rect(h.name)} (was ${rect(a.name)}); page ${h.pageW}/${h.innerW}`);
   const tapSwap = async () => {
@@ -332,6 +355,7 @@ async function checkSwap(sz, a, row) {
   await headerShot(`espcb_${sz.tag}_d3_after_swap`, after.nav);
   const m2 = await tapSwap();
   row(`a tap on the swap button: the ${W.alternate} mode; a second tap: back`, m1 === W.alternate && m2 === modeWas && !!after.swap, `modes ${modeWas} -> ${m1} -> ${m2}; still shown ${!!after.swap}; link ${after.link}; Board ${!!after.conn}`);
+  }
   await js(pickAlternate(''));
   await sleep(300);
   const z = await jsJSON(HEADER);
