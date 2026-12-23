@@ -75,6 +75,13 @@
     outline: none;
 }
 
+/* Audit quick fix 2 (T7): `outline:none` above left a keyboard user with no sign of which tool has focus. :focus-visible
+   rings it for keyboard focus only -- a tap or click never shows it. */
+.tool-btn:focus-visible {
+    outline: 2px solid #1f6fd1;
+    outline-offset: 1px;
+}
+
 .tool-btn:hover {
     background: #eee;
     color: #333;
