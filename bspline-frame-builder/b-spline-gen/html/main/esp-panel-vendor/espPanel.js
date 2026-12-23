@@ -805,7 +805,7 @@ export function createPanelLink(opts) {
 :where(.esp-settings-tiles){display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
 :where(.esp-settings-seg){display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--esp-fill)}
 :where(.esp-settings-tile){font:inherit;font-size:.9em;color:inherit;background:transparent;border:0;border-radius:7px;padding:6px 8px;cursor:pointer;flex:1 1 0;min-width:0;text-align:center;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  white-space:normal;line-height:1.2;overflow-wrap:break-word}
 :where(.esp-settings-tile:hover){background:var(--esp-fill)}
 :where(.esp-settings-tile.on){background:var(--esp-menu-bg,Canvas);box-shadow:0 1px 2px rgba(0,0,0,.25);font-weight:600}
 :where(.esp-settings-pic){display:inline-flex}
