@@ -126,10 +126,11 @@ export const TOUCH_TARGETS = {
 // Measured (tools/repro/phone_stack_scroll.mjs): a swipe on the folded row moved no scroller -- the stack sat beside the drawer
 // body's scroller, the folded list was no scroller. One row per viewport: the Vector row picked (folded), its settings' folds
 // opened (something to scroll), a REAL touch swipe up from the folded row's middle: a scroller moves; then the control, the
-// same swipe over the tool grid.
+// same swipe over the settings below it (the tool grid was the control until the tools moved to the top bar, 2026-12-23:
+// a swipe there scrolls no sheet, by design).
 export const FOLDED_SWIPE = {
   viewports: [{ name: 'phone 390x844', width: 390, height: 844 }, { name: 'phone 412x765', width: 412, height: 765 }],
-  row: 'row:draw', panel: 'editorLayersPanel', stack: 'editorLayerStack', tools: 'editorToolbarArtwork', swipePx: 200, minMovePx: 40,
+  row: 'row:draw', panel: 'editorLayersPanel', stack: 'editorLayerStack', control: 'editorLayersPanel', swipePx: 200, minMovePx: 40,
 };
 
 // ---- the page never pinch-zooms; only the drawing does (Fred 2026-10-08, "stop page zoom"; seat D). MEASURED on
@@ -528,14 +529,14 @@ async function runFoldedSwipe() {
       if (!(await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`))) await click('editorLayerStackPathToggle', 700);
       // the settings' folds opened, as a finger does: something to scroll
       await js(`(async () => { const root = document.getElementById(${JSON.stringify(F.panel)}); for (let p = 0; p < 2; p++) for (const h of root.querySelectorAll('.drawer-branch:not(.open) > .drawer-branch-head, .panel:not(.panel-sub) > .panel-header.collapsed')) if (h.getClientRects().length) { h.click(); await new Promise((r) => setTimeout(r, 120)); } await new Promise((r) => setTimeout(r, 500)); return 1; })()`);
-      const at = await jsJSON(`JSON.stringify((() => { const s = document.getElementById(${JSON.stringify(F.stack)}), t = document.getElementById(${JSON.stringify(F.tools)});
+      const at = await jsJSON(`JSON.stringify((() => { const s = document.getElementById(${JSON.stringify(F.stack)}), t = document.getElementById(${JSON.stringify(F.control)});
         const row = document.getElementById('editorLayerStackPathText'); const r = row && row.getClientRects().length ? row.getBoundingClientRect() : null, tr = t ? t.getBoundingClientRect() : null;
-        return { folded: !!s && s.classList.contains('is-folded'), x: Math.round(innerWidth / 2) + 30, row: r ? Math.round(r.top + Math.min(20, r.height / 2)) : null, tools: tr ? Math.round(tr.top + tr.height / 2) : null }; })())`);
+        return { folded: !!s && s.classList.contains('is-folded'), x: Math.round(innerWidth / 2) + 30, row: r ? Math.round(r.top + Math.min(20, r.height / 2)) : null, tools: tr ? Math.round(Math.min(tr.top + Math.min(80, tr.height / 2), innerHeight - 40)) : null }; })())`);
       const onRow = at.row != null ? await swipeMoves(at.x, at.row, F.swipePx) : [];
       const onTools = at.tools != null ? await swipeMoves(at.x, at.tools, F.swipePx) : [];
       const ok = picked === 'ok' && at.folded && onRow.some((m) => m.d >= F.minMovePx) && onTools.some((m) => m.d >= F.minMovePx);
-      checkRow('layout', `Folded feature list (${vp.name}, touch): a swipe on the folded row scrolls the sheet, as one over the tools does`, ok,
-        `${picked === 'ok' ? '' : `row pick: ${picked}; `}folded ${at.folded}; on the row: ${onRow.map((m) => `${m.el} +${m.d}`).join(', ') || 'nothing moved'}; on the tools: ${onTools.map((m) => `${m.el} +${m.d}`).join(', ') || 'nothing moved'}`);
+      checkRow('layout', `Folded feature list (${vp.name}, touch): a swipe on the folded row scrolls the sheet, as one over its settings does`, ok,
+        `${picked === 'ok' ? '' : `row pick: ${picked}; `}folded ${at.folded}; on the row: ${onRow.map((m) => `${m.el} +${m.d}`).join(', ') || 'nothing moved'}; on the settings: ${onTools.map((m) => `${m.el} +${m.d}`).join(', ') || 'nothing moved'}`);
       if (!ok) await shot(`FAIL_folded_swipe_${vp.width}x${vp.height}`);
     }
   } finally {

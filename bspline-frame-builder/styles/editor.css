@@ -2656,11 +2656,10 @@
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px), (max-width: 767px) and (pointer: fine), (max-width: 767px) and (pointer: none) {
     #editorToolbarTop { flex-direction: column !important; }
     #editorToolBarTools { height: 44px; max-width: none; width: 100%; padding: 0 4px; gap: 1px; border-right: none; border-bottom: 1px solid var(--cad-border-standard); }
-    #editorToolBarSettings { height: 48px; width: 100%; padding: 0 8px; gap: 8px; overflow-x: auto; overflow-y: hidden; }
+    /* (the context bar scrolls sideways inside itself, with its edge fades: #editorToolBarGroup[data-scroll-more]) */
+    #editorToolBarSettings { height: 48px; width: 100%; padding: 0 8px; gap: 8px; overflow: hidden; }
     #editorToolBarTools > .editor-tool-bar-host { gap: 1px !important; }
     #editorToolBarTools .tool-btn, #editorToolBarTools .ui-tab { width: 32px !important; min-width: 32px !important; height: 32px !important; }
     #editorToolBarTools .tool-divider { margin: 0 2px !important; }
     #editorShapeGeomGroup input { width: 48px; }
-    /* the settings line scrolls sideways when the selection's settings are wider than the phone (the group keeps its width) */
-    #editorToolBarSettings > #editorToolBarGroup { flex-shrink: 0 !important; }
 }
