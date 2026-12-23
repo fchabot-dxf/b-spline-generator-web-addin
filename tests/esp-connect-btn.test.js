@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_APP, ESP_HEADER_CONNECT } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { ESP_MODES, tabTypes, orderTypes } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { MOBILE_QUERY } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
 import { tile, modeNow, boardBox, tabSelect, tickBox, pick } from './esp-tab.js';
 import { bindEspPanelSwitch } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-switch.js';
 import { ESP_PANEL_ENABLED_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/esp-panel-enabled.js';
@@ -509,33 +510,59 @@ describe('the preview draws OUR window (esp32-lab 8b0127b window: { shape, parts
     return { shape, parts };
   };
   const both = () => { if (!menu()) headBtn().click(); const r = { tab: drawn($('espBoardSettings')), menu: drawn(menu()) }; headBtn().click(); return r; };
-  const media = (phone) => vi.stubGlobal('matchMedia', (q) => ({ matches: phone && /max-width:\s*600px/.test(q), addEventListener() {}, removeEventListener() {} }));
+  // the screen by its media query only (owner 2026-12-23: "Fusion is just a screen size"): `phone` = whether the app's own stacking
+  // query (MOBILE_QUERY, editor/breakpoints.js) matches; a flip fires the queries' 'change' listeners as a real window does
+  const screen = { phone: false, listeners: new Set() };
+  const media = (phone) => { screen.phone = phone; screen.listeners.clear();
+    vi.stubGlobal('matchMedia', (q) => ({ get matches() { return screen.phone && q === MOBILE_QUERY; },
+      addEventListener(_, fn) { screen.listeners.add(fn); }, removeEventListener(_, fn) { screen.listeners.delete(fn); } })); };
+  const flip = (phone) => { screen.phone = phone; for (const fn of [...screen.listeners]) fn(); };
   // the measured frames' columns (ESP_SITE_REGIONS): header, sidebar, view
   const PC = [{ x: 0, w: 100 }, { x: 0, w: 20.3 }, { x: 21.1, w: 78.9 }];
-  const FUSION = [{ x: 0, w: 100 }, { x: 0, w: 26 }, { x: 27, w: 73 }];
+  const PHONE = ['part', 'part', 'part'];
+  const PC_BOTH = { tab: { shape: 'wide', parts: PC }, menu: { shape: 'wide', parts: PC } };
+  const PHONE_BOTH = { tab: { shape: 'phone', parts: PHONE }, menu: { shape: 'phone', parts: PHONE } };
 
-  it('a browser: wide, our 1280 frame; a portrait phone (<= 600 px): phone; the Fusion palette (body.fusion-mode): wide with ITS frame (1000 x 850), also when its class lands after the start', async () => {
+  it('the layout is the screen\'s only: MOBILE_QUERY matches -> the phone frame, else our 1280 pc frame; the Fusion palette (body.fusion-mode) changes nothing, before the start or after it', async () => {
     try {
       media(false);
       await start();
-      expect(both()).toEqual({ tab: { shape: 'wide', parts: PC }, menu: { shape: 'wide', parts: PC } });
+      expect(both()).toEqual(PC_BOTH);
       stopEspPanel();
       media(true);
       await start();
-      expect(both()).toEqual({ tab: { shape: 'phone', parts: ['part', 'part', 'part'] }, menu: { shape: 'phone', parts: ['part', 'part', 'part'] } });
+      expect(both()).toEqual(PHONE_BOTH);
       stopEspPanel();
+      // the Fusion palette (a wide window, 1000 px): the pc frame, the same as a browser's; the class is not a layout
       media(false);
       document.body.classList.add('fusion-mode');
       await start();
-      expect(both()).toEqual({ tab: { shape: 'wide', parts: FUSION }, menu: { shape: 'wide', parts: FUSION } });
+      expect(both()).toEqual(PC_BOTH);
       stopEspPanel();
       document.body.classList.remove('fusion-mode');
       await start();
-      expect(drawn($('espBoardSettings')).parts).toEqual(PC);
-      document.body.classList.add('fusion-mode'); // main.js onFusionDetected, after the session started: the tab drawn again
-      await until(() => JSON.stringify(drawn($('espBoardSettings')).parts) === JSON.stringify(FUSION));
-      expect(both()).toEqual({ tab: { shape: 'wide', parts: FUSION }, menu: { shape: 'wide', parts: FUSION } });
+      expect(both()).toEqual(PC_BOTH);
+      document.body.classList.add('fusion-mode'); // main.js onFusionDetected, after the session started: the picture stays the pc one
+      await tick(60);
+      expect(both()).toEqual(PC_BOTH);
+      // a narrow Fusion palette (the app stacks): the phone frame, by the query, class or not
+      flip(true);
+      await until(() => drawn($('espBoardSettings')).shape === 'phone');
+      expect(both()).toEqual(PHONE_BOTH);
     } finally { document.body.classList.remove('fusion-mode'); }
+  });
+
+  it('the screen changing size after the start (the window narrows to the stacked layout and back): the tab and the open menu draw the new frame', async () => {
+    media(false);
+    await start();
+    expect(both()).toEqual(PC_BOTH);
+    headBtn().click(); // the menu stays open across the flips
+    flip(true);
+    await until(() => drawn($('espBoardSettings')).shape === 'phone' && drawn(menu()).shape === 'phone');
+    expect({ tab: drawn($('espBoardSettings')), menu: drawn(menu()) }).toEqual(PHONE_BOTH);
+    flip(false);
+    await until(() => drawn($('espBoardSettings')).shape === 'wide' && drawn(menu()).shape === 'wide');
+    expect({ tab: drawn($('espBoardSettings')), menu: drawn(menu()) }).toEqual(PC_BOTH);
   });
 });
 

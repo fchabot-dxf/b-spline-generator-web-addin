@@ -95,7 +95,7 @@ import { CANVAS_PAGE_ID, CANVAS_IMAGE_ID, CANVAS_ACTION, editorCanvasEl, svgPict
 import { MINE_PAGE_ID, MINE_TITLE, MINE_HEADER, MINE_HINT_ID, MINE_HINT, MINE_HAS, pinItems, pinsPresent, mineHintItem, controlKeyOf } from './esp-panel-pins.js';
 import { MENU_PAGE_ID, MENU_ACTION, menuTree, menuStart, sectionPlace, menuItems, menuHeader, menuListValue, menuStep, menuBack, MENU_DEEP, homeItems, runHome, homeValue, HOME_ACTION, actionIds, allActionIds } from './esp-panel-menu.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_DEFAULT_MODE, ESP_PANEL_BOARD_KEY, readBoardTypes, writeBoardTypes, orderTypes, sameTypes, contentState, siteSwitches, modeBoxes,
-  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate, windowLayout, espWindow } from './esp-panel-content.js';
+  ESP_TAB_KEYS, ESP_SWAP_SET, ESP_PANEL_ALT_KEY, tabTypes, tabBoxes, readAlternate, carryAlternate, windowLayout, espWindow, ESP_WINDOW_SIZES } from './esp-panel-content.js';
 import { uiIconEl } from '../core/icons.js';
 import { stackListRows, openStackRowInEditor, openStackKey } from './layer-stack.js';
 import { EDITOR_TABS } from './editor-tabs.js';
@@ -336,25 +336,28 @@ export function drawFitted(target, src, [w, h]) {
 
 let S = null;
 
-/** The screen as ESP_HEADER_CONNECT.iconOnly reads it: `phone()` its query, `fusion()` its body class; on(fn) calls fn
- *  when either changes (the Fusion palette's class lands after the page loads: main.js polls for Fusion, maybe after the
- *  session started). ONE reading for the header's icon-only button and the tab's window layout (windowLayout). */
+/** The screen: `phone()` ESP_HEADER_CONNECT.iconOnly's query, `fusion()` its body class (the header's icon-only button:
+ *  the Fusion header holds more buttons), `matches(query)` any ESP_WINDOW_SIZES query (the picture's layout: by width
+ *  only); on(fn) calls fn when any of them changes (the Fusion palette's class lands after the page loads: main.js polls
+ *  for Fusion, maybe after the session started). ONE reading for the header's button and the tab's window layout. */
 function watchScreen(doc, win) {
   const { query, bodyClass } = ESP_HEADER_CONNECT.iconOnly;
-  let mql = null;
-  try { mql = win?.matchMedia?.(query) ?? null; } catch (_) { mql = null; }
+  const queries = [...new Set([query, ...ESP_WINDOW_SIZES.map((z) => z.query).filter(Boolean)])];
+  const mqls = new Map(queries.map((q) => { try { return [q, win?.matchMedia?.(q) ?? null]; } catch (_) { return [q, null]; } }));
   const fns = new Set();
   const changed = () => { for (const fn of [...fns]) fn(); };
-  mql?.addEventListener?.('change', changed);
+  for (const m of mqls.values()) m?.addEventListener?.('change', changed);
   const Obs = win?.MutationObserver;
   const bodyObs = Obs && doc.body ? new Obs(changed) : null;
   bodyObs?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  const matches = (q) => !!mqls.get(q)?.matches;
   return {
-    phone: () => !!mql?.matches,
+    phone: () => matches(query),
     fusion: () => !!doc.body?.classList.contains(bodyClass),
+    matches,
     iconOnly() { return this.phone() || this.fusion(); }, // ESP_HEADER_CONNECT.iconOnly: either one
     on(fn) { fns.add(fn); return () => fns.delete(fn); },
-    remove() { fns.clear(); mql?.removeEventListener?.('change', changed); bodyObs?.disconnect(); },
+    remove() { fns.clear(); for (const m of mqls.values()) m?.removeEventListener?.('change', changed); bodyObs?.disconnect(); },
   };
 }
 
@@ -449,7 +452,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
   // tab and the menu drawn again when the layout changes (the client reads `window` and each site on every draw;
   // its redraw(), esp32-lab c4be9f7)
   const screen = watchScreen(doc, win);
-  const layoutNow = () => windowLayout({ fusion: screen.fusion(), phone: screen.phone() });
+  const layoutNow = () => windowLayout(screen.matches); // by the window's width only (ESP_WINDOW_SIZES)
   let drawnLayout = layoutNow();
   screen.on(() => { const now = layoutNow(); if (now === drawnLayout) return; drawnLayout = now; tab?.redraw?.(); });
   let tabWas = null;        // the boxes the tab shows ({ board, offSite, partOff }), as last set or told

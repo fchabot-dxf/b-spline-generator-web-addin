@@ -17,19 +17,22 @@
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { ESP_HIDE_IN_APP, hideSwitchOn } from './esp-panel-hide.js';
+import { MOBILE_QUERY } from '../editor/breakpoints.js';
 
 /** Per device: the board's types while the role is 'types' (a JSON array of ESP_CONTENT_TYPES ids). */
 export const ESP_PANEL_BOARD_KEY = 'bspline.espPanel.board';
 
-/** DECLARED: the app's window in the layout picture, per LAYOUT (the client's boardSettings `window`, esp32-lab 8b0127b):
+/** DECLARED: the app's window in the layout picture, per SCREEN SIZE (owner 2026-12-23: "it should only be screen size phone,
+ *  pc, tablet maybe", "Fusion is just a screen size"; the client's boardSettings `window`, esp32-lab 8b0127b). The app has
+ *  TWO layouts and the picture draws those two: stacked (the view over the sidebar: a phone, an upright tablet -- measured
+ *  2026-12-23 at 820 x 1180 and 768 x 1024: the same stack as a phone) and side by side (a PC, the Fusion palette):
  *  `shape` the client's window ('wide' a PC window, 'phone' upright), then its three regions in a 100 x 100 frame of the
  *  window: the header (`top`), the sidebar, the 3D view (`view`). The regions are what never moves (the window's `parts`,
  *  drawn faint) and where each content type sits (its `site`, its share of its region: typeSite); windowLayout picks the
  *  layout. MEASURED, not guessed (2026-12-22, a fresh page in headless Chrome, getBoundingClientRect / the window):
  *  .cad-navbar, .cad-sidebar, .cad-viewport (the 10 px #resizer between them is the gap) --
  *    pc     a browser, 1280 x 800:     header h 4.5; sidebar x 0 w 20.3; view x 21.1 w 78.9 (both y 4.5 to 100)
- *    fusion the Fusion palette, 1000 x 850 + body.fusion-mode (b-spline-gen.py palettes.add, docked right: a wide
- *           window, the sidebar left of the view): header h 4.2; sidebar w 26; view x 27 w 73 (both y 4.2 to 100)
+ *           (the Fusion palette, 1000 x 850, is the same layout: sidebar w 26, view x 27 w 73; drawn as the pc)
  *    phone  390 x 844 (the sidebar under the view): header h 6.3; view y 6.3 h 28.1; sidebar y 35.8 to 100
  *  The header row is DRAWN 14 high in every layout (measured 4.2 to 6.3: too thin for its two types' icons, Tools and
  *  Actions, to read; 9 until esp32-lab de19612 drew a type's icon in its box, which shows none in a box too thin), the rows
@@ -44,12 +47,6 @@ export const ESP_SITE_REGIONS = Object.freeze({
     sidebar: Object.freeze({ x: 0, y: 14, w: 20.3, h: 86 }),
     view: Object.freeze({ x: 21.1, y: 14, w: 78.9, h: 86, fill: '#cfe6f5' }),
   }),
-  fusion: Object.freeze({
-    shape: 'wide',
-    top: Object.freeze({ x: 0, y: 0, w: 100, h: 14 }),
-    sidebar: Object.freeze({ x: 0, y: 14, w: 26, h: 86 }),
-    view: Object.freeze({ x: 27, y: 14, w: 73, h: 86, fill: '#cfe6f5' }),
-  }),
   phone: Object.freeze({
     shape: 'phone',
     top: Object.freeze({ x: 0, y: 0, w: 100, h: 14 }),
@@ -58,9 +55,14 @@ export const ESP_SITE_REGIONS = Object.freeze({
   }),
 });
 const WINDOW_REGIONS = Object.freeze(['top', 'sidebar', 'view']);
-/** The window's layout, picked as the header's icon-only button is (ESP_HEADER_CONNECT.iconOnly, read by the session):
- *  the Fusion palette (its body class) first, else a portrait phone (its query), else a browser. */
-export const windowLayout = ({ fusion = false, phone = false } = {}) => (fusion ? 'fusion' : phone ? 'phone' : 'pc');
+/** DECLARED: the screen sizes, smallest first: a size whose `query` matches wins, the last (no query) is the rest. By the
+ *  screen only (the app's own stacking query), never by the place (a browser, the Fusion palette). */
+export const ESP_WINDOW_SIZES = Object.freeze([
+  Object.freeze({ id: 'phone', query: MOBILE_QUERY }), // the app's own stacking rule (editor/breakpoints.js, layout-app.css)
+  Object.freeze({ id: 'pc' }),
+]);
+/** The window's layout: the first ESP_WINDOW_SIZES entry whose query `matches(query)` says true. */
+export const windowLayout = (matches = () => false) => (ESP_WINDOW_SIZES.find((z) => !z.query || matches(z.query)) ?? ESP_WINDOW_SIZES.at(-1)).id;
 /** The tab's `window` for a layout: { shape, parts }, the parts its regions without their colour. */
 export const espWindow = (layout) => { const L = ESP_SITE_REGIONS[layout];
   return { shape: L.shape, parts: WINDOW_REGIONS.map((k) => L[k]).map(({ x, y, w, h }) => ({ x, y, w, h })) }; };
@@ -96,8 +98,10 @@ export const ESP_MODES = Object.freeze([
   // off the site (owner 2026-12-21: "in that mode the 3D is on the board only"): the board draws the piece itself (its
   // 'model' widget, core/preview boardMesh), so the site's view leaves the layout and the panels take its room
   Object.freeze({ id: 'preview', label: '3D preview', title: 'The 3D view on the board only (turn it with a finger, zoom it): it leaves the site, the panels take its room', board: Object.freeze(['view3d']), offSite: Object.freeze(['view3d']) }),
-  Object.freeze({ id: 'remote', label: 'Remote', title: 'Panels, Tools, Layers and Actions on the board, one tab each; everything stays on the site too', board: BOARD_SET, offSite: Object.freeze([]) }),
-  Object.freeze({ id: 'fusionCompact', label: 'Fusion compact', title: 'Panels, Tools, Layers and Actions on the board, and off the site: the site keeps only the view', board: BOARD_SET, offSite: BOARD_SET }),
+  // owner 2026-12-23 "I want modes to remove the panels they show, unless the board misses important features": Remote
+  // takes its four off the site (it kept them before), which made it the old 'Fusion compact' -- that one goes ("Fusion is
+  // just a screen size": no mode is named for a place; the picture follows the screen size, windowLayout)
+  Object.freeze({ id: 'remote', label: 'Remote', title: 'Panels, Tools, Layers and Actions on the board, one tab each, and off the site: the site keeps only the view', board: BOARD_SET, offSite: BOARD_SET }),
   Object.freeze({ id: 'canvas', label: 'Canvas', title: 'Draw on the board: the 2D editor\'s canvas, off the site (the site keeps its tools and panels)', board: Object.freeze(['canvas']), offSite: Object.freeze(['canvas']) }),
   // off the site (owner 2026-12-21, "anything that we can click can go in the board"): the board's Layers page has every
   // click of the editor's list -- each row's ... menu, + Add feature, Move up / down (main/esp-panel-items.js) -- so the

@@ -181,8 +181,8 @@ describe('the swap: the tab\'s, main <-> alternate, exactly as that mode\'s tile
     const { s } = await start({ link: true });
     tile('remote').click();
     await tick(CHANGE_WAIT);
-    await tickBox(offBox('panels'), true); // Panels off the site: no mode matches
-    saveOverrides(setHideInApp(loadOverrides(), 'tools', true)); // Advanced: the tool bar hidden, its settings row not
+    await tickBox(offBox('panels'), false); // Panels back on the site (Remote takes it off, owner 2026-12-23): no mode matches
+    saveOverrides(setHideInApp(loadOverrides(), 'options', false)); // Advanced: the tool bar hidden, its settings row back on the site
     s.overridesChanged();
     await tick(CHANGE_WAIT);
     expect(modeNow()).toBe('custom');
@@ -224,10 +224,10 @@ describe('the swap: the tab\'s, main <-> alternate, exactly as that mode\'s tile
     const { s } = await start({ link: true });
     tile('remote').click();
     await tick(CHANGE_WAIT);
-    await tickBox(offBox('panels'), true);
+    await tickBox(offBox('panels'), false); // Remote takes Panels off the site; back on it: a set no mode matches
     const custom = stored();
     await pick(tabSelect('Swap with'), '=now', () => tick(CHANGE_WAIT));
-    expect(s.alternate).toMatchObject({ label: 'Custom', board: ['panels', 'tools', 'layers', 'actions'], offSite: ['panels'], app: { role: 'types', board: ['panels', 'tools', 'layers', 'actions'], site: custom.hide } });
+    expect(s.alternate).toMatchObject({ label: 'Custom', board: ['panels', 'tools', 'layers', 'actions'], offSite: ['tools', 'layers', 'actions'], app: { role: 'types', board: ['panels', 'tools', 'layers', 'actions'], site: custom.hide } });
     tile('canvas').click();
     await tick(CHANGE_WAIT);
     const canvas = stored();
@@ -435,7 +435,7 @@ describe('carry-over: settings saved before the shared tab open in it the same (
   it('a set a mode matches (the main the last swap left, Remote) while the board shows Canvas: the tab swaps with Remote', async () => {
     localStorage.setItem(ESP_PANEL_ROLE_KEY, 'canvas');
     saveOverrides({ ...loadOverrides(), hideInApp: { canvas: true } });
-    localStorage.setItem(ESP_PANEL_ALT_KEY, JSON.stringify({ set: { role: 'types', board: ['panels', 'tools', 'layers', 'actions'], site: { sidebar: false, tools: false, options: false, layers: false, actions: false } } }));
+    localStorage.setItem(ESP_PANEL_ALT_KEY, JSON.stringify({ set: { role: 'types', board: ['panels', 'tools', 'layers', 'actions'], site: { sidebar: true, tools: true, options: true, layers: true, actions: true } } }));
     const { s } = await start({ link: true });
     expect(modeNow()).toBe('canvas');
     expect(tabSelect('Swap with').value).toBe('remote');
@@ -483,7 +483,7 @@ describe('carry-over: settings saved before the shared tab open in it the same (
     tile('remote').click();
     await tick(CHANGE_WAIT);
     const set = vi.spyOn(s, 'setContent');
-    saveOverrides(setHideInApp(loadOverrides(), 'tools', true));
+    saveOverrides(setHideInApp(loadOverrides(), 'options', false)); // Remote hides tools and options both; the settings row back on the site = a mixed pair
     s.overridesChanged();
     expect(s.tabState.partOff).toEqual(['tools']);
     expect(offBox('tools').indeterminate).toBe(true);

@@ -24,8 +24,9 @@ import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/ed
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_PANEL_OVERRIDES_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
-import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, ESP_SITE_REGIONS, modeOf, contentState, tabTypes, typeSite, drawsSite, espWindow, windowLayout } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
+import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, ESP_SITE_REGIONS, modeOf, contentState, tabTypes, typeSite, drawsSite, espWindow, windowLayout, ESP_WINDOW_SIZES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { tabRoot, tile, modeNow, boardBox, offBox, tabSelect, tickBox as tickTabBox, ownItems } from './esp-tab.js';
+import { MOBILE_QUERY } from '../bspline-frame-builder/b-spline-gen/html/editor/breakpoints.js';
 import { PANEL_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
@@ -109,13 +110,12 @@ const hiddenNow = () => [...document.querySelectorAll(`[${HIDDEN}]`)];
 const tickBox = (box, on) => tickTabBox(box, on, () => tick(CHANGE_WAIT));
 
 describe('the declared tables (Fred 2026-12-21)', () => {
-  it('six content types, by form, in tab order; five modes with their board and site sets', () => {
+  it('six content types, by form, in tab order; four modes with their board and site sets (each takes off the site what it puts on the board, owner 2026-12-23)', () => {
     expect(ESP_CONTENT_TYPES.map((t) => t.id)).toEqual(['panels', 'tools', 'layers', 'view3d', 'canvas', 'actions']);
     const four = ['panels', 'tools', 'layers', 'actions'];
     expect(ESP_MODES.map((m) => [m.id, [...m.board], [...m.offSite]])).toEqual([
       ['preview', ['view3d'], ['view3d']], // owner 2026-12-21: in that mode the 3D is on the board only
-      ['remote', four, []],
-      ['fusionCompact', four, four],
+      ['remote', four, four], // owner 2026-12-23: a mode takes off the site what it shows; 'Fusion compact' went ("Fusion is just a screen size")
       ['canvas', ['canvas'], ['canvas']],
       ['layers', ['layers'], ['layers']],
     ]);
@@ -145,7 +145,7 @@ describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-l
     const glyphOf = (kind) => PANEL_TYPES[kind].glyph.match(/ d="([^"]+)"/)[1]; // the shared panel type's icon (fb5199c)
     expect(pic('remote')).toContain(glyphOf('menu')); // the first type's glyph (Panels: list)
     expect(ESP_MODES.map((m) => { const svg = pic(m.id); return [m.id, tabs(svg), dashed(svg)]; }))
-      .toEqual([['preview', 0, 1], ['remote', 4, 0], ['fusionCompact', 4, 3], ['canvas', 0, 1], ['layers', 0, 0]]);
+      .toEqual([['preview', 0, 1], ['remote', 4, 3], ['canvas', 0, 1], ['layers', 0, 0]]);
     for (const [id, kind] of [['preview', 'view3d'], ['canvas', 'canvas'], ['layers', 'layers']]) expect(pic(id), id).toContain(glyphOf(kind));
   });
 });
@@ -153,12 +153,17 @@ describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-l
 describe('the preview\'s window (esp32-lab 8b0127b window: { shape, parts }): our measured frame per layout, each type\'s site inside its part', () => {
   const r1 = (o) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
   const inside = (a, b) => a.x >= b.x - 1e-9 && a.y >= b.y - 1e-9 && a.x + a.w <= b.x + b.w + 1e-9 && a.y + a.h <= b.y + b.h + 1e-9;
-  it('the layout: the Fusion palette (its body class) first, else a portrait phone, else a browser; Fusion and the browser are both wide windows, the phone a phone', () => {
-    expect([{}, { phone: true }, { fusion: true }, { fusion: true, phone: true }].map((o) => windowLayout(o))).toEqual(['pc', 'phone', 'fusion', 'fusion']);
-    expect(['pc', 'fusion', 'phone'].map((l) => espWindow(l).shape)).toEqual(['wide', 'wide', 'phone']);
+  it('the layout: the app\'s own two -- stacked (phone picture: a phone, an upright tablet) or side by side (pc picture: a PC, the Fusion palette); never the place', () => {
+    // by the screen only (owner 2026-12-23 "Fusion is just a screen size"): the app's own stacking query picks the phone
+    // picture (a phone, an upright tablet), anything else the pc one (a PC, the Fusion palette)
+    expect(ESP_WINDOW_SIZES.map((z) => [z.id, z.query ?? null])).toEqual([['phone', MOBILE_QUERY], ['pc', null]]);
+    expect([true, false].map((stacked) => windowLayout((q) => stacked && q === MOBILE_QUERY))).toEqual(['phone', 'pc']);
+    expect(windowLayout()).toBe('pc');
+    expect(Object.keys(ESP_SITE_REGIONS)).toEqual(['pc', 'phone']);
+    expect(['pc', 'phone'].map((l) => espWindow(l).shape)).toEqual(['wide', 'phone']);
   });
   it('each layout: header, sidebar, view as its parts, inside 0-100 and apart; every type\'s site inside its region\'s part', () => {
-    for (const layout of ['pc', 'fusion', 'phone']) {
+    for (const layout of ['pc', 'phone']) {
       const win = espWindow(layout);
       expect(win.parts.length, layout).toBe(3);
       for (const p of win.parts) {
@@ -178,12 +183,6 @@ describe('the preview\'s window (esp32-lab 8b0127b window: { shape, parts }): ou
       now = layout;
       expect(types.map((t) => t.site({ board: [] }))).toEqual(ESP_CONTENT_TYPES.map((t) => (t.id === 'canvas' ? null : typeSite(t, layout)))); // the view's one box: the 3D view's (nothing of it on the board)
     }
-    // the Fusion palette (1000 x 850, docked right): the sidebar 26 wide on the left, the view from 27 (measured)
-    expect(espWindow('fusion').parts).toEqual([{ x: 0, y: 0, w: 100, h: 14 }, { x: 0, y: 14, w: 26, h: 86 }, { x: 27, y: 14, w: 73, h: 86 }]);
-    expect(tabTypes(() => 'fusion').map((t) => [t.id, r1(t.site({ board: [] }))])).toEqual([
-      ['panels', { x: 0, y: 14, w: 26, h: 86 }], ['tools', { x: 0, y: 0, w: 50, h: 14 }],
-      ['layers', null], ['view3d', { x: 27, y: 14, w: 73, h: 86, fill: '#cfe6f5' }],
-      ['canvas', null], ['actions', { x: 50, y: 0, w: 50, h: 14 }]]);
     // the phone stacks the view over the sidebar (measured at 390 x 844)
     expect(tabTypes(() => 'phone').map((t) => [t.id, r1(t.site({ board: [] }))])).toEqual([
       ['panels', { x: 0, y: 35.8, w: 100, h: 64.2 }], ['tools', { x: 0, y: 0, w: 50, h: 14 }],
@@ -197,7 +196,7 @@ describe('the preview\'s window (esp32-lab 8b0127b window: { shape, parts }): ou
     expect(['top', 'sidebar'].map((r) => ESP_CONTENT_TYPES.filter((t) => t.region === r).every((t) => drawsSite(t, [])))).toEqual([true, true]);
   });
   it('the 3D view and the 2D canvas take turns in the view: each fills the whole view in every layout (owner 2026-12-23: not a third of it); Layers has no site in this window (its list is the 2D editor\'s; owner 2026-12-23 "Is that really layers")', () => {
-    for (const layout of ['pc', 'fusion', 'phone']) {
+    for (const layout of ['pc', 'phone']) {
       const { fill, ...view } = ESP_SITE_REGIONS[layout].view, side = ESP_SITE_REGIONS[layout].sidebar;
       for (const id of ['view3d', 'canvas']) {
         const { fill: f, ...r } = typeSite(ESP_CONTENT_TYPES.find((t) => t.id === id), layout);
@@ -328,22 +327,22 @@ describe('what a device shows: an untouched one, and one with stored settings', 
 });
 
 describe('a mode writes the same settings Advanced writes; a box changed by hand is Custom', () => {
-  it('Remote: role "types" + its four types stored, their switches off; Advanced\'s role select and hide ticks follow', async () => {
+  it('Remote: role "types" + its four types stored, their switches ON (off the site); Advanced\'s role select and hide ticks follow', async () => {
     const { s } = await start();
     tile('remote').click();
     await tick(CHANGE_WAIT);
     expect(localStorage.getItem(ESP_PANEL_ROLE_KEY)).toBe('types');
     expect(JSON.parse(localStorage.getItem(ESP_PANEL_BOARD_KEY))).toEqual(['panels', 'tools', 'layers', 'actions']);
-    expect(loadOverrides().hideInApp).toEqual({ sidebar: false, tools: false, options: false, layers: false, actions: false });
+    expect(loadOverrides().hideInApp).toEqual({ sidebar: true, tools: true, options: true, layers: true, actions: true }); // owner 2026-12-23: a mode takes its types off the site
     expect(s.mode).toBe('types');
     expect($('espPanelRole').value).toBe('types');
     expect(modeNow()).toBe('remote');
     expect(tile('remote').classList.contains('on')).toBe(true);
     const hide = $('espPanelHide'); hide.open = true; hide.dispatchEvent(new Event('toggle'));
-    expect(document.querySelector('[data-esp-hide="sidebar"]').checked).toBe(false);
-    // a box by hand: Panels off the site -> Fusion-compact-like but not all: Custom; the switch Advanced shows follows
-    await tickBox(offBox('panels'), true);
-    expect(loadOverrides().hideInApp.sidebar).toBe(true);
+    expect(document.querySelector('[data-esp-hide="sidebar"]').checked).toBe(true);
+    // a box by hand: Panels back on the site -> not Remote's set any more: Custom; the switch Advanced shows follows
+    await tickBox(offBox('panels'), false);
+    expect(loadOverrides().hideInApp.sidebar).toBe(false);
     expect(modeNow()).toBe('custom');
     expect(document.querySelector('#espBoardSettings .esp-settings-tile.on')).toBeNull();
   });
@@ -373,7 +372,7 @@ describe('a mode writes the same settings Advanced writes; a box changed by hand
     const { s } = await start();
     s.setMode('remote');
     await tick(CHANGE_WAIT);
-    saveOverrides(setHideInApp(loadOverrides(), 'tools', true)); // Advanced: the tool bar hidden, its settings row not
+    saveOverrides(setHideInApp(loadOverrides(), 'options', false)); // Advanced: the tool bar still hidden, its settings row back on the site
     s.overridesChanged();
     expect(s.content.site.tools).toBe('mixed');
     expect(offBox('tools').indeterminate).toBe(true);
@@ -441,7 +440,7 @@ describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () 
 });
 
 describe('the board: one tab per type on it; one type fills the board', () => {
-  it('Remote, editor closed: Panels | Layers | Actions tabs (Tools waits for the editor); Panels is the menu without Home or the 3D view; nothing hidden', async () => {
+  it('Remote, editor closed: Panels | Layers | Actions tabs (Tools waits for the editor); Panels is the menu without Home or the 3D view; its Panels and Actions are off the site (owner 2026-12-23)', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('remote');
     await tick(CHANGE_WAIT);
@@ -454,7 +453,11 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(rows).not.toContain('esp.view3d');
     expect(rows.length).toBeGreaterThan(0);
     expect(flat(ownItems(pageOf(board, TYPE_PAGE_IDS.actions).items)).map((it) => it.id)).toEqual(['home:btnRandomSeed', 'home:btnGlobalUndo', 'home:btnGlobalRedo', 'home:btnDownload']);
-    expect(hiddenNow()).toEqual([]);
+    // owner 2026-12-23: the mode takes its types off the site -- the sidebar (Panels) and the header's four actions (editor closed:
+    // no tools / layer list in view); the view stays
+    expect(document.querySelector('.cad-main-content').getAttribute(HIDDEN)).toBe('sidebar');
+    expect(['btnGlobalUndo', 'btnGlobalRedo', 'btnDownload', 'btnRandomSeed'].map((id) => $(id).getAttribute(HIDDEN))).toEqual(['gone', 'gone', 'gone', 'gone']);
+    expect(document.querySelector('.cad-viewport').hasAttribute(HIDDEN)).toBe(false);
   });
 
   it('Remote, the 2D editor opens: the Tools tab comes (tools + the tool\'s settings) and the board goes to it; Layers is the editor\'s list; Actions the editor\'s', async () => {
@@ -476,9 +479,9 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
   });
 
-  it('Fusion compact: the sidebar and the header\'s actions leave the site while linked; in the editor its tools, tool row and layer list too', async () => {
+  it('Remote (owner 2026-12-23: a mode takes off the site what it shows): the sidebar and the header\'s actions leave the site while linked; in the editor its tools, tool row and layer list too', async () => {
     const { s } = await start({ link: true });
-    s.setMode('fusionCompact');
+    s.setMode('remote');
     await tick(CHANGE_WAIT);
     expect(document.querySelector('.cad-main-content').getAttribute(HIDDEN)).toBe('sidebar');
     for (const id of ['btnGlobalUndo', 'btnGlobalRedo', 'btnDownload', 'btnRandomSeed', 'editorApply', 'editorCancel']) expect($(id).getAttribute(HIDDEN), id).toBe('gone');
