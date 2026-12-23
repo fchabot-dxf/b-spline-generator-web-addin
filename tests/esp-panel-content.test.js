@@ -126,15 +126,16 @@ describe('the declared tables (Fred 2026-12-21)', () => {
 describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-lab 0cef26c; one preview of the set in use since 2aea87d) from ESP_CONTENT_TYPES glyph + region', () => {
   it('each type\'s glyph is its Lucide icon, its site its share of its region; per mode: its board glyphs (a tab strip for several), its off-the-app types dashed', async () => {
     expect(ESP_CONTENT_TYPES.map((t) => [t.id, UI_ICONS[t.glyph].lucide, t.region])).toEqual([
-      ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'view'],
+      ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'sidebar'],
       ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
-    // the tab's types: the glyph's SVG and each type's share of its region (side by side, in table order); a browser by
+    // the tab's types: the glyph's SVG and each type's share of its region (ESP_REGION_SHARE: the header side by side, the
+    // sidebar stacked -- Panels over the Features list --, the view whole for each: they take turns there); a browser by
     // default (the measured 1280 x 800 frame, esp32-lab 8b0127b: ESP_SITE_REGIONS.pc)
     const r1 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
     expect(tabTypes().map((t) => [t.id, t.glyph === uiIconSvg(ESP_CONTENT_TYPES.find((x) => x.id === t.id).glyph), r1(t.site)])).toEqual([
-      ['panels', true, { x: 0, y: 9, w: 20.3, h: 91 }], ['tools', true, { x: 0, y: 0, w: 50, h: 9 }],
-      ['layers', true, { x: 21.1, y: 9, w: 26.3, h: 91, fill: '#cfe6f5' }], ['view3d', true, { x: 47.4, y: 9, w: 26.3, h: 91, fill: '#cfe6f5' }],
-      ['canvas', true, { x: 73.7, y: 9, w: 26.3, h: 91, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 9 }]]);
+      ['panels', true, { x: 0, y: 9, w: 20.3, h: 45.5 }], ['tools', true, { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', true, { x: 0, y: 54.5, w: 20.3, h: 45.5 }], ['view3d', true, { x: 21.1, y: 9, w: 78.9, h: 91, fill: '#cfe6f5' }],
+      ['canvas', true, { x: 21.1, y: 9, w: 78.9, h: 91, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 9 }]]);
     await start();
     /** The one preview with the mode `id` in force (its tile tapped). */
     const pic = (id) => { tile(id).click(); return document.querySelector('#espBoardSettings .esp-settings-preview').innerHTML; };
@@ -179,14 +180,26 @@ describe('the preview\'s window (esp32-lab 8b0127b window: { shape, parts }): ou
     // the Fusion palette (1000 x 850, docked right): the sidebar 26 wide on the left, the view from 27 (measured)
     expect(espWindow('fusion').parts).toEqual([{ x: 0, y: 0, w: 100, h: 9 }, { x: 0, y: 9, w: 26, h: 91 }, { x: 27, y: 9, w: 73, h: 91 }]);
     expect(tabTypes(() => 'fusion').map((t) => [t.id, r1(t.site)])).toEqual([
-      ['panels', { x: 0, y: 9, w: 26, h: 91 }], ['tools', { x: 0, y: 0, w: 50, h: 9 }],
-      ['layers', { x: 27, y: 9, w: 24.3, h: 91, fill: '#cfe6f5' }], ['view3d', { x: 51.3, y: 9, w: 24.3, h: 91, fill: '#cfe6f5' }],
-      ['canvas', { x: 75.7, y: 9, w: 24.3, h: 91, fill: '#cfe6f5' }], ['actions', { x: 50, y: 0, w: 50, h: 9 }]]);
+      ['panels', { x: 0, y: 9, w: 26, h: 45.5 }], ['tools', { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', { x: 0, y: 54.5, w: 26, h: 45.5 }], ['view3d', { x: 27, y: 9, w: 73, h: 91, fill: '#cfe6f5' }],
+      ['canvas', { x: 27, y: 9, w: 73, h: 91, fill: '#cfe6f5' }], ['actions', { x: 50, y: 0, w: 50, h: 9 }]]);
     // the phone stacks the view over the sidebar (measured at 390 x 844)
     expect(tabTypes(() => 'phone').map((t) => [t.id, r1(t.site)])).toEqual([
-      ['panels', { x: 0, y: 35.8, w: 100, h: 64.2 }], ['tools', { x: 0, y: 0, w: 50, h: 9 }],
-      ['layers', { x: 0, y: 9, w: 33.3, h: 25.4, fill: '#cfe6f5' }], ['view3d', { x: 33.3, y: 9, w: 33.3, h: 25.4, fill: '#cfe6f5' }],
-      ['canvas', { x: 66.7, y: 9, w: 33.3, h: 25.4, fill: '#cfe6f5' }], ['actions', { x: 50, y: 0, w: 50, h: 9 }]]);
+      ['panels', { x: 0, y: 35.8, w: 100, h: 32.1 }], ['tools', { x: 0, y: 0, w: 50, h: 9 }],
+      ['layers', { x: 0, y: 67.9, w: 100, h: 32.1 }], ['view3d', { x: 0, y: 9, w: 100, h: 25.4, fill: '#cfe6f5' }],
+      ['canvas', { x: 0, y: 9, w: 100, h: 25.4, fill: '#cfe6f5' }], ['actions', { x: 50, y: 0, w: 50, h: 9 }]]);
+  });
+  it('the 3D view and the 2D canvas take turns in the view: each fills the whole view in every layout (owner 2026-12-23: not a third of it); Layers is the sidebar\'s Features list, under Panels', () => {
+    for (const layout of ['pc', 'fusion', 'phone']) {
+      const { fill, ...view } = ESP_SITE_REGIONS[layout].view, side = ESP_SITE_REGIONS[layout].sidebar;
+      for (const id of ['view3d', 'canvas']) {
+        const { fill: f, ...r } = typeSite(ESP_CONTENT_TYPES.find((t) => t.id === id), layout);
+        expect(r, `${layout} ${id}`).toEqual(view);
+      }
+      const [panels, layers] = ['panels', 'layers'].map((id) => typeSite(ESP_CONTENT_TYPES.find((t) => t.id === id), layout));
+      expect({ under: Math.abs(layers.y - (panels.y + panels.h)) < 1e-9, x: layers.x, w: layers.w, bottom: layers.y + layers.h }, layout)
+        .toEqual({ under: true, x: side.x, w: side.w, bottom: side.y + side.h });
+    }
   });
 });
 
