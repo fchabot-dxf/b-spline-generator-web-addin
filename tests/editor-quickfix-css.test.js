@@ -60,4 +60,11 @@ describe('editor quick fixes: stylesheet rules', () => {
     expect(strip).toMatch(/left:\s*-8px/);
     expect(strip).toMatch(/width:\s*8px/);
   });
+
+  it('the Brick panel ends in a spacer so folding its last section does not clamp the scroll (item 5)', () => {
+    const d = decls(EDITOR, '#editorBrickPanel::after');
+    expect(d).toMatch(/content:\s*''/);
+    expect(d).toMatch(/height:\s*60vh/);
+    expect(d).toMatch(/flex:\s*none/);
+  });
 });

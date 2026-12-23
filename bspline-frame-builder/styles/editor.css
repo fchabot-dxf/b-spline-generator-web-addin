@@ -1920,6 +1920,16 @@
     overflow: hidden;
     padding-bottom: 0;
 }
+/* Audit quick fix 5 (P4): folding the Brick panel's last section (or its whole General branch) shortened the page under a
+   reader resting at the end, so the scroll clamped and every section slid down 28-472 px. A bottom spacer the height of
+   the tallest fold (the General branch, measured 399 px at 1280x800, 472 at 390x844) keeps room to scroll: the folded
+   page is still as long as the scroll position needs. Measured: slide 399 / 472 px -> 0. */
+#editorBrickPanel::after {
+    content: '';
+    display: block;
+    flex: none;
+    height: 60vh;
+}
 .editor-panel-split > .sticky-actions {
     position: relative;
     top: 0;
