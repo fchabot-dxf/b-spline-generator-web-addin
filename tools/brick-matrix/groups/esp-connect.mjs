@@ -9,7 +9,8 @@
 //   (a) ESP off: no connect button, the header as the app lays it (a full screenshot, pixel-compared with another tree's run:
 //       ESP_CONNECT_STATES=a with --root on that tree)
 //   then ESP on (the Settings switch) with the board away: the header button hidden, the header exactly (a), Settings showing
-//   the status; the board on: the button's states, each tapped with a real pointer:
+//   the status; the board on: the button's states, each tapped with a real pointer -- since esp32-lab 4ec9221 a tap on the
+//   button opens the client's BOARD MENU and the menu's main action (what the state needs) is tapped, then Esc closes it:
 //   Connect (off) -> Connecting (silent board) -> tap: stopped -> Board (linked) -> tap: disconnected -> busy (an untapped
 //   connect: Connect, never taken) -> tap: TAKEN (fd8ccf1: a user's Connect takes it, our toast) -> taken by another app
 //   (Connect again, our toast) -> Retrying (the board refuses: hidden again, the link's retries are the look; Settings: lost)
@@ -21,6 +22,11 @@
 //   icon-only connect button's place on a portrait phone and in the Fusion palette (`takesConnect`), beside the connect
 //   button elsewhere -- the header still one row, no button squeezed, the name readable, the swap on screen, hit-testable,
 //   >= 28 px on a touch screen; a real tap swaps (the mode flips), a second one swaps back; None hides it again.
+//   Linked, THE BOARD MENU itself (esp32-lab 4ec9221; main/esp-panel.js ESP_HEADER_CONNECT.more): a real tap on the button
+//   opens it -- a popover at 600 px and wider, a bottom sheet below --, inside the screen, its mode tiles = ESP_MODES with the
+//   mode in force = Settings' tab's, every box / select / button >= 28 px on a touch screen; a real tap on one of its tiles
+//   moves the mode and Settings' tab with it, a tab tile moves the open menu; Esc closes it; "More settings…" opens
+//   Settings on the Devices tab at the ESP rows. Screenshots espcb_<size>_d1_board_menu.png, espcb_<size>_d1c_more_settings.png.
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -40,6 +46,7 @@ export const ESP_CONNECT = {
   tolPx: 0.5,
   introducedBy: 'esp-connect-btn',
   swap: { alternate: 'canvas', introducedBy: 'esp-mode-swap' }, // the alternate the swap rows pick; the build that added the button
+  menu: { sheetBelowPx: 600, tapMode: 'remote', introducedBy: 'esp-board-menu' }, // the client's sheet breakpoint (espPanel.js openMenu); the tile the in-step row taps (Remote: nothing leaves the app)
 };
 export const rows = [];
 
@@ -107,14 +114,31 @@ async function headerShot(name, nav) {
 }
 const setMode = (m) => js(`(() => { window.__espFakeBoard.mode = ${JSON.stringify(m)}; return 1; })()`);
 const setAway = (on) => js(`(() => { window.__espFakeBoard.away = ${on}; return 1; })()`);
-/** A real pointer tap on the header's connect button (the client's button: its slot is display: contents, no box of its own). */
-async function tapConnect() {
-  const at = await jsJSON(`JSON.stringify((() => { const b = document.querySelector('#espHeaderConnect .esp-connect-button'); if (!b) return { miss: 'MISSING' };
+/** A real pointer tap on the element `sel` finds (scrolled into its scroller's view first, hit-tested at its centre). */
+async function tapAt(sel) {
+  const at = await jsJSON(`JSON.stringify((() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return { miss: 'MISSING' }; b.scrollIntoView({ block: 'nearest' });
     const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const h = document.elementFromPoint(x, y);
     return h && (h === b || b.contains(h)) ? { x, y } : { miss: 'COVERED' }; })())`);
   if (at.miss) return at.miss;
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
   return 'ok';
+}
+const HEAD_BTN = '#espHeaderConnect .esp-connect-button'; // the client's button: its slot is display: contents, no box of its own
+const menuOpen = () => js(`!!document.querySelector('.esp-menu')`);
+/** A real Esc key (the client's menu closes on it). */
+async function pressEsc() {
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+}
+/** What the header button's one tap did before the Board menu (esp32-lab 4ec9221): a real tap opens the menu, a real tap on
+ *  its main action (Connect / Stop / Disconnect / Take over: what the state needs), then Esc closes it. */
+async function tapConnect() {
+  const head = await tapAt(HEAD_BTN);
+  if (head !== 'ok') return head;
+  for (let t = 0; t < 2000 && !(await menuOpen()); t += 100) await sleep(100);
+  const act = await tapAt('.esp-menu .esp-menu-main');
+  await sleep(100);
+  if (await menuOpen()) await pressEsc();
+  return act;
 }
 /** Wait (up to `ms`) until the header's connect button is shown / hidden. */
 async function headShown(want, ms = 8000) {
@@ -131,6 +155,75 @@ async function linkState(state, ms = 6000) {
  *  ('' = None). */
 const pickAlternate = (id) => `(() => { const row = [...document.querySelectorAll('#espBoardSettings .esp-settings-row')].find((r) => r.textContent.startsWith('Swap with'));
   const sel = row && row.querySelector('select'); if (!sel) return 'MISSING'; sel.value = ${JSON.stringify(id)}; sel.dispatchEvent(new Event('change')); return 1; })()`;
+
+/** In the page: the open Board menu -- its box, sheet or popover, its tiles against ESP_MODES, the mode in it / in force /
+ *  in Settings' tab, the boxes / selects / buttons under the touch minimum. */
+const MENU = `(async () => JSON.stringify(await (async () => {
+  const m = document.querySelector('.esp-menu'); if (!m) return { open: false };
+  const R = (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
+  const { ESP_MODES } = await import('./main/esp-panel-content.js'); const s = ${SESSION};
+  const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none'; };
+  const modeIn = (tiles) => { const i = tiles.findIndex((t) => t.classList.contains('on')); return i < 0 ? 'custom' : ESP_MODES[i].id; };
+  const tiles = [...m.querySelectorAll('.esp-settings-tile')];
+  const small = [...m.querySelectorAll('button, select, input')].filter(vis).map((e) => { const q = e.getBoundingClientRect();
+    return { what: e.tagName.toLowerCase() + (e.type === 'checkbox' ? ':box' : '') + ' ' + (e.getAttribute('aria-label') || e.textContent.trim().slice(0, 24)), w: Math.round(q.width), h: Math.round(q.height) }; })
+    .filter((x) => x.h < ${ESP_CONNECT.minTouchPx} - 0.5 || (x.what.startsWith('input:box') && x.w < ${ESP_CONNECT.minTouchPx} - 0.5));
+  const r = m.getBoundingClientRect();
+  return { open: true, sheet: m.classList.contains('esp-menu-sheet'), rect: R(m), inView: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5,
+    tiles: tiles.map((t) => t.textContent.trim()), modes: ESP_MODES.map((x) => x.label), menuMode: modeIn(tiles), mode: s && s.tabState ? s.tabState.mode : null,
+    tabMode: modeIn([...document.querySelectorAll('#espBoardSettings .esp-settings-tile')]), small, more: !!m.querySelector('.esp-menu-more'),
+    title: (m.querySelector('.esp-menu-title') || {}).textContent || '', pageW: document.documentElement.scrollWidth, innerW: innerWidth }; })()))()`;
+
+/** Linked: the header button's BOARD MENU (esp32-lab 4ec9221) opened with real taps, measured, in step with Settings' tab;
+ *  Esc closes it; "More settings…" opens Settings on the Devices tab. */
+async function checkMenu(sz, row) {
+  const E = ESP_CONNECT, M = E.menu;
+  if (!(await js(`fetch('./main/esp-panel.js').then((r) => r.text()).then((t) => t.includes('openMoreSettings'))`))) {
+    checkRow('esp-connect', `ESP connect ${sz.name}: the Board menu`, false, '', M.introducedBy); return;
+  }
+  const tapped = await tapAt(HEAD_BTN);
+  for (let t = 0; t < 2000 && !(await menuOpen()); t += 100) await sleep(100);
+  await sleep(300);
+  const m = await jsJSON(MENU);
+  await shot(`espcb_${sz.tag}_d1_board_menu`);
+  const wantSheet = sz.width < M.sheetBelowPx;
+  row(`the Board menu: a real tap opens it (${wantSheet ? 'a bottom sheet' : 'a popover'}), inside the screen; its tiles = ESP_MODES, the mode in force = Settings' tab's; "More settings…" there`,
+    tapped === 'ok' && m.open && m.sheet === wantSheet && m.inView && m.pageW <= m.innerW && JSON.stringify(m.tiles) === JSON.stringify(m.modes) && m.menuMode === m.mode && m.tabMode === m.mode && m.more,
+    `tap ${tapped}; open ${m.open}; sheet ${m.sheet}; box ${m.rect ? `${m.rect.w}x${m.rect.h}@${m.rect.x},${m.rect.y}` : 'none'} in view ${m.inView}; title "${m.title}"; tiles ${JSON.stringify(m.tiles)}; `
+    + `modes menu ${m.menuMode} / in force ${m.mode} / tab ${m.tabMode}; more ${m.more}; page ${m.pageW}/${m.innerW}`);
+  if (sz.mobile) row('the Board menu on a touch screen: every box, select and button >= 28 px', m.open && !m.small.length, `under ${E.minTouchPx} px: ${JSON.stringify(m.small)}`);
+  // in step: a real tap on a menu tile -> the mode in force and the tab; a tab tile (as a hand in Settings) -> the open menu
+  const was = m.mode;
+  const pickIdx = await js(`import('./main/esp-panel-content.js').then((x) => x.ESP_MODES.findIndex((q) => q.id === ${JSON.stringify(M.tapMode)}))`);
+  const t1 = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${pickIdx + 1})`);
+  await sleep(400);
+  const a1 = await jsJSON(MENU);
+  const wasIdx = await js(`import('./main/esp-panel-content.js').then((x) => x.ESP_MODES.findIndex((q) => q.id === ${JSON.stringify(was)}))`);
+  await js(`(() => { const t = document.querySelectorAll('#espBoardSettings .esp-settings-tile')[${wasIdx}]; if (!t) return 0; t.click(); return 1; })()`);
+  await sleep(400);
+  const a2 = await jsJSON(MENU);
+  row(`in step with Settings' tab: a real tap on the menu's ${M.tapMode} tile moves the mode and the tab; the tab's ${was} tile moves the open menu back`,
+    t1 === 'ok' && was !== M.tapMode && a1.open && a1.mode === M.tapMode && a1.tabMode === M.tapMode && a1.menuMode === M.tapMode && a2.open && a2.mode === was && a2.menuMode === was && a2.tabMode === was,
+    `tap ${t1}; ${was} -> menu ${a1.menuMode} / in force ${a1.mode} / tab ${a1.tabMode} -> back: menu ${a2.menuMode} / in force ${a2.mode} / tab ${a2.tabMode}`);
+  await pressEsc();
+  await sleep(200);
+  const closed = !(await menuOpen());
+  row('Esc closes the Board menu', closed, `closed ${closed}`);
+  // "More settings…": Settings, on the Devices tab, at the ESP rows
+  await tapAt(HEAD_BTN);
+  for (let t = 0; t < 2000 && !(await menuOpen()); t += 100) await sleep(100);
+  const t2 = await tapAt('.esp-menu .esp-menu-more');
+  await sleep(400);
+  const st = await jsJSON(`JSON.stringify((() => { const o = document.getElementById('settings-panel-overlay'); const sec = document.getElementById('espPanelSection'); const pane = sec && sec.closest('[data-settings-pane]');
+    const r = sec ? sec.getBoundingClientRect() : null;
+    return { menu: !!document.querySelector('.esp-menu'), overlay: o ? getComputedStyle(o).display : null, pane: pane ? pane.dataset.settingsPane : null, paneShown: !!pane && !pane.hidden, secTop: r ? Math.round(r.top) : null, innerH: innerHeight }; })())`);
+  await shot(`espcb_${sz.tag}_d1c_more_settings`);
+  row('"More settings…": the menu closes, Settings opens on the Devices tab with the ESP rows on screen',
+    t2 === 'ok' && !st.menu && st.overlay !== 'none' && st.pane === 'devices' && st.paneShown && st.secTop !== null && st.secTop < st.innerH,
+    `tap ${t2}; menu ${st.menu}; overlay ${st.overlay}; pane ${st.pane} shown ${st.paneShown}; ESP rows top ${st.secTop} / ${st.innerH}`);
+  await js(`(() => { document.getElementById('close-settings-footer-btn')?.click(); return 1; })()`);
+  await sleep(200);
+}
 
 /** Linked: an alternate set -> the header's swap button (ESP_HEADER_SWAP) shown, fitting; two real taps = swap and back;
  *  None -> hidden, the connect button back. */
@@ -245,6 +338,7 @@ async function runEspConnect() {
       await tapConnect();
       await linkState('linked');
       await check('Board (linked)', 'd_board', { state: 'linked', word: 'Board' });
+      await checkMenu(sz, row);
       await checkSwap(sz, a, row);
       await tapConnect();
       const off = await linkState('off');
