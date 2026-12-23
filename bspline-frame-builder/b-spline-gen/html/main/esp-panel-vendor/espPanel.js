@@ -716,6 +716,9 @@ export function createPanelLink(opts) {
 :where(.esp-settings-pic){display:inline-flex}
 :where(.esp-settings-preview){display:flex;justify-content:center;padding:14px 8px 10px;border-radius:10px;background:var(--esp-fill)}
 :where(.esp-settings-preview svg){max-width:100%;height:auto}
+:where(.esp-settings-swap){font:inherit;font-size:.92em;font-weight:600;color:inherit;background:var(--esp-fill);border:1px solid var(--esp-line);border-radius:9px;min-height:36px;padding:6px 10px;cursor:pointer;width:100%}
+:where(.esp-settings-swap:hover){background:var(--esp-line)}
+:where(.esp-settings-swap:disabled){opacity:.45;cursor:default}
 :where(.esp-settings-note){font-size:.8em;opacity:.65}
 :where(.esp-settings-fold){border:1px solid var(--esp-line);border-radius:9px;padding:0 10px}
 :where(.esp-settings-fold summary){list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:34px;font-size:.92em}
@@ -1591,7 +1594,7 @@ export function createPanelLink(opts) {
     const back = sheet ? el('div', 'esp-menu-back') : null;
     const head = el('div', 'esp-menu-sec'); head.style.cssText = 'border:0;padding:0';
     // the menu's own words (menuLabels): the connect control's labels (B-spline's "Connect (Bluetooth)") don't fit here
-    const L = { connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Bluetooth', usb: 'USB', restart: 'Restart board', ...(o.menuLabels ?? {}) };
+    const L = { connect: 'Connect', stop: 'Stop', disconnect: 'Disconnect', takeOver: 'Take over', bluetooth: 'Bluetooth', usb: 'USB', restart: 'Restart board', swapTo: 'Swap to {mode}', swapBack: 'Swap back', ...(o.menuLabels ?? {}) };
     let lastMsg = '';
     const drawHead = () => {
       m.dataset.state = state;
@@ -1649,7 +1652,7 @@ export function createPanelLink(opts) {
         row.append(el('span', null, p.title ?? p.id), seg); set.append(row);
       }
     };
-    if (bsCtl) bsView = bsCtl.mount(set, { connect: false }); else drawPlaces();
+    if (bsCtl) bsView = bsCtl.mount(set, { connect: false, swapLabels: L }); else drawPlaces();
     if (sheet) m.append(el('div', 'esp-menu-grab'));
     m.append(head, set);
     const more = o.more ?? o.onLinkedClick;
@@ -2439,7 +2442,7 @@ export function createPanelLink(opts) {
     };
     const views = new Set();
     function redraw() { for (const v of views) v(); }
-    function mount(container, { connect = true } = {}) {
+    function mount(container, { connect = true, swapLabels = null } = {}) {  // swapLabels {swapTo, swapBack}: with a Swap button (the menu)
       const doc = container?.ownerDocument ?? document;
       const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
       connectStyle();
@@ -2450,11 +2453,11 @@ export function createPanelLink(opts) {
       root.append(body);
       container?.append(root);
       const fold = { open: null };  // the boxes' fold, open or shut, kept across redraws (null: shut unless Custom)
-      const v = () => drawBody(body, el, fold);
+      const v = () => drawBody(body, el, fold, swapLabels);
       views.add(v); v();
       return { element: root, remove() { views.delete(v); connCtl?.remove?.(); root.remove(); } };
     }
-    function drawBody(body, el, fold = { open: null }) {
+    function drawBody(body, el, fold = { open: null }, swapLabels = null) {
       body.replaceChildren();
       const now = modeOf(st.board, st.offSite, st.partOff);
       body.append(el('div', 'esp-settings-label', 'Mode'));
@@ -2477,6 +2480,15 @@ export function createPanelLink(opts) {
         tiles.append(b);
       }
       body.append(tiles, pic);
+      // the swap in one tap (B-spline, 2026-12-23: a phone's header has no room for its own Swap button). Only with an
+      // alternate; greyed when its mode is already the one in use, as there is nothing to swap to
+      const alt = swapLabels && altSet();
+      if (alt) {
+        const b = el('button', 'esp-settings-swap', st.onAlt ? swapLabels.swapBack : swapLabels.swapTo.replace('{mode}', () => alt.label ?? 'Custom'));
+        b.type = 'button'; b.disabled = !st.onAlt && now === st.alt;
+        b.addEventListener('click', swap);
+        body.append(b);
+      }
       // the boxes folded (Fred, 2026-12-22: "we can collapse the checkbox maybe?"): the tiles say it all; open them to
       // make your own set (open by itself on Custom)
       const det = el('details', 'esp-settings-fold');
