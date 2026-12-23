@@ -1050,7 +1050,7 @@ export async function addStackFeature(type) {
   return openLayerStackItem(key) ? key : null;
 }
 
-/** '＋ Layer' (the Draw tree's Layers branch, #drawLayerAdd; Pixel's '＋ Paint layer', main/height-panel.js addPaintLayer): a
+/** '＋ Layer' (the editor tree's Properties, PROPS_EXTRA addLayer -- owner 2026-12-23; Pixel's '＋ Paint layer', main/height-panel.js addPaintLayer): a
  *  new inner layer in the SELECTED Vector, just above its selected inner layer, named 'Layer N', the new drawing target --
  *  editor/layers.js addInnerLayer, ONE undo step -- behind the remask's card, as '+ Add feature' > Vector. Its row shows
  *  selected in both stacks (the feature folds open on it: openForSub). null = no Vector selected (nothing is added). */
