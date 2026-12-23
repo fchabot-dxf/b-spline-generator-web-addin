@@ -354,51 +354,33 @@
     }
     /* Settings > Connect ESP panel: the client's full connect control (link.connectControl, its .esp-connect classes)
        in the app's own look -- the Settings buttons' (.cad-btn .cad-btn-secondary), 28 px touch targets. */
-    /* Settings > ESP panel: the SHARED ESP TAB (the client's link.boardSettings, its .esp-settings classes under :where(),
-       so these win): the mode tiles, the boxes, the selects in the app's look; touch targets >= 28 px on a coarse pointer
-       (AGENTS.md: the boxes are 18 px with a mouse, 28 px under a finger; tiles and selects 28 px always) */
+    /* Settings > ESP panel: the SHARED ESP TAB (#espBoardSettings) and the header button's BOARD MENU (.esp-menu: the client's
+       popover / bottom sheet, a child of the page body, in the browser's top layer since esp32-lab 2aea87d -- these rules
+       reach it there as anywhere). Both draw the client's boardSettings (its .esp-settings classes under :where(), so these
+       win): the mode bar over one preview, the boxes folded under "Choose page by page", the selects; the client's own
+       look, with the app's label rows and blue ticks. Touch targets >= 28 px (AGENTS.md): the boxes 18 px with a mouse and
+       28 px under a finger; the mode bar's buttons, the fold's summary and the selects 28 px always; the menu's status-row
+       action (Disconnect / Stop), its "or by" Bluetooth / USB links and "More settings..." 28 px under a finger. */
     #espBoardSettings .esp-settings { font-size: 12px; gap: 6px; }
     #espBoardSettings .esp-settings-label { font-size: 11px; color: #666; opacity: 1; margin-top: 4px; }
     #espBoardSettings .esp-settings-note,
     #espBoardSettings .esp-settings-head { font-size: 11px; color: #666; opacity: 1; }
-    #espBoardSettings .esp-settings-tile {
-      min-height: 28px; border: 1px solid #bcbcbc; border-radius: var(--cad-radius-sm); background: #fff; color: #333;
-      font-size: 10.5px; line-height: 1.1;
-    }
-    #espBoardSettings .esp-settings-tile.on { border: 2px solid var(--cad-accent-blue); }
-    #espBoardSettings .esp-settings-pic svg { width: 64px; height: 40px; }
-    #espBoardSettings .esp-settings-types { font-size: 12px; }
-    #espBoardSettings .esp-settings-types input { width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; }
-    #espBoardSettings .esp-settings-row { /* a <label>: the modal's own label look (block, bold) undone, as the Advanced rows do */
+    /* id-weighted on purpose: the client's menu rules have a weighted copy under .esp-menu.esp-menu since esp32-lab aa18a15
+       (0,3,0, its button reset 0,2,1); :is(#espBoardSettings, .esp-menu) weighs (1,1,0) in the menu too, so these still win */
+    /* the mode bar's words wrap onto two lines rather than end in "..." (five of ours in a 340 px menu: "3D pr...", "Fusio...") */
+    :is(#espBoardSettings, .esp-menu) .esp-settings-tile { min-height: 28px; white-space: normal; text-overflow: clip; line-height: 1.15; padding: 4px 4px; }
+    :is(#espBoardSettings, .esp-menu) .esp-settings-fold summary { min-height: 28px; }
+    :is(#espBoardSettings, .esp-menu) .esp-settings-types { font-size: 12px; }
+    :is(#espBoardSettings, .esp-menu) .esp-settings-types input { width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; accent-color: var(--cad-accent-blue); }
+    :is(#espBoardSettings, .esp-menu) .esp-settings-row { /* a <label>: the app's label look (block, bold) undone, as the Advanced rows do */
       display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;
       margin: 0; font-size: 12px; font-weight: 400; text-align: left;
     }
-    #espBoardSettings .esp-settings-row > span { font-weight: 400; }
-    #espBoardSettings .esp-settings-row select { min-height: 28px; width: auto; flex: 0 1 auto; font-size: 12px; }
+    :is(#espBoardSettings, .esp-menu) .esp-settings-row > span { font-weight: 400; }
+    :is(#espBoardSettings, .esp-menu) .esp-settings-row select { min-height: 28px; width: auto; flex: 0 1 auto; font-size: 12px; }
     @media (pointer: coarse) {
-      #espBoardSettings .esp-settings-types input { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
-    }
-    /* The header button's BOARD MENU (esp32-lab 4ec9221: the client's popover / bottom sheet, .esp-menu, a child of the page body): it
-       draws the same shared tab's settings, so the same app look and touch targets as #espBoardSettings above -- the
-       boxes 18 px with a mouse, 28 px under a finger; the selects and tiles 28 px; the "More settings..." line 28 px
-       under a finger (AGENTS.md). The client's own rules are :where(): these win. */
-    .esp-menu .esp-settings-tile {
-      min-height: 28px; border: 1px solid #bcbcbc; border-radius: var(--cad-radius-sm); background: #fff; color: #333;
-      font-size: 10.5px; line-height: 1.1;
-    }
-    .esp-menu .esp-settings-tile.on { border: 2px solid var(--cad-accent-blue); }
-    .esp-menu .esp-settings-pic svg { width: 64px; height: 40px; }
-    .esp-menu .esp-settings-types { font-size: 12px; }
-    .esp-menu .esp-settings-types input { width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; }
-    .esp-menu .esp-settings-row { /* a <label>: the app's label look (block, bold) undone, as in the tab */
-      display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;
-      margin: 0; font-size: 12px; font-weight: 400; text-align: left;
-    }
-    .esp-menu .esp-settings-row > span { font-weight: 400; }
-    .esp-menu .esp-settings-row select { min-height: 28px; width: auto; flex: 0 1 auto; font-size: 12px; }
-    @media (pointer: coarse) {
-      .esp-menu .esp-settings-types input { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
-      .esp-menu .esp-menu-more { min-height: 28px; }
+      :is(#espBoardSettings, .esp-menu) .esp-settings-types input { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
+      :is(#espBoardSettings, .esp-menu) :is(.esp-menu-act, .esp-menu-link, .esp-menu-more) { min-height: 28px; } /* the menu's only (the tab has none) */
     }
     #espPanelConnect .esp-connect { font-size: 12px; }
     #espPanelConnect .esp-connect-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }

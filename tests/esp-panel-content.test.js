@@ -123,8 +123,8 @@ describe('the declared tables (Fred 2026-12-21)', () => {
   });
 });
 
-describe('the tile pictures: the shared tab draws the client\'s layoutPicture (esp32-lab 0cef26c) from ESP_CONTENT_TYPES glyph + region', () => {
-  it('each type\'s glyph is its Lucide icon, its site its share of its region; a tile: the mode\'s board glyphs (a tab strip for several), its off-the-app types dashed', async () => {
+describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-lab 0cef26c; one preview of the set in use since 2aea87d) from ESP_CONTENT_TYPES glyph + region', () => {
+  it('each type\'s glyph is its Lucide icon, its site its share of its region; per mode: its board glyphs (a tab strip for several), its off-the-app types dashed', async () => {
     expect(ESP_CONTENT_TYPES.map((t) => [t.id, UI_ICONS[t.glyph].lucide, t.region])).toEqual([
       ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', 'view'],
       ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
@@ -134,23 +134,27 @@ describe('the tile pictures: the shared tab draws the client\'s layoutPicture (e
       ['layers', true, { x: 34, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['view3d', true, { x: 56, y: 18, w: 22, h: 82, fill: '#cfe6f5' }],
       ['canvas', true, { x: 78, y: 18, w: 22, h: 82, fill: '#cfe6f5' }], ['actions', true, { x: 50, y: 0, w: 50, h: 10 }]]);
     await start();
-    const pic = (id) => tile(id).querySelector('.esp-settings-pic').innerHTML;
-    expect(pic('remote')).toContain(LUCIDE_SVG.list.match(/ d="([^"]+)"/)[1]); // the first type's glyph (Panels: list)
-    expect((pic('remote').match(/<rect[^>]*height="3"/g) || []).length).toBe(4); // four tabs
-    const dashed = (id) => (pic(id).match(/stroke-dasharray/g) || []).length;
-    expect(ESP_MODES.map((m) => [m.id, dashed(m.id)])).toEqual([['preview', 1], ['remote', 0], ['fusionCompact', 4], ['canvas', 1], ['layers', 1]]);
+    /** The one preview with the mode `id` in force (its tile tapped). */
+    const pic = (id) => { tile(id).click(); return document.querySelector('#espBoardSettings .esp-settings-preview').innerHTML; };
+    const tabs = (svg) => (svg.match(/<rect[^>]*height="1" rx="0.5"/g) || []).length; // the board's tab strip (2aea87d)
+    const dashed = (svg) => (svg.match(/stroke-dasharray/g) || []).length;
+    const glyphOf = (icon) => LUCIDE_SVG[icon].match(/ d="([^"]+)"/)[1];
+    expect(pic('remote')).toContain(glyphOf('list')); // the first type's glyph (Panels: list)
+    expect(ESP_MODES.map((m) => { const svg = pic(m.id); return [m.id, tabs(svg), dashed(svg)]; }))
+      .toEqual([['preview', 0, 1], ['remote', 4, 0], ['fusionCompact', 4, 4], ['canvas', 0, 1], ['layers', 0, 1]]);
+    for (const [id, icon] of [['preview', 'box'], ['canvas', 'pencil'], ['layers', 'layers']]) expect(pic(id), id).toContain(glyphOf(icon));
   });
 });
 
 describe('Settings: the shared ESP tab on top (fed from our tables), everything else in a closed Advanced fold', () => {
-  it('the tab: its connect control (#espPanelConnect), a tile per ESP_MODES entry with its picture, On the board / Off the app for the six types, Swap with, BOOT / PWR; the notes; Advanced closed holding the role, rules, Home, pins, lists, hide switches', async () => {
+  it('the tab: its connect control (#espPanelConnect), a tile per ESP_MODES entry over one preview, On the board / Off the app for the six types, Swap with, BOOT / PWR; the notes; Advanced closed holding the role, rules, Home, pins, lists, hide switches', async () => {
     await start();
     expect(tabRoot()).toBeTruthy();
     expect($('espPanelConnect').classList.contains('esp-settings-connect')).toBe(true);
     expect($('espPanelConnect').querySelector('.esp-connect')).toBeTruthy();
     const tiles = [...document.querySelectorAll('#espBoardSettings .esp-settings-tile')];
     expect(tiles.map((b) => [b.textContent, b.title])).toEqual(ESP_MODES.map((m) => [m.label, m.title]));
-    for (const m of ESP_MODES) expect(tile(m.id).querySelector('svg'), m.id).toBeTruthy();
+    expect(document.querySelector('#espBoardSettings .esp-settings-preview svg')).toBeTruthy(); // one preview (2aea87d; the tiles are words)
     expect([...document.querySelectorAll('#espBoardSettings .esp-settings-type')].map((e) => e.textContent)).toEqual(ESP_CONTENT_TYPES.map((t) => t.label));
     for (const t of ESP_CONTENT_TYPES) { expect(boardBox(t.id), t.id).toBeTruthy(); expect(offBox(t.id), t.id).toBeTruthy(); }
     expect([...tabSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id), '=now']); // '=now': "This set now", a Custom alternate

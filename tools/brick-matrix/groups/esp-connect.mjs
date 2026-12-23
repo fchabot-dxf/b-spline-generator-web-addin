@@ -22,11 +22,15 @@
 //   icon-only connect button's place on a portrait phone and in the Fusion palette (`takesConnect`), beside the connect
 //   button elsewhere -- the header still one row, no button squeezed, the name readable, the swap on screen, hit-testable,
 //   >= 28 px on a touch screen; a real tap swaps (the mode flips), a second one swaps back; None hides it again.
-//   Linked, THE BOARD MENU itself (esp32-lab 4ec9221; main/esp-panel.js ESP_HEADER_CONNECT.more): a real tap on the button
-//   opens it -- a popover at 600 px and wider, a bottom sheet below --, inside the screen, its mode tiles = ESP_MODES with the
-//   mode in force = Settings' tab's, every box / select / button >= 28 px on a touch screen; a real tap on one of its tiles
-//   moves the mode and Settings' tab with it, a tab tile moves the open menu; Esc closes it; "More settings…" opens
-//   Settings on the Devices tab at the ESP rows. Screenshots espcb_<size>_d1_board_menu.png, espcb_<size>_d1c_more_settings.png.
+//   THE BOARD MENU itself (esp32-lab 4ec9221, its 2aea87d look; main/esp-panel.js ESP_HEADER_CONNECT.more), opened with a real
+//   tap -- a popover at 600 px and wider, a bottom sheet below, in the browser's top layer, inside the screen at every size:
+//   not linked, the full-width Connect first and the other ways as "or by" links; linked, Disconnect on the status row, its
+//   mode bar = ESP_MODES with the mode in force = Settings' tab's, one preview, the boxes folded under "Choose page by page",
+//   BOOT, PWR, then Swap with; a real tap on one of its tiles moves the mode and Settings' tab with it, a tab tile moves the
+//   open menu; real taps on the fold and a box make the set Custom (the fold open, "Custom: your own choice"); on a touch
+//   screen every control >= 28 px, in the menu (both states) and in Settings' tab; Esc closes it; "More settings…" opens
+//   Settings on the Devices tab at the ESP rows. Screenshots espcb_<size>_b1_board_menu_off.png, _d1_board_menu.png,
+//   _d1b_board_menu_custom.png, _d1c_more_settings.png.
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -46,7 +50,9 @@ export const ESP_CONNECT = {
   tolPx: 0.5,
   introducedBy: 'esp-connect-btn',
   swap: { alternate: 'canvas', introducedBy: 'esp-mode-swap' }, // the alternate the swap rows pick; the build that added the button
-  menu: { sheetBelowPx: 600, tapMode: 'remote', introducedBy: 'esp-board-menu' }, // the client's sheet breakpoint (espPanel.js openMenu); the tile the in-step row taps (Remote: nothing leaves the app)
+  menu: { sheetBelowPx: 600, tapMode: 'remote', introducedBy: 'esp-board-menu', // the client's sheet breakpoint (espPanel.js openMenu); the tile the in-step row taps (Remote: nothing leaves the app)
+    customBox: 'Panels: on the board', // the box the Custom row ticks (the Layers mode has Panels off the board: ticked, the set is Custom)
+    rows: Object.freeze(['BOOT, short press', 'PWR, short press', 'Swap with']) }, // the menu's select rows in their order (esp32-lab 2aea87d: Swap with last)
 };
 export const rows = [];
 
@@ -123,7 +129,9 @@ async function tapAt(sel) {
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
   return 'ok';
 }
-const HEAD_BTN = '#espHeaderConnect .esp-connect-button'; // the client's button: its slot is display: contents, no box of its own
+const HEAD_BTN = '#espHeaderConnect .esp-connect-button';
+// the menu's action for the state (esp32-lab 2aea87d): the status row's Disconnect / Stop, else the full-width Connect / Take over
+const MENU_ACTION = '.esp-menu .esp-menu-act, .esp-menu .esp-menu-primary'; // the client's button: its slot is display: contents, no box of its own
 const menuOpen = () => js(`!!document.querySelector('.esp-menu')`);
 /** A real Esc key (the client's menu closes on it). */
 async function pressEsc() {
@@ -135,7 +143,7 @@ async function tapConnect() {
   const head = await tapAt(HEAD_BTN);
   if (head !== 'ok') return head;
   for (let t = 0; t < 2000 && !(await menuOpen()); t += 100) await sleep(100);
-  const act = await tapAt('.esp-menu .esp-menu-main');
+  const act = await tapAt(MENU_ACTION);
   await sleep(100);
   if (await menuOpen()) await pressEsc();
   return act;
@@ -156,62 +164,99 @@ async function linkState(state, ms = 6000) {
 const pickAlternate = (id) => `(() => { const row = [...document.querySelectorAll('#espBoardSettings .esp-settings-row')].find((r) => r.textContent.startsWith('Swap with'));
   const sel = row && row.querySelector('select'); if (!sel) return 'MISSING'; sel.value = ${JSON.stringify(id)}; sel.dispatchEvent(new Event('change')); return 1; })()`;
 
-/** In the page: the open Board menu -- its box, sheet or popover, its tiles against ESP_MODES, the mode in it / in force /
- *  in Settings' tab, the boxes / selects / buttons under the touch minimum. */
+/** In the page: the open Board menu -- its box, sheet or popover, in the top layer or not, its tiles against ESP_MODES, the
+ *  mode in it / in force / in Settings' tab, the fold, the rows' order, the link's buttons, and (`touch`) every control under
+ *  the touch minimum, in the menu and in Settings' tab. */
 const MENU = `(async () => JSON.stringify(await (async () => {
-  const m = document.querySelector('.esp-menu'); if (!m) return { open: false };
   const R = (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
-  const { ESP_MODES } = await import('./main/esp-panel-content.js'); const s = ${SESSION};
   const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none'; };
-  const modeIn = (tiles) => { const i = tiles.findIndex((t) => t.classList.contains('on')); return i < 0 ? 'custom' : ESP_MODES[i].id; };
-  const tiles = [...m.querySelectorAll('.esp-settings-tile')];
-  const small = [...m.querySelectorAll('button, select, input')].filter(vis).map((e) => { const q = e.getBoundingClientRect();
+  const under = (root) => !root ? [] : [...root.querySelectorAll('button, select, input, summary')].filter(vis).map((e) => { const q = e.getBoundingClientRect();
     return { what: e.tagName.toLowerCase() + (e.type === 'checkbox' ? ':box' : '') + ' ' + (e.getAttribute('aria-label') || e.textContent.trim().slice(0, 24)), w: Math.round(q.width), h: Math.round(q.height) }; })
     .filter((x) => x.h < ${ESP_CONNECT.minTouchPx} - 0.5 || (x.what.startsWith('input:box') && x.w < ${ESP_CONNECT.minTouchPx} - 0.5));
-  const r = m.getBoundingClientRect();
-  return { open: true, sheet: m.classList.contains('esp-menu-sheet'), rect: R(m), inView: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5,
-    tiles: tiles.map((t) => t.textContent.trim()), modes: ESP_MODES.map((x) => x.label), menuMode: modeIn(tiles), mode: s && s.tabState ? s.tabState.mode : null,
-    tabMode: modeIn([...document.querySelectorAll('#espBoardSettings .esp-settings-tile')]), small, more: !!m.querySelector('.esp-menu-more'),
+  const { ESP_MODES } = await import('./main/esp-panel-content.js'); const s = ${SESSION};
+  const modeIn = (tiles) => { const i = tiles.findIndex((t) => t.classList.contains('on')); return i < 0 ? 'custom' : ESP_MODES[i].id; };
+  const tab = document.getElementById('espBoardSettings');
+  const tabMode = modeIn([...document.querySelectorAll('#espBoardSettings .esp-settings-tile')]);
+  const m = document.querySelector('.esp-menu'); if (!m) return { open: false, tabMode, tabSmall: under(tab) };
+  const tiles = [...m.querySelectorAll('.esp-settings-tile')];
+  const r = m.getBoundingClientRect(), inner = m.clientWidth - parseFloat(getComputedStyle(m).paddingLeft) - parseFloat(getComputedStyle(m).paddingRight); // inside the border and the padding
+  const fold = m.querySelector('details.esp-settings-fold'), primary = m.querySelector('.esp-menu-primary');
+  let top = false; try { top = m.matches(':popover-open'); } catch (e) { top = false; }
+  return { open: true, sheet: m.classList.contains('esp-menu-sheet'), top, rect: R(m), inView: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5,
+    tiles: tiles.map((t) => t.textContent.trim()), modes: ESP_MODES.map((x) => x.label), menuMode: modeIn(tiles), mode: s && s.tabState ? s.tabState.mode : null, tabMode,
+    preview: !!m.querySelector('.esp-settings-preview svg'), fold: fold ? { open: fold.open, sum: fold.querySelector('summary').textContent } : null,
+    rows: [...m.querySelectorAll('.esp-settings-row > span:first-child')].map((n) => n.textContent),
+    acts: [...m.querySelectorAll('.esp-menu-act, .esp-menu-primary, .esp-menu-link')].map((b) => b.textContent),
+    primaryFull: primary ? Math.abs(primary.getBoundingClientRect().width - inner) <= 1 : null,
+    small: under(m), tabSmall: under(tab), more: !!m.querySelector('.esp-menu-more'),
+    sizes: Object.fromEntries([['tile', '.esp-settings-tile'], ['summary', 'details.esp-settings-fold > summary'], ['box', '.esp-settings-types input'], ['select', '.esp-settings-row select'],
+      ['act', '.esp-menu-act'], ['primary', '.esp-menu-primary'], ['link', '.esp-menu-link'], ['more', '.esp-menu-more']].map(([k, q]) => { const e = [...m.querySelectorAll(q)].find(vis); return [k, e ? Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height) : null]; })),
     title: (m.querySelector('.esp-menu-title') || {}).textContent || '', pageW: document.documentElement.scrollWidth, innerW: innerWidth }; })()))()`;
+const boxTxt = (r) => (r ? `${r.w}x${r.h}@${r.x},${r.y}` : 'none');
+const openMenuByTap = async () => { const t = await tapAt(HEAD_BTN); for (let i = 0; i < 20 && !(await menuOpen()); i++) await sleep(100); await sleep(300); return t; };
+/** The menu's look common to every state: the sheet below 600 px, the popover else, in the top layer, inside the screen. */
+const placed = (sz, m) => m.open && m.sheet === (sz.width < ESP_CONNECT.menu.sheetBelowPx) && m.top && m.inView && m.pageW <= m.innerW;
 
-/** Linked: the header button's BOARD MENU (esp32-lab 4ec9221) opened with real taps, measured, in step with Settings' tab;
- *  Esc closes it; "More settings…" opens Settings on the Devices tab. */
+/** Not linked (the board on): the Board menu with the full-width Connect and its "or by" links; the touch minimum. */
+async function checkMenuOff(sz, row) {
+  const E = ESP_CONNECT;
+  if (!(await js(`fetch('./main/esp-panel.js').then((r) => r.text()).then((t) => t.includes('openMoreSettings'))`))) return; // reported by checkMenu
+  const tapped = await openMenuByTap();
+  const m = await jsJSON(MENU);
+  await shot(`espcb_${sz.tag}_b1_board_menu_off`);
+  row(`the Board menu, not linked: ${sz.width < E.menu.sheetBelowPx ? 'a bottom sheet' : 'a popover'} in the top layer, inside the screen; Connect full width first, the other ways as links`,
+    tapped === 'ok' && placed(sz, m) && m.acts[0] === 'Connect' && m.primaryFull === true && m.acts.slice(1).every((a) => ['Bluetooth', 'USB'].includes(a)),
+    `tap ${tapped}; open ${m.open}; sheet ${m.sheet}; top layer ${m.top}; box ${boxTxt(m.rect)} in view ${m.inView}; actions ${JSON.stringify(m.acts)}; Connect full width ${m.primaryFull}; page ${m.pageW}/${m.innerW}`);
+  if (sz.mobile) row('the Board menu not linked, on a touch screen: every control >= 28 px (Connect, the "or by" links, the mode bar, the fold, the selects)', m.open && !m.small.length, `under ${E.minTouchPx} px: ${JSON.stringify(m.small)}; sizes ${JSON.stringify(m.sizes)}`);
+  await pressEsc();
+  await sleep(200);
+}
+
+/** Linked: the header button's BOARD MENU (esp32-lab 4ec9221; 2aea87d's look) opened with real taps, measured, in step with
+ *  Settings' tab; Custom opens the boxes' fold by itself; Esc closes it; "More settings…" opens Settings on the Devices tab. */
 async function checkMenu(sz, row) {
   const E = ESP_CONNECT, M = E.menu;
   if (!(await js(`fetch('./main/esp-panel.js').then((r) => r.text()).then((t) => t.includes('openMoreSettings'))`))) {
     checkRow('esp-connect', `ESP connect ${sz.name}: the Board menu`, false, '', M.introducedBy); return;
   }
-  const tapped = await tapAt(HEAD_BTN);
-  for (let t = 0; t < 2000 && !(await menuOpen()); t += 100) await sleep(100);
-  await sleep(300);
+  const tapped = await openMenuByTap();
   const m = await jsJSON(MENU);
   await shot(`espcb_${sz.tag}_d1_board_menu`);
-  const wantSheet = sz.width < M.sheetBelowPx;
-  row(`the Board menu: a real tap opens it (${wantSheet ? 'a bottom sheet' : 'a popover'}), inside the screen; its tiles = ESP_MODES, the mode in force = Settings' tab's; "More settings…" there`,
-    tapped === 'ok' && m.open && m.sheet === wantSheet && m.inView && m.pageW <= m.innerW && JSON.stringify(m.tiles) === JSON.stringify(m.modes) && m.menuMode === m.mode && m.tabMode === m.mode && m.more,
-    `tap ${tapped}; open ${m.open}; sheet ${m.sheet}; box ${m.rect ? `${m.rect.w}x${m.rect.h}@${m.rect.x},${m.rect.y}` : 'none'} in view ${m.inView}; title "${m.title}"; tiles ${JSON.stringify(m.tiles)}; `
-    + `modes menu ${m.menuMode} / in force ${m.mode} / tab ${m.tabMode}; more ${m.more}; page ${m.pageW}/${m.innerW}`);
-  if (sz.mobile) row('the Board menu on a touch screen: every box, select and button >= 28 px', m.open && !m.small.length, `under ${E.minTouchPx} px: ${JSON.stringify(m.small)}`);
+  row(`the Board menu: a real tap opens it (${sz.width < M.sheetBelowPx ? 'a bottom sheet' : 'a popover'} in the top layer), inside the screen; Disconnect on the status row; its mode bar = ESP_MODES, the mode in force = Settings' tab's; one preview; the boxes folded; BOOT, PWR, then Swap with; "More settings…"`,
+    tapped === 'ok' && placed(sz, m) && JSON.stringify(m.acts) === '["Disconnect"]' && JSON.stringify(m.tiles) === JSON.stringify(m.modes) && m.menuMode === m.mode && m.tabMode === m.mode
+      && m.preview && m.fold && !m.fold.open && m.fold.sum === 'Choose page by page' && JSON.stringify(m.rows) === JSON.stringify(M.rows) && m.more,
+    `tap ${tapped}; open ${m.open}; sheet ${m.sheet}; top layer ${m.top}; box ${boxTxt(m.rect)} in view ${m.inView}; title "${m.title}"; actions ${JSON.stringify(m.acts)}; tiles ${JSON.stringify(m.tiles)}; `
+    + `modes menu ${m.menuMode} / in force ${m.mode} / tab ${m.tabMode}; preview ${m.preview}; fold ${JSON.stringify(m.fold)}; rows ${JSON.stringify(m.rows)}; more ${m.more}; page ${m.pageW}/${m.innerW}`);
   // in step: a real tap on a menu tile -> the mode in force and the tab; a tab tile (as a hand in Settings) -> the open menu
   const was = m.mode;
-  const pickIdx = await js(`import('./main/esp-panel-content.js').then((x) => x.ESP_MODES.findIndex((q) => q.id === ${JSON.stringify(M.tapMode)}))`);
-  const t1 = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${pickIdx + 1})`);
+  const idxOf = (id) => js(`import('./main/esp-panel-content.js').then((x) => x.ESP_MODES.findIndex((q) => q.id === ${JSON.stringify(id)}))`);
+  const t1 = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${(await idxOf(M.tapMode)) + 1})`);
   await sleep(400);
   const a1 = await jsJSON(MENU);
-  const wasIdx = await js(`import('./main/esp-panel-content.js').then((x) => x.ESP_MODES.findIndex((q) => q.id === ${JSON.stringify(was)}))`);
-  await js(`(() => { const t = document.querySelectorAll('#espBoardSettings .esp-settings-tile')[${wasIdx}]; if (!t) return 0; t.click(); return 1; })()`);
-  await sleep(400);
+  const backToWas = async () => { await js(`(() => { const t = document.querySelectorAll('#espBoardSettings .esp-settings-tile')[${await idxOf(was)}]; if (!t) return 0; t.click(); return 1; })()`); await sleep(400); };
+  await backToWas();
   const a2 = await jsJSON(MENU);
   row(`in step with Settings' tab: a real tap on the menu's ${M.tapMode} tile moves the mode and the tab; the tab's ${was} tile moves the open menu back`,
     t1 === 'ok' && was !== M.tapMode && a1.open && a1.mode === M.tapMode && a1.tabMode === M.tapMode && a1.menuMode === M.tapMode && a2.open && a2.mode === was && a2.menuMode === was && a2.tabMode === was,
     `tap ${t1}; ${was} -> menu ${a1.menuMode} / in force ${a1.mode} / tab ${a1.tabMode} -> back: menu ${a2.menuMode} / in force ${a2.mode} / tab ${a2.tabMode}`);
+  // Custom: a real tap opens "Choose page by page", a real tap on a box makes the set Custom (the fold stays open)
+  const t3 = await tapAt('.esp-menu details.esp-settings-fold > summary');
+  await sleep(200);
+  const t4 = await tapAt(`.esp-menu input[aria-label="${M.customBox}"]`);
+  await sleep(400);
+  const c = await jsJSON(MENU);
+  await shot(`espcb_${sz.tag}_d1b_board_menu_custom`);
+  row(`Custom: real taps on "Choose page by page" and on "${M.customBox}": the mode Custom in the menu, in force and in the tab; the fold open, "Custom: your own choice"; still inside the screen`,
+    t3 === 'ok' && t4 === 'ok' && placed(sz, c) && c.menuMode === 'custom' && c.mode === 'custom' && c.tabMode === 'custom' && c.fold && c.fold.open && c.fold.sum === 'Custom: your own choice',
+    `taps ${t3} / ${t4}; modes menu ${c.menuMode} / in force ${c.mode} / tab ${c.tabMode}; fold ${JSON.stringify(c.fold)}; box ${boxTxt(c.rect)} in view ${c.inView}`);
+  if (sz.mobile) row('the Board menu linked, the boxes open, on a touch screen: every control >= 28 px (Disconnect, the mode bar, the fold, the boxes, the selects, More settings)', c.open && !c.small.length, `under ${E.minTouchPx} px: ${JSON.stringify(c.small)}; sizes ${JSON.stringify(c.sizes)}`);
+  await backToWas();
   await pressEsc();
   await sleep(200);
   const closed = !(await menuOpen());
   row('Esc closes the Board menu', closed, `closed ${closed}`);
-  // "More settings…": Settings, on the Devices tab, at the ESP rows
-  await tapAt(HEAD_BTN);
-  for (let t = 0; t < 2000 && !(await menuOpen()); t += 100) await sleep(100);
+  // "More settings…": Settings, on the Devices tab, at the ESP rows; the tab's own controls >= 28 px on a touch screen (its fold open)
+  await openMenuByTap();
   const t2 = await tapAt('.esp-menu .esp-menu-more');
   await sleep(400);
   const st = await jsJSON(`JSON.stringify((() => { const o = document.getElementById('settings-panel-overlay'); const sec = document.getElementById('espPanelSection'); const pane = sec && sec.closest('[data-settings-pane]');
@@ -221,6 +266,13 @@ async function checkMenu(sz, row) {
   row('"More settings…": the menu closes, Settings opens on the Devices tab with the ESP rows on screen',
     t2 === 'ok' && !st.menu && st.overlay !== 'none' && st.pane === 'devices' && st.paneShown && st.secTop !== null && st.secTop < st.innerH,
     `tap ${t2}; menu ${st.menu}; overlay ${st.overlay}; pane ${st.pane} shown ${st.paneShown}; ESP rows top ${st.secTop} / ${st.innerH}`);
+  if (sz.mobile) {
+    await js(`(() => { const d = document.querySelector('#espBoardSettings details.esp-settings-fold'); if (d) d.open = true; return 1; })()`);
+    await sleep(200);
+    const t = await jsJSON(MENU);
+    row('Settings\' ESP tab, its boxes open, on a touch screen: every control >= 28 px (the mode bar, the fold, the boxes, the selects, Disconnect)', !t.tabSmall.length, `under ${E.minTouchPx} px: ${JSON.stringify(t.tabSmall)}`);
+    await js(`(() => { const d = document.querySelector('#espBoardSettings details.esp-settings-fold'); if (d) d.open = false; return 1; })()`);
+  }
   await js(`(() => { document.getElementById('close-settings-footer-btn')?.click(); return 1; })()`);
   await sleep(200);
 }
@@ -326,6 +378,7 @@ async function runEspConnect() {
         return h;
       };
       await check('Connect (on, never linked): the button before Settings, no header button squeezed', 'b_connect', { state: 'off', word: 'Connect' });
+      await checkMenuOff(sz, row);
       // Connecting: a board that never answers; a tap stops it
       await setMode('silent');
       await tapConnect();

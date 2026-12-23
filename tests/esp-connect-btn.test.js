@@ -37,12 +37,14 @@ const head = () => $('espHeaderConnect')?.querySelector('.esp-connect');
 const headBtn = () => head()?.querySelector('.esp-connect-button');
 const word = () => headBtn()?.querySelector('.esp-connect-word')?.textContent;
 const ctl = () => $('espPanelConnect')?.querySelector('.esp-connect');
-/** The header button's BOARD MENU (esp32-lab 4ec9221: a click opens it, in <body>), its action buttons' words. */
+/** The header button's BOARD MENU (esp32-lab 4ec9221: a click opens it, in <body>), its link buttons' words (2aea87d: the
+ *  status row's Disconnect / Stop, the full-width Connect / Take over, the small "or by" Bluetooth / USB links). */
 const menu = () => document.querySelector('.esp-menu');
-const menuActs = () => [...(menu()?.querySelectorAll('.esp-menu-acts button') ?? [])].map((b) => b.textContent);
+const MENU_ACTS = '.esp-menu-act, .esp-menu-primary, .esp-menu-link';
+const menuActs = () => [...(menu()?.querySelectorAll(MENU_ACTS) ?? [])].map((b) => b.textContent);
 /** What one tap on the header button did before the menu: now the button opens the menu and its main action runs (what the
- *  state needs: Connect / Stop / Disconnect / Take over). */
-const headTap = () => { if (!menu()) headBtn().click(); menu().querySelector('.esp-menu-main').click(); };
+ *  state needs: Connect / Take over, the full-width one; Stop / Disconnect, the status row's). */
+const headTap = () => { if (!menu()) headBtn().click(); (menu().querySelector('.esp-menu-primary') ?? menu().querySelector('.esp-menu-act')).click(); };
 const ctlButtons = () => [...ctl().querySelectorAll('button')].map((b) => b.textContent);
 
 /** A fake board on a fake WebSocket. mode 'ok': answers hello like the device; 'busy': another app holds it (SPEC 8.3:
@@ -388,6 +390,7 @@ describe('the Board menu (esp32-lab 4ec9221): the header button opens the link a
   const mTile = (id) => mTiles()[ESP_MODES.findIndex((m) => m.id === id)];
   const mMode = () => { const i = mTiles().findIndex((t) => t.classList.contains('on')); return i < 0 ? 'custom' : ESP_MODES[i].id; };
   const mBoardBox = (id) => menu().querySelector(`input[aria-label="${tabTypes().find((t) => t.id === id).label}: on the board"]`);
+  const mFold = () => menu().querySelector('details.esp-settings-fold');
   const mSelect = (words) => [...menu().querySelectorAll('.esp-settings-row')].find((r) => r.textContent.startsWith(words))?.querySelector('select') ?? null;
   const stored = () => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]));
 
@@ -406,6 +409,12 @@ describe('the Board menu (esp32-lab 4ec9221): the header button opens the link a
     expect([...menu().querySelectorAll('.esp-settings-type')].map((n) => n.textContent)).toEqual(tabTypes().map((t) => t.label));
     for (const w of ['Swap with', 'BOOT, short press', 'PWR, short press']) expect(mSelect(w)?.value, w).toBe(tabSelect(w).value);
     expect([...mSelect('Swap with').options].map((o) => o.value)).toEqual(['', ...ESP_MODES.map((m) => m.id), '=now']);
+    // esp32-lab 2aea87d: one preview of the set in use; the boxes folded (shut: a mode is in force); Swap with after BOOT / PWR
+    expect(menu().querySelector('.esp-settings-preview svg')).not.toBeNull();
+    expect(mFold().open).toBe(false);
+    expect(mFold().querySelector('summary').textContent).toBe('Choose page by page');
+    expect(mFold().contains(mBoardBox('layers'))).toBe(true);
+    expect([...menu().querySelectorAll('.esp-settings-row > span:first-child')].map((n) => n.textContent)).toEqual(['BOOT, short press', 'PWR, short press', 'Swap with']);
     expect(menu().querySelector('.esp-settings-connect')).toBeNull();     // the link is the menu's head: no second connect control
     expect(stored()).toEqual(before);                                      // opening it writes nothing (an untouched device stays untouched)
     headBtn().click();                                                     // the button again: closed
@@ -450,6 +459,8 @@ describe('the Board menu (esp32-lab 4ec9221): the header button opens the link a
     expect(s.content.board).toContain(off);
     expect(mBoardBox(off).checked).toBe(true);                             // the open menu redrew
     expect(mMode()).toBe('custom');
+    expect(mFold().open).toBe(true);                                       // Custom: the boxes open by themselves (2aea87d)
+    expect(mFold().querySelector('summary').textContent).toBe('Custom: your own choice');
     expect(mMode()).toBe(modeNow());
     // tab -> menu: a key choice; a tile
     await pick(tabSelect('PWR, short press'), 'swap', () => tick(0));
