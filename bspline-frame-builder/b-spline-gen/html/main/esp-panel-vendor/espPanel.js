@@ -234,6 +234,7 @@ const panelType = ([label, icon, paths]) => Object.freeze({ label, icon,
 export const PANEL_TYPES = Object.freeze(Object.fromEntries(Object.entries({
   // in the apps today
   tools: ['Tools', 'wrench', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>'],
+  toolbar: ['Toolbar', 'rectangle-ellipsis', '<rect width="20" height="12" x="2" y="6" rx="2"/><path d="M12 12h.01"/><path d="M17 12h.01"/><path d="M7 12h.01"/>'],  // a strip of tool buttons (Fred, 2026-12-23: "Tools and toolbar can be different things")
   settings: ['Settings', 'sliders-horizontal', '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>'],
   menu: ['Panels', 'list', '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>'],
   layers: ['Layers', 'layers', '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>'],
@@ -2491,7 +2492,8 @@ export function createPanelLink(opts) {
   //   a type:   panels?: ['ops', 'card.*'], the app's panels it stands for: the client then puts them on the board and
   //             takes them off the screen by the boxes, with no onChange work. when?: () => bool, drawn only then (the
   //             app's step or stage; a mode takes one too). site may be a function of { board, offSite }, read at each
-  //             draw (null: no box). onScreen: false: nothing of it on screen, so no "Off the app" box
+  //             draw (null: no box). onScreen: false: nothing of it on screen, so no "Off the app" box.
+  //             aside: () => bool: chosen, but stepping aside just now (its panels aren't sent): the picture draws it back on screen
   //   initial:  {board, offSite} or a function: the set to start from, before anything is stored (else the Board |
   //             Screen choices already made for the types' panels, else the default mode)
   //   types:    [{id, kind?: a PANEL_TYPES name (gives the label and the glyph), label, glyph?: '<svg..>' (Lucide), site?: {x, y, w, h} (0-100: where the app's window shows it)}]
@@ -2598,11 +2600,12 @@ export function createPanelLink(opts) {
       // one preview of the set in use (Fred, 2026-12-22: "instead of many small preview, use only one that changes when
       // changing the mode tile"): the board and the app's window as they are now, Custom included; the tiles are words
       const pic = el('div', 'esp-settings-preview');
-      const seen = types.filter(shown), glyphs = seen.filter((t) => st.board.includes(t.id)).map((t) => t.glyph ?? '');
-      const off = inOrder(st.offSite);
+      const seen = types.filter(shown), aside = new Set(seen.filter((t) => t.aside !== undefined && ask(t.aside, `${t.id}: aside()`)).map((t) => t.id));  // chosen, but not on the board just now
+      const on = st.board.filter((id) => !aside.has(id)), glyphs = seen.filter((t) => on.includes(t.id)).map((t) => t.glyph ?? '');
+      const off = inOrder(st.offSite).filter((id) => !aside.has(id));
       let win = spec.window;
       try { if (typeof win === 'function') win = win(); } catch (e) { console.warn('espPanel: boardSettings window()', e); win = undefined; }
-      pic.innerHTML = layoutPicture({ board: glyphs, site: seen.map((t) => [t, ask(t.site, `${t.id}: site()`, { board: [...st.board], offSite: [...off] })]).filter(([, r]) => r).map(([t, r]) => ({ glyph: t.glyph, ...r, leaves: off.includes(t.id) })), window: win, width: 256 });
+      pic.innerHTML = layoutPicture({ board: glyphs, site: seen.map((t) => [t, ask(t.site, `${t.id}: site()`, { board: [...on], offSite: [...off] })]).filter(([, r]) => r).map(([t, r]) => ({ glyph: t.glyph, ...r, leaves: off.includes(t.id) })), window: win, width: 256 });
       for (const m of modes.filter((x) => shown(x) || x.id === now)) {
         const b = el('button', 'esp-settings-tile' + (now === m.id ? ' on' : ''));
         b.type = 'button'; b.title = m.title ?? m.label;
