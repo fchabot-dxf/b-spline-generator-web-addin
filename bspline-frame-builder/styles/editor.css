@@ -1616,6 +1616,11 @@
    for the name on top of that, matching the item's own "buttons
    compact" half. */
 .layer-row .segmented-group { height: auto; flex-shrink: 0; }
+/* Audit quick fix 1 (T5): the app-wide .segmented-group is a fixed 24 px, but the editor's cells are taller (a 28 px
+   icon cell, 32 px on a coarse pointer), so the fill-style chips were cut by 4-9 px. In the editor the group grows to its
+   cells (24 px stays the floor for a text-only group); an inline height (a group that sets its own) still wins. */
+#svgEditorModal .segmented-group { height: auto; min-height: 24px; }
+
 .layer-row .editor-fillmode-btn {
     position: relative;
     min-width: 24px;
