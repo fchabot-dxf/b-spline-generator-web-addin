@@ -51,7 +51,7 @@ export const ESP_CONNECT = {
   introducedBy: 'esp-connect-btn',
   swap: { alternate: 'canvas', introducedBy: 'esp-mode-swap' }, // the alternate the swap rows pick; the build that added the button
   menu: { sheetBelowPx: 600, tapMode: 'remote', introducedBy: 'esp-board-menu', // the client's sheet breakpoint (espPanel.js openMenu); the tile the in-step row taps (Remote: nothing leaves the app)
-    hideMode: 'fusionCompact', // the tile the popover row taps: it hides the sidebar, so the app sends its synthetic resize
+    hideMode: 'preview', // the tile the popover row taps: it takes the 3D view off the app (ESP_HIDE_HOW.view), so the app sends its synthetic resize; its only off-the-app type is the view, which no later row puts on the board (Fusion compact left Panels, Tools and Actions off the site for the swap rows)
     customBox: 'Panels: on the board', // the box the Custom row ticks (the Layers mode has Panels off the board: ticked, the set is Custom)
     rows: Object.freeze(['BOOT, short press', 'PWR, short press', 'Swap with']) }, // the menu's select rows in their order (esp32-lab 2aea87d: Swap with last)
 };
@@ -240,21 +240,6 @@ async function checkMenu(sz, row) {
   row(`in step with Settings' tab: a real tap on the menu's ${M.tapMode} tile moves the mode and the tab; the tab's ${was} tile moves the open menu back`,
     t1 === 'ok' && was !== M.tapMode && a1.open && a1.mode === M.tapMode && a1.tabMode === M.tapMode && a1.menuMode === M.tapMode && a2.open && a2.mode === was && a2.menuMode === was && a2.tabMode === was,
     `tap ${t1}; ${was} -> menu ${a1.menuMode} / in force ${a1.mode} / tab ${a1.tabMode} -> back: menu ${a2.menuMode} / in force ${a2.mode} / tab ${a2.tabMode}`);
-  // the popover stays open while a mode is picked (esp32-lab c4be9f7): a real tap on a mode that hides the sidebar, which
-  // sends the app's synthetic resize (esp-panel-hide.js, for the 3D view); before it the popover closed on any resize
-  if (sz.width >= M.sheetBelowPx) {
-    await js(`(() => { window.__mxResizes = 0; window.addEventListener('resize', () => { window.__mxResizes++; }); return 1; })()`);
-    const before = await js(`(() => { const m = document.querySelector('.esp-menu'); if (m) m.dataset.mxOpen = '1'; return !!m; })()`);
-    const t5 = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${(await idxOf(M.hideMode)) + 1})`);
-    await sleep(700);
-    const h = await jsJSON(MENU);
-    const same = await js(`document.querySelector('.esp-menu')?.dataset.mxOpen === '1'`);
-    const resizes = await js('window.__mxResizes');
-    row(`the popover, linked: a real tap on the ${M.hideMode} tile (it hides the sidebar: the app sends a resize) leaves the SAME popover open, on ${M.hideMode} (esp32-lab c4be9f7)`,
-      before && t5 === 'ok' && resizes > 0 && h.open && same && h.menuMode === M.hideMode && h.mode === M.hideMode,
-      `tap ${t5}; resize events ${resizes}; open ${h.open} (the same one ${same}); menu ${h.menuMode} / in force ${h.mode} / tab ${h.tabMode}`);
-    await backToWas();
-  }
   // Custom: a real tap opens "Choose page by page", a real tap on a box makes the set Custom (the fold stays open)
   const t3 = await tapAt('.esp-menu details.esp-settings-fold > summary');
   await sleep(200);
@@ -331,6 +316,38 @@ async function checkSwap(sz, a, row) {
   await sleep(300);
   const z = await jsJSON(HEADER);
   row('alternate None: the swap button gone, the connect button back', !z.swap && !!z.conn, `swap ${!!z.swap}; connect ${!!z.conn}`);
+}
+
+/** The popover stays open while a mode is picked, linked (esp32-lab c4be9f7: only a real resize closes it; before, the
+ *  synthetic resize the app sends when a mode takes a panel off -- esp-panel-hide.js, for the 3D view -- closed it). Run
+ *  LAST on its size, ESP on again: the mode it picks leaves its type's "off the app" box set (a type not on the board keeps
+ *  its box), which the swap rows above must not inherit. */
+async function checkPopoverStays(sz, row) {
+  const M = ESP_CONNECT.menu;
+  if (sz.width < M.sheetBelowPx) return; // a sheet: it never closed on a resize
+  await js(`(async () => { document.getElementById('espPanelEnabled').click(); for (let i = 0; i < 50 && !${SESSION}; i++) await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
+  await sleep(400);
+  await setMode('ok');
+  await headShown(true);
+  await tapConnect();
+  const linked = await linkState('linked');
+  await openMenuByTap();
+  await js(`(() => { window.__mxResizes = 0; window.addEventListener('resize', () => { window.__mxResizes++; }); const m = document.querySelector('.esp-menu'); if (m) m.dataset.mxOpen = '1'; return 1; })()`);
+  const i = await js(`import('./main/esp-panel-content.js').then((x) => x.ESP_MODES.findIndex((q) => q.id === ${JSON.stringify(M.hideMode)}))`);
+  const t = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${i + 1})`);
+  await sleep(700);
+  const h = await jsJSON(MENU);
+  const same = await js(`document.querySelector('.esp-menu')?.dataset.mxOpen === '1'`);
+  const resizes = await js('window.__mxResizes');
+  row(`the popover, linked: a real tap on the ${M.hideMode} tile (the 3D view leaves the app: the app sends a resize) leaves the SAME popover open, on ${M.hideMode} (esp32-lab c4be9f7)`,
+    linked && t === 'ok' && resizes > 0 && h.open && same && h.menuMode === M.hideMode && h.mode === M.hideMode,
+    `linked ${linked}; tap ${t}; resize events ${resizes}; open ${h.open} (the same one ${same}); menu ${h.menuMode} / in force ${h.mode} / tab ${h.tabMode}`);
+  await pressEsc();
+  await sleep(200);
+  await js(`(() => { document.querySelector('#espPanelConnect .esp-connect-button').click(); return 1; })()`); // Settings' Disconnect
+  await linkState('off');
+  await js(`(async () => { document.getElementById('espPanelEnabled').click(); return 1; })()`); // ESP off again
+  await sleep(300);
 }
 
 async function runEspConnect() {
@@ -450,6 +467,7 @@ async function runEspConnect() {
       const z = await jsJSON(HEADER);
       row('ESP off again: the connect button gone, the header as (a)', !z.conn && same(z.nav, a.nav, E.tolPx) && Object.keys(a.btns).every((id) => same(z.btns[id], a.btns[id], E.tolPx)),
         `connect ${!!z.conn}; header ${rect(z.nav)}`);
+      await checkPopoverStays(sz, row);
     }
   } finally {
     await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
