@@ -233,18 +233,24 @@ export function menuWeight(css) {
 //   site:  the app's own window as regions, each { x, y, w, h } in a 100 x 100 frame of the window,
 //          plus leaves: true (it leaves the site while linked: a dashed empty box) and fill (a colour;
 //          default light grey). Draw only the regions that matter; none = a plain window.
+//   window: the app's window as the app draws it (Fred, 2026-12-22: "each app have their own layout for the main
+//          display"): { shape, parts }. shape: 'wide' (a PC window, the default), 'tall' (a side panel: a Fusion
+//          palette) or 'phone' (upright). parts: the regions that never move, { x, y, w, h } like site's (the 3D view,
+//          a canvas, a status bar), drawn fainter than the pages so these stand out.
 //   width: the picture's width in pixels (default 64; height follows).
 // Colours: all currentColor at set strengths (Fred, 2026-12-22: "the drawing doesnt look good" - the white board face
 // and grey window glared on a dark menu), so it follows the text in light and dark, a selected tile's too. The board:
 // a case with its screen, the page's glyph in it, a tab per page when several. The window: a title bar, the regions
 // as soft blocks, a region that leaves the site a dashed outline.
-export function layoutPicture({ board = [], site = [], width = 64 } = {}) {
+export function layoutPicture({ board = [], site = [], window: win = {}, width = 64 } = {}) {
   const n = board.length, esc = (v) => String(v).replace(/[<>"&]/g, ''), f = (v) => (+v).toFixed(2);
   const inner = (g) => String(g || '').replace(/^\s*<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
   // the board, 3:4 like the real one, its screen inset; smaller than the window (Fred: "make the board smaller"), the
   // pair centred in the picture
   // a chin under the screen, as on the real board (Fred: "give it a small footer", the black strip below its screen)
-  const bw = 12, bh = 17, bx = 4, by = 20 - bh / 2, chin = 3.6, px = bx + 1.1, py = by + 1.1, pw = bw - 2.2, ph = bh - 1.1 - chin;
+  const shape = ['tall', 'phone'].includes(win?.shape) ? win.shape : 'wide';
+  const [sw, sh] = { wide: [42, 31.5], tall: [19, 34], phone: [17.5, 33] }[shape];
+  const bw = 12, bh = 17, bx = (64 - bw - 4 - sw) / 2, by = 20 - bh / 2, chin = 3.6, px = bx + 1.1, py = by + 1.1, pw = bw - 2.2, ph = bh - 1.1 - chin;
   let tabs = '';
   if (n > 1) {
     const gap = 0.6, tw = (pw - 2 - gap * (n - 1)) / n;
@@ -252,24 +258,31 @@ export function layoutPicture({ board = [], site = [], width = 64 } = {}) {
   }
   const g = n ? inner(board[0]) : '', gs = 6.5, gx = px + (pw - gs) / 2, gy = py + (ph - gs) / 2 + (n > 1 ? 1.2 : 0);
   const glyph = g ? `<g transform="translate(${f(gx)} ${f(gy)}) scale(${f(gs / 24)})" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${g}</g>` : '';
-  // the app's window, 4:3, centred on the board's height
-  const sw = 42, sh = 31.5, sx = bx + bw + 4, sy = 20 - sh / 2, bar = 4;  // (Fred: "or make other screens bigger")
-  const cx = sx + 1.4, cy = sy + bar + 1.2, cw = sw - 2.8, ch = sh - bar - 2.6;
-  const regions = site.map((r) => {
+  // the app's window, centred on the board's height: a PC window (4:3, bigger: Fred, "or make other screens bigger"),
+  // a side panel, a phone (no title bar: a notch, a home bar)
+  const sx = bx + bw + 4, sy = 20 - sh / 2, phone = shape === 'phone', bar = phone ? 2.6 : shape === 'tall' ? 3.4 : 4;
+  const cx = sx + (phone ? 1.2 : 1.4), cy = sy + bar + (phone ? 0.4 : 1.2), cw = sw - (phone ? 2.4 : 2.8), ch = sh - bar - (phone ? 3.4 : 2.6);
+  const block = (r, strength) => {
     const x = cx + (+r.x || 0) * cw / 100 + 0.4, y = cy + (+r.y || 0) * ch / 100 + 0.4;
     const w = Math.max(0, (+r.w || 0) * cw / 100 - 0.8), h = Math.max(0, (+r.h || 0) * ch / 100 - 0.8);
     const box = `x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="0.8"`;
     return r.leaves ? `<rect ${box} fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="0.6" stroke-dasharray="1.4 1"/>`
-      : r.fill ? `<rect ${box} fill="${esc(r.fill)}"/>` : `<rect ${box} fill="currentColor" opacity="0.22"/>`;
-  }).join('');
-  const dots = [0, 1, 2].map((i) => `<circle cx="${f(sx + 2.4 + i * 1.9)}" cy="${f(sy + bar / 2)}" r="0.6" fill="currentColor" opacity="0.45"/>`).join('');
+      : r.fill ? `<rect ${box} fill="${esc(r.fill)}"/>` : `<rect ${box} fill="currentColor" opacity="${strength}"/>`;
+  };
+  const parts = (Array.isArray(win?.parts) ? win.parts : []).map((r) => block({ ...r, leaves: false }, 0.1)).join('');
+  const regions = site.map((r) => block(r, 0.24)).join('');
+  const chrome = phone
+    ? `<rect x="${f(sx + sw / 2 - 2.5)}" y="${f(sy + 0.9)}" width="5" height="1" rx="0.5" fill="currentColor" opacity="0.45"/>`
+      + `<rect x="${f(sx + sw / 2 - 3)}" y="${f(sy + sh - 1.8)}" width="6" height="0.7" rx="0.35" fill="currentColor" opacity="0.45"/>`
+    : `<path d="M${sx} ${sy + bar}h${sw}" stroke="currentColor" stroke-opacity="0.3" stroke-width="0.6"/>`
+      + [0, 1, 2].map((i) => `<circle cx="${f(sx + 2.4 + i * 1.9)}" cy="${f(sy + bar / 2)}" r="0.6" fill="currentColor" opacity="0.45"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="${+width || 64}" height="${((+width || 64) * 40 / 64).toFixed(1)}" aria-hidden="true">`
     + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="2.2" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="0.8"/>`
     + `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="1.1" fill="currentColor" opacity="0.1"/>${tabs}${glyph}`
     + `<path d="M${bx + 0.4} ${f(by + bh - chin + 0.5)}h${bw - 0.8}v${f(chin - 2.2)}a1.8 1.8 0 0 1 -1.8 1.8h${-(bw - 4.4)}a1.8 1.8 0 0 1 -1.8 -1.8z" fill="currentColor" opacity="0.22"/>`
     + `<path d="M${bx} ${f(by + bh - chin + 0.5)}h${bw}" stroke="currentColor" stroke-width="0.6"/>`
-    + `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="2" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.8"/>`
-    + `<path d="M${sx} ${sy + bar}h${sw}" stroke="currentColor" stroke-opacity="0.3" stroke-width="0.6"/>${dots}${regions}</svg>`;
+    + `<rect x="${f(sx)}" y="${f(sy)}" width="${sw}" height="${sh}" rx="${phone ? 3 : 2}" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.8"/>`
+    + `${chrome}${parts}${regions}</svg>`;
 }
 
 // A picture -> rgba4444 (SPEC 6): a colour thumbnail, size x size, fitted and centred, per pixel two
@@ -1557,13 +1570,23 @@ export function createPanelLink(opts) {
     const sheet = asSheet || (win?.innerWidth ?? 800) < 600;
     const m = el('div', 'esp-menu' + (sheet ? ' esp-menu-sheet' : ''));
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', o.title ?? 'Board'); m.tabIndex = -1;
-    // the app's own colours: its text colour, and the first background that shows, up from the button
+    // the app's own colours: the first background that shows, up from the button, and the text colour of the element
+    // that paints it (Sketch Studio: its footer button is dim on purpose, text-slate-400, and the whole menu took that
+    // grey from the button); else the page's. Too little contrast with the background: near-black or near-white.
+    // o.menuColors { bg, fg } sets them outright
     const cs = (e) => win.getComputedStyle(e);
-    let bg = '';
-    for (let e = anchor; e && !bg; e = e.parentElement) { const c = cs(e).backgroundColor; if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)/.test(c)) bg = c; }
-    m.style.setProperty('--esp-menu-bg', bg || '#fff'); m.style.setProperty('--esp-menu-fg', cs(anchor).color || '#222');
-    { const n = (bg || 'rgb(255,255,255)').match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
-      m.style.colorScheme = 0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2] < 128 ? 'dark' : 'light'; }
+    let bg = '', owner = null;
+    for (let e = anchor; e && !bg; e = e.parentElement) { const c = cs(e).backgroundColor; if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)/.test(c)) { bg = c; owner = e; } }
+    bg = o.menuColors?.bg || bg || '#fff';
+    let fg = o.menuColors?.fg || cs(owner ?? doc.body ?? anchor).color || '#222';
+    const lum = (c) => { const h = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(String(c).trim());
+      const n = h ? (h[1].length === 3 ? [...h[1]].map((x) => parseInt(x + x, 16)) : [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)))
+        : String(c).match(/[\d.]+/g)?.map(Number); if (!n || n.length < 3) return null;
+      const l = n.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+    const lb = lum(bg) ?? 1, lf = lum(fg);
+    if (!o.menuColors?.fg && lf !== null && (Math.max(lb, lf) + 0.05) / (Math.min(lb, lf) + 0.05) < 4.5) fg = lb < 0.18 ? '#f2f2f2' : '#1c1c1c';
+    m.style.setProperty('--esp-menu-bg', bg); m.style.setProperty('--esp-menu-fg', fg);
+    m.style.colorScheme = lb < 0.18 ? 'dark' : 'light';
     m.style.fontFamily = cs(anchor).fontFamily;
     const back = sheet ? el('div', 'esp-menu-back') : null;
     const head = el('div', 'esp-menu-sec'); head.style.cssText = 'border:0;padding:0';
@@ -2439,7 +2462,9 @@ export function createPanelLink(opts) {
       const pic = el('div', 'esp-settings-preview');
       const glyphs = inOrder(st.board).map((id) => types.find((t) => t.id === id)?.glyph ?? '');
       const off = inOrder(st.offSite);
-      pic.innerHTML = layoutPicture({ board: glyphs, site: types.filter((t) => t.site).map((t) => ({ ...t.site, leaves: off.includes(t.id) })), width: 192 });
+      let win = spec.window;
+      try { if (typeof win === 'function') win = win(); } catch (e) { console.warn('espPanel: boardSettings window()', e); win = undefined; }
+      pic.innerHTML = layoutPicture({ board: glyphs, site: types.filter((t) => t.site).map((t) => ({ ...t.site, leaves: off.includes(t.id) })), window: win, width: 192 });
       for (const m of modes) {
         const b = el('button', 'esp-settings-tile' + (now === m.id ? ' on' : ''));
         b.type = 'button'; b.title = m.title ?? m.label;
