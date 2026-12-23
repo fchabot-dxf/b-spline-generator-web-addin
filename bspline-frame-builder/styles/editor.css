@@ -2483,7 +2483,7 @@
 .ed-stack[data-layout="phone"].is-folded .ed-stack-tree { display: none; }
 .ed-stack[data-layout="phone"]:not(.is-folded) .ed-stack-tree {
     position: absolute; left: 8px; right: 8px; top: calc(100% - 4px); z-index: 40;
-    max-height: var(--ed-tree-room, 60vh); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    max-height: max(var(--ed-tree-room, 60vh), 180px); overflow-y: auto; /* never a sliver: the drawer may still be rising */ overscroll-behavior: contain; touch-action: pan-y;
     padding: 2px 6px 6px; background: #f4f4f4; border: 1px solid var(--cad-border-standard); border-radius: 6px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }

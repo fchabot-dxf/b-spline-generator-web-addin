@@ -113,6 +113,18 @@ describe('two levels only: feature > layer, no shape rows', () => {
     ]);
     expect(document.querySelectorAll('#editorLayerStackList .ed-stack-sub .ed-stack-subs').length).toBe(0);
   });
+  it('picking a FEATURE row opens its layer rows (the probe found them folded: a feature row carries no active sub)', async () => {
+    mount();
+    await ready();
+    const open = (key) => cards().find((c) => c.dataset.stackKey === key).classList.contains('subs-open');
+    cards().find((c) => c.dataset.stackKey === 'height:h1').querySelector('[data-ed-caret]').click(); // folded by hand
+    if (open('height:h1')) cards().find((c) => c.dataset.stackKey === 'height:h1').querySelector('[data-ed-caret]').click();
+    expect(open('height:h1')).toBe(false);
+    await S.selectEditorRow('height:h1');
+    expect(S.editorSelection()).toEqual({ key: 'height:h1', sub: null });
+    expect(open('height:h1')).toBe(true);
+    expect([...document.querySelectorAll('#editorLayerStackList [data-stack-key="height:h1"] .ed-stack-sub')].every((r) => !r.hidden)).toBe(true);
+  });
 });
 
 describe('the Properties hold the former ⋯ actions (outside the list); the rows keep only their eye', () => {

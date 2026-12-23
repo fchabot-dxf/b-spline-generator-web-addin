@@ -151,8 +151,10 @@ const SCENE_HASH = `(async () => {
 // the stored board: the session as saveLastSession writes it NOW, without its dirty flag; its hash + its size
 const STORED = `(async () => { const m = await import('/b-spline-gen/html/core/state.js'); m.saveLastSession();
   const s = JSON.parse(localStorage.getItem('splineGenLastSession') || '{}'); delete s.dirty; const t = JSON.stringify(s);
-  let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); }
-  return JSON.stringify({ hash: (x >>> 0).toString(36), bytes: t.length, layers: (s.P && (s.P.stampLayers || s.P.editorLayers || [])).length ?? null,
+  const hs = (u) => { let x = 2166136261; for (let i = 0; i < u.length; i++) { x ^= u.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); };
+  const x = parseInt(hs(t), 36);
+  const perKey = Object.fromEntries(Object.keys(s.P || {}).sort().map((k) => [k, hs(JSON.stringify(s.P[k]) || '')]));
+  return JSON.stringify({ perKey, activeLayerIdx: s.P ? s.P.activeLayerIdx : null, hash: (x >>> 0).toString(36), bytes: t.length, layers: (s.P && (s.P.stampLayers || s.P.editorLayers || [])).length ?? null,
     heightLayers: (s.P && s.P.heightLayers || []).map((h) => (h.layers || []).length), keys: Object.keys(s.P || {}).length }); })()`;
 async function settled(maxMs = 60000) {
   let last = await ev(HEIGHTS), same = 0; const t0 = Date.now();
@@ -242,8 +244,9 @@ async function jobPin() {
     const taps = await tapEveryRow();
     await click('#editorApply', 2500);
     const h1 = await settled(), s1 = await ev(SCENE_HASH), st1 = await evj(STORED);
-    res[name] = { heights: [h0, h1], scene: [s0, s1], stored: [st0, st1], tree, taps, same: h0 === h1 && s0 === s1 && st0.hash === st1.hash };
-    console.log('pin', name, JSON.stringify({ heights: res[name].heights, scene: res[name].scene, stored: [st0.hash, st1.hash], same: res[name].same }));
+    const changedKeys = Object.keys({ ...st0.perKey, ...st1.perKey }).filter((k) => st0.perKey[k] !== st1.perKey[k]);
+    res[name] = { heights: [h0, h1], scene: [s0, s1], stored: [st0, st1], changedKeys, tree, taps, same: h0 === h1 && s0 === s1 && st0.hash === st1.hash };
+    console.log('pin', name, JSON.stringify({ heights: res[name].heights, scene: res[name].scene, stored: [st0.hash, st1.hash], changedKeys, activeLayerIdx: [st0.activeLayerIdx, st1.activeLayerIdx], same: res[name].same }));
   }
   writeFileSync(path.join(OUT, `pin-${LABEL}.json`), JSON.stringify({ res, pageErrors }, null, 1));
 }
@@ -277,6 +280,8 @@ async function unfold(wait = 700) {
 }
 async function pick(kind, wait = 1200) {
   await unfold();
+  if (kind === 'pixelLayer') await showSubs('height');
+  if (kind === 'vectorLayer') await showSubs('draw');
   const r = ROW_OF[kind](await evj(ROWS));
   if (!r) return 'no row';
   return realTap('#' + r.id, wait);
@@ -310,6 +315,11 @@ const WATCH_LIB = `(() => { const A = (window.__J = window.__J || {}); const R =
   A.start = () => { const W = (A.W = { before: A.tops(), min: {}, max: {}, stop: false }); const tick = () => { for (const s of A.REFS) { const e = A.el(s); if (!e || !A.shown(e)) continue; const t = e.getBoundingClientRect().top; W.min[s] = Math.min(W.min[s] ?? t, t); W.max[s] = Math.max(W.max[s] ?? t, t); } if (!W.stop) requestAnimationFrame(tick); }; requestAnimationFrame(tick); return 1; };
   A.stop = () => { const W = A.W; W.stop = true; const after = A.tops(); const out = {}; for (const s of A.REFS) { const b = W.before[s], a = after[s]; out[s] = { dy: b != null && a != null ? R(a - b) : null, swing: W.max[s] != null ? R(W.max[s] - W.min[s]) : null }; } return JSON.stringify(out); };
   return 1; })()`;
+/** A feature card's layer rows shown: its chevron tapped when they are folded. */
+async function showSubs(type) {
+  const c = await ev(`(() => { const card = document.querySelector('#editorLayerStackList > [data-stack-type="${type}"]'); if (!card || card.classList.contains('subs-open')) return ''; const k = card.querySelector(':scope > .layer-card-head [data-ed-caret]'); if (!k) return ''; k.id = k.id || '__jOpen'; return k.id; })()`);
+  if (c) await realTap('#' + c, 500);
+}
 async function measure(label, act, wait = 1400) {
   await ev(WATCH_LIB); await ev('window.__J.start()');
   const r = await act();
@@ -329,13 +339,15 @@ async function jobJumps() {
     if (S.touch) await unfold();
     rows.push(await measure('row tap (Vector -> Pixel)', async () => { const r = ROW_OF.pixel(await evj(ROWS)); return r ? realTap('#' + r.id, 0) : 'no row'; }));
     if (S.touch) await unfold();
+    await showSubs('height'); // its layer rows shown (outside the measure)
     rows.push(await measure('layer row tap (Pixel -> its paint layer)', async () => { const r = ROW_OF.pixelLayer(await evj(ROWS)); return r ? realTap('#' + r.id, 0) : 'no row'; }));
     if (S.touch) await unfold();
     rows.push(await measure('chevron (Pixel layers fold)', async () => { const c = await ev(`(() => { const k = document.querySelector('#editorLayerStackList > [data-stack-type="height"] > .layer-card-head [data-ed-caret]'); if (!k) return ''; k.id = k.id || '__jCaret'; return k.id; })()`); return c ? realTap('#' + c, 0) : 'no chevron'; }));
     // fold so the panels are what the next taps hit (the phone: a pick folds the list)
-    if (S.touch && !(await folded())) { const r = ROW_OF.pixelLayer(await evj(ROWS)); if (r) await realTap('#' + r.id, 900); }
+    if (S.touch && !(await folded())) { const r = ROW_OF.pixel(await evj(ROWS)); if (r) await realTap('#' + r.id, 1200); }
+    if (S.touch && !(await folded())) { const r = ROW_OF.pixel(await evj(ROWS)); if (r) await realTap('#' + r.id, 1200); } // origin/main: a tap on the selected row
     rows.push(await measure('fold title (the first panel head)', async () => { const h = await ev(`(() => { const e = [...document.querySelectorAll('#editorDrawerBody .drawer-branch > .drawer-branch-head .drawer-branch-title, #editorDrawerBody .panel:not(.panel-sub) > .panel-header')].find((x) => x.getClientRects().length); if (!e) return ''; e.id = e.id || '__jHead'; return e.id; })()`); return h ? realTap('#' + h, 0) : 'no fold'; }));
-    if (S.touch) rows.push(await measure('phone: unfold the list', () => unfold(0)));
+    if (S.touch) rows.push(await measure('phone: unfold the list', () => unfold(0), 1600));
     if (S.touch && !(await folded())) { const r = ROW_OF.vectorLayer(await evj(ROWS)); if (r) await realTap('#' + r.id, 1200); } else await pick('vectorLayer');
     rows.push(await measure('tool arm (Pen)', () => realTap('#toolDraw', 0)));
     await click('#toolSelect', 400);

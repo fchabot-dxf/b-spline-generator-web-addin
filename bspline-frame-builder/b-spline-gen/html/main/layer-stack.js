@@ -1283,7 +1283,9 @@ export async function selectEditorRow(key, sub = null) {
     if (!item) return false;
     const T = FEATURE_TYPES[item.type];
     if (T.pick) await T.pick(item, sub);
-    if (T.subRows && sub != null) _subsOpen.editor.add(key);
+    // a pick opens the feature's layer rows, its own row picked too (the tree shows what the feature holds; origin/main opened
+    // it through the active sub, which a feature row no longer carries)
+    if (T.subRows && T.subRows(item).length) _subsOpen.editor.add(key);
     tab = T.stackTab;
   }
   if (!tab) return false;
@@ -1759,6 +1761,12 @@ function initEditorStack() {
     if (eyeBtn) { toggleEye(eyeBtn); return; }
     setEditorFolded(!_edFolded);
   });
+  // the floating tree's room follows the drawer (measured 2026-12-23: unfolded while the drawer was rising, the room read
+  // then -- a few px -- stayed, and the tree showed as a sliver): refit whenever the drawer's content box changes size
+  const host = byId('editorDrawerContent');
+  if (host && typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => { if (editorStackLayout().fold && !_edFolded) fitFloatingTree(byId(STACK_VIEWS.editor.pane)); }).observe(host);
+  }
   const props = byId(EDITOR_TREE.props.id);
   if (props) {
     props.addEventListener('click', (e) => { const b = e.target.closest('[data-ed-prop]'); if (b) runPropsEntry(b.dataset.edProp); });
