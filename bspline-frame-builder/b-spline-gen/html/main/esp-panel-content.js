@@ -17,7 +17,6 @@
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { ESP_HIDE_IN_APP, hideSwitchOn } from './esp-panel-hide.js';
-import { uiIconSvg } from '../core/icons.js';
 
 /** Per device: the board's types while the role is 'types' (a JSON array of ESP_CONTENT_TYPES ids). */
 export const ESP_PANEL_BOARD_KEY = 'bspline.espPanel.board';
@@ -68,23 +67,24 @@ export const espWindow = (layout) => { const L = ESP_SITE_REGIONS[layout];
 
 /** DECLARED: the content types, in tab order. `hide`: the hide-in-app switches (main/esp-panel-hide.js ESP_HIDE_IN_APP,
  *  switch id = its page) its "also on the site" box writes (off = every one of them on); `pages`: the hide pages it puts on
- *  the board while it is there; `tab`: the board tab's title (16 characters at most, SPEC); `glyph`: its picture on the
- *  board in a layout picture (core/icons.js UI_ICONS, Lucide); `region`: where it sits in the app's window
+ *  the board while it is there; `tab`: the board tab's title (16 characters at most, SPEC); `kind`: its shared panel type
+ *  (the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23: one name and one icon per kind of panel across apps -- the
+ *  icon comes from there; our `label` still wins); `region`: where it sits in the app's window
  *  (ESP_SITE_REGIONS, per layout), or null: nowhere in the main window, so the picture draws no site for it (Layers: the
  *  list it hides is the 2D editor's, and the picture is the main window; owner 2026-12-23 "Is that really layers" -- the
  *  sidebar's Features cards are Panels, not the list). */
 export const ESP_CONTENT_TYPES = Object.freeze([
-  Object.freeze({ id: 'panels', glyph: 'esp-panels', region: 'sidebar', label: 'Panels', tab: 'Panels', title: 'Every panel (the sidebar\'s sections, the 2D editor\'s settings), browsed on the board through its menu',
+  Object.freeze({ id: 'panels', kind: 'menu', region: 'sidebar', label: 'Panels', tab: 'Panels', title: 'Every panel (the sidebar\'s sections, the 2D editor\'s settings), browsed on the board through its menu',
     hide: Object.freeze(['sidebar']), pages: Object.freeze(['sidebar']) }),
-  Object.freeze({ id: 'tools', glyph: 'esp-tools', region: 'top', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s top bar: its tools and the tool\'s settings row (stroke width, size, colour...), while the editor is open',
+  Object.freeze({ id: 'tools', kind: 'tools', region: 'top', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s top bar: its tools and the tool\'s settings row (stroke width, size, colour...), while the editor is open',
     hide: Object.freeze(['tools', 'options']), pages: Object.freeze(['tools', 'options']) }),
-  Object.freeze({ id: 'layers', glyph: 'esp-layers', region: null, label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap opens the 2D editor on it, selected',
+  Object.freeze({ id: 'layers', kind: 'layers', region: null, label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap opens the 2D editor on it, selected',
     hide: Object.freeze(['layers']), pages: Object.freeze(['layers']) }),
-  Object.freeze({ id: 'view3d', glyph: 'esp-view3d', region: 'view', label: '3D view', tab: '3D view', title: 'The 3D preview\'s picture',
+  Object.freeze({ id: 'view3d', kind: 'view3d', region: 'view', label: '3D view', tab: '3D view', title: 'The 3D preview\'s picture',
     hide: Object.freeze(['view3d']), pages: Object.freeze(['view3d']) }),
-  Object.freeze({ id: 'canvas', glyph: 'esp-canvas', region: 'view', label: '2D canvas', tab: 'Canvas', title: 'The 2D editor\'s drawing canvas: draw on the board with a finger, while the editor is open',
+  Object.freeze({ id: 'canvas', kind: 'canvas', region: 'view', label: '2D canvas', tab: 'Canvas', title: 'The 2D editor\'s drawing canvas: draw on the board with a finger, while the editor is open',
     hide: Object.freeze(['canvas']), pages: Object.freeze(['canvas']) }),
-  Object.freeze({ id: 'actions', glyph: 'esp-actions', region: 'top', label: 'Actions', tab: 'Actions', title: 'The header\'s buttons: Undo / Redo, Generate, Download / Send; in the 2D editor its Undo / Redo, Cancel and Apply',
+  Object.freeze({ id: 'actions', kind: 'actions', region: 'top', label: 'Actions', tab: 'Actions', title: 'The header\'s buttons: Undo / Redo, Generate, Download / Send; in the 2D editor its Undo / Redo, Cancel and Apply',
     hide: Object.freeze(['actions']), pages: Object.freeze(['actions']) }),
 ]);
 const TYPE_IDS = ESP_CONTENT_TYPES.map((t) => t.id);
@@ -192,7 +192,7 @@ export const drawsSite = (type, board = []) => {
   const same = ESP_CONTENT_TYPES.filter((t) => t.region === type.region);
   return (same.find((t) => board.includes(t.id)) ?? same[0]) === type;
 };
-export const tabTypes = (layout = () => 'pc', board = () => []) => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, label: t.label, glyph: uiIconSvg(t.glyph) || '',
+export const tabTypes = (layout = () => 'pc', board = () => []) => ESP_CONTENT_TYPES.map((t) => ({ id: t.id, kind: t.kind, label: t.label,
   get site() { return drawsSite(t, board() ?? []) ? typeSite(t, layout()) : null; } }));
 /** Boxes ({ board, site }) as the tab holds them: the types on the board, those of them off the app (site false), and
  *  those only partly off ('mixed': Advanced set a type's switches apart -- the tab's half-ticked box, esp32-lab d22252d). */

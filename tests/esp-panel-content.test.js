@@ -26,8 +26,7 @@ import { loadOverrides, saveOverrides, setHideInApp, releaseHeldModifiers, ESP_P
 import { startEspPanel, stopEspPanel, ESP_PANEL_ROLE_KEY, TYPE_PAGE_IDS, PREVIEW_MODEL_ID, PREVIEW_DEBOUNCE_MS, ESP_PANEL_APP } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel.js';
 import { ESP_CONTENT_TYPES, ESP_MODES, ESP_PANEL_BOARD_KEY, ESP_SITE_REGIONS, modeOf, contentState, tabTypes, typeSite, drawsSite, espWindow, windowLayout } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-content.js';
 import { tabRoot, tile, modeNow, boardBox, offBox, tabSelect, tickBox as tickTabBox, ownItems } from './esp-tab.js';
-import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
-import { LUCIDE_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/lucide-svg.js';
+import { PANEL_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY, openStackRowInEditor, openStackKey } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
@@ -125,27 +124,29 @@ describe('the declared tables (Fred 2026-12-21)', () => {
 
 describe('the preview: the shared tab draws the client\'s layoutPicture (esp32-lab 0cef26c; one preview of the set in use since 2aea87d) from ESP_CONTENT_TYPES glyph + region', () => {
   it('each type\'s glyph is its Lucide icon, its site its share of its region; per mode: its board glyphs (a tab strip for several), its off-the-app types dashed', async () => {
-    expect(ESP_CONTENT_TYPES.map((t) => [t.id, UI_ICONS[t.glyph].lucide, t.region])).toEqual([
-      ['panels', 'list', 'sidebar'], ['tools', 'wrench', 'top'], ['layers', 'layers', null],
-      ['view3d', 'box', 'view'], ['canvas', 'pencil', 'view'], ['actions', 'zap', 'top']]);
+    // each type's shared panel kind (the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23): its icon comes from there,
+    // the same Lucide icons as before (list, wrench, layers, box, pencil, zap)
+    expect(ESP_CONTENT_TYPES.map((t) => [t.id, t.kind, PANEL_TYPES[t.kind]?.icon ?? null, t.region])).toEqual([
+      ['panels', 'menu', 'list', 'sidebar'], ['tools', 'tools', 'wrench', 'top'], ['layers', 'layers', 'layers', null],
+      ['view3d', 'view3d', 'box', 'view'], ['canvas', 'canvas', 'pencil', 'view'], ['actions', 'actions', 'zap', 'top']]);
     // the tab's types: the glyph's SVG and each type's share of its region (ESP_REGION_SHARE: the header side by side, the
     // view whole for each: they take turns there; Layers none: its list is the 2D editor's, not in this window); a browser by
     // default (the measured 1280 x 800 frame, esp32-lab 8b0127b: ESP_SITE_REGIONS.pc)
     const r1 = (o) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]));
-    expect(tabTypes().map((t) => [t.id, t.glyph === uiIconSvg(ESP_CONTENT_TYPES.find((x) => x.id === t.id).glyph), r1(t.site)])).toEqual([
+    expect(tabTypes().map((t) => [t.id, !('glyph' in t) && t.kind === ESP_CONTENT_TYPES.find((x) => x.id === t.id).kind, r1(t.site)])).toEqual([
       ['panels', true, { x: 0, y: 14, w: 20.3, h: 86 }], ['tools', true, { x: 0, y: 0, w: 50, h: 14 }],
       ['layers', true, null], ['view3d', true, { x: 21.1, y: 14, w: 78.9, h: 86, fill: '#cfe6f5' }],
       ['canvas', true, null], ['actions', true, { x: 50, y: 0, w: 50, h: 14 }]]);
     await start();
     /** The one preview with the mode `id` in force (its tile tapped). */
     const pic = (id) => { tile(id).click(); return document.querySelector('#espBoardSettings .esp-settings-preview').innerHTML; };
-    const tabs = (svg) => (svg.match(/<rect[^>]*height="1" rx="0.5"/g) || []).length; // the board's tab strip (2aea87d)
+    const tabs = (svg) => { const n = (svg.match(/class="esp-pic-page/g) || []).length; return n > 1 ? n : 0; }; // the board's pages (fb5199c: every page drawn, the front one big)
     const dashed = (svg) => (svg.match(/stroke-dasharray/g) || []).length;
-    const glyphOf = (icon) => LUCIDE_SVG[icon].match(/ d="([^"]+)"/)[1];
-    expect(pic('remote')).toContain(glyphOf('list')); // the first type's glyph (Panels: list)
+    const glyphOf = (kind) => PANEL_TYPES[kind].glyph.match(/ d="([^"]+)"/)[1]; // the shared panel type's icon (fb5199c)
+    expect(pic('remote')).toContain(glyphOf('menu')); // the first type's glyph (Panels: list)
     expect(ESP_MODES.map((m) => { const svg = pic(m.id); return [m.id, tabs(svg), dashed(svg)]; }))
       .toEqual([['preview', 0, 1], ['remote', 4, 0], ['fusionCompact', 4, 3], ['canvas', 0, 1], ['layers', 0, 0]]);
-    for (const [id, icon] of [['preview', 'box'], ['canvas', 'pencil'], ['layers', 'layers']]) expect(pic(id), id).toContain(glyphOf(icon));
+    for (const [id, kind] of [['preview', 'view3d'], ['canvas', 'canvas'], ['layers', 'layers']]) expect(pic(id), id).toContain(glyphOf(kind));
   });
 });
 

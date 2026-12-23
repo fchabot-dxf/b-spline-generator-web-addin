@@ -58,13 +58,7 @@ export const UI_ICONS = Object.freeze({
   'tool-shape-lattice': L('hourglass'), // rail #toolShapeLattice
   'lattice-select': L('mouse-pointer'), // lattice side column: the Select kind (the same arrow as the rail's Select)
 
-  // ---- the ESP panel's content types (main/esp-panel-content.js ESP_CONTENT_TYPES `glyph`: the mode tiles' board pictures, 2026-12-21; Fred approves the picks) ----
-  'esp-panels': L('list'), // Panels: the menu's list
-  'esp-tools': L('wrench'), // Tools: the 2D editor's top bar
-  'esp-layers': L('layers'), // Layers: the layer list
-  'esp-view3d': L('box'), // 3D view
-  'esp-canvas': L('pencil'), // 2D canvas: draw on the board
-  'esp-actions': L('zap'), // Actions: the header's buttons
+  // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----
   'esp-swap': L('arrow-left-right'), // the header's swap button (main/esp-panel.js ESP_HEADER_SWAP): the board's main layout <-> its alternate
 
   // ---- hand-drawn (custom), kept as drawn until Fred decides ----
