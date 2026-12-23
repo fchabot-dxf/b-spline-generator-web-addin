@@ -680,6 +680,15 @@
         background: none;
     }
 
+    /* Audit quick fix 9 (P2): layout-app.css pins a panel's head at `top: -14px`, cancelling the sidebar's 14 px padding.
+       On the desktop column the panel is its own scroller and has that padding, so it lands flush; here the drawer's
+       scroller has none, so the pinned head sat 14 px above the sheet and cut the top of the Brick / Art tab strip
+       (8 px of the tab icons, measured). Flush at 0 here; main/sticky-heads.js re-measures the bar from its `top`. */
+    #editorMobileDrawer .editor-layers-panel > .sticky-actions,
+    #editorMobileDrawer .editor-lattice-panel > .sticky-actions {
+        top: 0;
+    }
+
     /* ID selector, not just `.editor-drawer-body` — needed to beat the
        base `#editorDrawerBody{display:contents}` rule above at EQUAL
        specificity (same selector), which an ID beats a class selector at

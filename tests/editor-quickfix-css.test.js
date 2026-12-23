@@ -67,4 +67,11 @@ describe('editor quick fixes: stylesheet rules', () => {
     expect(d).toMatch(/height:\s*60vh/);
     expect(d).toMatch(/flex:\s*none/);
   });
+
+  it('in the phone drawer a panel head pins flush, not 14 px above the sheet (item 9: it cut the tab strip)', () => {
+    const LAYOUT = css('layout-app');
+    expect(decls(LAYOUT, '.sticky-actions')).toMatch(/top:\s*-14px/); // the sidebar's own offset stays
+    expect(decls(EDITOR, '#editorMobileDrawer .editor-layers-panel > .sticky-actions')).toMatch(/top:\s*0\b/);
+    expect(decls(EDITOR, '#editorMobileDrawer .editor-lattice-panel > .sticky-actions')).toMatch(/top:\s*0\b/);
+  });
 });
