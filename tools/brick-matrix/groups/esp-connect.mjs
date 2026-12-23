@@ -51,7 +51,7 @@ export const ESP_CONNECT = {
   introducedBy: 'esp-connect-btn',
   swap: { alternate: 'canvas', introducedBy: 'esp-mode-swap' }, // the alternate the swap rows pick; the build that added the button
   menu: { sheetBelowPx: 600, tapMode: 'remote', introducedBy: 'esp-board-menu', // the client's sheet breakpoint (espPanel.js openMenu); the tile the in-step row taps (Remote: nothing leaves the app)
-    hideMode: 'preview', // the tile the popover row taps: it takes the 3D view off the app (ESP_HIDE_HOW.view), so the app sends its synthetic resize; its only off-the-app type is the view, which no later row puts on the board (Fusion compact left Panels, Tools and Actions off the site for the swap rows)
+    hideMode: 'preview', // the tile the popover row taps: it takes the 3D view off the app (ESP_HIDE_HOW.view), so the app sends its synthetic resize; the swap rows after it then swap to Canvas, which must not inherit the view's box (a page hides only while its type is on the board)
     customBox: 'Panels: on the board', // the box the Custom row ticks (the Layers mode has Panels off the board: ticked, the set is Custom)
     rows: Object.freeze(['BOOT, short press', 'PWR, short press', 'Swap with']) }, // the menu's select rows in their order (esp32-lab 2aea87d: Swap with last)
 };
@@ -66,6 +66,7 @@ const OUT = (() => { const i = process.argv.indexOf('--out'); return path.resolv
 const SEED_AND_FAKE_BOARD = `try { localStorage.clear(); } catch (e) {}
   (() => { let a = 0x2f6b9d1; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
   (() => { const B = window.__espFakeBoard = { mode: 'ok', away: true, hellos: [], sockets: 0, looks: 0 };
+    const r0 = (ws) => ws.mode === 'ok' && B.mode === 'ok' && !ws.closed && B.last === ws; B.pings = 0; // this socket pings: an 'ok' board, still the one linked
     const realFetch = window.fetch; // the client's look at the board (hideWhenAway): answered here, never the network
     window.fetch = (input, init) => { const u = typeof input === 'string' ? input : input && input.url; if (!/esp32-lab[.]local/.test(String(u))) return realFetch(input, init);
       B.looks++; return B.away ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(new Response('', { status: 200 })); };
@@ -76,8 +77,12 @@ const SEED_AND_FAKE_BOARD = `try { localStorage.clear(); } catch (e) {}
         else if (this.mode !== 'silent') setTimeout(() => this.onopen && this.onopen(), 0); }
       send(d) { if (typeof d !== 'string') return; for (const line of d.split('\\n')) { if (!line) continue; const m = JSON.parse(line);
         if (m.t === 'hello') { B.hellos.push({ take: !!m.take }); const r = this.mode !== 'busy' ? HELLO : m.take ? Object.assign({}, HELLO, { took: BUSY.holder }) : BUSY; setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(r) }), 0); }
+        // the board's own keep-alive (SPEC 6: each side pings after 2 s of saying nothing): without it the client heard
+        // nothing while it streamed a 3D piece to this board (3D preview: mesh parts, never answered here) and dropped
+        // the link after 6 s ('no answer for 6 s'), which a real board's pings prevent
+        if (m.t === 'hello' && r0(this) && !this.pinger) this.pinger = setInterval(() => { if (!r0(this)) return; this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'ping', n: ++B.pings }) }); }, 2000);
         if (m.t === 'ping') setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ t: 'pong', n: m.n }) }), 0); } }
-      close() { setTimeout(() => this.onclose && this.onclose(), 0); } }
+      close() { this.closed = true; clearInterval(this.pinger); setTimeout(() => this.onclose && this.onclose(), 0); } }
     window.WebSocket = FakeWS; })();`;
 // the session, read only once ESP is on (its Settings box shown): with ESP off the probe must not load the panel modules either
 const SESSION = `(document.getElementById('espPanelSettings')?.hidden === false ? (await import('./main/esp-panel.js')).espPanelSession() : null)`;
@@ -240,6 +245,21 @@ async function checkMenu(sz, row) {
   row(`in step with Settings' tab: a real tap on the menu's ${M.tapMode} tile moves the mode and the tab; the tab's ${was} tile moves the open menu back`,
     t1 === 'ok' && was !== M.tapMode && a1.open && a1.mode === M.tapMode && a1.tabMode === M.tapMode && a1.menuMode === M.tapMode && a2.open && a2.mode === was && a2.menuMode === was && a2.tabMode === was,
     `tap ${t1}; ${was} -> menu ${a1.menuMode} / in force ${a1.mode} / tab ${a1.tabMode} -> back: menu ${a2.menuMode} / in force ${a2.mode} / tab ${a2.tabMode}`);
+  // the popover stays open while a mode is picked (esp32-lab c4be9f7): a real tap on a mode that takes the 3D view off, which
+  // sends the app's synthetic resize (esp-panel-hide.js, for the 3D view); before it the popover closed on any resize. The
+  // 3D view's box it sets no longer reaches the swap rows below: a page hides only while its type is on the board
+  if (sz.width >= M.sheetBelowPx) {
+    await js(`(() => { window.__mxResizes = 0; window.addEventListener('resize', () => { window.__mxResizes++; }); const m = document.querySelector('.esp-menu'); if (m) m.dataset.mxOpen = '1'; return 1; })()`);
+    const t5 = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${(await idxOf(M.hideMode)) + 1})`);
+    await sleep(700);
+    const h = await jsJSON(MENU);
+    const same = await js(`document.querySelector('.esp-menu')?.dataset.mxOpen === '1'`);
+    const resizes = await js('window.__mxResizes');
+    row(`the popover, linked: a real tap on the ${M.hideMode} tile (the 3D view leaves the app: the app sends a resize) leaves the SAME popover open, on ${M.hideMode} (esp32-lab c4be9f7)`,
+      t5 === 'ok' && resizes > 0 && h.open && same && h.menuMode === M.hideMode && h.mode === M.hideMode,
+      `tap ${t5}; resize events ${resizes}; open ${h.open} (the same one ${same}); menu ${h.menuMode} / in force ${h.mode} / tab ${h.tabMode}`);
+    await backToWas();
+  }
   // Custom: a real tap opens "Choose page by page", a real tap on a box makes the set Custom (the fold stays open)
   const t3 = await tapAt('.esp-menu details.esp-settings-fold > summary');
   await sleep(200);
@@ -311,43 +331,11 @@ async function checkSwap(sz, a, row) {
   const after = await jsJSON(HEADER);
   await headerShot(`espcb_${sz.tag}_d3_after_swap`, after.nav);
   const m2 = await tapSwap();
-  row(`a tap on the swap button: the ${W.alternate} mode; a second tap: back`, m1 === W.alternate && m2 === modeWas && !!after.swap, `modes ${modeWas} -> ${m1} -> ${m2}; still shown ${!!after.swap}`);
+  row(`a tap on the swap button: the ${W.alternate} mode; a second tap: back`, m1 === W.alternate && m2 === modeWas && !!after.swap, `modes ${modeWas} -> ${m1} -> ${m2}; still shown ${!!after.swap}; link ${after.link}; Board ${!!after.conn}`);
   await js(pickAlternate(''));
   await sleep(300);
   const z = await jsJSON(HEADER);
   row('alternate None: the swap button gone, the connect button back', !z.swap && !!z.conn, `swap ${!!z.swap}; connect ${!!z.conn}`);
-}
-
-/** The popover stays open while a mode is picked, linked (esp32-lab c4be9f7: only a real resize closes it; before, the
- *  synthetic resize the app sends when a mode takes a panel off -- esp-panel-hide.js, for the 3D view -- closed it). Run
- *  LAST on its size, ESP on again: the mode it picks leaves its type's "off the app" box set (a type not on the board keeps
- *  its box), which the swap rows above must not inherit. */
-async function checkPopoverStays(sz, row) {
-  const M = ESP_CONNECT.menu;
-  if (sz.width < M.sheetBelowPx) return; // a sheet: it never closed on a resize
-  await js(`(async () => { document.getElementById('espPanelEnabled').click(); for (let i = 0; i < 50 && !${SESSION}; i++) await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
-  await sleep(400);
-  await setMode('ok');
-  await headShown(true);
-  await tapConnect();
-  const linked = await linkState('linked');
-  await openMenuByTap();
-  await js(`(() => { window.__mxResizes = 0; window.addEventListener('resize', () => { window.__mxResizes++; }); const m = document.querySelector('.esp-menu'); if (m) m.dataset.mxOpen = '1'; return 1; })()`);
-  const i = await js(`import('./main/esp-panel-content.js').then((x) => x.ESP_MODES.findIndex((q) => q.id === ${JSON.stringify(M.hideMode)}))`);
-  const t = await tapAt(`.esp-menu .esp-settings-tile:nth-child(${i + 1})`);
-  await sleep(700);
-  const h = await jsJSON(MENU);
-  const same = await js(`document.querySelector('.esp-menu')?.dataset.mxOpen === '1'`);
-  const resizes = await js('window.__mxResizes');
-  row(`the popover, linked: a real tap on the ${M.hideMode} tile (the 3D view leaves the app: the app sends a resize) leaves the SAME popover open, on ${M.hideMode} (esp32-lab c4be9f7)`,
-    linked && t === 'ok' && resizes > 0 && h.open && same && h.menuMode === M.hideMode && h.mode === M.hideMode,
-    `linked ${linked}; tap ${t}; resize events ${resizes}; open ${h.open} (the same one ${same}); menu ${h.menuMode} / in force ${h.mode} / tab ${h.tabMode}`);
-  await pressEsc();
-  await sleep(200);
-  await js(`(() => { document.querySelector('#espPanelConnect .esp-connect-button').click(); return 1; })()`); // Settings' Disconnect
-  await linkState('off');
-  await js(`(async () => { document.getElementById('espPanelEnabled').click(); return 1; })()`); // ESP off again
-  await sleep(300);
 }
 
 async function runEspConnect() {
@@ -467,7 +455,6 @@ async function runEspConnect() {
       const z = await jsJSON(HEADER);
       row('ESP off again: the connect button gone, the header as (a)', !z.conn && same(z.nav, a.nav, E.tolPx) && Object.keys(a.btns).every((id) => same(z.btns[id], a.btns[id], E.tolPx)),
         `connect ${!!z.conn}; header ${rect(z.nav)}`);
-      await checkPopoverStays(sz, row);
     }
   } finally {
     await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
