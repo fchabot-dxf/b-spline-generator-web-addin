@@ -1,0 +1,11 @@
+{
+ "shots": [
+  ".evidence/sidebar-tree/baseline/desktop-1280x800/features-closed.png",
+  ".evidence/sidebar-tree/baseline/desktop-1280x800/lattice-opened.png",
+  ".evidence/sidebar-tree/baseline/desktop-1280x800/pixel-opened.png",
+  ".evidence/sidebar-tree/baseline/phone-390x844/features-closed.png",
+  ".evidence/sidebar-tree/baseline/phone-390x844/lattice-opened.png",
+  ".evidence/sidebar-tree/baseline/phone-390x844/pixel-opened.png"
+ ],
+ "pageErrors": []
+}

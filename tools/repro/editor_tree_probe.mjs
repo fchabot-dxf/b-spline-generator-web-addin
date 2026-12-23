@@ -8,6 +8,10 @@
 //             1280x800 and 390x844 (the phone folded, then unfolded)
 //   jumps     the y movement of the panels after a row tap, a layer-row tap, a chevron, a fold title, the phone's unfold and
 //             a tool arm (every frame watched: before, after, the widest swing)
+//   sidebar-pin / sidebar-shots / sidebar-jumps (owner 2026-12-23, "Reduced layer in main": the main sidebar's Features list
+//             shows the editor tree's rows): the same jobs on the SIDEBAR list, the editor closed -- pin taps every feature
+//             row, each of its layer rows and its chevron; shots / jumps load ONE saved full board (fixtures/full.json, built
+//             by the first run: run the baseline first) so both builds read the same board
 // node tools/repro/editor_tree_probe.mjs <job> <label> <servedRepoRoot> <outDir> [httpPort] [cdpPort]
 // Serves <servedRepoRoot>/bspline-frame-builder with tools/brick-matrix/serve.py; Chrome headless + hidden; seeded
 // Math.random; the network to workers.dev / pages.dev blocked. Only the pids it starts are killed.
@@ -357,12 +361,143 @@ async function jobJumps() {
   writeFileSync(path.join(OUT, `jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
 }
 
+// ---------------------------------------------------------------- the SIDEBAR's list (owner 2026-12-23, "Reduced layer in main")
+// sidebar-pin / sidebar-shots / sidebar-jumps: the same boards, the main sidebar's Features list instead of the editor's tree
+// (main/layer-stack.js STACK_VIEWS.sidebar). The editor stays closed throughout.
+const revealFeatures = () => ev(`import('/b-spline-gen/html/main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => new Promise((r) => setTimeout(() => r(1), 600)))`);
+const SIDE_ROWS = `JSON.stringify([...document.querySelectorAll('#layerStackList > [data-stack-key], #layerStackList > [data-stack-fixed]')].map((c) => ({ key: c.dataset.stackKey || c.dataset.stackFixed,
+  type: c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'), open: !c.classList.contains('collapsed'), title: (c.querySelector(':scope > .layer-card-head .layer-card-title')?.textContent || '').trim(),
+  subs: [...c.querySelectorAll(':scope > .ed-stack-subs .ed-stack-sub-pick')].map((b) => b.id), eyes: c.querySelectorAll('[data-ed-eye]').length })))`;
+const cssKey = (k) => String(k); // stack keys hold no quotes (layer:<id>, height:<id>, stl:<id>, bricks, frame)
+const nameSel = (k) => `#layerStackList > [data-stack-key="${cssKey(k)}"] > .layer-card-head [data-stack-open], #layerStackList > [data-stack-fixed="${cssKey(k)}"] > .layer-card-head [data-stack-open]`;
+const foldSel = (k) => `#layerStackList [data-stack-fold="${cssKey(k)}"]`;
+/** Every sidebar row, tapped with real input: each feature opened, each of its layer rows picked, its chevron closed and
+ *  opened, then the feature closed. The selection / open card change; nothing stored should. */
+async function tapEverySidebarRow() {
+  await revealFeatures();
+  const keys = (await evj(SIDE_ROWS)).filter((r) => r.type !== 'line').map((r) => r.key);
+  let rows = 0, subs = 0, chevrons = 0;
+  for (const k of keys) {
+    await realTap(nameSel(k), 900); rows++;
+    const r = (await evj(SIDE_ROWS)).find((x) => x.key === k);
+    for (const id of (r && r.subs) || []) { await realTap('#' + id, 900); subs++; }
+    if ((await realTap(foldSel(k), 500)) === 'ok') { chevrons++; await realTap(foldSel(k), 500); }
+    const open = (await evj(SIDE_ROWS)).find((x) => x.key === k);
+    if (open && open.open) await realTap(nameSel(k), 600);
+  }
+  return { rows, subs, chevrons };
+}
+async function jobSidebarPin() {
+  const res = {};
+  for (const name of Object.keys(FIXTURES)) {
+    const entries = JSON.parse(readFileSync(path.join(OUT, 'fixtures', `${name}.json`), 'utf8'));
+    await load(SIZES.desktop, entries);
+    const h0 = await settled(), s0 = await ev(SCENE_HASH), st0 = await evj(STORED);
+    await revealFeatures();
+    const list = (await evj(SIDE_ROWS)).map((r) => r.title);
+    const taps = await tapEverySidebarRow();
+    const h1 = await settled(), s1 = await ev(SCENE_HASH), st1 = await evj(STORED);
+    const changedKeys = Object.keys({ ...st0.perKey, ...st1.perKey }).filter((k) => st0.perKey[k] !== st1.perKey[k]);
+    res[name] = { heights: [h0, h1], scene: [s0, s1], stored: [st0, st1], changedKeys, list, taps, same: h0 === h1 && s0 === s1 && st0.hash === st1.hash };
+    console.log('sidebar-pin', name, JSON.stringify({ heights: res[name].heights, scene: res[name].scene, stored: [st0.hash, st1.hash], changedKeys, activeLayerIdx: [st0.activeLayerIdx, st1.activeLayerIdx], taps, same: res[name].same }));
+  }
+  writeFileSync(path.join(OUT, `sidebar-pin-${LABEL}.json`), JSON.stringify({ res, pageErrors }, null, 1));
+}
+/** The full board built once (editor), kept as a fixture so both builds load the SAME saved board. */
+async function fullBoard() {
+  const f = path.join(OUT, 'fixtures', 'full.json');
+  if (existsSync(f)) return JSON.parse(readFileSync(f, 'utf8'));
+  await load(SIZES.desktop);
+  const entries = await buildFull();
+  mkdirSync(path.dirname(f), { recursive: true });
+  writeFileSync(f, JSON.stringify(entries));
+  return entries;
+}
+// a card's head near the top of its scroller, clear of the sticky Generate bar (#layerStackList itself is display: contents)
+const scrollToCard = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return 0; e.scrollIntoView({ block: 'start' });
+  for (let n = e.parentElement; n; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight) { n.scrollTop -= 110; break; } }
+  return 1; })()`);
+async function jobSidebarShots() {
+  const entries = await fullBoard();
+  const shots = [];
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await revealFeatures();
+    const dir = `${LABEL}/${sk}-${S.w}x${S.h}`; // each build its own folder (baseline / branch)
+    const rows = await evj(SIDE_ROWS);
+    console.log('sidebar rows', sk, JSON.stringify(rows.map((r) => [r.type, r.title, r.eyes])));
+    await scrollToCard('#layerStackList > :first-child');
+    shots.push(await shot(`${dir}/features-closed.png`));
+    const lat = rows.find((r) => r.type === 'lattice');
+    if (lat) {
+      await realTap(nameSel(lat.key), 1200);
+      await scrollToCard(`#layerStackList > [data-stack-key="${lat.key}"]`);
+      shots.push(await shot(`${dir}/lattice-opened.png`));
+      const subs = (await evj(SIDE_ROWS)).find((r) => r.key === lat.key)?.subs || [];
+      if (subs[1]) { await realTap('#' + subs[1], 1200); await scrollToCard(`#layerStackList > [data-stack-key="${lat.key}"]`); shots.push(await shot(`${dir}/lattice-layer-selected.png`)); }
+      await realTap(nameSel(lat.key), 800);
+    }
+    const pix = rows.find((r) => r.type === 'height');
+    if (pix) {
+      await realTap(nameSel(pix.key), 1200);
+      await scrollToCard(`#layerStackList > [data-stack-key="${pix.key}"]`);
+      shots.push(await shot(`${dir}/pixel-opened.png`));
+      await realTap(nameSel(pix.key), 800);
+    }
+  }
+  writeFileSync(path.join(OUT, `sidebar-shots-${LABEL}.json`), JSON.stringify({ shots, pageErrors }, null, 1));
+}
+// every frame: the top of the list's first card and of the tapped row (re-resolved each frame: a card may be rebuilt)
+const SIDE_WATCH = (tapped) => `(() => { const A = (window.__S = {}); const R = (v) => Math.round(v * 10) / 10;
+  A.REFS = { firstCard: '#layerStackList > :first-child', tappedRow: ${JSON.stringify(tapped)} };
+  A.top = (s) => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect().top : null; };
+  const W = (A.W = { before: {}, min: {}, max: {}, stop: false });
+  for (const [k, s] of Object.entries(A.REFS)) W.before[k] = A.top(s);
+  const tick = () => { for (const [k, s] of Object.entries(A.REFS)) { const t = A.top(s); if (t == null) continue; W.min[k] = Math.min(W.min[k] ?? t, t); W.max[k] = Math.max(W.max[k] ?? t, t); } if (!W.stop) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  A.stop = () => { W.stop = true; const out = {}; for (const [k, s] of Object.entries(A.REFS)) { const b = W.before[k], a = A.top(s); out[k] = { dy: b != null && a != null ? R(a - b) : null, swing: W.max[k] != null ? R(W.max[k] - W.min[k]) : null }; } return JSON.stringify(out); };
+  return 1; })()`;
+async function sideMeasure(label, tappedSel, act, wait = 1400) {
+  await ev(SIDE_WATCH(tappedSel));
+  const r = await act();
+  await sleep(wait);
+  return { label, act: r, ...(await evj('window.__S.stop()')) };
+}
+async function jobSidebarJumps() {
+  const entries = await fullBoard();
+  const out = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await revealFeatures();
+    const rowsNow = await evj(SIDE_ROWS);
+    const head = (k) => `#layerStackList > [data-stack-key="${k}"] > .layer-card-head`;
+    const rows = [];
+    for (const type of ['draw', 'lattice', 'height']) {
+      const it = rowsNow.find((r) => r.type === type);
+      if (!it) { rows.push({ label: `${type}: no row` }); continue; }
+      // each tap's row brought into view BEFORE the watch starts (realTap's own scroll is then a no-op: no scroll is counted)
+      await scrollToCard(head(it.key));
+      rows.push(await sideMeasure(`row tap (${type} feature opens)`, head(it.key), () => realTap(nameSel(it.key), 0)));
+      const subs = (await evj(SIDE_ROWS)).find((r) => r.key === it.key)?.subs || [];
+      const sub = subs[subs.length > 1 ? 1 : 0];
+      await scrollToCard(head(it.key));
+      rows.push(sub ? await sideMeasure(`layer tap (${type}: a layer row)`, head(it.key), () => realTap('#' + sub, 0)) : { label: `layer tap (${type}): no layer rows` });
+      await scrollToCard(head(it.key));
+      rows.push(await sideMeasure(`chevron (${type} closes)`, head(it.key), () => realTap(foldSel(it.key), 0)));
+    }
+    out[sk] = rows;
+    console.log('sidebar-jumps', sk, JSON.stringify(rows));
+  }
+  writeFileSync(path.join(OUT, `sidebar-jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
+}
+
 try {
   if (JOB === 'fixtures') await jobFixtures();
   else if (JOB === 'pin') await jobPin();
   else if (JOB === 'shots') await jobShots();
   else if (JOB === 'jumps') await jobJumps();
-  else console.log('job: fixtures | pin | shots | jumps');
+  else if (JOB === 'sidebar-pin') await jobSidebarPin();
+  else if (JOB === 'sidebar-shots') await jobSidebarShots();
+  else if (JOB === 'sidebar-jumps') await jobSidebarJumps();
+  else console.log('job: fixtures | pin | shots | jumps | sidebar-pin | sidebar-shots | sidebar-jumps');
 } catch (e) {
   console.log('PROBE ERROR', e && e.stack || e);
   process.exitCode = 1;

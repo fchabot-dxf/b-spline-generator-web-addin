@@ -1,0 +1,225 @@
+{
+ "out": {
+  "desktop": [
+   {
+    "label": "row tap (draw feature opens)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer tap (draw: a layer row)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (draw closes)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 398,
+     "swing": 398
+    },
+    "tappedRow": {
+     "dy": 398,
+     "swing": 398
+    }
+   },
+   {
+    "label": "row tap (lattice feature opens)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer tap (lattice: a layer row)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (lattice closes)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 357,
+     "swing": 357
+    },
+    "tappedRow": {
+     "dy": 357,
+     "swing": 357
+    }
+   },
+   {
+    "label": "row tap (height feature opens)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer tap (height: a layer row)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (height closes)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 291,
+     "swing": 291
+    },
+    "tappedRow": {
+     "dy": 291,
+     "swing": 291
+    }
+   }
+  ],
+  "phone": [
+   {
+    "label": "row tap (draw feature opens)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer tap (draw: a layer row)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (draw closes)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 152,
+     "swing": 152
+    },
+    "tappedRow": {
+     "dy": 152,
+     "swing": 152
+    }
+   },
+   {
+    "label": "row tap (lattice feature opens)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer tap (lattice: a layer row)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (lattice closes)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 107,
+     "swing": 107
+    },
+    "tappedRow": {
+     "dy": 107,
+     "swing": 107
+    }
+   },
+   {
+    "label": "row tap (height feature opens)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "layer tap (height: a layer row)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 0,
+     "swing": 0
+    },
+    "tappedRow": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "chevron (height closes)",
+    "act": "ok",
+    "firstCard": {
+     "dy": 242,
+     "swing": 242
+    },
+    "tappedRow": {
+     "dy": 242,
+     "swing": 242
+    }
+   }
+  ]
+ },
+ "pageErrors": []
+}
