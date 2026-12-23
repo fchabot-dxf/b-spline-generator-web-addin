@@ -326,9 +326,10 @@ async function checkSwap(sz, a, row) {
       return { open: !!document.querySelector('.esp-menu'), label: b ? b.textContent : null, h: b ? Math.round(b.getBoundingClientRect().height) : 0, mode: s && s.tabState ? s.tabState.mode : null }; })()))()`);
     await openMenuByTap();
     const s0 = await swapState();
+    await shot(`espcb_${sz.tag}_d3_menu_swap_open`); // the open menu with its Swap button, before the tap
     const t1 = await tapAt(SW); await sleep(500);
     const s1 = await swapState();
-    await headerShot(`espcb_${sz.tag}_d3_menu_swap`, h.nav);
+    await shot(`espcb_${sz.tag}_d3_menu_swapped`); // after the tap: "Swap back", the menu still open
     const t2 = await tapAt(SW); await sleep(500);
     const s2 = await swapState();
     await pressEsc(); await sleep(300);
