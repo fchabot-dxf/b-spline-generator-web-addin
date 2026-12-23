@@ -735,6 +735,21 @@
     #editorMobileDrawer .editor-panel-split > .editor-panel-scroll {
         touch-action: pan-y;
     }
+    /* The FOLDED feature list scrolls away with the settings (owner 2026-12-22, phone: "I cant scroll it when its
+       collapsed"; advisor: A). The stack sits beside #editorDrawerBody, not in it, and the folded list is no scroller
+       (.ed-stack.is-folded .ed-stack-list, overflow visible), so a swipe on the folded row moved nothing
+       (tools/repro/phone_stack_scroll.mjs). Folded, the drawer content is the one scroller and the body is plain flow;
+       the panel's pinned head and card headers stick in it as they did in the body. Unfolded, the list stays the pinned
+       head (it scrolls on its own); a split panel (Pixel) keeps filling the body. */
+    #editorDrawerContent:has(> #editorLayerStack.is-folded):not(:has(> #editorDrawerBody > .editor-panel-split:not([style*="display: none"]))) {
+        overflow-y: auto;
+        overflow-x: hidden;
+        touch-action: pan-y;
+    }
+    #editorDrawerContent:has(> #editorLayerStack.is-folded):not(:has(> #editorDrawerBody > .editor-panel-split:not([style*="display: none"]))) > #editorDrawerBody {
+        flex: 0 0 auto;
+        overflow: visible;
+    }
 
     /* Peek's own declared content ("Add: Rail/Tie/Node + Generate/
        Regenerate", MOB3's dispatch) needs no DOM relocation: Add is

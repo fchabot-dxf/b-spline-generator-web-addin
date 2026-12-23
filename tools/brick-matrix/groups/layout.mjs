@@ -122,6 +122,16 @@ export const TOUCH_TARGETS = {
   skip: 'input[type="range"], #editorColor, input[type="hidden"], input[type="color"]',
 };
 
+// ---- the FOLDED feature list scrolls with the sheet (owner 2026-12-22, phone: "I cant scroll it when its collapsed"; advisor: A).
+// Measured (tools/repro/phone_stack_scroll.mjs): a swipe on the folded row moved no scroller -- the stack sat beside the drawer
+// body's scroller, the folded list was no scroller. One row per viewport: the Vector row picked (folded), its settings' folds
+// opened (something to scroll), a REAL touch swipe up from the folded row's middle: a scroller moves; then the control, the
+// same swipe over the tool grid.
+export const FOLDED_SWIPE = {
+  viewports: [{ name: 'phone 390x844', width: 390, height: 844 }, { name: 'phone 412x765', width: 412, height: 765 }],
+  row: 'row:draw', panel: 'editorLayersPanel', stack: 'editorLayerStack', tools: 'editorToolbarArtwork', swipePx: 200, minMovePx: 40,
+};
+
 // ---- the page never pinch-zooms; only the drawing does (Fred 2026-10-08, "stop page zoom"; seat D). MEASURED on
 // 102eb01: a pinch that started off the drawing (on the old Expand tip) was the browser's -- the whole app page zoomed
 // x2.94. One row per piece of app chrome (page scale stays 1) plus the drawing itself (its view zooms, the page not).
@@ -171,7 +181,7 @@ export const ICON_FONT = {
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, send, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, checkRow, go, LAYER_ROWS;
 export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, checkRow, go, LAYER_ROWS } = ctx); }
-export async function run() { await runLayout(); await runPanelFit(); await runAnchorGrey(); await runFollowsFrame(); await runBrickSections(); await runBoardFollows(); await runTouchTargets(); await runToggleClear(); await runOutlineStroke(); await runPageZoom(); await runFitEdgeHandles(); await runIpadShell(); await runIconFont(); }
+export async function run() { await runLayout(); await runPanelFit(); await runAnchorGrey(); await runFollowsFrame(); await runBrickSections(); await runBoardFollows(); await runTouchTargets(); await runToggleClear(); await runOutlineStroke(); await runFoldedSwipe(); await runPageZoom(); await runFitEdgeHandles(); await runIpadShell(); await runIconFont(); }
 
 // ---------------------------------------------------------------- layout (hoisted)
 // Layout rows judge only a SETTLED page (the advisor's loaded --parallel gate measured mid-boot and mid-re-snap):
@@ -483,6 +493,45 @@ async function runOutlineStroke() {
       checkRow('layout', `Height outline stroke ${T.viewport.name}: ${state} drawer, opened at full`, r.found && Math.abs(px - T.px) <= T.tolPx,
         `${r.found ? `${px.toFixed(2)} screen px (${T.px} expected), stroke ${r.sw} in at ${r.scale.toFixed(2)} px/in` : 'no outline'}`);
       if (!(r.found && Math.abs(px - T.px) <= T.tolPx) || process.env.TOGGLE_SHOTS) await shot(`outline_${state}`);
+    }
+  } finally {
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
+  }
+}
+
+// ---------------------------------------------------------------- the folded feature list scrolls with the sheet (phone, touch)
+const SCROLL_TOPS = `JSON.stringify([document.scrollingElement, ...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length && (e === document.scrollingElement || /(auto|scroll)/.test(getComputedStyle(e).overflowY)))
+  .map((e) => ({ el: e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''), top: Math.round(e.scrollTop) })))`;
+async function swipeMoves(x, y, dy) {
+  const a = await jsJSON(SCROLL_TOPS);
+  await touchGesture(Array.from({ length: 13 }, (_, k) => [[x, y - (dy * k) / 12]]));
+  const b = await jsJSON(SCROLL_TOPS);
+  await js(`(() => { for (const e of [document.scrollingElement, ...document.querySelectorAll('body *')]) if (e.scrollTop) e.scrollTop = 0; return 1; })()`); await sleep(300);
+  return b.map((m) => ({ el: m.el, d: m.top - ((a.find((o) => o.el === m.el) || {}).top || 0) })).filter((m) => m.d);
+}
+async function runFoldedSwipe() {
+  const F = FOLDED_SWIPE;
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'any-pointer', value: 'coarse' }, { name: 'hover', value: 'none' }] });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  try {
+    for (const vp of F.viewports) {
+      await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: true });
+      await js(`(() => { try { sessionStorage.removeItem('bspline.editor.drawerHeightPx'); } catch (_) {} return 1; })()`);
+      await send('Page.reload', {}); await waitApp(); await openBrickTab();
+      const picked = await go(F.row, 900);
+      if (!(await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`))) await click('editorLayerStackFold', 700);
+      // the settings' folds opened, as a finger does: something to scroll
+      await js(`(async () => { const root = document.getElementById(${JSON.stringify(F.panel)}); for (let p = 0; p < 2; p++) for (const h of root.querySelectorAll('.drawer-branch:not(.open) > .drawer-branch-head, .panel:not(.panel-sub) > .panel-header.collapsed')) if (h.getClientRects().length) { h.click(); await new Promise((r) => setTimeout(r, 120)); } await new Promise((r) => setTimeout(r, 500)); return 1; })()`);
+      const at = await jsJSON(`JSON.stringify((() => { const s = document.getElementById(${JSON.stringify(F.stack)}), t = document.getElementById(${JSON.stringify(F.tools)});
+        const row = s && [...s.querySelectorAll('#editorLayerStackList > [data-stack-key]')].find((c) => c.getClientRects().length); const r = row ? row.getBoundingClientRect() : null, tr = t ? t.getBoundingClientRect() : null;
+        return { folded: !!s && s.classList.contains('is-folded'), x: Math.round(innerWidth / 2) + 30, row: r ? Math.round(r.top + Math.min(20, r.height / 2)) : null, tools: tr ? Math.round(tr.top + tr.height / 2) : null }; })())`);
+      const onRow = at.row != null ? await swipeMoves(at.x, at.row, F.swipePx) : [];
+      const onTools = at.tools != null ? await swipeMoves(at.x, at.tools, F.swipePx) : [];
+      const ok = picked === 'ok' && at.folded && onRow.some((m) => m.d >= F.minMovePx) && onTools.some((m) => m.d >= F.minMovePx);
+      checkRow('layout', `Folded feature list (${vp.name}, touch): a swipe on the folded row scrolls the sheet, as one over the tools does`, ok,
+        `${picked === 'ok' ? '' : `row pick: ${picked}; `}folded ${at.folded}; on the row: ${onRow.map((m) => `${m.el} +${m.d}`).join(', ') || 'nothing moved'}; on the tools: ${onTools.map((m) => `${m.el} +${m.d}`).join(', ') || 'nothing moved'}`);
+      if (!ok) await shot(`FAIL_folded_swipe_${vp.width}x${vp.height}`);
     }
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });

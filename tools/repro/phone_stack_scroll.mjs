@@ -95,7 +95,7 @@ const HIT = (x, y) => `(() => {
     chain.push({ el: name(p), touchAction: cs.touchAction, overflowY: cs.overflowY, position: cs.position, top: Math.round(r.top), h: Math.round(r.height), sh: p.scrollHeight, ch: p.clientHeight }); }
   return JSON.stringify(chain);
 })()`;
-const BOXES = `JSON.stringify(Object.fromEntries(['editorMobileDrawer', 'editorDrawerHandle', 'editorDrawerContent', 'editorLayerStack', 'editorLayerStackList', 'editorDrawerBody', 'editorLayersPanel'].map((i) => { const e = document.getElementById(i); if (!e) return [i, null]; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+const BOXES = `JSON.stringify(Object.fromEntries(['editorMobileDrawer', 'editorDrawerHandle', 'editorDrawerContent', 'editorLayerStack', 'editorLayerStackList', 'editorDrawerBody', 'editorLayersPanel', 'editorHeightPanel'].map((i) => { const e = document.getElementById(i); if (!e) return [i, null]; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
   return [i, { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), sh: e.scrollHeight, ch: e.clientHeight, st: Math.round(e.scrollTop), overflowY: cs.overflowY, flex: cs.flex, minH: cs.minHeight, maxH: cs.maxHeight, touchAction: cs.touchAction, display: cs.display }]; })))`;
 
 async function swipe(x, y0, y1, steps = 12) {
@@ -130,8 +130,14 @@ for (const vp of VPS) {
   const drawSub = await ev(`(() => { const c = document.querySelector('#editorLayerStackList > [data-stack-type="draw"]'); const s = c && c.querySelector('.ed-stack-sub [data-ed-select], .ed-stack-sub-pick'); const b = c && c.querySelector(':scope > .layer-card-head [data-ed-select]'); return (s && s.id) || (b && b.id) || ''; })()`);
   console.log(vp, 'pick vector row', drawSub, await click(drawSub, 1500));
   const res = { vp };
-  for (const state of phone ? ['folded', 'folded-open', 'unfolded', 'unfolded-open'] : ['desktop', 'desktop-open']) {
-    if (phone && state === 'folded' && !(await isFolded())) { // a tap on the selected row folds it (layer-stack.js)
+  const STATES = phone ? ['folded', 'folded-open', 'unfolded', 'unfolded-open', 'pixel-folded'] : ['desktop', 'desktop-open'];
+  for (const state of STATES) {
+    if (state === 'pixel-folded') { // the Pixel's split panel (its settings scroll on their own): its row picked, folded
+      await unfold();
+      const px = await ev(`(() => { const c = document.querySelector('#editorLayerStackList > [data-stack-type="height"]'); const b = c && c.querySelector(':scope > .layer-card-head [data-ed-select]'); return b ? b.id : ''; })()`);
+      console.log(vp, 'pick pixel row', px, await click(px, 1500));
+    }
+    if (phone && /folded$/.test(state) && !state.startsWith('unfolded') && !(await isFolded())) { // a tap on the selected row folds it (layer-stack.js)
       const sid = await ev(`(document.querySelector('#editorLayerStack .ed-stack-sub.is-selected [data-ed-select], #editorLayerStack .ed-stack-sub.is-selected .ed-stack-sub-pick, #editorLayerStack .ed-stack-card.is-selected > .layer-card-head [data-ed-select]') || {}).id || ''`);
       console.log(vp, 'fold via', sid, await click(sid, 900));
       if (!(await isFolded())) console.log(vp, 'fold button', await click('editorLayerStackFold', 900));
@@ -148,13 +154,13 @@ for (const vp of VPS) {
     const pts = phone ? {
       overStackRow: stack ? Math.round(stack.top + Math.min(40, stack.h / 2)) : null,
       overBodyTop: body ? Math.min(body.bottom - 40, body.top + 60) : null,
-      overBodyLow: body ? body.bottom - 30 : null,
+      overBodyLow: body ? Math.min(body.bottom, drawer.bottom) - 30 : null, // folded, the body is plain flow (its box runs past the sheet)
     } : { overBodyTop: body ? body.top + 80 : null };
     res[state] = { boxes, swipes: {} };
     let n = 0;
     for (const [where, y] of Object.entries(pts)) {
       if (y == null) continue;
-      const x = Math.round(w / 2) + 30;
+      const x = phone ? Math.round(w / 2) + 30 : w - 118; // desktop: the right-hand column
       const hit = JSON.parse(await ev(HIT(x, y)));
       const before = JSON.parse(await ev(SCROLLERS));
       if (phone) await swipe(x, y, Math.max(drawer.top + 40, y - 260)); else await wheel(x, y, 300);
