@@ -237,7 +237,8 @@ export function toolOptionChoices(o, doc = typeof document !== 'undefined' ? doc
   const box = doc && doc.querySelector(o.from);
   if (!box) return [];
   return [...box.querySelectorAll('button')].filter((b) => b.style.display !== 'none' && !b.hidden)
-    .map((b) => ({ el: b, label: (b.getAttribute('aria-label') || b.title || b.textContent || '').replace(/\s+/g, ' ').trim(), active: b.classList.contains('active') }));
+    // its words: the name it says (aria-label), else its own text, else its title (an icon-only button)
+    .map((b) => ({ el: b, label: (b.getAttribute('aria-label') || b.textContent.replace(/\s+/g, ' ').trim() || b.title || '').replace(/\s+/g, ' ').trim(), active: b.classList.contains('active') }));
 }
 /** The declared option of a tool button in `tab`, or null. */
 export const toolOptionOf = (tab, btn) => (btn ? (TOOL_BAR_OPTIONS[tab] || []).find((o) => btn.matches(o.button)) || null : null);

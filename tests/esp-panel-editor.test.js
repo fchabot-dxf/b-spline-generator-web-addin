@@ -796,7 +796,7 @@ describe('hide in the app while the board shows it (one table, one attribute; of
     openEditor();
     await tick(CHANGE_WAIT);
     expect(s.view).toBe('editor');
-    expect(new Set(hiddenNow())).toEqual(new Set([$('editorToolbarBrick'), $('editorToolbarTop')])); // the tool row + the editor's whole top bar
+    expect(new Set(hiddenNow())).toEqual(new Set([$('editorToolBarTools'), $('editorToolBarSettings')])); // the top bar's two rows (owner 2026-12-23: tools, then settings)
     closeEditor();
     await tick(CHANGE_WAIT);
     expect(hiddenNow()).toEqual([]);

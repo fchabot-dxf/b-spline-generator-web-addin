@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { brickTabs, BRICK_GENERAL_TAB, BRICK_ROW_SCOPES, BRICK_SUB_TOOLS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
+import { TOOL_BAR_TOOLS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -33,21 +34,23 @@ describe('item 43: the Brick tab strip', () => {
     expect(css).toMatch(/\.ui-tab-strip--icons\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(56px/);
   });
 
-  it('the strip is the first thing in the Brick panel (its pinned block), Generate right under it', () => {
+  // the editor redesign step 2 (owner 2026-12-23, "every tool goes in the top bar"): the strip is the top bar's Brick tools;
+  // the panel's pinned block keeps Generate
+  it('the strip sits in the top bar\'s tools row; Generate stays first in the Brick panel\'s pinned block', () => {
     const strip = $('editorToolbarBrick');
-    expect(strip.closest('aside').id).toBe('editorBrickPanel');
-    const block = strip.parentElement;
-    expect(block.classList.contains('sticky-actions')).toBe(true);
+    expect(strip.parentElement.id).toBe('editorToolBarTools');
+    expect(TOOL_BAR_TOOLS.brick.host).toBe('editorToolbarBrick');
+    const block = $('editorBrickPanel').querySelector('.sticky-actions');
     expect(block.parentElement.firstElementChild).toBe(block);
-    expect(block.firstElementChild).toBe(strip);
-    expect(strip.nextElementSibling.id).toBe('brickGenerate');
+    expect(block.querySelector('#editorToolbarBrick')).toBeNull();
+    expect(block.firstElementChild.id).toBe('brickGenerate');
   });
 
   it('the left rail no longer holds a Brick toolbar (nor a Photo one: the Photo tab left with the photo, Fred 2026-11-23)', () => {
     const rail = doc.querySelector('aside.editor-sidebar');
     expect(rail.querySelector('#editorToolbarBrick')).toBeNull();
     expect(rail.querySelector('#editorToolbarPhoto')).toBeNull();
-    expect(EDITOR_TABS.find((t) => t.id === 'brick').toolbarId).toBeNull();
+    expect(EDITOR_TABS.find((t) => t.id === 'brick').toolbarId).toBeUndefined(); // (its tools: the top bar's, TOOL_BAR_TOOLS)
     expect(EDITOR_TABS.find((t) => t.id === 'photo')).toBeUndefined();
   });
 

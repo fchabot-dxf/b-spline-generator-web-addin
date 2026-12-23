@@ -53,7 +53,8 @@ function _layoutToolRow(top) {
   for (const id of own.filter((x) => !shared.includes(x))) { const b = document.getElementById(id); if (b) row.appendChild(b); }
   for (const el of row.children) if (el !== divider) el.style.display = own.includes(el.id) ? '' : 'none';
   divider.style.display = '';
-  row.style.display = 'flex';
+  // (whether the row shows is the top bar's: main/editor-tool-bar.js syncToolBarTools shows the active tab's host only -- a
+  // mode change seen from the Brick tab lays this row out without showing it there)
 }
 /** The strip is never shown. Phase 4 hid it on the Draw tab (its collapse tree replaced it); the editor TREE (owner
  *  2026-12-23) hides it on the Lattice tab too: the tree's selection is what picks the panels (main/layer-stack.js

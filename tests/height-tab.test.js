@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { EDITOR_TABS, setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
+import { TOOL_BAR_TOOLS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 import { getModeHandler } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-interaction.js';
 import { SNAP_POLICY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-grid.js';
 import { heightBrushHandler } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-height-tool.js';
@@ -48,7 +49,8 @@ afterEach(() => { P.heightLayers = saved.hl; P.widthIn = saved.w; P.heightIn = s
 describe('the tab is declared', () => {
   it('EDITOR_TABS has the Height tab, with its own panel, rail and brush mode', () => {
     const t = EDITOR_TABS.find((x) => x.id === 'height');
-    expect(t).toMatchObject({ label: 'Pixel', buttonId: 'editorTabHeight', panelId: 'editorHeightPanel', toolbarId: 'editorToolbarHeight' });
+    expect(t).toMatchObject({ label: 'Pixel', buttonId: 'editorTabHeight', panelId: 'editorHeightPanel' });
+    expect(TOOL_BAR_TOOLS.height.host).toBe('editorToolbarHeight'); // its rail: the top bar's (the editor redesign step 2)
     expect(t.modes).toEqual(['select', 'heightBrush']);
     expect(EDITOR_TABS.filter((x) => x.id !== 'height').some((x) => x.modes.includes('heightBrush'))).toBe(false);
     expect(getModeHandler('heightBrush')).toBe(heightBrushHandler);

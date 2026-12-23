@@ -32,8 +32,7 @@
  * Loaded with main/esp-panel.js, only while the "Connect ESP panel" setting is on.
  */
 import { sectionKey } from './sidebar-tabs.js';
-import { getEditorTab } from './editor-tabs.js';
-import { editorToolsRoot, LAYERS_ROOT_ID } from './esp-panel-editor.js';
+import { LAYERS_ROOT_ID } from './esp-panel-editor.js';
 import { TOOL_BAR_IDS } from './editor-tool-bar.js';
 
 export const HIDE_ATTR = 'data-esp-hidden-in-app';
@@ -77,12 +76,13 @@ export const ESP_HIDE_IN_APP = Object.freeze([
     switches: (s) => s.sectionPanels().map((p) => ({ id: `section:${sectionKey(p.classList)}`, label: `Sidebar: ${s.titleOf(p)}` })),
     switchOf: (showing) => `section:${showing.key}`,
     el: (showing, doc) => sectionEl(showing.key, doc) }),
-  Object.freeze({ page: 'tools', how: 'gone', switches: () => [{ id: 'tools', label: 'The editor\'s tool bar' }], switchOf: () => 'tools',
-    el: (_, doc) => editorToolsRoot(getEditorTab(), doc) }),
-  // the editor's WHOLE top strip (owner 2026-12-21: Tools is "the 2-3 rows of tools at the top"): the tool's settings row
-  // and every group beside it (grid, stroke, colour, style, font, expand), on every editor tab
-  Object.freeze({ page: 'options', how: 'gone', switches: () => [{ id: 'options', label: 'The editor\'s top bar (the tool\'s settings, grid, stroke, colour, style)' }], switchOf: () => 'options',
-    el: (_, doc) => doc.getElementById(TOOL_BAR_IDS.top) }),
+  // the editor's top bar is two rows (owner 2026-12-23, the editor redesign step 2), one switch each: the tools row (every
+  // tab's tool buttons) and the settings row (the armed tool's / the selection's settings and the groups beside them: grid,
+  // stroke, colour, style, size, font, expand). A row hidden takes its room back (the bar is its rows' height)
+  Object.freeze({ page: 'tools', how: 'gone', switches: () => [{ id: 'tools', label: 'The editor\'s tools row (its tool buttons)' }], switchOf: () => 'tools',
+    el: (_, doc) => doc.getElementById(TOOL_BAR_IDS.tools) }),
+  Object.freeze({ page: 'options', how: 'gone', switches: () => [{ id: 'options', label: 'The editor\'s tool settings row (the tool\'s settings, grid, stroke, colour, style, size)' }], switchOf: () => 'options',
+    el: (_, doc) => doc.getElementById(TOOL_BAR_IDS.settings) }),
   Object.freeze({ page: 'canvas', how: 'blank', switches: () => [{ id: 'canvas', label: 'The editor\'s drawing canvas (Canvas role)' }], switchOf: () => 'canvas',
     el: (_, doc) => doc.getElementById(EDITOR_CANVAS_BOX_ID) }),
   // the content types (main/esp-panel-content.js, Fred 2026-12-21): the layer list, the 3D view, the header's actions

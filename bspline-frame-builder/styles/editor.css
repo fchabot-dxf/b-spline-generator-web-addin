@@ -2644,7 +2644,7 @@
 #editorToolOptionsPick .icon-select-grid .tool-options-tile svg { width: 24px; height: 24px; }
 /* the selection's size and position (editor/properties-shape-geom.js): four small number fields */
 #editorShapeGeomGroup { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-#editorShapeGeomGroup .shape-geom-field { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #666; }
+#editorShapeGeomGroup .shape-geom-field { display: flex; flex-direction: row; align-items: center; gap: 3px; margin: 0; font-size: 11px; font-weight: 700; color: #666; }
 #editorShapeGeomGroup input { width: 52px; height: 24px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 3px; background: #f9f9f9; font-size: 11px; text-align: center; padding: 0 2px; }
 @media (pointer: coarse) {
     #editorToolBarTools, #editorToolBarSettings { height: 48px; }
@@ -2661,4 +2661,6 @@
     #editorToolBarTools .tool-btn, #editorToolBarTools .ui-tab { width: 32px !important; min-width: 32px !important; height: 32px !important; }
     #editorToolBarTools .tool-divider { margin: 0 2px !important; }
     #editorShapeGeomGroup input { width: 48px; }
+    /* the settings line scrolls sideways when the selection's settings are wider than the phone (the group keeps its width) */
+    #editorToolBarSettings > #editorToolBarGroup { flex-shrink: 0 !important; }
 }

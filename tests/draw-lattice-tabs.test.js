@@ -7,13 +7,17 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EDITOR_TABS, setEditorTab, getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { ART_TABS, setArtTab, initArtTabs, topTabOfArtTab, activeArtTab } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
+import { TOOL_BAR_TOOLS, syncToolBarTools } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 
 const tabOf = (id) => EDITOR_TABS.find((t) => t.id === id);
 
 describe('declared: Draw and Lattice', () => {
   it('the Artwork tab is labelled Vector (its ids kept); Lattice is a top-level tab sharing the art panel and tool row', () => {
-    expect(tabOf('artwork')).toMatchObject({ label: 'Vector', buttonId: 'editorTabArtwork', panelId: 'editorLayersPanel', toolbarId: 'editorToolbarArtwork' });
-    expect(tabOf('lattice')).toMatchObject({ label: 'Lattice', buttonId: 'editorTabLattice', panelId: 'editorLayersPanel', toolbarId: 'editorToolbarArtwork' });
+    expect(tabOf('artwork')).toMatchObject({ label: 'Vector', buttonId: 'editorTabArtwork', panelId: 'editorLayersPanel' });
+    expect(tabOf('lattice')).toMatchObject({ label: 'Lattice', buttonId: 'editorTabLattice', panelId: 'editorLayersPanel' });
+    // the tool row they share is declared by the top bar (the editor redesign step 2, owner 2026-12-23)
+    expect(TOOL_BAR_TOOLS.artwork.host).toBe('editorToolbarArtwork');
+    expect(TOOL_BAR_TOOLS.lattice.host).toBe('editorToolbarArtwork');
     expect(EDITOR_TABS.map((t) => t.id).slice(0, 3)).toEqual(['frame', 'artwork', 'lattice']);
   });
   it('the lattice tools are the Lattice tab\'s; the drawing tools Draw\'s; Select / Cut / Erase / Stripe in both', () => {
@@ -35,7 +39,7 @@ describe('the tabs in the page', () => {
       <button id="editorTabFrame"></button><button id="editorTabArtwork"></button><button id="editorTabLattice"></button>
       <button id="editorTabBrick"></button>
       <div id="editorFramePanel"></div><div id="editorLayersPanel"></div><div id="editorBrickPanel"></div>
-      <div id="editorToolbarFrame"></div><div id="editorToolbarTop"></div>
+      <div id="editorToolbarFrame"></div><div id="editorToolbarTop"><div id="editorToolBarTools"><span id="editorToolBarHint"></span></div></div>
       <div id="editorToolbarArtwork">${ART_TABS.flatMap((t) => t.tools).map((id) => `<button id="${id}"></button>`).join('')}</div>
       <div id="artTabStrip"></div><div id="artGeneralBody"></div>`;
     initArtTabs();
@@ -44,12 +48,16 @@ describe('the tabs in the page', () => {
 
   it('Draw and Lattice both show the shared art panel and tool row; Brick hides them', () => {
     setEditorTab('lattice');
+    syncToolBarTools('lattice');
     expect(document.getElementById('editorLayersPanel').style.display).toBe('');
-    expect(document.getElementById('editorToolbarArtwork').style.display).toBe('flex');
+    expect(document.getElementById('editorToolbarArtwork').style.display).not.toBe('none');
+    expect(document.getElementById('editorToolbarArtwork').parentElement.id).toBe('editorToolBarTools');
     expect(document.getElementById('editorTabLattice').classList.contains('active')).toBe(true);
     expect(document.getElementById('editorTabArtwork').classList.contains('active')).toBe(false);
     setEditorTab('brick');
+    syncToolBarTools('brick');
     expect(document.getElementById('editorLayersPanel').style.display).toBe('none');
+    expect(document.getElementById('editorToolbarArtwork').style.display).toBe('none');
   });
 
   // phase 4: the Draw drawer is a collapse tree (main/draw-tree.js) -- its tab shows no strip; owner 2026-12-23 (the editor

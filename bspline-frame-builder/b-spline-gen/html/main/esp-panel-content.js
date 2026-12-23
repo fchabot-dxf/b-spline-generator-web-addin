@@ -78,8 +78,13 @@ export const espWindow = (layout) => { const L = ESP_SITE_REGIONS[layout];
 export const ESP_CONTENT_TYPES = Object.freeze([
   Object.freeze({ id: 'panels', kind: 'menu', region: 'sidebar', label: 'Panels', tab: 'Panels', title: 'Every panel (the sidebar\'s sections, the 2D editor\'s settings), browsed on the board through its menu',
     hide: Object.freeze(['sidebar']), pages: Object.freeze(['sidebar']) }),
-  Object.freeze({ id: 'tools', kind: 'tools', region: 'top', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s top bar: its tools and the tool\'s settings row (stroke width, size, colour...), while the editor is open',
-    hide: Object.freeze(['tools', 'options']), pages: Object.freeze(['tools', 'options']) }),
+  // the 2D editor's top bar as TWO types (owner 2026-12-23, the editor redesign step 2: "Tools and toolbar can be different
+  // things"): its tool buttons (kind 'toolbar') and the armed tool's / the selection's settings row (kind 'settings'). The one
+  // type before ('tools') is read as both (ESP_TYPE_SPLITS); their hide switches are the old pair's, one each
+  Object.freeze({ id: 'toolbar', kind: 'toolbar', region: 'top', label: 'Tools', tab: 'Tools', title: 'The 2D editor\'s tools: its top bar\'s tool buttons, while the editor is open',
+    hide: Object.freeze(['tools']), pages: Object.freeze(['tools']) }),
+  Object.freeze({ id: 'toolSettings', kind: 'settings', region: 'top', label: 'Tool settings', tab: 'Tool settings', title: 'The 2D editor\'s tool settings: the armed tool\'s or the selected shape\'s settings row (stroke width, colour, size...), while the editor is open',
+    hide: Object.freeze(['options']), pages: Object.freeze(['options']) }),
   Object.freeze({ id: 'layers', kind: 'layers', region: null, label: 'Layers', tab: 'Layers', title: 'The list of features and their layers (the same list in 2D and 3D); a tap opens the 2D editor on it, selected',
     hide: Object.freeze(['layers']), pages: Object.freeze(['layers']) }),
   Object.freeze({ id: 'view3d', kind: 'view3d', region: 'view', label: '3D view', tab: '3D view', title: 'The 3D preview\'s picture',
@@ -90,7 +95,13 @@ export const ESP_CONTENT_TYPES = Object.freeze([
     hide: Object.freeze(['actions']), pages: Object.freeze(['actions']) }),
 ]);
 const TYPE_IDS = ESP_CONTENT_TYPES.map((t) => t.id);
-const BOARD_SET = Object.freeze(['panels', 'tools', 'layers', 'actions']);
+/** DECLARED: a type id stored before a type was split, and the types it stands for now. Read in ONE place (expandTypes,
+ *  under orderTypes: every stored set, mode, alternate and tab state goes through it), never rewritten in storage: an old
+ *  stored set holding 'tools' puts both halves of the editor's top bar on the board. */
+export const ESP_TYPE_SPLITS = Object.freeze({ tools: Object.freeze(['toolbar', 'toolSettings']) });
+/** Type ids with every split id read as the types it stands for (ESP_TYPE_SPLITS). */
+export const expandTypes = (ids) => (Array.isArray(ids) ? ids : []).flatMap((id) => ESP_TYPE_SPLITS[id] ?? [id]);
+const BOARD_SET = Object.freeze(['panels', 'toolbar', 'toolSettings', 'layers', 'actions']);
 
 /** DECLARED: the modes, presets of the boxes (Fred 2026-12-21). `board`: the types on the board; `offSite`: of those, the
  *  ones hidden in the app while linked. A type not on the board leaves its site box as it is. */
@@ -101,7 +112,7 @@ export const ESP_MODES = Object.freeze([
   // owner 2026-12-23 "I want modes to remove the panels they show, unless the board misses important features": Remote
   // takes its four off the site (it kept them before), which made it the old 'Fusion compact' -- that one goes ("Fusion is
   // just a screen size": no mode is named for a place; the picture follows the screen size, windowLayout)
-  Object.freeze({ id: 'remote', label: 'Remote', title: 'Panels, Tools, Layers and Actions on the board, one tab each, and off the site: the site keeps only the view', board: BOARD_SET, offSite: BOARD_SET }),
+  Object.freeze({ id: 'remote', label: 'Remote', title: 'Panels, Tools, Tool settings, Layers and Actions on the board, one tab each, and off the site: the site keeps only the view', board: BOARD_SET, offSite: BOARD_SET }),
   Object.freeze({ id: 'canvas', label: 'Canvas', title: 'Draw on the board: the 2D editor\'s canvas, off the site (the site keeps its tools and panels)', board: Object.freeze(['canvas']), offSite: Object.freeze(['canvas']) }),
   // off the site (owner 2026-12-21, "anything that we can click can go in the board"): the board's Layers page has every
   // click of the editor's list -- each row's ... menu, + Add feature, Move up / down (main/esp-panel-items.js) -- so the
@@ -114,8 +125,8 @@ export const ESP_MODES = Object.freeze([
  *  the role a stored device without one resolves to, and a role in Advanced). */
 export const ESP_DEFAULT_MODE = 'layers';
 
-/** Type ids in table order, unknown ones dropped. */
-export const orderTypes = (ids) => TYPE_IDS.filter((id) => (ids || []).includes(id));
+/** Type ids in table order, an old split id read as its types (ESP_TYPE_SPLITS), unknown ones dropped. */
+export const orderTypes = (ids) => { const all = expandTypes(ids); return TYPE_IDS.filter((id) => all.includes(id)); };
 export const sameTypes = (a, b) => { const x = orderTypes(a), y = orderTypes(b); return x.length === y.length && x.every((id, i) => id === y[i]); };
 
 /** The stored board types (the 'types' role's), or null when none is stored. */
@@ -131,7 +142,7 @@ export function writeBoardTypes(storage, ids) { try { storage?.setItem(ESP_PANEL
 
 const switchDefault = (id) => ESP_HIDE_IN_APP.find((r) => r.page === id)?.defaultOn === true;
 /** A type's "also on the site" box from the hide switches: true (none on), false (all on), or 'mixed' (Advanced set them
- *  apart, as the Tools pair can be). */
+ *  apart). */
 export function siteOf(type, hideInApp) {
   const t = typeof type === 'string' ? ESP_CONTENT_TYPES.find((x) => x.id === type) : type;
   const on = t.hide.map((id) => hideSwitchOn(hideInApp, id, switchDefault(id)));

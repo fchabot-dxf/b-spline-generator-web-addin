@@ -15,7 +15,7 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/editor/frame-handles.js';
 import { feasibleParamRanges } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-shape-lattice-generator.js';
 import {
-  initFramePanel, setEditorTab, generateFrame, undoFrame, frameHistoryDepth, sendFrame, deleteFrame,
+  initFramePanel, setEditorTab, generateFrame, undoFrame, frameHistoryDepth, sendFrame, deleteFrame, EDITOR_UNDO_STACKS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/frame-panel.js';
 import { clearFrame } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { currentLoadingStage, resetLoadingSignal, setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
@@ -154,7 +154,7 @@ describe('Frame tab: Generate, tweak, save/reload, Undo', () => {
       <select id="frameTemplate"></select><div id="frameSettings"><select id="frameAppearance"></select></div>
       <button id="btnStampEdit"></button><div id="editorFrameShield"></div>
       <aside id="editorFramePanel"><select id="editorFrameTemplate"></select>
-        <button id="editorFrameGenerate"></button><button id="editorFrameUndo" disabled></button></aside>
+        <button id="editorFrameGenerate"></button></aside>
       <aside id="editorLayersPanel"></aside><div id="fusion-status"></div>`;
     document.body.appendChild(root);
     P.frame = null; P.widthIn = 7; P.heightIn = 9;
@@ -188,7 +188,7 @@ describe('Frame tab: Generate, tweak, save/reload, Undo', () => {
       expect(rec.seeds, `seed ${GENERATE_PRESS_SEED}`).toEqual(generateValidFrameSeeds(tpl, region, rec.genSeed, t, isValid));
       expect(ed._frameProfile.params.waistReach).toBeCloseTo(rec.seeds.waistReach, 9); // what is drawn IS the record
     }
-    expect(document.getElementById('editorFrameUndo').disabled).toBe(false);
+    expect(EDITOR_UNDO_STACKS.frame.canUndo()).toBe(true); // the header's Undo (the panel's own left, owner 2026-12-23)
   });
 
   it("seat D 2026-10-08: Generate, a template change and Undo show the 'frame' stage FIRST, then do the work (a phone blocked 0.5-2.2 s blind)", () => {
@@ -203,7 +203,7 @@ describe('Frame tab: Generate, tweak, save/reload, Undo', () => {
       const steps = [
         ['Generate', () => document.getElementById('editorFrameGenerate').click()],
         ['a template change', () => { const sel = document.getElementById('editorFrameTemplate'); sel.value = 'template_2'; sel.dispatchEvent(new Event('change')); }],
-        ['Undo', () => document.getElementById('editorFrameUndo').click()],
+        ['Undo', () => EDITOR_UNDO_STACKS.frame.undo()], // what the header's Undo runs on the Frame tab
       ];
       for (const [name, act] of steps) {
         const before = JSON.stringify(getFrameRecord());
@@ -281,7 +281,7 @@ describe('Frame tab: Generate, tweak, save/reload, Undo', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }));
     expect(getFrameRecord()).toEqual(before);
     expect(undoFrame()).toBe(false);
-    expect(document.getElementById('editorFrameUndo').disabled).toBe(true);
+    expect(EDITOR_UNDO_STACKS.frame.canUndo()).toBe(false);
   });
 
   it('a template change resets the generated shape; Undo brings it back', () => {

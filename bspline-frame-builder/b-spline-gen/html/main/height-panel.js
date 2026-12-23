@@ -2104,7 +2104,7 @@ function syncToolIcons() {
 }
 
 /** Build the panel from the declared tables into `body` (its groups in the collapse tree, HEIGHT_DRAWER_TREE), and the tools
- *  into `rail`: the tool row, pinned at the head of the panel (#heightToolsHead; EDITOR_TABS height). */
+ *  into `rail`: the tool row, in the editor's top bar's tools row (main/editor-tool-bar.js TOOL_BAR_TOOLS height). */
 export function renderHeightPanel(body, rail = byId('editorToolbarHeight')) {
   ensureSelectionButtons();
   registerToolBarTab('height', HEIGHT_BAR_HOOKS); // the options bar: this tab's rows of the context bar (EDITOR_TOOL_BAR.height)

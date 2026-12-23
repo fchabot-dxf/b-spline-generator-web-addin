@@ -13,7 +13,8 @@ const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_p
 // the <body> only, without its scripts (markup checks; the head's web fonts would be fetched)
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
 const doc = new DOMParser().parseFromString(`<!doctype html><html>${BODY}</html>`, 'text/html');
-const PANEL = doc.getElementById('editorLayersPanel').outerHTML;
+// the panel and the top bar (the editor redesign step 2, owner 2026-12-23: the tool row lives in the top bar's tools row)
+const PANEL = doc.getElementById('editorToolbarTop').outerHTML + doc.getElementById('editorLayersPanel').outerHTML;
 const buttonsIn = (root) => [...root.querySelectorAll('#editorToolbarArtwork > button')].map((b) => b.id);
 
 describe('Art tabs: the declaration against the real markup', () => {
@@ -23,13 +24,15 @@ describe('Art tabs: the declaration against the real markup', () => {
     for (const id of real) expect(ART_TABS.filter((t) => t.tools.includes(id)).length, id).toBe(1);
     for (const t of ART_TABS) for (const id of t.tools) expect(real, id).toContain(id);
   });
-  it('the panel head is the first thing in the Artwork panel: the strip, then the tools; the left rail holds no Artwork tools', () => {
+  // the editor redesign step 2 (owner 2026-12-23, "every tool goes in the top bar"): the tool row left the panel head for
+  // the top bar's tools row; the head keeps the (never shown) Art tab strip
+  it('the Artwork tools sit in the top bar\'s tools row, not in the panel head nor the left rail', () => {
     const panel = doc.getElementById('editorLayersPanel');
     const head = panel.firstElementChild;
     expect(head.id).toBe('artTabsHead');
-    expect(head.hasAttribute('data-panel-head')).toBe(true);
     expect(head.firstElementChild.id).toBe('artTabStrip');
-    expect(head.firstElementChild.nextElementSibling.id).toBe('editorToolbarArtwork');
+    expect(doc.getElementById('editorToolbarArtwork').parentElement.id).toBe('editorToolBarTools');
+    expect(panel.querySelector('#editorToolbarArtwork')).toBeNull();
     expect(doc.querySelector('aside.editor-sidebar #editorToolbarArtwork')).toBeNull();
   });
   it("General's former groups are the drawing tools' context-bar row (main/editor-tool-bar.js), in the top bar", () => {
@@ -82,7 +85,7 @@ describe('Art tabs: behaviour', () => {
   it('General keeps the permanent tool row and leaves the tool as it is', () => {
     document.getElementById('artTab_general').click();
     expect(clicks).toEqual([]);
-    expect(document.getElementById('editorToolbarArtwork').style.display).toBe('flex');
+    expect(document.getElementById('editorToolbarArtwork').style.display).not.toBe('none'); // (shown or not is the top bar's)
   });
   // 2026-11-23 (measured with a real tap, desktop and phone): Draw with Line armed, ONE tap on the Lattice tab landed back on
   // Draw -- the switch's own "back to Select" (global-events.js, Line is not Lattice's) read Select as Draw's Edit tab

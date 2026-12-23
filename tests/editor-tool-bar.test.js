@@ -155,14 +155,19 @@ describe('the bar in the real editor', () => {
     expect(css).toMatch(/#editorToolBarGroup\[data-scroll-more~="right"\]::after/);
     expect(css).toMatch(/@media \(max-width: 767px\), \(pointer: coarse\) and \(max-height: 500px\) and \(orientation: landscape\) \{\s*#editorToolBar \.tool-bar-label/); // no text labels on a phone (held sideways too)
   });
-  it('a tab without rows (the Wood frame) shows no bar, no blank strip, and parks every hosted group', () => {
+  // the editor redesign step 2 (owner 2026-12-23): Mesh and the Wood frame have no tools, and the bar KEEPS its rows there
+  // (its tools row says so) so the canvas never moves on a feature change -- this replaces the 2026-11-27 "no empty band"
+  it('a tab without rows (the Wood frame, Mesh) keeps the bar with its hint, shows no settings, and parks every hosted group', () => {
     expect($('editorToolbarTop').style.display).toBe('flex');
     setEditorTab('frame');
     expect($('editorToolBarGroup').hidden).toBe(true);
-    expect($('editorToolbarTop').style.display).toBe('none'); // advisor audit 2026-11-27: no empty 38 px band
+    expect($('editorToolbarTop').style.display).not.toBe('none');
+    expect($('editorToolBarHint').hidden).toBe(false);
     setEditorTab('stl');
-    expect($('editorToolbarTop').style.display).toBe('none');
+    expect($('editorToolbarTop').style.display).not.toBe('none');
+    expect($('editorToolBarHint').hidden).toBe(false);
     setEditorTab('artwork');
+    expect($('editorToolBarHint').hidden).toBe(true);
     setMode('cut'); // no row, but the Grid (a drawing aid of every Draw tool) keeps the strip
     expect($('editorToolbarTop').style.display).toBe('flex');
     setEditorTab('frame');

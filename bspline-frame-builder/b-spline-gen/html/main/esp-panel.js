@@ -185,7 +185,7 @@ export const ESP_PANEL_ROLES = Object.freeze([
   Object.freeze({ id: 'auto', label: 'Auto', title: 'Phone-size screen: Preview; otherwise: Palette' }),
   Object.freeze({ id: 'preview', label: 'Preview', title: 'The board shows the 3D preview', start: 'role.preview', types: Object.freeze(['view3d']), boxes: true, shows: Object.freeze(['view3d']) }),
   Object.freeze({ id: 'palette', label: 'Palette', title: 'The board shows its menu (Home, My controls, the sidebar\'s sections, the 3D view); the 2D editor\'s tools while it is open', watch: true,
-    shows: Object.freeze(['sidebar', 'actions', 'view3d']), types: Object.freeze(['panels', 'tools', 'layers', 'view3d', 'actions']) }),
+    shows: Object.freeze(['sidebar', 'actions', 'view3d']), types: Object.freeze(['panels', 'toolbar', 'toolSettings', 'layers', 'view3d', 'actions']) }),
   // `cardOpensEditor` (owner 2026-12-22, "Open the 2D editor"): linked, the editor closed, a feature's card opened in the
   // sidebar opens the 2D editor on that feature's tab, its row selected (layer-stack.js openStackRowInEditor), so the board
   // shows that canvas
@@ -234,7 +234,7 @@ export const PREVIEW_MODEL_ID = 'piece';
 export const PREVIEW_POSE_ACTION = 'preview.pose';
 export const PREVIEW_PAGE_ID = 'esp.preview';
 /** The content types' own pages (their tabs; Panels is the menu's page, 3D view and Canvas the roles' own). */
-export const TYPE_PAGE_IDS = Object.freeze({ panels: MENU_PAGE_ID, tools: 'esp.type.tools', layers: 'esp.type.layers', view3d: PREVIEW_PAGE_ID, canvas: CANVAS_PAGE_ID, actions: 'esp.type.actions' });
+export const TYPE_PAGE_IDS = Object.freeze({ panels: MENU_PAGE_ID, toolbar: 'esp.type.tools', toolSettings: 'esp.type.toolSettings', layers: 'esp.type.layers', view3d: PREVIEW_PAGE_ID, canvas: CANVAS_PAGE_ID, actions: 'esp.type.actions' });
 /** Session keys: the 2D editor is open (the Tools / Canvas tabs show only then); the main view's layer list. */
 export const EDITOR_OPEN = 'esp.editor.open';
 export const LAYERS_LIST_ID = 'esp.layers.list';
@@ -926,13 +926,16 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     const row = String(ev.row), at = row.indexOf(LAYER_ROW_SEP);
     Promise.resolve(at < 0 ? openStackRowInEditor(row) : openStackRowInEditor(row.slice(0, at), row.slice(at + 1))).then(nudge, (e) => console.warn('[esp-panel] layer row', e));
   }
-  /** The Tools tab: the tab's tools (a grid), then the active tool's settings row. */
-  const typeToolsItems = () => [...editorItems('tools'), ...editorPageItems('options', getEditorTab(), ov(), doc)];
+  /** The Tools tab: the tab's tools (a grid); the Tool settings tab: the armed tool's / the selection's settings row (the
+   *  editor's top bar as two types, owner 2026-12-23). */
+  const typeToolbarItems = () => editorItems('tools');
+  const typeToolSettingsItems = () => editorPageItems('options', getEditorTab(), ov(), doc);
   /** DECLARED: each content type's tab (a page of the 'types' context). */
   const TYPE_PANELS = Object.freeze({
     panels: () => ({ ...menuPanel(), title: typeTab('panels'),
       header: () => (menu.level === 'root' ? 'Panels' : menuHeader(menu, menuTree(topPanels()), titleOf)).slice(0, 40) }),
-    tools: () => ({ id: TYPE_PAGE_IDS.tools, title: typeTab('tools'), header: () => `${editorTabLabel(getEditorTab())} tools`.slice(0, 40), items: typeToolsItems, when: EDITOR_OPEN }),
+    toolbar: () => ({ id: TYPE_PAGE_IDS.toolbar, title: typeTab('toolbar'), header: () => `${editorTabLabel(getEditorTab())} tools`.slice(0, 40), items: typeToolbarItems, when: EDITOR_OPEN }),
+    toolSettings: () => ({ id: TYPE_PAGE_IDS.toolSettings, title: typeTab('toolSettings'), header: () => `${editorTabLabel(getEditorTab())} tool settings`.slice(0, 40), items: typeToolSettingsItems, when: EDITOR_OPEN }),
     layers: () => ({ id: TYPE_PAGE_IDS.layers, title: typeTab('layers'), header: 'Layers',
       items: () => (isEditorOpen() ? editorItems('layers') : [{ type: 'list', id: LAYERS_LIST_ID, bind: LAYERS_LIST_ID, action: LAYERS_ACTION }]) }),
     view3d: () => ({ id: TYPE_PAGE_IDS.view3d, title: typeTab('view3d'), header: '3D view', items: () => view3dItems(false, typesNow().length > 1) }),
@@ -969,7 +972,7 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     menuPlace: () => showMenu(),
     none: () => {},
     types: () => showTypes(),
-    typeTools: () => showTypes(typesNow().includes('tools') ? 'tools' : 'canvas'),
+    typeTools: () => showTypes(['toolbar', 'toolSettings', 'canvas'].find((id) => typesNow().includes(id)) ?? 'canvas'),
     typeLayers: () => showTypes('layers'),
   });
   /** A trigger fired: the page its rule brings in the role in force (the user's pick, else the default). */
@@ -1136,18 +1139,19 @@ function createSession({ preview, container, doc, win, storage, mount, capture }
     link.update?.(); // the menu's Swap row comes and goes with the alternate
     if (mounting) return;
     const was = tabWas;
-    tabWas = { board: [...s.board], offSite: [...s.offSite], partOff: [...(s.partOff ?? [])] };
+    // (the tab's state through orderTypes: a state the client kept from before a type was split reads as the split types)
+    tabWas = { board: orderTypes(s.board), offSite: orderTypes(s.offSite), partOff: orderTypes(s.partOff ?? []) };
     fromTab++;
     try {
       if (s.swapped && s.app && typeof s.app === 'object' && typeof s.app.role === 'string') applySet(s.app);
       else if (!sameBoxes(was, tabWas)) {
         const site = {};
-        for (const id of s.board) {
+        for (const id of tabWas.board) {
           if (tabWas.partOff.includes(id)) continue; // half ticked: its switches stay as they are
-          const moved = !was || !was.board.includes(id) || was.offSite.includes(id) !== s.offSite.includes(id) || (was.partOff ?? []).includes(id);
-          if (s.mode !== 'custom' || moved) site[id] = !s.offSite.includes(id);
+          const moved = !was || !was.board.includes(id) || was.offSite.includes(id) !== tabWas.offSite.includes(id) || (was.partOff ?? []).includes(id);
+          if (s.mode !== 'custom' || moved) site[id] = !tabWas.offSite.includes(id);
         }
-        session.setContent({ board: s.board, site });
+        session.setContent({ board: tabWas.board, site });
       }
     } finally { fromTab--; }
     tellTab(); // what we wrote is what the tab shows (a set restored, a type our switches keep apart)

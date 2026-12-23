@@ -106,7 +106,7 @@ describe('F15 Frame bottom + thickness: formulas through the frame panel', () =>
       <button id="btnStampEdit"></button><div id="editorFrameShield"></div>
       <aside id="editorFramePanel"><select id="editorFrameTemplate"></select>
         <div id="frameThicknessRow"><input type="number" id="frameThickness" step="0.0625"></div>
-        <button id="editorFrameGenerate"></button><button id="editorFrameUndo" disabled></button></aside>
+        <button id="editorFrameGenerate"></button></aside>
       <aside id="editorLayersPanel"></aside><div id="fusion-status"></div>`;
     document.body.appendChild(root);
     P.frame = null; P.widthIn = 7; P.heightIn = 9; P.carveZ = 0.5;

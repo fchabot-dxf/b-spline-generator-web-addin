@@ -54,7 +54,7 @@ describe('the editor top bar: nothing empty takes a line', () => {
   });
   it('the bar\'s empty spacer and a left rail with no shown toolbar take no space on a narrow screen', () => {
     const gone = selectorsSetting(CSS, 'display: none !important');
-    const bar = document.getElementById('editorToolbarTop');
+    const bar = document.getElementById('editorToolBarSettings'); // the settings row (the top bar's second row, owner 2026-12-23)
     const spacer = [...bar.children].at(-1);
     expect(spacer.children.length).toBe(0);
     expect(matchesAny(spacer, gone)).toBe(true);
@@ -85,6 +85,6 @@ describe('the editor top bar: nothing empty takes a line', () => {
       return null;
     };
     expect(media('.editor-sidebar:not(:has(> [id^="editorToolbar"]')).toBeNull();
-    expect(media('#editorToolbarTop > :empty')).toMatch(/max-width: 767px/); // the editor's own breakpoint (editor/breakpoints.js EDITOR_MOBILE_MAX_PX)
+    expect(media('#editorToolBarSettings > :empty')).toMatch(/max-width: 767px/); // the editor's own breakpoint (editor/breakpoints.js EDITOR_MOBILE_MAX_PX)
   });
 });

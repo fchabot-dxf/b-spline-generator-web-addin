@@ -250,15 +250,14 @@ describe('Fred 2026-10-16: a track line behind the chips, like beads on a rail',
 // gate 2026-10-15 (blind: "Art: Shape Generate" setup missing): on a phone the undo / redo pill (position:fixed, outside
 // the strip's host) sat UNDER the 2D strip, so a real tap on Undo hit the playhead and on Redo the Stock chip
 describe('what floats over the editor canvas clears the 2D strip', () => {
-  it('the 2D strip publishes its height on the root; the phone pill and the tool hint add it', () => {
+  // owner 2026-12-23 (the editor redesign step 2): undo / redo are in the header on every screen -- the floating pill is
+  // gone, so nothing of it floats over the strip any more; the tool hint still clears the strip
+  it('the 2D strip publishes its height on the root; no undo pill floats any more; the tool hint adds the strip', () => {
     const def = JOB_STRIP_HOSTS.find((h) => h.id === 'jobStrip2d');
     expect(def.rootVar).toBe('--job-strip-2d-height');
     expect(document.documentElement.style.getPropertyValue(def.rootVar)).toBe(`${JOB_STRIP.heightPx.desktop}px`);
-    const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
-    const coarse = css.slice(css.indexOf('@media (pointer: coarse) {\n    /* Moved OUT of normal flow'));
-    const rules = [...coarse.matchAll(/\.editor-history \{[^}]*bottom: calc\(([^;]*)\);/g)].map((m) => m[1]);
-    expect(rules.length).toBe(2); // the pill, and its lift above the drawer
-    for (const r of rules) expect(r).toContain(`var(${def.rootVar}, 0px)`);
+    const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect([...css.matchAll(/\.editor-history \{([^}]*)\}/g)].map((m) => m[1]).filter((r) => /position:\s*fixed|bottom:/.test(r))).toEqual([]);
     const hint = css.slice(css.indexOf('#editorStatusHint {'));
     expect(hint.slice(0, hint.indexOf(';'))).toContain(`var(${def.rootVar}, 0px)`);
   });

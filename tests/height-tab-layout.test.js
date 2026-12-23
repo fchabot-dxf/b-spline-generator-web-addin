@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { hydrateUiIcons } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { EDITOR_TABS, setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
+import { TOOL_BAR_TOOLS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 import {
   initHeightPanel, newHeightPatch, setHeightTool, setHeightField, _resetHeightPanelForTests, HEIGHT_TOOLS, HEIGHT_GROUPS, HEIGHT_TOOL_GROUPS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/height-panel.js';
@@ -21,30 +22,32 @@ const PARSED = new DOMParser().parseFromString(`<!doctype html><html>${BODY}</ht
 const page = () => PARSED;
 const CSS = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
 
-describe('the tool row: the pinned head of the Height panel, declared in EDITOR_TABS', () => {
-  it('the Height tab\'s toolbar sits in its own panel\'s pinned head -- as Draw\'s does -- and not in the left rail', () => {
+// the editor redesign step 2 (owner 2026-12-23, "every tool goes in the top bar"): the tool row left the panel's pinned head
+// for the top bar's tools row (main/editor-tool-bar.js TOOL_BAR_TOOLS); the panel is the branches alone
+describe('the tool row: in the top bar, declared in TOOL_BAR_TOOLS', () => {
+  it('the Vector and Pixel tool rows sit in the top bar\'s tools row -- not in a panel head, not in the left rail', () => {
     const doc = page();
     for (const id of ['artwork', 'height']) {
       const t = EDITOR_TABS.find((x) => x.id === id);
-      const row = doc.getElementById(t.toolbarId);
+      const row = doc.getElementById(TOOL_BAR_TOOLS[id].host);
       expect(row, id).toBeTruthy();
-      expect(row.closest('[data-panel-head]')?.parentElement?.id, id).toBe(t.panelId);
+      expect(row.parentElement.id, id).toBe('editorToolBarTools');
+      expect(row.closest(`#${t.panelId}`), id).toBeNull();
       expect(row.closest('.editor-sidebar'), id).toBeNull();
     }
   });
-  it('on a phone the head is the drawer\'s pinned head at peek: the tab declares it in peekEssentials', () => {
+  it('no pinned head in the Pixel panel any more: the tab declares no peek head', () => {
     const t = EDITOR_TABS.find((x) => x.id === 'height');
-    const doc = page();
-    const head = doc.getElementById(t.toolbarId).closest('[data-panel-head]');
-    expect((t.peekEssentials || []).some((sel) => doc.querySelector(sel) === head)).toBe(true);
+    expect(page().getElementById('heightToolsHead')).toBeNull();
+    expect(page().getElementById('editorHeightPanel').querySelector('[data-panel-head]')).toBeNull();
+    expect(t.peekEssentials ?? []).toEqual([]);
   });
-  it('the branches scroll on their own under the head (the panel is split: head, then a scroll container)', () => {
+  it('the branches scroll on their own (the panel is split: its scroll container)', () => {
     const panel = page().getElementById('editorHeightPanel');
     expect(panel.classList.contains('editor-panel-split')).toBe(true);
     const kids = [...panel.children];
-    expect(kids[0].hasAttribute('data-panel-head')).toBe(true);
-    expect(kids[1].id).toBe('heightPanelBody');
-    expect(kids[1].classList.contains('editor-panel-scroll')).toBe(true);
+    expect(kids[0].id).toBe('heightPanelBody');
+    expect(kids[0].classList.contains('editor-panel-scroll')).toBe(true);
     const rule = CSS.match(/^\.editor-panel-split > \.editor-panel-scroll \{([^}]*)\}/m);
     expect(rule && rule[1]).toMatch(/overflow-y: auto/);
     expect(rule && rule[1]).toMatch(/min-height: 0/);
@@ -57,7 +60,7 @@ beforeEach(() => {
   P.widthIn = 2; P.heightIn = 2; P.heightLayers = DEFAULT.heightLayers;
   try { localStorage.clear(); } catch (_) { /* none */ }
   // the real Height panel markup (head + body), as the page ships it
-  document.body.innerHTML = page().getElementById('editorHeightPanel').outerHTML;
+  document.body.innerHTML = page().getElementById('editorToolbarTop').outerHTML + page().getElementById('editorHeightPanel').outerHTML;
   _resetHeightPanelForTests();
   window.svgEditor = { _undoStack: [], _currentMode: 'select', setMode(m) { this._currentMode = m; }, pushState() { this._undoStack.push({}); }, _notifyChange() {} };
   initHeightPanel({});
@@ -69,8 +72,8 @@ const branches = () => [...document.querySelectorAll('#heightDrawerTree > .drawe
 const groupsIn = (b) => [...b.querySelectorAll(':scope > .drawer-branch-body > [id^="heightGroup_"]')].map((g) => g.id.slice('heightGroup_'.length));
 
 describe('the Height panel is a collapse tree', () => {
-  it('the tool row holds all the tools, in the head', () => {
-    const row = document.querySelector('#heightToolsHead #editorToolbarHeight');
+  it('the tool row holds all the tools, in the top bar', () => {
+    const row = document.querySelector('#editorToolBarTools #editorToolbarHeight');
     expect([...row.querySelectorAll('[data-height-tool]')].map((b) => b.getAttribute('data-height-tool'))).toEqual(HEIGHT_TOOLS.map((t) => t.id));
   });
   it('the armed tool\'s branch is first and open, holding the groups it leads with in order; no other tool branch shows', async () => {
@@ -117,7 +120,7 @@ describe('the Height panel is a collapse tree', () => {
   // owner 2026-11-23: '⌫' read as a keyboard backspace -- a tool Draw has too wears Draw's own icon (its button's svg, the
   // one source), declared per HEIGHT_TOOLS row (`iconFrom`); the select marquees are Draw's shapes drawn dashed
   it('the Eraser and the marquee tools wear Draw\'s own icons, from Draw\'s buttons', () => {
-    document.body.innerHTML = page().getElementById('editorLayersPanel').outerHTML + page().getElementById('editorHeightPanel').outerHTML;
+    document.body.innerHTML = page().getElementById('editorToolbarTop').outerHTML + page().getElementById('editorHeightPanel').outerHTML;
     hydrateUiIcons(document); // main.js does this at module start: the rail's Select / Erase icons are UI_ICONS placeholders
     _resetHeightPanelForTests();
     initHeightPanel({});
@@ -132,7 +135,7 @@ describe('the Height panel is a collapse tree', () => {
     expect(svgOf('#editorToolbarHeight [data-height-tool="marquee"]').querySelector('[stroke-dasharray]')).toBeTruthy();
   });
   it('the Marquee button wears the icon of its current shape (Rectangle / Ellipse)', () => {
-    document.body.innerHTML = page().getElementById('editorLayersPanel').outerHTML + page().getElementById('editorHeightPanel').outerHTML;
+    document.body.innerHTML = page().getElementById('editorToolbarTop').outerHTML + page().getElementById('editorHeightPanel').outerHTML;
     _resetHeightPanelForTests();
     initHeightPanel({});
     const mine = () => [...document.querySelector('#editorToolbarHeight [data-height-tool="marquee"] svg').children].map((n) => n.outerHTML.replace(/ stroke-dasharray="[^"]*"/, ''));

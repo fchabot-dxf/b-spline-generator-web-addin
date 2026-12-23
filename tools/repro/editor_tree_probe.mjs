@@ -586,10 +586,23 @@ async function jobTopbarJumps() {
   writeFileSync(path.join(OUT, `topbar-jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
 }
 
+/** Debug: the full board in the editor at one size (argv[8]: desktop | phone), a Vector shape selected, then the JS in
+ *  the file argv[9] evaluated and printed. */
+async function jobTopbarInspect() {
+  const entries = await fullBoard();
+  const S = SIZES[process.argv[8] || 'desktop'];
+  await load(S, entries); await settled(); await openEditor();
+  for (const k of (process.argv[10] || 'vectorLayer').split(',')) await tbPick(k);
+  if (!process.argv[10]) await selectShape();
+  console.log(await ev(readFileSync(process.argv[9], 'utf8')));
+  if (process.argv[11]) await shot(process.argv[11]);
+}
+
 try {
   if (JOB === 'fixtures') await jobFixtures();
   else if (JOB === 'topbar-shots') await jobTopbarShots();
   else if (JOB === 'topbar-jumps') await jobTopbarJumps();
+  else if (JOB === 'topbar-inspect') await jobTopbarInspect();
   else if (JOB === 'pin') await jobPin();
   else if (JOB === 'shots') await jobShots();
   else if (JOB === 'jumps') await jobJumps();
