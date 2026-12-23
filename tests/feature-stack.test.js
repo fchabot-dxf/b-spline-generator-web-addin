@@ -52,10 +52,10 @@ describe('the words on screen: Features / + Add feature for the MAIN rows', () =
     expect($('layerStackAdd_draw').title).toBe('Add a Vector feature');
     expect($('editorLayerStackAdd_height').getAttribute('aria-label')).toBe('Add a Pixel feature');
   });
-  it('the editor stack\'s head reads "Features"; its fold button and the sidebar count say feature', () => {
+  it('the editor tree\'s box reads "Layers" (owner 2026-12-23: feature > layer); the sidebar count says feature', () => {
     mountPage();
-    expect(document.querySelector('#editorLayerStack .ed-stack-title').textContent).toBe('Features');
-    expect($('editorLayerStackFold').getAttribute('aria-label')).toBe('Fold the feature list');
+    expect(document.querySelector('#editorLayerStack .ed-stack-title').textContent).toBe('Layers');
+    expect($('editorLayerStackFold').getAttribute('aria-label')).toBe('Fold the layers');
     expect($('layerStackSummary').textContent).toBe('1 feature');
     expect($('editorStlNote').textContent).toContain('(Features)');
     // the Thicken line's handle and a feature's Stamp box speak of features
@@ -263,7 +263,7 @@ describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields 
     await mountEditorPage(true);
     await selectEditorRow('height:h1');
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
-    ed('height:h1').querySelector('.layer-card-name').click(); // unfold
+    $('editorLayerStackPathToggle').click(); // unfold: the path row's Layers button
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(false);
     expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);
     for (const c of ['raise', 'zOffset']) expect(ctl(c).hasAttribute('data-card-superseded'), c).toBe(false);

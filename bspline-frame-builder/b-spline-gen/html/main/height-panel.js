@@ -1647,6 +1647,14 @@ function cssPx() {
 
 /** Draw every patch on the shared editor canvas, in the editor's coordinates (inches, y down), for the current tab: on top
  *  of the drawing and in full in the Height tab (with the active patch's outline), under it and faded elsewhere. */
+/** The Pixel eye (owner 2026-12-23, the editor tree's Pixel row: "an eye like the other rows"): a patch's picture hidden on
+ *  the canvas. Session UI state only -- never stored, never in undo: the patch still carves and exports (as every eye). */
+const _hiddenPatches = new Set();
+export const isPatchShown = (id) => !_hiddenPatches.has(String(id));
+export function setPatchShown(id, on) {
+  if (on) _hiddenPatches.delete(String(id)); else _hiddenPatches.add(String(id));
+  syncHeightOverlay();
+}
 export function syncHeightOverlay() {
   ensureTool();
   const ed = editor();
@@ -1676,6 +1684,7 @@ export function syncHeightOverlay() {
       svgEl('rect', { fill: 'none', class: 'height-patch-outline' }, node);
     }
     node.setAttribute('transform', `translate(${fmt(P.widthIn / 2 + p.position.x)} ${fmt(P.heightIn / 2 - p.position.y)}) rotate(${fmt(-p.rotation)})`);
+    if (isPatchShown(rec.id)) node.removeAttribute('display'); else node.setAttribute('display', 'none'); // the Pixel eye
     const img = node.querySelector('image');
     for (const [k, v] of [['x', -p.sizeIn.w / 2], ['y', -p.sizeIn.h / 2], ['width', p.sizeIn.w], ['height', p.sizeIn.h]]) img.setAttribute(k, fmt(v));
     const wl = _work && _work.id === rec.id ? patchLayers(rec).find((l) => l.id === _work.layerId) : null;

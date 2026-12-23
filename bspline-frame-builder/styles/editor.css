@@ -739,14 +739,15 @@
        collapsed"; advisor: A). The stack sits beside #editorDrawerBody, not in it, and the folded list is no scroller
        (.ed-stack.is-folded .ed-stack-list, overflow visible), so a swipe on the folded row moved nothing
        (tools/repro/phone_stack_scroll.mjs). Folded, the drawer content is the one scroller and the body is plain flow;
-       the panel's pinned head and card headers stick in it as they did in the body. Unfolded, the list stays the pinned
-       head (it scrolls on its own); a split panel (Pixel) keeps filling the body. */
-    #editorDrawerContent:has(> #editorLayerStack.is-folded):not(:has(> #editorDrawerBody > .editor-panel-split:not([style*="display: none"]))) {
+       the panel's pinned head and card headers stick in it as they did in the body. The editor TREE (owner 2026-12-23):
+       unfolded, the tree FLOATS over the panels (it never takes their room), so the drawer content stays the one scroller
+       folded or not -- an unfold no longer swaps the scroller under the panels. A split panel (Pixel) keeps filling the body. */
+    #editorDrawerContent:has(> #editorLayerStack):not(:has(> #editorDrawerBody > .editor-panel-split:not([style*="display: none"]))) {
         overflow-y: auto;
         overflow-x: hidden;
         touch-action: pan-y;
     }
-    #editorDrawerContent:has(> #editorLayerStack.is-folded):not(:has(> #editorDrawerBody > .editor-panel-split:not([style*="display: none"]))) > #editorDrawerBody {
+    #editorDrawerContent:has(> #editorLayerStack):not(:has(> #editorDrawerBody > .editor-panel-split:not([style*="display: none"]))) > #editorDrawerBody {
         flex: 0 0 auto;
         overflow: visible;
     }
@@ -2453,19 +2454,64 @@
     border-top: 2px solid var(--section-stripe); border-bottom: 2px solid var(--section-stripe); border-radius: 2px;
 }
 .ed-stack-line .layer-card-name { cursor: default; }
-/* the phone fold: only the selected row (and, for a selected sub-layer, its parent + that sub-row); a tap unfolds */
-.ed-stack.is-folded .ed-stack-head,
-.ed-stack.is-folded .ed-stack-list > :not(.is-selected),
-.ed-stack.is-folded .ed-stack-sub:not(.is-selected),
-.ed-stack.is-folded .ed-stack-caret { display: none !important; }
-.ed-stack.is-folded .ed-stack-card:not(.sub-selected) > .ed-stack-subs { display: none; }
-.ed-stack.is-folded .ed-stack-card.sub-selected > .ed-stack-subs { display: flex; }
-.ed-stack.is-folded .ed-stack-unfold { display: inline-block; }
-.ed-stack.is-folded .ed-stack-list { max-height: none; overflow: visible; }
-.ed-stack.is-folded .layer-card-handle, .ed-stack.is-folded .layer-card-handle-space { visibility: hidden; width: 8px; min-width: 8px; }
+/* THE EDITOR TREE (owner 2026-12-23; main/layer-stack.js EDITOR_TREE): a "Layers" box, feature > layer. Nothing jumps on a
+   tap: the desktop box is a FIXED height (--ed-stack-max-rows rows, its own scroll) and the Properties a fixed two lines,
+   so a chevron or a pick never moves the panels below; the phone's tree folds to ONE path row and, unfolded, FLOATS over
+   the panels (they stay put underneath). */
+.ed-stack { position: relative; }
+.ed-stack-path { display: none; }
+.ed-stack-tree { display: flex; flex-direction: column; min-height: 0; }
+.ed-stack[data-layout="desktop"] .ed-stack-list {
+    height: calc(var(--ed-stack-max-rows, 6) * (var(--ed-stack-row-h) + 3px));
+    max-height: none;
+}
+/* the phone: the folded path row "Feature › Layer" + its eye + the Layers button */
+.ed-stack[data-layout="phone"] .ed-stack-path {
+    display: flex; align-items: center; gap: 4px; min-height: var(--ed-stack-row-h); padding: 0 4px 0 8px; box-sizing: border-box;
+    background: #fff; border: 1px solid var(--cad-border-standard); border-radius: 6px; cursor: pointer;
+}
+.ed-path-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; font-size: 13px; color: #555; }
+.ed-path-text > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ed-path-text > .ed-path-icon, .ed-path-text > .ed-path-sep { flex: 0 0 auto; }
+.ed-path-current { font-weight: 700; color: #222; }
+.ed-path-sep { opacity: 0.6; }
+.ed-path-toggle {
+    flex: 0 0 auto; min-height: 30px; padding: 2px 10px; border: 1px solid #ccc; border-radius: 4px; background: #fff;
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.ed-path-toggle[aria-expanded="true"] { background: #eef4fb; border-color: #7aa7d8; }
+.ed-stack[data-layout="phone"].is-folded .ed-stack-tree { display: none; }
+.ed-stack[data-layout="phone"]:not(.is-folded) .ed-stack-tree {
+    position: absolute; left: 8px; right: 8px; top: calc(100% - 4px); z-index: 40;
+    max-height: var(--ed-tree-room, 60vh); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    padding: 2px 6px 6px; background: #f4f4f4; border: 1px solid var(--cad-border-standard); border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.ed-stack[data-layout="phone"] .ed-stack-tree .ed-stack-list { max-height: none; overflow: visible; }
+/* the PROPERTIES of the selected row (EDITOR_TREE props): the Name box, then one row of its entries -- always these two
+   lines (the entries scroll sideways past the width), so selecting another row never moves the panels below */
+.ed-props {
+    flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 6px; box-sizing: border-box;
+    background: #fafafa; border-bottom: 2px solid var(--cad-border-standard);
+}
+.ed-props-name { display: flex; align-items: center; gap: 6px; }
+.ed-props-label { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #666; }
+.ed-props-input { flex: 1 1 auto; min-width: 0; min-height: 28px; box-sizing: border-box; font: inherit; font-size: 12px; padding: 2px 6px; }
+.ed-props-input[readonly] { background: transparent; border-color: transparent; font-weight: 700; }
+.ed-props-actions { display: flex; flex-wrap: nowrap; gap: 4px; min-height: 30px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.ed-props-btn {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 8px; box-sizing: border-box;
+    border: 1px solid #ccc; border-radius: 4px; background: #fff; color: inherit; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+.ed-props-btn svg { width: 16px; height: 16px; }
+.ed-props-btn:hover { background: #f0f0f0; }
+.ed-props-tog[aria-pressed="true"] { background: #eef4fb; border-color: #7aa7d8; }
+.ed-props-tog.is-off { opacity: 0.6; }
+.ed-props-danger { color: #c62828; }
 /* the drawer (phone / tablet / a narrow window): the stack is the drawer's pinned head, the body scrolls under it */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .ed-stack { padding: 2px 8px 6px; }
+    .ed-props { padding: 6px 8px; }
 }
 @media (pointer: coarse) {
     .ed-stack { --ed-stack-row-h: 44px; --ed-stack-sub-h: 36px; }
@@ -2475,6 +2521,7 @@
     .ed-stack-card .layer-card-handle { min-width: 32px; min-height: 32px; }
     .ed-stack-caret { min-width: 28px; min-height: 32px; }
     .ed-stack-eye, .ed-stack-more { min-width: 32px; min-height: 32px; }
+    .ed-path-toggle, .ed-props-btn, .ed-props-input { min-height: 32px; }
 }
 
 /* ===================================================================================================================

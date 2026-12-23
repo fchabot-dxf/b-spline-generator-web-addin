@@ -645,17 +645,18 @@ async function mouseTap(x, y) {
 function rowIdFor(kind) { return js(`(()=>{ const kind=${JSON.stringify(kind)}; if (kind === 'frame') return document.getElementById('edStackRow_frame') ? 'edStackRow_frame' : '';
   const ed=window.svgEditor, act=ed && ed._activeLayer != null ? String(ed._activeLayer) : null;
   const cards=[...document.querySelectorAll('#editorLayerStackList > [data-stack-type="' + kind + '"]')];
-  const c=cards.find((x) => act && x.dataset.stackKey === 'layer:' + act) || cards[0];
+  // a Lattice is ONE tree row holding its kind layers (owner 2026-12-23, main/layer-stack.js EDITOR_TREE.groups): data-stack-members
+  const holds=(x) => act && (x.dataset.stackKey === 'layer:' + act || (x.dataset.stackMembers || '').split('|').includes('layer:' + act));
+  const c=cards.find(holds) || cards[0];
   const b=c && c.querySelector(':scope > .layer-card-head [data-ed-select]'); return b ? b.id : ''; })()`); }
 /** Select a layer kind's row in the editor stack with real input (see LAYER_ROWS). Returns 'ok' or what stopped it. */
 async function pickLayerRow(kind, { wait = 900, tapper = mouseTap } = {}) {
   if (!LAYER_ROWS[kind]) return `unknown layer row ${kind}`;
   if (!(await editorOpen())) await click('viewMode_2d', 2500);
   for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
-  // the phone: a folded list opens with a tap on its one row first
+  // the phone: the folded tree (one 'Feature › Layer' path row) opens with its Layers button first (owner 2026-12-23)
   if (await js(`!!document.getElementById('editorLayerStack')?.classList.contains('is-folded')`)) {
-    const shown = await js(`([...document.querySelectorAll('#editorLayerStack [data-ed-select]')].find((b) => b.getClientRects().length) || {}).id || ''`);
-    if (shown) { await realTap(shown, tapper); await sleep(400); }
+    await realTap('editorLayerStackPathToggle', tapper); await sleep(400);
   }
   const id = await rowIdFor(kind);
   if (!id) {

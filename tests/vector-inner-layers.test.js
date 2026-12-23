@@ -133,9 +133,8 @@ describe('a several-layer Vector: its inner layers are its records, stamped bott
 
 // ── the stack: Pixel's paint-layer rows, controls and patterns ─────────────────────────────────────────────────────────
 const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
-  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div class="ed-stack-head"><span id="editorLayerStackCount"></span>'
-  + '<div id="editorLayerStackAddGrid"></div><button id="editorLayerStackFold"></button></div><div id="editorLayerStackList"></div></div><div id="editorDrawerBody"></div></div></div>'
-  + '<div id="drawLayerActions"><button type="button" id="drawLayerAdd">＋ Layer</button></div>';
+  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div id="editorLayerStackPath"></div><div id="editorLayerStackTree"><div class="ed-stack-head"><span id="editorLayerStackCount"></span>'
+  + '<div id="editorLayerStackAddGrid"></div><button id="editorLayerStackFold"></button></div><div id="editorLayerStackList"></div></div></div><div id="editorLayerProps"></div><div id="editorDrawerBody"></div></div></div>';
 function mount() {
   window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
   document.body.innerHTML = DOM;
@@ -164,16 +163,17 @@ const sideCard = (key) => [...$('layerStackList').children].find((c) => c.datase
 const run = (s, id) => rowMenuItems(s).find((m) => m.id === id).run(s, null);
 
 describe('＋ Layer: a new inner layer in the selected Vector (Pixel\'s ＋ Paint layer)', () => {
-  it('the palette: the button sits in the Draw tree\'s Layers branch host, before the Stamp settings', () => {
-    const at = HTML.indexOf('id="drawLayerActions"');
-    expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThan(HTML.indexOf('id="drawStampBody"'));
-    expect(HTML).toContain('id="drawLayerAdd"');
+  it('the palette: ＋ Layer lives in the editor tree\'s Properties (owner 2026-12-23): the Draw tree\'s own Layers fold is gone', () => {
+    expect(HTML).not.toContain('id="drawLayerActions"');
+    expect(HTML).not.toContain('id="drawLayerAdd"');
+    expect(HTML).toContain('id="editorLayerProps"');
   });
-  it('a REAL tap: one feature, two inner rows, the new one "Layer 2" just above the selected one and active; ONE undo step', async () => {
+  it('a REAL tap on the Properties\' ＋ Layer: one feature, two inner rows, the new one "Layer 2" just above the selected one and active; ONE undo step', async () => {
     const ed = mount();
+    await selectEditorRow('layer:0');
     const steps = ed.pushState.mock.calls.length;
-    $('drawLayerAdd').click();
+    $('edProps_addLayer').click();
+    for (let i = 0; i < 50 && ed._layers.length < 3; i++) await settle();
     await settle();
     expect(stackItems().map((i) => i.key)).toEqual(['layer:0', 'layer:1']); // still two features
     const made = ed._layers.find((l) => !['0', '1'].includes(l.id));
@@ -210,7 +210,7 @@ describe('＋ Layer: a new inner layer in the selected Vector (Pixel\'s ＋ Pain
 });
 
 describe('selecting an inner layer = the drawing target (today\'s active-layer rule)', () => {
-  it('a tap on an inner row selects it; drawing goes into it; a tap on the Vector row keeps it', async () => {
+  it('a tap on an inner row selects it; drawing goes into it; a tap on the Vector row (the feature) keeps it as the target', async () => {
     const ed = mount();
     const made = addInnerLayer(ed, '0');
     await selectEditorRow('layer:0', '0');
@@ -222,17 +222,20 @@ describe('selecting an inner layer = the drawing target (today\'s active-layer r
     expect(ensureActiveLayer(ed)).toBe(made.id);
     await selectEditorRow('layer:0'); // the feature row: its selected inner layer stays the target
     expect(ed._activeLayer).toBe(made.id);
+    expect(editorSelection()).toEqual({ key: 'layer:0', sub: null }); // the tree: the FEATURE row is the selection (its panels)
     await selectEditorRow('layer:1');
+    expect(editorSelection()).toEqual({ key: 'layer:1', sub: null });
+    await selectEditorRow('layer:1', '1');
     expect(editorSelection()).toEqual({ key: 'layer:1', sub: '1' }); // a one-layer Vector: its one inner row
   });
-  it('the phone\'s folded list (the Vector row + its selected inner row): a tap anywhere on a row unfolds it, its edge too', async () => {
+  it('the phone\'s folded tree: ONE path row "Vector 1 › Layer 2"; its Layers button unfolds it; unfolding picks nothing', async () => {
     const ed = mount();
     window.matchMedia = (q) => ({ matches: q.includes('max-width: 767px'), media: q, addEventListener() {}, removeEventListener() {} });
     const made = addInnerLayer(ed, '0');
     await selectEditorRow('layer:0', made.id);
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
-    expect(edCard('layer:0').classList.contains('sub-selected')).toBe(true); // the folded list shows its inner row too (as Pixel's)
-    edCard('layer:0').querySelector(':scope > .layer-card-head').click(); // beside the name: the row's edge
+    expect($('editorLayerStackPathText').dataset.path).toBe('Vector 1 › Layer 2'); // the words (the icons are aria-hidden)
+    $('editorLayerStackPathToggle').click();
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(false);
     expect(ed._activeLayer).toBe(made.id); // unfolding picks nothing
   });

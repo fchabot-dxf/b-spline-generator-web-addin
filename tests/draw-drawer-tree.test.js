@@ -34,9 +34,12 @@ describe('the Draw tree', () => {
     // the context bar (owner 2026-11-27): General / Text / Expand were TOOL settings -- the active tool's row of the bar
     // Fred 2026-11-30 (a Vector's inner layers, as Pixel's paint layers): a Layers branch holding ONLY '+ Layer' (Pixel's
     // 'Patch & layers' holds '+ Paint layer'); the layer LIST stays the stack's
-    expect(DRAW_DRAWER_TREE.map((b) => b.id)).toEqual(['layers', 'stamp']);
-    expect([...$(`${drawBranchDomId('layers')}_body`).children].map((c) => c.id)).toEqual(['drawLayerActions']);
-    expect($('drawLayerAdd').textContent.trim()).toBe('＋ Layer');
+    // owner 2026-12-23 (the editor TREE): that Layers branch retired too -- a Vector's layers are the tree's rows, its
+    // '+ Layer' the tree's Properties (main/layer-stack.js PROPS_EXTRA)
+    expect(DRAW_DRAWER_TREE.map((b) => b.id)).toEqual(['stamp']);
+    expect(branch('layers')).toBeNull();
+    expect($('drawLayerActions')).toBeNull();
+    expect($('drawLayerAdd')).toBeNull();
     expect($('editorLayersList')).toBeNull();
     for (const t of ART_TABS) { expect($(`artTab_${t.id}`), t.id).not.toBeNull(); expect($(`artTab_${t.id}`).style.display, t.id).toBe('none'); }
   });
@@ -45,12 +48,11 @@ describe('the Draw tree', () => {
       expect($('editorLayersPanel').contains($(g)), g).toBe(false);
     }
   });
-  it('the first look: Layers open (as Pixel\'s Patch & layers), Stamp folded; the caret opens it; the open set is remembered', () => {
-    expect(open('layers')).toBe(true);
-    expect(open('stamp')).toBe(false);
-    branch('stamp').querySelector('.drawer-branch-caret').click();
+  it('the first look: Stamp open (the selected layer\'s own settings, the tree\'s Properties above it); the caret folds it; the open set is remembered', () => {
     expect(open('stamp')).toBe(true);
-    expect(JSON.parse(localStorage.getItem(DRAW_TREE_OPEN_KEY))).toContain('stamp');
+    branch('stamp').querySelector('.drawer-branch-caret').click();
+    expect(open('stamp')).toBe(false);
+    expect(JSON.parse(localStorage.getItem(DRAW_TREE_OPEN_KEY))).not.toContain('stamp');
   });
   it('no tab borrows a Layers list any more: the Brick slot keeps only its start hint', () => {
     setEditorTab('brick');
@@ -65,11 +67,13 @@ describe('the Draw tree', () => {
     expect(DRAW_DRAWER_TREE.filter((b) => b.armsTool)).toEqual([]);
     for (const m of ['select', 'draw', 'node', 'line', 'rect', 'circle', 'erase', 'cut', 'stripe', 'text', 'expand']) {
       setMode(m);
-      expect(shown(), m).toEqual(['layers', 'stamp']);
+      expect(shown(), m).toEqual(['stamp']);
     }
   });
-  it('the tree shows on the Draw tab only', () => {
+  it('the tree shows on the Draw and Lattice tabs (owner 2026-12-23: a Lattice layer\'s own Stamp settings), not elsewhere', () => {
     setEditorTab('lattice');
+    expect($('drawDrawerTree').style.display).toBe('');
+    setEditorTab('brick');
     expect($('drawDrawerTree').style.display).toBe('none');
     setEditorTab('artwork');
     expect($('drawDrawerTree').style.display).toBe('');
@@ -77,13 +81,13 @@ describe('the Draw tree', () => {
 
   it('a header tap toggles like the caret (open -> closed -> open); tree.open (code) stays open-only', async () => {
     const { DRAW_TREE } = await import('../bspline-frame-builder/b-spline-gen/html/main/draw-tree.js');
-    const head = branch('layers').querySelector('.drawer-branch-head');
-    expect(open('layers')).toBe(true);
+    const head = branch('stamp').querySelector('.drawer-branch-head');
+    expect(open('stamp')).toBe(true);
     head.click();
-    expect(open('layers')).toBe(false);
+    expect(open('stamp')).toBe(false);
     head.click();
-    expect(open('layers')).toBe(true);
-    DRAW_TREE.open('layers');
-    expect(open('layers')).toBe(true);
+    expect(open('stamp')).toBe(true);
+    DRAW_TREE.open('stamp');
+    expect(open('stamp')).toBe(true);
   });
 });

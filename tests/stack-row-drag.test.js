@@ -152,9 +152,9 @@ describe('touch: a long-press drags, a swipe scrolls', () => {
 });
 
 describe('the row\'s buttons never start a drag; a fixed row never drags', () => {
-  it('a mouse press on the eye / stamp / colour / ⋯ / chevron / Stamp box then a long move reorders nothing; the head does', async () => {
+  it('a mouse press on the eye / chevron / Stamp box then a long move reorders nothing; the head does', async () => {
     const ed = mount();
-    for (const [L, sels] of [['editorLayerStackList', ['[data-ed-eye]', '[data-ed-tog="stamp"]', '[data-ed-tog="colour"]', '[data-ed-menu]', '.ed-stack-caret']],
+    for (const [L, sels] of [['editorLayerStackList', ['[data-ed-eye]', '.ed-stack-caret']], // the editor tree's rows: eye + chevron (the rest is in its Properties)
       ['layerStackList', ['.layer-card-fold', '.layer-card-enable']]]) {
       layout(L);
       const before = stackSequence($(L));
