@@ -44,7 +44,7 @@ const linked = async (s) => { for (let i = 0; i < 250 && s.status.state !== 'lin
 const flat = (items) => items.flatMap((it) => (it.items ? flat(it.items) : [it]));
 
 function fakeBoard() {
-  const board = { sent: [], socket: null };
+  const board = { sent: [], socket: null, waiters: [] };
   class FakeWS {
     constructor(url) { this.url = url; board.socket = this; setTimeout(() => this.onopen?.(), 0); }
     send(data) {
@@ -52,6 +52,7 @@ function fakeBoard() {
       for (const line of data.split('\n').filter(Boolean)) {
         const m = JSON.parse(line);
         board.sent.push(m);
+        board.waiters = board.waiters.filter((w) => !w());
         if (m.t === 'hello') setTimeout(() => this.onmessage?.({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) }), 0);
       }
     }
@@ -63,6 +64,17 @@ function fakeBoard() {
   /** A widget's value as the board last got it (a set's values: { [id]: { value, ... } }). */
   board.value = (id) => board.sent.filter((m) => m.t === 'set' && m.values[id] && 'value' in m.values[id]).at(-1)?.values[id].value;
   board.event = (ev) => board.socket.onmessage({ data: JSON.stringify({ t: 'event', rev: board.lastLayout().rev, ...ev }) });
+  /** Resolves once what the board has received satisfies `pred` -- looked at now and on every message after (gate-flakes
+   *  2026-12-24, the merge gate's flakes). A change reaches the board on the client's time, not a fixed one: the session's
+   *  push is throttled (CHANGE_THROTTLE_MS) from the END of the app's own async work (a row menu's Rename runs after its
+   *  asked text resolves, then rebuilds the lists), and a new layout goes only once the client has hashed every new icon
+   *  (crypto.subtle.digest, one at a time: the editor's tool pages bring dozens). Under the gate's load both ran past a fixed
+   *  CHANGE_WAIT and the test read the board before the change was sent (MEASURED: the full suite + 10 copies of this file,
+   *  Rename 10/10, the editor's Tools pages 3-4/10). A board that never gets it fails on the test's own timeout. */
+  board.until = (pred) => new Promise((resolve) => {
+    const look = () => { let ok = false; try { ok = !!pred(); } catch { ok = false; } if (ok) resolve(); return ok; };
+    if (!look()) board.waiters.push(look);
+  });
   return board;
 }
 // happy-dom drops a MutationObserver's records after a GC (tests/esp-panel-editor.test.js): the session's observer is kept
@@ -105,6 +117,8 @@ const start = async ({ link = false } = {}) => {
 /** The tab's boxes: [on the board, off the app] per type. */
 const boxes = () => Object.fromEntries(ESP_CONTENT_TYPES.map((t) => [t.id, [boardBox(t.id).checked, offBox(t.id).checked]]));
 const pageIds = (board) => board.lastLayout().pages.map((p) => p.id);
+/** Waits for the board's pages to be `ids` (board.until: the layout comes on the client's time). */
+const pagesAre = (board, ids) => board.until(() => JSON.stringify(pageIds(board)) === JSON.stringify(ids));
 const pageOf = (board, id) => board.lastLayout().pages.find((p) => p.id === id);
 const hiddenNow = () => [...document.querySelectorAll(`[${HIDDEN}]`)];
 const tickBox = (box, on) => tickTabBox(box, on, () => tick(CHANGE_WAIT));
@@ -460,7 +474,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect([boardBox('toolbar').checked, boardBox('toolSettings').checked]).toEqual([true, true]);
     setEditorTab('brick');
     openEditor();
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.toolbar, TYPE_PAGE_IDS.toolSettings, TYPE_PAGE_IDS.layers]);
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.toolbar, TYPE_PAGE_IDS.toolSettings, TYPE_PAGE_IDS.layers]);
     expect(flat(pageOf(board, TYPE_PAGE_IDS.toolbar).items).map((it) => it.id)).toContain('brickTool_brush');
     expect($('editorToolBarTools').getAttribute(HIDDEN)).toBe('gone');
@@ -496,10 +510,11 @@ describe('the board: one tab per type on it; one type fills the board', () => {
   it('Remote, the 2D editor opens: the Tools and Tool settings tabs come and the board goes to Tools; Layers is the editor\'s list; Actions the editor\'s', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('remote');
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
     setEditorTab('brick');
     openEditor();
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.toolbar, TYPE_PAGE_IDS.toolSettings, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
+    await board.until(() => board.pages().at(-1) === TYPE_PAGE_IDS.toolbar); // the front page may come with the next layout
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.toolbar, TYPE_PAGE_IDS.toolSettings, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
     expect(board.pages().at(-1)).toBe(TYPE_PAGE_IDS.toolbar);
     expect(flat(pageOf(board, TYPE_PAGE_IDS.toolbar).items).map((it) => it.id)).toContain('brickTool_brush');
@@ -509,7 +524,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     // the Panels tab reaches the editor's own settings panel
     expect(board.value('esp.menu.root').rows.map((r) => r.id)).toContain('esp.editorPanel');
     closeEditor();
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.panels, TYPE_PAGE_IDS.layers, TYPE_PAGE_IDS.actions]);
   });
 
@@ -559,7 +574,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
   it('one type alone (3D preview, Canvas, Layers): ONE page, so no tab strip; the canvas picture fills it, the 3D piece sits above its zoom row', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('preview');
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.view3d]);
     expect(board.lastLayout().pages).toHaveLength(1);
     const [img, row, ...more] = ownItems(board.lastLayout().pages[0].items);
     expect(more).toEqual([]);
@@ -569,11 +584,11 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(row).toMatchObject({ type: 'row', size: 'small' });
     expect(row.items.map((b) => [b.type, b.label])).toEqual([['button', 'Zoom +'], ['button', 'Zoom -'], ['button', 'Reset']]);
     s.setMode('layers');
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.layers]);
     expect(pageIds(board)).toEqual([TYPE_PAGE_IDS.layers]);
     s.setMode('canvas');
     openEditor();
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.canvas]);
     expect(board.lastLayout().pages).toHaveLength(1);
     expect(ownItems(board.lastLayout().pages[0].items)).toEqual([expect.objectContaining({ type: 'image', fill: true, draw: true })]);
   });
@@ -581,7 +596,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
   it('the board turns the 3D piece: its release is never set back to it (Fred: "when I rotate the view it jumps back"), yet a new layout brings the board\'s own view back', async () => {
     const { board, s } = await start({ link: true });
     s.setMode('preview');
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.view3d]);
     const posed = () => board.sent.filter((m) => m.t === 'set' && m.values[PREVIEW_MODEL_ID]?.yaw === 40);
     board.event({ id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 39, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: false });
     board.event({ id: PREVIEW_MODEL_ID, kind: 'pose', yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5, final: true });
@@ -589,9 +604,11 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     expect(posed()).toEqual([]);
     // another view, then the 3D view again: the layout's values carry the pose the board left it at
     s.setMode('layers');
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TYPE_PAGE_IDS.layers]);
     s.setMode('preview');
-    await tick(CHANGE_WAIT);
+    // the client may send the preview's layout more than once (each refresh queued while one is building); the last one's values
+    const poseAfterLast = () => { const at = board.sent.lastIndexOf(board.lastLayout()); return board.sent.slice(at).find((m) => m.t === 'set')?.values[PREVIEW_MODEL_ID]; };
+    await board.until(() => pageIds(board)[0] === TYPE_PAGE_IDS.view3d && poseAfterLast()?.yaw === 40);
     const at = board.sent.lastIndexOf(board.lastLayout());
     expect(board.sent.slice(at).find((m) => m.t === 'set')?.values[PREVIEW_MODEL_ID]).toMatchObject({ yaw: 40, pitch: -8, zoom: 2, x: 0.25, y: -0.5 });
   });
@@ -610,6 +627,10 @@ describe('the board: one tab per type on it; one type fills the board', () => {
   // Owner 2026-12-21 ("if I tap a brick layer, the phone shows the brick view and its settings"): a 3D tap opens the 2D
   // editor on the row's own tab (EDITOR_TABS, through the editor's own door and its loading card), the row selected there
   describe('a tap on a row in 3D opens the 2D editor on that row\'s tab, the row selected', () => {
+    // the tap opens the editor through frame-panel.js (main/layer-stack.js openEditorTab: a lazy import there), which the app
+    // has loaded at boot (main/main.js imports it); this file had not, so the first tap paid that module graph's cold
+    // import -- MEASURED under the gate's load past vi.waitFor's 1 s, and the late open then landed in the next test
+    beforeAll(async () => { await import('../bspline-frame-builder/b-spline-gen/html/main/frame-panel.js'); });
     let opened;
     beforeEach(() => {
       opened = [];
@@ -621,7 +642,7 @@ describe('the board: one tab per type on it; one type fills the board', () => {
     const tapRow = async (row) => {
       const { board, s } = await start({ link: true });
       s.setMode('layers');
-      await tick(CHANGE_WAIT);
+      await board.until(() => board.value('esp.layers.list').rows.some((r) => r.id === row));
       expect(board.value('esp.layers.list').rows.map((r) => r.id)).toContain(row);
       board.event({ id: 'esp.layers.list', kind: 'select', row });
       await vi.waitFor(() => expect($('svgEditorModal').style.display).toBe('flex'));
@@ -691,7 +712,7 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     const board = await onBoard();
     const alpha = rowNamed(board, 'Alpha');
     board.event({ id: LIST, kind: 'menu', row: alpha.id, item: 'lock' });
-    await tick(CHANGE_WAIT);
+    await board.until(() => rowNamed(board, 'Alpha').menu.find((m) => m.id === 'lock').label === 'Unlock');
     expect(window.svgEditor._layers[0].userLocked).toBe(true);
     expect(rowNamed(board, 'Alpha').menu.find((m) => m.id === 'lock').label).toBe('Unlock');
     board.event({ id: LIST, kind: 'menu', row: alpha.id, item: 'stamp' });
@@ -700,7 +721,7 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     const ask = vi.fn(() => 'Gamma');
     vi.stubGlobal('prompt', ask);
     board.event({ id: LIST, kind: 'menu', row: alpha.id, item: 'rename' });
-    await tick(CHANGE_WAIT);
+    await board.until(() => rowNamed(board, 'Gamma')); // the board's push follows the rename's own async end (board.until)
     expect(ask).toHaveBeenCalledWith('Feature name', 'Alpha');
     expect(window.svgEditor._layers[0].name).toBe('Gamma');
     expect(rowNamed(board, 'Gamma')).toBeTruthy();
