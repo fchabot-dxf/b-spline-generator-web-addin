@@ -141,6 +141,20 @@ async function showAllSubs() {
   for (const t of ['draw', 'height', 'lattice', 'brick']) await showSubs(t);
   await sleep(600);
 }
+// every feature's layers folded but `type`'s (null: all folded), through each row's own chevron
+async function foldAllBut(type) {
+  await unfold();
+  for (const t of ['brick', 'draw', 'height', 'lattice']) {
+    const want = t === type;
+    const c = await ev(`(() => { const card = document.querySelector('#editorLayerStackList > [data-stack-type="${t}"]'); if (!card) return ''; const k = card.querySelector(':scope > .layer-card-head [data-ed-caret]');
+      if (!k || card.classList.contains('subs-open') === ${want}) return ''; k.id = k.id || '__jFold_${t}'; return k.id; })()`);
+    if (c) await realTap('#' + c, 500);
+  }
+  await sleep(400);
+}
+// the list scrolled so the `type` feature's row is its first one
+const scrollListTo = async (type) => { await ev(`(() => { const l = document.getElementById('editorLayerStackList'), c = l && l.querySelector(':scope > [data-stack-type="${type}"]'); if (!c) return 0;
+  l.scrollTop += c.getBoundingClientRect().top - l.getBoundingClientRect().top; return 1; })()`); await sleep(400); };
 const listClip = () => evj(`JSON.stringify((() => { const p = document.getElementById('editorLayerStack'); if (!p) return null; const r = p.getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.min(r.width, innerWidth), height: Math.min(r.height, innerHeight - Math.max(0, r.top)) }; })())`);
 const CHIPS = `JSON.stringify([...document.querySelectorAll('#editorLayerStackList .ed-stack-sub')].map((r) => { const t = r.querySelector('.ed-stack-thumb'), c = r.querySelector('.ed-stack-sub-icon');
   const tr = t ? t.getBoundingClientRect() : null, cr = c ? c.getBoundingClientRect() : null;
@@ -203,13 +217,23 @@ try {
       await ev(`(() => { const l = document.getElementById('editorLayerStackList'); l.scrollTop = l.scrollHeight; return 1; })()`); await sleep(400);
       const clip2 = await listClip();
       report.shots.push(await shot(`${sk}/editor-${style}-end.png`, clip2 && clip2.height > 0 ? clip2 : null));
+      // PROBE_HIDE=1 also: every feature folded (its row and its picture only: a phone shows Vector, Lattice, Bricks and Pixel
+      // at once), the list from the Lattice down; then only the Vector's layers open for the hidden-layer shot
+      if (process.env.PROBE_HIDE && style === 'previews') {
+        await foldAllBut(null);
+        await scrollListTo('lattice');
+        report.chips[`${sk}-${style}-folded-features`] = await evj(FEATURE_THUMBS);
+        const clipF = await listClip();
+        report.shots.push(await shot(`${sk}/editor-${style}-features.png`, clipF && clipF.height > 0 ? clipF : null));
+        await foldAllBut('draw');
+      }
       // PROBE_HIDE=1: the Vector's top layer hidden by its eye (its feature's picture then leaves it out), a shot, then shown again
       if (process.env.PROBE_HIDE && style === 'previews') {
-        await ev(`(() => { const l = document.getElementById('editorLayerStackList'); l.scrollTop = 0; return 1; })()`); await sleep(300);
+        await scrollListTo('draw');
         const eye = await ev(`(() => { const b = document.querySelector('#editorLayerStackList > [data-stack-type="draw"] .ed-stack-sub [data-ed-eye][data-ed-sub]'); if (!b) return ''; b.id = b.id || '__jEye'; return b.id; })()`);
         if (eye) {
           await realTap('#' + eye, 2500);
-          await showAllSubs();
+          await scrollListTo('draw');
           report.chips[`${sk}-${style}-hidden-features`] = await evj(FEATURE_THUMBS);
           const clip3 = await listClip();
           report.shots.push(await shot(`${sk}/editor-${style}-hidden.png`, clip3 && clip3.height > 0 ? clip3 : null));
