@@ -1,0 +1,4 @@
+26 rows, 0 FAIL, page errors 0 (--group layers --port 9546)
+113 rows, 0 FAIL, page errors 0 (--group layout --port 9546)
+45 rows, 0 FAIL, page errors 0 (--group esp-sidebar --port 9546)
+First run before the audit read the ::after tap box: layout 34 FAIL (row chevrons measured 20 px = the visible column only; the scanned tap box is 28 px). After groups/layout.mjs counts a control's absolutely placed ::after/::before box: 0 FAIL.

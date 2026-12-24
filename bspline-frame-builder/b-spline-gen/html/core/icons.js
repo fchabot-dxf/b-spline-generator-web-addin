@@ -76,6 +76,8 @@ export const UI_ICONS = Object.freeze({
   'list-add-feature': L('plus'), // the layer list's title line + (Add feature; editor.css draws it as a mask of this file)
   'list-open': L('chevron-down'), // the layer list's title line: open (a tap folds it)
   'list-folded': L('chevron-right'), // the layer list's title line: folded (a tap opens it)
+  'row-open': L('chevron-down'), // a feature row's chevron, both lists (owner 2026-12-24 "left but big"): open (a tap folds it)
+  'row-folded': L('chevron-right'), // ... folded (a tap opens it)
 
   // ---- hand-drawn (custom), kept as drawn until Fred decides ----
   'header-send': D('core/header-faces.js SEND_ICON (the phone Send to Fusion face)', ['upload', 'send', 'share'], 'upload', 'stroke 2.2'),

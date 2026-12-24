@@ -67,7 +67,7 @@ const below = () => $('layerStackCard').querySelector('[data-card-key]');
 
 /** A row's markup as data: each element's tag, classes and data-* names, in order -- not its ids (each list has its own),
  *  not its state (selected, folded, hidden), not the editor-only extras (its preview slot, its Lock toggle). */
-const STATE = new Set(['is-selected', 'sub-selected', 'subs-open', 'is-eye-off', 'is-held', 'collapsed']);
+const STATE = new Set(['is-selected', 'sub-selected', 'subs-open', 'is-eye-off', 'is-held', 'collapsed', 'lucide-chevron-down', 'lucide-chevron-right']); // the chevron's drawing says open / folded
 function shape(node) {
   const out = [];
   const walk = (n) => {

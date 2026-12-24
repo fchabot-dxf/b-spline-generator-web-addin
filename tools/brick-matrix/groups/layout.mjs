@@ -378,8 +378,23 @@ function TOUCH_PROBE(rootExpr, minPx, skip) { return `JSON.stringify((() => { co
   for (const e of root.querySelectorAll('button, input, select, [role="tab"]')) {
     if (e.matches(${JSON.stringify(skip)}) || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
     const t = (e.type === 'checkbox' && e.closest('label')) || e; t.scrollIntoView({ block: 'center', inline: 'nearest' });
-    const r = t.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
+    const r0 = t.getBoundingClientRect();
+    if (!r0.width || !r0.height) continue;
+    // the TAP box: the control's own box, and its ::after / ::before when that is an absolutely placed box of its own (a
+    // target that spills past a narrow visible column -- the row chevron, owner 2026-12-24 "compact but big"): a tap there
+    // lands on the control. Placed by the pseudo's px offsets in the control's padding box.
+    const r = { left: r0.left, right: r0.right, top: r0.top, bottom: r0.bottom };
+    const cs0 = getComputedStyle(t), bl = parseFloat(cs0.borderLeftWidth) || 0, bt = parseFloat(cs0.borderTopWidth) || 0;
+    const pw = r0.width - bl - (parseFloat(cs0.borderRightWidth) || 0), ph = r0.height - bt - (parseFloat(cs0.borderBottomWidth) || 0);
+    for (const pe of ['::after', '::before']) {
+      const p = getComputedStyle(t, pe);
+      if (p.content === 'none' || p.content === 'normal' || p.position !== 'absolute' || p.pointerEvents === 'none') continue;
+      const px = (v) => (/px$/.test(v) ? parseFloat(v) : null), L = px(p.left), R = px(p.right), Tp = px(p.top), B = px(p.bottom);
+      if (L == null || R == null || Tp == null || B == null) continue;
+      r.left = Math.min(r.left, r0.left + bl + L); r.right = Math.max(r.right, r0.left + bl + pw - R);
+      r.top = Math.min(r.top, r0.top + bt + Tp); r.bottom = Math.max(r.bottom, r0.top + bt + ph - B);
+    }
+    r.width = r.right - r.left; r.height = r.bottom - r.top;
     const name = e.id || e.getAttribute('aria-label') || e.title || e.textContent.trim().slice(0, 16) || e.className;
     const px = Math.round(Math.min(r.width, r.height) * 10) / 10;
     if (px < ${minPx}) small.push(name + ' ' + px + 'px');
