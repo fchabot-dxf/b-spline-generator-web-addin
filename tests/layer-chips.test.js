@@ -239,8 +239,111 @@ describe('Previews: each layer row shows its own content, or nothing', () => {
     S.refreshEditorStack();
     expect(thumb('layer:0', '6').firstElementChild).toBe(three);
   });
-  it('a feature row keeps its slot as it was (null: its checkerboard)', async () => {
+});
+
+// THE FEATURE ROW PICTURE (owner 2026-12-24: "the preview of the whole feature should be additive of all"): a feature row's
+// slot = every layer's picture stacked into one (bottom layer first, fitted as a layer's), a layer hidden by its eye left out,
+// nothing when nothing draws; Compact never makes one. Mesh / the Wood frame (no layers) keep their slot as before.
+const head = (key) => $(S.edRowId(key)).closest('.layer-card-head');
+const fthumb = (key) => head(key).querySelector('.ed-stack-thumb');
+const at = (i, j) => (Math.floor(j * PIXEL_THUMB_PX / 4) * PIXEL_THUMB_PX + Math.floor(i * PIXEL_THUMB_PX / 4)) * 4;
+const rgba = (px, k) => [px[k], px[k + 1], px[k + 2], px[k + 3]];
+describe('Previews: a feature row shows all its layers stacked', () => {
+  it('declared per feature type: Vector, Lattice, Bricks and Pixel stack their layers; a Mesh (no layers) declares none', () => {
+    for (const t of ['draw', 'lattice', 'brick', 'height']) expect(S.FEATURE_TYPES[t].previews, t).toBe('layers');
+    expect(S.FEATURE_TYPES.stl.previews).toBeUndefined();
+  });
+  it('a Vector: one picture holding each visible layer\'s shapes, bottom layer first, fitted over all of them', async () => {
     await mount('previews');
-    expect(S.rowThumbnail({ key: 'layer:0' })).toBeNull();
+    const pic = fthumb('layer:0').querySelector('svg.layer-thumb');
+    expect(pic).toBeTruthy();
+    const layers = [...pic.querySelectorAll('[data-layer]')].map((e) => e.getAttribute('data-layer'));
+    expect(layers).toEqual(['0', '0', '6']); // Layer 1 (the bottom: its squiggle + band), then Layer 2's square on top
+    expect(pic.querySelector('rect').getAttribute('fill')).toBe('#1e88e5');
+    expect(pic.querySelector('path').getAttribute('stroke')).toBe('#7b3fb5');
+    const [x, y, w, h] = pic.getAttribute('viewBox').split(' ').map(Number);
+    expect(x).toBeLessThan(0); expect(x + w).toBeGreaterThan(120); expect(y).toBeLessThan(0); expect(y + h).toBeGreaterThan(70); // both layers' boxes
+    expect(pic).not.toBe(thumb('layer:0', '0').firstElementChild); // its own element: the layer rows keep theirs
+    expect(thumb('layer:0', '0').querySelector('svg.layer-thumb')).toBeTruthy();
+  });
+  it('a Lattice and the Bricks: their layers\' geometry in one picture (rails + ties; the wall\'s bricks at their own scale)', async () => {
+    await mount('previews');
+    const lat = fthumb('layer:1').querySelector('svg.layer-thumb');
+    expect([...lat.querySelectorAll('line')].map((l) => l.getAttribute('stroke'))).toEqual(['#c62828', '#f9c80e']); // Rails (bottom), Ties
+    const wall = fthumb('bricks').querySelector('svg.layer-thumb');
+    expect(wall.querySelectorAll('rect').length).toBe(2);
+    expect(wall.querySelector('rect').style.strokeWidth).toBe('');
+    expect(wall).not.toBe(thumb('bricks', '3').firstElementChild); // a one-layer feature: its own copy, the layer row keeps its own
+    expect(thumb('bricks', '3').querySelector('svg.layer-thumb')).toBeTruthy();
+  });
+  it('a Pixel: its layers\' pictures stacked bottom first (the opaque Photo on top covers the paint)', async () => {
+    await mount('previews');
+    const c = fthumb('height:h1').querySelector('canvas.layer-thumb');
+    expect(c).toBeTruthy();
+    const img = thumb('height:h1', 'c').querySelector('canvas')._put.data, px = c._put.data;
+    for (const [i, j] of [[0, 0], [1, 2], [3, 0], [3, 3]]) expect(rgba(px, at(i, j)), `${i},${j}`).toEqual(rgba(img, at(i, j)));
+  });
+  it('a layer hidden by its eye is left out of its feature\'s picture (its own row still shows it)', async () => {
+    await mount('previews');
+    window.svgEditor._layers.find((l) => l.id === '6').visible = false;
+    P.heightLayers[0].layers[2].visible = false; // the Photo
+    S.refreshEditorStack();
+    const pic = fthumb('layer:0').querySelector('svg.layer-thumb');
+    expect([...pic.querySelectorAll('[data-layer]')].map((e) => e.getAttribute('data-layer'))).toEqual(['0', '0']);
+    expect(Number(pic.getAttribute('viewBox').split(' ')[2])).toBeLessThan(40); // fitted to Layer 1 alone
+    expect(thumb('layer:0', '6').querySelector('rect')).toBeTruthy();
+    // the Pixel without its Photo: the paint shows (raised slate, carved blue, untouched clear)
+    const px = fthumb('height:h1').querySelector('canvas.layer-thumb')._put.data;
+    expect(rgba(px, at(1, 2))).toEqual([43, 52, 69, 255]);
+    expect(rgba(px, at(3, 0)).slice(0, 3)).toEqual([30, 90, 200]);
+    expect(px[at(0, 0) + 3]).toBe(0);
+  });
+  it('nothing to draw shows nothing (no checkerboard): an empty Vector, a feature whose every layer is hidden, a hidden Pixel', async () => {
+    await mount('previews');
+    window.svgEditor._layers.push({ id: '12', name: 'Blank', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90 });
+    for (const l of window.svgEditor._layers) if (l.id === '1' || l.id === '2') l.visible = false; // the whole Lattice hidden
+    P.heightLayers[0] = { ...P.heightLayers[0], visible: false }; // the Pixel's own eye (height-panel.js setPatchShown)
+    const hp = await import('../bspline-frame-builder/b-spline-gen/html/main/height-panel.js');
+    expect(hp.isPatchShown('h1')).toBe(false);
+    await settle();
+    S.refreshEditorStack();
+    for (const k of ['layer:12', 'layer:1', 'height:h1']) {
+      expect(fthumb(k).childElementCount, k).toBe(0);
+      expect(fthumb(k).classList.contains('ed-stack-thumb-feature'), k).toBe(true);
+    }
+    expect(CSS).toMatch(/\.ed-stack\[data-list-style="previews"\] \.ed-stack-thumb-feature:empty[^{]*\{ background: none; box-shadow: none; \}/);
+    expect(fthumb('layer:0').querySelector('.layer-thumb')).toBeTruthy(); // the others still draw
+  });
+  it('Mesh and the Wood frame (no layers) keep their slot as before: no picture, not a feature-picture slot', async () => {
+    P.stlLayers = [];
+    await mount('previews');
+    const frame = document.querySelector('#editorLayerStackList [data-stack-fixed="frame"] .ed-stack-thumb');
+    expect(frame.childElementCount).toBe(0);
+    expect(frame.classList.contains('ed-stack-thumb-feature')).toBe(false);
+  });
+  it('Compact makes no feature picture', async () => {
+    await mount('compact');
+    for (const k of ['layer:0', 'layer:1', 'bricks', 'height:h1']) expect(fthumb(k).childElementCount, k).toBe(0);
+    expect(document.querySelectorAll('#editorLayerStackList .layer-thumb').length).toBe(0);
+  });
+  it('cheap: an unchanged feature\'s picture is reused by the next refresh; a change to one of its layers makes a new one', async () => {
+    await mount('previews');
+    const vec = fthumb('layer:0').firstElementChild, wall = fthumb('bricks').firstElementChild;
+    S.refreshEditorStack();
+    expect(fthumb('layer:0').firstElementChild).toBe(vec);
+    expect(fthumb('bricks').firstElementChild).toBe(wall);
+    window.svgEditor._sketchLayer.node.querySelector('[data-layer="6"]').setAttribute('fill', '#ff0000');
+    S.refreshEditorStack();
+    expect(fthumb('layer:0').firstElementChild).not.toBe(vec);
+    expect(fthumb('layer:0').querySelector('rect').getAttribute('fill')).toBe('#ff0000');
+    expect(fthumb('bricks').firstElementChild).toBe(wall); // another feature's change leaves it
+  });
+  it('display only: building the pictures writes nothing to the board', async () => {
+    await mount('compact');
+    const before = JSON.stringify({ layers: window.svgEditor._layers, h: P.heightLayers, svg: window.svgEditor._sketchLayer.node.outerHTML });
+    localStorage.setItem(LAYER_LIST_STYLE_KEY, 'previews');
+    S.refreshEditorStack();
+    expect(fthumb('layer:0').querySelector('.layer-thumb')).toBeTruthy();
+    expect(JSON.stringify({ layers: window.svgEditor._layers, h: P.heightLayers, svg: window.svgEditor._sketchLayer.node.outerHTML })).toBe(before);
   });
 });

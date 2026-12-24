@@ -1,0 +1,178 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/feature-previews
+
+ ❯ tests/layer-chips.test.js (20 tests | 8 failed) 5179ms
+     ✓ covers every layer kind the lists show (each FEATURE_TYPES subRows chip, every Lattice kind, every brick element, every Pixel layer kind) 21ms
+     ✓ the rows carry their kind: every subRows row of the real roster names a declared chip  554ms
+     ✓ a Wall layer's chip is the brick-wall-fill icon in the Wall's row mark; the Vector and Pixel rows show nothing; no thumbnail is made 111ms
+     ✓ the sidebar (a text list) reads the same Compact rule 127ms
+     ✓ a Vector layer: its OWN shapes in its own colours, fitted (Layer 1 its squiggle, Layer 2 its blue square), never another layer's 140ms
+     ✓ an empty layer shows nothing: an empty slot, no checkerboard (CSS), and the chip column is not shown in Previews 113ms
+     ✓ a Lattice kind layer and a brick element layer: their own geometry (rails / ties lines in their colours, the wall's bricks at their scale) 221ms
+     ✓ a Pixel paint layer: its painted area (from its raster: painted pixels show, untouched ones are clear); an image layer its grey picture 108ms
+     ✓ pixelThumbPixels: a cell keeps the strongest pixel it covers (a one-pixel stroke still shows); nothing painted -> null 15ms
+     ✓ cheap: an unchanged layer's thumbnail is reused by the next refresh; a change to that layer (only) makes a new one 192ms
+     × declared per feature type: Vector, Lattice, Bricks and Pixel stack their layers; a Mesh (no layers) declares none 15ms
+     × a Vector: one picture holding each visible layer's shapes, bottom layer first, fitted over all of them 135ms
+     × a Lattice and the Bricks: their layers' geometry in one picture (rails + ties; the wall's bricks at their own scale) 135ms
+     × a Pixel: its layers' pictures stacked bottom first (the opaque Photo on top covers the paint) 211ms
+     × a layer hidden by its eye is left out of its feature's picture (its own row still shows it) 351ms
+     × nothing to draw shows nothing (no checkerboard): an empty Vector, a feature whose every layer is hidden, a hidden Pixel 2226ms
+     ✓ Mesh and the Wood frame (no layers) keep their slot as before: no picture, not a feature-picture slot 90ms
+     ✓ Compact makes no feature picture 95ms
+     × cheap: an unchanged feature's picture is reused by the next refresh; a change to one of its layers makes a new one 166ms
+     × display only: building the pictures writes nothing to the board 149ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > declared per feature type: 
+Vector, Lattice, Bricks and Pixel stack their layers; a Mesh (no layers) declares none
+AssertionError: draw: expected undefined to be 'layers' // Object.is equality
+
+- Expected:
+"layers"
+
++ Received:
+undefined
+
+ ❯ tests/layer-chips.test.js:253:100
+    251| describe('Previews: a feature row shows all its layers stacked', () =>…
+    252|   it('declared per feature type: Vector, Lattice, Bricks and Pixel sta…
+    253|     for (const t of ['draw', 'lattice', 'brick', 'height']) expect(S.F…
+       |                                                                                                    ^
+    254|     expect(S.FEATURE_TYPES.stl.previews).toBeUndefined();
+    255|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > a Vector: one picture 
+holding each visible layer's shapes, bottom layer first, fitted over all of them
+AssertionError: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/layer-chips.test.js:259:17
+    257|     await mount('previews');
+    258|     const pic = fthumb('layer:0').querySelector('svg.layer-thumb');
+    259|     expect(pic).toBeTruthy();
+       |                 ^
+    260|     const layers = [...pic.querySelectorAll('[data-layer]')].map((e) =…
+    261|     expect(layers).toEqual(['0', '0', '6']); // Layer 1 (the bottom: i…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > a Lattice and the Bricks: 
+their layers' geometry in one picture (rails + ties; the wall's bricks at their own scale)
+TypeError: Cannot read properties of null (reading 'querySelectorAll')
+ ❯ tests/layer-chips.test.js:272:20
+    270|     await mount('previews');
+    271|     const lat = fthumb('layer:1').querySelector('svg.layer-thumb');
+    272|     expect([...lat.querySelectorAll('line')].map((l) => l.getAttribute…
+       |                    ^
+    273|     const wall = fthumb('bricks').querySelector('svg.layer-thumb');
+    274|     expect(wall.querySelectorAll('rect').length).toBe(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > a Pixel: its layers' 
+pictures stacked bottom first (the opaque Photo on top covers the paint)
+AssertionError: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/layer-chips.test.js:282:15
+    280|     await mount('previews');
+    281|     const c = fthumb('height:h1').querySelector('canvas.layer-thumb');
+    282|     expect(c).toBeTruthy();
+       |               ^
+    283|     const img = thumb('height:h1', 'c').querySelector('canvas')._put.d…
+    284|     for (const [i, j] of [[0, 0], [1, 2], [3, 0], [3, 3]]) expect(rgba…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > a layer hidden by its eye is 
+left out of its feature's picture (its own row still shows it)
+TypeError: Cannot read properties of null (reading 'querySelectorAll')
+ ❯ tests/layer-chips.test.js:292:20
+    290|     S.refreshEditorStack();
+    291|     const pic = fthumb('layer:0').querySelector('svg.layer-thumb');
+    292|     expect([...pic.querySelectorAll('[data-layer]')].map((e) => e.getA…
+       |                    ^
+    293|     expect(Number(pic.getAttribute('viewBox').split(' ')[2])).toBeLess…
+    294|     expect(thumb('layer:0', '6').querySelector('rect')).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > nothing to draw shows 
+nothing (no checkerboard): an empty Vector, a feature whose every layer is hidden, a hidden Pixel
+AssertionError: layer:12: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/layer-chips.test.js:312:73
+    310|     for (const k of ['layer:12', 'layer:1', 'height:h1']) {
+    311|       expect(fthumb(k).childElementCount, k).toBe(0);
+    312|       expect(fthumb(k).classList.contains('ed-stack-thumb-feature'), k…
+       |                                                                         ^
+    313|     }
+    314|     expect(CSS).toMatch(/\.ed-stack\[data-list-style="previews"\] \.ed…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > cheap: an unchanged 
+feature's picture is reused by the next refresh; a change to one of its layers makes a new one
+AssertionError: expected null not to be null // Object.is equality
+ ❯ tests/layer-chips.test.js:337:53
+    335|     window.svgEditor._sketchLayer.node.querySelector('[data-layer="6"]…
+    336|     S.refreshEditorStack();
+    337|     expect(fthumb('layer:0').firstElementChild).not.toBe(vec);
+       |                                                     ^
+    338|     expect(fthumb('layer:0').querySelector('rect').getAttribute('fill'…
+    339|     expect(fthumb('bricks').firstElementChild).toBe(wall); // another …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > display only: building the 
+pictures writes nothing to the board
+AssertionError: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/layer-chips.test.js:346:61
+    344|     localStorage.setItem(LAYER_LIST_STYLE_KEY, 'previews');
+    345|     S.refreshEditorStack();
+    346|     expect(fthumb('layer:0').querySelector('.layer-thumb')).toBeTruthy…
+       |                                                             ^
+    347|     expect(JSON.stringify({ layers: window.svgEditor._layers, h: P.hei…
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 12 passed (20)
+   Start at  17:16:50
+   Duration  11.69s (transform 4.78s, setup 129ms, import 3.61s, tests 5.18s, environment 2.20s)
+
+    348|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
