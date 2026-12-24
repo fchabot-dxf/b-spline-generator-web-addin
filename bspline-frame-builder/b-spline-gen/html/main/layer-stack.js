@@ -1190,9 +1190,11 @@ export const ADD_PICKERS = Object.freeze([
   Object.freeze({ grid: 'layerStackAddGrid', prefix: 'layerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'layerStackAdd', chip: 'layerStackAddBtn' }), inEditor: false }),
   // the editor stack's head (Fred 2026-11-23: '+ Add feature' in the editor with the same picker)
   // its title line's blue + (owner 2026-12-23: "can the plus be a hover menu with the features to choose"): the same tiles
-  // as a MENU (icon + label rows, FEATURE_ADD_TYPES order), opened by a mouse's hover or a click, a finger's tap
+  // as a MENU (icon + label rows, FEATURE_ADD_TYPES order), opened by a mouse's hover or a click, a finger's tap.
+  // heading: the menu's first line, a label, not an item (owner 2026-12-24, his phone shot: "Feature" over the menu -- the + adds
+  // a FEATURE, the bar's file-plus a layer); the sidebar's tile picker has none (its chip already says '＋ Add feature')
   Object.freeze({ grid: 'editorLayerStackAddGrid', prefix: 'editorLayerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'editorLayerStackAdd', chip: 'editorLayerStackAddBtn' }), inEditor: true,
-    menu: true, hover: Object.freeze({ openMs: 150, closeMs: 250 }) }),
+    menu: true, hover: Object.freeze({ openMs: 150, closeMs: 250 }), heading: 'Feature' }),
 ]);
 
 /** A picker's tile picked: THE add (addStackFeature); from the editor, the new layer's row is then selected (the editor stays
@@ -2146,6 +2148,8 @@ function renderAddPickers() {
   for (const picker of ADD_PICKERS) {
     const grid = byId(picker.grid);
     if (!grid || grid.childElementCount) continue;
+    // the declared heading: a label (a div, never a button -- the picker's options, its keys and the board's options are buttons)
+    if (picker.heading) grid.appendChild(el('div', { class: 'icon-grid-menu-heading', id: `${picker.prefix}heading`, role: 'presentation', text: picker.heading }));
     for (const type of FEATURE_ADD_TYPES) {
       const T = FEATURE_TYPES[type];
       const icon = el('span', { class: 'layer-add-icon', 'aria-hidden': 'true' });
