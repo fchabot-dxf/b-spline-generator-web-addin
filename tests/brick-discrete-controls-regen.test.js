@@ -1264,6 +1264,26 @@ describe('Generate: the control-requires sync runs under the bricks card, never 
     while (frames.length) frames.shift()();
     expect(butt().disabled).toBe(true);
   });
+
+  // gate-flakes 2026-12-24 (the blind matrix's 'Wall Generate, the first lay', phone CPU x4: 60-69 ms frozen before the card --
+  // its profile: the layer stack's rebuild for 'layerStackStale' and the release's session save, in the tap): both wait for
+  // the staged lay, then run once, while its card is up
+  it('the tap leaves the session save and the layer stack\'s summary to the staged lay; both run once it runs', () => {
+    localStorage.removeItem('splineGenLastSession');
+    let stale = 0;
+    const onStale = () => { stale++; };
+    document.addEventListener('layerStackStale', onStale);
+    try {
+      $('brickGenerate').click();
+      expect(currentLoadingStage()?.id).toBe('bricks');
+      expect(localStorage.getItem('splineGenLastSession')).toBeNull(); // not saved in the tap
+      expect(stale).toBe(0); // the stack not rebuilt in the tap
+      while (frames.length) frames.shift()();
+      expect(JSON.parse(localStorage.getItem('splineGenLastSession')).P.brickSettings.seed).toBe(P.brickSettings.seed); // Generate's new seed saved
+      expect(stale).toBe(1);
+      expect(currentLoadingStage()).not.toBeNull(); // while the card is still up
+    } finally { document.removeEventListener('layerStackStale', onStale); }
+  });
 });
 
 

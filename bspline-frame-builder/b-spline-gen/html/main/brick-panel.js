@@ -1413,23 +1413,33 @@ function _scheduleLivePreview() {
  *  onDrag = a slider/field's raw 'input' tick; onRelease = a slider's 'change' or a discrete click. */
 const AUTO_COMMIT = {
   onDrag: () => { notifyChange(); _scheduleLivePreview(); },
-  onRelease: () => { notifyChange(); _relayOnRelease(); },
+  // the release's session save runs inside the staged lay, after its card paints (_relayStaged `save`)
+  onRelease: () => { _relayOnRelease(); },
 };
 
 /** Blind-spot audit B8 + F35 item 41 (Fred: "the screen looks frozen"): the lay is synchronous, so its 'bricks' stage
  *  can only paint if it is shown FIRST and the lay runs after it. EVERY re-lay a gesture causes does that (advisor,
  *  after item 41 measured lays the old 300 ms prediction missed: Generate on a new Wall+Frame mix 747 ms, a rock set ->
  *  new pattern 1.6 s, both at CPU x10, nothing shown). One queued lay reads the LATEST settings when it runs. */
+// gate-flakes 2026-12-24 (the blind matrix's 'Wall Generate, the first lay', phone CPU x4: the tap froze 60-69 ms before
+// the 'bricks' card -- MEASURED by its profile: the layer stack's rebuild for the 'layerStackStale' summary, 17 ms + its
+// cards, and the release's session save, 9 ms, ran in the tap after the card was set): a release's session save (`save`)
+// and the stack's stale summary (_stackStalePending, commitBrickSetting) run INSIDE the staged lay -- after the card paints,
+// as 200ad4c moved the requires sync. Same order of writes as before for the lay: the save first, then the lay.
 let _relayQueued = null; // the queued lay's options
 function _relayStaged(opts = {}) {
-  if (_relayQueued) { _relayQueued = { amend: _relayQueued.amend || opts.amend || null }; return; }
-  _relayQueued = { amend: opts.amend || null };
+  if (_relayQueued) { _relayQueued = { amend: _relayQueued.amend || opts.amend || null, save: _relayQueued.save || !!opts.save }; return; }
+  _relayQueued = { amend: opts.amend || null, save: !!opts.save };
   const closeHoldStage = _takeBoardRelayHold(); // a board-size re-lay: its stage closes once the lay has committed
   withLoadingStageShownFirst('bricks', () => {
-    try { const o = _relayQueued; _relayQueued = null; generateBricks(o); flushControlRequires(); } finally { closeHoldStage(); }
+    try {
+      const o = _relayQueued; _relayQueued = null;
+      if (o.save) notifyChange();
+      generateBricks(o); flushControlRequires();
+    } finally { flushStackStale(); closeHoldStage(); }
   });
 }
-function _relayOnRelease() { _relayStaged(); }
+function _relayOnRelease() { _relayStaged({ save: true }); }
 const BRICK_COMMIT = {
   generate: AUTO_COMMIT,
   auto: AUTO_COMMIT,
@@ -1673,7 +1683,15 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // it now runs inside that lay's stage (after the lay, before the card clears); a press before then flushes it first
   // (flushControlRequires), so no tap lands on a control that should already be greyed.
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
-  // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send
+  // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
+  // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
+  _stackStalePending = true;
+  if (!_relayQueued) flushStackStale();
+}
+let _stackStalePending = false;
+function flushStackStale() {
+  if (!_stackStalePending) return;
+  _stackStalePending = false;
   if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('layerStackStale'));
 }
 
