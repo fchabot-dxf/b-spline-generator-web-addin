@@ -2,10 +2,11 @@
  * THE EDITOR TREE (owner 2026-12-23, the 2D editor redesign step 1; main/layer-stack.js EDITOR_TREE, EDITOR_PANEL_SCOPES):
  *  - the editor's list is a "Layers" TREE, feature > layer, two levels only: no shape rows; a generated Lattice is ONE
  *    feature whose layers are its kind layers (Nodes, Ties, Rails) -- display only, nothing stored changes;
- *  - the row ⋯ menu's entries live in a PROPERTIES area under the tree (Name first, the toggles, Lock / Delete), outside the
- *    list; a row keeps its eye (the Pixel row gets one too: canvas only, never stored);
+ *  - the row ⋯ menu's entries live in an icon bar under the tree (+ Layer, the toggles, Delete), outside the list; a row
+ *    keeps its eye (the Pixel row gets one too: canvas only, never stored) and its lock (tests/editor-layer-props.test.js);
  *  - the panels follow the selection: a layer row shows that layer's own blocks, a feature row hides them;
- *  - the phone folds the tree to ONE row "Feature › Layer" with a Layers button; picking a row folds it back.
+ *  - the phone folds the tree to ONE row "Feature › Layer" with a Layers button, only when the user folds it (owner
+ *    2026-12-23, "I'd prefer a conscious collapse"): picking a row leaves it open.
  * Real shapes: the palette's own drawer markup (the tree, the Properties, the panel blocks), an editor roster as the app keeps
  * it after a Lattice Generate (editor-lattice-pattern.js _ensureKindLayers: the pattern on Rails, Ties / Nodes pointing at it
  * by patternOwner, pattern.layers kind -> id), a Pixel patch with two paint layers, the real setEditorTab registry.
@@ -140,8 +141,8 @@ describe('the Properties\' buttons wrap (advisor 2026-12-23): every one visible,
   });
 });
 
-describe('the Properties hold the former ⋯ actions (outside the list); the rows keep only their eye', () => {
-  it('a Vector: Name first, then Stamp / Colours, + Layer, Lock / Delete; its layer: Name, its move, + Layer, Delete; no ⋯ on any row; a list refresh keeps the area', async () => {
+describe('the icon bar under the tree holds the selected row\'s actions (outside the list); the rows keep their eye + lock', () => {
+  it('a Vector: + Layer, Stamp / Colours, Delete; its layer: + Layer, its move, Delete; no Name box; no ⋯ on any row; a list refresh keeps the bar', async () => {
     mount();
     await ready();
     await S.selectEditorRow('layer:0');
@@ -149,29 +150,24 @@ describe('the Properties hold the former ⋯ actions (outside the list); the row
     expect(props.parentElement.id).toBe('editorDrawerContent');
     expect(props.closest('#editorLayerStackList')).toBeNull();
     const entries = () => [...props.querySelectorAll('[data-ed-prop]')].map((b) => b.dataset.edProp);
-    expect($('edPropsName').value).toBe('Lines'); // the feature's name (its Rename)
-    expect(entries()).toEqual(['stamp', 'colour', 'addLayer', 'lock', 'delete']);
+    expect($('edPropsName')).toBeNull(); // owner 2026-12-23: "layer name doesnt need to be there"
+    expect(entries()).toEqual(['addLayer', 'stamp', 'colour', 'delete']);
     await S.selectEditorRow('layer:0', '0');
-    expect($('edPropsName').value).toBe('Layer 1'); // the inner layer's own name
-    expect(entries()).toEqual(['up', 'addLayer', 'delete']);
+    expect(entries()).toEqual(['addLayer', 'up', 'delete']); // a layer row's move stays: layer rows do not drag
     expect(document.querySelectorAll('#editorLayerStackList .ed-stack-more, #editorLayerStackList [data-ed-menu]').length).toBe(0);
-    const name = $('edPropsName');
+    const bar = $('edPropsActions');
     S.refreshEditorStack();
-    expect($('edPropsName')).toBe(name);
+    expect($('edPropsActions')).toBe(bar);
   });
-  it('the Name box renames (one step); Lock and Delete run the app\'s own mutators', async () => {
+  it('the row Lock and the bar\'s Delete run the app\'s own mutators', async () => {
     mount();
     await ready();
     await S.selectEditorRow('layer:0');
-    const name = $('edPropsName');
-    name.value = 'Vines';
-    name.dispatchEvent(new Event('change', { bubbles: true }));
-    await waitFor(() => window.svgEditor._layers[0].name === 'Vines');
-    expect(window.svgEditor._layers[0].name).toBe('Vines');
-    $('edProps_lock').click();
+    const lock = () => document.querySelector('#editorLayerStackList [data-stack-key="layer:0"] > .layer-card-head [data-row-entry="lock"]');
+    lock().click();
     await waitFor(() => !!window.svgEditor._layers[0].userLocked);
     expect(window.svgEditor._layers.filter((l) => l.featureId === '0' || l.id === '0').every((l) => l.userLocked)).toBe(true);
-    $('edProps_lock').click();
+    lock().click();
     await waitFor(() => !window.svgEditor._layers[0].userLocked);
     await S.selectEditorRow('layer:0', '6');
     $('edProps_delete').click();
@@ -199,23 +195,23 @@ describe('the panels follow the tree selection', () => {
 });
 
 describe('the phone: ONE row "Feature › Layer" and a Layers button', () => {
-  it('folded to the selected path; Layers unfolds the tree; picking a row folds it back to the new path', async () => {
+  it('folded (the phone\'s start) to the selected path; the chevron unfolds the tree; picking a row leaves it open, the path follows', async () => {
     mount({ phone: true });
     await ready();
     await S.selectEditorRow('height:h1', 'b');
     const pane = $('editorLayerStack');
-    expect(pane.classList.contains('is-folded')).toBe(true);
+    expect(pane.classList.contains('is-folded')).toBe(true); // the phone starts folded (until the user chooses)
     expect($('editorLayerStackPathText').dataset.path).toBe('Pixel 1 › Paint 2');
     expect($('editorLayerStackPathText').textContent.replace(/\s+/g, ' ').trim()).toBe('Pixel 1 › Paint 2');
-    const toggle = $('editorLayerStackPathToggle');
-    expect(toggle.textContent).toContain('Layers');
+    const toggle = $('editorLayerStackPathToggle'); // the title line's chevron
+    expect(toggle.getAttribute('aria-label')).toBe('Show the layers');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     toggle.click();
     expect(pane.classList.contains('is-folded')).toBe(false);
     expect($('editorLayerStackPathToggle').getAttribute('aria-expanded')).toBe('true');
     $(S.edRowId('layer:1', '7')).click();
-    await waitFor(() => pane.classList.contains('is-folded'));
-    expect(pane.classList.contains('is-folded')).toBe(true);
+    await waitFor(() => $('editorLayerStackPathText').dataset.path === 'Lattice 1 › Nodes');
+    expect(pane.classList.contains('is-folded')).toBe(false);
     expect($('editorLayerStackPathText').dataset.path).toBe('Lattice 1 › Nodes');
   });
 });

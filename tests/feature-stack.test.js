@@ -55,7 +55,7 @@ describe('the words on screen: Features / + Add feature for the MAIN rows', () =
   it('the editor tree\'s box reads "Layers" (owner 2026-12-23: feature > layer); the sidebar count says feature', () => {
     mountPage();
     expect(document.querySelector('#editorLayerStack .ed-stack-title').textContent).toBe('Layers');
-    expect($('editorLayerStackFold').getAttribute('aria-label')).toBe('Fold the layers');
+    expect($('editorLayerStackPathToggle').getAttribute('aria-label')).toBe('Fold the layers'); // the title line's chevron
     expect($('layerStackSummary').textContent).toBe('1 feature');
     expect($('editorStlNote').textContent).toContain('(Features)');
     // the Thicken line's handle and a feature's Stamp box speak of features
@@ -67,8 +67,8 @@ describe('the words on screen: Features / + Add feature for the MAIN rows', () =
 
 // ── step 3: ONE card for both stacks ─────────────────────────────────────────────────────────────────────────────────
 const STACK_DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
-  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div class="ed-stack-head"><span id="editorLayerStackCount"></span>'
-  + '<div id="editorLayerStackAddGrid"></div><button id="editorLayerStackFold"></button></div><div id="editorLayerStackList"></div></div><div id="editorDrawerBody"></div></div></div>';
+  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div class="ed-stack-head"><button id="editorLayerStackPathToggle"></button><span id="editorLayerStackTitle"></span><span id="editorLayerStackCount"></span>'
+  + '<div id="editorLayerStackAddGrid"></div><span id="editorLayerStackPathText"></span></div><div id="editorLayerStackList"></div></div><div id="editorDrawerBody"></div></div></div>';
 const paint = (id, name) => ({ id, name, kind: 'paint', raster: { cols: 1, rows: 1 } });
 function mountStacks() {
   window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
@@ -86,7 +86,8 @@ const listRow = (list, key) => [...$(list).children].find((c) => c.dataset.stack
 const side = (key) => listRow('layerStackList', key);
 const ed = (key) => listRow('editorLayerStackList', key);
 /** A row head's children as kinds, in order. */
-const kinds = (card) => [...card.querySelector(':scope > .layer-card-head').children].map((k) => (
+// (the editor's 'previews' slot, .ed-stack-thumb, is not part of the shared head: hidden in the compact style, aria-hidden)
+const kinds = (card) => [...card.querySelector(':scope > .layer-card-head').children].filter((k) => !k.classList.contains('ed-stack-thumb')).map((k) => (
   k.classList.contains('layer-card-handle') ? 'handle' : k.classList.contains('layer-card-handle-space') ? 'space'
     : k.classList.contains('ed-stack-caret') ? 'chevron' : k.classList.contains('layer-card-icon') ? 'icon'
       : k.classList.contains('layer-card-enable') ? 'box' : k.classList.contains('layer-card-name') ? 'name' : 'other'));
@@ -262,8 +263,8 @@ describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields 
   it('the phone: folded or unfolded, the selected row has no fields (the drawer\'s panel holds them)', async () => {
     await mountEditorPage(true);
     await selectEditorRow('height:h1');
-    expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
-    $('editorLayerStackPathToggle').click(); // unfold: the path row's Layers button
+    expect($('editorLayerStack').classList.contains('is-folded')).toBe(true); // the phone starts folded
+    $('editorLayerStackPathToggle').click(); // unfold: the title line's chevron
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(false);
     expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);
     for (const c of ['raise', 'zOffset']) expect(ctl(c).hasAttribute('data-card-superseded'), c).toBe(false);

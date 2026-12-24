@@ -2285,23 +2285,32 @@
                (EDITOR_STACK_LAYOUTS); the settings below (#editorDrawerBody) scroll separately. Phone: the list folds to the
                selected row. -->
           <!-- THE EDITOR TREE (owner 2026-12-23; main/layer-stack.js EDITOR_TREE): a "Layers" box, feature > layer, two levels
-               (no shape rows). Phone: the tree folds to ONE path row "Feature › Layer" (#editorLayerStackPath) with a Layers
-               button; unfolded, #editorLayerStackTree FLOATS over the panels (they stay put). The PROPERTIES of the selected
-               row (#editorLayerProps: Name, its toggles, Lock / Delete -- the old row ⋯ menu) sit OUTSIDE the list, so a list
+               (no shape rows). The list folds to its title line, which then names the selection "Feature › Layer"
+               (#editorLayerStackPathText), only when the user folds it (the chevron / the word Layers, its separator all the
+               way up). The PROPERTIES of the selected
+               row (#editorLayerProps: its actions as small icon buttons; Rename = a click on the selected row's name) sit OUTSIDE the list, so a list
                refresh never wipes them; the selected row's panels follow below (EDITOR_PANEL_SCOPES). -->
           <div id="editorLayerStack" class="ed-stack">
-            <div id="editorLayerStackPath" class="ed-stack-path"></div>
             <div id="editorLayerStackTree" class="ed-stack-tree">
+              <!-- the TITLE LINE (owner 2026-12-23, his collapse mockup, "Good"): chevron, Layers, the count, (folded) the
+                   selected path, the + . The chevron or the word folds / unfolds the list -- nothing else folds it. -->
               <div class="ed-stack-head">
+                <button type="button" id="editorLayerStackPathToggle" class="ed-stack-chevron" aria-expanded="true" aria-controls="editorLayerStackList" aria-label="Fold the layers" title="Fold the layers"></button>
                 <span id="editorLayerStackTitle" class="ed-stack-title">Layers</span>
                 <span id="editorLayerStackCount" class="layer-stack-count"></span>
+                <span id="editorLayerStackPathText" class="ed-path-text"></span>
                 <div id="editorLayerStackAddGrid" class="layer-stack-add-grid"></div>
-                <button type="button" id="editorLayerStackFold" class="ed-stack-fold" title="Fold the layers to the selected one" aria-label="Fold the layers">▴</button>
               </div>
               <div id="editorLayerStackList" class="layer-stack ed-stack-list" role="list"></div>
             </div>
           </div>
           <div id="editorLayerProps" class="ed-props" aria-label="Properties of the selected layer"></div>
+          <!-- THE LIST'S SEPARATOR (owner 2026-12-23, "maybe a second separator for the layer panel"; main/layer-stack.js
+               EDITOR_LIST_SPLIT): dragged, it sets the list's height (all the way up folds it); the drawer's own pill. -->
+          <div id="editorLayerStackSplit" class="ed-stack-split" role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-controls="editorLayerStackList" aria-label="Resize the layer list: drag (all the way up folds it), tap for its own height" title="Drag to resize the layer list">
+            <div class="editor-drawer-grip" aria-hidden="true"></div>
+          </div>
           <div id="editorDrawerBody" class="editor-drawer-body">
         <!-- Lattice Pattern Panel (SE7b) — lives inside the modal, above
              Layers, so it sits next to the canvas it acts on. Shown only

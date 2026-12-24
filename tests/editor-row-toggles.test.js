@@ -21,8 +21,8 @@ import '../bspline-frame-builder/b-spline-gen/html/editor/editor-context-menu.js
 
 const $ = (id) => document.getElementById(id);
 const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
-  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div id="editorLayerStackPath"></div><div id="editorLayerStackTree"><div class="ed-stack-head"><span id="editorLayerStackCount"></span>'
-  + '<div id="editorLayerStackAddGrid"></div><button id="editorLayerStackFold"></button></div><div id="editorLayerStackList"></div></div></div><div id="editorLayerProps"></div><div id="editorDrawerBody"></div></div></div>';
+  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div id="editorLayerStackTree"><div class="ed-stack-head"><button id="editorLayerStackPathToggle"></button><span id="editorLayerStackTitle"></span><span id="editorLayerStackCount"></span>'
+  + '<div id="editorLayerStackAddGrid"></div><span id="editorLayerStackPathText"></span></div><div id="editorLayerStackList"></div></div></div><div id="editorLayerProps"></div><div id="editorDrawerBody"></div></div></div>';
 const KEYS = ['stlLayers', 'heightLayers', 'layerOrder'];
 const saved = {};
 function mkEditor() {
@@ -61,22 +61,25 @@ afterEach(() => {
 });
 
 describe('the toggles are the ⋯ entries declared `row` (one table), shown in the Properties', () => {
-  it('only stamp + colour declare a row toggle; the ⋯ entries keep both; the tree rows carry neither (nor a ⋯): the eye only', () => {
-    expect(EDITOR_ROW_MENU.filter((m) => m.row).map((m) => m.id)).toEqual(['stamp', 'colour']);
+  it('stamp + colour + lock declare a row toggle; the tree rows carry the eye and the LOCK only (owner 2026-12-23: "the eye and the lock on each row"); stamp / colour sit in the bar', () => {
+    expect(EDITOR_ROW_MENU.filter((m) => m.row).map((m) => m.id)).toEqual(['stamp', 'colour', 'lock']);
     mount();
     const item = stackItems().find((i) => i.key === 'layer:0');
     expect(rowMenuItems(rowSubject(item)).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
     expect(document.querySelectorAll('#editorLayerStackList [data-ed-tog], #editorLayerStackList [data-ed-menu]').length).toBe(0);
-    expect(document.querySelector('#editorLayerStackList [data-stack-key="layer:0"] > .layer-card-head [data-ed-eye]')).toBeTruthy();
-    // the sidebar's stack is unchanged: no row icons there
-    expect(document.querySelectorAll('#layerStackList [data-ed-tog], #layerStackList [data-ed-prop]').length).toBe(0);
+    const head = document.querySelector('#editorLayerStackList [data-stack-key="layer:0"] > .layer-card-head');
+    expect(head.querySelector('[data-ed-eye]')).toBeTruthy();
+    expect([...head.querySelectorAll('[data-row-entry]')].map((b) => b.dataset.rowEntry)).toEqual(['lock']);
+    expect(document.querySelectorAll('#editorLayerStackList [data-row-entry="stamp"], #editorLayerStackList [data-row-entry="colour"]').length).toBe(0);
+    // the sidebar's stack is unchanged: no lock, no bar there
+    expect(document.querySelectorAll('#layerStackList [data-ed-tog], #layerStackList [data-ed-prop], #layerStackList [data-row-entry="lock"]').length).toBe(0);
   });
-  it('a Vector row: both, right after the Name; a Lattice: both; a Pixel and a Mesh: Stamp only; Bricks, the Wood frame, a paint layer: none', async () => {
+  it('a Vector row: both, after its + Layer; a Lattice: both; a Pixel and a Mesh: Stamp only; Bricks, the Wood frame, a paint layer: none', async () => {
     mount();
     await selectEditorRow('layer:0');
     expect(toggles()).toEqual(['stamp', 'colour']);
     const kids = [...$('edPropsActions').children].map((b) => b.dataset.edProp);
-    expect(kids.slice(0, 2)).toEqual(['stamp', 'colour']); // the Name box first, then the toggles
+    expect(kids).toEqual(['addLayer', 'stamp', 'colour', 'delete']); // no Name box, no Lock (the row has it)
     await selectEditorRow('layer:1');
     expect(toggles()).toEqual(['stamp', 'colour']);
     await selectEditorRow('height:h1');

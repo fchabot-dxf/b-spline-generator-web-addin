@@ -512,6 +512,7 @@
    icon push its label to a different x. One declared width, every label
    starts at the same offset regardless of which icon is in that row. */
 .context-menu-row-icon { flex: 0 0 18px; text-align: center; }
+.context-menu-row-icon svg { width: 16px; height: 16px; vertical-align: middle; } /* the tree row menu's svg icons (layer-stack.js openRowMenu) */
 .context-menu-row-label { flex: 1 1 auto; }
 .context-menu-row-caret { flex: 0 0 auto; color: #888; }
 
@@ -552,7 +553,7 @@
 #editorDrawerContent {
     display: flex;
     flex-direction: column;
-    width: 236px;
+    width: 270px; /* the owner's PC mockup (2026-12-23): a ~270 px side panel, so the folded title line names "Vector 1 › Layer 2" */
     flex-shrink: 0;
     min-height: 0;
     background: #fdfdfd;
@@ -698,8 +699,8 @@
        (.ed-stack.is-folded .ed-stack-list, overflow visible), so a swipe on the folded row moved nothing
        (tools/repro/phone_stack_scroll.mjs). Folded, the drawer content is the one scroller and the body is plain flow;
        the panel's pinned head and card headers stick in it as they did in the body. The editor TREE (owner 2026-12-23):
-       unfolded, the tree FLOATS over the panels (it never takes their room), so the drawer content stays the one scroller
-       folded or not -- an unfold no longer swaps the scroller under the panels. A split panel (Pixel) keeps filling the body. */
+       unfolded, the tree sits above the panels at the height its separator sets (main/layer-stack.js EDITOR_LIST_SPLIT), and
+       the drawer content stays the one scroller folded or not -- an unfold never swaps the scroller under the panels. A split panel (Pixel) keeps filling the body. */
     #editorDrawerContent:has(> #editorLayerStack):not(:has(> #editorDrawerBody > .editor-panel-split:not([style*="display: none"]))) {
         overflow-y: auto;
         overflow-x: hidden;
@@ -2337,11 +2338,18 @@
 }
 .ed-stack-head { display: flex; align-items: center; gap: 6px; min-height: 30px; }
 .ed-stack-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
-.ed-stack-head .layer-stack-count { flex: 1 1 auto; font-size: 10px; }
+.ed-stack-head .layer-stack-count { flex: 0 0 auto; font-size: 10px; }
+.ed-stack-head .layer-stack-add-grid, .ed-stack-head .icon-grid-picker { margin-left: auto; } /* the + at the line's right end */
 .ed-stack-head .icon-select-button { min-height: 28px; height: 28px !important; padding: 2px 10px !important; font-size: 12px !important; font-weight: 600; }
 .ed-stack-head .icon-select-name { display: none; }
-.ed-stack-fold { display: none; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; border: 1px solid #ccc; border-radius: 4px; background: #fff; font-size: 13px; cursor: pointer; }
-.ed-stack.can-fold .ed-stack-fold { display: inline-flex; }
+/* the title line's chevron (EDITOR_TREE path toggle): open ⌄ / folded ›; it and the word Layers fold / unfold the list */
+.ed-stack-chevron {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+    border: 0; border-radius: 4px; background: none; color: #444; cursor: pointer;
+}
+.ed-stack-chevron svg { width: 20px; height: 20px; }
+.ed-stack-chevron:hover { background: rgba(0, 0, 0, 0.06); }
+.ed-stack-title { cursor: pointer; user-select: none; }
 .ed-stack-list {
     display: flex;
     flex-direction: column;
@@ -2404,12 +2412,20 @@
 .ed-stack-tog.is-off { opacity: 0.4; }
 /* the desktop column is ~230 px: on a mouse the row's controls sit tighter so the name keeps its room (a coarse pointer: 32 px, below) */
 @media (pointer: fine) {
-    .ed-stack .ed-stack-eye, .ed-stack .ed-stack-more { min-width: 20px; }
+    .ed-stack .ed-stack-eye, .ed-stack .ed-stack-more, .ed-stack .ed-stack-tog { min-width: 20px; }
     .ed-stack .ed-stack-eye + .ed-stack-eye, .ed-stack .ed-stack-eye + .ed-stack-more { margin-left: -3px; }
 }
 .ed-stack-more { font-size: 16px; font-weight: 700; letter-spacing: 1px; }
 .ed-stack-eye:hover, .ed-stack-more:hover { background: rgba(0, 0, 0, 0.07); opacity: 1; }
-.ed-stack-rename { flex: 1 1 auto; min-width: 0; min-height: 26px; font: inherit; font-size: 12px; box-sizing: border-box; }
+.ed-stack-rename { flex: 1 1 auto; min-width: 0; min-height: 26px; font: inherit; font-size: 12px; box-sizing: border-box; -webkit-user-select: text; user-select: text; }
+/* the rows never select their text nor open the browser's long-press menu (a hold is the row's own menu, ROW_DRAG); a held
+   row (a finger past its hold, before it moves or lifts) is marked */
+.ed-stack-list { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ed-stack .layer-card-head.is-held, .ed-stack .ed-stack-sub.is-held { box-shadow: inset 0 0 0 2px #7aa7d8; }
+/* a row kind without the view's row toggle (STACK_VIEWS rowToggles: the Lock) keeps its room, so the columns line up */
+.ed-stack-tog-none { cursor: default; pointer-events: none; }
+/* a row's preview slot (layer-stack.js rowThumbnail): only the 'previews' list style shows it */
+.ed-stack-thumb { display: none; }
 /* the Thicken line: a slim hatched band */
 .ed-stack .ed-stack-card.panel.ed-stack-line > .layer-card-head {
     min-height: 28px; background: repeating-linear-gradient(135deg, rgba(201, 162, 39, 0.22) 0 8px, transparent 8px 16px), var(--section-header);
@@ -2418,58 +2434,54 @@
 .ed-stack-line .layer-card-name { cursor: default; }
 /* THE EDITOR TREE (owner 2026-12-23; main/layer-stack.js EDITOR_TREE): a "Layers" box, feature > layer. Nothing jumps on a
    tap: the desktop box is a FIXED height (--ed-stack-max-rows rows, its own scroll) and the Properties a fixed two lines,
-   so a chevron or a pick never moves the panels below; the phone's tree folds to ONE path row and, unfolded, FLOATS over
-   the panels (they stay put underneath). */
+   so a chevron or a pick never moves the panels below; the phone's tree folds to ONE path row only when the user folds it.
+   The list's height is the user's once he drags its separator (#editorLayerStackSplit, main/layer-stack.js
+   EDITOR_LIST_SPLIT: --ed-list-h); until then its layout's rows. */
 .ed-stack { position: relative; }
 .ed-stack-path { display: none; }
 .ed-stack-tree { display: flex; flex-direction: column; min-height: 0; }
 .ed-stack[data-layout="desktop"] .ed-stack-list {
-    height: calc(var(--ed-stack-max-rows, 6) * (var(--ed-stack-row-h) + 3px));
+    height: var(--ed-list-h, calc(var(--ed-stack-max-rows, 6) * (var(--ed-stack-row-h) + 3px)));
     max-height: none;
 }
-/* the phone: the folded path row "Feature › Layer" + its eye + the Layers button */
-.ed-stack[data-layout="phone"] .ed-stack-path {
-    display: flex; align-items: center; gap: 4px; min-height: var(--ed-stack-row-h); padding: 0 4px 0 8px; box-sizing: border-box;
-    background: #fff; border: 1px solid var(--cad-border-standard); border-radius: 6px; cursor: pointer;
-}
-.ed-path-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; font-size: 13px; color: #555; }
-.ed-path-text > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ed-path-text > .ed-path-icon, .ed-path-text > .ed-path-sep { flex: 0 0 auto; }
+/* FOLDED (the user's own fold, both layouts; owner's collapse mockup): the title line only -- it names the selection after
+   the count ("Vector 1 › Layer 2", ellipsized) and keeps the + -- the list and its icon bar gone, the panels straight under */
+.ed-path-text { display: none; }
+.ed-stack.is-folded .ed-path-text { flex: 0 1 auto; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: #555; }
 .ed-path-current { font-weight: 700; color: #222; }
-.ed-path-sep { opacity: 0.6; }
-.ed-path-toggle {
-    flex: 0 0 auto; min-height: 30px; padding: 2px 10px; border: 1px solid #ccc; border-radius: 4px; background: #fff;
-    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+.ed-stack.is-folded .ed-stack-list { display: none; }
+.ed-stack.is-folded ~ .ed-props { display: none; }
+.ed-stack[data-layout="phone"] .ed-stack-tree .ed-stack-list {
+    height: var(--ed-list-h, calc(var(--ed-stack-max-rows, 5) * (var(--ed-stack-row-h) + 3px))); max-height: none; box-sizing: border-box;
 }
-.ed-path-toggle[aria-expanded="true"] { background: #eef4fb; border-color: #7aa7d8; }
-.ed-stack[data-layout="phone"].is-folded .ed-stack-tree { display: none; }
-.ed-stack[data-layout="phone"]:not(.is-folded) .ed-stack-tree {
-    position: absolute; left: 8px; right: 8px; top: calc(100% - 4px); z-index: 40;
-    max-height: max(var(--ed-tree-room, 60vh), 180px); overflow-y: auto; /* never a sliver: the drawer may still be rising */ overscroll-behavior: contain; touch-action: pan-y;
-    padding: 2px 6px 6px; background: #f4f4f4; border: 1px solid var(--cad-border-standard); border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+/* THE LIST'S SEPARATOR (main/layer-stack.js EDITOR_LIST_SPLIT): the drawer's own pill on a bar between the list (+ its icon
+   bar) and the panels; the bar takes the drag (no scroll, no refresh), a finger's target 28 px tall */
+.ed-stack-split {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center; height: 12px; box-sizing: border-box;
+    background: #f2f2f2; border-bottom: 1px solid var(--cad-border-standard); cursor: row-resize; touch-action: none; user-select: none;
 }
-.ed-stack[data-layout="phone"] .ed-stack-tree .ed-stack-list { max-height: none; overflow: visible; }
-/* the PROPERTIES of the selected row (EDITOR_TREE props): the Name box, then its entries -- they WRAP onto more lines
-   (advisor 2026-12-23: every button visible, no sideways scroll -- Delete sat behind a scrollbar at 1280x800) */
+.ed-stack-split > .editor-drawer-grip { width: 40px; height: 4px; border-radius: 999px; background: #ccc; }
+.ed-stack-split:hover > .editor-drawer-grip, .ed-stack-split:active > .editor-drawer-grip, .ed-stack.is-sizing ~ .ed-stack-split > .editor-drawer-grip { background: #999; }
+.ed-stack.is-sizing .ed-stack-list { overflow: hidden; } /* rows re-lay out per frame while it is dragged, no scrollbar flicker */
+@media (pointer: coarse) { .ed-stack-split { height: 28px; } }
+/* the ICON BAR under the tree (EDITOR_TREE props; owner 2026-12-23, "these should be 4 small icon button" + his mockup):
+   the selected row's actions as small bordered icon-only buttons in one row, Delete red at its right end (no Name box: a
+   click on the selected row's name renames it). The bar keeps one height whatever the row kind: picking a row never moves
+   the panels. It still WRAPS rather than scroll sideways (advisor 2026-12-23: every button visible) */
 .ed-props {
-    flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 6px; box-sizing: border-box;
-    background: #fafafa; border-bottom: 2px solid var(--cad-border-standard);
+    flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 6px 6px; box-sizing: border-box;
+    background: #f2f2f2; border-bottom: 2px solid var(--cad-border-standard);
 }
-.ed-props-name { display: flex; align-items: center; gap: 6px; }
-.ed-props-label { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #666; }
-.ed-props-input { flex: 1 1 auto; min-width: 0; min-height: 28px; box-sizing: border-box; font: inherit; font-size: 12px; padding: 2px 6px; }
-.ed-props-input[readonly] { background: transparent; border-color: transparent; font-weight: 700; }
-.ed-props-actions { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; overflow: visible; }
+.ed-props-actions { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; overflow: visible; }
 .ed-props-btn {
-    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 8px; box-sizing: border-box;
-    border: 1px solid #ccc; border-radius: 4px; background: #fff; color: inherit; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 28px; height: 32px; padding: 0;
+    box-sizing: border-box; border: 1px solid #c8c8c8; border-radius: 5px; background: #fff; color: #333; font: inherit; cursor: pointer;
 }
-.ed-props-btn svg { width: 16px; height: 16px; }
+.ed-props-btn svg { width: 18px; height: 18px; }
 .ed-props-btn:hover { background: #f0f0f0; }
 .ed-props-tog[aria-pressed="true"] { background: #eef4fb; border-color: #7aa7d8; }
 .ed-props-tog.is-off { opacity: 0.6; }
-.ed-props-danger { color: #c62828; }
+.ed-props-danger { color: #c62828; margin-left: auto; } /* Delete: red, at the bar's right end */
 /* the drawer (phone / tablet / a narrow window): the stack is the drawer's pinned head, the body scrolls under it */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .ed-stack { padding: 2px 8px 6px; }
@@ -2478,13 +2490,121 @@
 @media (pointer: coarse) {
     .ed-stack { --ed-stack-row-h: 44px; --ed-stack-sub-h: 36px; }
     .ed-stack-head .icon-select-button { min-height: 32px; height: 32px !important; }
-    .ed-stack-fold { min-width: 32px; min-height: 32px; }
     .ed-stack-card .layer-card-enable { min-width: 28px; min-height: 28px; }
     .ed-stack-card .layer-card-handle { min-width: 32px; min-height: 32px; }
     .ed-stack-caret { min-width: 28px; min-height: 32px; }
     .ed-stack-eye, .ed-stack-more, .ed-stack-tog { min-width: 32px; min-height: 32px; }
-    .ed-path-toggle, .ed-props-btn, .ed-props-input { min-height: 32px; }
+    .ed-props-btn { min-height: 32px; }
 }
+
+/* ===================================================================================================================
+   THE LAYER LIST STYLES (owner 2026-12-23, his two mockups: "one is with preview one is just text ... they both use the same
+   structure, just one has thumbnails and is spacier"; core/layer-list-style.js LAYER_LIST_STYLES, a per-device preference):
+   #editorLayerStack[data-list-style] = 'compact' | 'previews'. ONE structure -- the whole list one white frame on the
+   panel's grey, the title bar above it ("Layers" + a blue +), hairline rows (no row cards), a small chevron on a feature
+   with layers (no guide lines), its layers indented, the type icon in a round light chip, the name, eye + lock at the right
+   (the lock faint when unlocked), the selected row pale blue. The variables are declared once below; each style is one
+   block that sets its own. The panels below are untouched.
+   ========================================================================= */
+.ed-stack[data-list-style] {
+    --ls-panel: #f2f2f2; --ls-frame: #ffffff; --ls-frame-line: #c8c8c8; --ls-hair: #ececec; --ls-text: #222222; --ls-muted: #666666;
+    --ls-sel: #dcecfb; --ls-chip: #eef1f4; --ls-chip-glyph: #333333; --ls-ctl: #555555; --ls-plus: #0b6fc4; --ls-chevron: #666666;
+    --ls-lock-off: 0.28; --ls-radius: 6px; --ls-chip-size: 30px; --ls-caret: 22px; --ls-indent: 24px; --ls-title: 14px;
+    --ls-row-h: 36px; --ls-name: 14px; --ls-thumb: 40px;
+    --ed-stack-row-h: var(--ls-row-h); --ed-stack-sub-h: var(--ls-row-h);
+    background: var(--ls-panel);
+}
+.ed-stack[data-list-style="previews"] { --ls-row-h: 54px; }
+/* a mouse (the desktop side panel; owner's PC mockup 2026-12-23): 28 px rows, 13 px names, a 20 px chip, 15 px eye + lock,
+   a 38 px title line, 28 x 24 icon-bar buttons, a thin separator */
+@media (pointer: fine) {
+    .ed-stack[data-list-style] { --ls-row-h: 28px; --ls-name: 13px; --ls-caret: 12px; --ls-indent: 20px; --ls-chip-size: 20px; --ls-ctl-size: 15px; --ls-glyph: 11px; --ls-glyph-svg: 13px; --ls-head-h: 38px; }
+    .ed-stack[data-list-style="previews"] { --ls-row-h: 44px; --ls-thumb: 36px; }
+    .ed-stack[data-list-style] .ed-stack-chevron { width: 26px; height: 26px; }
+    .ed-stack[data-list-style] .ed-stack-chevron svg { width: 18px; height: 18px; }
+    .ed-stack[data-list-style] ~ .ed-props .ed-props-actions { gap: 4px; min-height: 24px; }
+    .ed-stack[data-list-style] ~ .ed-props .ed-props-btn { min-width: 28px; width: 28px; min-height: 24px; height: 24px; border-radius: 4px; border-color: #d0d0d0; background: #f7f7f7; }
+    .ed-stack[data-list-style] ~ .ed-props .ed-props-btn svg { width: 15px; height: 15px; }
+    .ed-stack[data-list-style] ~ .ed-props { padding: 5px 8px; }
+    .ed-stack-split { height: 10px; }
+    .ed-stack[data-list-style] .ed-path-text { font-size: 12px; }
+}
+@media (pointer: coarse) { .ed-stack[data-list-style] { --ls-name: 16px; --ls-title: 17px; --ls-caret: 28px; } } /* a finger: the chevron keeps its 28 px target */
+.ed-stack[data-list-style] .ed-stack-head { min-height: var(--ls-head-h, 44px); gap: 6px; }
+.ed-stack[data-list-style] .ed-stack-title { font-size: var(--ls-title); font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ls-text); }
+.ed-stack[data-list-style] .ed-stack-head .layer-stack-count { /* the count chip */
+    font-size: 12px; line-height: 18px; color: #888; background: #e2e2e2; border-radius: 9px; padding: 0 7px; opacity: 1;
+}
+/* the title bar's blue + (the Add feature picker's chip): the Lucide plus as a mask, the chip's own text kept for its name */
+.ed-stack[data-list-style] .ed-stack-head .icon-select-button {
+    position: relative; font-size: 0 !important; padding: 0 !important; width: 32px; min-width: 32px !important;
+    background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+}
+.ed-stack[data-list-style] .ed-stack-head .icon-select-button::before {
+    content: ''; position: absolute; inset: 4px; background: var(--ls-plus);
+    -webkit-mask: url('../b-spline-gen/html/assets/lucide/plus.svg') center / 24px 24px no-repeat; mask: url('../b-spline-gen/html/assets/lucide/plus.svg') center / 24px 24px no-repeat;
+}
+.ed-stack[data-list-style] .ed-stack-head .icon-select-button:hover { background: rgba(11, 111, 196, 0.1) !important; }
+/* the frame: one white box, the rows hairlines inside it */
+.ed-stack[data-list-style] .ed-stack-list { gap: 0; background: var(--ls-frame); border: 1px solid var(--ls-frame-line); border-radius: var(--ls-radius); }
+.ed-stack[data-list-style] .ed-stack-card.panel { border-radius: 0; }
+.ed-stack[data-list-style] .ed-stack-card.panel > .layer-card-head,
+.ed-stack[data-list-style] .ed-stack-sub {
+    min-height: var(--ls-row-h); gap: 8px; padding: 0 6px 0 0; font-size: var(--ls-name); color: var(--ls-text);
+    background: var(--ls-frame); border: 0; border-top: 1px solid var(--ls-hair); border-radius: 0; outline: none; box-sizing: border-box;
+}
+.ed-stack[data-list-style] .ed-stack-list > :first-child > .layer-card-head { border-top: 0; }
+.ed-stack[data-list-style] .ed-stack-card.panel.is-selected:not(.sub-selected) > .layer-card-head,
+.ed-stack[data-list-style] .ed-stack-sub.is-selected { background: var(--ls-sel); outline: none; font-weight: 400; }
+.ed-stack[data-list-style] .ed-stack-card.panel.is-selected.sub-selected > .layer-card-head { background: var(--ls-frame); }
+.ed-stack[data-list-style] .ed-stack-name { font-size: var(--ls-name); line-height: 1.25; min-height: calc(var(--ls-row-h) - 1px); color: inherit; font-weight: 400; }
+.ed-stack[data-list-style] .layer-card-title { font-weight: 400; }
+.ed-stack[data-list-style] .layer-card-type { color: var(--ls-muted); }
+.ed-stack[data-list-style] .ed-stack-caret { min-width: var(--ls-caret); font-size: 15px; color: var(--ls-chevron); opacity: 1; }
+.ed-stack[data-list-style] .ed-stack-subs { gap: 0; margin: 0; }
+.ed-stack[data-list-style] .ed-stack-sub { padding-left: calc(var(--ls-caret) + var(--ls-indent)); }
+.ed-stack[data-list-style] .ed-stack-sub-pick { min-height: calc(var(--ls-row-h) - 1px); gap: 8px; padding: 0; }
+.ed-stack[data-list-style] .layer-card-icon, .ed-stack[data-list-style] .ed-stack-sub-icon {
+    flex: 0 0 var(--ls-chip-size); width: var(--ls-chip-size); height: var(--ls-chip-size); display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: var(--ls-chip); color: var(--ls-chip-glyph); font-size: var(--ls-glyph, 15px); line-height: 1;
+}
+.ed-stack[data-list-style] .layer-card-icon svg { width: var(--ls-glyph-svg, 18px); height: var(--ls-glyph-svg, 18px); } /* TREE_FEATURE_ICONS */
+.ed-stack[data-list-style] .layer-card-icon img, .ed-stack[data-list-style] .ed-stack-sub-icon img { width: var(--ls-glyph, 16px); height: var(--ls-glyph, 16px); }
+.ed-stack[data-list-style] .ed-stack-eye, .ed-stack[data-list-style] .ed-stack-tog { color: var(--ls-ctl); opacity: 1; }
+.ed-stack[data-list-style] .ed-stack-eye.is-hidden { opacity: 0.45; }
+.ed-stack[data-list-style] .ed-stack-tog.is-off { opacity: var(--ls-lock-off); } /* the lock: faint unlocked, solid locked */
+.ed-stack[data-list-style] .ed-stack-eye svg, .ed-stack[data-list-style] .ed-stack-tog svg { width: var(--ls-ctl-size, 18px); height: var(--ls-ctl-size, 18px); }
+@media (hover: hover) and (pointer: fine) {
+    .ed-stack[data-list-style] .ed-stack-card.panel:not(.is-selected) > .layer-card-head:hover,
+    .ed-stack[data-list-style] .ed-stack-card.panel.sub-selected > .layer-card-head:hover,
+    .ed-stack[data-list-style] .ed-stack-sub:not(.is-selected):hover { background: #f5f8fb; }
+}
+.ed-stack[data-list-style] .ed-stack-card.panel.ed-stack-line > .layer-card-head {
+    min-height: 26px; border-top: 1px solid var(--section-stripe); border-bottom: 1px solid var(--section-stripe); border-radius: 0;
+    background: repeating-linear-gradient(135deg, rgba(201, 162, 39, 0.22) 0 8px, transparent 8px 16px), var(--section-header);
+}
+.ed-stack[data-list-style] .ed-stack-rename { min-height: calc(var(--ls-row-h) - 10px); font-size: var(--ls-name); }
+/* 'previews': the 40 px preview between the chevron and the type icon -- a checkerboard until its picture exists */
+.ed-stack[data-list-style="previews"] .ed-stack-thumb {
+    display: inline-flex; flex: 0 0 var(--ls-thumb); width: var(--ls-thumb); height: var(--ls-thumb); border-radius: 5px; overflow: hidden; box-sizing: border-box;
+    box-shadow: inset 0 0 0 1px #dddddd;
+    background: repeating-conic-gradient(#e9e9e9 0% 25%, #ffffff 0% 50%) 0 0 / 10px 10px;
+}
+.ed-stack[data-list-style="previews"] .ed-stack-thumb > * { width: 100%; height: 100%; object-fit: contain; }
+/* the title line's + as a MENU (main/icon-select.js mountIconGrid menu; owner 2026-12-23): icon + label rows, one column */
+.icon-select-grid.icon-grid-menu { gap: 0 !important; padding: 4px 0 !important; min-width: 170px; }
+.icon-grid-menu > .layer-add-option {
+    display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 32px;
+    padding: 4px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 13px; text-align: left; cursor: pointer;
+}
+.icon-grid-menu > .layer-add-option:hover, .icon-grid-menu > .layer-add-option:focus-visible { background: #eef4fb; outline: none; }
+.icon-grid-menu .layer-add-icon { flex: 0 0 22px; font-size: 18px; text-align: center; }
+.icon-grid-menu .layer-add-icon img { width: 18px; height: 18px; }
+@media (pointer: coarse) { .icon-grid-menu > .layer-add-option { min-height: 44px; font-size: 15px; } }
+/* a bar button greyed (it does not apply to the selection: Add layer on a feature without layers) */
+.ed-props-btn:disabled { opacity: 0.38; cursor: default; background: transparent; }
+/* the phone: the tree is the same frame on the panel's grey */
+.ed-stack[data-list-style][data-layout="phone"]:not(.is-folded) .ed-stack-tree { background: var(--ls-panel); }
 
 /* ===================================================================================================================
    CONTEXT BAR (owner 2026-11-27; main/editor-tool-bar.js): the active tool's settings, one row at the top of the canvas.
