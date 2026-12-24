@@ -64,6 +64,71 @@
     "gapRightPx": 244.7,
     "shot": ".evidence/editor-fit-drawer/baseline/desktop-open.png"
    },
+   "header": {
+    "headerH": 48,
+    "headerTop": 0,
+    "pillIn": "canvas",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 11,
+      "y": 98,
+      "w": 41,
+      "h": 27,
+      "inHeader": false
+     },
+     "viewMode_3d_editor": {
+      "x": 52,
+      "y": 98,
+      "w": 41,
+      "h": 27,
+      "inHeader": false
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 837,
+      "y": 7,
+      "w": 34,
+      "h": 34,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 875,
+      "y": 7,
+      "w": 34,
+      "h": 34,
+      "inHeader": true
+     },
+     "editorHeaderMore": null,
+     "editorDownload": {
+      "x": 917,
+      "y": 12,
+      "w": 98,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorClear": {
+      "x": 1023,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorCancel": {
+      "x": 1106,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 1189,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     }
+    }
+   },
    "fit": {
     "view": {
      "zoom": 1,
@@ -194,6 +259,65 @@
     "gapLeftPx": 28,
     "gapRightPx": 28,
     "shot": ".evidence/editor-fit-drawer/baseline/phone-open.png"
+   },
+   "header": {
+    "headerH": 49,
+    "headerTop": 0,
+    "pillIn": "canvas",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 11,
+      "y": 153,
+      "w": 41,
+      "h": 28,
+      "inHeader": false
+     },
+     "viewMode_3d_editor": {
+      "x": 52,
+      "y": 153,
+      "w": 41,
+      "h": 28,
+      "inHeader": false
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 167,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 203,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorHeaderMore": {
+      "x": 241,
+      "y": 10,
+      "w": 32,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorDownload": null,
+     "editorClear": null,
+     "editorCancel": {
+      "x": 279,
+      "y": 9,
+      "w": 50,
+      "h": 30,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 335,
+      "y": 9,
+      "w": 47,
+      "h": 30,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {
@@ -530,6 +654,65 @@
     "gapLeftPx": 28,
     "gapRightPx": 28,
     "shot": ".evidence/editor-fit-drawer/baseline/phone-urlbar-open.png"
+   },
+   "header": {
+    "headerH": 49,
+    "headerTop": 0,
+    "pillIn": "canvas",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 11,
+      "y": 153,
+      "w": 41,
+      "h": 28,
+      "inHeader": false
+     },
+     "viewMode_3d_editor": {
+      "x": 52,
+      "y": 153,
+      "w": 41,
+      "h": 28,
+      "inHeader": false
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 167,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 203,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorHeaderMore": {
+      "x": 241,
+      "y": 10,
+      "w": 32,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorDownload": null,
+     "editorClear": null,
+     "editorCancel": {
+      "x": 279,
+      "y": 9,
+      "w": 50,
+      "h": 30,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 335,
+      "y": 9,
+      "w": 47,
+      "h": 30,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {

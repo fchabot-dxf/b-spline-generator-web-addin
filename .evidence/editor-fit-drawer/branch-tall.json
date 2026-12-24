@@ -2,6 +2,7 @@
  "label": "branch-tall",
  "sizes": {
   "desktop": {
+   "storedAtOpen": "q90pob/162972",
    "open": {
     "view": {
      "zoom": 1,
@@ -49,12 +50,7 @@
      "r": 1034,
      "b": 790
     },
-    "pill": {
-     "l": 10,
-     "t": 97,
-     "r": 93.1,
-     "b": 126
-    },
+    "pill": null,
     "clipBottomPx": 0,
     "clipTopPx": 0,
     "gapTopPx": 0,
@@ -62,6 +58,71 @@
     "gapLeftPx": 343.8,
     "gapRightPx": 343.7,
     "shot": ".evidence/editor-fit-drawer/branch-tall/desktop-open.png"
+   },
+   "header": {
+    "headerH": 48,
+    "headerTop": 0,
+    "pillIn": "header",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 17,
+      "y": 10,
+      "w": 41,
+      "h": 27,
+      "inHeader": true
+     },
+     "viewMode_3d_editor": {
+      "x": 58,
+      "y": 10,
+      "w": 41,
+      "h": 27,
+      "inHeader": true
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 837,
+      "y": 7,
+      "w": 34,
+      "h": 34,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 875,
+      "y": 7,
+      "w": 34,
+      "h": 34,
+      "inHeader": true
+     },
+     "editorHeaderMore": null,
+     "editorDownload": {
+      "x": 917,
+      "y": 12,
+      "w": 98,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorClear": {
+      "x": 1023,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorCancel": {
+      "x": 1106,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 1189,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {
@@ -110,12 +171,7 @@
      "r": 1034,
      "b": 790
     },
-    "pill": {
-     "l": 10,
-     "t": 97,
-     "r": 93.1,
-     "b": 126
-    },
+    "pill": null,
     "clipBottomPx": 0,
     "clipTopPx": 0,
     "gapTopPx": 0,
@@ -123,9 +179,11 @@
     "gapLeftPx": 343.8,
     "gapRightPx": 343.7,
     "shot": ".evidence/editor-fit-drawer/branch-tall/desktop-fit.png"
-   }
+   },
+   "storedAfterFits": "q90pob/162972"
   },
   "phone": {
+   "storedAtOpen": "q90pob/162972",
    "open": {
     "view": {
      "zoom": 0.9202279202279202,
@@ -178,12 +236,7 @@
      "r": 380,
      "b": 738
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -24.2,
     "clipTopPx": -24.2,
     "gapTopPx": 24.2,
@@ -191,6 +244,65 @@
     "gapLeftPx": 55.6,
     "gapRightPx": 55.6,
     "shot": ".evidence/editor-fit-drawer/branch-tall/phone-open.png"
+   },
+   "header": {
+    "headerH": 49,
+    "headerTop": 0,
+    "pillIn": "header",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 9,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "viewMode_3d_editor": {
+      "x": 50,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 167,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 203,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorHeaderMore": {
+      "x": 241,
+      "y": 10,
+      "w": 32,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorDownload": null,
+     "editorClear": null,
+     "editorCancel": {
+      "x": 279,
+      "y": 9,
+      "w": 50,
+      "h": 30,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 335,
+      "y": 9,
+      "w": 47,
+      "h": 30,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {
@@ -244,12 +356,7 @@
      "r": 380,
      "b": 738
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -311,12 +418,7 @@
      "r": 380,
      "b": 355
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -10.3,
     "clipTopPx": -10.3,
     "gapTopPx": 10.3,
@@ -377,12 +479,7 @@
      "r": 380,
      "b": 355
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -444,12 +541,7 @@
      "r": 380,
      "b": 738
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -457,9 +549,11 @@
     "gapLeftPx": 57.5,
     "gapRightPx": 57.5,
     "shot": ".evidence/editor-fit-drawer/branch-tall/phone-lowered-fit.png"
-   }
+   },
+   "storedAfterFits": "q90pob/162972"
   },
   "phone-urlbar": {
+   "storedAtOpen": "q90pob/162972",
    "open": {
     "view": {
      "zoom": 0.913312693498452,
@@ -512,12 +606,7 @@
      "r": 380,
      "b": 682
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -23.8,
     "clipTopPx": -23.8,
     "gapTopPx": 23.8,
@@ -525,6 +614,65 @@
     "gapLeftPx": 69.4,
     "gapRightPx": 69.4,
     "shot": ".evidence/editor-fit-drawer/branch-tall/phone-urlbar-open.png"
+   },
+   "header": {
+    "headerH": 49,
+    "headerTop": 0,
+    "pillIn": "header",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 9,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "viewMode_3d_editor": {
+      "x": 50,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 167,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 203,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorHeaderMore": {
+      "x": 241,
+      "y": 10,
+      "w": 32,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorDownload": null,
+     "editorClear": null,
+     "editorCancel": {
+      "x": 279,
+      "y": 9,
+      "w": 50,
+      "h": 30,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 335,
+      "y": 9,
+      "w": 47,
+      "h": 30,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {
@@ -578,12 +726,7 @@
      "r": 380,
      "b": 682
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -645,12 +788,7 @@
      "r": 380,
      "b": 330
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -10.1,
     "clipTopPx": -10.1,
     "gapTopPx": 10.1,
@@ -711,12 +849,7 @@
      "r": 380,
      "b": 330
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -778,12 +911,7 @@
      "r": 380,
      "b": 682
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -791,7 +919,8 @@
     "gapLeftPx": 71.5,
     "gapRightPx": 71.5,
     "shot": ".evidence/editor-fit-drawer/branch-tall/phone-urlbar-lowered-fit.png"
-   }
+   },
+   "storedAfterFits": "q90pob/162972"
   }
  },
  "pageErrors": []

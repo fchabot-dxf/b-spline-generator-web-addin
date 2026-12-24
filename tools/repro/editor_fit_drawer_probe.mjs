@@ -144,6 +144,14 @@ const MEASURE = `JSON.stringify((() => {
 const STORED = `(async () => { const m = await import('/b-spline-gen/html/core/state.js'); m.saveLastSession();
   const s = JSON.parse(localStorage.getItem('splineGenLastSession') || '{}'); delete s.dirty; const t = JSON.stringify(s);
   let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + '/' + t.length; })()`;
+// every editor header control's rect (tools/repro/editor_tree_probe.mjs HEADER_SIZES + the 2D | 3D pill, owner 2026-12-23: it moved into
+// the header) -- inside the header's box and the screen; and where the pill is (header / canvas)
+const HEADER = `JSON.stringify((() => { const h = document.getElementById('svgEditorHeader').getBoundingClientRect();
+  const ids = ['viewMode_2d_editor', 'viewMode_3d_editor', 'editorBack', 'editorUndo', 'editorRedo', 'editorHeaderMore', 'editorDownload', 'editorClear', 'editorCancel', 'editorApply'];
+  const ctl = Object.fromEntries(ids.map((id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return [id, null]; const r = e.getBoundingClientRect(); if (!r.width) return [id, null];
+    return [id, { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), inHeader: r.top >= h.top - 1 && r.bottom <= h.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1 }]; }));
+  const pill = document.querySelector('.view-mode-toggle [id$=_editor]')?.parentElement;
+  return { headerH: Math.round(h.height), headerTop: Math.round(h.top), pillIn: pill ? (pill.closest('#svgEditorHeader') ? 'header' : pill.closest('#editorCanvasContainer') ? 'canvas' : 'elsewhere') : 'none', ctl }; })())`;
 const out = { label: LABEL, sizes: {} };
 for (const [name, S] of Object.entries(SIZES)) {
   await viewport(S);
@@ -162,6 +170,7 @@ for (const [name, S] of Object.entries(SIZES)) {
   const rows = {};
   rows.storedAtOpen = await ev(STORED);
   rows.open = await evj(MEASURE); rows.open.shot = await shot(`${LABEL}/${name}-open.png`);
+  rows.header = await evj(HEADER); console.log(name, 'header', JSON.stringify(rows.header));
   await realTap('#toolFit'); rows.fit = await evj(MEASURE); rows.fit.shot = await shot(`${LABEL}/${name}-fit.png`);
   if (S.touch) {
     rows.raisedDrag = await dragDrawer(Math.round(S.h * 0.45));

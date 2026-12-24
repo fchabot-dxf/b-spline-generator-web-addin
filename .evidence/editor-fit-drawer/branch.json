@@ -50,12 +50,7 @@
      "r": 1034,
      "b": 790
     },
-    "pill": {
-     "l": 10,
-     "t": 97,
-     "r": 93.1,
-     "b": 126
-    },
+    "pill": null,
     "clipBottomPx": 0,
     "clipTopPx": 0,
     "gapTopPx": 0,
@@ -63,6 +58,71 @@
     "gapLeftPx": 244.7,
     "gapRightPx": 244.7,
     "shot": ".evidence/editor-fit-drawer/branch/desktop-open.png"
+   },
+   "header": {
+    "headerH": 48,
+    "headerTop": 0,
+    "pillIn": "header",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 17,
+      "y": 10,
+      "w": 41,
+      "h": 27,
+      "inHeader": true
+     },
+     "viewMode_3d_editor": {
+      "x": 58,
+      "y": 10,
+      "w": 41,
+      "h": 27,
+      "inHeader": true
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 837,
+      "y": 7,
+      "w": 34,
+      "h": 34,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 875,
+      "y": 7,
+      "w": 34,
+      "h": 34,
+      "inHeader": true
+     },
+     "editorHeaderMore": null,
+     "editorDownload": {
+      "x": 917,
+      "y": 12,
+      "w": 98,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorClear": {
+      "x": 1023,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorCancel": {
+      "x": 1106,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 1189,
+      "y": 12,
+      "w": 75,
+      "h": 24,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {
@@ -111,12 +171,7 @@
      "r": 1034,
      "b": 790
     },
-    "pill": {
-     "l": 10,
-     "t": 97,
-     "r": 93.1,
-     "b": 126
-    },
+    "pill": null,
     "clipBottomPx": 0,
     "clipTopPx": 0,
     "gapTopPx": 0,
@@ -181,12 +236,7 @@
      "r": 380,
      "b": 738
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -88.3,
     "clipTopPx": -88.3,
     "gapTopPx": 88.3,
@@ -194,6 +244,65 @@
     "gapLeftPx": 28,
     "gapRightPx": 28,
     "shot": ".evidence/editor-fit-drawer/branch/phone-open.png"
+   },
+   "header": {
+    "headerH": 49,
+    "headerTop": 0,
+    "pillIn": "header",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 9,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "viewMode_3d_editor": {
+      "x": 50,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 167,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 203,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorHeaderMore": {
+      "x": 241,
+      "y": 10,
+      "w": 32,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorDownload": null,
+     "editorClear": null,
+     "editorCancel": {
+      "x": 279,
+      "y": 9,
+      "w": 50,
+      "h": 30,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 335,
+      "y": 9,
+      "w": 47,
+      "h": 30,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {
@@ -247,12 +356,7 @@
      "r": 380,
      "b": 738
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -88.3,
     "clipTopPx": -88.3,
     "gapTopPx": 88.3,
@@ -314,12 +418,7 @@
      "r": 380,
      "b": 355
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -16,
     "clipTopPx": -16,
     "gapTopPx": 16,
@@ -380,12 +479,7 @@
      "r": 380,
      "b": 355
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -447,12 +541,7 @@
      "r": 380,
      "b": 738
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -88.3,
     "clipTopPx": -88.3,
     "gapTopPx": 88.3,
@@ -517,12 +606,7 @@
      "r": 380,
      "b": 682
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -60.3,
     "clipTopPx": -60.3,
     "gapTopPx": 60.3,
@@ -530,6 +614,65 @@
     "gapLeftPx": 28,
     "gapRightPx": 28,
     "shot": ".evidence/editor-fit-drawer/branch/phone-urlbar-open.png"
+   },
+   "header": {
+    "headerH": 49,
+    "headerTop": 0,
+    "pillIn": "header",
+    "ctl": {
+     "viewMode_2d_editor": {
+      "x": 9,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "viewMode_3d_editor": {
+      "x": 50,
+      "y": 10,
+      "w": 41,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorBack": null,
+     "editorUndo": {
+      "x": 167,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorRedo": {
+      "x": 203,
+      "y": 8,
+      "w": 32,
+      "h": 32,
+      "inHeader": true
+     },
+     "editorHeaderMore": {
+      "x": 241,
+      "y": 10,
+      "w": 32,
+      "h": 28,
+      "inHeader": true
+     },
+     "editorDownload": null,
+     "editorClear": null,
+     "editorCancel": {
+      "x": 279,
+      "y": 9,
+      "w": 50,
+      "h": 30,
+      "inHeader": true
+     },
+     "editorApply": {
+      "x": 335,
+      "y": 9,
+      "w": 47,
+      "h": 30,
+      "inHeader": true
+     }
+    }
    },
    "fit": {
     "view": {
@@ -583,12 +726,7 @@
      "r": 380,
      "b": 682
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -60.3,
     "clipTopPx": -60.3,
     "gapTopPx": 60.3,
@@ -650,12 +788,7 @@
      "r": 380,
      "b": 330
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -14.2,
     "clipTopPx": -14.2,
     "gapTopPx": 14.2,
@@ -716,12 +849,7 @@
      "r": 380,
      "b": 330
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -28,
     "clipTopPx": -28,
     "gapTopPx": 28,
@@ -783,12 +911,7 @@
      "r": 380,
      "b": 682
     },
-    "pill": {
-     "l": 10,
-     "t": 152,
-     "r": 93.1,
-     "b": 182
-    },
+    "pill": null,
     "clipBottomPx": -60.3,
     "clipTopPx": -60.3,
     "gapTopPx": 60.3,
