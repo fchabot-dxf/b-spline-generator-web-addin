@@ -2511,15 +2511,20 @@
     --ls-sel: #dcecfb; --ls-chip: #eef1f4; --ls-chip-glyph: #333333; --ls-ctl: #555555; --ls-plus: #0b6fc4; --ls-chevron: #666666;
     --ls-lock-off: 0.28; --ls-radius: 6px; --ls-chip-size: 30px; --ls-caret: 22px; --ls-indent: 24px; --ls-title: 14px;
     --ls-row-h: 36px; --ls-name: 14px; --ls-thumb: 40px;
-    --ed-stack-row-h: var(--ls-row-h); --ed-stack-sub-h: var(--ls-row-h);
+    /* two levels (owner 2026-12-23, listmock2): a LAYER row lower, regular, with a small rounded-square chip; the feature
+       row holding the selected layer faintly tinted; an unlocked lock shown only while the pointer is over its row */
+    --ls-sub-h: 32px; --ls-sub-name: 14px; --ls-sub-chip: 24px; --ls-sub-chip-bg: #f4f5f7; --ls-sub-pic: 16px; --ls-parent: #f1f7fd;
+    --ls-lock-hover: 0.45;
+    --ed-stack-row-h: var(--ls-row-h); --ed-stack-sub-h: var(--ls-sub-h);
     background: var(--ls-panel);
 }
-.ed-stack[data-list-style="previews"] { --ls-row-h: 54px; }
+.ed-stack[data-list-style="previews"] { --ls-row-h: 54px; --ls-sub-h: 54px; }
 /* a mouse (the desktop side panel; owner's PC mockup 2026-12-23): 28 px rows, 13 px names, a 20 px chip, 15 px eye + lock,
    a 38 px title line, 28 x 24 icon-bar buttons, a thin separator */
 @media (pointer: fine) {
-    .ed-stack[data-list-style] { --ls-row-h: 28px; --ls-name: 13px; --ls-caret: 12px; --ls-indent: 20px; --ls-chip-size: 20px; --ls-ctl-size: 15px; --ls-glyph: 11px; --ls-glyph-svg: 13px; --ls-head-h: 38px; }
-    .ed-stack[data-list-style="previews"] { --ls-row-h: 44px; --ls-thumb: 36px; }
+    .ed-stack[data-list-style] { --ls-row-h: 28px; --ls-name: 13px; --ls-caret: 12px; --ls-indent: 20px; --ls-chip-size: 20px; --ls-ctl-size: 15px; --ls-glyph: 11px; --ls-glyph-svg: 13px; --ls-head-h: 38px;
+        --ls-sub-h: 28px; --ls-sub-name: 13px; --ls-sub-chip: 20px; --ls-sub-pic: 14px; }
+    .ed-stack[data-list-style="previews"] { --ls-row-h: 44px; --ls-sub-h: 44px; --ls-thumb: 36px; }
     .ed-stack[data-list-style] .ed-stack-chevron { width: 26px; height: 26px; }
     .ed-stack[data-list-style] .ed-stack-chevron svg { width: 18px; height: 18px; }
     .ed-stack[data-list-style] ~ .ed-props .ed-props-actions { gap: 4px; min-height: 24px; }
@@ -2529,7 +2534,11 @@
     .ed-stack-split { height: 10px; }
     .ed-stack[data-list-style] .ed-path-text { font-size: 12px; }
 }
-@media (pointer: coarse) { .ed-stack[data-list-style] { --ls-name: 16px; --ls-title: 17px; --ls-caret: 28px; } } /* a finger: the chevron keeps its 28 px target */
+@media (pointer: coarse) {
+    .ed-stack[data-list-style] { --ls-name: 16px; --ls-title: 17px; --ls-caret: 28px; } /* a finger: the chevron keeps its 28 px target */
+    /* a layer row's eye + lock fit its 32 px row (30 px tall, still >= 28 px targets) */
+    .ed-stack[data-list-style] .ed-stack-sub .ed-stack-eye, .ed-stack[data-list-style] .ed-stack-sub .ed-stack-tog { min-height: calc(var(--ls-sub-h) - 2px); }
+}
 .ed-stack[data-list-style] .ed-stack-head { min-height: var(--ls-head-h, 44px); gap: 6px; }
 .ed-stack[data-list-style] .ed-stack-title { font-size: var(--ls-title); font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ls-text); }
 .ed-stack[data-list-style] .ed-stack-head .layer-stack-count { /* the count chip */
@@ -2556,28 +2565,42 @@
 .ed-stack[data-list-style] .ed-stack-list > :first-child > .layer-card-head { border-top: 0; }
 .ed-stack[data-list-style] .ed-stack-card.panel.is-selected:not(.sub-selected) > .layer-card-head,
 .ed-stack[data-list-style] .ed-stack-sub.is-selected { background: var(--ls-sel); outline: none; font-weight: 400; }
-.ed-stack[data-list-style] .ed-stack-card.panel.is-selected.sub-selected > .layer-card-head { background: var(--ls-frame); }
+.ed-stack[data-list-style] .ed-stack-card.panel.is-selected.sub-selected > .layer-card-head { background: var(--ls-parent); } /* holds the selected layer */
 .ed-stack[data-list-style] .ed-stack-name { font-size: var(--ls-name); line-height: 1.25; min-height: calc(var(--ls-row-h) - 1px); color: inherit; font-weight: 400; }
-.ed-stack[data-list-style] .layer-card-title { font-weight: 400; }
+.ed-stack[data-list-style] .layer-card-title { font-weight: 600; } /* a feature row; its layer rows regular */
 .ed-stack[data-list-style] .layer-card-type { color: var(--ls-muted); }
 .ed-stack[data-list-style] .ed-stack-caret { min-width: var(--ls-caret); font-size: 15px; color: var(--ls-chevron); opacity: 1; }
 .ed-stack[data-list-style] .ed-stack-subs { gap: 0; margin: 0; }
 .ed-stack[data-list-style] .ed-stack-sub { padding-left: calc(var(--ls-caret) + var(--ls-indent)); }
-.ed-stack[data-list-style] .ed-stack-sub-pick { min-height: calc(var(--ls-row-h) - 1px); gap: 8px; padding: 0; }
+.ed-stack[data-list-style] .ed-stack-sub { min-height: var(--ls-sub-h); font-size: var(--ls-sub-name); }
+.ed-stack[data-list-style] .ed-stack-sub-pick { min-height: calc(var(--ls-sub-h) - 1px); gap: 8px; padding: 0; }
+.ed-stack[data-list-style] .ed-stack-sub-name { font-size: var(--ls-sub-name); font-weight: 400; }
 .ed-stack[data-list-style] .layer-card-icon, .ed-stack[data-list-style] .ed-stack-sub-icon {
     flex: 0 0 var(--ls-chip-size); width: var(--ls-chip-size); height: var(--ls-chip-size); display: inline-flex; align-items: center; justify-content: center;
     border-radius: 50%; background: var(--ls-chip); color: var(--ls-chip-glyph); font-size: var(--ls-glyph, 15px); line-height: 1;
 }
+.ed-stack[data-list-style] .ed-stack-sub-icon { /* a layer row's chip: smaller, a rounded square */
+    flex-basis: var(--ls-sub-chip); width: var(--ls-sub-chip); height: var(--ls-sub-chip); border-radius: 6px; background: var(--ls-sub-chip-bg);
+}
+.ed-stack[data-list-style] .ed-stack-sub-icon svg { width: var(--ls-sub-pic); height: var(--ls-sub-pic); } /* LAYER_CHIP_PICTURES */
 .ed-stack[data-list-style] .layer-card-icon svg { width: var(--ls-glyph-svg, 18px); height: var(--ls-glyph-svg, 18px); } /* TREE_FEATURE_ICONS */
 .ed-stack[data-list-style] .layer-card-icon img, .ed-stack[data-list-style] .ed-stack-sub-icon img { width: var(--ls-glyph, 16px); height: var(--ls-glyph, 16px); }
 .ed-stack[data-list-style] .ed-stack-eye, .ed-stack[data-list-style] .ed-stack-tog { color: var(--ls-ctl); opacity: 1; }
 .ed-stack[data-list-style] .ed-stack-eye.is-hidden { opacity: 0.45; }
-.ed-stack[data-list-style] .ed-stack-tog.is-off { opacity: var(--ls-lock-off); } /* the lock: faint unlocked, solid locked */
+.ed-stack[data-list-style] .ed-stack-tog.is-off { opacity: var(--ls-lock-off); } /* a row toggle switched off: faint */
+/* the LOCK: dark when locked; unlocked, no icon (its room kept: the eyes stay in one column) -- shown faint while the
+   pointer is over its row (a finger has no hover: the row's menu has Lock) or the keyboard is in the row */
+.ed-stack[data-list-style] .ed-stack-tog[data-row-entry="lock"]:not(.is-off) { color: var(--ls-text); }
+.ed-stack[data-list-style] .ed-stack-tog[data-row-entry="lock"].is-off { visibility: hidden; }
+.ed-stack[data-list-style] .layer-card-head:has(:focus-visible) .ed-stack-tog[data-row-entry="lock"].is-off,
+.ed-stack[data-list-style] .ed-stack-sub:has(:focus-visible) .ed-stack-tog[data-row-entry="lock"].is-off { visibility: visible; opacity: var(--ls-lock-hover); }
 .ed-stack[data-list-style] .ed-stack-eye svg, .ed-stack[data-list-style] .ed-stack-tog svg { width: var(--ls-ctl-size, 18px); height: var(--ls-ctl-size, 18px); }
 @media (hover: hover) and (pointer: fine) {
     .ed-stack[data-list-style] .ed-stack-card.panel:not(.is-selected) > .layer-card-head:hover,
     .ed-stack[data-list-style] .ed-stack-card.panel.sub-selected > .layer-card-head:hover,
     .ed-stack[data-list-style] .ed-stack-sub:not(.is-selected):hover { background: #f5f8fb; }
+    .ed-stack[data-list-style] .layer-card-head:hover .ed-stack-tog[data-row-entry="lock"].is-off,
+    .ed-stack[data-list-style] .ed-stack-sub:hover .ed-stack-tog[data-row-entry="lock"].is-off { visibility: visible; opacity: var(--ls-lock-hover); }
 }
 .ed-stack[data-list-style] .ed-stack-card.panel.ed-stack-line > .layer-card-head {
     min-height: 26px; border-top: 1px solid var(--section-stripe); border-bottom: 1px solid var(--section-stripe); border-radius: 0;

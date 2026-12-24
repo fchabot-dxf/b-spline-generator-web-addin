@@ -52,6 +52,7 @@ import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { uiIconSvg } from '../core/icons.js';
+import { PATTERN_DEFAULTS } from '../editor/editor-lattice-pattern.js';
 import { layerListStyle, setLayerListStyle, LAYER_LIST_STYLES, LAYER_LIST_STYLE_EVENT } from '../core/layer-list-style.js';
 import {
   openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
@@ -181,6 +182,22 @@ const latticeKindOf = (owner, id) => {
   const ids = owner && owner.pattern && owner.pattern.layers;
   return ids ? Object.keys(ids).find((k) => String(ids[k]) === String(id)) || null : null;
 };
+/** THE LAYER ROW CHIPS (owner 2026-12-23, listmock2 "Proposed"): per layer kind, the small picture its row's chip shows
+ *  instead of the glyph -- drawn in the kinds' own colours, `var(--kind-<kind>)`, the custom properties the Lattice
+ *  panel's colour swatches already use (editor/lattice-side-column.js _applyKindColor); the chip sets them from its
+ *  lattice's own pattern colours, read as the swatches read them (properties-lattice.js: PATTERN_DEFAULTS.colors under
+ *  pattern.colors). A kind not listed keeps its glyph (real pictures come with the Previews style). */
+export const LAYER_CHIP_PICTURES = Object.freeze({
+  nodes: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="fill: var(--kind-nodes)"><circle cx="6.5" cy="14" r="2.6"/><circle cx="12" cy="9" r="2.6"/><circle cx="17.5" cy="14" r="2.6"/></g></svg>',
+  ties: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="7" x2="12" y2="17" style="stroke: var(--kind-ties); stroke-width: 3.2; stroke-linecap: round"/>'
+    + '<g style="fill: var(--kind-nodes)"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="19" r="2.3"/></g></svg>',
+  rails: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="stroke: var(--kind-rails); stroke-width: 3.2; stroke-linecap: round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></g></svg>',
+});
+/** The kind colours a lattice's chips draw with: its pattern's own, else the defaults (the Colors swatches' values). */
+const latticeChipColours = (owner) => {
+  const c = { ...PATTERN_DEFAULTS.colors, ...(owner && owner.pattern && owner.pattern.colors) };
+  return Object.keys(LAYER_CHIP_PICTURES).map((k) => `--kind-${k}: ${c[k]}`).join('; ');
+};
 
 /**
  * The FEATURE kinds, declared once (step 1 of the stack; their sub-layers are step 2, the editor's layer tabs step 3):
@@ -282,7 +299,8 @@ export const FEATURE_TYPES = Object.freeze({
     },
     activeSub: (item) => { if (!item.group) return null; const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && recordsOf(item).some((l) => String(l.id) === String(id)) ? String(id) : null; },
     // the group's kind layers, top first (none for a sidebar row: it IS one kind layer)
-    subRows: (item) => (item.group ? recordsOf(item).map((l) => ({ id: l.id, name: l.name || 'Layer', icon: LATTICE_KIND_ICONS[latticeKindOf(item.ref, l.id)] || '✒' })).reverse() : []),
+    subRows: (item) => (item.group ? recordsOf(item).map((l) => { const kind = latticeKindOf(item.ref, l.id);
+      return { id: l.id, name: l.name || 'Layer', icon: LATTICE_KIND_ICONS[kind] || '✒', kind, chipStyle: latticeChipColours(item.ref) }; }).reverse() : []),
     // a new layer holding a fresh Lattice pattern (the Lattice panel's own lazy create, editor-lattice-pattern.js freshPattern),
     // then the editor on the Lattice tab: a lattice is made by its Generate there (the Rails / Ties / Nodes layers); until it
     // runs once the layer is a plain drawing layer (layers.js isLatticeLayer: pattern.id, the panels' own signal)
@@ -570,6 +588,14 @@ const el = (tag, attrs = {}, kids = []) => {
   return e;
 };
 
+/** A layer row's chip: its kind's picture (LAYER_CHIP_PICTURES) when it has one, else its glyph. */
+function subChip(s) {
+  const pic = s.kind && LAYER_CHIP_PICTURES[s.kind];
+  if (!pic) return el('span', { class: 'ed-stack-sub-icon', 'aria-hidden': 'true', text: s.icon });
+  const chip = el('span', { class: 'ed-stack-sub-icon ed-stack-chip-pic', 'aria-hidden': 'true', 'data-chip-kind': s.kind, style: s.chipStyle || '' });
+  chip.innerHTML = pic;
+  return chip;
+}
 /** A feature row's type chip: the editor tree's declared icon for its type (TREE_FEATURE_ICONS), else the type's own. */
 function featureIcon(V, item, T) {
   const svg = V.id === 'editor' && TREE_FEATURE_ICONS[item.type] ? TREE_FEATURE_ICONS[item.type]() : '';
@@ -663,7 +689,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
       const on = sel.key === item.key && sel.sub != null && String(sel.sub) === String(s.id);
       list.appendChild(el('div', { class: `ed-stack-sub${on ? ' is-selected' : ''}`, 'data-ed-sub-row': s.id }, [
         el('button', { type: 'button', class: 'ed-stack-sub-pick', id: V.rowId(item.key, s.id), 'data-ed-select': item.key, 'data-ed-sub': s.id, 'aria-pressed': String(on), title: s.name },
-          [V.thumbs ? thumbSlot(item, s.id) : null, el('span', { class: 'ed-stack-sub-icon', 'aria-hidden': 'true', text: s.icon }), el('span', { class: 'ed-stack-sub-name', text: s.name })]),
+          [V.thumbs ? thumbSlot(item, s.id) : null, subChip(s), el('span', { class: 'ed-stack-sub-name', text: s.name })]),
         ...(V.controls ? rowControls(V, item, s.id, s.name) : []),
       ]));
     }
@@ -1303,7 +1329,9 @@ export const EDITOR_TREE = Object.freeze({
 });
 /** THE FEATURE ROW ICONS of the editor tree (owner 2026-12-23: "This pen is nice for vector"; the others are still being
  *  decided -- a custom 3D duck for Mesh, a coloured lattice for Lattice -- and drop in here, one entry each): per feature
- *  type, the svg its row's type chip shows. A type not listed shows its FEATURE_TYPES icon (the app's emoji, as today). */
+ *  type, the svg its row's type chip shows. A type not listed shows its FEATURE_TYPES icon (the app's emoji, as today).
+ *  The owner's picked set lives in the shared library (fchabot-assets custom-icons/feature-<type>.svg, 2026-12-23): a
+ *  later branch points these entries at it (the icon loader + its local backup); this lookup stays the one place. */
 export const TREE_FEATURE_ICONS = Object.freeze({
   draw: () => uiIconSvg('feature-vector'),
 });

@@ -639,3 +639,148 @@ describe('the feature row icons: ONE declared table (owner: "This pen is nice fo
     if (side) expect(side.querySelector('svg')).toBeNull();
   });
 });
+
+// ---- the list refinements (owner 2026-12-23, listmock2 "Proposed"): the cascade of editor.css's LAYER LIST STYLES block,
+// read on the REAL rows the app renders (each rule's selector matched against the row with Element.matches)
+const LIST_CSS = (() => {
+  const from = CSS.lastIndexOf('/*', CSS.indexOf('THE LAYER LIST STYLES')), to = CSS.lastIndexOf('/*', CSS.indexOf('CONTEXT BAR'));
+  const src = CSS.slice(from, to).replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [];
+  const walk = (text, media) => {
+    let i = 0;
+    while (i < text.length) {
+      const open = text.indexOf('{', i);
+      if (open < 0) break;
+      const head = text.slice(i, open).trim();
+      if (head.startsWith('@media')) {
+        let depth = 1, j = open + 1;
+        for (; j < text.length && depth; j++) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; }
+        walk(text.slice(open + 1, j - 1), head.slice(6).trim());
+        i = j;
+        continue;
+      }
+      const close = text.indexOf('}', open);
+      const decls = {};
+      for (const d of text.slice(open + 1, close).split(';')) { const c = d.indexOf(':'); if (c > 0) decls[d.slice(0, c).trim()] = d.slice(c + 1).trim(); }
+      for (const sel of head.split(',')) rules.push({ sel: sel.trim(), media, decls, order: rules.length });
+      i = close + 1;
+    }
+  };
+  walk(src, null);
+  return rules;
+})();
+const specificity = (sel) => {
+  const s = sel.replace(/:has\([^)]*\)/g, ' .x').replace(/::?[\w-]+(\([^)]*\))?/g, (m) => (m.startsWith('::') ? ' a' : ' .x'));
+  return ((s.match(/#[\w-]+/g) || []).length * 10000) + ((s.match(/\.[\w-]+|\[[^\]]+\]/g) || []).length * 100) + (s.match(/(^|[\s>+~])[a-z]+/gi) || []).length;
+};
+/** The value `prop` takes on `node` under `media` (null: no @media block; else the blocks whose query includes it), in the
+ *  state `state` (':hover' / ':focus-visible' rules apply only when asked), var() resolved from the list's own variables. */
+function listValue(node, prop, { media = null, state = null } = {}) {
+  const pane = node.closest('.ed-stack');
+  const inMedia = (r) => r.media == null || (media != null && r.media.includes(media));
+  const stateOk = (sel) => {
+    let s = sel;
+    if (state === ':hover') s = s.replace(/:hover/g, ''); else if (/:hover/.test(s)) return null;
+    if (state === ':focus-visible') s = s.replace(/:has\(:focus-visible\)/g, ''); else if (/:focus-visible/.test(s)) return null;
+    return s;
+  };
+  const pick = (el, p) => {
+    let best = null;
+    for (const r of LIST_CSS) {
+      if (!(p in r.decls) || !inMedia(r)) continue;
+      const s = stateOk(r.sel);
+      if (!s) continue;
+      let hit = false;
+      try { hit = el.matches(s); } catch (_) { hit = false; }
+      if (!hit) continue;
+      const k = [specificity(r.sel), r.media == null ? 0 : 1, r.order];
+      if (!best || k[0] > best.k[0] || (k[0] === best.k[0] && (k[1] > best.k[1] || (k[1] === best.k[1] && k[2] > best.k[2])))) best = { k, v: r.decls[p] };
+    }
+    return best ? best.v : null;
+  };
+  let v = pick(node, prop);
+  for (let n = 0; v && /var\(/.test(v) && n < 5; n++) v = v.replace(/var\((--[\w-]+)(?:,\s*([^)]+))?\)/, (_, name, dflt) => pick(pane, name) || dflt || '');
+  return v;
+}
+
+describe('the list refinements (owner 2026-12-23, listmock2 "Proposed")', () => {
+  const lockOf = (n) => n.querySelector('[data-row-entry="lock"]');
+  it('the LOCK: unlocked rows show no icon (its room kept); a mouse over the row shows it faint (.45); locked = dark, full', async () => {
+    mount();
+    await ready();
+    await S.selectEditorRow('height:h1');
+    head('layer:8').querySelector('[data-row-entry="lock"]').click();
+    await waitFor(() => !!layer('8').userLocked);
+    const off = lockOf(head('layer:0')), on = lockOf(head('layer:8')), member = lockOf(subRow('layer:1', '2'));
+    for (const n of [off, member]) {
+      expect(listValue(n, 'visibility')).toBe('hidden'); // no icon, its room kept (not display: none): the eyes stay aligned
+      expect(listValue(n, 'display')).not.toBe('none');
+      // a finger (a coarse pointer: no hover block) never shows it
+      expect(listValue(n, 'visibility', { media: '(pointer: coarse)' })).toBe('hidden');
+      // a mouse over the row: faint
+      expect(listValue(n, 'visibility', { media: '(hover: hover) and (pointer: fine)', state: ':hover' })).toBe('visible');
+      expect(listValue(n, 'opacity', { media: '(hover: hover) and (pointer: fine)', state: ':hover' })).toBe('0.45');
+    }
+    expect(listValue(on, 'visibility')).not.toBe('hidden');
+    expect(listValue(on, 'opacity')).toBe('1');
+    expect(listValue(on, 'color')).toBe('#222222');
+    // the row's menu keeps Lock (the finger's way to it)
+    const t = head('layer:0').querySelector('.layer-card-title');
+    t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 2, clientX: 9, clientY: 9 }));
+    t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 9, clientY: 9 }));
+    await waitFor(() => !!menu());
+    expect(menuLabels()).toContain('Lock');
+  });
+  it('two levels: feature rows 36 px, weight 600; layer rows 32 px, regular 14 px, a 24 px rounded-square chip (#f4f5f7)', async () => {
+    mount();
+    await ready();
+    const feat = head('layer:0'), sub = subRow('layer:0', '6');
+    expect(listValue(feat, 'min-height')).toBe('36px');
+    expect(listValue(feat.querySelector('.layer-card-title'), 'font-weight')).toBe('600');
+    expect(listValue(sub, 'min-height')).toBe('32px');
+    expect(listValue(sub.querySelector('.ed-stack-sub-name'), 'font-size')).toBe('14px');
+    expect(listValue(sub.querySelector('.ed-stack-sub-name'), 'font-weight')).toBe('400');
+    const chip = sub.querySelector('.ed-stack-sub-icon');
+    expect([listValue(chip, 'width'), listValue(chip, 'height'), listValue(chip, 'border-radius'), listValue(chip, 'background')]).toEqual(['24px', '24px', '6px', '#f4f5f7']);
+    // the feature chip stays the round 30 px one
+    const fchip = feat.querySelector('.layer-card-icon');
+    expect([listValue(fchip, 'width'), listValue(fchip, 'border-radius')]).toEqual(['30px', '50%']);
+  });
+  it('the feature row holding the selected layer is faintly tinted (#f1f7fd); the selected row keeps #dcecfb; others white', async () => {
+    mount();
+    await ready();
+    await S.selectEditorRow('layer:0', '6');
+    await settle();
+    expect(head('layer:0').closest('.ed-stack-card').classList.contains('sub-selected')).toBe(true);
+    expect(listValue(head('layer:0'), 'background')).toBe('#f1f7fd');
+    expect(listValue(subRow('layer:0', '6'), 'background')).toBe('#dcecfb');
+    expect(listValue(head('layer:8'), 'background')).toBe('#ffffff');
+    await S.selectEditorRow('layer:8');
+    await settle();
+    expect(listValue(head('layer:8'), 'background')).toBe('#dcecfb');
+    expect(listValue(head('layer:0'), 'background')).toBe('#ffffff');
+  });
+  it('a Lattice kind layer\'s chip is its picture in the kinds\' own colours (the pattern\'s, else the swatch defaults); other layers keep a glyph', async () => {
+    mount();
+    layer('1').pattern.colors = { rails: '#00aa00' };
+    S.refreshEditorStack();
+    await ready();
+    const chip = (sub) => subRow('layer:1', sub).querySelector('.ed-stack-sub-icon');
+    expect(chip('1').dataset.chipKind).toBe('rails');
+    expect(chip('2').dataset.chipKind).toBe('ties');
+    const tpl = (html) => { const t = document.createElement('span'); t.innerHTML = html; return t.innerHTML; };
+    expect(chip('1').innerHTML).toBe(tpl(S.LAYER_CHIP_PICTURES.rails));
+    expect(chip('2').innerHTML).toBe(tpl(S.LAYER_CHIP_PICTURES.ties));
+    expect(chip('1').querySelector('svg [style*="var(--kind-rails)"]')).toBeTruthy();
+    expect(chip('2').querySelector('svg [style*="var(--kind-ties)"]')).toBeTruthy();
+    expect(chip('1').style.getPropertyValue('--kind-rails')).toBe('#00aa00'); // the pattern's own
+    expect(chip('1').style.getPropertyValue('--kind-ties')).toBe('#f9c80e'); // the default the Colors swatch shows
+    expect(Object.keys(S.LAYER_CHIP_PICTURES)).toEqual(['nodes', 'ties', 'rails']);
+    // a Vector inner layer, a Pixel paint layer: their glyph, no picture
+    for (const n of [subRow('layer:0', '6'), subRow('height:h1', 'a')]) {
+      expect(n.querySelector('.ed-stack-sub-icon svg')).toBeNull();
+      expect(n.querySelector('.ed-stack-sub-icon').childNodes.length).toBeGreaterThan(0); // its glyph (text or its Noto picture)
+      expect(n.querySelector('.ed-stack-chip-pic')).toBeNull();
+    }
+  });
+});
