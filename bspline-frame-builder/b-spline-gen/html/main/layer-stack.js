@@ -33,7 +33,7 @@ import {
   isLatticeLayer, latticeOwnerLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
   syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, stampIconSVG, paletteIconSVG,
-  innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer,
+  innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer, BRICK_KIND_LAYERS,
 } from '../editor/layers.js';
 import { MULTISELECT_HOLD_MS } from '../editor/editor-multiselect-gesture.js';
 import { inputProfileFor } from '../editor/editor-input.js';
@@ -53,6 +53,8 @@ import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { uiIconSvg } from '../core/icons.js';
 import { featureIconSvg } from './feature-icons.js';
+import { libIcons } from '../core/lib-icons.js';
+import { drawingThumbnail, pixelThumbnail } from './layer-thumbnails.js';
 import { PATTERN_DEFAULTS } from '../editor/editor-lattice-pattern.js';
 import { layerListStyle, setLayerListStyle, LAYER_LIST_STYLES, LAYER_LIST_STYLE_EVENT } from '../core/layer-list-style.js';
 import {
@@ -183,21 +185,47 @@ const latticeKindOf = (owner, id) => {
   const ids = owner && owner.pattern && owner.pattern.layers;
   return ids ? Object.keys(ids).find((k) => String(ids[k]) === String(id)) || null : null;
 };
-/** THE LAYER ROW CHIPS (owner 2026-12-23, listmock2 "Proposed"): per layer kind, the small picture its row's chip shows
- *  instead of the glyph -- drawn in the kinds' own colours, `var(--kind-<kind>)`, the custom properties the Lattice
- *  panel's colour swatches already use (editor/lattice-side-column.js _applyKindColor); the chip sets them from its
- *  lattice's own pattern colours, read as the swatches read them (properties-lattice.js: PATTERN_DEFAULTS.colors under
- *  pattern.colors). A kind not listed keeps its glyph (real pictures come with the Previews style). */
-export const LAYER_CHIP_PICTURES = Object.freeze({
-  nodes: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="fill: var(--kind-nodes)"><circle cx="6.5" cy="14" r="2.6"/><circle cx="12" cy="9" r="2.6"/><circle cx="17.5" cy="14" r="2.6"/></g></svg>',
-  ties: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="7" x2="12" y2="17" style="stroke: var(--kind-ties); stroke-width: 3.2; stroke-linecap: round"/>'
-    + '<g style="fill: var(--kind-nodes)"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="19" r="2.3"/></g></svg>',
-  rails: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="stroke: var(--kind-rails); stroke-width: 3.2; stroke-linecap: round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></g></svg>',
+/** THE LAYER ROW PICTURES (owner 2026-12-23, listmock2 "Proposed"; 2026-12-24: "these should be either thumbnails or
+ *  nothing", "or in the text list its nothing", "for lattice and brick can we also use thumbnails?"): per layer KIND (a
+ *  FEATURE_TYPES subRows row's `chip`), ONE rule per list style (core/layer-list-style.js):
+ *    compact    the chip left of the layer's name (both lists: the sidebar is a text list too): a library icon from Fred's
+ *               library (core/lib-icons.js), `lib(row)` its name, `style(row)` its colours; null = NOTHING (the column keeps
+ *               its width, empty, so the names line up)
+ *    previews   'thumbnail': the editor list's 40 px preview slot shows the layer's OWN content (main/layer-thumbnails.js),
+ *               nothing when it has none
+ *  The Lattice kinds draw in their lattice's own colours, `var(--kind-<kind>)` (the custom properties the Lattice panel's
+ *  swatches use, editor/lattice-side-column.js _applyKindColor), set on the chip from its pattern (latticeChipColours);
+ *  a brick element layer's icon takes its kind's row mark (layers.js BRICK_KIND_LAYERS tint). */
+const LATTICE_KINDS = Object.freeze(['nodes', 'ties', 'rails']);
+const BRICK_CHIP_ICONS = Object.freeze({ wall: 'brick-wall-fill', frame: 'brick-frame', brush: 'brick-brush' });
+const brickKindOf = (row) => (row.layer && BRICK_CHIP_ICONS[row.layer.brickKind] ? row.layer.brickKind : 'wall'); // a pre-slice-3 Bricks layer: the wall
+const latticeChip = (kind) => Object.freeze({ compact: Object.freeze({ lib: () => `lattice-${kind}`, style: (row) => row.chipStyle || '' }), previews: 'thumbnail' });
+export const LAYER_CHIPS = Object.freeze({
+  vector: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Vector's layer
+  contour: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Shape Lattice's Contour layer (its drawn outline)
+  nodes: latticeChip('nodes'),
+  ties: latticeChip('ties'),
+  rails: latticeChip('rails'),
+  brick: Object.freeze({ compact: Object.freeze({ lib: (row) => BRICK_CHIP_ICONS[brickKindOf(row)], style: (row) => `color: ${BRICK_KIND_LAYERS[brickKindOf(row)].tint}` }), previews: 'thumbnail' }),
+  paint: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Pixel paint layer
+  image: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Pixel image layer
+});
+/** How each kind's thumbnail is made (main/layer-thumbnails.js): a drawing layer from the editor's canvas (lines one screen
+ *  width but bricks at their own scale: a wall of thin outlines would be a smudge), a Pixel layer from its raster. */
+const THUMBNAIL_OF = Object.freeze({
+  vector: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
+  contour: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
+  nodes: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
+  ties: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
+  rails: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
+  brick: (row) => drawingThumbnail(editor(), row.id, { minStroke: false }),
+  paint: (row) => pixelThumbnail(row.layer, () => refreshEditorStack()),
+  image: (row) => pixelThumbnail(row.layer, () => refreshEditorStack()),
 });
 /** The kind colours a lattice's chips draw with: its pattern's own, else the defaults (the Colors swatches' values). */
 const latticeChipColours = (owner) => {
   const c = { ...PATTERN_DEFAULTS.colors, ...(owner && owner.pattern && owner.pattern.colors) };
-  return Object.keys(LAYER_CHIP_PICTURES).map((k) => `--kind-${k}: ${c[k]}`).join('; ');
+  return LATTICE_KINDS.map((k) => `--kind-${k}: ${c[k]}`).join('; ');
 };
 
 /**
@@ -239,7 +267,7 @@ export const FEATURE_TYPES = Object.freeze({
     // a part row = its layer becomes the active one (bricks land on the ACTIVE layer, item 22 slice 3)
     pick: (_item, sub) => { const ed = editor(); if (ed && sub != null) { setActiveLayer(ed, sub); flashLayerGeometry(ed, sub); } },
     activeSub: (item) => { const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && item.ref.some((l) => String(l.id) === String(id)) ? String(id) : null; },
-    subRows: (item) => item.ref.map((l) => ({ id: l.id, name: l.name || 'Bricks', icon: '▪' })).reverse(),
+    subRows: (item) => item.ref.map((l) => ({ id: l.id, name: l.name || 'Bricks', icon: '▪', chip: 'brick', layer: l })).reverse(),
     // a new board's bricks start on the Wall's own layer (layers.js BRICK_KIND_LAYERS); they are laid in the Brick tab
     add() {
       const ed = editor();
@@ -266,7 +294,7 @@ export const FEATURE_TYPES = Object.freeze({
     pick: (item, sub) => { const ed = editor(); const id = sub != null ? sub : innerOf(item).id; if (ed) { setActiveLayer(ed, id); flashLayerGeometry(ed, id); } },
     activeSub: (item) => { const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && recordsOf(item).some((l) => String(l.id) === String(id)) ? String(id) : null; },
     // its inner layers, top first (as Pixel's paint layers: one row even for a one-layer Vector)
-    subRows: (item) => recordsOf(item).map((l) => ({ id: l.id, name: innerLayerName(l), icon: '✒' })).reverse(),
+    subRows: (item) => recordsOf(item).map((l) => ({ id: l.id, name: innerLayerName(l), icon: '✒', chip: 'vector', layer: l })).reverse(),
     async add() {
       const ed = editor();
       if (!ed) return null;
@@ -301,7 +329,8 @@ export const FEATURE_TYPES = Object.freeze({
     activeSub: (item) => { if (!item.group) return null; const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && recordsOf(item).some((l) => String(l.id) === String(id)) ? String(id) : null; },
     // the group's kind layers, top first (none for a sidebar row: it IS one kind layer)
     subRows: (item) => (item.group ? recordsOf(item).map((l) => { const kind = latticeKindOf(item.ref, l.id);
-      return { id: l.id, name: l.name || 'Layer', icon: LATTICE_KIND_ICONS[kind] || '✒', kind, chipStyle: latticeChipColours(item.ref) }; }).reverse() : []),
+      return { id: l.id, name: l.name || 'Layer', icon: LATTICE_KIND_ICONS[kind] || '✒', kind, chip: LAYER_CHIPS[kind] ? kind : 'vector', layer: l,
+        chipStyle: latticeChipColours(item.ref) }; }).reverse() : []),
     // a new layer holding a fresh Lattice pattern (the Lattice panel's own lazy create, editor-lattice-pattern.js freshPattern),
     // then the editor on the Lattice tab: a lattice is made by its Generate there (the Rails / Ties / Nodes layers); until it
     // runs once the layer is a plain drawing layer (layers.js isLatticeLayer: pattern.id, the panels' own signal)
@@ -333,7 +362,7 @@ export const FEATURE_TYPES = Object.freeze({
     async pick(item, sub) { const hp = await lazy.heightPanel(); hp.pickHeightPatch(item.ref.id); if (sub != null) hp.selectPatchLayer(sub); },
     activeSub: (item) => { const hp = _edMods.height; if (!hp) return undefined; const rec = hp.activeHeightLayer(), l = rec && rec.id === item.ref.id ? hp.activePatchLayer() : null; return l ? String(l.id) : null; },
     // its paint / image layers (core/height/compose.js patchLayers, bottom first): top first, as the Height panel lists them
-    subRows: (item) => patchLayers(item.ref).map((l) => ({ id: l.id, name: l.name || 'Layer', icon: l.kind === 'image' ? '🖼' : '🖌' })).reverse(),
+    subRows: (item) => patchLayers(item.ref).map((l) => ({ id: l.id, name: l.name || 'Layer', icon: l.kind === 'image' ? '🖼' : '🖌', chip: l.kind === 'image' ? 'image' : 'paint', layer: l })).reverse(),
     async add() { const rec = await (await lazy.heightPanel()).newHeightPatch(); return rec ? `height:${rec.id}` : null; },
   }),
   stl: Object.freeze({
@@ -598,12 +627,13 @@ function caretGlyph(btn, open) {
   return btn;
 }
 
-/** A layer row's chip: its kind's picture (LAYER_CHIP_PICTURES) when it has one, else its glyph. */
+/** A layer row's chip: its kind's Compact rule (LAYER_CHIPS) -- a library icon, or nothing (an empty chip column). */
 function subChip(s) {
-  const pic = s.kind && LAYER_CHIP_PICTURES[s.kind];
-  if (!pic) return el('span', { class: 'ed-stack-sub-icon', 'aria-hidden': 'true', text: s.icon });
-  const chip = el('span', { class: 'ed-stack-sub-icon ed-stack-chip-pic', 'aria-hidden': 'true', 'data-chip-kind': s.kind, style: s.chipStyle || '' });
-  chip.innerHTML = pic;
+  const rule = s.chip && LAYER_CHIPS[s.chip] ? LAYER_CHIPS[s.chip].compact : null;
+  const svg = rule ? libIcons().svg(rule.lib(s), { size: '1em', className: 'layer-chip-icon' }) : '';
+  const chip = el('span', { class: `ed-stack-sub-icon ${svg ? 'ed-stack-chip-pic' : 'ed-stack-chip-empty'}`, 'aria-hidden': 'true', 'data-chip-kind': s.chip || '',
+    style: svg && rule.style ? rule.style(s) : '' });
+  if (svg) chip.innerHTML = svg;
   return chip;
 }
 /** A row's feature type: its FEATURE_TYPES key, or a fixed row's key (the Wood frame: 'frame'). */
@@ -702,7 +732,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
       const on = sel.key === item.key && sel.sub != null && String(sel.sub) === String(s.id);
       list.appendChild(el('div', { class: `ed-stack-sub${on ? ' is-selected' : ''}`, 'data-ed-sub-row': s.id }, [
         el('button', { type: 'button', class: 'ed-stack-sub-pick', id: V.rowId(item.key, s.id), 'data-ed-select': item.key, 'data-ed-sub': s.id, 'aria-pressed': String(on), title: s.name },
-          [V.thumbs ? thumbSlot(item, s.id) : null, subChip(s), el('span', { class: 'ed-stack-sub-name', text: s.name })]),
+          [V.thumbs ? thumbSlot(item, s.id, s) : null, subChip(s), el('span', { class: 'ed-stack-sub-name', text: s.name })]),
         ...(V.controls ? rowControls(V, item, s.id, s.name) : []),
       ]));
     }
@@ -1344,14 +1374,19 @@ export const EDITOR_TREE = Object.freeze({
 });
 // (THE FEATURE ROW ICONS, once TREE_FEATURE_ICONS here, are main/feature-icons.js FEATURE_ICONS: the owner's picked set from
 // his icon library, 2026-12-23, read by both lists' rows, the '+ Add feature' tiles and the feature panels' titles)
-/** A row's PREVIEW for the 'previews' list style (core/layer-list-style.js): the hook the row thumbnails fill (the next step;
- *  owner 2026-12-23). null = the slot shows its checkerboard. `item` the tree row's item, `sub` its layer id (null: the
- *  feature row). It may return an element (a canvas, an img) the slot then holds. */
-export const rowThumbnail = (item, sub = null) => null; // eslint-disable-line no-unused-vars
+/** A row's PREVIEW for the 'previews' list style (core/layer-list-style.js): a LAYER row (`row`: its subRows entry) whose
+ *  kind's Previews rule is 'thumbnail' (LAYER_CHIPS) shows its own content (THUMBNAIL_OF), null when it has none (its
+ *  slot then stays empty: "thumbnails or nothing"). A feature row (`sub` null): null (its slot's checkerboard). Made only
+ *  while the list shows the Previews style (the Compact one never pays for them). Returns an element (an svg, a canvas). */
+export function rowThumbnail(item, sub = null, row = null) {
+  if (sub == null || !row || layerListStyle() !== 'previews') return null;
+  const rule = row.chip && LAYER_CHIPS[row.chip];
+  return rule && rule.previews === 'thumbnail' && THUMBNAIL_OF[row.chip] ? THUMBNAIL_OF[row.chip](row) : null;
+}
 /** The preview slot of a row (the editor's tree): shown by the 'previews' style only (styles/editor.css). */
-function thumbSlot(item, sub = null) {
-  const t = rowThumbnail(item, sub);
-  return el('span', { class: 'ed-stack-thumb', 'aria-hidden': 'true' }, t ? [t] : []);
+function thumbSlot(item, sub = null, row = null) {
+  const t = rowThumbnail(item, sub, row);
+  return el('span', { class: `ed-stack-thumb${sub != null ? ' ed-stack-thumb-layer' : ''}`, 'aria-hidden': 'true' }, t ? [t] : []);
 }
 /**
  * The panels FOLLOW THE TREE SELECTION (owner 2026-12-23): a feature row selected shows that feature's panels, a layer row
