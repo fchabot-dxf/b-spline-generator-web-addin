@@ -1,0 +1,60 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/feature-previews
+
+ ❯ tests/layer-chips.test.js (21 tests | 1 failed | 20 skipped) 135ms
+     ↓ covers every layer kind the lists show (each FEATURE_TYPES subRows chip, every Lattice kind, every brick element, every Pixel layer kind)
+     ↓ the rows carry their kind: every subRows row of the real roster names a declared chip
+     ↓ a Wall layer's chip is the brick-wall-fill icon in the Wall's row mark; the Vector and Pixel rows show nothing; no thumbnail is made
+     ↓ the sidebar (a text list) reads the same Compact rule
+     ↓ a Vector layer: its OWN shapes in its own colours, fitted (Layer 1 its squiggle, Layer 2 its blue square), never another layer's
+     ↓ an empty layer shows nothing: an empty slot, no checkerboard (CSS), and the chip column is not shown in Previews
+     ↓ a Lattice kind layer and a brick element layer: their own geometry (rails / ties lines in their colours, the wall's bricks at their scale)
+     ↓ a Pixel paint layer: its painted area (from its raster: painted pixels show, untouched ones are clear); an image layer its grey picture
+     ↓ pixelThumbPixels: a cell keeps the strongest pixel it covers (a one-pixel stroke still shows); nothing painted -> null
+     ↓ cheap: an unchanged layer's thumbnail is reused by the next refresh; a change to that layer (only) makes a new one
+     ↓ declared per feature type: Vector, Lattice, Bricks and Pixel stack their layers; a Mesh (no layers) declares none
+     ↓ a Vector: one picture holding each visible layer's shapes, bottom layer first, fitted over all of them
+     ↓ a Lattice and the Bricks: their layers' geometry in one picture (rails + ties; the wall's bricks at their own scale)
+     × a one-layer feature (the Bricks: the Wall alone) copies its layer's picture: the wall is measured once, not twice 133ms
+     ↓ a Pixel: its layers' pictures stacked bottom first (the opaque Photo on top covers the paint)
+     ↓ a layer hidden by its eye is left out of its feature's picture (its own row still shows it)
+     ↓ nothing to draw shows nothing (no checkerboard): an empty Vector, a feature whose every layer is hidden, a hidden Pixel
+     ↓ Mesh and the Wood frame (no layers) keep their slot as before: no picture, not a feature-picture slot
+     ↓ Compact makes no feature picture
+     ↓ cheap: an unchanged feature's picture is reused by the next refresh; a change to one of its layers makes a new one
+     ↓ display only: building the pictures writes nothing to the board
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/layer-chips.test.js > Previews: a feature row shows all its layers stacked > a one-layer feature (the 
+Bricks: the Wall alone) copies its layer's picture: the wall is measured once, not twice
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/layer-chips.test.js:291:28
+    289|       expect(wall).not.toBe(layer);
+    290|       expect(wall.isEqualNode(layer)).toBe(true);
+    291|       expect(wallMeasures).toBe(1);
+       |                            ^
+    292|     } finally { window.SVGElement.prototype.getBBox = window.SVGGraphi…
+    293|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 skipped (21)
+   Start at  18:00:35
+   Duration  1.73s (transform 968ms, setup 45ms, import 1.15s, tests 135ms, environment 272ms)
+

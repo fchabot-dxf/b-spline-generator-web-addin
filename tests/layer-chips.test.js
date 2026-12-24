@@ -276,6 +276,21 @@ describe('Previews: a feature row shows all its layers stacked', () => {
     expect(wall).not.toBe(thumb('bricks', '3').firstElementChild); // a one-layer feature: its own copy, the layer row keeps its own
     expect(thumb('bricks', '3').querySelector('svg.layer-thumb')).toBeTruthy();
   });
+  it('a one-layer feature (the Bricks: the Wall alone) copies its layer\'s picture: the wall is measured once, not twice', async () => {
+    const own = window.SVGElement.prototype.getBBox;
+    let wallMeasures = 0;
+    window.SVGElement.prototype.getBBox = window.SVGGraphicsElement.prototype.getBBox = function getBBox() {
+      if (this.querySelector && this.querySelector('[data-layer="3"]')) wallMeasures++;
+      return own.call(this);
+    };
+    try {
+      await mount('previews');
+      const wall = fthumb('bricks').querySelector('svg.layer-thumb'), layer = thumb('bricks', '3').querySelector('svg.layer-thumb');
+      expect(wall).not.toBe(layer);
+      expect(wall.isEqualNode(layer)).toBe(true);
+      expect(wallMeasures).toBe(1);
+    } finally { window.SVGElement.prototype.getBBox = window.SVGGraphicsElement.prototype.getBBox = own; }
+  });
   it('a Pixel: its layers\' pictures stacked bottom first (the opaque Photo on top covers the paint)', async () => {
     await mount('previews');
     const c = fthumb('height:h1').querySelector('canvas.layer-thumb');
