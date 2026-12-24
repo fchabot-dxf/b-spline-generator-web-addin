@@ -1,0 +1,342 @@
+{
+ "label": "main-4fedda44-urlbar-resume",
+ "root": "D:\\APPS\\b-spline-generator-web-addin-wt\\phone-2d-preview",
+ "scenario": "resume",
+ "noise": null,
+ "capS": 90,
+ "screenStdMin": 25,
+ "screenMeanMax": 200,
+ "configs": {
+  "phone4urlbar": {
+   "cpu": 4,
+   "size": "390x788",
+   "scenario": "resume",
+   "polls": [
+    {
+     "tS": 0.07,
+     "wallS": 0.01,
+     "modal": false,
+     "hrefLen": 2118,
+     "tvA": 0,
+     "card": true,
+     "spread": null
+    },
+    {
+     "tS": 0.69,
+     "wallS": 0.64,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": true,
+     "spread": {
+      "n": 576,
+      "mean": 117.4,
+      "std": 64.3
+     }
+    },
+    {
+     "tS": 1.28,
+     "wallS": 1.21,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 2.29,
+     "wallS": 2.23,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 2.79,
+     "wallS": 2.72,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 3.3,
+     "wallS": 3.24,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 4.42,
+     "wallS": 4.36,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 4.92,
+     "wallS": 4.85,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 5.43,
+     "wallS": 5.37,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 5.94,
+     "wallS": 5.88,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 6.44,
+     "wallS": 6.38,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 7.46,
+     "wallS": 7.39,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 7.96,
+     "wallS": 7.89,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 8.47,
+     "wallS": 8.41,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 8.98,
+     "wallS": 8.92,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 9.48,
+     "wallS": 9.42,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 9.98,
+     "wallS": 9.92,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 10.48,
+     "wallS": 10.42,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 10.98,
+     "wallS": 10.92,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 11.48,
+     "wallS": 11.42,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 11.98,
+     "wallS": 11.92,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 12.5,
+     "wallS": 12.44,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    }
+   ],
+   "shots": {
+    "1s": ".evidence/phone-2d-preview/main-4fedda44-urlbar-resume/phone4urlbar-1s.png",
+    "3s": ".evidence/phone-2d-preview/main-4fedda44-urlbar-resume/phone4urlbar-3s.png",
+    "6s": ".evidence/phone-2d-preview/main-4fedda44-urlbar-resume/phone4urlbar-6s.png",
+    "12s": ".evidence/phone-2d-preview/main-4fedda44-urlbar-resume/phone4urlbar-12s.png"
+   },
+   "bootS": 6.7,
+   "bootRestoreCompleteAtTap": true,
+   "hiddenState": "hidden",
+   "resumedState": "visible",
+   "sysAtTap": {
+    "cpus": 24,
+    "freeGB": 11.1
+   },
+   "preTap": {
+    "now": 17648.59999999404,
+    "modal": false,
+    "hrefLen": 2118,
+    "tv": [
+     300,
+     150
+    ],
+    "tvA": 0,
+    "board": null,
+    "card": false
+   },
+   "first": {
+    "modal": 0.69,
+    "bgImage": 0.69,
+    "topView": 0.69,
+    "screen": 0.69
+   },
+   "firstScreenS": 0.69,
+   "longTasksAfterTap": [
+    [
+     0.09,
+     583
+    ]
+   ],
+   "final": ".evidence/phone-2d-preview/main-4fedda44-urlbar-resume/phone4urlbar-final.png"
+  }
+ },
+ "pageErrors": [],
+ "console": []
+}

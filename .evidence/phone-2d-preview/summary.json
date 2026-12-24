@@ -1,0 +1,327 @@
+{
+ "note": "Time from the [2D] tap (page clock: the tap's first touchstart/mousedown) to: modal = editor showing; bgImage = the editor background layer holds the top-view PNG; topView = #svgEditorTopView painted; screen = a screenshot of the board area shows the terrain (luminance std > 25 and mean < 200 over 24x24 samples). back3d rows time the header [3D] tap instead (3D canvas spread, no screen mark). main-4fedda44-phone4.json ran with an earlier sampler (wrong screenshot scale, std > 6): its modal/bgImage/topView marks are valid, its screen mark is not comparable. System: a merge gate (bspline main lane) ran on the same 100%-loaded CPU during every run; probes ran in the shared lock side lane.",
+ "rows": [
+  {
+   "run": "anat-f8c1267c-phone4-gaunt",
+   "config": "phone4",
+   "scenario": "fresh",
+   "noise": "anat-gaunt",
+   "cpu": 4,
+   "bootS": 6.6,
+   "first": {
+    "modal": 1.25,
+    "bgImage": 1.25,
+    "topView": 1.25,
+    "screen": 1.25
+   },
+   "longTasksAfterTap": [
+    [
+     0.09,
+     1119
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "base-c17be043-fresh",
+   "config": "phone4",
+   "scenario": "fresh",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 6.5,
+   "first": {
+    "modal": 0.98,
+    "bgImage": 0.98,
+    "topView": 0.98,
+    "screen": 0.98
+   },
+   "longTasksAfterTap": [
+    [
+     0.09,
+     872
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "base-c17be043-fresh",
+   "config": "phone6",
+   "scenario": "fresh",
+   "noise": null,
+   "cpu": 6,
+   "bootS": 7.8,
+   "first": {
+    "modal": 2.27,
+    "bgImage": 2.27,
+    "topView": 2.27,
+    "screen": 2.27
+   },
+   "longTasksAfterTap": [
+    [
+     0.1,
+     1118
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "base-c17be043-fresh",
+   "config": "desktop",
+   "scenario": "fresh",
+   "noise": null,
+   "cpu": 1,
+   "bootS": 4.3,
+   "first": {
+    "modal": 0.42,
+    "bgImage": 0.42,
+    "topView": 0.42,
+    "screen": 0.42
+   },
+   "longTasksAfterTap": [
+    [
+     0.03,
+     132
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "base-c17be043-phone4-back3d",
+   "config": "phone4",
+   "scenario": "back3d",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 6.5,
+   "first": {
+    "bgImage": 0.09,
+    "topView": 0.09
+   },
+   "longTasksAfterTap": [],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4-back3d",
+   "config": "phone4",
+   "scenario": "back3d",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 6.3,
+   "first": {
+    "bgImage": 0.07,
+    "topView": 0.07
+   },
+   "longTasksAfterTap": [],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4-chest",
+   "config": "phone4",
+   "scenario": "fresh",
+   "noise": "chest",
+   "cpu": 4,
+   "bootS": 7,
+   "first": {
+    "modal": 2.14,
+    "bgImage": 2.14,
+    "topView": 2.14,
+    "screen": 2.14
+   },
+   "longTasksAfterTap": [
+    [
+     0.09,
+     2033
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4-early",
+   "config": "phone4",
+   "scenario": "early",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 3.7,
+   "first": {
+    "modal": 0.69,
+    "bgImage": 0.69,
+    "topView": 0.69,
+    "screen": 0.69
+   },
+   "longTasksAfterTap": [
+    [
+     0.09,
+     580
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4-gpucrash",
+   "config": "phone4",
+   "scenario": "gpucrash",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 6.4,
+   "first": {
+    "modal": 0.69,
+    "bgImage": 0.69,
+    "topView": 0.69,
+    "screen": 0.69
+   },
+   "longTasksAfterTap": [
+    [
+     0.1,
+     552
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4-param",
+   "config": "phone4",
+   "scenario": "param",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 7,
+   "first": {
+    "modal": 0.94,
+    "bgImage": 0.94,
+    "topView": 0.94,
+    "screen": 0.94
+   },
+   "longTasksAfterTap": [
+    [
+     0.15,
+     755
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4-returning",
+   "config": "phone4",
+   "scenario": "returning",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 3.4,
+   "first": {
+    "modal": 0.72,
+    "bgImage": 0.72,
+    "topView": 0.72,
+    "screen": 0.72
+   },
+   "longTasksAfterTap": [
+    [
+     0.09,
+     602
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4-roundtrip",
+   "config": "phone4",
+   "scenario": "roundtrip",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 7.1,
+   "first": {
+    "bgImage": 0.07,
+    "topView": 0.07,
+    "modal": 0.49,
+    "screen": 0.49
+   },
+   "longTasksAfterTap": [
+    [
+     0.09,
+     217
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone4",
+   "config": "phone4",
+   "scenario": "fresh",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 6.8,
+   "first": {
+    "modal": 0.65,
+    "bgImage": 0.65,
+    "topView": 0.65,
+    "screen": 0.65
+   },
+   "longTasksAfterTap": [
+    [
+     0.1,
+     520
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone6-desktop",
+   "config": "phone6",
+   "scenario": "fresh",
+   "noise": null,
+   "cpu": 6,
+   "bootS": 8.3,
+   "first": {
+    "modal": 1.46,
+    "bgImage": 1.46,
+    "topView": 1.46,
+    "screen": 1.46
+   },
+   "longTasksAfterTap": [
+    [
+     0.08,
+     908
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-phone6-desktop",
+   "config": "desktop",
+   "scenario": "fresh",
+   "noise": null,
+   "cpu": 1,
+   "bootS": 4.4,
+   "first": {
+    "modal": 0.42,
+    "bgImage": 0.42,
+    "topView": 0.42,
+    "screen": 0.42
+   },
+   "longTasksAfterTap": [
+    [
+     0.03,
+     130
+    ]
+   ],
+   "errors": 0
+  },
+  {
+   "run": "main-4fedda44-urlbar-resume",
+   "config": "phone4urlbar",
+   "scenario": "resume",
+   "noise": null,
+   "cpu": 4,
+   "bootS": 6.7,
+   "first": {
+    "modal": 0.69,
+    "bgImage": 0.69,
+    "topView": 0.69,
+    "screen": 0.69
+   },
+   "longTasksAfterTap": [
+    [
+     0.09,
+     583
+    ]
+   ],
+   "errors": 0
+  }
+ ]
+}

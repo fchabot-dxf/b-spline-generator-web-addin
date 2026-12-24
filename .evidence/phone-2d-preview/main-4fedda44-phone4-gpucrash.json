@@ -1,0 +1,342 @@
+{
+ "label": "main-4fedda44-phone4-gpucrash",
+ "root": "D:\\APPS\\b-spline-generator-web-addin-wt\\phone-2d-preview",
+ "scenario": "gpucrash",
+ "noise": null,
+ "capS": 150,
+ "screenStdMin": 25,
+ "screenMeanMax": 200,
+ "configs": {
+  "phone4": {
+   "cpu": 4,
+   "size": "390x844",
+   "scenario": "gpucrash",
+   "polls": [
+    {
+     "tS": 0.08,
+     "wallS": 0.01,
+     "modal": false,
+     "hrefLen": 2118,
+     "tvA": 0,
+     "card": true,
+     "spread": null
+    },
+    {
+     "tS": 0.69,
+     "wallS": 0.63,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": true,
+     "spread": {
+      "n": 576,
+      "mean": 117.4,
+      "std": 64.2
+     }
+    },
+    {
+     "tS": 1.28,
+     "wallS": 1.2,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 2.39,
+     "wallS": 2.31,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 2.89,
+     "wallS": 2.81,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 3.42,
+     "wallS": 3.34,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 4.34,
+     "wallS": 4.26,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 4.83,
+     "wallS": 4.75,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 5.35,
+     "wallS": 5.27,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 5.85,
+     "wallS": 5.77,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 6.36,
+     "wallS": 6.29,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 7.31,
+     "wallS": 7.23,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 7.81,
+     "wallS": 7.74,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 8.31,
+     "wallS": 8.23,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 8.83,
+     "wallS": 8.75,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 9.36,
+     "wallS": 9.29,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 9.87,
+     "wallS": 9.79,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 10.37,
+     "wallS": 10.29,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 10.87,
+     "wallS": 10.79,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 11.38,
+     "wallS": 11.31,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 11.9,
+     "wallS": 11.83,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    },
+    {
+     "tS": 12.4,
+     "wallS": 12.32,
+     "modal": true,
+     "hrefLen": 554634,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 110.4,
+      "std": 57.4
+     }
+    }
+   ],
+   "shots": {
+    "1s": ".evidence/phone-2d-preview/main-4fedda44-phone4-gpucrash/phone4-1s.png",
+    "3s": ".evidence/phone-2d-preview/main-4fedda44-phone4-gpucrash/phone4-3s.png",
+    "6s": ".evidence/phone-2d-preview/main-4fedda44-phone4-gpucrash/phone4-6s.png",
+    "12s": ".evidence/phone-2d-preview/main-4fedda44-phone4-gpucrash/phone4-12s.png"
+   },
+   "bootS": 6.4,
+   "bootRestoreCompleteAtTap": true,
+   "ctxEvBeforeTap": [],
+   "sysAtTap": {
+    "cpus": 24,
+    "freeGB": 12
+   },
+   "preTap": {
+    "now": 12003.59999999404,
+    "modal": false,
+    "hrefLen": 2118,
+    "tv": [
+     300,
+     150
+    ],
+    "tvA": 0,
+    "board": null,
+    "card": false
+   },
+   "first": {
+    "modal": 0.69,
+    "bgImage": 0.69,
+    "topView": 0.69,
+    "screen": 0.69
+   },
+   "firstScreenS": 0.69,
+   "longTasksAfterTap": [
+    [
+     0.1,
+     552
+    ]
+   ],
+   "final": ".evidence/phone-2d-preview/main-4fedda44-phone4-gpucrash/phone4-final.png",
+   "ctxEv": []
+  }
+ },
+ "pageErrors": [],
+ "console": []
+}

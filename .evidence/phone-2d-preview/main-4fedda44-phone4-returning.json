@@ -1,0 +1,327 @@
+{
+ "label": "main-4fedda44-phone4-returning",
+ "root": "D:\\APPS\\b-spline-generator-web-addin-wt\\phone-2d-preview",
+ "scenario": "returning",
+ "capS": 60,
+ "screenStdMin": 25,
+ "screenMeanMax": 200,
+ "configs": {
+  "phone4": {
+   "cpu": 4,
+   "size": "390x844",
+   "scenario": "returning",
+   "polls": [
+    {
+     "tS": 0.07,
+     "wallS": 0.01,
+     "modal": false,
+     "hrefLen": 2118,
+     "tvA": 0,
+     "card": true,
+     "spread": null
+    },
+    {
+     "tS": 0.72,
+     "wallS": 0.67,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": true,
+     "spread": {
+      "n": 576,
+      "mean": 119.8,
+      "std": 62.6
+     }
+    },
+    {
+     "tS": 1.32,
+     "wallS": 1.26,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 2.41,
+     "wallS": 2.35,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 2.92,
+     "wallS": 2.86,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 3.43,
+     "wallS": 3.37,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 4.41,
+     "wallS": 4.35,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 4.93,
+     "wallS": 4.87,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 5.46,
+     "wallS": 5.4,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 5.98,
+     "wallS": 5.92,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 6.51,
+     "wallS": 6.45,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 7.57,
+     "wallS": 7.51,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 8.1,
+     "wallS": 8.04,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 8.63,
+     "wallS": 8.57,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 9.14,
+     "wallS": 9.09,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 9.65,
+     "wallS": 9.59,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 10.15,
+     "wallS": 10.09,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 10.66,
+     "wallS": 10.6,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 11.18,
+     "wallS": 11.13,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 11.7,
+     "wallS": 11.64,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    },
+    {
+     "tS": 12.21,
+     "wallS": 12.15,
+     "modal": true,
+     "hrefLen": 554458,
+     "tvA": 255,
+     "card": false,
+     "spread": {
+      "n": 576,
+      "mean": 114.7,
+      "std": 54.9
+     }
+    }
+   ],
+   "shots": {
+    "1s": ".evidence/phone-2d-preview/main-4fedda44-phone4-returning/phone4-1s.png",
+    "3s": ".evidence/phone-2d-preview/main-4fedda44-phone4-returning/phone4-3s.png",
+    "6s": ".evidence/phone-2d-preview/main-4fedda44-phone4-returning/phone4-6s.png",
+    "12s": ".evidence/phone-2d-preview/main-4fedda44-phone4-returning/phone4-12s.png"
+   },
+   "storedBeforeReload": 106587,
+   "bootS": 3.4,
+   "bootRestoreCompleteAtTap": true,
+   "sysAtTap": {
+    "cpus": 24,
+    "freeGB": 12.3
+   },
+   "preTap": {
+    "now": 3403.0999999940395,
+    "modal": false,
+    "hrefLen": 2118,
+    "tv": [
+     300,
+     150
+    ],
+    "tvA": 0,
+    "board": null,
+    "card": false
+   },
+   "first": {
+    "modal": 0.72,
+    "bgImage": 0.72,
+    "topView": 0.72,
+    "screen": 0.72
+   },
+   "firstScreenS": 0.72,
+   "longTasksAfterTap": [
+    [
+     0.09,
+     602
+    ]
+   ],
+   "final": ".evidence/phone-2d-preview/main-4fedda44-phone4-returning/phone4-final.png"
+  }
+ },
+ "pageErrors": [],
+ "console": []
+}
