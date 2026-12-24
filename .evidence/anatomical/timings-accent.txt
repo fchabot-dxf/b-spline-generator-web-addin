@@ -1,0 +1,7 @@
+simplex (plain Smooth Hills)   median 43 ms  max 48 ms
+chest (today)                  median 247 ms  max 255 ms
+anat-accent anatomy 0          median 44 ms  max 50 ms
+anat-accent anatomy 0.3        median 72 ms  max 95 ms
+anat-accent anatomy 0.6        median 77 ms  max 94 ms
+anat-accent anatomy 1          median 77 ms  max 96 ms
+legacy fit: highest / carve depth = 0.852 at anatomy 0 seed 99 9x12 none
