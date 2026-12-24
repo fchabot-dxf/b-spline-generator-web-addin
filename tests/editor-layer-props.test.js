@@ -544,6 +544,34 @@ describe('the title line\'s + : the Add feature MENU (owner: "can the plus be a 
     for (const b of items) { expect(b.getAttribute('role')).toBe('menuitem'); expect(b.querySelector('.layer-add-icon')).toBeTruthy(); expect(b.querySelector('.layer-add-label').textContent).toBeTruthy(); }
     expect(items.some((b) => /frame/i.test(b.id))).toBe(false);
   });
+  it('its heading (owner 2026-12-24, "Feature" over the menu): the declared ADD_PICKERS heading, FIRST, a label -- not a button, not an item, skipped by the keys; the sidebar tiles have none', async () => {
+    mount();
+    await ready();
+    const ed = S.ADD_PICKERS.find((p) => p.grid === 'editorLayerStackAddGrid');
+    expect(ed.heading).toBe('Feature');
+    const head = grid().firstElementChild;
+    expect(head && head.textContent).toBe(ed.heading); // the text comes from the declaration, first in the menu
+    expect(head.tagName).not.toBe('BUTTON');
+    expect(head.getAttribute('role')).not.toBe('menuitem');
+    expect(head.classList.contains('icon-grid-menu-heading')).toBe(true);
+    expect([...grid().children].filter((c) => c.textContent === ed.heading)).toHaveLength(1); // once, never doubled
+    expect([...grid().children].slice(1).every((c) => c.classList.contains('layer-add-option'))).toBe(true);
+    // the keyboard lands on the first ITEM, not the heading
+    $('editorLayerStackAddBtn').focus();
+    $('editorLayerStackAddBtn').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(document.activeElement.id).toBe(`editorLayerStackAdd_${S.FEATURE_ADD_TYPES[0]}`);
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(document.activeElement.id).toBe(`editorLayerStackAdd_${S.FEATURE_ADD_TYPES[S.FEATURE_ADD_TYPES.length - 1]}`);
+    // the sidebar's tile picker declares none and shows none (its chip already says '＋ Add feature')
+    const side = S.ADD_PICKERS.find((p) => p.grid === 'layerStackAddGrid');
+    expect(side.heading).toBeUndefined();
+    if ($('layerStackAddGrid')) expect($('layerStackAddGrid').querySelector('.icon-grid-menu-heading')).toBeNull();
+    // the look: small, muted, a label (editor.css)
+    const rule = CSS.match(/\.icon-grid-menu > \.icon-grid-menu-heading \{([^}]*)\}/);
+    expect(rule && rule[1]).toMatch(/font-size: 10px/);
+    expect(rule && rule[1]).toMatch(/color: #666/);
+    expect(rule && rule[1]).toMatch(/cursor: default/);
+  });
   it('a mouse: hovering the + opens it after ~150 ms; leaving the + and the menu closes it shortly after; back over the menu keeps it', async () => {
     mount();
     await ready();

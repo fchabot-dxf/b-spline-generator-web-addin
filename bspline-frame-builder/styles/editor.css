@@ -2637,6 +2637,8 @@
 .icon-grid-menu .layer-add-icon { flex: 0 0 22px; font-size: 18px; text-align: center; }
 .icon-grid-menu .layer-add-icon img, .icon-grid-menu .layer-add-icon svg { width: 18px; height: 18px; }
 @media (pointer: coarse) { .icon-grid-menu > .layer-add-option { min-height: 44px; font-size: 15px; } }
+/* the menu's heading (ADD_PICKERS heading: "Feature"): a label, not an item -- the list title's look (.ed-stack-title) */
+.icon-grid-menu > .icon-grid-menu-heading { padding: 4px 14px 2px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #666; cursor: default; user-select: none; }
 /* a bar button greyed (it does not apply to the selection: Add layer on a feature without layers) */
 .ed-props-btn:disabled { opacity: 0.38; cursor: default; background: transparent; }
 /* the phone: the tree is the same frame on the panel's grey */

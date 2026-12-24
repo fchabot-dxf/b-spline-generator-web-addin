@@ -1,0 +1,14 @@
++ menu heading follow-up (2026-12-24)
+
+Fail-first (base = 920750c8's layer-stack.js + editor.css put back, the new test file kept):
+  npx vitest run tests/editor-layer-props.test.js -t "its heading"
+  x its heading (owner 2026-12-24, "Feature" over the menu) ... AssertionError: expected undefined to be 'Feature'
+  Tests 1 failed | 37 skipped
+After: the touched + related files (editor-layer-props, editor-layer-stack, feature-stack, layer-stack, feature-icons,
+  esp-panel-content, ui-icons): 153 tests pass when run in order; esp-panel-content alone 39/39 (in one parallel batch it lost 3
+  timing tests: the known load flake, same test as the gate's vitest-20261223-230002 log).
+Full suite (tools/heavy-run.ps1 15 npx vitest run): Test Files 658 passed (658), Tests 9055 passed (9055).
+
+The matrix row (layers, "Editor + menu on a phone 390x844"): on the base the declared heading is '' and the menu's first child
+is the Brick button, so the row reads FAIL by its own check (want !== '' && head === want); feature-menu-before.json records
+head: null for every case.

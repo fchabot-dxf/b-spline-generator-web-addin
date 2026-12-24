@@ -1,0 +1,1302 @@
+{
+ "out": {
+  "phone-390x844": {
+   "open": true,
+   "innerHeight": 844,
+   "stacking": [
+    [
+     "editorDrawerContent",
+     "static",
+     "10",
+     "1",
+     "hidden auto"
+    ],
+    [
+     "editorMobileDrawer",
+     "fixed",
+     "60",
+     "1",
+     "visible"
+    ],
+    [
+     "cad-modal-body",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "cad-modal-window overhauled",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "svgEditorModal",
+     "fixed",
+     "9999",
+     "1",
+     "visible"
+    ]
+   ],
+   "visualViewport": 844,
+   "button": {
+    "t": 459,
+    "b": 491,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 491,
+    "b": 661,
+    "l": 216,
+    "r": 386,
+    "h": 170
+   },
+   "styleTop": "491px",
+   "styleMaxH": "345px",
+   "scrollTop": 0,
+   "scrollH": 168,
+   "clientH": 168,
+   "heading": {
+    "text": "Feature",
+    "t": 496,
+    "b": 516,
+    "l": 217,
+    "r": 320,
+    "h": 20,
+    "fullyVisible": true
+   },
+   "rows": [
+    {
+     "id": "brick",
+     "t": 516,
+     "b": 544,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 519.8,
+      "b": 540.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 544,
+     "b": 572,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 547.8,
+      "b": 568.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 572,
+     "b": 600,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 575.8,
+      "b": 596.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 600,
+     "b": 628,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 603.8,
+      "b": 624.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 628,
+     "b": 656,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 631.8,
+      "b": 652.3
+     },
+     "fullyVisible": true
+    }
+   ],
+   "firstRowCss": {
+    "minHeight": "28px",
+    "height": "28px",
+    "maxHeight": "none",
+    "coarse": true,
+    "gridRows": "20px 28px 28px 28px 28px 28px",
+    "gridH": "170px",
+    "alignContent": "normal",
+    "alignItems": "normal",
+    "inline": null,
+    "rules": [
+     [
+      ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+      "",
+      "",
+      "24px",
+      "",
+      "base.css"
+     ],
+     [
+      ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .bric",
+      "(pointer: coarse)",
+      "var(--touch-target-min)",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "",
+      "32px",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "(pointer: coarse)",
+      "44px",
+      "",
+      "",
+      "editor.css"
+     ]
+    ]
+   },
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-390x844-raised": {
+   "open": true,
+   "innerHeight": 844,
+   "stacking": [
+    [
+     "editorDrawerContent",
+     "static",
+     "10",
+     "1",
+     "hidden auto"
+    ],
+    [
+     "editorMobileDrawer",
+     "fixed",
+     "60",
+     "1",
+     "visible"
+    ],
+    [
+     "cad-modal-body",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "cad-modal-window overhauled",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "svgEditorModal",
+     "fixed",
+     "9999",
+     "1",
+     "visible"
+    ]
+   ],
+   "visualViewport": 844,
+   "button": {
+    "t": 275,
+    "b": 307,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 307,
+    "b": 477,
+    "l": 216,
+    "r": 386,
+    "h": 170
+   },
+   "styleTop": "307px",
+   "styleMaxH": "529px",
+   "scrollTop": 0,
+   "scrollH": 168,
+   "clientH": 168,
+   "heading": {
+    "text": "Feature",
+    "t": 312,
+    "b": 332,
+    "l": 217,
+    "r": 320,
+    "h": 20,
+    "fullyVisible": true
+   },
+   "rows": [
+    {
+     "id": "brick",
+     "t": 332,
+     "b": 360,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 335.8,
+      "b": 356.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 360,
+     "b": 388,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 363.8,
+      "b": 384.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 388,
+     "b": 416,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 391.8,
+      "b": 412.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 416,
+     "b": 444,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 419.8,
+      "b": 440.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 444,
+     "b": 472,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 447.8,
+      "b": 468.3
+     },
+     "fullyVisible": true
+    }
+   ],
+   "firstRowCss": {
+    "minHeight": "28px",
+    "height": "28px",
+    "maxHeight": "none",
+    "coarse": true,
+    "gridRows": "20px 28px 28px 28px 28px 28px",
+    "gridH": "170px",
+    "alignContent": "normal",
+    "alignItems": "normal",
+    "inline": null,
+    "rules": [
+     [
+      ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+      "",
+      "",
+      "24px",
+      "",
+      "base.css"
+     ],
+     [
+      ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .bric",
+      "(pointer: coarse)",
+      "var(--touch-target-min)",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "",
+      "32px",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "(pointer: coarse)",
+      "44px",
+      "",
+      "",
+      "editor.css"
+     ]
+    ]
+   },
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-390x844-lowered": {
+   "open": true,
+   "innerHeight": 844,
+   "stacking": [
+    [
+     "editorDrawerContent",
+     "static",
+     "10",
+     "1",
+     "hidden auto"
+    ],
+    [
+     "editorMobileDrawer",
+     "fixed",
+     "60",
+     "1",
+     "visible"
+    ],
+    [
+     "cad-modal-body",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "cad-modal-window overhauled",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "svgEditorModal",
+     "fixed",
+     "9999",
+     "1",
+     "visible"
+    ]
+   ],
+   "visualViewport": 844,
+   "button": {
+    "t": 545,
+    "b": 577,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 577,
+    "b": 747,
+    "l": 216,
+    "r": 386,
+    "h": 170
+   },
+   "styleTop": "577px",
+   "styleMaxH": "259px",
+   "scrollTop": 0,
+   "scrollH": 168,
+   "clientH": 168,
+   "heading": {
+    "text": "Feature",
+    "t": 582,
+    "b": 602,
+    "l": 217,
+    "r": 320,
+    "h": 20,
+    "fullyVisible": true
+   },
+   "rows": [
+    {
+     "id": "brick",
+     "t": 602,
+     "b": 630,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 605.8,
+      "b": 626.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 630,
+     "b": 658,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 633.8,
+      "b": 654.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 658,
+     "b": 686,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 661.8,
+      "b": 682.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 686,
+     "b": 714,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 689.8,
+      "b": 710.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 714,
+     "b": 742,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 717.8,
+      "b": 738.3
+     },
+     "fullyVisible": true
+    }
+   ],
+   "firstRowCss": {
+    "minHeight": "28px",
+    "height": "28px",
+    "maxHeight": "none",
+    "coarse": true,
+    "gridRows": "20px 28px 28px 28px 28px 28px",
+    "gridH": "170px",
+    "alignContent": "normal",
+    "alignItems": "normal",
+    "inline": null,
+    "rules": [
+     [
+      ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+      "",
+      "",
+      "24px",
+      "",
+      "base.css"
+     ],
+     [
+      ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .bric",
+      "(pointer: coarse)",
+      "var(--touch-target-min)",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "",
+      "32px",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "(pointer: coarse)",
+      "44px",
+      "",
+      "",
+      "editor.css"
+     ]
+    ]
+   },
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-390x844-low": {
+   "open": true,
+   "innerHeight": 844,
+   "stacking": [
+    [
+     "editorDrawerContent",
+     "static",
+     "10",
+     "1",
+     "hidden auto"
+    ],
+    [
+     "editorMobileDrawer",
+     "fixed",
+     "60",
+     "1",
+     "visible"
+    ],
+    [
+     "cad-modal-body",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "cad-modal-window overhauled",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "svgEditorModal",
+     "fixed",
+     "9999",
+     "1",
+     "visible"
+    ]
+   ],
+   "visualViewport": 844,
+   "button": {
+    "t": 596,
+    "b": 628,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 628,
+    "b": 798,
+    "l": 216,
+    "r": 386,
+    "h": 170
+   },
+   "styleTop": "628px",
+   "styleMaxH": "208px",
+   "scrollTop": 0,
+   "scrollH": 168,
+   "clientH": 168,
+   "heading": {
+    "text": "Feature",
+    "t": 633,
+    "b": 653,
+    "l": 217,
+    "r": 320,
+    "h": 20,
+    "fullyVisible": true
+   },
+   "rows": [
+    {
+     "id": "brick",
+     "t": 653,
+     "b": 681,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 656.8,
+      "b": 677.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 681,
+     "b": 709,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 684.8,
+      "b": 705.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 709,
+     "b": 737,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 712.8,
+      "b": 733.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 737,
+     "b": 765,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 740.8,
+      "b": 761.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 765,
+     "b": 793,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 768.8,
+      "b": 789.3
+     },
+     "fullyVisible": true
+    }
+   ],
+   "firstRowCss": {
+    "minHeight": "28px",
+    "height": "28px",
+    "maxHeight": "none",
+    "coarse": true,
+    "gridRows": "20px 28px 28px 28px 28px 28px",
+    "gridH": "170px",
+    "alignContent": "normal",
+    "alignItems": "normal",
+    "inline": null,
+    "rules": [
+     [
+      ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+      "",
+      "",
+      "24px",
+      "",
+      "base.css"
+     ],
+     [
+      ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .bric",
+      "(pointer: coarse)",
+      "var(--touch-target-min)",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "",
+      "32px",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "(pointer: coarse)",
+      "44px",
+      "",
+      "",
+      "editor.css"
+     ]
+    ]
+   },
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-390x844-peek": {
+   "open": true,
+   "innerHeight": 844,
+   "stacking": [
+    [
+     "editorDrawerContent",
+     "static",
+     "10",
+     "1",
+     "hidden auto"
+    ],
+    [
+     "editorMobileDrawer",
+     "fixed",
+     "60",
+     "1",
+     "visible"
+    ],
+    [
+     "cad-modal-body",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "cad-modal-window overhauled",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "svgEditorModal",
+     "fixed",
+     "9999",
+     "1",
+     "visible"
+    ]
+   ],
+   "visualViewport": 844,
+   "button": {
+    "t": 596,
+    "b": 628,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 628,
+    "b": 798,
+    "l": 216,
+    "r": 386,
+    "h": 170
+   },
+   "styleTop": "628px",
+   "styleMaxH": "208px",
+   "scrollTop": 0,
+   "scrollH": 168,
+   "clientH": 168,
+   "heading": {
+    "text": "Feature",
+    "t": 633,
+    "b": 653,
+    "l": 217,
+    "r": 320,
+    "h": 20,
+    "fullyVisible": true
+   },
+   "rows": [
+    {
+     "id": "brick",
+     "t": 653,
+     "b": 681,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 656.8,
+      "b": 677.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 681,
+     "b": 709,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 684.8,
+      "b": 705.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 709,
+     "b": 737,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 712.8,
+      "b": 733.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 737,
+     "b": 765,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 740.8,
+      "b": 761.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 765,
+     "b": 793,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 768.8,
+      "b": 789.3
+     },
+     "fullyVisible": true
+    }
+   ],
+   "firstRowCss": {
+    "minHeight": "28px",
+    "height": "28px",
+    "maxHeight": "none",
+    "coarse": true,
+    "gridRows": "20px 28px 28px 28px 28px 28px",
+    "gridH": "170px",
+    "alignContent": "normal",
+    "alignItems": "normal",
+    "inline": null,
+    "rules": [
+     [
+      ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+      "",
+      "",
+      "24px",
+      "",
+      "base.css"
+     ],
+     [
+      ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .bric",
+      "(pointer: coarse)",
+      "var(--touch-target-min)",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "",
+      "32px",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "(pointer: coarse)",
+      "44px",
+      "",
+      "",
+      "editor.css"
+     ]
+    ]
+   },
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-urlbar-390x788": {
+   "open": true,
+   "innerHeight": 788,
+   "stacking": [
+    [
+     "editorDrawerContent",
+     "static",
+     "10",
+     "1",
+     "hidden auto"
+    ],
+    [
+     "editorMobileDrawer",
+     "fixed",
+     "60",
+     "1",
+     "visible"
+    ],
+    [
+     "cad-modal-body",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "cad-modal-window overhauled",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "svgEditorModal",
+     "fixed",
+     "9999",
+     "1",
+     "visible"
+    ]
+   ],
+   "visualViewport": 788,
+   "button": {
+    "t": 431,
+    "b": 463,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 463,
+    "b": 633,
+    "l": 216,
+    "r": 386,
+    "h": 170
+   },
+   "styleTop": "463px",
+   "styleMaxH": "317px",
+   "scrollTop": 0,
+   "scrollH": 168,
+   "clientH": 168,
+   "heading": {
+    "text": "Feature",
+    "t": 468,
+    "b": 488,
+    "l": 217,
+    "r": 320,
+    "h": 20,
+    "fullyVisible": true
+   },
+   "rows": [
+    {
+     "id": "brick",
+     "t": 488,
+     "b": 516,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 491.8,
+      "b": 512.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 516,
+     "b": 544,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 519.8,
+      "b": 540.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 544,
+     "b": 572,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 547.8,
+      "b": 568.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 572,
+     "b": 600,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 575.8,
+      "b": 596.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 600,
+     "b": 628,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 603.8,
+      "b": 624.3
+     },
+     "fullyVisible": true
+    }
+   ],
+   "firstRowCss": {
+    "minHeight": "28px",
+    "height": "28px",
+    "maxHeight": "none",
+    "coarse": true,
+    "gridRows": "20px 28px 28px 28px 28px 28px",
+    "gridH": "170px",
+    "alignContent": "normal",
+    "alignItems": "normal",
+    "inline": null,
+    "rules": [
+     [
+      ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+      "",
+      "",
+      "24px",
+      "",
+      "base.css"
+     ],
+     [
+      ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .bric",
+      "(pointer: coarse)",
+      "var(--touch-target-min)",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "",
+      "32px",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "(pointer: coarse)",
+      "44px",
+      "",
+      "",
+      "editor.css"
+     ]
+    ]
+   },
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-urlbar-390x788-raised": {
+   "open": true,
+   "innerHeight": 788,
+   "stacking": [
+    [
+     "editorDrawerContent",
+     "static",
+     "10",
+     "1",
+     "hidden auto"
+    ],
+    [
+     "editorMobileDrawer",
+     "fixed",
+     "60",
+     "1",
+     "visible"
+    ],
+    [
+     "cad-modal-body",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "cad-modal-window overhauled",
+     "relative",
+     "auto",
+     "1",
+     "hidden"
+    ],
+    [
+     "svgEditorModal",
+     "fixed",
+     "9999",
+     "1",
+     "visible"
+    ]
+   ],
+   "visualViewport": 788,
+   "button": {
+    "t": 258,
+    "b": 290,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 290,
+    "b": 460,
+    "l": 216,
+    "r": 386,
+    "h": 170
+   },
+   "styleTop": "290px",
+   "styleMaxH": "490px",
+   "scrollTop": 0,
+   "scrollH": 168,
+   "clientH": 168,
+   "heading": {
+    "text": "Feature",
+    "t": 295,
+    "b": 315,
+    "l": 217,
+    "r": 320,
+    "h": 20,
+    "fullyVisible": true
+   },
+   "rows": [
+    {
+     "id": "brick",
+     "t": 315,
+     "b": 343,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 318.8,
+      "b": 339.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 343,
+     "b": 371,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 346.8,
+      "b": 367.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 371,
+     "b": 399,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 374.8,
+      "b": 395.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 399,
+     "b": 427,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 402.8,
+      "b": 423.3
+     },
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 427,
+     "b": 455,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "content": {
+      "t": 430.8,
+      "b": 451.3
+     },
+     "fullyVisible": true
+    }
+   ],
+   "firstRowCss": {
+    "minHeight": "28px",
+    "height": "28px",
+    "maxHeight": "none",
+    "coarse": true,
+    "gridRows": "20px 28px 28px 28px 28px 28px",
+    "gridH": "170px",
+    "alignContent": "normal",
+    "alignItems": "normal",
+    "inline": null,
+    "rules": [
+     [
+      ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+      "",
+      "",
+      "24px",
+      "",
+      "base.css"
+     ],
+     [
+      ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .bric",
+      "(pointer: coarse)",
+      "var(--touch-target-min)",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "",
+      "32px",
+      "",
+      "",
+      "editor.css"
+     ],
+     [
+      ".icon-grid-menu > .layer-add-option",
+      "(pointer: coarse)",
+      "44px",
+      "",
+      "",
+      "editor.css"
+     ]
+    ]
+   },
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  }
+ },
+ "shots": [
+  ".evidence/feature-icons/after/menu-phone-390x844.png",
+  ".evidence/feature-icons/after/menu-phone-390x844-raised.png",
+  ".evidence/feature-icons/after/menu-phone-390x844-lowered.png",
+  ".evidence/feature-icons/after/menu-phone-390x844-low.png",
+  ".evidence/feature-icons/after/menu-phone-390x844-peek.png",
+  ".evidence/feature-icons/after/menu-phone-urlbar-390x788.png",
+  ".evidence/feature-icons/after/menu-phone-urlbar-390x788-raised.png"
+ ],
+ "pageErrors": []
+}

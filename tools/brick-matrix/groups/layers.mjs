@@ -45,6 +45,7 @@ export const EDITOR_TREE_ROWS = {
   latticeOpen: ['row:draw', 'artTab_lattice', 'toolLattice'], latticeGenerate: 'latticeGenerate',
   latticeKinds: ['Nodes', 'Ties', 'Rails'], props: 'editorLayerProps', body: 'editorDrawerBody', stampPanel: 'drawBranch_stamp',
   pathText: 'editorLayerStackPathText', pathToggle: 'editorLayerStackPathToggle', title: 'editorLayerStackTitle', split: 'editorLayerStackSplit', minTouchPx: 28,
+  addChip: 'editorLayerStackAddBtn', addGrid: 'editorLayerStackAddGrid', // the title line's + and its Add feature menu
   introducedBy: 'editor-tree',
 };
 
@@ -606,7 +607,8 @@ async function runEditorTree() {
   const names = ['Editor tree (real taps): a generated Lattice is ONE "Lattice N" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows',
     'Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel',
     'Editor tree on a phone 390x844 (real taps): starts folded to its title line "Layers N Feature › Layer +" (list + icon bar gone); the chevron (>= 28 px) opens it, a pick never folds it, the chevron folds it, the word Layers opens it',
-    'Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves'];
+    'Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves',
+    'Editor + menu on a phone 390x844 (a real tap): the declared heading ("Feature", ADD_PICKERS) first, then every feature row fully inside the menu\'s visible box and the screen, scrolled to its top; a tap at the first row\'s top edge lands on it'];
   await send('Emulation.setDeviceMetricsOverride', { ...T.desktop, deviceScaleFactor: 1, mobile: false });
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
@@ -690,6 +692,23 @@ async function runEditorTree() {
       g1 === 'ok' && Math.abs(d0.listH - 60 - d1.listH) <= 2 && d1.stored === String(d1.listH) && !d1.folded && g2 === 'ok' && d2.folded
         && g3 === 'ok' && !d3.folded && d3.listH > 0 && d0.canvas === d1.canvas && d1.canvas === d2.canvas && d2.canvas === d3.canvas,
       `list ${d0.listH} px; up 60 ${g1}: ${d1.listH} px (stored ${d1.stored}); to the top ${g2}: folded ${d2.folded}; down 100 ${g3}: folded ${d3.folded}, ${d3.listH} px; canvas top ${[d0, d1, d2, d3].map((d) => d.canvas).join(' / ')}`);
+    // 5. the + menu (owner 2026-12-24, his phone shot: "Feature" over the menu, its first row looked cut at the top)
+    const want = await js(`import('./main/layer-stack.js').then((m) => (m.ADD_PICKERS.find((p) => p.grid === ${JSON.stringify(T.addGrid)}) || {}).heading || '')`);
+    const tm = await realTap(T.addChip); await sleep(600);
+    const m = await jsJSON(`JSON.stringify((()=>{ const g=document.getElementById(${JSON.stringify(T.addGrid)}); if (!g || g.style.display === 'none') return { open: false };
+      const gr=g.getBoundingClientRect(), vb={ t: gr.top + g.clientTop, b: gr.top + g.clientTop + g.clientHeight }, H=window.visualViewport ? visualViewport.height : innerHeight;
+      // what a row SHOWS: its own box and its children's (an icon or a label taller than a held row would spill out of it)
+      const shows=(e)=>{ const rs=[e, ...e.children].map((x)=>x.getBoundingClientRect()); return { t: Math.min(...rs.map((r)=>r.top)), b: Math.max(...rs.map((r)=>r.bottom)) }; };
+      const inBox=(x)=>x.t >= vb.t - 0.5 && x.b <= vb.b + 0.5 && x.t >= -0.5 && x.b <= H + 0.5;
+      const head=g.firstElementChild, rows=[...g.querySelectorAll('.layer-add-option')];
+      const f=rows[0], fr=f && f.getBoundingClientRect(), hit=f ? document.elementFromPoint(fr.left + fr.width / 2, fr.top + 3) : null;
+      return { open: true, head: head && !head.matches('button') ? head.textContent.trim() : '', headIn: !!head && inBox(shows(head)), rows: rows.length,
+        cut: rows.filter((r)=>!inBox(shows(r))).map((r)=>r.id.replace(/^.*_/, '')), scrollTop: g.scrollTop, box: [Math.round(vb.t), Math.round(vb.b)],
+        hitFirst: !!hit && !!f && f.contains(hit) }; })())`);
+    await realTap(T.addChip); await sleep(400); // closes it
+    checkRow('layers', names[4],
+      tm === 'ok' && m.open && want !== '' && m.head === want && m.headIn && m.rows >= 5 && m.cut.length === 0 && m.scrollTop === 0 && m.hitFirst,
+      `+ tap ${tm}: open ${m.open}; heading '${m.head || ''}' (declared '${want}') inside ${m.headIn}; ${m.rows} rows, cut [${(m.cut || []).join(', ')}]; scrollTop ${m.scrollTop}; visible box ${(m.box || []).join('-')}; first row's top edge hit ${m.hitFirst}`);
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });
     await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
