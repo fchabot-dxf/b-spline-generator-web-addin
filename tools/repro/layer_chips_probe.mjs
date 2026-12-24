@@ -147,16 +147,27 @@ const CHIPS = `JSON.stringify([...document.querySelectorAll('#editorLayerStackLi
   return { name: (r.querySelector('.ed-stack-sub-name') || {}).textContent, kind: c && c.dataset.chipKind, chip: c ? (c.querySelector('svg')?.getAttribute('data-lib-icon') || (c.childElementCount ? 'other' : 'empty')) : null,
     chipPx: cr ? Math.round(cr.width) : 0, thumb: t ? (t.firstElementChild ? t.firstElementChild.tagName.toLowerCase() : 'empty') : null, thumbPx: tr ? Math.round(tr.width) : 0,
     nameX: Math.round((r.querySelector('.ed-stack-sub-name') || r).getBoundingClientRect().left) }; }))`;
+// each FEATURE row's preview slot (owner 2026-12-24, "the preview of the whole feature should be additive of all"): what it
+// holds, the layers its picture stacks (data-thumb-layer) and its shape count
+const FEATURE_THUMBS = `JSON.stringify([...document.querySelectorAll('#editorLayerStackList .layer-card-head')].map((h) => { const t = h.querySelector('.ed-stack-thumb'), p = t && t.firstElementChild;
+  return { name: (h.querySelector('.layer-card-title') || {}).textContent, type: h.closest('[data-stack-type]')?.dataset.stackType || 'fixed', cls: t ? t.className : null,
+    thumb: p ? p.tagName.toLowerCase() : (t ? 'empty' : null), layers: p ? (p.getAttribute('data-thumb-layer') || p.getAttribute('data-thumb-raster') || '') : '',
+    shapes: p && p.tagName.toLowerCase() === 'svg' ? p.querySelectorAll('[data-layer]').length : null,
+    bg: t ? getComputedStyle(t).backgroundImage.slice(0, 40) : null }; }))`;
 // list render time: refreshEditorStack N times (the first a cold build of every thumbnail when the cache is cleared)
 const TIMING = (n) => `(async () => { const S = await import('/b-spline-gen/html/main/layer-stack.js'); const T = await import('/b-spline-gen/html/main/layer-thumbnails.js').catch(() => null);
-  if (T && T._resetLayerThumbnailsForTests) T._resetLayerThumbnailsForTests();
-  const t0 = performance.now(); S.refreshEditorStack(); const cold = performance.now() - t0; const warm = [];
+  const colds = []; // PROBE_COLD_N cold builds (the cache cleared before each): their median, every one listed
+  for (let c = 0; c < ${Number(process.env.PROBE_COLD_N || 1)}; c++) {
+    if (T && T._resetLayerThumbnailsForTests) T._resetLayerThumbnailsForTests();
+    const t0 = performance.now(); S.refreshEditorStack(); colds.push(+(performance.now() - t0).toFixed(1));
+  }
+  const cold = [...colds].sort((a, b) => a - b)[Math.floor(colds.length / 2)]; const warm = [];
   for (let i = 0; i < ${n}; i++) { const a = performance.now(); S.refreshEditorStack(); warm.push(performance.now() - a); }
   warm.sort((a, b) => a - b);
   const ed = window.svgEditor, nodes = ed && ed._sketchLayer ? ed._sketchLayer.node.children.length : 0;
   const brickIds = new Set((ed._layers || []).filter((l) => l.brickKind).map((l) => String(l.id)));
   const bricks = ed && ed._sketchLayer ? [...ed._sketchLayer.node.children].filter((n) => brickIds.has(n.getAttribute('data-layer'))).reduce((t, n) => t + 1 + n.querySelectorAll('*').length, 0) : 0;
-  return JSON.stringify({ cold: +cold.toFixed(1), warmMedian: +warm[Math.floor(warm.length / 2)].toFixed(1), warmMax: +warm[warm.length - 1].toFixed(1), rows: document.querySelectorAll('#editorLayerStackList .ed-stack-sub').length, layers: (ed._layers || []).length, nodes, bricks }); })()`;
+  return JSON.stringify({ cold: +cold.toFixed(1), colds, warmMedian: +warm[Math.floor(warm.length / 2)].toFixed(1), warmMax: +warm[warm.length - 1].toFixed(1), rows: document.querySelectorAll('#editorLayerStackList .ed-stack-sub').length, layers: (ed._layers || []).length, nodes, bricks }); })()`;
 const report = { when: new Date().toISOString(), root: ROOT, shots: [], chips: {}, timing: {} };
 try {
   const base = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -184,6 +195,7 @@ try {
       await ev(`import('/b-spline-gen/html/core/layer-list-style.js').then((m) => { m.setLayerListStyle(${JSON.stringify(style)}); return 1; })`); await sleep(800);
       await showAllSubs();
       report.chips[`${sk}-${style}`] = await evj(CHIPS);
+      report.chips[`${sk}-${style}-features`] = await evj(FEATURE_THUMBS);
       const clip = await listClip();
       report.shots.push(await shot(`${sk}/editor-${style}.png`, clip && clip.height > 0 ? clip : null));
       report.shots.push(await shot(`${sk}/editor-${style}-full.png`));
@@ -191,6 +203,21 @@ try {
       await ev(`(() => { const l = document.getElementById('editorLayerStackList'); l.scrollTop = l.scrollHeight; return 1; })()`); await sleep(400);
       const clip2 = await listClip();
       report.shots.push(await shot(`${sk}/editor-${style}-end.png`, clip2 && clip2.height > 0 ? clip2 : null));
+      // PROBE_HIDE=1: the Vector's top layer hidden by its eye (its feature's picture then leaves it out), a shot, then shown again
+      if (process.env.PROBE_HIDE && style === 'previews') {
+        await ev(`(() => { const l = document.getElementById('editorLayerStackList'); l.scrollTop = 0; return 1; })()`); await sleep(300);
+        const eye = await ev(`(() => { const b = document.querySelector('#editorLayerStackList > [data-stack-type="draw"] .ed-stack-sub [data-ed-eye][data-ed-sub]'); if (!b) return ''; b.id = b.id || '__jEye'; return b.id; })()`);
+        if (eye) {
+          await realTap('#' + eye, 2500);
+          await showAllSubs();
+          report.chips[`${sk}-${style}-hidden-features`] = await evj(FEATURE_THUMBS);
+          const clip3 = await listClip();
+          report.shots.push(await shot(`${sk}/editor-${style}-hidden.png`, clip3 && clip3.height > 0 ? clip3 : null));
+          const eye2 = await ev(`(() => { const b = document.querySelector('#editorLayerStackList > [data-stack-type="draw"] .ed-stack-sub [data-ed-eye][data-ed-sub]'); if (!b) return ''; b.id = b.id || '__jEye2'; return b.id; })()`);
+          if (eye2) await realTap('#' + eye2, 2500);
+          await showAllSubs();
+        } else report.chips[`${sk}-${style}-hidden-features`] = 'no vector layer eye';
+      }
       if (sk === 'desktop') {
         report.timing[style] = await evj(TIMING(20));
         // a BIG brick board: the Wall layer's drawing repeated to ~6000 shapes (a copy of the board's own brick elements,
