@@ -1418,9 +1418,58 @@ async function jobEyeHide() {
   writeFileSync(path.join(OUT, `eye-hide-${LABEL}.json`), JSON.stringify({ res, pageErrors }, null, 1));
 }
 
+// ---------------------------------------------------------------- the row chevron (owner 2026-12-24, "left but big", "compact but
+// big"): per list (the editor's, the sidebar's) and size, each feature row with a chevron -- its column, its glyph (an svg's
+// box or the text glyph's), its stroke and colour, the box a tap lands on (scanned across and down the row), and where the
+// row's chip / name / eye and its layer rows' names start, so the before / after shift is read, not guessed.
+const CARET_NOW = (listSel) => `JSON.stringify((() => { const L = document.querySelector(${JSON.stringify(listSel)}); if (!L) return null; // (the sidebar's list is display: contents -- no box of its own)
+  const x0 = (e) => e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null;
+  return [...L.querySelectorAll(':scope > [data-stack-key]')].map((card) => {
+    const head = card.querySelector(':scope > .layer-card-head'), k = head && head.querySelector('.ed-stack-caret');
+    if (!k || k.classList.contains('ed-stack-caret-none')) return { key: card.dataset.stackKey, caret: false, name: x0(head && head.querySelector('.ed-stack-name, .layer-card-title')) };
+    const r = k.getBoundingClientRect(), svg = k.querySelector('svg');
+    let g; if (svg) g = svg.getBoundingClientRect(); else { const rg = document.createRange(); rg.selectNodeContents(k); g = rg.getBoundingClientRect(); }
+    const cy = r.top + r.height / 2, cx = r.left + r.width / 2, hr = head.getBoundingClientRect();
+    const on = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && !!h.closest && h.closest('.ed-stack-caret') === k; };
+    let hl = null, hrx = null; for (let x = Math.floor(hr.left); x <= r.right + 16; x += 0.5) if (on(x, cy)) { if (hl == null) hl = x; hrx = x; }
+    let ht = null, hb = null; for (let y = Math.floor(hr.top); y <= hr.bottom; y += 0.5) if (on(cx, y)) { if (ht == null) ht = y; hb = y; }
+    const cs = getComputedStyle(svg || k);
+    const subs = [...card.querySelectorAll('.ed-stack-sub')].filter((x) => x.getClientRects().length).map((x) => ({ chip: x0(x.querySelector('.ed-stack-sub-icon')), name: x0(x.querySelector('.ed-stack-sub-name')), eye: x0(x.querySelector('.ed-stack-eye')) }));
+    return { key: card.dataset.stackKey, caret: true, open: k.getAttribute('aria-expanded'), glyphKind: svg ? (svg.getAttribute('class') || 'svg') : JSON.stringify(k.textContent),
+      column: { l: Math.round(r.left * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 }, glyph: { w: Math.round(g.width * 10) / 10, h: Math.round(g.height * 10) / 10 },
+      stroke: svg ? cs.strokeWidth : null, color: cs.color, opacity: getComputedStyle(k).opacity,
+      hit: { w: hl == null ? 0 : hrx - hl + 0.5, h: ht == null ? 0 : hb - ht + 0.5, l: hl, rowH: Math.round(hr.height * 10) / 10 },
+      chip: x0(head.querySelector('.layer-card-icon')), name: x0(head.querySelector('.ed-stack-name, .layer-card-title')), eye: x0(head.querySelector('.ed-stack-eye')), subs };
+  }); })())`;
+async function jobRowCaret() {
+  const entries = await fullBoard();
+  const out = {}, shots = [];
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled();
+    await foldAllSidebar();
+    await ev(`import('/b-spline-gen/html/main/sidebar-tabs.js').then((m) => (m.setSidebarTab('layers'), 1))`); await sleep(800);
+    await sidebarTo('#layerStackList > :first-child'); await sleep(400);
+    out[`${sk}:sidebar`] = await evj(CARET_NOW('#layerStackList'));
+    shots.push(await shot(`${LABEL}/${sk}/caret-sidebar.png`));
+    await openEditor();
+    await pick('vector', 1500); await unfold(800);
+    await showSubs('draw'); // the Vector open
+    // the Lattice folded (a tap on its chevron when its rows show)
+    const lat = await ev(`(() => { const c = document.querySelector('#editorLayerStackList > [data-stack-type="lattice"]'); if (!c || !c.classList.contains('subs-open')) return ''; const k = c.querySelector(':scope > .layer-card-head [data-ed-caret]'); if (!k) return ''; k.id = k.id || '__jFold'; return k.id; })()`);
+    if (lat) await realTap('#' + lat, 600);
+    await ev(`document.querySelector('#editorLayerStackList > [data-stack-type="draw"]')?.scrollIntoView({ block: 'start' })`); await sleep(300);
+    out[`${sk}:editor`] = await evj(CARET_NOW('#editorLayerStackList'));
+    shots.push(await shot(`${LABEL}/${sk}/caret-editor.png`));
+    await click('#editorCancel', 1200);
+    for (const k of ['sidebar', 'editor']) for (const r of out[`${sk}:${k}`] || []) if (r.caret) console.log('row-caret', sk, k, r.key, 'open', r.open, r.glyphKind, 'col', JSON.stringify(r.column), 'glyph', JSON.stringify(r.glyph), 'stroke', r.stroke, r.color, 'hit', JSON.stringify(r.hit), 'chip', r.chip, 'name', r.name, 'eye', r.eye, 'subs', JSON.stringify(r.subs));
+  }
+  writeFileSync(path.join(OUT, `row-caret-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
+}
+
 try {
   if (JOB === 'eye-hide') await jobEyeHide();
   else if (JOB === 'eye-3d') await jobEye3d();
+  else if (JOB === 'row-caret') await jobRowCaret();
   else if (JOB === 'sl-shots') await jobSlShots();
   else if (JOB === 'sl-jumps') await jobSlJumps();
   else if (JOB === 'feature-icons') await jobFeatureIcons();

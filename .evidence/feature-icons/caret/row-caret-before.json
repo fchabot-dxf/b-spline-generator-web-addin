@@ -1,0 +1,575 @@
+{
+ "out": {
+  "desktop:sidebar": [
+   {
+    "key": "thicken",
+    "caret": false,
+    "name": 96
+   },
+   {
+    "key": "stl:stlmy1rz7n50",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 26,
+     "h": 28
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(87, 104, 39)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 26.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 40
+    },
+    "chip": 60,
+    "name": 106,
+    "eye": null,
+    "subs": []
+   },
+   {
+    "key": "layer:4",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 26,
+     "h": 28
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(39, 98, 104)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 26.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 40
+    },
+    "chip": 60,
+    "name": 106,
+    "eye": 198,
+    "subs": []
+   },
+   {
+    "key": "layer:1",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 26,
+     "h": 28
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(39, 104, 55)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 26.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 40
+    },
+    "chip": 60,
+    "name": 106,
+    "eye": 198,
+    "subs": []
+   },
+   {
+    "key": "bricks",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 26,
+     "h": 28
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(104, 46, 39)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 26.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 40
+    },
+    "chip": 60,
+    "name": 82,
+    "eye": 198,
+    "subs": []
+   },
+   {
+    "key": "height:hpmy1rynpo0",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 26,
+     "h": 28
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(82, 39, 104)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 26.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 40
+    },
+    "chip": 60,
+    "name": 106,
+    "eye": 198,
+    "subs": []
+   }
+  ],
+  "desktop:editor": [
+   {
+    "key": "thicken",
+    "caret": false,
+    "name": 1082
+   },
+   {
+    "key": "stl:stlmy1rz7n50",
+    "caret": false,
+    "name": 1066
+   },
+   {
+    "key": "layer:4",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 1018,
+     "w": 13,
+     "h": 28
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 13,
+     "h": 28,
+     "l": 1018,
+     "rowH": 29
+    },
+    "chip": 1039,
+    "name": 1067,
+    "eye": 1204,
+    "subs": []
+   },
+   {
+    "key": "layer:1",
+    "caret": true,
+    "open": "true",
+    "glyphKind": "\"▾\"",
+    "column": {
+     "l": 1018,
+     "w": 13,
+     "h": 28
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 13,
+     "h": 28,
+     "l": 1018,
+     "rowH": 29
+    },
+    "chip": 1039,
+    "name": 1067,
+    "eye": 1204,
+    "subs": [
+     {
+      "chip": 1050,
+      "name": 1078,
+      "eye": 1204
+     },
+     {
+      "chip": 1050,
+      "name": 1078,
+      "eye": 1204
+     }
+    ]
+   },
+   {
+    "key": "bricks",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 1018,
+     "w": 13,
+     "h": 28
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 13,
+     "h": 28,
+     "l": 1018,
+     "rowH": 29
+    },
+    "chip": 1039,
+    "name": 1067,
+    "eye": 1204,
+    "subs": []
+   },
+   {
+    "key": "height:hpmy1rynpo0",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 1018,
+     "w": 13,
+     "h": 28
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 13,
+     "h": 28.5,
+     "l": 1018,
+     "rowH": 29
+    },
+    "chip": 1039,
+    "name": 1067,
+    "eye": 1204,
+    "subs": []
+   }
+  ],
+  "phone:sidebar": [
+   {
+    "key": "thicken",
+    "caret": false,
+    "name": 100
+   },
+   {
+    "key": "stl:stlmy1rz7n50",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(87, 104, 39)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 28.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 44
+    },
+    "chip": 62,
+    "name": 116,
+    "eye": null,
+    "subs": []
+   },
+   {
+    "key": "layer:4",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(39, 98, 104)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 28.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 44
+    },
+    "chip": 62,
+    "name": 116,
+    "eye": 338,
+    "subs": []
+   },
+   {
+    "key": "layer:1",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(39, 104, 55)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 28.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 44
+    },
+    "chip": 62,
+    "name": 116,
+    "eye": 338,
+    "subs": []
+   },
+   {
+    "key": "bricks",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(104, 46, 39)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 28.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 44
+    },
+    "chip": 62,
+    "name": 84,
+    "eye": 338,
+    "subs": []
+   },
+   {
+    "key": "height:hpmy1rynpo0",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 30,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 20.1,
+     "h": 32
+    },
+    "stroke": null,
+    "color": "rgb(82, 39, 104)",
+    "opacity": "0.75",
+    "hit": {
+     "w": 28.5,
+     "h": 32.5,
+     "l": 29.5,
+     "rowH": 44
+    },
+    "chip": 62,
+    "name": 116,
+    "eye": 338,
+    "subs": []
+   }
+  ],
+  "phone:editor": [
+   {
+    "key": "thicken",
+    "caret": false,
+    "name": 87
+   },
+   {
+    "key": "stl:stlmy1rz7n50",
+    "caret": false,
+    "name": 83
+   },
+   {
+    "key": "layer:4",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 9,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 28,
+     "h": 20,
+     "l": 9,
+     "rowH": 36
+    },
+    "chip": 45,
+    "name": 83,
+    "eye": 303,
+    "subs": []
+   },
+   {
+    "key": "layer:1",
+    "caret": true,
+    "open": "true",
+    "glyphKind": "\"▾\"",
+    "column": {
+     "l": 9,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 28,
+     "h": 32.5,
+     "l": 9,
+     "rowH": 36
+    },
+    "chip": 45,
+    "name": 83,
+    "eye": 303,
+    "subs": [
+     {
+      "chip": 61,
+      "name": 93,
+      "eye": 303
+     },
+     {
+      "chip": 61,
+      "name": 93,
+      "eye": 303
+     }
+    ]
+   },
+   {
+    "key": "bricks",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 9,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 28,
+     "h": 32.5,
+     "l": 9,
+     "rowH": 36
+    },
+    "chip": 45,
+    "name": 83,
+    "eye": 303,
+    "subs": []
+   },
+   {
+    "key": "height:hpmy1rynpo0",
+    "caret": true,
+    "open": "false",
+    "glyphKind": "\"▸\"",
+    "column": {
+     "l": 9,
+     "w": 28,
+     "h": 32
+    },
+    "glyph": {
+     "w": 13,
+     "h": 20
+    },
+    "stroke": null,
+    "color": "rgb(102, 102, 102)",
+    "opacity": "1",
+    "hit": {
+     "w": 28,
+     "h": 32.5,
+     "l": 9,
+     "rowH": 36
+    },
+    "chip": 45,
+    "name": 83,
+    "eye": 303,
+    "subs": []
+   }
+  ]
+ },
+ "shots": [
+  ".evidence/feature-icons/caret/before/desktop/caret-sidebar.png",
+  ".evidence/feature-icons/caret/before/desktop/caret-editor.png",
+  ".evidence/feature-icons/caret/before/phone/caret-sidebar.png",
+  ".evidence/feature-icons/caret/before/phone/caret-editor.png"
+ ],
+ "pageErrors": []
+}

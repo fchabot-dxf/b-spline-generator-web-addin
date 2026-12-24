@@ -357,8 +357,8 @@ async function runBrickLayers() {
   // 12. the sidebar (owner 2026-12-24: the sidebar takes the 2D editor's list, the approved mock 2026-12-23): the Wood frame
   // row first (no drag handle, a gap under it); a REAL tap on each row SELECTS it -- the one card under the list shows that
   // row (never a card inside a row) and the list itself does not move (every row's top the same before / after, 0 px); a row
-  // with layer rows (the Bricks, a Vector, a generated Lattice) has a real chevron: a tap unfolds its layer rows (▾,
-  // aria-expanded true), a second folds them (▸); nothing is written (the stack order stays as it was)
+  // with layer rows (the Bricks, a Vector, a generated Lattice) has a real chevron: a tap unfolds its layer rows (the Lucide
+  // chevron down, read as ▾; aria-expanded true), a second folds them (right, ▸; 2026-12-24 feature-icons); nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
   const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
     const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
@@ -368,8 +368,8 @@ async function runBrickLayers() {
       rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > button[data-ed-caret]'); if (b) b.id='__mxFold' + i;
         const n=c.querySelector(':scope > .layer-card-head [data-ed-select]');
         const subs=c.querySelector(':scope > .ed-stack-subs');
-        return { key: c.dataset.stackFixed || c.dataset.stackKey, type: c.dataset.stackType || '', name: n ? n.id : '', fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '',
-          selected: c.classList.contains('is-selected'), inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, chevPx: b ? parseFloat(getComputedStyle(b).fontSize) : 0 }; }) }; })())`);
+        return { key: c.dataset.stackFixed || c.dataset.stackKey, type: c.dataset.stackType || '', name: n ? n.id : '', fold: b ? b.id : '', glyph: b ? ((b.querySelector('svg') || { getAttribute: () => '' }).getAttribute('class') || '').replace(/^.*lucide-chevron-(down|right).*$/, (m, d) => (d === 'down' ? '▾' : '▸')) || b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '',
+          selected: c.classList.contains('is-selected'), inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, chevPx: b ? (b.querySelector('svg') ? Math.round(b.querySelector('svg').getBoundingClientRect().width) : parseFloat(getComputedStyle(b).fontSize)) : 0 }; }) }; })())`);
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
   const s0s = await side();
   const per = [];
@@ -394,7 +394,7 @@ async function runBrickLayers() {
       const tB = x.fold ? await realTap(x.fold) : 'no chevron'; await sleep(500);
       const y = (await side()).rows.find((z) => z.key === r0.key) || {};
       const says = (v) => v.glyph === (v.exp === 'true' ? '▾' : '▸') && (v.exp === 'true' ? v.inner > 0 : v.inner === 0);
-      foldOk = tA === 'ok' && tB === 'ok' && (x.exp === 'true') === !was && (y.exp === 'true') === was && says(x) && says(y) && x.chevPx >= 24;
+      foldOk = tA === 'ok' && tB === 'ok' && (x.exp === 'true') === !was && (y.exp === 'true') === was && says(x) && says(y) && x.chevPx >= 16; // the Lucide chevron's drawing (owner 2026-12-24 "left but big": 16+ px)
       fold = `${ra.glyph}->${x.glyph}${x.inner ? ` (${x.inner} inner)` : ''}->${y.glyph}; chevron ${x.chevPx}px`;
     }
     per.push({ key: r0.key, ok: picked && foldOk, txt: `${r0.key}: tap ${tS}, selected ${ra.selected}, card ${a.card}, list moved ${shift}px; fold ${fold}` });
