@@ -6,7 +6,7 @@
    "kind": "texture-relief",
    "result": "ok",
    "observed": {
-    "detail": "tap ok; Raised 0.2616..0.2935 -> Carved 0.2181..0.2500 (surface 0.25), span err 0.00e+0, 3D changed, active carved"
+    "detail": "tap ok; Raised 0.2643..0.2947 -> Carved 0.2196..0.2500 (surface 0.25), span err 1.49e-8, 3D changed, active carved"
    },
    "verdict": {
     "pending": "n/a",
@@ -14,14 +14,14 @@
     "threeD": "n/a",
     "check": "PASS"
    },
-   "elapsedMs": 26310
+   "elapsedMs": 25287
   },
   {
    "name": "Relief: Undo after Carved -> Raised, heights bit-identical",
    "kind": "texture-relief",
    "result": "ok",
    "observed": {
-    "detail": "undo ok; relief raised, digest 5a5914e3 vs raised 5a5914e3, active raised"
+    "detail": "undo ok; relief raised, digest ce34e1da vs raised ce34e1da, active raised"
    },
    "verdict": {
     "pending": "n/a",
@@ -29,14 +29,14 @@
     "threeD": "n/a",
     "check": "PASS"
    },
-   "elapsedMs": 4317
+   "elapsedMs": 3614
   },
   {
    "name": "Relief with Flat (no hills) off: greyed + note, Carved changes nothing",
    "kind": "texture-relief",
    "result": "ok",
    "observed": {
-    "detail": "greyed true, note \"Applies with Flat (no hills) on\"; tap ok, relief carved, digest d935c2d6 -> d935c2d6"
+    "detail": "greyed true, note \"Applies with Flat (no hills) on\"; tap ok, relief carved, digest 120a15a3 -> 120a15a3"
    },
    "verdict": {
     "pending": "n/a",
@@ -44,7 +44,7 @@
     "threeD": "n/a",
     "check": "PASS"
    },
-   "elapsedMs": 11615
+   "elapsedMs": 11396
   }
  ],
  "pageErrors": []

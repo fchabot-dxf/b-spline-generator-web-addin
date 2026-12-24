@@ -22,12 +22,12 @@
     "threeD": "PASS"
    },
    "hashes": {
-    "c0": "220#12iwu17",
-    "c1": "205#1ohac8d",
-    "z0": "25521#1196oe2",
-    "z1": "25521#125ld9q"
+    "c0": "220#hayfqa",
+    "c1": "205#3uxyc7",
+    "z0": "25521#1nmm36t",
+    "z1": "25521#ze7wpu"
    },
-   "elapsedMs": 27921
+   "elapsedMs": 23206
   },
   {
    "name": "Quick size: 3/4",
@@ -50,12 +50,12 @@
     "threeD": "PASS"
    },
    "hashes": {
-    "c0": "205#1ohac8d",
-    "c1": "334#1aiya5p",
-    "z0": "25521#125ld9q",
-    "z1": "25521#1jqrlky"
+    "c0": "205#3uxyc7",
+    "c1": "334#1gnmhuj",
+    "z0": "25521#ze7wpu",
+    "z1": "25521#1u5izf0"
    },
-   "elapsedMs": 3740
+   "elapsedMs": 3688
   },
   {
    "name": "Quick size typed: 1.3 (Custom)",
@@ -78,12 +78,12 @@
     "threeD": "PASS"
    },
    "hashes": {
-    "c0": "334#1aiya5p",
-    "c1": "221#fmtkf5",
-    "z0": "25521#1jqrlky",
-    "z1": "25521#9eemur"
+    "c0": "334#1gnmhuj",
+    "c1": "221#k7c9bw",
+    "z0": "25521#1u5izf0",
+    "z1": "25521#84uwpo"
    },
-   "elapsedMs": 3873
+   "elapsedMs": 3651
   },
   {
    "name": "Quick pattern: Herringbone",
@@ -106,12 +106,12 @@
     "threeD": "PASS"
    },
    "hashes": {
-    "c0": "221#fmtkf5",
-    "c1": "225#1b543w7",
-    "z0": "25521#9eemur",
-    "z1": "25521#1i2x6r2"
+    "c0": "221#k7c9bw",
+    "c1": "225#4ehmmt",
+    "z0": "25521#84uwpo",
+    "z1": "25521#adjn00"
    },
-   "elapsedMs": 4231
+   "elapsedMs": 4069
   },
   {
    "name": "Quick frame bands: 3-band",
@@ -134,12 +134,12 @@
     "threeD": "PASS"
    },
    "hashes": {
-    "c0": "225#1b543w7",
-    "c1": "285#ol5klu",
-    "z0": "25521#1i2x6r2",
-    "z1": "25521#1r9oavw"
+    "c0": "225#4ehmmt",
+    "c1": "285#15qn9a7",
+    "z0": "25521#adjn00",
+    "z1": "25521#jhyu7e"
    },
-   "elapsedMs": 4202
+   "elapsedMs": 4074
   },
   {
    "name": "Quick grout colour: Charcoal (paint only)",
@@ -162,12 +162,12 @@
     "threeD": "PASS"
    },
    "hashes": {
-    "c0": "285#ol5klu",
-    "c1": "285#1r4tjxt",
-    "z0": "25521#1r9oavw",
-    "z1": "25521#1r9oavw"
+    "c0": "285#15qn9a7",
+    "c1": "285#1whpsf8",
+    "z0": "25521#jhyu7e",
+    "z1": "25521#jhyu7e"
    },
-   "elapsedMs": 8387
+   "elapsedMs": 8397
   },
   {
    "name": "Brick card: Open in the Brick tab",
@@ -187,7 +187,7 @@
     "threeD": "n/a",
     "opens": "PASS"
    },
-   "elapsedMs": 2912
+   "elapsedMs": 2942
   },
   {
    "name": "Viewport 2D / 3D pill",
@@ -207,7 +207,7 @@
     "threeD": "n/a",
     "opens": "PASS"
    },
-   "elapsedMs": 20200
+   "elapsedMs": 20274
   }
  ],
  "pageErrors": []
