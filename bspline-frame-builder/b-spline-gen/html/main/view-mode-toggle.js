@@ -19,9 +19,17 @@ export const VIEW_MODES = Object.freeze([
   { id: '2d', label: '2D', title: 'The 2D editor (opens on the tab you used last)' },
   { id: '3d', label: '3D', title: 'The 3D view (keeps your edits, like Apply)' },
 ]);
+/** Where a pill sits inside its host: 'overlay' floats over a canvas (pinned top-left; main/canvas-corners.js stacks it with
+ *  the heights readout), 'inline' is a plain flex item in a header row. */
+export const PILL_PLACEMENTS = Object.freeze({
+  overlay: 'position:absolute; top:10px; left:10px; z-index:120;',
+  inline: 'position:relative; flex:0 0 auto;',
+});
 export const VIEW_TOGGLE_HOSTS = Object.freeze([
-  { host: 'previewArea', mode: '3d' }, // the main 3D viewport (top-left: the view cube is top-right)
-  { host: 'editorCanvasContainer', mode: '2d' }, // the editor's canvas
+  { host: 'previewArea', mode: '3d', placement: 'overlay' }, // the main 3D viewport (top-left: the view cube is top-right)
+  // owner 2026-12-23 ("2D 3D toggle can go in header in 2D editor"): the editor's pill is in its header's left group, off
+  // the canvas (bspline_gen_palette.html #editorHeaderViewMode)
+  { host: 'editorHeaderViewMode', mode: '2d', placement: 'inline' },
 ]);
 
 let _lastTab = null;
@@ -43,12 +51,12 @@ export function setViewMode(mode) {
   return 'apply';
 }
 
-function renderPill(hostEl, activeMode) {
+function renderPill(hostEl, activeMode, placement) {
   const pill = document.createElement('div');
   pill.className = 'view-mode-toggle';
   pill.setAttribute('role', 'group');
   pill.setAttribute('aria-label', '2D / 3D view');
-  pill.style.cssText = 'position:absolute; top:10px; left:10px; z-index:120; display:flex; border-radius:14px; overflow:hidden;'
+  pill.style.cssText = `${PILL_PLACEMENTS[placement] || PILL_PLACEMENTS.overlay} display:flex; border-radius:14px; overflow:hidden;`
     + ' border:1px solid rgba(0,0,0,0.2); box-shadow:0 1px 4px rgba(0,0,0,0.18); background:#fff; font:600 11px sans-serif;';
   for (const m of VIEW_MODES) {
     const b = document.createElement('button');
@@ -67,9 +75,9 @@ function renderPill(hostEl, activeMode) {
 }
 
 export function initViewModeToggle() {
-  for (const { host, mode } of VIEW_TOGGLE_HOSTS) {
+  for (const { host, mode, placement } of VIEW_TOGGLE_HOSTS) {
     const el = document.getElementById(host);
-    if (el && !el.querySelector('.view-mode-toggle')) renderPill(el, mode);
+    if (el && !el.querySelector('.view-mode-toggle')) renderPill(el, mode, placement);
   }
   // the last-used editor tab: whichever the editor was last switched to
   document.addEventListener('editorTabChanged', (e) => { if (e.detail?.tab) _lastTab = e.detail.tab; });

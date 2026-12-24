@@ -35,12 +35,18 @@
 }
 
 /* Native CAD Overhaul Modal Overlay */
+/* Owner 2026-12-23 (phone, Chrome Android: "the reset view button clips the canvas at the bottom"): 100vh is the LARGE
+   viewport (URL bar retracted), 56 px taller than what is visible while the bar shows -- the editor ran past the screen
+   bottom while its fixed drawer sits AT the visible bottom, so the canvas (which stops --drawer-height above its own
+   bottom) ended 56 px under the drawer and Fit centred the board in that box: its bottom hidden. Sized by 100dvh (the
+   visible viewport) like the app shell (base.css .cad-app-shell); 100vh only as the fallback before it. */
 .cad-modal-overlay {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
+    height: 100dvh !important;
     background: rgba(0, 0, 0, 0.4);
     align-items: center;
     justify-content: center;
@@ -54,6 +60,7 @@
     border-radius: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
+    height: 100dvh !important; /* the visible viewport (the overlay's comment above) */
     display: flex !important;
     flex-direction: column !important;
 }
@@ -173,14 +180,8 @@
     align-items: center;
     gap: 4px;
 }
-@media (pointer: coarse) {
-    /* a touch target >= 28 px (AGENTS.md: phone first), the header's row height */
-    .editor-history .tool-btn {
-        width: 32px;
-        height: 32px;
-        padding: 4px;
-    }
-}
+/* (the buttons are the main app's header buttons, sized by bspline_gen_palette.html's .cad-nav-btn rules: 32 px, 36 on a
+   coarse pointer -- owner 2026-12-23, "Use the same as main app") */
 
 @media (pointer: coarse) and (max-width: 767px) and (orientation: portrait), (pointer: coarse) and (max-width: 767px) and (min-height: 501px) {
     /* workflow audit #6: the tool hint (where scissors / stripe explain themselves) floats above the drawer -- it used to
@@ -190,9 +191,9 @@
     }
 }
 
-/* the canvas's top floaters (the 2D | 3D pill, the Height readout) must not sit on the raised drawer: editor/canvas-floaters.js
-   puts this class on the canvas when no room is left above the drawer. visibility, not display: nothing reflows. */
-#editorCanvasContainer.canvas-floaters-no-room .view-mode-toggle,
+/* the canvas's top floater (the Height readout; the 2D | 3D pill is in the header since owner 2026-12-23) must not sit on the
+   raised drawer: editor/canvas-floaters.js puts this class on the canvas when no room is left above the drawer. visibility,
+   not display: nothing reflows. */
 #editorCanvasContainer.canvas-floaters-no-room .heights-hud {
     visibility: hidden;
     pointer-events: none;
@@ -235,8 +236,10 @@
     .cad-modal-window.overhauled {
         width: 100vw !important;
         height: 100vh !important;
+        height: 100dvh !important; /* the visible viewport (.cad-modal-overlay's comment) */
         max-width: 100vw !important;
         max-height: 100vh !important;
+        max-height: 100dvh !important;
         border-radius: 0 !important;
     }
 
@@ -1379,7 +1382,11 @@
        rather than trusted to arithmetic alone.
        H11 item 0: --cad-stepper-btn-width dropped 32px -> 24px, so this
        floor drops with it: 2×24+40=88px, +8px margin = 96px. */
+    /* (owner 2026-12-23, "This stepper button is too big, do we have a standard one?": the top bar's hand-wired
+       Stroke / Font size / Expand Detail steppers, .stepper-container, take these same standard sizes -- they had
+       44 x 44 buttons of their own, ~150 px wide) */
     .cad-stepper,
+    .stepper-container,
     .cad-nested-input {
         height: var(--cad-stepper-touch) !important;
         min-width: 96px !important;
@@ -1395,13 +1402,15 @@
        shrink below the declared size (measured live: 30.5px, not 44px,
        until this was added). Height still keys off --cad-stepper-touch
        (unchanged, H10) -- only the width token changed. */
-    .cad-stepper button {
+    .cad-stepper button,
+    .stepper-container button {
         flex: 0 0 var(--cad-stepper-btn-width) !important;
         width: var(--cad-stepper-btn-width) !important;
         height: var(--cad-stepper-touch) !important;
         font-size: 18px !important;
     }
-    .cad-stepper input {
+    .cad-stepper input,
+    .stepper-container input {
         flex: 1 1 auto !important;
         height: var(--cad-stepper-touch) !important;
         font-size: 14px !important;
@@ -1434,22 +1443,6 @@
            sidebar this hasn't been measured against. */
         flex: 1 1 96px;
         min-width: 96px;
-    }
-
-    /* The main toolbar's own Stroke/Font/Expand-Detail steppers: a
-       different, hand-wired markup (`.stepper-container` +
-       `.cad-icon-btn.small`), not touched by the auto-wrap pass above. */
-    .stepper-container {
-        height: var(--cad-stepper-touch) !important;
-    }
-    .stepper-container button {
-        width: var(--cad-stepper-touch) !important;
-        height: var(--cad-stepper-touch) !important;
-        font-size: 18px !important;
-    }
-    .stepper-container input {
-        height: var(--cad-stepper-touch) !important;
-        font-size: 14px !important;
     }
 
     /* Selected-piece panel (lattice-piece-panel.js): a bare input, no

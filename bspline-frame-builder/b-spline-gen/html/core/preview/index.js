@@ -847,19 +847,31 @@ export class TerrainPreview {
     this._mesh = null; this._curves = null;
   }
 
+  /** Ask for the drawing buffer to follow the canvas box. Applied by the render loop at the START of its next frame
+   *  (_applyResize), right before that frame's render -- never in a separate rAF callback: a buffer resize CLEARS the
+   *  canvas, and a separate callback queued after the loop's cleared the frame the loop had just drawn (Fred 2026-12-23:
+   *  the 3D view went black for the whole phone divider drag; measured 39 of 84 composited frames black). */
   _resize() {
-    cancelAnimationFrame(this._reszId);
-    this._reszId = requestAnimationFrame(() => {
-      const rect = this._canvas.getBoundingClientRect();
-      const w = rect.width  || this._canvas.clientWidth;
-      const h = rect.height || this._canvas.clientHeight;
-      if (w <= 0 || h <= 0) return;
-      this._renderer.setPixelRatio(window.devicePixelRatio);
+    this._resizePending = true;
+    this._needsRender = true;
+  }
+
+  _applyResize() {
+    this._resizePending = false;
+    const rect = this._canvas.getBoundingClientRect();
+    const w = rect.width  || this._canvas.clientWidth;
+    const h = rect.height || this._canvas.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const pr = window.devicePixelRatio;
+    const now = this._renderer.getSize(this._sizeProbe || (this._sizeProbe = new this._THREE.Vector2()));
+    // a write of the same size still clears the buffer (a canvas width/height write always does): only a real change resizes
+    if (this._renderer.getPixelRatio() !== pr || now.x !== w || now.y !== h) {
+      this._renderer.setPixelRatio(pr);
       this._renderer.setSize(w, h, false);
-      this._orbit.updateFrustum();
       if (this._viewCube) this._viewCube.resize();
-      this._needsRender = true;
-    });
+    }
+    this._orbit.updateFrustum();
+    this._needsRender = true;
   }
 
   _initUI() {
@@ -1009,6 +1021,7 @@ export class TerrainPreview {
     let firstFrame = true;
     const loop = () => {
       this._animId = requestAnimationFrame(loop);
+      if (this._resizePending) this._applyResize(); // the buffer resize and this frame's render, in one callback (_resize)
       if (this._orbit.step()) this._needsRender = true;
       if (this._stlGizmo?.sync()) this._needsRender = true; // the STL handles: shown / hidden (lock, sculpt) / rescaled with the zoom
 

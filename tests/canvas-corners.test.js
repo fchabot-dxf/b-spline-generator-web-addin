@@ -13,8 +13,9 @@ const $ = (id) => document.getElementById(id);
 
 beforeEach(() => {
   document.body.innerHTML = BODY;
-  // main/view-mode-toggle.js renderPill's own pin (top-left, absolute), on both hosts
-  for (const host of ['previewArea', 'editorCanvasContainer']) {
+  // main/view-mode-toggle.js renderPill's own pin (top-left, absolute) on the 3D viewport (the editor's pill is in its header
+  // since owner 2026-12-23)
+  for (const host of ['previewArea']) {
     const pill = document.createElement('div');
     pill.className = 'view-mode-toggle';
     pill.style.cssText = 'position:absolute; top:10px; left:10px;';
@@ -26,11 +27,11 @@ describe('the canvas corners', () => {
   it('every declared item is on the page', () => {
     expect(applyCanvasCorners()).toEqual([]);
   });
-  it('top-left: the 2D/3D toggle, THEN the heights readout, in one stack (no longer both pinned at the same spot)', () => {
+  it('top-left: the 2D/3D toggle, THEN the heights readout, in one stack (no longer both pinned at the same spot); the editor: the readout alone', () => {
     applyCanvasCorners();
-    for (const [host, hud] of [['previewArea', 'canvasTotalHeights'], ['editorCanvasContainer', 'editorCanvasTotalHeights']]) {
+    for (const [host, items] of [['previewArea', ['view-mode-toggle', 'canvasTotalHeights']], ['editorCanvasContainer', ['editorCanvasTotalHeights']]]) {
       const stack = $(host).querySelector(':scope > .canvas-corner-stack[data-corner="top-left"]');
-      expect([...stack.children].map((c) => c.id || c.className), host).toEqual(['view-mode-toggle', hud]);
+      expect([...stack.children].map((c) => c.id || c.className), host).toEqual(items);
       for (const c of stack.children) { expect(c.style.position, c.id).toBe('static'); expect(c.style.top, c.id).toBe(''); }
       expect(stack.style.flexDirection).toBe('column');
     }
