@@ -250,7 +250,7 @@
        with their own !important rules; even after removing those, the
        .cad-btn rules in base.css still set min-width:75px which we
        have to beat. */
-    .cad-navbar .cad-nav-btn {
+    :is(.cad-navbar, .editor-history) .cad-nav-btn {
       /* No !important on display: JS sets style.display='none' to hide
          the Add-In button in Fusion mode, and inline style without
          !important loses to a stylesheet !important. Plain `display:
@@ -289,7 +289,7 @@
       .cad-nav-label { display: inline; }
       /* PM2b: the label needs room — override the 32px-square pin above.
          !important only because the base rule it beats also uses it. */
-      .cad-navbar .cad-nav-btn {
+      :is(.cad-navbar, .editor-history) .cad-nav-btn {
         width: auto !important; min-width: 32px !important; max-width: none !important;
         padding: 0 10px !important; flex: 0 0 auto !important; gap: 6px;
       }
@@ -424,7 +424,7 @@
       .cad-navbar-actions {
         gap: 6px !important;
       }
-      .cad-navbar .cad-nav-btn {
+      :is(.cad-navbar, .editor-history) .cad-nav-btn {
         width: var(--cad-navbar-touch) !important;
         min-width: var(--cad-navbar-touch) !important;
         max-width: var(--cad-navbar-touch) !important;
@@ -1929,10 +1929,13 @@
           <!-- T32 (Fred: undo/redo out of the left tool rail): ONE group,
                ids/bindings unchanged (editor/tools/action-tools.js:9-10).
                In the header on EVERY screen (owner 2026-12-23: the floating
-               coarse-pointer pill and its no-room hide are gone). -->
+               coarse-pointer pill and its no-room hide are gone), and the
+               MAIN APP's header buttons (owner 2026-12-23, "Use the same as
+               main app": #btnGlobalUndo's classes, glyph and label; sized by
+               the .cad-nav-btn rules above, which name .editor-history). -->
           <div class="editor-history" role="group" aria-label="Undo and redo">
-            <button id="editorUndo" class="tool-btn" title="Undo"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5"/></svg></button>
-            <button id="editorRedo" class="tool-btn" title="Redo"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5"/></svg></button>
+            <button id="editorUndo" class="cad-btn cad-btn-secondary cad-nav-btn" title="Undo (Ctrl+Z)"><span style="font-size:18px; line-height:1;">↶</span><span class="cad-nav-label">Undo</span></button>
+            <button id="editorRedo" class="cad-btn cad-btn-secondary cad-nav-btn" title="Redo (Ctrl+Y)"><span style="font-size:18px; line-height:1;">↷</span><span class="cad-nav-label">Redo</span></button>
           </div>
           <!-- MOB2 (Fred, found on live pages.dev at 390x844 touch):
                Cancel/Apply must ALWAYS be reachable without scrolling on
@@ -1999,7 +2002,7 @@
               <button id="toolLine" class="tool-btn" title="Line (L) — drag for one line, or click point by point: double-click or Enter finishes, Backspace drops the last point, Esc cancels. Click the first point to close." data-key="l"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
               <button id="toolRect" class="tool-btn" title="Rectangle (R)" data-key="r"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg></button>
               <button id="toolCircle" class="tool-btn" title="Circle (C)" data-key="c"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><circle cx="12" cy="12" r="8"/></svg></button>
-              <button id="toolExpand" class="tool-btn" title="Expand — offset and outline paths for CNC carving (opens Detail + EXPAND controls in the top bar)" style="color:var(--cad-accent);"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5px;"><path d="M7 2h10M7 22h10M22 7v10M2 7v10m13 15 5 5" /></svg></button>
+              <button id="toolExpand" class="tool-btn" title="Expand — offset and outline paths for CNC carving (opens Detail + EXPAND controls in the top bar)"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5px;"><path d="M7 2h10M7 22h10M22 7v10M2 7v10m13 15 5 5" /></svg></button>
               <!-- Vector eraser: drag a stroke to clip filled shapes and
                    split open strokes. Width follows the sidebar stroke
                    width; original endcaps (round/square/butt) are preserved

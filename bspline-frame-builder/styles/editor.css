@@ -173,14 +173,8 @@
     align-items: center;
     gap: 4px;
 }
-@media (pointer: coarse) {
-    /* a touch target >= 28 px (AGENTS.md: phone first), the header's row height */
-    .editor-history .tool-btn {
-        width: 32px;
-        height: 32px;
-        padding: 4px;
-    }
-}
+/* (the buttons are the main app's header buttons, sized by bspline_gen_palette.html's .cad-nav-btn rules: 32 px, 36 on a
+   coarse pointer -- owner 2026-12-23, "Use the same as main app") */
 
 @media (pointer: coarse) and (max-width: 767px) and (orientation: portrait), (pointer: coarse) and (max-width: 767px) and (min-height: 501px) {
     /* workflow audit #6: the tool hint (where scissors / stripe explain themselves) floats above the drawer -- it used to
