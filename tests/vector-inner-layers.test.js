@@ -94,7 +94,7 @@ describe('saved boards unchanged (AGENTS.md rule 3): every saved layer is a one-
     window.svgEditor = { _layers: roster.map((l) => ({ ...l })), _activeLayer: '0' };
     const items = stackItems();
     expect(items.map((i) => [i.key, i.type, FEATURE_TYPES.draw.name(i)])).toEqual([['layer:0', 'draw', 'Panel'], ['layer:1', 'draw', 'Text'], ['layer:2', 'draw', 'Border']]);
-    for (const i of items) expect(FEATURE_TYPES.draw.subRows(i)).toEqual([{ id: i.ref.id, name: 'Layer 1', icon: '✒' }]);
+    for (const i of items) expect(FEATURE_TYPES.draw.subRows(i)).toEqual([{ id: i.ref.id, name: 'Layer 1', icon: '✒', chip: 'vector', layer: roster.find((l) => l.id === i.ref.id) }]); // chip + layer: the row's LAYER_CHIPS kind and its own layer (read only)
     expect(FEATURE_TYPES.height.subRows({ ref: { id: 'h', raster: { cols: 1, rows: 1 } } }).map((s) => s.name)).toEqual(['Layer 1']); // the same as Pixel
     expect(window.svgEditor._layers).toEqual(roster); // no field written by showing them
   });
