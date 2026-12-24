@@ -149,7 +149,10 @@ describe('Compact: library icons for Lattice kinds and brick elements, nothing f
   it('the sidebar (a text list) reads the same Compact rule', async () => {
     await mount('compact');
     const side = document.querySelector('#layerStackList');
-    side.querySelector('[data-stack-fold="layer:1"]').click(); // the Lattice's card open: its kind layers show
+    // the Lattice's rows open (the sidebar list's chevron, as the editor's: data-ed-caret): its kind layers show
+    const caret = side.querySelector('[data-ed-caret="layer:1"]');
+    expect(caret).toBeTruthy();
+    if (caret.getAttribute('aria-expanded') === 'false') caret.click();
     await settle();
     const pics = [...side.querySelectorAll('.ed-stack-sub-icon')];
     expect(pics.length).toBeGreaterThan(0);
