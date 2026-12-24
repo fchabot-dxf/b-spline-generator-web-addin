@@ -40,7 +40,7 @@ import { updateStlGhosts, ghostSurface } from '../stl/ghost.js';
 import { buildThickenData, fillFloorIn } from './build-thicken-data.js';
 import { bandOutlineOf, bandOutlineDigest } from '../flatten-band-outline.js';
 import { scheduleRebuild, isRebuildScheduled } from './scheduler.js';
-import { isCarved } from '../../editor/layers.js';
+import { carvesNow } from '../../editor/layers.js';
 import { isJobTimelineEnabled } from '../job-timeline-enabled.js';
 import { isBackLocked, dequantizeHeights } from '../job-timeline-snapshot.js';
 import { notoEmojify } from '../noto-emoji.js';
@@ -410,10 +410,9 @@ export function _collectStampPasses(nx, nz) {
     if (editorLayers) {
         editorLayers.forEach((layer) => {
             if (!layer) return;
-            // T27: isCarved(layer) — mirrors stamp-mask-manager.js's own
-            // gate; visible is the master, so a hidden layer never cuts
-            // regardless of its own carve flag.
-            if (!isCarved(layer)) return;
+            // carvesNow(layer): its Stamp switch AND not hidden by its eye (owner 2026-12-24, editor/layers.js isExported) --
+            // the same gate as stamp-mask-manager.js's
+            if (!carvesNow(layer)) return;
             const mask = layer._mask;
             // F35 item 22 slice 3: the layer's BRICKS as their own pass, after its art: their own height
             // (_brickDepth: relief + Raised/Carved), Flat profile, no fillet -- the layer's suppression/smoothing

@@ -22,7 +22,7 @@
  * without one it is the grey of its joints' height (Fred: "different greys for grout and brick"; the mask's `jointIn`).
  * Everything is read off the drawing and its layers' cached masks (as the height mask itself is): no app state.
  */
-import { isBrickToolNode, BRICK_RECORD_ATTR, BRICK_OWNER_ATTR, BRICK_ELEMENT_ATTR } from './layers.js';
+import { isBrickToolNode, isExported, BRICK_RECORD_ATTR, BRICK_OWNER_ATTR, BRICK_ELEMENT_ATTR } from './layers.js';
 import { GROUT_INSET_ATTR } from './editor-brick-tool.js';
 import { insetFace } from '../core/bricks/grout-shape.js';
 import { greyOfHeight, NEUTRAL_BRICK_GREY, NEUTRAL_GROUT_GREY } from '../core/bricks/height-grey.js';
@@ -171,7 +171,7 @@ export function svgDownloadGroups(editor, styleId = SVG_BRICK_EXPORT.default) {
   }
   // the roster, bottom to top; an element on a layer the roster lacks goes on top (never dropped)
   const layers = [...(editor._layers || []), ...[...new Set(elements.map(layerOf))].filter((id) => !roster.includes(id)).map((id) => ({ id, name: `Layer ${id}` }))];
-  for (const layer of layers) {
+  for (const layer of layers.filter(isExported)) { // a layer hidden by its eye is not in the download (editor/layers.js isExported)
     for (const kind of SVG_EXPORT_GROUPS.filter((k) => k.place === 'layer')) out.push(...groupFor[kind.id](layer));
   }
   return out.join('');

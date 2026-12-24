@@ -1640,7 +1640,8 @@ const heightRec = (id) => (Array.isArray(P.heightLayers) ? P.heightLayers : []).
 const paintLayer = (s) => patchLayers(heightRec(s.patch)).find((l) => String(l.id) === s.id) || null;
 const stlRecOf = (id) => (Array.isArray(P.stlLayers) ? P.stlLayers : []).find((r) => r && r.id === id) || null;
 const heightMod = () => lazy.heightPanel();
-/** The eye per subject kind: shown / hidden on the canvas (it still carves and exports). A kind without one has no eye
+/** The eye per subject kind: shown / hidden -- on the canvas, in the 3D and in every output (owner 2026-12-24, "Hidden layers
+ *  shouldn't be carved": editor/layers.js isExported). A kind without one has no eye
  *  (a height patch: its paint layers have theirs; an STL: no 2D view yet). */
 const layerEye = Object.freeze({ get: (s) => (edLayer(s.id) || {}).visible !== false, set: (s, on) => setLayerVisible(editor(), s.id, on) });
 /** Every inner layer of a several-layer Vector at once (its row), ONE commit; the classes follow (applyLayerState). */
@@ -1653,8 +1654,8 @@ export const EDITOR_ROW_EYE = Object.freeze({
   inner: layerEye, // a Vector's inner layer: its own eye (Pixel's paint layer)
   vector: Object.freeze({ get: (s) => someOf(s, (l) => l.visible !== false), set: (s, on) => writeAll(s, 'visible', !!on) }),
   lattice: Object.freeze({ get: (s) => someOf(s, (l) => l.visible !== false), set: (s, on) => writeAll(s, 'visible', !!on) }),
-  // a Pixel (owner 2026-12-23: "the Pixel row gets an eye like the other rows"): its picture on the canvas only -- session UI
-  // state in the Height panel (height-panel.js setPatchShown), never stored: it still carves and exports, as every eye
+  // a Pixel (owner 2026-12-23: "the Pixel row gets an eye like the other rows"): the patch hidden, stored on its record
+  // (height-panel.js setPatchShown) -- out of the heights like a hidden paint layer (owner 2026-12-24)
   patch: Object.freeze({ get: (s) => !_edMods.height || !_edMods.height.isPatchShown || _edMods.height.isPatchShown(s.id),
     async set(s, on) { (await heightMod()).setPatchShown(s.id, on); } }),
   bricks: Object.freeze({ get: (s) => s.ids.some((id) => (edLayer(id) || {}).visible !== false), set: (s, on) => { for (const id of s.ids) setLayerVisible(editor(), id, on); } }),
@@ -1887,7 +1888,7 @@ function paintEye(b, shown) {
   b.className = `ed-stack-eye${shown ? '' : ' is-hidden'}`;
   b.setAttribute('aria-pressed', String(shown));
   b.setAttribute('aria-label', `${shown ? 'Hide' : 'Show'} ${b.dataset.eyeName || ''}`.trim());
-  b.title = shown ? 'Hide (it still carves and exports)' : 'Show';
+  b.title = shown ? 'Hide' : 'Show'; // hidden = not carved either (editor/layers.js isExported)
   b.innerHTML = eyeIconSVG(shown);
   const row = b.closest('.ed-stack-sub, .layer-card-head');
   if (row) row.classList.toggle('is-eye-off', !shown); // its name greyed (paintHiddenNames on a new row)
