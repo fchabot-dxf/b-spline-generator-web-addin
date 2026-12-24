@@ -1,0 +1,382 @@
+{
+ "out": {
+  "phone-390x844": {
+   "open": true,
+   "innerHeight": 844,
+   "visualViewport": 844,
+   "button": {
+    "t": 459,
+    "b": 491,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 491,
+    "b": 641,
+    "l": 216,
+    "r": 386,
+    "h": 150
+   },
+   "styleTop": "491px",
+   "styleMaxH": "345px",
+   "scrollTop": 0,
+   "scrollH": 148,
+   "clientH": 148,
+   "heading": null,
+   "rows": [
+    {
+     "id": "brick",
+     "t": 496,
+     "b": 524,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 524,
+     "b": 552,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 552,
+     "b": 580,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 580,
+     "b": 608,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 608,
+     "b": 636,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    }
+   ],
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-390x844-raised": {
+   "open": true,
+   "innerHeight": 844,
+   "visualViewport": 844,
+   "button": {
+    "t": 275,
+    "b": 307,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 307,
+    "b": 457,
+    "l": 216,
+    "r": 386,
+    "h": 150
+   },
+   "styleTop": "307px",
+   "styleMaxH": "529px",
+   "scrollTop": 0,
+   "scrollH": 148,
+   "clientH": 148,
+   "heading": null,
+   "rows": [
+    {
+     "id": "brick",
+     "t": 312,
+     "b": 340,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 340,
+     "b": 368,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 368,
+     "b": 396,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 396,
+     "b": 424,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 424,
+     "b": 452,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    }
+   ],
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-390x844-lowered": {
+   "open": true,
+   "innerHeight": 844,
+   "visualViewport": 844,
+   "button": {
+    "t": 545,
+    "b": 577,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 577,
+    "b": 727,
+    "l": 216,
+    "r": 386,
+    "h": 150
+   },
+   "styleTop": "577px",
+   "styleMaxH": "259px",
+   "scrollTop": 0,
+   "scrollH": 148,
+   "clientH": 148,
+   "heading": null,
+   "rows": [
+    {
+     "id": "brick",
+     "t": 582,
+     "b": 610,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 610,
+     "b": 638,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 638,
+     "b": 666,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 666,
+     "b": 694,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 694,
+     "b": 722,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    }
+   ],
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-urlbar-390x788": {
+   "open": true,
+   "innerHeight": 788,
+   "visualViewport": 788,
+   "button": {
+    "t": 431,
+    "b": 463,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 463,
+    "b": 613,
+    "l": 216,
+    "r": 386,
+    "h": 150
+   },
+   "styleTop": "463px",
+   "styleMaxH": "317px",
+   "scrollTop": 0,
+   "scrollH": 148,
+   "clientH": 148,
+   "heading": null,
+   "rows": [
+    {
+     "id": "brick",
+     "t": 468,
+     "b": 496,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 496,
+     "b": 524,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 524,
+     "b": 552,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 552,
+     "b": 580,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 580,
+     "b": 608,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    }
+   ],
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  },
+  "phone-urlbar-390x788-raised": {
+   "open": true,
+   "innerHeight": 788,
+   "visualViewport": 788,
+   "button": {
+    "t": 258,
+    "b": 290,
+    "l": 350,
+    "r": 382,
+    "h": 32
+   },
+   "menu": {
+    "t": 290,
+    "b": 440,
+    "l": 216,
+    "r": 386,
+    "h": 150
+   },
+   "styleTop": "290px",
+   "styleMaxH": "490px",
+   "scrollTop": 0,
+   "scrollH": 148,
+   "clientH": 148,
+   "heading": null,
+   "rows": [
+    {
+     "id": "brick",
+     "t": 295,
+     "b": 323,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "draw",
+     "t": 323,
+     "b": 351,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "lattice",
+     "t": 351,
+     "b": 379,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "height",
+     "t": 379,
+     "b": 407,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    },
+    {
+     "id": "stl",
+     "t": 407,
+     "b": 435,
+     "l": 217,
+     "r": 320,
+     "h": 28,
+     "fullyVisible": true
+    }
+   ],
+   "firstRowHit": "editorLayerStackAdd_brick",
+   "fixedContainingBlock": []
+  }
+ },
+ "shots": [
+  ".evidence/feature-icons/before/menu-phone-390x844.png",
+  ".evidence/feature-icons/before/menu-phone-390x844-raised.png",
+  ".evidence/feature-icons/before/menu-phone-390x844-lowered.png",
+  ".evidence/feature-icons/before/menu-phone-urlbar-390x788.png",
+  ".evidence/feature-icons/before/menu-phone-urlbar-390x788-raised.png"
+ ],
+ "pageErrors": []
+}
