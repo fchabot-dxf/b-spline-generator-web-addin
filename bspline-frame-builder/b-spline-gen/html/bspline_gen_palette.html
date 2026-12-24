@@ -1170,7 +1170,7 @@
                Flat (no hills) is off (main/terrain-shape-flat.js SHAPE_FLAT_ROWS) -->
           <div data-shape-flat-row="textureRelief">
             <label class="cad-label">Relief</label>
-            <div class="relief-toggle" id="textureReliefGroup" role="group" aria-label="Relief" style="margin-bottom:12px;">
+            <div class="relief-toggle" id="textureReliefGroup" data-param="textureRelief" role="group" aria-label="Relief" style="margin-bottom:12px;">
               <button type="button" class="relief-toggle-btn active" id="textureReliefBtn_raised" data-value="raised" aria-pressed="true" title="The texture stands up from the surface height"><span>Raised</span></button>
               <button type="button" class="relief-toggle-btn" id="textureReliefBtn_carved" data-value="carved" aria-pressed="false" title="The texture is cut down into the surface height"><span>Carved</span></button>
             </div>
@@ -1210,7 +1210,7 @@
           <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel">
             <div class="panel-header collapsed" onclick="togglePanel(this)">
               <span>⚙️ Edit Filter</span>
-              <button type="button" class="filter-tweaks-reset" id="filterTweaksReset"
+              <button type="button" class="filter-tweaks-reset" id="filterTweaksReset" data-reset-with-panel
                   title="Reset all knobs to defaults">Reset all</button>
             </div>
             <div class="panel-body hidden" id="filterTweaksBody">
@@ -1236,7 +1236,7 @@
           <div data-band-row="settings">
             <label class="cad-label">Applies to</label>
             <!-- P.bandAppliesTo: the buttons' data-value are core/flatten-band.js BAND_APPLIES_TO's keys -->
-            <div role="group" id="bandAppliesToGroup" class="segmented-group" aria-label="Applies to" style="box-sizing:content-box; height:28px; margin-bottom:12px;">
+            <div role="group" id="bandAppliesToGroup" data-param="bandAppliesTo" class="segmented-group" aria-label="Applies to" style="box-sizing:content-box; height:28px; margin-bottom:12px;">
               <button type="button" class="editor-fillmode-btn" data-value="shape" style="flex:1; min-width:44px; font-size:11px;">Shape</button>
               <button type="button" class="editor-fillmode-btn" data-value="texture" style="flex:1; min-width:44px; font-size:11px;">Texture</button>
               <button type="button" class="editor-fillmode-btn" data-value="both" style="flex:1; min-width:44px; font-size:11px;">Both</button>

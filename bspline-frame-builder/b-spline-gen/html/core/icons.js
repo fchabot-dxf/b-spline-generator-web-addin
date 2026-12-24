@@ -59,6 +59,7 @@ export const UI_ICONS = Object.freeze({
   'lattice-select': L('mouse-pointer'), // lattice side column: the Select kind (the same arrow as the rail's Select)
 
   // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----
+  'panel-reset': L('rotate-ccw'), // a sidebar section header's Reset: its settings back to their defaults (main/panel-reset.js, Fred 2026-12-23)
   'esp-swap': L('arrow-left-right'), // the header's swap button (main/esp-panel.js ESP_HEADER_SWAP): the board's main layout <-> its alternate
 
   // ---- hand-drawn (custom), kept as drawn until Fred decides ----

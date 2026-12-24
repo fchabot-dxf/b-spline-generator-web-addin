@@ -22,6 +22,7 @@ import { initMobilePreviewResizer } from './mobile-resizer.js';
 import { initSidebarLayout } from './sidebar-layout.js';
 import { initStickyHeads } from './sticky-heads.js';
 import { initSidebarTabs } from './sidebar-tabs.js';
+import { mountPanelResets } from './panel-reset.js';
 import { initArtTabs } from './art-tabs.js';
 import { initDrawTree } from './draw-tree.js';
 import { initEditorToolBar } from './editor-tool-bar.js';
@@ -195,6 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
     bindShapeFlat(document, { applyParam, snapshot: _bandUndoStep });
     // Surface > FLATTEN BAND: its Applies-to buttons, the Flat height's travel, the frame it follows, the Flat Border's row
     bindFlattenBand({ applyParam, snapshot: _bandUndoStep, scheduleHeights: () => scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0) });
+    // Fred 2026-12-23: each sidebar section's header Reset (its settings back to their defaults, one undo step), once its
+    // controls exist and are bound (the STL panel's own are rendered above)
+    mountPanelResets();
     bindProjectManager(preview);
     bindHeaderAndSettings(preview, {
         onGenerate,
