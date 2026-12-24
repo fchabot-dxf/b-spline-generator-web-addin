@@ -1,0 +1,6 @@
+legacy fit: highest / carve depth = 0.871 at anatomy 1 seed 7 12x9 x
+Anatomy 0 == Smooth Hills: true
+simplex default grid: median 21 ms, max 25 ms
+anat-accent default grid: median 45 ms, max 70 ms
+anat-gaunt default grid: median 113 ms, max 133 ms
+chest default grid: median 139 ms, max 171 ms

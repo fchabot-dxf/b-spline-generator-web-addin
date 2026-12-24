@@ -30,6 +30,7 @@ import * as stone      from './stone.js';
 import * as cracked    from './cracked.js';
 import * as chest      from './chest.js';
 import * as anatAccent from './anat-accent.js';
+import * as anatGaunt from './anat-gaunt.js';
 import * as anatLean   from './anat-lean.js';
 import * as anatMuscle from './anat-muscle.js';
 import * as anatBack   from './anat-back.js';
@@ -53,7 +54,7 @@ const _all = [
   simplex, sculptural, hetero, basalt, artifact, stone, cracked,
   // the Anatomical family sits together; the three new ones go just before 'chest' so Carved / Faceted keep their
   // slot right after Anatomical (T79 item 1, tests/noise-carved-faceted.test.js)
-  anatAccent, anatLean, anatMuscle, anatBack, chest, carved, faceted, ripples, sandstone, silk, eroded,
+  anatAccent, anatGaunt, anatLean, anatMuscle, anatBack, chest, carved, faceted, ripples, sandstone, silk, eroded,
   magma, reef, glacier,
   mars, moon, venus, mycelium, dunes,
 ];
