@@ -1,0 +1,711 @@
+{
+ "out": {
+  "desktop": {
+   "maxShift": 56,
+   "taps": 18,
+   "res": [
+    {
+     "label": "row fixed Wood frame",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      449,
+      449
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1250,
+      666
+     ]
+    },
+    {
+     "label": "row stl Tetra",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      449,
+      449
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      666,
+      1524
+     ]
+    },
+    {
+     "label": "row lattice Lattice 1",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      449,
+      449
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1524,
+      1250
+     ]
+    },
+    {
+     "label": "layer Lattice 1 > Nodes",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      449,
+      449
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1250,
+      1202
+     ]
+    },
+    {
+     "label": "layer Lattice 1 > Ties",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      449,
+      449
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1202,
+      1250
+     ]
+    },
+    {
+     "label": "layer Lattice 1 > Rails",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      449,
+      449
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1250,
+      1250
+     ]
+    },
+    {
+     "label": "row draw Vector 1",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      449,
+      449
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1250,
+      1429
+     ]
+    },
+    {
+     "label": "chevron opens Vector 1",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 56,
+     "moved": [
+      "row:bricks 378->434",
+      "row:height:hpmy1myeoe0 408->464"
+     ],
+     "cardTop": [
+      449,
+      505
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1429,
+      1485
+     ]
+    },
+    {
+     "label": "layer Vector 1 > ✒Layer 2",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      505,
+      505
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1485,
+      1485
+     ]
+    },
+    {
+     "label": "layer Vector 1 > ✒Layer 1",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      505,
+      505
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1485,
+      1485
+     ]
+    },
+    {
+     "label": "row brick Bricks",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      505,
+      505
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1485,
+      1604
+     ]
+    },
+    {
+     "label": "chevron opens Bricks",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 28,
+     "moved": [
+      "row:height:hpmy1myeoe0 464->492"
+     ],
+     "cardTop": [
+      505,
+      533
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1604,
+      1632
+     ]
+    },
+    {
+     "label": "layer Bricks > ▪Wall",
+     "act": "ok",
+     "rowsCompared": 14,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      533,
+      533
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1632,
+      1640
+     ]
+    },
+    {
+     "label": "row height Pixel 1",
+     "act": "ok",
+     "rowsCompared": 14,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      533,
+      533
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1640,
+      977
+     ]
+    },
+    {
+     "label": "chevron opens Pixel 1",
+     "act": "ok",
+     "rowsCompared": 14,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      533,
+      589
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      977,
+      1033
+     ]
+    },
+    {
+     "label": "layer Pixel 1 > 🖌Layer 2",
+     "act": "ok",
+     "rowsCompared": 16,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      589,
+      589
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1033,
+      1033
+     ]
+    },
+    {
+     "label": "layer Pixel 1 > 🖌Layer 1",
+     "act": "ok",
+     "rowsCompared": 16,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      589,
+      589
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1033,
+      1033
+     ]
+    },
+    {
+     "label": "Thicken line",
+     "act": "ok",
+     "rowsCompared": 16,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      589,
+      589
+     ],
+     "scrollTop": [
+      666,
+      666
+     ],
+     "scrollMax": [
+      1033,
+      877
+     ]
+    }
+   ]
+  },
+  "phone": {
+   "maxShift": 64,
+   "taps": 18,
+   "res": [
+    {
+     "label": "row fixed Wood frame",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      783,
+      783
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1690,
+      941
+     ]
+    },
+    {
+     "label": "row stl Tetra",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      783,
+      783
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      941,
+      1877
+     ]
+    },
+    {
+     "label": "row lattice Lattice 1",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      783,
+      783
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1877,
+      1690
+     ]
+    },
+    {
+     "label": "layer Lattice 1 > Nodes",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      783,
+      783
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1690,
+      1690
+     ]
+    },
+    {
+     "label": "layer Lattice 1 > Ties",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      783,
+      783
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1690,
+      1690
+     ]
+    },
+    {
+     "label": "layer Lattice 1 > Rails",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      783,
+      783
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1690,
+      1690
+     ]
+    },
+    {
+     "label": "row draw Vector 1",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      783,
+      783
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1690,
+      1897
+     ]
+    },
+    {
+     "label": "chevron opens Vector 1",
+     "act": "ok",
+     "rowsCompared": 11,
+     "maxShift": 64,
+     "moved": [
+      "row:bricks 698->762",
+      "row:height:hpmy1myeoe0 735->799"
+     ],
+     "cardTop": [
+      783,
+      847
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1897,
+      1961
+     ]
+    },
+    {
+     "label": "layer Vector 1 > ✒Layer 2",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      847,
+      847
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1961,
+      1961
+     ]
+    },
+    {
+     "label": "layer Vector 1 > ✒Layer 1",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      847,
+      847
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1961,
+      1961
+     ]
+    },
+    {
+     "label": "row brick Bricks",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      847,
+      847
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1961,
+      1965
+     ]
+    },
+    {
+     "label": "chevron opens Bricks",
+     "act": "ok",
+     "rowsCompared": 13,
+     "maxShift": 32,
+     "moved": [
+      "row:height:hpmy1myeoe0 799->831"
+     ],
+     "cardTop": [
+      847,
+      879
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1965,
+      1997
+     ]
+    },
+    {
+     "label": "layer Bricks > ▪Wall",
+     "act": "ok",
+     "rowsCompared": 14,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      879,
+      879
+     ],
+     "scrollTop": [
+      710,
+      710
+     ],
+     "scrollMax": [
+      1997,
+      2001
+     ]
+    },
+    {
+     "label": "row height Pixel 1",
+     "act": "ok",
+     "rowsCompared": 14,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      856,
+      856
+     ],
+     "scrollTop": [
+      733,
+      733
+     ],
+     "scrollMax": [
+      2001,
+      1389
+     ]
+    },
+    {
+     "label": "chevron opens Pixel 1",
+     "act": "ok",
+     "rowsCompared": 14,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      856,
+      920
+     ],
+     "scrollTop": [
+      733,
+      733
+     ],
+     "scrollMax": [
+      1389,
+      1453
+     ]
+    },
+    {
+     "label": "layer Pixel 1 > 🖌Layer 2",
+     "act": "ok",
+     "rowsCompared": 16,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      888,
+      888
+     ],
+     "scrollTop": [
+      765,
+      765
+     ],
+     "scrollMax": [
+      1453,
+      1453
+     ]
+    },
+    {
+     "label": "layer Pixel 1 > 🖌Layer 1",
+     "act": "ok",
+     "rowsCompared": 16,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      856,
+      856
+     ],
+     "scrollTop": [
+      797,
+      797
+     ],
+     "scrollMax": [
+      1453,
+      1453
+     ]
+    },
+    {
+     "label": "Thicken line",
+     "act": "ok",
+     "rowsCompared": 16,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      856,
+      856
+     ],
+     "scrollTop": [
+      797,
+      797
+     ],
+     "scrollMax": [
+      1453,
+      1276
+     ]
+    }
+   ]
+  }
+ },
+ "pageErrors": []
+}

@@ -1,0 +1,365 @@
+{
+ "out": {
+  "desktop": {
+   "maxShift": 931,
+   "taps": 7,
+   "res": [
+    {
+     "label": "row fixed Wood frame",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 56,
+     "moved": [
+      "row:thicken 470->526",
+      "row:stl:stlmy1myyjl0 511->567",
+      "row:layer:4 552->608",
+      "row:layer:1 593->649",
+      "row:bricks 634->690",
+      "row:height:hpmy1myeoe0 675->731"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      427,
+      427
+     ],
+     "scrollMax": [
+      487,
+      543
+     ]
+    },
+    {
+     "label": "row stl Tetra",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 931,
+     "moved": [
+      "row:thicken 526->470",
+      "row:stl:stlmy1myyjl0 567->511",
+      "row:layer:4 608->1539",
+      "row:layer:1 649->1580",
+      "row:bricks 690->1621",
+      "row:height:hpmy1myeoe0 731->1662"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      427,
+      427
+     ],
+     "scrollMax": [
+      543,
+      1474
+     ]
+    },
+    {
+     "label": "row lattice Lattice 1",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 713,
+     "moved": [
+      "head -438->275",
+      "row:frame -354->359",
+      "row:thicken -303->410",
+      "row:stl:stlmy1myyjl0 91->451",
+      "row:layer:4 766->492",
+      "row:layer:1 807->1337",
+      "row:bricks 848->1378",
+      "row:height:hpmy1myeoe0 889->1419"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1200,
+      487
+     ],
+     "scrollMax": [
+      1474,
+      1291
+     ]
+    },
+    {
+     "label": "row draw Vector 1",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 675,
+     "moved": [
+      "row:layer:4 91->-79",
+      "row:layer:1 766->91",
+      "row:bricks 807->956",
+      "row:height:hpmy1myeoe0 848->997"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1058,
+      1058
+     ],
+     "scrollMax": [
+      1291,
+      1440
+     ]
+    },
+    {
+     "label": "row brick Bricks",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 675,
+     "moved": [
+      "row:layer:1 91->-228",
+      "row:bricks 766->91",
+      "row:height:hpmy1myeoe0 807->888"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1248,
+      1248
+     ],
+     "scrollMax": [
+      1440,
+      1521
+     ]
+    },
+    {
+     "label": "row height Pixel 1",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 552,
+     "moved": [
+      "head -608->-126",
+      "row:frame -524->-42",
+      "row:thicken -473->9",
+      "row:stl:stlmy1myyjl0 -432->50",
+      "row:layer:4 -391->91",
+      "row:layer:1 -350->132",
+      "row:bricks 91->173",
+      "row:height:hpmy1myeoe0 766->214"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1370,
+      888
+     ],
+     "scrollMax": [
+      1521,
+      888
+     ]
+    },
+    {
+     "label": "Thicken line",
+     "act": "ok",
+     "rowsCompared": 10,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      867,
+      867
+     ],
+     "scrollMax": [
+      888,
+      888
+     ]
+    }
+   ]
+  },
+  "phone": {
+   "maxShift": 953,
+   "taps": 7,
+   "res": [
+    {
+     "label": "row fixed Wood frame",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 52,
+     "moved": [
+      "row:thicken 489->541",
+      "row:stl:stlmy1myyjl0 534->586",
+      "row:layer:4 579->631",
+      "row:layer:1 624->676",
+      "row:bricks 669->721",
+      "row:height:hpmy1myeoe0 714->766"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      686,
+      686
+     ],
+     "scrollMax": [
+      746,
+      798
+     ]
+    },
+    {
+     "label": "row stl Tetra",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 953,
+     "moved": [
+      "row:thicken 541->489",
+      "row:stl:stlmy1myyjl0 586->534",
+      "row:layer:4 631->1584",
+      "row:layer:1 676->1629",
+      "row:bricks 721->1674",
+      "row:height:hpmy1myeoe0 766->1719"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      686,
+      686
+     ],
+     "scrollMax": [
+      798,
+      1751
+     ]
+    },
+    {
+     "label": "row lattice Lattice 1",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 716,
+     "moved": [
+      "head -390->326",
+      "row:frame -342->374",
+      "row:thicken -287->429",
+      "row:stl:stlmy1myyjl0 357->474",
+      "row:layer:4 808->519",
+      "row:layer:1 853->1471",
+      "row:bricks 898->1516",
+      "row:height:hpmy1myeoe0 943->1561"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1462,
+      746
+     ],
+     "scrollMax": [
+      1751,
+      1653
+     ]
+    },
+    {
+     "label": "row draw Vector 1",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 501,
+     "moved": [
+      "row:layer:4 357->-144",
+      "row:layer:1 808->357",
+      "row:bricks 853->1024",
+      "row:height:hpmy1myeoe0 898->1069"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1409,
+      1409
+     ],
+     "scrollMax": [
+      1653,
+      1824
+     ]
+    },
+    {
+     "label": "row brick Bricks",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 672,
+     "moved": [
+      "row:layer:1 357->-315",
+      "row:bricks 808->357",
+      "row:height:hpmy1myeoe0 853->825"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1625,
+      1625
+     ],
+     "scrollMax": [
+      1824,
+      1796
+     ]
+    },
+    {
+     "label": "row height Pixel 1",
+     "act": "ok",
+     "rowsCompared": 8,
+     "maxShift": 451,
+     "moved": [
+      "head -570->-148",
+      "row:frame -522->-100",
+      "row:thicken -467->-45",
+      "row:stl:stlmy1myyjl0 -422->0",
+      "row:layer:4 -377->45",
+      "row:layer:1 -332->90",
+      "row:bricks 357->135",
+      "row:height:hpmy1myeoe0 808->357"
+     ],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      1642,
+      1220
+     ],
+     "scrollMax": [
+      1796,
+      1220
+     ]
+    },
+    {
+     "label": "Thicken line",
+     "act": "ok",
+     "rowsCompared": 10,
+     "maxShift": 0,
+     "moved": [],
+     "cardTop": [
+      null,
+      null
+     ],
+     "scrollTop": [
+      881,
+      881
+     ],
+     "scrollMax": [
+      1220,
+      1220
+     ]
+    }
+   ]
+  }
+ },
+ "pageErrors": []
+}

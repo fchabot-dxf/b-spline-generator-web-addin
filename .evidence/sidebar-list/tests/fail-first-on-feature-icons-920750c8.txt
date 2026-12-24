@@ -1,0 +1,190 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/sidebar-list-base
+
+ ❯ tests/sidebar-list.test.js (7 tests | 7 failed) 669ms
+     × every row -- the Wood frame, the Thicken line, each feature and its layer rows -- has the editor row's markup and classes 164ms
+     × layer rows exist with eyes: the Lattice's kind layers, the Vector's two layers, the Pixel's paint layers; an eye hides its row's layer and greys its name 85ms
+     × a layer row tapped: ONE card after the list frame (never inside it), headed "<layer> · <feature>", its settings, "Edit in 2D" 82ms
+     × "Edit in 2D" opens the editor on that row's tab with that layer selected 82ms
+     × showing, picking every row and layer row, folding the card: nothing stored changes (a saved board lays as before) 97ms
+     × no rename box, trash or add-layer control in the sidebar; its row menu is the editor's, less those three 101ms
+     × its markup is the editor line's; its handle dragged under the top feature makes that feature top-only (one drop) 58ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/sidebar-list.test.js > the sidebar list IS the editor's list (one builder, one stylesheet) > every row -- 
+the Wood frame, the Thicken line, each feature and its layer rows -- has the editor row's markup and classes
+AssertionError: frame: expected [ …(29) ] to deeply equal [ …(28) ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  [
+-   "DIV ed-stack-card.ed-stack-fixed.layer-card.layer-card-fixed.panel.section-themed.stack-fixed-gap 
+data-stack-fixed",
++   "DIV layer-card.layer-card-fixed.panel.section-themed.stack-fixed-gap data-stack-fixed",
+    "DIV layer-card-head.panel-header ",
+-   "SPAN ed-stack-caret.ed-stack-caret-none ",
++   "BUTTON ed-stack-caret.layer-card-fold data-stack-fold",
+    "SPAN layer-card-icon ",
+    "svg feature-icon data-lib-icon",
+    "defs  ",
+    "clipPath  ",
+    "path  ",
+@@ -23,8 +23,9 @@
+    "path  ",
+    "path  ",
+    "path  ",
+    "path  ",
+    "path  ",
+-   "BUTTON ed-stack-name.layer-card-name data-ed-select",
++   "BUTTON layer-card-name data-stack-open",
+    "SPAN layer-card-title ",
++   "DIV layer-card-body.panel-body ",
+  ]
+
+ ❯ tests/sidebar-list.test.js:90:59
+     88|     expect(rows('layerStackList').map((c) => c.dataset.stackKey || c.d…
+     89|     expect(keys).toEqual(expect.arrayContaining(['frame', S.THICKEN_LI…
+     90|     for (const key of keys) expect(shape(side(key)), key).toEqual(shap…
+       |                                                           ^
+     91|     // the frame around them: the editor list's own container style (.…
+     92|     expect($('layerStackPane').classList.contains('ed-stack')).toBe(tr…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/sidebar-list.test.js > the sidebar list IS the editor's list (one builder, one stylesheet) > layer rows 
+exist with eyes: the Lattice's kind layers, the Vector's two layers, the Pixel's paint layers; an eye hides its row's 
+layer and greys its name
+AssertionError: expected [] to deeply equal [ 'Nodes', 'Ties', 'Rails' ]
+
+- Expected
++ Received
+
+- [
+-   "Nodes",
+-   "Ties",
+-   "Rails",
+- ]
++ []
+
+ ❯ tests/sidebar-list.test.js:101:91
+     99|     for (const c of $('layerStackList').querySelectorAll('[data-ed-car…
+    100|     const subs = (key) => [...side(key).querySelectorAll('.ed-stack-su…
+    101|     expect(subs('layer:1').map((r) => r.querySelector('.ed-stack-sub-n…
+       |                                                                                           ^
+    102|     expect(subs('layer:0')).toHaveLength(2);
+    103|     expect(subs('height:h1')).toHaveLength(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/sidebar-list.test.js > a tap selects; the selected row's card sits UNDER the list frame > a layer row 
+tapped: ONE card after the list frame (never inside it), headed "<layer> · <feature>", its settings, "Edit in 2D"
+TypeError: Cannot read properties of null (reading 'click')
+ ❯ tests/sidebar-list.test.js:121:51
+    119|   it('a layer row tapped: ONE card after the list frame (never inside …
+    120|     mount();
+    121|     $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click(); // Ties, i…
+       |                                                   ^
+    122|     await settle();
+    123|     expect(side('layer:1').querySelector('.ed-stack-sub.is-selected .e…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/sidebar-list.test.js > a tap selects; the selected row's card sits UNDER the list frame > "Edit in 2D" 
+opens the editor on that row's tab with that layer selected
+TypeError: Cannot read properties of null (reading 'click')
+ ❯ tests/sidebar-list.test.js:143:51
+    141|   it('"Edit in 2D" opens the editor on that row\'s tab with that layer…
+    142|     mount();
+    143|     $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click();
+       |                                                   ^
+    144|     await settle();
+    145|     below().querySelector('.layer-card-edit2d').click();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/sidebar-list.test.js > a tap selects; the selected row's card sits UNDER the list frame > showing, 
+picking every row and layer row, folding the card: nothing stored changes (a saved board lays as before)
+AssertionError: expected 0 to be greater than 8
+ ❯ tests/sidebar-list.test.js:157:26
+    155|     for (const c of $('layerStackList').querySelectorAll('[data-ed-car…
+    156|     const picks = [...$('layerStackList').querySelectorAll('[data-ed-s…
+    157|     expect(picks.length).toBeGreaterThan(8);
+       |                          ^
+    158|     for (const id of picks) { $(id)?.click(); await settle(); expect(b…
+    159|     $('layerStackCardHead').click(); // fold
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/sidebar-list.test.js > rename / add a layer / delete stay in the editor > no rename box, trash or 
+add-layer control in the sidebar; its row menu is the editor's, less those three
+AssertionError: expected [ 'rename', 'stamp', 'colour', …(3) ] to deeply equal [ 'stamp', 'colour', 'lock' ]
+
+- Expected
++ Received
+
+  [
++   "rename",
+    "stamp",
+    "colour",
++   "addLayer",
+    "lock",
++   "delete",
+  ]
+
+ ❯ tests/sidebar-list.test.js:177:40
+    175|     const ids = (V) => S.rowMenuEntries('layer:0', null, V).map((m) =>…
+    176|     expect(ids(S.STACK_VIEWS.editor)).toEqual(expect.arrayContaining([…
+    177|     expect(ids(S.STACK_VIEWS.sidebar)).toEqual(ids(S.STACK_VIEWS.edito…
+       |                                        ^
+    178|     // the real menu: a right-click on a sidebar row draws the editor'…
+    179|     side('layer:0').querySelector('.layer-card-name').dispatchEvent(ne…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/sidebar-list.test.js > the Thicken line: the same striped row, still dragged across the features > its 
+markup is the editor line's; its handle dragged under the top feature makes that feature top-only (one drop)
+AssertionError: expected [ …(10) ] to deeply equal [ …(9) ]
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed (7)
+   Start at  10:52:33
+   Duration  2.16s (transform 956ms, setup 43ms, import 1.11s, tests 669ms, environment 223ms)
+
+- Expected
++ Received
+
+  [
+-   "DIV ed-stack-card.ed-stack-line.layer-card.layer-thicken-line.panel.section-themed data-stack-key",
++   "DIV layer-card.layer-thicken-line.panel.section-themed data-stack-key",
+    "DIV layer-card-head.panel-header ",
+    "SPAN layer-card-handle ",
+    "SPAN layer-card-icon ",
+    "IMG noto-emoji data-emoji",
+-   "BUTTON ed-stack-name.layer-card-name ",
++   "BUTTON layer-card-name data-stack-open",
+    "SPAN layer-card-title ",
+    "SPAN layer-card-state ",
+    "SPAN layer-card-type ",
++   "DIV layer-card-body.panel-body ",
+  ]
+
+ ❯ tests/sidebar-list.test.js:190:45
+    188|   it('its markup is the editor line\'s; its handle dragged under the t…
+    189|     mount();
+    190|     expect(shape(side(S.THICKEN_LINE_KEY))).toEqual(shape(ed(S.THICKEN…
+       |                                             ^
+    191|     const list = () => rows('layerStackList');
+    192|     list().forEach((c, i) => { c.getBoundingClientRect = () => ({ top:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+

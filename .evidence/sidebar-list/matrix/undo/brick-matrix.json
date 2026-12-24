@@ -1,0 +1,261 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Undo restores the pattern AND its chip",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "pick 141#1dm6caq -> 140#1niz4qj; undo -> the baseline; chips from true to false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 34883
+  },
+  {
+   "name": "Redo brings the pick back, chip too",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "redo -> the pick; chips from false to true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2122
+  },
+  {
+   "name": "Undo puts a 3D-only setting back (accent level)",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "level 0.0625 -> -0.0625 -> undo -> 0.0625"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2730
+  },
+  {
+   "name": "A stepper click is ONE undo step, Undo puts the value back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "brickGroutWidth 0.034 -> 0.039 (1 undo steps) -> undo -> 0.034"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3028
+  },
+  {
+   "name": "A next-stroke setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "brickBtnProfileContinuous: 1 undo steps; undo -> brickBtnProfileStripped active again"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3254
+  },
+  {
+   "name": "Stripe count (Brick tab) is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "5 -> 6 (1 undo steps) -> undo -> 5"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3496
+  },
+  {
+   "name": "Stripe count (Vector tab) is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "5 -> 6 (1 undo steps) -> undo -> 5"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6309
+  },
+  {
+   "name": "Artwork editorStrokeWidth: a next-element setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "0.5 -> 0.55 (1 undo steps) -> undo -> 0.5"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3710
+  },
+  {
+   "name": "Artwork editorFillModeFill: a next-element setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "editorFillModeStroke -> editorFillModeFill (1 undo steps) -> undo -> editorFillModeStroke"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3674
+  },
+  {
+   "name": "Artwork editorExpandDetail: a next-element setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "1.0 -> 1.2 (1 undo steps) -> undo -> 1.0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4409
+  },
+  {
+   "name": "Artwork editorFontSize: a next-element setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "3.0 -> 3.2 (1 undo steps) -> undo -> 3.0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4383
+  },
+  {
+   "name": "Artwork latticeRailsSpacing: a next-element setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "1 -> 1.05 (1 undo steps) -> undo -> 1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4401
+  },
+  {
+   "name": "Artwork latticeTiesModeDensity: a next-element setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "latticeTiesModeCount -> latticeTiesModeDensity (1 undo steps) -> undo -> latticeTiesModeCount"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4428
+  },
+  {
+   "name": "Artwork shapeLatticeTiesCountMin: a next-element setting is ONE undo step, Undo puts it back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "8 -> 9 (1 undo steps) -> undo -> 8"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4438
+  },
+  {
+   "name": "Shape segment: Curve pins it, Auto gives back the original outline -- one undo step each",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "outline njxm9r/443 (shapeSegStyleAuto) -> Curve wpoukf/479 (+1, shapeSegStyleCurve) -> Auto njxm9r/443 (+1, shapeSegStyleAuto) -> undo = Curve"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 11659
+  },
+  {
+   "name": "Sidebar quick pick: main Undo restores the board",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "pick 108i0df:stack -> 1ggqway:herringbone; undo -> the board before, 3D back, chip brickQuick_pattern_stack back true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 16415
+  },
+  {
+   "name": "Sidebar quick pick: main Redo brings the pick back",
+   "kind": "undo",
+   "result": "ok",
+   "observed": {
+    "detail": "redo -> the pick, 3D the pick"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6146
+  }
+ ],
+ "pageErrors": []
+}

@@ -1,0 +1,108 @@
+{
+ "shots": [
+  ".evidence/sidebar-list/before/desktop-1280x800/1-features.png",
+  ".evidence/sidebar-list/before/desktop-1280x800/2-lattice-ties.png",
+  ".evidence/sidebar-list/before/desktop-1280x800/3-vector-layer.png",
+  ".evidence/sidebar-list/before/desktop-1280x800/4-wood-frame.png",
+  ".evidence/sidebar-list/before/phone-390x844/1-features.png",
+  ".evidence/sidebar-list/before/phone-390x844/2-lattice-ties.png",
+  ".evidence/sidebar-list/before/phone-390x844/3-vector-layer.png",
+  ".evidence/sidebar-list/before/phone-390x844/4-wood-frame.png"
+ ],
+ "notes": {
+  "desktop": {
+   "rows": [
+    [
+     "fixed",
+     "Wood frame",
+     0
+    ],
+    [
+     "line",
+     "Thicken",
+     0
+    ],
+    [
+     "stl",
+     "Tetra",
+     0
+    ],
+    [
+     "lattice",
+     "Lattice 1",
+     0
+    ],
+    [
+     "draw",
+     "Vector 1",
+     0
+    ],
+    [
+     "brick",
+     "Bricks",
+     0
+    ],
+    [
+     "height",
+     "Pixel 1",
+     0
+    ]
+   ],
+   "ties": {
+    "card": "",
+    "rows": []
+   }
+  },
+  "phone": {
+   "rows": [
+    [
+     "fixed",
+     "Wood frame",
+     0
+    ],
+    [
+     "line",
+     "Thicken",
+     0
+    ],
+    [
+     "stl",
+     "Tetra",
+     0
+    ],
+    [
+     "lattice",
+     "Lattice 1",
+     0
+    ],
+    [
+     "draw",
+     "Vector 1",
+     0
+    ],
+    [
+     "brick",
+     "Bricks",
+     0
+    ],
+    [
+     "height",
+     "Pixel 1",
+     0
+    ]
+   ],
+   "ties": {
+    "card": "",
+    "rows": []
+   }
+  },
+  "mockCrop": {
+   "x": 0,
+   "y": 1027,
+   "width": 390,
+   "height": null,
+   "scale": 1
+  }
+ },
+ "pageErrors": []
+}
