@@ -1,0 +1,21 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Pixel Shape stamp (real pointer): Star picked in the panel, one click -> one star footprint, one undo step",
+   "kind": "pixel",
+   "result": "ok",
+   "observed": {
+    "detail": "arm ok, chip ok, tile ok, picked star/shapeStamp; label rail 'Shape stamp', branch 'Shape stamp', shown [Shape stamp | Patch & layers | View | Stamp | Position & size | Heightmap file]; canvas ok; 708 px changed, 0 outside the star footprint (worst 0.000 R), undo 2 -> 3"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 26676
+  }
+ ],
+ "pageErrors": []
+}
