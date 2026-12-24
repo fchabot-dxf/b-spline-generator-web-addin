@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 /** shown = no hidden element from it up to the document (what the page shows; the CSS rule makes the attribute stick) */
 const shown = (e) => { for (let n = e; n; n = n.parentElement) if (n.hidden) return false; return true; };
 const block = (id) => { const e = $(id); const r = e.closest('.relief-toggle, .cad-slider-row') || e; return r; };
-const card = (key) => document.querySelector(`#layerStackList [data-stack-key="${key}"]`);
+const card = (key) => document.querySelector(`#layerStackCard [data-card-key="${key}"]`); // the selected row's card, under the list
 
 const KEYS = ['stlLayers', 'heightLayers', 'brickSettings', 'layerOrder', 'widthIn', 'heightIn'];
 const saved = {};

@@ -217,7 +217,7 @@ describe('re-import', () => {
     setup();
     const a = add('a.stl'); const b = add('b.stl');
     expect(activeStlLayer().id).toBe(b.id);
-    document.querySelector(`[data-stl-pick="${a.id}"]`).click();
+    document.querySelector(`#layerStackList [data-stack-key="stl:${a.id}"] [data-ed-select]`).click(); // its sidebar row
     expect(a.health.openEdges).toBe(0);
     let finish;
     const file = { name: 'a-more.stl', arrayBuffer: () => new Promise((r) => { finish = r; }) };
@@ -225,7 +225,7 @@ describe('re-import', () => {
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
     fire(input, 'change');
     await later(); // the loading stage paints, then the file starts reading
-    document.querySelector(`[data-stl-pick="${b.id}"]`).click(); // the user picks another row while the file reads
+    document.querySelector(`#layerStackList [data-stack-key="stl:${b.id}"] [data-ed-select]`).click(); // the user picks another row while the file reads
     finish(binaryStl(pyramidSoup({ base: false })));
     await later();
     const ra = P.stlLayers.find((r) => r.id === a.id), rb = P.stlLayers.find((r) => r.id === b.id);

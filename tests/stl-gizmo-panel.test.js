@@ -121,7 +121,7 @@ describe('pickStlLayer: a press on another ghost', () => {
     expect(scheduleUndoSnapshot).not.toHaveBeenCalled();
     expect(hooks.onChange).not.toHaveBeenCalled();
     expect($('stl_posX').value).toBe('2');
-    expect(document.querySelector('.stl-row-active [data-stl-pick]').getAttribute('data-stl-pick')).toBe(a.id);
+    expect(document.querySelector('#layerStackList .is-selected[data-stack-type="stl"]').dataset.stackKey).toBe(`stl:${a.id}`); // its sidebar row selected
     expect(pickStlLayer('gone')).toBe(false);
     expect(activeStlLayer().id).toBe(a.id);
   });

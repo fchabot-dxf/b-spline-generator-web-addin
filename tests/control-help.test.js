@@ -147,7 +147,7 @@ describe('the palette: desktop hover text and the touch "?"', () => {
 });
 
 describe('the JS-built controls get the same help through their own tables', () => {
-  const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div>'
+  const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div><div id="layerStackCard"></div>'
     + '<span id="layerStackSummary"></span><div id="layerStackPark" hidden></div><div id="thickenSettingsPark" hidden><div id="thickenSettings"></div></div><div id="stlLayerBody"></div>';
   const KEYS = ['stlLayers', 'heightLayers', 'layerOrder', 'widthIn', 'heightIn'];
   const saved = {};
@@ -167,13 +167,13 @@ describe('the JS-built controls get the same help through their own tables', () 
     renderStlPanel($('stlLayerBody')); bindStlPanel(); initLayerStack();
     openLayerStackItem('layer:0');
     for (const row of FEATURE_CARD_ROWS) {
-      const btn = document.querySelector(`#layerStackList [data-card-row-wrap="${row.id}"] [data-control-help]`);
+      const btn = document.querySelector(`#layerStackCard [data-card-row-wrap="${row.id}"] [data-control-help]`);
       expect(btn, row.id).not.toBeNull();
       expect(btn.closest('label').title, row.id).toBe(row.help);
       expect($(cardRowId(row.id, 'layer:0')).title, row.id).toBe(row.help);
       if (row.kind === 'slider') expect($(cardRowId(row.id, 'layer:0', 'number')).title, row.id).toBe(row.help);
     }
-    const z = document.querySelector('#layerStackList [data-card-row-wrap="zOffset"] [data-control-help]');
+    const z = document.querySelector('#layerStackCard [data-card-row-wrap="zOffset"] [data-control-help]');
     z.click();
     expect(notes().length).toBe(1);
     expect(notes()[0].textContent).toBe(FEATURE_CARD_ROWS.find((r) => r.id === 'zOffset').help);

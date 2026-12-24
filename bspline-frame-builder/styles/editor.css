@@ -2654,6 +2654,22 @@
 .ed-props-btn:disabled { opacity: 0.38; cursor: default; background: transparent; }
 /* the phone: the tree is the same frame on the panel's grey */
 .ed-stack[data-list-style][data-layout="phone"]:not(.is-folded) .ed-stack-tree { background: var(--ls-panel); }
+/* the gap under the fixed rows (the Wood frame; STACK_FIXED_GAP_CLASS) inside the frame: a band of the panel's grey (the
+   owner's mock 2026-12-23), the same height as the old gap */
+.ed-stack[data-list-style] .ed-stack-card.panel.stack-fixed-gap { margin-bottom: 0 !important; border-bottom: 10px solid var(--ls-panel); }
+/* a row whose eye is off: its name greyed (the mock's "eye off, name greyed"; main/layer-stack.js paintEye) */
+.ed-stack[data-list-style] .is-eye-off .layer-card-title, .ed-stack[data-list-style] .is-eye-off .ed-stack-sub-name { color: #9a9a9a; }
+/* THE SIDEBAR VARIANT (owner's mock 2026-12-23, "Great"; main/layer-stack.js STACK_VIEWS sidebar): the same list in the main
+   sidebar (#layerStackPane.ed-stack-side, always 'compact') -- no panel box of its own (the sidebar is its background), no
+   own scroll and no fold (the sidebar scrolls; its title line only names it), its rows never step out to the sidebar's
+   edge as the sidebar's panels do (.cad-sidebar .section-themed). The rows, the frame and the sizes are the rules above:
+   a finger 36 px feature rows / 32 px layer rows, a mouse 28 px. */
+.cad-sidebar .ed-stack.ed-stack-side { padding: 0; background: none; border: 0; }
+.ed-stack-side .ed-stack-title { cursor: default; }
+.ed-stack-side .ed-stack-head { padding: 0 2px; }
+.cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; }
+.cad-sidebar .ed-stack-side .ed-stack-card.panel { margin: 0; }
+.cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head, .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head:hover { filter: none; }
 
 /* ===================================================================================================================
    CONTEXT BAR (owner 2026-11-27; main/editor-tool-bar.js): the active tool's settings, one row at the top of the canvas.

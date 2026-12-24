@@ -1166,82 +1166,76 @@ label.has-control-help > div { flex-basis: 100%; }
 .stl-legend { display: flex; flex-direction: column; gap: 3px; font-size: 10px; margin: 2px 0 8px; }
 .stl-legend-item { display: flex; align-items: center; gap: 6px; }
 .stl-legend-item i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; flex: 0 0 auto; }
-/* the LAYER STACK (Fred 2026-11-23, main/layer-stack.js): each layer is a sidebar panel card (.panel + .panel-header +
-   .panel-body, tinted by section-themes.js themeSectionEl -> the .section-themed rules above) at the Layers BRANCH's own
-   level: the stack's section (.panel-layers) and its list have no box (display contents), so a card is as wide as Sculpt
-   bottom, with no wrapper. A CLOSED card is ONE row at any width: handle, icon, Stamp box, then the name (ellipsis; its
-   title is the full name) with the type small beside it. The ≡ handle alone starts a drag (touch-action none on it only:
-   the rest still scrolls). Touch targets >= 28 px, 32 px on a coarse pointer. */
-.cad-sidebar .panel.panel-layers, .cad-sidebar .panel.panel-layers > .layer-stack { display: contents; }
-.layer-stack-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0 6px; }
-.layer-stack-actions .icon-select-button { min-height: 32px; padding: 2px 12px !important; font-size: 13px !important; font-weight: 600; }
-.layer-stack-actions .icon-grid-picker { flex: 0 0 auto; }
-.layer-stack-actions .icon-select-name { display: none; }
+/* the FEATURES STACK (Fred 2026-11-23, main/layer-stack.js). Since the owner's mock of 2026-12-23 ("Great") the sidebar's
+   list IS the 2D editor's list (STACK_VIEWS sidebar; its rows, frame and sizes: styles/editor.css, the list styles and
+   their sidebar variant .ed-stack-side). Here: the section's box (the list, then the selected row's card under it, then
+   the Fusion row) and the CARD itself -- a sidebar panel (.panel + .panel-header + .panel-body, tinted by section-themes.js
+   themeSectionEl -> the .section-themed rules above) inset with the frame (the mock: its stripe on the frame's edge, not
+   the sidebar's). Touch targets >= 28 px, 32 px on a coarse pointer. */
+.cad-sidebar .panel.panel-layers { display: flex; flex-direction: column; gap: 10px; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.layer-stack-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 0 4px; }
 .layer-stack-count { font-size: 11px; opacity: 0.7; flex: 1 1 auto; }
 .layer-stack-action { height: 30px; font-size: 11px; padding: 0 8px; }
-/* (.cad-sidebar: beats the sidebar's own panel-header padding, 10px 14px -- measured 48 px tall without it) */
-.cad-sidebar .layer-card > .layer-card-head { flex-wrap: nowrap; padding: 4px 6px 4px 0; gap: 4px; text-transform: none; letter-spacing: 0; font-size: 12px; min-height: 40px; box-sizing: border-box; }
-.layer-card > .layer-card-head::before { display: none; }
 .layer-card-handle { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px;
   font-size: 18px; line-height: 1; opacity: 0.55; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .layer-card.dragging { opacity: 0.6; outline: 2px dashed var(--section-stripe, #888); }
 .layer-card.dragging .layer-card-handle { cursor: grabbing; }
 /* Fred 2026-11-30 ("Remove hamburger and allow dragging from anywhere"; main/layer-stack.js ROW_DRAG): a draggable row's head
-   drags -- no text selection / callout on a long-press; grab on a mouse (the editor's own rule: styles/editor.css) */
+   drags -- no text selection / callout on a long-press (grab on a mouse: styles/editor.css) */
 .layer-card-drag { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-@media (hover: hover) and (pointer: fine) {
-  .cad-sidebar .layer-card > .layer-card-head.layer-card-drag, .cad-sidebar .layer-card-drag .layer-card-name { cursor: grab; }
-  .cad-sidebar .layer-card.dragging > .layer-card-head.layer-card-drag, .cad-sidebar .layer-card.dragging .layer-card-drag .layer-card-name { cursor: grabbing; }
-}
 .layer-card-icon { flex: 0 0 auto; font-size: 15px; width: 18px; text-align: center; }
 .layer-card-enable { width: auto; margin: 0; flex: 0 0 auto; min-width: 20px; min-height: 20px; }
-.layer-card-name, .layer-card-name.stl-row-name { flex: 1 1 auto; min-width: 0; min-height: 28px; display: block; text-align: left; line-height: 28px;
+.layer-card-name { flex: 1 1 auto; min-width: 0; min-height: 28px; display: block; text-align: left; line-height: 28px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
-.layer-card-name::before { content: '\25B8'; display: inline-block; width: 12px; text-align: center; opacity: 0.6; }
-.layer-card:not(.collapsed) > .layer-card-head .layer-card-name::before { content: '\25BE'; }
-/* the FEATURE stack's one card (main/layer-stack.js stackCard): one chevron per row, BEFORE the icon -- in the sidebar it
-   opens / closes the card's own body (owner 2026-11-28, STACK_VIEWS chevron 'cardFold'): the name's own glyph stays on the
-   Thicken line only (no second arrow) */
-.layer-card:not(.layer-thicken-line) > .layer-card-head .layer-card-name::before { display: none; }
-/* a fixed row (the Wood frame, on top): no drag handle -- its room only, so the icons line up -- and a small gap under the
-   last one, between the fixed rows and the draggable ones (STACK_FIXED_GAP_CLASS) */
-.layer-card-handle-space { flex: 0 0 auto; display: inline-block; min-width: 28px; min-height: 28px; }
+/* a fixed row (the Wood frame, on top): a small gap under the last one, between the fixed rows and the draggable ones
+   (STACK_FIXED_GAP_CLASS; inside the list frame: styles/editor.css) */
 .layer-card.stack-fixed-gap { margin-bottom: 10px !important; }
 .layer-card-title { font-weight: 700; }
 .layer-card-type { font-weight: 400; font-size: 10px; opacity: 0.7; margin-left: 6px; }
 .layer-card-state { font-size: 11px; font-weight: 600; opacity: 0.8; margin-left: 6px; }
-/* the Thicken line's hint shows only while it is open (then it may wrap) */
-.layer-thicken-line.collapsed .layer-card-type { display: none; }
-.layer-thicken-line:not(.collapsed) > .layer-card-head .layer-card-name { white-space: normal; line-height: 1.3; }
-.layer-thicken-line:not(.collapsed) .layer-card-type { display: block; margin-left: 12px; }
-.cad-sidebar .layer-card > .layer-card-head.stl-row { padding: 4px 4px 4px 0; }
+/* THE CARD under the list (main/layer-stack.js buildSidebarCard): its head names the selected row ("TIES · Lattice 1") and
+   holds its Stamp box; a tap on the head folds the body; "Edit in 2D" ends it */
+.cad-sidebar .layer-stack-card:empty { display: none; }
+/* the list and its card redraw on a pick: never a scroll anchor (Chrome moved the sidebar 114 px back after a Lattice pick,
+   measured 2026-12-24 at 1280x800, no script scrolling), so a pick never moves the list; layer-stack.js keeps the scroll */
+.cad-sidebar .panel-layers { overflow-anchor: none; }
+.cad-sidebar .layer-stack-card > .layer-card-detail.section-themed { margin-left: 0; border-left: 0; border-radius: 0 4px 4px 0; }
+.cad-sidebar .layer-stack-card > .layer-card-detail.section-themed > .panel-header,
+.cad-sidebar .layer-stack-card > .layer-card-detail.section-themed > .panel-body { border-left-width: var(--section-stripe-w-card, 6px); }
+.layer-card-detail-head { display: flex; align-items: center; gap: 6px; min-height: 40px; box-sizing: border-box; cursor: pointer; }
+.layer-card-detail-name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layer-card-detail-parent { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; text-transform: none; letter-spacing: 0; opacity: 0.75; }
+/* the stack rows (both lists): no panel chevron of their own (their chevron is .ed-stack-caret) */
+.layer-card > .layer-card-head::before { display: none; }
+.layer-card-detail-stamp { flex: 0 0 auto; margin-left: auto; display: inline-flex; flex-direction: row; align-items: center; gap: 5px; min-height: 28px; white-space: nowrap; font-weight: 600; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.layer-card-detail-stamp .layer-card-enable { flex: 0 0 auto; width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; }
+.layer-card-detail.collapsed > .panel-body { display: none; }
 .layer-card-body { gap: 6px; }
 .layer-card-summary { font-size: 12px; }
 .layer-card-note { font-size: 11px; opacity: 0.7; }
-.layer-card-door { width: 100%; min-height: 32px; font-size: 12px; }
-/* the open card's setting rows (main/layer-stack.js FEATURE_CARD_ROWS): the app's slider + number pair, one per row; the
+/* "Edit in 2D": a link at the card's foot (the editor opened on that row: openStackRowInEditor) */
+.layer-card-edit2d { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 4px; margin-top: 2px;
+  background: none; border: 0; color: #0b6fc4; font: inherit; font-size: 13px; cursor: pointer; }
+.layer-card-edit2d svg { width: 15px; height: 15px; }
+.layer-card-edit2d:hover, .layer-card-edit2d:focus-visible { text-decoration: underline; }
+/* the card's setting rows (main/layer-stack.js FEATURE_CARD_ROWS): the app's slider + number pair, one per row; the
    range is 28 px tall (its 4 px track drawn centred) so the whole row is a touch target, 32 px on a coarse pointer */
 .layer-card-row .cad-label { margin: 0 0 2px; }
 .layer-card-row .cad-slider-row { gap: 8px; }
 .layer-card-row input[type="range"].cad-slider { height: 28px; background: linear-gradient(#e0e0e0, #e0e0e0) center / 100% 4px no-repeat; }
 .layer-card-row .cad-stepper { flex: 0 0 66px; width: 66px; }
 .layer-card-row input[type="number"] { min-height: 28px; box-sizing: border-box; }
-/* a hosted control the card's rows supersede (main/layer-stack.js syncSuperseded): one control per field in an open card */
+/* a hosted control the card's rows supersede (main/layer-stack.js syncSuperseded): one control per field in the card */
 [data-card-superseded] { display: none !important; }
 .layer-hosted-body { display: flex; flex-direction: column; gap: 6px; }
-/* below the Thicken line: top-only detail -- a dashed stripe on top of the type's colour */
-.cad-sidebar .layer-card-after.section-themed > .panel-header, .cad-sidebar .layer-card-after.section-themed > .panel-body { border-left-style: dashed; }
-/* the Thicken line itself: a hatched band in Thicken's colour */
-.cad-sidebar .layer-thicken-line.section-themed > .panel-header {
-  background: repeating-linear-gradient(135deg, rgba(201, 162, 39, 0.22) 0 8px, transparent 8px 16px), var(--section-header);
-  border-top: 2px solid var(--section-stripe); border-bottom: 2px solid var(--section-stripe); }
 #layerStackThickenBody > #thickenSettings { padding: 0 !important; } /* the retired panel's own body, hosted: one padding */
 .layer-add-option { flex-direction: column; gap: 4px; font-size: 11px; }
 .layer-add-icon { font-size: 26px; line-height: 1; }
 @media (pointer: coarse) {
-  .cad-sidebar .layer-card > .layer-card-head { min-height: 44px; }
   .layer-card-enable { min-width: 28px; min-height: 28px; }
-  .layer-card-handle, .layer-card-handle-space { min-width: 32px; min-height: 32px; }
+  .layer-card-handle { min-width: 32px; min-height: 32px; }
+  .layer-card-detail-head { min-height: 44px; }
+  .layer-card-detail-stamp .layer-card-enable { width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
   .layer-card-row input[type="range"].cad-slider, .layer-card-row input[type="number"] { min-height: 32px; height: 32px; }
 }
 

@@ -1,0 +1,1869 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Peek phone 390x844: wall Generate fully shown",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "top": 786,
+    "bottom": 818,
+    "h": 32,
+    "innerW": 390,
+    "innerH": 844,
+    "drawerLayout": true,
+    "dragging": false,
+    "peek": false,
+    "toolActive": true,
+    "shownPx": 32
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 26332
+  },
+  {
+   "name": "Peek phone 390x844: frame Generate fully shown",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "top": 786,
+    "bottom": 818,
+    "h": 32,
+    "innerW": 390,
+    "innerH": 844,
+    "drawerLayout": true,
+    "dragging": false,
+    "peek": false,
+    "toolActive": true,
+    "shownPx": 32
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 1959
+  },
+  {
+   "name": "Peek palette 700x850: wall Generate fully shown",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "top": 718,
+    "bottom": 750,
+    "h": 32,
+    "innerW": 700,
+    "innerH": 850,
+    "drawerLayout": true,
+    "dragging": false,
+    "peek": false,
+    "toolActive": true,
+    "shownPx": 32
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 7705
+  },
+  {
+   "name": "Peek palette 700x850: frame Generate fully shown",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "top": 718,
+    "bottom": 750,
+    "h": 32,
+    "innerW": 700,
+    "innerH": 850,
+    "drawerLayout": true,
+    "dragging": false,
+    "peek": false,
+    "toolActive": true,
+    "shownPx": 32
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 1962
+  },
+  {
+   "name": "Column palette 880x850: wall Generate fully shown",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "top": 381,
+    "bottom": 413,
+    "h": 32,
+    "innerW": 880,
+    "innerH": 850,
+    "drawerLayout": false,
+    "dragging": false,
+    "peek": false,
+    "toolActive": true,
+    "shownPx": 32
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 7719
+  },
+  {
+   "name": "Column palette 880x850: frame Generate fully shown",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "top": 381,
+    "bottom": 413,
+    "h": 32,
+    "innerW": 880,
+    "innerH": 850,
+    "drawerLayout": false,
+    "dragging": false,
+    "peek": false,
+    "toolActive": true,
+    "shownPx": 32
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 1951
+  },
+  {
+   "name": "Panel fit desktop 1366x900: Lattice next-Generate hint fields inside the panel",
+   "kind": "layout",
+   "result": "ok",
+   "observed": [
+    {
+     "id": "latticeNextGenerateHint",
+     "shown": true,
+     "left": 1135,
+     "right": 1322,
+     "panel": "editorLayersPanel",
+     "pLeft": 1097,
+     "pRight": 1366,
+     "inside": true
+    }
+   ],
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 10611
+  },
+  {
+   "name": "Panel fit desktop 1366x900: Shape Lattice next-Generate hint fields inside the panel",
+   "kind": "layout",
+   "result": "ok",
+   "observed": [
+    {
+     "id": "shapeLatticeNextGenerateHint",
+     "shown": true,
+     "left": 1135,
+     "right": 1322,
+     "panel": "editorLayersPanel",
+     "pLeft": 1097,
+     "pRight": 1366,
+     "inside": true
+    }
+   ],
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 2884
+  },
+  {
+   "name": "Panel fit desktop 1366x900: Shape segment styles fields inside the panel",
+   "kind": "layout",
+   "result": "ok",
+   "observed": [
+    {
+     "id": "shapeSegStyleAuto",
+     "shown": true,
+     "left": 1136,
+     "right": 1181,
+     "panel": "body",
+     "pLeft": 1135,
+     "pRight": 1322,
+     "inside": true
+    },
+    {
+     "id": "shapeSegStyleStraight",
+     "shown": true,
+     "left": 1181,
+     "right": 1229,
+     "panel": "body",
+     "pLeft": 1135,
+     "pRight": 1322,
+     "inside": true
+    },
+    {
+     "id": "shapeSegStyleCurve",
+     "shown": true,
+     "left": 1229,
+     "right": 1275,
+     "panel": "body",
+     "pLeft": 1135,
+     "pRight": 1322,
+     "inside": true
+    },
+    {
+     "id": "shapeSegStyleKink",
+     "shown": true,
+     "left": 1275,
+     "right": 1321,
+     "panel": "body",
+     "pLeft": 1135,
+     "pRight": 1322,
+     "inside": true
+    }
+   ],
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 3481
+  },
+  {
+   "name": "Panel fit narrow 900x900: Lattice next-Generate hint fields inside the panel",
+   "kind": "layout",
+   "result": "ok",
+   "observed": [
+    {
+     "id": "latticeNextGenerateHint",
+     "shown": true,
+     "left": 669,
+     "right": 856,
+     "panel": "editorLayersPanel",
+     "pLeft": 631,
+     "pRight": 900,
+     "inside": true
+    }
+   ],
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 8603
+  },
+  {
+   "name": "Panel fit narrow 900x900: Shape Lattice next-Generate hint fields inside the panel",
+   "kind": "layout",
+   "result": "ok",
+   "observed": [
+    {
+     "id": "shapeLatticeNextGenerateHint",
+     "shown": true,
+     "left": 669,
+     "right": 856,
+     "panel": "editorLayersPanel",
+     "pLeft": 631,
+     "pRight": 900,
+     "inside": true
+    }
+   ],
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 2880
+  },
+  {
+   "name": "Panel fit narrow 900x900: Shape segment styles fields inside the panel",
+   "kind": "layout",
+   "result": "ok",
+   "observed": [
+    {
+     "id": "shapeSegStyleAuto",
+     "shown": true,
+     "left": 670,
+     "right": 715,
+     "panel": "body",
+     "pLeft": 669,
+     "pRight": 856,
+     "inside": true
+    },
+    {
+     "id": "shapeSegStyleStraight",
+     "shown": true,
+     "left": 715,
+     "right": 763,
+     "panel": "body",
+     "pLeft": 669,
+     "pRight": 856,
+     "inside": true
+    },
+    {
+     "id": "shapeSegStyleCurve",
+     "shown": true,
+     "left": 763,
+     "right": 809,
+     "panel": "body",
+     "pLeft": 669,
+     "pRight": 856,
+     "inside": true
+    },
+    {
+     "id": "shapeSegStyleKink",
+     "shown": true,
+     "left": 809,
+     "right": 855,
+     "panel": "body",
+     "pLeft": 669,
+     "pRight": 856,
+     "inside": true
+    }
+   ],
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "layout": "PASS"
+   },
+   "elapsedMs": 3522
+  },
+  {
+   "name": "Anchor grey: Lattice on T1 at 1 in greys Start + End",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "greyed: Start, End (\"Same rails as the current anchor at this spacing\")"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 13515
+  },
+  {
+   "name": "Anchor grey: Lattice at 0.75 in -- every anchor live",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "greyed: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 634
+  },
+  {
+   "name": "Anchor grey: Shape Lattice on T1 at 1 in greys none",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "greyed: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 8211
+  },
+  {
+   "name": "Anchor grey: Shape Lattice at 0.75 in -- every anchor live",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "greyed: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 621
+  },
+  {
+   "name": "Follows frame: while Offset from frame is on, the line says why and the blocks ignore a real click",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "on true, line shown \"The shape follows the frame while Offset from frame is on\", inert true,true, real click on shapeSegStyleCurve: ignored, steps +0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 13421
+  },
+  {
+   "name": "Follows frame: Offset from frame off -- the line hides, the blocks are live",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "on false, line hidden, inert false,false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1017
+  },
+  {
+   "name": "Brick sections desktop 1366x900: general -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6634
+  },
+  {
+   "name": "Brick sections desktop 1366x900: wall -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Pattern / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 932
+  },
+  {
+   "name": "Brick sections desktop 1366x900: frame -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Bands / Fan centre / Height / Frame crumble / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 920
+  },
+  {
+   "name": "Brick sections desktop 1366x900: brush -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 917
+  },
+  {
+   "name": "Brick sections desktop 1366x900: raisedBrush -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 914
+  },
+  {
+   "name": "Brick sections narrow 900x900: general -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6624
+  },
+  {
+   "name": "Brick sections narrow 900x900: wall -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Pattern / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 923
+  },
+  {
+   "name": "Brick sections narrow 900x900: frame -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Bands / Fan centre / Height / Frame crumble / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 923
+  },
+  {
+   "name": "Brick sections narrow 900x900: brush -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 918
+  },
+  {
+   "name": "Brick sections narrow 900x900: raisedBrush -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 921
+  },
+  {
+   "name": "Brick sections phone 390x844: general -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6734
+  },
+  {
+   "name": "Brick sections phone 390x844: wall -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Pattern / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 919
+  },
+  {
+   "name": "Brick sections phone 390x844: frame -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Bands / Fan centre / Height / Frame crumble / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 932
+  },
+  {
+   "name": "Brick sections phone 390x844: brush -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 919
+  },
+  {
+   "name": "Brick sections phone 390x844: raisedBrush -- unique titles, every control in a section, none past the edge",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "titles: Bricks / Colour / Size & joint / Look · every element / Crumble / Randomness"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 915
+  },
+  {
+   "name": "Board change with the editor open (phone 390x844): the editor, its view (whole board, fitted) and the SVG download follow 7x9 -> 9x12",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "editor open true, editor board 9x12, view -0.672 -0.896 10.344 13.792 (whole board true, fitted true), download 9inx12in viewBox 0 0 9 12"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 10419
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): sidebar board -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6115
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): sidebar surface -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1261
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): sidebar layers -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1113
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): sidebar output -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1506
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Brick general -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4580
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Brick wall -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 920
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Brick frame -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 918
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Brick brush -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 911
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Brick raisedBrush -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 924
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Brick scissors -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 918
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Art general -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3689
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Art draw -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1688
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Art lattice -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1691
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Art shape -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1706
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Art text -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1694
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Art edit -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1687
+  },
+  {
+   "name": "Touch targets phone 390x844 (coarse pointer): Frame -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 390 / 390 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1367
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): sidebar board -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3336
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): sidebar surface -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1110
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): sidebar layers -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1115
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): sidebar output -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1123
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Brick general -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4606
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Brick wall -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 933
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Brick frame -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 921
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Brick brush -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 919
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Brick raisedBrush -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 930
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Brick scissors -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 920
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Art general -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1706
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Art draw -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1652
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Art lattice -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1672
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Art shape -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1701
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Art text -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1689
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Art edit -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1721
+  },
+  {
+   "name": "Touch targets narrow phone 360x780 (coarse pointer): Frame -- every control >= 28 px, on screen",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page 360 / 360 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1351
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Frame at peek",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 748; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7253
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Frame at half",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 422; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 502
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Frame at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 101; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 503
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Vector at peek",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 748; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1611
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Vector at half",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 422; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 513
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Vector at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 101; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 502
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Lattice at peek",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 748; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1603
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Lattice at half",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 422; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 512
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Lattice at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 101; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 502
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Brick at peek",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 748; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1573
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Brick at half",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 422; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 502
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Brick at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 101; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 502
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Pixel at peek",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 748; visible: pill, H readout; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3780
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Pixel at half",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 422; visible: pill, H readout; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 715
+  },
+  {
+   "name": "Toggle clear of the drawer phone 390x844: Pixel at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "drawer top 101; visible: pill; pill in the header box true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 704
+  },
+  {
+   "name": "Toggle clear of the drawer desktop 1366x900: the pill is in the editor header (shown, inside it, none on the canvas)",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "visibility visible, 83px wide at top 9, inside the header true, on the canvas false, canvas no-room class false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5805
+  },
+  {
+   "name": "Height outline stroke phone 390x844: full drawer, opened at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "1.50 screen px (1.5 expected), stroke 1.5 in at 1.00 px/in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 8323
+  },
+  {
+   "name": "Height outline stroke phone 390x844: peek drawer, opened at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "1.50 screen px (1.5 expected), stroke 0.031437 in at 47.71 px/in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 701
+  },
+  {
+   "name": "Height outline stroke phone 390x844: half drawer, opened at full",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "1.50 screen px (1.5 expected), stroke 0.057114 in at 26.26 px/in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 702
+  },
+  {
+   "name": "Folded feature list (phone 390x844, touch): a swipe on the folded row scrolls the sheet, as one over its settings does",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "folded true; on the row: div#editorDrawerContent +238; on the settings: div#editorDrawerContent +236"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 11965
+  },
+  {
+   "name": "Folded feature list (phone 412x765, touch): a swipe on the folded row scrolls the sheet, as one over its settings does",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "folded true; on the row: div#editorDrawerContent +240; on the settings: div#editorDrawerContent +185"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 12359
+  },
+  {
+   "name": "Page zoom (phone 390x844, touch): a pinch on the sidebar leaves the page unzoomed",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page zoom x1.00 (1 expected), strokes 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3180
+  },
+  {
+   "name": "3D preview (phone 390x844, touch): the view cube is its declared coarse-pointer size",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "96 px (VIEW_CUBE_PX.coarse 96), coarse pointer true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 404
+  },
+  {
+   "name": "3D preview (phone 390x844, touch): a tap on the view cube snaps the view",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "9.7 deg"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1595
+  },
+  {
+   "name": "3D preview (phone 390x844, touch): a pinch (second finger on the view cube) zooms the model, not the page",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "distance x0.526 (<= 0.8), page x1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1673
+  },
+  {
+   "name": "3D preview (phone 390x844, touch): a two-finger drag pans the model",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "target moved 0.673 (>= 0.05), page x1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1722
+  },
+  {
+   "name": "3D preview (phone 390x844, touch): one finger orbits the model",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "47.7 deg (>= 10)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1731
+  },
+  {
+   "name": "3D preview (phone 390x844, touch): lifting one finger of a pinch: the other does not jump the view",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "2.8 deg across the lift + a 6 px move (<= 5)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2391
+  },
+  {
+   "name": "Page zoom (phone 390x844, touch): a pinch on the editor toolbar leaves the page unzoomed",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page zoom x1.00 (1 expected), strokes 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7488
+  },
+  {
+   "name": "Page zoom (phone 390x844, touch): a pinch on the drawer leaves the page unzoomed",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page zoom x1.00 (1 expected), strokes 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1055
+  },
+  {
+   "name": "Page zoom (phone 390x844, touch): a pinch on the drawing zooms the drawing, not the page",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page zoom x1.00 (1 expected), drawing zoom x3.03 (>= 1.2), strokes 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1590
+  },
+  {
+   "name": "Expand tip removed (phone 390x844, touch): no tip after the first stroke",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "strokes 1 (1 expected), \"Try EXPAND\" shown false, its elements none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1156
+  },
+  {
+   "name": "Page zoom (phone 390x844, touch): a pinch where the Expand tip sat zooms the drawing, not the page",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "page zoom x1.00 (1 expected), drawing zoom x3.03 (>= 1.2), strokes 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1272
+  },
+  {
+   "name": "Frame handles at Fit (phone 390x844, coarse pointer): none within 24 px of a screen edge, every template",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "Frame row ok (list folded false, selected edStackRow_frame, 5 handles); 20 templates, 90 handles measured, the last board 56 / 56 px from the edges; in the zone: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 44389
+  },
+  {
+   "name": "Frame handles at Fit (narrow phone 360x780, coarse pointer): none within 24 px of a screen edge, every template",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "Frame row ok (list folded false, selected edStackRow_frame, 2 handles); 20 templates, 90 handles measured, the last board 40 / 40 px from the edges; in the zone: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 44109
+  },
+  {
+   "name": "iPad shell (iPad landscape 1180x820, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 820; shell 820 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2449
+  },
+  {
+   "name": "iPad shell (iPad landscape 1024x768, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 768; shell 768 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2451
+  },
+  {
+   "name": "iPad shell (iPad landscape 1180x700 (toolbar), touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 700; shell 700 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2433
+  },
+  {
+   "name": "iPad shell (iPad portrait 820x1180, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 1180; shell 1180 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2450
+  },
+  {
+   "name": "iPad shell (iPad portrait 768x1024, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 1024; shell 1024 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2482
+  },
+  {
+   "name": "iPad shell (iPad portrait 820x1080 (toolbar), touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 1080; shell 1080 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2431
+  },
+  {
+   "name": "Icon font (phone 390x844, Google Fonts blocked): the Projects dialog shows icons, never ligature words",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3620
+  },
+  {
+   "name": "Icon font (phone 390x844, every font request blocked): the Projects dialog shows icons as empty boxes, never ligature words",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3636
+  },
+  {
+   "name": "Icon font (iPad 820x1180, Google Fonts blocked): the Projects dialog shows icons, never ligature words",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3677
+  },
+  {
+   "name": "Icon font (iPad 820x1180, every font request blocked): the Projects dialog shows icons as empty boxes, never ligature words",
+   "kind": "layout",
+   "result": "ok",
+   "observed": {
+    "detail": "1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3680
+  }
+ ],
+ "pageErrors": []
+}

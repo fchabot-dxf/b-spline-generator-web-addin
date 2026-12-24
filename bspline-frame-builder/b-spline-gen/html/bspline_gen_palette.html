@@ -750,17 +750,25 @@
         </div>
       </div>
 
-      <!-- 2a. LAYERS: the unified layer stack (Fred 2026-11-23, main/layer-stack.js; SIDEBAR_TABS 'layers', after Surface).
-           Fred: the layer cards ARE sidebar panels at the branch's own level -- this section has no header and no box
-           (styles/layout-app.css .panel-layers: display contents), so its cards sit full width like Sculpt bottom. A slim
-           action row heads it; the hidden park holds the blocks the cards host while open (layer-stack.js HOSTED). -->
+      <!-- 2a. FEATURES: the unified stack (Fred 2026-11-23, main/layer-stack.js; SIDEBAR_TABS 'layers', after Surface). Since
+           the owner's mock of 2026-12-23 ("Great"; 2026-12-24: "integrate the frame we made in 2D editor") it is the 2D
+           editor's list (STACK_VIEWS sidebar, a declared variant of the editor's view; the list styles of styles/editor.css):
+           the title line "Features <count>" with the + on the right, ONE frame of rows (the Wood frame on top, the Thicken
+           line a striped row inside it), and UNDER the frame the selected row's settings card (#layerStackCard). The
+           hidden park holds the blocks the card hosts (layer-stack.js HOSTED). -->
       <div class="panel panel-layers">
-        <div id="layerStackActions" class="layer-stack-actions">
-          <div id="layerStackAddGrid" class="layer-stack-add-grid"></div>
-          <span id="layerStackSummary" class="layer-stack-count"></span>
+        <div id="layerStackPane" class="ed-stack ed-stack-side" data-list-style="compact">
+          <div id="layerStackActions" class="ed-stack-head">
+            <span id="layerStackTitle" class="ed-stack-title">Features</span>
+            <span id="layerStackSummary" class="layer-stack-count"></span>
+            <div id="layerStackAddGrid" class="layer-stack-add-grid"></div>
+          </div>
+          <div id="layerStackList" class="layer-stack ed-stack-list" role="list"></div>
+        </div>
+        <div id="layerStackCard" class="layer-stack-card" aria-live="polite"></div>
+        <div class="layer-stack-actions">
           <button type="button" id="btnMainLayersPullFusion" class="cad-btn cad-btn-secondary layer-stack-action" title="Bring this board's sketch and dimensions, as edited in Fusion, back into the app"><span data-pull-label>Get Fusion edits</span> 🔄</button>
         </div>
-        <div id="layerStackList" class="layer-stack" role="list"></div>
         <div id="layerStackPark" hidden>
           <!-- the Thicken settings (the retired THICKEN panel's body): the Thicken line hosts them while open -->
           <div id="thickenSettingsPark">

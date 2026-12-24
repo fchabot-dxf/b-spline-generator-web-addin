@@ -21,7 +21,7 @@ import { createStlLayer } from '../bspline-frame-builder/b-spline-gen/html/core/
 import { defaultStackKeys, effectiveOrder, orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/order.js';
 import {
   FEATURE_TYPES, FEATURE_ADD_TYPES, THICKEN_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
-  addStackFeature, stackSequence, _resetLayerStackForTests, ROW_DRAG,
+  addStackFeature, stackSequence, _resetLayerStackForTests, ROW_DRAG, SIDEBAR_CARD,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { SIDEBAR_TABS, branchSections } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
@@ -134,7 +134,7 @@ describe('the engine follows the stack order only once one is written', () => {
 });
 
 // ── the stack in the panel ────────────────────────────────────────────────────────────────────────────────────────
-const STACK_DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div>'
+const STACK_DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div><div id="layerStackCard"></div>'
   + '<span id="layerStackSummary"></span><div id="thickenSettingsPark" hidden><div id="thickenSettings" data-job-lock="back"><input type="checkbox" id="thickenEnabled"></div></div>';
 function mkEditor() {
   const layers = [
@@ -182,28 +182,37 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     }
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
     expect(card('bricks').querySelector('.layer-card-title').textContent).toBe('Bricks');
-    expect($('layerStackSummary').textContent).toBe('7 features');
+    expect($('layerStackSummary').textContent).toBe('7'); // the frame's title: "Features 7" (the owner's mock 2026-12-23)
   });
-  it('a card opens inline (one at a time): a Draw card shows its stamp summary + its editor door and makes its layer active', () => {
+  // since 2026-12-24 (owner: the sidebar takes the 2D editor's list) a tap SELECTS the row; its settings are ONE card under
+  // the list (#layerStackCard): a Draw card shows its stamp summary + "Edit in 2D", and the tap makes its layer active
+  it('a tap selects the row (one at a time), its card under the list: summary + "Edit in 2D"; its layer active', () => {
     mount();
-    card('layer:1').querySelector('.layer-card-name').click(); // the Lattice feature (Rails + Ties: one card)
-    expect(card('layer:1').classList.contains('collapsed')).toBe(false);
+    const below = () => $('layerStackCard').querySelector('[data-card-key]');
+    card('layer:1').querySelector('.layer-card-name').click(); // the Lattice feature (Rails + Ties: one row)
+    expect(card('layer:1').classList.contains('is-selected')).toBe(true);
+    expect(below().dataset.cardKey).toBe('layer:1');
+    expect($('layerStackList').contains(below())).toBe(false);
     expect(window.svgEditor._activeLayer).toBe('1');
-    $('layerCardSub_layer_1__2').click(); // its Ties layer row: that layer active, the card stays open
+    $('layerCardSub_layer_1__2').click(); // its Ties layer row: that layer active and selected, the card names it
     expect(window.svgEditor._activeLayer).toBe('2');
-    expect(card('layer:1').querySelector('.layer-card-door').textContent).toBe('Open in the Lattice tab ›');
+    expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
+    expect(below().querySelector('.layer-card-detail-parent').textContent).toBe('· Lattice 1');
+    expect(below().querySelector('.layer-card-door').textContent).toBe(SIDEBAR_CARD.edit2d);
     card('layer:0').querySelector('.layer-card-name').click();
-    expect(card('layer:1').classList.contains('collapsed')).toBe(true);
-    expect(card('layer:0').querySelector('.layer-card-summary').textContent).toBe('Raised 0.25 in · V-bit 90°');
-    expect(card('layer:0').querySelector('.layer-card-door').textContent).toBe('Open in the Vector tab ›');
+    expect(card('layer:1').classList.contains('is-selected')).toBe(false);
+    expect(below().dataset.cardKey).toBe('layer:0');
+    expect(below().querySelector('.layer-card-summary').textContent).toBe('Raised 0.25 in · V-bit 90°');
+    expect(below().querySelector('.layer-card-door').textContent).toBe(SIDEBAR_CARD.edit2d);
   });
   it('the Thicken line opens the retired Thicken panel\'s settings (moved, never copied); the job timeline\'s Back opens it', () => {
     mount();
     expect(JOB_STEP_KINDS.back.opens).toEqual({ sidebar: 'panel-layers', stack: 'thicken' });
     openLayerStackItem(THICKEN_LINE_KEY);
-    expect(card(THICKEN_LINE_KEY).contains($('thickenSettings'))).toBe(true);
+    expect(card(THICKEN_LINE_KEY).classList.contains('is-selected')).toBe(true);
+    expect($('layerStackCard').contains($('thickenSettings'))).toBe(true); // its card under the list
     expect(document.querySelectorAll('[id="thickenSettings"]')).toHaveLength(1);
-    card(THICKEN_LINE_KEY).querySelector('.layer-card-name').click(); // close: parked again
+    card('layer:0').querySelector('.layer-card-name').click(); // another row selected: parked again
     expect($('thickenSettingsPark').contains($('thickenSettings'))).toBe(true);
   });
   it('a new drawing\'s stack: only the Thicken line', () => {
@@ -314,10 +323,12 @@ describe('the palette: the LAYERS section, the retired Thicken panel and the mov
     expect($('thickenSettings').getAttribute('data-job-lock')).toBe('back');
     expect(document.querySelector('.panel-thicken')).toBeNull();
     for (const id of ['mainLayersList', 'mainAddLayer', 'stampLayersList', 'stampAddLayer', 'stlList']) expect($(id), id).toBeNull();
-    // Fred 2026-11-23: the cards ARE the branch's panels -- the stack's section has no header (no second 'LAYERS' title), its
-    // slim action row comes first; 'Open Editor' retired (the 2D / 3D toggle opens the editor)
+    // Fred 2026-11-23: the section has no header (no second 'LAYERS' title); 'Open Editor' retired (the 2D / 3D toggle opens
+    // the editor). Since 2026-12-24 (the owner's mock): ONE list frame first (its title row "Features <n>" + Add feature, then
+    // the list), then the selected row's card under it
     expect(layersPanel.querySelector(':scope > .panel-header')).toBeNull();
-    expect([...layersPanel.children].map((c) => c.id).slice(0, 2)).toEqual(['layerStackActions', 'layerStackList']);
+    expect([...layersPanel.children].map((c) => c.id).slice(0, 2)).toEqual(['layerStackPane', 'layerStackCard']);
+    expect([...$('layerStackPane').children].map((c) => c.id)).toEqual(['layerStackActions', 'layerStackList']);
     expect($('layerStackActions').contains($('layerStackAddGrid'))).toBe(true);
     expect($('btnMainLayersOpenEditor')).toBeNull();
     expect(document.querySelector('.panel.panel-brick')).toBeNull(); // its body is the Brick card's (#brickPanelBody, parked)

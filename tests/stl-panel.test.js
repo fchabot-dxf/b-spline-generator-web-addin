@@ -85,7 +85,7 @@ describe('declared, not hand-built', () => {
   });
   it('no STL yet: no STL card in the layer stack, the placement controls hidden, nothing written to P', () => {
     setup();
-    expect(document.querySelectorAll('#layerStackList [data-stl-card]')).toHaveLength(0);
+    expect(document.querySelectorAll('#layerStackList [data-stack-type="stl"], [data-stl-card]')).toHaveLength(0); // no STL row, no STL card
     expect($('stlActive').hidden).toBe(true);
     expect(P.stlLayers).toBeUndefined();
   });
@@ -103,7 +103,8 @@ describe('importing', () => {
     expect(rec.unitIn).toBeCloseTo(0.35, 6);
     expect(hooks.onChange).toHaveBeenCalled();
     expect($('stlActive').hidden).toBe(false);
-    expect(document.querySelectorAll('#layerStackList [data-stl-card] .stl-row')).toHaveLength(1); // its card in the layer stack
+    expect(document.querySelectorAll('#layerStackList [data-stack-type="stl"]')).toHaveLength(1); // its row in the sidebar list
+    expect(document.querySelector(`#layerStackCard [data-stl-card="${rec.id}"]`).contains($('stlActive'))).toBe(true); // selected: its card under the list
     expect($('stlStored').textContent).toMatch(/Stored 6 of 6 triangles/);
     expect($('stlHealth').textContent).toMatch(/closed mesh/);
   });
@@ -130,7 +131,7 @@ describe('importing', () => {
     const a = addStlFromBuffer(binaryStl(pyramidSoup()), 'a.stl');
     const b = addStlFromBuffer(binaryStl(pyramidSoup()), 'b.stl');
     expect(activeStlLayer().id).toBe(b.id);
-    document.querySelector(`[data-stl-pick="${a.id}"]`).click();
+    document.querySelector(`#layerStackList [data-stack-key="stl:${a.id}"] [data-ed-select]`).click(); // its row in the sidebar list
     expect(activeStlLayer().id).toBe(a.id);
     removeStlLayer(a.id);
     expect(P.stlLayers.map((l) => l.id)).toEqual([b.id]);
