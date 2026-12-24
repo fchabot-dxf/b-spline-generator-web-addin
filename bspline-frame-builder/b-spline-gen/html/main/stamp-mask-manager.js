@@ -5,7 +5,7 @@ import { applyLayerTransform } from '../core/stamp/transform.js';
 import { scheduleRebuild, rebuild } from '../core/engine.js';
 import { deferToHold } from '../core/engine/scheduler.js';
 import { getLayerSvg } from '../editor/editor-io.js';
-import { isCarved } from '../editor/layers.js';
+import { carvesNow } from '../editor/layers.js';
 import { frameContext, frameSolidSpec } from '../editor/editor-frame-profile.js';
 import { frameLoopsWorld } from '../core/preview/frame-mesh.js';
 import { maskEdgeSource } from '../core/bricks/mask-edge.js';
@@ -129,10 +129,9 @@ export async function updateStampMasks(nx, nz) {
   if (editorLayers && editorLayers.length > 0) {
     editorLayers.forEach((layer, idx) => {
       if (!layer) return;
-      // T27: isCarved(layer) — visible is the master, so a HIDDEN layer
-      // never carves regardless of its own carve flag (mirrors the same
-      // gate change in core/engine/rebuild.js).
-      if (!isCarved(layer)) return;
+      // carvesNow(layer): its Stamp switch AND not hidden by its eye (owner 2026-12-24, editor/layers.js isExported) --
+      // the same gate as core/engine/rebuild.js's stamp passes
+      if (!carvesNow(layer)) return;
       // F35 item 22 slice 3: a layer's ART (getLayerSvg leaves the brick-tool nodes out) and its BRICKS, each
       // its own mask -- combined per layer by the compositor (rebuild.js: the art pass, then the brick pass)
       const svg = getLayerSvg(editor, layer.id);

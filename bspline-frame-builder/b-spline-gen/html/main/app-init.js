@@ -295,6 +295,20 @@ export const MIGRATIONS = [
     apply: (p) => { p.terrainFit = 'legacy'; },
   },
   {
+    id: 'hidden-not-carved',
+    // Owner 2026-12-24 ("Hidden layers shouldn't be carved"; old boards: "Old boards just use the new settings"): a layer hidden
+    // by its eye is out of the heights, the STL download, the Send and the SVG download (editor/layers.js isExported /
+    // carvesNow), on every board. Reverses turn 207 / audit B6 ("hidden is display-only"). The DOCUMENTED change: a board
+    // saved with hidden layers now carves without them; its stored flags (visible / carve / showColor) are NOT rewritten, so
+    // this entry writes nothing. A board with no hidden layer carves, exports and sends byte-identically
+    // (tests/hidden-layers.test.js pins both). A Pixel paint layer's eye already left the heights before this.
+    when: (p) => {
+      const m = p.editorSvg && p.editorSvg.match(/data-editor-layers="([^"]*)"/);
+      try { return !!m && decodeLayersAttr(m[1]).some((l) => l && l.visible === false); } catch (_) { return false; }
+    },
+    apply: () => {},
+  },
+  {
     id: 'flatten-band-off',
     // Fred 2026-11-25 (Surface > Flatten band, core/flatten-band.js): a board saved before it has no band keys; absent reads
     // as the band OFF = the heights exactly as before (core/terrain.js applies no weight), so this entry writes nothing --

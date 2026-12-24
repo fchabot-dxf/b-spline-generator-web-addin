@@ -1,0 +1,499 @@
+{
+ "res": {
+  "new": {
+   "cases": {
+    "bricks": {
+     "off": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 88,
+       "blindMs": 0,
+       "tasks": [
+        [
+         102,
+         176
+        ],
+        [
+         389,
+         86
+        ],
+        [
+         507,
+         120
+        ],
+        [
+         632,
+         51
+        ],
+        [
+         685,
+         467
+        ],
+        [
+         1152,
+         94
+        ]
+       ]
+      },
+      "pressed": "false"
+     },
+     "on": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 81,
+       "blindMs": 0,
+       "tasks": [
+        [
+         98,
+         114
+        ],
+        [
+         348,
+         56
+        ],
+        [
+         421,
+         58
+        ],
+        [
+         479,
+         79
+        ],
+        [
+         596,
+         163
+        ],
+        [
+         766,
+         54
+        ],
+        [
+         822,
+         287
+        ]
+       ]
+      },
+      "pressed": "true"
+     },
+     "hidden": {
+      "heights": "25521#1f30xr5",
+      "stl": "4408884#1705sa",
+      "send": {
+       "carving": [
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "shown": {
+      "heights": "25521#17v4359",
+      "stl": "4408884#zqefrv",
+      "send": {
+       "carving": [
+        "0",
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "outputChangedWhileHidden": true,
+     "restored": true
+    },
+    "lattice-ties": {
+     "off": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 74,
+       "blindMs": 0,
+       "tasks": [
+        [
+         91,
+         87
+        ],
+        [
+         315,
+         67
+        ],
+        [
+         402,
+         55
+        ],
+        [
+         458,
+         83
+        ],
+        [
+         566,
+         143
+        ],
+        [
+         713,
+         59
+        ],
+        [
+         774,
+         269
+        ]
+       ]
+      },
+      "pressed": "false"
+     },
+     "on": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 96,
+       "blindMs": 0,
+       "tasks": [
+        [
+         114,
+         66
+        ],
+        [
+         300,
+         59
+        ],
+        [
+         378,
+         53
+        ],
+        [
+         432,
+         90
+        ],
+        [
+         554,
+         146
+        ],
+        [
+         740,
+         254
+        ]
+       ]
+      },
+      "pressed": "true"
+     },
+     "hidden": {
+      "heights": "25521#17v4359",
+      "stl": "4408884#zqefrv",
+      "send": {
+       "carving": [
+        "0",
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "shown": {
+      "heights": "25521#17v4359",
+      "stl": "4408884#zqefrv",
+      "send": {
+       "carving": [
+        "0",
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "outputChangedWhileHidden": false,
+     "restored": true
+    }
+   },
+   "before": {
+    "heights": "25521#17v4359",
+    "stl": "4408884#zqefrv",
+    "send": {
+     "carving": [
+      "0",
+      "1",
+      "2"
+     ],
+     "shipped": [
+      "1",
+      "2",
+      "4",
+      "5",
+      "6"
+     ]
+    },
+    "mode": "undefined"
+   }
+  },
+  "legacy": {
+   "cases": {
+    "bricks": {
+     "off": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 89,
+       "blindMs": 0,
+       "tasks": [
+        [
+         103,
+         141
+        ],
+        [
+         305,
+         53
+        ],
+        [
+         359,
+         81
+        ],
+        [
+         476,
+         102
+        ],
+        [
+         634,
+         387
+        ],
+        [
+         1022,
+         59
+        ]
+       ]
+      },
+      "pressed": "false"
+     },
+     "on": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 83,
+       "blindMs": 0,
+       "tasks": [
+        [
+         101,
+         98
+        ],
+        [
+         330,
+         51
+        ],
+        [
+         398,
+         50
+        ],
+        [
+         449,
+         84
+        ],
+        [
+         562,
+         132
+        ],
+        [
+         702,
+         54
+        ],
+        [
+         761,
+         276
+        ]
+       ]
+      },
+      "pressed": "true"
+     },
+     "hidden": {
+      "heights": "25521#1f30xr5",
+      "stl": "4408884#1705sa",
+      "send": {
+       "carving": [
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "shown": {
+      "heights": "25521#17v4359",
+      "stl": "4408884#zqefrv",
+      "send": {
+       "carving": [
+        "0",
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "outputChangedWhileHidden": true,
+     "restored": true
+    },
+    "lattice-ties": {
+     "off": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 109,
+       "blindMs": 0,
+       "tasks": [
+        [
+         126,
+         72
+        ],
+        [
+         329,
+         69
+        ],
+        [
+         417,
+         55
+        ],
+        [
+         472,
+         83
+        ],
+        [
+         582,
+         143
+        ],
+        [
+         762,
+         254
+        ]
+       ]
+      },
+      "pressed": "false"
+     },
+     "on": {
+      "tap": "ok",
+      "card": {
+       "cardMs": 96,
+       "blindMs": 0,
+       "tasks": [
+        [
+         112,
+         75
+        ],
+        [
+         322,
+         53
+        ],
+        [
+         391,
+         50
+        ],
+        [
+         441,
+         81
+        ],
+        [
+         581,
+         163
+        ],
+        [
+         795,
+         265
+        ]
+       ]
+      },
+      "pressed": "true"
+     },
+     "hidden": {
+      "heights": "25521#17v4359",
+      "stl": "4408884#zqefrv",
+      "send": {
+       "carving": [
+        "0",
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "shown": {
+      "heights": "25521#17v4359",
+      "stl": "4408884#zqefrv",
+      "send": {
+       "carving": [
+        "0",
+        "1",
+        "2"
+       ],
+       "shipped": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+       ]
+      },
+      "mode": "undefined"
+     },
+     "outputChangedWhileHidden": false,
+     "restored": true
+    }
+   },
+   "before": {
+    "heights": "25521#17v4359",
+    "stl": "4408884#zqefrv",
+    "send": {
+     "carving": [
+      "0",
+      "1",
+      "2"
+     ],
+     "shipped": [
+      "1",
+      "2",
+      "4",
+      "5",
+      "6"
+     ]
+    },
+    "mode": "undefined"
+   }
+  }
+ },
+ "pageErrors": []
+}

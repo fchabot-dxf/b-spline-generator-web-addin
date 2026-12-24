@@ -1,0 +1,66 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Download ▾ (real tap, desktop): one menu STEP / STL / SVG; STEP opens the export dialog, SVG saves the drawing",
+   "kind": "stl-export",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok/ok/ok; menu open [downloadFormat_step, downloadFormat_stl, downloadFormat_svg]; export dialog open; svg svg-editor-2026-12-24-20-38-24.svg 39293 chars"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 20984
+  },
+  {
+   "name": "Download ▾ > STL (real taps, desktop): a .stl that parses, watertight, outward, the 3D view’s height in mm",
+   "kind": "stl-export",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok; B-Spline.stl 4408884 B, 88176 tris, parse ok, unpaired edges 0, volume 268392.1, z span 36.631 vs the 3D view's 1.4422 in (mm, z-up)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1468
+  },
+  {
+   "name": "Download ▾ > STL with STL Units = inches: the same solid / 25.4",
+   "kind": "stl-export",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok; B-Spline.stl 4408884 B, 88176 tris, parse ok, unpaired edges 0, volume 16.4, z span 1.442 vs the 3D view's 1.4422 in (in, z-up); mm/in span ratio 25.4000, 25.4000, 25.4000"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1696
+  },
+  {
+   "name": "Download ▾ on the phone (390 px, real touch): every entry on screen, >= 28 px; STL saves the .stl",
+   "kind": "stl-export",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok; menu step 190x28, stl 190x28, svg 190x28; B-Spline.stl 4408884 B, 88176 tris, parse ok, unpaired edges 0, volume 268392.1, z span 36.631 vs the 3D view's 1.4422 in (mm, z-up)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3786
+  }
+ ],
+ "pageErrors": []
+}
