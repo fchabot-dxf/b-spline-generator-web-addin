@@ -83,7 +83,7 @@
 | Toggle clear of the drawer phone 390x844: Pixel at peek | layout | n/a | n/a | n/a |  |  |  |  | PASS |
 | Toggle clear of the drawer phone 390x844: Pixel at half | layout | n/a | n/a | n/a |  |  |  |  | PASS |
 | Toggle clear of the drawer phone 390x844: Pixel at full | layout | n/a | n/a | n/a |  |  |  |  | PASS |
-| Toggle clear of the drawer desktop 1366x900: the pill is unchanged (shown, no hiding class) | layout | n/a | n/a | n/a |  |  |  |  | PASS |
+| Toggle clear of the drawer desktop 1366x900: the pill is in the editor header (shown, inside it, none on the canvas) | layout | n/a | n/a | n/a |  |  |  |  | PASS |
 | Height outline stroke phone 390x844: full drawer, opened at full | layout | n/a | n/a | n/a |  |  |  |  | PASS |
 | Height outline stroke phone 390x844: peek drawer, opened at full | layout | n/a | n/a | n/a |  |  |  |  | PASS |
 | Height outline stroke phone 390x844: half drawer, opened at full | layout | n/a | n/a | n/a |  |  |  |  | PASS |
