@@ -1,0 +1,371 @@
+{
+ "when": "2026-12-24T18:54:36.518Z",
+ "root": "D:\\APPS\\b-spline-generator-web-addin-wt\\editor-icons-before",
+ "shots": [
+  "desktop/sidebar-compact.png",
+  "desktop/editor-compact.png",
+  "desktop/editor-compact-full.png",
+  "desktop/editor-compact-end.png",
+  "desktop/editor-previews.png",
+  "desktop/editor-previews-full.png",
+  "desktop/editor-previews-end.png",
+  "phone/sidebar-compact.png",
+  "phone/editor-compact.png",
+  "phone/editor-compact-full.png",
+  "phone/editor-compact-end.png",
+  "phone/editor-previews.png",
+  "phone/editor-previews-full.png",
+  "phone/editor-previews-end.png"
+ ],
+ "chips": {
+  "desktop-sidebar": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "other"
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "other"
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "other"
+   }
+  ],
+  "desktop-compact": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "other",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "other",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "other",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Wall",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   }
+  ],
+  "desktop-previews": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "other",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "other",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "other",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   },
+   {
+    "name": "Wall",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 36,
+    "nameX": 1124
+   }
+  ],
+  "phone-sidebar": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "other"
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "other"
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "other"
+   }
+  ],
+  "phone-compact": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "other",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "other",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "other",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Wall",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   }
+  ],
+  "phone-previews": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "other",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "other",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "other",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   },
+   {
+    "name": "Wall",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   },
+   {
+    "name": "Layer 2",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   },
+   {
+    "name": "Layer 1",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 40,
+    "nameX": 133
+   }
+  ]
+ },
+ "timing": {
+  "compact": {
+   "cold": 3.2,
+   "warmMedian": 2.5,
+   "warmMax": 4.7,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 186,
+   "bricks": 142
+  },
+  "compact-bigBricks": {
+   "cold": 6.2,
+   "warmMedian": 4.1,
+   "warmMax": 13.3,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 4186,
+   "bricks": 4142
+  },
+  "previews": {
+   "cold": 3.3,
+   "warmMedian": 2.2,
+   "warmMax": 2.9,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 186,
+   "bricks": 142
+  },
+  "previews-bigBricks": {
+   "cold": 3.5,
+   "warmMedian": 2.5,
+   "warmMax": 8.8,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 4186,
+   "bricks": 4142
+  }
+ },
+ "pageErrors": []
+}

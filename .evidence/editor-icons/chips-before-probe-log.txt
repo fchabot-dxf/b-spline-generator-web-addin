@@ -1,0 +1,5 @@
+﻿serving D:\APPS\b-spline-generator-web-addin-wt\editor-icons-before on 8926; server pid 80028, chrome pid 55524
+desktop compact {"cold":3.2,"warmMedian":2.5,"warmMax":4.7,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":6.2,"warmMedian":4.1,"warmMax":13.3,"rows":8,"layers":6,"nodes":4186,"bricks":4142}
+desktop previews {"cold":3.3,"warmMedian":2.2,"warmMax":2.9,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":3.5,"warmMedian":2.5,"warmMax":8.8,"rows":8,"layers":6,"nodes":4186,"bricks":4142}
+phone compact {"cold":3.2,"warmMedian":2.5,"warmMax":4.7,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":6.2,"warmMedian":4.1,"warmMax":13.3,"rows":8,"layers":6,"nodes":4186,"bricks":4142}
+phone previews {"cold":3.3,"warmMedian":2.2,"warmMax":2.9,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":3.5,"warmMedian":2.5,"warmMax":8.8,"rows":8,"layers":6,"nodes":4186,"bricks":4142}

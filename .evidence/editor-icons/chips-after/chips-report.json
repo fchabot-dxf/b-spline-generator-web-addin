@@ -1,0 +1,391 @@
+{
+ "when": "2026-12-24T18:53:56.833Z",
+ "root": "D:\\APPS\\b-spline-generator-web-addin-wt\\editor-icons",
+ "shots": [
+  "desktop/sidebar-compact.png",
+  "desktop/editor-compact.png",
+  "desktop/editor-compact-full.png",
+  "desktop/editor-compact-end.png",
+  "desktop/editor-previews.png",
+  "desktop/editor-previews-full.png",
+  "desktop/editor-previews-end.png",
+  "phone/sidebar-compact.png",
+  "phone/editor-compact.png",
+  "phone/editor-compact-full.png",
+  "phone/editor-compact-end.png",
+  "phone/editor-previews.png",
+  "phone/editor-previews-full.png",
+  "phone/editor-previews-end.png"
+ ],
+ "chips": {
+  "desktop-sidebar": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes"
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties"
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails"
+   }
+  ],
+  "desktop-compact": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   }
+  ],
+  "desktop-previews": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 36,
+    "nameX": 1096
+   }
+  ],
+  "phone-sidebar": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes"
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties"
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails"
+   }
+  ],
+  "phone-compact": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 24,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 85
+   }
+  ],
+  "phone-previews": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 40,
+    "nameX": 101
+   }
+  ]
+ },
+ "timing": {
+  "compact": {
+   "cold": 4.3,
+   "warmMedian": 4.5,
+   "warmMax": 6.2,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 186,
+   "bricks": 142
+  },
+  "compact-bigBricks": {
+   "cold": 5.8,
+   "warmMedian": 4.7,
+   "warmMax": 5.1,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 4186,
+   "bricks": 4142
+  },
+  "previews": {
+   "cold": 16.9,
+   "warmMedian": 2.8,
+   "warmMax": 5.3,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 186,
+   "bricks": 142
+  },
+  "previews-bigBricks": {
+   "cold": 76.8,
+   "warmMedian": 4.2,
+   "warmMax": 12.2,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 4186,
+   "bricks": 4142
+  }
+ },
+ "pageErrors": []
+}
