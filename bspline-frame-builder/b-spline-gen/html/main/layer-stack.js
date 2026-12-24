@@ -589,6 +589,15 @@ const el = (tag, attrs = {}, kids = []) => {
   return e;
 };
 
+/** A feature row's chevron, in both lists (owner 2026-12-24, "left but big", "compact but big"): the Lucide chevron the title
+ *  line uses (core/icons.js UI_ICONS row-open / row-folded) -- down open, right folded; editor.css sizes it (big, bold, a
+ *  narrow column). The text glyph only if the icon table had no drawing. */
+function caretGlyph(btn, open) {
+  const svg = uiIconSvg(open ? 'row-open' : 'row-folded');
+  if (svg) btn.innerHTML = svg; else btn.textContent = open ? '▾' : '▸';
+  return btn;
+}
+
 /** A layer row's chip: its kind's picture (LAYER_CHIP_PICTURES) when it has one, else its glyph. */
 function subChip(s) {
   const pic = s.kind && LAYER_CHIP_PICTURES[s.kind];
@@ -668,8 +677,8 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
   const head = el('div', { class: `panel-header layer-card-head${stl ? ' stl-row' : ''}${fixed ? '' : ' layer-card-drag'}`,
     ...(fixed ? {} : { title: 'Drag to move (stamp order; across the Thicken line: body or top only)' }) }, [
     V.chevron === 'featureFold'
-      ? el('button', { type: 'button', class: 'ed-stack-caret layer-card-fold', 'data-stack-fold': item.key, 'aria-expanded': String(open), 'aria-label': `${open ? 'Close' : 'Open'} ${name}`, text: open ? '▾' : '▸' })
-      : subs.length ? el('button', { type: 'button', class: 'ed-stack-caret', 'data-ed-caret': item.key, 'aria-expanded': String(subsOpen), 'aria-label': `${subsOpen ? 'Fold' : 'Unfold'} the layers of ${name}`, text: subsOpen ? '▾' : '▸' })
+      ? caretGlyph(el('button', { type: 'button', class: 'ed-stack-caret layer-card-fold', 'data-stack-fold': item.key, 'aria-expanded': String(open), 'aria-label': `${open ? 'Close' : 'Open'} ${name}` }), open)
+      : subs.length ? caretGlyph(el('button', { type: 'button', class: 'ed-stack-caret', 'data-ed-caret': item.key, 'aria-expanded': String(subsOpen), 'aria-label': `${subsOpen ? 'Fold' : 'Unfold'} the layers of ${name}` }), subsOpen)
         : el('span', { class: 'ed-stack-caret ed-stack-caret-none', 'aria-hidden': 'true' }),
     V.thumbs ? thumbSlot(item) : null,
     featureIcon(V, item, T),

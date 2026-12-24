@@ -2393,11 +2393,18 @@
 .ed-stack .ed-stack-card.panel.is-selected.sub-selected > .layer-card-head { outline: none; }
 .ed-stack-name::before { display: none !important; }
 .ed-stack-name { min-height: 28px; line-height: 28px; }
-/* the feature chevron, in BOTH stacks (the sidebar's is .ed-stack-caret too): Fred 2026-11-30 "make chevron bigger everywhere" -- its
-   glyph about twice the old 12 px */
-:root { --stack-chevron-size: 24px; }
-.ed-stack-caret { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 28px; border: 0; background: none; color: inherit;
+/* the feature chevron, in BOTH stacks (the sidebar's is .ed-stack-caret too): Fred 2026-11-30 "make chevron bigger everywhere";
+   owner 2026-12-24 "left but big", "compact but big": the Lucide chevron the title line uses (layer-stack.js caretGlyph), its
+   drawing BIG and BOLD (--stack-chevron-size, a heavier stroke) in a NARROW column (--stack-caret-col: about the drawn
+   chevron's width -- the svg's empty margins hang over the gaps), so the icon and the name are not pushed right. On a finger the
+   tap height is the row's (the button stretches) and its width spills past the column (::after), never adding visible width. */
+:root { --stack-chevron-size: 18px; --stack-caret-col: 14px; --stack-caret-stroke: 2.75; --stack-caret-spill: 2px; }
+@media (pointer: coarse) { :root { --stack-chevron-size: 22px; --stack-caret-col: 16px; --stack-caret-spill: 6px; } } /* 16 + 2 x 6 = a 28 px wide target */
+.ed-stack-caret { position: relative; flex: 0 0 var(--stack-caret-col); display: inline-flex; align-items: center; justify-content: center; align-self: stretch;
+    width: var(--stack-caret-col); min-width: 0; min-height: 28px; border: 0; background: none; color: inherit;
     font-size: var(--stack-chevron-size); line-height: 1; cursor: pointer; padding: 0; opacity: 0.75; }
+.ed-stack-caret svg { flex: none; width: var(--stack-chevron-size); height: var(--stack-chevron-size); stroke-width: var(--stack-caret-stroke); pointer-events: none; }
+.ed-stack-caret:not(.ed-stack-caret-none)::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--stack-caret-spill)); right: calc(-1 * var(--stack-caret-spill)); }
 .ed-stack-caret-none { cursor: default; } /* a row with no sub-layers: the chevron's room only, so the icons line up */
 .ed-stack-unfold { display: none; flex: 0 0 auto; font-size: 13px; opacity: 0.7; }
 .ed-stack-subs { display: none; flex-direction: column; gap: 2px; margin: 2px 0 2px 26px; }
@@ -2505,7 +2512,7 @@
     .ed-stack-head .icon-select-button { min-height: 32px; height: 32px !important; }
     .ed-stack-card .layer-card-enable { min-width: 28px; min-height: 28px; }
     .ed-stack-card .layer-card-handle { min-width: 32px; min-height: 32px; }
-    .ed-stack-caret { min-width: 28px; min-height: 32px; }
+    .ed-stack-caret { min-height: 32px; } /* its width: the narrow column + the ::after spill (above) */
     .ed-stack-eye, .ed-stack-more, .ed-stack-tog { min-width: 32px; min-height: 32px; }
     .ed-props-btn { min-height: 32px; }
 }
@@ -2522,7 +2529,7 @@
 .ed-stack[data-list-style] {
     --ls-panel: #f2f2f2; --ls-frame: #ffffff; --ls-frame-line: #c8c8c8; --ls-hair: #ececec; --ls-text: #222222; --ls-muted: #666666;
     --ls-sel: #dcecfb; --ls-chip: #eef1f4; --ls-chip-glyph: #333333; --ls-ctl: #555555; --ls-plus: #0b6fc4; --ls-chevron: #666666;
-    --ls-lock-off: 0.28; --ls-radius: 6px; --ls-chip-size: 30px; --ls-caret: 22px; --ls-indent: 24px; --ls-title: 14px;
+    --ls-lock-off: 0.28; --ls-radius: 6px; --ls-chip-size: 30px; --ls-caret: var(--stack-caret-col); --ls-indent: 24px; --ls-title: 14px;
     --ls-row-h: 36px; --ls-name: 14px; --ls-thumb: 40px;
     /* two levels (owner 2026-12-23, listmock2): a LAYER row lower, regular, with a small rounded-square chip; the feature
        row holding the selected layer faintly tinted; an unlocked lock shown only while the pointer is over its row */
@@ -2535,7 +2542,7 @@
 /* a mouse (the desktop side panel; owner's PC mockup 2026-12-23): 28 px rows, 13 px names, a 20 px chip, 15 px eye + lock,
    a 38 px title line, 28 x 24 icon-bar buttons, a thin separator */
 @media (pointer: fine) {
-    .ed-stack[data-list-style] { --ls-row-h: 28px; --ls-name: 13px; --ls-caret: 12px; --ls-indent: 20px; --ls-chip-size: 20px; --ls-ctl-size: 15px; --ls-glyph: 11px; --ls-glyph-svg: 13px; --ls-head-h: 38px;
+    .ed-stack[data-list-style] { --ls-row-h: 28px; --ls-name: 13px; --ls-indent: 20px; --ls-chip-size: 20px; --ls-ctl-size: 15px; --ls-glyph: 11px; --ls-glyph-svg: 13px; --ls-head-h: 38px;
         --ls-sub-h: 28px; --ls-sub-name: 13px; --ls-sub-chip: 20px; --ls-sub-pic: 14px; }
     .ed-stack[data-list-style="previews"] { --ls-row-h: 44px; --ls-sub-h: 44px; --ls-thumb: 36px; }
     .ed-stack[data-list-style] .ed-stack-chevron { width: 26px; height: 26px; }
@@ -2548,7 +2555,11 @@
     .ed-stack[data-list-style] .ed-path-text { font-size: 12px; }
 }
 @media (pointer: coarse) {
-    .ed-stack[data-list-style] { --ls-name: 16px; --ls-title: 17px; --ls-caret: 28px; } /* a finger: the chevron keeps its 28 px target */
+    /* a finger: the chevron's 28 px target spills past its column (.ed-stack-caret::after) -- here only to the RIGHT, over the
+       8 px gap up to the chip (the list's frame clips anything left of the row), so the column is 20 (measured: 16 + a clipped
+       left spill gave 22) */
+    .ed-stack[data-list-style] { --ls-name: 16px; --ls-title: 17px; --ls-caret: 20px; }
+    .ed-stack[data-list-style] .ed-stack-caret::after { left: 0; right: -8px; }
     /* a layer row's eye + lock fit its 32 px row (30 px tall, still >= 28 px targets) */
     .ed-stack[data-list-style] .ed-stack-sub .ed-stack-eye, .ed-stack[data-list-style] .ed-stack-sub .ed-stack-tog { min-height: calc(var(--ls-sub-h) - 2px); }
 }
@@ -2582,7 +2593,7 @@
 .ed-stack[data-list-style] .ed-stack-name { font-size: var(--ls-name); line-height: 1.25; min-height: calc(var(--ls-row-h) - 1px); color: inherit; font-weight: 400; }
 .ed-stack[data-list-style] .layer-card-title { font-weight: 600; } /* a feature row; its layer rows regular */
 .ed-stack[data-list-style] .layer-card-type { color: var(--ls-muted); }
-.ed-stack[data-list-style] .ed-stack-caret { min-width: var(--ls-caret); font-size: 15px; color: var(--ls-chevron); opacity: 1; }
+.ed-stack[data-list-style] .ed-stack-caret { flex-basis: var(--ls-caret); width: var(--ls-caret); font-size: 15px; color: var(--ls-ctl); opacity: 1; } /* the eye's colour */
 .ed-stack[data-list-style] .ed-stack-subs { gap: 0; margin: 0; }
 .ed-stack[data-list-style] .ed-stack-sub { padding-left: calc(var(--ls-caret) + var(--ls-indent)); }
 .ed-stack[data-list-style] .ed-stack-sub { min-height: var(--ls-sub-h); font-size: var(--ls-sub-name); }
