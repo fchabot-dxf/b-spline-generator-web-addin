@@ -99,8 +99,10 @@ const fitEdgeMarginPx = () => FIT_EDGE_MARGIN_PX[typeof matchMedia === 'function
 /** Pure: the factor (<= 1) a fitted `base` view's zoom is scaled by so the fitted region's left / right edges (model x
  *  `xLo` / `xHi`: the frame's region, else the board) land at least `marginPx` inside `visible` ({left, right}, screen
  *  px) -- `el` is the svg element's box ({left, width, height}); the view is drawn under viewScale's uniform "meet"
- *  scale, centred in it, and a zoom scales it about that centre. */
-export function edgeMarginZoom(base, mW, mH, el, visible, marginPx, xLo = 0, xHi = mW) {
+ *  scale, centred in it, and a zoom scales it about that centre. When `visible` and `el` also give top / bottom
+ *  ({top, bottom} / {top}), the region's top / bottom edges (model y `yLo` / `yHi`) keep the same margin (owner
+ *  2026-12-23, phone: Fit put the board's bottom edge right on the drawer's top). */
+export function edgeMarginZoom(base, mW, mH, el, visible, marginPx, xLo = 0, xHi = mW, yLo = 0, yHi = mH) {
     if (!(marginPx > 0) || !(el.width > 0) || !(el.height > 0)) return 1;
     const vb = viewboxFor(base, mW, mH);
     const s = viewScale(vb, el.width, el.height);
@@ -109,6 +111,12 @@ export function edgeMarginZoom(base, mW, mH, el, visible, marginPx, xLo = 0, xHi
     let f = 1;
     if (dL < 0) f = Math.min(f, (C - visible.left - marginPx) / -dL);
     if (dR > 0) f = Math.min(f, (visible.right - marginPx - C) / dR);
+    if (Number.isFinite(visible.top) && Number.isFinite(visible.bottom) && Number.isFinite(el.top)) {
+        const M = el.top + el.height / 2; // the screen y of the view's centre (cy)
+        const dT = (yLo - base.cy) * s, dB = (yHi - base.cy) * s;
+        if (dT < 0) f = Math.min(f, (M - visible.top - marginPx) / -dT);
+        if (dB > 0) f = Math.min(f, (visible.bottom - marginPx - M) / dB);
+    }
     return Math.max(f, 0.05);
 }
 
@@ -143,9 +151,12 @@ export function fittedView(editor) {
     const node = editor._draw && editor._draw.node;
     if (!(margin > 0) || !node || typeof node.getBoundingClientRect !== 'function' || typeof innerWidth !== 'number') return base;
     const b = node.getBoundingClientRect();
-    const visible = { left: Math.max(b.left, 0), right: Math.min(b.right, innerWidth) };
-    const f = edgeMarginZoom(base, editor._mW, editor._mH, { left: b.left, width: b.width, height: b.height }, visible, margin,
-        r ? r.x : 0, r ? r.x + r.w : editor._mW);
+    // the svg's box already stops at the phone drawer's top (styles/editor.css: #editorCanvasContainer's padding-bottom
+    // is --drawer-height, the modal sized by 100dvh) -- its part on screen is what Fit fits into
+    const visible = { left: Math.max(b.left, 0), right: Math.min(b.right, innerWidth),
+        top: Math.max(b.top, 0), bottom: typeof innerHeight === 'number' ? Math.min(b.bottom, innerHeight) : b.bottom };
+    const f = edgeMarginZoom(base, editor._mW, editor._mH, { left: b.left, top: b.top, width: b.width, height: b.height }, visible, margin,
+        r ? r.x : 0, r ? r.x + r.w : editor._mW, r ? r.y : 0, r ? r.y + r.h : editor._mH);
     return f < 1 ? { ...base, zoom: base.zoom * f } : base;
 }
 
