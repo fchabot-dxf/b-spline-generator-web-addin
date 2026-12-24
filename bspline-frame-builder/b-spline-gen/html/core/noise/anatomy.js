@@ -9,7 +9,8 @@
  * band: the grain). Only the low band moves: partly replaced by mid-band, then pushed by the body's relief inside a band
  * [A, B] -- the filter's own span widened by EXPAND (never past 0..1 or its own span), less HIGH_MARGIN x the grain's
  * largest swing -- and the low band moves to that by the amount. The grain goes back on top unchanged, read through a
- * small warp along the body's gradient so it bends around the ribs, folds and collarbones. The output stays between the
+ * small warp along the body's gradient so it bends around the ribs, folds and collarbones. Amount 1..2 strengthens the
+ * body itself (ANATOMY_AMOUNT_MAX). The output stays between the
  * plain map and the body's version plus a grain smaller than its room: inside the filter's own range or 0..1, no clamp.
  * The body is on the BOARD (terrain.js hands the board u, v in noiseRefs.rawU / rawV); Map Zoom and the pan move the map.
  */
@@ -24,6 +25,9 @@ export const ANATOMY_TYPES = Object.freeze([
 ]);
 export const ANATOMY_DEFAULT = 'none';
 export const ANATOMY_AMOUNT_DEFAULT = 0.6;
+/** The Amount's range (Fred 2026-12-24: "Can we do 0 to 2x?"): 0..1 moves the map to the body, 1..2 strengthens the body
+ *  itself (2 = twice the body). A value past it reads as its end. */
+export const ANATOMY_AMOUNT_MAX = 2;
 /** The type a board uses (an id not in the table = None). */
 export const anatomyOf = (params) => ANATOMY_TYPES.find((t) => t.id === params?.anatomy) || ANATOMY_TYPES[0];
 
@@ -34,7 +38,6 @@ const HIGH_MARGIN = 1.5;           // the room kept for the grain: this x its la
 const EXPAND = 2;                  // the body's band: the filter's span widened this much about its middle
 const LOW_NY = 160, LOW_BLUR = 4;  // the low band: a grid over the board, box-blurred twice by LOW_BLUR cells
 
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
 let lastBuild = null; // the same board asked again (terrainFitRange's sampler, then the heightmap's): one build
 
 /** The map's low band over the board (u, v), and the band [A, B] the body moves it in. */
@@ -73,9 +76,13 @@ function buildKey(mp, aspect) {
  *  ctx = { cMultiplier: the filter's Macro multiplier, fold: (u, v, out) -> out.su / out.sv, terrain.js's foldUV }. */
 export function withAnatomy(modeFunc, params, ctx) {
   const type = anatomyOf(params);
-  const amount = clamp01(Number(params.anatomyAmount ?? ANATOMY_AMOUNT_DEFAULT));
+  const amount = Math.min(ANATOMY_AMOUNT_MAX, Math.max(0, Number(params.anatomyAmount ?? ANATOMY_AMOUNT_DEFAULT)));
   if (!type.sides || !(amount > 0)) return modeFunc;
-  const amt = Math.pow(amount, AMOUNT_CURVE);
+  // 0..1: how far the low band moves to the body's version (amt) and how far the grain follows it; 1..2 (boost): the body's
+  // version itself grows -- it takes over more of the low band and its push deepens through the smooth headroom curve
+  // 1 - (1 - |d|)^boost (still < 1, so the output stays inside its band: no clamp); the move itself never passes 1
+  const amt = Math.pow(Math.min(1, amount), AMOUNT_CURVE), follow = Math.pow(amount, AMOUNT_CURVE);
+  const boost = Math.max(1, amount), replace = REPLACE + (1 - REPLACE) * (boost - 1) / (ANATOMY_AMOUNT_MAX - 1);
   const folded = params.symmetry === 'x' || params.symmetry === 'radial';
   const fo = {};
   let st = null;
@@ -94,15 +101,16 @@ export function withAnatomy(modeFunc, params, ctx) {
     const g = !folded && !right ? st.L : st.R;
     const rel = bilinear(g.relief, g.W, g.H, ax, yb);
     // the grain follows the body: the map is read a little way along the body's gradient
-    const dax = amt * bilinear(g.du, g.W, g.H, ax, yb), dyb = amt * bilinear(g.dv, g.W, g.H, ax, yb);
+    const dax = follow * bilinear(g.du, g.W, g.H, ax, yb), dyb = follow * bilinear(g.dv, g.W, g.H, ax, yb);
     const wu = u - (right ? 0.5 : -0.5) * dax, wv = v + dyb;
     ctx.fold(wu, wv, fo); noiseRefs.rawU = wu; noiseRefs.rawV = wv;
     const map = modeFunc(fo.su, fo.sv, aspect, mp, noiseRefs);
     noiseRefs.rawU = u; noiseRefs.rawV = v;
     const L = st.low, low = bilinear(L.g, L.W, L.H, wu, wv), high = map - low;
     // the body's version of the low band, moved to by the amount; the grain back on top unchanged
-    const base = low + REPLACE * ((L.A + L.B) / 2 - low);
-    const d = RELIEF * (2 * rel - 1);
+    const base = low + replace * ((L.A + L.B) / 2 - low);
+    const d0 = RELIEF * (2 * rel - 1);
+    const d = boost === 1 ? d0 : Math.sign(d0) * (1 - Math.pow(1 - Math.abs(d0), boost));
     const body = d >= 0 ? base + d * (L.B - base) : base + d * (base - L.A);
     return low + amt * (body - low) + high;
   };

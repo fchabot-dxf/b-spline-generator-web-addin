@@ -1224,9 +1224,10 @@
               <div data-anatomy-row="amount">
                 <label class="cad-label">Amount</label>
                 <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <input type="range" id="anatomyAmountSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.6">
+                  <!-- 0..2 = core/noise/anatomy.js ANATOMY_AMOUNT_MAX (Fred 2026-12-24: "0 to 2x"); the stepper keeps to it too -->
+                  <input type="range" id="anatomyAmountSlider" class="cad-slider" min="0" max="2" step="0.05" value="0.6">
                   <div class="cad-stepper" style="width:75px;">
-                    <input type="number" id="anatomyAmount" value="0.6" step="0.05">
+                    <input type="number" id="anatomyAmount" value="0.6" min="0" max="2" step="0.05">
                   </div>
                 </div>
               </div>

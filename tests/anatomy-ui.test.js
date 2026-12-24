@@ -30,7 +30,7 @@ import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/stat
 import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
 import { NoiseTweaks, populateNoiseDropdown } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
-import { ANATOMY_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
+import { ANATOMY_TYPES, ANATOMY_AMOUNT_MAX } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { populateAnatomySelect, syncAnatomyUI } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -67,6 +67,8 @@ describe('Edit Filter > Anatomy', () => {
     expect([...sel.options].map((o) => [o.value, o.textContent])).toEqual(ANATOMY_TYPES.map((t) => [t.id, t.label]));
     expect(sel.value).toBe('none');
     expect(amountRow().contains($('anatomyAmountSlider'))).toBe(true);
+    // the Amount spans 0..ANATOMY_AMOUNT_MAX (2) on the slider and on the number field (its - / + stepper keeps to the field's)
+    expect([$('anatomyAmountSlider').min, $('anatomyAmountSlider').max, $('anatomyAmount').min, $('anatomyAmount').max]).toEqual(['0', String(ANATOMY_AMOUNT_MAX), '0', String(ANATOMY_AMOUNT_MAX)]);
   });
 
   it('the Amount row shows only while a body type is picked', () => {

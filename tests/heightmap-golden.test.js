@@ -24,6 +24,7 @@ const CASES = () => [
   ['filter simplex, anatomy gaunt 0.6', { ...BASE, noiseType: 'simplex', anatomy: 'gaunt', anatomyAmount: 0.6 }],
   ['filter sculptural, anatomy gaunt 1, symmetry x', { ...BASE, noiseType: 'sculptural', symmetry: 'x', anatomy: 'gaunt', anatomyAmount: 1 }],
   ['filter chest, anatomy gaunt 0.6', { ...BASE, noiseType: 'chest', anatomy: 'gaunt', anatomyAmount: 0.6 }],
+  ['filter sandstone, anatomy gaunt 2', { ...BASE, noiseType: 'sandstone', anatomy: 'gaunt', anatomyAmount: 2 }],
 ];
 // measured on the code before the change (see the header); a missing entry fails, never passes
 const GOLDEN = {
@@ -54,6 +55,7 @@ const GOLDEN = {
   "filter simplex, anatomy gaunt 0.6": "fbd85b6890f773da",
   "filter sculptural, anatomy gaunt 1, symmetry x": "db521e257430b795",
   "filter chest, anatomy gaunt 0.6": "2ee073b5f82f3255",
+  "filter sandstone, anatomy gaunt 2": "9eb8d3d9204f728e",
 };
 
 describe('generateHeightmap: every filter, byte-identical to the measured golden output', () => {

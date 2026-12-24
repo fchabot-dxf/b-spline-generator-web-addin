@@ -266,7 +266,7 @@ export const DEFAULT = {
     // grain down from the surface height. Absent on a saved board = 'raised' = exactly as before (tests/texture-relief.test.js).
     textureRelief: 'raised',
     // TERRAIN TEXTURE > Edit Filter > Anatomy (Fred 2026-12-24, core/noise/anatomy.js): a body type shaped into any filter's
-    // map, at anatomyAmount (0..1). Absent on a saved board = 'none' = the heights exactly as before (tests/anatomy.test.js).
+    // map, at anatomyAmount (0..2). Absent on a saved board = 'none' = the heights exactly as before (tests/anatomy.test.js).
     anatomy: 'none',
     anatomyAmount: 0.6,
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
