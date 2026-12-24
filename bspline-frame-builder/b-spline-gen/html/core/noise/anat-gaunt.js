@@ -25,8 +25,12 @@
  *      two sides are built apart, so a small asymmetry (a mirrored board stays mirrored: the board's own setting).
  *   5. SEED FIT: the hills anat-accent.js detect() finds move the frame: the found pec hill sets where the chest sits
  *      (and how wide), the found ab bump where the belly's middle sits, the found shoulder hill the shoulder.
- * Then, at the Anatomy amount: the map's grain is calmed over the torso and the body's relief moves the map value into
- * its own headroom (as Accent: up by d * (1 - map), down by d * map), so the output stays inside 0..1.
+ * Then, at the Anatomy amount (Fred 2026-12-24: "the detail in smooth hill is lost in anatomical, can we also make
+ * sure it stays"): the map is split into a LOW band (the map blurred, from a grid) and a HIGH band (the map minus its
+ * low band: the grain). Only the low band moves: the body's relief pushes it into its own headroom (up by
+ * d * (b - low), down by d * (low - a), where [a, b] is the room the grain leaves inside 0..1), and the grain goes back
+ * on top at full amplitude, so the output stays inside 0..1 with no clamp. The map is read through a small warp along
+ * the body's gradient, so the grain bends around the ribs, folds and collarbones.
  */
 import * as simplex from './simplex.js';
 import { detect } from './anat-accent.js';
@@ -47,7 +51,9 @@ const FIBRES = 30, STEPS = 44;     // fibres per muscle, samples per fibre
 const SPLAT = 0.011;               // a fibre sample's cap radius (board heights)
 const GROOVE = 0.010;              // the groove where two muscles meet
 const RIBS = 10;
-const AMOUNT_CURVE = 0.6, SMOOTH_UNDER = 0.95, RELIEF = 0.9, RELIEF_SD = 2.2;
+const AMOUNT_CURVE = 0.6, RELIEF = 0.9, REPLACE = 0.8, HIGH_MARGIN = 1.5, RELIEF_SD = 2.2;
+const LOW_NY = 160, LOW_BLUR = 4;   // the map's low band: a grid over the board, box-blurred twice by LOW_BLUR cells
+const FOLLOW_SHIFT = 0.03, FOLLOW_G0 = 12; // the grain's largest shift along the body gradient; the gradient at half of it
 
 /** One row per muscle (the front, default frame). origin / insertion: polylines [ax, yb]; bow: the fibres' bend
  *  (fraction of their length, + = toward the board's side); thick: belly height; order: who covers whom (bigger on
@@ -370,13 +376,35 @@ function sideGrids(params, noiseRefs, aspect, side, fit) {
   mean /= A.skin.length; const sd = Math.sqrt(Math.max(1e-12, sq / A.skin.length - mean * mean));
   const relief = new Float32Array(A.skin.length);
   for (let c = 0; c < relief.length; c++) relief[c] = 0.5 + 0.5 * Math.tanh((A.skin[c] - mean) / (RELIEF_SD * sd));
-  return { relief, cover: A.cover, W: A.W, H: A.H };
+  // the warp the grain is read through: along the relief's gradient (per unit ax / yb), largest FOLLOW_SHIFT
+  const W = A.W, H = A.H, du = new Float32Array(relief.length), dv = new Float32Array(relief.length);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const c = j * W + i;
+    const gx = (relief[j * W + Math.min(W - 1, i + 1)] - relief[j * W + Math.max(0, i - 1)]) * (W - 1) / 2 / A.a2; // per board height
+    const gy = (relief[Math.min(H - 1, j + 1) * W + i] - relief[Math.max(0, j - 1) * W + i]) * (H - 1) / 2;
+    const k = FOLLOW_SHIFT / (FOLLOW_G0 + Math.hypot(gx, gy));
+    du[c] = (gx * k) / A.a2; dv[c] = gy * k; // in ax units, yb units
+  }
+  return { relief, du, dv, W, H };
 }
 
 function bilinear(g, W, H, ax, yb) {
   const fx = Math.min(W - 1 - 1e-6, Math.max(0, ax * (W - 1))), fy = Math.min(H - 1 - 1e-6, Math.max(0, yb * (H - 1)));
   const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j, c = j * W + i;
   return (g[c] * (1 - tx) + g[c + 1] * tx) * (1 - ty) + (g[c + W] * (1 - tx) + g[c + W + 1] * tx) * ty;
+}
+
+/** The map's low band over the board, in fn's own (su, sv) space: the map sampled on a grid and box-blurred. */
+function lowBand(mapParams, noiseRefs, aspect, folded) {
+  const NY = LOW_NY, NX = Math.max(8, Math.round((LOW_NY * aspect) / (folded ? 2 : 1)));
+  const W = NX + 1, H = NY + 1, g = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) g[j * W + i] = simplex.fn(i / NX, j / NY, aspect, mapParams, noiseRefs);
+  const low = boxBlur(boxBlur(g, W, H, LOW_BLUR), W, H, LOW_BLUR);
+  // the band the body's low part moves in: 0..1 less the room the grain needs (its largest swing on the grid, with
+  // HIGH_MARGIN to spare), so the grain never has to shrink to fit
+  let hPos = 0, hNeg = 0;
+  for (let c = 0; c < g.length; c++) { hPos = Math.max(hPos, g[c] - low[c]); hNeg = Math.max(hNeg, low[c] - g[c]); }
+  return { g: low, W, H, A: HIGH_MARGIN * hNeg, B: 1 - HIGH_MARGIN * hPos };
 }
 
 const cache = new WeakMap();
@@ -387,27 +415,38 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   let e = cache.get(params);
   if (!e || e.noiseRefs !== noiseRefs || e.aspect !== aspect || e.tweaks !== params.tweaks) {
     e = { noiseRefs, aspect, tweaks: params.tweaks, mapParams: { ...params, tweaks: {} }, amt: Math.pow(amount, AMOUNT_CURVE),
-      folded: params.symmetry === 'x' || params.symmetry === 'radial', R: null, L: null };
+      folded: params.symmetry === 'x' || params.symmetry === 'radial', R: null, L: null, low: null };
     if (amount > 0) {
       // the same board asked again (the fit-range pass builds its own params object): reuse the last build
       const { nx, nz, tweaks, ...rest } = params;
       const key = JSON.stringify([rest, aspect]);
-      if (lastBuild && lastBuild.key === key) { e.R = lastBuild.R; e.L = lastBuild.L; }
+      if (lastBuild && lastBuild.key === key) { e.R = lastBuild.R; e.L = lastBuild.L; e.low = lastBuild.low; }
       else {
         const fit = seedFit(params, noiseRefs, aspect);
         e.R = sideGrids(params, noiseRefs, aspect, 0, fit);
         if (!e.folded) e.L = sideGrids(params, noiseRefs, aspect, 1, fit); // a 'none' board: the left side its own draws
-        lastBuild = { key, R: e.R, L: e.L };
+        e.low = lowBand(e.mapParams, noiseRefs, aspect, e.folded);
+        lastBuild = { key, R: e.R, L: e.L, low: e.low };
       }
     }
     cache.set(params, e);
   }
-  let map = simplex.fn(su, sv, aspect, e.mapParams, noiseRefs);
-  if (amount <= 0) return map; // Anatomy 0: the plain map, exactly
+  if (amount <= 0) return simplex.fn(su, sv, aspect, e.mapParams, noiseRefs); // Anatomy 0: the plain map, exactly
   const ax = e.folded ? su : Math.abs(su - 0.5) * 2, yb = 1 - sv;
   const g = !e.folded && su < 0.5 ? e.L : e.R;
-  const rel = bilinear(g.relief, g.W, g.H, ax, yb), cov = bilinear(g.cover, g.W, g.H, ax, yb);
-  map = 0.5 + (map - 0.5) * (1 - e.amt * SMOOTH_UNDER * cov); // the map's grain calmed over the torso
-  const d = e.amt * RELIEF * (2 * rel - 1);                    // |d| <= RELIEF < 1
-  return d >= 0 ? map + d * (1 - map) : map + d * map;
+  const rel = bilinear(g.relief, g.W, g.H, ax, yb);
+  // the grain follows the body: the map is read a little way along the body's gradient
+  const dax = e.amt * bilinear(g.du, g.W, g.H, ax, yb), dyb = e.amt * bilinear(g.dv, g.W, g.H, ax, yb);
+  const wu = e.folded ? Math.abs(su - dax) : su - (su < 0.5 ? -0.5 : 0.5) * dax, wv = sv + dyb;
+  const map = simplex.fn(wu, wv, aspect, e.mapParams, noiseRefs);
+  const low = bilinear(e.low.g, e.low.W, e.low.H, wu, wv), high = map - low;
+  // only the low band moves, inside the room the grain leaves in 0..1; the grain goes back on top unchanged
+  // the body's version of the low band: the low band partly replaced by mid-band, then pushed by the relief inside
+  // [A, B]; the low band moves to it by the Anatomy amount and the grain goes back on top unchanged (both ends stay
+  // inside 0..1: the plain map, and the body's version plus a grain smaller than its room)
+  const L = e.low;
+  const base = low + REPLACE * ((L.A + L.B) / 2 - low);
+  const d = RELIEF * (2 * rel - 1);                            // |d| <= RELIEF < 1
+  const body = d >= 0 ? base + d * (L.B - base) : base + d * (base - L.A);
+  return low + e.amt * (body - low) + high;
 };
