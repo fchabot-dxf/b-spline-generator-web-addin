@@ -1,0 +1,7 @@
+﻿Anatomy Gaunt at 2 vs 1: grain ratio to the plain filter (mean of seeds 42,7,1234, min), legacy-fit peak / carve depth, timing (median, default grid)
+simplex      grain at 1: 0.976 (0.963)  at 2: 0.973 (0.955)   legacy peak off 0.809 -> at 2 0.840 (points at the top: 2)   ms 1 / 2: 77 / 121
+sculptural   grain at 1: 1.142 (1.067)  at 2: 1.187 (1.090)   legacy peak off 0.814 -> at 2 0.824 (points at the top: 2)   ms 1 / 2: 116 / 141
+hetero       grain at 1: 1.020 (0.999)  at 2: 1.034 (1.006)   legacy peak off 0.827 -> at 2 0.823 (points at the top: 2)   ms 1 / 2: 138 / 113
+sandstone    grain at 1: 0.980 (0.938)  at 2: 0.991 (0.934)   legacy peak off 0.779 -> at 2 0.844 (points at the top: 2)   ms 1 / 2: 125 / 136
+moon         grain at 1: 0.963 (0.876)  at 2: 0.970 (0.847)   legacy peak off 0.595 -> at 2 0.724 (points at the top: 2)   ms 1 / 2: 223 / 202
+chest        grain at 1: 0.971 (0.917)  at 2: 1.026 (0.929)   legacy peak off 0.653 -> at 2 0.796 (points at the top: 2)   ms 1 / 2: 248 / 254

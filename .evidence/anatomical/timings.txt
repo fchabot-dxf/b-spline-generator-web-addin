@@ -1,0 +1,4 @@
+chest        first 294 ms  median 293 ms  min 248 ms  max 310
+anat-lean    first 151 ms  median 118 ms  min 80 ms  max 151
+anat-muscle  first 172 ms  median 132 ms  min 116 ms  max 172
+anat-back    first 125 ms  median 125 ms  min 115 ms  max 150
