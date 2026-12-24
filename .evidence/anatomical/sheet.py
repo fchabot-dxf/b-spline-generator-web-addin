@@ -24,6 +24,13 @@ for f in ins:
     for mid, runs in d['maps'].items():
         if ids and mid not in ids: continue
         for r in runs:
+            lab = mid
+            if mid.count('@') == 3:
+                i_, h_, t_, f_ = mid.split('@')
+                T_ = {'simplex': 'Smooth Hills', 'hetero': 'Fibrous Grain', 'sculptural': 'Ridged Armor', 'sandstone': 'Sandstone', 'silk': 'Silk'}
+                lab = f"{i_.replace('anat-', '').title()} + {T_.get(t_, t_)}  H{h_} follow {'ON' if f_ == '1' else 'OFF'}"
+                cols.append((f"{mid} seed {r['seed']} |{lab}  s{r['seed']} {r['ms']:.0f}ms", shade(r['h'], d['nx'], d['nz'], r['carveZ'])))
+                continue
             cols.append((f"{mid}  sym={d['sym']}  seed {r['seed']}  {r['ms']:.0f}ms", shade(r['h'], d['nx'], d['nz'], r['carveZ'])))
 if ids:
     seeds = []
@@ -40,6 +47,6 @@ dr = ImageDraw.Draw(sheet)
 for k, (lab, im) in enumerate(cols):
     x = 10 + (k % per_row) * (w2 + 10); y = 10 + (k // per_row) * (h2 + 30)
     sheet.paste(im.resize((w2, h2), Image.LANCZOS), (x, y + 20))
-    dr.text((x, y + 4), lab, fill=(230, 230, 230))
+    dr.text((x, y + 4), lab.split('|')[-1], fill=(230, 230, 230))
 sheet.save(outp)
 print(outp, sheet.size)

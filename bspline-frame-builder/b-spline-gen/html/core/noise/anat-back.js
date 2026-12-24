@@ -9,11 +9,12 @@
  * anatomy-kit.js for the body frame and why the whole body volume is drawn
  * here.
  */
-import { sstep, gauss, makeLayoutCache, bodyFrame, torsoVolume, profile, segDist, skin,
-  HILLS_TWEAK, ANATOMY_C_MULTIPLIER, hillsOf, drapeFrame, blendHills } from './anatomy-kit.js';
+import { sstep, gauss, makeLayoutCache, torsoVolume, profile, segDist,
+  HILLS_TWEAK, ANATOMY_C_MULTIPLIER, anatomyMode } from './anatomy-kit.js';
 
 export const id = 'anat-back';
 export const label = 'Anatomical: Back';
+export const nominalRange = [0.04, 1]; // the output (anatomy-kit.js anatomyMode: inside 0..1 like the other modes)
 export const cMultiplier = ANATOMY_C_MULTIPLIER; // the Macro layer = broad hills the body drapes over (anatomy-kit.js HILLS)
 
 export const tweaks = [
@@ -66,17 +67,14 @@ const layout = makeLayoutCache((v) => {
   return L;
 });
 
-const P = { x: 0, y: 0 };
+// body + detail + skin at Hills 0, default tweaks: min / max over 8 seeds x 7x9 / 9x12 / 12x9 x symmetry x / none,
+// rounded out (MEASURED 2026-12-23, .evidence/anatomical/measure-range.mjs)
+const RANGE = [-0.03, 0.68];
 
-export const fn = (su, sv, aspect, params, noiseRefs) => {
-  const { noiseFine } = noiseRefs;
-  const t = params.tweaks ?? {};
-  const spineK = t.spineStrength ?? 1, scapK = t.scapulaStrength ?? 1, ribK = t.ribStrength ?? 1, skinK = t.skinDetail ?? 1;
-  const L = layout(noiseFine, aspect);
-  bodyFrame(su, sv, params, P);
-  drapeFrame(P, noiseFine, hillsOf(params));
-  const x = P.x, a2 = aspect / 2, X = x * a2;
-  const y = P.y;
+// the body in the body frame (anatomy-kit.js): out.body = the torso volume, out.detail = everything on it
+function shape(x, y, c, out) {
+  const { L, a2, noiseFine, spineK, scapK, ribK } = c;
+  const X = x * a2;
 
   const vol = torsoVolume(x, profile(y, L.widthKnots));
   const body = 0.45 * vol;
@@ -141,5 +139,18 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     h += dimple + crest;
   }
 
-  return blendHills(body, h + skin(su, sv, aspect, params, noiseFine, 0.016 * skinK), su, sv, aspect, params, noiseRefs);
-};
+  out.body = body; out.detail = h;
+  return out;
+}
+
+export const fn = anatomyMode({
+  shape,
+  context: (params, noiseRefs, aspect) => {
+    const t = params.tweaks ?? {};
+    return {
+      L: layout(noiseRefs.noiseFine, aspect), a2: aspect / 2, noiseFine: noiseRefs.noiseFine,
+      spineK: t.spineStrength ?? 1, scapK: t.scapulaStrength ?? 1, ribK: t.ribStrength ?? 1, skinAmp: 0.016 * (t.skinDetail ?? 1),
+    };
+  },
+  range: RANGE,
+});
