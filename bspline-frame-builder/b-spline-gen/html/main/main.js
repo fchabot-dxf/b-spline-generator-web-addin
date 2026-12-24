@@ -69,6 +69,7 @@ import { installErrorRing } from './copy-diagnostics.js';
 import { wireGlobalEvents } from './global-events.js';
 import { installGestureWatch, holdLoadingStage, releaseHeldStage } from '../core/loading-signal.js';
 import { applyFrameLabels } from '../core/frame-labels.js';
+import { paintFeatureHeads } from './feature-icons.js';
 import { applyHeaderFace } from '../core/header-faces.js';
 import { hydrateUiIcons } from '../core/icons.js';
 import { notoEmojify } from '../core/noto-emoji.js';
@@ -213,6 +214,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Fred: the wood frame and the brick frame named from ONE table (core/frame-labels.js) in the page's static text
     applyFrameLabels();
+    // owner 2026-12-24: each feature panel's title shows the feature's icon, as its layer row does (main/feature-icons.js)
+    paintFeatureHeads();
     // FB-APP S2 (F6): the sidebar FRAME section + the editor's cut-profile provider.
     initFramePanel();
     // F35 item 28: the editor header's Clear menu (All / one entry per tab that declares `clears`)

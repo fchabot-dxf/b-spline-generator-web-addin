@@ -26,9 +26,11 @@ import { FRAME_LABELS } from '../core/frame-labels.js';
  *  Lattice alike; then the tab's own (EDITOR_TABS `tools`). The actions moved out (main/editor-chrome.js). */
 export const SHARED_ART_TOOLS = Object.freeze(['toolSelect', 'toolCut', 'toolErase', 'toolStripe']);
 export const EDITOR_TABS = [
+  // `feature`: the feature type this tab edits (main/feature-icons.js FEATURE_ICONS, owner 2026-12-24): its tab button and its
+  // panel's own title (#<panelId> > .layers-header, where the panel has one) show that feature's icon
   // `undo`: the stack the editor's Undo / Redo (buttons and Ctrl+Z) act on in this tab -- a main/frame-panel.js
   // EDITOR_UNDO_STACKS key; absent = the editor's own (the artwork) stack
-  { id: 'frame', clears: 'frame', label: FRAME_LABELS.wood, buttonId: 'editorTabFrame', panelId: 'editorFramePanel',
+  { id: 'frame', feature: 'frame', clears: 'frame', label: FRAME_LABELS.wood, buttonId: 'editorTabFrame', panelId: 'editorFramePanel',
     modes: ['select'], undo: 'frame' },
   // Redesign phase 2 (Fred): the Artwork tab is DRAW, and the lattices have their own top-level LATTICE tab. Both edit
   // the same drawing: they share the art panel and its tool row (panelId; the tool row is main/editor-tool-bar.js
@@ -37,7 +39,7 @@ export const EDITOR_TABS = [
   // THE TOOLS (owner 2026-12-23, "every tool goes in the top bar"): no tab owns a tool row here any more (the former
   // `toolbarId` / `toolRowId`): the top bar declares where each tab's tool buttons are (main/editor-tool-bar.js TOOL_BAR_TOOLS)
   // and shows the active tab's. `tools`: the buttons a shared row shows for this tab.
-  { id: 'artwork', clears: 'artwork', label: 'Vector', buttonId: 'editorTabArtwork', panelId: 'editorLayersPanel',
+  { id: 'artwork', feature: 'draw', clears: 'artwork', label: 'Vector', buttonId: 'editorTabArtwork', panelId: 'editorLayersPanel',
     modes: ['select', 'node', 'text', 'draw', 'line', 'rect', 'circle', 'erase', 'cut', 'stripe'],
     artTabs: ['general', 'draw', 'text', 'edit'], artDefault: 'edit',
     tools: [...SHARED_ART_TOOLS, 'toolNode', 'toolDraw', 'toolLine', 'toolRect', 'toolCircle', 'toolExpand', 'toolText'],
@@ -45,12 +47,12 @@ export const EDITOR_TABS = [
     // The CONTEXT BAR (owner 2026-11-27): the stroke / colour / style, font and expand groups (the drawer's former General,
     // Text and Expand branches) are the active tool's row of the bar (main/editor-tool-bar.js EDITOR_TOOL_BAR.artwork)
     drawerTree: 'drawDrawerTree' },
-  { id: 'lattice', label: 'Lattice', buttonId: 'editorTabLattice', panelId: 'editorLayersPanel',
+  { id: 'lattice', feature: 'lattice', label: 'Lattice', buttonId: 'editorTabLattice', panelId: 'editorLayersPanel',
     modes: ['select', 'lattice', 'shapeLattice', 'cut', 'erase', 'stripe'],
     artTabs: ['lattice', 'shape'], artDefault: 'lattice',
     tools: [...SHARED_ART_TOOLS, 'toolLattice', 'toolShapeLattice'] },
   // F35 item 43: no left rail -- the Brick tools are a tab strip (#editorToolbarBrick), in the top bar since owner 2026-12-23
-  { id: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel',
+  { id: 'brick', feature: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel',
     modes: ['select', 'brickBrush', 'cut', 'stripe', 'brickAccentClick', 'brickElementSelect', 'brickWallArea', 'brickHeightPick', 'brickBlocks'],
     // `peekEssentials` (Fred, live: "Wall is missing the generate button"): what must show IN FULL when the
     // phone / narrow-palette drawer sits at peek height (editor/editor-drawer.js measures them into its peek
@@ -65,11 +67,11 @@ export const EDITOR_TABS = [
   // HEIGHT-PAINTER (HEIGHT-PAINTER-DESIGN.md slice 1): paint height patches ON the shared canvas (main/height-panel.js);
   // its brush is the 'heightBrush' gesture mode (editor/editor-height-tool.js). Its tool row (#editorToolbarHeight) was the
   // pinned head of its panel (#heightToolsHead, a peek essential); the top bar's since owner 2026-12-23.
-  { id: 'height', label: 'Pixel', buttonId: 'editorTabHeight', panelId: 'editorHeightPanel',
+  { id: 'height', feature: 'height', label: 'Pixel', buttonId: 'editorTabHeight', panelId: 'editorHeightPanel',
     modes: ['select', 'heightBrush'] },
   // EDITOR LAYER STACK (Fred 2026-11-23): an STL row selected. No tab button (the stack's row is the picker); its 2D placement
   // view is planned -- for now the panel points to the sidebar card (#editorStlPanel).
-  { id: 'stl', label: 'Mesh', buttonId: null, panelId: 'editorStlPanel', modes: ['select'] },
+  { id: 'stl', feature: 'stl', label: 'Mesh', buttonId: null, panelId: 'editorStlPanel', modes: ['select'] },
 ];
 /** EDITOR LAYER STACK: what shows in full at peek on EVERY tab, before the tab's own `peekEssentials` -- the stack (on a
  *  phone folded to the selected row, main/layer-stack.js EDITOR_STACK_LAYOUTS). */

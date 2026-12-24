@@ -2290,3 +2290,14 @@ img.noto-emoji {
     user-select: none;
     -webkit-user-drag: none;
 }
+/* The FEATURE ICONS (main/feature-icons.js FEATURE_ICONS, owner 2026-12-24): colour pictures from Fred's icon library, sized
+   and placed like the Noto emoji they replaced (1.2em, on the text's line); a list chip or a menu row sizes its own. */
+svg.feature-icon {
+    display: inline-block;
+    flex: none;
+    width: 1.2em;
+    height: 1.2em;
+    margin: 0 0.05em;
+    vertical-align: -0.25em;
+    pointer-events: none;
+}

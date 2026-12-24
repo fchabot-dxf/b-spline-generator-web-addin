@@ -874,9 +874,10 @@
       <!-- 2b. Frame (FB-APP S2, Fred F3 AMEND 4-6): the frame's SOLID-EXTRUSION
            settings + template choice, second after Stock Dimensions. Options
            are filled from data/frame-defs.js by main/frame-panel.js (never
-           typed here). With template "none" it stays collapsed to one line. -->
+           typed here). With template "none" it stays collapsed to one line.
+           Its header's icon is the Wood frame feature's (main/sidebar-tabs.js SIDEBAR_SECTION_FEATURES, main/feature-icons.js). -->
       <div class="panel panel-frame">
-        <div class="panel-header collapsed" id="framePanelHeader" onclick="togglePanel(this)">🖼 <span data-frame-label="wood" style="text-transform:uppercase;">Wood frame</span> <span id="frameSummary" style="font-weight:400; opacity:0.7;">— none</span></div>
+        <div class="panel-header collapsed" id="framePanelHeader" onclick="togglePanel(this)"><span data-frame-label="wood" style="text-transform:uppercase;">Wood frame</span> <span id="frameSummary" style="font-weight:400; opacity:0.7;">— none</span></div>
         <div class="panel-body hidden" data-job-lock="frame">
           <!-- Fred: "I'd still want the editor door even if no frame yet exists" -- outside #frameSettings (which
                hides with template "None"), so the editor's Frame tab (template picker + Generate) is always reachable.
@@ -1280,9 +1281,10 @@
       </div>
 
       <!-- STL-RELIEF (STL-RELIEF-DESIGN.md): an STL stamped into the surface -- place, size, rotate (X / Y / Z), Max / Add, Raised / Carved.
-           Rendered from main/stl-panel.js STL_CONTROLS; each STL is one record in P.stlLayers. -->
+           Rendered from main/stl-panel.js STL_CONTROLS; each STL is one record in P.stlLayers. Its header's icon is the Mesh
+           feature's (main/sidebar-tabs.js SIDEBAR_SECTION_FEATURES, main/feature-icons.js). -->
       <div class="panel panel-stl">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">🗿 MESH SETTINGS</div>
+        <div class="panel-header collapsed" onclick="togglePanel(this)">MESH SETTINGS</div>
         <div class="panel-body hidden" id="stlLayerBody" data-job-lock="stl"></div>
       </div>
 

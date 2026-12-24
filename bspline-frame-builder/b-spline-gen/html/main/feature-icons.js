@@ -1,0 +1,60 @@
+/**
+ * main/feature-icons.js -- THE FEATURE ICONS (owner 2026-12-23: the six pictures he approved in his icon library; 2026-12-24:
+ * "We can also use the same icon we use for layers for their panels"). ONE table, feature type -> library icon name
+ * (core/lib-icons.js draws it: the library's latest, else the app's backup). Everything that shows a feature reads it:
+ *   the layer lists' rows      main/layer-stack.js featureIcon (the sidebar's Features list and the editor's list; the
+ *                              fixed Wood frame row too)
+ *   the '+ Add feature' tiles  main/layer-stack.js renderAddPickers (the sidebar's tiles, the editor title line's menu)
+ *   the feature panels' titles paintFeatureHeads below, from the declared links: a sidebar section's `SIDEBAR_SECTION_FEATURES`
+ *                              entry (main/sidebar-tabs.js) and an editor tab's `feature` (main/editor-tabs.js EDITOR_TABS:
+ *                              its tab button and its panel's own title, #<panelId> > .layers-header)
+ * The type names are the code's (the glossary): draw = Vector, height = Pixel, stl = Mesh, frame = the Wood frame. A panel
+ * that is not a feature (Stock, Terrain, Flatten band, Sculpt, View, Export, Resolution ...) keeps its emoji.
+ * Sized like the emoji they replaced (1.2em on the text's line, styles/base.css svg.feature-icon); each place's own CSS may
+ * size it (the editor list's chip, the + menu's rows).
+ */
+import { libIcons } from '../core/lib-icons.js';
+import { SIDEBAR_SECTION_FEATURES } from './sidebar-tabs.js';
+import { EDITOR_TABS } from './editor-tabs.js';
+
+export const FEATURE_ICONS = Object.freeze({
+  frame: 'feature-wood-frame',
+  brick: 'feature-bricks',
+  draw: 'feature-vector',
+  lattice: 'feature-lattice',
+  height: 'feature-pixel',
+  stl: 'feature-mesh',
+});
+/** The class every feature icon's <svg> carries (styles/base.css). */
+export const FEATURE_ICON_CLASS = 'feature-icon';
+
+/** The feature's icon as <svg> markup ('' for a type the table does not list). `size`: its width / height (CSS may override). */
+export function featureIconSvg(type, { size = '1.2em', title = '' } = {}) {
+  const name = Object.prototype.hasOwnProperty.call(FEATURE_ICONS, type) ? FEATURE_ICONS[type] : null;
+  return name ? libIcons().svg(name, { size, title, className: FEATURE_ICON_CLASS }) : '';
+}
+
+/** A panel title gets its feature's icon, first (once: a title that has it keeps it). */
+export function headFeatureIcon(head, type) {
+  if (!head) return false;
+  if (head.querySelector(`:scope > svg.${FEATURE_ICON_CLASS}`)) return true;
+  const svg = featureIconSvg(type);
+  if (!svg) return false;
+  head.insertAdjacentHTML('afterbegin', svg);
+  return true;
+}
+
+/** Every declared feature panel title in `doc`: the sidebar sections, each editor tab's button and its panel's own title.
+ *  Returns how many carry the icon. Idempotent. */
+export function paintFeatureHeads(doc = document) {
+  let n = 0;
+  for (const [key, type] of Object.entries(SIDEBAR_SECTION_FEATURES)) {
+    if (headFeatureIcon(doc.querySelector(`.cad-sidebar .panel.${key} > .panel-header`), type)) n++;
+  }
+  for (const t of EDITOR_TABS) {
+    if (!t.feature) continue;
+    if (t.buttonId && headFeatureIcon(doc.getElementById(t.buttonId), t.feature)) n++;
+    if (t.panelId && headFeatureIcon(doc.querySelector(`#${t.panelId} > .layers-header`), t.feature)) n++;
+  }
+  return n;
+}

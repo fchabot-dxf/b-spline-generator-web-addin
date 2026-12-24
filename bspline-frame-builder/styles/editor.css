@@ -1903,6 +1903,8 @@
     letter-spacing: 0.08em;
     flex-shrink: 0;
 }
+/* a feature panel's title (main/feature-icons.js paintFeatureHeads): its icon, then the words right after it */
+.editor-layers-panel .layers-header > svg.feature-icon + span { flex: 1 1 auto; margin-left: 6px; }
 
 .editor-layers-panel .layers-list {
     /* UI2 AMEND 2: no longer its own independent scroll region (the
@@ -2594,7 +2596,7 @@
     flex-basis: var(--ls-sub-chip); width: var(--ls-sub-chip); height: var(--ls-sub-chip); border-radius: 6px; background: var(--ls-sub-chip-bg);
 }
 .ed-stack[data-list-style] .ed-stack-sub-icon svg { width: var(--ls-sub-pic); height: var(--ls-sub-pic); } /* LAYER_CHIP_PICTURES */
-.ed-stack[data-list-style] .layer-card-icon svg { width: var(--ls-glyph-svg, 18px); height: var(--ls-glyph-svg, 18px); } /* TREE_FEATURE_ICONS */
+.ed-stack[data-list-style] .layer-card-icon svg { width: var(--ls-glyph-svg, 18px); height: var(--ls-glyph-svg, 18px); } /* FEATURE_ICONS (main/feature-icons.js) */
 .ed-stack[data-list-style] .layer-card-icon img, .ed-stack[data-list-style] .ed-stack-sub-icon img { width: var(--ls-glyph, 16px); height: var(--ls-glyph, 16px); }
 .ed-stack[data-list-style] .ed-stack-eye, .ed-stack[data-list-style] .ed-stack-tog { color: var(--ls-ctl); opacity: 1; }
 .ed-stack[data-list-style] .ed-stack-eye.is-hidden { opacity: 0.45; }
@@ -2633,7 +2635,7 @@
 }
 .icon-grid-menu > .layer-add-option:hover, .icon-grid-menu > .layer-add-option:focus-visible { background: #eef4fb; outline: none; }
 .icon-grid-menu .layer-add-icon { flex: 0 0 22px; font-size: 18px; text-align: center; }
-.icon-grid-menu .layer-add-icon img { width: 18px; height: 18px; }
+.icon-grid-menu .layer-add-icon img, .icon-grid-menu .layer-add-icon svg { width: 18px; height: 18px; }
 @media (pointer: coarse) { .icon-grid-menu > .layer-add-option { min-height: 44px; font-size: 15px; } }
 /* a bar button greyed (it does not apply to the selection: Add layer on a feature without layers) */
 .ed-props-btn:disabled { opacity: 0.38; cursor: default; background: transparent; }

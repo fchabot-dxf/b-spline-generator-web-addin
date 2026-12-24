@@ -30,6 +30,10 @@ export const SIDEBAR_TABS = Object.freeze([
   Object.freeze({ id: 'layers', label: 'Features', sections: Object.freeze(['panel-layers', 'panel-sculpt-bot']) }),
   Object.freeze({ id: 'output', label: 'Output', sections: Object.freeze(['panel-view', 'panel-export', 'panel-resolution']) }),
 ]);
+/** The sections that are a FEATURE's panel (owner 2026-12-24, "the same icon we use for layers for their panels"): section
+ *  -> feature type. Its header shows that feature's icon (main/feature-icons.js FEATURE_ICONS, painted by paintFeatureHeads)
+ *  in place of an emoji; every other section keeps the emoji its header markup has. */
+export const SIDEBAR_SECTION_FEATURES = Object.freeze({ 'panel-frame': 'frame', 'panel-stl': 'stl' });
 /** Pure: every section of a branch in its order on screen (its own, then each group's). */
 export const branchSections = (t) => [...t.sections, ...(t.groups || []).flatMap((g) => g.sections)];
 /** Pure: the group (within its branch) a section key sits in, or null. */

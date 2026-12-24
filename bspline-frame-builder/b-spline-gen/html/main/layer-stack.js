@@ -52,6 +52,7 @@ import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { uiIconSvg } from '../core/icons.js';
+import { featureIconSvg } from './feature-icons.js';
 import { PATTERN_DEFAULTS } from '../editor/editor-lattice-pattern.js';
 import { layerListStyle, setLayerListStyle, LAYER_LIST_STYLES, LAYER_LIST_STYLE_EVENT } from '../core/layer-list-style.js';
 import {
@@ -596,9 +597,12 @@ function subChip(s) {
   chip.innerHTML = pic;
   return chip;
 }
-/** A feature row's type chip: the editor tree's declared icon for its type (TREE_FEATURE_ICONS), else the type's own. */
+/** A row's feature type: its FEATURE_TYPES key, or a fixed row's key (the Wood frame: 'frame'). */
+const featureOf = (item) => item.type || (item.fixed && item.fixed.key) || null;
+/** A feature row's type chip, in both lists (and the fixed Wood frame row): its feature's icon (main/feature-icons.js
+ *  FEATURE_ICONS, owner 2026-12-23/24), else the type's own glyph. */
 function featureIcon(V, item, T) {
-  const svg = V.id === 'editor' && TREE_FEATURE_ICONS[item.type] ? TREE_FEATURE_ICONS[item.type]() : '';
+  const svg = featureIconSvg(featureOf(item));
   const e = el('span', { class: 'layer-card-icon', 'aria-hidden': 'true', text: svg ? null : T.icon });
   if (svg) e.innerHTML = svg;
   return e;
@@ -1327,14 +1331,8 @@ export const EDITOR_TREE = Object.freeze({
   menu: Object.freeze({ order: Object.freeze(['rename', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'delete']) }),
   path: Object.freeze({ text: 'editorLayerStackPathText', toggle: 'editorLayerStackPathToggle', sep: '›' }),
 });
-/** THE FEATURE ROW ICONS of the editor tree (owner 2026-12-23: "This pen is nice for vector"; the others are still being
- *  decided -- a custom 3D duck for Mesh, a coloured lattice for Lattice -- and drop in here, one entry each): per feature
- *  type, the svg its row's type chip shows. A type not listed shows its FEATURE_TYPES icon (the app's emoji, as today).
- *  The owner's picked set lives in the shared library (fchabot-assets custom-icons/feature-<type>.svg, 2026-12-23): a
- *  later branch points these entries at it (the icon loader + its local backup); this lookup stays the one place. */
-export const TREE_FEATURE_ICONS = Object.freeze({
-  draw: () => uiIconSvg('feature-vector'),
-});
+// (THE FEATURE ROW ICONS, once TREE_FEATURE_ICONS here, are main/feature-icons.js FEATURE_ICONS: the owner's picked set from
+// his icon library, 2026-12-23, read by both lists' rows, the '+ Add feature' tiles and the feature panels' titles)
 /** A row's PREVIEW for the 'previews' list style (core/layer-list-style.js): the hook the row thumbnails fill (the next step;
  *  owner 2026-12-23). null = the slot shows its checkerboard. `item` the tree row's item, `sub` its layer id (null: the
  *  feature row). It may return an element (a canvas, an img) the slot then holds. */
@@ -2150,12 +2148,15 @@ function renderAddPickers() {
     if (!grid || grid.childElementCount) continue;
     for (const type of FEATURE_ADD_TYPES) {
       const T = FEATURE_TYPES[type];
+      const icon = el('span', { class: 'layer-add-icon', 'aria-hidden': 'true' });
+      const svg = featureIconSvg(type); // the feature's icon (main/feature-icons.js FEATURE_ICONS), as its rows show it
+      if (svg) icon.innerHTML = svg; else icon.textContent = T.icon;
       const b = el('button', { type: 'button', class: 'cad-btn layer-add-option', id: `${picker.prefix}${type}`, title: `Add a ${T.label} feature`, 'aria-label': `Add a ${T.label} feature` },
-        [el('span', { class: 'layer-add-icon', 'aria-hidden': 'true', text: T.icon }), el('span', { class: 'layer-add-label', text: T.label })]);
+        [icon, el('span', { class: 'layer-add-label', text: T.label })]);
       b.addEventListener('click', () => { pickAddType(type, picker); });
       grid.appendChild(b);
     }
-    notoEmojify(grid); // before the chip copies a tile (mountIconGrid)
+    notoEmojify(grid); // a type with no feature icon: its glyph as a Noto picture, before the chip copies a tile (mountIconGrid)
     mountIconGrid(grid, { label: picker.label, ids: picker.ids, menu: !!picker.menu, hover: picker.hover || null });
   }
 }
