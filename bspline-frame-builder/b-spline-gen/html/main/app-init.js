@@ -30,6 +30,7 @@ import { syncFramePanel } from './frame-panel.js';
 import { syncBackFlatUI } from './back-flat-ui.js';
 import { syncFlattenBandUI } from './flatten-band-ui.js';
 import { syncShapeFlatUI } from './terrain-shape-flat.js';
+import { syncAnatomyUI } from './anatomy-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
 import { paletteCss, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
@@ -275,6 +276,14 @@ export const MIGRATIONS = [
     // 'raised' = the grain above the surface exactly as before (core/texture-relief.js), so this entry writes nothing
     // -- DECLARED so the default is on the record (tests/texture-relief.test.js pins the heightmap digests against main 7a7cc9c8).
     when: (p) => p.textureRelief === undefined,
+    apply: () => {},
+  },
+  {
+    id: 'anatomy-none',
+    // Fred 2026-12-24 (TERRAIN TEXTURE > Edit Filter > Anatomy, core/noise/anatomy.js): a board saved before it has no
+    // anatomy; absent reads 'none' = the filter's own fn, the heights exactly as before, so this entry writes nothing --
+    // DECLARED so the default is on the record (tests/anatomy.test.js pins saved boards' digests).
+    when: (p) => p.anatomy === undefined,
     apply: () => {},
   },
   {
@@ -831,6 +840,7 @@ export async function initApp(preview, wireGlobalEvents) {
   syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label (the restore wrote P without events)
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons
+  syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
   updateSpacingLabels(P.widthIn, P.heightIn);
   updateSpacingLabels(P.widthIn, P.heightIn, 'exportSpacing');
 

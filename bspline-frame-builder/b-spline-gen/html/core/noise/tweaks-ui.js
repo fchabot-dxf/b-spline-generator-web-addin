@@ -223,14 +223,15 @@ function _allTargets() {
  * from bindTweaksUI, plus any registerTweaksTarget() ones). Hides a target's
  * own wrapping panelEl if the filter declares no tweaks (skipped for a
  * target with no panelEl -- e.g. a plain section with no collapsible header
- * of its own).
+ * of its own -- or one marked data-tweaks-keep-shown).
  */
 export function renderTweaksPanel(filterId) {
   const schema = NoiseTweaks[filterId] ?? [];
   for (const { panelEl, bodyEl } of _allTargets()) {
     bodyEl.innerHTML = '';
     if (schema.length === 0) {
-      if (panelEl) panelEl.style.display = 'none';
+      // a panel marked data-tweaks-keep-shown holds other rows too (TERRAIN TEXTURE's Edit Filter: the Anatomy rows)
+      if (panelEl && !panelEl.hasAttribute('data-tweaks-keep-shown')) panelEl.style.display = 'none';
       continue;
     }
     if (panelEl) panelEl.style.display = '';

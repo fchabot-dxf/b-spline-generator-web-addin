@@ -20,6 +20,10 @@ const CASES = () => [
   ...Object.keys(NoiseModes).sort().map((id) => [`filter ${id}`, { ...BASE, noiseType: id }]),
   ['filter simplex, isolateSkeleton', { ...BASE, noiseType: 'simplex', isolateSkeleton: true }],
   ['filter simplex, symmetry radial', { ...BASE, noiseType: 'simplex', symmetry: 'radial', symOffsetX: 0.05 }],
+  // ANATOMY (Fred 2026-12-24, core/noise/anatomy.js): the Gaunt body shaped into a filter (pinned when it shipped)
+  ['filter simplex, anatomy gaunt 0.6', { ...BASE, noiseType: 'simplex', anatomy: 'gaunt', anatomyAmount: 0.6 }],
+  ['filter sculptural, anatomy gaunt 1, symmetry x', { ...BASE, noiseType: 'sculptural', symmetry: 'x', anatomy: 'gaunt', anatomyAmount: 1 }],
+  ['filter chest, anatomy gaunt 0.6', { ...BASE, noiseType: 'chest', anatomy: 'gaunt', anatomyAmount: 0.6 }],
 ];
 // measured on the code before the change (see the header); a missing entry fails, never passes
 const GOLDEN = {
@@ -47,6 +51,9 @@ const GOLDEN = {
   "filter venus": "cf0d5b8d4153cc3d",
   "filter simplex, isolateSkeleton": "68623755e3aefc51",
   "filter simplex, symmetry radial": "41a662ce2f26c056",
+  "filter simplex, anatomy gaunt 0.6": "fbd85b6890f773da",
+  "filter sculptural, anatomy gaunt 1, symmetry x": "db521e257430b795",
+  "filter chest, anatomy gaunt 0.6": "2ee073b5f82f3255",
 };
 
 describe('generateHeightmap: every filter, byte-identical to the measured golden output', () => {

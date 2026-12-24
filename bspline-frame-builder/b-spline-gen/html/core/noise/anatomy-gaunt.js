@@ -1,12 +1,13 @@
 /**
- * Anatomical: Gaunt -- a layered anatomy model of a skinny, older torso (skeleton -> thin muscles from fibres -> thin,
- * draped skin with age creases), fitted to the seed's own hills and blended into the normal noise map. PROTOTYPE
- * (Fred 2026-12-23: "your body parts are too generic, can you think of a way to algoritmicaly make complex anatomy";
- * then "dont want muscular, skinny and old rather").
+ * anatomy-gaunt.js -- the Gaunt body for the Anatomy post-process (core/noise/anatomy.js ANATOMY_TYPES): a layered
+ * anatomy model of a skinny, older torso (skeleton -> thin muscles from fibres -> thin, draped skin with age creases),
+ * fitted to the board's own Macro hills. Fred 2026-12-23: "your body parts are too generic, can you think of a way to
+ * algoritmicaly make complex anatomy", then "dont want muscular, skinny and old rather"; 2026-12-24: "Can anatomy slider
+ * just be a new dropdown in each filter?" (so it is a body type, not a filter of its own).
  *
- * Frame: the half torso, ax = 0 on the axis .. 1 at the board's side, yb = 0 top .. 1 bottom (front view). Distances
- * are in board heights (dX = dax * aspect / 2). Built once per heightmap on a grid (GRID_NX x GRID_NY over ax 0..1,
- * yb 0..1), then each sample reads the grid.
+ * Frame: the half torso, ax = 0 on the axis .. 1 at the board's side, yb = 0 top .. 1 bottom (front view, on the BOARD:
+ * Map Zoom and the pan move the map, never the body). Distances are in board heights (dX = dax * aspect / 2). Built once
+ * per board on a grid (GRID_NX x GRID_NY over ax 0..1, yb 0..1).
  *
  *   1. SKELETON (dominant): the rib cage, its ribs as bands with intercostal hollows between (how many show: per seed),
  *      the costal arch, the sternum with its angle and the xiphoid, the jugular notch, S-curved clavicles with the deep
@@ -21,46 +22,28 @@
  *   3. SKIN: thin everywhere (a little thicker on the lower belly), the field smoothed in proportion; then the age
  *      detail: horizontal creases across the belly (per seed: count, height, curve, length), loose folds under the
  *      sagging pec edge, short folds at the armpit, a fine crepe texture on the belly and neck, the navel.
- *   4. VARIATION per seed (VARY): ribs showing, rib slope, pec droop, muscle sizes, crease count; on a 'none' board the
- *      two sides are built apart, so a small asymmetry (a mirrored board stays mirrored: the board's own setting).
- *   5. SEED FIT: the hills anat-accent.js detect() finds move the frame: the found pec hill sets where the chest sits
+ *   4. VARIATION per seed (VARY): ribs showing, rib slope, pec droop, muscle sizes, crease count; on a board that is not
+ *      mirrored the two sides are built apart, so a small asymmetry.
+ *   5. SEED FIT: the hills anatomy-fit.js detectHills() finds move the frame: the found pec hill sets where the chest sits
  *      (and how wide), the found ab bump where the belly's middle sits, the found shoulder hill the shoulder.
- * Then, at the Anatomy amount (Fred 2026-12-24: "the detail in smooth hill is lost in anatomical, can we also make
- * sure it stays"): the map is split into a LOW band (the map blurred, from a grid) and a HIGH band (the map minus its
- * low band: the grain). Only the low band moves: the body's relief pushes it into its own headroom (up by
- * d * (b - low), down by d * (low - a), where [a, b] is the room the grain leaves inside 0..1), and the grain goes back
- * on top at full amplitude, so the output stays inside 0..1 with no clamp. The map is read through a small warp along
- * the body's gradient, so the grain bends around the ribs, folds and collarbones.
+ * gauntSides() turns the skin into the post-process's inputs: a relief 0..1 and the warp the grain is read through.
  */
-import * as simplex from './simplex.js';
-import { detect } from './anat-accent.js';
-import { sstep, gauss, seedRandom, segDist } from './anatomy-kit.js';
-
-export const id = 'anat-gaunt';
-export const label = 'Anatomical: Gaunt';
-export const cMultiplier = simplex.cMultiplier; // Smooth Hills' own Macro: Anatomy 0 = a Smooth Hills board
-export const nominalRange = [0.15, 0.85];
-
-const ANATOMY_DEFAULT = 0.6;
-export const tweaks = [
-  { key: 'anatomy', label: 'Anatomy', default: ANATOMY_DEFAULT, min: 0, max: 1, step: 0.05, desc: '0 = the plain noise map; 1 = the full layered anatomy, fitted to the map' },
-];
+import { sstep, gauss, seedRandom, segDist, detectHills, boxBlur } from './anatomy-fit.js';
 
 const GRID_NX = 110, GRID_NY = 256;
 const FIBRES = 30, STEPS = 44;     // fibres per muscle, samples per fibre
 const SPLAT = 0.011;               // a fibre sample's cap radius (board heights)
 const GROOVE = 0.010;              // the groove where two muscles meet
 const RIBS = 10;
-const AMOUNT_CURVE = 0.6, RELIEF = 0.9, REPLACE = 0.8, HIGH_MARGIN = 1.5, RELIEF_SD = 2.2;
-const LOW_NY = 160, LOW_BLUR = 4;   // the map's low band: a grid over the board, box-blurred twice by LOW_BLUR cells
-const FOLLOW_SHIFT = 0.03, FOLLOW_G0 = 12; // the grain's largest shift along the body gradient; the gradient at half of it
+const RELIEF_SD = 2.2;             // the relief's S-curve: tanh((skin - mean) / (RELIEF_SD * sd))
+const FOLLOW_SHIFT = 0.03, FOLLOW_G0 = 12, WARP_BLUR = 1, FOLD_LIMIT = 0.6; // the grain's largest shift along the body gradient; the gradient at half of it
 
 /** One row per muscle (the front, default frame). origin / insertion: polylines [ax, yb]; bow: the fibres' bend
  *  (fraction of their length, + = toward the board's side); thick: belly height; order: who covers whom (bigger on
  *  top); tendon: [origin, insertion] tendon share of the fibre; tendonH: the tendon's height (share of the belly);
  *  size: its VARY draw; twist: fibres cross (insertion read in reverse); fan: the insertion spread varies per seed;
  *  sag: the lower fibres droop by the seed's droop. */
-export const MUSCLES = Object.freeze([
+const MUSCLES = Object.freeze([
   { name: 'sternocleidomastoid, sternal head', origin: [[0.03, 0.098], [0.055, 0.098]], insertion: [[0.30, -0.07], [0.32, -0.07]], bow: 0.02, thick: 0.055, order: 5, tendon: [0.22, 0.05], tendonH: 0.85, size: 'scmSize' },
   { name: 'sternocleidomastoid, clavicular head', origin: [[0.09, 0.093], [0.19, 0.088]], insertion: [[0.33, -0.07], [0.36, -0.06]], bow: -0.02, thick: 0.03, order: 4, tendon: [0.1, 0.05], tendonH: 0.4, size: 'scmSize' },
   { name: 'pec major, clavicular head', origin: [[0.06, 0.12], [0.42, 0.10]], insertion: [[0.92, 0.235], [0.94, 0.265]], bow: -0.05, thick: 0.03, order: 3, tendon: [0.04, 0.22], size: 'pecSize' },
@@ -132,14 +115,15 @@ function makeWarp(fit) {
   };
 }
 
-/** The seed fit from anat-accent.js detect(): which hills move the frame (MEASURED per board, so each seed's body
- *  sits on that seed's own pec / belly / shoulder hills). The ranges below are the frame's reach, not output guards. */
-function seedFit(params, noiseRefs, aspect) {
-  const f = detect(params, noiseRefs, aspect);
+/** The seed fit from anatomy-fit.js detectHills(): which hills move the frame (MEASURED per board, so each seed's body
+ *  sits on that seed's own pec / belly / shoulder hills). The ranges below are the frame's reach, not output guards.
+ *  ctx = { cMultiplier, fold } (the filter's Macro frequency; terrain.js's foldUV). Exported for the evidence sheets. */
+export function seedFit(params, noiseRefs, aspect, ctx) {
+  const parts = detectHills(params, noiseRefs, aspect, ctx.cMultiplier, ctx.fold);
   const a2 = aspect / 2;
-  const pec = f.parts.find((p) => p.kind === 'pec');
-  const abs = f.parts.filter((p) => p.kind === 'abs').sort((a, b) => b.y - a.y)[0]; // the highest ab bump
-  const delt = f.parts.find((p) => p.kind === 'deltoid');
+  const pec = parts.find((p) => p.kind === 'pec');
+  const abs = parts.filter((p) => p.kind === 'abs').sort((a, b) => b.y - a.y)[0]; // the highest ab bump
+  const delt = parts.find((p) => p.kind === 'deltoid');
   const knots = [[0, 0]];
   let sx = 1;
   if (pec) {
@@ -152,23 +136,23 @@ function seedFit(params, noiseRefs, aspect) {
   }
   knots.push([1, 1]);
   const shoulder = delt ? { dax: Math.max(-0.12, Math.min(0.06, delt.x / a2 - 0.92)), dyb: Math.max(-0.08, Math.min(0.12, (1 - delt.y) - 0.18)) } : { dax: 0, dyb: 0 };
-  return { knots, sx, shoulder, parts: f.parts };
+  return { knots, sx, shoulder, parts };
 }
 
-/** Build the anatomy for one board side. -> { skel, muscles, body, skin, cover, fibres, ... } (Float32Array grids
+/** Build the anatomy for one board side (exported for the layer and fibre evidence sheets, .evidence/anatomical/
+ *  layers.mjs). fit: seedFit()'s. -> { skel, body, skin, fibres, ... } (Float32Array grids
  *  GRID_NX+1 x GRID_NY+1, row = yb, column = ax, in the board frame) */
-export function buildAnatomy(params, noiseRefs, aspect, side = 0, fitIn = null) {
+export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
   const a2 = aspect / 2;
   const W = GRID_NX + 1, H = GRID_NY + 1, N = W * H;
   const rnd = (salt) => seedRandom(noiseRefs.noiseFine, salt + 37 * side);
   const v = (name) => { const [salt, lo, hi] = VARY[name]; return lo + rnd(salt) * (hi - lo); };
-  const fit = fitIn || seedFit(params, noiseRefs, aspect);
   const warp = makeWarp(fit);
   const cellAx = 1 / GRID_NX, cellYb = 1 / GRID_NY;
   const dax = (a, b) => (a - b) * a2; // an ax difference in board heights
 
   // ── 1. skeleton, per cell (in the default frame, through the inverse warp) ──
-  const skel = new Float32Array(N), thickSkin = new Float32Array(N), torso = new Float32Array(N);
+  const skel = new Float32Array(N), thickSkin = new Float32Array(N);
   const ribsShown = Math.floor(v('ribsShown')), ribDrop = v('ribDrop'), navel = v('navel');
   const ribY = [], ribW = [], ribShow = [];
   for (let k = 0; k < RIBS; k++) {
@@ -207,7 +191,6 @@ export function buildAnatomy(params, noiseRefs, aspect, side = 0, fitIn = null) 
     s -= 0.035 * sstep(marginY, marginY + 0.08, yb) * (1 - sstep(0.88, 0.99, yb)) * (1 - 0.4 * ax);
     s -= 0.03 * sstep(marginY, marginY + 0.05, yb) * gauss(crest, 0.06) * sstep(0.6, 0.85, ax);
     skel[j * W + i] = s;
-    torso[j * W + i] = clamp01(sstep(-0.25, 0.15, e) + band(yb, 0.4, 1.1, 0.1) * (1 - sstep(0.95, 1.1, ax)));
     // skin thickness, 0..1: thin everywhere, least over the sternum and clavicles, most on the lower belly
     const t = 0.18 - 0.15 * gauss(X, 0.02) * (1 - sstep(0.4, 0.5, yb)) - 0.15 * gauss(yb - clavY, 0.02)
       + 0.45 * sstep(0.66, 0.88, yb) * (1 - 0.6 * ax);
@@ -299,10 +282,9 @@ export function buildAnatomy(params, noiseRefs, aspect, side = 0, fitIn = null) 
   const grooveField = boxBlur(edge, W, H, 2);
 
   // ── 3. skin: thin and draped (smoothing in proportion to its thickness), then the age detail ──
-  const body = new Float32Array(N), cover = new Float32Array(N);
+  const body = new Float32Array(N);
   for (let c = 0; c < N; c++) {
     body[c] = skel[c] + muscles[c] - GROOVE * Math.min(1, grooveField[c] * 2.5);
-    cover[c] = Math.max(torso[c], sstep(0.003, 0.02, muscles[c]));
   }
   const blurS = boxBlur(body, W, H, 1), blurL = boxBlur(body, W, H, 3);
   // the pec's sagging lower edge, per column: where the loose folds under it run
@@ -348,25 +330,10 @@ export function buildAnatomy(params, noiseRefs, aspect, side = 0, fitIn = null) 
     s -= 0.006 * gauss(X, 0.006) * band(yb, 0.46, 0.95, 0.04);              // a faint linea alba
     skin[c] = s;
   }
-  return { W, H, a2, skel, muscles, body, skin, cover, fibres, labels, fit };
+  return { W, H, a2, skel, body, skin, fibres, fit };
 }
 
-function boxBlur(src, W, H, r) {
-  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    let s = 0, n = 0;
-    for (let d = -r; d <= r; d++) { const ii = i + d < 0 ? -(i + d) : i + d >= W ? 2 * W - 2 - (i + d) : i + d; s += src[j * W + ii]; n++; }
-    tmp[j * W + i] = s / n;
-  }
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    let s = 0, n = 0;
-    for (let d = -r; d <= r; d++) { const jj = Math.max(0, Math.min(H - 1, j + d)); s += tmp[jj * W + i]; n++; }
-    out[j * W + i] = s / n;
-  }
-  return out;
-}
-
-/** The relief (0..1 over the board) and cover grids for one side. */
+/** The relief (0..1 over the board) and the grain's warp grids for one side. */
 function sideGrids(params, noiseRefs, aspect, side, fit) {
   const A = buildAnatomy(params, noiseRefs, aspect, side, fit);
   // relief 0..1 by a smooth S-curve about the mean (tanh: never reaches 0 or 1, so no clipping): the few tall bones
@@ -380,73 +347,44 @@ function sideGrids(params, noiseRefs, aspect, side, fit) {
   const W = A.W, H = A.H, du = new Float32Array(relief.length), dv = new Float32Array(relief.length);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const c = j * W + i;
-    const gx = (relief[j * W + Math.min(W - 1, i + 1)] - relief[j * W + Math.max(0, i - 1)]) * (W - 1) / 2 / A.a2; // per board height
+    // across the axis the body is mirrored: the column left of it is column 1 (so the shift is 0 on the axis and the
+    // grain is never pulled across it)
+    const gx = (relief[j * W + Math.min(W - 1, i + 1)] - relief[j * W + (i === 0 ? 1 : i - 1)]) * (W - 1) / 2 / A.a2; // per board height
     const gy = (relief[Math.min(H - 1, j + 1) * W + i] - relief[Math.max(0, j - 1) * W + i]) * (H - 1) / 2;
     const k = FOLLOW_SHIFT / (FOLLOW_G0 + Math.hypot(gx, gy));
     du[c] = (gx * k) / A.a2; dv[c] = gy * k; // in ax units, yb units
   }
-  return { relief, du, dv, W, H };
-}
-
-function bilinear(g, W, H, ax, yb) {
-  const fx = Math.min(W - 1 - 1e-6, Math.max(0, ax * (W - 1))), fy = Math.min(H - 1 - 1e-6, Math.max(0, yb * (H - 1)));
-  const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j, c = j * W + i;
-  return (g[c] * (1 - tx) + g[c + 1] * tx) * (1 - ty) + (g[c + W] * (1 - tx) + g[c + W + 1] * tx) * ty;
-}
-
-/** The map's low band over the board, in fn's own (su, sv) space: the map sampled on a grid and box-blurred. */
-function lowBand(mapParams, noiseRefs, aspect, folded) {
-  const NY = LOW_NY, NX = Math.max(8, Math.round((LOW_NY * aspect) / (folded ? 2 : 1)));
-  const W = NX + 1, H = NY + 1, g = new Float32Array(W * H);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) g[j * W + i] = simplex.fn(i / NX, j / NY, aspect, mapParams, noiseRefs);
-  const low = boxBlur(boxBlur(g, W, H, LOW_BLUR), W, H, LOW_BLUR);
-  // the band the body's low part moves in: 0..1 less the room the grain needs (its largest swing on the grid, with
-  // HIGH_MARGIN to spare), so the grain never has to shrink to fit
-  let hPos = 0, hNeg = 0;
-  for (let c = 0; c < g.length; c++) { hPos = Math.max(hPos, g[c] - low[c]); hNeg = Math.max(hNeg, low[c] - g[c]); }
-  return { g: low, W, H, A: HIGH_MARGIN * hNeg, B: 1 - HIGH_MARGIN * hPos };
-}
-
-const cache = new WeakMap();
-let lastBuild = null;
-
-export const fn = (su, sv, aspect, params, noiseRefs) => {
-  const amount = clamp01(params.tweaks?.anatomy ?? ANATOMY_DEFAULT);
-  let e = cache.get(params);
-  if (!e || e.noiseRefs !== noiseRefs || e.aspect !== aspect || e.tweaks !== params.tweaks) {
-    e = { noiseRefs, aspect, tweaks: params.tweaks, mapParams: { ...params, tweaks: {} }, amt: Math.pow(amount, AMOUNT_CURVE),
-      folded: params.symmetry === 'x' || params.symmetry === 'radial', R: null, L: null, low: null };
-    if (amount > 0) {
-      // the same board asked again (the fit-range pass builds its own params object): reuse the last build
-      const { nx, nz, tweaks, ...rest } = params;
-      const key = JSON.stringify([rest, aspect]);
-      if (lastBuild && lastBuild.key === key) { e.R = lastBuild.R; e.L = lastBuild.L; e.low = lastBuild.low; }
-      else {
-        const fit = seedFit(params, noiseRefs, aspect);
-        e.R = sideGrids(params, noiseRefs, aspect, 0, fit);
-        if (!e.folded) e.L = sideGrids(params, noiseRefs, aspect, 1, fit); // a 'none' board: the left side its own draws
-        e.low = lowBand(e.mapParams, noiseRefs, aspect, e.folded);
-        lastBuild = { key, R: e.R, L: e.L, low: e.low };
-      }
-    }
-    cache.set(params, e);
+  // the grain is read at (ax - du, yb - dv): where the shift grows faster than the distance (d shift / d distance >= 1)
+  // the read point runs backwards and the grain folds over itself into a ring (the jugular notch's steep pit did). So,
+  // lightly smoothed, the shift is eased where its stretch passes FOLD_LIMIT -- there only (the ribs keep their bend)
+  const sm = (f) => boxBlur(f, W, H, WARP_BLUR);
+  const su = sm(du), sv = sm(dv), ease = new Float32Array(relief.length);
+  const dX = A.a2 / (W - 1), dY = 1 / (H - 1); // board heights per cell
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const c = j * W + i;
+    const sx = ((su[j * W + Math.min(W - 1, i + 1)] - su[j * W + Math.max(0, i - 1)]) * A.a2) / (2 * dX);
+    const sy = (sv[Math.min(H - 1, j + 1) * W + i] - sv[Math.max(0, j - 1) * W + i]) / (2 * dY);
+    const stretch = Math.max(sx, sy, 0);
+    ease[c] = stretch > FOLD_LIMIT ? FOLD_LIMIT / stretch : 1;
   }
-  if (amount <= 0) return simplex.fn(su, sv, aspect, e.mapParams, noiseRefs); // Anatomy 0: the plain map, exactly
-  const ax = e.folded ? su : Math.abs(su - 0.5) * 2, yb = 1 - sv;
-  const g = !e.folded && su < 0.5 ? e.L : e.R;
-  const rel = bilinear(g.relief, g.W, g.H, ax, yb);
-  // the grain follows the body: the map is read a little way along the body's gradient
-  const dax = e.amt * bilinear(g.du, g.W, g.H, ax, yb), dyb = e.amt * bilinear(g.dv, g.W, g.H, ax, yb);
-  const wu = e.folded ? Math.abs(su - dax) : su - (su < 0.5 ? -0.5 : 0.5) * dax, wv = sv + dyb;
-  const map = simplex.fn(wu, wv, aspect, e.mapParams, noiseRefs);
-  const low = bilinear(e.low.g, e.low.W, e.low.H, wu, wv), high = map - low;
-  // only the low band moves, inside the room the grain leaves in 0..1; the grain goes back on top unchanged
-  // the body's version of the low band: the low band partly replaced by mid-band, then pushed by the relief inside
-  // [A, B]; the low band moves to it by the Anatomy amount and the grain goes back on top unchanged (both ends stay
-  // inside 0..1: the plain map, and the body's version plus a grain smaller than its room)
-  const L = e.low;
-  const base = low + REPLACE * ((L.A + L.B) / 2 - low);
-  const d = RELIEF * (2 * rel - 1);                            // |d| <= RELIEF < 1
-  const body = d >= 0 ? base + d * (L.B - base) : base + d * (base - L.A);
-  return low + e.amt * (body - low) + high;
-};
+  // spread to the neighbours (the lowest within 3 cells), then softened, so the eased patch has no edge of its own
+  const lowN = new Float32Array(relief.length);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let m = 1;
+    for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+      const ii = Math.abs(i + di), jj = j + dj; // mirrored across the axis
+      if (ii < W && jj >= 0 && jj < H) m = Math.min(m, ease[jj * W + ii]);
+    }
+    lowN[j * W + i] = m;
+  }
+  const e2 = boxBlur(boxBlur(lowN, W, H, 2), W, H, 2);
+  for (let c = 0; c < relief.length; c++) { su[c] *= e2[c]; sv[c] *= e2[c]; }
+  return { relief, du: su, dv: sv, W, H };
+}
+
+/** The post-process's inputs, per side: { R, L } (L only on a board that is not mirrored: the left side its own draws),
+ *  each { relief, du, dv, W, H } over (ax, yb). ctx = { cMultiplier, fold, folded }. */
+export function gauntSides(params, noiseRefs, aspect, ctx) {
+  const fit = seedFit(params, noiseRefs, aspect, ctx);
+  return { R: sideGrids(params, noiseRefs, aspect, 0, fit), L: ctx.folded ? null : sideGrids(params, noiseRefs, aspect, 1, fit) };
+}

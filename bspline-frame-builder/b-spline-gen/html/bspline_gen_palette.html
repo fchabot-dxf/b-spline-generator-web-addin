@@ -1207,14 +1207,32 @@
           </label>
 
           <!-- Edit-Filter sub-panel: per-filter slider knobs from tweaks schema. -->
-          <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel">
+          <!-- data-tweaks-keep-shown: the Anatomy rows are there for every filter, so a filter with no knobs keeps the box -->
+          <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel" data-tweaks-keep-shown>
             <div class="panel-header collapsed" onclick="togglePanel(this)">
               <span>⚙️ Edit Filter</span>
               <button type="button" class="filter-tweaks-reset" id="filterTweaksReset" data-reset-with-panel
                   title="Reset all knobs to defaults">Reset all</button>
             </div>
-            <div class="panel-body hidden" id="filterTweaksBody">
-              <!-- Populated at runtime by core/noise/tweaks-ui.js → renderTweaksPanel(). -->
+            <div class="panel-body hidden">
+              <!-- ANATOMY (Fred 2026-12-24, core/noise/anatomy.js): P.anatomy, a body type shaped into any filter's map; its
+                   options are ANATOMY_TYPES (main/anatomy-ui.js). The Amount row (P.anatomyAmount) shows while it is not None. -->
+              <label class="cad-label" for="anatomy">Anatomy</label>
+              <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
+                <select id="anatomy" data-default="none" style="width:100%; border:none; background:transparent; font-size:11px;"></select>
+              </div>
+              <div data-anatomy-row="amount">
+                <label class="cad-label">Amount</label>
+                <div class="cad-slider-row" style="margin-bottom:12px;">
+                  <input type="range" id="anatomyAmountSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.6">
+                  <div class="cad-stepper" style="width:75px;">
+                    <input type="number" id="anatomyAmount" value="0.6" step="0.05">
+                  </div>
+                </div>
+              </div>
+              <div id="filterTweaksBody">
+                <!-- Populated at runtime by core/noise/tweaks-ui.js → renderTweaksPanel(). -->
+              </div>
             </div>
           </div>
 
