@@ -13,6 +13,7 @@ import {
   initLayerStack, _resetLayerStackForTests, refreshLayerStack, stackSequence, stackItems, selectEditorRow, cardRowId, FEATURE_CARD_ROWS, STACK_FIXED_GAP_CLASS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { initSidebarTabs, SIDEBAR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const $ = (id) => document.getElementById(id);
@@ -114,6 +115,7 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     mountStacks();
     await settleAll();
     const fold = (k) => side(k).querySelector(':scope > .layer-card-head > .layer-card-fold');
+    const glyph = (b) => { const c = b.querySelector('svg')?.getAttribute('class') || ''; return c.includes('chevron-down') ? '▾' : c.includes('chevron-right') ? '▸' : b.textContent; }; // the Lucide chevron's direction
     // closed (the board opens as it was: no card opened by an inner layer already active): the row only
     for (const k of ['bricks', 'height:h1']) {
       expect(side(k).classList.contains('collapsed'), k).toBe(true);
@@ -138,6 +140,7 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     await settleAll();
     const { setActiveLayer } = await import('../bspline-frame-builder/b-spline-gen/html/editor/layers.js');
     const fold = (k) => side(k).querySelector(':scope > .layer-card-head > .layer-card-fold');
+    const glyph = (b) => { const c = b.querySelector('svg')?.getAttribute('class') || ''; return c.includes('chevron-down') ? '▾' : c.includes('chevron-right') ? '▸' : b.textContent; }; // the Lucide chevron's direction
     setActiveLayer(window.svgEditor, '3'); // a brick part picked (the editor, a canvas pick): the Bricks feature opens once
     refreshLayerStack();
     expect(side('bricks').classList.contains('collapsed')).toBe(false);
@@ -156,13 +159,42 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     refreshLayerStack();
     expect(side('bricks').classList.contains('collapsed')).toBe(false);
   });
-  it('the chevron is bigger, in both stacks (Fred 2026-11-30: about twice the old 12 px glyph)', () => {
-    const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
-    const size = Number((css.match(/--stack-chevron-size:\s*(\d+)px/) || [])[1]);
-    expect(size).toBeGreaterThanOrEqual(24);
-    expect(css).toMatch(/\.ed-stack-caret \{[^}]*font-size: var\(--stack-chevron-size\)/);
+  it('the chevron, in both stacks (owner 2026-12-24 "left but big", "compact but big"): the Lucide chevron of the title line, LEFT of the row; its drawing big and bold in a narrow column; a finger\'s target >= 28 px spilling past it', () => {
     mountStacks();
-    for (const card of [side('bricks'), ed('bricks'), side('layer:0')]) expect(card.querySelector(':scope > .layer-card-head > button.ed-stack-caret')).toBeTruthy();
+    const title = (folded) => { const d = document.createElement('div'); d.innerHTML = uiIconSvg(folded ? 'list-folded' : 'list-open'); return d.innerHTML; }; // as the DOM writes it
+    for (const card of [side('bricks'), ed('bricks'), side('layer:0'), ed('layer:0')]) {
+      const k = card.querySelector(':scope > .layer-card-head > button.ed-stack-caret');
+      expect(k, card.dataset.stackKey).toBeTruthy();
+      expect(kinds(card)[0]).toBe('chevron'); // still the row's first thing (left)
+      const open = k.getAttribute('aria-expanded') === 'true';
+      const svg = k.querySelector(':scope > svg');
+      expect(svg && svg.getAttribute('class'), card.dataset.stackKey).toBe(open ? 'lucide lucide-chevron-down' : 'lucide lucide-chevron-right');
+      expect(k.innerHTML).toBe(title(!open)); // the very drawing the title line's chevron uses
+      expect(k.textContent.trim()).toBe(''); // no text glyph left
+    }
+    const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
+    const px = (v, scope) => Number((scope.match(new RegExp(`${v}:\\s*(\\d+(?:\\.\\d+)?)px`)) || [])[1]);
+    const root = css.match(/:root \{ --stack-chevron-size:[^}]*\}/)[0];
+    const coarse = css.match(/@media \(pointer: coarse\) \{ :root \{ --stack-chevron-size:[^}]*\}/)[0];
+    const glyph = px('--stack-chevron-size', root), col = px('--stack-caret-col', root), gC = px('--stack-chevron-size', coarse), cC = px('--stack-caret-col', coarse), spC = px('--stack-caret-spill', coarse);
+    expect(glyph).toBeGreaterThanOrEqual(16); // a mouse: 16+ px (the title line's 18)
+    expect(gC).toBeGreaterThanOrEqual(18); // a finger: bigger
+    expect(Number((root.match(/--stack-caret-stroke:\s*([\d.]+)/) || [])[1])).toBeGreaterThan(2); // bolder than Lucide's 2
+    expect(col).toBeLessThanOrEqual(glyph); // narrow: no padding around the drawing
+    expect(cC).toBeLessThanOrEqual(gC);
+    expect(cC + 2 * spC).toBeGreaterThanOrEqual(28); // the sidebar list: the target spills both ways
+    expect(css).toMatch(/\.ed-stack-caret svg \{[^}]*width: var\(--stack-chevron-size\);[^}]*stroke-width: var\(--stack-caret-stroke\)/);
+    expect(css).toMatch(/\.ed-stack-caret:not\(\.ed-stack-caret-none\)::after \{[^}]*left: calc\(-1 \* var\(--stack-caret-spill\)\); right: calc\(-1 \* var\(--stack-caret-spill\)\)/);
+    expect(css).toMatch(/\.ed-stack-caret \{[^}]*align-self: stretch/); // a finger's tap height: the row's
+    // the editor's list: its frame clips a left spill, so the target spills right over the gap: column + spill >= 28
+    const lsCoarse = css.slice(css.indexOf('@media (pointer: coarse) {', css.indexOf('.ed-stack[data-list-style="previews"]')));
+    const lsCol = px('--ls-caret', lsCoarse.slice(0, lsCoarse.indexOf('}')));
+    const lsSpill = Number((lsCoarse.match(/\.ed-stack\[data-list-style\] \.ed-stack-caret::after \{ left: 0; right: -(\d+)px; \}/) || [])[1]);
+    expect(lsCol + lsSpill).toBeGreaterThanOrEqual(28);
+    expect(lsCol).toBeLessThanOrEqual(gC);
+    // its colour: the row's eye's
+    expect(css).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-caret \{[^}]*color: var\(--ls-ctl\)/);
+    expect(css).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-eye, \.ed-stack\[data-list-style\] \.ed-stack-tog \{ color: var\(--ls-ctl\)/);
   });
   it('the sidebar chevron of EVERY row (Vector, Lattice, Pixel, Mesh, Bricks, the Wood frame) opens / closes its card and shows ▸ / ▾; nothing is written', () => {
     mountStacks();
@@ -173,20 +205,21 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     const keys = ['layer:0', 'layer:5', 'height:h1', 'stl:s1', 'bricks', 'frame'];
     expect(keys.map((k) => side(k).dataset.stackType || 'fixed')).toEqual(['draw', 'lattice', 'height', 'stl', 'brick', 'fixed']);
     const fold = (k) => side(k).querySelector(':scope > .layer-card-head > .layer-card-fold');
+    const glyph = (b) => { const c = b.querySelector('svg')?.getAttribute('class') || ''; return c.includes('chevron-down') ? '▾' : c.includes('chevron-right') ? '▸' : b.textContent; }; // the Lucide chevron's direction
     const isOpenCard = (k) => (side(k).dataset.stackType === 'stl' ? side(k).classList.contains('stl-card-open') : !side(k).classList.contains('collapsed'));
     for (const k of keys) {
       expect(kinds(side(k))[0], k).toBe('chevron');
       expect(fold(k).tagName, k).toBe('BUTTON'); // a real chevron on every row: no empty room
-      expect([fold(k).textContent, fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
+      expect([glyph(fold(k)), fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
       fold(k).click();
-      expect([fold(k).textContent, fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▾', 'true', true]);
+      expect([glyph(fold(k)), fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▾', 'true', true]);
       if (k === 'frame') expect(side(k).querySelector('.layer-card-door').textContent).toBe('Open in the Wood frame tab ›');
       fold(k).click();
-      expect([fold(k).textContent, fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
+      expect([glyph(fold(k)), fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
     }
     // the name still opens the card (the same toggle)
     side('layer:0').querySelector('.layer-card-name').click();
-    expect(fold('layer:0').textContent).toBe('▾');
+    expect(glyph(fold('layer:0'))).toBe('▾');
     expect(P.layerOrder).toBeNull();
     expect(JSON.stringify(window.svgEditor._layers.map(({ id, placement }) => ({ id, placement })))).toBe(JSON.stringify(JSON.parse(layersBefore).map(({ id, placement }) => ({ id, placement }))));
   });

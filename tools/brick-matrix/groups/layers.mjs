@@ -357,7 +357,7 @@ async function runBrickLayers() {
   // 12. the sidebar (owner 2026-11-28, "every feature card can collapse"): the Wood frame row first (no drag handle, a gap
   // under it); every row's chevron (a REAL tap) folds the WHOLE feature (Fred 2026-11-30, STACK_VIEWS 'featureFold') --
   // open <-> closed, whatever it started as (a feature just added lands with its card open) -- its glyph and aria-expanded
-  // saying which (▾ / ▸): open = its inner layers (the Bricks' parts) FIRST, then its card; closed = the row only; a second
+  // saying which (the Lucide chevron, down / right since 2026-12-24, read as ▾ / ▸): open = its inner layers (the Bricks' parts) FIRST, then its card; closed = the row only; a second
   // tap puts it back; nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
   const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
@@ -366,8 +366,8 @@ async function runBrickLayers() {
       rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxFold' + i;
         const open = c.dataset.stackType === 'stl' ? c.classList.contains('stl-card-open') : !c.classList.contains('collapsed');
         const subs=c.querySelector(':scope > .ed-stack-subs'), kids=[...c.children].map((k)=>k.classList.contains('ed-stack-subs') ? 'inner' : k.classList.contains('layer-card-body') ? 'card' : 'head').join(',');
-        return { key: c.dataset.stackFixed || c.dataset.stackKey, type: c.dataset.stackType || '', fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open,
-          inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, kids, chevPx: b ? parseFloat(getComputedStyle(b).fontSize) : 0 }; }) }; })())`);
+        return { key: c.dataset.stackFixed || c.dataset.stackKey, type: c.dataset.stackType || '', fold: b ? b.id : '', glyph: b ? ((b.querySelector('svg') || { getAttribute: () => '' }).getAttribute('class') || '').replace(/^.*lucide-chevron-(down|right).*$/, (m, d) => (d === 'down' ? '▾' : '▸')) || b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open,
+          inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, kids, chevPx: b ? (b.querySelector('svg') ? Math.round(b.querySelector('svg').getBoundingClientRect().width) : parseFloat(getComputedStyle(b).fontSize)) : 0 }; }) }; })())`);
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
   const s0s = await side();
   const per = [];
@@ -384,7 +384,7 @@ async function runBrickLayers() {
     // its card; closed = none; every other row: no inner rows
     const folds = (x) => x.key === 'bricks' || x.type === 'draw' || x.type === 'lattice';
     const inner = (x) => (folds(x) && x.open ? x.inner > 0 && x.kids === 'head,inner,card' : x.inner === 0);
-    per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b) && inner(r) && inner(a) && inner(b) && a.chevPx >= 24,
+    per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b) && inner(r) && inner(a) && inner(b) && a.chevPx >= 16, // the Lucide chevron's drawing (owner 2026-12-24 "left but big": 16+ px; it was a 24 px text glyph)
       txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}${a.inner ? ` (${a.inner} inner)` : ''}->${tB === 'ok' ? b.glyph : tB}; chevron ${a.chevPx}px` });
   }
   const order1 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);

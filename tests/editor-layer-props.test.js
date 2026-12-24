@@ -382,10 +382,10 @@ describe('the list STYLE: a per-device preference (compact / previews), never in
     await ready();
     await S.selectEditorRow('layer:0');
     const caret = head('layer:0').querySelector('[data-ed-caret]');
-    expect(caret.textContent).toBe('▾');
+    expect(caret.querySelector('svg').getAttribute('class')).toBe('lucide lucide-chevron-down'); // open (owner 2026-12-24: the Lucide chevron)
     expect(subRow('layer:0', '6').querySelector('[data-ed-caret]')).toBeNull();
     caret.click();
-    expect(head('layer:0').querySelector('[data-ed-caret]').textContent).toBe('▸');
+    expect(head('layer:0').querySelector('[data-ed-caret] svg').getAttribute('class')).toBe('lucide lucide-chevron-right'); // folded
     const kids = [...head('layer:8').children].map((n) => n.className.split(' ')[0]);
     expect(kids.indexOf('ed-stack-thumb')).toBe(kids.indexOf('layer-card-icon') - 1);
     expect(S.rowThumbnail({ key: 'layer:8' })).toBeNull();
