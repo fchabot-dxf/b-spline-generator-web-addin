@@ -1,0 +1,8 @@
+cpu_lock: waiting for heightmap (full checks (layers 2b+3), eta 10 min)
+cpu_lock: held by bspline (node tools/repro/layer_chips_probe.mjs /d/APPS/b-spline-generator-web-addin-wt/feature-previews .evidence/feature-previews/after 8972 9572)
+serving D:\APPS\b-spline-generator-web-addin-wt\feature-previews on 8972; server pid 43976, chrome pid 41360
+desktop compact {"cold":2.4,"colds":[3.8,3.8,3,2.4,2.4,2.3,2.4],"warmMedian":2.5,"warmMax":7.4,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":4.7,"colds":[5.6,4.7,4.4,4.8,4.6,4.4,5],"warmMedian":3.1,"warmMax":4.3,"rows":8,"layers":6,"nodes":4186,"bricks":4142}
+desktop previews {"cold":15.9,"colds":[32.8,12.2,12.2,15.9,12.7,25.7,20.5],"warmMedian":4.4,"warmMax":13,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":58.9,"colds":[58,63.9,58.4,100.3,55.1,63.5,58.9],"warmMedian":4.1,"warmMax":8.3,"rows":8,"layers":6,"nodes":4186,"bricks":4142}
+phone compact {"cold":2.4,"colds":[3.8,3.8,3,2.4,2.4,2.3,2.4],"warmMedian":2.5,"warmMax":7.4,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":4.7,"colds":[5.6,4.7,4.4,4.8,4.6,4.4,5],"warmMedian":3.1,"warmMax":4.3,"rows":8,"layers":6,"nodes":4186,"bricks":4142}
+phone previews {"cold":15.9,"colds":[32.8,12.2,12.2,15.9,12.7,25.7,20.5],"warmMedian":4.4,"warmMax":13,"rows":8,"layers":6,"nodes":186,"bricks":142} {"cold":58.9,"colds":[58,63.9,58.4,100.3,55.1,63.5,58.9],"warmMedian":4.1,"warmMax":8.3,"rows":8,"layers":6,"nodes":4186,"bricks":4142}
+cpu_lock: released by bspline

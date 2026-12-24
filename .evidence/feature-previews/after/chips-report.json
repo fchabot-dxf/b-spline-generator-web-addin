@@ -1,0 +1,1001 @@
+{
+ "when": "2026-12-24T23:01:42.594Z",
+ "root": "D:\\APPS\\b-spline-generator-web-addin-wt\\feature-previews",
+ "shots": [
+  "desktop/sidebar-compact.png",
+  "desktop/editor-compact.png",
+  "desktop/editor-compact-full.png",
+  "desktop/editor-compact-end.png",
+  "desktop/editor-previews.png",
+  "desktop/editor-previews-full.png",
+  "desktop/editor-previews-end.png",
+  "desktop/editor-previews-features.png",
+  "desktop/editor-previews-hidden.png",
+  "phone/sidebar-compact.png",
+  "phone/editor-compact.png",
+  "phone/editor-compact-full.png",
+  "phone/editor-compact-end.png",
+  "phone/editor-previews.png",
+  "phone/editor-previews-full.png",
+  "phone/editor-previews-end.png",
+  "phone/editor-previews-features.png",
+  "phone/editor-previews-hidden.png"
+ ],
+ "chips": {
+  "desktop-sidebar": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes"
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties"
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails"
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty"
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty"
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill"
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty"
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty"
+   }
+  ],
+  "desktop-compact": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 20,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 1080
+   }
+  ],
+  "desktop-compact-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   }
+  ],
+  "desktop-previews": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 36,
+    "nameX": 1096
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 36,
+    "nameX": 1096
+   }
+  ],
+  "desktop-previews-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "4 5 6",
+    "shapes": 42,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "1 2",
+    "shapes": 2,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "0",
+    "shapes": 142,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "canvas",
+    "layers": "33yqd0a52x 26bimjgo8j7",
+    "shapes": null,
+    "bg": "none"
+   }
+  ],
+  "desktop-previews-folded-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "4 5 6",
+    "shapes": 42,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "1 2",
+    "shapes": 2,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "0",
+    "shapes": 142,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "canvas",
+    "layers": "33yqd0a52x 26bimjgo8j7",
+    "shapes": null,
+    "bg": "none"
+   }
+  ],
+  "desktop-previews-hidden-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "4 5 6",
+    "shapes": 42,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "1",
+    "shapes": 1,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "0",
+    "shapes": 142,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "canvas",
+    "layers": "33yqd0a52x 26bimjgo8j7",
+    "shapes": null,
+    "bg": "none"
+   }
+  ],
+  "phone-sidebar": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes"
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties"
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails"
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty"
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty"
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill"
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty"
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty"
+   }
+  ],
+  "phone-compact": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "empty",
+    "thumbPx": 0,
+    "nameX": 0
+   }
+  ],
+  "phone-compact-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "none"
+   }
+  ],
+  "phone-previews": [
+   {
+    "name": "Nodes",
+    "kind": "nodes",
+    "chip": "lattice-nodes",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Ties",
+    "kind": "ties",
+    "chip": "lattice-ties",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Rails",
+    "kind": "rails",
+    "chip": "lattice-rails",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 2",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 1",
+    "kind": "vector",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Wall",
+    "kind": "brick",
+    "chip": "brick-wall-fill",
+    "chipPx": 0,
+    "thumb": "svg",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 2",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 40,
+    "nameX": 101
+   },
+   {
+    "name": "Layer 1",
+    "kind": "paint",
+    "chip": "empty",
+    "chipPx": 0,
+    "thumb": "canvas",
+    "thumbPx": 40,
+    "nameX": 101
+   }
+  ],
+  "phone-previews-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "4 5 6",
+    "shapes": 42,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "1 2",
+    "shapes": 2,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "0",
+    "shapes": 142,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "canvas",
+    "layers": "33yqd0a52x 26bimjgo8j7",
+    "shapes": null,
+    "bg": "none"
+   }
+  ],
+  "phone-previews-folded-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "4 5 6",
+    "shapes": 42,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "1 2",
+    "shapes": 2,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "0",
+    "shapes": 142,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "canvas",
+    "layers": "33yqd0a52x 26bimjgo8j7",
+    "shapes": null,
+    "bg": "none"
+   }
+  ],
+  "phone-previews-hidden-features": [
+   {
+    "name": "Wood frame",
+    "type": "fixed",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Thicken",
+    "type": "fixed",
+    "cls": null,
+    "thumb": null,
+    "layers": "",
+    "shapes": null,
+    "bg": null
+   },
+   {
+    "name": "Tetra",
+    "type": "stl",
+    "cls": "ed-stack-thumb",
+    "thumb": "empty",
+    "layers": "",
+    "shapes": null,
+    "bg": "repeating-conic-gradient(rgb(233, 233, 2"
+   },
+   {
+    "name": "Lattice 1",
+    "type": "lattice",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "4 5 6",
+    "shapes": 42,
+    "bg": "none"
+   },
+   {
+    "name": "Vector 1",
+    "type": "draw",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "1",
+    "shapes": 1,
+    "bg": "none"
+   },
+   {
+    "name": "Bricks",
+    "type": "brick",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "svg",
+    "layers": "0",
+    "shapes": 142,
+    "bg": "none"
+   },
+   {
+    "name": "Pixel 1",
+    "type": "height",
+    "cls": "ed-stack-thumb ed-stack-thumb-feature",
+    "thumb": "canvas",
+    "layers": "33yqd0a52x 26bimjgo8j7",
+    "shapes": null,
+    "bg": "none"
+   }
+  ]
+ },
+ "timing": {
+  "compact": {
+   "cold": 2.4,
+   "colds": [
+    3.8,
+    3.8,
+    3,
+    2.4,
+    2.4,
+    2.3,
+    2.4
+   ],
+   "warmMedian": 2.5,
+   "warmMax": 7.4,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 186,
+   "bricks": 142
+  },
+  "compact-bigBricks": {
+   "cold": 4.7,
+   "colds": [
+    5.6,
+    4.7,
+    4.4,
+    4.8,
+    4.6,
+    4.4,
+    5
+   ],
+   "warmMedian": 3.1,
+   "warmMax": 4.3,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 4186,
+   "bricks": 4142
+  },
+  "previews": {
+   "cold": 15.9,
+   "colds": [
+    32.8,
+    12.2,
+    12.2,
+    15.9,
+    12.7,
+    25.7,
+    20.5
+   ],
+   "warmMedian": 4.4,
+   "warmMax": 13,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 186,
+   "bricks": 142
+  },
+  "previews-bigBricks": {
+   "cold": 58.9,
+   "colds": [
+    58,
+    63.9,
+    58.4,
+    100.3,
+    55.1,
+    63.5,
+    58.9
+   ],
+   "warmMedian": 4.1,
+   "warmMax": 8.3,
+   "rows": 8,
+   "layers": 6,
+   "nodes": 4186,
+   "bricks": 4142
+  }
+ },
+ "pageErrors": []
+}
