@@ -1,0 +1,111 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Line: 3 real clicks + Enter = one 3-point path, one undo step, no aids left",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "layer row ok, tool ok; open: 3 dots, preview 4; after Enter: +1 (path M 1.5 3.25 L 4.983356992628303 3.227269124186882 L 4.75190424647098 5.557666666666668), undo +1, preview 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 25532
+  },
+  {
+   "name": "Line: 3 real clicks + a double-click = one 3-point path",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "+1 (path M 1.5 3.25 L 4.983356992628303 3.227269124186882 L 4.75190424647098 5.557666666666668), undo +1, preview 0, open false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1156
+  },
+  {
+   "name": "Line: 2 real clicks + Esc = nothing added",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "open with 2 dots; after Esc: +0, undo +0, preview 0, mode select"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1241
+  },
+  {
+   "name": "Line: a real drag = one <line> (unchanged)",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "tool ok; +1 (line x1 1 x2 5.4830000000000005), undo +1, open false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1815
+  },
+  {
+   "name": "Pen: a real click = one dot of the stroke width",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "tool ok; +1 (circle r 0.25, fill #000000; stroke width 0.5, colour #000000), undo +1, open false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 859
+  },
+  {
+   "name": "Pen: a real drag = one freehand path (unchanged)",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "+1 (path, M 1.000,1.750 L 1.155,1.867 L 2.249,2.340 L 3.500,1.980 L 4....), undo +1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1620
+  },
+  {
+   "name": "Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "circle r by step 1.25000 -> 0.02724 -> 0.02500 -> 0.19389; final diameter 0.387771 (min 0.05); corner handles 4; selected 1; tool ok, select ok"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4739
+  }
+ ],
+ "pageErrors": []
+}

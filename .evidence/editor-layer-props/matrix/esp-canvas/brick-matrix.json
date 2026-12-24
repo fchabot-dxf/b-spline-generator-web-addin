@@ -1,0 +1,66 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "ESP Canvas: the picture is the editor SVG cropped to the board (+ margin), the board filling the screen, its ink drawn",
+   "kind": "esp-canvas",
+   "result": "ok",
+   "observed": {
+    "detail": "editor svg true; board 7 x 9, crop -0.27 -0.27 7.54 9.54; picture 240 x 304 (crop shape 240 x 304), the board 93% of the screen; ink pixels 64331"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 28071
+  },
+  {
+   "name": "ESP Canvas: a board stroke on the Pen = one path, the finger read at the crop's point, one undo step; the editor Undo takes it back",
+   "kind": "esp-canvas",
+   "result": "ok",
+   "observed": {
+    "detail": "layer row ok, pen ok; +1 (path); down read at 2.1428,2.5920 vs 2.1428,2.5920; undo +1; after Undo (ok): 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "ESP Canvas: zoomed in and panned, a board tap on the Pen = one dot, the finger read at the crop's point",
+   "kind": "esp-canvas",
+   "result": "ok",
+   "observed": {
+    "detail": "+1 (circle at 3,5.25); down read at 3.1230,5.4540 vs 3.1230,5.4540; undo +1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1163
+  },
+  {
+   "name": "ESP Canvas: a board stroke with the Pixel Brush paints the patch, one undo step",
+   "kind": "esp-canvas",
+   "result": "ok",
+   "observed": {
+    "detail": "tool brush; stroke 0.44,0.50 -> 0.56,0.50; 5963 pixels changed, undo +1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5472
+  }
+ ],
+ "pageErrors": []
+}

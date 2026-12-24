@@ -1,0 +1,681 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "ESP sidebar desktop 1280x800: (a) ESP off: the sidebar and the view as the app lays them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "booted true; sidebar 260x764@0,36, view 1010x764@270,36, page 1280/1280"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 22178
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: (b) ESP on, not linked (nothing stored: the switch at its default, on): the sidebar shown, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"off\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 1010x764@270,36 vs 1010x764@270,36"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1052
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: (b2) linked, Palette, NOTHING stored: the sidebar hidden by default, the view fills the grid, the renderer resized, the whole board in view",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "attr sidebar; stored hideInApp {}; view 1280x764@0,36 grid 1280x764@0,36 (was 1010x764@270,36); canvas buffer 1280x764 box 1280x764; board reach 0.772 (a: 0.817); settings on true hit true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2695
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: (c) linked, Palette, switch off (explicit untick): the sidebar back, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"linked\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 1010x764@270,36"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1476
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: (d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "tick ok; attr sidebar; view 1280x764@0,36 grid 1280x764@0,36 (was 1010x764@270,36); canvas buffer 1280x764 box 1280x764; board reach 0.772 (a: 0.817); settings on true hit true; board menu at root (the home: no pins)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2974
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: (e) as (d) with the 2D editor open: still hidden, the editor up",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; attr sidebar; page 1280/1280"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3448
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: (f) linked, Canvas role, editor open: the sidebar back in the app",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; mode canvas; attr null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1058
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: (g) Disconnect: the sidebar and the view back where (a) had them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "before Disconnect attr sidebar; after: attr null; sidebar 260x764@0,36 vs 260x764@0,36; view 1010x764@270,36 vs 1010x764@270,36; canvas box 1010 vs 1010; board reach 0.817 vs (a) 0.817"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6238
+  },
+  {
+   "name": "ESP sidebar desktop 1280x800: Settings, the ESP block open: on screen, nothing past the panel sideways, touch targets, labels wrap, the end reachable",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "panel 320x760@480,20 in 1280x800 (on screen true); 74 lists; past the side: none; under 28 px: none; clipped: none; last (gamepadSection) reachable true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1769
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (a) ESP off: the sidebar and the view as the app lays them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "booted true; sidebar 390x542@0,302, view 390x237@0,53, page 390/390"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4112
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (b) ESP on, not linked (nothing stored: the switch at its default, on): the sidebar shown, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"off\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 390x237@0,53 vs 390x237@0,53"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 932
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (b2) linked, Palette, NOTHING stored: the sidebar hidden by default, the view fills the grid, the renderer resized, the whole board in view",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "attr sidebar; stored hideInApp {}; view 390x791@0,53 grid 390x791@0,53 (was 390x237@0,53); canvas buffer 390x791 box 390x791; board reach 0.926 (a: 0.772); settings on true hit true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2765
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (c) linked, Palette, switch off (explicit untick): the sidebar back, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"linked\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 390x237@0,53"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1543
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "tick ok; attr sidebar; view 390x791@0,53 grid 390x791@0,53 (was 390x237@0,53); canvas buffer 390x791 box 390x791; board reach 0.926 (a: 0.772); settings on true hit true; board menu at root (the home: no pins)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3029
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (e) as (d) with the 2D editor open: still hidden, the editor up",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; attr sidebar; page 390/390"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3387
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (f) linked, Canvas role, editor open: the sidebar back in the app",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; mode canvas; attr null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 922
+  },
+  {
+   "name": "ESP sidebar phone 390x844: (g) Disconnect: the sidebar and the view back where (a) had them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "before Disconnect attr sidebar; after: attr null; sidebar 390x542@0,302 vs 390x542@0,302; view 390x237@0,53 vs 390x237@0,53; canvas box 390 vs 390; board reach 0.772 vs (a) 0.772"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6258
+  },
+  {
+   "name": "ESP sidebar phone 390x844: Settings, the ESP block open: on screen, nothing past the panel sideways, touch targets, labels wrap, the end reachable",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "panel 320x802@35,21 in 390x844 (on screen true); 74 lists; past the side: none; under 28 px: none; clipped: none; last (gamepadSection) reachable true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1652
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (a) ESP off: the sidebar and the view as the app lays them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "booted true; sidebar 236x349@0,41, view 598x349@246,41, page 844/844"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4139
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (b) ESP on, not linked (nothing stored: the switch at its default, on): the sidebar shown, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"off\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 598x349@246,41 vs 598x349@246,41"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 979
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (b2) linked, Palette, NOTHING stored: the sidebar hidden by default, the view fills the grid, the renderer resized, the whole board in view",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "attr sidebar; stored hideInApp {}; view 844x349@0,41 grid 844x349@0,41 (was 598x349@246,41); canvas buffer 844x349 box 844x349; board reach 0.772 (a: 0.772); settings on true hit true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2626
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (c) linked, Palette, switch off (explicit untick): the sidebar back, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"linked\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 598x349@246,41"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1477
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "tick ok; attr sidebar; view 844x349@0,41 grid 844x349@0,41 (was 598x349@246,41); canvas buffer 844x349 box 844x349; board reach 0.772 (a: 0.772); settings on true hit true; board menu at root (the home: no pins)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2964
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (e) as (d) with the 2D editor open: still hidden, the editor up",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; attr sidebar; page 844/844"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3347
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (f) linked, Canvas role, editor open: the sidebar back in the app",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; mode canvas; attr null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 931
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: (g) Disconnect: the sidebar and the view back where (a) had them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "before Disconnect attr sidebar; after: attr null; sidebar 236x349@0,41 vs 236x349@0,41; view 598x349@246,41 vs 598x349@246,41; canvas box 598 vs 598; board reach 0.772 vs (a) 0.772"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6160
+  },
+  {
+   "name": "ESP sidebar landscape 844x390: Settings, the ESP block open: on screen, nothing past the panel sideways, touch targets, labels wrap, the end reachable",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "panel 320x371@262,10 in 844x390 (on screen true); 74 lists; past the side: none; under 28 px: none; clipped: none; last (gamepadSection) reachable true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1699
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (a) ESP off: the sidebar and the view as the app lays them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "booted true; sidebar 236x319@0,41, view 706x319@246,41, page 952/952"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3030
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (b) ESP on, not linked (nothing stored: the switch at its default, on): the sidebar shown, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"off\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 706x319@246,41 vs 706x319@246,41"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 940
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (b2) linked, Palette, NOTHING stored: the sidebar hidden by default, the view fills the grid, the renderer resized, the whole board in view",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "attr sidebar; stored hideInApp {}; view 952x319@0,41 grid 952x319@0,41 (was 706x319@246,41); canvas buffer 952x319 box 952x319; board reach 0.772 (a: 0.772); settings on true hit true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2638
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (c) linked, Palette, switch off (explicit untick): the sidebar back, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"linked\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 706x319@246,41"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1437
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "tick ok; attr sidebar; view 952x319@0,41 grid 952x319@0,41 (was 706x319@246,41); canvas buffer 952x319 box 952x319; board reach 0.772 (a: 0.772); settings on true hit true; board menu at root (the home: no pins)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2959
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (e) as (d) with the 2D editor open: still hidden, the editor up",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; attr sidebar; page 952/952"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3325
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (f) linked, Canvas role, editor open: the sidebar back in the app",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; mode canvas; attr null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 963
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: (g) Disconnect: the sidebar and the view back where (a) had them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "before Disconnect attr sidebar; after: attr null; sidebar 236x319@0,41 vs 236x319@0,41; view 706x319@246,41 vs 706x319@246,41; canvas box 706 vs 706; board reach 0.772 vs (a) 0.772"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6212
+  },
+  {
+   "name": "ESP sidebar landscape 952x360: Settings, the ESP block open: on screen, nothing past the panel sideways, touch targets, labels wrap, the end reachable",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "panel 320x342@316,9 in 952x360 (on screen true); 74 lists; past the side: none; under 28 px: none; clipped: none; last (gamepadSection) reachable true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1666
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (a) ESP off: the sidebar and the view as the app lays them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "booted true; sidebar 260x695@0,36, view 730x695@270,36, page 1000/1000"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4241
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (b) ESP on, not linked (nothing stored: the switch at its default, on): the sidebar shown, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"off\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 730x695@270,36 vs 730x695@270,36"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 961
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (b2) linked, Palette, NOTHING stored: the sidebar hidden by default, the view fills the grid, the renderer resized, the whole board in view",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "attr sidebar; stored hideInApp {}; view 1000x695@0,36 grid 1000x695@0,36 (was 730x695@270,36); canvas buffer 1000x695 box 1000x695; board reach 0.772 (a: 1.028); settings on true hit true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2651
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (c) linked, Palette, switch off (explicit untick): the sidebar back, nothing moved",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "esp {\"state\":\"linked\",\"mode\":\"palette\",\"menu\":\"root\"}; attr null; view 730x695@270,36"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1583
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (d) linked, Palette, switch on: the sidebar gone, the view fills the main grid, the renderer resized, the whole board in view, Settings on screen",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "tick ok; attr sidebar; view 1000x695@0,36 grid 1000x695@0,36 (was 730x695@270,36); canvas buffer 1000x695 box 1000x695; board reach 0.772 (a: 1.028); settings on true hit true; board menu at root (the home: no pins)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3137
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (e) as (d) with the 2D editor open: still hidden, the editor up",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; attr sidebar; page 1000/1000"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3388
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (f) linked, Canvas role, editor open: the sidebar back in the app",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "editor true; mode canvas; attr null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 990
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: (g) Disconnect: the sidebar and the view back where (a) had them",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "before Disconnect attr sidebar; after: attr null; sidebar 260x695@0,36 vs 260x695@0,36; view 730x695@270,36 vs 730x695@270,36; canvas box 730 vs 730; board reach 0.926 vs (a) 1.028"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6347
+  },
+  {
+   "name": "ESP sidebar fusion palette 1000x731: Settings, the ESP block open: on screen, nothing past the panel sideways, touch targets, labels wrap, the end reachable",
+   "kind": "esp-sidebar",
+   "result": "ok",
+   "observed": {
+    "detail": "panel 320x694@340,18 in 1000x731 (on screen true); 74 lists; past the side: none; under 28 px: none; clipped: none; last (gamepadSection) reachable true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1738
+  }
+ ],
+ "pageErrors": []
+}

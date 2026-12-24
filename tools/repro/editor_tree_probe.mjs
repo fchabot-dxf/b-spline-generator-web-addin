@@ -313,7 +313,7 @@ async function jobShots() {
 // every frame: the tops of the references; before, after, the widest swing
 const WATCH_LIB = `(() => { const A = (window.__J = window.__J || {}); const R = (v) => Math.round(v * 10) / 10;
   A.shown = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
-  A.REFS = ['#editorMobileDrawer', '#editorLayerProps', '#editorDrawerBody', 'FIRSTHEAD'];
+  A.REFS = ['#editorMobileDrawer', '#editorLayerProps', '#editorDrawerBody', 'FIRSTHEAD', '#editorSVGContainer'];
   A.el = (s) => s === 'FIRSTHEAD' ? [...document.querySelectorAll('#editorDrawerBody .drawer-branch > .drawer-branch-head, #editorDrawerBody .panel:not(.panel-sub) > .panel-header')].find((e) => A.shown(e) && e.getBoundingClientRect().height > 0) || null : document.querySelector(s);
   A.tops = () => Object.fromEntries(A.REFS.map((s) => { const e = A.el(s); return [s, e && A.shown(e) ? R(e.getBoundingClientRect().top) : null]; }));
   A.start = () => { const W = (A.W = { before: A.tops(), min: {}, max: {}, stop: false }); const tick = () => { for (const s of A.REFS) { const e = A.el(s); if (!e || !A.shown(e)) continue; const t = e.getBoundingClientRect().top; W.min[s] = Math.min(W.min[s] ?? t, t); W.max[s] = Math.max(W.max[s] ?? t, t); } if (!W.stop) requestAnimationFrame(tick); }; requestAnimationFrame(tick); return 1; };
@@ -598,8 +598,442 @@ async function jobTopbarInspect() {
   if (process.argv[11]) await shot(process.argv[11]);
 }
 
+// ---------------------------------------------------------------- the PROPERTIES box (owner 2026-12-23, "these should be 4 small
+// icon button, actually move i dont need, i just drag.. layer name doesnt need to be there"). Same saved full board.
+//   props-drag   can each row kind that had Move up / down be DRAGGED in the tree? A real drag (mouse: press + move; phone: a
+//                long-press, then move) from a row onto the row below it; the order read before and after
+//   props-shots  a Vector layer, a Pixel paint layer and a feature row selected, then the inline rename open
+//   props-jumps  the canvas / panels while selecting rows and opening the rename
+//   props-rename the stored board after a rename through the build's own path (the Name box, or the click on the selected
+//                row's name): the same name must store the same bytes
+const ORDER_OF = (type) => `JSON.stringify((() => { const card = document.querySelector('#editorLayerStackList > [data-stack-type="${type}"]');
+  return { features: [...document.querySelectorAll('#editorLayerStackList > [data-stack-key]')].map((c) => c.dataset.stackKey),
+    subs: card ? [...card.querySelectorAll('.ed-stack-sub-pick')].map((b) => b.dataset.edSub) : [] }; })())`;
+async function realDrag(fromSel, toSel) {
+  const pts = await evj(`JSON.stringify((() => { const a = document.querySelector(${JSON.stringify(fromSel)}), b = document.querySelector(${JSON.stringify(toSel)});
+    if (!a || !b) return null; const r = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, ty: q.bottom + 4 }; })())`);
+  if (!pts) return 'MISSING';
+  const steps = 12;
+  if (SZ.touch) {
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pts.x, y: pts.y }] });
+    await sleep(700); // past the long-press hold (ROW_DRAG holdMs)
+    for (let k = 1; k <= steps; k++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: pts.x, y: pts.y + (pts.ty - pts.y) * k / steps }] }); await sleep(30); }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pts.x, y: pts.y });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pts.x, y: pts.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let k = 1; k <= steps; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pts.x, y: pts.y + (pts.ty - pts.y) * k / steps, button: 'left', buttons: 1 }); await sleep(30); }
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pts.x, y: pts.ty, button: 'left', buttons: 0, clickCount: 1 });
+  }
+  await sleep(1500);
+  return 'ok';
+}
+async function jobPropsDrag() {
+  const entries = await fullBoard();
+  const out = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    const rows = [];
+    for (const [kind, type] of [['vectorLayer', 'draw'], ['pixelLayer', 'height']]) {
+      await pick(kind, 1200); await unfold(); await showSubs(type);
+      const before = await evj(ORDER_OF(type));
+      const card = `#editorLayerStackList > [data-stack-type="${type}"]`;
+      const t = await realDrag(`${card} .ed-stack-sub:nth-child(1) .ed-stack-sub-name`, `${card} .ed-stack-sub:nth-child(2)`);
+      await unfold(); await showSubs(type);
+      const after = await evj(ORDER_OF(type));
+      rows.push({ kind, act: t, before: before.subs, after: after.subs, moved: before.subs.join('|') !== after.subs.join('|') });
+    }
+    // a feature row (the Vector's head) dragged below the next feature
+    await pick('vector', 1200); await unfold();
+    const f0 = await evj(ORDER_OF('draw'));
+    const vi = f0.features.indexOf(await ev(`document.querySelector('#editorLayerStackList > [data-stack-type="draw"]')?.dataset.stackKey || ''`));
+    const next = f0.features[vi + 1];
+    const t = next ? await realDrag(`#editorLayerStackList > [data-stack-key="${f0.features[vi]}"] > .layer-card-head .layer-card-title`, `#editorLayerStackList > [data-stack-key="${next}"] > .layer-card-head`) : 'no next';
+    await unfold();
+    const f1 = await evj(ORDER_OF('draw'));
+    rows.push({ kind: 'feature', act: t, before: f0.features, after: f1.features, moved: f0.features.join('|') !== f1.features.join('|') });
+    out[sk] = rows;
+    console.log('props-drag', sk, JSON.stringify(rows));
+  }
+  writeFileSync(path.join(OUT, `props-drag-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
+}
+
+/** The selected row's name element (the branch renames by a click on it). */
+const SEL_NAME = '#editorLayerStackList .ed-stack-sub.is-selected .ed-stack-sub-name, #editorLayerStackList .is-selected:not(.sub-selected) > .layer-card-head .layer-card-title';
+/** Open the rename the build offers: the baseline's Name box focused, else a real click on the selected row's name. */
+async function openRename() {
+  if (await ev(`!!document.getElementById('edPropsName')`)) return realTap('#edPropsName', 500);
+  await unfold();
+  return realTap(SEL_NAME, 600);
+}
+/** Type `text` into the focused rename (every character replaced) and press Enter -- real CDP keys. */
+async function typeRename(text) {
+  await ev(`(() => { const a = document.activeElement; if (a && a.select) a.select(); return a ? a.id || a.className : 'none'; })()`);
+  await send('Input.insertText', { text });
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await sleep(1200);
+}
+const MENU_LABELS = `(() => { const m = document.querySelector('.context-menu-popover'); return m ? [...m.querySelectorAll('.context-menu-row-label')].map((x) => x.textContent).join(' | ') : 'no menu'; })()`;
+/** Right-click (mouse) or hold (touch, no move) on a row: the row menu. `move` px: the finger moves that far during the hold. */
+async function rowMenu(sel, { move = 0, holdMs = 800 } = {}) {
+  const at = await evj(`JSON.stringify((() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left + Math.min(60, r.width / 2), y: r.top + r.height / 2 }; })())`);
+  if (!at) return 'MISSING';
+  if (SZ.touch) {
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
+    if (move) for (let k = 1; k <= 6; k++) { await sleep(30); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + move * k / 6 }] }); }
+    await sleep(holdMs);
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'right', buttons: 2, clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'right', buttons: 0, clickCount: 1 });
+  }
+  await sleep(900);
+  return ev(MENU_LABELS);
+}
+const closeMenu = () => ev(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), document.querySelector('.context-menu-popover')?.remove(), 1)`);
+const escapeKey = async () => {
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(600);
+};
+async function jobPropsShots() {
+  const entries = await fullBoard();
+  const shots = [], notes = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    const dir = `${LABEL}/${sk}-${S.w}x${S.h}`;
+    for (const [kind, name] of [['vectorLayer', 'vector-layer'], ['pixelLayer', 'pixel-layer'], ['vector', 'feature']]) {
+      await pick(kind, 1500);
+      if (sk === 'phone') {
+        await refold(); shots.push(await shot(`${dir}/${name}-folded.png`));
+        await unfold(900); shots.push(await shot(`${dir}/${name}-open.png`));
+      } else shots.push(await shot(`${dir}/${name}.png`));
+      notes[`${sk}:${kind}:props`] = await ev(`[...document.querySelectorAll('#editorLayerProps button')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()).join(' | ')`);
+    }
+    await pick('vectorLayer', 1500);
+    notes[`${sk}:rename`] = await openRename();
+    shots.push(await shot(`${dir}/rename-open.png`));
+    notes[`${sk}:renameFocus`] = await ev(`(() => { const a = document.activeElement; return a ? (a.id || a.className) + ' = ' + a.value : 'none'; })()`);
+    await escapeKey();
+    // the row menu (right-click / hold) on the selected Vector layer row (the branch; the baseline has none)
+    await unfold();
+    notes[`${sk}:menu`] = await rowMenu('#editorLayerStackList .ed-stack-sub.is-selected');
+    shots.push(await shot(`${dir}/menu-open.png`));
+    await closeMenu(); await sleep(400);
+    console.log('props-shots', sk, JSON.stringify(Object.fromEntries(Object.entries(notes).filter(([k]) => k.startsWith(sk)))));
+  }
+  writeFileSync(path.join(OUT, `props-shots-${LABEL}.json`), JSON.stringify({ shots, notes, pageErrors }, null, 1));
+}
+/** The gestures with real input: a hold / right-click opens the menu, a moved hold does not, a drag still reorders, a quick
+ *  tap selects, the second tap on the selected name renames. */
+async function jobPropsGestures() {
+  const entries = await fullBoard();
+  const out = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    const r = {};
+    await pick('vectorLayer', 1500); await unfold();
+    r.hold = await rowMenu('#editorLayerStackList .ed-stack-sub.is-selected'); await closeMenu(); await sleep(300);
+    if (S.touch) { await unfold(); r.movedHold = await rowMenu('#editorLayerStackList .ed-stack-sub.is-selected', { move: 30 }); await closeMenu(); await sleep(300); }
+    await unfold();
+    const f0 = await evj(ORDER_OF('draw'));
+    const lat = await ev(`document.querySelector('#editorLayerStackList > [data-stack-type="lattice"]')?.dataset.stackKey || ''`);
+    const drawKey = await ev(`document.querySelector('#editorLayerStackList > [data-stack-type="draw"]')?.dataset.stackKey || ''`);
+    const vi = f0.features.indexOf(drawKey), next = f0.features[vi + 1];
+    r.drag = next ? await realDrag(`#editorLayerStackList > [data-stack-key="${drawKey}"] > .layer-card-head .layer-card-title`, `#editorLayerStackList > [data-stack-key="${next}"] > .layer-card-head`) : 'no next';
+    r.menuAfterDrag = await ev(MENU_LABELS); await closeMenu();
+    await unfold();
+    const f1 = await evj(ORDER_OF('draw'));
+    r.dragMoved = f0.features.join('|') !== f1.features.join('|');
+    await unfold();
+    r.tap = await realTap(`#editorLayerStackList > [data-stack-key="${lat}"] > .layer-card-head .layer-card-title`, 1200);
+    r.tapSelected = await ev(`import('/b-spline-gen/html/main/layer-stack.js').then((m) => JSON.stringify(m.editorSelection()))`);
+    await unfold(); await showSubs('draw');
+    const vr = ROW_OF.vectorLayer(await evj(ROWS));
+    await realTap('#' + vr.id, 1200);
+    await unfold();
+    await realTap(SEL_NAME, 800);
+    r.secondTapRename = await ev(`(() => { const a = document.activeElement; return a && a.classList.contains('ed-stack-rename') ? 'rename open: ' + a.value : 'no rename (' + (a && (a.id || a.className)) + ')'; })()`);
+    await escapeKey();
+    out[sk] = r;
+    console.log('props-gestures', sk, JSON.stringify(r));
+  }
+  writeFileSync(path.join(OUT, `props-gestures-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
+}
+async function jobPropsJumps() {
+  const entries = await fullBoard();
+  const out = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    const rows = [];
+    await pick('vector', 1500);
+    for (const [kind, label] of [['vectorLayer', 'select a Vector layer row'], ['pixelLayer', 'select a Pixel paint layer row'], ['vector', 'select a feature row (Vector)'], ['vectorLayer', 'select a Vector layer row again']]) {
+      await unfold(); if (kind === 'vectorLayer') await showSubs('draw'); if (kind === 'pixelLayer') await showSubs('height');
+      const r = ROW_OF[kind](await evj(ROWS));
+      rows.push(await measure(label, async () => (r ? realTap('#' + r.id, 0) : 'no row'), 1600));
+    }
+    await unfold();
+    rows.push(await measure('open the rename', () => openRename(), 1200));
+    await escapeKey();
+    out[sk] = rows;
+    console.log('props-jumps', sk, JSON.stringify(rows.map((r) => [r.label, ...['#editorSVGContainer', '#editorLayerProps', '#editorDrawerBody', 'FIRSTHEAD'].map((k) => (r[k] ? `${r[k].dy}/${r[k].swing}` : null))])));
+  }
+  writeFileSync(path.join(OUT, `props-jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
+}
+/** The stored board after the same renames through the build's own path (feature, Vector layer, Pixel paint layer). */
+async function jobPropsRename() {
+  const res = {};
+  for (const [fixture, kinds] of [['vector2', ['vector', 'vectorLayer']], ['pixel2', ['pixel', 'pixelLayer']]]) {
+    const entries = JSON.parse(readFileSync(path.join(OUT, 'fixtures', `${fixture}.json`), 'utf8'));
+    await load(SIZES.desktop, entries); await settled();
+    const st0 = await evj(STORED);
+    await openEditor();
+    const acts = [];
+    for (const [i, kind] of kinds.entries()) {
+      acts.push(await pick(kind, 1500));
+      acts.push(await openRename());
+      await typeRename(`Renamed ${i + 1}`);
+    }
+    const tree = await evj(`JSON.stringify([...document.querySelectorAll('#editorLayerStackList [data-ed-select]')].map((b) => (b.textContent || '').trim().slice(0, 24)))`);
+    await click('#editorApply', 2500);
+    const h1 = await settled(), st1 = await evj(STORED);
+    const changedKeys = Object.keys({ ...st0.perKey, ...st1.perKey }).filter((k) => st0.perKey[k] !== st1.perKey[k]);
+    res[fixture] = { before: st0.hash, after: st1.hash, perKey: st1.perKey, changedKeys, heights: h1, tree, acts };
+    console.log('props-rename', fixture, JSON.stringify({ before: st0.hash, after: st1.hash, changedKeys, tree, acts }));
+  }
+  writeFileSync(path.join(OUT, `props-rename-${LABEL}.json`), JSON.stringify({ res, pageErrors }, null, 1));
+}
+// the list styles (owner 2026-12-23: main/layer-stack.js LAYER_LIST_STYLES on #editorLayerStack); a Vector layer selected, the
+// list open; the contrast of the row text / icons on their own (composited) background, from the computed colours, and a pixel
+// sample of the screenshot under the selected row's name
+const CONTRAST = `JSON.stringify((() => {
+  const rgb = (c) => { const m = String(c).match(/[\\d.]+/g) || []; return { r: +m[0], g: +m[1], b: +m[2], a: m[3] == null ? 1 : +m[3] }; };
+  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const bgOf = (e) => { const stack = []; for (let n = e; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.a > 0) { stack.push(c); if (c.a >= 1) break; } } let out = { r: 255, g: 255, b: 255 }; for (const c of stack.reverse()) out = { r: c.r * c.a + out.r * (1 - c.a), g: c.g * c.a + out.g * (1 - c.a), b: c.b * c.a + out.b * (1 - c.a) }; return out; };
+  const ratio = (e) => { if (!e) return null; const fg = rgb(getComputedStyle(e).color); let op = 1; for (let n = e; n; n = n.parentElement) op *= +getComputedStyle(n).opacity; const bg = bgOf(e);
+    const k = op * fg.a, f = { r: fg.r * k + bg.r * (1 - k), g: fg.g * k + bg.g * (1 - k), b: fg.b * k + bg.b * (1 - k) };
+    const L1 = lum(f), L2 = lum(bg); return Math.round(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)) * 100) / 100; };
+  const q = (s) => document.querySelector(s);
+  return { featureName: ratio(q('#editorLayerStackList .layer-card:not(.is-selected):not(.ed-stack-line) > .layer-card-head .layer-card-title')),
+    layerName: ratio(q('#editorLayerStackList .ed-stack-sub:not(.is-selected) .ed-stack-sub-name')),
+    selectedName: ratio(q('#editorLayerStackList .ed-stack-sub.is-selected .ed-stack-sub-name')),
+    eye: ratio(q('#editorLayerStackList .layer-card:not(.is-selected) .ed-stack-eye:not(.is-hidden)')),
+    selectedEye: ratio(q('#editorLayerStackList .ed-stack-sub.is-selected .ed-stack-eye')),
+    lockOff: ((e) => (e ? getComputedStyle(e).visibility : null))(q('#editorLayerStackList .ed-stack-tog[data-row-entry="lock"].is-off')), // listmock2: no icon unless locked / hovered
+    lockOn: ratio(q('#editorLayerStackList .ed-stack-tog[data-row-entry="lock"]:not(.is-off)')),
+    title: ratio(q('#editorLayerStackTitle')),
+    rowH: Math.round(q('#editorLayerStackList .layer-card:not(.ed-stack-line) > .layer-card-head')?.getBoundingClientRect().height || 0),
+    subH: Math.round(q('#editorLayerStackList .ed-stack-sub')?.getBoundingClientRect().height || 0) };
+})())`;
+async function jobPropsVariants() {
+  const entries = await fullBoard();
+  const shots = [], contrast = {};
+  const LS = `import('/b-spline-gen/html/core/layer-list-style.js')`;
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    const styles = await evj(`${LS}.then((m) => JSON.stringify(m.LAYER_LIST_STYLES.map((s) => s.id)))`);
+    await pick('vectorLayer', 1500); await unfold(900);
+    for (const v of styles) {
+      await ev(`${LS}.then((m) => (m.setLayerListStyle('${v}'), 1))`); await sleep(600);
+      await unfold();
+      shots.push(await shot(`variants/variant-${v}-${sk}.png`));
+      contrast[`${v}:${sk}`] = await evj(CONTRAST);
+      console.log('variant', v, sk, JSON.stringify(contrast[`${v}:${sk}`]));
+    }
+    // a lock ON (the Vector feature locked through its own row toggle), sampled, then unlocked again
+    await ev(`(() => { const b = document.querySelector('#editorLayerStackList > [data-stack-type="draw"] > .layer-card-head .ed-stack-tog[data-row-entry="lock"]'); b && b.click(); return 1; })()`); await sleep(800);
+    await unfold();
+    contrast[`${sk}:locked`] = await evj(CONTRAST);
+    shots.push(await shot(`variants/locked-${sk}.png`));
+    await ev(`(() => { const b = document.querySelector('#editorLayerStackList .ed-stack-tog[data-row-entry="lock"]:not(.is-off)'); b && b.click(); return 1; })()`); await sleep(500);
+    console.log('locked', sk, JSON.stringify(contrast[`${sk}:locked`]));
+    await ev(`${LS}.then((m) => (m.setLayerListStyle(null), 1))`);
+  }
+  // the list's own menu (owner: "I'd pick in the layer list by right clicking"): a right-click / a hold on its title
+  const listMenu = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    await pick('vectorLayer', 1500); await unfold(900);
+    listMenu[sk] = await rowMenu('#editorLayerStackTitle');
+    listMenu[`${sk}:checked`] = await ev(`[...document.querySelectorAll('.context-menu-popover .context-menu-row')].map((r) => r.getAttribute('aria-checked')).join(',')`);
+    listMenu[`${sk}:folded`] = await folded(); // a hold on the title opened the menu, never folded the list
+    shots.push(await shot(`variants/list-menu-${sk}.png`));
+    await closeMenu(); await sleep(300);
+    console.log('list menu', sk, JSON.stringify(listMenu));
+  }
+  writeFileSync(path.join(OUT, `props-variants-${LABEL}.json`), JSON.stringify({ shots, contrast, listMenu, pageErrors }, null, 1));
+}
+
+
+// the list refinements (owner 2026-12-23, listmock2 "Proposed"): the lock only when locked (dark) or under the mouse (faint),
+// two levels (feature 36 px / 600, layer 32 px / 14 px, a 24 px rounded-square chip), the parent of the selected layer tinted,
+// the Lattice kind chips drawn in the kinds' colours. One lattice layer (Rails) locked, a Vector layer selected, and on the
+// desktop the mouse resting on the Ties row; computed styles read on the real rows
+const REFINE = `JSON.stringify((() => {
+  const q = (s) => document.querySelector(s), cs = (e) => (e ? getComputedStyle(e) : null), R = (v) => Math.round(v * 10) / 10;
+  const box = (e) => (e ? e.getBoundingClientRect() : null);
+  const lockOf = (row) => row && row.querySelector('.ed-stack-tog[data-row-entry="lock"]');
+  const L = (row) => { const b = lockOf(row), c = cs(b); return b ? { vis: c.visibility, op: c.opacity, color: c.color, w: R(box(b).width) } : null; };
+  const subs = [...document.querySelectorAll('#editorLayerStackList .ed-stack-sub')];
+  const byName = (n) => subs.find((r) => (r.querySelector('.ed-stack-sub-name')?.textContent || '').trim() === n);
+  const locked = subs.find((r) => lockOf(r) && !lockOf(r).classList.contains('is-off'));
+  const hovered = subs.find((r) => r.matches(':hover'));
+  const plain = [...document.querySelectorAll('#editorLayerStackList .layer-card:not(.is-selected):not(.ed-stack-line) > .layer-card-head')].find((h) => lockOf(h) && !h.matches(':hover'));
+  const selSub = q('#editorLayerStackList .ed-stack-sub.is-selected'), parent = q('#editorLayerStackList .layer-card.sub-selected > .layer-card-head');
+  const feat = q('#editorLayerStackList .layer-card:not(.ed-stack-line) > .layer-card-head'), sub = subs[0];
+  const chip = sub && sub.querySelector('.ed-stack-sub-icon'), fchip = feat && feat.querySelector('.layer-card-icon');
+  const eyeX = (row) => { const e = row && row.querySelector('.ed-stack-eye'); return e ? R(box(e).left) : null; };
+  const pics = [...document.querySelectorAll('#editorLayerStackList .ed-stack-chip-pic')].map((c) => {
+    const g = c.querySelector('svg [style]'); const st = cs(g); return { kind: c.dataset.chipKind, fill: st.fill, stroke: st.stroke }; });
+  return { lockedRow: locked ? locked.querySelector('.ed-stack-sub-name').textContent.trim() : null, lockOn: L(locked),
+    hoveredRow: hovered ? hovered.querySelector('.ed-stack-sub-name').textContent.trim() : null, lockHover: L(hovered),
+    plainRow: plain ? plain.querySelector('.layer-card-title').textContent.trim() : null, lockPlain: L(plain),
+    eyesX: [...new Set([locked, hovered, plain, selSub].filter(Boolean).map(eyeX))],
+    featH: R(box(feat).height), featWeight: cs(feat.querySelector('.layer-card-title')).fontWeight, featChip: fchip ? [R(box(fchip).width), cs(fchip).borderRadius] : null,
+    subH: R(box(sub).height), subFont: cs(sub.querySelector('.ed-stack-sub-name')).fontSize, subWeight: cs(sub.querySelector('.ed-stack-sub-name')).fontWeight,
+    subChip: chip ? [R(box(chip).width), R(box(chip).height), cs(chip).borderRadius, cs(chip).backgroundColor] : null,
+    parentBg: parent ? cs(parent).backgroundColor : null, parentRow: parent ? parent.querySelector('.layer-card-title').textContent.trim() : null,
+    selectedBg: selSub ? cs(selSub).backgroundColor : null, plainBg: plain ? cs(plain).backgroundColor : null, pics };
+})())`;
+async function jobPropsRefine() {
+  const entries = await fullBoard();
+  const out = {}, shots = [];
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    await pick('vectorLayer', 1500); await unfold(900);
+    await showSubs('lattice');
+    // Rails locked through its own lock (an unlocked lock has no icon on screen: the app's toggle, clicked in place)
+    out[`${sk}:lock`] = await ev(`(() => { const r = [...document.querySelectorAll('#editorLayerStackList .ed-stack-sub')].find((x) => (x.querySelector('.ed-stack-sub-name')?.textContent || '').trim() === 'Rails');
+      const b = r && r.querySelector('.ed-stack-tog[data-row-entry="lock"]'); if (!b) return 'no Rails lock'; b.click(); return 'ok'; })()`);
+    await sleep(800);
+    await ev(`document.querySelector('#editorLayerStackList .ed-stack-sub.is-selected')?.scrollIntoView({ block: 'nearest' }), 1`); await sleep(200);
+    if (!S.touch) { // the mouse resting on the Ties row (a row with a lock; a Vector's inner layers have none)
+      const at = await evj(`JSON.stringify((() => { const r = [...document.querySelectorAll('#editorLayerStackList .ed-stack-sub')].find((x) => (x.querySelector('.ed-stack-sub-name')?.textContent || '').trim() === 'Ties'); if (!r) return null;
+        r.scrollIntoView({ block: 'nearest' }); const b = r.getBoundingClientRect(); return { x: b.left + b.width * 0.4, y: b.top + b.height / 2 }; })())`);
+      if (at) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y }); await sleep(400); }
+    }
+    out[sk] = await evj(REFINE);
+    shots.push(await shot(`refine/${sk}.png`));
+    console.log('props-refine', sk, out[`${sk}:lock`], JSON.stringify(out[sk]));
+  }
+  writeFileSync(path.join(OUT, `props-refine-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
+}
+
+// the conscious collapse + the list's separator (owner 2026-12-23): the title line folds / opens the list; a pick never folds
+// it; the separator (a REAL drag) sets the list's height, all the way up folds it; the canvas never moves
+const LIST_STATE = `JSON.stringify((() => { const p = document.getElementById('editorLayerStack'), l = document.getElementById('editorLayerStackList'), h = document.getElementById('editorLayerStackSplit');
+  const R = (v) => Math.round(v * 10) / 10, c = document.getElementById('editorSVGContainer')?.getBoundingClientRect();
+  return { folded: p.classList.contains('is-folded'), listH: l.getClientRects().length ? R(l.getBoundingClientRect().height) : 0, path: document.getElementById('editorLayerStackPathText')?.dataset.path || '',
+    pathShown: !!document.getElementById('editorLayerStackPathText')?.getClientRects().length, props: !!document.getElementById('editorLayerProps')?.getClientRects().length,
+    split: h && h.getClientRects().length ? R(h.getBoundingClientRect().height) : 0, chevron: R(document.getElementById('editorLayerStackPathToggle')?.getBoundingClientRect().height || 0),
+    stored: localStorage.getItem('bspline.editor.layerListHeightPx'), canvas: c ? [R(c.top), R(c.height)] : null }; })())`;
+async function dragSplit(dy, { steps = 14 } = {}) {
+  const at = await evj(`JSON.stringify((() => { const e = document.getElementById('editorLayerStackSplit'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())`);
+  if (!at) return 'MISSING';
+  if (SZ.touch) {
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
+    for (let k = 1; k <= steps; k++) { await sleep(25); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + dy * k / steps }] }); }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let k = 1; k <= steps; k++) { await sleep(25); await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y + dy * k / steps, button: 'left', buttons: 1 }); }
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y + dy, button: 'left', buttons: 0, clickCount: 1 });
+  }
+  return 'ok';
+}
+async function jobPropsFold() {
+  const entries = await fullBoard();
+  const out = {}, shots = [];
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor(); // a fresh device: no stored height; a phone starts folded (the peek keeps Generate), a desktop open
+    const r = { steps: [] };
+    const st = async (label) => { const v = await evj(LIST_STATE); r.steps.push([label, v]); return v; };
+    await st('editor opened');
+    shots.push(await shot(`fold/${sk}-start.png`));
+    await pick('vectorLayer', 1500);
+    await st('a Vector layer picked');
+    shots.push(await shot(`fold/${sk}-open.png`));
+    // a pick with the list open: it stays open, nothing moves
+    r.pickJump = await measure('pick a Pixel layer with the list open', async () => { await showSubs('height'); const x = ROW_OF.pixelLayer(await evj(ROWS)); return x ? realTap('#' + x.id, 0) : 'no row'; }, 1600);
+    await st('a Pixel layer picked');
+    await pick('vectorLayer', 1500);
+    r.chevron = await realTap('#editorLayerStackPathToggle', 900);
+    await st('chevron tapped');
+    shots.push(await shot(`fold/${sk}-folded.png`));
+    r.title = await realTap('#editorLayerStackTitle', 900);
+    await st('word Layers tapped');
+    // the separator: shorter, taller (the canvas watched through each drag), then all the way up, then down from folded
+    r.dragUp = await measure('separator dragged up 60', () => dragSplit(-60), 900);
+    await st('separator up 60');
+    shots.push(await shot(`fold/${sk}-split-short.png`));
+    r.dragDown = await measure('separator dragged down 140', () => dragSplit(140), 900);
+    await st('separator down 140');
+    shots.push(await shot(`fold/${sk}-split-tall.png`));
+    r.dragTop = await measure('separator dragged all the way up', () => dragSplit(-600), 900);
+    await st('separator to the top');
+    shots.push(await shot(`fold/${sk}-split-top.png`));
+    r.dragOpen = await measure('separator dragged down 120 from folded', () => dragSplit(120), 900);
+    const opened = await st('separator down from folded');
+    // the stored height (an app preference, localStorage): the page reloaded with it, the editor reopened
+    await load(S, { ...entries, 'bspline.editor.layerListHeightPx': String(opened.stored) }); await settled(); await openEditor(); await unfold();
+    const back = await st('reloaded');
+    r.restored = back.listH === opened.listH;
+    out[sk] = r;
+    console.log('props-fold', sk, JSON.stringify(r.steps.map(([l, v]) => [l, v.folded, v.listH, v.path, v.stored, v.canvas && v.canvas.join('/')])),
+      JSON.stringify(['pickJump', 'dragUp', 'dragDown', 'dragTop', 'dragOpen'].map((k) => [k, r[k]['#editorSVGContainer']])), 'restored', r.restored);
+  }
+  writeFileSync(path.join(OUT, `props-fold-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
+}
+
+// the title line's + as the Add feature MENU (owner 2026-12-23): a mouse hovers it open (no click), a finger taps it open
+const ADD_MENU = `JSON.stringify((() => { const g = document.getElementById('editorLayerStackAddGrid'); const open = !!g && g.style.display !== 'none';
+  return { open, items: open ? [...g.querySelectorAll('.layer-add-option')].map((b) => b.textContent.trim()) : [], rowH: open ? Math.round(g.querySelector('.layer-add-option').getBoundingClientRect().height) : 0,
+    add: (() => { const b = document.getElementById('edProps_addLayer'); return b ? { title: b.title, disabled: b.disabled } : null; })() }; })())`;
+async function jobPropsAddMenu() {
+  const entries = await fullBoard();
+  const out = {}, shots = [];
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await openEditor();
+    await pick('vectorLayer', 1500);
+    const at = await evj(`JSON.stringify((() => { const r = document.getElementById('editorLayerStackAddBtn').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())`);
+    if (SZ.touch) {
+      out[`${sk}:before`] = await evj(ADD_MENU);
+      await realTap('#editorLayerStackAddBtn', 700);
+    } else {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x - 120, y: at.y + 40 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+      await sleep(60); out[`${sk}:at60ms`] = await evj(ADD_MENU);
+      await sleep(400);
+    }
+    out[sk] = await evj(ADD_MENU);
+    shots.push(await shot(`addmenu/${sk}-open.png`));
+    if (!SZ.touch) { // the pointer leaves both: it closes
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x - 400, y: at.y + 300 });
+      await sleep(600); out[`${sk}:left`] = await evj(ADD_MENU);
+    } else { await realTap('#editorLayerStackTitle', 500); await realTap('#editorLayerStackTitle', 500); }
+    // the bar's Add layer on a feature without layers (the Lattice): greyed
+    await pick('lattice', 1200);
+    out[`${sk}:lattice`] = (await evj(ADD_MENU)).add;
+    shots.push(await shot(`addmenu/${sk}-lattice-bar.png`));
+    console.log('props-addmenu', sk, JSON.stringify(Object.fromEntries(Object.entries(out).filter(([k]) => k.startsWith(sk)))));
+  }
+  writeFileSync(path.join(OUT, `props-addmenu-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
+}
+
 try {
   if (JOB === 'fixtures') await jobFixtures();
+  else if (JOB === 'props-shots') await jobPropsShots();
+  else if (JOB === 'props-gestures') await jobPropsGestures();
+  else if (JOB === 'props-jumps') await jobPropsJumps();
+  else if (JOB === 'props-rename') await jobPropsRename();
+  else if (JOB === 'props-variants') await jobPropsVariants();
+  else if (JOB === 'props-fold') await jobPropsFold();
+  else if (JOB === 'props-refine') await jobPropsRefine();
+  else if (JOB === 'props-addmenu') await jobPropsAddMenu();
+  else if (JOB === 'props-drag') await jobPropsDrag();
   else if (JOB === 'topbar-shots') await jobTopbarShots();
   else if (JOB === 'topbar-jumps') await jobTopbarJumps();
   else if (JOB === 'topbar-inspect') await jobTopbarInspect();
@@ -609,7 +1043,7 @@ try {
   else if (JOB === 'sidebar-pin') await jobSidebarPin();
   else if (JOB === 'sidebar-shots') await jobSidebarShots();
   else if (JOB === 'sidebar-jumps') await jobSidebarJumps();
-  else console.log('job: fixtures | pin | shots | jumps | sidebar-pin | sidebar-shots | sidebar-jumps');
+  else console.log('job: props-drag | props-shots | props-gestures | props-jumps | props-rename | props-variants | fixtures | pin | shots | jumps | sidebar-pin | sidebar-shots | sidebar-jumps');
 } catch (e) {
   console.log('PROBE ERROR', e && e.stack || e);
   process.exitCode = 1;
