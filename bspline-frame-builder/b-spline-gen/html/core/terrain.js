@@ -9,6 +9,7 @@ import { NoiseModes, NoiseMetadata } from './noise/index.js';
 import { SeedTypes } from './seed/index.js';
 import { bandActive, bandWeightGrid, bandLevelIn, BAND_APPLIES_TO, BAND_APPLIES_DEFAULT } from './flatten-band.js';
 import { textureReliefOf } from './texture-relief.js';
+import { withAnatomy } from './noise/anatomy.js';
 
 // The board -> sample mapping generateHeightmap uses (Map Zoom + Map Offset, then the Symmetry fold). Its constants are
 // cached on the params object (a heightmap passes the same one throughout).
@@ -134,9 +135,14 @@ function makeTerrainSampler(params) {
   // skeleton shape with no filter character mixed in. Picked ONCE, and one noiseRefs object (rawU/rawV set per sample)
   // -- seat D 2026-10-08: both were built per sample (~190k per 384-wide editor backdrop, repainted on every Photo-tab
   // drag tick); the output is unchanged (tests/heightmap-golden.test.js).
+  // ANATOMY (Fred 2026-12-24, core/noise/anatomy.js): a body type shaped into the filter's map; P.anatomy 'none' / absent
+  // hands back the filter's own fn, so the heights are exactly as before
   const modeFunc = params.isolateSkeleton
       ? () => 0.5
-      : (NoiseModes[noiseType] || NoiseModes['simplex']);
+      : withAnatomy(NoiseModes[noiseType] || NoiseModes['simplex'], params, {
+          cMultiplier: (NoiseMetadata[noiseType] || NoiseMetadata['simplex']).cMultiplier,
+          fold: (u, v, out) => foldUV(u, v, params, out),
+        });
   const noiseRefs = { noiseFine, noiseWarp, noiseCoarse, rawU: 0, rawV: 0 };
   // TERRAIN-FLAT (Fred 2026-11-22, TERRAIN-FLAT-DESIGN.md): TERRAIN SHAPE's 'Flat (no hills)' (P.shapeFlat) drops the coarse
   // layer -- the board is a flat base at P.surfaceHeightIn (inches) with the TEXTURE on top, at the amplitude it has in

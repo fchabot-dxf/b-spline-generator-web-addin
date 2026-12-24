@@ -1,0 +1,510 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Relief: Carved",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#ejkk2n",
+    "z0": "25521#198m1lf",
+    "z1": "25521#1q2nqto"
+   },
+   "elapsedMs": 23097
+  },
+  {
+   "name": "Relief: Raised",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#ejkk2n",
+    "z0": "25521#1q2nqto",
+    "z1": "25521#198m1lf"
+   },
+   "elapsedMs": 4047
+  },
+  {
+   "name": "Brick top: Organic",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#ejkk2n",
+    "z0": "25521#198m1lf",
+    "z1": "25521#1iy2wp6"
+   },
+   "elapsedMs": 4056
+  },
+  {
+   "name": "Brick top: Flat",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#ejkk2n",
+    "z0": "25521#1iy2wp6",
+    "z1": "25521#198m1lf"
+   },
+   "elapsedMs": 4046
+  },
+  {
+   "name": "Surface: Weathered",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#ejkk2n",
+    "z0": "25521#198m1lf",
+    "z1": "25521#y2vhaa"
+   },
+   "elapsedMs": 4056
+  },
+  {
+   "name": "Wear 0.9 (Weathered)",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#ejkk2n",
+    "z0": "25521#y2vhaa",
+    "z1": "25521#17harrh"
+   },
+   "elapsedMs": 3660
+  },
+  {
+   "name": "Surface: Clean",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#ejkk2n",
+    "z0": "25521#17harrh",
+    "z1": "25521#198m1lf"
+   },
+   "elapsedMs": 4076
+  },
+  {
+   "name": "Max Height 0.2",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#ejkk2n",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#198m1lf",
+    "z1": "25521#pnyl22"
+   },
+   "elapsedMs": 3664
+  },
+  {
+   "name": "Hide filter texture",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#pnyl22",
+    "z1": "25521#1vpu7l5"
+   },
+   "elapsedMs": 4087
+  },
+  {
+   "name": "Card: Strength 40 %",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#1vpu7l5",
+    "z1": "25521#t29n1x"
+   },
+   "elapsedMs": 3656
+  },
+  {
+   "name": "Card: Strength 100 %",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#t29n1x",
+    "z1": "25521#1vpu7l5"
+   },
+   "elapsedMs": 3649
+  },
+  {
+   "name": "Card: Z offset 0.1 in",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#1vpu7l5",
+    "z1": "25521#o1z4e1"
+   },
+   "elapsedMs": 3644
+  },
+  {
+   "name": "Card: Z offset 0",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#o1z4e1",
+    "z1": "25521#1vpu7l5"
+   },
+   "elapsedMs": 3673
+  },
+  {
+   "name": "Card: Soften edges 0.1 in",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#1vpu7l5",
+    "z1": "25521#1y8ek4t"
+   },
+   "elapsedMs": 3664
+  },
+  {
+   "name": "Card: Soften edges 0",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#1y8ek4t",
+    "z1": "25521#1vpu7l5"
+   },
+   "elapsedMs": 3651
+  },
+  {
+   "name": "Card: Ground under it 100 %",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#1vpu7l5",
+    "z1": "25521#j7lq91"
+   },
+   "elapsedMs": 3652
+  },
+  {
+   "name": "Card: Relief Carved",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#j7lq91",
+    "z1": "25521#qo7zuq"
+   },
+   "elapsedMs": 4044
+  },
+  {
+   "name": "Card: Relief Raised",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "149#1pfi5rz",
+    "c1": "149#1pfi5rz",
+    "z0": "25521#qo7zuq",
+    "z1": "25521#j7lq91"
+   },
+   "elapsedMs": 4072
+  }
+ ],
+ "pageErrors": []
+}

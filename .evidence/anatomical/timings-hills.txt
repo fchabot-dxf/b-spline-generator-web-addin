@@ -1,0 +1,10 @@
+chest                  median 227 ms  min 198 ms  max 290 ms
+anat-lean hills 0      median 95 ms  min 84 ms  max 171 ms
+anat-lean hills 0.5    median 123 ms  min 109 ms  max 141 ms
+anat-lean hills 1      median 116 ms  min 100 ms  max 152 ms
+anat-muscle hills 0    median 117 ms  min 95 ms  max 155 ms
+anat-muscle hills 0.5  median 143 ms  min 105 ms  max 164 ms
+anat-muscle hills 1    median 124 ms  min 106 ms  max 157 ms
+anat-back hills 0      median 157 ms  min 144 ms  max 173 ms
+anat-back hills 0.5    median 177 ms  min 151 ms  max 216 ms
+anat-back hills 1      median 169 ms  min 154 ms  max 197 ms

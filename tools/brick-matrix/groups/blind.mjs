@@ -160,6 +160,23 @@ async function doAct(a) {
 const PROFILE = process.env.BLIND_PROFILE ? new RegExp(process.env.BLIND_PROFILE, 'i') : null;
 // the tasks a profiled row blames on their own (BLIND_PROFILE_TASK_MS, default 100): 40 names a pointerdown's 60 ms one
 const PROFILE_TASK_MS = Number(process.env.BLIND_PROFILE_TASK_MS || 100);
+// BLIND_HASH=<regex> (opt-in, gate-flakes 2026-12-24): each matching row's action runs on a fixed Math.random (reseeded just
+// before it: Generate's new seed is a draw, so a timing-dependent number of earlier draws gave each run its own bricks), and
+// after it settles the row prints a hash of what it laid -- every [data-brick-gen] element's tag + attributes, the ids drawn
+// at run time left out -- and of the brick settings the session saved, so a fix that moves work behind a card proves the lay is
+// byte-identical: run before and after, the HASH lines must match.
+const HASH = process.env.BLIND_HASH ? new RegExp(process.env.BLIND_HASH, 'i') : null;
+const RESEED = `(() => { let a = 0x5eed1; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; return 1; })()`;
+const BOARD_HASH = `JSON.stringify((() => {
+  const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
+  const node = window.svgEditor && window.svgEditor._sketchLayer && window.svgEditor._sketchLayer.node;
+  const drawn = ['id', 'data-layer', 'data-brick-owner']; // ids drawn at run time (the element, its layer, its record)
+  const own = (n) => n.tagName + ' ' + [...n.attributes].filter((a) => !drawn.includes(a.name)).map((a) => a.name + '=' + a.value).sort().join(' ');
+  const laid = node ? [...node.querySelectorAll('[data-brick-gen]')].map((n) => [own(n), ...[...n.querySelectorAll('*')].map(own)].join(' / ')) : [];
+  let bs = null; try { bs = JSON.parse(localStorage.getItem('splineGenLastSession') || 'null').P.brickSettings || null; } catch (e) { bs = null; }
+  const settings = JSON.stringify(bs);
+  return { bricks: laid.length, bricksHash: fnv(laid.join(String.fromCharCode(10))), seed: bs ? bs.seed : null, settingsHash: fnv(settings) };
+})())`;
 
 async function runBlindBudget() {
   const B = BLIND_BUDGET;
@@ -195,6 +212,7 @@ async function runBlindBudget() {
       let markT = null;
       const prof = !!PROFILE && PROFILE.test(row.name);
       if (prof) { await send('Profiler.start'); markT = await js('window.__profMark()'); }
+      if (HASH && HASH.test(row.name)) await js(RESEED); // before t0: not timed
       const t0 = await js('performance.now()');
       const did = await doAct(row.act);
       const m = did ? await jsJSON(`window.__blind(${t0}, ${B.quietMs})`) : null;
@@ -212,6 +230,7 @@ async function runBlindBudget() {
       const load = ok || !m ? '' : ` -- ${loadNote(await calibrate())}`; // detection only: the verdict above is final
       checkRow('blind', name, ok, m ? `blind ${m.blindMs} ms, card at ${m.cardMs ?? 'never'} ms (the action took ${m.actMs} ms), longest task ${m.longestMs} ms, ${m.tasks.length} tasks to ${m.tasks.reduce((e, [s, d]) => Math.max(e, s + d), 0)} ms, first ${JSON.stringify(m.tasks.slice(0, 6))}${load}` : 'the action could not be done');
       if (!ok) await shot(`FAIL_blind_${row.name.replace(/[^A-Za-z0-9]+/g, '_')}`);
+      if (HASH && HASH.test(row.name)) { const h = await jsJSON(BOARD_HASH); console.log(`  HASH ${row.name}: bricks ${h.bricks} ${h.bricksHash}, seed ${h.seed}, saved brick settings ${h.settingsHash}`); }
       for (const id of row.post || []) { await tap('#' + id); await sleep(500); }
     }
   } finally {

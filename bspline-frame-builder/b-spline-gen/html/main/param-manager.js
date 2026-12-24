@@ -10,6 +10,7 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { syncBackFlatUI, BACK_FLAT_KEYS } from './back-flat-ui.js';
 import { syncFlattenBandUI, BAND_UI_KEYS } from './flatten-band-ui.js';
 import { syncShapeFlatUI, SHAPE_FLAT_UI_KEYS } from './terrain-shape-flat.js';
+import { syncAnatomyUI, ANATOMY_UI_KEYS } from './anatomy-ui.js';
 
 const immediateRebuildParams = [
   'widthIn', 'heightIn', 'spacing', 'seed', 'noiseType',
@@ -19,7 +20,7 @@ const immediateRebuildParams = [
   'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn',
   'edgeMarginIn', 'stampDepth', 'stampBlur', 'stampSmoothingRadius',
   'stampEdgeFilletRadius', 'stampFilletPower', 'stampProfile',
-  'isolateSkeleton', 'shapeFlat', 'surfaceHeightIn', 'textureRelief',
+  'isolateSkeleton', 'shapeFlat', 'surfaceHeightIn', 'textureRelief', 'anatomy',
   'bandEnabled', 'bandAppliesTo', 'bandHeightIn', 'bandWidthIn', 'bandInnerFeatherIn', 'bandOuterFeatherIn', // FLATTEN BAND
 ];
 
@@ -122,6 +123,7 @@ export function applyParam(key, value, { rebuild: wantRebuild = true } = {}) {
   if (BACK_FLAT_KEYS.includes(key)) syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label
   if (BAND_UI_KEYS.includes(key)) syncFlattenBandUI(); // the Flatten band's rows, its Applies-to, the Flat height's travel
   if (SHAPE_FLAT_UI_KEYS.includes(key)) syncShapeFlatUI(); // Flat (no hills)'s greyed rows, the surface height's travel, the Relief buttons
+  if (ANATOMY_UI_KEYS.includes(key)) syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
 
   if (key === 'thickenWireframe') {
     scheduleRebuild(() => rebuild(AppState.preview, updateStampMasks, updatePreviewSculptMode), 0);

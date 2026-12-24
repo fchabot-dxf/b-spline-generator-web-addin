@@ -16,6 +16,7 @@
  * This file just orders the boot steps and bridges the Fusion-mode
  * handshake (sync_board / import_ready / reset_ui) into applyParam.
  */
+import { populateAnatomySelect } from './anatomy-ui.js';
 import { initResizer, resizeApp, setupMobileViewportHandling } from '../core/ui-utils.js';
 import { paintFusionMemory } from '../core/fusion-memory-line.js';
 import { initMobilePreviewResizer } from './mobile-resizer.js';
@@ -136,6 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     //    <select>s are populated when the listeners attach).
     const noiseSelect = document.getElementById('noiseType');
     populateNoiseDropdown(noiseSelect);
+    populateAnatomySelect(); // Edit Filter > Anatomy: its options from core/noise/anatomy.js ANATOMY_TYPES
 
     // 4. Edit-Filter slider panel — per-filter knobs from each mode's
     //    `tweaks` schema.

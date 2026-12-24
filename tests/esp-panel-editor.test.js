@@ -58,7 +58,7 @@ const toSection = async (board, key) => {
 
 /** A fake board on a fake WebSocket (the v1 suite's): answers the app's hello like the device, records what it is sent. */
 function fakeBoard() {
-  const board = { sent: [], socket: null };
+  const board = { sent: [], socket: null, waiters: [] };
   class FakeWS {
     constructor(url) { this.url = url; board.socket = this; setTimeout(() => this.onopen?.(), 0); }
     send(data) {
@@ -66,6 +66,7 @@ function fakeBoard() {
       for (const line of data.split('\n').filter(Boolean)) {
         const m = JSON.parse(line);
         board.sent.push(m);
+        board.waiters = board.waiters.filter((w) => !w());
         if (m.t === 'hello') setTimeout(() => this.onmessage?.({ data: JSON.stringify({ t: 'hello', v: 1, role: 'device', device: { name: 'ESP Panel (fake)' }, screen: { w: 240, h: 320 }, icon: { size: 32, format: 'a4' }, max: 65536 }) }), 0);
       }
     }
@@ -75,8 +76,18 @@ function fakeBoard() {
   board.lastLayout = () => board.sent.filter((m) => m.t === 'layout').at(-1);
   board.pages = () => board.sent.filter((m) => m.t === 'page').map((m) => m.id);
   board.event = (ev) => board.socket.onmessage({ data: JSON.stringify({ t: 'event', rev: board.lastLayout().rev, ...ev }) });
+  /** Resolves once what the board has received satisfies `pred`, looked at now and on every message after (gate-flakes
+   *  2026-12-24): a new layout goes only once the client has hashed its new icons (crypto.subtle.digest, one at a time; the
+   *  editor's pages bring dozens) -- under the gate's load past a fixed CHANGE_WAIT (MEASURED: the full suite beside 10
+   *  copies of tests/esp-panel-content.test.js; tests/esp-panel-content.test.js board.until, the same wait). */
+  board.until = (pred) => new Promise((resolve) => {
+    const look = () => { let ok = false; try { ok = !!pred(); } catch { ok = false; } if (ok) resolve(); return ok; };
+    if (!look()) board.waiters.push(look);
+  });
   return board;
 }
+/** Waits for the board's pages to be `ids`. */
+const pagesAre = (board, ids) => board.until(() => JSON.stringify(board.lastLayout().pages.map((p) => p.id)) === JSON.stringify(ids));
 /** A link that drops and stays gone: the retries find nothing, so the hide's grace (ESP_HIDE_GRACE_MS) runs out. */
 const dropForGood = async (board) => {
   vi.useFakeTimers();
@@ -325,13 +336,13 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     await toSection(board, 'panel-band');
     expect(s.menu).toEqual({ level: 'section', branch: 'surface', key: 'panel-band' });
     openEditor();
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [TOOLS, OPTIONS, LAYERS]);
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([TOOLS, OPTIONS, LAYERS]);
     // a sidebar section touched meanwhile (the app focusing it) does not move the remembered place
     $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
     document.querySelector('.cad-sidebar .panel.panel-skeleton input').dispatchEvent(new Event('focusin', { bubbles: true }));
     closeEditor();
-    await tick(CHANGE_WAIT);
+    await pagesAre(board, [MENU]);
     expect(s.view).toBe('menu');
     expect(s.menu).toEqual({ level: 'section', branch: 'surface', key: 'panel-band' });
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);

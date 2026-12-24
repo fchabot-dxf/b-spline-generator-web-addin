@@ -1,0 +1,119 @@
+{
+  "phone-390x844": {
+    "options": [
+      "none:None",
+      "gaunt:Gaunt"
+    ],
+    "none": {
+      "P": {
+        "anatomy": "none",
+        "anatomyAmount": 0.6
+      },
+      "amountRowHidden": true,
+      "select": {
+        "x": 61,
+        "y": 393,
+        "w": 286,
+        "h": 42
+      }
+    },
+    "gaunt": {
+      "P": {
+        "anatomy": "gaunt",
+        "anatomyAmount": 0.6
+      },
+      "amountRowHidden": false,
+      "rebuilt": true,
+      "heightsChanged": true,
+      "undoSteps": 1,
+      "slider": {
+        "x": 56,
+        "y": 492,
+        "w": 188,
+        "h": 4
+      }
+    },
+    "drag": {
+      "P": {
+        "anatomyAmount": 0.1
+      },
+      "field": "0.1",
+      "rebuilt": true,
+      "heightsChanged": true,
+      "undoSteps": 1,
+      "lastStep": "anatomyAmount"
+    },
+    "afterUndo": {
+      "anatomy": "gaunt",
+      "anatomyAmount": 0.6
+    },
+    "reset": {
+      "P": {
+        "anatomy": "none",
+        "anatomyAmount": 0.6
+      },
+      "select": "none",
+      "amountRowHidden": true,
+      "rebuilt": true
+    }
+  },
+  "desktop-1280x800": {
+    "options": [
+      "none:None",
+      "gaunt:Gaunt"
+    ],
+    "none": {
+      "P": {
+        "anatomy": "none",
+        "anatomyAmount": 0.6
+      },
+      "amountRowHidden": true,
+      "select": {
+        "x": 61,
+        "y": 151,
+        "w": 140,
+        "h": 22
+      }
+    },
+    "gaunt": {
+      "P": {
+        "anatomy": "gaunt",
+        "anatomyAmount": 0.6
+      },
+      "amountRowHidden": false,
+      "rebuilt": true,
+      "heightsChanged": true,
+      "undoSteps": 1,
+      "slider": {
+        "x": 56,
+        "y": 220,
+        "w": 63,
+        "h": 4
+      }
+    },
+    "drag": {
+      "P": {
+        "anatomyAmount": 0.05
+      },
+      "field": "0.05",
+      "rebuilt": true,
+      "heightsChanged": true,
+      "undoSteps": 1,
+      "lastStep": "anatomyAmount"
+    },
+    "afterUndo": {
+      "anatomy": "gaunt",
+      "anatomyAmount": 0.6
+    },
+    "reset": {
+      "P": {
+        "anatomy": "none",
+        "anatomyAmount": 0.6
+      },
+      "select": "none",
+      "amountRowHidden": true,
+      "rebuilt": true
+    }
+  },
+  "errors": []
+}
