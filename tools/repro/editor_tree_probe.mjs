@@ -16,6 +16,11 @@
 //             editor's list / + menu / each feature row's panel, shot into <outDir>/<label>/, with what each place shows
 //             (a library icon's name or an emoji), its size and its centre against the text's (PROBE_NET=assets: the Noto
 //             pictures and the icon library load as a visitor's do)
+//   feature-menu (owner 2026-12-24, "Feature" over the + menu): per phone case (390x844 as it opens, the drawer raised /
+//             lowered / low / peek, the URL-bar model 390x788 with 100vh = 844) a real tap on the editor's +, then the menu's
+//             box, scroll, heading, every row's box and what it shows, a hit test at the first row, the fixed containing
+//             blocks / stacking contexts above it and the rules sizing a row; <outDir>/<label>/menu-<case>.png +
+//             feature-menu-<label>.json (PROBE_ONLY=<case,...> runs some cases; PROBE_TEXT_SCALE=1.3 models Android's text scaling)
 // node tools/repro/editor_tree_probe.mjs <job> <label> <servedRepoRoot> <outDir> [httpPort] [cdpPort]
 // Serves <servedRepoRoot>/bspline-frame-builder with tools/brick-matrix/serve.py; Chrome headless + hidden; seeded
 // Math.random; the network to workers.dev / pages.dev blocked. Only the pids it starts are killed.
@@ -52,9 +57,20 @@ ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); return; }
   if (m.method === 'Page.javascriptDialogOpening') { ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } })); return; }
+  if (m.method === 'Fetch.requestPaused') { onPaused(m.params); return; }
   if (m.method === 'Runtime.exceptionThrown') pageErrors.push(m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text);
 });
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+// the URL-bar model (tools/repro/editor_fit_drawer_probe.mjs): a size with `lvh` gets every served .css / .html with 100vh
+// rewritten to that large-viewport height while the window is the smaller visible one (Chrome Android, its URL bar shown)
+let LVH_PX = 0;
+async function onPaused(p) {
+  const r = await send('Fetch.getResponseBody', { requestId: p.requestId });
+  let body = r.result?.base64Encoded ? Buffer.from(r.result.body, 'base64').toString('utf8') : (r.result?.body ?? '');
+  if (LVH_PX > 0) body = body.replace(/100vh/g, `${LVH_PX}px`);
+  await send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: p.responseStatusCode || 200,
+    responseHeaders: (p.responseHeaders || []).filter((h) => !/^content-length$/i.test(h.name)), body: Buffer.from(body, 'utf8').toString('base64') });
+}
 const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) console.log('EVAL-EXC', r.result.exceptionDetails.exception?.description?.split('\n').slice(0, 3).join(' | ')); return r.result?.result?.value; };
 const evj = async (e) => { const v = await ev(e); try { return JSON.parse(v); } catch { return v; } };
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
@@ -89,7 +105,13 @@ async function waitApp() {
   for (let i = 0; i < 240; i++) { const d = await ev(`import('/b-spline-gen/html/core/state.js').then((m) => (m.bootRestore ? m.bootRestore.complete : true))`); if (d) break; await sleep(500); }
   await sleep(1500);
 }
-async function load(S, entries = {}) { await storageOnLoad(entries); await viewport(S); await send('Page.navigate', { url: URL }); await waitApp(); }
+async function load(S, entries = {}) {
+  await storageOnLoad(entries); await viewport(S);
+  LVH_PX = S.lvh || 0;
+  if (LVH_PX) await send('Fetch.enable', { patterns: [{ urlPattern: '*.css', requestStage: 'Response' }, { urlPattern: '*.html', requestStage: 'Response' }] });
+  else await send('Fetch.disable');
+  await send('Page.navigate', { url: URL }); await waitApp();
+}
 async function shot(rel) {
   const file = path.join(OUT, rel); mkdirSync(path.dirname(file), { recursive: true });
   const r = await send('Page.captureScreenshot', { format: 'png' });
@@ -1096,8 +1118,62 @@ async function jobFeatureIcons() {
   writeFileSync(path.join(OUT, `feature-icons-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
 }
 
+// ---------------------------------------------------------------- the + menu on a phone (owner 2026-12-24, his phone shot:
+// "Feature" over the menu; its first row cut at the top). Per case -- the drawer as it opens, raised (less room left), and the
+// URL-bar model (dvh 788, lvh 844) -- a real tap on the +, then: the menu's box, its scroll, its heading, every row's box,
+// whether each row is fully inside the menu's visible box and the viewport, and what a tap at the first row's centre hits.
+const MENU_NOW = `JSON.stringify((() => { const g = document.getElementById('editorLayerStackAddGrid'); if (!g) return null;
+  const R = (e) => { const r = e.getBoundingClientRect(); return { t: Math.round(r.top * 10) / 10, b: Math.round(r.bottom * 10) / 10, l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height * 10) / 10 }; };
+  const open = g.style.display !== 'none'; if (!open) return { open };
+  const box = R(g), vh = innerHeight, vv = window.visualViewport ? Math.round(visualViewport.height) : vh;
+  const inside = (x) => x.t >= box.t - 0.5 && x.b <= box.b + 0.5 && x.t >= -0.5 && x.b <= vv + 0.5;
+  const head = g.firstElementChild && !g.firstElementChild.matches('.layer-add-option') ? g.firstElementChild : null;
+  const rows = [...g.querySelectorAll('.layer-add-option')].map((b) => { const x = R(b);
+    // what the row SHOWS (its icon and label may overflow a box held to a fixed height): the union of its children's boxes
+    const kids = [...b.children].map(R), c = kids.length ? { t: Math.min(...kids.map((k) => k.t)), b: Math.max(...kids.map((k) => k.b)) } : x;
+    return { id: b.id.replace(/^.*_/, ''), ...x, content: c, fullyVisible: inside(x) && inside({ t: Math.min(x.t, c.t), b: Math.max(x.b, c.b) }) }; });
+  const f = rows[0], hit = f ? document.elementFromPoint((f.l + f.r) / 2, (f.t + f.b) / 2) : null;
+  const cb = []; for (let n = g.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n); if (c.transform !== 'none' || c.filter !== 'none' || /paint|layout|strict|content/.test(c.contain) || /transform|filter/.test(c.willChange) || c.backdropFilter && c.backdropFilter !== 'none') cb.push((n.id || n.className || n.tagName).toString().slice(0, 40) + ' ' + [c.transform, c.contain, c.willChange].join('/')); }
+  const sc = []; for (let n = g.parentElement; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if ((c.position !== 'static' && c.zIndex !== 'auto') || Number(c.opacity) < 1 || c.isolation === 'isolate' || (c.overflow !== 'visible')) sc.push([(n.id || n.className || n.tagName).toString().slice(0, 30), c.position, c.zIndex, c.opacity, c.overflow]); }
+  return { open, innerHeight: vh, stacking: sc, visualViewport: vv, button: R(document.getElementById('editorLayerStackAddBtn')), menu: box, styleTop: g.style.top, styleMaxH: g.style.maxHeight,
+    scrollTop: g.scrollTop, scrollH: g.scrollHeight, clientH: g.clientHeight, heading: head ? { text: head.textContent.trim(), ...R(head), fullyVisible: inside(R(head)) } : null, rows,
+    firstRowCss: (() => { const b = g.querySelector('.layer-add-option'); const c = b && getComputedStyle(b); return c && { minHeight: c.minHeight, height: c.height, maxHeight: c.maxHeight, coarse: matchMedia('(pointer: coarse)').matches, gridRows: getComputedStyle(g).gridTemplateRows, gridH: getComputedStyle(g).height, alignContent: getComputedStyle(g).alignContent, alignItems: getComputedStyle(g).alignItems, inline: b.getAttribute('style'), rules: (() => { const out = []; const walk = (rules, media) => { for (const r of rules) { if (r.cssRules && !r.selectorText) { walk(r.cssRules, (r.media && r.media.mediaText) || media); continue; } try { if (r.selectorText && b.matches(r.selectorText) && (r.style.minHeight || r.style.height || r.style.maxHeight)) out.push([r.selectorText.slice(0, 80), media || '', r.style.minHeight, r.style.height, r.style.maxHeight, (r.parentStyleSheet && r.parentStyleSheet.href || '').split('/').pop()]); } catch (_) {} } }; for (const sh of document.styleSheets) { try { walk(sh.cssRules, ''); } catch (_) {} } return out; })() }; })(),
+    firstRowHit: hit ? (hit.closest('.layer-add-option')?.id || hit.id || hit.className || hit.tagName).toString().slice(0, 40) : null, fixedContainingBlock: cb };
+})())`;
+async function jobFeatureMenu() {
+  const entries = await fullBoard();
+  const out = {}, shots = [];
+  const CASES = [['phone-390x844', SIZES.phone, null], ['phone-390x844-raised', SIZES.phone, 0.3], ['phone-390x844-lowered', SIZES.phone, 0.62], ['phone-390x844-low', SIZES.phone, 0.8], ['phone-390x844-peek', SIZES.phone, 0.92],
+    ['phone-urlbar-390x788', { w: 390, h: 788, dpr: 3, touch: true, lvh: 844 }, null], ['phone-urlbar-390x788-raised', { w: 390, h: 788, dpr: 3, touch: true, lvh: 844 }, 0.3]];
+  for (const [name, S, dragTo] of CASES) {
+    if (process.env.PROBE_ONLY && !process.env.PROBE_ONLY.split(',').includes(name)) continue; // PROBE_ONLY=<case,...>
+    await load(S, entries); await settled(); await openEditor();
+    await pick('vector', 1500); await unfold(800);
+    if (dragTo != null) {
+      const at = await evj(`JSON.stringify((() => { const e = document.getElementById('editorDrawerHandle') || document.querySelector('#editorMobileDrawer [class*=handle]'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())`);
+      if (at) {
+        const toY = Math.round(S.h * dragTo);
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
+        for (let k = 1; k <= 12; k++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + (toY - at.y) * k / 12 }] }); await sleep(25); }
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await sleep(1200);
+      }
+    }
+    // PROBE_TEXT_SCALE=1.3: Android's text scaling (Chrome's Accessibility > Text scaling scales every font size; headless
+    // has no switch for it) -- modelled by scaling the menu rows' font sizes
+    if (process.env.PROBE_TEXT_SCALE) await ev(`(() => { const s = document.createElement('style'); s.textContent = '.icon-grid-menu > .layer-add-option { font-size: calc(15px * ${Number(process.env.PROBE_TEXT_SCALE)}) !important; }'; document.head.appendChild(s); })()`);
+    await realTap('#editorLayerStackAddBtn', 800);
+    out[name] = await evj(MENU_NOW);
+    shots.push(await shot(`${LABEL}/menu-${name}.png`));
+    const m = out[name];
+    console.log('feature-menu', name, JSON.stringify(m && { menu: m.menu, maxH: m.styleMaxH, scroll: [m.scrollTop, m.scrollH, m.clientH], head: m.heading, css: m.firstRowCss, rows: m.rows && m.rows.map((r) => [r.id, r.t, r.b, r.content.t, r.content.b, r.fullyVisible]), hit: m.firstRowHit, cb: m.fixedContainingBlock, sc: m.stacking }));
+  }
+  writeFileSync(path.join(OUT, `feature-menu-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
+}
+
 try {
   if (JOB === 'feature-icons') await jobFeatureIcons();
+  else if (JOB === 'feature-menu') await jobFeatureMenu();
   else if (JOB === 'fixtures') await jobFixtures();
   else if (JOB === 'props-shots') await jobPropsShots();
   else if (JOB === 'props-gestures') await jobPropsGestures();
