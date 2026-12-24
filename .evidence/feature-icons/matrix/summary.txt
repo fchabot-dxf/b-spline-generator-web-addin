@@ -1,0 +1,6 @@
+8 rows, 0 FAIL, page errors 0 (--group sidebar-quick --port 9546)
+18 rows, 0 FAIL, page errors 0 (--group sidebar-3d --port 9546)
+25 rows, 0 FAIL, page errors 0 (--group layers --port 9546)
+113 rows, 0 FAIL, page errors 0 (--group layout --port 9546)
+27 rows, 0 FAIL, page errors 0 (--group frame-ui --port 9546)
+45 rows, 0 FAIL, page errors 0 (--group esp-sidebar --port 9546)

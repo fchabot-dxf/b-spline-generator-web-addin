@@ -1,0 +1,25 @@
+== vitest-full.log (npx vitest run through tools/heavy-run.ps1, branch feature-icons)
+     × a menu tap does the app's action (Lock, Stamp); Rename asks on screen and renames 1261ms
+ FAIL  tests/esp-panel-content.test.js > the board's Layers page in 2D: every click of the editor's list > a menu tap 
+ Test Files  1 failed | 657 passed (658)
+      Tests  1 failed | 9053 passed (9054)
+   Duration  81.87s (transform 41.53s, setup 19.83s, import 302.68s, tests 1099.81s, environment 305.21s)
+AssertionError: expected undefined to be truthy
+
+- Expected:
+true
+== vitest-full-2.log (npx vitest run through tools/heavy-run.ps1, branch feature-icons)
+     × a menu tap does the app's action (Lock, Stamp); Rename asks on screen and renames 1409ms
+ FAIL  tests/esp-panel-content.test.js > the board's Layers page in 2D: every click of the editor's list > a menu tap 
+ Test Files  1 failed | 657 passed (658)
+      Tests  1 failed | 9053 passed (9054)
+   Duration  83.47s (transform 41.25s, setup 20.87s, import 310.23s, tests 1114.25s, environment 314.03s)
+AssertionError: expected undefined to be truthy
+
+- Expected:
+true
+
+The one failure (both full runs): tests/esp-panel-content.test.js 'a menu tap does the app's action ... renames' (line 706, the board's row
+after a rename, read 160 ms later). The same test failed the advisor gate on main 2026-12-23 23:00 (failed-logs/vitest-20261223-230002.log),
+so it is load-timing, not this branch: alone it passes 3/3 here, and its time is the same on origin/main and on this branch
+(the Layers-page block, twice each: main 916 / 929 ms, branch 906 / 920 ms).

@@ -1,0 +1,244 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/feature-icons-base
+
+ ❯ tests/feature-icons.test.js (5 tests | 5 failed) 325ms
+     × the sidebar's Wood frame and Mesh settings headers: the feature's library icon first, their emoji gone 104ms
+     × the panels that are not a feature keep their emoji and get no library icon 157ms
+     × the 2D editor: every tab declares its feature; its tab button and its panel's own title show that feature's icon 31ms
+     × the backup holds the six icons; a page whose library read fails draws them from it at once and keeps them 15ms
+     × the app's own icons (the panels, the rows) are the backup's drawings, and the suite never reads the network 16ms
+ ❯ tests/editor-layer-props.test.js (37 tests | 2 failed | 35 skipped) 119ms
+     ↓ no Name row; every button is an icon (an svg, no text) with its own aria-label + title; Delete is the red one
+     ↓ Move up / down only on a LAYER row (they do not drag); a FEATURE row (it drags) never has them; a Pixel paint layer the same
+     ↓ the bar keeps one row; a finger gets 36 x 32 buttons, a mouse the PC mockup's 28 x 24 (owner 2026-12-23)
+     ↓ the first click selects, the next one on its name opens the box; Enter writes the feature's name (one step)
+     ↓ a Vector LAYER row: its own layer name (renameInnerLayer); Esc puts it back; a blur writes
+     ↓ a press that MOVED (a drag) never renames, nor a key's click (no pointer); the same click held still does
+     ↓ a row with no name of its own (the tree's Lattice group, Bricks) never opens a box; a Lattice kind layer (its own name) does
+     ↓ a lockable row has the eye then the lock; faint (is-off) unlocked, pressed locked; a row kind without one keeps its room
+     ↓ a tap locks / unlocks through the app's own setLayerLocked, never selects the row; the toggle shows it
+     ↓ a press on the lock never arms a row drag (ROW_DRAG not)
+     ↓ a right-click on a row selects it and opens every action that applies, in order, each with its icon
+     ↓ a finger held still on a LAYER row opens its menu on release; a hold that moves does not; a quick tap only selects
+     ↓ a pick runs the action: Delete through the row kind's own delete; Rename opens the box in the row
+     ↓ nothing stored = compact; set -> read back (a reload reads the same key); an unknown stored value reads as the default
+     ↓ the tree box wears it (data-list-style) and follows a change at once
+     ↓ a saved board / session never carries it
+     ↓ the choice lives in the LIST's own menu (owner: "I'd pick in the layer list by right clicking"): a right-click on its title bar lists the styles, the one in use marked; a pick switches the whole list and is remembered
+     ↓ a ROW's menu never offers the list style (it is for every layer at once)
+     ↓ a finger held on the title bar opens the list's menu on release
+     ↓ one structure: a chevron on a feature with layers (▾ open / ▸ closed), none on its layer rows, no guide lines; each row has its preview slot before its type icon (rowThumbnail: none yet)
+     ↓ until the user chooses: the phone starts folded (its peek keeps Generate in view), the desktop open; opened, a row picked (a tap) leaves it open, the same row tapped again too
+     ↓ the title line's chevron folds it (the line then names the selection, keeps the +; the list and its icon bar go), the word Layers opens it; the state is the session's (a refresh, a tab switch, the editor reopened keep it)
+     ↓ a grab bar between the list (+ its icon bar) and the panels: the drawer's own pill, a separator for assistive tech
+     ↓ a drag sets the list's height (no snap: it stays where it is let go) and stores it per device; a reload restores it
+     ↓ the phone: all the way up = the list folded (the conscious collapse's own state); down from folded opens it
+     ↓ the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had
+     ↓ a menu of exactly FEATURE_ADD_TYPES (icon + label rows, in that order), not the Wood frame
+     ↓ a mouse: hovering the + opens it after ~150 ms; leaving the + and the menu closes it shortly after; back over the menu keeps it
+     ↓ a finger (no hover): a pass of the pointer opens nothing, a tap opens it, a pick adds that feature through the add path (its row selected)
+     ↓ the keyboard: Enter on the + opens it on its first item, the arrows move, Escape closes it back to the +
+     ↓ a Vector: enabled, its title names the feature; a Lattice / Bricks / the Wood frame: there but disabled, saying why
+     × every feature type (and the Wood frame) has exactly one library icon, a different one each, in the app's backup 24ms
+     × both lists' rows (the sidebar's Features and the editor's tree, the Wood frame row too) and both + pickers draw that icon, nothing else 92ms
+     ↓ the LOCK: unlocked rows show no icon (its room kept); a mouse over the row shows it faint (.45); locked = dark, full
+     ↓ two levels: feature rows 36 px, weight 600; layer rows 32 px, regular 14 px, a 24 px rounded-square chip (#f4f5f7)
+     ↓ the feature row holding the selected layer is faintly tinted (#f1f7fd); the selected row keeps #dcecfb; others white
+     ↓ a Lattice kind layer's chip is its picture in the kinds' own colours (the pattern's, else the swatch defaults); other layers keep a glyph
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/editor-layer-props.test.js > the feature icons: ONE table (main/feature-icons.js FEATURE_ICONS; owner 
+2026-12-23/24, his library's six pictures) > every feature type (and the Wood frame) has exactly one library icon, a 
+different one each, in the app's backup
+AssertionError: expected [] to deeply equal [ 'brick', 'draw', 'frame', …(3) ]
+
+- Expected
++ Received
+
+- [
+-   "brick",
+-   "draw",
+-   "frame",
+-   "height",
+-   "lattice",
+-   "stl",
+- ]
++ []
+
+ ❯ tests/editor-layer-props.test.js:639:47
+    637|     const { LIB_ICON_NAMES } = await LIB();
+    638|     const types = ['frame', ...Object.keys(S.FEATURE_TYPES)];
+    639|     expect(Object.keys(FEATURE_ICONS).sort()).toEqual([...types].sort(…
+       |                                               ^
+    640|     expect(new Set(Object.values(FEATURE_ICONS)).size).toBe(types.leng…
+    641|     for (const t of types) expect(LIB_ICON_NAMES, t).toContain(FEATURE…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the feature icons: ONE table (main/feature-icons.js FEATURE_ICONS; owner 
+2026-12-23/24, his library's six pictures) > both lists' rows (the sidebar's Features and the editor's tree, the Wood 
+frame row too) and both + pickers draw that icon, nothing else
+AssertionError: layerStackList frame: expected null to be 'a library icon' // Object.is equality
+
+- Expected:
+"a library icon"
+
++ Received:
+null
+
+ ❯ tests/editor-layer-props.test.js:662:74
+    660|         const pics = chip.querySelectorAll('svg, img');
+    661|         expect(pics.length, `${list} ${type}`).toBe(1);
+    662|         expect(pics[0].getAttribute('data-lib-icon'), `${list} ${type}…
+       |                                                                          ^
+    663|         expect(chip.textContent.trim(), `${list} ${type}`).toBe(''); /…
+    664|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/feature-icons.test.js > the feature panels' titles show the feature's icon (the same as its layer row) > 
+the sidebar's Wood frame and Mesh settings headers: the feature's library icon first, their emoji gone
+AssertionError: expected {} to deeply equal { 'panel-frame': 'frame', …(1) }
+
+- Expected
++ Received
+
+- {
+-   "panel-frame": "frame",
+-   "panel-stl": "stl",
+- }
++ {}
+
+ ❯ tests/feature-icons.test.js:46:38
+     44|     const { FEATURE_ICONS } = await FI();
+     45|     const { SIDEBAR_SECTION_FEATURES = {} } = await ST();
+     46|     expect(SIDEBAR_SECTION_FEATURES).toEqual({ 'panel-frame': 'frame',…
+       |                                      ^
+     47|     for (const [key, type] of Object.entries(SIDEBAR_SECTION_FEATURES)…
+     48|       const h = document.querySelector(`.cad-sidebar .panel.${key} > .…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/feature-icons.test.js > the feature panels' titles show the feature's icon (the same as its layer row) > 
+the panels that are not a feature keep their emoji and get no library icon
+AssertionError: expected { 'panel-stock': '📐', …(10) } to deeply equal { 'panel-stock': '📐', …(8) }
+
+- Expected
++ Received
+
+  {
+    "panel-band": "🔳",
+    "panel-export": "📩",
+    "panel-filter": "🎨",
++   "panel-frame": "🖼",
+    "panel-resolution": "⚙️",
+    "panel-sculpt-bot": "🎨",
+    "panel-sculpt-top": "🎨",
+    "panel-skeleton": "⛰️",
++   "panel-stl": "🗿",
+    "panel-stock": "📐",
+    "panel-view": "👁️",
+  }
+
+ ❯ tests/feature-icons.test.js:70:18
+     68|       kept[key] = findEmoji(emojiText(h))[0] || null;
+     69|     }
+     70|     expect(kept).toEqual({ 'panel-stock': '📐', 'panel-skeleton': '⛰️'…
+       |                  ^
+     71|       'panel-sculpt-bot': '🎨', 'panel-view': '👁️', 'panel-export': '…
+     72|     // the feature ones are the only ones that changed: in the markup …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/feature-icons.test.js > the feature panels' titles show the feature's icon (the same as its layer row) > 
+the 2D editor: every tab declares its feature; its tab button and its panel's own title show that feature's icon
+AssertionError: expected { frame: undefined, …(5) } to deeply equal { frame: 'frame', …(5) }
+
+- Expected
++ Received
+
+  {
+-   "artwork": "draw",
+-   "brick": "brick",
+-   "frame": "frame",
+-   "height": "height",
+-   "lattice": "lattice",
+-   "stl": "stl",
++   "artwork": undefined,
++   "brick": undefined,
++   "frame": undefined,
++   "height": undefined,
++   "lattice": undefined,
++   "stl": undefined,
+  }
+
+ ❯ tests/feature-icons.test.js:80:75
+     78|     const painted = await boot();
+     79|     const { FEATURE_ICONS } = await FI();
+     80|     expect(Object.fromEntries(EDITOR_TABS.map((t) => [t.id, t.feature]…
+       |                                                                           ^
+     81|     const iconOf = (el) => [...(el?.querySelectorAll(':scope > svg[dat…
+     82|     for (const t of EDITOR_TABS) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ Test Files  2 failed (2)
+      Tests  7 failed | 35 skipped (42)
+   Start at  09:16:21
+   Duration  1.59s (transform 973ms, setup 36ms, import 1.20s, tests 443ms, environment 409ms)
+
+
+ FAIL  tests/feature-icons.test.js > no network: the app's backup draws every feature icon > the backup holds the six 
+icons; a page whose library read fails draws them from it at once and keeps them
+AssertionError: expected [] to deeply equal [ 'feature-bricks', …(5) ]
+
+- Expected
++ Received
+
+- [
+-   "feature-bricks",
+-   "feature-lattice",
+-   "feature-mesh",
+-   "feature-pixel",
+-   "feature-vector",
+-   "feature-wood-frame",
+- ]
++ []
+
+ ❯ tests/feature-icons.test.js:106:45
+    104|     const { createIcons, LIBRARY_URL } = await LOADER();
+    105|     const { FEATURE_ICONS } = await FI();
+    106|     expect(Object.keys(ICON_BACKUP).sort()).toEqual(['feature-bricks',…
+       |                                             ^
+    107|     expect(LIBRARY_URL).toBe('https://fchabot-assets.pages.dev/custom-…
+    108|     const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/feature-icons.test.js > no network: the app's backup draws every feature icon > the app's own icons (the 
+panels, the rows) are the backup's drawings, and the suite never reads the network
+AssertionError: expected +0 to be 6 // Object.is equality
+
+- Expected
++ Received
+
+- 6
++ 0
+
+ ❯ tests/feature-icons.test.js:126:47
+    124|     const { ICON_BACKUP } = await BACKUP();
+    125|     const { FEATURE_ICONS, featureIconSvg } = await FI();
+    126|     expect(Object.keys(FEATURE_ICONS).length).toBe(6);
+       |                                               ^
+    127|     for (const [type, name] of Object.entries(FEATURE_ICONS)) {
+    128|       expect(featureIconSvg(type), type).toMatch(new RegExp(`^<svg [^>…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+

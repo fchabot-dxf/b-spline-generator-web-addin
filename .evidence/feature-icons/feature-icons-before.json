@@ -1,0 +1,1313 @@
+{
+ "out": {
+  "desktop:sidebar": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-frame": {
+     "name": "emoji:🖼",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 50
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 39
+    },
+    "panel-stl": {
+     "name": "emoji:🗿",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     null
+    ],
+    [
+     "stl",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "brick",
+     null
+    ],
+    [
+     "height",
+     null
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "desktop:editorMenu": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-frame": {
+     "name": "emoji:🖼",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 50
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 39
+    },
+    "panel-stl": {
+     "name": "emoji:🗿",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 28
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "text:",
+      "w": null,
+      "h": null,
+      "em": null,
+      "centreOff": null,
+      "rowH": 29
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "desktop:editor:frame": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorFramePanel",
+     {
+      "name": null,
+      "w": null,
+      "h": null,
+      "em": null,
+      "centreOff": null,
+      "rowH": 32
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 28
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "text:",
+      "w": null,
+      "h": null,
+      "em": null,
+      "centreOff": null,
+      "rowH": 29
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 11,
+      "h": 11,
+      "em": 0.85,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ]
+   ]
+  },
+  "desktop:editor:vector": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:lattice": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:bricks": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:pixel": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:mesh": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorStlPanel",
+     null
+    ]
+   ]
+  },
+  "phone:sidebar": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-frame": {
+     "name": "emoji:🖼",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 48
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-stl": {
+     "name": "emoji:🗿",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     null
+    ],
+    [
+     "stl",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "brick",
+     null
+    ],
+    [
+     "height",
+     null
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "phone:editorMenu": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-frame": {
+     "name": "emoji:🖼",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 48
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-stl": {
+     "name": "emoji:🗿",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "text:",
+      "w": null,
+      "h": null,
+      "em": null,
+      "centreOff": null,
+      "rowH": 36
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "emoji:📐",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "phone:editor:frame": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorFramePanel",
+     {
+      "name": null,
+      "w": null,
+      "h": null,
+      "em": null,
+      "centreOff": null,
+      "rowH": 32
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "emoji:🖼",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "emoji:🗿",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "emoji:🕸️",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "text:",
+      "w": null,
+      "h": null,
+      "em": null,
+      "centreOff": null,
+      "rowH": 36
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "emoji:🧱",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "emoji:🎚️",
+      "w": 16,
+      "h": 16,
+      "em": 1,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ]
+   ]
+  },
+  "phone:editor:vector": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:lattice": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:bricks": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:pixel": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:mesh": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorStlPanel",
+     null
+    ]
+   ]
+  }
+ },
+ "shots": [
+  ".evidence/feature-icons/before/desktop-1280x800/sidebar-board-headers.png",
+  ".evidence/feature-icons/before/desktop-1280x800/sidebar-mesh-header.png",
+  ".evidence/feature-icons/before/desktop-1280x800/sidebar-features.png",
+  ".evidence/feature-icons/before/desktop-1280x800/sidebar-add-tiles.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-list.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-add-menu.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-frame.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-vector.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-lattice.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-bricks.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-pixel.png",
+  ".evidence/feature-icons/before/desktop-1280x800/editor-mesh.png",
+  ".evidence/feature-icons/before/phone-390x844/sidebar-board-headers.png",
+  ".evidence/feature-icons/before/phone-390x844/sidebar-mesh-header.png",
+  ".evidence/feature-icons/before/phone-390x844/sidebar-features.png",
+  ".evidence/feature-icons/before/phone-390x844/sidebar-add-tiles.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-list.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-add-menu.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-frame.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-vector.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-lattice.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-bricks.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-pixel.png",
+  ".evidence/feature-icons/before/phone-390x844/editor-mesh.png"
+ ],
+ "pageErrors": []
+}

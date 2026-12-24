@@ -1,0 +1,1313 @@
+{
+ "out": {
+  "desktop:sidebar": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-frame": {
+     "name": "feature-wood-frame",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 50
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 39
+    },
+    "panel-stl": {
+     "name": "feature-mesh",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 50
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     null
+    ],
+    [
+     "stl",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "brick",
+     null
+    ],
+    [
+     "height",
+     null
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "desktop:editorMenu": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-frame": {
+     "name": "feature-wood-frame",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 50
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 39
+    },
+    "panel-stl": {
+     "name": "feature-mesh",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 50
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": -6.8,
+     "rowH": 50
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 40
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 28
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.38,
+      "centreOff": 1.3,
+      "rowH": 32
+     }
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "desktop:editor:frame": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorFramePanel",
+     {
+      "name": "feature-wood-frame",
+      "w": 12,
+      "h": 12,
+      "em": 1.2,
+      "centreOff": 0,
+      "rowH": 32
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 28
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 13,
+      "h": 13,
+      "em": 1,
+      "centreOff": 0.6,
+      "rowH": 29
+     }
+    ]
+   ]
+  },
+  "desktop:editor:vector": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:lattice": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:bricks": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:pixel": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "desktop:editor:mesh": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorStlPanel",
+     null
+    ]
+   ]
+  },
+  "phone:sidebar": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-frame": {
+     "name": "feature-wood-frame",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 48
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-stl": {
+     "name": "feature-mesh",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 48
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     null
+    ],
+    [
+     "stl",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "brick",
+     null
+    ],
+    [
+     "height",
+     null
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 31.2,
+      "h": 31.2,
+      "em": 2.84,
+      "centreOff": -26.1,
+      "rowH": 80
+     }
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "phone:editorMenu": {
+   "sidebarHeaders": {
+    "panel-stock": {
+     "name": "emoji:📐",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-frame": {
+     "name": "feature-wood-frame",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 48
+    },
+    "panel-skeleton": {
+     "name": "emoji:⛰️",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-filter": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-band": {
+     "name": "emoji:🔳",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-sculpt-top": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-stl": {
+     "name": "feature-mesh",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0,
+     "rowH": 48
+    },
+    "panel-sculpt-bot": {
+     "name": "emoji:🎨",
+     "w": 13.2,
+     "h": 13.2,
+     "em": 1.2,
+     "centreOff": 0.7,
+     "rowH": 48
+    },
+    "panel-view": null,
+    "panel-export": null,
+    "panel-resolution": null
+   },
+   "sidebarRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.5,
+      "centreOff": 0.8,
+      "rowH": 44
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ]
+   ],
+   "sidebarTiles": [
+    [
+     "brick",
+     null
+    ],
+    [
+     "draw",
+     null
+    ],
+    [
+     "lattice",
+     null
+    ],
+    [
+     "height",
+     null
+    ],
+    [
+     "stl",
+     null
+    ]
+   ],
+   "editorTiles": [
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.2,
+      "centreOff": 1.3,
+      "rowH": 28
+     }
+    ]
+   ],
+   "editorHeaders": []
+  },
+  "phone:editor:frame": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorFramePanel",
+     {
+      "name": "feature-wood-frame",
+      "w": 12,
+      "h": 12,
+      "em": 1.2,
+      "centreOff": 0,
+      "rowH": 32
+     }
+    ]
+   ],
+   "editorRows": [
+    [
+     "fixed:frame",
+     {
+      "name": "feature-wood-frame",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "stl",
+     {
+      "name": "feature-mesh",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "lattice",
+     {
+      "name": "feature-lattice",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "draw",
+     {
+      "name": "feature-vector",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "brick",
+     {
+      "name": "feature-bricks",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ],
+    [
+     "height",
+     {
+      "name": "feature-pixel",
+      "w": 18,
+      "h": 18,
+      "em": 1.13,
+      "centreOff": 0.5,
+      "rowH": 36
+     }
+    ]
+   ]
+  },
+  "phone:editor:vector": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:lattice": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:bricks": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:pixel": {
+   "tap": "ok",
+   "editorHeaders": []
+  },
+  "phone:editor:mesh": {
+   "tap": "ok",
+   "editorHeaders": [
+    [
+     "editorStlPanel",
+     null
+    ]
+   ]
+  }
+ },
+ "shots": [
+  ".evidence/feature-icons/after/desktop-1280x800/sidebar-board-headers.png",
+  ".evidence/feature-icons/after/desktop-1280x800/sidebar-mesh-header.png",
+  ".evidence/feature-icons/after/desktop-1280x800/sidebar-features.png",
+  ".evidence/feature-icons/after/desktop-1280x800/sidebar-add-tiles.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-list.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-add-menu.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-frame.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-vector.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-lattice.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-bricks.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-pixel.png",
+  ".evidence/feature-icons/after/desktop-1280x800/editor-mesh.png",
+  ".evidence/feature-icons/after/phone-390x844/sidebar-board-headers.png",
+  ".evidence/feature-icons/after/phone-390x844/sidebar-mesh-header.png",
+  ".evidence/feature-icons/after/phone-390x844/sidebar-features.png",
+  ".evidence/feature-icons/after/phone-390x844/sidebar-add-tiles.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-list.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-add-menu.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-frame.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-vector.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-lattice.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-bricks.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-pixel.png",
+  ".evidence/feature-icons/after/phone-390x844/editor-mesh.png"
+ ],
+ "pageErrors": []
+}
