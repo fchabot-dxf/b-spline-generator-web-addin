@@ -421,6 +421,8 @@ async function runTouchTargets() {
 }
 
 // ---------------------------------------------------------------- the pill + Height readout clear of the drawer (phone)
+// (owner 2026-12-23: the editor's 2D | 3D pill moved off the canvas into the editor header -- the rows read it THERE: shown,
+// inside the header's box and the screen, never over the drawer, its buttons >= minPx and not covered)
 const TOGGLE_CLEAR_PROBE = (tab, state, minPx) => `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const drawer = document.getElementById('editorMobileDrawer'); const dr = await import('./editor/editor-drawer.js');
@@ -431,7 +433,10 @@ const TOGGLE_CLEAR_PROBE = (tab, state, minPx) => `(async () => {
   const shown = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.hidden; };
   const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const out = { drawerTop: Math.round(d.top), over: [], small: [], blocked: [], seen: [] };
-  const pill = document.querySelector('#editorCanvasContainer .view-mode-toggle');
+  const pill = document.querySelector('#svgEditorHeader .view-mode-toggle');
+  const hdr = document.getElementById('svgEditorHeader').getBoundingClientRect();
+  out.onCanvas = !!document.querySelector('#editorCanvasContainer .view-mode-toggle');
+  if (pill) { const p = pill.getBoundingClientRect(); out.inHeader = p.left >= hdr.left - 0.5 && p.right <= Math.min(hdr.right, innerWidth) + 0.5 && p.top >= hdr.top - 0.5 && p.bottom <= hdr.bottom + 0.5; }
   for (const [name, e] of [['pill', pill], ['H readout', ro]]) {
     if (!shown(e)) continue; out.seen.push(name);
     if (hit(e.getBoundingClientRect(), d)) out.over.push(name);
@@ -453,9 +458,9 @@ async function runToggleClear() {
     const picked = await go(tab, 900); // the layer's row in the stack, real input (the board gets one when it has none)
     for (const state of T.states) {
       const r = await jsJSON(TOGGLE_CLEAR_PROBE(tab, state, T.minPx));
-      const ok = picked === 'ok' && r.over.length === 0 && r.small.length === 0 && r.blocked.length === 0;
+      const ok = picked === 'ok' && r.seen.includes('pill') && !!r.inHeader && !r.onCanvas && r.over.length === 0 && r.small.length === 0 && r.blocked.length === 0;
       checkRow('layout', `Toggle clear of the drawer ${T.viewport.name}: ${label} at ${state}`, ok,
-        `${picked === 'ok' ? '' : `row pick: ${picked}; `}drawer top ${r.drawerTop}; visible: ${r.seen.join(', ') || 'none'}${r.over.length ? `; OVER the drawer: ${r.over}` : ''}${r.small.length ? `; under ${T.minPx}px: ${r.small}` : ''}${r.blocked.length ? `; covered: ${r.blocked}` : ''}`);
+        `${picked === 'ok' ? '' : `row pick: ${picked}; `}drawer top ${r.drawerTop}; visible: ${r.seen.join(', ') || 'none'}; pill in the header box ${!!r.inHeader}${r.onCanvas ? '; a pill ON the canvas' : ''}${r.over.length ? `; OVER the drawer: ${r.over}` : ''}${r.small.length ? `; under ${T.minPx}px: ${r.small}` : ''}${r.blocked.length ? `; covered: ${r.blocked}` : ''}`);
       if (!ok || process.env.TOGGLE_SHOTS) await shot(`${ok ? 'toggle' : 'FAIL_toggle'}_${label}_${state}`);
     }
   }
@@ -463,9 +468,11 @@ async function runToggleClear() {
   await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
   await send('Emulation.setDeviceMetricsOverride', { width: T.desktop.width, height: T.desktop.height, deviceScaleFactor: 1, mobile: false });
   await send('Page.reload', {}); await waitApp(); await openBrickTab();
-  const d = await jsJSON(`JSON.stringify((() => { const c = document.getElementById('editorCanvasContainer'); const p = c.querySelector('.view-mode-toggle'); const r = p.getBoundingClientRect();
-    return { class: c.classList.contains('canvas-floaters-no-room'), vis: getComputedStyle(p).visibility, w: Math.round(r.width), top: Math.round(r.top) }; })())`);
-  checkRow('layout', `Toggle clear of the drawer ${T.desktop.name}: the pill is unchanged (shown, no hiding class)`, !d.class && d.vis === 'visible' && d.w > 0, `class ${d.class}, visibility ${d.vis}, ${d.w}px wide at top ${d.top}`);
+  const d = await jsJSON(`JSON.stringify((() => { const c = document.getElementById('editorCanvasContainer'); const p = document.querySelector('#svgEditorHeader .view-mode-toggle'); if (!p) return { missing: true };
+    const r = p.getBoundingClientRect(), h = document.getElementById('svgEditorHeader').getBoundingClientRect();
+    return { class: c.classList.contains('canvas-floaters-no-room'), vis: getComputedStyle(p).visibility, w: Math.round(r.width), top: Math.round(r.top), inHeader: r.top >= h.top - 0.5 && r.bottom <= h.bottom + 0.5 && r.right <= h.right + 0.5, onCanvas: !!c.querySelector('.view-mode-toggle') }; })())`);
+  checkRow('layout', `Toggle clear of the drawer ${T.desktop.name}: the pill is in the editor header (shown, inside it, none on the canvas)`, !d.missing && d.vis === 'visible' && d.w > 0 && d.inHeader && !d.onCanvas,
+    d.missing ? 'no pill in #svgEditorHeader' : `visibility ${d.vis}, ${d.w}px wide at top ${d.top}, inside the header ${d.inHeader}, on the canvas ${d.onCanvas}, canvas no-room class ${d.class}`);
   await shot('toggle_desktop');
 }
 

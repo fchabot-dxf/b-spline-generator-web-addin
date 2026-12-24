@@ -12,7 +12,7 @@ export const CANVAS_CORNERS = Object.freeze({
     'bottom-left': Object.freeze(['#heightInspector']),
   }),
   editorCanvasContainer: Object.freeze({
-    'top-left': Object.freeze(['.view-mode-toggle', '#editorCanvasTotalHeights']),
+    'top-left': Object.freeze(['#editorCanvasTotalHeights']), // the heights readout (the 2D/3D pill moved to the editor header, owner 2026-12-23)
     'bottom-right': Object.freeze({ own: 'Fit (main/editor-chrome.js CANVAS_CORNER, above the phone drawer)' }),
   }),
 });
