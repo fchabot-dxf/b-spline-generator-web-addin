@@ -1,0 +1,798 @@
+{
+ "label": "branch-tall",
+ "sizes": {
+  "desktop": {
+   "open": {
+    "view": {
+     "zoom": 1,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 343.8,
+     "t": 87,
+     "r": 700.3,
+     "b": 800
+    },
+    "svg": {
+     "l": 0,
+     "t": 87,
+     "r": 1044,
+     "b": 800
+    },
+    "visible": {
+     "l": 0,
+     "t": 87,
+     "r": 1044,
+     "b": 800
+    },
+    "drawer": null,
+    "drawerVar": "0px",
+    "container": {
+     "l": 0,
+     "t": 87,
+     "r": 1044,
+     "b": 800
+    },
+    "innerH": 800,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 1280,
+     "b": 800
+    },
+    "fitBtn": {
+     "l": 1000,
+     "t": 756,
+     "r": 1034,
+     "b": 790
+    },
+    "pill": {
+     "l": 10,
+     "t": 97,
+     "r": 93.1,
+     "b": 126
+    },
+    "clipBottomPx": 0,
+    "clipTopPx": 0,
+    "gapTopPx": 0,
+    "gapBottomPx": 0,
+    "gapLeftPx": 343.8,
+    "gapRightPx": 343.7,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/desktop-open.png"
+   },
+   "fit": {
+    "view": {
+     "zoom": 1,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 343.8,
+     "t": 87,
+     "r": 700.3,
+     "b": 800
+    },
+    "svg": {
+     "l": 0,
+     "t": 87,
+     "r": 1044,
+     "b": 800
+    },
+    "visible": {
+     "l": 0,
+     "t": 87,
+     "r": 1044,
+     "b": 800
+    },
+    "drawer": null,
+    "drawerVar": "0px",
+    "container": {
+     "l": 0,
+     "t": 87,
+     "r": 1044,
+     "b": 800
+    },
+    "innerH": 800,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 1280,
+     "b": 800
+    },
+    "fitBtn": {
+     "l": 1000,
+     "t": 756,
+     "r": 1034,
+     "b": 790
+    },
+    "pill": {
+     "l": 10,
+     "t": 97,
+     "r": 93.1,
+     "b": 126
+    },
+    "clipBottomPx": 0,
+    "clipTopPx": 0,
+    "gapTopPx": 0,
+    "gapBottomPx": 0,
+    "gapLeftPx": 343.8,
+    "gapRightPx": 343.7,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/desktop-fit.png"
+   }
+  },
+  "phone": {
+   "open": {
+    "view": {
+     "zoom": 0.9202279202279202,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 55.6,
+     "t": 166.2,
+     "r": 334.4,
+     "b": 723.8
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 748
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 748
+    },
+    "drawer": {
+     "l": 0,
+     "t": 748,
+     "r": 390,
+     "b": 844
+    },
+    "drawerVar": "96px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 844
+    },
+    "innerH": 844,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 844
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 704,
+     "r": 380,
+     "b": 738
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -24.2,
+    "clipTopPx": -24.2,
+    "gapTopPx": 24.2,
+    "gapBottomPx": 24.2,
+    "gapLeftPx": 55.6,
+    "gapRightPx": 55.6,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-open.png"
+   },
+   "fit": {
+    "view": {
+     "zoom": 0.9075907590759076,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 57.5,
+     "t": 170,
+     "r": 332.5,
+     "b": 720
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 748
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 748
+    },
+    "drawer": {
+     "l": 0,
+     "t": 748,
+     "r": 390,
+     "b": 844
+    },
+    "drawerVar": "96px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 844
+    },
+    "innerH": 844,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 844
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 704,
+     "r": 380,
+     "b": 738
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -28,
+    "clipTopPx": -28,
+    "gapTopPx": 28,
+    "gapBottomPx": 28,
+    "gapLeftPx": 57.5,
+    "gapRightPx": 57.5,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-fit.png"
+   },
+   "raisedDrag": "ok",
+   "raisedNoFit": {
+    "view": {
+     "zoom": 0.9075907590759076,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 144.4,
+     "t": 152.3,
+     "r": 245.6,
+     "b": 354.7
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 365
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 365
+    },
+    "drawer": {
+     "l": 0,
+     "t": 365,
+     "r": 390,
+     "b": 844
+    },
+    "drawerVar": "479px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 844
+    },
+    "innerH": 844,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 844
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 321,
+     "r": 380,
+     "b": 355
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -10.3,
+    "clipTopPx": -10.3,
+    "gapTopPx": 10.3,
+    "gapBottomPx": 10.3,
+    "gapLeftPx": 144.4,
+    "gapRightPx": 144.4,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-raised-nofit.png"
+   },
+   "raised": {
+    "view": {
+     "zoom": 0.7488789237668162,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 153.3,
+     "t": 170,
+     "r": 236.8,
+     "b": 337
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 365
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 365
+    },
+    "drawer": {
+     "l": 0,
+     "t": 365,
+     "r": 390,
+     "b": 844
+    },
+    "drawerVar": "479px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 844
+    },
+    "innerH": 844,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 844
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 321,
+     "r": 380,
+     "b": 355
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -28,
+    "clipTopPx": -28,
+    "gapTopPx": 28,
+    "gapBottomPx": 28,
+    "gapLeftPx": 153.3,
+    "gapRightPx": 153.2,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-raised-fit.png"
+   },
+   "loweredDrag": "ok",
+   "lowered": {
+    "view": {
+     "zoom": 0.9075907590759076,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 57.5,
+     "t": 170,
+     "r": 332.5,
+     "b": 720
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 748
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 748
+    },
+    "drawer": {
+     "l": 0,
+     "t": 748,
+     "r": 390,
+     "b": 844
+    },
+    "drawerVar": "96px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 844
+    },
+    "innerH": 844,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 844
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 704,
+     "r": 380,
+     "b": 738
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -28,
+    "clipTopPx": -28,
+    "gapTopPx": 28,
+    "gapBottomPx": 28,
+    "gapLeftPx": 57.5,
+    "gapRightPx": 57.5,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-lowered-fit.png"
+   }
+  },
+  "phone-urlbar": {
+   "open": {
+    "view": {
+     "zoom": 0.913312693498452,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 69.4,
+     "t": 165.8,
+     "r": 320.6,
+     "b": 668.2
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 692
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 692
+    },
+    "drawer": {
+     "l": 0,
+     "t": 692,
+     "r": 390,
+     "b": 788
+    },
+    "drawerVar": "96px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 788
+    },
+    "innerH": 788,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 788
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 648,
+     "r": 380,
+     "b": 682
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -23.8,
+    "clipTopPx": -23.8,
+    "gapTopPx": 23.8,
+    "gapBottomPx": 23.8,
+    "gapLeftPx": 69.4,
+    "gapRightPx": 69.4,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-urlbar-open.png"
+   },
+   "fit": {
+    "view": {
+     "zoom": 0.8981818181818182,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 71.5,
+     "t": 170,
+     "r": 318.5,
+     "b": 664
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 692
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 692
+    },
+    "drawer": {
+     "l": 0,
+     "t": 692,
+     "r": 390,
+     "b": 788
+    },
+    "drawerVar": "96px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 788
+    },
+    "innerH": 788,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 788
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 648,
+     "r": 380,
+     "b": 682
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -28,
+    "clipTopPx": -28,
+    "gapTopPx": 28,
+    "gapBottomPx": 28,
+    "gapLeftPx": 71.5,
+    "gapRightPx": 71.5,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-urlbar-fit.png"
+   },
+   "raisedDrag": "ok",
+   "raisedNoFit": {
+    "view": {
+     "zoom": 0.8981818181818182,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 150.5,
+     "t": 152.1,
+     "r": 239.5,
+     "b": 329.9
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 340
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 340
+    },
+    "drawer": {
+     "l": 0,
+     "t": 340,
+     "r": 390,
+     "b": 788
+    },
+    "drawerVar": "448px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 788
+    },
+    "innerH": 788,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 788
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 296,
+     "r": 380,
+     "b": 330
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -10.1,
+    "clipTopPx": -10.1,
+    "gapTopPx": 10.1,
+    "gapBottomPx": 10.1,
+    "gapLeftPx": 150.5,
+    "gapRightPx": 150.5,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-urlbar-raised-nofit.png"
+   },
+   "raised": {
+    "view": {
+     "zoom": 0.7171717171717171,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 159.5,
+     "t": 170,
+     "r": 230.5,
+     "b": 312
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 340
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 340
+    },
+    "drawer": {
+     "l": 0,
+     "t": 340,
+     "r": 390,
+     "b": 788
+    },
+    "drawerVar": "448px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 788
+    },
+    "innerH": 788,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 788
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 296,
+     "r": 380,
+     "b": 330
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -28,
+    "clipTopPx": -28,
+    "gapTopPx": 28,
+    "gapBottomPx": 28,
+    "gapLeftPx": 159.5,
+    "gapRightPx": 159.5,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-urlbar-raised-fit.png"
+   },
+   "loweredDrag": "ok",
+   "lowered": {
+    "view": {
+     "zoom": 0.8981818181818182,
+     "cx": 3.5,
+     "cy": 7
+    },
+    "mW": 7,
+    "mH": 14,
+    "board": {
+     "l": 71.5,
+     "t": 170,
+     "r": 318.5,
+     "b": 664
+    },
+    "svg": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 692
+    },
+    "visible": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 692
+    },
+    "drawer": {
+     "l": 0,
+     "t": 692,
+     "r": 390,
+     "b": 788
+    },
+    "drawerVar": "96px",
+    "container": {
+     "l": 0,
+     "t": 142,
+     "r": 390,
+     "b": 788
+    },
+    "innerH": 788,
+    "modalWin": {
+     "l": 0,
+     "t": 0,
+     "r": 390,
+     "b": 788
+    },
+    "fitBtn": {
+     "l": 346,
+     "t": 648,
+     "r": 380,
+     "b": 682
+    },
+    "pill": {
+     "l": 10,
+     "t": 152,
+     "r": 93.1,
+     "b": 182
+    },
+    "clipBottomPx": -28,
+    "clipTopPx": -28,
+    "gapTopPx": 28,
+    "gapBottomPx": 28,
+    "gapLeftPx": 71.5,
+    "gapRightPx": 71.5,
+    "shot": ".evidence/editor-fit-drawer/branch-tall/phone-urlbar-lowered-fit.png"
+   }
+  }
+ },
+ "pageErrors": []
+}
