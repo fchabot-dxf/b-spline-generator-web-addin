@@ -627,16 +627,53 @@ describe('the bar\'s Add layer: a file-plus, "Add layer to <feature>", greyed wh
   });
 });
 
-describe('the feature row icons: ONE declared table (owner: "This pen is nice for vector")', () => {
-  it('the editor tree\'s Vector row shows the pen (TREE_FEATURE_ICONS); a type not listed keeps its own icon; the sidebar is unchanged', async () => {
+describe('the feature icons: ONE table (main/feature-icons.js FEATURE_ICONS; owner 2026-12-23/24, his library\'s six pictures)', () => {
+  // loaded lazily: where the module does not exist yet, the row / picker checks below still run and fail with their own words
+  const FI_MOD = '../bspline-frame-builder/b-spline-gen/html/main/feature-icons.js', LIB_MOD = '../bspline-frame-builder/b-spline-gen/html/core/lib-icons.js';
+  const FI = () => import(/* @vite-ignore */ FI_MOD).catch(() => ({ FEATURE_ICONS: {} }));
+  const LIB = () => import(/* @vite-ignore */ LIB_MOD).catch(() => ({ LIB_ICON_NAMES: [] }));
+  it('every feature type (and the Wood frame) has exactly one library icon, a different one each, in the app\'s backup', async () => {
+    const { FEATURE_ICONS } = await FI();
+    const { LIB_ICON_NAMES } = await LIB();
+    const types = ['frame', ...Object.keys(S.FEATURE_TYPES)];
+    expect(Object.keys(FEATURE_ICONS).sort()).toEqual([...types].sort());
+    expect(new Set(Object.values(FEATURE_ICONS)).size).toBe(types.length);
+    for (const t of types) expect(LIB_ICON_NAMES, t).toContain(FEATURE_ICONS[t]);
+    expect(FEATURE_ICONS).toMatchObject({ frame: 'feature-wood-frame', brick: 'feature-bricks', draw: 'feature-vector', lattice: 'feature-lattice',
+      height: 'feature-pixel', stl: 'feature-mesh' });
+    expect(Object.keys(S)).not.toContain('TREE_FEATURE_ICONS'); // the old editor-only table is gone: one table
+  });
+  it('both lists\' rows (the sidebar\'s Features and the editor\'s tree, the Wood frame row too) and both + pickers draw that icon, nothing else', async () => {
+    const { FEATURE_ICONS } = await FI();
     mount();
+    P.stlLayers = [{ id: 's1', name: 'Lion', placement: 'withSurface' }];
+    S.refreshLayerStack();
+    S.refreshEditorStack();
     await ready();
-    expect(Object.keys(S.TREE_FEATURE_ICONS)).toEqual(['draw']);
-    const chip = (key) => head(key).querySelector('.layer-card-icon');
-    expect(chip('layer:0').querySelector('svg.lucide-pen-tool')).toBeTruthy();
-    expect(chip('layer:1').querySelector('svg')).toBeNull(); // the Lattice: its own (emoji) icon until its file drops in
-    const side = document.querySelector('#layerStackList [data-stack-key="layer:0"] > .layer-card-head .layer-card-icon');
-    if (side) expect(side.querySelector('svg')).toBeNull();
+    for (const list of ['layerStackList', 'editorLayerStackList']) {
+      const rows = [...document.querySelectorAll(`#${list} > [data-stack-type], #${list} > [data-stack-fixed]`)];
+      const seen = rows.map((c) => c.dataset.stackType || c.dataset.stackFixed);
+      expect([...new Set(seen)].sort(), list).toEqual(['brick', 'draw', 'frame', 'height', 'lattice', 'stl']);
+      for (const c of rows) {
+        const type = c.dataset.stackType || c.dataset.stackFixed;
+        const chip = c.querySelector(':scope > .layer-card-head .layer-card-icon');
+        const pics = chip.querySelectorAll('svg, img');
+        expect(pics.length, `${list} ${type}`).toBe(1);
+        expect(pics[0].getAttribute('data-lib-icon'), `${list} ${type}`).toBe(FEATURE_ICONS[type] ?? 'a library icon');
+        expect(chip.textContent.trim(), `${list} ${type}`).toBe(''); // no emoji left beside it
+      }
+    }
+    for (const prefix of ['layerStackAdd_', 'editorLayerStackAdd_']) {
+      for (const type of S.FEATURE_ADD_TYPES) {
+        const icon = $(`${prefix}${type}`).querySelector('.layer-add-icon');
+        expect(icon.querySelectorAll('svg, img').length, `${prefix}${type}`).toBe(1);
+        expect(icon.querySelector('svg')?.getAttribute('data-lib-icon'), `${prefix}${type}`).toBe(FEATURE_ICONS[type] ?? 'a library icon');
+      }
+    }
+    // sized like the emoji they replaced; the menu rows and the editor's chips size their own
+    expect(CSS).toMatch(/\.icon-grid-menu \.layer-add-icon img, \.icon-grid-menu \.layer-add-icon svg \{ width: 18px; height: 18px; \}/);
+    const BASE = readFileSync('bspline-frame-builder/styles/base.css', 'utf8');
+    expect(BASE).toMatch(/svg\.feature-icon \{[^}]*width: 1\.2em;[^}]*height: 1\.2em;[^}]*vertical-align: -0\.25em;/);
   });
 });
 

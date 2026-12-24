@@ -9,7 +9,7 @@ export default defineConfig({
     environment: 'happy-dom',
     include: ['tests/**/*.test.js'],
     // item 41: the paint step is immediate in tests; item 67: one real macrotask after every test (see each file)
-    setupFiles: ['tests/setup-paint.js', 'tests/setup-release-weakrefs.js'],
+    setupFiles: ['tests/setup-paint.js', 'tests/setup-release-weakrefs.js', 'tests/setup-lib-icons.js'], // + the icon library: the backup only, no network
     testTimeout: HEAVY_TEST_MS, // item 67: the suite default (see tests/heavy-test-timeout.js)
     // seat D (2026-10-07): hooks too -- a beforeAll that sets the REAL palette body and runs initBrickPanel takes 1.8-2.8 s
     // alone (measured, brick-fresh-boot-defaults); under the gate's load two such files hit vitest's 10 s hook default
