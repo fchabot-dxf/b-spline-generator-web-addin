@@ -35,6 +35,11 @@ const FIBRES = 30, STEPS = 44;     // fibres per muscle, samples per fibre
 const SPLAT = 0.011;               // a fibre sample's cap radius (board heights)
 const GROOVE = 0.010;              // the groove where two muscles meet
 const RIBS = 10;
+// The ribs' curves (Fred 2026-12-24: "why ribs are always straight, can we add slight curvature"): each rib is a cubic
+// Bezier in (ax, yb) that leaves the sternum rising a little, arches over and sweeps down and out. RIB_BOW: the lift of
+// its first control (top rib half of it, the bottom rib all); RIB_WRAP: the bottom rib's extra fall at the flank, where
+// the lower ribs wrap around and follow the costal arch; RIB_JITTER: [bow, angle] per rib, per seed, per side (+-).
+const RIB_BOW = 0.032, RIB_WRAP = 0.07, RIB_JITTER = [0.3, 0.12];
 const RELIEF_SD = 2.2;             // the relief's S-curve: tanh((skin - mean) / (RELIEF_SD * sd))
 const FOLLOW_SHIFT = 0.03, FOLLOW_G0 = 12, WARP_BLUR = 1, FOLD_LIMIT = 0.6; // the grain's largest shift along the body gradient; the gradient at half of it
 
@@ -154,11 +159,24 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
   // ── 1. skeleton, per cell (in the default frame, through the inverse warp) ──
   const skel = new Float32Array(N), thickSkin = new Float32Array(N);
   const ribsShown = Math.floor(v('ribsShown')), ribDrop = v('ribDrop'), navel = v('navel');
-  const ribY = [], ribW = [], ribShow = [];
+  const ribY = [], ribW = [], ribShow = [], ribC = [];
   for (let k = 0; k < RIBS; k++) {
     ribY.push(0.165 + 0.066 * k); ribW.push(0.010 + 0.0012 * k);
     ribShow.push(k >= RIBS - ribsShown ? 1 : 0.5); // the upper ones fainter (the pec lies over them)
+    // its curve: Bezier controls y0..y3 at ax = 0, 1/3, 2/3, 1 (so x = t); the lower ribs bow and wrap more
+    const q = k / (RIBS - 1);
+    const bow = RIB_BOW * (0.5 + 0.5 * q) * (1 + RIB_JITTER[0] * (2 * rnd(500 + k) - 1));
+    const fall = ribDrop * (1 + 0.12 * k) * (1 + RIB_JITTER[1] * (2 * rnd(600 + k) - 1)) + RIB_WRAP * Math.pow(q, 1.5);
+    const y0 = ribY[k];
+    ribC.push([y0, y0 - bow, y0 + 0.2 * fall - 0.6 * bow, y0 + fall]);
   }
+  // the distance (board heights) from (ax, yb) to rib k's curve: the vertical gap over the slope's secant (first order)
+  const ribDist = (k, ax, yb) => {
+    const [y0, y1, y2, y3] = ribC[k], t = Math.min(1, Math.max(0, ax)), u = 1 - t;
+    const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+    const dy = 3 * (u * u * (y1 - y0) + 2 * u * t * (y2 - y1) + t * t * (y3 - y2)) / a2; // dyb / dX
+    return (yb - y) / Math.sqrt(1 + dy * dy);
+  };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const [ax, yb] = warp.inv(i * cellAx, j * cellYb);
     const X = ax * a2;
@@ -171,7 +189,7 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
     const ribMask = (0.35 + 0.65 * sstep(0.12, 0.28, ax)) * sstep(0.03, 0.07, ax) * (1 - below) * sstep(clavY + 0.03, clavY + 0.07, yb) * (1 - sstep(0.93, 1.02, ax));
     if (ribMask > 0) {
       let rb = 0;
-      for (let k = 0; k < RIBS; k++) rb = Math.max(rb, ribShow[k] * gauss(yb - (ribY[k] + ribDrop * (1 + 0.12 * k) * Math.pow(ax, 1.5)), ribW[k]));
+      for (let k = 0; k < RIBS; k++) rb = Math.max(rb, ribShow[k] * gauss(ribDist(k, ax, yb), ribW[k]));
       s += (0.065 * rb - 0.03) * ribMask;
     }
     s += 0.03 * gauss(yb - marginY, 0.011) * band(ax, 0.02, 0.92, 0.08);  // the costal arch's edge

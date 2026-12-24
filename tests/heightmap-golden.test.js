@@ -52,10 +52,10 @@ const GOLDEN = {
   "filter venus": "cf0d5b8d4153cc3d",
   "filter simplex, isolateSkeleton": "68623755e3aefc51",
   "filter simplex, symmetry radial": "41a662ce2f26c056",
-  "filter simplex, anatomy gaunt 0.6": "fbd85b6890f773da",
-  "filter sculptural, anatomy gaunt 1, symmetry x": "db521e257430b795",
-  "filter chest, anatomy gaunt 0.6": "2ee073b5f82f3255",
-  "filter sandstone, anatomy gaunt 2": "9eb8d3d9204f728e",
+  "filter simplex, anatomy gaunt 0.6": "e3039b9dc652255b",
+  "filter sculptural, anatomy gaunt 1, symmetry x": "6a27d78790cb5179",
+  "filter chest, anatomy gaunt 0.6": "abd96b1368009b33",
+  "filter sandstone, anatomy gaunt 2": "96425685c6d05dc7",
 };
 
 describe('generateHeightmap: every filter, byte-identical to the measured golden output', () => {
