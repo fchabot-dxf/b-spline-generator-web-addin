@@ -12,6 +12,10 @@
 //             shows the editor tree's rows): the same jobs on the SIDEBAR list, the editor closed -- pin taps every feature
 //             row, each of its layer rows and its chevron; shots / jumps load ONE saved full board (fixtures/full.json, built
 //             by the first run: run the baseline first) so both builds read the same board
+//   feature-icons (owner 2026-12-24, main/feature-icons.js): per size, the sidebar's headers / Features list / add tiles and the
+//             editor's list / + menu / each feature row's panel, shot into <outDir>/<label>/, with what each place shows
+//             (a library icon's name or an emoji), its size and its centre against the text's (PROBE_NET=assets: the Noto
+//             pictures and the icon library load as a visitor's do)
 // node tools/repro/editor_tree_probe.mjs <job> <label> <servedRepoRoot> <outDir> [httpPort] [cdpPort]
 // Serves <servedRepoRoot>/bspline-frame-builder with tools/brick-matrix/serve.py; Chrome headless + hidden; seeded
 // Math.random; the network to workers.dev / pages.dev blocked. Only the pids it starts are killed.
@@ -55,7 +59,9 @@ const ev = async (e) => { const r = await send('Runtime.evaluate', { expression:
 const evj = async (e) => { const v = await ev(e); try { return JSON.parse(v); } catch { return v; } };
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
 await send('Network.setCacheDisabled', { cacheDisabled: true });
-await send('Network.setBlockedURLs', { urls: ['*workers.dev*', '*pages.dev*'] });
+// PROBE_NET=assets: Fred's asset site (pages.dev: the Noto emoji pictures, the icon library) stays reachable, for shots as a
+// visitor sees them; the workers stay blocked
+await send('Network.setBlockedURLs', { urls: process.env.PROBE_NET === 'assets' ? ['*workers.dev*'] : ['*workers.dev*', '*pages.dev*'] });
 const URL = `http://127.0.0.1:${HP}/b-spline-gen/html/bspline_gen_palette.html`;
 // storage as the next document starts: exactly `entries`; Math.random seeded (a fresh board is the same board every load)
 let _initScript = null;
@@ -1023,8 +1029,76 @@ async function jobPropsAddMenu() {
   writeFileSync(path.join(OUT, `props-addmenu-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
 }
 
+// ---------------------------------------------------------------- feature icons (owner 2026-12-24)
+// "We can also use the same icon we use for layers for their panels": the feature icons (core/feature-icons.js) in the layer
+// lists, the + menus and the feature panels' headers. Per size: the sidebar's headers (Wood frame, Mesh settings) and its
+// Features list + its add tiles; the editor's list, its + menu and each feature row selected (its panel). The measures:
+// what each place shows (a library icon's name, else its emoji), its box, the gap between its centre and the text's.
+const ICON_AT = `(sel) => { const h = document.querySelector(sel); if (!h || !h.getClientRects().length) return null;
+  const i = h.querySelector('svg[data-lib-icon], img.noto-emoji, .layer-card-icon, .layer-add-icon');
+  const pic = i && (i.matches('svg[data-lib-icon], img.noto-emoji') ? i : i.querySelector('svg[data-lib-icon], img.noto-emoji'));
+  const name = pic ? (pic.getAttribute('data-lib-icon') || 'emoji:' + pic.getAttribute('alt')) : (i ? 'text:' + i.textContent.trim() : null);
+  const r = pic ? pic.getBoundingClientRect() : null, hr = h.getBoundingClientRect();
+  const rng = document.createRange(); const tn = [...h.querySelectorAll('*'), h].flatMap((e) => [...e.childNodes]).find((n) => n.nodeType === 3 && /[A-Za-z]/.test(n.textContent));
+  let tc = null; if (tn) { rng.selectNodeContents(tn); const tr = rng.getBoundingClientRect(); tc = tr.top + tr.height / 2; }
+  const fs = parseFloat(getComputedStyle(tn ? tn.parentElement : h).fontSize);
+  return { name, w: r && Math.round(r.width * 10) / 10, h: r && Math.round(r.height * 10) / 10, em: r && fs ? Math.round(r.height / fs * 100) / 100 : null,
+    centreOff: r && tc != null ? Math.round((r.top + r.height / 2 - tc) * 10) / 10 : null, rowH: Math.round(hr.height) }; }`;
+const ICONS_NOW = `JSON.stringify((() => { const at = ${ICON_AT};
+  const heads = Object.fromEntries([...document.querySelectorAll('.cad-sidebar .panel > .panel-header')].map((h) => [[...h.parentElement.classList].find((c) => c.startsWith('panel-') && c !== 'panel-body') || '?', h]).filter(([k]) => k !== '?').map(([k, h]) => { h.dataset.__fi = k; return [k, at('[data-__fi="' + k + '"]')]; }));
+  const rows = (list) => [...document.querySelectorAll('#' + list + ' > [data-stack-type], #' + list + ' > [data-stack-fixed]')].map((c, n) => { const head = c.querySelector(':scope > .layer-card-head'); head.dataset.__fr = list + n; return [c.dataset.stackType || 'fixed:' + c.dataset.stackFixed, at('[data-__fr="' + list + n + '"]')]; });
+  const tiles = (grid) => [...document.querySelectorAll('#' + grid + ' .layer-add-option')].map((b) => [b.id.replace(/^.*_/, ''), at('#' + b.id)]);
+  const edHeads = [...document.querySelectorAll('#editorDrawerContent .layers-header, #editorDrawerContent .editor-lattice-panel-header')].filter((h) => h.getClientRects().length).map((h, n) => { h.dataset.__fe = n; return [h.closest('[id]')?.id, at('[data-__fe="' + n + '"]')]; });
+  return { sidebarHeaders: heads, sidebarRows: rows('layerStackList'), editorRows: rows('editorLayerStackList'), sidebarTiles: tiles('layerStackAddGrid'), editorTiles: tiles('editorLayerStackAddGrid'), editorHeaders: edHeads };
+})())`;
+ROW_OF.frame = (rs) => rs.find((r) => r.type === 'fixed:frame');
+const foldAllSidebar = () => ev(`(() => { for (const h of document.querySelectorAll('.cad-sidebar .cad-sidebar-sections .panel > .panel-header')) if (!h.classList.contains('collapsed') && window.togglePanel) window.togglePanel(h); return 1; })()`);
+const sidebarTo = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return 0; e.scrollIntoView({ block: 'start' });
+  for (let n = e.parentElement; n; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight) { n.scrollTop -= 60; break; } } return 1; })()`);
+async function jobFeatureIcons() {
+  const entries = await fullBoard();
+  const out = {}, shots = [];
+  for (const [sk, S] of Object.entries(SIZES)) {
+    const dir = `${LABEL}/${sk}-${S.w}x${S.h}`;
+    await load(S, entries); await settled();
+    // the sidebar: every panel folded, its three branches open; the Board headers, the Mesh header, the Features list
+    await foldAllSidebar();
+    for (const b of ['board', 'surface', 'layers']) await ev(`import('/b-spline-gen/html/main/sidebar-tabs.js').then((m) => (m.setSidebarTab('${b}'), 1))`);
+    await sleep(800);
+    await sidebarTo('.cad-sidebar .panel.panel-stock'); await sleep(400);
+    shots.push(await shot(`${dir}/sidebar-board-headers.png`));
+    await sidebarTo('.cad-sidebar .panel.panel-filter'); await sleep(400);
+    shots.push(await shot(`${dir}/sidebar-mesh-header.png`));
+    await sidebarTo('#layerStackList > :first-child'); await sleep(400);
+    shots.push(await shot(`${dir}/sidebar-features.png`));
+    if ((await realTap('#layerStackAddBtn', 700)) === 'ok') { shots.push(await shot(`${dir}/sidebar-add-tiles.png`)); out[`${sk}:sidebar`] = await evj(ICONS_NOW); await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await sleep(300); await realTap('#layerStackAddBtn', 500); }
+    else out[`${sk}:sidebar`] = await evj(ICONS_NOW);
+    // the editor: its list, its + menu, each feature row selected
+    await openEditor();
+    await pick('vector', 1500); await unfold(800);
+    shots.push(await shot(`${dir}/editor-list.png`));
+    const at = await evj(`JSON.stringify((() => { const r = document.getElementById('editorLayerStackAddBtn').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())`);
+    if (SZ.touch) await realTap('#editorLayerStackAddBtn', 700);
+    else { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y }); await sleep(500); }
+    shots.push(await shot(`${dir}/editor-add-menu.png`));
+    out[`${sk}:editorMenu`] = await evj(ICONS_NOW);
+    if (SZ.touch) { await realTap('#editorLayerStackTitle', 500); await realTap('#editorLayerStackTitle', 500); }
+    else { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x - 400, y: at.y + 300 }); await sleep(600); }
+    for (const kind of ['frame', 'vector', 'lattice', 'bricks', 'pixel', 'mesh']) {
+      const t = await pick(kind, 1500); await unfold(800);
+      shots.push(await shot(`${dir}/editor-${kind}.png`));
+      out[`${sk}:editor:${kind}`] = { tap: t, ...(await evj(ICONS_NOW)) };
+      out[`${sk}:editor:${kind}`] = { tap: t, editorHeaders: out[`${sk}:editor:${kind}`].editorHeaders, editorRows: kind === 'frame' ? out[`${sk}:editor:${kind}`].editorRows : undefined };
+    }
+    await click('#editorCancel', 1200);
+    console.log('feature-icons', sk, JSON.stringify(out[`${sk}:sidebar`]).slice(0, 600));
+  }
+  writeFileSync(path.join(OUT, `feature-icons-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
+}
+
 try {
-  if (JOB === 'fixtures') await jobFixtures();
+  if (JOB === 'feature-icons') await jobFeatureIcons();
+  else if (JOB === 'fixtures') await jobFixtures();
   else if (JOB === 'props-shots') await jobPropsShots();
   else if (JOB === 'props-gestures') await jobPropsGestures();
   else if (JOB === 'props-jumps') await jobPropsJumps();
