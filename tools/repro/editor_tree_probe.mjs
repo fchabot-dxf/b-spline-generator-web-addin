@@ -1287,8 +1287,66 @@ async function jobFeatureMenu() {
   writeFileSync(path.join(OUT, `feature-menu-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
 }
 
+// eye-3d (advisor 2026-12-24, the sidebar eye's meaning): per eye kind, what the EDITOR's eye (the one shared flag) changes --
+// the relief heights, the 3D scene geometry, the rendered 3D picture (pixels that differ), the Send candidates, the stored board
+const R3D = `(async () => { const { AppState } = await import('/b-spline-gen/html/main/app-state.js'); const pv = AppState.preview;
+  if (!pv || !pv._renderer) return null; pv._renderer.render(pv._scene, pv._camera); const c = pv._renderer.domElement;
+  const img = new Image(); img.src = c.toDataURL('image/png'); await img.decode();
+  const k = document.createElement('canvas'); k.width = img.width; k.height = img.height; const g = k.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, k.width, k.height).data; const prev = window.__eyeBase; let diff = 0;
+  if (prev && prev.length === d.length) for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]) > 24) diff++;
+  if (!prev) window.__eyeBase = d; return { w: k.width, h: k.height, diff: prev ? diff : null }; })()`;
+const SEND = `(async () => { const E = await import('/b-spline-gen/html/main/export-flow.js');
+  const ids = (a) => a.map((x) => String((x.layer && x.layer.id) ?? x.id ?? x.name)).sort();
+  return JSON.stringify({ carving: ids(E.activeStampLayers()), shipped: ids(E.exportableStampLayers()) }); })()`;
+async function eyeRead() {
+  const heights = await settled(), scene = await ev(SCENE_HASH), stored = await evj(STORED), send = await evj(SEND);
+  await send0('Emulation.setDeviceMetricsOverride', { width: SZ.w, height: SZ.h, deviceScaleFactor: SZ.dpr, mobile: !!SZ.touch });
+  await sleep(600);
+  const r3d = await evj(`(${R3D}).then((v) => JSON.stringify(v))`);
+  return { heights, scene, stored: stored.hash, perKey: stored.perKey, send, r3d };
+}
+const send0 = send;
+async function jobEye3d() {
+  const entries = await fullBoard();
+  const CASES = [['control-no-tap', null], ['vector-layer', 'vectorLayer'], ['vector-feature', 'vector'], ['lattice-feature', 'lattice'], ['bricks-feature', 'bricks'], ['pixel-feature', 'pixel'], ['pixel-paint-layer', 'pixelLayer']];
+  const res = {};
+  for (const [name, rowKind] of CASES) {
+    await load(SIZES.desktop, entries);
+    await ev(`(window.__eyeBase = null, 1)`);
+    await shot(`${LABEL}/${name}-0-before.png`);
+    const a = await eyeRead();
+    await openEditor();
+    if (!rowKind) { // open the editor and Apply, no tap: what an open + Apply alone changes
+      await click('#editorApply', 2500); const b0 = await eyeRead();
+      res[name] = { before: a, after: b0, heightsChanged: a.heights !== b0.heights, sceneChanged: a.scene !== b0.scene, storedChanged: a.stored !== b0.stored, pixels3dDiffer: b0.r3d && b0.r3d.diff };
+      console.log('eye-3d', name, JSON.stringify({ heightsChanged: res[name].heightsChanged, sceneChanged: res[name].sceneChanged, pixels3dDiffer: res[name].pixels3dDiffer, storedChanged: res[name].storedChanged, keys: Object.keys({ ...a.perKey, ...(res[name].after.perKey) }).filter((k) => a.perKey[k] !== res[name].after.perKey[k]) }));
+      continue;
+    }
+    let rows = await evj(ROWS);
+    if (rowKind.endsWith('Layer')) { await showSubs(rowKind === 'vectorLayer' ? 'draw' : 'height'); rows = await evj(ROWS); }
+    const row = ROW_OF[rowKind](rows);
+    if (!row) { res[name] = { error: 'no row', rows }; console.log('eye-3d', name, 'NO ROW'); continue; }
+    const eyeSel = `#editorLayerStackList [data-ed-eye="${row.key}"]` + (row.sub != null ? `[data-ed-sub="${row.sub}"]` : ':not([data-ed-sub])');
+    const pressedBefore = await ev(`document.querySelector(${JSON.stringify(eyeSel)})?.getAttribute('aria-pressed') ?? 'MISSING'`);
+    const tap = await realTap(eyeSel, 900);
+    const pressedAfter = await ev(`document.querySelector(${JSON.stringify(eyeSel)})?.getAttribute('aria-pressed') ?? 'MISSING'`);
+    const canvasShown = await ev(`(() => { const s = document.querySelector('#editorSVGContainer svg'); return s ? [...s.querySelectorAll('[display=none], .layer-hidden')].length : -1; })()`);
+    await click('#editorApply', 2500);
+    const b = await eyeRead();
+    await shot(`${LABEL}/${name}-1-eye-off.png`);
+    res[name] = { row: [row.type, row.key, row.sub, row.text], tap, pressed: [pressedBefore, pressedAfter], hiddenOnCanvas: canvasShown, before: a, after: b,
+      heightsChanged: a.heights !== b.heights, sceneChanged: a.scene !== b.scene, storedChanged: a.stored !== b.stored,
+      sendChanged: JSON.stringify(a.send) !== JSON.stringify(b.send), pixels3dDiffer: b.r3d && b.r3d.diff };
+    console.log('eye-3d', name, JSON.stringify({ tap, scene: [a.scene, b.scene], row: res[name].row, pressed: res[name].pressed, hiddenOnCanvas: canvasShown, heightsChanged: res[name].heightsChanged, sceneChanged: res[name].sceneChanged,
+      pixels3dDiffer: res[name].pixels3dDiffer, of: b.r3d && b.r3d.w * b.r3d.h, sendChanged: res[name].sendChanged, send: [a.send, b.send], storedChanged: res[name].storedChanged, keys: Object.keys({ ...a.perKey, ...(res[name].after.perKey) }).filter((k) => a.perKey[k] !== res[name].after.perKey[k]) }));
+  }
+  writeFileSync(path.join(OUT, `eye-3d-${LABEL}.json`), JSON.stringify({ res, pageErrors }, null, 1));
+}
+
 try {
-  if (JOB === 'sl-shots') await jobSlShots();
+  if (JOB === 'eye-3d') await jobEye3d();
+  else if (JOB === 'sl-shots') await jobSlShots();
   else if (JOB === 'sl-jumps') await jobSlJumps();
   else if (JOB === 'feature-icons') await jobFeatureIcons();
   else if (JOB === 'feature-menu') await jobFeatureMenu();
