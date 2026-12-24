@@ -1667,7 +1667,8 @@ export const EDITOR_ROW_EYE = Object.freeze({
   // (height-panel.js setPatchShown) -- out of the heights like a hidden paint layer (owner 2026-12-24)
   patch: Object.freeze({ get: (s) => !_edMods.height || !_edMods.height.isPatchShown || _edMods.height.isPatchShown(s.id),
     async set(s, on) { (await heightMod()).setPatchShown(s.id, on); } }),
-  bricks: Object.freeze({ get: (s) => s.ids.some((id) => (edLayer(id) || {}).visible !== false), set: (s, on) => { for (const id of s.ids) setLayerVisible(editor(), id, on); } }),
+  // every brick layer at once, ONE commit (was one setLayerVisible per layer: N commits, N rebuilds queued, N undo steps)
+  bricks: Object.freeze({ get: (s) => s.ids.some((id) => (edLayer(id) || {}).visible !== false), set: (s, on) => writeAll(s, 'visible', !!on) }),
   paint: Object.freeze({ get: (s) => (paintLayer(s) || {}).visible !== false,
     async set(s, on) { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.setPatchLayerField(s.id, 'visible', on); } }),
 });
@@ -2207,11 +2208,14 @@ function toggleSubs(V, key) {
   if (open.has(key)) open.delete(key); else open.add(key);
   if (V.id === 'sidebar') refreshLayerStack(); else refreshEditorStack();
 }
-/** An eye tapped (a tree row's, or the path row's): its kind's own write, then the tree re-reads. */
+/** The card an eye tap puts on screen BEFORE its write: hidden = not carved (owner 2026-12-24), so every eye re-carves.
+ *  MEASURED (matrix blind, phone CPU x4, the sidebar Bricks eye): 213 ms blind before the rebuild's own card. */
+export const EYE_STAGE = 'heightMask';
+/** An eye tapped (a tree row's, or the path row's): the card first, its kind's own write, then the tree re-reads. */
 function toggleEye(btn) {
   const s = rowSubject(treeItem(btn.dataset.edEye), btn.dataset.edSub != null ? btn.dataset.edSub : null);
   const eye = s && EDITOR_ROW_EYE[s.kind];
-  if (eye) Promise.resolve(eye.set(s, !eye.get(s))).then(() => refreshBothStacks());
+  if (eye) withLoadingStageShownFirst(EYE_STAGE, () => eye.set(s, !eye.get(s))).then(() => refreshBothStacks());
 }
 
 let _edDocWired = false;

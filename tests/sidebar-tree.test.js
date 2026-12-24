@@ -19,6 +19,7 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import * as S from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import * as HP from '../bspline-frame-builder/b-spline-gen/html/main/height-panel.js';
+import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const $ = (id) => document.getElementById(id);
@@ -185,6 +186,33 @@ describe('every row has an eye, the Pixel row too (stored on the patch)', () => 
     await waitFor(() => HP.isPatchShown('h1'));
     expect(HP.isPatchShown('h1')).toBe(true);
     expect(JSON.stringify(P.heightLayers)).toBe(before);
+  });
+  // owner 2026-12-24 "Hidden layers shouldn't be carved": an eye tap re-carves, so the loading card comes first (AGENTS.md:
+  // a loading card before any long work). MEASURED (matrix blind, phone CPU x4): the Bricks eye blocked 213 ms before
+  // the rebuild's card, and wrote each brick layer on its own (N commits, N rebuilds queued, N undo steps)
+  it('an eye tap puts the card on screen BEFORE its write; the Bricks eye hides every brick layer in ONE commit', async () => {
+    mount();
+    const card0 = HTML.slice(HTML.indexOf('<div id="loading-stage"'), HTML.indexOf('</div>', HTML.indexOf('<div id="loading-stage"')) + 6);
+    if (!$('loading-stage')) document.body.insertAdjacentHTML('beforeend', card0); // the app's own card markup
+    window.svgEditor._layers.push({ id: '8', name: 'Wall 2', visible: true, carve: true, depth: 0.125, brickKind: 'wall' });
+    S.refreshLayerStack();
+    await ready();
+    const paints = [];
+    setPaintScheduler((fn) => paints.push(fn));
+    try {
+      const ed = window.svgEditor, wall = () => ed._layers.filter((l) => l.brickKind);
+      expect(wall()).toHaveLength(2);
+      card('bricks').querySelector(':scope > .layer-card-head [data-ed-eye]').click();
+      expect($('loading-stage').hidden).toBe(false); // the card is up ...
+      expect($('loading-stage').dataset.stage).toBe(S.EYE_STAGE);
+      expect(wall().map((l) => l.visible)).toEqual([true, true]); // ... and nothing written yet: the write waits for its paint
+      expect(ed._notifyChange).not.toHaveBeenCalled();
+      expect(paints.length).toBeGreaterThan(0);
+      while (paints.length) paints.shift()();
+      expect(wall().map((l) => l.visible)).toEqual([false, false]);
+      expect(ed._notifyChange).toHaveBeenCalledTimes(1); // one commit = one rebuild
+      expect(ed.pushState).toHaveBeenCalledTimes(1); // one undo step
+    } finally { setPaintScheduler(null); }
   });
   it('the sidebar\'s eye ids are its own (both lists are in the page: no id twice)', async () => {
     mount();
