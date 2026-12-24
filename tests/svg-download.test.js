@@ -125,9 +125,10 @@ describe('the download: one file, named groups, flat bricks', () => {
     expect(root.querySelector('parsererror')).toBeNull();
     const top = [...root.children].filter((c) => c.tagName === 'g');
     const rec = (k) => brickRecordNode(ed, k).getAttribute('data-brick-element');
-    // roster bottom -> top: Layer 1, Hidden art, then the Wall and Frame kind layers (item 64); no frame template here
-    expect(top.map((g) => g.id)).toEqual(['art:0', 'art:9', `bricks:${rec('wall')}`, `grout:${rec('wall')}`, `bricks:${rec('frame')}`, `grout:${rec('frame')}`]);
-    expect(top.map(label)).toEqual(['Layer 1', 'Hidden art', 'Wall', 'Wall grout', FRAME_LABELS.brick, `${FRAME_LABELS.brick} grout`]);
+    // roster bottom -> top: Layer 1, then the Wall and Frame kind layers (item 64); no frame template here. 'Hidden art' is
+    // hidden by its eye: not in the download (owner 2026-12-24, "Hidden layers shouldn't be carved")
+    expect(top.map((g) => g.id)).toEqual(['art:0', `bricks:${rec('wall')}`, `grout:${rec('wall')}`, `bricks:${rec('frame')}`, `grout:${rec('frame')}`]);
+    expect(top.map(label)).toEqual(['Layer 1', 'Wall', 'Wall grout', FRAME_LABELS.brick, `${FRAME_LABELS.brick} grout`]);
     expect(SVG_EXPORT_GROUPS.map((g) => [g.id, g.place])).toEqual([['frame', 'bottom'], ['art', 'layer'], ['bricks', 'layer'], ['grout', 'layer']]);
     for (const g of top) expect(g.getAttribute('inkscape:groupmode')).toBe('layer');
     expect(root.getAttribute('xmlns:inkscape')).toBe(INKSCAPE_NS);
@@ -204,11 +205,11 @@ describe('the download: one file, named groups, flat bricks', () => {
     expect(greyLevel(-0.05)).toBeLessThan(greyLevel(HEIGHT_GREY_RAMP.neutralIn)); // darker than a plain brick
   });
 
-  it('art: one group per layer holding art, hidden layers included; no brick, no record in it', async () => {
+  it('art: one group per layer holding art, a hidden one left out (owner 2026-12-24); no brick, no record in it', async () => {
     const root = parse(await saveSvgDownload(laidBoard()));
     const art = [...root.querySelectorAll('g[id^="art:"]')];
-    expect(art.map(label)).toEqual(['Layer 1', 'Hidden art']);
-    expect(art.flatMap((g) => [...g.querySelectorAll('rect')])).toHaveLength(2);
+    expect(art.map(label)).toEqual(['Layer 1']);
+    expect(art.flatMap((g) => [...g.querySelectorAll('rect')])).toHaveLength(1);
     expect(art.some((g) => g.querySelector('[data-brick-gen], [data-brick-record]'))).toBe(false);
   });
 });

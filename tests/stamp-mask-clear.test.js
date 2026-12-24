@@ -103,7 +103,7 @@ describe('updateStampMasks: the Clear -> Apply regression (all layers empty)', (
   // hidden layer regardless of its own carve flag, so the gate skips it
   // before its emptiness is ever checked. A hidden layer's mask is never
   // touched (built or cleared) by this loop, same as pre-SE10.
-  it('audit B6: a HIDDEN carving layer is NOT exempt (hidden is display only) -- empty, its stale mask is cleared like any carving layer', async () => {
+  it('owner 2026-12-24 (reverses audit B6): a HIDDEN layer is out of the mask pass, as carve:false is -- its mask is left (never read while hidden)', async () => {
     const editor = {
       _draw: {},
       _sketchLayer: { node: { innerHTML: '' } },
@@ -118,8 +118,10 @@ describe('updateStampMasks: the Clear -> Apply regression (all layers empty)', (
     P.stampLayers = [];
 
     await updateStampMasks(4, 4);
-
-    expect(editor._layers[0]._mask).toBeNull();
+    expect(editor._layers[0]._mask).not.toBeNull(); // never read while hidden (carvesNow); remasked when shown again
+    editor._layers[0].visible = true;
+    await updateStampMasks(4, 4);
+    expect(editor._layers[0]._mask).toBeNull(); // shown and empty: cleared like any carving layer
   });
 
   it('T27: a visible carve:false layer is exempt from this loop entirely — its mask survives even though it has no content', async () => {

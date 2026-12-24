@@ -3,7 +3,7 @@
  * sidebar `tree`, `controls`, `memberToggles`): the main sidebar's Features list shows the SAME rows as the 2D editor's tree --
  *  - a generated Lattice is ONE feature row "Lattice N" whose layer rows are its kind layers (Nodes, Ties, Rails); display
  *    only: the stack's items, keys, stored order and placements are what they were; dragging the feature moves all three;
- *  - every row keeps its eye (a Pixel row too: canvas only, never stored); a feature tap selects it, a layer row selects that
+ *  - every row keeps its eye (a Pixel row too: stored on the patch, owner 2026-12-24); a feature tap selects it, a layer row selects that
  *    layer, and the selected row's settings are ONE card under the list (since 2026-12-24, the owner's mock); no Properties
  *    box in the sidebar;
  *  - each Lattice kind layer keeps the Stamp box its own card had (the card's head, its layer row selected).
@@ -164,8 +164,8 @@ describe('the settings in the card under the list: a feature tap selects it, a l
   });
 });
 
-describe('every row has an eye, the Pixel row too (canvas only, never stored)', () => {
-  it('feature rows and layer rows carry an eye; the Pixel eye hides its picture only', async () => {
+describe('every row has an eye, the Pixel row too (stored on the patch)', () => {
+  it('feature rows and layer rows carry an eye; the Pixel eye hides the patch (visible:false on its record)', async () => {
     mount();
     await ready();
     const eye = (key) => card(key).querySelector(':scope > .layer-card-head [data-ed-eye]');
@@ -180,10 +180,11 @@ describe('every row has an eye, the Pixel row too (canvas only, never stored)', 
     await waitFor(() => eye('height:h1').getAttribute('aria-pressed') === 'false');
     expect(eye('height:h1').getAttribute('aria-pressed')).toBe('false');
     expect(card('height:h1').classList.contains('is-selected')).toBe(true); // the eye selects / unselects nothing
-    expect(JSON.stringify(P.heightLayers)).toBe(before);
+    expect(P.heightLayers.find((r) => r.id === 'h1').visible).toBe(false);
     eye('height:h1').click();
     await waitFor(() => HP.isPatchShown('h1'));
     expect(HP.isPatchShown('h1')).toBe(true);
+    expect(JSON.stringify(P.heightLayers)).toBe(before);
   });
   it('the sidebar\'s eye ids are its own (both lists are in the page: no id twice)', async () => {
     mount();
