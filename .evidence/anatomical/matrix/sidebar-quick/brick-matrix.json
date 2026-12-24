@@ -1,0 +1,214 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Quick size: 1-1/2",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "220#12iwu17",
+    "c1": "205#1ohac8d",
+    "z0": "25521#1196oe2",
+    "z1": "25521#125ld9q"
+   },
+   "elapsedMs": 27921
+  },
+  {
+   "name": "Quick size: 3/4",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "205#1ohac8d",
+    "c1": "334#1aiya5p",
+    "z0": "25521#125ld9q",
+    "z1": "25521#1jqrlky"
+   },
+   "elapsedMs": 3740
+  },
+  {
+   "name": "Quick size typed: 1.3 (Custom)",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "334#1aiya5p",
+    "c1": "221#fmtkf5",
+    "z0": "25521#1jqrlky",
+    "z1": "25521#9eemur"
+   },
+   "elapsedMs": 3873
+  },
+  {
+   "name": "Quick pattern: Herringbone",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "221#fmtkf5",
+    "c1": "225#1b543w7",
+    "z0": "25521#9eemur",
+    "z1": "25521#1i2x6r2"
+   },
+   "elapsedMs": 4231
+  },
+  {
+   "name": "Quick frame bands: 3-band",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "225#1b543w7",
+    "c1": "285#ol5klu",
+    "z0": "25521#1i2x6r2",
+    "z1": "25521#1r9oavw"
+   },
+   "elapsedMs": 4202
+  },
+  {
+   "name": "Quick grout colour: Charcoal (paint only)",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": false
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": false
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "285#ol5klu",
+    "c1": "285#1r4tjxt",
+    "z0": "25521#1r9oavw",
+    "z1": "25521#1r9oavw"
+   },
+   "elapsedMs": 8387
+  },
+  {
+   "name": "Brick card: Open in the Brick tab",
+   "kind": "opens",
+   "result": "ok",
+   "observed": {
+    "opened": true,
+    "tab": "brick",
+    "closed": null
+   },
+   "expect": {
+    "tab": "brick"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "opens": "PASS"
+   },
+   "elapsedMs": 2912
+  },
+  {
+   "name": "Viewport 2D / 3D pill",
+   "kind": "opens",
+   "result": "ok",
+   "observed": {
+    "opened": true,
+    "tab": "brick",
+    "closed": true
+   },
+   "expect": {
+    "tab": "brick"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "opens": "PASS"
+   },
+   "elapsedMs": 20200
+  }
+ ],
+ "pageErrors": []
+}
