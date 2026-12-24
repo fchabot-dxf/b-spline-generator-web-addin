@@ -1,0 +1,39 @@
+﻿
+ ❯ tests/feature-icons.test.js (5 tests | 1 failed) 348ms
+     ✓ the sidebar's Wood frame and Mesh settings headers: the feature's library icon first, their emoji gone 120ms
+     × the backup holds the six feature icons and the layer chips; a page whose library read fails draws them from it 
+at once and keeps them 16ms
+ ❯ tests/layer-chips.test.js (11 tests | 9 failed) 709ms
+     × covers every layer kind the lists show (each FEATURE_TYPES subRows chip, every Lattice kind, every brick 
+element, every Pixel layer kind) 7ms
+     × the rows carry their kind: every subRows row of the real roster names a declared chip 91ms
+     × a Wall layer's chip is the brick-wall-fill icon in the Wall's row mark; the Vector and Pixel rows show nothing; 
+no thumbnail is made 77ms
+     × the sidebar (a text list) reads the same Compact rule 99ms
+     × a Vector layer: its OWN shapes in its own colours, fitted (Layer 1 its squiggle, Layer 2 its blue square), 
+never another layer's 66ms
+     × an empty layer shows nothing: an empty slot, no checkerboard (CSS), and the chip column is not shown in 
+Previews 68ms
+     × a Lattice kind layer and a brick element layer: their own geometry (rails / ties lines in their colours, the 
+wall's bricks at their scale) 73ms
+     × a Pixel paint layer: its painted area (from its raster: painted pixels show, untouched ones are clear); an 
+image layer its grey picture 86ms
+     ✓ pixelThumbPixels: a cell keeps the strongest pixel it covers (a one-pixel stroke still shows); nothing painted 
+-> null 4ms
+     × cheap: an unchanged layer's thumbnail is reused by the next refresh; a change to that layer (only) makes a new 
+one 82ms
+     ✓ a feature row keeps its slot as it was (null: its checkerboard) 52ms
+ ❯ tests/editor-layer-props.test.js (38 tests | 2 failed) 9022ms
+     ✓ a Vector LAYER row: its own layer name (renameInnerLayer); Esc puts it back; a blur writes 166ms
+     ✓ a Vector: enabled, its title names the feature; a Lattice / Bricks / the Wood frame: there but disabled, saying 
+why 184ms
+     × two levels: feature rows 36 px, weight 600; layer rows 32 px, regular 14 px, a 24 px rounded-square chip 
+(#f4f5f7) 110ms
+     × Compact: a Lattice kind layer's chip is its library icon in the kinds' own colours (the pattern's, else the 
+swatch defaults); a Vector / Pixel layer shows nothing 109ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+ Test Files  3 failed (3)
+      Tests  12 failed | 42 passed (54)
+   Duration  10.63s (transform 2.62s, setup 111ms, import 2.48s, tests 10.08s, environment 672ms)
+
+

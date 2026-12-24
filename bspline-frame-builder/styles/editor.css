@@ -2606,7 +2606,7 @@
 .ed-stack[data-list-style] .ed-stack-sub-icon { /* a layer row's chip: smaller, a rounded square */
     flex-basis: var(--ls-sub-chip); width: var(--ls-sub-chip); height: var(--ls-sub-chip); border-radius: 6px; background: var(--ls-sub-chip-bg);
 }
-.ed-stack[data-list-style] .ed-stack-sub-icon svg { width: var(--ls-sub-pic); height: var(--ls-sub-pic); } /* LAYER_CHIP_PICTURES */
+.ed-stack[data-list-style] .ed-stack-sub-icon svg { width: var(--ls-sub-pic); height: var(--ls-sub-pic); } /* LAYER_CHIPS compact icons */
 .ed-stack[data-list-style] .layer-card-icon svg { width: var(--ls-glyph-svg, 18px); height: var(--ls-glyph-svg, 18px); } /* FEATURE_ICONS (main/feature-icons.js) */
 .ed-stack[data-list-style] .layer-card-icon img, .ed-stack[data-list-style] .ed-stack-sub-icon img { width: var(--ls-glyph, 16px); height: var(--ls-glyph, 16px); }
 .ed-stack[data-list-style] .ed-stack-eye, .ed-stack[data-list-style] .ed-stack-tog { color: var(--ls-ctl); opacity: 1; }
@@ -2638,6 +2638,15 @@
     background: repeating-conic-gradient(#e9e9e9 0% 25%, #ffffff 0% 50%) 0 0 / 10px 10px;
 }
 .ed-stack[data-list-style="previews"] .ed-stack-thumb > * { width: 100%; height: 100%; object-fit: contain; }
+/* THE LAYER ROW PICTURES (main/layer-stack.js LAYER_CHIPS, owner 2026-12-24): Compact -- a Lattice kind's / a brick
+   element's library icon in the chip, a Vector / Pixel layer NOTHING (the column keeps its width, no chip background);
+   Previews -- the layer's own thumbnail in the 40 px slot (main/layer-thumbnails.js), nothing when it has none, no chip */
+.ed-stack-sub-icon > svg { display: block; width: 16px; height: 16px; margin: auto; }
+.ed-stack-sub-icon.ed-stack-chip-empty, .ed-stack[data-list-style] .ed-stack-sub-icon.ed-stack-chip-empty { background: transparent; }
+.ed-stack[data-list-style="previews"] .ed-stack-sub .ed-stack-sub-icon { display: none; }
+.ed-stack[data-list-style="previews"] .ed-stack-thumb-layer { background: #ffffff; }
+.ed-stack[data-list-style="previews"] .ed-stack-thumb-layer:empty { background: none; box-shadow: none; }
+.layer-thumb { display: block; }
 /* the title line's + as a MENU (main/icon-select.js mountIconGrid menu; owner 2026-12-23): icon + label rows, one column */
 .icon-select-grid.icon-grid-menu { gap: 0 !important; padding: 4px 0 !important; min-width: 170px; }
 .icon-grid-menu > .layer-add-option {

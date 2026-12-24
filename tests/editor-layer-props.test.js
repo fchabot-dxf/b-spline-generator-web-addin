@@ -805,8 +805,11 @@ describe('the list refinements (owner 2026-12-23, listmock2 "Proposed")', () => 
     expect(listValue(sub, 'min-height')).toBe('32px');
     expect(listValue(sub.querySelector('.ed-stack-sub-name'), 'font-size')).toBe('14px');
     expect(listValue(sub.querySelector('.ed-stack-sub-name'), 'font-weight')).toBe('400');
-    const chip = sub.querySelector('.ed-stack-sub-icon');
+    // a chip (a Lattice kind layer's): 24 px, a rounded square; a Vector layer's chip column is as wide, empty (LAYER_CHIPS)
+    const chip = subRow('layer:1', '1').querySelector('.ed-stack-sub-icon');
     expect([listValue(chip, 'width'), listValue(chip, 'height'), listValue(chip, 'border-radius'), listValue(chip, 'background')]).toEqual(['24px', '24px', '6px', '#f4f5f7']);
+    const none = sub.querySelector('.ed-stack-sub-icon');
+    expect([listValue(none, 'width'), listValue(none, 'background')]).toEqual(['24px', 'transparent']);
     // the feature chip stays the round 30 px one
     const fchip = feat.querySelector('.layer-card-icon');
     expect([listValue(fchip, 'width'), listValue(fchip, 'border-radius')]).toEqual(['30px', '50%']);
@@ -825,7 +828,7 @@ describe('the list refinements (owner 2026-12-23, listmock2 "Proposed")', () => 
     expect(listValue(head('layer:8'), 'background')).toBe('#dcecfb');
     expect(listValue(head('layer:0'), 'background')).toBe('#ffffff');
   });
-  it('a Lattice kind layer\'s chip is its picture in the kinds\' own colours (the pattern\'s, else the swatch defaults); other layers keep a glyph', async () => {
+  it('Compact: a Lattice kind layer\'s chip is its library icon in the kinds\' own colours (the pattern\'s, else the swatch defaults); a Vector / Pixel layer shows nothing', async () => {
     mount();
     layer('1').pattern.colors = { rails: '#00aa00' };
     S.refreshEditorStack();
@@ -833,18 +836,18 @@ describe('the list refinements (owner 2026-12-23, listmock2 "Proposed")', () => 
     const chip = (sub) => subRow('layer:1', sub).querySelector('.ed-stack-sub-icon');
     expect(chip('1').dataset.chipKind).toBe('rails');
     expect(chip('2').dataset.chipKind).toBe('ties');
-    const tpl = (html) => { const t = document.createElement('span'); t.innerHTML = html; return t.innerHTML; };
-    expect(chip('1').innerHTML).toBe(tpl(S.LAYER_CHIP_PICTURES.rails));
-    expect(chip('2').innerHTML).toBe(tpl(S.LAYER_CHIP_PICTURES.ties));
-    expect(chip('1').querySelector('svg [style*="var(--kind-rails)"]')).toBeTruthy();
-    expect(chip('2').querySelector('svg [style*="var(--kind-ties)"]')).toBeTruthy();
+    expect(chip('1').querySelector('svg').getAttribute('data-lib-icon')).toBe('lattice-rails'); // Fred's library (fred-assets c7e93ed)
+    expect(chip('2').querySelector('svg').getAttribute('data-lib-icon')).toBe('lattice-ties');
+    expect(chip('1').querySelector('svg [style*="var(--kind-rails"]')).toBeTruthy();
+    expect(chip('2').querySelector('svg [style*="var(--kind-ties"]')).toBeTruthy();
     expect(chip('1').style.getPropertyValue('--kind-rails')).toBe('#00aa00'); // the pattern's own
     expect(chip('1').style.getPropertyValue('--kind-ties')).toBe('#f9c80e'); // the default the Colors swatch shows
-    expect(Object.keys(S.LAYER_CHIP_PICTURES)).toEqual(['nodes', 'ties', 'rails']);
-    // a Vector inner layer, a Pixel paint layer: their glyph, no picture
+    expect(S.LAYER_CHIPS.rails.compact.lib({})).toBe('lattice-rails');
+    // a Vector inner layer, a Pixel paint layer: nothing in the chip (owner 2026-12-24 "or in the text list its nothing")
     for (const n of [subRow('layer:0', '6'), subRow('height:h1', 'a')]) {
-      expect(n.querySelector('.ed-stack-sub-icon svg')).toBeNull();
-      expect(n.querySelector('.ed-stack-sub-icon').childNodes.length).toBeGreaterThan(0); // its glyph (text or its Noto picture)
+      const c = n.querySelector('.ed-stack-sub-icon');
+      expect(c.classList.contains('ed-stack-chip-empty')).toBe(true);
+      expect(c.childNodes.length).toBe(0);
       expect(n.querySelector('.ed-stack-chip-pic')).toBeNull();
     }
   });

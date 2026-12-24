@@ -99,11 +99,13 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
 
 describe('no network: the app\'s backup draws every feature icon', () => {
   beforeEach(() => { try { localStorage.clear(); } catch { /* none */ } });
-  it('the backup holds the six icons; a page whose library read fails draws them from it at once and keeps them', async () => {
+  it('the backup holds the six feature icons and the layer chips; a page whose library read fails draws them from it at once and keeps them', async () => {
     const { ICON_BACKUP } = await BACKUP();
     const { createIcons, LIBRARY_URL } = await LOADER();
     const { FEATURE_ICONS } = await FI();
-    expect(Object.keys(ICON_BACKUP).sort()).toEqual(['feature-bricks', 'feature-lattice', 'feature-mesh', 'feature-pixel', 'feature-vector', 'feature-wood-frame']);
+    // the six feature icons + the layer rows' Compact chips (main/layer-stack.js LAYER_CHIPS: the brick elements, the Lattice kinds)
+    expect(Object.keys(ICON_BACKUP).sort()).toEqual(['brick-brush', 'brick-frame', 'brick-wall-fill', 'feature-bricks', 'feature-lattice', 'feature-mesh', 'feature-pixel',
+      'feature-vector', 'feature-wood-frame', 'lattice-nodes', 'lattice-rails', 'lattice-ties']);
     expect(LIBRARY_URL).toBe('https://fchabot-assets.pages.dev/custom-icons/icons.json');
     const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     vi.stubGlobal('fetch', fetch);
