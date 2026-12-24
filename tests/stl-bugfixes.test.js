@@ -114,7 +114,7 @@ describe('E2 an import racing a project load', () => {
 describe('E4 the job-timeline lock survives a panel re-render', () => {
   const tag = (HTML.match(/<div[^>]*id="stlLayerBody"[^>]*>/) || [''])[0];
   beforeEach(() => { document.body.innerHTML = `${tag}</div>`; renderStlPanel($('stlLayerBody')); bindStlPanel({}); mountLayerStack(); });
-  // the panel's controls AND its cards in the layer stack (each card carries the same data-job-lock="stl" scope)
+  // the panel's controls AND its card under the sidebar list (the card carries the same data-job-lock="stl" scope)
   // (a help '?' edits nothing and stays readable while locked: main/control-help.js, core/ui-utils.js setSectionReadOnly)
   const controls = () => [...document.querySelectorAll('[data-job-lock="stl"] input, [data-job-lock="stl"] button:not([data-control-help])')];
   it('locked: an added STL and a sync leave every control disabled; unlocked: enabled again', () => {
@@ -125,7 +125,8 @@ describe('E4 the job-timeline lock survives a panel re-render', () => {
     syncStlPanel();
     const list = controls();
     expect(list.some((e) => e.matches('[data-stl-enable]'))).toBe(true);
-    expect(list.some((e) => e.matches('[data-stl-pick]'))).toBe(true);
+    // (the STL's sidebar ROW is outside the lock since 2026-12-24: picking a row is UI state; its card under the list is locked)
+    expect(list.some((e) => e.matches('#layerStackCardStamp'))).toBe(true);
     expect(list.every((e) => e.disabled)).toBe(true);
     setSectionReadOnly('stl', false);
     expect(isStlLocked()).toBe(false);

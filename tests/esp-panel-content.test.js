@@ -703,7 +703,7 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     await tick(CHANGE_WAIT);
     expect(ask).toHaveBeenCalledWith('Feature name', 'Alpha');
     expect(window.svgEditor._layers[0].name).toBe('Gamma');
-    expect(rowNamed(board, 'Gamma')).toBeTruthy();
+    await vi.waitFor(() => expect(rowNamed(board, 'Gamma')).toBeTruthy()); // the board's next value push (throttled; a loaded run took > CHANGE_WAIT)
   });
 
   // owner 2026-12-22 ("In the layers layout some layers dont go to their setting on phone when i tap them"): on a phone the

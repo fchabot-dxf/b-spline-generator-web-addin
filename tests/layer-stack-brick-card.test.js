@@ -17,7 +17,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { initLayerStack, openLayerStackItem, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { initLayerStack, openLayerStackItem, _resetLayerStackForTests, SIDEBAR_CARD } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
@@ -25,7 +25,7 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).
 const $ = (id) => document.getElementById(id);
 const FIELDS = ['brickQuickSettings', 'brickLayWarnings', 'brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic',
   'brickBtnTopFlat', 'brickSurfaceStyleToggle', 'brickSurfaceWear', 'brickReliefHeight', 'brickReliefHeightSlider'];
-const card = () => document.querySelector('#layerStackList [data-stack-key="bricks"]');
+const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]'); // the selected row's card, under the list
 let saved;
 
 beforeAll(() => {
@@ -45,7 +45,9 @@ beforeAll(() => {
 afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); });
 
 describe('the Brick card holds the old Brick panel\'s fields', () => {
-  it('closed: the fields are parked out of sight; the Brick panel is gone from the sidebar', () => {
+  it('another row selected: the fields are parked out of sight; the Brick panel is gone from the sidebar', () => {
+    openLayerStackItem('frame'); // the Wood frame's card holds no brick field
+    expect(card()).toBeNull();
     expect(document.querySelector('.panel.panel-brick')).toBeNull();
     expect($('layerStackPark').contains($('brickPanelBody'))).toBe(true);
   });
@@ -53,7 +55,7 @@ describe('the Brick card holds the old Brick panel\'s fields', () => {
     openLayerStackItem('bricks');
     expect(card().querySelector('.layer-card-summary')).not.toBeNull();
     expect(card().querySelectorAll('.layer-card-door')).toHaveLength(1); // ONE button opens the Brick tab (Brick editor retired)
-    expect($('layerCardDoor_bricks').textContent).toBe('Open in the Brick tab ›');
+    expect($('layerCardDoor_bricks').textContent).toBe(SIDEBAR_CARD.edit2d); // "Edit in 2D" (the owner's mock 2026-12-23)
     expect($('btnEditBricks')).toBeNull();
     for (const id of FIELDS) {
       expect(document.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);

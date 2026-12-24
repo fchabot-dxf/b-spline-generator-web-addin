@@ -3,9 +3,10 @@
  * sidebar `tree`, `controls`, `memberToggles`): the main sidebar's Features list shows the SAME rows as the 2D editor's tree --
  *  - a generated Lattice is ONE feature row "Lattice N" whose layer rows are its kind layers (Nodes, Ties, Rails); display
  *    only: the stack's items, keys, stored order and placements are what they were; dragging the feature moves all three;
- *  - every row keeps its eye (a Pixel row too: canvas only, never stored); the settings STAY in the cards: a feature tap opens
- *    its card as before, a layer row selects that layer (the card then edits that layer); no Properties box in the sidebar;
- *  - each Lattice kind layer keeps the Stamp box its own card had (now on its layer row).
+ *  - every row keeps its eye (a Pixel row too: canvas only, never stored); a feature tap selects it, a layer row selects that
+ *    layer, and the selected row's settings are ONE card under the list (since 2026-12-24, the owner's mock); no Properties
+ *    box in the sidebar;
+ *  - each Lattice kind layer keeps the Stamp box its own card had (the card's head, its layer row selected).
  * Real shapes: the palette's own sidebar + editor drawer markup (initSidebarTabs + initLayerStack, as the app wires them), an
  * editor roster as the app keeps it after a Lattice Generate (editor-lattice-pattern.js _ensureKindLayers: the pattern on
  * Rails, Ties / Nodes pointing at it by patternOwner), a Pixel patch with two paint layers, the real Height panel module.
@@ -71,7 +72,7 @@ describe('a generated Lattice is ONE feature row in the sidebar, its kind layers
     expect(lattice()).toHaveLength(1);
     const row = lattice()[0];
     expect(row.querySelector(':scope > .layer-card-head .layer-card-title').textContent).toBe('Lattice 1');
-    expect($('layerStackSummary').textContent).toBe('4 features'); // Pixel, Bricks, Lattice, Vector (the editor tree's count)
+    expect($('layerStackSummary').textContent).toBe('4'); // Pixel, Bricks, Lattice, Vector (the editor tree's count): "Features 4"
     row.querySelector('.layer-card-name').click();
     expect(subNames(lattice()[0])).toEqual(['Nodes', 'Ties', 'Rails']);
     // display only: the stack still holds the three kind layers as its own items, the drop keys are the editor's
@@ -107,20 +108,24 @@ describe('a generated Lattice is ONE feature row in the sidebar, its kind layers
   });
 });
 
-describe('the settings stay in the cards: a feature tap opens its card, a layer row selects that layer', () => {
-  it('the Lattice row opens its card (summary, Lattice door) as before; a kind row makes that layer active and the card edits it', async () => {
+// since 2026-12-24 the settings are ONE card under the list (#layerStackCard): the selected row's
+const below = () => $('layerStackCard').querySelector('[data-card-key]');
+describe('the settings in the card under the list: a feature tap selects it, a layer row selects that layer', () => {
+  it('the Lattice row selected shows its card (summary, Edit in 2D); a kind row makes that layer active and the card edits it', async () => {
     mount();
     await ready();
     lattice()[0].querySelector('.layer-card-name').click();
     const open = lattice()[0];
-    expect(open.classList.contains('collapsed')).toBe(false);
-    expect(open.querySelector('.layer-card-name').getAttribute('aria-expanded')).toBe('true');
-    expect(open.querySelector('.layer-card-door').textContent).toBe('Open in the Lattice tab ›');
+    expect(open.classList.contains('is-selected')).toBe(true);
+    expect(open.querySelector('.layer-card-name').getAttribute('aria-pressed')).toBe('true');
+    expect(below().dataset.cardKey).toBe('layer:1');
+    expect(below().querySelector('.layer-card-door').textContent).toBe(S.SIDEBAR_CARD.edit2d);
     expect(window.svgEditor._activeLayer).toBe('1');
     $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click();
     await waitFor(() => window.svgEditor._activeLayer === '2');
     expect(window.svgEditor._activeLayer).toBe('2');
-    expect(lattice()[0].classList.contains('collapsed')).toBe(false); // still open
+    expect(below().dataset.cardKey).toBe('layer:1'); // still the Lattice's card, on its Ties layer
+    expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
     expect($(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).closest('.ed-stack-sub').classList.contains('is-selected')).toBe(true);
     // the card's Strength edits the selected kind layer only (as the Ties card did)
     const n = $(S.cardRowId('strength', 'layer:1', 'number'));
@@ -137,19 +142,25 @@ describe('the settings stay in the cards: a feature tap opens its card, a layer 
     expect(S.openLayerStackItem('layer:7')).toBe(true);
     expect(S.openStackKey()).toBe('layer:1');
     expect(window.svgEditor._activeLayer).toBe('7');
-    expect(lattice()[0].classList.contains('collapsed')).toBe(false);
+    expect(lattice()[0].classList.contains('sub-selected')).toBe(true);
+    expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Nodes');
   });
-  it('each kind layer keeps its own Stamp box (on its layer row): Ties off leaves Rails and Nodes stamped', async () => {
+  // the Stamp box moved from the layer row to the card's head (the owner's mock 2026-12-23: rows carry the eye only)
+  it('each kind layer keeps its own Stamp box (the card head, its layer selected): Ties off leaves Rails and Nodes stamped', async () => {
     mount();
     await ready();
     lattice()[0].querySelector('.layer-card-name').click();
-    const tog = () => $(`${S.STACK_VIEWS.sidebar.eyeId('layer:1', '2')}_stamp`);
-    expect(tog().getAttribute('aria-pressed')).toBe('true');
-    tog().click();
+    $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click();
+    await waitFor(() => window.svgEditor._activeLayer === '2');
+    expect($(`${S.STACK_VIEWS.sidebar.eyeId('layer:1', '2')}_stamp`)).toBeNull(); // no Stamp toggle on the row
+    const box = () => $('layerStackCardStamp');
+    expect(box().checked).toBe(true);
+    box().checked = false;
+    box().dispatchEvent(new Event('change', { bubbles: true }));
     await waitFor(() => window.svgEditor._layers.find((l) => l.id === '2').carve === false);
     expect(['1', '2', '7'].map((id) => window.svgEditor._layers.find((l) => l.id === id).carve)).toEqual([true, false, true]);
-    await waitFor(() => tog().getAttribute('aria-pressed') === 'false');
-    expect(tog().getAttribute('aria-pressed')).toBe('false');
+    await waitFor(() => box().checked === false);
+    expect(box().checked).toBe(false);
   });
 });
 
@@ -168,7 +179,7 @@ describe('every row has an eye, the Pixel row too (canvas only, never stored)', 
     expect(HP.isPatchShown('h1')).toBe(false);
     await waitFor(() => eye('height:h1').getAttribute('aria-pressed') === 'false');
     expect(eye('height:h1').getAttribute('aria-pressed')).toBe('false');
-    expect(card('height:h1').classList.contains('collapsed')).toBe(false); // the eye opens / closes nothing
+    expect(card('height:h1').classList.contains('is-selected')).toBe(true); // the eye selects / unselects nothing
     expect(JSON.stringify(P.heightLayers)).toBe(before);
     eye('height:h1').click();
     await waitFor(() => HP.isPatchShown('h1'));
@@ -178,7 +189,11 @@ describe('every row has an eye, the Pixel row too (canvas only, never stored)', 
     mount();
     await ready();
     S.refreshEditorStack();
-    expect(document.querySelectorAll('#layerStackList [data-ed-eye]').length).toBe(4); // Pixel, Bricks, Lattice, Vector
+    // every feature row AND every layer row carries an eye (the owner's mock 2026-12-23), never the Wood frame / Thicken line
+    const rows = document.querySelectorAll('#layerStackList [data-stack-type] > .layer-card-head, #layerStackList .ed-stack-sub');
+    expect(rows.length).toBeGreaterThan(4);
+    for (const r of rows) expect(r.querySelector('[data-ed-eye]'), r.textContent).toBeTruthy();
+    expect(document.querySelectorAll('#layerStackList [data-ed-eye]').length).toBe(rows.length);
     const ids = [...document.querySelectorAll('[data-ed-eye]')].map((b) => b.id);
     expect(ids.length).toBeGreaterThan(8);
     expect(new Set(ids).size).toBe(ids.length);

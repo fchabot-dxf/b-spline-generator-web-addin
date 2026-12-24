@@ -14,14 +14,14 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import {
-  initLayerStack, refreshEditorStack, refreshLayerStack, editorSelection, selectEditorRow, stackSequence, THICKEN_LINE_KEY, ROW_DRAG,
+  initLayerStack, refreshEditorStack, refreshLayerStack, editorSelection, selectEditorRow, stackSequence, THICKEN_LINE_KEY, ROW_DRAG, openStackKey,
   _resetLayerStackForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { MULTISELECT_HOLD_MS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-multiselect-gesture.js';
 
 const $ = (id) => document.getElementById(id);
-const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
+const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><div id="layerStackCard"></div><span id="layerStackSummary"></span>'
   + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div class="ed-stack-head"><button id="editorLayerStackPathToggle"></button><span id="editorLayerStackTitle"></span><span id="editorLayerStackCount"></span>'
   + '<div id="editorLayerStackAddGrid"></div><span id="editorLayerStackPathText"></span></div><div id="editorLayerStackList"></div></div><div id="editorDrawerBody"></div></div></div>';
 const KEYS = ['stlLayers', 'heightLayers', 'layerOrder'];
@@ -108,7 +108,7 @@ describe('a mouse drag from the row body: the same drop as the old handle drag; 
     expect(P.layerOrder).toEqual(order);
     expect(editorSelection().key).toBe('layer:5');
   });
-  it('sidebar: a mouse drag from the card head crosses the line (placement written); a still click opens the card', async () => {
+  it('sidebar: a mouse drag from the row head crosses the line (placement written); a still click selects the row', async () => {
     const ed = mount();
     const L = 'layerStackList';
     layout(L);
@@ -116,9 +116,10 @@ describe('a mouse drag from the row body: the same drop as the old handle drag; 
     mouseDrag(icon, 6, 1); // above the Thicken line (row 1)
     await settle();
     expect(ed._layers.find((l) => l.id === '0').placement).toBe('afterBack');
-    expect(row(L, 'layer:0').classList.contains('collapsed')).toBe(true); // the release did not open it
+    expect(openStackKey()).toBeNull(); // the release picked nothing
     row(L, 'layer:5').querySelector('.layer-card-name').click();
-    expect(row(L, 'layer:5').classList.contains('collapsed')).toBe(false);
+    expect(openStackKey()).toBe('layer:5');
+    expect(row(L, 'layer:5').classList.contains('is-selected')).toBe(true);
   });
 });
 
@@ -152,10 +153,10 @@ describe('touch: a long-press drags, a swipe scrolls', () => {
 });
 
 describe('the row\'s buttons never start a drag; a fixed row never drags', () => {
-  it('a mouse press on the eye / chevron / Stamp box then a long move reorders nothing; the head does', async () => {
+  it('a mouse press on the eye / chevron then a long move reorders nothing; the head does', async () => {
     const ed = mount();
-    for (const [L, sels] of [['editorLayerStackList', ['[data-ed-eye]', '.ed-stack-caret']], // the editor tree's rows: eye + chevron (the rest is in its Properties)
-      ['layerStackList', ['.layer-card-fold', '.layer-card-enable']]]) {
+    // the same row in both lists since 2026-12-24: eye + chevron (the rest is in the editor's Properties / the sidebar's card)
+    for (const [L, sels] of [['editorLayerStackList', ['[data-ed-eye]', '.ed-stack-caret']], ['layerStackList', ['[data-ed-eye]', '.ed-stack-caret']]]) {
       layout(L);
       const before = stackSequence($(L));
       for (const sel of sels) {

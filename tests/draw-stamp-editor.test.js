@@ -181,7 +181,7 @@ describe('selecting another editor layer shows ITS values', () => {
 });
 
 // the sidebar's layer rows moved into the LAYERS stack (Fred 2026-11-23): each Draw layer's open card shows the same line
-const card = (layer) => document.querySelector(`#layerStackList [data-stack-key="layer:${layer.id}"]`);
+const card = (layer) => document.querySelector(`#layerStackCard [data-card-key="layer:${layer.id}"]`); // the selected row's card, under the list
 const closeCards = () => { for (const c of document.querySelectorAll('#layerStackList > .layer-card:not(.collapsed)')) c.querySelector('.layer-card-name').click(); };
 describe('the layer stack: a Draw card shows its layer\'s one-line read-only summary', () => {
   beforeAll(() => { initLayerStack(); });

@@ -1096,8 +1096,126 @@ async function jobFeatureIcons() {
   writeFileSync(path.join(OUT, `feature-icons-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
 }
 
+// ---------------------------------------------------------------- sidebar-list (owner 2026-12-23 mock, "Great"; 2026-12-24: the main
+// sidebar's Features section takes the 2D editor's list: one frame, its rows, the selected row's card UNDER the list).
+//   sl-shots  per size: the Features list; the Lattice open with Ties selected (the mock's state); a Vector layer selected; the
+//             Wood frame selected; the row menu open (the branch only). Each build its own folder (<label>/).
+//   sl-jumps  per size: every row / layer row / chevron tap, real input, the rects of the title line, every list row and the
+//             card's top read before and after (the shift outside the card), and the sidebar's scrollTop
+// Both builds load the SAME saved full board (<out>/fixtures/full.json: copy it from an earlier run).
+const SL_ROWS = `JSON.stringify([...document.querySelectorAll('#layerStackList > [data-stack-key], #layerStackList > [data-stack-fixed]')].map((c) => ({ key: c.dataset.stackKey || c.dataset.stackFixed,
+  type: c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'), title: (c.querySelector(':scope > .layer-card-head .layer-card-title')?.textContent || '').trim(),
+  subs: [...c.querySelectorAll(':scope > .ed-stack-subs .ed-stack-sub-pick')].map((b) => ({ id: b.id, name: (b.textContent || '').trim() })) })))`;
+/** A feature's layer rows shown (the branch: its chevron; the baseline: its card opened by its name). */
+async function slShowSubs(key) {
+  const rows = await evj(SL_ROWS), r = rows.find((x) => x.key === key);
+  if (r && r.subs.length && (await ev(`!!document.getElementById(${JSON.stringify(r.subs[0].id)})?.getClientRects().length`))) return r.subs;
+  if ((await realTap(`#layerStackList [data-ed-caret="${key}"]`, 900)) === 'MISSING') await realTap(`#${'layerCardName_' + key.replace(/[^A-Za-z0-9_-]/g, '_')}`, 1200);
+  return ((await evj(SL_ROWS)).find((x) => x.key === key) || {}).subs || [];
+}
+const slName = (key) => `#layerCardName_${key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+async function jobSlShots() {
+  const entries = await fullBoard();
+  const shots = [], notes = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    const dir = `${LABEL}/${sk}-${S.w}x${S.h}`;
+    await load(S, entries); await settled(); await revealFeatures();
+    const rows = await evj(SL_ROWS);
+    notes[sk] = { rows: rows.map((r) => [r.type, r.title, r.subs.length]) };
+    const top = () => sidebarTo('#layerStackActions'); // the frame's title line (both builds have it)
+    await top(); await sleep(400);
+    shots.push(await shot(`${dir}/1-features.png`));
+    const lat = rows.find((r) => r.type === 'lattice');
+    if (lat) {
+      const subs = await slShowSubs(lat.key);
+      const ties = subs.find((s) => /ties/i.test(s.name)) || subs[1];
+      if (ties) await realTap('#' + ties.id, 1500);
+      await top(); await sleep(400);
+      shots.push(await shot(`${dir}/2-lattice-ties.png`));
+      notes[sk].ties = await evj(`JSON.stringify({ card: (document.querySelector('#layerStackCard .layer-card-detail-head')?.textContent || '').trim(), rows: [...document.querySelectorAll('#layerStackCard [data-card-row-wrap]')].map((x) => x.dataset.cardRowWrap) })`);
+    }
+    const vec = rows.find((r) => r.type === 'draw');
+    if (vec) {
+      const subs = await slShowSubs(vec.key);
+      if (subs[0]) await realTap('#' + subs[0].id, 1500);
+      await top(); await sleep(400);
+      shots.push(await shot(`${dir}/3-vector-layer.png`));
+    }
+    await realTap(slName('frame'), 1500);
+    await top(); await sleep(400);
+    shots.push(await shot(`${dir}/4-wood-frame.png`));
+    if (lat && (await ev(`!!document.getElementById('layerStackCard')`))) {
+      notes[sk].menu = await rowMenu(slName(lat.key));
+      shots.push(await shot(`${dir}/5-row-menu.png`));
+      await closeMenu(); await sleep(300);
+    }
+    console.log('sl-shots', sk, JSON.stringify(notes[sk]));
+  }
+  // the mock's own crop (scratchpad sidebarmock/mock.png: the Features frame + the card under it, the Lattice's Ties selected):
+  // a phone 390 px wide, tall enough that the sidebar shows the whole section, clipped from the title line to the card's end
+  const TALL = { w: 390, h: 2400, dpr: 2, touch: true };
+  await load(TALL, entries); await settled(); await revealFeatures();
+  const lat = (await evj(SL_ROWS)).find((r) => r.type === 'lattice');
+  if (lat) { const subs = await slShowSubs(lat.key); const ties = subs.find((x) => /ties/i.test(x.name)) || subs[1]; if (ties) await realTap('#' + ties.id, 1500); }
+  await sidebarTo('#layerStackActions'); await sleep(500);
+  const clip = await evj(`JSON.stringify((() => { const t = document.getElementById('layerStackActions').getBoundingClientRect();
+    const b = Math.max(...['layerStackList', 'layerStackCard'].map((id) => document.getElementById(id)).filter((e) => e && e.getClientRects().length).map((e) => e.getBoundingClientRect().bottom));
+    return { x: 0, y: Math.max(0, t.top - 8), width: 390, height: Math.min(b + 8, innerHeight) - Math.max(0, t.top - 8), scale: 1 }; })())`);
+  const file = path.join(OUT, `${LABEL}/mock-crop-390.png`); mkdirSync(path.dirname(file), { recursive: true });
+  const r = await send('Page.captureScreenshot', { format: 'png', clip });
+  if (r.result?.data) { writeFileSync(file, Buffer.from(r.result.data, 'base64')); shots.push(path.relative(REPO, file).replace(/\\/g, '/')); }
+  notes.mockCrop = clip;
+  writeFileSync(path.join(OUT, `sl-shots-${LABEL}.json`), JSON.stringify({ shots, notes, pageErrors }, null, 1));
+}
+// the rects outside the card: the title line, every list row (feature rows, layer rows, the line); the card's own top
+const SL_RECTS = `JSON.stringify((() => { const R = (v) => Math.round(v * 10) / 10; const out = {};
+  const head = document.querySelector('.panel-layers .ed-stack-head') || document.getElementById('layerStackActions'); if (head) out.head = R(head.getBoundingClientRect().top);
+  for (const c of document.querySelectorAll('#layerStackList > *')) { const k = c.dataset.stackKey || c.dataset.stackFixed; const h = c.querySelector(':scope > .layer-card-head'); if (h) out['row:' + k] = R(h.getBoundingClientRect().top);
+    for (const s of c.querySelectorAll(':scope > .ed-stack-subs .ed-stack-sub')) if (s.getClientRects().length) out['sub:' + k + ':' + s.dataset.edSubRow] = R(s.getBoundingClientRect().top); }
+  const card = document.getElementById('layerStackCard'); if (card && card.getClientRects().length) out.cardTop = R(card.getBoundingClientRect().top);
+  let sc = null; for (let n = document.getElementById('layerStackList'); n; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight) { sc = n; break; } }
+  out.scrollTop = sc ? R(sc.scrollTop) : null; out.scrollMax = sc ? R(sc.scrollHeight - sc.clientHeight) : null; return out; })())`;
+async function slMeasure(label, act, wait = 1500, target = null) {
+  // the target scrolled into view FIRST (realTap's own scrollIntoView is the probe's, not the app's): then the rects
+  if (target) { await ev(`(() => { const e = document.querySelector(${JSON.stringify(target)}); if (e) e.scrollIntoView({ block: 'nearest' }); return 1; })()`); await sleep(300); }
+  const a = await evj(SL_RECTS);
+  const r = await act();
+  await sleep(wait);
+  const b = await evj(SL_RECTS);
+  // the rows / title present both times (a chevron adds or removes its own layer rows: those are new, not moved)
+  const keys = Object.keys(a).filter((k) => k !== 'cardTop' && k !== 'scrollTop' && k !== 'scrollMax' && k in b);
+  const moved = keys.filter((k) => a[k] !== b[k]).map((k) => `${k} ${a[k]}->${b[k]}`);
+  return { label, act: r, rowsCompared: keys.length, maxShift: keys.reduce((m, k) => Math.max(m, Math.abs(b[k] - a[k])), 0), moved, cardTop: [a.cardTop ?? null, b.cardTop ?? null], scrollTop: [a.scrollTop, b.scrollTop], scrollMax: [a.scrollMax, b.scrollMax] };
+}
+async function jobSlJumps() {
+  const entries = await fullBoard();
+  const out = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await revealFeatures();
+    await sidebarTo('#layerStackActions'); await sleep(400);
+    const rows = await evj(SL_ROWS);
+    const res = [];
+    for (const r of rows) {
+      if (r.type === 'line') continue;
+      res.push(await slMeasure(`row ${r.type} ${r.title}`, () => realTap(slName(r.key), 0), 1500, slName(r.key)));
+      if (await ev(`!!document.querySelector('#layerStackList [data-ed-caret="${r.key}"]')`)) {
+        const open = await ev(`document.querySelector('#layerStackList [data-ed-caret="${r.key}"]').getAttribute('aria-expanded') === 'true'`);
+        if (!open) res.push(await slMeasure(`chevron opens ${r.title}`, () => realTap(`#layerStackList [data-ed-caret="${r.key}"]`, 0), 1500, `#layerStackList [data-ed-caret="${r.key}"]`));
+        const subs = ((await evj(SL_ROWS)).find((x) => x.key === r.key) || {}).subs || [];
+        for (const s of subs.slice(0, 3)) res.push(await slMeasure(`layer ${r.title} > ${s.name}`, () => realTap('#' + s.id, 0), 1500, '#' + s.id));
+      }
+    }
+    res.push(await slMeasure('Thicken line', () => realTap('#layerCardName_thicken', 0), 1500, '#layerCardName_thicken'));
+    out[sk] = { maxShift: res.reduce((m, x) => Math.max(m, x.maxShift), 0), taps: res.length, res };
+    console.log('sl-jumps', sk, JSON.stringify({ maxShift: out[sk].maxShift, taps: res.length, moved: res.filter((x) => x.moved.length).map((x) => [x.label, x.moved.slice(0, 3)]) }));
+  }
+  writeFileSync(path.join(OUT, `sl-jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
+}
+
 try {
-  if (JOB === 'feature-icons') await jobFeatureIcons();
+  if (JOB === 'sl-shots') await jobSlShots();
+  else if (JOB === 'sl-jumps') await jobSlJumps();
+  else if (JOB === 'feature-icons') await jobFeatureIcons();
   else if (JOB === 'fixtures') await jobFixtures();
   else if (JOB === 'props-shots') await jobPropsShots();
   else if (JOB === 'props-gestures') await jobPropsGestures();

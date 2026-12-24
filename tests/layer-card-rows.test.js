@@ -146,12 +146,12 @@ describe('engine: "Soften edges" -- the STL\'s own softening, shared (core/stamp
 
 // ── the card rows ──────────────────────────────────────────────────────────────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
-const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div>'
+const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div><div id="layerStackCard"></div>'
   + '<span id="layerStackSummary"></span><div id="layerStackPark" hidden></div><div id="thickenSettingsPark" hidden><div id="thickenSettings"></div></div><div id="stlLayerBody"></div>';
 const KEYS = ['stlLayers', 'heightLayers', 'brickSettings', 'layerOrder', 'widthIn', 'heightIn', 'spacing'];
 const saved = {};
 let editor;
-const card = (key) => document.querySelector(`#layerStackList [data-stack-key="${key}"]`);
+const card = (key) => document.querySelector(`#layerStackCard [data-card-key="${key}"]`); // the selected row's card, under the list
 const tick = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0)); };
 async function setRow(row, key, v) {
   const s = $(cardRowId(row, key));

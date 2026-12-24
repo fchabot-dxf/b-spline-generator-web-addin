@@ -46,7 +46,7 @@ const pixel = () => ({ id: 'h1', name: 'Pixel 1', enabled: true, layers: [
 function mount({ phone = false } = {}) {
   window.matchMedia = (q) => ({ matches: phone && /max-width/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
   const drawer = HTML.slice(HTML.indexOf('<div id="editorMobileDrawer">'), HTML.indexOf('<div id="editorDrawerBody"'));
-  document.body.innerHTML = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
+  document.body.innerHTML = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><div id="layerStackCard"></div><span id="layerStackSummary"></span>'
     + `${drawer}<div id="editorDrawerBody" class="editor-drawer-body"><aside id="editorLayersPanel"><div id="drawDrawerTree"><div id="drawBranch_stamp">Stamp</div></div></aside>`
     + '<aside id="editorHeightPanel"><div id="heightDrawerTree"><div id="heightBranch_patch">Patch &amp; layers</div><div id="heightBranch_stamp">Stamp</div></div></aside></div></div></div>';
   window.svgEditor = mkEditor();

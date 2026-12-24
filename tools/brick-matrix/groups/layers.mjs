@@ -353,43 +353,50 @@ async function runBrickLayers() {
     bk.selected && bk.cardRows === 0 && tw.cardRows === 0 && tw.onScreen && !tw.superseded && rc1 === 'ok' && rc2 === 'ok' && d0 > 0 && d1 < 0 && d2 > 0,
     `Bricks row selected ${bk.selected}, card rows in the stack ${bk.cardRows}; Vector row: card rows ${tw.cardRows}, Draw tab Relief on screen ${tw.onScreen} (superseded ${tw.superseded}, Stamp branch ${head}); Carved tap ${rc1} depth ${d0} -> ${d1}; Raised tap ${rc2} -> ${d2}`);
   if (await editorOpen()) await apply();
-  // 12. the sidebar (owner 2026-11-28, "every feature card can collapse"): the Wood frame row first (no drag handle, a gap
-  // under it); every row's chevron (a REAL tap) folds the WHOLE feature (Fred 2026-11-30, STACK_VIEWS 'featureFold') --
-  // open <-> closed, whatever it started as (a feature just added lands with its card open) -- its glyph and aria-expanded
-  // saying which (▾ / ▸): open = its inner layers (the Bricks' parts) FIRST, then its card; closed = the row only; a second
-  // tap puts it back; nothing is written (the stack order stays as it was)
+  // 12. the sidebar (owner 2026-12-24: the sidebar takes the 2D editor's list, the approved mock 2026-12-23): the Wood frame
+  // row first (no drag handle, a gap under it); a REAL tap on each row SELECTS it -- the one card under the list shows that
+  // row (never a card inside a row) and the list itself does not move (every row's top the same before / after, 0 px); a row
+  // with layer rows (the Bricks, a Vector, a generated Lattice) has a real chevron: a tap unfolds its layer rows (▾,
+  // aria-expanded true), a second folds them (▸); nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
   const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
     const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
+    const card=document.querySelector('#layerStackCard [data-card-key]');
     return { first: f ? (f.dataset.stackFixed || f.dataset.stackKey) : null, handle: !!(f && f.querySelector('.layer-card-handle')), gap: !!(f && f.classList.contains('stack-fixed-gap')),
-      rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxFold' + i;
-        const open = c.dataset.stackType === 'stl' ? c.classList.contains('stl-card-open') : !c.classList.contains('collapsed');
-        const subs=c.querySelector(':scope > .ed-stack-subs'), kids=[...c.children].map((k)=>k.classList.contains('ed-stack-subs') ? 'inner' : k.classList.contains('layer-card-body') ? 'card' : 'head').join(',');
-        return { key: c.dataset.stackFixed || c.dataset.stackKey, type: c.dataset.stackType || '', fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '', open,
-          inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, kids, chevPx: b ? parseFloat(getComputedStyle(b).fontSize) : 0 }; }) }; })())`);
+      card: card ? card.dataset.cardKey : null, cardInList: !!l.querySelector('.layer-card-body, [data-card-key]'), tops: [...l.children].map((c) => Math.round(c.getBoundingClientRect().top)),
+      rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > button[data-ed-caret]'); if (b) b.id='__mxFold' + i;
+        const n=c.querySelector(':scope > .layer-card-head [data-ed-select]');
+        const subs=c.querySelector(':scope > .ed-stack-subs');
+        return { key: c.dataset.stackFixed || c.dataset.stackKey, type: c.dataset.stackType || '', name: n ? n.id : '', fold: b ? b.id : '', glyph: b ? b.textContent : '', exp: b ? b.getAttribute('aria-expanded') : '',
+          selected: c.classList.contains('is-selected'), inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0, chevPx: b ? parseFloat(getComputedStyle(b).fontSize) : 0 }; }) }; })())`);
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
   const s0s = await side();
   const per = [];
   for (const r0 of s0s.rows) {
-    // re-read right before its taps: one card is open at a time, so an earlier row's tap may have closed this one
-    const r = (await side()).rows.find((x) => x.key === r0.key) || r0;
-    const tA = r.fold ? await realTap(r.fold) : 'no chevron'; await sleep(500);
-    const a = (await side()).rows.find((x) => x.key === r.key) || {};
-    const tB = a.fold ? await realTap(a.fold) : 'no chevron'; await sleep(500);
-    const b = (await side()).rows.find((x) => x.key === r.key) || {};
-    const says = (x) => x.glyph === (x.open ? '▾' : '▸') && x.exp === String(!!x.open); // the chevron shows the card's state
-    // the Bricks and a Vector (Fred 2026-11-30: a Vector's inner layers, as Pixel's paint layers), a generated Lattice (owner
-    // 2026-12-23, "Reduced layer in main": ONE feature, its kind layers its layer rows): open = its inner rows shown, before
-    // its card; closed = none; every other row: no inner rows
+    const before = await side();
+    const tS = r0.name ? await realTap(r0.name) : 'no name'; await sleep(600);
+    const a = await side(), ra = a.rows.find((x) => x.key === r0.key) || {};
+    const shift = Math.max(0, ...before.tops.map((t, i) => Math.abs((a.tops[i] ?? t) - t)));
+    const picked = tS === 'ok' && ra.selected && a.card === r0.key && !a.cardInList && shift === 0;
+    // its chevron (a row with layer rows): unfold / fold, the glyph and aria-expanded saying which
     const folds = (x) => x.key === 'bricks' || x.type === 'draw' || x.type === 'lattice';
-    const inner = (x) => (folds(x) && x.open ? x.inner > 0 && x.kids === 'head,inner,card' : x.inner === 0);
-    per.push({ key: r.key, ok: says(r) && tA === 'ok' && a.open === !r.open && says(a) && tB === 'ok' && b.open === r.open && says(b) && inner(r) && inner(a) && inner(b) && a.chevPx >= 24,
-      txt: `${r.key} ${r.glyph}->${tA === 'ok' ? a.glyph : tA}${a.inner ? ` (${a.inner} inner)` : ''}->${tB === 'ok' ? b.glyph : tB}; chevron ${a.chevPx}px` });
+    let fold = 'none', foldOk = !folds(r0) || !!ra.fold;
+    if (ra.fold) {
+      const was = ra.exp === 'true';
+      const tA = await realTap(ra.fold); await sleep(500);
+      const x = (await side()).rows.find((y) => y.key === r0.key) || {};
+      const tB = x.fold ? await realTap(x.fold) : 'no chevron'; await sleep(500);
+      const y = (await side()).rows.find((z) => z.key === r0.key) || {};
+      const says = (v) => v.glyph === (v.exp === 'true' ? '▾' : '▸') && (v.exp === 'true' ? v.inner > 0 : v.inner === 0);
+      foldOk = tA === 'ok' && tB === 'ok' && (x.exp === 'true') === !was && (y.exp === 'true') === was && says(x) && says(y) && x.chevPx >= 24;
+      fold = `${ra.glyph}->${x.glyph}${x.inner ? ` (${x.inner} inner)` : ''}->${y.glyph}; chevron ${x.chevPx}px`;
+    }
+    per.push({ key: r0.key, ok: picked && foldOk, txt: `${r0.key}: tap ${tS}, selected ${ra.selected}, card ${a.card}, list moved ${shift}px; fold ${fold}` });
   }
   const order1 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
-  checkRow('layers', 'Feature stack (sidebar): the Wood frame on top; every chevron folds its whole feature (inner rows, then card)',
+  checkRow('layers', 'Feature stack (sidebar): the Wood frame on top; a tap selects (its card under the list, the list unmoved); a chevron folds the layer rows',
     s0s.first === 'frame' && !s0s.handle && s0s.gap && per.length >= 3 && per.some((p) => p.key === 'bricks') && per.every((p) => p.ok) && order0 === order1,
-    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); chevrons: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
+    `first row ${s0s.first} (handle ${s0s.handle}, gap ${s0s.gap}); rows: ${per.map((p) => p.txt + (p.ok ? '' : ' FAIL')).join(', ')}; order ${order0} -> ${order1}`);
   // 13. Fred 2026-11-30 ("add the toggle on the layers"); owner 2026-12-23 (the editor TREE: the toggles are the selected
   // row's Properties): the Vector row selected (a REAL tap), its Properties' STAMP toggle (a REAL tap): the layer stops
   // stamping -- the 3D changes, the toggle says off, the row stays selected; a second tap puts the 3D back exactly
@@ -516,8 +523,9 @@ async function runVectorInnerLayers() {
   const shown = (s) => s.inner.filter((r) => r.shown).length;
   await apply();
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
-  const side = () => jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#layerStackList > [data-stack-key="${s1.key}"]'); if (!c) return null; const b=c.querySelector(':scope > .layer-card-head > .layer-card-fold'); if (b) b.id='__mxVFold';
-    const subs=c.querySelector(':scope > .ed-stack-subs'); return { open: !c.classList.contains('collapsed'), fold: b ? b.id : '', inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0 }; })())`);
+  // the sidebar's chevron (since 2026-12-24 the editor's own: it folds the layer rows, the card stays under the list)
+  const side = () => jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#layerStackList > [data-stack-key="${s1.key}"]'); if (!c) return null; const b=c.querySelector(':scope > .layer-card-head > button[data-ed-caret]'); if (b) b.id='__mxVFold';
+    const subs=c.querySelector(':scope > .ed-stack-subs'); return { open: c.classList.contains('subs-open'), fold: b ? b.id : '', inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0 }; })())`);
   const q0 = await side();
   const u1 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
   const q1 = await side();

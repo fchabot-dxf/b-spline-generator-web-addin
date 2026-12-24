@@ -144,10 +144,10 @@ console.log('card', await evalJS(`(async()=>{ const W=ms=>new Promise(r=>setTime
   const st=await import('./main/layer-stack.js'); let item=st.stackItems().find((i)=>i.type==='draw');
   if (!item) { const k=await st.FEATURE_TYPES.draw.add(); await W(1500); item=st.stackItems().find((i)=>i.type==='draw'); }
   if (!item) return 'no draw item'; st.openLayerStackItem(item.key); await W(1200);
-  const b=document.querySelector('#layerStackList [data-card-row-wrap="zOffset"] [data-control-help]'); if (!b) return 'no zOffset ? on ' + item.key;
+  const b=document.querySelector('#layerStackCard [data-card-row-wrap="zOffset"] [data-control-help]'); if (!b) return 'no zOffset ? on ' + item.key;
   b.scrollIntoView({ block: 'center' }); await W(500); return 'ok ' + item.key; })()`));
 {
-  const b = await rectOf('#layerStackList [data-card-row-wrap="zOffset"] [data-control-help]');
+  const b = await rectOf('#layerStackCard [data-card-row-wrap="zOffset"] [data-control-help]');
   if (b) {
     await touchAt([Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2)]);
     console.log('phone card zOffset ?', await helpState('card:zOffset'));
