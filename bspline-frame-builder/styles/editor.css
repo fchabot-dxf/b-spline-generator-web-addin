@@ -1373,7 +1373,11 @@
        rather than trusted to arithmetic alone.
        H11 item 0: --cad-stepper-btn-width dropped 32px -> 24px, so this
        floor drops with it: 2×24+40=88px, +8px margin = 96px. */
+    /* (owner 2026-12-23, "This stepper button is too big, do we have a standard one?": the top bar's hand-wired
+       Stroke / Font size / Expand Detail steppers, .stepper-container, take these same standard sizes -- they had
+       44 x 44 buttons of their own, ~150 px wide) */
     .cad-stepper,
+    .stepper-container,
     .cad-nested-input {
         height: var(--cad-stepper-touch) !important;
         min-width: 96px !important;
@@ -1389,13 +1393,15 @@
        shrink below the declared size (measured live: 30.5px, not 44px,
        until this was added). Height still keys off --cad-stepper-touch
        (unchanged, H10) -- only the width token changed. */
-    .cad-stepper button {
+    .cad-stepper button,
+    .stepper-container button {
         flex: 0 0 var(--cad-stepper-btn-width) !important;
         width: var(--cad-stepper-btn-width) !important;
         height: var(--cad-stepper-touch) !important;
         font-size: 18px !important;
     }
-    .cad-stepper input {
+    .cad-stepper input,
+    .stepper-container input {
         flex: 1 1 auto !important;
         height: var(--cad-stepper-touch) !important;
         font-size: 14px !important;
@@ -1428,22 +1434,6 @@
            sidebar this hasn't been measured against. */
         flex: 1 1 96px;
         min-width: 96px;
-    }
-
-    /* The main toolbar's own Stroke/Font/Expand-Detail steppers: a
-       different, hand-wired markup (`.stepper-container` +
-       `.cad-icon-btn.small`), not touched by the auto-wrap pass above. */
-    .stepper-container {
-        height: var(--cad-stepper-touch) !important;
-    }
-    .stepper-container button {
-        width: var(--cad-stepper-touch) !important;
-        height: var(--cad-stepper-touch) !important;
-        font-size: 18px !important;
-    }
-    .stepper-container input {
-        height: var(--cad-stepper-touch) !important;
-        font-size: 14px !important;
     }
 
     /* Selected-piece panel (lattice-piece-panel.js): a bare input, no

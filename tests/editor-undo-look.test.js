@@ -42,3 +42,21 @@ describe('editor Undo / Redo = the main app header buttons', () => {
     expect(coloured).toEqual([]);
   });
 });
+
+// owner 2026-12-23 ("This stepper button is too big, do we have a standard one?"): the top bar's hand-wired steppers
+// (.stepper-container: Stroke, Font size, Expand Detail) take the STANDARD stepper's touch sizes (.cad-stepper's: buttons
+// --cad-stepper-btn-width wide, the --cad-stepper-touch height, the 96 px floor) -- one rule for both shapes
+describe('the top bar steppers = the standard stepper sizes', () => {
+  const CSS = readFileSync(resolve(__dirname, '../bspline-frame-builder/styles/editor.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rulesFor = (sel) => [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, s]) => s.split(',').map((x) => x.trim()).includes(sel)).map(([, s, b]) => ({ sels: s.split(',').map((x) => x.trim()), body: b }));
+  it('a top bar stepper button is as wide as a standard one', () => {
+    const w = rulesFor('.stepper-container button').map((r) => /width:\s*([^;!]+)/.exec(r.body)?.[1].trim()).filter(Boolean);
+    expect(w).toEqual(['var(--cad-stepper-btn-width)']);
+  });
+  it('the container and the standard stepper share one rule (height, floor)', () => {
+    const r = rulesFor('.stepper-container');
+    expect(r.length).toBe(1);
+    expect(r[0].sels).toContain('.cad-stepper');
+  });
+});
