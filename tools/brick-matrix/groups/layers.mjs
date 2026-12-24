@@ -373,7 +373,10 @@ async function runBrickLayers() {
   const order0 = await js(`import('./core/state.js').then((m) => JSON.stringify(m.P.layerOrder ?? null))`);
   const s0s = await side();
   const per = [];
+  // a target scrolled to the middle first (the sidebar's sticky bar covers its top): the "list moved" is then the app's own
+  const mid = async (id) => { await js(`(()=>{ document.getElementById(${JSON.stringify(id)})?.scrollIntoView({ block: 'center' }); return 1; })()`); await sleep(300); };
   for (const r0 of s0s.rows) {
+    if (r0.name) await mid(r0.name);
     const before = await side();
     const tS = r0.name ? await realTap(r0.name) : 'no name'; await sleep(600);
     const a = await side(), ra = a.rows.find((x) => x.key === r0.key) || {};
@@ -384,8 +387,10 @@ async function runBrickLayers() {
     let fold = 'none', foldOk = !folds(r0) || !!ra.fold;
     if (ra.fold) {
       const was = ra.exp === 'true';
+      await mid(ra.fold);
       const tA = await realTap(ra.fold); await sleep(500);
       const x = (await side()).rows.find((y) => y.key === r0.key) || {};
+      if (x.fold) await mid(x.fold);
       const tB = x.fold ? await realTap(x.fold) : 'no chevron'; await sleep(500);
       const y = (await side()).rows.find((z) => z.key === r0.key) || {};
       const says = (v) => v.glyph === (v.exp === 'true' ? '▾' : '▸') && (v.exp === 'true' ? v.inner > 0 : v.inner === 0);
@@ -528,8 +533,11 @@ async function runVectorInnerLayers() {
   const side = () => jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#layerStackList > [data-stack-key="${s1.key}"]'); if (!c) return null; const b=c.querySelector(':scope > .layer-card-head > button[data-ed-caret]'); if (b) b.id='__mxVFold';
     const subs=c.querySelector(':scope > .ed-stack-subs'); return { open: c.classList.contains('subs-open'), fold: b ? b.id : '', inner: subs && subs.getClientRects().length ? subs.querySelectorAll('.ed-stack-sub').length : 0 }; })())`);
   const q0 = await side();
+  const midV = async () => { await js(`(()=>{ document.getElementById('__mxVFold')?.scrollIntoView({ block: 'center' }); return 1; })()`); await sleep(300); }; // under the sticky bar
+  await midV();
   const u1 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
   const q1 = await side();
+  await midV();
   const u2 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
   const q2 = await side();
   const sideOk = !!q0 && u1 === 'ok' && u2 === 'ok' && q1.open === !q0.open && q2.open === q0.open && [q0, q1, q2].every((q) => q.inner === (q.open ? 2 : 0));
