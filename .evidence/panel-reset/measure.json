@@ -1,0 +1,443 @@
+{
+  "desktop-1280x800": {
+    "sections": [
+      {
+        "key": "panel-stock",
+        "reset": true,
+        "title": "Reset Stock Dimensions to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
+        "keys": [
+          "widthIn",
+          "heightIn",
+          "carveZ",
+          "clipToStockTop"
+        ]
+      },
+      {
+        "key": "panel-frame",
+        "reset": false,
+        "title": null,
+        "beforePin": false,
+        "size": null,
+        "keys": []
+      },
+      {
+        "key": "panel-skeleton",
+        "reset": true,
+        "title": "Reset Terrain Shape to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
+        "keys": [
+          "macroScale",
+          "mapZoom",
+          "symmetry",
+          "symOffsetX",
+          "symOffsetY",
+          "smoothIntensity",
+          "smoothRadius",
+          "smoothRespectSymmetry",
+          "peakShape",
+          "density",
+          "clustering",
+          "seedOffsetX",
+          "seedOffsetY",
+          "surfaceHeightIn",
+          "shapeFlat",
+          "edgeMarginIn"
+        ]
+      },
+      {
+        "key": "panel-filter",
+        "reset": true,
+        "title": "Reset Terrain Texture to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
+        "keys": [
+          "scale",
+          "noiseType",
+          "detailDensity",
+          "detailStrength",
+          "textureStrength",
+          "detailDensityRespectSymmetry",
+          "isolateSkeleton",
+          "textureRelief"
+        ]
+      },
+      {
+        "key": "panel-band",
+        "reset": true,
+        "title": "Reset Flatten Band to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
+        "keys": [
+          "bandHeightIn",
+          "bandAppliesTo",
+          "bandWidthIn",
+          "bandInnerFeatherIn",
+          "bandOuterFeatherIn",
+          "bandEnabled"
+        ]
+      },
+      {
+        "key": "panel-sculpt-top",
+        "reset": true,
+        "title": "Reset Sculpt Top to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
+        "keys": [
+          "sculptTopRadius",
+          "sculptTopStrength",
+          "sculptTopNoiseScale"
+        ]
+      },
+      {
+        "key": "panel-stl",
+        "reset": true,
+        "title": "Reset Mesh Settings to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
+        "keys": [
+          "stlFitOnInsert"
+        ]
+      },
+      {
+        "key": "panel-layers",
+        "reset": false,
+        "title": null,
+        "beforePin": false,
+        "size": null,
+        "keys": [
+          "thickenEnabled",
+          "thickness",
+          "backMode",
+          "flatBaseDropIn"
+        ]
+      },
+      {
+        "key": "panel-sculpt-bot",
+        "reset": true,
+        "title": "Reset Sculpt Bottom to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
+        "keys": [
+          "sculptBotRadius",
+          "sculptBotStrength",
+          "sculptBotNoiseScale"
+        ]
+      },
+      {
+        "key": "panel-view",
+        "reset": true,
+        "title": "Reset View to defaults",
+        "beforePin": true,
+        "size": [
+          0,
+          0
+        ],
+        "keys": [
+          "showMesh",
+          "colourEdges",
+          "decalEnabled",
+          "decalResolution",
+          "decalOpacity"
+        ]
+      },
+      {
+        "key": "panel-export",
+        "reset": true,
+        "title": "Reset Export Settings to defaults",
+        "beforePin": true,
+        "size": [
+          0,
+          0
+        ],
+        "keys": [
+          "exportOrientation",
+          "stlUnits"
+        ]
+      },
+      {
+        "key": "panel-resolution",
+        "reset": true,
+        "title": "Reset Resolution to defaults",
+        "beforePin": true,
+        "size": [
+          0,
+          0
+        ],
+        "keys": [
+          "spacing",
+          "adaptiveDisplay",
+          "sameAsDisplayResolution",
+          "exportSpacing"
+        ]
+      }
+    ],
+    "before": {
+      "macroScale": 2.4,
+      "peakShape": 4.5,
+      "symmetry": "none",
+      "detailStrength": 0.9
+    },
+    "foldedBefore": false,
+    "after": {
+      "macroScale": 0.65,
+      "peakShape": 2.2,
+      "symmetry": "x",
+      "detailStrength": 0.9
+    },
+    "foldedAfter": false,
+    "fields": "[\"0.65\",\"2.2\",\"x\"]",
+    "historySteps": 1,
+    "lastStep": "Reset Terrain Shape",
+    "afterUndo": {
+      "macroScale": 2.4,
+      "peakShape": 4.5,
+      "symmetry": "none",
+      "detailStrength": 0.9
+    }
+  },
+  "phone-390x844": {
+    "sections": [
+      {
+        "key": "panel-stock",
+        "reset": true,
+        "title": "Reset Stock Dimensions to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
+        "keys": [
+          "widthIn",
+          "heightIn",
+          "carveZ",
+          "clipToStockTop"
+        ]
+      },
+      {
+        "key": "panel-frame",
+        "reset": false,
+        "title": null,
+        "beforePin": false,
+        "size": null,
+        "keys": []
+      },
+      {
+        "key": "panel-skeleton",
+        "reset": true,
+        "title": "Reset Terrain Shape to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
+        "keys": [
+          "macroScale",
+          "mapZoom",
+          "symmetry",
+          "symOffsetX",
+          "symOffsetY",
+          "smoothIntensity",
+          "smoothRadius",
+          "smoothRespectSymmetry",
+          "peakShape",
+          "density",
+          "clustering",
+          "seedOffsetX",
+          "seedOffsetY",
+          "surfaceHeightIn",
+          "shapeFlat",
+          "edgeMarginIn"
+        ]
+      },
+      {
+        "key": "panel-filter",
+        "reset": true,
+        "title": "Reset Terrain Texture to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
+        "keys": [
+          "scale",
+          "noiseType",
+          "detailDensity",
+          "detailStrength",
+          "textureStrength",
+          "detailDensityRespectSymmetry",
+          "isolateSkeleton",
+          "textureRelief"
+        ]
+      },
+      {
+        "key": "panel-band",
+        "reset": true,
+        "title": "Reset Flatten Band to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
+        "keys": [
+          "bandHeightIn",
+          "bandAppliesTo",
+          "bandWidthIn",
+          "bandInnerFeatherIn",
+          "bandOuterFeatherIn",
+          "bandEnabled"
+        ]
+      },
+      {
+        "key": "panel-sculpt-top",
+        "reset": true,
+        "title": "Reset Sculpt Top to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
+        "keys": [
+          "sculptTopRadius",
+          "sculptTopStrength",
+          "sculptTopNoiseScale"
+        ]
+      },
+      {
+        "key": "panel-stl",
+        "reset": true,
+        "title": "Reset Mesh Settings to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
+        "keys": [
+          "stlFitOnInsert"
+        ]
+      },
+      {
+        "key": "panel-layers",
+        "reset": false,
+        "title": null,
+        "beforePin": false,
+        "size": null,
+        "keys": [
+          "thickenEnabled",
+          "thickness",
+          "backMode",
+          "flatBaseDropIn"
+        ]
+      },
+      {
+        "key": "panel-sculpt-bot",
+        "reset": true,
+        "title": "Reset Sculpt Bottom to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
+        "keys": [
+          "sculptBotRadius",
+          "sculptBotStrength",
+          "sculptBotNoiseScale"
+        ]
+      },
+      {
+        "key": "panel-view",
+        "reset": true,
+        "title": "Reset View to defaults",
+        "beforePin": true,
+        "size": [
+          0,
+          0
+        ],
+        "keys": [
+          "showMesh",
+          "colourEdges",
+          "decalEnabled",
+          "decalResolution",
+          "decalOpacity"
+        ]
+      },
+      {
+        "key": "panel-export",
+        "reset": true,
+        "title": "Reset Export Settings to defaults",
+        "beforePin": true,
+        "size": [
+          0,
+          0
+        ],
+        "keys": [
+          "exportOrientation",
+          "stlUnits"
+        ]
+      },
+      {
+        "key": "panel-resolution",
+        "reset": true,
+        "title": "Reset Resolution to defaults",
+        "beforePin": true,
+        "size": [
+          0,
+          0
+        ],
+        "keys": [
+          "spacing",
+          "adaptiveDisplay",
+          "sameAsDisplayResolution",
+          "exportSpacing"
+        ]
+      }
+    ],
+    "before": {
+      "macroScale": 2.4,
+      "peakShape": 4.5,
+      "symmetry": "none",
+      "detailStrength": 0.9
+    },
+    "foldedBefore": false,
+    "after": {
+      "macroScale": 0.65,
+      "peakShape": 2.2,
+      "symmetry": "x",
+      "detailStrength": 0.9
+    },
+    "foldedAfter": false,
+    "fields": "[\"0.65\",\"2.2\",\"x\"]",
+    "historySteps": 1,
+    "lastStep": "Reset Terrain Shape",
+    "afterUndo": {
+      "macroScale": 2.4,
+      "peakShape": 4.5,
+      "symmetry": "none",
+      "detailStrength": 0.9
+    }
+  },
+  "errors": []
+}

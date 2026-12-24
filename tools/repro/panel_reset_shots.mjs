@@ -97,8 +97,12 @@ for (const [tag, w, h, mobile] of [['desktop-1280x800', 1280, 800, false], ['pho
   // the header Undo: every reset value back
   await ev(`document.getElementById('btnGlobalUndo').click()`); await sleep(600); await settle();
   r.afterUndo = JSON.parse(await P(['macroScale', 'peakShape', 'symmetry', 'detailStrength']));
-  // the Stock panel open (its Reset beside the pin)
-  await openPanel('panel-stock'); await sleep(500);
+  await openPanel('panel-skeleton'); await sleep(400);
+  await shot(`${tag}_shape_after_undo`);
+  // the Stock panel open (its Reset beside the pin), the sidebar scrolled back to its top
+  await foldAll(); await sleep(300);
+  await ev(`(()=>{const h=document.querySelector('.cad-sidebar .panel.panel-stock > .panel-header'); if (h.classList.contains('collapsed')) window.togglePanel(h);
+    let sc=h.parentElement; while (sc && !(sc.scrollHeight>sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement; (sc||document.scrollingElement).scrollTop=0;})()`); await sleep(600);
   await shot(`${tag}_stock_open`);
   console.log(tag, JSON.stringify({ before: r.before, after: r.after, afterUndo: r.afterUndo, fields: r.fields, folded: [r.foldedBefore, r.foldedAfter], steps: r.historySteps, last: r.lastStep }));
 }
