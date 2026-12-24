@@ -771,6 +771,42 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
     opacity: 1;
     filter: none;
 }
+/* Fred 2026-12-23: a section's Reset (main/panel-reset.js), just before its pin: an icon-only button, quiet until hovered */
+.cad-sidebar .panel-header .panel-reset {
+    margin-left: auto;
+    border: none;
+    background: none;
+    padding: 0 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.45;
+}
+.cad-sidebar .panel-header .panel-reset:hover,
+.cad-sidebar .panel-header .panel-reset:focus-visible {
+    opacity: 1;
+}
+.cad-sidebar .panel-header .panel-reset svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+}
+.cad-sidebar .panel-header .panel-reset + .panel-pin {
+    margin-left: 0;
+}
+/* locked by the job timeline (core/ui-utils.js setSectionReadOnly disables it with its section): faded, no lock mark of its
+   own -- the section's banner already says why */
+.cad-sidebar .panel-header .panel-reset:disabled {
+    opacity: 0.15;
+    cursor: not-allowed;
+}
+.cad-sidebar .panel-header .panel-reset.job-readonly::after {
+    content: none;
+}
 #sidebarPinned {
     border-bottom: 3px double #b0bccb;
     margin-bottom: 2px;

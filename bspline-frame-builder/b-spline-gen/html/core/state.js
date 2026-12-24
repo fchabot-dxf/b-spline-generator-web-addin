@@ -671,7 +671,11 @@ export function updateP(key, value) {
         value = Math.max(10, Math.min(170, parseFloat(value) || 90));
     }
 
-    if (stringParams.includes(key)) {
+    if (value === null && DEFAULT[key] === null && !stringParams.includes(key)) {
+        // a number whose default is "not set" (null: e.g. the Flatten band's bandHeightIn = the board's fill floor) can be
+        // put back to not set (main/panel-reset.js) -- parseFloat(null) would store NaN
+        P[key] = null;
+    } else if (stringParams.includes(key)) {
         P[key] = String(value);
     } else if (boolParams.includes(key)) {
         P[key] = !!value;

@@ -9,6 +9,7 @@ import { AppState } from './app-state.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { syncBackFlatUI, BACK_FLAT_KEYS } from './back-flat-ui.js';
 import { syncFlattenBandUI, BAND_UI_KEYS } from './flatten-band-ui.js';
+import { syncShapeFlatUI, SHAPE_FLAT_UI_KEYS } from './terrain-shape-flat.js';
 
 const immediateRebuildParams = [
   'widthIn', 'heightIn', 'spacing', 'seed', 'noiseType',
@@ -120,6 +121,7 @@ export function applyParam(key, value, { rebuild: wantRebuild = true } = {}) {
   }
   if (BACK_FLAT_KEYS.includes(key)) syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label
   if (BAND_UI_KEYS.includes(key)) syncFlattenBandUI(); // the Flatten band's rows, its Applies-to, the Flat height's travel
+  if (SHAPE_FLAT_UI_KEYS.includes(key)) syncShapeFlatUI(); // Flat (no hills)'s greyed rows, the surface height's travel, the Relief buttons
 
   if (key === 'thickenWireframe') {
     scheduleRebuild(() => rebuild(AppState.preview, updateStampMasks, updatePreviewSculptMode), 0);
