@@ -59,6 +59,10 @@ export const BLIND_BUDGET = {
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms
     // before the 'frame' card -- main/ui-bindings.js PARAM_STAGES
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },
+    // owner 2026-12-24 ("Hidden layers shouldn't be carved"): the sidebar eye takes the layer out of the heights -- a re-mask + a
+    // rebuild behind their cards; the tap's own sync work (the canvas classes over every laid brick) must not run before one
+    { name: 'Sidebar eye: hide the Bricks (bricks laid)', sidebar: 'layers', act: { tap: 'layerCardEye_bricks' } },
+    { name: 'Sidebar eye: show the Bricks again', sidebar: 'layers', act: { tap: 'layerCardEye_bricks' } },
     // the Art tab (seat A's re-time 2026-10-09, main e6c4f35: 0.56-0.9 s with no feedback at all) -- in order, each on
     // the last one's board: a Generate, its Undo, the Redo, a Shape Generate, its Undo
     // redesign phase 2: the lattices are the top-level Lattice tab's (a real tap reaches its own Art tabs, not Draw's);
