@@ -34,7 +34,7 @@ export const THUMB_MIN_STROKE_PX = 1.5;
 export const THUMB_PICTURE_OVER = 600;
 
 // ── the drawing thumbnails ───────────────────────────────────────────────────────────────────────────────────────────
-const _drawings = new Map(); // cache key (a layer id; a feature's opts.key) -> { rev, el, minStroke }  (el: the thumbnail svg, or null = nothing to show)
+const _drawings = new Map(); // cache key (a layer id; a feature's opts.key) -> { rev, el, minStroke, base? }  (el: the thumbnail svg, or null = nothing to show; base: the layer picture a one-layer feature's el copies)
 const _revs = new Map(); // layer id -> its elements' revision (bumped by the observer)
 let _observed = null; // the sketch layer node the observer watches
 let _observer = null;
@@ -62,7 +62,7 @@ function watch(root) {
   if (_observed === root) { if (_observer) onMutations(_observer.takeRecords(), root); return; }
   if (_observer) _observer.disconnect();
   _observed = root;
-  for (const d of _drawings.values()) freeThumb(d.el);
+  for (const d of _drawings.values()) if (!d.base) freeThumb(d.el);
   _drawings.clear();
   _revs.clear();
   if (typeof MutationObserver === 'undefined') { _observer = null; return; }
@@ -159,14 +159,26 @@ export function drawingThumbnail(ed, layerIds, { minStroke = true, key = null } 
   const ids = (Array.isArray(layerIds) ? layerIds : [layerIds]).filter((v) => v != null).map(String);
   const slot = key != null ? String(key) : ids.join('|');
   if (!root || !ids.length) {
-    if (key != null && _drawings.has(slot)) { freeThumb(_drawings.get(slot).el); _drawings.delete(slot); }
+    if (key != null && _drawings.has(slot)) { const d = _drawings.get(slot); if (!d.base) freeThumb(d.el); _drawings.delete(slot); }
     return null;
   }
   watch(root);
+  // a feature of ONE shown layer: that layer's own picture, copied (built once: a wall of thousands of bricks is not cloned,
+  // measured and painted twice -- MEASURED, the chips probe's big brick board). An <img> copy shares the layer picture's
+  // blob URL, which that picture frees when its layer changes; this copy is then remade from the new one (`base`)
+  if (key != null && ids.length === 1) {
+    const base = drawingThumbnail(ed, ids, { minStroke });
+    const hit = _drawings.get(slot);
+    if (hit && hit.base === base) return hit.el;
+    if (hit && !hit.base) freeThumb(hit.el); // (it held several layers before)
+    const el = base ? base.cloneNode(true) : null;
+    _drawings.set(slot, { rev: null, el, minStroke, base });
+    return el;
+  }
   const rev = `${ids.join('|')}@${ids.map((id) => _revs.get(id) || 0).join(',')}`;
   const hit = _drawings.get(slot);
   if (hit && hit.rev === rev && hit.minStroke === minStroke) return hit.el;
-  if (hit) freeThumb(hit.el);
+  if (hit && !hit.base) freeThumb(hit.el); // (a copy's URL is its layer picture's: that one frees it)
   const el = buildDrawing(root, ids, { minStroke });
   _drawings.set(slot, { rev, el, minStroke });
   return el;
