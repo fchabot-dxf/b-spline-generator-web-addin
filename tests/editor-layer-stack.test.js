@@ -29,7 +29,7 @@ import { takeUndoParts, restoreUndoParts } from '../bspline-frame-builder/b-spli
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const $ = (id) => document.getElementById(id);
-const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
+const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><div id="layerStackCard"></div><span id="layerStackSummary"></span>'
   + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div id="editorLayerStackTree"><div class="ed-stack-head"><button id="editorLayerStackPathToggle"></button><span id="editorLayerStackTitle"></span><span id="editorLayerStackCount"></span>'
   + '<div id="editorLayerStackAddGrid"></div><span id="editorLayerStackPathText"></span></div><div id="editorLayerStackList"></div></div></div><div id="editorLayerProps"></div><div id="editorDrawerBody"></div></div></div>';
 const KEYS = ['stlLayers', 'heightLayers', 'layerOrder'];
@@ -324,7 +324,7 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
     const card = (key) => [...$('layerStackList').children].find((c) => c.dataset.stackKey === key);
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
     expect(card('layer:0').classList.contains('layer-card-after')).toBe(false);
-    expect(card(THICKEN_LINE_KEY).textContent).toContain('below: part of the body · above: top only');
+    expect(card(THICKEN_LINE_KEY).textContent).toContain('↓ body · ↑ top only'); // the line's words (the owner's mock 2026-12-23), both lists
   });
   it('a saved board is not touched by the new display: no order written, every placement as stored, the roster as stored', () => {
     const { ed } = withDrawing();

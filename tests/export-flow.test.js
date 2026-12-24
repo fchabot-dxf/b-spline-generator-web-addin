@@ -105,12 +105,12 @@ describe('export-flow: activeStampLayers / exportableStampLayers (single-store: 
     expect(active[0].svg).toContain('data-layer');
   });
 
-  it('turn 207 (Fred: hidden is display-only): a HIDDEN layer still ships on Send', () => {
+  it('owner 2026-12-24 ("Hidden layers shouldn\'t be carved", reverses turn 207): a HIDDEN layer is not sent', () => {
     window.svgEditor = mockEditor([
       { id: '0', visible: false, depth: 0.2, profile: 'square', content: '<rect data-layer="0"/>', mask: { body: new Float32Array(4) } },
     ]);
 
-    expect(exportableStampLayers()).toHaveLength(1);
+    expect(exportableStampLayers()).toHaveLength(0);
   });
 
   // T27 FINAL: visible is the MASTER — carve only takes effect while
@@ -126,13 +126,14 @@ describe('export-flow: activeStampLayers / exportableStampLayers (single-store: 
     expect(exportableStampLayers()).toHaveLength(1); // still shown -> still ships as artwork
   });
 
-  it('turn 207 + audit B6: visible:false + carve:true (default) -> STILL carving (hidden is display only), shipped to the Carved component', () => {
+  it('owner 2026-12-24 (reverses audit B6): visible:false + carve:true (default) -> neither carving nor shipped', () => {
     window.svgEditor = mockEditor([
       { id: '0', visible: false, depth: 0.2, profile: 'square', content: '<rect data-layer="0"/>', mask: { body: new Float32Array(4) } },
     ]);
 
-    expect(activeStampLayers()).toHaveLength(1);     // audit B6: hidden keeps its own carve (defaults true)
-    expect(exportableStampLayers()).toHaveLength(1); // turn 207: hidden is display-only -> shipped
+    expect(activeStampLayers()).toHaveLength(0);
+    expect(exportableStampLayers()).toHaveLength(0);
+    expect(window.svgEditor._layers[0].carve).toBe(undefined); // its Stamp switch is untouched (absent = on)
   });
 
   it('does not count an EMPTY layer (no content, no mask)', () => {
@@ -222,7 +223,7 @@ describe('export-flow: activeStampLayers / exportableStampLayers (single-store: 
     ]);
     window.svgEditor = editor;
 
-    expect(exportableStampLayers()).toHaveLength(1); // starts hidden -- turn 207: hidden layers ship too
+    expect(exportableStampLayers()).toHaveLength(0); // starts hidden -- owner 2026-12-24: a hidden layer is not sent
 
     setLayerVisible(editor, '2', true); // the real function svg-source.js's Browse handler calls
 

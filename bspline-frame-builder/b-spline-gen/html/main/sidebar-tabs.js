@@ -23,10 +23,10 @@ export const SIDEBAR_TABS = Object.freeze([
   // panel-stl keeps its GLOBAL settings only: their layers are cards in the Features stack; the Brick panel's
   // body moved whole into the Brick card (main/layer-stack.js HOSTED), so that panel retired (Fred 2026-11-23)
   Object.freeze({ id: 'surface', label: 'Surface', sections: Object.freeze(['panel-skeleton', 'panel-filter', 'panel-band', 'panel-sculpt-top', 'panel-stl']) }),
-  // the unified LAYER STACK (Fred 2026-11-23, main/layer-stack.js): after Surface, before Sculpt bottom and Output. The
-  // stack's section (panel-layers, moved here from Board) has no header and no box: its cards are this branch's panels,
-  // full width like Sculpt bottom (styles/layout-app.css); the Thicken panel retired into its Thicken line; Sculpt bottom
-  // (the back) follows it as it followed Thicken.
+  // the unified FEATURES STACK (Fred 2026-11-23, main/layer-stack.js): after Surface, before Sculpt bottom and Output. The
+  // stack's section (panel-layers, moved here from Board) has no header: since the owner's mock of 2026-12-23 it is the 2D
+  // editor's list (one frame of rows, STACK_VIEWS sidebar) with the selected row's card under it (styles/layout-app.css);
+  // the Thicken panel retired into its Thicken line; Sculpt bottom (the back) follows it as it followed Thicken.
   Object.freeze({ id: 'layers', label: 'Features', sections: Object.freeze(['panel-layers', 'panel-sculpt-bot']) }),
   Object.freeze({ id: 'output', label: 'Output', sections: Object.freeze(['panel-view', 'panel-export', 'panel-resolution']) }),
 ]);

@@ -147,7 +147,9 @@ function sampled(rec, data, grid) {
 export function heightPass(rawRec, grid) {
   const rec = normaliseHeightLayer(rawRec);
   // a slice-1 record (one raster) or a layered one (core/height/compose.js): the pass reads the patch's COMPOSITE
-  if (rec.enabled === false || !patchGrid(rec) || !compositeKey(rec)) return null;
+  // `visible` false = hidden by its eye (owner 2026-12-24, "Hidden layers shouldn't be carved"): out of the heights like a
+  // hidden paint layer (core/height/compose.js); absent = shown (every board saved before)
+  if (rec.enabled === false || rec.visible === false || !patchGrid(rec) || !compositeKey(rec)) return null;
   const data = patchComposite(rec);
   if (!data) { recordHeightError(rec.id, 'The height patch is still being read.'); return null; }
   const { body, covered } = sampled(rec, data, grid);

@@ -11,6 +11,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (ori
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import {
   initLayerStack, _resetLayerStackForTests, refreshLayerStack, stackSequence, stackItems, selectEditorRow, cardRowId, FEATURE_CARD_ROWS, STACK_FIXED_GAP_CLASS,
+  SIDEBAR_CARD,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { initSidebarTabs, SIDEBAR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
@@ -53,21 +54,24 @@ describe('the words on screen: Features / + Add feature for the MAIN rows', () =
     expect($('layerStackAdd_draw').title).toBe('Add a Vector feature');
     expect($('editorLayerStackAdd_height').getAttribute('aria-label')).toBe('Add a Pixel feature');
   });
-  it('the editor tree\'s box reads "Layers" (owner 2026-12-23: feature > layer); the sidebar count says feature', () => {
+  it('the editor tree\'s box reads "Layers" (owner 2026-12-23: feature > layer); the sidebar frame reads "Features <n>"', () => {
     mountPage();
     expect(document.querySelector('#editorLayerStack .ed-stack-title').textContent).toBe('Layers');
     expect($('editorLayerStackPathToggle').getAttribute('aria-label')).toBe('Fold the layers'); // the title line's chevron
-    expect($('layerStackSummary').textContent).toBe('1 feature');
+    expect($('layerStackTitle').textContent).toBe('Features'); // the frame's title, its count beside it (the owner's mock 2026-12-23)
+    expect($('layerStackSummary').textContent).toBe('1');
     expect($('editorStlNote').textContent).toContain('(Features)');
     // the Thicken line's handle and a feature's Stamp box speak of features
     expect(document.querySelector('#layerStackList [data-stack-key="thicken"] .layer-card-handle').title).toContain('features below it');
-    expect(document.querySelector('#layerStackList [data-stack-key="layer:0"] .layer-card-enable').title).toBe('Stamp this feature into the surface (3D)');
+    // the Stamp box: the selected row's card head (rows carry the eye only)
+    document.querySelector('#layerStackList [data-stack-key="layer:0"] .layer-card-name').click();
+    expect($('layerStackCardStamp').getAttribute('aria-label')).toBe('Stamp this feature into the surface (3D)');
   });
   // (a locked row's toast, "unlock it in Features": tests/layer-lock.test.js reads the real toast)
 });
 
 // ── step 3: ONE card for both stacks ─────────────────────────────────────────────────────────────────────────────────
-const STACK_DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
+const STACK_DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><div id="layerStackCard"></div><span id="layerStackSummary"></span>'
   + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div class="ed-stack-head"><button id="editorLayerStackPathToggle"></button><span id="editorLayerStackTitle"></span><span id="editorLayerStackCount"></span>'
   + '<div id="editorLayerStackAddGrid"></div><span id="editorLayerStackPathText"></span></div><div id="editorLayerStackList"></div></div><div id="editorDrawerBody"></div></div></div>';
 const paint = (id, name) => ({ id, name, kind: 'paint', raster: { cols: 1, rows: 1 } });
@@ -111,53 +115,52 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     expect(side('bricks').querySelector('.layer-card-name').id).toBe('layerCardName_bricks');
     expect(ed('bricks').querySelector('.layer-card-name').id).toBe('edStackRow_bricks');
   });
-  it('Fred 2026-11-30: the SIDEBAR shows the inner layers again -- ONE chevron opens the whole feature: inner rows FIRST, then the card', async () => {
+  // Fred 2026-11-30: the SIDEBAR shows the inner layers; since 2026-12-24 (the editor's list in the sidebar) the chevron folds
+  // them exactly as in the editor, and the settings are the ONE card under the list -- never inside a row
+  it('the SIDEBAR shows the inner layers: the chevron folds them as the editor\'s does; the card is under the list, not in the row', async () => {
     mountStacks();
     await settleAll();
-    const fold = (k) => side(k).querySelector(':scope > .layer-card-head > .layer-card-fold');
-    const glyph = (b) => { const c = b.querySelector('svg')?.getAttribute('class') || ''; return c.includes('chevron-down') ? '▾' : c.includes('chevron-right') ? '▸' : b.textContent; }; // the Lucide chevron's direction
-    // closed (the board opens as it was: no card opened by an inner layer already active): the row only
-    for (const k of ['bricks', 'height:h1']) {
-      expect(side(k).classList.contains('collapsed'), k).toBe(true);
-      expect(side(k).querySelectorAll('.ed-stack-sub').length, k).toBe(0);
-    }
-    fold('height:h1').click();
-    expect(side('height:h1').classList.contains('collapsed')).toBe(false);
+    const caret = (k) => side(k).querySelector(':scope > .layer-card-head > [data-ed-caret]');
+    for (const k of ['bricks', 'height:h1']) expect(side(k).classList.contains('subs-open'), k).toBe(false); // folded at first
+    caret('height:h1').click();
+    expect(side('height:h1').classList.contains('subs-open')).toBe(true);
+    expect(caret('height:h1').getAttribute('aria-expanded')).toBe('true');
     expect(subNames(side('height:h1'))).toEqual(['Paint 2', 'Paint 1']); // top first, as the editor lists them
     const kids = [...side('height:h1').children].map((c) => (c.classList.contains('ed-stack-subs') ? 'inner' : c.classList.contains('layer-card-body') ? 'card' : 'head'));
-    expect(kids).toEqual(['head', 'inner', 'card']);
-    fold('height:h1').click(); // closed again: neither
-    expect(side('height:h1').classList.contains('collapsed')).toBe(true);
-    expect(side('height:h1').querySelectorAll('.ed-stack-sub').length).toBe(0);
-    // the name is the same toggle; the Bricks parts, top first; the editor's own fold is unchanged
+    expect(kids).toEqual(['head', 'inner']); // no card in a row
+    caret('height:h1').click(); // folded again
+    expect(side('height:h1').classList.contains('subs-open')).toBe(false);
+    // the name selects: the Bricks parts, top first; its card under the list, with its fields
     side('bricks').querySelector('.layer-card-name').click();
     expect(subNames(side('bricks'))).toEqual(['Brick frame', 'Wall']);
-    expect(side('bricks').querySelector(':scope > .layer-card-body').childElementCount).toBeGreaterThan(0);
+    expect(side('bricks').classList.contains('is-selected')).toBe(true);
+    const below = $('layerStackCard').querySelector('[data-card-key="bricks"]');
+    expect(below.querySelector(':scope > .layer-card-body').childElementCount).toBeGreaterThan(0);
+    expect($('layerStackList').querySelector('.layer-card-body')).toBeNull();
     expect(subNames(ed('bricks'))).toEqual(['Brick frame', 'Wall']);
   });
-  it('a sidebar inner row tap is the type\'s own pick (its layer active, the row marked); a NEW active inner layer opens its feature ONCE (openForSub)', async () => {
+  it('a sidebar inner row tap is the type\'s own pick (its layer active, the row marked); a NEW active inner layer unfolds its feature ONCE (openForSub)', async () => {
     mountStacks();
     await settleAll();
     const { setActiveLayer } = await import('../bspline-frame-builder/b-spline-gen/html/editor/layers.js');
-    const fold = (k) => side(k).querySelector(':scope > .layer-card-head > .layer-card-fold');
-    const glyph = (b) => { const c = b.querySelector('svg')?.getAttribute('class') || ''; return c.includes('chevron-down') ? '▾' : c.includes('chevron-right') ? '▸' : b.textContent; }; // the Lucide chevron's direction
-    setActiveLayer(window.svgEditor, '3'); // a brick part picked (the editor, a canvas pick): the Bricks feature opens once
+    const caret = (k) => side(k).querySelector(':scope > .layer-card-head > [data-ed-caret]');
+    setActiveLayer(window.svgEditor, '3'); // a brick part picked (the editor, a canvas pick): the Bricks feature unfolds once
     refreshLayerStack();
-    expect(side('bricks').classList.contains('collapsed')).toBe(false);
+    expect(side('bricks').classList.contains('subs-open')).toBe(true);
     expect(side('bricks').querySelector('.ed-stack-sub.is-selected .ed-stack-sub-name').textContent).toBe('Wall');
-    fold('bricks').click(); // the user folds it: redraws never re-open it
+    caret('bricks').click(); // the user folds it: redraws never re-open it
     refreshLayerStack(); refreshLayerStack();
-    expect(side('bricks').classList.contains('collapsed')).toBe(true);
-    fold('bricks').click();
+    expect(side('bricks').classList.contains('subs-open')).toBe(false);
+    caret('bricks').click();
     $('layerCardSub_bricks__4').click(); // the inner row: the type's pick (the Brick frame layer active)
     await settleAll();
     expect(window.svgEditor._activeLayer).toBe('4');
     expect(side('bricks').querySelector('.ed-stack-sub.is-selected .ed-stack-sub-name').textContent).toBe('Brick frame');
     expect(P.layerOrder).toBeNull(); // UI state only
-    fold('bricks').click();
-    setActiveLayer(window.svgEditor, '3'); // another NEW pick: it opens again
+    caret('bricks').click();
+    setActiveLayer(window.svgEditor, '3'); // another NEW pick: it unfolds again
     refreshLayerStack();
-    expect(side('bricks').classList.contains('collapsed')).toBe(false);
+    expect(side('bricks').classList.contains('subs-open')).toBe(true);
   });
   it('the chevron, in both stacks (owner 2026-12-24 "left but big", "compact but big"): the Lucide chevron of the title line, LEFT of the row; its drawing big and bold in a narrow column; a finger\'s target >= 28 px spilling past it', () => {
     mountStacks();
@@ -196,7 +199,9 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     expect(css).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-caret \{[^}]*color: var\(--ls-ctl\)/);
     expect(css).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-eye, \.ed-stack\[data-list-style\] \.ed-stack-tog \{ color: var\(--ls-ctl\)/);
   });
-  it('the sidebar chevron of EVERY row (Vector, Lattice, Pixel, Mesh, Bricks, the Wood frame) opens / closes its card and shows ▸ / ▾; nothing is written', () => {
+  // since 2026-12-24 every row has the chevron's ROOM (its icons line up); a row with layers a real chevron (it folds them);
+  // a tap on the row selects it and its card shows under the list
+  it('EVERY sidebar row (Vector, Lattice, Pixel, Mesh, Bricks, the Wood frame): the chevron\'s room first; a tap selects it, its card under the list; nothing is written', () => {
     mountStacks();
     window.svgEditor._layers.push({ id: '5', name: 'Rails', visible: true, carve: true, depth: 0.15, profile: 'vbit', angle: 90, pattern: { id: 'lat1', layers: { rails: '5' } } });
     P.stlLayers = [{ id: 's1', name: 'Lion', placement: 'withSurface' }];
@@ -204,22 +209,16 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     const layersBefore = JSON.stringify(window.svgEditor._layers);
     const keys = ['layer:0', 'layer:5', 'height:h1', 'stl:s1', 'bricks', 'frame'];
     expect(keys.map((k) => side(k).dataset.stackType || 'fixed')).toEqual(['draw', 'lattice', 'height', 'stl', 'brick', 'fixed']);
-    const fold = (k) => side(k).querySelector(':scope > .layer-card-head > .layer-card-fold');
-    const glyph = (b) => { const c = b.querySelector('svg')?.getAttribute('class') || ''; return c.includes('chevron-down') ? '▾' : c.includes('chevron-right') ? '▸' : b.textContent; }; // the Lucide chevron's direction
-    const isOpenCard = (k) => (side(k).dataset.stackType === 'stl' ? side(k).classList.contains('stl-card-open') : !side(k).classList.contains('collapsed'));
     for (const k of keys) {
       expect(kinds(side(k))[0], k).toBe('chevron');
-      expect(fold(k).tagName, k).toBe('BUTTON'); // a real chevron on every row: no empty room
-      expect([glyph(fold(k)), fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
-      fold(k).click();
-      expect([glyph(fold(k)), fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▾', 'true', true]);
-      if (k === 'frame') expect(side(k).querySelector('.layer-card-door').textContent).toBe('Open in the Wood frame tab ›');
-      fold(k).click();
-      expect([glyph(fold(k)), fold(k).getAttribute('aria-expanded'), isOpenCard(k)], k).toEqual(['▸', 'false', false]);
+      side(k).querySelector('.layer-card-name').click();
+      expect(side(k).classList.contains('is-selected'), k).toBe(true);
+      expect($('layerStackCard').querySelectorAll('[data-card-key]').length, k).toBe(1);
+      expect($('layerStackCard').querySelector('[data-card-key]').dataset.cardKey, k).toBe(k);
+      if (k === 'frame') expect($('layerStackCard').querySelector('.layer-card-door').textContent).toBe(SIDEBAR_CARD.edit2d);
     }
-    // the name still opens the card (the same toggle)
-    side('layer:0').querySelector('.layer-card-name').click();
-    expect(glyph(fold('layer:0'))).toBe('▾');
+    expect(side('bricks').querySelector(':scope > .layer-card-head > button.ed-stack-caret')).toBeTruthy(); // its layers: a real chevron
+    expect(side('frame').querySelector(':scope > .layer-card-head > button.ed-stack-caret')).toBeNull(); // none: the room only
     expect(P.layerOrder).toBeNull();
     expect(JSON.stringify(window.svgEditor._layers.map(({ id, placement }) => ({ id, placement })))).toBe(JSON.stringify(JSON.parse(layersBefore).map(({ id, placement }) => ({ id, placement }))));
   });
@@ -249,10 +248,10 @@ describe('the Wood frame row: fixed at the TOP of both stacks, no handle / pin /
     expect(stackSequence($('editorLayerStackList'))).toEqual(['layer:0', 'bricks', 'height:h1', 'thicken']);
     expect(P.layerOrder).toBeNull();
     expect(JSON.stringify(window.svgEditor._layers)).toBe(layersBefore);
-    // its sidebar card opens like any card: a door to its editor tab, nothing written
+    // a tap selects it like any row: its card under the list holds "Edit in 2D", nothing written
     side('frame').querySelector('.layer-card-name').click();
-    expect(side('frame').classList.contains('collapsed')).toBe(false);
-    expect(side('frame').querySelector('.layer-card-door').textContent).toBe('Open in the Wood frame tab ›');
+    expect(side('frame').classList.contains('is-selected')).toBe(true);
+    expect($('layerStackCard').querySelector('[data-card-key="frame"] .layer-card-door').textContent).toBe(SIDEBAR_CARD.edit2d);
     expect(P.layerOrder).toBeNull();
     expect(stackItems().map((i) => i.key)).toEqual(['layer:0', 'bricks', 'height:h1']);
   });
@@ -302,13 +301,14 @@ describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields 
     expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);
     for (const c of ['raise', 'zOffset']) expect(ctl(c).hasAttribute('data-card-superseded'), c).toBe(false);
   });
-  it('the SIDEBAR card still expands its rows through the same builder: an open Vector card shows the five, its hosted twins hide', async () => {
+  it('the SIDEBAR card still expands its rows through the same builder: a selected Vector\'s card shows the five, its hosted twins hide', async () => {
     await mountEditorPage();
     $('svgEditorModal').style.display = 'none'; // the editor closed: the card hosts #stampLayerSettings
     document.dispatchEvent(new CustomEvent('editorModeChanged'));
     side('layer:0').querySelector('.layer-card-name').click();
-    expect([...side('layer:0').querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id));
-    expect(side('layer:0').contains($('stampReliefToggle'))).toBe(true);
+    const below = $('layerStackCard').querySelector('[data-card-key="layer:0"]'); // its card, under the list
+    expect([...below.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id));
+    expect(below.contains($('stampReliefToggle'))).toBe(true);
     expect(twin('stampReliefToggle').getAttribute('data-card-superseded')).toBe('relief');
     expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);
   });

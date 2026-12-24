@@ -18,7 +18,7 @@ import {
 import { renderStlPanel, bindStlPanel, _resetStlPanelForTests } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 
 const $ = (id) => document.getElementById(id);
-const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div>'
+const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div><div id="layerStackCard"></div>'
   + '<span id="layerStackSummary"></span><div id="layerStackPark" hidden></div><div id="thickenSettingsPark" hidden><div id="thickenSettings"></div></div>'
   + '<div id="stlLayerBody"></div>';
 const KEYS = ['stlLayers', 'heightLayers', 'brickSettings', 'layerOrder', 'widthIn', 'heightIn'];
@@ -52,7 +52,7 @@ afterEach(() => {
   _resetLayerStackForTests();
 });
 
-const card = (key) => document.querySelector(`#layerStackList [data-stack-key="${key}"]`);
+const card = (key) => document.querySelector(`#layerStackCard [data-card-key="${key}"]`); // the selected row's card, under the list
 const slider = (key) => $(cardRowId('strength', key));
 const numberBox = (key) => $(cardRowId('strength', key, 'number'));
 /** a slider released at `v` (its 'change'), as a drag ends */

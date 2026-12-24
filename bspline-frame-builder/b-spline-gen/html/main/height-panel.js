@@ -1647,12 +1647,13 @@ function cssPx() {
 
 /** Draw every patch on the shared editor canvas, in the editor's coordinates (inches, y down), for the current tab: on top
  *  of the drawing and in full in the Height tab (with the active patch's outline), under it and faded elsewhere. */
-/** The Pixel eye (owner 2026-12-23, the editor tree's Pixel row: "an eye like the other rows"): a patch's picture hidden on
- *  the canvas. Session UI state only -- never stored, never in undo: the patch still carves and exports (as every eye). */
-const _hiddenPatches = new Set();
-export const isPatchShown = (id) => !_hiddenPatches.has(String(id));
+/** The Pixel eye (owner 2026-12-23, the editor tree's Pixel row: "an eye like the other rows"): the patch hidden -- off the
+ *  canvas and (owner 2026-12-24, "Hidden layers shouldn't be carved") out of the heights, as a hidden paint layer is. Stored
+ *  on the record (`visible: false`; shown = no key, as every board saved before), one undo step, the 3D rebuilt. */
+export const isPatchShown = (id) => ((find(id) || {}).visible !== false);
 export function setPatchShown(id, on) {
-  if (on) _hiddenPatches.delete(String(id)); else _hiddenPatches.add(String(id));
+  if (!find(id) || isPatchShown(id) === !!on) return;
+  setHeightStampField(id, 'visible', on ? undefined : false);
   syncHeightOverlay();
 }
 export function syncHeightOverlay() {

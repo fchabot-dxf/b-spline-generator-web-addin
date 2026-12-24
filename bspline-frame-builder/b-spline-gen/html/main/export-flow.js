@@ -40,7 +40,7 @@ import {
 import { updatePreviewSculptMode } from '../core/sculpt-interaction.js';
 import { updateStampMasks } from './stamp-mask-manager.js';
 import { bakeSvgForCarving, getLayerSvg } from '../editor/editor-io.js';
-import { isCarved, isExported, BRICK_SEND_SKIP } from '../editor/layers.js';
+import { carvesNow, isExported, BRICK_SEND_SKIP } from '../editor/layers.js';
 import {
     buildSketchManifest, splitManifestByKind, BOUNDARY_SKETCH_KIND, BOUNDARY_SKETCH_NAME,
 } from '../editor/editor-sketch-manifest.js';
@@ -90,9 +90,8 @@ const hasShippableSvg = (l) => l.enabled && l.svg;
  * desync the two (SA-LAYER-1 finding #3). Returns [] when the editor
  * isn't loaded (nothing to build a candidate list from).
  *
- * `enabled`/`carve` are isExported(layer)/isCarved(layer) — a hidden
- * layer SHIPS (turn 207, Fred: hidden is display-only) and keeps its own carve flag (audit B6): hidden or
- * shown, it lands in the same component. Its mask/svg are read here as for any layer (getLayerSvg doesn't care
+ * `enabled`/`carve` are isExported(layer)/carvesNow(layer) — a layer hidden by its eye is left out (owner
+ * 2026-12-24, "Hidden layers shouldn't be carved"; editor/layers.js isExported / carvesNow). Its mask/svg are read here as for any layer (getLayerSvg doesn't care
  * about `visible`; see its own docstring).
  */
 function _stampExportCandidates() {
@@ -107,7 +106,7 @@ function _stampExportCandidates() {
             // centerline read (availability checks only; see _fusionLayerSvg).
             id: layer.id,
             enabled: isExported(layer),
-            carve: isCarved(layer),
+            carve: carvesNow(layer),
             depth: layer.depth,
             profile: layer.profile,
             // item 22 slice 3: a layer holding only bricks carves through its brick mask (as the old brick layer
@@ -178,7 +177,7 @@ export async function _bricksLayerSvg(editor) {
     // Bricks sketch (a board with all its bricks on one layer: byte-identical to before)
     let root = null;
     let kept = 0;
-    for (const layer of brickPieceLayers(editor)) {
+    for (const layer of brickPieceLayers(editor).filter(isExported)) { // a hidden brick layer is not sent (isExported)
         const { svg } = await getLayerSvg(editor, layer.id, 96, { geometry: 'fusion', bricks: 'only' });
         if (!svg) continue;
         let doc;
@@ -213,7 +212,7 @@ export const BRICK_OUTLINE_SKETCHES = Object.freeze([
 /** Each BRICK_OUTLINE_SKETCHES row's SVG (board inches, the layer SVG frame getLayerSvg uses), '' when no element of
  *  that kind is laid on a brick layer. One closed path per loop. */
 export function _brickOutlineSvgs(editor) {
-    const layers = new Set(brickPieceLayers(editor).map((l) => String(l.id)));
+    const layers = new Set(brickPieceLayers(editor).filter(isExported).map((l) => String(l.id))); // a hidden one is not sent
     const nodes = groutNodes(editor).filter((g) => layers.has(String(g.node.getAttribute('data-layer'))));
     const loopD = (pts) => `M ${pts.map((p) => `${p.x} ${p.y}`).join(' L ')} Z`;
     return BRICK_OUTLINE_SKETCHES.map((row) => {
@@ -746,7 +745,7 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
             // turn 193: `carve` -- the Bricks sketch goes in the Carved component when its layer carves; otherwise
             // on root, like every other non-carving art layer. Item 22 slice 3: bricks on several layers share the
             // one sketch, Carved when ANY of their layers carves
-            const carve = brickPieceLayers(editor).some((l) => isCarved(l));
+            const carve = brickPieceLayers(editor).some((l) => carvesNow(l));
             bricks = raw
                 ? { enabled: true, carve, svg: await bakeSvgForCarving(raw, P.widthIn, P.heightIn, 96) }
                 : { enabled: false };
@@ -759,7 +758,7 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
     let brickOutlines = null;
     if (!isAppend) {
         try {
-            const carve = brickPieceLayers(editor).some((l) => isCarved(l));
+            const carve = brickPieceLayers(editor).some((l) => carvesNow(l));
             brickOutlines = [];
             for (const o of _brickOutlineSvgs(editor)) {
                 brickOutlines.push(o.svg

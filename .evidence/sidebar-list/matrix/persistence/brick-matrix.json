@@ -1,0 +1,396 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Persist (reload): Wall pattern: Fieldstone",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickPattern_fieldstone"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 47072
+  },
+  {
+   "name": "Persist (reload): Brick size 0.75 (the Wall's)",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "brickSize = 0.75"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 625
+  },
+  {
+   "name": "Persist (reload): Wall Level 1/16",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "brickLevel_wall = 0.0625"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 7
+  },
+  {
+   "name": "Persist (reload): Frame preset: 3-band",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickFramePreset_three_band"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 6
+  },
+  {
+   "name": "Persist (reload): Surface: Weathered",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickSurfaceStyle_weathered"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 8
+  },
+  {
+   "name": "Persist (reload): Max Height 0.2",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "brickReliefHeight = 0.2"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 7
+  },
+  {
+   "name": "Persist (reload): Quick pattern: Fieldstone",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickQuick_pattern_fieldstone"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 7
+  },
+  {
+   "name": "Persist (reload): Wall bricks painted",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "142/142 painted"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 4
+  },
+  {
+   "name": "Persist (reload): Frame bricks painted",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "88/88 painted"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 4
+  },
+  {
+   "name": "Persist (reload): Brush bricks painted",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "2/2 painted"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 8
+  },
+  {
+   "name": "Persist (project load): Wall pattern: Fieldstone",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickPattern_fieldstone"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 24841
+  },
+  {
+   "name": "Persist (project load): Brick size 0.75 (the Wall's)",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "brickSize = 0.75"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 625
+  },
+  {
+   "name": "Persist (project load): Wall Level 1/16",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "brickLevel_wall = 0.0625"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Persist (project load): Frame preset: 3-band",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickFramePreset_three_band"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 2
+  },
+  {
+   "name": "Persist (project load): Surface: Weathered",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickSurfaceStyle_weathered"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 3
+  },
+  {
+   "name": "Persist (project load): Max Height 0.2",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "brickReliefHeight = 0.2"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 3
+  },
+  {
+   "name": "Persist (project load): Quick pattern: Fieldstone",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "active brickQuick_pattern_fieldstone"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 3
+  },
+  {
+   "name": "Persist (project load): Wall bricks painted",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "142/142 painted"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 2
+  },
+  {
+   "name": "Persist (project load): Frame bricks painted",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "88/88 painted"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 2
+  },
+  {
+   "name": "Persist (project load): Brush bricks painted",
+   "kind": "persist",
+   "result": "ok",
+   "observed": {
+    "detail": "2/2 painted"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "persists": "PASS"
+   },
+   "elapsedMs": 4
+  },
+  {
+   "name": "Generate refreshes the board after project load",
+   "kind": "persistence",
+   "result": "ok",
+   "observed": {
+    "detail": "wall 142 pieces seed 822375 -> Generate 130 seed 996131 -> Apply + reopen 130 seed 996131"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 12391
+  },
+  {
+   "name": "Generate refreshes the board after reload",
+   "kind": "persistence",
+   "result": "ok",
+   "observed": {
+    "detail": "wall 130 pieces seed 996131 -> Generate 131 seed 98064 -> Apply + reopen 131 seed 98064"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 21916
+  },
+  {
+   "name": "Persist (reload): pattern chip Octagon L",
+   "kind": "persistence",
+   "result": "ok",
+   "observed": {
+    "detail": "chip active before true; after reload: pattern active, chip active"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 28146
+  },
+  {
+   "name": "Item 37: a fresh first lay and its reload give the same 3D heights",
+   "kind": "persistence",
+   "result": "ok",
+   "observed": {
+    "detail": "live 25521#1wmpp3r vs restored 25521#1wmpp3r"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 24717
+  },
+  {
+   "name": "A board width nudge on a laid board: the same 3D scene as the app recomputing it, and as a reload of it",
+   "kind": "persistence",
+   "result": "ok",
+   "observed": {
+    "detail": "widthIn 7 -> 7.25; scene after the nudge 13 meshes f15bcaf5, recomputed in-page 13 meshes f15bcaf5, after a reload 13 meshes f15bcaf5"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 32545
+  },
+  {
+   "name": "A 9x12 project with an inset window loads into a fresh 7x9 page: every brick back",
+   "kind": "persistence",
+   "result": "ok",
+   "observed": {
+    "detail": "laid 253 on 9x12; fresh page 7x9; load loaded; back: 9x12, 253 bricks"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 41366
+  }
+ ],
+ "pageErrors": []
+}

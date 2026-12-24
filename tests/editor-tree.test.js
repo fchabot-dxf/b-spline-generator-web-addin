@@ -3,7 +3,7 @@
  *  - the editor's list is a "Layers" TREE, feature > layer, two levels only: no shape rows; a generated Lattice is ONE
  *    feature whose layers are its kind layers (Nodes, Ties, Rails) -- display only, nothing stored changes;
  *  - the row ⋯ menu's entries live in an icon bar under the tree (+ Layer, the toggles, Delete), outside the list; a row
- *    keeps its eye (the Pixel row gets one too: canvas only, never stored) and its lock (tests/editor-layer-props.test.js);
+ *    keeps its eye (the Pixel row gets one too: stored on the patch, out of the heights -- tests/hidden-layers.test.js) and its lock (tests/editor-layer-props.test.js);
  *  - the panels follow the selection: a layer row shows that layer's own blocks, a feature row hides them;
  *  - the phone folds the tree to ONE row "Feature › Layer" with a Layers button, only when the user folds it (owner
  *    2026-12-23, "I'd prefer a conscious collapse"): picking a row leaves it open.
@@ -46,7 +46,7 @@ const pixel = () => ({ id: 'h1', name: 'Pixel 1', enabled: true, layers: [
 function mount({ phone = false } = {}) {
   window.matchMedia = (q) => ({ matches: phone && /max-width/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
   const drawer = HTML.slice(HTML.indexOf('<div id="editorMobileDrawer">'), HTML.indexOf('<div id="editorDrawerBody"'));
-  document.body.innerHTML = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
+  document.body.innerHTML = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><div id="layerStackCard"></div><span id="layerStackSummary"></span>'
     + `${drawer}<div id="editorDrawerBody" class="editor-drawer-body"><aside id="editorLayersPanel"><div id="drawDrawerTree"><div id="drawBranch_stamp">Stamp</div></div></aside>`
     + '<aside id="editorHeightPanel"><div id="heightDrawerTree"><div id="heightBranch_patch">Patch &amp; layers</div><div id="heightBranch_stamp">Stamp</div></div></aside></div></div></div>';
   window.svgEditor = mkEditor();
@@ -217,7 +217,7 @@ describe('the phone: ONE row "Feature › Layer" and a Layers button', () => {
 });
 
 describe('the Pixel row has an eye like the other rows', () => {
-  it('its eye hides the patch\'s picture on the canvas only: nothing stored changes', async () => {
+  it('its eye hides the patch (owner 2026-12-24): stored on the record as visible:false, gone again when shown (no key)', async () => {
     mount();
     await ready();
     const eye = () => document.querySelector('#editorLayerStackList [data-stack-key="height:h1"] > .layer-card-head [data-ed-eye]');
@@ -230,9 +230,10 @@ describe('the Pixel row has an eye like the other rows', () => {
     expect(HP.isPatchShown('h1')).toBe(false);
     await waitFor(() => eye().getAttribute('aria-pressed') === 'false');
     expect(eye().getAttribute('aria-pressed')).toBe('false');
-    expect(JSON.stringify(P.heightLayers)).toBe(before);
+    expect(P.heightLayers.find((r) => r.id === 'h1').visible).toBe(false);
     eye().click();
     await waitFor(() => HP.isPatchShown('h1'));
     expect(HP.isPatchShown('h1')).toBe(true);
+    expect(JSON.stringify(P.heightLayers)).toBe(before); // shown = no key, as before
   });
 });

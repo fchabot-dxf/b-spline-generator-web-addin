@@ -1,0 +1,261 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Grey by height: right after a lay every brick is neutral grey or its own layer’s greys -- never a set colour or a photo",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "147 bricks: 147 neutral, 0 height greys, 0 other; photo patterns 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 36938
+  },
+  {
+   "name": "Grey by height: once the masks land every brick shows its own layer’s height greys (a real image)",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "147/147 bricks on their layer's greys; images ok true; photo patterns 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4123
+  },
+  {
+   "name": "Colour look: a new board’s SVG download paints each brick its element’s palette colour (by role, the accents the accent), the grout its own paths",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "look colour; 147 brick paths, 147 matched to a brick, 0 off the palette []; 2 colours; 2 grout paths"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4
+  },
+  {
+   "name": "Grey by height: in the Height look the SVG download is one flat grey per brick, the raised accents lighter than the plain wall, the grout its own darker grey",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "147 brick paths, 0 not grey, url refs 0; 29 accented, plain median 160 < darkest accent 193; 2 grout paths (not grey 0), lightest 47; 7in x 9in, open / degenerate paths 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1121
+  },
+  {
+   "name": "Grey by height: the repaint on a mask update stays under 250 ms",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "2 repaints, slowest 146 ms"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1
+  },
+  {
+   "name": "template_9: too many bands -> no wall + notes",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "wall 0, sidebar note shown, editor note shown"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 29867
+  },
+  {
+   "name": "template_9: bands fit again -> wall back, notes hidden",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "wall 58, sidebar note hidden, editor note hidden"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 22268
+  },
+  {
+   "name": "template_1: 3-band reduced to fit -> note, wall kept, the unlaid bands hidden",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "wall 59, note \"Bands reduced to fit the board: 1 of 3 laid.\", unlaid bands' controls 0 (0 = hidden), band 1's 8, empty-wall warning hidden"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 23318
+  },
+  {
+   "name": "template_1: a stack that fits -> no note, its band shown",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "note hidden, band 1's controls 8"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2520
+  },
+  {
+   "name": "No Frame element (template_18): the wall fills the frame contour",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "wall x 0.25-6.75 bottom 9.75 vs contour x 0.25-6.75 bottom 9.75; frame bricks 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 18901
+  },
+  {
+   "name": "No Frame element (template None): the wall fills the frame contour",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "wall x 0.00-7.00 bottom 9.00 vs contour x 0.00-7.00 bottom 9.00; frame bricks 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 16789
+  },
+  {
+   "name": "Sidebar Frame bands lays the frame (no Frame on the board)",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "frame bricks 0 -> 89, 3D changed"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 23974
+  },
+  {
+   "name": "Sidebar shows the band-fit note (a stack that only partly fits)",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "sidebar note \"Bands reduced to fit the board: 1 of 3 laid.\""
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2506
+  },
+  {
+   "name": "Sidebar Frame bands under template None lays along the board edge",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "0/47 greyed, frame bricks 74, 3D changed"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 14362
+  },
+  {
+   "name": "Carving art under Flat bricks: crossed bricks keep their tops, the stroke cuts",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "16 bricks crossed; off-stroke points on them changed 0/1326 (max 0 in); under the stroke 847/873 cut"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 25168
+  },
+  {
+   "name": "A6: a stroke follows the Brush's size (no Wall / Frame on the board)",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "pieces 4 -> 6, snapshot size 1.25 -> 0.75"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 15545
+  },
+  {
+   "name": "A6: the quick Set (apply to all) reaches a stroke",
+   "kind": "lay",
+   "result": "ok",
+   "observed": {
+    "detail": "stroke set 1 -> 4, pieces' sets [\"4\"]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5831
+  }
+ ],
+ "pageErrors": []
+}

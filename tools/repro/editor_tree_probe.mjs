@@ -1118,6 +1118,122 @@ async function jobFeatureIcons() {
   writeFileSync(path.join(OUT, `feature-icons-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
 }
 
+// ---------------------------------------------------------------- sidebar-list (owner 2026-12-23 mock, "Great"; 2026-12-24: the main
+// sidebar's Features section takes the 2D editor's list: one frame, its rows, the selected row's card UNDER the list).
+//   sl-shots  per size: the Features list; the Lattice open with Ties selected (the mock's state); a Vector layer selected; the
+//             Wood frame selected; the row menu open (the branch only). Each build its own folder (<label>/).
+//   sl-jumps  per size: every row / layer row / chevron tap, real input, the rects of the title line, every list row and the
+//             card's top read before and after (the shift outside the card), and the sidebar's scrollTop
+// Both builds load the SAME saved full board (<out>/fixtures/full.json: copy it from an earlier run).
+const SL_ROWS = `JSON.stringify([...document.querySelectorAll('#layerStackList > [data-stack-key], #layerStackList > [data-stack-fixed]')].map((c) => ({ key: c.dataset.stackKey || c.dataset.stackFixed,
+  type: c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'), title: (c.querySelector(':scope > .layer-card-head .layer-card-title')?.textContent || '').trim(),
+  subs: [...c.querySelectorAll(':scope > .ed-stack-subs .ed-stack-sub-pick')].map((b) => ({ id: b.id, name: (b.textContent || '').trim() })) })))`;
+/** A feature's layer rows shown (the branch: its chevron; the baseline: its card opened by its name). */
+async function slShowSubs(key) {
+  const rows = await evj(SL_ROWS), r = rows.find((x) => x.key === key);
+  if (r && r.subs.length && (await ev(`!!document.getElementById(${JSON.stringify(r.subs[0].id)})?.getClientRects().length`))) return r.subs;
+  if ((await realTap(`#layerStackList [data-ed-caret="${key}"]`, 900)) === 'MISSING') await realTap(`#${'layerCardName_' + key.replace(/[^A-Za-z0-9_-]/g, '_')}`, 1200);
+  return ((await evj(SL_ROWS)).find((x) => x.key === key) || {}).subs || [];
+}
+const slName = (key) => `#layerCardName_${key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+async function jobSlShots() {
+  const entries = await fullBoard();
+  const shots = [], notes = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    const dir = `${LABEL}/${sk}-${S.w}x${S.h}`;
+    await load(S, entries); await settled(); await revealFeatures();
+    const rows = await evj(SL_ROWS);
+    notes[sk] = { rows: rows.map((r) => [r.type, r.title, r.subs.length]) };
+    const top = () => sidebarTo('#layerStackActions'); // the frame's title line (both builds have it)
+    await top(); await sleep(400);
+    shots.push(await shot(`${dir}/1-features.png`));
+    const lat = rows.find((r) => r.type === 'lattice');
+    if (lat) {
+      const subs = await slShowSubs(lat.key);
+      const ties = subs.find((s) => /ties/i.test(s.name)) || subs[1];
+      if (ties) await realTap('#' + ties.id, 1500);
+      await top(); await sleep(400);
+      shots.push(await shot(`${dir}/2-lattice-ties.png`));
+      notes[sk].ties = await evj(`JSON.stringify({ card: (document.querySelector('#layerStackCard .layer-card-detail-head')?.textContent || '').trim(), rows: [...document.querySelectorAll('#layerStackCard [data-card-row-wrap]')].map((x) => x.dataset.cardRowWrap) })`);
+    }
+    const vec = rows.find((r) => r.type === 'draw');
+    if (vec) {
+      const subs = await slShowSubs(vec.key);
+      if (subs[0]) await realTap('#' + subs[0].id, 1500);
+      await top(); await sleep(400);
+      shots.push(await shot(`${dir}/3-vector-layer.png`));
+    }
+    await realTap(slName('frame'), 1500);
+    await top(); await sleep(400);
+    shots.push(await shot(`${dir}/4-wood-frame.png`));
+    if (lat && (await ev(`!!document.getElementById('layerStackCard')`))) {
+      notes[sk].menu = await rowMenu(slName(lat.key));
+      shots.push(await shot(`${dir}/5-row-menu.png`));
+      await closeMenu(); await sleep(300);
+    }
+    console.log('sl-shots', sk, JSON.stringify(notes[sk]));
+  }
+  // the mock's own crop (scratchpad sidebarmock/mock.png: the Features frame + the card under it, the Lattice's Ties selected):
+  // a phone 390 px wide, tall enough that the sidebar shows the whole section, clipped from the title line to the card's end
+  const TALL = { w: 390, h: 2400, dpr: 2, touch: true };
+  await load(TALL, entries); await settled(); await revealFeatures();
+  const lat = (await evj(SL_ROWS)).find((r) => r.type === 'lattice');
+  if (lat) { const subs = await slShowSubs(lat.key); const ties = subs.find((x) => /ties/i.test(x.name)) || subs[1]; if (ties) await realTap('#' + ties.id, 1500); }
+  await sidebarTo('#layerStackActions'); await sleep(500);
+  const clip = await evj(`JSON.stringify((() => { const t = document.getElementById('layerStackActions').getBoundingClientRect();
+    const b = Math.max(...['layerStackList', 'layerStackCard'].map((id) => document.getElementById(id)).filter((e) => e && e.getClientRects().length).map((e) => e.getBoundingClientRect().bottom));
+    return { x: 0, y: Math.max(0, t.top - 8), width: 390, height: Math.min(b + 8, innerHeight) - Math.max(0, t.top - 8), scale: 1 }; })())`);
+  const file = path.join(OUT, `${LABEL}/mock-crop-390.png`); mkdirSync(path.dirname(file), { recursive: true });
+  const r = await send('Page.captureScreenshot', { format: 'png', clip });
+  if (r.result?.data) { writeFileSync(file, Buffer.from(r.result.data, 'base64')); shots.push(path.relative(REPO, file).replace(/\\/g, '/')); }
+  notes.mockCrop = clip;
+  writeFileSync(path.join(OUT, `sl-shots-${LABEL}.json`), JSON.stringify({ shots, notes, pageErrors }, null, 1));
+}
+// the rects outside the card: the title line, every list row (feature rows, layer rows, the line); the card's own top
+const SL_RECTS = `JSON.stringify((() => { const R = (v) => Math.round(v * 10) / 10; const out = {};
+  const head = document.querySelector('.panel-layers .ed-stack-head') || document.getElementById('layerStackActions'); if (head) out.head = R(head.getBoundingClientRect().top);
+  for (const c of document.querySelectorAll('#layerStackList > *')) { const k = c.dataset.stackKey || c.dataset.stackFixed; const h = c.querySelector(':scope > .layer-card-head'); if (h) out['row:' + k] = R(h.getBoundingClientRect().top);
+    for (const s of c.querySelectorAll(':scope > .ed-stack-subs .ed-stack-sub')) if (s.getClientRects().length) out['sub:' + k + ':' + s.dataset.edSubRow] = R(s.getBoundingClientRect().top); }
+  const card = document.getElementById('layerStackCard'); if (card && card.getClientRects().length) out.cardTop = R(card.getBoundingClientRect().top);
+  let sc = null; for (let n = document.getElementById('layerStackList'); n; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight) { sc = n; break; } }
+  out.scrollTop = sc ? R(sc.scrollTop) : null; out.scrollMax = sc ? R(sc.scrollHeight - sc.clientHeight) : null; return out; })())`;
+async function slMeasure(label, act, wait = 1500, target = null) {
+  // the target scrolled into view FIRST (realTap's own scrollIntoView is the probe's, not the app's): then the rects
+  if (target) { await ev(`(() => { const e = document.querySelector(${JSON.stringify(target)}); if (e) e.scrollIntoView({ block: 'nearest' }); return 1; })()`); await sleep(300); }
+  const a = await evj(SL_RECTS);
+  const r = await act();
+  await sleep(wait);
+  const b = await evj(SL_RECTS);
+  // the rows / title present both times (a chevron adds or removes its own layer rows: those are new, not moved)
+  const keys = Object.keys(a).filter((k) => k !== 'cardTop' && k !== 'scrollTop' && k !== 'scrollMax' && k in b);
+  const moved = keys.filter((k) => a[k] !== b[k]).map((k) => `${k} ${a[k]}->${b[k]}`);
+  return { label, act: r, rowsCompared: keys.length, maxShift: keys.reduce((m, k) => Math.max(m, Math.abs(b[k] - a[k])), 0), moved, cardTop: [a.cardTop ?? null, b.cardTop ?? null], scrollTop: [a.scrollTop, b.scrollTop], scrollMax: [a.scrollMax, b.scrollMax] };
+}
+async function jobSlJumps() {
+  const entries = await fullBoard();
+  const out = {};
+  for (const [sk, S] of Object.entries(SIZES)) {
+    await load(S, entries); await settled(); await revealFeatures();
+    await sidebarTo('#layerStackActions'); await sleep(400);
+    const rows = await evj(SL_ROWS);
+    const res = [];
+    for (const r of rows) {
+      if (r.type === 'line') continue;
+      res.push(await slMeasure(`row ${r.type} ${r.title}`, () => realTap(slName(r.key), 0), 1500, slName(r.key)));
+      if (await ev(`!!document.querySelector('#layerStackList [data-ed-caret="${r.key}"]')`)) {
+        const open = await ev(`document.querySelector('#layerStackList [data-ed-caret="${r.key}"]').getAttribute('aria-expanded') === 'true'`);
+        if (!open) res.push(await slMeasure(`chevron opens ${r.title}`, () => realTap(`#layerStackList [data-ed-caret="${r.key}"]`, 0), 1500, `#layerStackList [data-ed-caret="${r.key}"]`));
+        const subs = ((await evj(SL_ROWS)).find((x) => x.key === r.key) || {}).subs || [];
+        for (const s of subs.slice(0, 3)) res.push(await slMeasure(`layer ${r.title} > ${s.name}`, () => realTap('#' + s.id, 0), 1500, '#' + s.id));
+      }
+    }
+    res.push(await slMeasure('Thicken line', () => realTap('#layerCardName_thicken', 0), 1500, '#layerCardName_thicken'));
+    out[sk] = { maxShift: res.reduce((m, x) => Math.max(m, x.maxShift), 0), taps: res.length, res };
+    console.log('sl-jumps', sk, JSON.stringify({ maxShift: out[sk].maxShift, taps: res.length, moved: res.filter((x) => x.moved.length).map((x) => [x.label, x.moved.slice(0, 3)]) }));
+  }
+  writeFileSync(path.join(OUT, `sl-jumps-${LABEL}.json`), JSON.stringify({ out, pageErrors }, null, 1));
+}
+
 // ---------------------------------------------------------------- the + menu on a phone (owner 2026-12-24, his phone shot:
 // "Feature" over the menu; its first row cut at the top). Per case -- the drawer as it opens, raised (less room left), and the
 // URL-bar model (dvh 788, lvh 844) -- a real tap on the +, then: the menu's box, its scroll, its heading, every row's box,
@@ -1171,6 +1287,137 @@ async function jobFeatureMenu() {
   writeFileSync(path.join(OUT, `feature-menu-${LABEL}.json`), JSON.stringify({ out, shots, pageErrors }, null, 1));
 }
 
+// eye-3d (advisor 2026-12-24, the sidebar eye's meaning): per eye kind, what the EDITOR's eye (the one shared flag) changes --
+// the relief heights, the 3D scene geometry, the rendered 3D picture (pixels that differ), the Send candidates, the stored board
+const R3D = `(async () => { const { AppState } = await import('/b-spline-gen/html/main/app-state.js'); const pv = AppState.preview;
+  if (!pv || !pv._renderer) return null; pv._renderer.render(pv._scene, pv._camera); const c = pv._renderer.domElement;
+  const img = new Image(); img.src = c.toDataURL('image/png'); await img.decode();
+  const k = document.createElement('canvas'); k.width = img.width; k.height = img.height; const g = k.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, k.width, k.height).data; const prev = window.__eyeBase; let diff = 0;
+  if (prev && prev.length === d.length) for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]) > 24) diff++;
+  if (!prev) window.__eyeBase = d; return { w: k.width, h: k.height, diff: prev ? diff : null }; })()`;
+const SEND = `(async () => { const E = await import('/b-spline-gen/html/main/export-flow.js');
+  const ids = (a) => a.map((x) => String((x.layer && x.layer.id) ?? x.id ?? x.name)).sort();
+  return JSON.stringify({ carving: ids(E.activeStampLayers()), shipped: ids(E.exportableStampLayers()) }); })()`;
+async function eyeRead() {
+  const heights = await settled(), scene = await ev(SCENE_HASH), stored = await evj(STORED), send = await evj(SEND);
+  await send0('Emulation.setDeviceMetricsOverride', { width: SZ.w, height: SZ.h, deviceScaleFactor: SZ.dpr, mobile: !!SZ.touch });
+  await sleep(600);
+  const r3d = await evj(`(${R3D}).then((v) => JSON.stringify(v))`);
+  return { heights, scene, stored: stored.hash, perKey: stored.perKey, send, r3d };
+}
+const send0 = send;
+async function jobEye3d() {
+  const entries = await fullBoard();
+  const CASES = [['control-no-tap', null], ['vector-layer', 'vectorLayer'], ['vector-feature', 'vector'], ['lattice-feature', 'lattice'], ['bricks-feature', 'bricks'], ['pixel-feature', 'pixel'], ['pixel-paint-layer', 'pixelLayer']];
+  const res = {};
+  for (const [name, rowKind] of CASES) {
+    await load(SIZES.desktop, entries);
+    await ev(`(window.__eyeBase = null, 1)`);
+    await shot(`${LABEL}/${name}-0-before.png`);
+    const a = await eyeRead();
+    await openEditor();
+    if (!rowKind) { // open the editor and Apply, no tap: what an open + Apply alone changes
+      await click('#editorApply', 2500); const b0 = await eyeRead();
+      res[name] = { before: a, after: b0, heightsChanged: a.heights !== b0.heights, sceneChanged: a.scene !== b0.scene, storedChanged: a.stored !== b0.stored, pixels3dDiffer: b0.r3d && b0.r3d.diff };
+      console.log('eye-3d', name, JSON.stringify({ heightsChanged: res[name].heightsChanged, sceneChanged: res[name].sceneChanged, pixels3dDiffer: res[name].pixels3dDiffer, storedChanged: res[name].storedChanged, keys: Object.keys({ ...a.perKey, ...(res[name].after.perKey) }).filter((k) => a.perKey[k] !== res[name].after.perKey[k]) }));
+      continue;
+    }
+    let rows = await evj(ROWS);
+    if (rowKind.endsWith('Layer')) { await showSubs(rowKind === 'vectorLayer' ? 'draw' : 'height'); rows = await evj(ROWS); }
+    const row = ROW_OF[rowKind](rows);
+    if (!row) { res[name] = { error: 'no row', rows }; console.log('eye-3d', name, 'NO ROW'); continue; }
+    const eyeSel = `#editorLayerStackList [data-ed-eye="${row.key}"]` + (row.sub != null ? `[data-ed-sub="${row.sub}"]` : ':not([data-ed-sub])');
+    const pressedBefore = await ev(`document.querySelector(${JSON.stringify(eyeSel)})?.getAttribute('aria-pressed') ?? 'MISSING'`);
+    const tap = await realTap(eyeSel, 900);
+    const pressedAfter = await ev(`document.querySelector(${JSON.stringify(eyeSel)})?.getAttribute('aria-pressed') ?? 'MISSING'`);
+    const canvasShown = await ev(`(() => { const s = document.querySelector('#editorSVGContainer svg'); return s ? [...s.querySelectorAll('[display=none], .layer-hidden')].length : -1; })()`);
+    await click('#editorApply', 2500);
+    const b = await eyeRead();
+    await shot(`${LABEL}/${name}-1-eye-off.png`);
+    res[name] = { row: [row.type, row.key, row.sub, row.text], tap, pressed: [pressedBefore, pressedAfter], hiddenOnCanvas: canvasShown, before: a, after: b,
+      heightsChanged: a.heights !== b.heights, sceneChanged: a.scene !== b.scene, storedChanged: a.stored !== b.stored,
+      sendChanged: JSON.stringify(a.send) !== JSON.stringify(b.send), pixels3dDiffer: b.r3d && b.r3d.diff };
+    console.log('eye-3d', name, JSON.stringify({ tap, scene: [a.scene, b.scene], row: res[name].row, pressed: res[name].pressed, hiddenOnCanvas: canvasShown, heightsChanged: res[name].heightsChanged, sceneChanged: res[name].sceneChanged,
+      pixels3dDiffer: res[name].pixels3dDiffer, of: b.r3d && b.r3d.w * b.r3d.h, sendChanged: res[name].sendChanged, send: [a.send, b.send], storedChanged: res[name].storedChanged, keys: Object.keys({ ...a.perKey, ...(res[name].after.perKey) }).filter((k) => a.perKey[k] !== res[name].after.perKey[k]) }));
+  }
+  writeFileSync(path.join(OUT, `eye-3d-${LABEL}.json`), JSON.stringify({ res, pageErrors }, null, 1));
+}
+
+// eye-hide (owner 2026-12-24, "Hidden layers shouldn't be carved"): on the phone, the SIDEBAR eye of the Bricks row and of the
+// Lattice's Ties row -- per tap the loading card (sampled per frame, CPU x4 for the tap, long tasks before it), then the
+// output: the relief heights, the STL download's bytes, the Send's candidates; the 3D picture shot (<label>/3d-*.png) and
+// the screen. Unhide: the same hashes as before. A NEW board (fixtures/full.json under <outDir>) and, as `legacy`, a board
+// saved before (PROBE_LEGACY=<entries.json>: MIGRATIONS hidden-layers-legacy's choice).
+const STL_HASH = `(async () => { const E = await import('/b-spline-gen/html/main/export-flow.js'); const { lastResult } = await import('/b-spline-gen/html/core/state.js');
+  const f = E.buildStlFile(lastResult, { projectName: 'probe' }); if (!f) return 'none'; const u = f.bytes instanceof ArrayBuffer ? new Uint8Array(f.bytes) : new Uint8Array(f.bytes.buffer, f.bytes.byteOffset, f.bytes.byteLength);
+  let x = 2166136261; for (let i = 0; i < u.length; i++) { x ^= u[i]; x = Math.imul(x, 16777619); } return u.length + '#' + (x >>> 0).toString(36); })()`;
+const CARD_SAMPLER = `(() => { const st = { t0: performance.now(), card: null, tasks: [] };
+  try { const po = new PerformanceObserver((l) => { for (const e of l.getEntries()) st.tasks.push([Math.round(e.startTime - st.t0), Math.round(e.duration)]); }); po.observe({ type: 'longtask' }); st.po = po; } catch (_) {}
+  const shown = () => { const c = document.getElementById('loading-stage'); return !!c && !c.hidden && c.getClientRects().length > 0 && getComputedStyle(c).visibility !== 'hidden'; };
+  const tick = () => { if (st.card == null && shown()) st.card = Math.round(performance.now() - st.t0); if (performance.now() - st.t0 < 8000) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); window.__eyeCard = st; return 1; })()`;
+const CARD_READ = `JSON.stringify((() => { const st = window.__eyeCard; if (!st) return null; try { st.po && st.po.disconnect(); } catch (_) {}
+  const cut = st.card == null ? Infinity : st.card; const blind = st.tasks.reduce((s, [a, d]) => s + Math.max(0, Math.min(a + d, cut) - Math.max(a, 0)), 0);
+  return { cardMs: st.card, blindMs: Math.round(blind), tasks: st.tasks.slice(0, 8) }; })())`;
+async function shot3d(rel) {
+  const url = await ev(`(async () => { const { AppState } = await import('/b-spline-gen/html/main/app-state.js'); const pv = AppState.preview; if (!pv || !pv._renderer) return null;
+    pv._renderer.render(pv._scene, pv._camera); return pv._renderer.domElement.toDataURL('image/png'); })()`);
+  if (!url) return null;
+  const file = path.join(OUT, rel); mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+  return path.relative(REPO, file).replace(/\\/g, '/');
+}
+async function outputNow() {
+  const heights = await settled();
+  return { heights, stl: await ev(STL_HASH), send: await evj(SEND), mode: await ev(`import('/b-spline-gen/html/core/state.js').then((m) => String(m.P.hiddenLayers))`) };
+}
+async function eyeTap(sel) {
+  await sidebarTo(sel); await sleep(300);
+  await ev(CARD_SAMPLER);
+  await send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const t = await realTap(sel, 200);
+  await sleep(2500);
+  await send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const card = await evj(CARD_READ);
+  return { tap: t, card, pressed: await ev(`document.querySelector(${JSON.stringify(sel)})?.getAttribute('aria-pressed') ?? 'MISSING'`) };
+}
+async function jobEyeHide() {
+  const boards = [['new', await fullBoard()]];
+  if (process.env.PROBE_LEGACY) boards.push(['legacy', JSON.parse(readFileSync(process.env.PROBE_LEGACY, 'utf8'))]);
+  const S = SIZES.phone, res = {};
+  for (const [bname, entries] of boards) {
+    await load(S, entries); await settled(); await revealFeatures();
+    const dir = `${LABEL}/${bname}-phone-${S.w}x${S.h}`;
+    const out = res[bname] = { cases: {} };
+    out.before = await outputNow();
+    await shot3d(`${dir}/3d-0-all-shown.png`);
+    const rows = await evj(SL_ROWS);
+    const lat = rows.find((r) => r.type === 'lattice');
+    const cases = [['bricks', '#layerCardEye_bricks']];
+    if (lat) {
+      const subs = await slShowSubs(lat.key);
+      const tie = subs.find((x) => /ties/i.test(x.name));
+      if (tie) {
+        const eyeId = await ev(`(() => { const r = document.getElementById(${JSON.stringify(tie.id)})?.closest('.ed-stack-sub'); const e = r && r.querySelector('[data-ed-eye]'); return e ? e.id : null; })()`);
+        if (eyeId) cases.push(['lattice-ties', `#${eyeId}`]);
+      }
+    }
+    for (const [cname, sel] of cases) {
+      const off = await eyeTap(sel);
+      const hidden = await outputNow();
+      await sidebarTo(sel); await sleep(300);
+      await shot(`${dir}/${cname}-1-eye-off-screen.png`);
+      await shot3d(`${dir}/3d-${cname}-hidden.png`);
+      const on = await eyeTap(sel);
+      const shown = await outputNow();
+      out.cases[cname] = { off, on, hidden, shown, outputChangedWhileHidden: hidden.heights !== out.before.heights || hidden.stl !== out.before.stl, restored: shown.heights === out.before.heights && shown.stl === out.before.stl };
+      console.log('eye-hide', bname, cname, JSON.stringify({ mode: hidden.mode, card: [off.card, on.card], pressed: [off.pressed, on.pressed], heights: [out.before.heights, hidden.heights, shown.heights], stl: [out.before.stl, hidden.stl, shown.stl], send: [out.before.send, hidden.send], restored: out.cases[cname].restored }));
+    }
+  }
+  writeFileSync(path.join(OUT, `eye-hide-${LABEL}.json`), JSON.stringify({ res, pageErrors }, null, 1));
+}
+
 // ---------------------------------------------------------------- the row chevron (owner 2026-12-24, "left but big", "compact but
 // big"): per list (the editor's, the sidebar's) and size, each feature row with a chevron -- its column, its glyph (an svg's
 // box or the text glyph's), its stroke and colour, the box a tap lands on (scanned across and down the row), and where the
@@ -1220,7 +1467,11 @@ async function jobRowCaret() {
 }
 
 try {
-  if (JOB === 'row-caret') await jobRowCaret();
+  if (JOB === 'eye-hide') await jobEyeHide();
+  else if (JOB === 'eye-3d') await jobEye3d();
+  else if (JOB === 'row-caret') await jobRowCaret();
+  else if (JOB === 'sl-shots') await jobSlShots();
+  else if (JOB === 'sl-jumps') await jobSlJumps();
   else if (JOB === 'feature-icons') await jobFeatureIcons();
   else if (JOB === 'feature-menu') await jobFeatureMenu();
   else if (JOB === 'fixtures') await jobFixtures();

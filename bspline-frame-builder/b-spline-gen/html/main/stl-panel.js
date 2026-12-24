@@ -284,6 +284,7 @@ export function addStlFromSoup(soup, name, extra = {}) {
   _open = record.id; // a new STL opens its card
   commit('add');
   syncStlPanel();
+  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('stlCardOpened', { detail: { id: record.id } })); // the sidebar list selects its row (its card under the list)
   announceStlLayersChanged();
   return record;
 }

@@ -1,0 +1,113 @@
+{
+ "shots": [
+  ".evidence/sidebar-list/after/desktop-1280x800/1-features.png",
+  ".evidence/sidebar-list/after/desktop-1280x800/2-lattice-ties.png",
+  ".evidence/sidebar-list/after/desktop-1280x800/3-vector-layer.png",
+  ".evidence/sidebar-list/after/desktop-1280x800/4-wood-frame.png",
+  ".evidence/sidebar-list/after/desktop-1280x800/5-row-menu.png",
+  ".evidence/sidebar-list/after/phone-390x844/1-features.png",
+  ".evidence/sidebar-list/after/phone-390x844/2-lattice-ties.png",
+  ".evidence/sidebar-list/after/phone-390x844/3-vector-layer.png",
+  ".evidence/sidebar-list/after/phone-390x844/4-wood-frame.png",
+  ".evidence/sidebar-list/after/phone-390x844/5-row-menu.png",
+  ".evidence/sidebar-list/after/mock-crop-390.png"
+ ],
+ "notes": {
+  "desktop": {
+   "rows": [
+    [
+     "fixed",
+     "Wood frame",
+     0
+    ],
+    [
+     "line",
+     "Thicken",
+     0
+    ],
+    [
+     "stl",
+     "Tetra",
+     0
+    ],
+    [
+     "lattice",
+     "Lattice 1",
+     3
+    ],
+    [
+     "draw",
+     "Vector 1",
+     2
+    ],
+    [
+     "brick",
+     "Bricks",
+     1
+    ],
+    [
+     "height",
+     "Pixel 1",
+     2
+    ]
+   ],
+   "ties": {
+    "card": "Ties· Lattice 1Stamp",
+    "rows": []
+   },
+   "menu": "Stamp into the surface (3D) | Its own colours | Lock"
+  },
+  "phone": {
+   "rows": [
+    [
+     "fixed",
+     "Wood frame",
+     0
+    ],
+    [
+     "line",
+     "Thicken",
+     0
+    ],
+    [
+     "stl",
+     "Tetra",
+     0
+    ],
+    [
+     "lattice",
+     "Lattice 1",
+     3
+    ],
+    [
+     "draw",
+     "Vector 1",
+     2
+    ],
+    [
+     "brick",
+     "Bricks",
+     1
+    ],
+    [
+     "height",
+     "Pixel 1",
+     2
+    ]
+   ],
+   "ties": {
+    "card": "Ties· Lattice 1Stamp",
+    "rows": []
+   },
+   "menu": "Stamp into the surface (3D) | Its own colours | Lock"
+  },
+  "mockCrop": {
+   "x": 0,
+   "y": 990,
+   "width": 390,
+   "height": 1289,
+   "scale": 1
+  }
+ },
+ "pageErrors": []
+}

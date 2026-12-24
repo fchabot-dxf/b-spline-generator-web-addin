@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   renderLayerList, renderLayersPanel, applyLayerState, addLayer,
-  isCarved, isExported, isShown, showsColor, isOnVisibleLayer, initLayerControls,
+  isCarved, isExported, carvesNow, isShown, showsColor, isOnVisibleLayer, initLayerControls,
 } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
 
 function mockEditor(layers, activeLayer) {
@@ -55,12 +55,12 @@ describe('renderLayerList', () => {
     expect(hiddenRow.querySelector('.layer-visibility').classList.contains('is-hidden')).toBe(true);
   });
 
-  it('audit B6: the eye says hiding is display only -- the layer still exports (and carves)', () => {
+  it('owner 2026-12-24 ("Hidden layers shouldn\'t be carved"): the eye no longer claims a hidden layer still exports or carves', () => {
     const editor = mockEditor([mockLayer('0', { visible: true }), mockLayer('1', { visible: false })], '0');
     renderLayerList(container, editor);
     const eye = (id) => container.querySelector(`.layer-row[data-layer-id="${id}"] .layer-visibility`).title;
-    expect(eye('0')).toBe('Hide layer (still exports)');
-    expect(eye('1')).toMatch(/^Show layer \(it still exports and carves\)$/);
+    expect(eye('0')).toBe('Hide layer');
+    expect(eye('1')).toBe('Show layer');
   });
 
   it('shows an empty-state message and zero rows when there are no layers', () => {
@@ -233,25 +233,26 @@ describe('renderLayersPanel: the editor panel (the sidebar lists moved into the 
     expect(editor._layers[0].showColor).toBe(false); // preserved exactly
   });
 });
-// T27: the declared truth table every gate rewires to — visible is the
-// master for showColor; turn 207 (Fred): hidden is display-only, so EVERY layer is exported; audit B6: and a
-// hidden layer keeps its own carve (display only, fully).
-describe('isCarved / isExported / showsColor — the declared truth table', () => {
+// T27: the declared truth table every gate rewires to — visible is the master for showColor; owner 2026-12-24 ("Hidden
+// layers shouldn't be carved", reverses turn 207 / audit B6): a hidden layer is not exported and does not carve
+// (carvesNow), while its Stamp switch keeps its own value (isCarved, the Stamp checkbox).
+describe('isCarved / isExported / carvesNow / showsColor — the declared truth table', () => {
   const cases = [
-    { visible: true,  carve: true,  showColor: true,  wantCarved: true,  wantExported: true,  wantShows: true  },
-    { visible: true,  carve: false, showColor: true,  wantCarved: false, wantExported: true,  wantShows: true  },
-    { visible: true,  carve: true,  showColor: false, wantCarved: true,  wantExported: true,  wantShows: false },
-    { visible: true,  carve: false, showColor: false, wantCarved: false, wantExported: true,  wantShows: false },
-    { visible: false, carve: true,  showColor: true,  wantCarved: true,  wantExported: true,  wantShows: false },
-    { visible: false, carve: false, showColor: false, wantCarved: false, wantExported: true,  wantShows: false },
+    { visible: true,  carve: true,  showColor: true,  wantCarved: true,  wantExported: true,  wantCuts: true,  wantShows: true  },
+    { visible: true,  carve: false, showColor: true,  wantCarved: false, wantExported: true,  wantCuts: false, wantShows: true  },
+    { visible: true,  carve: true,  showColor: false, wantCarved: true,  wantExported: true,  wantCuts: true,  wantShows: false },
+    { visible: true,  carve: false, showColor: false, wantCarved: false, wantExported: true,  wantCuts: false, wantShows: false },
+    { visible: false, carve: true,  showColor: true,  wantCarved: true,  wantExported: false, wantCuts: false, wantShows: false },
+    { visible: false, carve: false, showColor: false, wantCarved: false, wantExported: false, wantCuts: false, wantShows: false },
   ];
-  cases.forEach(({ visible, carve, showColor, wantCarved, wantExported, wantShows }) => {
-    it(`visible=${visible} carve=${carve} showColor=${showColor} -> isCarved=${wantCarved} isExported=${wantExported} showsColor=${wantShows}`, () => {
+  cases.forEach(({ visible, carve, showColor, wantCarved, wantExported, wantCuts, wantShows }) => {
+    it(`visible=${visible} carve=${carve} showColor=${showColor} -> isCarved=${wantCarved} isExported=${wantExported} carvesNow=${wantCuts} showsColor=${wantShows}`, () => {
       const layer = { visible, carve, showColor };
       expect(isCarved(layer)).toBe(wantCarved);
       expect(isExported(layer)).toBe(wantExported);
+      expect(carvesNow(layer)).toBe(wantCuts);
       expect(showsColor(layer)).toBe(wantShows);
-      expect(isShown(layer)).toBe(visible); // turn 207: display follows visible, export does not
+      expect(isShown(layer)).toBe(visible);
     });
   });
 });

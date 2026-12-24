@@ -132,7 +132,8 @@ export function applyToolingDefaults(layer) {
 
 // ----------- Public read helpers (used elsewhere) -----------
 
-/** T27 FINAL: the one place the three fields' EFFECTIVE rules live —
+/** The Stamp switch's own value (the Stamp checkbox reads it). Every CARVE gate reads carvesNow (below): Stamp AND not
+ *  hidden (owner 2026-12-24). T27 FINAL: the one place the three fields' EFFECTIVE rules live —
  *  every gate (mask generation, heightfield, Fusion sketch, SVG download,
  *  canvas coloring, seat A's drape) reads a layer through these, never a
  *  raw `layer.carve`/`layer.showColor` check of its own, so the rule
@@ -143,14 +144,21 @@ export function applyToolingDefaults(layer) {
 export function isCarved(l) {
   return !!l && l.carve !== false;
 }
-/** Fred (turn 207): hidden is DISPLAY-ONLY -- every art layer ships on Send, visible or hidden (a carved one
- *  to the Carved component, the rest to root, by isCarved above, which ignores `visible`). The SVG download
- *  reads the same gate. */
+/** Owner 2026-12-24 ("Hidden layers shouldn't be carved"; reverses turn 207 / audit B6 "hidden is display-only"; old boards
+ *  too: "Old boards just use the new settings", MIGRATIONS 'hidden-not-carved'): what the eye hides is left out of the OUTPUT
+ *  -- the heightfield (so the 3D, the STL download and the Send's bodies), the Send's sketches, the Bricks sketch and its
+ *  outlines, the SVG download. What you see is what gets carved. The Stamp switch (`carve`, isCarved above) and Its own
+ *  colours (`showColor`) are separate and keep their values.
+ *  Does the layer reach the output at all (the Send, the SVG download; with isCarved, the heightfield)? */
 export function isExported(l) {
-  return !!l;
+  return !!l && l.visible !== false;
 }
-/** Turn 207: is the layer SHOWN on the canvas (display only -- the outline preview, the boundary guide)?
- *  Export no longer reads `visible` (isExported, above); display still does. */
+/** Does the layer cut the heightfield / go to the Carved component: its Stamp switch AND in the output (isExported). Every
+ *  carve gate (the masks, the stamp passes, the Send's carve flags) reads this; the Stamp checkbox reads isCarved. */
+export function carvesNow(l) {
+  return isCarved(l) && isExported(l);
+}
+/** Is the layer SHOWN on the canvas (the outline preview, the boundary guide)? The output reads isExported (above). */
 export function isShown(l) {
   return !!l && l.visible !== false;
 }
@@ -1273,7 +1281,7 @@ function _makeLayerRow(editor, layer, isActive, { compact = false } = {}) {
   vis.type = 'button';
   vis.className = 'editor-fillmode-btn layer-visibility' + (layer.visible === false ? ' is-hidden' : '');
   vis.innerHTML = layer.visible === false ? _eyeClosedSVG() : _eyeOpenSVG();
-  vis.title = layer.visible === false ? 'Show layer (it still exports and carves)' : 'Hide layer (still exports)'; // audit B6
+  vis.title = layer.visible === false ? 'Show layer' : 'Hide layer'; // hidden = not carved either (isExported, owner 2026-12-24)
   vis.setAttribute('aria-pressed', String(layer.visible !== false));
   vis.addEventListener('click', (e) => {
     e.stopPropagation();
