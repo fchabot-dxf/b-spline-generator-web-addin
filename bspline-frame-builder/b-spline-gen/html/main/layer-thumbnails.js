@@ -3,13 +3,17 @@
  * either thumbnails or nothing"; "for lattice and brick can we also use thumbnails?"): a picture of the layer's OWN content,
  * in its own colours, or nothing (null) when it has none / cannot be previewed. Read by main/layer-stack.js LAYER_CHIPS.
  *
- *   drawingThumbnail(editor, layerId, opts)  a drawing layer (Vector, a Lattice kind, a brick element layer): the 2D
+ *   drawingThumbnail(editor, layerIds, opts)  a drawing layer (Vector, a Lattice kind, a brick element layer): the 2D
  *       editor's own elements of that layer (the canvas's drawing, cloned), fitted by a viewBox. Cached per layer and
  *       reused until that layer's elements change (a MutationObserver on the editor's sketch layer marks the layer), so a
  *       list refresh does no work for an unchanged layer -- a board of many bricks clones them once.
- *   pixelThumbnail(layer, onReady)  a Pixel paint / image layer: its stored raster reduced to a small picture (paint: the
+ *   pixelThumbnail(layers, onReady)  a Pixel paint / image layer: its stored raster reduced to a small picture (paint: the
  *       painted area, darker = higher, blue = carved below the surface; image: its grey picture). Cached per raster hash;
  *       a raster not decoded yet is decoded once, aside from the painter's own cache, then onReady() redraws the list.
+ *  A FEATURE's picture (owner 2026-12-24: "the preview of the whole feature should be additive of all") is the same call
+ *  given several layers, bottom first: their pictures stacked into one (a drawing: every layer's elements in one svg, fitted
+ *  over all of them; a raster: the layers' small pictures laid over each other), cached under its own key (opts.key) and
+ *  rebuilt only when one of those layers changes or the set of layers does.
  * Nothing here changes the board: display only.
  */
 import { decodedRaster, decodeRaster } from '../core/height/raster.js';
@@ -30,7 +34,7 @@ export const THUMB_MIN_STROKE_PX = 1.5;
 export const THUMB_PICTURE_OVER = 600;
 
 // ── the drawing thumbnails ───────────────────────────────────────────────────────────────────────────────────────────
-const _drawings = new Map(); // layer id -> { rev, el, minStroke }  (el: the thumbnail svg, or null = nothing to show)
+const _drawings = new Map(); // cache key (a layer id; a feature's opts.key) -> { rev, el, minStroke }  (el: the thumbnail svg, or null = nothing to show)
 const _revs = new Map(); // layer id -> its elements' revision (bumped by the observer)
 let _observed = null; // the sketch layer node the observer watches
 let _observer = null;
@@ -92,8 +96,11 @@ function measureBox(node, fit = null) {
   node.remove();
   return b && Number.isFinite(b.width) && Number.isFinite(b.height) && b.width + b.height > 0 ? b : null;
 }
-function buildDrawing(root, id, { minStroke }) {
-  const nodes = [...root.children].filter((n) => (n.getAttribute('data-layer') ?? '0') === id);
+function buildDrawing(root, ids, { minStroke }) {
+  // each layer's elements in the canvas's order, the layers bottom first (`ids`' order: a feature's top layer drawn last)
+  const per = new Map(ids.map((id) => [id, []]));
+  for (const n of root.children) { const b = per.get(n.getAttribute('data-layer') ?? '0'); if (b) b.push(n); }
+  const nodes = ids.flatMap((id) => per.get(id));
   if (!nodes.length) return null;
   const wrap = document.createElementNS(NS, 'g'), inner = document.createElementNS(NS, 'g');
   const t = root.getAttribute('transform');
@@ -116,7 +123,7 @@ function buildDrawing(root, id, { minStroke }) {
   svg.setAttribute('viewBox', [b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad].map((v) => +v.toFixed(3)).join(' '));
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('data-thumb-layer', id);
+  svg.setAttribute('data-thumb-layer', ids.join(' '));
   svg.appendChild(wrap);
   return wrap.querySelectorAll('*').length > THUMB_PICTURE_OVER ? asPicture(svg) : svg;
 }
@@ -140,28 +147,35 @@ function asPicture(svg) {
 }
 const freeThumb = (el) => { if (el && el._thumbUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(el._thumbUrl); };
 /**
- * The thumbnail of drawing layer `layerId` (its elements on the editor's canvas, cloned and fitted), or null: no editor,
+ * The thumbnail of drawing layer `layerIds` (its elements on the editor's canvas, cloned and fitted), or null: no editor,
  * no element on the layer, or nothing measurable. `minStroke`: a stroke thinner than THUMB_MIN_STROKE_PX once fitted is drawn
  * that wide (a thin line still reads at 40 px; a thick band keeps its own width). The SAME element comes back while the layer is unchanged (the
  * list moves it into its new row; one list shows thumbnails).
+ * Several layers (an array, bottom first): ONE picture of all of them (a feature's row), cached under `key` (its own: a
+ * one-layer feature's picture is not its layer row's element, which that row holds) and rebuilt when one of them changes.
  */
-export function drawingThumbnail(ed, layerId, { minStroke = true } = {}) {
+export function drawingThumbnail(ed, layerIds, { minStroke = true, key = null } = {}) {
   const root = ed && ed._sketchLayer && ed._sketchLayer.node;
-  if (!root || layerId == null) return null;
+  const ids = (Array.isArray(layerIds) ? layerIds : [layerIds]).filter((v) => v != null).map(String);
+  const slot = key != null ? String(key) : ids.join('|');
+  if (!root || !ids.length) {
+    if (key != null && _drawings.has(slot)) { freeThumb(_drawings.get(slot).el); _drawings.delete(slot); }
+    return null;
+  }
   watch(root);
-  const id = String(layerId), rev = _revs.get(id) || 0;
-  const hit = _drawings.get(id);
+  const rev = `${ids.join('|')}@${ids.map((id) => _revs.get(id) || 0).join(',')}`;
+  const hit = _drawings.get(slot);
   if (hit && hit.rev === rev && hit.minStroke === minStroke) return hit.el;
   if (hit) freeThumb(hit.el);
-  const el = buildDrawing(root, id, { minStroke });
-  _drawings.set(id, { rev, el, minStroke });
+  const el = buildDrawing(root, ids, { minStroke });
+  _drawings.set(slot, { rev, el, minStroke });
   return el;
 }
 
 // ── the Pixel thumbnails ─────────────────────────────────────────────────────────────────────────────────────────────
 /** A Pixel thumbnail's side, in canvas pixels (CSS shows it at the slot's size). */
 export const PIXEL_THUMB_PX = 48;
-const _pixels = new Map(); // `${hash}|${kind}` -> Uint8ClampedArray RGBA (PIXEL_THUMB_PX^2), or null = nothing painted
+const _pixels = new Map(); // `${hash}|${kind}` (several layers: their keys joined by '+') -> Uint8ClampedArray RGBA (PIXEL_THUMB_PX^2), or null = nothing painted
 const _pending = new Set();
 const PAINT_UP = [43, 52, 69], PAINT_DOWN = [30, 90, 200];
 
@@ -213,25 +227,55 @@ function pixelCanvas(px, hash) {
   c.setAttribute('data-thumb-raster', hash);
   return c;
 }
-/**
- * The thumbnail of a Pixel layer record (`{ kind, raster }`): a canvas of its painted area / picture, or null (no raster,
- * nothing painted, not decoded yet). A raster read for the first time is decoded once (decodeRaster: never the painter's
- * shared cache, which it would crowd), then `onReady()` (the list's refresh) shows it.
- */
-export function pixelThumbnail(layer, onReady = null) {
-  const r = layer && layer.raster;
-  if (!r || !r.h || !r.cols || !r.rows) return null;
-  const kind = layer.kind === 'image' ? 'image' : 'paint';
-  const key = `${r.h}|${kind}`;
-  if (_pixels.has(key)) { const px = _pixels.get(key); return px ? pixelCanvas(px, r.h) : null; }
+/** Layer pictures (RGBA, PIXEL_THUMB_PX^2, bottom first) laid over each other into one (each pixel source-over), or null
+ *  when none has anything. */
+export function stackThumbPixels(parts) {
+  const list = parts.filter(Boolean);
+  if (list.length < 2) return list[0] || null;
+  const out = new Uint8ClampedArray(list[0].length);
+  for (const src of list) {
+    for (let o = 0; o < out.length; o += 4) {
+      const a = src[o + 3] / 255;
+      if (!a) continue;
+      const b = out[o + 3] / 255, oa = a + b * (1 - a);
+      for (let c = 0; c < 3; c++) out[o + c] = Math.round((src[o + c] * a + out[o + c] * b * (1 - a)) / oa);
+      out[o + 3] = Math.round(oa * 255);
+    }
+  }
+  return out;
+}
+const hasRaster = (l) => !!(l && l.raster && l.raster.h && l.raster.cols && l.raster.rows);
+const pixelKey = (l) => `${l.raster.h}|${l.kind === 'image' ? 'image' : 'paint'}`;
+/** One layer's small picture: its RGBA, null (nothing painted), or undefined (not decoded yet: decoding, onReady after). */
+function layerPixels(layer, onReady) {
+  const r = layer.raster, kind = layer.kind === 'image' ? 'image' : 'paint', key = pixelKey(layer);
+  if (_pixels.has(key)) return _pixels.get(key);
   const data = decodedRaster(r);
-  if (data) { const px = pixelThumbPixels(data, r.cols, r.rows, kind); _pixels.set(key, px); return px ? pixelCanvas(px, r.h) : null; }
+  if (data) { const px = pixelThumbPixels(data, r.cols, r.rows, kind); _pixels.set(key, px); return px; }
   if (!_pending.has(key)) {
     _pending.add(key);
     decodeRaster(r).then((d) => { _pixels.set(key, pixelThumbPixels(d, r.cols, r.rows, kind)); }, () => { _pixels.set(key, null); })
       .finally(() => { _pending.delete(key); if (onReady) onReady(); });
   }
-  return null;
+  return undefined;
+}
+/**
+ * The thumbnail of a Pixel layer record (`{ kind, raster }`): a canvas of its painted area / picture, or null (no raster,
+ * nothing painted, not decoded yet). A raster read for the first time is decoded once (decodeRaster: never the painter's
+ * shared cache, which it would crowd), then `onReady()` (the list's refresh) shows it.
+ * Several records (an array, bottom first: a Pixel feature's row): their pictures stacked into one (stackThumbPixels),
+ * cached under their keys together; nothing until every one is decoded.
+ */
+export function pixelThumbnail(layers, onReady = null) {
+  const list = (Array.isArray(layers) ? layers : [layers]).filter(hasRaster);
+  if (!list.length) return null;
+  const key = list.map(pixelKey).join('+'), name = list.map((l) => l.raster.h).join(' ');
+  if (_pixels.has(key)) { const px = _pixels.get(key); return px ? pixelCanvas(px, name) : null; }
+  const parts = list.map((l) => layerPixels(l, onReady));
+  if (parts.some((p) => p === undefined)) return null;
+  const px = stackThumbPixels(parts);
+  _pixels.set(key, px);
+  return px ? pixelCanvas(px, name) : null;
 }
 
 /** Tests: forget every cached thumbnail. */

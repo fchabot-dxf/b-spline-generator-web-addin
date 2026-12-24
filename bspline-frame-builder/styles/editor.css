@@ -2644,8 +2644,11 @@
 .ed-stack-sub-icon > svg { display: block; width: 16px; height: 16px; margin: auto; }
 .ed-stack-sub-icon.ed-stack-chip-empty, .ed-stack[data-list-style] .ed-stack-sub-icon.ed-stack-chip-empty { background: transparent; }
 .ed-stack[data-list-style="previews"] .ed-stack-sub .ed-stack-sub-icon { display: none; }
-.ed-stack[data-list-style="previews"] .ed-stack-thumb-layer { background: #ffffff; }
+/* a FEATURE row's picture (main/layer-stack.js FEATURE_TYPES previews, owner 2026-12-24 "additive of all"): its layers'
+   pictures stacked, the same white box; nothing when nothing draws. A Mesh / the Wood frame keep the checkerboard */
+.ed-stack[data-list-style="previews"] .ed-stack-thumb-layer, .ed-stack[data-list-style="previews"] .ed-stack-thumb-feature { background: #ffffff; }
 .ed-stack[data-list-style="previews"] .ed-stack-thumb-layer:empty { background: none; box-shadow: none; }
+.ed-stack[data-list-style="previews"] .ed-stack-thumb-feature:empty { background: none; box-shadow: none; }
 .layer-thumb { display: block; }
 /* the title line's + as a MENU (main/icon-select.js mountIconGrid menu; owner 2026-12-23): icon + label rows, one column */
 .icon-select-grid.icon-grid-menu { gap: 0 !important; padding: 4px 0 !important; min-width: 170px; }

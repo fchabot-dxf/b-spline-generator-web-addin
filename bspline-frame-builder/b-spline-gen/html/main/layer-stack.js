@@ -213,16 +213,16 @@ export const LAYER_CHIPS = Object.freeze({
   image: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Pixel image layer
 });
 /** How each kind's thumbnail is made (main/layer-thumbnails.js): a drawing layer from the editor's canvas (lines one screen
- *  width but bricks at their own scale: a wall of thin outlines would be a smudge), a Pixel layer from its raster. */
+ *  width but bricks at their own scale: a wall of thin outlines would be a smudge), a Pixel layer from its raster.
+ *  Each takes `rows` (subRows entries, bottom first: one for a layer row, a feature's visible layers for its row,
+ *  FEATURE_TYPES previews) and the cache key of a feature's picture (null: a layer row's own). */
+const lineThumb = (rows, key = null) => drawingThumbnail(editor(), rows.map((r) => r.id), { minStroke: true, key });
+const brickThumb = (rows, key = null) => drawingThumbnail(editor(), rows.map((r) => r.id), { minStroke: false, key });
+const rasterThumb = (rows) => pixelThumbnail(rows.map((r) => r.layer), () => refreshEditorStack());
 const THUMBNAIL_OF = Object.freeze({
-  vector: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
-  contour: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
-  nodes: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
-  ties: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
-  rails: (row) => drawingThumbnail(editor(), row.id, { minStroke: true }),
-  brick: (row) => drawingThumbnail(editor(), row.id, { minStroke: false }),
-  paint: (row) => pixelThumbnail(row.layer, () => refreshEditorStack()),
-  image: (row) => pixelThumbnail(row.layer, () => refreshEditorStack()),
+  vector: lineThumb, contour: lineThumb, nodes: lineThumb, ties: lineThumb, rails: lineThumb,
+  brick: brickThumb,
+  paint: rasterThumb, image: rasterThumb,
 });
 /** The kind colours a lattice's chips draw with: its pattern's own, else the defaults (the Colors swatches' values). */
 const latticeChipColours = (owner) => {
@@ -238,6 +238,10 @@ const latticeChipColours = (owner) => {
  *   name(item) / summary(item)   the header's name and the open card's read-only summary line
  *   placement(item) / setPlacement(item, v)   its Thicken side, through the engine's own field
  *   enabled         { get(item), set(item, on), title }: its Stamp switch (the sidebar card's head; absent: none)
+ *   previews        its row's picture in the editor list's Previews style (owner 2026-12-24: "the preview of the whole
+ *                   feature should be additive of all"): 'layers' = its subRows' pictures (THUMBNAIL_OF) stacked into one,
+ *                   bottom layer first, fitted as a layer's; a layer its eye hides left out (EDITOR_ROW_EYE: the feature's
+ *                   own eye too); nothing when nothing draws. Absent (a Mesh; the Wood frame row): its slot as before
  *   add()           '+ Add feature': its app's existing create path; resolves to the new item's key (or null)
  *   rows            { <FEATURE_CARD_ROWS id>: { get(item), set(item, v) } }: the open card's setting rows (Raised / Carved,
  *                   Strength, Z offset, Soften edges, Ground under it), each through the type's own write; shown while the
@@ -251,7 +255,7 @@ const latticeChipColours = (owner) => {
  */
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
-    label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick',
+    label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick', previews: 'layers',
     name: () => 'Bricks',
     summary: (item) => {
       const s = brickSettings() || {};
@@ -279,7 +283,7 @@ export const FEATURE_TYPES = Object.freeze({
     },
   }),
   draw: Object.freeze({
-    label: 'Vector', theme: 'stamp', icon: SECTION_ICONS.stamp, editorTab: 'artwork', tabLabel: 'Vector',
+    label: 'Vector', theme: 'stamp', icon: SECTION_ICONS.stamp, editorTab: 'artwork', tabLabel: 'Vector', previews: 'layers',
     name: (item) => item.ref.name || 'Layer',
     summary: (item) => { const n = recordsOf(item).length, s = stampSummaryText(layerStampTarget(innerOf(item))); return n > 1 ? `${s} · ${n} layers` : s; },
     placement: (item) => placementOf(item.ref.placement),
@@ -310,7 +314,7 @@ export const FEATURE_TYPES = Object.freeze({
   // editorTreeItems): `item.group`, `item.layers` = its kind layers in stamp order, `ref` = the pattern's owner (the Rails
   // layer). Every field below reads a one-layer item exactly as before; the sidebar card's summary is its selected kind layer's.
   lattice: Object.freeze({
-    label: 'Lattice', theme: 'lattice', icon: SECTION_ICONS.lattice, editorTab: 'lattice', tabLabel: 'Lattice',
+    label: 'Lattice', theme: 'lattice', icon: SECTION_ICONS.lattice, editorTab: 'lattice', tabLabel: 'Lattice', previews: 'layers',
     name: (item) => (item.group ? item.groupName : item.ref.name || 'Lattice'),
     summary: (item) => stampSummaryText(layerStampTarget(featRef(item))),
     placement: (item) => placementOf(item.ref.placement),
@@ -349,7 +353,7 @@ export const FEATURE_TYPES = Object.freeze({
     },
   }),
   height: Object.freeze({
-    label: 'Pixel', theme: 'height', icon: SECTION_ICONS.height, editorTab: 'height', tabLabel: 'Pixel',
+    label: 'Pixel', theme: 'height', icon: SECTION_ICONS.height, editorTab: 'height', tabLabel: 'Pixel', previews: 'layers',
     name: (item) => item.ref.name || 'Pixel',
     summary: (item) => {
       const n = Array.isArray(item.ref.layers) ? item.ref.layers.length : 1;
@@ -696,7 +700,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
     ...(fixed ? {} : { title: 'Drag to move (stamp order; across the Thicken line: body or top only)' }) }, [
     subs.length ? caretGlyph(el('button', { type: 'button', class: 'ed-stack-caret', 'data-ed-caret': item.key, 'aria-expanded': String(subsOpen), 'aria-label': `${subsOpen ? 'Fold' : 'Unfold'} the layers of ${name}` }), subsOpen)
       : el('span', { class: 'ed-stack-caret ed-stack-caret-none', 'aria-hidden': 'true' }),
-    V.thumbs ? thumbSlot(item) : null,
+    V.thumbs ? thumbSlot(item, null, null, V.innerRows ? subs : null) : null,
     featureIcon(V, item, T),
     V.enableBox && T.enabled ? el('input', { type: 'checkbox', class: 'layer-card-enable', title: T.enabled.title, 'aria-label': T.enabled.title }) : null,
     // one row at any width: the name truncates (ellipsis); its title is the full name + type (Fred 2026-11-23)
@@ -1521,17 +1525,36 @@ export const EDITOR_TREE = Object.freeze({
 // his icon library, 2026-12-23, read by both lists' rows, the '+ Add feature' tiles and the feature panels' titles)
 /** A row's PREVIEW for the 'previews' list style (core/layer-list-style.js): a LAYER row (`row`: its subRows entry) whose
  *  kind's Previews rule is 'thumbnail' (LAYER_CHIPS) shows its own content (THUMBNAIL_OF), null when it has none (its
- *  slot then stays empty: "thumbnails or nothing"). A feature row (`sub` null): null (its slot's checkerboard). Made only
- *  while the list shows the Previews style (the Compact one never pays for them). Returns an element (an svg, a canvas). */
-export function rowThumbnail(item, sub = null, row = null) {
-  if (sub == null || !row || layerListStyle() !== 'previews') return null;
+ *  slot then stays empty: "thumbnails or nothing"). A FEATURE row (`sub` null) whose type declares previews 'layers'
+ *  (FEATURE_TYPES): its shown layers' pictures stacked (featureThumbnail; `subs` its subRows when the caller has them); any
+ *  other (a Mesh, the Wood frame): null (its slot's checkerboard). Made only while the list shows the Previews style (the
+ *  Compact one never pays for them). Returns an element (an svg, a canvas). */
+export function rowThumbnail(item, sub = null, row = null, subs = null) {
+  if (layerListStyle() !== 'previews') return null;
+  if (sub == null) return featureThumbnail(item, subs);
+  if (!row) return null;
   const rule = row.chip && LAYER_CHIPS[row.chip];
-  return rule && rule.previews === 'thumbnail' && THUMBNAIL_OF[row.chip] ? THUMBNAIL_OF[row.chip](row) : null;
+  return rule && rule.previews === 'thumbnail' && THUMBNAIL_OF[row.chip] ? THUMBNAIL_OF[row.chip]([row]) : null;
 }
-/** The preview slot of a row (the editor's tree): shown by the 'previews' style only (styles/editor.css). */
-function thumbSlot(item, sub = null, row = null) {
-  const t = rowThumbnail(item, sub, row);
-  return el('span', { class: `ed-stack-thumb${sub != null ? ' ed-stack-thumb-layer' : ''}`, 'aria-hidden': 'true' }, t ? [t] : []);
+/** Shown by its eye (EDITOR_ROW_EYE; a row without an eye: shown): row `sub` of `item`, or (sub null) the feature itself. */
+const eyeShows = (item, sub = null) => { const s = rowSubject(item, sub), eye = s && EDITOR_ROW_EYE[s.kind]; return !eye || !!eye.get(s); };
+/** A feature's picture (FEATURE_TYPES previews 'layers'): its subRows the eye shows, bottom first, through their kind's
+ *  THUMBNAIL_OF (a feature's layers are one kind of picture, drawings or rasters: the bottom one's maker draws them all),
+ *  cached under the feature's own key; null when the feature (or every layer) is hidden or nothing draws. */
+function featureThumbnail(item, subs = null) {
+  const T = item && !item.fixed ? FEATURE_TYPES[item.type] : null;
+  if (!T || T.previews !== 'layers' || !T.subRows) return null;
+  const key = `feature:${item.key}`;
+  const rows = eyeShows(item) ? (subs || T.subRows(item)).filter((r) => r.chip && LAYER_CHIPS[r.chip] && LAYER_CHIPS[r.chip].previews === 'thumbnail' && eyeShows(item, r.id)).reverse() : [];
+  const make = rows.length ? THUMBNAIL_OF[rows[0].chip] : null;
+  return make ? make(rows, key) : (drawingThumbnail(editor(), [], { key }), null); // (an empty one frees its old picture)
+}
+/** The preview slot of a row (the editor's tree): shown by the 'previews' style only (styles/editor.css). A layer row's slot
+ *  and a feature row's that declares a picture (FEATURE_TYPES previews) show nothing when empty (no checkerboard). */
+function thumbSlot(item, sub = null, row = null, subs = null) {
+  const t = rowThumbnail(item, sub, row, subs);
+  const kind = sub != null ? ' ed-stack-thumb-layer' : !item.fixed && FEATURE_TYPES[item.type] && FEATURE_TYPES[item.type].previews ? ' ed-stack-thumb-feature' : '';
+  return el('span', { class: `ed-stack-thumb${kind}`, 'aria-hidden': 'true' }, t ? [t] : []);
 }
 /**
  * The panels FOLLOW THE TREE SELECTION (owner 2026-12-23): a feature row selected shows that feature's panels, a layer row
