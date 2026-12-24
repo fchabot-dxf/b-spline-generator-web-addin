@@ -1,0 +1,103 @@
+{
+ "out": {
+  "desktop": [
+   {
+    "kind": "vectorLayer",
+    "act": "ok",
+    "before": [
+     "2",
+     "1"
+    ],
+    "after": [
+     "2",
+     "1"
+    ],
+    "moved": false
+   },
+   {
+    "kind": "pixelLayer",
+    "act": "ok",
+    "before": [
+     "hlmy0w2mcm0",
+     "base"
+    ],
+    "after": [
+     "hlmy0w2mcm0",
+     "base"
+    ],
+    "moved": false
+   },
+   {
+    "kind": "feature",
+    "act": "ok",
+    "before": [
+     "thicken",
+     "stl:stlmy0w34ki0",
+     "layer:4",
+     "layer:1",
+     "bricks",
+     "height:hpmy0w2kpy0"
+    ],
+    "after": [
+     "thicken",
+     "stl:stlmy0w34ki0",
+     "layer:4",
+     "bricks",
+     "layer:1",
+     "height:hpmy0w2kpy0"
+    ],
+    "moved": true
+   }
+  ],
+  "phone": [
+   {
+    "kind": "vectorLayer",
+    "act": "ok",
+    "before": [
+     "2",
+     "1"
+    ],
+    "after": [
+     "2",
+     "1"
+    ],
+    "moved": false
+   },
+   {
+    "kind": "pixelLayer",
+    "act": "ok",
+    "before": [
+     "hlmy0w2mcm0",
+     "base"
+    ],
+    "after": [
+     "hlmy0w2mcm0",
+     "base"
+    ],
+    "moved": false
+   },
+   {
+    "kind": "feature",
+    "act": "ok",
+    "before": [
+     "thicken",
+     "stl:stlmy0w34ki0",
+     "layer:4",
+     "layer:1",
+     "bricks",
+     "height:hpmy0w2kpy0"
+    ],
+    "after": [
+     "thicken",
+     "stl:stlmy0w34ki0",
+     "layer:4",
+     "bricks",
+     "layer:1",
+     "height:hpmy0w2kpy0"
+    ],
+    "moved": true
+   }
+  ]
+ },
+ "pageErrors": []
+}

@@ -1,0 +1,95 @@
+{
+ "shots": [
+  ".evidence/editor-layer-props/variants/variant-compact-desktop.png",
+  ".evidence/editor-layer-props/variants/variant-previews-desktop.png",
+  ".evidence/editor-layer-props/variants/locked-desktop.png",
+  ".evidence/editor-layer-props/variants/variant-compact-phone.png",
+  ".evidence/editor-layer-props/variants/variant-previews-phone.png",
+  ".evidence/editor-layer-props/variants/locked-phone.png",
+  ".evidence/editor-layer-props/variants/list-menu-desktop.png",
+  ".evidence/editor-layer-props/variants/list-menu-phone.png"
+ ],
+ "contrast": {
+  "compact:desktop": {
+   "featureName": 15.91,
+   "layerName": 15.91,
+   "selectedName": 13.21,
+   "eye": 7.46,
+   "selectedEye": 6.19,
+   "lockOff": "hidden",
+   "lockOn": null,
+   "title": 14.21,
+   "rowH": 28,
+   "subH": 28
+  },
+  "previews:desktop": {
+   "featureName": 15.91,
+   "layerName": 15.91,
+   "selectedName": 13.21,
+   "eye": 7.46,
+   "selectedEye": 6.19,
+   "lockOff": "hidden",
+   "lockOn": null,
+   "title": 14.21,
+   "rowH": 44,
+   "subH": 44
+  },
+  "desktop:locked": {
+   "featureName": 15.91,
+   "layerName": 15.91,
+   "selectedName": 13.21,
+   "eye": 7.46,
+   "selectedEye": 6.19,
+   "lockOff": "hidden",
+   "lockOn": 14.75,
+   "title": 14.21,
+   "rowH": 44,
+   "subH": 44
+  },
+  "compact:phone": {
+   "featureName": 15.91,
+   "layerName": 15.91,
+   "selectedName": 13.21,
+   "eye": 7.46,
+   "selectedEye": 6.19,
+   "lockOff": "hidden",
+   "lockOn": null,
+   "title": 14.21,
+   "rowH": 36,
+   "subH": 32
+  },
+  "previews:phone": {
+   "featureName": 15.91,
+   "layerName": 15.91,
+   "selectedName": 13.21,
+   "eye": 7.46,
+   "selectedEye": 6.19,
+   "lockOff": "hidden",
+   "lockOn": null,
+   "title": 14.21,
+   "rowH": 54,
+   "subH": 54
+  },
+  "phone:locked": {
+   "featureName": 15.91,
+   "layerName": 15.91,
+   "selectedName": 13.21,
+   "eye": 7.46,
+   "selectedEye": 6.19,
+   "lockOff": "hidden",
+   "lockOn": 14.75,
+   "title": 14.21,
+   "rowH": 54,
+   "subH": 54
+  }
+ },
+ "listMenu": {
+  "desktop": "List: Compact | List: Previews",
+  "desktop:checked": "true,false",
+  "desktop:folded": false,
+  "phone": "List: Compact | List: Previews",
+  "phone:checked": "true,false",
+  "phone:folded": false
+ },
+ "pageErrors": []
+}

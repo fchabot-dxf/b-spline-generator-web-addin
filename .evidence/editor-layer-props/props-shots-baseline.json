@@ -1,0 +1,32 @@
+{
+ "shots": [
+  ".evidence/editor-layer-props/baseline/desktop-1280x800/vector-layer.png",
+  ".evidence/editor-layer-props/baseline/desktop-1280x800/pixel-layer.png",
+  ".evidence/editor-layer-props/baseline/desktop-1280x800/feature.png",
+  ".evidence/editor-layer-props/baseline/desktop-1280x800/rename-open.png",
+  ".evidence/editor-layer-props/baseline/desktop-1280x800/menu-open.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/vector-layer-folded.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/vector-layer-open.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/pixel-layer-folded.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/pixel-layer-open.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/feature-folded.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/feature-open.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/rename-open.png",
+  ".evidence/editor-layer-props/baseline/phone-390x844/menu-open.png"
+ ],
+ "notes": {
+  "desktop:vectorLayer:props": "Move down | Layer | Delete",
+  "desktop:pixelLayer:props": "Move down | Paint layer | Delete",
+  "desktop:vector:props": "Stamp into the surface (3D) | Its own colours | Layer | Lock | Delete",
+  "desktop:rename": "ok",
+  "desktop:renameFocus": "edPropsName = Layer 2",
+  "desktop:menu": "no menu",
+  "phone:vectorLayer:props": "Move down | Layer | Delete",
+  "phone:pixelLayer:props": "Move down | Paint layer | Delete",
+  "phone:vector:props": "Stamp into the surface (3D) | Its own colours | Layer | Lock | Delete",
+  "phone:rename": "ok",
+  "phone:renameFocus": "edPropsName = Layer 2",
+  "phone:menu": "no menu"
+ },
+ "pageErrors": []
+}

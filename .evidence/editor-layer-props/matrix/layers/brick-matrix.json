@@ -1,0 +1,381 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Fresh board: Wall + Frame each on their own kind layer (item 64)",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "active null -> null; wall on 0 (Wall = 0), frame on 1 (Frame = 1); layers 0 -> 2"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 31409
+  },
+  {
+   "name": "Move to layer -> New layer: the wall + its record move, the frame stays",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "menu: ok/ok; new layer 2; wall on 2 (59), record on 2, frame on 1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5882
+  },
+  {
+   "name": "Move to layer: one undo puts the wall back",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "after one undo: wall on 0, record on 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2178
+  },
+  {
+   "name": "A frame change re-lays the wall on its own layer",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "wall re-laid true, on 2 -> 2"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6567
+  },
+  {
+   "name": "The wall layer carve off -> 3D changes; on -> 3D identical",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "carve toggles ok/ok; 3D 25521#18vvjaz -> off 25521#1x8mk4u -> on 25521#18vvjaz"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 22224
+  },
+  {
+   "name": "Save + reload: layers per kind, carve, nothing re-laid",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "wall 2 -> 2, frame  -> , wall-layer carve false, wall identical"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 15189
+  },
+  {
+   "name": "Clear Artwork: a layer holding bricks stays, with its bricks",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "wall layer kept true; wall 140 -> 140 on 1; art 1 -> 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 31729
+  },
+  {
+   "name": "Clear Bricks: every brick goes, the art on its layer stays",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "art on 0, wall on 1 (shared false); bricks 140 -> 0; art 1 -> 1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 26096
+  },
+  {
+   "name": "A Brush stroke goes on the Brush kind layer (item 64), spine and bricks",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "active 2 of 3 layers; Brush layer 3; bricks (9) on 3, spine on 3"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 15146
+  },
+  {
+   "name": "Move one brush piece to Layer 1: its spine and every piece follow",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "menu ok/ok; bricks (9) on 1, spine on 1 (Layer 1 = 1)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5773
+  },
+  {
+   "name": "Brick tab: the layers show with a tool; a new wall goes on the Wall layer, not the picked row",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "stack above the Brick panel true, shown true, rows 7, Bricks selected true; active 1 (picked 1): wall on 2 (Wall = 2)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 17994
+  },
+  {
+   "name": "Draw layer: a fresh board has none; the only one can be deleted, leaving none",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "fresh Draw rows 0; lone layer 0; Delete tap ok; layers after 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 10749
+  },
+  {
+   "name": "Bricks row > Delete: every brick + brick layer goes; one undo brings them back",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "row ok, Delete ok; wall bricks 140 -> 0 -> undo 140; brick layers 1 -> 0 -> 1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 15545
+  },
+  {
+   "name": "Feature stack: editor rows keep no fields; the panel's own Relief shows and works",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "Bricks row selected true, card rows in the stack 0; Vector row: card rows 0, Draw tab Relief on screen true (superseded false, Stamp branch open); Carved tap ok depth 0.25 -> -0.25; Raised tap ok -> 0.25"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 10505
+  },
+  {
+   "name": "Feature stack (sidebar): the Wood frame on top; every chevron folds its whole feature (inner rows, then card)",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "first row frame (handle false, gap true); chevrons: frame ▸->▾->▸; chevron 24px, layer:1 ▸->▾ (1 inner)->▸; chevron 24px, bricks ▸->▾ (1 inner)->▸; chevron 24px; order null -> null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5676
+  },
+  {
+   "name": "Vector Properties Stamp toggle (real taps): 3D changes, the toggle says off, row stays selected; again -> 3D back",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "Vector layer 0; tap ok: pressed false, struck true, carve false, row selected true, toggles on the row false; 3D 25521#9pppbv -> 25521#16lr6jx; tap ok: pressed true, carve true -> 3D 25521#9pppbv"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 44473
+  },
+  {
+   "name": "Row drag (real mouse, from the name; no ≡): reorders, the release selects nothing, one undo puts it back",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "≡ on rows 0; order [\"layer:0\",\"bricks\",\"thicken\"] -> drag [\"bricks\",\"layer:0\",\"thicken\"] -> undo [\"layer:0\",\"bricks\",\"thicken\"]; selected after the drop bricks"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 8893
+  },
+  {
+   "name": "Row drag by touch: a quick swipe never drags; a long-press then a move reorders",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "hold 450 ms; order [\"layer:0\",\"bricks\",\"thicken\"] -> swipe [\"layer:0\",\"bricks\",\"thicken\"] -> long-press drag [\"bricks\",\"layer:0\",\"thicken\"]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4976
+  },
+  {
+   "name": "Vector inner layers: + Layer (real tap) adds \"Layer 2\" above the selected one, selected; a real Pen drag draws into it; the 3D changes",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "+ Layer tap ok: layers 2 -> 3, feature layer:0 -> layer:0 (featureId 0), new 2 'Layer 2' above 0 true; inner rows Layer 2*, Layer 1; Pen ok: 1 element(s) on 2; 3D 25521#12nhupl -> 25521#fubtzm"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 38798
+  },
+  {
+   "name": "Vector inner layers: the chevron (real taps) folds / unfolds the Vector's inner rows, in the editor and the sidebar",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "editor chevron ok/ok: open true (2 rows) -> false (0) -> true (2); sidebar chevron ok/ok: false (0) -> true (2) -> false (0)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 9051
+  },
+  {
+   "name": "Pixel card Relief (real taps, 6 paint layers, Strength 23 %): Carved -> 3D changes; Raised -> 3D back",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "6 paint layers, strength 0.23; Carved tap ok: raise true -> false (button carved), 3D 25521#1fj4whw -> 25521#ju8c2p; Raised tap ok: raise true (button raised), 3D 25521#1fj4whw (back)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 19703
+  },
+  {
+   "name": "Editor tree (real taps): a generated Lattice is ONE \"Lattice N\" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "rows Lattice 1 [Nodes, Ties, Rails]; Bricks [Wall]; Vector 1 [Layer 1]; lattice rows 1; ⋯/toggles on rows 0; third level 0; Properties outside the list true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 28123
+  },
+  {
+   "name": "Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "feature tap ok: Name 'Vector 1', [addLayer, stamp, colour, delete], Stamp panel false (artwork:feature); layer tap ok: Name 'Layer 1', [addLayer], Stamp panel true (artwork:layer); chevron ok: Properties top 323 -> 323, panels top 369 -> 369"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1961
+  },
+  {
+   "name": "Editor tree on a phone 390x844 (real taps): starts folded to its title line \"Layers N Feature › Layer +\" (list + icon bar gone); the chevron (>= 28 px) opens it, a pick never folds it, the chevron folds it, the word Layers opens it",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "start: folded true, line path 'Lattice 1 › Rails' shown true, list 0 px, icon bar false, chevron 32 px; chevron tap ok: folded false, list 195 px; Vector pick ok: folded false, path 'Vector 1'; row tap ok: folded false, path 'Lattice 1 › Nodes'; chevron tap ok: folded true, line 'Lattice 1 › Nodes', list 0 px; Layers tap ok: folded false, list 195 px"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 8841
+  },
+  {
+   "name": "Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves",
+   "kind": "layers",
+   "result": "ok",
+   "observed": {
+    "detail": "list 195 px; up 60 ok: 135 px (stored 135); to the top ok: folded true; down 100 ok: folded false, 100 px; canvas top 146 / 146 / 146 / 146"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3548
+  }
+ ],
+ "pageErrors": []
+}

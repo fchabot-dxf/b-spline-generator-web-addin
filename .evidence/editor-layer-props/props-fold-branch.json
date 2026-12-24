@@ -1,0 +1,613 @@
+{
+ "out": {
+  "desktop": {
+   "steps": [
+    [
+     "editor opened",
+     {
+      "folded": false,
+      "listH": 186,
+      "path": "Lattice 1 › Rails",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": null,
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "a Vector layer picked",
+     {
+      "folded": false,
+      "listH": 186,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": null,
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "a Pixel layer picked",
+     {
+      "folded": false,
+      "listH": 186,
+      "path": "Pixel 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": null,
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "chevron tapped",
+     {
+      "folded": true,
+      "listH": 0,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": true,
+      "props": false,
+      "split": 10,
+      "chevron": 26,
+      "stored": null,
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "word Layers tapped",
+     {
+      "folded": false,
+      "listH": 186,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": null,
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "separator up 60",
+     {
+      "folded": false,
+      "listH": 126,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": "126",
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "separator down 140",
+     {
+      "folded": false,
+      "listH": 266,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": "266",
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "separator to the top",
+     {
+      "folded": true,
+      "listH": 0,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": true,
+      "props": false,
+      "split": 10,
+      "chevron": 26,
+      "stored": "0",
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "separator down from folded",
+     {
+      "folded": false,
+      "listH": 120,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": "120",
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ],
+    [
+     "reloaded",
+     {
+      "folded": false,
+      "listH": 120,
+      "path": "Lattice 1 › Rails",
+      "pathShown": false,
+      "props": true,
+      "split": 10,
+      "chevron": 26,
+      "stored": "120",
+      "canvas": [
+       87,
+       713
+      ]
+     }
+    ]
+   ],
+   "pickJump": {
+    "label": "pick a Pixel layer with the list open",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 46,
+     "swing": 46
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "chevron": "ok",
+   "title": "ok",
+   "dragUp": {
+    "label": "separator dragged up 60",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": -60,
+     "swing": 60
+    },
+    "#editorDrawerBody": {
+     "dy": -60,
+     "swing": 60
+    },
+    "FIRSTHEAD": {
+     "dy": -60,
+     "swing": 60
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "dragDown": {
+    "label": "separator dragged down 140",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 140,
+     "swing": 140
+    },
+    "#editorDrawerBody": {
+     "dy": 140,
+     "swing": 140
+    },
+    "FIRSTHEAD": {
+     "dy": 140,
+     "swing": 140
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "dragTop": {
+    "label": "separator dragged all the way up",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": null,
+     "swing": 257
+    },
+    "#editorDrawerBody": {
+     "dy": -302,
+     "swing": 302
+    },
+    "FIRSTHEAD": {
+     "dy": -302,
+     "swing": 302
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "dragOpen": {
+    "label": "separator dragged down 120 from folded",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": null,
+     "swing": 111
+    },
+    "#editorDrawerBody": {
+     "dy": 156,
+     "swing": 156
+    },
+    "FIRSTHEAD": {
+     "dy": 156,
+     "swing": 156
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "restored": true
+  },
+  "phone": {
+   "steps": [
+    [
+     "editor opened",
+     {
+      "folded": true,
+      "listH": 0,
+      "path": "Lattice 1 › Rails",
+      "pathShown": true,
+      "props": false,
+      "split": 28,
+      "chevron": 32,
+      "stored": null,
+      "canvas": [
+       146,
+       602
+      ]
+     }
+    ],
+    [
+     "a Vector layer picked",
+     {
+      "folded": false,
+      "listH": 195,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 28,
+      "chevron": 32,
+      "stored": null,
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "a Pixel layer picked",
+     {
+      "folded": false,
+      "listH": 195,
+      "path": "Pixel 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 28,
+      "chevron": 32,
+      "stored": null,
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "chevron tapped",
+     {
+      "folded": true,
+      "listH": 0,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": true,
+      "props": false,
+      "split": 28,
+      "chevron": 32,
+      "stored": null,
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "word Layers tapped",
+     {
+      "folded": false,
+      "listH": 195,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 28,
+      "chevron": 32,
+      "stored": null,
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "separator up 60",
+     {
+      "folded": false,
+      "listH": 135,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 28,
+      "chevron": 32,
+      "stored": "135",
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "separator down 140",
+     {
+      "folded": false,
+      "listH": 265,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 28,
+      "chevron": 32,
+      "stored": "265",
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "separator to the top",
+     {
+      "folded": true,
+      "listH": 0,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": true,
+      "props": false,
+      "split": 28,
+      "chevron": 32,
+      "stored": "0",
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "separator down from folded",
+     {
+      "folded": false,
+      "listH": 120,
+      "path": "Vector 1 › Layer 2",
+      "pathShown": false,
+      "props": true,
+      "split": 28,
+      "chevron": 32,
+      "stored": "120",
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ],
+    [
+     "reloaded",
+     {
+      "folded": false,
+      "listH": 120,
+      "path": "Lattice 1 › Rails",
+      "pathShown": false,
+      "props": true,
+      "split": 28,
+      "chevron": 32,
+      "stored": "120",
+      "canvas": [
+       146,
+       276
+      ]
+     }
+    ]
+   ],
+   "pickJump": {
+    "label": "pick a Pixel layer with the list open",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 46,
+     "swing": 46
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "chevron": "ok",
+   "title": "ok",
+   "dragUp": {
+    "label": "separator dragged up 60",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": -60,
+     "swing": 60
+    },
+    "#editorDrawerBody": {
+     "dy": -60,
+     "swing": 60
+    },
+    "FIRSTHEAD": {
+     "dy": -60,
+     "swing": 60
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "dragDown": {
+    "label": "separator dragged down 140",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 130,
+     "swing": 130
+    },
+    "#editorDrawerBody": {
+     "dy": 130,
+     "swing": 130
+    },
+    "FIRSTHEAD": {
+     "dy": 130,
+     "swing": 130
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "dragTop": {
+    "label": "separator dragged all the way up",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": null,
+     "swing": 257
+    },
+    "#editorDrawerBody": {
+     "dy": -311,
+     "swing": 311
+    },
+    "FIRSTHEAD": {
+     "dy": -311,
+     "swing": 311
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "dragOpen": {
+    "label": "separator dragged down 120 from folded",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": null,
+     "swing": 111
+    },
+    "#editorDrawerBody": {
+     "dy": 166,
+     "swing": 166
+    },
+    "FIRSTHEAD": {
+     "dy": 166,
+     "swing": 166
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   "restored": true
+  }
+ },
+ "shots": [
+  ".evidence/editor-layer-props/fold/desktop-start.png",
+  ".evidence/editor-layer-props/fold/desktop-open.png",
+  ".evidence/editor-layer-props/fold/desktop-folded.png",
+  ".evidence/editor-layer-props/fold/desktop-split-short.png",
+  ".evidence/editor-layer-props/fold/desktop-split-tall.png",
+  ".evidence/editor-layer-props/fold/desktop-split-top.png",
+  ".evidence/editor-layer-props/fold/phone-start.png",
+  ".evidence/editor-layer-props/fold/phone-open.png",
+  ".evidence/editor-layer-props/fold/phone-folded.png",
+  ".evidence/editor-layer-props/fold/phone-split-short.png",
+  ".evidence/editor-layer-props/fold/phone-split-tall.png",
+  ".evidence/editor-layer-props/fold/phone-split-top.png"
+ ],
+ "pageErrors": []
+}

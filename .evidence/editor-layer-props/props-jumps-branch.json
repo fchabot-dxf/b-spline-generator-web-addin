@@ -1,0 +1,249 @@
+{
+ "out": {
+  "desktop": [
+   {
+    "label": "select a Vector layer row",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "select a Pixel paint layer row",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 46,
+     "swing": 46
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "select a feature row (Vector)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "select a Vector layer row again",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "open the rename",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": null,
+     "swing": null
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   }
+  ],
+  "phone": [
+   {
+    "label": "select a Vector layer row",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "select a Pixel paint layer row",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 46,
+     "swing": 46
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "select a feature row (Vector)",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "select a Vector layer row again",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": null,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   },
+   {
+    "label": "open the rename",
+    "act": "ok",
+    "#editorMobileDrawer": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorLayerProps": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorDrawerBody": {
+     "dy": 0,
+     "swing": 0
+    },
+    "FIRSTHEAD": {
+     "dy": 0,
+     "swing": 0
+    },
+    "#editorSVGContainer": {
+     "dy": 0,
+     "swing": 0
+    }
+   }
+  ]
+ },
+ "pageErrors": []
+}

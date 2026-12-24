@@ -1,0 +1,24 @@
+{
+ "out": {
+  "desktop": {
+   "hold": "Rename… | Add a layer | Move down | Delete",
+   "drag": "ok",
+   "menuAfterDrag": "no menu",
+   "dragMoved": true,
+   "tap": "ok",
+   "tapSelected": "{\"key\":\"layer:4\",\"sub\":null}",
+   "secondTapRename": "rename open: Layer 2"
+  },
+  "phone": {
+   "hold": "Rename… | Add a layer | Move down | Delete",
+   "movedHold": "no menu",
+   "drag": "ok",
+   "menuAfterDrag": "no menu",
+   "dragMoved": true,
+   "tap": "ok",
+   "tapSelected": "{\"key\":\"layer:4\",\"sub\":null}",
+   "secondTapRename": "rename open: Layer 2"
+  }
+ },
+ "pageErrors": []
+}

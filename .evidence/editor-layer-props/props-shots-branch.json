@@ -1,0 +1,32 @@
+{
+ "shots": [
+  ".evidence/editor-layer-props/branch/desktop-1280x800/vector-layer.png",
+  ".evidence/editor-layer-props/branch/desktop-1280x800/pixel-layer.png",
+  ".evidence/editor-layer-props/branch/desktop-1280x800/feature.png",
+  ".evidence/editor-layer-props/branch/desktop-1280x800/rename-open.png",
+  ".evidence/editor-layer-props/branch/desktop-1280x800/menu-open.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/vector-layer-folded.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/vector-layer-open.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/pixel-layer-folded.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/pixel-layer-open.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/feature-folded.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/feature-open.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/rename-open.png",
+  ".evidence/editor-layer-props/branch/phone-390x844/menu-open.png"
+ ],
+ "notes": {
+  "desktop:vectorLayer:props": "Add layer to Vector 1 | Move down | Delete",
+  "desktop:pixelLayer:props": "Add layer to Pixel 1 | Move down | Delete",
+  "desktop:vector:props": "Add layer to Vector 1 | Stamp into the surface (3D) | Its own colours | Delete",
+  "desktop:rename": "ok",
+  "desktop:renameFocus": "ed-stack-rename = Layer 2",
+  "desktop:menu": "Rename… | Add a layer | Move down | Delete",
+  "phone:vectorLayer:props": "Add layer to Vector 1 | Move down | Delete",
+  "phone:pixelLayer:props": "Add layer to Pixel 1 | Move down | Delete",
+  "phone:vector:props": "Add layer to Vector 1 | Stamp into the surface (3D) | Its own colours | Delete",
+  "phone:rename": "ok",
+  "phone:renameFocus": "ed-stack-rename = Layer 2",
+  "phone:menu": "Rename… | Add a layer | Move down | Delete"
+ },
+ "pageErrors": []
+}

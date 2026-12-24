@@ -1,0 +1,76 @@
+{
+ "out": {
+  "desktop:at60ms": {
+   "open": false,
+   "items": [],
+   "rowH": 0,
+   "add": {
+    "title": "Add layer to Vector 1",
+    "disabled": false
+   }
+  },
+  "desktop": {
+   "open": true,
+   "items": [
+    "🧱Brick",
+    "📐Vector",
+    "🕸️Lattice",
+    "🎚️Pixel",
+    "🗿Mesh"
+   ],
+   "rowH": 32,
+   "add": {
+    "title": "Add layer to Vector 1",
+    "disabled": false
+   }
+  },
+  "desktop:left": {
+   "open": false,
+   "items": [],
+   "rowH": 0,
+   "add": {
+    "title": "Add layer to Vector 1",
+    "disabled": false
+   }
+  },
+  "desktop:lattice": {
+   "title": "Lattice 1 takes no layers",
+   "disabled": true
+  },
+  "phone:before": {
+   "open": false,
+   "items": [],
+   "rowH": 0,
+   "add": {
+    "title": "Add layer to Vector 1",
+    "disabled": false
+   }
+  },
+  "phone": {
+   "open": true,
+   "items": [
+    "🧱Brick",
+    "📐Vector",
+    "🕸️Lattice",
+    "🎚️Pixel",
+    "🗿Mesh"
+   ],
+   "rowH": 28,
+   "add": {
+    "title": "Add layer to Vector 1",
+    "disabled": false
+   }
+  },
+  "phone:lattice": {
+   "title": "Lattice 1 takes no layers",
+   "disabled": true
+  }
+ },
+ "shots": [
+  ".evidence/editor-layer-props/addmenu/desktop-open.png",
+  ".evidence/editor-layer-props/addmenu/desktop-lattice-bar.png",
+  ".evidence/editor-layer-props/addmenu/phone-open.png",
+  ".evidence/editor-layer-props/addmenu/phone-lattice-bar.png"
+ ],
+ "pageErrors": []
+}
