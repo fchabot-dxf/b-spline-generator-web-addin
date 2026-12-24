@@ -23,10 +23,10 @@ describe('canvas floaters vs the phone drawer', () => {
   it('the room covers the pill: inset + a 28 px target + margin', () => {
     expect(FLOATER_ROOM_PX).toBeGreaterThanOrEqual(10 + 28 + 10);
   });
-  it('editor.js applies the class from the drawer / canvas rects, and editor.css hides both floaters under it', () => {
+  it('editor.js applies the class from the drawer / canvas rects, and editor.css hides the Height readout under it (the 2D | 3D pill is in the header since owner 2026-12-23)', () => {
     expect(editorJs).toContain('floatersHaveNoRoom(');
     expect(editorJs).toContain('classList.toggle(CANVAS_NO_ROOM_CLASS');
-    const rule = css.match(new RegExp(String.raw`#editorCanvasContainer\.${CANVAS_NO_ROOM_CLASS} \.view-mode-toggle,\s*#editorCanvasContainer\.${CANVAS_NO_ROOM_CLASS} \.heights-hud \{([^}]*)\}`));
+    const rule = css.match(new RegExp(String.raw`\n#editorCanvasContainer\.${CANVAS_NO_ROOM_CLASS} \.heights-hud \{([^}]*)\}`));
     expect(rule, 'the hiding rule').not.toBeNull();
     expect(rule[1]).toMatch(/visibility:\s*hidden/);
     expect(rule[1]).toMatch(/pointer-events:\s*none/);

@@ -1,6 +1,7 @@
 /**
- * editor/canvas-floaters.js -- the controls that float in the TOP of the 2D editor's canvas area (the [2D | 3D] pill,
- * main/view-mode-toggle.js, top-left; the Height readout, main/height-panel.js, top-right) must stay inside the canvas
+ * editor/canvas-floaters.js -- the controls that float in the TOP of the 2D editor's canvas area (the Height readout,
+ * main/height-panel.js, top-right; the [2D | 3D] pill used to float top-left -- it is in the editor header since owner
+ * 2026-12-23, main/view-mode-toggle.js VIEW_TOGGLE_HOSTS) must stay inside the canvas
  * and never sit on the phone drawer. On a phone the drawer is fixed to the viewport bottom and, raised to its full
  * height, covers the canvas up to its top edge: the pill and the readout (positioned from the canvas top) then floated
  * over the drawer's tool row (Draw: Select, Brick: Wall). Same idea as the undo/redo pill's `editor-history-no-room`

@@ -1916,6 +1916,9 @@
                profile; Artwork = the general draw tools; Brick = its own former sidebar
                section, moved here (Fred: each uses a completely different toolbar). The Photo tab left with
                the photo (Fred 2026-11-23). -->
+          <!-- owner 2026-12-23 ("2D 3D toggle can go in header in 2D editor"): the editor's [2D | 3D] pill lives here, off the
+               canvas (main/view-mode-toggle.js VIEW_TOGGLE_HOSTS, placement 'inline'); the 3D viewport's stays on its canvas -->
+          <div id="editorHeaderViewMode" style="display:flex; align-items:center;"></div>
           <div id="editorModeTabs" role="tablist" style="display:flex; border:1px solid #ccc; border-radius:3px; overflow:hidden;">
             <button type="button" id="editorTabFrame" role="tab" data-editor-tab="frame" class="editor-fillmode-btn" style="font-size:11px; padding:3px 12px; border:none;"><span data-frame-label="wood">Wood frame</span></button>
             <button type="button" id="editorTabArtwork" role="tab" data-editor-tab="artwork" class="editor-fillmode-btn active" style="font-size:11px; padding:3px 12px; border:none;">Vector</button>
