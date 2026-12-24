@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-const OUT = path.resolve(process.argv[2]), HP = process.argv[3] || '8966', CDP = Number(process.argv[4] || 9566), ONLY = process.argv[5] || null; // ONLY: 'desktop' / 'phone'
+const OUT = path.resolve(process.argv[2]), HP = process.argv[3] || '8966', CDP = Number(process.argv[4] || 9566), ONLY = process.argv[5] || null; // ONLY: 'desktop' / 'phone' / 'frame'
 const URL = `http://127.0.0.1:${HP}/b-spline-gen/html/bspline_gen_palette.html`;
 const PROFILE = path.join(os.tmpdir(), `panel-reset-chrome-${CDP}`); // the Chrome profile stays out of the evidence folder
 mkdirSync(OUT, { recursive: true }); mkdirSync(PROFILE, { recursive: true });
@@ -61,7 +61,7 @@ const tapReset = async (cls, mobile) => {
 };
 const report = {};
 for (const [tag, w, h, mobile] of [['desktop-1280x800', 1280, 800, false], ['phone-390x844', 390, 844, true]]) {
-  if (ONLY && !tag.startsWith(ONLY)) continue;
+  if (ONLY && (ONLY === 'frame' || !tag.startsWith(ONLY))) continue;
   console.log('pass', tag);
   await load(w, h, mobile);
   const r = report[tag] = {};
@@ -105,6 +105,26 @@ for (const [tag, w, h, mobile] of [['desktop-1280x800', 1280, 800, false], ['pho
     let sc=h.parentElement; while (sc && !(sc.scrollHeight>sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement; (sc||document.scrollingElement).scrollTop=0;})()`); await sleep(600);
   await shot(`${tag}_stock_open`);
   console.log(tag, JSON.stringify({ before: r.before, after: r.after, afterUndo: r.afterUndo, fields: r.fields, folded: [r.foldedBefore, r.foldedAfter], steps: r.historySteps, last: r.lastStep }));
+}
+// the Wood frame (Fred 2026-12-23, option B), phone: thickness + wood changed, then the header Reset -- the template stays,
+// its params and wood go back to a fresh pick of it
+if (!ONLY || ONLY === 'phone' || ONLY === 'frame') {
+  await load(390, 844, true);
+  const r = report['phone-390x844-frame'] = {};
+  const FR = `(async()=>{const m=await import('/b-spline-gen/html/core/frame-record.js'); const f=m.getFrameRecord(); return JSON.stringify({t:f.templateId, thick:m.frameParam(m.FRAME_DEFS,f,'frame_thickness'), wood:f.appearance, z:f.frameBottomZ});})()`;
+  r.fresh = JSON.parse(await ev(FR));
+  await foldAll(); await openPanel('panel-frame'); await sleep(500);
+  await setNum('frameThickness', '1.5');
+  await ev(`(()=>{const s=document.getElementById('frameAppearance'); const o=[...s.options].map(x=>x.value).find(v=>v!==s.value); s.value=o; s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await sleep(800); await settle();
+  r.before = JSON.parse(await ev(FR));
+  await openPanel('panel-frame'); await sleep(500);
+  await shot('phone-390x844_frame_before_reset');
+  await tapReset('panel-frame', true); await sleep(900); await settle();
+  r.after = JSON.parse(await ev(FR));
+  await openPanel('panel-frame'); await sleep(500);
+  await shot('phone-390x844_frame_after_reset');
+  console.log('frame', JSON.stringify(r));
 }
 report.errors = errors;
 writeFileSync(`${OUT}/measure${ONLY ? '-' + ONLY : ''}.json`, JSON.stringify(report, null, 2));

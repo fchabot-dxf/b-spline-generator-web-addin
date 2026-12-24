@@ -19,10 +19,13 @@
       },
       {
         "key": "panel-frame",
-        "reset": false,
-        "title": null,
-        "beforePin": false,
-        "size": null,
+        "reset": true,
+        "title": "Reset Wood Frame to defaults",
+        "beforePin": true,
+        "size": [
+          17,
+          13
+        ],
         "keys": []
       },
       {
@@ -239,10 +242,13 @@
       },
       {
         "key": "panel-frame",
-        "reset": false,
-        "title": null,
-        "beforePin": false,
-        "size": null,
+        "reset": true,
+        "title": "Reset Wood Frame to defaults",
+        "beforePin": true,
+        "size": [
+          28,
+          28
+        ],
         "keys": []
       },
       {
@@ -437,6 +443,26 @@
       "peakShape": 4.5,
       "symmetry": "none",
       "detailStrength": 0.9
+    }
+  },
+  "phone-390x844-frame": {
+    "fresh": {
+      "t": "template_1",
+      "thick": 0.75,
+      "wood": "3D Ash - Unfinished",
+      "z": -1
+    },
+    "before": {
+      "t": "template_1",
+      "thick": 1.5,
+      "wood": "3D Mahogany - Unfinished",
+      "z": -1
+    },
+    "after": {
+      "t": "template_1",
+      "thick": 0.75,
+      "wood": "3D Ash - Unfinished",
+      "z": -1
     }
   },
   "errors": []
