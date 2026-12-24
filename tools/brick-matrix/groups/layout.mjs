@@ -521,9 +521,9 @@ async function runFoldedSwipe() {
       await js(`(() => { try { sessionStorage.removeItem('bspline.editor.drawerHeightPx'); } catch (_) {} return 1; })()`);
       await send('Page.reload', {}); await waitApp(); await openBrickTab();
       const picked = await go(F.row, 900);
-      // the editor tree (owner 2026-12-23): a pick folds the phone's tree to its one 'Feature › Layer' path row; the path
-      // row's Layers button toggles it. The Vector's settings to scroll (its Stamp) are its LAYER's: that row picked
-      // (EDITOR_PANEL_SCOPES) -- unfold, tap its layer row (which folds the tree again)
+      // the editor tree (owner 2026-12-23): the list folds to its title line ('Layers N Feature › Layer +') only by the user's
+      // own action -- its chevron (#editorLayerStackPathToggle) toggles it. The Vector's settings to scroll (its Stamp) are its
+      // LAYER's: that row picked (EDITOR_PANEL_SCOPES) with the list open, then the list folded by its chevron, as a user does
       if (await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`)) await click('editorLayerStackPathToggle', 700);
       await js(`(async () => { const c = document.querySelector('#editorLayerStackList > .is-selected[data-stack-type="draw"]'); const b = c && c.querySelector('.ed-stack-sub [data-ed-select]'); if (b) b.click(); await new Promise((r) => setTimeout(r, 900)); return 1; })()`);
       if (!(await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`))) await click('editorLayerStackPathToggle', 700);
@@ -676,7 +676,9 @@ async function runFitEdgeHandles() {
       await js(`(async () => { const m = document.getElementById('svgEditorModal'); document.getElementById('viewMode_2d').click();
         for (let i = 0; i < 80 && !(window.svgEditor?._draw && m && getComputedStyle(m).display !== 'none'); i++) await new Promise((r) => setTimeout(r, 250));
         return 1; })()`);
-      await go('row:frame', 1500);
+      const picked = await go('row:frame', 1500);
+      const at = await jsJSON(`JSON.stringify({ folded: !!document.getElementById('editorLayerStack')?.classList.contains('is-folded'),
+        sel: document.querySelector('#editorLayerStackList .is-selected [data-ed-select]')?.id || '', handles: document.querySelectorAll('.frame-handle[data-key]').length })`);
       const r = await jsJSON(`(async () => { const sel = document.getElementById('editorFrameTemplate'); if (!sel) return JSON.stringify({ missing: true });
         const tpls = [...sel.options].map((o) => o.value).filter((v) => v && v !== 'none'); const near = []; let seen = 0;
         for (const t of tpls) {
@@ -692,7 +694,8 @@ async function runFitEdgeHandles() {
         return JSON.stringify({ templates: tpls.length, handles: seen, near, boardLeft: Math.round(m.e), boardRight: Math.round(innerWidth - (m.a * ed._mW + m.e)) }); })()`);
       checkRow('layout', `Frame handles at Fit (${vp.name}, coarse pointer): none within ${E.zonePx} px of a screen edge, every template`,
         !r.missing && r.templates > 0 && r.handles >= r.templates && r.near.length === 0, // handles really measured (never a vacuous pass)
-        r.missing ? 'no template select' : `${r.templates} templates, ${r.handles} handles measured, the last board ${r.boardLeft} / ${r.boardRight} px from the edges; in the zone: ${r.near.length ? r.near.slice(0, 8).join(', ') + (r.near.length > 8 ? ` (+${r.near.length - 8})` : '') : 'none'}`);
+        r.missing ? 'no template select' : `Frame row ${picked} (list folded ${at.folded}, selected ${at.sel || 'none'}, ${at.handles} handles); ${r.templates} templates, ${r.handles} handles measured, the last board ${r.boardLeft} / ${r.boardRight} px from the edges; in the zone: ${r.near.length ? r.near.slice(0, 8).join(', ') + (r.near.length > 8 ? ` (+${r.near.length - 8})` : '') : 'none'}`);
+      if (r.missing || !(r.handles >= r.templates)) await shot(`FAIL_fithandles_${vp.width}`);
     }
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });
