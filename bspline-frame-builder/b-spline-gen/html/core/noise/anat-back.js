@@ -9,14 +9,15 @@
  * anatomy-kit.js for the body frame and why the whole body volume is drawn
  * here.
  */
-import { sstep, gauss, makeLayoutCache, bodyFrame, torsoVolume, profile, segDist, skin } from './anatomy-kit.js';
+import { sstep, gauss, makeLayoutCache, bodyFrame, torsoVolume, profile, segDist, skin,
+  HILLS_TWEAK, ANATOMY_C_MULTIPLIER, hillsOf, drapeFrame, blendHills } from './anatomy-kit.js';
 
 export const id = 'anat-back';
 export const label = 'Anatomical: Back';
-export const cMultiplier = 0.15; // Macro = a gentle swell under the body, not hills across it (anatomy-kit.js)
-export const nominalRange = [0.1, 1.2];
+export const cMultiplier = ANATOMY_C_MULTIPLIER; // the Macro layer = broad hills the body drapes over (anatomy-kit.js HILLS)
 
 export const tweaks = [
+  HILLS_TWEAK,
   { key: 'spineStrength',   label: 'Spine',          default: 1, min: 0, max: 2, step: 0.05, desc: 'Spine groove, vertebrae, erector columns' },
   { key: 'scapulaStrength', label: 'Shoulder Blades', default: 1, min: 0, max: 2, step: 0.05, desc: 'Shoulder blade plates and ridges' },
   { key: 'ribStrength',     label: 'Ribs',           default: 1, min: 0, max: 2, step: 0.05, desc: 'Faint lower ribs on the flanks' },
@@ -61,7 +62,7 @@ const layout = makeLayoutCache((v) => {
     chestW: v(15, 1.08, 1.16),
     ribDrop: v(16, 0.04, 0.12),
   };
-  L.widthKnots = [[0, 0.40], [sY - 0.03, 0.46], [sY + 0.08, L.chestW], [0.36, L.chestW], [0.76, L.waist], [1.0, L.waist + 0.06]];
+  L.widthKnots = [[0, 0.40], [sY - 0.06, 0.48], [sY + 0.13, L.chestW], [0.36, L.chestW], [0.76, L.waist], [1.0, L.waist + 0.06]];
   return L;
 });
 
@@ -73,21 +74,23 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const spineK = t.spineStrength ?? 1, scapK = t.scapulaStrength ?? 1, ribK = t.ribStrength ?? 1, skinK = t.skinDetail ?? 1;
   const L = layout(noiseFine, aspect);
   bodyFrame(su, sv, params, P);
+  drapeFrame(P, noiseFine, hillsOf(params));
   const x = P.x, a2 = aspect / 2, X = x * a2;
-  const y = P.y + 0.010 * noiseFine.noise2(x * x * 2.5 + 3.1, P.y * 2.5);
+  const y = P.y;
 
   const vol = torsoVolume(x, profile(y, L.widthKnots));
-  let h = 0.20 + 0.45 * vol;
+  const body = 0.45 * vol;
+  let h = 0;
 
   // ── trapezius: a raised diamond, neck to mid-back ──
   {
     const w = 0.95 * (1 - sstep(L.sY, L.trapBottom, y)) * sstep(-0.05, L.sY, y) + 0.001;
-    h += 0.07 * Math.sqrt(w / 0.95) * sstep(1.25, 0.2, x / w);
+    h += 0.06 * Math.sqrt(w / 0.95) * sstep(1.5, 0.0, x / w);
   }
 
   // ── spine: groove between the erector columns, vertebrae knuckling through ──
   {
-    const groove = -0.07 * gauss(X, 0.017) * sstep(0.06, 0.18, y);
+    const groove = -0.06 * gauss(X, 0.022) * sstep(0.06, 0.18, y);
     const erect = 0.20 * L.erector * gauss(X - 0.06, 0.035) * sstep(0.32, 0.66, y) * (1 - 0.4 * sstep(0.92, 1.05, y));
     // vertebrae: spaced wider down the back, each its own size, sinking into the groove by the lower back
     const phase = Math.pow(Math.max(0, y - L.c7Y) / L.vertGap, 0.88);
@@ -103,9 +106,9 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     const Ix = (L.medialX + L.infAngleDx) * a2, Iy = L.infAngleY;
     const Gx = L.glenoidX * a2, Gy = L.supAngleY + 0.05;
     const sd = sdTriangle(X, y, Sx, Sy, Ix, Iy, Gx, Gy);
-    if (sd < 0.08) {
-      const plate = sstep(0.05, -0.05, sd) * 0.11;
-      const medial = gauss(segDist(X, y, Sx, Sy, Ix, Iy), 0.014) * 0.035;
+    if (sd < 0.12) {
+      const plate = sstep(0.07, -0.08, sd) * 0.11;
+      const medial = gauss(segDist(X, y, Sx, Sy, Ix, Iy), 0.018) * 0.03;
       const angle = 0.04 * gauss(Math.hypot(X - Ix, y - Iy), 0.02);
       const spAy = L.supAngleY + 0.06, spBy = L.sY - 0.005 - L.spineTilt;
       const spine = gauss(segDist(X, y, Sx + 0.005, spAy, 0.93 * a2, spBy), 0.012) * 0.09 * sstep(0.02, -0.01, sd - 0.02);
@@ -134,9 +137,9 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   {
     const dX = (x - L.dimpleX) * a2, dY = y - L.dimpleY;
     const dimple = -0.10 * Math.exp(-(dX * dX + dY * dY) / (2 * 0.017 * 0.017));
-    const crest = -0.03 * gauss(segDist(X, y, L.dimpleX * a2, L.dimpleY, 0.98 * a2, L.dimpleY - 0.10), 0.02) * sstep(L.dimpleX, L.dimpleX + 0.1, x);
+    const crest = -0.02 * gauss(segDist(X, y, L.dimpleX * a2, L.dimpleY, 0.98 * a2, L.dimpleY - 0.10), 0.02) * sstep(L.dimpleX, L.dimpleX + 0.1, x);
     h += dimple + crest;
   }
 
-  return h + skin(su, sv, aspect, params, noiseFine, 0.016 * skinK);
+  return blendHills(body, h + skin(su, sv, aspect, params, noiseFine, 0.016 * skinK), su, sv, aspect, params, noiseRefs);
 };

@@ -10,14 +10,15 @@
  * Everything soft-edged. See anatomy-kit.js for the body frame and why the
  * whole body volume is drawn here.
  */
-import { sstep, gauss, makeLayoutCache, bodyFrame, torsoVolume, profile, segDist, skin } from './anatomy-kit.js';
+import { sstep, gauss, makeLayoutCache, bodyFrame, torsoVolume, profile, segDist, skin,
+  HILLS_TWEAK, ANATOMY_C_MULTIPLIER, hillsOf, drapeFrame, blendHills } from './anatomy-kit.js';
 
 export const id = 'anat-lean';
 export const label = 'Anatomical: Lean';
-export const cMultiplier = 0.15; // Macro = a gentle swell under the body, not hills across it (anatomy-kit.js)
-export const nominalRange = [0.1, 1.2];
+export const cMultiplier = ANATOMY_C_MULTIPLIER; // the Macro layer = broad hills the body drapes over (anatomy-kit.js HILLS)
 
 export const tweaks = [
+  HILLS_TWEAK,
   { key: 'ribStrength',  label: 'Ribs',        default: 1, min: 0, max: 2, step: 0.05, desc: 'Rib band height' },
   { key: 'boneStrength', label: 'Collarbones', default: 1, min: 0, max: 2, step: 0.05, desc: 'Clavicles, hollows, sternum' },
   { key: 'bellyDepth',   label: 'Belly',       default: 1, min: 0, max: 2, step: 0.05, desc: 'How sunken the abdomen is' },
@@ -45,7 +46,7 @@ const layout = makeLayoutCache((v) => {
   };
   L.flankBottom = L.xiphoidY + L.marginDrop;
   L.ribSpan = L.flankBottom - L.ribDrop - L.ribTop;
-  L.widthKnots = [[0, 0.36], [shoulderY - 0.03, 0.42], [shoulderY + 0.07, L.chestW], [0.42, L.chestW - 0.03], [0.72, L.waist], [1.0, L.hip]];
+  L.widthKnots = [[0, 0.36], [shoulderY - 0.06, 0.44], [shoulderY + 0.12, L.chestW], [0.42, L.chestW - 0.03], [0.72, L.waist], [1.0, L.hip]];
   return L;
 });
 
@@ -57,13 +58,14 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const ribK = t.ribStrength ?? 1, boneK = t.boneStrength ?? 1, bellyK = t.bellyDepth ?? 1, skinK = t.skinDetail ?? 1;
   const L = layout(noiseFine, aspect);
   bodyFrame(su, sv, params, P);
+  drapeFrame(P, noiseFine, hillsOf(params));
   const x = P.x, a2 = aspect / 2, X = x * a2;
-  // a gentle organic sway (x*x: flat across the centreline, so no fold seam)
-  const y = P.y + 0.010 * noiseFine.noise2(x * x * 2.5 + 3.1, P.y * 2.5);
+  const y = P.y;
 
   // ── body volume ──
   const vol = torsoVolume(x, profile(y, L.widthKnots));
-  let h = 0.22 + 0.50 * vol;
+  const body = 0.50 * vol;
+  let h = 0;
 
   // ── neck + clavicles ──
   const sY = L.shoulderY;
@@ -96,8 +98,8 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     const gap = 0.5 + 0.5 * Math.cos(tt * 2 * Math.PI); // 1 in a groove (tt whole), 0 on a rib (tt + 0.5)
     const rib = 1 - gap * gap;
     const ends = sstep(-0.04, 0.10, u) * (1 - sstep(0.96, 1.06, u));
-    const side = sstep(0.08, 0.62, x);
-    const belowMargin = 1 - sstep(marginY - 0.05, marginY + 0.03, y);
+    const side = sstep(0.08, 0.62, x) * (1 - 0.35 * sstep(0.85, 1.0, x));
+    const belowMargin = 1 - sstep(marginY - 0.09, marginY + 0.04, y);
     h += rib * ends * side * belowMargin * 0.13 * ribK;
   }
   // costal arch: the soft edge where the ribcage ends
@@ -116,5 +118,5 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     h += (sink + (alba + abs) * front * belly + navel) * bellyK;
   }
 
-  return h + skin(su, sv, aspect, params, noiseFine, 0.018 * skinK);
+  return blendHills(body, h + skin(su, sv, aspect, params, noiseFine, 0.018 * skinK), su, sv, aspect, params, noiseRefs);
 };

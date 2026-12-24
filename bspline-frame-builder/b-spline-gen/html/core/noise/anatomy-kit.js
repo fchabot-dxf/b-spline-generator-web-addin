@@ -110,3 +110,60 @@ export function skin(su, sv, aspect, params, noiseFine, amp) {
   const grain = noiseFine.fbm(su * f * aspect, sv * f, 2, 2.0, 0.5);
   return drape * amp * 1.6 + grain * amp;
 }
+
+// ── HILLS (Fred 2026-12-23: "I'm looking for the anatomical FEEL, can we mix these in with a bit of smooth hills") ──
+// One declared tweak per mode, 0..1: 0 = the anatomy alone, 1 = mostly Smooth Hills with a hint of the body.
+// The body is DRAPED over the hills, never pasted on: (1) its frame is bent by a slow warp that grows with Hills
+// (drapeFrame), (2) its value is ADDED to rolling hills from the Smooth Hills mode itself (simplex.js fn, at a lower
+// scale), and (3) its gain drops as Hills rises, so the board's own Macro layer (terrain.js coarse pass, at this
+// mode's cMultiplier) gets its normal weight back. The silhouette (the torso volume) fades faster than the details,
+// so at high Hills the landscape keeps ribs / muscles / spine as a feel, not a body outline.
+import * as smoothHills from './simplex.js';
+
+export const HILLS_TWEAK = Object.freeze({
+  key: 'hills', label: 'Hills', default: 0.5, min: 0, max: 1, step: 0.05,
+  desc: '0 = the body alone; 1 = mostly Smooth Hills with a hint of the body draped over them',
+});
+// the Macro layer's frequency for these modes (macroScale * this): broad hills, the Macro slider in charge
+export const ANATOMY_C_MULTIPLIER = 1.2;
+const HILLS_SCALE = 0.22;   // the rolling hills: Smooth Hills at this fraction of the board's Scale
+const GAIN_BODY = 3.2;      // anatomy gain at Hills 0 (beats the Macro swell); falls toward GAIN_HINT at Hills 1
+const GAIN_HINT = 0.35;
+const ROLL_AMP = 2.4;       // the rolling hills' weight at Hills 1
+
+export const hillsOf = (params) => {
+  const v = params.tweaks?.hills;
+  return v == null ? HILLS_TWEAK.default : Math.min(1, Math.max(0, v));
+};
+
+/** Bend the body frame P {x, y} with a slow warp that grows with Hills (x never crosses the centreline). */
+export function drapeFrame(P, noiseFine, hills) {
+  const x = P.x, y = P.y;
+  const a = 0.010 + 0.045 * hills;
+  P.y = y + a * noiseFine.noise2(x * x * 2.5 + 3.1, y * 2.5);
+  P.x = x + 0.6 * a * sstep(0, 0.15, x) * noiseFine.noise2(x * 2.1 + 17.3, y * 2.1 + 5.9);
+  return P;
+}
+
+const hillParamsCache = new WeakMap();
+/** The mode's final value: body volume + anatomy detail, draped over Smooth Hills, by the Hills tweak. */
+export function blendHills(body, detail, su, sv, aspect, params, noiseRefs) {
+  const hills = hillsOf(params);
+  const k = 1 - hills;
+  const gain = GAIN_BODY * Math.pow(k, 1.4) + GAIN_HINT * hills;
+  const anatomy = body * Math.pow(k, 0.8) + detail;
+  let roll = 0;
+  if (hills > 0) {
+    let hp = hillParamsCache.get(params);
+    if (!hp) {
+      hp = { ...params, scale: (params.scale || 3.7) * HILLS_SCALE, octaves: 2, tweaks: {} }; // smooth: no fine octaves
+      hillParamsCache.set(params, hp);
+    }
+    // On a mirrored board su is already folded (0..1 over HALF the width): halve it so the hills come out round
+    // instead of stretched, and round the fold (sqrt(su^2 + e^2) - e) so they don't crease on the centreline.
+    const sym = params.symmetry, folded = sym === 'x' || sym === 'radial';
+    const hu = folded ? 0.5 * (Math.sqrt(su * su + 0.0025) - 0.05) : su;
+    roll = (smoothHills.fn(hu, sv, aspect, hp, noiseRefs) - 0.2) * ROLL_AMP * Math.pow(hills, 0.7);
+  }
+  return 0.12 + gain * anatomy + roll;
+}
