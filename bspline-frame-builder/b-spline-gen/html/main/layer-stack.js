@@ -1688,17 +1688,18 @@ export async function openListMenu(at = null) {
 }
 /** The row as it is when an entry runs (a refresh may have rebuilt the list while the menu was open). */
 const rowNow = (key, sub) => { const n = byId(edRowId(key, sub)); return n ? n.closest('.ed-stack-sub, .layer-card-head') : null; };
-/** A row's ⋯ menu as data, for a menu drawn elsewhere (the ESP board's row menu): the entries its ⋯ button opens, labelled as
- *  it labels them; `on` = a row toggle's state (EDITOR_ROW_MENU `row`), else undefined. */
+/** A row's menu as data, for a menu drawn elsewhere (the ESP board's row menu): the entries its right-click / hold menu
+ *  offers (EDITOR_TREE menu, the same table read the same way), labelled as it labels them; `on` = a row toggle's state
+ *  (EDITOR_ROW_MENU `row`), else undefined. */
 export function rowMenuOf(key, sub = null) {
   const s = rowSubject(treeItem(key), sub);
-  return rowMenuItems(s).map((m) => ({ id: m.id, label: m.label(s), icon: m.icon(s), ...(m.row && !m.stateInLabel ? { on: !!m.row.on(s) } : {}) }));
+  return actionsFor(s, EDITOR_TREE.menu.order).map((m) => ({ id: m.id, label: m.label(s), icon: m.icon(s), ...(m.row && !m.stateInLabel ? { on: !!m.row.on(s) } : {}) }));
 }
 /** A row's ⋯ entry chosen elsewhere (the board): the entry's own run, as its menu row runs it; an entry that types (`ask`)
  *  asks for the text with `askText(label, now)` and writes it through its own `set` (cancelled / unchanged: nothing). */
 export async function runRowMenu(key, sub, id, askText) {
   const s = rowSubject(treeItem(key), sub);
-  const m = rowMenuItems(s).find((x) => x.id === id);
+  const m = actionsFor(s, EDITOR_TREE.menu.order).find((x) => x.id === id);
   if (!m) return false;
   if (m.ask) {
     const now = m.ask.now(s) || '';
