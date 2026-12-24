@@ -23,7 +23,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/main/app-init.js', () => ({
 }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (importOriginal) => ({ ...(await importOriginal()), renderLayersPanel: vi.fn() }));
 
-import { mountPanelResets, panelResetKeys, panelResetTitle } from '../bspline-frame-builder/b-spline-gen/html/main/panel-reset.js';
+import { mountPanelResets, panelResetKeys, panelResetTitle, PANEL_RESET_HOOKS } from '../bspline-frame-builder/b-spline-gen/html/main/panel-reset.js';
 import { initSidebarTabs, sectionKey, SIDEBAR_TABS, branchSections } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { applyParam } from '../bspline-frame-builder/b-spline-gen/html/main/param-manager.js';
 import { applySnapshot } from '../bspline-frame-builder/b-spline-gen/html/main/snapshot-manager.js';
@@ -32,6 +32,8 @@ import { startHistoryAt, takeSnapshot, unifiedUndo, globalHistoryLog } from '../
 import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
 import { NoiseTweaks, populateNoiseDropdown } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { normalizeFrameRecord, FRAME_DEFS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
+import { setSectionReadOnly } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
@@ -64,14 +66,16 @@ describe('a reset per sidebar panel, in its header', () => {
     const withReset = [...document.querySelectorAll('.cad-sidebar .panel-reset')].map((b) => b.dataset.section);
     // every declared section, in the declared order, that has a P-keyed control (the STL panel's own checkbox is rendered at run
     // time by main/stl-panel.js, so the static page has none: covered by the browser matrix)
-    expect(withReset.sort()).toEqual(['panel-band', 'panel-export', 'panel-filter', 'panel-resolution', 'panel-sculpt-bot', 'panel-sculpt-top',
+    expect(withReset.sort()).toEqual(['panel-band', 'panel-export', 'panel-filter', 'panel-frame', 'panel-resolution', 'panel-sculpt-bot', 'panel-sculpt-top',
       'panel-skeleton', 'panel-stock', 'panel-view'].sort());
     for (const t of SIDEBAR_TABS) for (const key of branchSections(t)) {
       const p = panel(key);
-      expect(!!resetOf(key), key).toBe(!!p.querySelector(':scope > .panel-header') && panelResetKeys(p).length > 0);
+      expect(!!resetOf(key), key).toBe(!!p.querySelector(':scope > .panel-header') && (panelResetKeys(p).length > 0 || key in PANEL_RESET_HOOKS));
     }
     expect(panel('panel-layers').querySelector('.panel-reset')).toBeNull(); // the Features stack: no header, never reset
-    expect(resetOf('panel-frame')).toBeNull(); // the wood frame's settings live in P.frame (frame-record.js), not P keys
+    // the wood frame's settings live in P.frame (frame-record.js), not P keys: its reset is the declared hook
+    expect(panelResetKeys(panel('panel-frame'))).toEqual([]);
+    expect(resetOf('panel-frame').title).toBe('Reset Wood Frame to defaults'); // not its live summary (#frameSummary)
     const b = resetOf('panel-stock');
     expect(b.nextElementSibling.classList.contains('panel-pin')).toBe(true);
     expect(b.getAttribute('aria-label')).toBe(panelResetTitle('Stock Dimensions'));
@@ -167,6 +171,55 @@ describe('a reset per sidebar panel, in its header', () => {
     expect(onHeader).not.toHaveBeenCalled();
     expect(window.togglePanel).not.toHaveBeenCalled();
     expect(header.classList.contains('collapsed')).toBe(folded);
+  });
+
+  const undoOnce = async () => {
+    let pending = null;
+    unifiedUndo((snap, restore) => { pending = applySnapshot(snap, null, { source: 'undo', restore }); });
+    await pending;
+  };
+
+  it('(f) Wood frame: the template stays, its params / wood / bottom back to a fresh pick of it; one Undo restores; no frame stays none', async () => {
+    mountPanelResets();
+    const woods = FRAME_DEFS.appearance.options;
+    const otherWood = woods.find((w) => w !== FRAME_DEFS.appearance.default);
+    const fresh = normalizeFrameRecord({ templateId: 'template_1' }); // Hourglass, as a fresh pick / a fresh start makes it
+    P.frame = normalizeFrameRecord({ ...fresh, params: { frame_thickness: 1.75 }, appearance: otherWood, frameBottomZ: -2, bars: false });
+    expect(P.frame.params.frame_thickness).toBe(1.75);
+    startHistoryAt('Loaded project');
+    const before = globalHistoryLog.length;
+    await tap('panel-frame');
+    expect(P.frame).toEqual(fresh);
+    expect(P.frame.templateId).toBe('template_1');
+    expect(globalHistoryLog.length).toBe(before + 1);
+    expect(globalHistoryLog.at(-1).label).toBe('Reset Wood Frame');
+    await undoOnce();
+    expect(P.frame.templateId).toBe('template_1');
+    expect(P.frame.params.frame_thickness).toBe(1.75);
+    expect(P.frame.appearance).toBe(otherWood);
+    expect(P.frame.frameBottomZ).toBe(-2);
+    expect(P.frame.bars).toBe(false);
+    // a Rectangle board (no frame): never given one, never changed
+    P.frame = null;
+    await tap('panel-frame');
+    expect(P.frame).toBeNull();
+  });
+
+  it('(g) the job timeline lock: a locked section\'s Reset is disabled and does nothing; unlocked, it works', async () => {
+    mountPanelResets();
+    const btn = resetOf('panel-stock');
+    expect(btn.dataset.jobLock).toBe('stock'); // its section body's lock id: the one setSectionReadOnly path
+    applyParam('widthIn', 12);
+    setSectionReadOnly('stock', true);
+    expect(btn.disabled).toBe(true);
+    btn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(P.widthIn).toBe(12);
+    setSectionReadOnly('stock', false);
+    expect(btn.disabled).toBe(false);
+    await tap('panel-stock');
+    expect(P.widthIn).toBe(DEFAULT.widthIn);
+    expect(resetOf('panel-view').dataset.jobLock).toBeUndefined(); // a section with no lock scope: never locked
   });
 
   it('nothing resets without a tap: mounting changes no value', () => {

@@ -7,7 +7,9 @@
  *   - every P key whose control lies inside it, found the way main/ui-bindings.js bindControls finds it (the element whose
  *     id is INPUT_PAIRS[key] || key), and
  *   - every [data-param="<key>"] inside it: a control the generic binder does not own (a segmented button group).
- * A section with none (no settings, or settings that are not P keys) gets no button. A control inside it marked
+ * A section whose settings are not P keys declares its reset instead, in ONE table (PANEL_RESET_HOOKS, keyed by the section
+ * key): the Wood frame's record (P.frame) goes back to a fresh pick of its template (main/frame-panel.js resetFrameToTemplate,
+ * Fred 2026-12-23 option B). A section with neither gets no button. A control inside it marked
  * [data-reset-with-panel] (TERRAIN TEXTURE's Edit Filter "Reset all", core/noise/tweaks-ui.js) is pressed first: its own
  * reset runs (the active filter's tweaks), never a copy of it.
  *
@@ -18,6 +20,10 @@
  * restore uses): the tap is the step. A key with a declared loading stage (ui-bindings PARAM_STAGES: the board size) shows
  * its card first. It never touches the Features stack (its cards are not sections with a header). Only a tap resets:
  * nothing here runs on load.
+ *
+ * The job timeline's lock (core/job-timeline.js, Fred's spec: a locked section is read-only and inert) holds for the button
+ * the way it holds for the pinned Generate New Seed button: the button carries its section body's data-job-lock id (and
+ * data-job-lock-banner="false"), so core/ui-utils.js setSectionReadOnly disables it with the section -- no check of its own.
  */
 import { DEFAULT, INPUT_PAIRS } from '../core/state.js';
 import { recordStep, setUndoRestoring } from '../core/history.js';
@@ -26,12 +32,21 @@ import { uiIconSvg } from '../core/icons.js';
 import { applyParam } from './param-manager.js';
 import { PARAM_STAGES } from './ui-bindings.js';
 import { sectionKey } from './sidebar-tabs.js';
+import { resetFrameToTemplate } from './frame-panel.js';
 
 export const PANEL_RESET_ICON = 'panel-reset'; // core/icons.js UI_ICONS (Lucide rotate-ccw)
 export const PANEL_RESET_CLASS = 'panel-reset';
 /** A control pressed as part of its section's reset (its own reset runs first). */
 export const RESET_WITH_PANEL_ATTR = 'data-reset-with-panel';
 export const panelResetTitle = (label) => `Reset ${label} to defaults`;
+
+/** A section whose settings are not P keys: its own reset (`run`, inside the tap's undo step), the core/history.js
+ *  UNDO_STEP_RESTORES keys it changes (`restores`: the global undo keeps these, so the step carries them) and its loading
+ *  stage (`stage`, shown first). */
+export const PANEL_RESET_HOOKS = Object.freeze({
+  'panel-frame': Object.freeze({ run: () => resetFrameToTemplate(), restores: Object.freeze(['frame']), stage: 'frame' }),
+});
+const hookOf = (panel) => PANEL_RESET_HOOKS[sectionKey(panel.classList)] || null;
 
 const controlOf = (key, doc) => doc.getElementById(INPUT_PAIRS[key] || key);
 const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
@@ -45,10 +60,11 @@ export function panelResetKeys(panel) {
   });
 }
 
-/** A section's name as its header shows it ("📐 STOCK DIMENSIONS" -> "Stock Dimensions"): the header's own text, not its buttons'. */
+/** A section's name as its header shows it ("📐 STOCK DIMENSIONS" -> "Stock Dimensions"): the header's own text, not its
+ *  buttons' nor a live part code rewrites by id (the Wood frame's "— 1. Hourglass" summary, #frameSummary). */
 export function panelResetLabel(panel) {
   const header = panel.querySelector(':scope > .panel-header');
-  const text = header ? [...header.childNodes].filter((n) => n.nodeType === 3 || (n.nodeType === 1 && n.tagName === 'SPAN' && !n.closest('button')))
+  const text = header ? [...header.childNodes].filter((n) => n.nodeType === 3 || (n.nodeType === 1 && n.tagName === 'SPAN' && !n.id))
     .map((n) => n.textContent).join(' ') : '';
   const words = text.replace(/[^\p{L}\p{N}\s&/-]/gu, ' ').trim().split(/\s+/).filter(Boolean);
   return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') || sectionKey(panel.classList) || 'panel';
@@ -56,10 +72,11 @@ export function panelResetLabel(panel) {
 
 /** The tap: the section's keys back to DEFAULT as ONE undo step (resolves when the writes are done). */
 export function resetPanel(panel) {
-  const keys = panelResetKeys(panel);
-  if (!keys.length) return Promise.resolve(false);
+  const keys = panelResetKeys(panel), hook = hookOf(panel);
+  if (!keys.length && !hook) return Promise.resolve(false);
   const doc = panel.ownerDocument;
-  const run = () => recordStep(`Reset ${panelResetLabel(panel)}`, [], () => {
+  const run = () => recordStep(`Reset ${panelResetLabel(panel)}`, hook ? [...hook.restores] : [], () => {
+    if (hook) hook.run(); // before the restore guard: its own write reacts as a user edit's does (core/in-editor-3d.js)
     setUndoRestoring(true);
     try {
       for (const b of panel.querySelectorAll(`[${RESET_WITH_PANEL_ATTR}]`)) b.click();
@@ -73,7 +90,7 @@ export function resetPanel(panel) {
     }
     return true;
   });
-  const stage = keys.map((k) => PARAM_STAGES[k]).find(Boolean);
+  const stage = (hook && hook.stage) || keys.map((k) => PARAM_STAGES[k]).find(Boolean);
   return stage ? withLoadingStageShownFirst(stage, run) : Promise.resolve(run());
 }
 
@@ -84,7 +101,7 @@ export function mountPanelResets(doc = document) {
   const out = [];
   for (const panel of panels) {
     const header = panel.querySelector(':scope > .panel-header');
-    if (!header || header.querySelector(`:scope > .${PANEL_RESET_CLASS}`) || !panelResetKeys(panel).length) continue;
+    if (!header || header.querySelector(`:scope > .${PANEL_RESET_CLASS}`) || (!panelResetKeys(panel).length && !hookOf(panel))) continue;
     const label = panelResetLabel(panel);
     const btn = doc.createElement('button');
     btn.type = 'button';
@@ -93,6 +110,9 @@ export function mountPanelResets(doc = document) {
     btn.title = panelResetTitle(label);
     btn.setAttribute('aria-label', panelResetTitle(label));
     btn.innerHTML = uiIconSvg(PANEL_RESET_ICON) || '';
+    // the section's job-timeline lock reaches the button (setSectionReadOnly disables it with the section)
+    const lock = panel.querySelector(':scope > .panel-body[data-job-lock]');
+    if (lock) { btn.dataset.jobLock = lock.dataset.jobLock; btn.dataset.jobLockBanner = 'false'; }
     btn.addEventListener('click', (e) => { e.stopPropagation(); resetPanel(panel); });
     header.insertBefore(btn, header.querySelector(':scope > .panel-pin'));
     out.push(btn);

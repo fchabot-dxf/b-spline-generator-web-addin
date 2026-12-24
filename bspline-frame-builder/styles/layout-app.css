@@ -798,6 +798,15 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 .cad-sidebar .panel-header .panel-reset + .panel-pin {
     margin-left: 0;
 }
+/* locked by the job timeline (core/ui-utils.js setSectionReadOnly disables it with its section): faded, no lock mark of its
+   own -- the section's banner already says why */
+.cad-sidebar .panel-header .panel-reset:disabled {
+    opacity: 0.15;
+    cursor: not-allowed;
+}
+.cad-sidebar .panel-header .panel-reset.job-readonly::after {
+    content: none;
+}
 #sidebarPinned {
     border-bottom: 3px double #b0bccb;
     margin-bottom: 2px;
