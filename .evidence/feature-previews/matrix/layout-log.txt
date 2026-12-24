@@ -1,0 +1,235 @@
+(node:22016) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/APPS/b-spline-generator-web-addin-wt/feature-previews/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\APPS\b-spline-generator-web-addin-wt\feature-previews\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cpu_lock: short job running beside the main lane (bspline: matrix layout, eta 5 min)
+baseline 149#1kr72ar 25521#13w31u3 | requires from: app (main/brick-control-requires.js)
+      time 26.0s  Peek phone 390x844: wall Generate fully shown
+pass  Peek phone 390x844: wall Generate                32/32 px shown, bottom 818 of 844
+      time 2.0s  Peek phone 390x844: frame Generate fully shown
+pass  Peek phone 390x844: frame Generate               32/32 px shown, bottom 818 of 844
+      time 7.7s  Peek palette 700x850: wall Generate fully shown
+pass  Peek palette 700x850: wall Generate              32/32 px shown, bottom 750 of 850
+      time 2.0s  Peek palette 700x850: frame Generate fully shown
+pass  Peek palette 700x850: frame Generate             32/32 px shown, bottom 750 of 850
+      time 7.7s  Column palette 880x850: wall Generate fully shown
+pass  Column palette 880x850: wall Generate            32/32 px shown, bottom 413 of 850
+      time 2.0s  Column palette 880x850: frame Generate fully shown
+pass  Column palette 880x850: frame Generate           32/32 px shown, bottom 413 of 850
+      time 10.7s  Panel fit desktop 1366x900: Lattice next-Generate hint fields inside the panel
+pass  Panel fit desktop 1366x900: Lattice next-Generate hint fields inside the panel
+      time 3.0s  Panel fit desktop 1366x900: Shape Lattice next-Generate hint fields inside the panel
+pass  Panel fit desktop 1366x900: Shape Lattice next-Generate hint fields inside the panel
+      time 3.5s  Panel fit desktop 1366x900: Shape segment styles fields inside the panel
+pass  Panel fit desktop 1366x900: Shape segment styles fields inside the panel
+      time 8.7s  Panel fit narrow 900x900: Lattice next-Generate hint fields inside the panel
+pass  Panel fit narrow 900x900: Lattice next-Generate hint fields inside the panel
+      time 2.9s  Panel fit narrow 900x900: Shape Lattice next-Generate hint fields inside the panel
+pass  Panel fit narrow 900x900: Shape Lattice next-Generate hint fields inside the panel
+      time 3.5s  Panel fit narrow 900x900: Shape segment styles fields inside the panel
+pass  Panel fit narrow 900x900: Shape segment styles fields inside the panel
+      time 13.6s  Anchor grey: Lattice on T1 at 1 in greys Start + End
+pass  Anchor grey: Lattice on T1 at 1 in greys Start + End greyed: Start, End ("Same rails as the current anchor at this spacing")
+      time 0.6s  Anchor grey: Lattice at 0.75 in -- every anchor live
+pass  Anchor grey: Lattice at 0.75 in -- every anchor live greyed: none
+      time 8.3s  Anchor grey: Shape Lattice on T1 at 1 in greys none
+pass  Anchor grey: Shape Lattice on T1 at 1 in greys none greyed: none
+      time 0.6s  Anchor grey: Shape Lattice at 0.75 in -- every anchor live
+pass  Anchor grey: Shape Lattice at 0.75 in -- every anchor live greyed: none
+      time 13.5s  Follows frame: while Offset from frame is on, the line says why and the blocks ignore a real click
+pass  Follows frame: while Offset from frame is on, the line says why and the blocks ignore a real click on true, line shown "The shape follows the frame while Offset from frame is on", inert true,true, real click on shapeSegStyleCurve: ignored, steps +0
+      time 1.0s  Follows frame: Offset from frame off -- the line hides, the blocks are live
+pass  Follows frame: Offset from frame off -- the line hides, the blocks are live on false, line hidden, inert false,false
+      time 6.7s  Brick sections desktop 1366x900: general -- unique titles, every control in a section, none past the edge
+pass  Brick sections desktop 1366x900: general -- unique titles, every control in a section, none past the edge titles: Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections desktop 1366x900: wall -- unique titles, every control in a section, none past the edge
+pass  Brick sections desktop 1366x900: wall -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Pattern / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections desktop 1366x900: frame -- unique titles, every control in a section, none past the edge
+pass  Brick sections desktop 1366x900: frame -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Bands / Fan centre / Height / Frame crumble / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections desktop 1366x900: brush -- unique titles, every control in a section, none past the edge
+pass  Brick sections desktop 1366x900: brush -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections desktop 1366x900: raisedBrush -- unique titles, every control in a section, none past the edge
+pass  Brick sections desktop 1366x900: raisedBrush -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Size & joint / Look · every element / Crumble / Randomness
+      time 6.7s  Brick sections narrow 900x900: general -- unique titles, every control in a section, none past the edge
+pass  Brick sections narrow 900x900: general -- unique titles, every control in a section, none past the edge titles: Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections narrow 900x900: wall -- unique titles, every control in a section, none past the edge
+pass  Brick sections narrow 900x900: wall -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Pattern / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections narrow 900x900: frame -- unique titles, every control in a section, none past the edge
+pass  Brick sections narrow 900x900: frame -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Bands / Fan centre / Height / Frame crumble / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections narrow 900x900: brush -- unique titles, every control in a section, none past the edge
+pass  Brick sections narrow 900x900: brush -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections narrow 900x900: raisedBrush -- unique titles, every control in a section, none past the edge
+pass  Brick sections narrow 900x900: raisedBrush -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Size & joint / Look · every element / Crumble / Randomness
+      time 6.7s  Brick sections phone 390x844: general -- unique titles, every control in a section, none past the edge
+pass  Brick sections phone 390x844: general -- unique titles, every control in a section, none past the edge titles: Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections phone 390x844: wall -- unique titles, every control in a section, none past the edge
+pass  Brick sections phone 390x844: wall -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Pattern / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections phone 390x844: frame -- unique titles, every control in a section, none past the edge
+pass  Brick sections phone 390x844: frame -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Bands / Fan centre / Height / Frame crumble / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections phone 390x844: brush -- unique titles, every control in a section, none past the edge
+pass  Brick sections phone 390x844: brush -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Accent relief / Height / Size & joint / Look · every element / Crumble / Randomness
+      time 0.9s  Brick sections phone 390x844: raisedBrush -- unique titles, every control in a section, none past the edge
+pass  Brick sections phone 390x844: raisedBrush -- unique titles, every control in a section, none past the edge titles: Bricks / Colour / Size & joint / Look · every element / Crumble / Randomness
+      time 10.5s  Board change with the editor open (phone 390x844): the editor, its view (whole board, fitted) and the SVG download follow 7x9 -> 9x12
+pass  Board change with the editor open (phone 390x844): the editor, its view (whole board, fitted) and the SVG download follow 7x9 -> 9x12 editor open true, editor board 9x12, view -0.672 -0.896 10.344 13.792 (whole board true, fitted true), download 9inx12in viewBox 0 0 9 12
+      time 6.2s  Touch targets phone 390x844 (coarse pointer): sidebar board -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): sidebar board -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.3s  Touch targets phone 390x844 (coarse pointer): sidebar surface -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): sidebar surface -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.1s  Touch targets phone 390x844 (coarse pointer): sidebar layers -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): sidebar layers -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.5s  Touch targets phone 390x844 (coarse pointer): sidebar output -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): sidebar output -- every control >= 28 px, on screen page 390 / 390 px
+      time 4.6s  Touch targets phone 390x844 (coarse pointer): Brick general -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Brick general -- every control >= 28 px, on screen page 390 / 390 px
+      time 0.9s  Touch targets phone 390x844 (coarse pointer): Brick wall -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Brick wall -- every control >= 28 px, on screen page 390 / 390 px
+      time 0.9s  Touch targets phone 390x844 (coarse pointer): Brick frame -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Brick frame -- every control >= 28 px, on screen page 390 / 390 px
+      time 0.9s  Touch targets phone 390x844 (coarse pointer): Brick brush -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Brick brush -- every control >= 28 px, on screen page 390 / 390 px
+      time 0.9s  Touch targets phone 390x844 (coarse pointer): Brick raisedBrush -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Brick raisedBrush -- every control >= 28 px, on screen page 390 / 390 px
+      time 0.9s  Touch targets phone 390x844 (coarse pointer): Brick scissors -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Brick scissors -- every control >= 28 px, on screen page 390 / 390 px
+      time 3.7s  Touch targets phone 390x844 (coarse pointer): Art general -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Art general -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.7s  Touch targets phone 390x844 (coarse pointer): Art draw -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Art draw -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.8s  Touch targets phone 390x844 (coarse pointer): Art lattice -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Art lattice -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.7s  Touch targets phone 390x844 (coarse pointer): Art shape -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Art shape -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.7s  Touch targets phone 390x844 (coarse pointer): Art text -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Art text -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.7s  Touch targets phone 390x844 (coarse pointer): Art edit -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Art edit -- every control >= 28 px, on screen page 390 / 390 px
+      time 1.4s  Touch targets phone 390x844 (coarse pointer): Frame -- every control >= 28 px, on screen
+pass  Touch targets phone 390x844 (coarse pointer): Frame -- every control >= 28 px, on screen page 390 / 390 px
+      time 3.3s  Touch targets narrow phone 360x780 (coarse pointer): sidebar board -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): sidebar board -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.1s  Touch targets narrow phone 360x780 (coarse pointer): sidebar surface -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): sidebar surface -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.1s  Touch targets narrow phone 360x780 (coarse pointer): sidebar layers -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): sidebar layers -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.1s  Touch targets narrow phone 360x780 (coarse pointer): sidebar output -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): sidebar output -- every control >= 28 px, on screen page 360 / 360 px
+      time 4.6s  Touch targets narrow phone 360x780 (coarse pointer): Brick general -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Brick general -- every control >= 28 px, on screen page 360 / 360 px
+      time 0.9s  Touch targets narrow phone 360x780 (coarse pointer): Brick wall -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Brick wall -- every control >= 28 px, on screen page 360 / 360 px
+      time 0.9s  Touch targets narrow phone 360x780 (coarse pointer): Brick frame -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Brick frame -- every control >= 28 px, on screen page 360 / 360 px
+      time 0.9s  Touch targets narrow phone 360x780 (coarse pointer): Brick brush -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Brick brush -- every control >= 28 px, on screen page 360 / 360 px
+      time 0.9s  Touch targets narrow phone 360x780 (coarse pointer): Brick raisedBrush -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Brick raisedBrush -- every control >= 28 px, on screen page 360 / 360 px
+      time 0.9s  Touch targets narrow phone 360x780 (coarse pointer): Brick scissors -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Brick scissors -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.7s  Touch targets narrow phone 360x780 (coarse pointer): Art general -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Art general -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.7s  Touch targets narrow phone 360x780 (coarse pointer): Art draw -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Art draw -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.7s  Touch targets narrow phone 360x780 (coarse pointer): Art lattice -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Art lattice -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.7s  Touch targets narrow phone 360x780 (coarse pointer): Art shape -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Art shape -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.7s  Touch targets narrow phone 360x780 (coarse pointer): Art text -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Art text -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.7s  Touch targets narrow phone 360x780 (coarse pointer): Art edit -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Art edit -- every control >= 28 px, on screen page 360 / 360 px
+      time 1.4s  Touch targets narrow phone 360x780 (coarse pointer): Frame -- every control >= 28 px, on screen
+pass  Touch targets narrow phone 360x780 (coarse pointer): Frame -- every control >= 28 px, on screen page 360 / 360 px
+      time 7.3s  Toggle clear of the drawer phone 390x844: Frame at peek
+pass  Toggle clear of the drawer phone 390x844: Frame at peek drawer top 748; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Frame at half
+pass  Toggle clear of the drawer phone 390x844: Frame at half drawer top 422; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Frame at full
+pass  Toggle clear of the drawer phone 390x844: Frame at full drawer top 101; visible: pill; pill in the header box true
+      time 1.6s  Toggle clear of the drawer phone 390x844: Vector at peek
+pass  Toggle clear of the drawer phone 390x844: Vector at peek drawer top 748; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Vector at half
+pass  Toggle clear of the drawer phone 390x844: Vector at half drawer top 422; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Vector at full
+pass  Toggle clear of the drawer phone 390x844: Vector at full drawer top 101; visible: pill; pill in the header box true
+      time 1.6s  Toggle clear of the drawer phone 390x844: Lattice at peek
+pass  Toggle clear of the drawer phone 390x844: Lattice at peek drawer top 748; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Lattice at half
+pass  Toggle clear of the drawer phone 390x844: Lattice at half drawer top 422; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Lattice at full
+pass  Toggle clear of the drawer phone 390x844: Lattice at full drawer top 101; visible: pill; pill in the header box true
+      time 1.6s  Toggle clear of the drawer phone 390x844: Brick at peek
+pass  Toggle clear of the drawer phone 390x844: Brick at peek drawer top 748; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Brick at half
+pass  Toggle clear of the drawer phone 390x844: Brick at half drawer top 422; visible: pill; pill in the header box true
+      time 0.5s  Toggle clear of the drawer phone 390x844: Brick at full
+pass  Toggle clear of the drawer phone 390x844: Brick at full drawer top 101; visible: pill; pill in the header box true
+      time 3.8s  Toggle clear of the drawer phone 390x844: Pixel at peek
+pass  Toggle clear of the drawer phone 390x844: Pixel at peek drawer top 748; visible: pill, H readout; pill in the header box true
+      time 0.7s  Toggle clear of the drawer phone 390x844: Pixel at half
+pass  Toggle clear of the drawer phone 390x844: Pixel at half drawer top 422; visible: pill, H readout; pill in the header box true
+      time 0.7s  Toggle clear of the drawer phone 390x844: Pixel at full
+pass  Toggle clear of the drawer phone 390x844: Pixel at full drawer top 101; visible: pill; pill in the header box true
+      time 5.8s  Toggle clear of the drawer desktop 1366x900: the pill is in the editor header (shown, inside it, none on the canvas)
+pass  Toggle clear of the drawer desktop 1366x900: the pill is in the editor header (shown, inside it, none on the canvas) visibility visible, 83px wide at top 9, inside the header true, on the canvas false, canvas no-room class false
+      time 8.4s  Height outline stroke phone 390x844: full drawer, opened at full
+pass  Height outline stroke phone 390x844: full drawer, opened at full 1.50 screen px (1.5 expected), stroke 1.5 in at 1.00 px/in
+      time 0.7s  Height outline stroke phone 390x844: peek drawer, opened at full
+pass  Height outline stroke phone 390x844: peek drawer, opened at full 1.50 screen px (1.5 expected), stroke 0.031437 in at 47.71 px/in
+      time 0.7s  Height outline stroke phone 390x844: half drawer, opened at full
+pass  Height outline stroke phone 390x844: half drawer, opened at full 1.50 screen px (1.5 expected), stroke 0.057114 in at 26.26 px/in
+      time 12.1s  Folded feature list (phone 390x844, touch): a swipe on the folded row scrolls the sheet, as one over its settings does
+pass  Folded feature list (phone 390x844, touch): a swipe on the folded row scrolls the sheet, as one over its settings does folded true; on the row: div#editorDrawerContent +185; on the settings: div#editorDrawerContent +240
+      time 12.4s  Folded feature list (phone 412x765, touch): a swipe on the folded row scrolls the sheet, as one over its settings does
+pass  Folded feature list (phone 412x765, touch): a swipe on the folded row scrolls the sheet, as one over its settings does folded true; on the row: div#editorDrawerContent +185; on the settings: div#editorDrawerContent +185
+      time 3.1s  Page zoom (phone 390x844, touch): a pinch on the sidebar leaves the page unzoomed
+pass  Page zoom (phone 390x844, touch): a pinch on the sidebar leaves the page unzoomed page zoom x1.00 (1 expected), strokes 0
+      time 0.4s  3D preview (phone 390x844, touch): the view cube is its declared coarse-pointer size
+pass  3D preview (phone 390x844, touch): the view cube is its declared coarse-pointer size 96 px (VIEW_CUBE_PX.coarse 96), coarse pointer true
+      time 1.6s  3D preview (phone 390x844, touch): a tap on the view cube snaps the view
+pass  3D preview (phone 390x844, touch): a tap on the view cube snaps the view 9.7 deg
+      time 1.7s  3D preview (phone 390x844, touch): a pinch (second finger on the view cube) zooms the model, not the page
+pass  3D preview (phone 390x844, touch): a pinch (second finger on the view cube) zooms the model, not the page distance x0.526 (<= 0.8), page x1
+      time 1.7s  3D preview (phone 390x844, touch): a two-finger drag pans the model
+pass  3D preview (phone 390x844, touch): a two-finger drag pans the model target moved 0.673 (>= 0.05), page x1
+      time 1.7s  3D preview (phone 390x844, touch): one finger orbits the model
+pass  3D preview (phone 390x844, touch): one finger orbits the model 47.7 deg (>= 10)
+      time 2.4s  3D preview (phone 390x844, touch): lifting one finger of a pinch: the other does not jump the view
+pass  3D preview (phone 390x844, touch): lifting one finger of a pinch: the other does not jump the view 2.8 deg across the lift + a 6 px move (<= 5)
+      time 7.6s  Page zoom (phone 390x844, touch): a pinch on the editor toolbar leaves the page unzoomed
+pass  Page zoom (phone 390x844, touch): a pinch on the editor toolbar leaves the page unzoomed page zoom x1.00 (1 expected), strokes 0
+      time 1.1s  Page zoom (phone 390x844, touch): a pinch on the drawer leaves the page unzoomed
+pass  Page zoom (phone 390x844, touch): a pinch on the drawer leaves the page unzoomed page zoom x1.00 (1 expected), strokes 0
+      time 1.6s  Page zoom (phone 390x844, touch): a pinch on the drawing zooms the drawing, not the page
+pass  Page zoom (phone 390x844, touch): a pinch on the drawing zooms the drawing, not the page page zoom x1.00 (1 expected), drawing zoom x3.03 (>= 1.2), strokes 0
+      time 1.2s  Expand tip removed (phone 390x844, touch): no tip after the first stroke
+pass  Expand tip removed (phone 390x844, touch): no tip after the first stroke strokes 1 (1 expected), "Try EXPAND" shown false, its elements none
+      time 1.5s  Page zoom (phone 390x844, touch): a pinch where the Expand tip sat zooms the drawing, not the page
+pass  Page zoom (phone 390x844, touch): a pinch where the Expand tip sat zooms the drawing, not the page page zoom x1.00 (1 expected), drawing zoom x3.03 (>= 1.2), strokes 0
+      time 44.4s  Frame handles at Fit (phone 390x844, coarse pointer): none within 24 px of a screen edge, every template
+pass  Frame handles at Fit (phone 390x844, coarse pointer): none within 24 px of a screen edge, every template Frame row ok (list folded false, selected edStackRow_frame, 5 handles); 20 templates, 90 handles measured, the last board 56 / 56 px from the edges; in the zone: none
+      time 44.5s  Frame handles at Fit (narrow phone 360x780, coarse pointer): none within 24 px of a screen edge, every template
+pass  Frame handles at Fit (narrow phone 360x780, coarse pointer): none within 24 px of a screen edge, every template Frame row ok (list folded false, selected edStackRow_frame, 2 handles); 20 templates, 90 handles measured, the last board 66 / 66 px from the edges; in the zone: none
+      time 2.5s  iPad shell (iPad landscape 1180x820, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible
+pass  iPad shell (iPad landscape 1180x820, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 820; shell 820 px
+      time 2.5s  iPad shell (iPad landscape 1024x768, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible
+pass  iPad shell (iPad landscape 1024x768, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 768; shell 768 px
+      time 2.5s  iPad shell (iPad landscape 1180x700 (toolbar), touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible
+pass  iPad shell (iPad landscape 1180x700 (toolbar), touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 700; shell 700 px
+      time 2.5s  iPad shell (iPad portrait 820x1180, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible
+pass  iPad shell (iPad portrait 820x1180, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 1180; shell 1180 px
+      time 2.5s  iPad shell (iPad portrait 768x1024, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible
+pass  iPad shell (iPad portrait 768x1024, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 1024; shell 1024 px
+      time 2.4s  iPad shell (iPad portrait 820x1080 (toolbar), touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible
+pass  iPad shell (iPad portrait 820x1080 (toolbar), touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible shell rule(s) height|min-height: 100dvh| ; | (dvh true); position fixed; document scrollTop 0, overflow 0px; header 0..53 of 1080; shell 1080 px
+      time 3.6s  Icon font (phone 390x844, Google Fonts blocked): the Projects dialog shows icons, never ligature words
+pass  Icon font (phone 390x844, Google Fonts blocked): the Projects dialog shows icons, never ligature words 1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none
+      time 3.7s  Icon font (phone 390x844, every font request blocked): the Projects dialog shows icons as empty boxes, never ligature words
+pass  Icon font (phone 390x844, every font request blocked): the Projects dialog shows icons as empty boxes, never ligature words 1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none
+      time 3.7s  Icon font (iPad 820x1180, Google Fonts blocked): the Projects dialog shows icons, never ligature words
+pass  Icon font (iPad 820x1180, Google Fonts blocked): the Projects dialog shows icons, never ligature words 1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none
+      time 3.6s  Icon font (iPad 820x1180, every font request blocked): the Projects dialog shows icons as empty boxes, never ligature words
+pass  Icon font (iPad 820x1180, every font request blocked): the Projects dialog shows icons as empty boxes, never ligature words 1 project tile(s), 7 toolbar buttons, 15 Lucide icons (15 drawn), 0 font icon spans (0 drawn from the font); faces none; words shown: none
+
+113 rows, 0 FAIL, page errors 0 -> D:\APPS\b-spline-generator-web-addin-wt\feature-previews\.evidence\feature-previews\matrix\layout
+cpu_lock: short job done (bspline)

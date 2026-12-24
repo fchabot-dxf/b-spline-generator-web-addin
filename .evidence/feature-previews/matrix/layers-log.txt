@@ -1,0 +1,61 @@
+(node:46164) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/APPS/b-spline-generator-web-addin-wt/feature-previews/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\APPS\b-spline-generator-web-addin-wt\feature-previews\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cpu_lock: short job running beside the main lane (bspline: matrix layers, eta 5 min)
+baseline 149#1pdrkx2 25521#168ypn5 | requires from: app (main/brick-control-requires.js)
+      time 31.2s  Fresh board: Wall + Frame each on their own kind layer (item 64)
+pass  Fresh board: Wall + Frame each on their own kind layer (item 64) active null -> null; wall on 0 (Wall = 0), frame on 1 (Frame = 1); layers 0 -> 2
+      time 5.8s  Move to layer -> New layer: the wall + its record move, the frame stays
+pass  Move to layer -> New layer: the wall + its record move, the frame stays menu: ok/ok; new layer 2; wall on 2 (59), record on 2, frame on 1
+      time 2.1s  Move to layer: one undo puts the wall back
+pass  Move to layer: one undo puts the wall back       after one undo: wall on 0, record on 0
+      time 6.5s  A frame change re-lays the wall on its own layer
+pass  A frame change re-lays the wall on its own layer wall re-laid true, on 2 -> 2
+      time 22.2s  The wall layer carve off -> 3D changes; on -> 3D identical
+pass  The wall layer carve off -> 3D changes; on -> 3D identical carve toggles ok/ok; 3D 25521#7bzewi -> off 25521#wtdwox -> on 25521#7bzewi
+      time 15.2s  Save + reload: layers per kind, carve, nothing re-laid
+pass  Save + reload: layers per kind, carve, nothing re-laid wall 2 -> 2, frame  -> , wall-layer carve false, wall identical
+      time 31.9s  Clear Artwork: a layer holding bricks stays, with its bricks
+pass  Clear Artwork: a layer holding bricks stays, with its bricks wall layer kept true; wall 140 -> 140 on 1; art 1 -> 0
+      time 26.2s  Clear Bricks: every brick goes, the art on its layer stays
+pass  Clear Bricks: every brick goes, the art on its layer stays art on 0, wall on 1 (shared false); bricks 140 -> 0; art 1 -> 1
+      time 15.1s  A Brush stroke goes on the Brush kind layer (item 64), spine and bricks
+pass  A Brush stroke goes on the Brush kind layer (item 64), spine and bricks active 2 of 3 layers; Brush layer 3; bricks (9) on 3, spine on 3
+      time 5.8s  Move one brush piece to Layer 1: its spine and every piece follow
+pass  Move one brush piece to Layer 1: its spine and every piece follow menu ok/ok; bricks (9) on 1, spine on 1 (Layer 1 = 1)
+      time 17.8s  Brick tab: the layers show with a tool; a new wall goes on the Wall layer, not the picked row
+pass  Brick tab: the layers show with a tool; a new wall goes on the Wall layer, not the picked row stack above the Brick panel true, shown true, rows 7, Bricks selected true; active 1 (picked 1): wall on 2 (Wall = 2)
+      time 10.6s  Draw layer: a fresh board has none; the only one can be deleted, leaving none
+pass  Draw layer: a fresh board has none; the only one can be deleted, leaving none fresh Draw rows 0; lone layer 0; Delete tap ok; layers after 0
+      time 15.5s  Bricks row > Delete: every brick + brick layer goes; one undo brings them back
+pass  Bricks row > Delete: every brick + brick layer goes; one undo brings them back row ok, Delete ok; wall bricks 140 -> 0 -> undo 140; brick layers 1 -> 0 -> 1
+      time 10.5s  Feature stack: editor rows keep no fields; the panel's own Relief shows and works
+pass  Feature stack: editor rows keep no fields; the panel's own Relief shows and works Bricks row selected true, card rows in the stack 0; Vector row: card rows 0, Draw tab Relief on screen true (superseded false, Stamp branch open); Carved tap ok depth 0.25 -> -0.25; Raised tap ok -> 0.25
+      time 8.8s  Feature stack (sidebar): the Wood frame on top; a tap selects (its card under the list, the list unmoved); a chevron folds the layer rows
+pass  Feature stack (sidebar): the Wood frame on top; a tap selects (its card under the list, the list unmoved); a chevron folds the layer rows first row frame (handle false, gap true); rows: frame: tap ok, selected true, card frame, list moved 0px; fold none, layer:1: tap ok, selected true, card layer:1, list moved 0px; fold ▾->▸->▾; chevron 18px, bricks: tap ok, selected true, card bricks, list moved 0px; fold ▸->▾ (1 inner)->▸; chevron 18px; order null -> null
+      time 44.6s  Vector Properties Stamp toggle (real taps): 3D changes, the toggle says off, row stays selected; again -> 3D back
+pass  Vector Properties Stamp toggle (real taps): 3D changes, the toggle says off, row stays selected; again -> 3D back Vector layer 0; tap ok: pressed false, struck true, carve false, row selected true, toggles on the row false; 3D 25521#1h7drgr -> 25521#1he15bd; tap ok: pressed true, carve true -> 3D 25521#1h7drgr
+      time 8.9s  Row drag (real mouse, from the name; no ≡): reorders, the release selects nothing, one undo puts it back
+pass  Row drag (real mouse, from the name; no ≡): reorders, the release selects nothing, one undo puts it back ≡ on rows 0; order ["layer:0","bricks","thicken"] -> drag ["bricks","layer:0","thicken"] -> undo ["layer:0","bricks","thicken"]; selected after the drop bricks
+      time 4.9s  Row drag by touch: a quick swipe never drags; a long-press then a move reorders
+pass  Row drag by touch: a quick swipe never drags; a long-press then a move reorders hold 450 ms; order ["layer:0","bricks","thicken"] -> swipe ["layer:0","bricks","thicken"] -> long-press drag ["bricks","layer:0","thicken"]
+      time 38.8s  Vector inner layers: + Layer (real tap) adds "Layer 2" above the selected one, selected; a real Pen drag draws into it; the 3D changes
+pass  Vector inner layers: + Layer (real tap) adds "Layer 2" above the selected one, selected; a real Pen drag draws into it; the 3D changes + Layer tap ok: layers 2 -> 3, feature layer:0 -> layer:0 (featureId 0), new 2 'Layer 2' above 0 true; inner rows Layer 2*, Layer 1; Pen ok: 1 element(s) on 2; 3D 25521#1c6rnjn -> 25521#1d2okmq
+      time 9.7s  Vector inner layers: the chevron (real taps) folds / unfolds the Vector's inner rows, in the editor and the sidebar
+pass  Vector inner layers: the chevron (real taps) folds / unfolds the Vector's inner rows, in the editor and the sidebar editor chevron ok/ok: open true (2 rows) -> false (0) -> true (2); sidebar chevron ok/ok: true (2) -> false (0) -> true (2)
+      time 19.8s  Pixel card Relief (real taps, 6 paint layers, Strength 23 %): Carved -> 3D changes; Raised -> 3D back
+pass  Pixel card Relief (real taps, 6 paint layers, Strength 23 %): Carved -> 3D changes; Raised -> 3D back 6 paint layers, strength 0.23; Carved tap ok: raise true -> false (button carved), 3D 25521#1a494sa -> 25521#1lv4ccb; Raised tap ok: raise true (button raised), 3D 25521#1a494sa (back)
+      time 28.5s  Editor tree (real taps): a generated Lattice is ONE "Lattice N" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows
+pass  Editor tree (real taps): a generated Lattice is ONE "Lattice N" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows rows Lattice 1 [Nodes, Ties, Rails]; Bricks [Wall]; Vector 1 [Layer 1]; lattice rows 1; ⋯/toggles on rows 0; third level 0; Properties outside the list true
+      time 2.0s  Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel
+pass  Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel feature tap ok: Name 'Vector 1', [addLayer, stamp, colour, delete], Stamp panel false (artwork:feature); layer tap ok: Name 'Layer 1', [addLayer], Stamp panel true (artwork:layer); chevron ok: Properties top 323 -> 323, panels top 369 -> 369
+      time 8.8s  Editor tree on a phone 390x844 (real taps): starts folded to its title line "Layers N Feature › Layer +" (list + icon bar gone); the chevron (>= 28 px) opens it, a pick never folds it, the chevron folds it, the word Layers opens it
+pass  Editor tree on a phone 390x844 (real taps): starts folded to its title line "Layers N Feature › Layer +" (list + icon bar gone); the chevron (>= 28 px) opens it, a pick never folds it, the chevron folds it, the word Layers opens it start: folded true, line path 'Lattice 1 › Rails' shown true, list 0 px, icon bar false, chevron 32 px; chevron tap ok: folded false, list 195 px; Vector pick ok: folded false, path 'Vector 1'; row tap ok: folded false, path 'Lattice 1 › Nodes'; chevron tap ok: folded true, line 'Lattice 1 › Nodes', list 0 px; Layers tap ok: folded false, list 195 px
+      time 3.7s  Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves
+pass  Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves list 195 px; up 60 ok: 135 px (stored 135); to the top ok: folded true; down 100 ok: folded false, 100 px; canvas top 146 / 146 / 146 / 146
+      time 1.1s  Editor + menu on a phone 390x844 (a real tap): the declared heading ("Feature", ADD_PICKERS) first, then every feature row fully inside the menu's visible box and the screen, scrolled to its top; a tap at the first row's top edge lands on it
+pass  Editor + menu on a phone 390x844 (a real tap): the declared heading ("Feature", ADD_PICKERS) first, then every feature row fully inside the menu's visible box and the screen, scrolled to its top; a tap at the first row's top edge lands on it + tap ok: open true; heading 'Feature' (declared 'Feature') inside true; 5 rows, cut []; scrollTop 0; visible box 492-660; first row's top edge hit true
+
+26 rows, 0 FAIL, page errors 0 -> D:\APPS\b-spline-generator-web-addin-wt\feature-previews\.evidence\feature-previews\matrix\layers
+cpu_lock: short job done (bspline)
