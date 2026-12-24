@@ -133,8 +133,8 @@ describe('a several-layer Vector: its inner layers are its records, stamped bott
 
 // ── the stack: Pixel's paint-layer rows, controls and patterns ─────────────────────────────────────────────────────────
 const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><span id="layerStackSummary"></span>'
-  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div id="editorLayerStackPath"></div><div id="editorLayerStackTree"><div class="ed-stack-head"><span id="editorLayerStackCount"></span>'
-  + '<div id="editorLayerStackAddGrid"></div><button id="editorLayerStackFold"></button></div><div id="editorLayerStackList"></div></div></div><div id="editorLayerProps"></div><div id="editorDrawerBody"></div></div></div>';
+  + '<div id="editorMobileDrawer"><div id="editorDrawerContent"><div id="editorLayerStack" class="ed-stack"><div id="editorLayerStackTree"><div class="ed-stack-head"><button id="editorLayerStackPathToggle"></button><span id="editorLayerStackTitle"></span><span id="editorLayerStackCount"></span>'
+  + '<div id="editorLayerStackAddGrid"></div><span id="editorLayerStackPathText"></span></div><div id="editorLayerStackList"></div></div></div><div id="editorLayerProps"></div><div id="editorDrawerBody"></div></div></div>';
 function mount() {
   window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
   document.body.innerHTML = DOM;
@@ -228,11 +228,12 @@ describe('selecting an inner layer = the drawing target (today\'s active-layer r
     await selectEditorRow('layer:1', '1');
     expect(editorSelection()).toEqual({ key: 'layer:1', sub: '1' }); // a one-layer Vector: its one inner row
   });
-  it('the phone\'s folded tree: ONE path row "Vector 1 › Layer 2"; its Layers button unfolds it; unfolding picks nothing', async () => {
+  it('the phone\'s folded tree: ONE path row "Vector 1 › Layer 2"; its Layers button folds / unfolds it; unfolding picks nothing', async () => {
     const ed = mount();
     window.matchMedia = (q) => ({ matches: q.includes('max-width: 767px'), media: q, addEventListener() {}, removeEventListener() {} });
     const made = addInnerLayer(ed, '0');
     await selectEditorRow('layer:0', made.id);
+    // (the phone starts folded: EDITOR_STACK_LAYOUTS startFolded)
     expect($('editorLayerStack').classList.contains('is-folded')).toBe(true);
     expect($('editorLayerStackPathText').dataset.path).toBe('Vector 1 › Layer 2'); // the words (the icons are aria-hidden)
     $('editorLayerStackPathToggle').click();

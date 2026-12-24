@@ -55,9 +55,13 @@ describe('undo / redo in the header on every screen', () => {
     const rules = [...CSS.matchAll(/([^{}]*\.editor-history[^{}]*)\{([^}]*)\}/g)];
     expect(rules.length).toBeGreaterThan(0);
     for (const [, sel, body] of rules) expect(/position:\s*fixed|bottom:/.test(body), sel.trim()).toBe(false);
-    const coarse = [...CSS.matchAll(/@media \(pointer: coarse\) \{\s*\.editor-history \.tool-btn \{([^}]*)\}/g)].map((m) => m[1]);
-    expect(coarse.length).toBe(1);
-    for (const k of ['width', 'height']) expect(Number(new RegExp(`${k}:\\s*(\\d+)px`).exec(coarse[0])?.[1]), k).toBeGreaterThanOrEqual(28);
+    // sized as the main app's header buttons (owner 2026-12-23, "Use the same as main app"): .cad-nav-btn, whose rules name
+    // .editor-history -- 32 px, var(--cad-navbar-touch) (36) on a coarse pointer (tests/editor-undo-look.test.js)
+    for (const id of ['editorUndo', 'editorRedo']) expect(doc.getElementById(id).classList.contains('cad-nav-btn'), id).toBe(true);
+    const touch = [...HTML.matchAll(/--cad-navbar-touch:\s*(\d+)px/g)].map((m) => Number(m[1]));
+    expect(touch.length).toBeGreaterThan(0);
+    for (const px of touch) expect(px).toBeGreaterThanOrEqual(28);
+    expect(HTML).toMatch(/:is\(\.cad-navbar, \.editor-history\) \.cad-nav-btn \{\s*width: var\(--cad-navbar-touch\) !important/);
   });
 });
 

@@ -654,9 +654,16 @@ async function pickLayerRow(kind, { wait = 900, tapper = mouseTap } = {}) {
   if (!LAYER_ROWS[kind]) return `unknown layer row ${kind}`;
   if (!(await editorOpen())) await click('viewMode_2d', 2500);
   for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
-  // the phone: the folded tree (one 'Feature › Layer' path row) opens with its Layers button first (owner 2026-12-23)
+  // a folded list (its title line only; folded by the user, owner 2026-12-23) opens with its chevron first
   if (await js(`!!document.getElementById('editorLayerStack')?.classList.contains('is-folded')`)) {
     await realTap('editorLayerStackPathToggle', tapper); await sleep(400);
+  }
+  // the phone's drawer rises from peek with the open list (editor-drawer.js: the peek follows the stack): wait until the list
+  // stops moving, as an eye would, before aiming at a row (a tap measured mid-rise lands on a row below)
+  for (let i = 0, last = null; i < 30; i++) {
+    const top = await js(`Math.round(document.getElementById('editorLayerStackList')?.getBoundingClientRect().top ?? -1)`);
+    if (top === last) break;
+    last = top; await sleep(120);
   }
   const id = await rowIdFor(kind);
   if (!id) {

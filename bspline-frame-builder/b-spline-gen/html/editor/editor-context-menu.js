@@ -275,11 +275,14 @@ function _buildPopover(rows, clientX, clientY, { onDismiss, suppressDismissUntil
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'context-menu-row';
-    btn.setAttribute('role', 'menuitem');
-    if (row.icon) {
+    // checked (true / false): one choice of a set (the tree's list style), the one in use marked
+    btn.setAttribute('role', row.checked == null ? 'menuitem' : 'menuitemradio');
+    if (row.checked != null) btn.setAttribute('aria-checked', String(!!row.checked));
+    if (row.iconHtml || row.icon) {
       const iconEl = document.createElement('span');
       iconEl.className = 'context-menu-row-icon';
-      iconEl.textContent = row.icon;
+      // iconHtml: an svg icon (the editor tree's row menu: main/layer-stack.js openRowMenu, its UI_ICONS / toggle svgs)
+      if (row.iconHtml) { iconEl.innerHTML = row.iconHtml; iconEl.setAttribute('aria-hidden', 'true'); } else iconEl.textContent = row.icon;
       btn.appendChild(iconEl);
     }
     const labelEl = document.createElement('span');
@@ -351,12 +354,13 @@ export function openContextMenu(editor, target, clientX, clientY, suppressDismis
 }
 
 /** The SAME popover for a menu declared elsewhere (the editor layer stack's per-row ⋯ menu, main/layer-stack.js
- *  EDITOR_ROW_MENU): `rows` = [{ label, icon, run }] in order; one menu open at a time (it replaces the context menu and
+ *  openRowMenu: the tree row's menu): `rows` = [{ label, icon, iconHtml?, checked?, run }] in order (iconHtml: an svg,
+ *  before icon; checked: a choice of a set, marked when true); one menu open at a time (it replaces the context menu and
  *  vice versa); a pick closes it, then runs. Returns { close, el }. */
 export function openMenuRows(rows, clientX, clientY, suppressDismissUntil = 0) {
   if (_openMenu) { _openMenu.close(); _openMenu = null; }
   if (!rows.length) return null;
-  const menu = _buildPopover(rows.map((r) => ({ label: r.label, icon: r.icon, onSelect(rowEl) { menu.close(); r.run(rowEl); } })), clientX, clientY, {
+  const menu = _buildPopover(rows.map((r) => ({ label: r.label, icon: r.icon, iconHtml: r.iconHtml, checked: r.checked, onSelect(rowEl) { menu.close(); r.run(rowEl); } })), clientX, clientY, {
     onDismiss: () => { if (_openMenu === menu) _openMenu = null; },
     suppressDismissUntil,
   });

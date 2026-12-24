@@ -17,7 +17,7 @@
  * reaction to a switch (below, the 'editorTabChanged' listener), same as photo-panel.js/
  * brick-panel.js keep theirs.
  */
-import { FRAME_DEFS, findFrameTemplate, getFrameRecord, setFrameRecord, frameParam, framePayload, panelLipRange, frameBarsOn } from '../core/frame-record.js';
+import { FRAME_DEFS, findFrameTemplate, getFrameRecord, setFrameRecord, normalizeFrameRecord, frameParam, framePayload, panelLipRange, frameBarsOn } from '../core/frame-record.js';
 import { P, isFusionMode } from '../core/state.js';
 import { recordStep } from '../core/history.js';
 import { inEditor3dAction } from '../core/in-editor-3d.js';
@@ -460,6 +460,19 @@ export function deleteFrame() {
       setFusionStatus('Deleting the frame in Fusion...', 'busy');
     } catch (_) { /* not in Fusion */ }
   }
+}
+/** Fred 2026-12-23 (option B): the Wood frame section's header Reset (main/panel-reset.js PANEL_RESET_HOOKS) -- the
+ *  chosen template KEPT, everything else back to what a fresh pick of it gives: the record normalizeFrameRecord builds from
+ *  the template alone (its declared param defaults, no seeds, the declared wood / bottom / lip, no inset window, bars on),
+ *  the same source a fresh start's frame comes from (app-init.js). No frame (Rectangle) stays as it is: never deleted, never
+ *  added. The caller owns the undo step (recordStep with the 'frame' restore). Returns whether it wrote. */
+export function resetFrameToTemplate() {
+  const rec = getFrameRecord();
+  if (!rec.templateId) return false;
+  pushFrameHistory();
+  setFrameRecord({ ...normalizeFrameRecord({ templateId: rec.templateId }), bars: true }); // bars: true = on (stored absent)
+  syncFramePanel();
+  return true;
 }
 /** The add-in's reply to 'delete_frame': { ok, frames: [names], error }. */
 export function onDeleteFrameResult(data) {

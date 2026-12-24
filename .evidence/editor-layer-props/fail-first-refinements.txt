@@ -1,0 +1,130 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/elp-baseline
+
+ ❯ tests/editor-layer-props.test.js (36 tests | 4 failed | 32 skipped) 3479ms
+     ↓ no Name row; every button is an icon (an svg, no text) with its own aria-label + title; Delete is the red one
+     ↓ Move up / down only on a LAYER row (they do not drag); a FEATURE row (it drags) never has them; a Pixel paint layer the same
+     ↓ the bar keeps one row; a finger gets 36 x 32 buttons, a mouse the PC mockup's 28 x 24 (owner 2026-12-23)
+     ↓ the first click selects, the next one on its name opens the box; Enter writes the feature's name (one step)
+     ↓ a Vector LAYER row: its own layer name (renameInnerLayer); Esc puts it back; a blur writes
+     ↓ a press that MOVED (a drag) never renames, nor a key's click (no pointer); the same click held still does
+     ↓ a row with no name of its own (the tree's Lattice group, Bricks) never opens a box; a Lattice kind layer (its own name) does
+     ↓ a lockable row has the eye then the lock; faint (is-off) unlocked, pressed locked; a row kind without one keeps its room
+     ↓ a tap locks / unlocks through the app's own setLayerLocked, never selects the row; the toggle shows it
+     ↓ a press on the lock never arms a row drag (ROW_DRAG not)
+     ↓ a right-click on a row selects it and opens every action that applies, in order, each with its icon
+     ↓ a finger held still on a LAYER row opens its menu on release; a hold that moves does not; a quick tap only selects
+     ↓ a pick runs the action: Delete through the row kind's own delete; Rename opens the box in the row
+     ↓ nothing stored = compact; set -> read back (a reload reads the same key); an unknown stored value reads as the default
+     ↓ the tree box wears it (data-list-style) and follows a change at once
+     ↓ a saved board / session never carries it
+     ↓ the choice lives in the LIST's own menu (owner: "I'd pick in the layer list by right clicking"): a right-click on its title bar lists the styles, the one in use marked; a pick switches the whole list and is remembered
+     ↓ a ROW's menu never offers the list style (it is for every layer at once)
+     ↓ a finger held on the title bar opens the list's menu on release
+     ↓ one structure: a chevron on a feature with layers (▾ open / ▸ closed), none on its layer rows, no guide lines; each row has its preview slot before its type icon (rowThumbnail: none yet)
+     ↓ until the user chooses: the phone starts folded (its peek keeps Generate in view), the desktop open; opened, a row picked (a tap) leaves it open, the same row tapped again too
+     ↓ the title line's chevron folds it (the line then names the selection, keeps the +; the list and its icon bar go), the word Layers opens it; the state is the session's (a refresh, a tab switch, the editor reopened keep it)
+     ↓ a grab bar between the list (+ its icon bar) and the panels: the drawer's own pill, a separator for assistive tech
+     ↓ a drag sets the list's height (no snap: it stays where it is let go) and stores it per device; a reload restores it
+     ↓ the phone: all the way up = the list folded (the conscious collapse's own state); down from folded opens it
+     ↓ the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had
+     ↓ a menu of exactly FEATURE_ADD_TYPES (icon + label rows, in that order), not the Wood frame
+     ↓ a mouse: hovering the + opens it after ~150 ms; leaving the + and the menu closes it shortly after; back over the menu keeps it
+     ↓ a finger (no hover): a pass of the pointer opens nothing, a tap opens it, a pick adds that feature through the add path (its row selected)
+     ↓ the keyboard: Enter on the + opens it on its first item, the arrows move, Escape closes it back to the +
+     ↓ a Vector: enabled, its title names the feature; a Lattice / Bricks / the Wood frame: there but disabled, saying why
+     ↓ the editor tree's Vector row shows the pen (TREE_FEATURE_ICONS); a type not listed keeps its own icon; the sidebar is unchanged
+     × the LOCK: unlocked rows show no icon (its room kept); a mouse over the row shows it faint (.45); locked = dark, full 3078ms
+     × two levels: feature rows 36 px, weight 600; layer rows 32 px, regular 14 px, a 24 px rounded-square chip (#f4f5f7) 110ms
+     × the feature row holding the selected layer is faintly tinted (#f1f7fd); the selected row keeps #dcecfb; others white 181ms
+     × a Lattice kind layer's chip is its picture in the kinds' own colours (the pattern's, else the swatch defaults); other layers keep a glyph 109ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list refinements (owner 2026-12-23, listmock2 "Proposed") > the LOCK: 
+unlocked rows show no icon (its room kept); a mouse over the row shows it faint (.45); locked = dark, full
+AssertionError: expected null to be 'hidden' // Object.is equality
+
+- Expected:
+"hidden"
+
++ Received:
+null
+
+ ❯ tests/editor-layer-props.test.js:716:42
+    714|     const off = lockOf(head('layer:0')), on = lockOf(head('layer:8')),…
+    715|     for (const n of [off, member]) {
+    716|       expect(listValue(n, 'visibility')).toBe('hidden'); // no icon, i…
+       |                                          ^
+    717|       expect(listValue(n, 'display')).not.toBe('none');
+    718|       // a finger (a coarse pointer: no hover block) never shows it
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list refinements (owner 2026-12-23, listmock2 "Proposed") > two levels: 
+feature rows 36 px, weight 600; layer rows 32 px, regular 14 px, a 24 px rounded-square chip (#f4f5f7)
+AssertionError: expected '400' to be '600' // Object.is equality
+
+Expected: "600"
+Received: "400"
+
+ ❯ tests/editor-layer-props.test.js:739:79
+    737|     const feat = head('layer:0'), sub = subRow('layer:0', '6');
+    738|     expect(listValue(feat, 'min-height')).toBe('36px');
+    739|     expect(listValue(feat.querySelector('.layer-card-title'), 'font-we…
+       |                                                                               ^
+    740|     expect(listValue(sub, 'min-height')).toBe('32px');
+    741|     expect(listValue(sub.querySelector('.ed-stack-sub-name'), 'font-si…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list refinements (owner 2026-12-23, listmock2 "Proposed") > the feature 
+row holding the selected layer is faintly tinted (#f1f7fd); the selected row keeps #dcecfb; others white
+AssertionError: expected '#ffffff' to be '#f1f7fd' // Object.is equality
+
+Expected: "#f1f7fd"
+Received: "#ffffff"
+
+ ❯ tests/editor-layer-props.test.js:755:54
+    753|     await settle();
+    754|     expect(head('layer:0').closest('.ed-stack-card').classList.contain…
+    755|     expect(listValue(head('layer:0'), 'background')).toBe('#f1f7fd');
+       |                                                      ^
+    756|     expect(listValue(subRow('layer:0', '6'), 'background')).toBe('#dce…
+    757|     expect(listValue(head('layer:8'), 'background')).toBe('#ffffff');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list refinements (owner 2026-12-23, listmock2 "Proposed") > a Lattice 
+kind layer's chip is its picture in the kinds' own colours (the pattern's, else the swatch defaults); other layers 
+keep a glyph
+AssertionError: expected undefined to be 'rails' // Object.is equality
+
+- Expected:
+"rails"
+
++ Received:
+undefined
+
+ ❯ tests/editor-layer-props.test.js:769:40
+    767|     await ready();
+    768|     const chip = (sub) => subRow('layer:1', sub).querySelector('.ed-st…
+    769|     expect(chip('1').dataset.chipKind).toBe('rails');
+       |                                        ^
+    770|     expect(chip('2').dataset.chipKind).toBe('ties');
+    771|     const tpl = (html) => { const t = document.createElement('span'); …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 32 skipped (36)
+   Start at  22:27:54
+   Duration  7.36s (transform 4.67s, setup 127ms, import 2.73s, tests 3.48s, environment 704ms)
+

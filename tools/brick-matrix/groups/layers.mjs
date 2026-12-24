@@ -37,13 +37,14 @@ export const VECTOR_LAYERS = {
 // ---- the editor TREE (owner 2026-12-23, step 1 of the 2D editor redesign; main/layer-stack.js EDITOR_TREE): the editor's
 // list is a "Layers" box holding feature > layer rows (no shape rows; eye + chevron on a row, no ⋯), a generated Lattice ONE
 // feature holding Nodes / Ties / Rails; the selected row's Properties (#editorLayerProps, outside the list) hold the ⋯ entries;
-// the panels follow the selection; on a phone the tree folds to one 'Feature › Layer' path row whose Layers button floats it
-// over the panels (no push) and a pick folds it back. Real input throughout.
+// the panels follow the selection; the list folds to its TITLE LINE (chevron, Layers, the count, then 'Feature › Layer', the +)
+// only by the user's own action (owner 2026-12-23, "a conscious collapse": the chevron / the word Layers / its separator all the
+// way up), never by a pick; its separator (#editorLayerStackSplit) sets its height. Real input throughout.
 export const EDITOR_TREE_ROWS = {
   desktop: { width: 1400, height: 900 }, phone: { width: 390, height: 844 },
   latticeOpen: ['row:draw', 'artTab_lattice', 'toolLattice'], latticeGenerate: 'latticeGenerate',
   latticeKinds: ['Nodes', 'Ties', 'Rails'], props: 'editorLayerProps', body: 'editorDrawerBody', stampPanel: 'drawBranch_stamp',
-  pathText: 'editorLayerStackPathText', pathToggle: 'editorLayerStackPathToggle', minTouchPx: 28,
+  pathText: 'editorLayerStackPathText', pathToggle: 'editorLayerStackPathToggle', title: 'editorLayerStackTitle', split: 'editorLayerStackSplit', minTouchPx: 28,
   introducedBy: 'editor-tree',
 };
 
@@ -587,14 +588,17 @@ const TREE_STATE = `JSON.stringify((()=>{ const L=document.getElementById('edito
 // the first settings panel's top, the Properties' top, the Name box, the Properties buttons, the Stamp panel shown
 const PANELS_AT = `JSON.stringify((()=>{ const top=(id)=>{ const e=document.getElementById(id); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; };
   const st=document.getElementById('drawBranch_stamp');
-  return { props: top('editorLayerProps'), body: top('editorDrawerBody'), name: (document.getElementById('edPropsName')||{}).value || '',
+  // (the Name box retired, owner 2026-12-23: the selected row's own name, renamed by a click on it)
+  const nm = document.querySelector('#editorLayerStackList .ed-stack-sub.is-selected .ed-stack-sub-name, #editorLayerStackList .is-selected:not(.sub-selected) > .layer-card-head .layer-card-title');
+  return { props: top('editorLayerProps'), body: top('editorDrawerBody'), name: nm ? nm.textContent.trim() : '',
     actions: [...document.querySelectorAll('#editorLayerProps [data-ed-prop]')].map((b)=>b.dataset.edProp), stamp: !!st && st.getClientRects().length > 0,
     scope: (document.getElementById('editorDrawerContent')||{}).dataset?.edScope || '' }; })())`;
 async function runEditorTree() {
   const T = EDITOR_TREE_ROWS;
   const names = ['Editor tree (real taps): a generated Lattice is ONE "Lattice N" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows',
     'Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel',
-    'Editor tree on a phone 390x844 (real taps): folded to one "Feature › Layer" row + a Layers button (>= 28 px); unfolded it floats (panels stay); a pick folds it'];
+    'Editor tree on a phone 390x844 (real taps): starts folded to its title line "Layers N Feature › Layer +" (list + icon bar gone); the chevron (>= 28 px) opens it, a pick never folds it, the chevron folds it, the word Layers opens it',
+    'Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves'];
   await send('Emulation.setDeviceMetricsOverride', { ...T.desktop, deviceScaleFactor: 1, mobile: false });
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
@@ -632,27 +636,55 @@ async function runEditorTree() {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'any-pointer', value: 'coarse' }, { name: 'hover', value: 'none' }] });
   try {
     await send('Emulation.setDeviceMetricsOverride', { ...T.phone, deviceScaleFactor: 1, mobile: true });
-    await js(`(() => { try { sessionStorage.removeItem('bspline.editor.drawerHeightPx'); } catch (_) {} return 1; })()`);
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); // a phone's media: (pointer: coarse)
+    await js(`(() => { try { sessionStorage.removeItem('bspline.editor.drawerHeightPx'); sessionStorage.removeItem('bspline.editor.layerListFolded'); localStorage.removeItem('bspline.editor.layerListHeightPx'); } catch (_) {} return 1; })()`);
     await send('Page.reload', {}); await waitApp();
-    const picked = await go('row:draw', 900);
-    const PHONE = `JSON.stringify((()=>{ const s=document.getElementById('editorLayerStack'), p=document.getElementById(${JSON.stringify(T.pathText)}), b=document.getElementById(${JSON.stringify(T.pathToggle)}), tr=document.getElementById('editorLayerStackTree');
-      const h=(e)=>e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().height) : 0; const pr=document.getElementById(${JSON.stringify(T.props)});
-      return { folded: !!s && s.classList.contains('is-folded'), path: p ? p.dataset.path || '' : '', pathH: h(p && p.parentElement), btnH: h(b), treeShown: h(tr) > 0,
-        floats: !!tr && getComputedStyle(tr).position === 'absolute', props: pr && pr.getClientRects().length ? Math.round(pr.getBoundingClientRect().top) : null }; })())`;
-    const a0 = await jsJSON(PHONE);
-    const u = await realTap(T.pathToggle); await sleep(700);
+    if (!(await editorOpen())) await click('viewMode_2d', 2500); // the editor opened, nothing picked yet
+    for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
+    const PHONE = `JSON.stringify((()=>{ const s=document.getElementById('editorLayerStack'), p=document.getElementById(${JSON.stringify(T.pathText)}), b=document.getElementById(${JSON.stringify(T.pathToggle)}), l=document.getElementById('editorLayerStackList');
+      const h=(e)=>e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().height) : 0; const pr=document.getElementById(${JSON.stringify(T.props)}), c=document.getElementById('editorSVGContainer');
+      return { folded: !!s && s.classList.contains('is-folded'), path: p ? p.dataset.path || '' : '', pathShown: h(p) > 0, sameLine: !!p && !!b && p.parentElement === b.parentElement, btnH: h(b), listH: h(l),
+        propsShown: h(pr) > 0, canvas: c ? Math.round(c.getBoundingClientRect().top) : null, stored: localStorage.getItem('bspline.editor.layerListHeightPx') }; })())`;
+    const a0 = await jsJSON(PHONE); // the phone's start: folded to the title line
+    const u = await realTap(T.pathToggle); await sleep(700); // the chevron opens
     const a1 = await jsJSON(PHONE);
-    // a LAYER row of another feature: the path then reads 'Feature › Layer'
+    const picked = await go('row:draw', 900); // a pick: the list stays open
+    const a2 = await jsJSON(PHONE);
+    // a LAYER row of another feature: the list stays open, the line's path follows
     const pick = await js(`(()=>{ const b=[...document.querySelectorAll('#editorLayerStackList .ed-stack-sub [data-ed-select]')].find((x)=>x.getClientRects().length && !x.closest('.is-selected')); return b ? b.id : ''; })()`);
     const k = pick ? await realTap(pick) : 'no other row'; await sleep(900);
-    const a2 = await jsJSON(PHONE);
+    const a3 = await jsJSON(PHONE);
+    const f = await realTap(T.pathToggle); await sleep(700); // the chevron folds
+    const a4 = await jsJSON(PHONE);
+    const w = await realTap(T.title); await sleep(700); // the word Layers opens
+    const a5 = await jsJSON(PHONE);
     checkRow('layers', names[2],
-      picked === 'ok' && a0.folded && a0.path !== '' && !a0.treeShown && a0.pathH >= T.minTouchPx && a0.btnH >= T.minTouchPx
-        && u === 'ok' && !a1.folded && a1.treeShown && a1.floats && a1.props === a0.props && k === 'ok' && a2.folded && !a2.treeShown && a2.path.includes('›') && a2.path !== a0.path,
-      `pick ${picked}: folded ${a0.folded}, path '${a0.path}' (${a0.pathH} px), Layers button ${a0.btnH} px; Layers tap ${u}: folded ${a1.folded}, tree shown ${a1.treeShown}, floats ${a1.floats}, `
-        + `Properties top ${a0.props} -> ${a1.props}; row tap ${k}: folded ${a2.folded}, path '${a2.path}'`);
+      a0.folded && a0.pathShown && a0.path !== '' && a0.listH === 0 && !a0.propsShown && a0.btnH >= T.minTouchPx && a0.sameLine
+        && u === 'ok' && !a1.folded && a1.listH > 0 && a1.propsShown && picked === 'ok' && !a2.folded && a2.listH > 0
+        && k === 'ok' && !a3.folded && a3.path !== a2.path
+        && f === 'ok' && a4.folded && a4.pathShown && a4.path.includes('›') && a4.listH === 0 && !a4.propsShown && w === 'ok' && !a5.folded && a5.listH > 0,
+      `start: folded ${a0.folded}, line path '${a0.path}' shown ${a0.pathShown}, list ${a0.listH} px, icon bar ${a0.propsShown}, chevron ${a0.btnH} px; chevron tap ${u}: folded ${a1.folded}, list ${a1.listH} px; `
+        + `Vector pick ${picked}: folded ${a2.folded}, path '${a2.path}'; row tap ${k}: folded ${a3.folded}, path '${a3.path}'; chevron tap ${f}: folded ${a4.folded}, line '${a4.path}', list ${a4.listH} px; Layers tap ${w}: folded ${a5.folded}, list ${a5.listH} px`);
+    // 4. the separator: real touch drags (the drawer's own splitter mechanism, a second instance)
+    const dragSplit = async (dy) => {
+      const at = await jsJSON(`JSON.stringify((()=>{ const e=document.getElementById(${JSON.stringify(T.split)}); if (!e || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const r=e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())`);
+      if (!at) return 'MISSING';
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
+      for (let i = 1; i <= 12; i++) { await sleep(25); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + dy * i / 12 }] }); }
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(600);
+      return 'ok';
+    };
+    const d0 = await jsJSON(PHONE);
+    const g1 = await dragSplit(-60); const d1 = await jsJSON(PHONE);
+    const g2 = await dragSplit(-700); const d2 = await jsJSON(PHONE);
+    const g3 = await dragSplit(100); const d3 = await jsJSON(PHONE);
+    checkRow('layers', names[3],
+      g1 === 'ok' && Math.abs(d0.listH - 60 - d1.listH) <= 2 && d1.stored === String(d1.listH) && !d1.folded && g2 === 'ok' && d2.folded
+        && g3 === 'ok' && !d3.folded && d3.listH > 0 && d0.canvas === d1.canvas && d1.canvas === d2.canvas && d2.canvas === d3.canvas,
+      `list ${d0.listH} px; up 60 ${g1}: ${d1.listH} px (stored ${d1.stored}); to the top ${g2}: folded ${d2.folded}; down 100 ${g3}: folded ${d3.folded}, ${d3.listH} px; canvas top ${[d0, d1, d2, d3].map((d) => d.canvas).join(' / ')}`);
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
     await send('Emulation.setDeviceMetricsOverride', { ...T.desktop, deviceScaleFactor: 1, mobile: false });
   }
 }

@@ -421,6 +421,8 @@ async function runTouchTargets() {
 }
 
 // ---------------------------------------------------------------- the pill + Height readout clear of the drawer (phone)
+// (owner 2026-12-23: the editor's 2D | 3D pill moved off the canvas into the editor header -- the rows read it THERE: shown,
+// inside the header's box and the screen, never over the drawer, its buttons >= minPx and not covered)
 const TOGGLE_CLEAR_PROBE = (tab, state, minPx) => `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const drawer = document.getElementById('editorMobileDrawer'); const dr = await import('./editor/editor-drawer.js');
@@ -431,7 +433,10 @@ const TOGGLE_CLEAR_PROBE = (tab, state, minPx) => `(async () => {
   const shown = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.hidden; };
   const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const out = { drawerTop: Math.round(d.top), over: [], small: [], blocked: [], seen: [] };
-  const pill = document.querySelector('#editorCanvasContainer .view-mode-toggle');
+  const pill = document.querySelector('#svgEditorHeader .view-mode-toggle');
+  const hdr = document.getElementById('svgEditorHeader').getBoundingClientRect();
+  out.onCanvas = !!document.querySelector('#editorCanvasContainer .view-mode-toggle');
+  if (pill) { const p = pill.getBoundingClientRect(); out.inHeader = p.left >= hdr.left - 0.5 && p.right <= Math.min(hdr.right, innerWidth) + 0.5 && p.top >= hdr.top - 0.5 && p.bottom <= hdr.bottom + 0.5; }
   for (const [name, e] of [['pill', pill], ['H readout', ro]]) {
     if (!shown(e)) continue; out.seen.push(name);
     if (hit(e.getBoundingClientRect(), d)) out.over.push(name);
@@ -453,9 +458,9 @@ async function runToggleClear() {
     const picked = await go(tab, 900); // the layer's row in the stack, real input (the board gets one when it has none)
     for (const state of T.states) {
       const r = await jsJSON(TOGGLE_CLEAR_PROBE(tab, state, T.minPx));
-      const ok = picked === 'ok' && r.over.length === 0 && r.small.length === 0 && r.blocked.length === 0;
+      const ok = picked === 'ok' && r.seen.includes('pill') && !!r.inHeader && !r.onCanvas && r.over.length === 0 && r.small.length === 0 && r.blocked.length === 0;
       checkRow('layout', `Toggle clear of the drawer ${T.viewport.name}: ${label} at ${state}`, ok,
-        `${picked === 'ok' ? '' : `row pick: ${picked}; `}drawer top ${r.drawerTop}; visible: ${r.seen.join(', ') || 'none'}${r.over.length ? `; OVER the drawer: ${r.over}` : ''}${r.small.length ? `; under ${T.minPx}px: ${r.small}` : ''}${r.blocked.length ? `; covered: ${r.blocked}` : ''}`);
+        `${picked === 'ok' ? '' : `row pick: ${picked}; `}drawer top ${r.drawerTop}; visible: ${r.seen.join(', ') || 'none'}; pill in the header box ${!!r.inHeader}${r.onCanvas ? '; a pill ON the canvas' : ''}${r.over.length ? `; OVER the drawer: ${r.over}` : ''}${r.small.length ? `; under ${T.minPx}px: ${r.small}` : ''}${r.blocked.length ? `; covered: ${r.blocked}` : ''}`);
       if (!ok || process.env.TOGGLE_SHOTS) await shot(`${ok ? 'toggle' : 'FAIL_toggle'}_${label}_${state}`);
     }
   }
@@ -463,9 +468,11 @@ async function runToggleClear() {
   await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
   await send('Emulation.setDeviceMetricsOverride', { width: T.desktop.width, height: T.desktop.height, deviceScaleFactor: 1, mobile: false });
   await send('Page.reload', {}); await waitApp(); await openBrickTab();
-  const d = await jsJSON(`JSON.stringify((() => { const c = document.getElementById('editorCanvasContainer'); const p = c.querySelector('.view-mode-toggle'); const r = p.getBoundingClientRect();
-    return { class: c.classList.contains('canvas-floaters-no-room'), vis: getComputedStyle(p).visibility, w: Math.round(r.width), top: Math.round(r.top) }; })())`);
-  checkRow('layout', `Toggle clear of the drawer ${T.desktop.name}: the pill is unchanged (shown, no hiding class)`, !d.class && d.vis === 'visible' && d.w > 0, `class ${d.class}, visibility ${d.vis}, ${d.w}px wide at top ${d.top}`);
+  const d = await jsJSON(`JSON.stringify((() => { const c = document.getElementById('editorCanvasContainer'); const p = document.querySelector('#svgEditorHeader .view-mode-toggle'); if (!p) return { missing: true };
+    const r = p.getBoundingClientRect(), h = document.getElementById('svgEditorHeader').getBoundingClientRect();
+    return { class: c.classList.contains('canvas-floaters-no-room'), vis: getComputedStyle(p).visibility, w: Math.round(r.width), top: Math.round(r.top), inHeader: r.top >= h.top - 0.5 && r.bottom <= h.bottom + 0.5 && r.right <= h.right + 0.5, onCanvas: !!c.querySelector('.view-mode-toggle') }; })())`);
+  checkRow('layout', `Toggle clear of the drawer ${T.desktop.name}: the pill is in the editor header (shown, inside it, none on the canvas)`, !d.missing && d.vis === 'visible' && d.w > 0 && d.inHeader && !d.onCanvas,
+    d.missing ? 'no pill in #svgEditorHeader' : `visibility ${d.vis}, ${d.w}px wide at top ${d.top}, inside the header ${d.inHeader}, on the canvas ${d.onCanvas}, canvas no-room class ${d.class}`);
   await shot('toggle_desktop');
 }
 
@@ -521,9 +528,9 @@ async function runFoldedSwipe() {
       await js(`(() => { try { sessionStorage.removeItem('bspline.editor.drawerHeightPx'); } catch (_) {} return 1; })()`);
       await send('Page.reload', {}); await waitApp(); await openBrickTab();
       const picked = await go(F.row, 900);
-      // the editor tree (owner 2026-12-23): a pick folds the phone's tree to its one 'Feature › Layer' path row; the path
-      // row's Layers button toggles it. The Vector's settings to scroll (its Stamp) are its LAYER's: that row picked
-      // (EDITOR_PANEL_SCOPES) -- unfold, tap its layer row (which folds the tree again)
+      // the editor tree (owner 2026-12-23): the list folds to its title line ('Layers N Feature › Layer +') only by the user's
+      // own action -- its chevron (#editorLayerStackPathToggle) toggles it. The Vector's settings to scroll (its Stamp) are its
+      // LAYER's: that row picked (EDITOR_PANEL_SCOPES) with the list open, then the list folded by its chevron, as a user does
       if (await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`)) await click('editorLayerStackPathToggle', 700);
       await js(`(async () => { const c = document.querySelector('#editorLayerStackList > .is-selected[data-stack-type="draw"]'); const b = c && c.querySelector('.ed-stack-sub [data-ed-select]'); if (b) b.click(); await new Promise((r) => setTimeout(r, 900)); return 1; })()`);
       if (!(await js(`!!document.getElementById(${JSON.stringify(F.stack)})?.classList.contains('is-folded')`))) await click('editorLayerStackPathToggle', 700);
@@ -676,7 +683,9 @@ async function runFitEdgeHandles() {
       await js(`(async () => { const m = document.getElementById('svgEditorModal'); document.getElementById('viewMode_2d').click();
         for (let i = 0; i < 80 && !(window.svgEditor?._draw && m && getComputedStyle(m).display !== 'none'); i++) await new Promise((r) => setTimeout(r, 250));
         return 1; })()`);
-      await go('row:frame', 1500);
+      const picked = await go('row:frame', 1500);
+      const at = await jsJSON(`JSON.stringify({ folded: !!document.getElementById('editorLayerStack')?.classList.contains('is-folded'),
+        sel: document.querySelector('#editorLayerStackList .is-selected [data-ed-select]')?.id || '', handles: document.querySelectorAll('.frame-handle[data-key]').length })`);
       const r = await jsJSON(`(async () => { const sel = document.getElementById('editorFrameTemplate'); if (!sel) return JSON.stringify({ missing: true });
         const tpls = [...sel.options].map((o) => o.value).filter((v) => v && v !== 'none'); const near = []; let seen = 0;
         for (const t of tpls) {
@@ -692,7 +701,8 @@ async function runFitEdgeHandles() {
         return JSON.stringify({ templates: tpls.length, handles: seen, near, boardLeft: Math.round(m.e), boardRight: Math.round(innerWidth - (m.a * ed._mW + m.e)) }); })()`);
       checkRow('layout', `Frame handles at Fit (${vp.name}, coarse pointer): none within ${E.zonePx} px of a screen edge, every template`,
         !r.missing && r.templates > 0 && r.handles >= r.templates && r.near.length === 0, // handles really measured (never a vacuous pass)
-        r.missing ? 'no template select' : `${r.templates} templates, ${r.handles} handles measured, the last board ${r.boardLeft} / ${r.boardRight} px from the edges; in the zone: ${r.near.length ? r.near.slice(0, 8).join(', ') + (r.near.length > 8 ? ` (+${r.near.length - 8})` : '') : 'none'}`);
+        r.missing ? 'no template select' : `Frame row ${picked} (list folded ${at.folded}, selected ${at.sel || 'none'}, ${at.handles} handles); ${r.templates} templates, ${r.handles} handles measured, the last board ${r.boardLeft} / ${r.boardRight} px from the edges; in the zone: ${r.near.length ? r.near.slice(0, 8).join(', ') + (r.near.length > 8 ? ` (+${r.near.length - 8})` : '') : 'none'}`);
+      if (r.missing || !(r.handles >= r.templates)) await shot(`FAIL_fithandles_${vp.width}`);
     }
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });

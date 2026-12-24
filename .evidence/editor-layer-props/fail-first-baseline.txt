@@ -1,0 +1,862 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/elp-baseline
+
+ ✓ tests/stack-row-drag.test.js (5 tests) 527ms
+ ✓ tests/draw-layer-delete-none.test.js (10 tests) 211ms
+ ❯ tests/editor-row-toggles.test.js (7 tests | 2 failed) 671ms
+     × stamp + colour + lock declare a row toggle; the tree rows carry the eye and the LOCK only (owner 2026-12-23: "the eye and the lock on each row"); stamp / colour sit in the bar 9ms
+     × a Vector row: both, after its + Layer; a Lattice: both; a Pixel and a Mesh: Stamp only; Bricks, the Wood frame, a paint layer: none 80ms
+     ✓ each names itself (title + aria-label) and shows its state: on = pressed, off = dimmed + struck 85ms
+     ✓ Vector: stamp flips carve, colour flips showColor -- one pushState each; the toggle and the ⋯ entry follow 167ms
+     ✓ a field written elsewhere (the ⋯ entry itself) shows on the toggle after a refresh 66ms
+     ✓ Pixel: the Stamp toggle flips the patch's enabled (setHeightEnabled, as ⋯ > Stamp) 151ms
+     ✓ a tap never changes the selection (the row and the editor tab stay) 111ms
+ ❯ tests/feature-stack.test.js (13 tests | 1 failed) 2060ms
+     ✓ the sidebar branch reads "Features" (its id stays "layers": a device's saved open set and the matrix read it) 103ms
+     ✓ both add buttons read "+ Add feature"; each tile says "Add a <type> feature" 82ms
+     × the editor tree's box reads "Layers" (owner 2026-12-23: feature > layer); the sidebar count says feature 77ms
+     ✓ every feature row of the sidebar and of the editor: the same component, the same head order 26ms
+     ✓ Fred 2026-11-30: the SIDEBAR shows the inner layers again -- ONE chevron opens the whole feature: inner rows FIRST, then the card 72ms
+     ✓ a sidebar inner row tap is the type's own pick (its layer active, the row marked); a NEW active inner layer opens its feature ONCE (openForSub) 187ms
+     ✓ the chevron is bigger, in both stacks (Fred 2026-11-30: about twice the old 12 px glyph) 28ms
+     ✓ the sidebar chevron of EVERY row (Vector, Lattice, Pixel, Mesh, Bricks, the Wood frame) opens / closes its card and shows ▸ / ▾; nothing is written 270ms
+     ✓ first in both stacks, no drag handle, no lock or pin icon, no "locked" word, the gap class; then the draggable rows 19ms
+     ✓ display only: the stored order, every placement and the stamp sequence are untouched 24ms
+     ✓ a selected Vector / Pixel / Bricks row shows no card rows; the Draw tab's and the Height panel's own Relief + Z offset stay, never superseded  748ms
+     ✓ the phone: folded or unfolded, the selected row has no fields (the drawer's panel holds them) 245ms
+     ✓ the SIDEBAR card still expands its rows through the same builder: an open Vector card shows the five, its hosted twins hide 178ms
+ ❯ tests/editor-tree.test.js (10 tests | 3 failed) 833ms
+     ✓ one Lattice row whose layers are Nodes, Ties, Rails (top first); the stack, the stored order and the drop keys are as before 113ms
+     ✓ the Lattice row selects the Lattice tab (its kind layer the drawing target); a kind row makes that layer the target 142ms
+     ✓ every top row is a feature (or the Wood frame / Thicken line), every inner row one of its layers, nothing deeper 60ms
+     ✓ picking a FEATURE row opens its layer rows (the probe found them folded: a feature row carries no active sub) 80ms
+     ✓ the actions row wraps and never scrolls sideways (the stylesheet's own rule); its buttons keep >= 28 px, 32 px on a coarse pointer 14ms
+     × a Vector: + Layer, Stamp / Colours, Delete; its layer: + Layer, its move, Delete; no Name box; no ⋯ on any row; a list refresh keeps the bar 78ms
+     × the row Lock and the bar's Delete run the app's own mutators 71ms
+     ✓ a Vector: its layer row shows the layer's Stamp; its feature row hides it. A Pixel: its paint layer row shows Patch & layers 117ms
+     × folded (the phone's start) to the selected path; the chevron unfolds the tree; picking a row leaves it open, the path follows 74ms
+     ✓ its eye hides the patch's picture on the canvas only: nothing stored changes 82ms
+ ❯ tests/editor-layer-stack.test.js (23 tests | 4 failed) 1277ms
+     × #editorLayerStack heads the drawer content, before the settings body (its own scroll); the tab buttons still exist 60ms
+     ✓ the same keys in the same order as the sidebar's cards, the Frame row first (never draggable, no stack key) 58ms
+     ✓ Brick parts are indented sub-rows of the ONE Bricks row (top first) 28ms
+     ✓ Draw -> its layer active + Draw tab; Lattice -> Lattice tab; Frame -> Frame tab; a Brick part -> its layer + Brick tab 136ms
+     ✓ Fred 2026-11-27: a row holding the SELECTED sub-layer can be folded (and stays folded on redraws); a new pick opens it 79ms
+     ✓ the chevron comes BEFORE the icon; a row without sub-layers keeps its room (icons line up) 30ms
+     ✓ an STL row selects the STL panel (no 2D view yet) 26ms
+     × phone: starts folded, then only the user folds / unfolds it (owner 2026-12-23, "a conscious collapse"): its title line chevron (the drawer told), a pick leaves it; desktop: open the same 4ms
+     ✓ an inEditor ADD_PICKERS entry: the same FEATURE_ADD_TYPES tiles through mountIconGrid 17ms
+     ✓ Vector N one past the last on screen; a board with only brick parts starts at Vector 1 (was "Layer 3") 6ms
+     ✓ the eye on a Draw row, on the Bricks row and on each Brick part; it hides / shows the layer (no Stamp box on a row) 53ms
+     ✓ a layer's menu: rename, stamp (carve), own colours, lock, delete -- the old row's carve / colour / lock / rename / delete 17ms
+     × the Properties (no ⋯ on a row): a pick runs the app's mutator (lock, carve); the ⋯ entries still open as a popover elsewhere 28ms
+     × a click on the SELECTED row's name renames it in place: Enter writes it (renameLayer), Esc puts it back 40ms
+     ✓ the old Layers list is gone from the palette (its controls all have a home above) 3ms
+     ✓ the display is the stamp order REVERSED, in both views: the Frame on top, then top-only detail, the line, the body 24ms
+     ✓ a saved board is not touched by the new display: no order written, every placement as stored, the roster as stored 51ms
+     ✓ an untouched board: the TOP row draws on top from the start (the last stamped = the last in the roster) 26ms
+     ✓ a drag UP = stamped later + drawn on top; ONE editor step; the placement stays (a move within the body) 200ms
+     ✓ a drag ABOVE the line = top-only (afterBack), BELOW = the body (withSurface): the stored field, as before 92ms
+     ✓ a drop never lands above the Frame row (it stays first); past the last row = the end of the list 156ms
+     ✓ Undo puts both back: the stamp order rides in the editor step (undo part), the roster + nodes are the step's own 62ms
+     ✓ + Add layer: a new layer keeps today's stored placement (the body) and lands at the top of the body, just BELOW the line 79ms
+ ❯ tests/vector-inner-layers.test.js (22 tests | 1 failed) 1534ms
+     ✓ pin: three old Vector layers, no stack order -> the pre-change heights + back, byte for byte 115ms
+     ✓ pin: the same board with a written stack order -> the pre-change heights + back 93ms
+     ✓ they load as N Vectors with ONE inner layer each (Pixel's one paint layer), keys as before, nothing written 15ms
+     ✓ ONE stack key for the feature (its first record's), the passes in roster order -- the same as those layers stamped apart 109ms
+     ✓ a stack order moves the feature WITH its inner layers (each pass at the feature's rank, its layers in their order) 16ms
+     ✓ a Carved inner layer ABOVE a Raised one cuts into it; moved below it, the panel is raised over the cut instead 233ms
+     ✓ the palette: ＋ Layer lives in the editor tree's Properties (owner 2026-12-23): the Draw tree's own Layers fold is gone 16ms
+     ✓ a REAL tap on the Properties' ＋ Layer: one feature, two inner rows, the new one "Layer 2" just above the selected one and active; ONE undo step 184ms
+     ✓ nothing selected that is a Vector: nothing is added (Pixel's addPaintLayer without a patch) 19ms
+     ✓ the new layer takes the FEATURE's Thicken side, Strength, Z offset and Stamp switch; its stamp settings are fresh 46ms
+     ✓ a tap on an inner row selects it; drawing goes into it; a tap on the Vector row (the feature) keeps it as the target 143ms
+     × the phone's folded tree: ONE path row "Vector 1 › Layer 2"; its Layers button folds / unfolds it; unfolding picks nothing 36ms
+     ✓ the editor's chevron folds / unfolds the inner rows 41ms
+     ✓ the menus: an inner row as a paint layer; the several-layer Vector row as a feature; a one-layer Vector row as before 38ms
+     ✓ Move down / up reorders the inner layers -- the stamp order and the drawing with them, ONE step each 51ms
+     ✓ Rename writes the inner layer's own name (the feature keeps its name); the Vector row's Rename is the feature's 50ms
+     ✓ Delete removes the inner layer and its art; the layer under it becomes the target; ONE step; never the last one 46ms
+     ✓ the eye hides that inner layer only; the several-layer Vector row's eye hides all of it 38ms
+     ✓ the several-layer Vector row's Delete removes every inner layer, ONE step 41ms
+     ✓ Relief / Soften / Ground edit the SELECTED inner layer; Strength / Z offset / Thicken / Stamp the whole feature 124ms
+     ✓ a several-layer Vector's layers read "<feature> › <layer>"; a one-layer Vector reads its name, as before 47ms
+     ✓ the Send candidates (export-flow.js exportableStampLayers) are equal, layer for layer 31ms
+ ❯ tests/editor-layer-props.test.js (32 tests | 28 failed) 5526ms
+     × no Name row; every button is an icon (an svg, no text) with its own aria-label + title; Delete is the red one 115ms
+     × Move up / down only on a LAYER row (they do not drag); a FEATURE row (it drags) never has them; a Pixel paint layer the same 1240ms
+     × the bar keeps one row; a finger gets 36 x 32 buttons, a mouse the PC mockup's 28 x 24 (owner 2026-12-23) 5ms
+     × the first click selects, the next one on its name opens the box; Enter writes the feature's name (one step) 130ms
+     × a Vector LAYER row: its own layer name (renameInnerLayer); Esc puts it back; a blur writes 94ms
+     × a press that MOVED (a drag) never renames, nor a key's click (no pointer); the same click held still does 88ms
+     × a row with no name of its own (the tree's Lattice group, Bricks) never opens a box; a Lattice kind layer (its own name) does 122ms
+     × a lockable row has the eye then the lock; faint (is-off) unlocked, pressed locked; a row kind without one keeps its room 52ms
+     × a tap locks / unlocks through the app's own setLayerLocked, never selects the row; the toggle shows it 62ms
+     × a press on the lock never arms a row drag (ROW_DRAG not) 15ms
+     × a right-click on a row selects it and opens every action that applies, in order, each with its icon 79ms
+     × a finger held still on a LAYER row opens its menu on release; a hold that moves does not; a quick tap only selects 561ms
+     × a pick runs the action: Delete through the row kind's own delete; Rename opens the box in the row 58ms
+     ✓ nothing stored = compact; set -> read back (a reload reads the same key); an unknown stored value reads as the default 4ms
+     × the tree box wears it (data-list-style) and follows a change at once 47ms
+     ✓ a saved board / session never carries it 2ms
+     × the choice lives in the LIST's own menu (owner: "I'd pick in the layer list by right clicking"): a right-click on its title bar lists the styles, the one in use marked; a pick switches the whole list and is remembered 44ms
+     ✓ a ROW's menu never offers the list style (it is for every layer at once) 48ms
+     × a finger held on the title bar opens the list's menu on release 1812ms
+     × one structure: a chevron on a feature with layers (▾ open / ▸ closed), none on its layer rows, no guide lines; each row has its preview slot before its type icon (rowThumbnail: none yet) 60ms
+     × until the user chooses: the phone starts folded (its peek keeps Generate in view), the desktop open; opened, a row picked (a tap) leaves it open, the same row tapped again too 1ms
+     × the title line's chevron folds it (the line then names the selection, keeps the +; the list and its icon bar go), the word Layers opens it; the state is the session's (a refresh, a tab switch, the editor reopened keep it) 0ms
+     × a grab bar between the list (+ its icon bar) and the panels: the drawer's own pill, a separator for assistive tech 0ms
+     × a drag sets the list's height (no snap: it stays where it is let go) and stores it per device; a reload restores it 0ms
+     × the phone: all the way up = the list folded (the conscious collapse's own state); down from folded opens it 0ms
+     × the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had 0ms
+     × a menu of exactly FEATURE_ADD_TYPES (icon + label rows, in that order), not the Wood frame 60ms
+     × a mouse: hovering the + opens it after ~150 ms; leaving the + and the menu closes it shortly after; back over the menu keeps it 264ms
+     ✓ a finger (no hover): a pass of the pointer opens nothing, a tap opens it, a pick adds that feature through the add path (its row selected)  374ms
+     × the keyboard: Enter on the + opens it on its first item, the arrows move, Escape closes it back to the + 46ms
+     × a Vector: enabled, its title names the feature; a Lattice / Bricks / the Wood frame: there but disabled, saying why 77ms
+     × the editor tree's Vector row shows the pen (TREE_FEATURE_ICONS); a type not listed keeps its own icon; the sidebar is unchanged 63ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯ Failed Tests 39 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/editor-layer-props.test.js > the bar under the tree: no Name box, small icon-only buttons > no Name row; 
+every button is an icon (an svg, no text) with its own aria-label + title; Delete is the red one
+AssertionError: expected <input type="text" …(6)></input> to be null
+
+- Expected:
+null
+
++ Received:
+<input
+  aria-label="Feature name"
+  autocomplete="off"
+  class="ed-props-input"
+  id="edPropsName"
+  maxlength="40"
+  title=""
+  type="text"
+/>
+
+ ❯ tests/editor-layer-props.test.js:104:30
+    102|     await ready();
+    103|     await S.selectEditorRow('layer:0');
+    104|     expect($('edPropsName')).toBeNull();
+       |                              ^
+    105|     expect(document.querySelector('#editorLayerProps input')).toBeNull…
+    106|     const btns = [...document.querySelectorAll('#editorLayerProps [dat…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the bar under the tree: no Name box, small icon-only buttons > Move up / 
+down only on a LAYER row (they do not drag); a FEATURE row (it drags) never has them; a Pixel paint layer the same
+AssertionError: expected [ 'down', 'addLayer', 'delete' ] to deeply equal [ 'addLayer', 'down', 'delete' ]
+
+- Expected
++ Received
+
+  [
+-   "addLayer",
+    "down",
++   "addLayer",
+    "delete",
+  ]
+
+ ❯ tests/editor-layer-props.test.js:128:23
+    126|     }
+    127|     await S.selectEditorRow('height:h1', 'b'); // the top paint layer
+    128|     expect(entries()).toEqual(['addLayer', 'down', 'delete']);
+       |                       ^
+    129|     expect($('edProps_down').getAttribute('aria-label')).toBe('Move do…
+    130|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the bar under the tree: no Name box, small icon-only buttons > the bar keeps 
+one row; a finger gets 36 x 32 buttons, a mouse the PC mockup's 28 x 24 (owner 2026-12-23)
+AssertionError: expected '.ed-props-actions { display: flex; fl…' to match /min-height:\s*32px/
+
+- Expected:
+/min-height:\s*32px/
+
++ Received:
+".ed-props-actions { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; overflow: visible; "
+
+ ❯ tests/editor-layer-props.test.js:133:39
+    131|   it('the bar keeps one row; a finger gets 36 x 32 buttons, a mouse th…
+    132|     const rule = (sel) => { const at = CSS.indexOf(`${sel} {`); return…
+    133|     expect(rule('.ed-props-actions')).toMatch(/min-height:\s*32px/);
+       |                                       ^
+    134|     expect(rule('.ed-props-btn')).toMatch(/min-width:\s*36px/);
+    135|     expect(rule('.ed-props-btn')).toMatch(/height:\s*32px/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > rename in place: a click on the SELECTED row's name (file-manager style) > 
+the first click selects, the next one on its name opens the box; Enter writes the feature's name (one step)
+AssertionError: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/editor-layer-props.test.js:152:25
+    150|     expect(renameBox()).toBeNull();
+    151|     pointerClick(nameOf('layer:0'));
+    152|     expect(renameBox()).toBeTruthy();
+       |                         ^
+    153|     expect(renameBox().value).toBe('Lines');
+    154|     window.svgEditor.pushState.mockClear();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > rename in place: a click on the SELECTED row's name (file-manager style) > a 
+Vector LAYER row: its own layer name (renameInnerLayer); Esc puts it back; a blur writes
+TypeError: Cannot read properties of null (reading 'value')
+ ❯ tests/editor-layer-props.test.js:168:23
+    166|     await S.selectEditorRow('layer:0', '6');
+    167|     pointerClick(nameOf('layer:0', '6'));
+    168|     expect(renameBox().value).toBe('Layer 2');
+       |                       ^
+    169|     renameBox().value = 'Nope';
+    170|     renameBox().dispatchEvent(new KeyboardEvent('keydown', { key: 'Esc…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > rename in place: a click on the SELECTED row's name (file-manager style) > a 
+press that MOVED (a drag) never renames, nor a key's click (no pointer); the same click held still does
+AssertionError: expected null to be truthy
+
+- Expected:
+true
+
++ Received:
+null
+
+ ❯ tests/editor-layer-props.test.js:189:25
+    187|     expect(renameBox()).toBeNull();
+    188|     pointerClick(nameOf('layer:0', '6'), { x: 5, y: 5, upX: 6, upY: 6 …
+    189|     expect(renameBox()).toBeTruthy();
+       |                         ^
+    190|   });
+    191|   it('a row with no name of its own (the tree\'s Lattice group, Bricks…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > rename in place: a click on the SELECTED row's name (file-manager style) > a 
+row with no name of its own (the tree's Lattice group, Bricks) never opens a box; a Lattice kind layer (its own name) 
+does
+TypeError: Cannot read properties of null (reading 'value')
+ ❯ tests/editor-layer-props.test.js:201:23
+    199|     await S.selectEditorRow('layer:1', '2');
+    200|     pointerClick(nameOf('layer:1', '2'));
+    201|     expect(renameBox().value).toBe('Ties');
+       |                       ^
+    202|   });
+    203| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the LOCK on every row (owner: "the eye and the lock on each row") > a 
+lockable row has the eye then the lock; faint (is-off) unlocked, pressed locked; a row kind without one keeps its room
+AssertionError: expected [ 'eye' ] to deeply equal [ 'eye', 'lock' ]
+
+- Expected
++ Received
+
+  [
+    "eye",
+-   "lock",
+  ]
+
+ ❯ tests/editor-layer-props.test.js:212:17
+    210|     const vec = head('layer:0');
+    211|     const ctl = [...vec.querySelectorAll('[data-ed-eye], [data-row-ent…
+    212|     expect(ctl).toEqual(['eye', 'lock']);
+       |                 ^
+    213|     expect(lock(vec).classList.contains('is-off')).toBe(true);
+    214|     expect(lock(vec).getAttribute('aria-pressed')).toBe('false');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the LOCK on every row (owner: "the eye and the lock on each row") > a tap 
+locks / unlocks through the app's own setLayerLocked, never selects the row; the toggle shows it
+TypeError: Cannot read properties of null (reading 'click')
+ ❯ tests/editor-layer-props.test.js:229:61
+    227|     await ready();
+    228|     await S.selectEditorRow('height:h1');
+    229|     head('layer:8').querySelector('[data-row-entry="lock"]').click();
+       |                                                             ^
+    230|     await waitFor(() => !!layer('8').userLocked);
+    231|     expect(layer('8').userLocked).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the LOCK on every row (owner: "the eye and the lock on each row") > a press 
+on the lock never arms a row drag (ROW_DRAG not)
+AssertionError: expected [ '.ed-stack-eye', …(9) ] to include '.ed-stack-tog'
+ ❯ tests/editor-layer-props.test.js:242:60
+    240|   });
+    241|   it('a press on the lock never arms a row drag (ROW_DRAG not)', () =>…
+    242|     expect(S.ROW_DRAG.not.split(',').map((x) => x.trim())).toContain('…
+       |                                                            ^
+    243|   });
+    244| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > a row's MENU: right-click, or a finger's hold -- every action of the row, 
+label + icon > a right-click on a row selects it and opens every action that applies, in order, each with its icon
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/editor-layer-props.test.js:254:33
+    252|     const ev = new MouseEvent('contextmenu', { bubbles: true, cancelab…
+    253|     head('layer:8').querySelector('.layer-card-title').dispatchEvent(e…
+    254|     expect(ev.defaultPrevented).toBe(true); // never the browser's own…
+       |                                 ^
+    255|     await waitFor(() => !!menu());
+    256|     expect(S.editorSelection()).toEqual({ key: 'layer:8', sub: null });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > a row's MENU: right-click, or a finger's hold -- every action of the row, 
+label + icon > a finger held still on a LAYER row opens its menu on release; a hold that moves does not; a quick tap 
+only selects
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/editor-layer-props.test.js:270:66
+    268|     press(pick(), 'pointerdown', 20, 20);
+    269|     await sleep(MULTISELECT_HOLD_MS + 60);
+    270|     expect(subRow('layer:0', '6').classList.contains('is-held')).toBe(…
+       |                                                                  ^
+    271|     press(document, 'pointerup', 20, 20);
+    272|     await waitFor(() => !!menu());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > a row's MENU: right-click, or a finger's hold -- every action of the row, 
+label + icon > a pick runs the action: Delete through the row kind's own delete; Rename opens the box in the row
+AssertionError: expected { key: 'height:h1', sub: null } to deeply equal { key: 'layer:0', sub: '6' }
+
+- Expected
++ Received
+
+  {
+-   "key": "layer:0",
+-   "sub": "6",
++   "key": "height:h1",
++   "sub": null,
+  }
+
+ ❯ tests/editor-layer-props.test.js:302:33
+    300|     await S.openRowMenu('layer:0', '6', { clientX: 5, clientY: 5 });
+    301|     await waitFor(() => !!menu());
+    302|     expect(S.editorSelection()).toEqual({ key: 'layer:0', sub: '6' });…
+       |                                 ^
+    303|     expect(menuLabels()).toContain('Add a layer'); // the bar's + Laye…
+    304|     [...menu().querySelectorAll('.context-menu-row')].find((b) => b.te…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list STYLE: a per-device preference (compact / previews), never in a 
+saved board > the tree box wears it (data-list-style) and follows a change at once
+AssertionError: expected undefined to be 'compact' // Object.is equality
+
+- Expected:
+"compact"
+
++ Received:
+undefined
+
+ ❯ tests/editor-layer-props.test.js:330:53
+    328|     mount();
+    329|     await ready();
+    330|     expect($('editorLayerStack').dataset.listStyle).toBe('compact');
+       |                                                     ^
+    331|     setLayerListStyle('previews');
+    332|     expect($('editorLayerStack').dataset.listStyle).toBe('previews');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list STYLE: a per-device preference (compact / previews), never in a 
+saved board > the choice lives in the LIST's own menu (owner: "I'd pick in the layer list by right clicking"): a 
+right-click on its title bar lists the styles, the one in use marked; a pick switches the whole list and is remembered
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/editor-layer-props.test.js:347:33
+    345|     const ev = new MouseEvent('contextmenu', { bubbles: true, cancelab…
+    346|     title.dispatchEvent(ev);
+    347|     expect(ev.defaultPrevented).toBe(true);
+       |                                 ^
+    348|     await waitFor(() => !!menu());
+    349|     expect(menuLabels()).toEqual(['List: Compact', 'List: Previews']);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list STYLE: a per-device preference (compact / previews), never in a 
+saved board > a finger held on the title bar opens the list's menu on release
+AssertionError: expected [] to deeply equal [ 'List: Compact', 'List: Previews' ]
+
+- Expected
++ Received
+
+- [
+-   "List: Compact",
+-   "List: Previews",
+- ]
++ []
+
+ ❯ tests/editor-layer-props.test.js:378:26
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list STYLE: a per-device preference (compact / previews), never in a 
+saved board > one structure: a chevron on a feature with layers (▾ open / ▸ closed), none on its layer rows, no guide 
+lines; each row has its preview slot before its type icon (rowThumbnail: none yet)
+AssertionError: expected -1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ -1
+
+ ❯ tests/editor-layer-props.test.js:390:44
+    388|     expect(head('layer:0').querySelector('[data-ed-caret]').textConten…
+    389|     const kids = [...head('layer:8').children].map((n) => n.className.…
+    390|     expect(kids.indexOf('ed-stack-thumb')).toBe(kids.indexOf('layer-ca…
+       |                                            ^
+    391|     expect(S.rowThumbnail({ key: 'layer:8' })).toBeNull();
+    392|     expect(head('layer:8').querySelector('.ed-stack-thumb').childEleme…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the phone list folds only when the user folds it (owner: "I'd prefer a 
+conscious collapse") > until the user chooses: the phone starts folded (its peek keeps Generate in view), the desktop 
+open; opened, a row picked (a tap) leaves it open, the same row tapped again too
+ FAIL  tests/editor-layer-props.test.js > the phone list folds only when the user folds it (owner: "I'd prefer a 
+conscious collapse") > the title line's chevron folds it (the line then names the selection, keeps the +; the list and 
+its icon bar go), the word Layers opens it; the state is the session's (a refresh, a tab switch, the editor reopened 
+keep it)
+TypeError: Cannot read properties of undefined (reading 'key')
+ ❯ tests/editor-layer-props.test.js:401:67
+    399|
+    400| describe('the phone list folds only when the user folds it (owner: "I\…
+    401|   beforeEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key)…
+       |                                                                   ^
+    402|   afterEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key);…
+    403|   it('until the user chooses: the phone starts folded (its peek keeps …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the phone list folds only when the user folds it (owner: "I'd prefer a 
+conscious collapse") > until the user chooses: the phone starts folded (its peek keeps Generate in view), the desktop 
+open; opened, a row picked (a tap) leaves it open, the same row tapped again too
+ FAIL  tests/editor-layer-props.test.js > the phone list folds only when the user folds it (owner: "I'd prefer a 
+conscious collapse") > the title line's chevron folds it (the line then names the selection, keeps the +; the list and 
+its icon bar go), the word Layers opens it; the state is the session's (a refresh, a tab switch, the editor reopened 
+keep it)
+TypeError: Cannot read properties of undefined (reading 'key')
+ ❯ tests/editor-layer-props.test.js:402:66
+    400| describe('the phone list folds only when the user folds it (owner: "I\…
+    401|   beforeEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key)…
+    402|   afterEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key);…
+       |                                                                  ^
+    403|   it('until the user chooses: the phone starts folded (its peek keeps …
+    404|     mount();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> a grab bar between the list (+ its icon bar) and the panels: the drawer's own pill, a separator for assistive tech
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> a drag sets the list's height (no snap: it stays where it is let go) and stores it per device; a reload restores it
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> the phone: all the way up = the list folded (the conscious collapse's own state); down from folded opens it
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had
+TypeError: Cannot read properties of undefined (reading 'key')
+ ❯ tests/editor-layer-props.test.js:457:67
+    455|
+    456| describe('the list\'s separator (owner: "maybe a second separator for …
+    457|   beforeEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key)…
+       |                                                                   ^
+    458|   afterEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key);…
+    459|   /** A laid-out drawer (happy-dom has no layout): the list's box is t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> a grab bar between the list (+ its icon bar) and the panels: the drawer's own pill, a separator for assistive tech
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> a drag sets the list's height (no snap: it stays where it is let go) and stores it per device; a reload restores it
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> the phone: all the way up = the list folded (the conscious collapse's own state); down from folded opens it
+ FAIL  tests/editor-layer-props.test.js > the list's separator (owner: "maybe a second separator for the layer panel") 
+> the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had
+TypeError: Cannot read properties of undefined (reading 'key')
+ ❯ tests/editor-layer-props.test.js:458:66
+    456| describe('the list\'s separator (owner: "maybe a second separator for …
+    457|   beforeEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key)…
+    458|   afterEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key);…
+       |                                                                  ^
+    459|   /** A laid-out drawer (happy-dom has no layout): the list's box is t…
+    460|    *  the separator 100 px below the content's top plus the list. */
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the title line's + : the Add feature MENU (owner: "can the plus be a hover 
+menu with the features to choose") > a menu of exactly FEATURE_ADD_TYPES (icon + label rows, in that order), not the 
+Wood frame
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/editor-layer-props.test.js:540:57
+    538|     mount();
+    539|     await ready();
+    540|     expect(grid().classList.contains('icon-grid-menu')).toBe(true);
+       |                                                         ^
+    541|     expect(grid().getAttribute('role')).toBe('menu');
+    542|     const items = [...grid().querySelectorAll('.layer-add-option')];
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the title line's + : the Add feature MENU (owner: "can the plus be a hover 
+menu with the features to choose") > a mouse: hovering the + opens it after ~150 ms; leaving the + and the menu closes 
+it shortly after; back over the menu keeps it
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/editor-layer-props.test.js:556:25
+    554|     expect(shownMenu()).toBe(false); // not on a pass-over
+    555|     await sleep(140);
+    556|     expect(shownMenu()).toBe(true);
+       |                         ^
+    557|     expect($('editorLayerStackAddBtn').getAttribute('aria-expanded')).…
+    558|     $('editorLayerStackAddBtn').click(); // a click on the hover-opene…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the title line's + : the Add feature MENU (owner: "can the plus be a hover 
+menu with the features to choose") > the keyboard: Enter on the + opens it on its first item, the arrows move, Escape 
+closes it back to the +
+AssertionError: expected 'editorLayerStackAddBtn' to be 'editorLayerStackAdd_brick' // Object.is equality
+
+Expected: "editorLayerStackAdd_brick"
+Received: "editorLayerStackAddBtn"
+
+ ❯ tests/editor-layer-props.test.js:594:39
+    592|     btn.dispatchEvent(new MouseEvent('click', { bubbles: true, detail:…
+    593|     expect(shownMenu()).toBe(true);
+    594|     expect(document.activeElement.id).toBe(`editorLayerStackAdd_${S.FE…
+       |                                       ^
+    595|     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', …
+    596|     expect(document.activeElement.id).toBe(`editorLayerStackAdd_${S.FE…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the bar's Add layer: a file-plus, "Add layer to <feature>", greyed where the 
+feature takes no layers > a Vector: enabled, its title names the feature; a Lattice / Bricks / the Wood frame: there 
+but disabled, saying why
+AssertionError: expected 'Layer' to be 'Add layer to Lines' // Object.is equality
+
+Expected: "Add layer to Lines"
+Received: "Layer"
+
+ ❯ tests/editor-layer-props.test.js:613:23
+    611|     const b = () => $('edProps_addLayer');
+    612|     expect(b().disabled).toBe(false);
+    613|     expect(b().title).toBe('Add layer to Lines');
+       |                       ^
+    614|     expect(b().getAttribute('aria-label')).toBe('Add layer to Lines');
+    615|     expect(b().querySelector('svg.lucide-file-plus')).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/45]⎯
+
+ FAIL  tests/editor-layer-props.test.js > the feature row icons: ONE declared table (owner: "This pen is nice for 
+vector") > the editor tree's Vector row shows the pen (TREE_FEATURE_ICONS); a type not listed keeps its own icon; the 
+sidebar is unchanged
+TypeError: Cannot convert undefined or null to object
+ ❯ tests/editor-layer-props.test.js:634:19
+    632|     mount();
+    633|     await ready();
+    634|     expect(Object.keys(S.TREE_FEATURE_ICONS)).toEqual(['draw']);
+       |                   ^
+    635|     const chip = (key) => head(key).querySelector('.layer-card-icon');
+    636|     expect(chip('layer:0').querySelector('svg.lucide-pen-tool')).toBeT…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/45]⎯
+
+ FAIL  tests/editor-layer-stack.test.js > the palette: the stack above the selected layer's settings; the tab strip 
+kept for its ids > #editorLayerStack heads the drawer content, before the settings body (its own scroll); the tab 
+buttons still exist
+AssertionError: expected [ 'editorLayerStackPath', …(1) ] to deeply equal [ 'editorLayerStackTree' ]
+
+- Expected
++ Received
+
+  [
++   "editorLayerStackPath",
+    "editorLayerStackTree",
+  ]
+
+ ❯ tests/editor-layer-stack.test.js:78:50
+     76|     // list refresh never wipes it -- the Properties, the list's separ…
+     77|     // the settings body
+     78|     expect([...stack.children].map((c) => c.id)).toEqual(['editorLayer…
+       |                                                  ^
+     79|     expect(stack.querySelector('#editorLayerStackTree #editorLayerStac…
+     80|     expect(stack.nextElementSibling.id).toBe('editorLayerProps');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/45]⎯
+
+ FAIL  tests/editor-layer-stack.test.js > per breakpoint: the list folds to its title line (the selected path) only 
+when the user folds it > phone: starts folded, then only the user folds / unfolds it (owner 2026-12-23, "a conscious 
+collapse"): its title line chevron (the drawer told), a pick leaves it; desktop: open the same
+AssertionError: expected [ [ 'phone', true ], …(1) ] to deeply equal [ [ 'phone', true ], …(1) ]
+
+- Expected
++ Received
+
+@@ -3,8 +3,8 @@
+      "phone",
+      true,
+    ],
+    [
+      "desktop",
+-     true,
++     false,
+    ],
+  ]
+
+ ❯ tests/editor-layer-stack.test.js:173:61
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/45]⎯
+
+ FAIL  tests/editor-layer-stack.test.js > phase 2: every row keeps its EYE; the old Layers row's other controls are 
+the ⋯ entries -- the tree's Properties (owner 2026-12-23) > the Properties (no ⋯ on a row): a pick runs the app's 
+mutator (lock, carve); the ⋯ entries still open as a popover elsewhere
+TypeError: Cannot read properties of null (reading 'click')
+ ❯ tests/editor-layer-stack.test.js:253:122
+    251|     expect(document.querySelectorAll('#editorLayerStackList [data-ed-m…
+    252|     await selectEditorRow('layer:0');
+    253|     document.querySelector('#editorLayerStackList [data-stack-key="lay…
+       |                                                                                                               
+           ^
+    254|     for (let i = 0; i < 50 && !isUserLocked(window.svgEditor._layers[0…
+    255|     expect(isUserLocked(window.svgEditor._layers[0])).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/45]⎯
+
+ FAIL  tests/editor-layer-stack.test.js > phase 2: every row keeps its EYE; the old Layers row's other controls are 
+the ⋯ entries -- the tree's Properties (owner 2026-12-23) > a click on the SELECTED row's name renames it in place: 
+Enter writes it (renameLayer), Esc puts it back
+TypeError: Cannot read properties of null (reading 'value')
+ ❯ tests/editor-layer-stack.test.js:271:16
+    269|     click(title());
+    270|     let box = document.querySelector('#editorLayerStackList .ed-stack-…
+    271|     expect(box.value).toBe('Lines');
+       |                ^
+    272|     box.value = 'Outline';
+    273|     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bub…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/45]⎯
+
+ FAIL  tests/editor-row-toggles.test.js > the toggles are the ⋯ entries declared `row` (one table), shown in the 
+Properties > stamp + colour + lock declare a row toggle; the tree rows carry the eye and the LOCK only (owner 
+2026-12-23: "the eye and the lock on each row"); stamp / colour sit in the bar
+AssertionError: expected [ 'stamp', 'colour' ] to deeply equal [ 'stamp', 'colour', 'lock' ]
+
+- Expected
++ Received
+
+  [
+    "stamp",
+    "colour",
+-   "lock",
+  ]
+
+ ❯ tests/editor-row-toggles.test.js:65:67
+     63| describe('the toggles are the ⋯ entries declared `row` (one table), sh…
+     64|   it('stamp + colour + lock declare a row toggle; the tree rows carry …
+     65|     expect(EDITOR_ROW_MENU.filter((m) => m.row).map((m) => m.id)).toEq…
+       |                                                                   ^
+     66|     mount();
+     67|     const item = stackItems().find((i) => i.key === 'layer:0');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/45]⎯
+
+ FAIL  tests/editor-row-toggles.test.js > the toggles are the ⋯ entries declared `row` (one table), shown in the 
+Properties > a Vector row: both, after its + Layer; a Lattice: both; a Pixel and a Mesh: Stamp only; Bricks, the Wood 
+frame, a paint layer: none
+AssertionError: expected [ 'stamp', 'colour', 'addLayer', …(2) ] to deeply equal [ 'addLayer', 'stamp', 'colour', …(1) 
+]
+
+- Expected
++ Received
+
+  [
+-   "addLayer",
+    "stamp",
+    "colour",
++   "addLayer",
++   "lock",
+    "delete",
+  ]
+
+ ❯ tests/editor-row-toggles.test.js:82:18
+     80|     expect(toggles()).toEqual(['stamp', 'colour']);
+     81|     const kids = [...$('edPropsActions').children].map((b) => b.datase…
+     82|     expect(kids).toEqual(['addLayer', 'stamp', 'colour', 'delete']); /…
+       |                  ^
+     83|     await selectEditorRow('layer:1');
+     84|     expect(toggles()).toEqual(['stamp', 'colour']);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/45]⎯
+
+ FAIL  tests/editor-tree.test.js > the icon bar under the tree holds the selected row's actions (outside the list); 
+the rows keep their eye + lock > a Vector: + Layer, Stamp / Colours, Delete; its layer: + Layer, its move, Delete; no 
+Name box; no ⋯ on any row; a list refresh keeps the bar
+AssertionError: expected <input type="text" …(6)></input> to be null
+
+- Expected:
+null
+
++ Received:
+<input
+  aria-label="Feature name"
+  autocomplete="off"
+  class="ed-props-input"
+  id="edPropsName"
+  maxlength="40"
+  title=""
+  type="text"
+/>
+
+ ❯ tests/editor-tree.test.js:153:30
+    151|     expect(props.closest('#editorLayerStackList')).toBeNull();
+    152|     const entries = () => [...props.querySelectorAll('[data-ed-prop]')…
+    153|     expect($('edPropsName')).toBeNull(); // owner 2026-12-23: "layer n…
+       |                              ^
+    154|     expect(entries()).toEqual(['addLayer', 'stamp', 'colour', 'delete'…
+    155|     await S.selectEditorRow('layer:0', '0');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/45]⎯
+
+ FAIL  tests/editor-tree.test.js > the icon bar under the tree holds the selected row's actions (outside the list); 
+the rows keep their eye + lock > the row Lock and the bar's Delete run the app's own mutators
+TypeError: Cannot read properties of null (reading 'click')
+ ❯ tests/editor-tree.test.js:167:11
+    165|     await S.selectEditorRow('layer:0');
+    166|     const lock = () => document.querySelector('#editorLayerStackList […
+    167|     lock().click();
+       |           ^
+    168|     await waitFor(() => !!window.svgEditor._layers[0].userLocked);
+    169|     expect(window.svgEditor._layers.filter((l) => l.featureId === '0' …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/45]⎯
+
+ FAIL  tests/editor-tree.test.js > the phone: ONE row "Feature › Layer" and a Layers button > folded (the phone's 
+start) to the selected path; the chevron unfolds the tree; picking a row leaves it open, the path follows
+AssertionError: expected null to be 'Show the layers' // Object.is equality
+
+- Expected:
+"Show the layers"
+
++ Received:
+null
+
+ ❯ tests/editor-tree.test.js:207:47
+    205|     expect($('editorLayerStackPathText').textContent.replace(/\s+/g, '…
+    206|     const toggle = $('editorLayerStackPathToggle'); // the title line'…
+    207|     expect(toggle.getAttribute('aria-label')).toBe('Show the layers');
+       |                                               ^
+    208|     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    209|     toggle.click();
+
+
+ Test Files  6 failed | 2 passed (8)
+      Tests  39 failed | 83 passed (122)
+   Start at  21:49:03
+   Duration  7.44s (transform 12.85s, setup 220ms, import 17.24s, tests 12.64s, environment 2.59s)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/45]⎯
+
+ FAIL  tests/feature-stack.test.js > the words on screen: Features / + Add feature for the MAIN rows > the editor 
+tree's box reads "Layers" (owner 2026-12-23: feature > layer); the sidebar count says feature
+AssertionError: expected null to be 'Fold the layers' // Object.is equality
+
+- Expected:
+"Fold the layers"
+
++ Received:
+null
+
+ ❯ tests/feature-stack.test.js:58:72
+     56|     mountPage();
+     57|     expect(document.querySelector('#editorLayerStack .ed-stack-title')…
+     58|     expect($('editorLayerStackPathToggle').getAttribute('aria-label'))…
+       |                                                                        ^
+     59|     expect($('layerStackSummary').textContent).toBe('1 feature');
+     60|     expect($('editorStlNote').textContent).toContain('(Features)');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/45]⎯
+
+ FAIL  tests/vector-inner-layers.test.js > selecting an inner layer = the drawing target (today's active-layer rule) > 
+the phone's folded tree: ONE path row "Vector 1 › Layer 2"; its Layers button folds / unfolds it; unfolding picks 
+nothing
+AssertionError: expected undefined to be 'Vector 1 › Layer 2' // Object.is equality
+
+- Expected:
+"Vector 1 › Layer 2"
+
++ Received:
+undefined
+
+ ❯ tests/vector-inner-layers.test.js:238:56
+    236|     // (the phone starts folded: EDITOR_STACK_LAYOUTS startFolded)
+    237|     expect($('editorLayerStack').classList.contains('is-folded')).toBe…
+    238|     expect($('editorLayerStackPathText').dataset.path).toBe('Vector 1 …
+       |                                                        ^
+    239|     $('editorLayerStackPathToggle').click();
+    240|     expect($('editorLayerStack').classList.contains('is-folded')).toBe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/45]⎯
+

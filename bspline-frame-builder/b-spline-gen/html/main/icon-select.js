@@ -140,9 +140,9 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
 
 /** Shows a picker's grid under its chip: the declared tile size and column count (phone / desktop), kept inside the
  *  viewport; a long list (the wood frame's templates) scrolls inside the room below the chip. */
-function _placeGrid(grid, button, tilePx, columns) {
+function _placeGrid(grid, button, tilePx, columns, menu = false) {
   const cols = typeof columns === 'number' ? columns : ((window.innerWidth || 1024) < PHONE_MAX_PX ? columns.phone : columns.desktop);
-  grid.style.gridTemplateColumns = `repeat(${cols}, ${tilePx}px)`;
+  grid.style.gridTemplateColumns = menu ? 'max-content' : `repeat(${cols}, ${tilePx}px)`;
   grid.style.display = 'grid';
   const r = button.getBoundingClientRect();
   const w = grid.getBoundingClientRect().width;
@@ -168,7 +168,13 @@ function _sweepGridObservers() {
 }
 /** Is `grid` the option container of an icon grid picker (mountIconGrid)? */
 export const isIconGrid = (grid) => !!grid && MOUNTED_GRIDS.has(grid);
-export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, columns = PICKER_TILE.columns, optionSelector = 'button', ids = {}, preferActive = null, nameOf = null } = {}) {
+/** A grid's MENU form (owner 2026-12-23, the editor list's + "a hover menu with the features to choose"): `menu` = one
+ *  column of rows (icon + label), not tiles; `hover` = { openMs, closeMs }: on a mouse (hover + fine pointer) it opens after
+ *  `openMs` over the chip and closes `closeMs` after the pointer left both the chip and the menu (a click opens it too; a
+ *  finger taps it open). Every grid: Enter / Space on the chip opens it (the first option focused), the arrows move, Escape
+ *  closes it back to the chip. */
+export const PICKER_HOVER_QUERY = '(hover: hover) and (pointer: fine)';
+export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, columns = PICKER_TILE.columns, optionSelector = 'button', ids = {}, preferActive = null, nameOf = null, menu = false, hover = null } = {}) {
   if (!grid || !grid.parentNode) return null;
   // mounted already (a renderer re-filled it): refresh now -- the chip, the tiles, the headings' span -- not a tick later
   if (MOUNTED_GRIDS.has(grid)) { const m = MOUNTED_GRIDS.get(grid); m.refresh(); return m.wrap; }
@@ -201,7 +207,7 @@ export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, c
     if (syncing) return;
     syncing = true;
     try {
-      for (const o of opts()) {
+      if (!menu) for (const o of opts()) {
         Object.assign(o.style, { width: `${tilePx}px`, minWidth: '0', height: `${tilePx}px`, padding: '2px', whiteSpace: 'normal', lineHeight: '1.2' });
         fitSvg(o, tilePx - 8);
       }
@@ -217,12 +223,43 @@ export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, c
       button.disabled = opts().length > 0 && opts().every((o) => o.disabled);
     } finally { syncing = false; }
   };
-  const entry = { wrap, grid, close: () => { grid.style.display = 'none'; _open.delete(entry); } };
-  button.addEventListener('click', () => {
-    if (grid.style.display !== 'none') { entry.close(); return; }
+  if (menu) { grid.classList.add('icon-grid-menu'); grid.setAttribute('role', 'menu'); for (const o of opts()) o.setAttribute('role', 'menuitem'); }
+  const isOpen = () => grid.style.display !== 'none';
+  let hoverOpened = false, openT = 0, closeT = 0;
+  const entry = { wrap, grid, close: () => { clearTimeout(openT); clearTimeout(closeT); hoverOpened = false; grid.style.display = 'none'; _open.delete(entry); button.setAttribute('aria-expanded', 'false'); } };
+  const open = () => {
     for (const o of opts()) o.style.outline = o.classList.contains('active') ? '2px solid #0078d4' : '';
-    _placeGrid(grid, button, tilePx, columns);
+    _placeGrid(grid, button, tilePx, menu ? 1 : columns, menu);
     _open.add(entry);
+    button.setAttribute('aria-expanded', 'true');
+  };
+  button.setAttribute('aria-haspopup', menu ? 'menu' : 'listbox');
+  button.setAttribute('aria-expanded', 'false');
+  button.addEventListener('click', (e) => {
+    // a click on a menu the pointer's hover already opened keeps it open (the click confirms, never toggles it shut)
+    if (isOpen()) { if (hoverOpened) { hoverOpened = false; return; } entry.close(); return; }
+    open();
+    if (e.detail === 0) opts().find((o) => !o.disabled)?.focus(); // Enter / Space: into the options
+  });
+  if (hover) {
+    const canHover = () => { try { return typeof matchMedia === 'function' && matchMedia(PICKER_HOVER_QUERY).matches; } catch (_) { return false; } };
+    wrap.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || !canHover()) return;
+      clearTimeout(closeT);
+      if (!isOpen()) openT = setTimeout(() => { if (!isOpen() && !button.disabled) { open(); hoverOpened = true; } }, hover.openMs);
+    });
+    wrap.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(openT);
+      if (isOpen()) closeT = setTimeout(() => entry.close(), hover.closeMs);
+    });
+  }
+  wrap.addEventListener('keydown', (e) => {
+    if (!isOpen()) return;
+    const list = opts().filter((o) => !o.disabled), at = list.indexOf(document.activeElement);
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (step && list.length) { e.preventDefault(); list[(at + step + list.length) % list.length].focus(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); entry.close(); button.focus(); }
   });
   // a pick (the option's own handler runs first, its sync marks the new active option) shows on the chip at once and
   // closes the grid; the name opens the grid like the chip

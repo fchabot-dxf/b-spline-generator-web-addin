@@ -59,7 +59,23 @@ export const UI_ICONS = Object.freeze({
   'lattice-select': L('mouse-pointer'), // lattice side column: the Select kind (the same arrow as the rail's Select)
 
   // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----
+  'panel-reset': L('rotate-ccw'), // a sidebar section header's Reset: its settings back to their defaults (main/panel-reset.js, Fred 2026-12-23)
   'esp-swap': L('arrow-left-right'), // the header's swap button (main/esp-panel.js ESP_HEADER_SWAP): the board's main layout <-> its alternate
+
+  // ---- the editor tree's actions (owner 2026-12-23, "these should be 4 small icon button"; main/layer-stack.js EDITOR_ROW_MENU
+  //      / PROPS_EXTRA `uiIcon`, the lock's row toggle) ----
+  'row-rename': L('pencil'), // the row menu's Rename (a click on the selected row's name)
+  'row-add-layer': L('file-plus'), // Add layer to <feature> (owner 2026-12-23: the layer rows' file, with a plus)
+  'row-delete': L('trash-2'), // Delete
+  'row-move-up': L('arrow-up'), // a Vector / Pixel layer's Move up (its rows do not drag yet)
+  'row-move-down': L('arrow-down'), // ... Move down
+  'row-locked': L('lock'), // the row's lock toggle: locked
+  'row-unlocked': L('lock-open'), // ... unlocked
+  'row-check': L('check'), // the row menu's list style: the one in use
+  'feature-vector': L('pen-tool'), // the editor tree's Vector feature row (owner 2026-12-23: "This pen is nice for vector")
+  'list-add-feature': L('plus'), // the layer list's title line + (Add feature; editor.css draws it as a mask of this file)
+  'list-open': L('chevron-down'), // the layer list's title line: open (a tap folds it)
+  'list-folded': L('chevron-right'), // the layer list's title line: folded (a tap opens it)
 
   // ---- hand-drawn (custom), kept as drawn until Fred decides ----
   'header-send': D('core/header-faces.js SEND_ICON (the phone Send to Fusion face)', ['upload', 'send', 'share'], 'upload', 'stroke 2.2'),

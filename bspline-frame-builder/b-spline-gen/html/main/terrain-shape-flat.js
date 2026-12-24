@@ -27,6 +27,9 @@ export const SHAPE_FLAT_ROWS = Object.freeze([
 export const SHAPE_FLAT_GREYED_CLASS = 'shape-flat-greyed';
 /** The Relief buttons' group (one button per TEXTURE_RELIEF key, data-value). */
 export const TEXTURE_RELIEF_GROUP_ID = 'textureReliefGroup';
+/** The P keys whose write re-syncs these panels (main/param-manager.js applyParam): the switch, the carve depth (the slider's
+ *  travel), the surface height and the Relief buttons -- a write by code (a panel's Reset, main/panel-reset.js) shows like a tap. */
+export const SHAPE_FLAT_UI_KEYS = Object.freeze(['shapeFlat', 'carveZ', 'surfaceHeightIn', 'textureRelief']);
 
 /** Reflect P.shapeFlat / P.carveZ / P.surfaceHeightIn / P.textureRelief on the Shape and Texture panels. */
 export function syncShapeFlatUI(doc = typeof document !== 'undefined' ? document : null) {

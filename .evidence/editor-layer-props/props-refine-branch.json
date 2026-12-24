@@ -1,0 +1,130 @@
+{
+ "out": {
+  "desktop:lock": "ok",
+  "desktop": {
+   "lockedRow": "Rails",
+   "lockOn": {
+    "vis": "visible",
+    "op": "1",
+    "color": "rgb(34, 34, 34)",
+    "w": 20
+   },
+   "hoveredRow": "Ties",
+   "lockHover": {
+    "vis": "visible",
+    "op": "0.45",
+    "color": "rgb(85, 85, 85)",
+    "w": 20
+   },
+   "plainRow": "Lattice 1",
+   "lockPlain": {
+    "vis": "hidden",
+    "op": "0.28",
+    "color": "rgb(85, 85, 85)",
+    "w": 20
+   },
+   "eyesX": [
+    1204
+   ],
+   "featH": 28,
+   "featWeight": "600",
+   "featChip": [
+    20,
+    "50%"
+   ],
+   "subH": 28,
+   "subFont": "13px",
+   "subWeight": "400",
+   "subChip": [
+    20,
+    20,
+    "6px",
+    "rgb(244, 245, 247)"
+   ],
+   "parentBg": "rgb(241, 247, 253)",
+   "parentRow": "Vector 1",
+   "selectedBg": "rgb(220, 236, 251)",
+   "plainBg": "rgb(255, 255, 255)",
+   "pics": [
+    {
+     "kind": "nodes",
+     "fill": "rgb(26, 35, 126)",
+     "stroke": "none"
+    },
+    {
+     "kind": "ties",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "rgb(249, 200, 14)"
+    },
+    {
+     "kind": "rails",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "rgb(198, 40, 40)"
+    }
+   ]
+  },
+  "phone:lock": "ok",
+  "phone": {
+   "lockedRow": "Rails",
+   "lockOn": {
+    "vis": "visible",
+    "op": "1",
+    "color": "rgb(34, 34, 34)",
+    "w": 32
+   },
+   "hoveredRow": null,
+   "lockHover": null,
+   "plainRow": "Lattice 1",
+   "lockPlain": {
+    "vis": "hidden",
+    "op": "0.28",
+    "color": "rgb(85, 85, 85)",
+    "w": 32
+   },
+   "eyesX": [
+    303
+   ],
+   "featH": 36,
+   "featWeight": "600",
+   "featChip": [
+    30,
+    "50%"
+   ],
+   "subH": 32,
+   "subFont": "14px",
+   "subWeight": "400",
+   "subChip": [
+    24,
+    24,
+    "6px",
+    "rgb(244, 245, 247)"
+   ],
+   "parentBg": "rgb(241, 247, 253)",
+   "parentRow": "Vector 1",
+   "selectedBg": "rgb(220, 236, 251)",
+   "plainBg": "rgb(255, 255, 255)",
+   "pics": [
+    {
+     "kind": "nodes",
+     "fill": "rgb(26, 35, 126)",
+     "stroke": "none"
+    },
+    {
+     "kind": "ties",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "rgb(249, 200, 14)"
+    },
+    {
+     "kind": "rails",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "rgb(198, 40, 40)"
+    }
+   ]
+  }
+ },
+ "shots": [
+  ".evidence/editor-layer-props/refine/desktop.png",
+  ".evidence/editor-layer-props/refine/phone.png"
+ ],
+ "pageErrors": []
+}

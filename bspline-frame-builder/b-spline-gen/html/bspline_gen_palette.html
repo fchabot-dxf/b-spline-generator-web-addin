@@ -250,7 +250,7 @@
        with their own !important rules; even after removing those, the
        .cad-btn rules in base.css still set min-width:75px which we
        have to beat. */
-    .cad-navbar .cad-nav-btn {
+    :is(.cad-navbar, .editor-history) .cad-nav-btn {
       /* No !important on display: JS sets style.display='none' to hide
          the Add-In button in Fusion mode, and inline style without
          !important loses to a stylesheet !important. Plain `display:
@@ -289,7 +289,7 @@
       .cad-nav-label { display: inline; }
       /* PM2b: the label needs room — override the 32px-square pin above.
          !important only because the base rule it beats also uses it. */
-      .cad-navbar .cad-nav-btn {
+      :is(.cad-navbar, .editor-history) .cad-nav-btn {
         width: auto !important; min-width: 32px !important; max-width: none !important;
         padding: 0 10px !important; flex: 0 0 auto !important; gap: 6px;
       }
@@ -424,7 +424,7 @@
       .cad-navbar-actions {
         gap: 6px !important;
       }
-      .cad-navbar .cad-nav-btn {
+      :is(.cad-navbar, .editor-history) .cad-nav-btn {
         width: var(--cad-navbar-touch) !important;
         min-width: var(--cad-navbar-touch) !important;
         max-width: var(--cad-navbar-touch) !important;
@@ -1170,7 +1170,7 @@
                Flat (no hills) is off (main/terrain-shape-flat.js SHAPE_FLAT_ROWS) -->
           <div data-shape-flat-row="textureRelief">
             <label class="cad-label">Relief</label>
-            <div class="relief-toggle" id="textureReliefGroup" role="group" aria-label="Relief" style="margin-bottom:12px;">
+            <div class="relief-toggle" id="textureReliefGroup" data-param="textureRelief" role="group" aria-label="Relief" style="margin-bottom:12px;">
               <button type="button" class="relief-toggle-btn active" id="textureReliefBtn_raised" data-value="raised" aria-pressed="true" title="The texture stands up from the surface height"><span>Raised</span></button>
               <button type="button" class="relief-toggle-btn" id="textureReliefBtn_carved" data-value="carved" aria-pressed="false" title="The texture is cut down into the surface height"><span>Carved</span></button>
             </div>
@@ -1210,7 +1210,7 @@
           <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel">
             <div class="panel-header collapsed" onclick="togglePanel(this)">
               <span>⚙️ Edit Filter</span>
-              <button type="button" class="filter-tweaks-reset" id="filterTweaksReset"
+              <button type="button" class="filter-tweaks-reset" id="filterTweaksReset" data-reset-with-panel
                   title="Reset all knobs to defaults">Reset all</button>
             </div>
             <div class="panel-body hidden" id="filterTweaksBody">
@@ -1236,7 +1236,7 @@
           <div data-band-row="settings">
             <label class="cad-label">Applies to</label>
             <!-- P.bandAppliesTo: the buttons' data-value are core/flatten-band.js BAND_APPLIES_TO's keys -->
-            <div role="group" id="bandAppliesToGroup" class="segmented-group" aria-label="Applies to" style="box-sizing:content-box; height:28px; margin-bottom:12px;">
+            <div role="group" id="bandAppliesToGroup" data-param="bandAppliesTo" class="segmented-group" aria-label="Applies to" style="box-sizing:content-box; height:28px; margin-bottom:12px;">
               <button type="button" class="editor-fillmode-btn" data-value="shape" style="flex:1; min-width:44px; font-size:11px;">Shape</button>
               <button type="button" class="editor-fillmode-btn" data-value="texture" style="flex:1; min-width:44px; font-size:11px;">Texture</button>
               <button type="button" class="editor-fillmode-btn" data-value="both" style="flex:1; min-width:44px; font-size:11px;">Both</button>
@@ -1916,6 +1916,9 @@
                profile; Artwork = the general draw tools; Brick = its own former sidebar
                section, moved here (Fred: each uses a completely different toolbar). The Photo tab left with
                the photo (Fred 2026-11-23). -->
+          <!-- owner 2026-12-23 ("2D 3D toggle can go in header in 2D editor"): the editor's [2D | 3D] pill lives here, off the
+               canvas (main/view-mode-toggle.js VIEW_TOGGLE_HOSTS, placement 'inline'); the 3D viewport's stays on its canvas -->
+          <div id="editorHeaderViewMode" style="display:flex; align-items:center;"></div>
           <div id="editorModeTabs" role="tablist" style="display:flex; border:1px solid #ccc; border-radius:3px; overflow:hidden;">
             <button type="button" id="editorTabFrame" role="tab" data-editor-tab="frame" class="editor-fillmode-btn" style="font-size:11px; padding:3px 12px; border:none;"><span data-frame-label="wood">Wood frame</span></button>
             <button type="button" id="editorTabArtwork" role="tab" data-editor-tab="artwork" class="editor-fillmode-btn active" style="font-size:11px; padding:3px 12px; border:none;">Vector</button>
@@ -1929,10 +1932,13 @@
           <!-- T32 (Fred: undo/redo out of the left tool rail): ONE group,
                ids/bindings unchanged (editor/tools/action-tools.js:9-10).
                In the header on EVERY screen (owner 2026-12-23: the floating
-               coarse-pointer pill and its no-room hide are gone). -->
+               coarse-pointer pill and its no-room hide are gone), and the
+               MAIN APP's header buttons (owner 2026-12-23, "Use the same as
+               main app": #btnGlobalUndo's classes, glyph and label; sized by
+               the .cad-nav-btn rules above, which name .editor-history). -->
           <div class="editor-history" role="group" aria-label="Undo and redo">
-            <button id="editorUndo" class="tool-btn" title="Undo"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5"/></svg></button>
-            <button id="editorRedo" class="tool-btn" title="Redo"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5"/></svg></button>
+            <button id="editorUndo" class="cad-btn cad-btn-secondary cad-nav-btn" title="Undo (Ctrl+Z)"><span style="font-size:18px; line-height:1;">↶</span><span class="cad-nav-label">Undo</span></button>
+            <button id="editorRedo" class="cad-btn cad-btn-secondary cad-nav-btn" title="Redo (Ctrl+Y)"><span style="font-size:18px; line-height:1;">↷</span><span class="cad-nav-label">Redo</span></button>
           </div>
           <!-- MOB2 (Fred, found on live pages.dev at 390x844 touch):
                Cancel/Apply must ALWAYS be reachable without scrolling on
@@ -1999,7 +2005,7 @@
               <button id="toolLine" class="tool-btn" title="Line (L) — drag for one line, or click point by point: double-click or Enter finishes, Backspace drops the last point, Esc cancels. Click the first point to close." data-key="l"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
               <button id="toolRect" class="tool-btn" title="Rectangle (R)" data-key="r"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg></button>
               <button id="toolCircle" class="tool-btn" title="Circle (C)" data-key="c"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><circle cx="12" cy="12" r="8"/></svg></button>
-              <button id="toolExpand" class="tool-btn" title="Expand — offset and outline paths for CNC carving (opens Detail + EXPAND controls in the top bar)" style="color:var(--cad-accent);"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5px;"><path d="M7 2h10M7 22h10M22 7v10M2 7v10m13 15 5 5" /></svg></button>
+              <button id="toolExpand" class="tool-btn" title="Expand — offset and outline paths for CNC carving (opens Detail + EXPAND controls in the top bar)"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5px;"><path d="M7 2h10M7 22h10M22 7v10M2 7v10m13 15 5 5" /></svg></button>
               <!-- Vector eraser: drag a stroke to clip filled shapes and
                    split open strokes. Width follows the sidebar stroke
                    width; original endcaps (round/square/butt) are preserved
@@ -2282,23 +2288,32 @@
                (EDITOR_STACK_LAYOUTS); the settings below (#editorDrawerBody) scroll separately. Phone: the list folds to the
                selected row. -->
           <!-- THE EDITOR TREE (owner 2026-12-23; main/layer-stack.js EDITOR_TREE): a "Layers" box, feature > layer, two levels
-               (no shape rows). Phone: the tree folds to ONE path row "Feature › Layer" (#editorLayerStackPath) with a Layers
-               button; unfolded, #editorLayerStackTree FLOATS over the panels (they stay put). The PROPERTIES of the selected
-               row (#editorLayerProps: Name, its toggles, Lock / Delete -- the old row ⋯ menu) sit OUTSIDE the list, so a list
+               (no shape rows). The list folds to its title line, which then names the selection "Feature › Layer"
+               (#editorLayerStackPathText), only when the user folds it (the chevron / the word Layers, its separator all the
+               way up). The PROPERTIES of the selected
+               row (#editorLayerProps: its actions as small icon buttons; Rename = a click on the selected row's name) sit OUTSIDE the list, so a list
                refresh never wipes them; the selected row's panels follow below (EDITOR_PANEL_SCOPES). -->
           <div id="editorLayerStack" class="ed-stack">
-            <div id="editorLayerStackPath" class="ed-stack-path"></div>
             <div id="editorLayerStackTree" class="ed-stack-tree">
+              <!-- the TITLE LINE (owner 2026-12-23, his collapse mockup, "Good"): chevron, Layers, the count, (folded) the
+                   selected path, the + . The chevron or the word folds / unfolds the list -- nothing else folds it. -->
               <div class="ed-stack-head">
+                <button type="button" id="editorLayerStackPathToggle" class="ed-stack-chevron" aria-expanded="true" aria-controls="editorLayerStackList" aria-label="Fold the layers" title="Fold the layers"></button>
                 <span id="editorLayerStackTitle" class="ed-stack-title">Layers</span>
                 <span id="editorLayerStackCount" class="layer-stack-count"></span>
+                <span id="editorLayerStackPathText" class="ed-path-text"></span>
                 <div id="editorLayerStackAddGrid" class="layer-stack-add-grid"></div>
-                <button type="button" id="editorLayerStackFold" class="ed-stack-fold" title="Fold the layers to the selected one" aria-label="Fold the layers">▴</button>
               </div>
               <div id="editorLayerStackList" class="layer-stack ed-stack-list" role="list"></div>
             </div>
           </div>
           <div id="editorLayerProps" class="ed-props" aria-label="Properties of the selected layer"></div>
+          <!-- THE LIST'S SEPARATOR (owner 2026-12-23, "maybe a second separator for the layer panel"; main/layer-stack.js
+               EDITOR_LIST_SPLIT): dragged, it sets the list's height (all the way up folds it); the drawer's own pill. -->
+          <div id="editorLayerStackSplit" class="ed-stack-split" role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-controls="editorLayerStackList" aria-label="Resize the layer list: drag (all the way up folds it), tap for its own height" title="Drag to resize the layer list">
+            <div class="editor-drawer-grip" aria-hidden="true"></div>
+          </div>
           <div id="editorDrawerBody" class="editor-drawer-body">
         <!-- Lattice Pattern Panel (SE7b) — lives inside the modal, above
              Layers, so it sits next to the canvas it acts on. Shown only

@@ -43,6 +43,7 @@ import { patchLayers } from '../core/height/compose.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { EDITOR_MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { STACK_UNFOLDED_EVENT } from '../editor/editor-drawer.js';
+import { makeSplitter } from '../editor/splitter.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
@@ -50,6 +51,9 @@ import { mountIconGrid } from './icon-select.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { uiIconSvg } from '../core/icons.js';
+import { PATTERN_DEFAULTS } from '../editor/editor-lattice-pattern.js';
+import { layerListStyle, setLayerListStyle, LAYER_LIST_STYLES, LAYER_LIST_STYLE_EVENT } from '../core/layer-list-style.js';
 import {
   openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
 } from './stl-panel.js';
@@ -178,6 +182,22 @@ const latticeKindOf = (owner, id) => {
   const ids = owner && owner.pattern && owner.pattern.layers;
   return ids ? Object.keys(ids).find((k) => String(ids[k]) === String(id)) || null : null;
 };
+/** THE LAYER ROW CHIPS (owner 2026-12-23, listmock2 "Proposed"): per layer kind, the small picture its row's chip shows
+ *  instead of the glyph -- drawn in the kinds' own colours, `var(--kind-<kind>)`, the custom properties the Lattice
+ *  panel's colour swatches already use (editor/lattice-side-column.js _applyKindColor); the chip sets them from its
+ *  lattice's own pattern colours, read as the swatches read them (properties-lattice.js: PATTERN_DEFAULTS.colors under
+ *  pattern.colors). A kind not listed keeps its glyph (real pictures come with the Previews style). */
+export const LAYER_CHIP_PICTURES = Object.freeze({
+  nodes: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="fill: var(--kind-nodes)"><circle cx="6.5" cy="14" r="2.6"/><circle cx="12" cy="9" r="2.6"/><circle cx="17.5" cy="14" r="2.6"/></g></svg>',
+  ties: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="7" x2="12" y2="17" style="stroke: var(--kind-ties); stroke-width: 3.2; stroke-linecap: round"/>'
+    + '<g style="fill: var(--kind-nodes)"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="19" r="2.3"/></g></svg>',
+  rails: '<svg viewBox="0 0 24 24" aria-hidden="true"><g style="stroke: var(--kind-rails); stroke-width: 3.2; stroke-linecap: round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></g></svg>',
+});
+/** The kind colours a lattice's chips draw with: its pattern's own, else the defaults (the Colors swatches' values). */
+const latticeChipColours = (owner) => {
+  const c = { ...PATTERN_DEFAULTS.colors, ...(owner && owner.pattern && owner.pattern.colors) };
+  return Object.keys(LAYER_CHIP_PICTURES).map((k) => `--kind-${k}: ${c[k]}`).join('; ');
+};
 
 /**
  * The FEATURE kinds, declared once (step 1 of the stack; their sub-layers are step 2, the editor's layer tabs step 3):
@@ -279,7 +299,8 @@ export const FEATURE_TYPES = Object.freeze({
     },
     activeSub: (item) => { if (!item.group) return null; const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && recordsOf(item).some((l) => String(l.id) === String(id)) ? String(id) : null; },
     // the group's kind layers, top first (none for a sidebar row: it IS one kind layer)
-    subRows: (item) => (item.group ? recordsOf(item).map((l) => ({ id: l.id, name: l.name || 'Layer', icon: LATTICE_KIND_ICONS[latticeKindOf(item.ref, l.id)] || '✒' })).reverse() : []),
+    subRows: (item) => (item.group ? recordsOf(item).map((l) => { const kind = latticeKindOf(item.ref, l.id);
+      return { id: l.id, name: l.name || 'Layer', icon: LATTICE_KIND_ICONS[kind] || '✒', kind, chipStyle: latticeChipColours(item.ref) }; }).reverse() : []),
     // a new layer holding a fresh Lattice pattern (the Lattice panel's own lazy create, editor-lattice-pattern.js freshPattern),
     // then the editor on the Lattice tab: a lattice is made by its Generate there (the Rails / Ties / Nodes layers); until it
     // runs once the layer is a plain drawing layer (layers.js isLatticeLayer: pattern.id, the panels' own signal)
@@ -567,6 +588,21 @@ const el = (tag, attrs = {}, kids = []) => {
   return e;
 };
 
+/** A layer row's chip: its kind's picture (LAYER_CHIP_PICTURES) when it has one, else its glyph. */
+function subChip(s) {
+  const pic = s.kind && LAYER_CHIP_PICTURES[s.kind];
+  if (!pic) return el('span', { class: 'ed-stack-sub-icon', 'aria-hidden': 'true', text: s.icon });
+  const chip = el('span', { class: 'ed-stack-sub-icon ed-stack-chip-pic', 'aria-hidden': 'true', 'data-chip-kind': s.kind, style: s.chipStyle || '' });
+  chip.innerHTML = pic;
+  return chip;
+}
+/** A feature row's type chip: the editor tree's declared icon for its type (TREE_FEATURE_ICONS), else the type's own. */
+function featureIcon(V, item, T) {
+  const svg = V.id === 'editor' && TREE_FEATURE_ICONS[item.type] ? TREE_FEATURE_ICONS[item.type]() : '';
+  const e = el('span', { class: 'layer-card-icon', 'aria-hidden': 'true', text: svg ? null : T.icon });
+  if (svg) e.innerHTML = svg;
+  return e;
+}
 const isOpen = (item) => (item.type === 'stl' ? String(openStlId()) === String(item.ref.id) : _openKey === item.key);
 
 function parkHosted() {
@@ -631,7 +667,8 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
       ? el('button', { type: 'button', class: 'ed-stack-caret layer-card-fold', 'data-stack-fold': item.key, 'aria-expanded': String(open), 'aria-label': `${open ? 'Close' : 'Open'} ${name}`, text: open ? '▾' : '▸' })
       : subs.length ? el('button', { type: 'button', class: 'ed-stack-caret', 'data-ed-caret': item.key, 'aria-expanded': String(subsOpen), 'aria-label': `${subsOpen ? 'Fold' : 'Unfold'} the layers of ${name}`, text: subsOpen ? '▾' : '▸' })
         : el('span', { class: 'ed-stack-caret ed-stack-caret-none', 'aria-hidden': 'true' }),
-    el('span', { class: 'layer-card-icon', 'aria-hidden': 'true', text: T.icon }),
+    V.thumbs ? thumbSlot(item) : null,
+    featureIcon(V, item, T),
     V.enableBox && T.enabled ? el('input', { type: 'checkbox', class: 'layer-card-enable', title: T.enabled.title, 'aria-label': T.enabled.title, ...(stl ? { 'data-stl-enable': item.ref.id } : {}) }) : null,
     // one row at any width: the name truncates (ellipsis); its title is the full name + type (Fred 2026-11-23)
     el('button', { type: 'button', ...nameAttrs, title: fixed ? name : `${name} — ${label}${after ? ', top only' : ''}` },
@@ -652,7 +689,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
       const on = sel.key === item.key && sel.sub != null && String(sel.sub) === String(s.id);
       list.appendChild(el('div', { class: `ed-stack-sub${on ? ' is-selected' : ''}`, 'data-ed-sub-row': s.id }, [
         el('button', { type: 'button', class: 'ed-stack-sub-pick', id: V.rowId(item.key, s.id), 'data-ed-select': item.key, 'data-ed-sub': s.id, 'aria-pressed': String(on), title: s.name },
-          [el('span', { class: 'ed-stack-sub-icon', 'aria-hidden': 'true', text: s.icon }), el('span', { class: 'ed-stack-sub-name', text: s.name })]),
+          [V.thumbs ? thumbSlot(item, s.id) : null, subChip(s), el('span', { class: 'ed-stack-sub-name', text: s.name })]),
         ...(V.controls ? rowControls(V, item, s.id, s.name) : []),
       ]));
     }
@@ -966,34 +1003,89 @@ export const stackSequence = (listEl = byId('layerStackList')) => (listEl ? [...
  *                 finger's threshold: a plain swipe keeps scrolling the list / the sidebar; a short tap selects / opens
  *  The Thicken line keeps its own ≡ handle (a press on it drags at once, as before); the fixed rows never drag. */
 export const ROW_DRAG = Object.freeze({
-  not: '.ed-stack-eye, .ed-stack-more, .ed-stack-caret, .layer-card-fold, .layer-card-enable, .layer-card-del, .ed-stack-rename, input, select, textarea',
+  not: '.ed-stack-eye, .ed-stack-tog, .ed-stack-more, .ed-stack-caret, .layer-card-fold, .layer-card-enable, .layer-card-del, .ed-stack-rename, input, select, textarea',
   holdMs: MULTISELECT_HOLD_MS,
 });
 let _swallowClick = false; // the click a drag's release makes is not a tap (it would select / open the dropped row)
-function armRowDrag(e) {
-  if (_drag || (e.button !== undefined && e.button !== 0)) return;
-  const handle = e.target.closest('.layer-card-handle'); // the Thicken line's own handle: at once, as before
-  if (handle) { startDrag(e, handle); return; }
-  const head = e.target.closest('.layer-card-drag');
-  const card = head && head.parentElement;
-  if (!card || !card.dataset.stackKey || e.target.closest(ROW_DRAG.not) || card.closest('.ed-stack.is-folded')) return;
-  const doc = head.ownerDocument, pointerId = e.pointerId, x0 = e.clientX, y0 = e.clientY;
-  const touch = e.pointerType === 'touch';
+/** ONE press reader for the lists' gestures (ROW_DRAG): after a press,
+ *    onMove(ev, held)     the pointer moved past its input's click threshold (once; the press ends there)
+ *    onHeld(ev)           a FINGER stayed within it for `holdMs` (false = the press ends there); while held the page does
+ *                         not scroll under it and the browser's own long-press menu stays shut
+ *    onRelease(ev, held)  the pointer lifted without moving
+ *    onEnd()              the press is over, whichever way */
+function pressHold(e, { onMove = null, onHeld = null, onRelease = null, onEnd = null } = {}) {
+  const doc = e.target.ownerDocument, pointerId = e.pointerId, x0 = e.clientX, y0 = e.clientY;
   const slop = inputProfileFor(e.pointerType).clickThresholdPx;
-  let last = e, timer = null;
+  let last = e, timer = null, held = false;
+  const still = (ev) => { if (ev.cancelable) ev.preventDefault(); };
   const quit = () => {
     clearTimeout(timer);
-    doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', quit); doc.removeEventListener('pointercancel', quit);
+    doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', quit);
+    doc.removeEventListener('touchmove', still); doc.removeEventListener('contextmenu', still);
+    if (onEnd) onEnd();
   };
   const move = (ev) => {
     if (ev.pointerId !== pointerId) return;
     last = ev;
     if (Math.hypot(ev.clientX - x0, ev.clientY - y0) <= slop) return;
     quit();
-    if (!touch) startDrag(ev, head, { now: true }); // a finger that moves before its hold is a swipe: the list scrolls
+    if (onMove) onMove(ev, held);
   };
-  doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', quit); doc.addEventListener('pointercancel', quit);
-  if (touch) timer = setTimeout(() => { quit(); if (head.isConnected) startDrag(last, head); }, ROW_DRAG.holdMs);
+  const up = (ev) => {
+    if (ev.pointerId !== pointerId) return;
+    quit();
+    if (onRelease) onRelease(ev.clientX || ev.clientY ? ev : last, held);
+  };
+  doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', quit);
+  if (e.pointerType === 'touch') {
+    timer = setTimeout(() => {
+      held = true;
+      doc.addEventListener('touchmove', still, { passive: false }); doc.addEventListener('contextmenu', still);
+      if (onHeld && onHeld(last) === false) quit();
+    }, ROW_DRAG.holdMs);
+  }
+  return quit;
+}
+/** A press on a row (the editor's list also passes `onHold`: owner 2026-12-23, "a right click or hold touch should show all of
+ *  these"). Touch, in the editor: a hold that does not move arms the row (is-held); released there = `onHold(pick, event)`
+ *  (the row's menu); a held finger that then moves drags (a draggable row) -- the hold's menu cancelled; a finger that moves
+ *  BEFORE its hold is a swipe (the list scrolls), as before. Any row with a pick button holds (a layer row too, which does
+ *  not drag). The sidebar (no `onHold`): a hold starts the drag at once, as before. A mouse drags once it moves. */
+function armRowDrag(e, { onHold = null } = {}) {
+  if (_drag || (e.button !== undefined && e.button !== 0)) return;
+  const handle = e.target.closest('.layer-card-handle'); // the Thicken line's own handle: at once, as before
+  if (handle) { startDrag(e, handle); return; }
+  const head = e.target.closest('.layer-card-drag');
+  const card = head && head.parentElement;
+  const off = !!e.target.closest(ROW_DRAG.not);
+  const draggable = !!card && !!card.dataset.stackKey && !off && !card.closest('.ed-stack.is-folded');
+  const touch = e.pointerType === 'touch';
+  const holdRow = onHold && touch && !off ? e.target.closest('.ed-stack-sub, .layer-card-head') : null;
+  const holdPick = holdRow ? holdRow.querySelector('[data-ed-select]') : null;
+  if (!draggable && !holdPick) return;
+  pressHold(e, {
+    onMove: (ev, held) => { if (draggable && (!touch || held)) startDrag(ev, head, { now: true }); },
+    onHeld: (ev) => {
+      if (!holdPick) { if (draggable && head.isConnected) startDrag(ev, head); return false; } // the sidebar: the hold drags
+      holdRow.classList.add('is-held');
+      return true;
+    },
+    onRelease: (ev, held) => {
+      if (!held || !holdPick) return;
+      _swallowClick = true; setTimeout(() => { _swallowClick = false; }, 400); // a hold is never a tap
+      onHold(holdPick, ev);
+    },
+    onEnd: () => { if (holdRow) holdRow.classList.remove('is-held'); },
+  });
+}
+/** A finger held on the list's title bar or its empty area (not a row, not a button): the list's own menu (its style). */
+function armListHold(e) {
+  if (e.pointerType !== 'touch' || rowPickOf(e.target) || e.target.closest('button, input, select, textarea, a, .ed-stack-list > *')) return;
+  pressHold(e, { onRelease: (ev, held) => {
+    if (!held) return;
+    _swallowClick = true; setTimeout(() => { _swallowClick = false; }, 400); // a hold is never a tap (the title's fold)
+    openListMenu(ev);
+  } });
 }
 
 function startDrag(e, handle, { now = false } = {}) {
@@ -1093,7 +1185,10 @@ export async function addVectorLayer() {
 export const ADD_PICKERS = Object.freeze([
   Object.freeze({ grid: 'layerStackAddGrid', prefix: 'layerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'layerStackAdd', chip: 'layerStackAddBtn' }), inEditor: false }),
   // the editor stack's head (Fred 2026-11-23: '+ Add feature' in the editor with the same picker)
-  Object.freeze({ grid: 'editorLayerStackAddGrid', prefix: 'editorLayerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'editorLayerStackAdd', chip: 'editorLayerStackAddBtn' }), inEditor: true }),
+  // its title line's blue + (owner 2026-12-23: "can the plus be a hover menu with the features to choose"): the same tiles
+  // as a MENU (icon + label rows, FEATURE_ADD_TYPES order), opened by a mouse's hover or a click, a finger's tap
+  Object.freeze({ grid: 'editorLayerStackAddGrid', prefix: 'editorLayerStackAdd_', label: '＋ Add feature', ids: Object.freeze({ wrap: 'editorLayerStackAdd', chip: 'editorLayerStackAddBtn' }), inEditor: true,
+    menu: true, hover: Object.freeze({ openMs: 150, closeMs: 250 }) }),
 ]);
 
 /** A picker's tile picked: THE add (addStackFeature); from the editor, the new layer's row is then selected (the editor stays
@@ -1128,6 +1223,10 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    memberToggles    the EDITOR_ROW_MENU `row` entries a GROUP's layer row shows beside its eye (EDITOR_TREE groups): the
  *                     sidebar keeps each Lattice kind layer's own Stamp box (its own card's head had one); the editor none
  *                     (its Properties hold them)
+ *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye (the editor: Lock, owner 2026-12-23 "the eye and
+ *                     the lock on each row"; the sidebar none)
+ *    thumbs           each row has its PREVIEW slot (rowThumbnail) before its type icon: the editor (the 'previews' list
+ *                     style shows it, core/layer-list-style.js); the sidebar none
  *    tree             the rows are EDITOR_TREE's (editorTreeItems: a generated Lattice ONE feature, its kind layers its
  *                     layer rows) -- display only: the stack's items, keys, order and placements are what they were; a
  *                     drop moves a group's keys together (stackSequence). Both views (the sidebar: owner 2026-12-23,
@@ -1137,11 +1236,11 @@ const safeId = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, '_');
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ id: 'sidebar', list: 'layerStackList', pane: null, tap: 'expand',
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
-    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: Object.freeze(['stamp']), tree: true,
+    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: Object.freeze(['stamp']), rowToggles: null, thumbs: false, tree: true,
     cardClass: Object.freeze([]), fixedClass: null, fields: 'openCard', chevron: 'featureFold', innerRows: true, select: false, enableBox: true, controls: 'eye', unfoldMark: false }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
-    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, tree: true,
+    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye', unfoldMark: false }),
 });
 /** A view's rows: the stack's items, grouped by EDITOR_TREE when the view declares `tree`. */
@@ -1178,16 +1277,21 @@ function openForSub(V, key, sub) {
   if (seen.get(key) !== String(sub)) { _subsOpen[V.id].add(key); seen.set(key, String(sub)); }
 }
 /** Per breakpoint (Fred 2026-11-24: "think mobile and desktop"), first match wins -- ONE component, its arrangement declared:
- *    fold     the tree folds to ONE path row, "Feature › Layer" (the selection), with a Layers button that unfolds it; the
- *             unfolded tree FLOATS over the panels (owner 2026-12-23: the panels stay put, no push); picking a row folds it
- *    maxRows  the rows the tree's box is tall (desktop: a FIXED height, so a chevron / a pick never moves the panels below;
- *             the phone: the most its floating box shows before it scrolls on its own)
+ *    fold     the list folds to its title line, which then names the selection "Feature › Layer" (EDITOR_TREE path; both
+ *             layouts, owner 2026-12-23: "Desktop: the same title line"). It folds ONLY by the user's own action ("I'd
+ *             prefer a conscious collapse"): the title line's chevron or its word Layers, or its separator dragged all the
+ *             way up (EDITOR_LIST_SPLIT). A pick, a tool, the
+ *             canvas, opening the editor or switching feature leave it as the user left it (EDITOR_LIST_FOLD)
+ *    maxRows  the rows the tree's box is tall until the user drags its separator (EDITOR_LIST_SPLIT): a FIXED height, so
+ *             a chevron / a pick never moves the panels below
+ *    startFolded  the list's state until the user folds / opens it (then his choice, EDITOR_LIST_FOLD): the phone starts
+ *             folded (its drawer's peek keeps Generate in view: the brick matrix's Peek rows), the desktop open
  *  phone      the editor's drawer (editor/breakpoints.js: below 768 px, or a phone held sideways): the drawer is the only
  *             panel -> fold
  *  desktop    the right-hand column (Fred 2026-11-24: from 768 px -- a tablet, a narrow window, a desktop): open, 6 rows */
 export const EDITOR_STACK_LAYOUTS = Object.freeze([
-  Object.freeze({ id: 'phone', query: `${EDITOR_MOBILE_QUERY}, ${EDITOR_LANDSCAPE_PHONE_QUERY}`, fold: true, maxRows: 5 }),
-  Object.freeze({ id: 'desktop', query: null, fold: false, maxRows: 6 }),
+  Object.freeze({ id: 'phone', query: `${EDITOR_MOBILE_QUERY}, ${EDITOR_LANDSCAPE_PHONE_QUERY}`, fold: true, maxRows: 5, startFolded: true }),
+  Object.freeze({ id: 'desktop', query: null, fold: true, maxRows: 6, startFolded: false }),
 ]);
 /**
  * THE EDITOR TREE (owner 2026-12-23, the 2D editor redesign step 1; decided, not to re-open): the editor's list is a plain
@@ -1199,20 +1303,47 @@ export const EDITOR_STACK_LAYOUTS = Object.freeze([
  *            stackSequence). A generated Lattice: its kind layers (Rails, Ties, Nodes, a Shape Lattice's Contour) are the
  *            LAYERS of one "Lattice" feature, grouped by their pattern's owner (editor/layers.js latticeOwnerLayer).
  *            ownerOf(item, layers) = the group's owner record (null: not grouped); name(n) = the n-th group's name
- *   props    the PROPERTIES area under the tree (#editorLayerProps, OUTSIDE the list: a list refresh never wipes it), for
- *            the SELECTED row: its Name first, then the row's toggles (Stamp, Its own colours), its moves and its
- *            '+ Layer', then Lock / Delete -- every entry the old row ⋯ menu held (EDITOR_ROW_MENU) plus PROPS_EXTRA, in
- *            `order`; the selected row's settings panels follow below (#editorDrawerBody, EDITOR_PANEL_SCOPES)
- *   path     the phone's folded row: the feature, `sep`, the layer
+ * The row actions (EDITOR_ROW_MENU + PROPS_EXTRA: ONE table) are read THREE ways (owner 2026-12-23, "these should be 4 small
+ * icon button ... layer name doesnt need to be there", then "half and half which would benefit from being in the line", then
+ * "a right click or hold touch should show all of these too"):
+ *   on the ROW   STACK_VIEWS editor rowToggles: the entries shown on every tree row beside its eye (Lock)
+ *   props        the icon bar under the tree (#editorLayerProps, OUTSIDE the list: a list refresh never wipes it), for the
+ *                SELECTED row: one small icon-only button per entry in `order` that applies (no Name box: a click on the
+ *                selected row's NAME renames it in place, file-manager style -- beginRowRename); the selected row's
+ *                settings panels follow below (#editorDrawerBody, EDITOR_PANEL_SCOPES)
+ *   menu         a right-click (mouse) or a hold (touch) on a row: every entry in `order` that applies, label + icon
+ *                (openRowMenu: the editor's own context-menu popover)
+ *            Move up / Move down stay for a Vector's / a Pixel's LAYER rows: those rows do not drag in the tree (measured
+ *            2026-12-23, tools/repro/editor_tree_probe.mjs props-drag: only the feature rows drag)
+ *   path     the TITLE LINE (owner 2026-12-23, his collapse mockup: "Good"): `toggle` the chevron (it and the word
+ *            Layers fold / unfold the list), `text` the selection the folded line names: the feature, `sep`, the layer
  */
 export const EDITOR_TREE = Object.freeze({
   title: 'Layers',
   groups: Object.freeze([
     Object.freeze({ type: 'lattice', ownerOf: (item, layers) => (isLatticeLayer(layers, item.ref.id) ? latticeOwnerLayer(layers, item.ref.id) : null), name: (n) => `Lattice ${n}` }),
   ]),
-  props: Object.freeze({ id: 'editorLayerProps', order: Object.freeze(['rename', 'stamp', 'colour', 'up', 'down', 'addLayer', 'lock', 'delete']) }),
-  path: Object.freeze({ id: 'editorLayerStackPath', toggle: 'editorLayerStackPathToggle', sep: '›' }),
+  props: Object.freeze({ id: 'editorLayerProps', order: Object.freeze(['addLayer', 'stamp', 'colour', 'up', 'down', 'delete']) }),
+  menu: Object.freeze({ order: Object.freeze(['rename', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'delete']) }),
+  path: Object.freeze({ text: 'editorLayerStackPathText', toggle: 'editorLayerStackPathToggle', sep: '›' }),
 });
+/** THE FEATURE ROW ICONS of the editor tree (owner 2026-12-23: "This pen is nice for vector"; the others are still being
+ *  decided -- a custom 3D duck for Mesh, a coloured lattice for Lattice -- and drop in here, one entry each): per feature
+ *  type, the svg its row's type chip shows. A type not listed shows its FEATURE_TYPES icon (the app's emoji, as today).
+ *  The owner's picked set lives in the shared library (fchabot-assets custom-icons/feature-<type>.svg, 2026-12-23): a
+ *  later branch points these entries at it (the icon loader + its local backup); this lookup stays the one place. */
+export const TREE_FEATURE_ICONS = Object.freeze({
+  draw: () => uiIconSvg('feature-vector'),
+});
+/** A row's PREVIEW for the 'previews' list style (core/layer-list-style.js): the hook the row thumbnails fill (the next step;
+ *  owner 2026-12-23). null = the slot shows its checkerboard. `item` the tree row's item, `sub` its layer id (null: the
+ *  feature row). It may return an element (a canvas, an img) the slot then holds. */
+export const rowThumbnail = (item, sub = null) => null; // eslint-disable-line no-unused-vars
+/** The preview slot of a row (the editor's tree): shown by the 'previews' style only (styles/editor.css). */
+function thumbSlot(item, sub = null) {
+  const t = rowThumbnail(item, sub);
+  return el('span', { class: 'ed-stack-thumb', 'aria-hidden': 'true' }, t ? [t] : []);
+}
 /**
  * The panels FOLLOW THE TREE SELECTION (owner 2026-12-23): a feature row selected shows that feature's panels, a layer row
  * that layer's. Per editor tab (main/editor-tabs.js EDITOR_TABS id), the panel blocks (ids) that belong to ONE scope only:
@@ -1249,7 +1380,13 @@ function ensureScopeStyle() {
   (document.head || document.documentElement).appendChild(st);
 }
 const FRAME_ROW_KEY = STACK_FIXED_ROWS[0].key;
-let _edFolded = true;          // the phone layout's fold (UI state)
+/** The list's fold, the user's own (owner 2026-12-23, "a conscious collapse"): kept for the session (sessionStorage: a
+ *  reload, the editor closed and reopened keep it); until he chooses, its layout's startFolded (EDITOR_STACK_LAYOUTS). */
+export const EDITOR_LIST_FOLD = Object.freeze({ key: 'bspline.editor.layerListFolded' });
+const readListFold = () => { try { const v = sessionStorage.getItem(EDITOR_LIST_FOLD.key); return v == null ? null : v === '1'; } catch (_) { return null; } };
+let _edFolded = readListFold(); // the user's fold (UI state); null = not chosen yet
+/** The list folded now: the user's choice, else its layout's start. */
+const isListFolded = () => (_edFolded == null ? !!editorStackLayout().startFolded : _edFolded);
 let _edStlKey = null;         // the STL row selected (an STL has no editor state of its own yet)
 let _edScope = 'layer';       // what the tree's selection is: a 'feature' row or a 'layer' row (UI state; selectEditorRow)
 let _edMods = { tabs: null, height: null };
@@ -1312,7 +1449,7 @@ export function editorSelection(items = stackItems()) {
 }
 
 /** Select a row: its type's pick (the app's own active-layer / patch call), the tree's scope (a feature row or a layer row:
- *  EDITOR_PANEL_SCOPES), then the editor shows its type's tab. */
+ *  EDITOR_PANEL_SCOPES), then the editor shows its type's tab. The phone's list stays as the user left it (EDITOR_LIST_FOLD). */
 export async function selectEditorRow(key, sub = null) {
   let tab;
   if (key === FRAME_ROW_KEY) tab = STACK_FIXED_ROWS[0].stackTab;
@@ -1329,7 +1466,6 @@ export async function selectEditorRow(key, sub = null) {
   if (!tab) return false;
   _edScope = sub == null ? 'feature' : 'layer';
   const tabs = await loadTabs();
-  if (editorStackLayout().fold) _edFolded = true;
   if (tabs.getEditorTab() !== tab) tabs.setEditorTab(tab); else refreshEditorStack();
   return true;
 }
@@ -1402,7 +1538,9 @@ export const EDITOR_ROW_MENU = Object.freeze([
   // own name, layers.js innerLayerName) -- Pixel's patch / paint-layer entries, through the editor roster's own ops
   // `ask` (owner 2026-12-21, the ESP board: "anything that we can click can go in the board"): the entry types a text; where
   // there is no row to type in (the board), the text is asked for (main/esp-panel-items.js askText) and written by `set`
-  Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎',
+  // `uiIcon` (owner 2026-12-23, icon-only buttons): the entry's core/icons.js UI_ICONS name in the tree's icon bar and its row
+  // menu (a `row` toggle draws its own svg); `icon` stays the board's / the old ⋯ menu's text glyph
+  Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎', uiIcon: () => 'row-rename',
     run: (s, row) => beginRowRename(row, s), ask: Object.freeze({ label: (s) => (s.kind === 'inner' || s.kind === 'paint' ? 'Layer name' : 'Feature name'), now: rowName, set: renameRow }) }),
   Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'vector', 'lattice', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
     icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
@@ -1414,16 +1552,19 @@ export const EDITOR_ROW_MENU = Object.freeze([
     } }),
   Object.freeze({ id: 'colour', applies: (s) => s.kind === 'layer' || multi(s), label: () => 'Its own colours', icon: (s) => check(colourOn(s)), row: Object.freeze({ on: colourOn, svg: paletteIconSVG }),
     run: (s) => (multi(s) ? writeAll(s, 'showColor', !colourOn(s)) : setLayerShowColor(editor(), s.id, (edLayer(s.id) || {}).showColor === false)) }),
+  // the LOCK is a row toggle in the editor tree (owner 2026-12-23: "the eye and the lock on each row"; STACK_VIEWS rowToggles):
+  // faint unlocked, solid locked. `stateInLabel`: its label already says its state (Lock / Unlock): the board adds no on / off
   Object.freeze({ id: 'lock', applies: (s) => s.kind === 'layer' || multi(s), label: (s) => (allLocked(s) ? 'Unlock' : 'Lock'), icon: (s) => (allLocked(s) ? '🔓' : '🔒'),
+    row: Object.freeze({ on: allLocked, svg: (on) => uiIconSvg(on ? 'row-locked' : 'row-unlocked'), title: (on) => (on ? 'Locked: tap to unlock' : 'Unlocked: tap to lock') }), stateInLabel: true,
     run: (s) => { const to = !allLocked(s); for (const id of multi(s) ? s.ids : [s.id]) setLayerLocked(editor(), id, to); } }),
-  Object.freeze({ id: 'up', applies: (s) => (s.kind === 'paint' && canMovePaint(s, 1)) || (s.kind === 'inner' && canMoveInner(s, 1)), label: () => 'Move up', icon: () => '▲',
+  Object.freeze({ id: 'up', applies: (s) => (s.kind === 'paint' && canMovePaint(s, 1)) || (s.kind === 'inner' && canMoveInner(s, 1)), label: () => 'Move up', icon: () => '▲', uiIcon: () => 'row-move-up',
     async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, 1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
-  Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)), label: () => 'Move down', icon: () => '▼',
+  Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)), label: () => 'Move down', icon: () => '▼', uiIcon: () => 'row-move-down',
     async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, -1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, -1); } }),
   // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete)
   Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' || multi(s) ? s.ids.some((id) => !isUserLocked(edLayer(id)))
     : s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id))
-      : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'patch' || s.kind === 'stl'), label: () => 'Delete', icon: () => '🗑',
+      : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'patch' || s.kind === 'stl'), label: () => 'Delete', icon: () => '🗑', uiIcon: () => 'row-delete',
     async run(s) {
       if (s.kind === 'layer') removeLayer(editor(), s.id);
       else if (s.kind === 'inner') removeInnerLayer(editor(), s.id);
@@ -1478,7 +1619,7 @@ function beginRowRename(row, s) {
     _edRenaming = false;
     const v = input.value.trim();
     if (keep && v && v !== now) await renameRow(s, v);
-    refreshEditorStack();
+    refreshBothStacks(); // both lists show the new name (the sidebar's rows are the tree's)
   };
   input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
   input.addEventListener('blur', () => finish(true));
@@ -1489,29 +1630,76 @@ function beginRowRename(row, s) {
 }
 let _edRenaming = false; // a row's name is being typed: no rebuild under it
 
-/** Open a row's ⋯ menu (its button's own click), anchored under `anchor`. */
-export async function openRowMenu(key, sub = null, anchor = null) {
-  const item = treeItem(key);
-  const s = rowSubject(item, sub);
-  const items = rowMenuItems(s);
+/** An entry's icon markup (the tree's icon bar, its row menu): a `row` toggle's own svg for its state, else its UI_ICONS one. */
+const entryIcon = (m, s) => (m.row ? m.row.svg(!!m.row.on(s)) : (m.uiIcon && uiIconSvg(m.uiIcon(s))) || '');
+/** The entries of the ONE action table (EDITOR_ROW_MENU + PROPS_EXTRA) that apply to subject `s`, in `order`. */
+function actionsFor(s, order) {
+  if (!s) return [];
+  const all = [...rowMenuItems(s), ...PROPS_EXTRA.filter((m) => m.applies(s))];
+  return order.map((id) => all.find((m) => m.id === id)).filter(Boolean);
+}
+/** A row's menu entries (EDITOR_TREE menu): what a right-click / a hold on it offers, as data { id, label }. */
+export const rowMenuEntries = (key, sub = null) => { const s = rowSubject(treeItem(key), sub); return actionsFor(s, EDITOR_TREE.menu.order).map((m) => ({ id: m.id, label: m.label(s) })); };
+/** Rename a tree row in place (its kind's Rename: beginRowRename). false = the row has none, or it is not on screen. */
+function renameRowInPlace(key, sub = null) {
+  const s = rowSubject(treeItem(key), sub);
+  const m = rowMenuItems(s).find((x) => x.id === 'rename');
+  if (!m) return false;
+  return m.run(s, rowNow(key, sub)) === true;
+}
+/** A tree row's menu entry picked: its own run for the row NOW (Rename: in place), then the lists re-read. */
+async function runTreeAction(key, sub, id) {
+  if (id === 'rename') return renameRowInPlace(key, sub);
+  const s = rowSubject(treeItem(key), sub);
+  const m = actionsFor(s, EDITOR_TREE.menu.order).find((x) => x.id === id);
+  if (!m) return false;
+  await m.run(s, rowNow(key, sub));
+  refreshBothStacks();
+  return true;
+}
+/** The list's LOOK as menu rows (owner 2026-12-23: "I'd pick in the layer list by right clicking" -- "this is for all layers
+ *  at a time"): one per declared style (core/layer-list-style.js LAYER_LIST_STYLES), the one in use marked. Only the list's
+ *  own menu has them (its title bar, its empty area), never a row's. */
+function listStyleRows() {
+  const cur = layerListStyle();
+  return LAYER_LIST_STYLES.map((st) => ({ label: `List: ${st.label}`, checked: st.id === cur, iconHtml: st.id === cur ? uiIconSvg('row-check') : '', icon: '\u00a0', // the unmarked one keeps the icon column
+    run: () => setLayerListStyle(st.id) }));
+}
+/** `at` ({ clientX, clientY }, or an element: under it) as the menu's corner. */
+const menuAt = (at) => { const r = at && at.getBoundingClientRect ? at.getBoundingClientRect() : null; return r ? [r.left, r.bottom + 2] : [(at && at.clientX) || 0, (at && at.clientY) || 0]; };
+/** A row's MENU (owner 2026-12-23: "a right click or hold touch should show all of these"): the row selected first (as a
+ *  tap selects it; the phone's tree stays open), then every EDITOR_TREE menu entry that applies, label + icon, in the
+ *  editor's own context-menu popover at `at`. null = no entry (the Wood frame). */
+export async function openRowMenu(key, sub = null, at = null) {
+  const sel = editorSelection();
+  if (sel.key !== key || String(sel.sub ?? '') !== String(sub ?? '')) await selectEditorRow(key, sub);
+  const s = rowSubject(treeItem(key), sub);
+  const items = actionsFor(s, EDITOR_TREE.menu.order);
   if (!items.length) return null;
-  const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 0, bottom: 0 };
   const { openMenuRows } = await import('../editor/editor-context-menu.js');
-  return openMenuRows(items.map((m) => ({ label: m.label(s), icon: m.icon(s), run: () => m.run(s, rowNow(key, sub)) })), r.left, r.bottom + 2);
+  // a hold's own release (and the compat mouse events after it) must not close the menu it opened
+  return openMenuRows(items.map((m) => ({ label: m.label(s), icon: m.icon(s), iconHtml: entryIcon(m, s), run: () => runTreeAction(key, sub, m.id) })),
+    ...menuAt(at), Date.now() + 400);
+}
+/** The list's own menu (a right-click / a hold on its empty area or its title bar): the style choice only. */
+export async function openListMenu(at = null) {
+  const { openMenuRows } = await import('../editor/editor-context-menu.js');
+  return openMenuRows(listStyleRows(), ...menuAt(at), Date.now() + 400);
 }
 /** The row as it is when an entry runs (a refresh may have rebuilt the list while the menu was open). */
 const rowNow = (key, sub) => { const n = byId(edRowId(key, sub)); return n ? n.closest('.ed-stack-sub, .layer-card-head') : null; };
-/** A row's ⋯ menu as data, for a menu drawn elsewhere (the ESP board's row menu): the entries its ⋯ button opens, labelled as
- *  it labels them; `on` = a row toggle's state (EDITOR_ROW_MENU `row`), else undefined. */
+/** A row's menu as data, for a menu drawn elsewhere (the ESP board's row menu): the entries its right-click / hold menu
+ *  offers (EDITOR_TREE menu, the same table read the same way), labelled as it labels them; `on` = a row toggle's state
+ *  (EDITOR_ROW_MENU `row`), else undefined. */
 export function rowMenuOf(key, sub = null) {
   const s = rowSubject(treeItem(key), sub);
-  return rowMenuItems(s).map((m) => ({ id: m.id, label: m.label(s), icon: m.icon(s), ...(m.row ? { on: !!m.row.on(s) } : {}) }));
+  return actionsFor(s, EDITOR_TREE.menu.order).map((m) => ({ id: m.id, label: m.label(s), icon: m.icon(s), ...(m.row && !m.stateInLabel ? { on: !!m.row.on(s) } : {}) }));
 }
 /** A row's ⋯ entry chosen elsewhere (the board): the entry's own run, as its menu row runs it; an entry that types (`ask`)
  *  asks for the text with `askText(label, now)` and writes it through its own `set` (cancelled / unchanged: nothing). */
 export async function runRowMenu(key, sub, id, askText) {
   const s = rowSubject(treeItem(key), sub);
-  const m = rowMenuItems(s).find((x) => x.id === id);
+  const m = actionsFor(s, EDITOR_TREE.menu.order).find((x) => x.id === id);
   if (!m) return false;
   if (m.ask) {
     const now = m.ask.now(s) || '';
@@ -1566,25 +1754,33 @@ function eyeButton(item, sub, name, id) {
 function paintTog(b, m, s, on) {
   b.className = `ed-stack-tog${on ? '' : ' is-off'}`;
   b.setAttribute('aria-pressed', String(on));
-  b.title = `${m.label(s)} (${on ? 'on' : 'off'})`;
+  b.setAttribute('aria-label', `${m.label(s)}: ${b.dataset.togName || ''}`);
+  b.title = m.row.title ? m.row.title(on) : `${m.label(s)} (${on ? 'on' : 'off'})`;
   b.innerHTML = m.row.svg(on);
 }
-/** A row's controls: its EYE (owner 2026-12-23, STACK_VIEWS controls 'eye': the editor's old ⋯ menu and its row toggles are
- *  the tree's Properties now, EDITOR_TREE props); on a group's layer row, the view's memberToggles (the sidebar: each kind
- *  layer's own Stamp box, which its own card's head had before the Lattice became one feature). */
+/** A row toggle button (an EDITOR_ROW_MENU `row` entry on a row): a tap is the entry's own run (runRowEntry). */
+function togButton(V, item, sub, name, m, s) {
+  const b = el('button', { type: 'button', id: `${V.eyeId(item.key, sub)}_${m.id}`, 'data-row-entry': m.id, 'data-ed-key': item.key, ...(sub != null ? { 'data-ed-sub': sub } : {}), 'data-tog-name': name });
+  paintTog(b, m, s, !!m.row.on(s));
+  return b;
+}
+/** A row's controls: its EYE (owner 2026-12-23, STACK_VIEWS controls 'eye'); on a group's layer row, the view's memberToggles
+ *  (the sidebar: each kind layer's own Stamp box, which its own card's head had before the Lattice became one feature); then
+ *  the view's rowToggles (the editor's Lock, owner 2026-12-23) -- a row whose kind has none keeps the toggle's room, so every
+ *  eye and every lock line up in their columns. */
 function rowControls(V, item, sub, name) {
   const out = [];
   const eye = eyeButton(item, sub, name, V.eyeId(item.key, sub));
+  const s = rowSubject(item, sub);
   // a member's toggles BEFORE its eye: every eye stays at the row's end, in one column with the feature row's
   if (item.group && sub != null && V.memberToggles) {
-    const s = rowSubject(item, sub);
-    for (const m of rowMenuItems(s).filter((x) => x.row && V.memberToggles.includes(x.id))) {
-      const b = el('button', { type: 'button', id: `${V.eyeId(item.key, sub)}_${m.id}`, 'data-row-entry': m.id, 'data-ed-key': item.key, 'data-ed-sub': sub, 'aria-label': `${m.label(s)}: ${name}` });
-      paintTog(b, m, s, !!m.row.on(s));
-      out.push(b);
-    }
+    for (const m of rowMenuItems(s).filter((x) => x.row && V.memberToggles.includes(x.id))) out.push(togButton(V, item, sub, name, m, s));
   }
   if (eye) out.push(eye);
+  for (const id of V.rowToggles || []) {
+    const m = rowMenuItems(s).find((x) => x.id === id && x.row);
+    out.push(m ? togButton(V, item, sub, name, m, s) : el('span', { class: 'ed-stack-tog ed-stack-tog-none', 'aria-hidden': 'true' }));
+  }
   return out;
 }
 /** The row controls on screen re-read their state in place (a list whose cards stay: the sidebar's unchanged signature). */
@@ -1607,7 +1803,9 @@ function syncRowControls(listEl, rows) {
 const isVectorLayer = (id) => { const l = edLayer(id); return !!l && !isBrickLayerRecord(l) && !isLatticeLayer(edLayers(), l.id); };
 export const PROPS_EXTRA = Object.freeze([
   Object.freeze({ id: 'addLayer', applies: (s) => s.kind === 'vector' || s.kind === 'inner' || (s.kind === 'layer' && isVectorLayer(s.id)) || s.kind === 'patch' || s.kind === 'paint',
-    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Paint layer' : 'Layer'), icon: () => '＋',
+    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
+    // the icon bar (owner 2026-12-23): "Add layer to <feature>", always there -- greyed when the feature takes no layers
+    barTitle: (feature) => `Add layer to ${feature}`, barDisabled: (feature) => `${feature} takes no layers`,
     async run(s) {
       if (s.kind === 'patch' || s.kind === 'paint') {
         const hp = await heightMod(); hp.pickHeightPatch(s.patch || s.id); await hp.addPaintLayer();
@@ -1620,12 +1818,8 @@ export const PROPS_EXTRA = Object.freeze([
       refreshLayerStack();
     } }),
 ]);
-/** The Properties' entries for subject `s`, in EDITOR_TREE props order: every applying ⋯ entry and PROPS_EXTRA entry. */
-export function propsEntries(s) {
-  if (!s) return [];
-  const all = [...rowMenuItems(s), ...PROPS_EXTRA.filter((m) => m.applies(s))];
-  return EDITOR_TREE.props.order.map((id) => all.find((m) => m.id === id)).filter(Boolean);
-}
+/** The icon bar's entries for subject `s`: the ONE action table's, in EDITOR_TREE props order. */
+export const propsEntries = (s) => actionsFor(s, EDITOR_TREE.props.order);
 /** The selected row's own name (the tree's row name: a feature's, or its layer row's). */
 function selName(item, sel) {
   const fixed = STACK_FIXED_ROWS.find((f) => f.key === sel.key);
@@ -1635,107 +1829,166 @@ function selName(item, sel) {
   const sub = sel.sub != null && T.subRows ? T.subRows(item).find((x) => String(x.id) === String(sel.sub)) : null;
   return { feature: T.name(item), icon: T.icon, layer: sub ? sub.name : null, layerIcon: sub ? sub.icon : null };
 }
-let _propsKey = null; // the selection the Name box was filled for (a refresh under the user's typing keeps their text)
-/** The Properties for the selection: the Name box (its kind's Rename; read-only where there is none), then a button per
- *  entry (a toggle shows its state: aria-pressed). Built OUTSIDE the list: a list refresh leaves it in place. */
+/** The icon bar under the tree for the selection (owner 2026-12-23, "these should be 4 small icon button"): one small
+ *  icon-only button per entry (title + aria-label; a toggle shows its state: aria-pressed; Delete red). No Name box: a click
+ *  on the selected row's name renames it (beginRowRename). Built OUTSIDE the list: a list refresh leaves it in place. */
 function renderEditorProps(sel) {
   const box = byId(EDITOR_TREE.props.id);
   if (!box) return;
   const item = sel.key ? treeItem(sel.key) : null;
   const s = item ? rowSubject(item, sel.sub) : null;
   const entries = propsEntries(s);
-  const names = selName(item, sel);
-  const rename = entries.find((m) => m.id === 'rename');
-  let input = byId('edPropsName');
-  if (!input) {
-    box.replaceChildren(
-      el('div', { class: 'ed-props-name' }, [el('label', { class: 'ed-props-label', for: 'edPropsName', text: 'Name' }),
-        el('input', { type: 'text', id: 'edPropsName', class: 'ed-props-input', maxlength: '40', autocomplete: 'off' })]),
-      el('div', { class: 'ed-props-actions', id: 'edPropsActions', role: 'toolbar', 'aria-label': 'Properties' }));
-    input = byId('edPropsName');
+  const feature = selName(item, sel).feature;
+  // an entry declared to stay in the bar greyed (barDisabled) when it does not apply to the selection
+  const shown = sel.key ? EDITOR_TREE.props.order.map((id) => entries.find((m) => m.id === id)
+    || (PROPS_EXTRA.find((m) => m.id === id && m.barDisabled) ? { off: PROPS_EXTRA.find((m) => m.id === id) } : null)).filter(Boolean) : entries;
+  let actions = byId('edPropsActions');
+  if (!actions) {
+    box.replaceChildren(el('div', { class: 'ed-props-actions', id: 'edPropsActions', role: 'toolbar', 'aria-label': 'Actions on the selected layer' }));
+    actions = byId('edPropsActions');
   }
-  const key = `${sel.key}|${sel.sub ?? ''}`;
-  const typing = typeof document !== 'undefined' && document.activeElement === input && _propsKey === key;
-  if (!typing) input.value = (rename ? rename.ask.now(s) : null) || (names.layer != null ? names.layer : names.feature) || '';
-  input.readOnly = !rename;
-  input.setAttribute('aria-label', rename ? rename.ask.label(s) : 'Name');
-  input.title = rename ? '' : 'This row has no name of its own to change';
-  _propsKey = key;
   box.dataset.propsKind = s ? s.kind : (sel.key ? 'fixed' : 'none');
-  const actions = byId('edPropsActions');
   const focusedId = typeof document !== 'undefined' && actions.contains(document.activeElement) ? document.activeElement.id : null;
-  actions.replaceChildren(...entries.filter((m) => m.id !== 'rename').map((m) => {
-    const label = m.label(s);
+  actions.replaceChildren(...shown.map((x) => {
+    if (x.off) { // greyed: it does not apply here
+      const b = el('button', { type: 'button', class: 'ed-props-btn', id: `edProps_${x.off.id}`, 'data-ed-prop': x.off.id, disabled: '', title: x.off.barDisabled(feature || 'This row'), 'aria-label': x.off.barDisabled(feature || 'This row') });
+      b.innerHTML = uiIconSvg(x.off.uiIcon());
+      return b;
+    }
+    const m = x;
+    const label = m.barTitle ? m.barTitle(feature) : m.label(s);
     const on = m.row ? !!m.row.on(s) : null;
     const b = el('button', { type: 'button', class: `ed-props-btn${m.row ? ` ed-props-tog${on ? '' : ' is-off'}` : ''}${m.id === 'delete' ? ' ed-props-danger' : ''}`,
       id: `edProps_${m.id}`, 'data-ed-prop': m.id, title: m.row ? `${label} (${on ? 'on' : 'off'})` : label, 'aria-label': label, ...(m.row ? { 'aria-pressed': String(on) } : {}) });
-    if (m.row) b.insertAdjacentHTML('afterbegin', m.row.svg(on)); else b.appendChild(el('span', { class: 'ed-props-icon', 'aria-hidden': 'true', text: m.icon(s) }));
-    b.appendChild(el('span', { class: 'ed-props-text', text: m.row ? (m.id === 'stamp' ? 'Stamp' : 'Colours') : label }));
+    b.innerHTML = entryIcon(m, s);
     return b;
   }));
-  notoEmojify(actions);
   if (focusedId) byId(focusedId)?.focus?.();
 }
-/** A Properties entry tapped: its own run for the selection NOW (a refresh may have rebuilt the buttons), then the tree
+/** An icon bar button tapped: its own run for the selection NOW (a refresh may have rebuilt the buttons), then the tree
  *  re-reads. */
 async function runPropsEntry(id) {
   const sel = editorSelection();
   const item = sel.key ? treeItem(sel.key) : null;
   const s = item ? rowSubject(item, sel.sub) : null;
   const m = propsEntries(s).find((x) => x.id === id);
-  if (!m || id === 'rename') return false;
+  if (!m) return false;
   await m.run(s, rowNow(sel.key, sel.sub));
   refreshEditorStack();
   return true;
 }
-/** The Name box written (Enter / leaving it): the row's own Rename (one step); unchanged or empty: nothing. */
-async function commitPropsName(input) {
-  const sel = editorSelection();
-  const item = sel.key ? treeItem(sel.key) : null;
-  const s = item ? rowSubject(item, sel.sub) : null;
-  const m = propsEntries(s).find((x) => x.id === 'rename');
-  const v = String(input.value || '').trim();
-  if (!m || !v || v === (m.ask.now(s) || '')) { _propsKey = null; refreshEditorStack(); return false; }
-  await m.ask.set(s, v);
-  _propsKey = null;
-  refreshLayerStack();
-  return true;
-}
 
-// ── the phone's folded row (EDITOR_TREE path) ──────────────────────────────────────────────────────────────────────────
-/** The one row the phone's tree folds to: the selected feature, the separator, its selected layer, the row's eye, and the
- *  Layers button that unfolds the tree (aria-expanded). */
+// ── the title line (EDITOR_TREE path) ─────────────────────────────────────────────────────────────────────────────────
+/** The title line's state: its chevron (open ⌄ / folded ›, its name saying what a tap does) and, folded, the selection it
+ *  names ("Vector 1 › Layer 2", the layer bold). */
 function renderEditorPath(sel, folded) {
-  const box = byId(EDITOR_TREE.path.id);
+  const toggle = byId(EDITOR_TREE.path.toggle);
+  if (toggle) {
+    const say = folded ? 'Show the layers' : 'Fold the layers';
+    toggle.setAttribute('aria-expanded', String(!folded));
+    toggle.setAttribute('aria-label', say);
+    toggle.title = say;
+    toggle.innerHTML = uiIconSvg(folded ? 'list-folded' : 'list-open');
+  }
+  const box = byId(EDITOR_TREE.path.text);
   if (!box) return;
   const item = sel.key ? treeItem(sel.key) : null;
   const n = selName(item, sel);
-  const text = n.layer != null ? `${n.feature} ${EDITOR_TREE.path.sep} ${n.layer}` : n.feature;
-  const eye = item ? eyeButton(item, sel.sub, n.layer != null ? n.layer : n.feature, 'edStackPathEye') : null;
+  const text = n.layer != null ? `${n.feature} ${EDITOR_TREE.path.sep} ${n.layer}` : (n.feature || '');
+  box.dataset.path = text;
+  box.title = text;
   box.replaceChildren(
-    el('span', { class: 'ed-path-text', id: 'editorLayerStackPathText', 'data-path': text, title: text }, [
-      el('span', { class: 'ed-path-icon', 'aria-hidden': 'true', text: n.icon || '' }),
-      el('span', { class: `ed-path-feature${n.layer != null ? '' : ' ed-path-current'}`, text: n.feature || 'Nothing selected' }),
-      ...(n.layer != null ? [el('span', { class: 'ed-path-sep', 'aria-hidden': 'true', text: ` ${EDITOR_TREE.path.sep} ` }),
-        el('span', { class: 'ed-path-icon', 'aria-hidden': 'true', text: n.layerIcon || '' }), el('span', { class: 'ed-path-layer ed-path-current', text: n.layer })] : []),
-    ]),
-    ...(eye ? [eye] : []),
-    el('button', { type: 'button', id: EDITOR_TREE.path.toggle, class: 'ed-path-toggle', 'aria-expanded': String(!folded), 'aria-controls': 'editorLayerStackTree',
-      title: folded ? 'Show every layer' : 'Fold the layers', text: `${EDITOR_TREE.title} ${folded ? '▾' : '▴'}` }),
+    el('span', { class: `ed-path-feature${n.layer != null ? '' : ' ed-path-current'}`, text: n.feature || '' }),
+    ...(n.layer != null ? [el('span', { class: 'ed-path-sep', 'aria-hidden': 'true', text: ` ${EDITOR_TREE.path.sep} ` }),
+      el('span', { class: 'ed-path-layer ed-path-current', text: n.layer })] : []),
   );
-  notoEmojify(box);
 }
-/** The phone's unfolded tree floats over the panels: its box is as tall as the drawer has room for below the path row. */
-function fitFloatingTree(pane) {
-  const tree = byId('editorLayerStackTree'), host = byId('editorDrawerContent');
-  if (!tree || !host || !pane || typeof tree.getBoundingClientRect !== 'function') return;
-  const room = host.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom - 8;
-  if (room > 0) pane.style.setProperty('--ed-tree-room', `${Math.round(room)}px`);
+// ── the list's separator (owner 2026-12-23: "maybe a second separator for the layer panel") ──────────────────────────────
+/** THE LIST'S SEPARATOR: a grab bar between the list (its frame + the icon bar) and the panels below, dragged to set the
+ *  list's height -- a SECOND instance of the editor's one splitter (editor/splitter.js makeSplitter, the drawer's own grab
+ *  bar; same pill, same pointer / touch reading), not a second drag system.
+ *    handle      its element (after #editorLayerProps)
+ *    storageKey  the height, an app preference (localStorage: per device, never in a project), restored on open
+ *    cssVar      what it sets on the pane (the list's box height; editor.css)
+ *  Limits are the natural ones only (no snap, no clamp of its own: owner rule): 0 .. the room the drawer content has below
+ *  the list. All the way up = the list FOLDED (the phone: the same fold as its Layers button; the desktop: no rows shown);
+ *  down from folded opens it. A tap returns it to its own height (the splitter's one declared size). */
+export const EDITOR_LIST_SPLIT = Object.freeze({ handle: 'editorLayerStackSplit', storageKey: 'bspline.editor.layerListHeightPx', cssVar: '--ed-list-h' });
+let _listSplit = null;
+let _listPressing = false; // the separator is in the user's hand (a drag, a tap): only then does a size fold / unfold the list
+function setListFold(on) {
+  _edFolded = !!on;
+  try { sessionStorage.setItem(EDITOR_LIST_FOLD.key, _edFolded ? '1' : '0'); } catch (_) { /* private mode */ }
+}
+const _listEl = () => byId(STACK_VIEWS.editor.list);
+/** The list's box height now (0 folded). */
+function _listPx() {
+  const pane = byId(STACK_VIEWS.editor.pane), list = _listEl();
+  if (!pane || !list || pane.classList.contains('is-folded')) return 0;
+  return list.getBoundingClientRect().height;
+}
+/** The list's own height (no user height): its layout's rows (EDITOR_STACK_LAYOUTS maxRows) at the style's row height. */
+function naturalListPx() {
+  const list = _listEl();
+  let rowH = 0;
+  try { rowH = parseFloat(getComputedStyle(list).getPropertyValue('--ed-stack-row-h')) || 0; } catch (_) { /* no layout */ }
+  return Math.round(editorStackLayout().maxRows * ((rowH || 34) + 3)); // editor.css: the list's own height
+}
+/** The room it may take: the drawer content's height minus everything above the separator but the list itself (the
+ *  phone's content scrolls: measured in its own coordinates). */
+function listRoomPx() {
+  const host = byId('editorDrawerContent'), handle = byId(EDITOR_LIST_SPLIT.handle);
+  if (!host || !handle) return 0;
+  const above = handle.getBoundingClientRect().bottom - host.getBoundingClientRect().top + host.scrollTop - _listPx();
+  return Math.max(0, host.clientHeight - above);
+}
+function applyListPx(px) {
+  const pane = byId(STACK_VIEWS.editor.pane);
+  if (!pane) return;
+  const L = editorStackLayout();
+  const fold = L.fold && px <= 0;
+  // the phone folds instead of a 0 px box (its last height stays for the next unfold); the desktop shows its title only
+  if (!fold) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(px)}px`);
+  if (L.fold && _listPressing && fold !== isListFolded()) {
+    setListFold(fold);
+    refreshEditorStack();
+    if (!fold && typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(STACK_UNFOLDED_EVENT));
+  }
+}
+/** The stored height onto the pane (a refresh, the editor opened): the phone never restores a 0 (that is its fold). */
+function restoreListPx(pane, L) {
+  if (_listPressing || pane.style.getPropertyValue(EDITOR_LIST_SPLIT.cssVar)) return;
+  let v = NaN;
+  try { const raw = localStorage.getItem(EDITOR_LIST_SPLIT.storageKey); v = raw == null ? NaN : Number(raw); } catch (_) { /* private mode */ }
+  if (Number.isFinite(v) && v >= 0 && !(L.fold && v === 0)) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(v)}px`);
+}
+function initListSplit() {
+  const handle = byId(EDITOR_LIST_SPLIT.handle), list = _listEl();
+  if (!handle || !list) return; // once per list (initEditorStack wires each list once)
+  _listSplit = makeSplitter(list, {
+    handle,
+    axis: 'height',
+    computeRawSize: (y, { startCoord, startSize }) => startSize + (y - startCoord), // dragging DOWN grows the list
+    snaps: () => [{ name: 'own', px: naturalListPx() }],
+    snapDistance: 0, // no snap: a release keeps the size it was let go at
+    min: () => 0,
+    max: () => Math.max(listRoomPx(), 0),
+    storageKey: EDITOR_LIST_SPLIT.storageKey,
+    storage: 'local',
+    // shown and laid out (the editor open): before that its first apply waits, restoreListPx sets the stored height
+    enabled: () => handle.getClientRects().length > 0 && (byId('editorDrawerContent')?.clientHeight || 0) > 0,
+    initialSnapName: 'own',
+    applySize: applyListPx,
+    readSize: _listPx,
+    onDragStart: () => { _listPressing = true; byId(STACK_VIEWS.editor.pane)?.classList.add('is-sizing'); },
+    // the release's own size applies right after this (splitter.js onPointerUp): the hand leaves once it has
+    onDragEnd: () => { queueMicrotask(() => { _listPressing = false; byId(STACK_VIEWS.editor.pane)?.classList.remove('is-sizing'); }); },
+  });
 }
 /** Fold / unfold the phone's tree. Unfolding at the drawer's peek (too little room for the floating tree) asks the drawer for
  *  room (STACK_UNFOLDED_EVENT: editor-drawer.js rises from peek only -- at half or full nothing moves). */
 function setEditorFolded(on) {
-  _edFolded = !!on;
+  setListFold(on); // (the list's height is untouched: a fold keeps the last height its separator set for the next unfold)
   refreshEditorStack();
   if (!on && typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(STACK_UNFOLDED_EVENT));
 }
@@ -1751,7 +2004,7 @@ export function refreshEditorStack() {
   // a sub-layer picked elsewhere (the Height panel's list, a Brick tab) opens its row ONCE so it shows (openForSub)
   for (const i of items) openForSub(V, i.key, sel.key === i.key ? sel.sub : null);
   const L = editorStackLayout();
-  const folded = L.fold && _edFolded && !!sel.key;
+  const folded = L.fold && isListFolded();
   const scroll = listEl.scrollTop;
   listEl.innerHTML = '';
   // the fixed rows on top (STACK_DISPLAY fixedRows), then the top-only detail, the line, the body (each side reversed)
@@ -1762,9 +2015,10 @@ export function refreshEditorStack() {
   listEl.scrollTop = scroll;
   if (pane) {
     pane.classList.toggle('is-folded', folded);
-    pane.classList.toggle('can-fold', L.fold && !folded);
     pane.dataset.layout = L.id;
+    pane.dataset.listStyle = layerListStyle(); // the list's look (core/layer-list-style.js: a per-device preference)
     pane.style.setProperty('--ed-stack-max-rows', String(L.maxRows));
+    restoreListPx(pane, L);
   }
   const title = byId('editorLayerStackTitle');
   if (title) title.textContent = EDITOR_TREE.title;
@@ -1779,7 +2033,6 @@ export function refreshEditorStack() {
   ensureScopeStyle();
   const host = byId('editorDrawerContent');
   if (host) host.setAttribute(PANEL_SCOPE_ATTR, panelScopeValue(_edMods.tabs ? _edMods.tabs.getEditorTab() : 'artwork', sel.sub != null ? 'layer' : 'feature'));
-  if (L.fold && !folded) fitFloatingTree(pane);
   // the selected row in view (a long list scrolls to it)
   const row = sel.key ? byId(edRowId(sel.key, sel.sub)) || byId(edRowId(sel.key)) : null;
   if (row && !folded && typeof row.scrollIntoView === 'function' && listEl.scrollHeight > listEl.clientHeight) {
@@ -1802,6 +2055,16 @@ function toggleEye(btn) {
 
 let _edDocWired = false;
 const _edWiredLists = new WeakSet();
+let _edPress = null; // the last press on the editor's list: { x, y, type }
+/** What a click on the selected row renames from: its name text (a feature row's title, a layer row's name). */
+const RENAME_TARGET = '.layer-card-title, .ed-stack-sub-name';
+/** A click that stayed where its press was (its input's own threshold) and came from a pointer (a key's click: no rename). */
+const isStillClick = (e) => !!_edPress && e.detail !== 0
+  && Math.hypot(e.clientX - _edPress.x, e.clientY - _edPress.y) <= inputProfileFor(_edPress.type).clickThresholdPx;
+/** A row's pick button from anywhere on the row (its head / its layer row), or null (the Thicken line, a gap). */
+const rowPickOf = (t) => { const r = t && t.closest && t.closest('.ed-stack-sub, .layer-card-head'); return r ? r.querySelector('[data-ed-select]') : null; };
+/** A finger's hold released on a row (armRowDrag onHold): that row's menu, where the finger was. */
+const holdRowMenu = (pick, ev) => openRowMenu(pick.dataset.edSelect, pick.dataset.edSub != null ? pick.dataset.edSub : null, ev);
 function initEditorStack() {
   const listEl = byId(STACK_VIEWS.editor.list);
   if (!listEl || _edWiredLists.has(listEl)) return false;
@@ -1809,11 +2072,26 @@ function initEditorStack() {
   loadTabs().then(() => refreshEditorStack(), () => {});
   // both stacks (the sidebar's activeSub reads it too; refreshLayerStack ends with the editor's)
   lazy.heightPanel().then((m) => { _edMods.height = m; if (byId('layerStackList')) refreshLayerStack(); else refreshEditorStack(); }, () => {});
-  listEl.addEventListener('pointerdown', armRowDrag); // ROW_DRAG: a row's head, or the Thicken line's handle
+  // where the press was (a click that moved past its threshold is a drag's, never a rename) and by what (a finger's hold has
+  // its own menu path: the browser's contextmenu it also fires is not a right-click)
+  const treeBox = byId('editorLayerStackTree') || listEl; // the list + its title bar
+  treeBox.addEventListener('pointerdown', (e) => { _edPress = { x: e.clientX, y: e.clientY, type: e.pointerType || 'mouse' }; }, true);
+  treeBox.addEventListener('pointerdown', armListHold);
+  // a right-click on the list's title bar or its empty area: the list's own menu (its style, for the whole list); a row's
+  // menu is the row's own (the list's listener below)
+  treeBox.addEventListener('contextmenu', (e) => {
+    if (rowPickOf(e.target) || e.target.closest('input, textarea, .ed-stack-list > *')) return;
+    e.preventDefault();
+    if (_edPress && _edPress.type === 'touch') return;
+    openListMenu(e);
+  });
+  listEl.addEventListener('pointerdown', (e) => armRowDrag(e, { onHold: holdRowMenu })); // ROW_DRAG; a finger's hold: the row menu
   listEl.addEventListener('click', swallowDragClick, true);
   listEl.addEventListener('click', (e) => {
     const eyeBtn = e.target.closest('[data-ed-eye]');
     if (eyeBtn) { toggleEye(eyeBtn); return; }
+    const tog = e.target.closest('[data-row-entry]'); // a row toggle (the Lock: STACK_VIEWS rowToggles): its own write, no select
+    if (tog) { runRowEntry(tog.dataset.edKey, tog.dataset.edSub, tog.dataset.rowEntry); return; }
     const caret = e.target.closest('[data-ed-caret]');
     if (caret) { toggleSubs(STACK_VIEWS.editor, caret.dataset.edCaret); return; }
     const row = e.target.closest('[data-ed-select]');
@@ -1821,9 +2099,26 @@ function initEditorStack() {
     const key = row.dataset.edSelect, sub = row.dataset.edSub != null ? row.dataset.edSub : null;
     const sel = editorSelection();
     const same = sel.key === key && String(sel.sub ?? '') === String(sub ?? '');
-    // the phone: a tap on the selected row folds the tree back (picking another row folds it too: selectEditorRow)
-    if (editorStackLayout().fold && same) { setEditorFolded(true); return; }
+    // a click on the SELECTED row's name renames it in place (owner 2026-12-23: "you see how to rename a file in other soft,
+    // its a single click on the text that open the input"): the first click selects, the next one on its name renames
+    if (same && e.target.closest(RENAME_TARGET) && isStillClick(e) && renameRowInPlace(key, sub)) return;
     selectEditorRow(key, sub);
+  });
+  // a double-click on a row's name: selected, then renamed (the click above may already have opened it)
+  listEl.addEventListener('dblclick', (e) => {
+    const row = e.target.closest('[data-ed-select]');
+    if (!row || !e.target.closest(RENAME_TARGET) || _edRenaming) return;
+    const key = row.dataset.edSelect, sub = row.dataset.edSub != null ? row.dataset.edSub : null;
+    e.preventDefault();
+    selectEditorRow(key, sub).then(() => { if (!_edRenaming) renameRowInPlace(key, sub); });
+  });
+  // a right-click on a row: its menu (a finger's hold opens it through armRowDrag; the browser's own long-press menu never)
+  listEl.addEventListener('contextmenu', (e) => {
+    const pick = rowPickOf(e.target);
+    if (!pick) return;
+    e.preventDefault();
+    if (_edPress && _edPress.type === 'touch') return;
+    openRowMenu(pick.dataset.edSelect, pick.dataset.edSub != null ? pick.dataset.edSub : null, e);
   });
   listEl.addEventListener('change', (e) => {
     const box = e.target.closest('.layer-card-enable');
@@ -1831,34 +2126,19 @@ function initEditorStack() {
     const item = treeItem(box.closest('[data-stack-key]').dataset.stackKey);
     if (item && FEATURE_TYPES[item.type].enabled) FEATURE_TYPES[item.type].enabled.set(item, box.checked);
   });
-  byId('editorLayerStackFold')?.addEventListener('click', () => setEditorFolded(true));
-  // the phone's path row: its eye, else anywhere on it (the Layers button the clear target) unfolds / folds the tree
-  byId(EDITOR_TREE.path.id)?.addEventListener('click', (e) => {
-    const eyeBtn = e.target.closest('[data-ed-eye]');
-    if (eyeBtn) { toggleEye(eyeBtn); return; }
-    setEditorFolded(!_edFolded);
-  });
-  // the floating tree's room follows the drawer (measured 2026-12-23: unfolded while the drawer was rising, the room read
-  // then -- a few px -- stayed, and the tree showed as a sliver): refit whenever the drawer's content box changes size
-  const host = byId('editorDrawerContent');
-  if (host && typeof ResizeObserver === 'function') {
-    new ResizeObserver(() => { if (editorStackLayout().fold && !_edFolded) fitFloatingTree(byId(STACK_VIEWS.editor.pane)); }).observe(host);
-  }
+  // the title line: its chevron or its word Layers folds / unfolds the list (a finger's hold on it opens the list's menu
+  // instead: armListHold, its release's click swallowed)
+  treeBox.addEventListener('click', swallowDragClick, true);
+  for (const id of [EDITOR_TREE.path.toggle, 'editorLayerStackTitle']) byId(id)?.addEventListener('click', () => setEditorFolded(!isListFolded()));
+  initListSplit();
   const props = byId(EDITOR_TREE.props.id);
   if (props) {
     props.addEventListener('click', (e) => { const b = e.target.closest('[data-ed-prop]'); if (b) runPropsEntry(b.dataset.edProp); });
-    // the Name box: Enter / leaving it writes (one step), Esc puts it back; its keys never reach the editor's shortcuts
-    props.addEventListener('keydown', (e) => {
-      if (!e.target.matches || !e.target.matches('#edPropsName')) return;
-      e.stopPropagation();
-      if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
-      else if (e.key === 'Escape') { e.preventDefault(); _propsKey = null; refreshEditorStack(); e.target.blur(); }
-    });
-    props.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('#edPropsName')) commitPropsName(e.target); });
   }
   if (typeof document !== 'undefined' && !_edDocWired) {
     _edDocWired = true;
     document.addEventListener('editorTabChanged', () => refreshEditorStack());
+    document.addEventListener(LAYER_LIST_STYLE_EVENT, () => refreshEditorStack());
     if (typeof matchMedia === 'function') for (const L of EDITOR_STACK_LAYOUTS) if (L.query) { try { matchMedia(L.query).addEventListener('change', () => refreshEditorStack()); } catch (_) { /* old engines */ } }
   }
   return true;
@@ -1876,7 +2156,7 @@ function renderAddPickers() {
       grid.appendChild(b);
     }
     notoEmojify(grid); // before the chip copies a tile (mountIconGrid)
-    mountIconGrid(grid, { label: picker.label, ids: picker.ids });
+    mountIconGrid(grid, { label: picker.label, ids: picker.ids, menu: !!picker.menu, hover: picker.hover || null });
   }
 }
 
@@ -1949,7 +2229,7 @@ let _docWired = false;
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
   _lastSig = null; _openKey = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
-  _edFolded = true; _edStlKey = null; _edRenaming = false; _edScope = 'layer'; _propsKey = null;
+  _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();
 }
