@@ -562,7 +562,13 @@ export function syncAccentControls() {
   const pattern = (P && P.brickSettings && P.brickSettings.pattern) || 'stretcher';
   const choices = wallAccentChoices(pattern, a.preset);
   for (const choice of choices) document.getElementById(`brickAccent_${choice.id}`)?.classList.toggle('active', a.preset === choice.id);
-  document.getElementById('brickAccentClick')?.classList.toggle('active', a.preset === ACCENT_CUSTOM.id && _accentClickArmed && _accentClickTarget.kind === 'wall');
+  const pick = document.getElementById('brickAccentClick');
+  if (pick) {
+    pick.classList.toggle('active', a.preset === ACCENT_CUSTOM.id && _accentClickArmed && _accentClickTarget.kind === 'wall');
+    // brick polish item 9: "Pick bricks" only while the Wall's Accent relief is Custom (picked bricks, the builder's tile,
+    // or the builder open) -- with None or a preset it did nothing a user could see
+    pick.style.display = a.preset === ACCENT_CUSTOM.id || a.preset === ACCENT_TILE.id || _builder.open ? '' : 'none';
+  }
   const row = document.getElementById('brickAccentLevelRow');
   if (row) row.style.display = a.preset === 'none' ? 'none' : '';
   const level = document.getElementById('brickAccentLevel');
@@ -944,17 +950,22 @@ export function setElementAccent(target, patch, commit = 'surface') {
 
 /** One Accent row (None + the presets as engine icons, the name as tooltip; Click bricks; the signed level) for a
  *  non-Wall element, ids prefixed per element: brickAccent_<key>_<preset>, brickAccentClick_<key>, brickAccentLevel_<key>. */
-function renderAccentRowFor(container, target, iconPx) {
+/** Brick polish item 10 (the Brush's row read "Accent [None] None Click"): `labelled: false` = the row under its own
+ *  'Accent relief' section title (the Brush) -- no "Accent" word, the None tile drawn like the Wall's (the plain wall
+ *  icon), the chip + its name on one line like the Pattern row; a band's row keeps its "Accent" word (beside its pattern). */
+function renderAccentRowFor(container, target, iconPx, { labelled = true } = {}) {
   const key = _targetKey(target);
   const a = ELEMENT_ACCENTS[target.kind].get(target);
   const row = document.createElement('div');
   row.className = 'brick-element-accent';
   row.dataset.accentFor = key;
   row.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:2px 0 6px;';
-  const label = document.createElement('span');
-  label.textContent = 'Accent';
-  label.style.cssText = 'font-size:11px; font-weight:600; opacity:0.75; width:44px; flex:0 0 auto;';
-  row.appendChild(label);
+  if (labelled) {
+    const label = document.createElement('span');
+    label.textContent = 'Accent';
+    label.style.cssText = 'font-size:11px; font-weight:600; opacity:0.75; width:44px; flex:0 0 auto;';
+    row.appendChild(label);
+  }
 
   const popover = document.createElement('div'); // the accent buttons: the picker's grid (Click and the level stay in the row)
   popover.id = `brickAccentPopover_${key}`;
@@ -967,18 +978,19 @@ function renderAccentRowFor(container, target, iconPx) {
     btn.title = c.label;
     btn.setAttribute('aria-label', c.label);
     btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
-    btn.innerHTML = c.id === 'none' ? '<span style="font-size:11px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: a.levelIn < 0 }) || c.label);
+    btn.innerHTML = c.id === 'none' && labelled ? '<span style="font-size:11px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: a.levelIn < 0 }) || c.label);
     btn.addEventListener('click', () => setElementAccent(target, { preset: c.id }));
     popover.appendChild(btn);
   }
-  mountIconGrid(popover, { label: 'Accent', ids: { wrap: `brickAccentTriggerWrap_${key}`, chip: `brickAccentTrigger_${key}`, name: `brickAccentTriggerName_${key}` } });
+  const wrap = mountIconGrid(popover, { label: 'Accent', ids: { wrap: `brickAccentTriggerWrap_${key}`, chip: `brickAccentTrigger_${key}`, name: `brickAccentTriggerName_${key}` } });
+  if (!labelled && wrap) wrap.style.flex = '1 1 100%'; // the chip + its name: one line, as the Pattern row
 
   const click = document.createElement('button');
   click.type = 'button';
   click.className = 'cad-btn' + (a.preset === ACCENT_CUSTOM.id && _accentClickArmed && _targetKey(_accentClickTarget) === key ? ' active' : '');
   click.id = `brickAccentClick_${key}`;
-  click.textContent = 'Click';
-  click.title = 'Click bricks of this element on the canvas to raise / sink them';
+  click.textContent = 'Pick bricks'; // brick polish item 9/10: a finger picks too ("Click" was a mouse word)
+  click.title = 'Pick bricks of this element on the canvas to raise / sink them';
   click.style.cssText = 'font-size:11px; padding:0 6px; min-width:0;';
   click.addEventListener('click', () => toggleAccentClickMode(target));
   row.appendChild(click);
@@ -998,7 +1010,7 @@ export function renderElementAccentRows() {
   renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
   syncFrameBandPatternButtons();
   const brush = document.getElementById('brickBrushAccentRow');
-  if (brush) { brush.innerHTML = ''; renderAccentRowFor(brush, { kind: 'brush' }, 22); }
+  if (brush) { brush.innerHTML = ''; renderAccentRowFor(brush, { kind: 'brush' }, 22, { labelled: false }); }
 }
 
 function _disarmAccentClick() {

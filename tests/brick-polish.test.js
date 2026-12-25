@@ -133,3 +133,37 @@ describe('items 7 + 8: the Brush bar', () => {
     expect([...document.querySelectorAll('#brickBrushSection .cad-label')].map((l) => l.textContent)).not.toContain('Stripped');
   });
 });
+
+describe('items 9 + 10: the accent rows', () => {
+  const restore = () => document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+  it('item 9: "Pick bricks" (not "Click bricks"), shown only while the Wall\'s Accent relief is Custom', () => {
+    const pick = $('brickAccentClick');
+    expect(pick.textContent.trim()).toBe('Pick bricks');
+    P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] };
+    restore();
+    expect(shown(pick)).toBe(false); // Accent None: nothing to pick
+    P.brickSettings.accent = { preset: 'custom', levelIn: 0.0625, clicks: [] };
+    restore();
+    expect(shown(pick)).toBe(true); // Custom (picked bricks)
+    P.brickSettings.accent = { preset: 'tile', levelIn: 0.0625, clicks: [], tile: { rows: 2, cols: 2, cells: [[0, 1], [1, 0]], unit: 1, base: 'stretcher' } };
+    restore();
+    expect(shown(pick)).toBe(true); // Custom (the builder's tile)
+    P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] };
+    restore();
+    expect(shown(pick)).toBe(false);
+  });
+  it('item 10: the Brush\'s Accent row = the Pattern row\'s picker: a drawn None tile + its name, no bare "Click" / "None None"', () => {
+    P.brickSettings.brushAccent = { preset: 'none', levelIn: 0.0625, clicks: [] };
+    restore();
+    const row = $('brickBrushAccentRow');
+    const chip = $('brickAccentTrigger_brush');
+    expect(chip.querySelector('svg')).not.toBeNull(); // the None tile drawn (the Wall's plain wall icon), not the word
+    expect($('brickAccentTriggerName_brush').textContent).toBe('None');
+    expect(row.textContent).not.toMatch(/Accent/); // the section title says it ('Accent relief')
+    expect($('brickAccentClick_brush').textContent).toBe('Pick bricks');
+    expect($('brickAccentTriggerWrap_brush').style.flex).toBe('1 1 100%'); // chip + name on one line
+    // a Frame band's row keeps its word (it sits beside the band's pattern picker)
+    const band = document.querySelector('[data-accent-for="band0"]');
+    if (band) expect(band.textContent).toMatch(/Accent/);
+  });
+});
