@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs';
 import { buildRow } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
 import { NoiseTweaks } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { populateAnatomySelect } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
+import { ANATOMY_CONTROLS } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 
 const BASE_CSS = readFileSync('bspline-frame-builder/styles/base.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -60,14 +62,20 @@ describe('one slider: the Edit Filter tweak rows are the app\'s .cad-slider rows
     }
   });
 
-  it('the same shape as the Anatomy Amount row in the palette (range.cad-slider, then a .cad-stepper of the same width)', () => {
-    document.body.innerHTML = HTML.slice(HTML.indexOf('<div data-anatomy-row="amount">'), HTML.indexOf('<div id="filterTweaksBody">'));
+  it('the same shape as the Anatomy Amount row (range.cad-slider, then a .cad-stepper of the same width)', () => {
+    // the Amount row's home since 2026-12-25: the ANATOMY panel's Strength group, built from the palette's panel by
+    // main/anatomy-ui.js -- and every other row of that panel (Bones, Flesh, Position) has the same shape
+    document.body.innerHTML = HTML.slice(HTML.indexOf('<div class="panel panel-anatomy">'), HTML.indexOf('<!-- FLATTEN BAND'));
+    populateAnatomySelect();
     const amount = document.getElementById('anatomyAmountSlider');
+    expect(amount.closest('[data-anatomy-group="strength"]')).not.toBeNull();
     const tweak = buildRow('simplex', NoiseTweaks.simplex[0]).querySelector('input[type=range]');
-    expect(tweak.className).toBe(amount.className);
-    expect(tweak.parentElement.className).toBe(amount.parentElement.className);
-    expect(tweak.nextElementSibling.className).toBe(amount.nextElementSibling.className);
-    expect(tweak.nextElementSibling.style.width).toBe(amount.nextElementSibling.style.width);
+    for (const ref of [amount, ...ANATOMY_CONTROLS.map((c) => document.getElementById(`${c.key}Slider`))]) {
+      expect(tweak.className, ref.id).toBe(ref.className);
+      expect(tweak.parentElement.className, ref.id).toBe(ref.parentElement.className);
+      expect(tweak.nextElementSibling.className, ref.id).toBe(ref.nextElementSibling.className);
+      expect(tweak.nextElementSibling.style.width, ref.id).toBe(ref.nextElementSibling.style.width);
+    }
   });
 });
 
