@@ -64,8 +64,10 @@ export const PANEL_FIT = {
     { name: 'Lattice Boundary choices', open: ['row:draw', 'row:lattice'], ids: ['shapeLatticeKindBoard', 'shapeLatticeKindShape', 'shapeLatticeKindFrame'] },
     // item 74j: the four segment-style choices fit their row (measured: "Kink" was clipped at 1366) -- the Contour row of a
     // Shape lattice (its Boundary set to Shape first)
+    // item 8 (Fred: a segment is picked by TAPPING it): the style choices show once a segment is picked -- segment 0 picked
+    // as a tap on it does (properties-shape-lattice.js noteSegmentPicked); this row checks the fit, not the tap
     { name: 'Shape segment styles', open: ['row:draw', 'row:lattice', 'shapeLatticeKindShape', 'region:Contour'], ids: ['shapeSegStyleAuto', 'shapeSegStyleStraight', 'shapeSegStyleCurve', 'shapeSegStyleKink'],
-      unfold: ['shapeLatticeSegmentsBlock'] }, // folded by default when narrow: opened by its label, as a user does
+      pickSegment: 0, unfold: ['shapeLatticeSegmentsBlock'] }, // folded by default when narrow: opened by its label, as a user does
   ],
 };
 
@@ -78,7 +80,9 @@ export const ANCHOR_GREY = {
     // Lattice regions (Fred 2026-12-25): ONE panel; a Board lattice (what + Add makes) then the same lattice as a Shape one,
     // each on its Rails row
     { name: 'Lattice (Board)', open: ['row:draw', 'row:lattice', 'shapeLatticeKindBoard', 'region:Rails'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: ['Start', 'End'] },
-    { name: 'Lattice (Shape)', open: ['row:lattice', 'shapeLatticeKindShape', 'region:Rails'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: [] },
+    // (the Shape lattice made by the Boundary switch on T1: Start / End greyed at 1 in too -- observed 2026-12-25; the fact is the
+    // rail plan's on the span its own Generate stored; main's separate Shape Lattice tool, with its own shape, greyed none)
+    { name: 'Lattice (Shape)', open: ['row:lattice', 'shapeLatticeKindShape', 'region:Rails'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: ['Start', 'End'] },
   ],
 };
 
@@ -122,7 +126,7 @@ export const TOUCH_TARGETS = {
   minPx: 28,
   sidebarTabs: SIDEBAR_TABS.map((t) => t.id), // the sidebar tree's branches, read from the app's own declaration
   brickTabs: ['brickTab_general', 'region:wall', 'region:frame', 'brickTool_brush', 'brickTool_scissors'], // brick regions: as `tabs`
-  artTabs: ['general', 'draw', 'lattice', 'shape', 'text', 'edit'],
+  artTabs: ['general', 'draw', 'lattice', 'text', 'edit'], // main/art-tabs.js ART_TABS (no Shape tab: Lattice regions, Fred 2026-12-25)
   skip: 'input[type="range"], #editorColor, input[type="hidden"], input[type="color"]',
 };
 
@@ -250,6 +254,7 @@ async function runPanelFit() {
     await send('Page.reload', {}); await waitApp(); await openBrickTab();
     for (const sec of PANEL_FIT.sections) {
       for (const id of sec.open) await go(id, 900);
+      if (sec.pickSegment != null) { await js(`import('./editor/properties-shape-lattice.js').then((m) => { m.noteSegmentPicked(window.svgEditor, ${sec.pickSegment}); return 1; })`); await sleep(600); }
       for (const id of sec.unfold || []) await js(`(()=>{ const b=document.getElementById(${JSON.stringify(id)}); const body=b && b.firstElementChild && b.firstElementChild.nextElementSibling; if (body && body.offsetParent === null) b.firstElementChild.click(); return 1; })()`);
       if (sec.unfold) await sleep(600);
       const r = await jsJSON(PANEL_FIT_PROBE(sec.ids));
