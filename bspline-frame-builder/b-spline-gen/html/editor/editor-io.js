@@ -18,6 +18,8 @@ import { dbg } from '../core/debug.js';
 import { OUTLINE_KINDS } from './editor-outline-preview.js';
 import { drawFrameProfile } from './editor-frame-profile.js';
 import { flushEditorTopView } from '../core/render-topview.js';
+import { withLoadingStage } from '../core/loading-signal.js';
+import { runStep, noteStepFailure } from '../main/copy-diagnostics.js';
 import { repaintBricks, migrateBrickRecords } from './editor-brick-tool.js';
 import { svgDownloadGroups, SVG_BRICK_EXPORT, INKSCAPE_NS } from './svg-export.js';
 
@@ -885,9 +887,15 @@ export function resetArtworkToFresh(editor) {
     setActiveLayer(editor, null);
 }
 
-export function open(editor, svgString, w, h) {
+export function open(editor, svgString, w, h, { deferTerrain = false } = {}) {
     _ioLog(`open() called  svgLen=${(svgString || '').length}  w=${w} h=${h}`);
-    editor.setModelMetrics(w, h);
+    // 2026-12-25 (Fred's phone, board "claude 72": the editor showed an empty canvas for a long time; measured at 4x CPU
+    // the open was one 1.27 s task, ~0.45 s of it the terrain backdrop -- a 384-wide heightmap + its PNG encode, run
+    // TWICE): the backdrop is synced ONCE per open, here, and its terrain image comes a frame after this drawing
+    // paints (`deferTerrain`: the open-the-editor tap, main/stamp/svg-source.js openEditorSession; every other open --
+    // the boot restore, Cancel, an undo's reopen -- draws it now, as before). Each step that throws is named in the
+    // diagnostics (runStep).
+    runStep('editor open', 'metrics', () => editor.setModelMetrics(w, h, { deferTerrain }));
     // H20 item 3: the shared "wipe the artwork" prefix (sketch layer,
     // selection, hover/pan state, layer roster + a fresh Layer 1) now lives
     // in resetArtworkToFresh() — reused as-is by Clear. For the LOADED-
@@ -896,7 +904,6 @@ export function open(editor, svgString, w, h) {
     // `editor._layers = [...]` (or by the persisted-layers restore path),
     // so it's harmlessly transient there, never visible to the user.
     resetArtworkToFresh(editor);
-    sync3DBackground(editor);
 
     // Fresh editor session: wipe any leftover undo history from a previous
     // session so the user can't Ctrl+Z back into someone else's design.
@@ -1031,27 +1038,41 @@ export function open(editor, svgString, w, h) {
                 editor.setActiveLayer(firstLayerId);
             }
         }
-    } catch (err) { console.error('[SVG EDITOR] Re-import failure:', err); }
+    } catch (err) { noteStepFailure('editor open', 'import', err); } // was console.error('[SVG EDITOR] Re-import failure:')
 
     // a document saved before the z-order rule (or by an older build) is put in order on open
-    syncLayerZOrder(editor);
+    runStep('editor open', 'z-order', () => syncLayerZOrder(editor));
     // Audit v2 N1: brick fills point at <pattern>s outside the saved document -- re-derive them
-    migrateBrickRecords(editor); // F35 item 22: a board saved before item 22 gets its element records (one-time)
-    repaintBricks(editor);
+    runStep('editor open', 'brick records', () => migrateBrickRecords(editor)); // F35 item 22: a board saved before item 22 gets its element records (one-time)
+    runStep('editor open', 'brick paint', () => repaintBricks(editor));
     // Capture the post-load state as the baseline. The first user edit
     // pushes state #2, and Ctrl+Z restores #1 (this freshly-loaded state)
     // — so even an edit applied to the very first stroke is reversible.
-    if (typeof editor.pushState === 'function') editor.pushState();
+    if (typeof editor.pushState === 'function') runStep('editor open', 'undo baseline', () => editor.pushState());
 }
 
-export function sync3DBackground(editor) {
-    flushEditorTopView(); // a rebuild made while the editor was closed left its top view to be drawn now
+/** The terrain image (the top-view canvas as a PNG), under everything else in the background layer. */
+function _placeTerrain(editor, topViewCanvas) {
+    if (editor._terrainImage) { try { editor._terrainImage.remove(); } catch (_) { /* already cleared */ } }
+    editor._terrainImage = editor._bgLayer.image(topViewCanvas.toDataURL("image/png"))
+        .size(editor._mW, editor._mH)
+        .attr({ opacity: 1.0, preserveAspectRatio: 'none' });
+    return editor._terrainImage;
+}
+
+/** The editor's background layer: the terrain image, the board border, the frame's cut profile.
+ *  `deferTerrain` (an editor open, 2026-12-25): the border and the frame profile now (the fit reads the profile), the
+ *  terrain -- the top view's heightmap + its PNG encode, ~0.35-0.45 s on a phone at 4x CPU -- a frame later, behind the
+ *  'backdrop' stage, so the drawing paints first. A newer sync supersedes a terrain still waiting; one that throws is
+ *  named in the diagnostics and leaves the drawing as it is. */
+export function sync3DBackground(editor, { deferTerrain = false } = {}) {
+    const seq = editor._backdropSeq = (editor._backdropSeq || 0) + 1;
+    if (!deferTerrain) flushEditorTopView(); // a rebuild made while the editor was closed left its top view to be drawn now
     const topViewCanvas = document.getElementById('svgEditorTopView');
     if (topViewCanvas && editor._draw) {
         editor._bgLayer.clear();
-        editor._bgLayer.image(topViewCanvas.toDataURL("image/png"))
-            .size(editor._mW, editor._mH)
-            .attr({ opacity: 1.0, preserveAspectRatio: 'none' });
+        editor._terrainImage = null;
+        if (!deferTerrain) _placeTerrain(editor, topViewCanvas);
         
         if (editor._border) editor._border.remove();
         editor._border = editor._bgLayer.rect(editor._mW, editor._mH)
@@ -1061,6 +1082,20 @@ export function sync3DBackground(editor) {
     // FB-APP S2 (F6): the board drawn as the chosen frame's cut profile
     // (this function just cleared the background layer it lives in).
     drawFrameProfile(editor);
+    if (deferTerrain) _terrainLater(editor, seq);
+}
+
+function _terrainLater(editor, seq) {
+    return withLoadingStage('backdrop', () => {
+        if (editor._backdropSeq !== seq) return; // a newer sync drew the background since
+        try {
+            flushEditorTopView();
+            const topViewCanvas = document.getElementById('svgEditorTopView');
+            if (!topViewCanvas || !editor._draw) return;
+            const img = _placeTerrain(editor, topViewCanvas);
+            if (img && typeof img.back === 'function') img.back(); // under the border + frame profile drawn a frame ago
+        } catch (err) { noteStepFailure('editor open', 'backdrop', err); }
+    });
 }
 
 export function getPointerPos(editor, e) {

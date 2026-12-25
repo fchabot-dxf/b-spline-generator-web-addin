@@ -6,6 +6,7 @@
  */
 import { P } from '../core/state.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
+import { logAction } from '../core/action-log.js';
 
 // -- the error ring buffer (installed once from app start) --
 export const ERROR_RING_SIZE = 20;
@@ -16,6 +17,22 @@ export function pushDiagError(msg) {
   while (_ring.length > ERROR_RING_SIZE) _ring.shift();
 }
 export const diagErrors = () => _ring.slice();
+
+/** Detection only (2026-12-25, Fred's phone: the 2D editor opened on an empty canvas): a step of a multi-step action
+ *  (`action` 'editor open', `step` 'backdrop') failed -- named in the error ring and the action log (Settings > Log for
+ *  Claude). Reports; changes nothing. */
+export function noteStepFailure(action, step, err) {
+  const msg = String((err && err.message) || err);
+  pushDiagError(`${action}: ${step} failed: ${msg}`);
+  logAction('step-failed', { action, step, msg: msg.slice(0, 200) });
+  try { console.warn(`[${action}] ${step} failed:`, err); } catch (_) { /* never break reporting */ }
+}
+
+/** Run one step of `action`; a throw is reported by name (noteStepFailure) and the action goes on to its next step, so
+ *  whatever the earlier steps drew stays on screen. Returns the step's result (undefined when it threw). */
+export function runStep(action, step, fn) {
+  try { return fn(); } catch (err) { noteStepFailure(action, step, err); return undefined; }
+}
 export function installErrorRing(win = typeof window !== 'undefined' ? window : null) {
   if (_installed || !win) return;
   _installed = true;
