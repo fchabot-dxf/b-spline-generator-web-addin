@@ -56,7 +56,7 @@ import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js'
 import { getFrameRecord } from '../core/frame-record.js';
 import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
-import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
+import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
 import { setEditorTab, getEditorTab } from './editor-tabs.js';
 import { EDITOR_TOOL_BAR, registerToolBarTab, syncToolBar } from './editor-tool-bar.js';
@@ -1576,10 +1576,12 @@ export function setLookMode(mode) {
   syncLookModeRow();
   _paletteChanged();
 }
+/** `kind` = one element or a list of them (the sidebar's quick Brick colour: every element at once, one commit). */
 export function setElementColour(kind, role, hex) {
   if (hex != null && !/^#[0-9a-f]{6}$/i.test(String(hex))) return false;
-  const all = P.brickSettings.colourByElement || {};
-  P.brickSettings.colourByElement = { ...all, [kind]: { ...(all[kind] || {}), [role]: hex } };
+  const all = { ...(P.brickSettings.colourByElement || {}) };
+  for (const k of [].concat(kind)) all[k] = { ...(all[k] || {}), [role]: hex };
+  P.brickSettings.colourByElement = all;
   renderColourRow();
   _paletteChanged();
   return true;
@@ -3345,6 +3347,15 @@ export const BRICK_QUICK_SETTINGS = [
   { id: 'frameBands', label: FRAME_LABELS.brick, stage: 'bricks', choices: () => framePresetsForTemplate(P.frame && P.frame.templateId, FRAME_PRESET_LIST) // every preset, its family's first
     .map((c) => (c.fits ? { ...c, label: `${c.label} · ${FITS_FRAME_LABEL}` } : c)), iconFor: (c) => framePresetTileSvg(c.id, PICKER_ICON_PX), picker: true,
     lays: 'frame', isCurrent: (c) => c.id === P.brickSettings.frameBandPreset, apply: (c) => setFrameBandPreset(c.id, 'auto') },
+  // Fred 2026-12-25 ("brick frame doesn't have brick color, only grout color"): the bricks' colour, board-wide like the
+  // grout's -- every element's FIELD role (the bricks; motif / accent / stone keep theirs), through the editor Colour
+  // section's own setElementColour (paint only, nothing re-lays). A colour pick shows the Colour look (a board saved in
+  // the Height look shows no colour at all); 'set' clears the user's own (each element's set / pattern colour again).
+  { id: 'brickColor', label: 'Brick colour', stage: 'heightMask', choices: () => BRICK_COLOR_CHOICES, iconFor: _brickSwatchSvg, // paint only, as the grout's
+    mixed: { label: 'Mixed', title: 'The elements have different brick colours (picked per element in the Brick tab); a pick here applies to every element',
+      when: () => new Set(PALETTE_KINDS.map(_ownFieldColour)).size > 1 },
+    isCurrent: (c) => PALETTE_KINDS.every((k) => _ownFieldColour(k) === c.color),
+    apply: (c) => { if (c.color && lookModeOf(P.brickSettings) !== 'colour') { P.brickSettings.lookMode = 'colour'; syncLookModeRow(); } setElementColour(PALETTE_KINDS, 'field', c.color); } },
   // F35 item 55: the board-wide grout colour (paint only, nothing re-lays); any other hex from the Brick tab's picker
   { id: 'groutColor', label: 'Grout colour', stage: 'heightMask', choices: () => GROUT_COLOR_CHOICES, iconFor: _groutSwatchSvg, // paint only: the re-mask
     isCurrent: (c) => c.color === ((P.brickSettings.groutPaint || {}).color ?? null), apply: (c) => setGroutPaint({ color: c.color }, null) },
@@ -3361,6 +3372,28 @@ export const GROUT_COLOR_CHOICES = Object.freeze([
   { id: 'grey', label: 'Grey', color: '#8f8f8a' },
   { id: 'charcoal', label: 'Charcoal', color: '#3b3b3b' },
 ]);
+/** Fred 2026-12-25: the sidebar's brick colours, declared -- the set's own (the user's colour cleared) + a few brick shades. */
+export const BRICK_COLOR_CHOICES = Object.freeze([
+  { id: 'set', label: 'The set\u2019s own colour', color: null },
+  { id: 'red', label: 'Red brick', color: '#a5432e' },
+  { id: 'buff', label: 'Buff', color: '#d4b483' },
+  { id: 'brown', label: 'Brown', color: '#7a4b33' },
+  { id: 'grey', label: 'Grey', color: '#8f8f8a' },
+  { id: 'charcoal', label: 'Charcoal', color: '#4a4744' },
+]);
+/** The user's own field colour of element `kind` (null = its set / pattern colour). */
+function _ownFieldColour(kind) {
+  const own = P.brickSettings.colourByElement && P.brickSettings.colourByElement[kind];
+  return (own && typeof own.field === 'string') ? own.field.toLowerCase() : null;
+}
+/** A brick-colour tile: two courses of bricks with joints (the grout row's swatches are plain squares); the set's own
+ *  colour = the red and grey sets' colours, split. */
+function _brickSwatchSvg(c) {
+  const fill = c.color || 'url(#brickSwatchSet)';
+  const defs = c.color ? '' : '<defs><linearGradient id="brickSwatchSet" x1="0" y1="0" x2="1" y2="1"><stop offset="0.5" stop-color="#a5432e"/><stop offset="0.5" stop-color="#8f8f8a"/></linearGradient></defs>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${defs}<rect x="2" y="2" width="20" height="20" rx="3" fill="${fill}" stroke="#888"/>`
+    + '<path d="M2 12h20M12 2v10M7 12v10M17 12v10" stroke="#f2efe8" stroke-width="1.5" fill="none"/></svg>';
+}
 function _groutSwatchSvg(c) {
   const fill = c.color || '#ffffff';
   const slash = c.color ? '' : '<line x1="3" y1="21" x2="21" y2="3" stroke="#c0392b" stroke-width="2"/>';
