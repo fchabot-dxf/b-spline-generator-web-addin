@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { initLayerStack, _resetLayerStackForTests, selectSidebarRow, STACK_VIEWS, THICKEN_LINE_KEY } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { initLayerStack, _resetLayerStackForTests, selectSidebarRow, STACK_VIEWS, THICKEN_LINE_KEY, ADD_PICKERS } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -145,6 +145,12 @@ describe('one FEATURES heading in the sidebar; the editor keeps its "Layers" tit
     expect($('layerStackSummary').hidden).toBe(false);
     expect($('layerStackSummary').textContent).toBe('1'); // the count
     expect(head.contains($('layerStackAddBtn'))).toBe(true); // the +
+    // the + stays the ONE Add feature picker (ADD_PICKERS' sidebar entry), at the head line's right end
+    const pick = ADD_PICKERS.find((p) => !p.inEditor);
+    expect(pick.ids.chip).toBe('layerStackAddBtn');
+    expect(head.lastElementChild).toBe($(pick.ids.wrap)); // mountIconGrid's picker (its chip + its tile grid)
+    expect($(pick.ids.wrap).contains($('layerStackAddBtn')) && $(pick.ids.wrap).contains($(pick.grid))).toBe(true);
+    expect(document.querySelectorAll('#layerStackPane [id$="AddBtn"]')).toHaveLength(1);
   });
   it('the editor\'s list keeps its title line: "Layers", its count and its +', () => {
     mountPage();
