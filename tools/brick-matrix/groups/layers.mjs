@@ -4,13 +4,16 @@
 import { CLEAR_MENU } from './clear.mjs';
 
 // ---- bricks on layers (F35 item 22 slice 3, seat 37 fb-app bb9e664): Wall / Frame / Brush land on the ACTIVE layer
-// beside art (a fresh board gets no Bricks layer); a brick element moves with "Move to layer"; a layer's carve covers
+// beside art (a fresh board gets no Bricks layer); brick regions: no "Move to layer" for a brick (fixed region layers); a layer's carve covers
 // its bricks; Clear Bricks / Clear Artwork split by node, not by layer. 37's seven rows (run.mjs runBrickLayers).
 export const BRICK_LAYERS = {
   // the editor layer stack (Fred 2026-11-24): '+ Add layer' > Draw adds a layer; a row's ⋯ menu holds the old row's carve
   addChip: 'editorLayerStackAddBtn', addDraw: 'editorLayerStackAdd_draw', wallTool: 'region:wall', selectTool: 'toolSelect',
   menuMove: 'Move to layer', menuNewLayer: 'New layer…', // the context menu's own labels (editor-context-menu.js)
   carveItem: 'Stamp into the surface (3D)', framePreset: 'brickFramePreset_none', // a frame change that always leaves a wall
+  // brick regions (Fred 2026-12-25): a new Brick feature starts with Frame = None (NEW_BRICK_BOARD), so the Frame row lays these
+  // bands first -- then framePreset (None) above is a real frame change
+  frameLaid: 'brickFramePreset_single_soldier',
   artworkTab: 'row:draw',
   clears: CLEAR_MENU.options.filter((o) => o.item === 'editorClear_bricks' || o.item === 'editorClear_artwork'),
   stroke: [[0.3, 0.5], [0.5, 0.56], [0.7, 0.5]],
@@ -91,7 +94,7 @@ async function layersRead() {
 // THE BRICK TAB, then right-click it. Fred 2026-10-10 (EDITOR_TAB_SELECTABLE): a brick is selected only in the Brick
 // tab -- this used to pick it with the Artwork tab's Select tool, which the rule now refuses. Esc is the user's way back
 // to plain Select in any tab (global-events.js returnToSelect).
-async function rightClickBrick(kind) {
+async function rightClickBrick(kind, { tool = null } = {}) {
   await openEditorTab('row:brick');
   for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await sleep(500);
@@ -100,6 +103,7 @@ async function rightClickBrick(kind) {
   const brickLayer = await js(`(()=>{ const n=window.svgEditor._sketchLayer.node.querySelector('[data-brick="${kind}"]'); return n ? n.getAttribute('data-layer') : ''; })()`);
   if (brickLayer) await pickLayerById(brickLayer); // its row in the editor layer stack (a Brick part: a sub-row of Bricks)
   await sleep(400);
+  if (tool) await click(tool, 600); // e.g. the generic Select tool: a region row's own canvas mode picks the region, no piece menu
   const at = await jsJSON(`JSON.stringify((()=>{ const ns=[...window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="${kind}"]')];
     for (const n of ns) { const r=n.getBoundingClientRect(); const x=r.left+r.width/2, y=r.top+r.height/2; if (document.elementFromPoint(x,y)===n) return {x,y}; } return null; })())`);
   if (!at) return false;
@@ -113,6 +117,9 @@ async function rightClickBrick(kind) {
   await sleep(700);
   return true;
 }
+/** The open context menu's row labels ([] = no menu). */
+const menuLabels = () => jsJSON(`JSON.stringify([...document.querySelectorAll('.context-menu-popover .context-menu-row-label')].map((e) => e.textContent.trim()))`);
+const escape = async () => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(400); };
 async function menuRow(label) {
   return js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(label)}); if(!b) return 'missing'; b.click(); return 'ok'; })()`);
 }
@@ -172,39 +179,28 @@ async function runBrickLayers() {
   const s0 = await layersRead();
   await openEditorTab('row:brick');
   await click('region:wall', 800); await click('brickGenerate', 2000);
-  await click('region:frame', 800); await click('brickGenerate', 2000);
+  await click('region:frame', 800);
+  if (await js(`import('./core/state.js').then((m) => m.P.brickSettings.frameBandPreset === 'none')`)) await click(B.frameLaid, 2500);
+  await click('brickGenerate', 2000);
   // 1. F35 item 64 (supersedes slice 3's "on the active layer"): a fresh board: Wall + Frame each land on their KIND's
-  // own layer, created on first use ("Wall", "Frame"); the active layer is untouched; no legacy holdsBricks layer
+  // own layer; no legacy holdsBricks layer. Brick regions (Fred 2026-12-25): + Brick makes the three region layers at once
+  // (Wall, Frame, Strokes), and a region's row IS its layer, so picking the Frame row makes the Frame layer the active one
   const s1 = await layersRead();
   const kindId = (st, kind) => (st.layers.find((l) => l.brickKind === kind) || {}).id;
   checkRow('layers', 'Fresh board: Wall + Frame each on their own kind layer (item 64)',
     s1.wallN > 0 && s1.frameN > 0 && s1.wall.length === 1 && s1.wall[0] === kindId(s1, 'wall') && s1.frame.length === 1 && s1.frame[0] === kindId(s1, 'frame')
-      && s1.layers.length === s0.layers.length + 2 && s1.active === s0.active && !s1.layers.some((l) => l.holdsBricks),
+      && s1.layers.length === s0.layers.length + 3 && !!kindId(s1, 'brush') && String(s1.active) === String(kindId(s1, 'frame')) && !s1.layers.some((l) => l.holdsBricks),
     `active ${s0.active} -> ${s1.active}; wall on ${s1.wall} (Wall = ${kindId(s1, 'wall')}), frame on ${s1.frame} (Frame = ${kindId(s1, 'frame')}); layers ${s0.layers.length} -> ${s1.layers.length}`);
-  // 2. Move to layer -> New layer...: the whole wall + its record move, the frame stays; one undo step brings it back
-  let moved = false, detail = '';
-  if (await rightClickBrick('wall')) {
-    const a = await menuRow(B.menuMove); await sleep(500);
-    const b = await menuRow(B.menuNewLayer); await sleep(1500);
-    detail = `menu: ${a}/${b}`;
-    moved = a === 'ok' && b === 'ok';
-  } else detail = 'no wall brick under the pointer';
+  // 2. brick regions (Fred 2026-12-25: fixed Wall / Frame / Strokes layers, as the lattice's): a wall piece's menu (the Select
+  // tool's, a piece menu: it has Delete) has no "Move to layer" -- was: Move to layer -> New layer moved the wall + its record
+  let menu2 = [];
+  if (await rightClickBrick('wall', { tool: B.selectTool })) { menu2 = await menuLabels(); await escape(); }
   const s2 = await layersRead();
-  const newLayer = s2.layers.find((l) => !s1.layers.some((o) => o.id === l.id));
-  const movedOk = moved && !!newLayer && s2.wall.length === 1 && s2.wall[0] === newLayer.id && s2.record.length === 1 && s2.record[0] === newLayer.id && s2.frame.join() === s1.frame.join() && s2.wallN === s1.wallN;
-  checkRow('layers', 'Move to layer -> New layer: the wall + its record move, the frame stays',
-    movedOk, `${detail}; new layer ${newLayer ? newLayer.id : 'NONE'}; wall on ${s2.wall} (${s2.wallN}), record on ${s2.record}, frame on ${s2.frame}`);
-  if (movedOk) {
-    await key('z'); await sleep(1200);
-    const su = await layersRead();
-    checkRow('layers', 'Move to layer: one undo puts the wall back', su.wall.join() === s1.wall.join() && su.record.join() === s1.wall.join(),
-      `after one undo: wall on ${su.wall}, record on ${su.record}`);
-    await key('y'); await sleep(1200); // redo: the wall on its new layer again, for the rows below
-    const sr = await layersRead();
-    if (sr.wall.join() !== s2.wall.join()) { await rightClickBrick('wall'); await menuRow(B.menuMove); await sleep(400); await menuRow(newLayer.name); await sleep(1500); }
-  }
+  checkRow('layers', 'Fixed region layers: a wall piece has no Move to layer; the wall + its record stay on the Wall layer',
+    menu2.includes('Delete') && !menu2.includes(B.menuMove) && s2.wall.join() === s1.wall.join() && s2.record.join() === s1.wall.join() && s2.frame.join() === s1.frame.join() && s2.wallN === s1.wallN,
+    `menu [${menu2.join(', ') || 'none'}]; wall on ${s2.wall} (${s2.wallN}), record on ${s2.record}, frame on ${s2.frame}`);
   await openEditorTab('row:brick');
-  // 3. a frame change re-lays the wall ON its new layer
+  // 3. a frame change re-lays the wall ON its own layer
   const s3a = await layersRead();
   await click('region:frame', 800); await click(B.framePreset, 2500);
   const s3 = await layersRead();
@@ -269,13 +265,14 @@ async function runBrickLayers() {
   checkRow('layers', 'A Brush stroke goes on the Brush kind layer (item 64), spine and bricks',
     s7.brushN > 0 && !!brushId && brushId !== layer2 && s7.brush.length === 1 && s7.brush[0] === brushId && s7.spine.length === 1 && s7.spine[0] === brushId && s7a.layers.length >= 2,
     `active ${layer2} of ${s7a.layers.length} layers; Brush layer ${brushId}; bricks (${s7.brushN}) on ${s7.brush}, spine on ${s7.spine}`);
-  const layer1 = s7a.layers.find((l) => l.id !== layer2 && !l.brickKind);
-  let m7 = 'no brush piece under the pointer';
-  if (layer1 && await rightClickBrick('brush')) { const a = await menuRow(B.menuMove); await sleep(400); const b = await menuRow(layer1.name); await sleep(1500); m7 = `menu ${a}/${b}`; }
+  // brick regions (Fred 2026-12-25, fixed region layers): a stroke piece's menu has no "Move to layer" -- the stroke (spine
+  // + every piece) stays on the Strokes layer (was: moving one piece to Layer 1 took the spine and every piece along)
+  let menu7 = [];
+  if (await rightClickBrick('brush', { tool: B.selectTool })) { menu7 = await menuLabels(); await escape(); }
   const s7b = await layersRead();
-  checkRow('layers', 'Move one brush piece to Layer 1: its spine and every piece follow',
-    !!layer1 && s7b.brushN === s7.brushN && s7b.brush.join() === layer1.id && s7b.spine.join() === layer1.id,
-    `${m7}; bricks (${s7b.brushN}) on ${s7b.brush}, spine on ${s7b.spine} (Layer 1 = ${layer1 ? layer1.id : 'none'})`);
+  checkRow('layers', 'Fixed region layers: a stroke piece has no Move to layer; spine and pieces stay on the Strokes layer',
+    menu7.includes('Delete') && !menu7.includes(B.menuMove) && s7b.brushN === s7.brushN && s7b.brush.join() === String(brushId) && s7b.spine.join() === String(brushId),
+    `menu [${menu7.join(', ') || 'none'}]; bricks (${s7b.brushN}) on ${s7b.brush}, spine on ${s7b.spine} (Strokes = ${brushId})`);
   if (await editorOpen()) await apply();
   // 8. F35 item 40, since the editor layer stack: with a tool picked, the stack lists the layers ABOVE the Brick panel;
   // a drawing layer picked (the active one), then the Bricks row: a new wall still goes on its own Wall layer
@@ -294,8 +291,9 @@ async function runBrickLayers() {
   await click(T.generate, 2000);
   const on = await jsJSON(`JSON.stringify([...new Set([...window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="wall"]')].map((n)=>n.getAttribute('data-layer')))])`);
   const wallKind = (await layersRead()).layers.find((l) => l.brickKind === 'wall');
+  // brick regions (Fred 2026-12-25): picking the Wall row makes the Wall layer the active one (the row IS the layer)
   checkRow('layers', 'Brick tab: the layers show with a tool; a new wall goes on the Wall layer, not the picked row',
-    vis.above && vis.shown && vis.rows >= 3 && vis.bricksSelected && vis.active === pick && !!wallKind && on.length === 1 && on[0] === wallKind.id && wallKind.id !== pick,
+    vis.above && vis.shown && vis.rows >= 3 && vis.bricksSelected && !!wallKind && vis.active === String(wallKind.id) && on.length === 1 && on[0] === wallKind.id && wallKind.id !== pick,
     `stack above the Brick panel ${vis.above}, shown ${vis.shown}, rows ${vis.rows}, Bricks selected ${vis.bricksSelected}; active ${vis.active} (picked ${pick}): wall on ${on} (Wall = ${wallKind ? wallKind.id : 'none'})`);
   if (await editorOpen()) await apply();
   // 9. Fred 2026-11-27 (draw cant be deleted ... can we open with none?): a fresh board's stack has NO Draw row; a lone Draw layer
