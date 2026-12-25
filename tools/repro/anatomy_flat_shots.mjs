@@ -2,8 +2,9 @@
 // Usage: node tools/repro/anatomy_flat_shots.mjs <outdir> <http port> <cdp port> <variants.json>
 // Needs tools/brick-matrix/serve.py serving bspline-frame-builder/ on <http port>. Phone 390x844, a fresh board (storage
 // cleared, Math.random seeded), then Fred's settings written into P + the session saved + a reload (the app builds it
-// exactly as a restored session). variants.json: [{ name, over: {P overrides} }]. Per variant: a full-page shot and the
-// app's own built heights (lastResult) -> <name>.heights.json, with the floor share.
+// exactly as a restored session). variants.json: [{ name, over: {P overrides} }] or [{ name, sessionFile }] (a session another
+// build saved -- <name>.session.json, written per variant -- restored as it is: a saved board reloaded). Per variant: a
+// full-page shot and the app's own built heights (lastResult) -> <name>.heights.json, with the floor share.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -33,17 +34,26 @@ const gen = () => ev(`(async()=>(${ST}).lastResultGeneration)()`);
 const settle = async () => { for (let i = 0; i < 90; i++) { const a = await gen(); await sleep(1200); if (a === await gen() && i > 0 && a > 0) return; } };
 const booted = async () => { for (let i = 0; i < 80 && !(await ev('!!window.__preview && !!window.__preview._mesh')); i++) await sleep(500); await settle(); };
 const report = { errors };
-for (const { name, over } of VARIANTS) {
+for (const { name, over, sessionFile } of VARIANTS) {
   await send('Page.navigate', { url: 'about:blank' }); await sleep(600);
   await send('Storage.clearDataForOrigin', { origin: `http://127.0.0.1:${HP}`, storageTypes: 'all' });
-  await send('Page.navigate', { url: URL }); await sleep(1500); await booted();
-  // Fred's board into P, saved as the session, then a reload restores it
-  await ev(`(async()=>{const S=${ST}; Object.assign(S.P, ${JSON.stringify(over)}); S.saveLastSession();})()`);
-  await send('Page.reload'); await sleep(1500); await booted();
+  if (sessionFile) {
+    // a saved board reloaded: the session put in place from a same-origin page that is not the app (so no app unload saves
+    // over it), then the app opens on it
+    await send('Page.navigate', { url: `http://127.0.0.1:${HP}/` }); await sleep(800);
+    await ev(`localStorage.setItem('splineGenLastSession', ${JSON.stringify(readFileSync(path.resolve(sessionFile), 'utf8'))})`);
+    await send('Page.navigate', { url: URL }); await sleep(1500); await booted();
+  } else {
+    // Fred's board into P, saved as the session, then a reload restores it
+    await send('Page.navigate', { url: URL }); await sleep(1500); await booted();
+    await ev(`(async()=>{const S=${ST}; Object.assign(S.P, ${JSON.stringify(over)}); S.saveLastSession();})()`);
+    await send('Page.reload'); await sleep(1500); await booted();
+  }
   const info = JSON.parse(await ev(`(async()=>{const S=${ST}; const r=S.lastResult; const h=r.heights; let mn=Infinity,mx=-Infinity; for(const v of h){if(v<mn)mn=v;if(v>mx)mx=v;}
     let f=0; for(const v of h) if(v<=mn+1e-4) f++;
     return JSON.stringify({ nx:r.nx, nz:r.nz, min:mn, max:mx, floorPct: +(100*f/h.length).toFixed(1), P: Object.fromEntries(['widthIn','heightIn','carveZ','seed','noiseType','anatomy','anatomyAmount','textureStrength','scale','detailDensity','symmetry','terrainFit','textureRelief','filterTweaks'].map(k=>[k,S.P[k]])), frame: S.P.frame && S.P.frame.templateId, h: Array.from(h, v=>Math.round(v*1e4)/1e4) });})()`));
   writeFileSync(`${OUT}/${name}.heights.json`, JSON.stringify({ [name]: { nx: info.nx, nz: info.nz, carveZ: info.P.carveZ, stats: { atMinPct: info.floorPct }, h: info.h } }));
+  writeFileSync(`${OUT}/${name}.session.json`, await ev(`localStorage.getItem('splineGenLastSession')`) || '');
   delete info.h; report[name] = info; console.log(name, JSON.stringify(info));
   await shot(`phone-390x844_${name}`);
 }

@@ -1,0 +1,16 @@
+chrome pid 68388
+s90038-abs0.10 {"nx":141,"nz":201,"min":0.125,"max":1.3811454772949219,"floorPct":11.3,"P":{"widthIn":7,"heightIn":10,"carveZ":1.4,"seed":90038,"noiseType":"chest","anatomy":"gaunt","anatomyAmount":0.35,"textureStrength":2.68,"scale":8.5,"detailDensity":1,"symmetry":"x","terrainFit":"fill","textureRelief":"raised","filterTweaks":{"chest":{"absStrength":0.1}}},"frame":"template_3"}
+shot phone-390x844_s90038-abs0.10
+s90038-abs0.30 {"nx":141,"nz":201,"min":0.125,"max":1.3793034553527832,"floorPct":33.5,"P":{"widthIn":7,"heightIn":10,"carveZ":1.4,"seed":90038,"noiseType":"chest","anatomy":"gaunt","anatomyAmount":0.35,"textureStrength":2.68,"scale":8.5,"detailDensity":1,"symmetry":"x","terrainFit":"fill","textureRelief":"raised","filterTweaks":{"chest":{"absStrength":0.3}}},"frame":"template_3"}
+shot phone-390x844_s90038-abs0.30
+done
+chrome pid 45008
+s90038-abs0.10 {"nx":141,"nz":201,"min":0.1314241737127304,"max":1.384682297706604,"floorPct":0,"P":{"widthIn":7,"heightIn":10,"carveZ":1.4,"seed":90038,"noiseType":"chest","anatomy":"gaunt","anatomyAmount":0.35,"textureStrength":2.68,"scale":8.5,"detailDensity":1,"symmetry":"x","terrainFit":"fill","textureRelief":"raised","filterTweaks":{"chest":{"absStrength":0.1}}},"frame":"template_3"}
+shot phone-390x844_s90038-abs0.10
+s90038-abs0.30 {"nx":141,"nz":201,"min":0.12952420115470886,"max":1.3865556716918945,"floorPct":0,"P":{"widthIn":7,"heightIn":10,"carveZ":1.4,"seed":90038,"noiseType":"chest","anatomy":"gaunt","anatomyAmount":0.35,"textureStrength":2.68,"scale":8.5,"detailDensity":1,"symmetry":"x","terrainFit":"fill","textureRelief":"raised","filterTweaks":{"chest":{"absStrength":0.3}}},"frame":"template_3"}
+shot phone-390x844_s90038-abs0.30
+done
+chrome pid 84640
+saved-on-main-reloaded-fixed {"nx":141,"nz":201,"min":0.12952420115470886,"max":1.3865556716918945,"floorPct":0,"P":{"widthIn":7,"heightIn":10,"carveZ":1.4,"seed":90038,"noiseType":"chest","anatomy":"gaunt","anatomyAmount":0.35,"textureStrength":2.68,"scale":8.5,"detailDensity":1,"symmetry":"x","terrainFit":"fill","textureRelief":"raised","filterTweaks":{"chest":{"absStrength":0.3}}},"frame":"template_3"}
+shot phone-390x844_saved-on-main-reloaded-fixed
+done

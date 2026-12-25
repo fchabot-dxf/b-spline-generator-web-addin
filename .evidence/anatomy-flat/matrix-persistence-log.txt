@@ -1,0 +1,67 @@
+(node:86044) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/APPS/b-spline-generator-web-addin-wt/anatomy-flat/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\APPS\b-spline-generator-web-addin-wt\anatomy-flat\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cpu_lock: short job running beside the main lane (bspline: matrix persistence, eta 5 min)
+baseline 149#1we5620 25521#17pbhmd | requires from: app (main/brick-control-requires.js)
+persistence board laid {"wall":135,"frame":88,"brush":3}
+state after reload: {"pattern":"fieldstone","sizeByElement":{"wall":0.75,"frame":null,"brush":null},"frameBandPreset":"three_band","surfaceStyle":"weathered","reliefIn":0.2,"elementLevelIn":{"wall":0.0625,"frame":0}}
+      time 46.4s  Persist (reload): Wall pattern: Fieldstone
+pass  Persist (reload): Wall pattern: Fieldstone       active brickPattern_fieldstone
+      time 0.6s  Persist (reload): Brick size 0.75 (the Wall's)
+pass  Persist (reload): Brick size 0.75 (the Wall's)   brickSize = 0.75
+      time 0.0s  Persist (reload): Wall Level 1/16
+pass  Persist (reload): Wall Level 1/16                brickLevel_wall = 0.0625
+      time 0.0s  Persist (reload): Frame preset: 3-band
+pass  Persist (reload): Frame preset: 3-band           active brickFramePreset_three_band
+      time 0.0s  Persist (reload): Surface: Weathered
+pass  Persist (reload): Surface: Weathered             active brickSurfaceStyle_weathered
+      time 0.0s  Persist (reload): Max Height 0.2
+pass  Persist (reload): Max Height 0.2                 brickReliefHeight = 0.2
+      time 0.0s  Persist (reload): Quick pattern: Fieldstone
+pass  Persist (reload): Quick pattern: Fieldstone      active brickQuick_pattern_fieldstone
+      time 0.0s  Persist (reload): Wall bricks painted
+pass  Persist (reload): Wall bricks painted            135/135 painted
+      time 0.0s  Persist (reload): Frame bricks painted
+pass  Persist (reload): Frame bricks painted           88/88 painted
+      time 0.0s  Persist (reload): Brush bricks painted
+pass  Persist (reload): Brush bricks painted           3/3 painted
+project saved to the stand-in: ["brick-matrix-persist"]
+fresh app state: {"frameBandPreset":"single_soldier"}
+project load: loaded
+state after project load: {"pattern":"fieldstone","sizeByElement":{"wall":0.75,"frame":null,"brush":null},"frameBandPreset":"three_band","surfaceStyle":"weathered","reliefIn":0.2,"elementLevelIn":{"wall":0.0625,"frame":0}}
+      time 23.7s  Persist (project load): Wall pattern: Fieldstone
+pass  Persist (project load): Wall pattern: Fieldstone active brickPattern_fieldstone
+      time 0.6s  Persist (project load): Brick size 0.75 (the Wall's)
+pass  Persist (project load): Brick size 0.75 (the Wall's) brickSize = 0.75
+      time 0.0s  Persist (project load): Wall Level 1/16
+pass  Persist (project load): Wall Level 1/16          brickLevel_wall = 0.0625
+      time 0.0s  Persist (project load): Frame preset: 3-band
+pass  Persist (project load): Frame preset: 3-band     active brickFramePreset_three_band
+      time 0.0s  Persist (project load): Surface: Weathered
+pass  Persist (project load): Surface: Weathered       active brickSurfaceStyle_weathered
+      time 0.0s  Persist (project load): Max Height 0.2
+pass  Persist (project load): Max Height 0.2           brickReliefHeight = 0.2
+      time 0.0s  Persist (project load): Quick pattern: Fieldstone
+pass  Persist (project load): Quick pattern: Fieldstone active brickQuick_pattern_fieldstone
+      time 0.0s  Persist (project load): Wall bricks painted
+pass  Persist (project load): Wall bricks painted      135/135 painted
+      time 0.0s  Persist (project load): Frame bricks painted
+pass  Persist (project load): Frame bricks painted     88/88 painted
+      time 0.0s  Persist (project load): Brush bricks painted
+pass  Persist (project load): Brush bricks painted     3/3 painted
+      time 12.3s  Generate refreshes the board after project load
+pass  Generate refreshes the board after project load  wall 135 pieces seed 800522 -> Generate 136 seed 578243 -> Apply + reopen 136 seed 578243
+      time 20.9s  Generate refreshes the board after reload
+pass  Generate refreshes the board after reload        wall 136 pieces seed 578243 -> Generate 135 seed 975201 -> Apply + reopen 135 seed 975201
+      time 28.9s  Persist (reload): pattern chip Octagon L
+pass  Persist (reload): pattern chip Octagon L         chip active before true; after reload: pattern active, chip active
+      time 24.8s  Item 37: a fresh first lay and its reload give the same 3D heights
+pass  Item 37: a fresh first lay and its reload give the same 3D heights live 25521#1i707or vs restored 25521#1i707or
+      time 32.6s  A board width nudge on a laid board: the same 3D scene as the app recomputing it, and as a reload of it
+pass  A board width nudge on a laid board: the same 3D scene as the app recomputing it, and as a reload of it widthIn 7 -> 7.25; scene after the nudge 13 meshes 493d9ba1, recomputed in-page 13 meshes 493d9ba1, after a reload 13 meshes 493d9ba1
+      time 41.2s  A 9x12 project with an inset window loads into a fresh 7x9 page: every brick back
+pass  A 9x12 project with an inset window loads into a fresh 7x9 page: every brick back laid 253 on 9x12; fresh page 7x9; load loaded; back: 9x12, 253 bricks
+
+26 rows, 0 FAIL, page errors 0 -> D:\APPS\b-spline-generator-web-addin-wt\anatomy-flat\.evidence\anatomy-flat\matrix\persistence
+cpu_lock: short job done (bspline)
