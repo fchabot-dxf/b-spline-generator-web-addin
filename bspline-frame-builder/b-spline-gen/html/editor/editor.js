@@ -274,8 +274,8 @@ export class VectorEditor {
         this._commitText();
         return saveForRasterization(this, dpi);
     }
-    open(svgString, w, h) { return open(this, svgString, w, h); }
-    sync3DBackground() { return sync3DBackground(this); }
+    open(svgString, w, h, opts) { return open(this, svgString, w, h, opts); } // opts.deferTerrain (editor-io.js open)
+    sync3DBackground(opts) { return sync3DBackground(this, opts); } // opts.deferTerrain: an open's terrain a frame later (editor-io.js)
     updateHistoryButtons() { updateHistoryButtons(this); }
     
     setMode(mode) { return setMode(this, mode); }
@@ -651,14 +651,15 @@ export class VectorEditor {
         this._isDrawing = false;
     }
 
-    setModelMetrics(w, h) {
+    setModelMetrics(w, h, backdropOpts) {
         if (!this._draw) return;
         this._mW = w; this._mH = h;
         // SE6: board size changed -> redraw the grid at the new extent.
         applyGrid(this);
         this._bgLayer.clear();
         // Remove the grey viewbox background rectangle so the preview is not clipped by it.
-        this.sync3DBackground();
+        // (backdropOpts: an editor open passes { deferTerrain: true } -- editor-io.js open)
+        this.sync3DBackground(backdropOpts);
         // SE2: resets _view to fit the (possibly new) board size and pushes
         // it to the live viewbox — after sync3DBackground so frameProfile is established.
         _fitView(this);
