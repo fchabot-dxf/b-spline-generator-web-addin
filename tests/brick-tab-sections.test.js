@@ -86,11 +86,11 @@ describe('in the panel', () => {
   });
   it('the Wall tab shows its own sections, in order, each themed by its kind; General\'s live in their own branch', () => {
     expect(activeBrickTab()).toBe('wall');
-    expect(shownSections('wall')).toEqual(['bricks', 'colour', 'pattern', 'accent', 'height', 'joint']);
+    expect(shownSections('wall')).toEqual(['pattern', 'bricks', 'colour', 'accent', 'height', 'joint']);
     // phase 4: General's sections are always there, inside the General branch (its fold hides them)
     for (const id of ['look', 'crumble', 'random']) expect($('brickBranch_general').contains($(sectionDomId('general', id))), id).toBe(true);
     const shells = [...$('brickWallSection').querySelectorAll(':scope > .brick-sec')].map((s) => s.querySelector('.panel-header').textContent);
-    expect(shells).toEqual(['Bricks', 'Colour', 'Pattern', 'Accent relief', 'Height', 'Size & joint']);
+    expect(shells).toEqual(['Pattern', 'Bricks', 'Colour', 'Accent relief', 'Height', 'Size & joint']);
     const joint = $(sectionDomId('wall', 'joint'));
     expect(joint.classList.contains('section-themed-brick')).toBe(true);
     expect(joint.style.getPropertyValue('--section-stripe')).toBe(themeTokens('brick-joint', 'light').stripe);
