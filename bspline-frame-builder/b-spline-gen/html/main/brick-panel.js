@@ -1238,15 +1238,19 @@ function setProfile(v) {
  *  never actually COLLIDE in the engine -- Orientation is simply INERT for Stripped, every preset,
  *  not just multi-row ones. Disabling it there (rather than leaving a control that silently does
  *  nothing) is the honest fix; Continuous keeps it fully live. */
+/** Brick polish item 7: the greyed Orientation's reason, shown inline beside the toggle (the tooltip kept). */
+export const ORIENTATION_INERT_NOTE = 'Continuous profile only';
 function syncOrientationAvailability() {
   const inert = P.brickSettings.profile !== 'continuous';
-  const title = inert ? 'Only affects the Continuous profile -- Stripped\'s own band pattern already sets each row\'s orientation' : '';
+  const title = inert ? 'Only affects the Continuous profile -- Striped\'s own band pattern already sets each row\'s orientation' : '';
   for (const id of ['brickBtnOrientationStretcher', 'brickBtnOrientationSoldier']) {
     const btn = document.getElementById(id);
     if (!btn) continue;
     btn.disabled = inert;
     btn.title = title;
   }
+  const note = document.getElementById('brickBrushOrientationNote');
+  if (note) { note.textContent = inert ? ORIENTATION_INERT_NOTE : ''; note.style.display = inert ? '' : 'none'; note.title = title; }
 }
 
 function syncOrientationToggle() {

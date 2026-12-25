@@ -2722,6 +2722,8 @@
 .tool-bar-row #brickBrushProfileRow > .cad-label, .tool-bar-row #brickBrushOrientationRow > .cad-label, .tool-bar-row #brickBrushPresetRow > .cad-label,
 .tool-bar-row #brickRaisedModeRow > .cad-label, .tool-bar-row #brickRaisedLevelRow > .cad-label { margin: 0 !important; white-space: nowrap; }
 .tool-bar-row .relief-toggle, .tool-bar-row #brickBrushPresetList { margin-bottom: 0 !important; flex-wrap: nowrap !important; }
+/* brick polish item 7: the greyed Orientation's reason beside its toggle (shown on a phone too: no tooltip there) */
+.tool-bar-row #brickBrushOrientationNote { margin: 0 !important; white-space: nowrap; }
 .tool-bar-row #brickRaisedLevel { width: 72px !important; margin: 0 !important; }
 .tool-bar-row [id^="brickHeightPickRow_"], .tool-bar-row #brickBlocksRow_frame, .tool-bar-row #brickWallAreaRow { display: flex; align-items: center; gap: 10px; margin: 0 !important; flex-wrap: nowrap !important; }
 .tool-bar-row [id^="brickHeightPickRow_"] > div, .tool-bar-row #brickBlocksRow_frame > div { margin: 0 !important; flex-wrap: nowrap !important; }

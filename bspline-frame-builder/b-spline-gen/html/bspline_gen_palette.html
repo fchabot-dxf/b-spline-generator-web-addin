@@ -3233,25 +3233,28 @@
                 </div>
               </div>
               <div id="brickBrushProfileRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Profile</label>
+              <!-- brick polish item 8: no "Brush:" prefix (the bar is the Brush's own row); "Striped" (the code value stays 'bricks', the id ...Stripped) -->
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Profile</label>
               <div class="relief-toggle" id="brickBrushProfileToggle" style="margin-bottom:12px;">
-                <button type="button" class="relief-toggle-btn active" id="brickBtnProfileStripped" title="Individual bricks with grout joints"><span>Stripped</span></button>
+                <button type="button" class="relief-toggle-btn active" id="brickBtnProfileStripped" title="Individual bricks with grout joints"><span>Striped</span></button>
                 <button type="button" class="relief-toggle-btn" id="brickBtnProfileContinuous" title="One unbroken textured band, no joints"><span>Continuous</span></button>
               </div>
               </div>
 
               <div id="brickBrushOrientationRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Orientation</label>
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Orientation</label>
               <div class="relief-toggle" id="brickBrushOrientationToggle" style="margin-bottom:12px;">
                 <button type="button" class="relief-toggle-btn active" id="brickBtnOrientationStretcher" title="Bricks laid along the stroke"><span>Stretcher</span></button>
                 <button type="button" class="relief-toggle-btn" id="brickBtnOrientationSoldier" title="Bricks standing on end, across the stroke"><span>Soldier</span></button>
               </div>
+              <!-- brick polish item 7: why the toggle is greyed, ON the row (a touch user never sees the buttons' tooltip) -->
+              <span id="brickBrushOrientationNote" class="brick-inline-note" role="note" style="display:none; font-size:10px; opacity:0.7; margin:-8px 0 12px;"></span>
               </div>
 
               <!-- T86 item 7: the Brush band-preset picker (core/bricks/library.js BRUSH_PRESETS),
                    straddling the drawn stroke's centreline; replaces the earlier greyed width placeholders. -->
               <div id="brickBrushPresetRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Width / pattern</label>
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Width / pattern</label>
               <div id="brickBrushPresetList" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
                 <!-- Populated at runtime by main/brick-panel.js's declared BRUSH_PRESET_LIST. -->
               </div>

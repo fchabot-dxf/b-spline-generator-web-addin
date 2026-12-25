@@ -109,3 +109,27 @@ describe('item 5: Generate on a pattern that lays the same says so', () => {
     window.svgEditor = null;
   });
 });
+
+describe('items 7 + 8: the Brush bar', () => {
+  it('item 7: a greyed Orientation says why ON the row (touch users never see the tooltip); gone on Continuous', () => {
+    $('brickBtnProfileStripped').click(); // the Striped profile: Orientation does nothing
+    expect($('brickBtnOrientationStretcher').disabled).toBe(true);
+    const note = $('brickBrushOrientationNote');
+    expect(note.closest('#brickBrushOrientationRow')).not.toBeNull();
+    expect(shown(note)).toBe(true);
+    expect(note.textContent).toBe('Continuous profile only');
+    $('brickBtnProfileContinuous').click();
+    expect($('brickBtnOrientationStretcher').disabled).toBe(false);
+    expect(shown(note)).toBe(false);
+    $('brickBtnProfileStripped').click();
+  });
+  it('item 8: "Striped" (the code value stays "bricks"), and no repeated "Brush:" prefix in the bar rows', () => {
+    expect($('brickBtnProfileStripped').textContent.trim()).toBe('Striped');
+    $('brickBtnProfileStripped').click();
+    expect(P.brickSettings.profile).toBe('bricks');
+    for (const id of ['brickBrushProfileRow', 'brickBrushOrientationRow', 'brickBrushPresetRow']) {
+      expect($(id).querySelector('.cad-label').textContent, id).not.toMatch(/Brush:/);
+    }
+    expect([...document.querySelectorAll('#brickBrushSection .cad-label')].map((l) => l.textContent)).not.toContain('Stripped');
+  });
+});
