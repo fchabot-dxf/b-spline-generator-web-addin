@@ -1109,11 +1109,11 @@
             </div>
           </div>
 
-          <!-- Flat Border (P.edgeMarginIn), RETIRING (Fred 2026-11-25): the Flatten band replaces it. Shown only on a board that
+          <!-- Flat Border (P.edgeMarginIn), RETIRING (Fred 2026-11-25): the FLAT BORDER panel (was Flatten band) replaces it; its label here reads 'old'. Shown only on a board that
                uses it (edgeMarginIn > 0 when the board loads, main/flatten-band-ui.js FLAT_BORDER_RETIREMENT); it keeps building
                exactly as before -->
           <div data-legacy-row="flatBorder">
-            <label class="cad-label">Flat Border</label>
+            <label class="cad-label">Flat border (old)</label>
             <div class="cad-slider-row" style="margin-bottom:12px;">
               <input type="range" id="edgeMarginInSlider" class="cad-slider" min="0" max="10" step="0.05" value="0">
               <div class="cad-stepper" style="width:75px;">
@@ -1253,9 +1253,9 @@
 
       <!-- FLATTEN BAND (Fred 2026-11-25, core/flatten-band.js + main/flatten-band-ui.js): a flat strip along the wood frame's
            outline (the board edge with no frame), feathered into the terrain on both sides. Its own section, right after
-           Terrain Texture (main/sidebar-tabs.js). The rows under the switch show while it is on. -->
+           Terrain Texture (main/sidebar-tabs.js). The rows under the switch stay visible, greyed while it is off (main/flatten-band-ui.js BAND_ROWS). -->
       <div class="panel panel-band">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">🔳 FLATTEN BAND</div>
+        <div class="panel-header collapsed" onclick="togglePanel(this)">🔳 FLAT BORDER</div>
         <div class="panel-body hidden" data-job-lock="skeleton">
           <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:8px; margin:0 0 2px;">
             <input type="checkbox" id="bandEnabled" style="width:auto; margin:0; flex:0 0 auto;">
@@ -2302,6 +2302,13 @@
           <!-- Wraps the body so BOTH orientations share one always-column-internally content block -- the drawer
                itself flips row/column (styles/editor.css), this wrapper never needs to. -->
           <div id="editorDrawerContent">
+          <!-- THE SIDE COLUMN'S SEPARATOR (Fred 2026-12-25, iPad: "Need a handle for side bar too"; main/sidebar-layout.js
+               EDITOR_SIDE_LAYOUT): on the column's left edge, dragged it sets the column's width (remembered per viewer), a
+               tap = its own width; the list separator's pill turned vertical. Desktop / tablet only (styles/editor.css). -->
+          <div id="editorSideSplit" class="ed-side-split" role="separator" aria-orientation="vertical" tabindex="0"
+               aria-controls="editorDrawerContent" aria-label="Resize the side panel: drag, tap for its own width">
+            <div class="editor-drawer-grip" aria-hidden="true"></div>
+          </div>
           <!-- EDITOR LAYER STACK (Fred 2026-11-23): the board's layers as ONE vertical list ABOVE the selected layer's
                settings -- the same component and data as the sidebar's LAYERS (main/layer-stack.js STACK_VIEWS 'editor').
                Selecting a row switches the editor's tools to that layer's type (the tab strip above is retired from view;

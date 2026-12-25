@@ -220,11 +220,30 @@ describe('the panel: its own Surface section after Terrain Texture; the Flat Bor
     P.edgeMarginIn = 0; syncFlattenBandUI(); // a write, not a load: the row stays
     expect($('[data-legacy-row="flatBorder"]').hidden).toBe(false);
   });
-  it('the rows show while the band is on; Applies to marks its button; the height travels 0..carveZ', () => {
+  it('band off: every setting row control is present, visible and disabled; on: enabled; P untouched by the toggle', () => {
+    document.body.innerHTML = `<input type="checkbox" id="bandEnabled"><div data-band-row="settings">
+      <div id="bandAppliesToGroup"><button data-value="shape"></button><button data-value="both"></button></div>
+      <input type="range" id="bandHeightInSlider" min="0" max="1.5" step="0.01">
+      <div class="cad-stepper"><input type="number" id="bandHeightIn"><button>-</button><button>+</button></div></div>`;
+    Object.assign(P, { bandEnabled: false, carveZ: 0.8, bandHeightIn: 0.35 });
+    const before = JSON.stringify(P);
+    syncFlattenBandUI();
+    const row = document.querySelector('[data-band-row="settings"]');
+    const ctl = [...row.querySelectorAll('button, input')];
+    expect(ctl.length).toBe(6);
+    expect(row.hidden).toBe(false);
+    expect(ctl.every((e) => e.disabled)).toBe(true);
+    expect(row.title).toMatch(/Flat Border/);
+    expect(JSON.stringify(P)).toBe(before);
+    P.bandEnabled = true; syncFlattenBandUI();
+    expect(ctl.every((e) => !e.disabled)).toBe(true);
+    expect(row.hasAttribute('title')).toBe(false);
+  });
+  it('the rows are always shown (greyed while off); Applies to marks its button; the height travels 0..carveZ', () => {
     const $ = dom();
     Object.assign(P, { bandEnabled: false, bandAppliesTo: 'texture', carveZ: 0.8, bandHeightIn: 0.35 });
     syncFlattenBandUI();
-    expect($('[data-band-row="settings"]').hidden).toBe(true);
+    expect($('[data-band-row="settings"]').hidden).toBe(false); // greyed, not hidden
     P.bandEnabled = true; syncFlattenBandUI();
     expect($('[data-band-row="settings"]').hidden).toBe(false);
     expect($('[data-value="texture"]').classList.contains('active')).toBe(true);

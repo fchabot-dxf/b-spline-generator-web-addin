@@ -2078,31 +2078,64 @@ input[type="range"] {
     touch-action: pan-y;
 }
 
+/* Fred 2026-12-25 ("Can we make sliders handle bigger? And I also have 2 types of slider here, should be one only"):
+   the app's ONE slider look -- every sidebar slider AND the Edit Filter's tweak rows (core/noise/tweaks-ui.js buildRow
+   gives them this class). The handle is --cad-slider-thumb (22 px; 28 px on a coarse pointer, AGENTS.md rule 5); the
+   input itself is that tall, so the whole row height is the touch target, and its --cad-slider-track (6 px) grey track
+   is drawn centred as a background. No blue fill left of the handle: the value is written from code in many modules
+   (syncUItoParam, the panels' own syncs) that fire no event, so a fill would go stale on load / undo. */
 input[type="range"].cad-slider {
+    --cad-slider-thumb: 22px;
+    --cad-slider-track: 6px;
     -webkit-appearance: none;
+    appearance: none;
     flex: 1;
     /* F35 item 26: width 0, so the slider's own ~129px intrinsic width is not its row's minimum -- `flex: 1` still
        grows it to fill. Without it a PAIRED row (Offset X | Offset Y) could not shrink below 2 x 129px and pushed
        its second half past the panel edge at the default 260px sidebar. Every .cad-slider sits in a flex row. */
     width: 0;
-    min-width: 20px;
-    height: 4px;
-    background: #e0e0e0;
-    border-radius: 2px;
+    min-width: var(--cad-slider-thumb); /* the handle always fits its own track */
+    height: var(--cad-slider-thumb);
+    background: linear-gradient(#e0e0e0, #e0e0e0) center / 100% var(--cad-slider-track) no-repeat;
+    border-radius: 0;
     outline: none;
     margin: 0;
+}
+
+@media (pointer: coarse) {
+    input[type="range"].cad-slider {
+        --cad-slider-thumb: 28px;
+    }
 }
 
 input[type="range"].cad-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 14px;
-    height: 14px;
+    box-sizing: border-box; /* the 2px white ring inside the declared size, so the handle is exactly the input's height */
+    width: var(--cad-slider-thumb);
+    height: var(--cad-slider-thumb);
     background: var(--cad-accent-blue);
     border-radius: 50%;
     cursor: pointer;
     border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* Firefox: the same handle; its own track drawn transparent so the input's centred background is the one track */
+input[type="range"].cad-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--cad-slider-thumb);
+    height: var(--cad-slider-thumb);
+    background: var(--cad-accent-blue);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+input[type="range"].cad-slider::-moz-range-track {
+    background: transparent;
+    border: none;
 }
 
 .cad-btn-tool {
