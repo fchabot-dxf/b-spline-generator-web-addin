@@ -762,17 +762,17 @@ const DL_READ = `(async()=>{ const c = (window.__fdCatch || []).slice(-1)[0]; if
 /** A REAL right-click on the `type` feature row of list `list`, then a REAL tap on its menu's Download: the file it saved. */
 async function downloadRow(list, type) {
   const F = FEATURE_DOWNLOAD;
-  // the row's name where the pointer will press, scrolled into view and SETTLED: the sidebar keeps its scroll for a moment
-  // after a pick (layer-stack.js holdCardRoom, CARD_HOLD_MS), so a scroll right after the last row's pick can be put back --
-  // re-read until the name is what the pointer hits there (realTap's rule)
+  // the row's name where the pointer will press: scrolled to the MIDDLE of the sidebar (a 'nearest' scroll leaves a row above
+  // at the scroller's top edge, under the sticky section head) and SETTLED (the sidebar keeps its scroll for a moment after a
+  // pick, layer-stack.js holdCardRoom) -- re-read until the name is what the pointer hits there (realTap's rule)
   const POS = `JSON.stringify((()=>{ const c=document.querySelector('#${list} > [data-stack-type="${type}"]'); const n=c && c.querySelector(':scope > .layer-card-head .layer-card-name');
-    if (!n) return null; n.scrollIntoView({ block: 'nearest' }); const r=n.getBoundingClientRect(); const x=r.left + r.width / 2, y=r.top + r.height / 2, h=document.elementFromPoint(x, y);
-    return { x, y, name: n.textContent.trim(), hit: !!h && (h === n || n.contains(h)) }; })())`;
+    if (!n) return null; n.scrollIntoView({ block: 'center' }); const r=n.getBoundingClientRect(); const x=r.left + r.width / 2, y=r.top + r.height / 2, h=document.elementFromPoint(x, y);
+    return { x, y, name: n.textContent.trim(), hit: !!h && (h === n || n.contains(h)), cover: h ? (h.id || String(h.className || h.tagName)) : 'nothing' }; })())`;
   await sleep(1600); // past the last pick's scroll hold (CARD_HOLD_MS 1500)
   let at = null;
   for (let i = 0; i < 12; i++) { at = await jsJSON(POS); if (!at || at.hit) break; await sleep(250); }
   if (!at) return { err: 'no row' };
-  if (!at.hit) return { err: 'row name not under the pointer', row: at.name };
+  if (!at.hit) return { err: `row name not under the pointer (covered by ${at.cover})`, row: at.name };
   const n0 = await js('(window.__fdCatch || []).length');
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', buttons: 0 });
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'right', buttons: 2, clickCount: 1 });
