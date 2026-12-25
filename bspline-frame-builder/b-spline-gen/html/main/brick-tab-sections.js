@@ -95,7 +95,8 @@ declareCardMirror('brick', {
   panels: (spec) => [brickRegionHost(brickRegionOfCard(spec))],
   all: () => [...BRICK_REGIONS.map(brickRegionHost), brickRegionHost(null)],
   folds: (node) => syncBrickSectionFolds(node),
-  select: (spec) => import('./brick-panel.js').then((bp) => {
+  select: (spec, isCurrent = () => true) => import('./brick-panel.js').then((bp) => {
+    if (!isCurrent()) return;
     const want = brickRegionOfCard(spec);
     if ((bp.activeBrickRegion() || null) !== want) bp.selectBrickRegion(want ? want.id : null);
   }),

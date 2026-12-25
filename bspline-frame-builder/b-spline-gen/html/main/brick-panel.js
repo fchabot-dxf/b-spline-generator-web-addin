@@ -2997,7 +2997,8 @@ const ALL_STROKES_KEYS = ['brushBandPreset', 'profile', 'orientation', 'brushAcc
 function _holdAllStrokes() { if (!_allStrokesHold) _allStrokesHold = JSON.parse(JSON.stringify(Object.fromEntries(ALL_STROKES_KEYS.map((k) => [k, P.brickSettings[k]])))); }
 function _releaseAllStrokes() {
   if (!_allStrokesHold) return;
-  for (const [k, v] of Object.entries(_allStrokesHold)) { if (v === undefined) delete P.brickSettings[k]; else P.brickSettings[k] = v; }
+  // every key, also one the All-strokes settings did not have (JSON dropped it): the stroke's own value never stays behind
+  for (const k of ALL_STROKES_KEYS) { const v = _allStrokesHold[k]; if (v === undefined) delete P.brickSettings[k]; else P.brickSettings[k] = v; }
   _allStrokesHold = null;
 }
 export const STROKE_RESTYLE_SETTLE_MS = 300;
