@@ -27,3 +27,30 @@ chest@none@2@1234@0.3    top  0.09%  bottom  0.01%  flat&top  0.00%  flat  0.00%
 chest@gaunt@2@1234@0.3   top  0.01%  bottom  0.03%  flat&top  0.00%  flat  0.00%
 chest@back@2@1234@0.3    top  0.03%  bottom  0.03%  flat&top  0.00%  flat  0.00%
 chest@elder@2@1234@0.3   top  0.01%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+
+Body sliders (ANATOMY_CONTROLS) at their defaults, gaunt-hash.mjs <url> <style>:
+gaunt 67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023 (unchanged)
+back  7aeb6b1450bc63e5e92243b7f884dc9a4f1251030eb06018b56304db440fbc24 (unchanged)
+elder 9e0dc25a2346af0ac46fe4c7f2a77d71658d902508e3c3639540ab274f5556b1 (unchanged)
+
+controls-sheet.png: body/board correlation (board - plain board vs the body layer) and the board change RMS:
+simplex@gaunt@1234@default                   body/board corr +0.80  board change rms 0.084 in
+simplex@gaunt@1234@anatomyRibs=2.142857      body/board corr +0.80  board change rms 0.087 in
+simplex@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.80  board change rms 0.078 in
+simplex@gaunt@1234@anatomyAbdomen=3          body/board corr +0.80  board change rms 0.079 in
+simplex@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.81  board change rms 0.084 in
+simplex@gaunt@1234@anatomyRibAngle=-30       body/board corr +0.80  board change rms 0.083 in
+basalt@gaunt@1234@default                    body/board corr +0.72  board change rms 0.058 in
+basalt@gaunt@1234@anatomyRibs=2.142857       body/board corr +0.70  board change rms 0.057 in
+basalt@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.69  board change rms 0.059 in
+basalt@gaunt@1234@anatomyAbdomen=3           body/board corr +0.73  board change rms 0.056 in
+basalt@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.72  board change rms 0.057 in
+basalt@gaunt@1234@anatomyRibAngle=-30        body/board corr +0.72  board change rms 0.058 in
+sculptural@gaunt@1234@default                body/board corr +0.29  board change rms 0.156 in
+sculptural@gaunt@1234@anatomyRibs=2.142857   body/board corr +0.26  board change rms 0.153 in
+sculptural@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.31  board change rms 0.157 in
+sculptural@gaunt@1234@anatomyAbdomen=3       body/board corr +0.31  board change rms 0.160 in
+sculptural@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.29  board change rms 0.155 in
+sculptural@gaunt@1234@anatomyRibAngle=-30    body/board corr +0.29  board change rms 0.157 in
+simplex@back@1234@default                    body/board corr +0.77  board change rms 0.072 in
+simplex@back@1234@anatomyRibs=2.142857       body/board corr +0.78  board change rms 0.073 in
