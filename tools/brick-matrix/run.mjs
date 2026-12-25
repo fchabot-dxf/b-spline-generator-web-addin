@@ -675,8 +675,26 @@ async function pickLayerRow(kind, { wait = 900, tapper = mouseTap } = {}) {
   const r = await realTap(id, tapper); await sleep(wait);
   return r;
 }
-/** A step of a group's script: a layer-row token ('row:<kind>') is picked in the stack, anything else clicked. */
-function go(target, wait = 900) { return String(target).startsWith('row:') ? pickLayerRow(String(target).slice(4), { wait }) : click(target, wait); }
+/** A Lattice REGION row (Fred 2026-12-25, "Lattice = regions": Rails / Ties / Nodes / Contour, the rows inside the selected
+ *  Lattice's tree row) picked with real input: 'region:Rails'. The Lattice row itself is 'row:lattice'. Its tree row opens
+ *  with its chevron first when folded. */
+async function pickRegionRow(name, { wait = 900, tapper = mouseTap } = {}) {
+  const at = () => js(`(()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-type="lattice"]'); if (!c) return 'no Lattice row';
+    const r=[...c.querySelectorAll('.ed-stack-sub')].find((x)=>((x.querySelector('.ed-stack-sub-name')||{}).textContent||'').trim()===${JSON.stringify(name)});
+    if (!r) { if (!c.classList.contains('subs-open')) { const k=c.querySelector('[data-ed-caret]'); if (k) { k.id=k.id||'__mxLatticeCaret'; return 'caret:' + k.id; } } return 'no ${name} row'; }
+    const b=r.querySelector('[data-ed-select]'); if (!b) return 'no ${name} row'; b.id=b.id||'__mxRegion_${name}'; return 'row:' + b.id; })()`);
+  let t = await at();
+  if (String(t).startsWith('caret:')) { await realTap(t.slice(6), tapper); await sleep(400); t = await at(); }
+  if (!String(t).startsWith('row:')) return t;
+  const r = await realTap(t.slice(4), tapper); await sleep(wait);
+  return r;
+}
+/** A step of a group's script: a layer-row token ('row:<kind>') is picked in the stack, a Lattice region ('region:<Name>')
+ *  in the Lattice's tree, anything else clicked. */
+function go(target, wait = 900) {
+  const t = String(target);
+  return t.startsWith('row:') ? pickLayerRow(t.slice(4), { wait }) : t.startsWith('region:') ? pickRegionRow(t.slice(7), { wait }) : click(target, wait);
+}
 
 // ---------------------------------------------------------------- migration (hoisted; MIGRATION in groups/migration.mjs)
 async function loadFromStandIn(name) {

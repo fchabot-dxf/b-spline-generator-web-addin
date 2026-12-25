@@ -68,11 +68,13 @@ export const BLIND_BUDGET = {
     // the last one's board: a Generate, its Undo, the Redo, a Shape Generate, its Undo
     // redesign phase 2: the lattices are the top-level Lattice tab's (a real tap reaches its own Art tabs, not Draw's);
     // the editor tree (owner 2026-12-23): the Lattice tab shows no Art-tab strip -- its tool row holds both lattice tools
-    { name: 'Art: Lattice Generate', open: 'row:draw', pre: ['row:lattice', 'toolLattice'], act: { tap: 'latticeGenerate' } },
-    { name: 'Art: Undo after a Generate', act: { tap: 'editorUndo' } },
+    // Lattice regions (Fred 2026-12-25): ONE Lattice panel, ONE Regenerate, no tool to arm -- the Lattice row (+ Add makes and
+    // generates one when the board has none) shows it; its Boundary (Board / Shape / Frame) rebuilds at once
+    { name: 'Art: Lattice Regenerate', open: 'row:draw', pre: ['row:lattice'], act: { tap: 'shapeLatticeGenerate' } },
+    { name: 'Art: Undo after a Regenerate', act: { tap: 'editorUndo' } },
     { name: 'Art: Redo', act: { tap: 'editorRedo' } },
-    { name: 'Art: Shape Generate', pre: ['row:lattice', 'toolShapeLattice'], act: { tap: 'shapeLatticeGenerate' } },
-    { name: 'Art: Undo after a Shape Generate', act: { tap: 'editorUndo' } },
+    { name: 'Art: Lattice Boundary Shape (rebuilds)', pre: ['row:lattice'], act: { tap: 'shapeLatticeKindShape' } },
+    { name: 'Art: Undo after the Boundary change', act: { tap: 'editorUndo' } },
     // seat D 2026-10-09 (Fred's projects: 3D after a Generate ~120 ms blind): the phone's 3D toggle = Apply; its first
     // step 'saving the drawing' is on screen before the commit
     { name: '3D (Apply) after the edits', act: { tap: 'viewMode_3d_editor' } },

@@ -42,7 +42,7 @@ export const VECTOR_LAYERS = {
 // way up), never by a pick; its separator (#editorLayerStackSplit) sets its height. Real input throughout.
 export const EDITOR_TREE_ROWS = {
   desktop: { width: 1400, height: 900 }, phone: { width: 390, height: 844 },
-  latticeOpen: ['row:draw', 'artTab_lattice', 'toolLattice'], latticeGenerate: 'latticeGenerate',
+  latticeOpen: ['row:draw', 'row:lattice'], latticeGenerate: 'shapeLatticeGenerate', // Lattice regions: + Add generates, no tool
   latticeKinds: ['Nodes', 'Ties', 'Rails'], props: 'editorLayerProps', body: 'editorDrawerBody', stampPanel: 'drawBranch_stamp',
   pathText: 'editorLayerStackPathText', pathToggle: 'editorLayerStackPathToggle', title: 'editorLayerStackTitle', split: 'editorLayerStackSplit', minTouchPx: 28,
   addChip: 'editorLayerStackAddBtn', addGrid: 'editorLayerStackAddGrid', // the title line's + and its Add feature menu

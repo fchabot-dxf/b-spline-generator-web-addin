@@ -24,9 +24,11 @@ export const UNDO_SETTINGS = {
     { tab: 'artTab_general', act: 'editorFillModeFill', watch: 'editorFillModeFill' },
     { tab: 'artTab_draw', tool: 'toolExpand', act: 'editorExpandDetailPlus', watch: 'editorExpandDetail' },
     { tab: 'artTab_text', tool: 'toolText', act: 'editorFontSizePlus', watch: 'editorFontSize' },
-    { tab: 'artTab_lattice', tool: 'toolLattice', stepper: 'latticeRailsSpacing', watch: 'latticeRailsSpacing' },
-    { tab: 'artTab_lattice', tool: 'toolLattice', act: 'latticeTiesModeDensity', watch: 'latticeTiesModeDensity' },
-    { tab: 'artTab_shape', tool: 'toolShapeLattice', stepper: 'shapeLatticeTiesCountMin', watch: 'shapeLatticeTiesCountMin' },
+    // Lattice regions (Fred 2026-12-25): ONE Lattice panel, its settings live (each rebuilds the lattice: one step), reached
+    // by the region row that owns them -- `open` = the steps instead of tab + tool
+    { open: ['row:lattice', 'region:Rails'], stepper: 'shapeLatticeRailsSpacing', watch: 'shapeLatticeRailsSpacing', what: 'a Lattice setting (it rebuilds the lattice)' },
+    { open: ['row:lattice', 'region:Ties'], act: 'shapeLatticeTiesModeDensity', watch: 'shapeLatticeTiesModeDensity', what: 'a Lattice setting (it rebuilds the lattice)' },
+    { open: ['row:lattice', 'region:Ties'], stepper: 'shapeLatticeTiesCountMin', watch: 'shapeLatticeTiesCountMin', what: 'a Lattice setting (it rebuilds the lattice)' },
   ],
   artworkMarker: './editor/next-settings-undo.js',
 };
@@ -34,8 +36,10 @@ export const UNDO_SETTINGS = {
 // ---- item 74j (Fred: Auto | Straight | Curve, Auto the default): on a Shape Lattice drawn from its own shape (Offset
 // from frame OFF -- with it on the Segments block is inert), Curve pins a segment and changes the outline; Auto un-pins
 // it and the outline is the ORIGINAL again; each pick is ONE undo step and Undo after Auto is Curve again. Real pointer.
+// Lattice regions (Fred 2026-12-25): a Shape lattice (the Lattice row's Boundary: Shape), its Contour row; the segment is the
+// one TAPPED (properties-shape-lattice.js noteSegmentPicked -- the retired segment dropdown's place)
 export const SEGMENT_AUTO = {
-  open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], offset: 'shapeLatticeContourFromFrame', generate: 'shapeLatticeGenerate',
+  open: ['row:draw', 'row:lattice', 'shapeLatticeKindShape', 'region:Contour'], generate: 'shapeLatticeGenerate',
   segment: '0', curve: 'shapeSegStyleCurve', auto: 'shapeSegStyleAuto', marker: 'SEGMENT_STYLE_CHOICES',
 };
 
@@ -105,9 +109,9 @@ async function runUndoSettings() {
   }
   const hasArtwork = await js(`import(${JSON.stringify(U.artworkMarker)}).then(() => true, () => false)`);
   for (const c of U.artworkNext) {
-    const name = `Artwork ${c.watch}: a next-element setting is ONE undo step, Undo puts it back`;
+    const name = `Artwork ${c.watch}: ${c.what || 'a next-element setting'} is ONE undo step, Undo puts it back`;
     if (!hasArtwork) { checkRow('undo', name, false, '', 'item 74d'); continue; }
-    await go('row:draw', 900); await click(c.tab, 600); if (c.tool) await click(c.tool, 700);
+    if (c.open) { for (const id of c.open) await go(id, 900); } else { await go('row:draw', 900); await click(c.tab, 600); if (c.tool) await click(c.tool, 700); }
     const ar = await jsJSON(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); const ed=window.svgEditor; const c=${JSON.stringify(c)};
       const val=()=>{ const e=document.getElementById(c.watch); return e.tagName==='BUTTON' ? [...e.parentElement.querySelectorAll(':scope > button.active')].map((b)=>b.id).join() : e.value; };
       const v0=val(), n0=ed._undoStack.length;
@@ -154,9 +158,8 @@ async function runSegmentAuto() {
   const read = () => jsJSON(`JSON.stringify((()=>{ const d=[...window.svgEditor._sketchLayer.node.querySelectorAll('[data-shape-segment],[data-contour-seg],path[data-lattice="contour"]')].map((e)=>e.getAttribute('d')).join('|');
     let h=2166136261; for (let i=0;i<d.length;i++){ h^=d.charCodeAt(i); h=Math.imul(h,16777619);} const act=[...document.getElementById(${JSON.stringify(S.auto)}).parentElement.querySelectorAll('button.active')].map((b)=>b.id).join();
     return { outline: (h>>>0).toString(36) + '/' + d.length, steps: window.svgEditor._undoStack.length, active: act }; })())`);
-  if (await js(`document.getElementById(${JSON.stringify(S.offset)}).checked`)) await realClick(S.offset);
   await click(S.generate, 3500);
-  await js(`(()=>{ const s=document.getElementById('shapeSegmentIndex'); s.value=${JSON.stringify(S.segment)}; s.dispatchEvent(new Event('change')); return 1; })()`); await sleep(500);
+  await js(`import('./editor/properties-shape-lattice.js').then((m) => { m.noteSegmentPicked(window.svgEditor, ${Number(S.segment)}); return 1; })`); await sleep(500);
   const r0 = await read(); await realClick(S.curve); const r1 = await read(); await realClick(S.auto); const r2 = await read();
   await click('editorUndo', 1500); const r3 = await read();
   checkRow('undo', name, r0.outline.split('/')[1] !== '0' && r1.outline !== r0.outline && r2.outline === r0.outline && r1.steps === r0.steps + 1 && r2.steps === r1.steps + 1
