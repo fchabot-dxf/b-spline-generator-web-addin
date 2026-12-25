@@ -544,8 +544,12 @@ async function runVectorInnerLayers() {
   const u2 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
   const q2 = await side();
   const sideOk = !!q0 && u1 === 'ok' && u2 === 'ok' && q1.open === !q0.open && q2.open === q0.open && [q0, q1, q2].every((q) => q.inner === (q.open ? 2 : 0));
+  // the editor's fold starts where the re-pick above left it: a tap on the selected, open row folds it since 2026-12-25 (Fred
+  // "Clicking a feature or layer should expand, not only clicking the chevron"; main/layer-stack.js rowTapFolds) -- so, as
+  // for the sidebar, each chevron tap flips it from wherever it starts and the inner rows shown follow
+  const edOk = e1.subsOpen === !e0.subsOpen && e2.subsOpen === e0.subsOpen && [e0, e1, e2].every((s) => shown(s) === (s.subsOpen ? 2 : 0));
   checkRow('layers', names[1],
-    t1 === 'ok' && t2 === 'ok' && e0.subsOpen && shown(e0) === 2 && !e1.subsOpen && shown(e1) === 0 && e2.subsOpen && shown(e2) === 2 && sideOk,
+    t1 === 'ok' && t2 === 'ok' && edOk && sideOk,
     `editor chevron ${t1}/${t2}: open ${e0.subsOpen} (${shown(e0)} rows) -> ${e1.subsOpen} (${shown(e1)}) -> ${e2.subsOpen} (${shown(e2)}); sidebar chevron ${u1}/${u2}: `
       + `${q0 ? `${q0.open} (${q0.inner}) -> ${q1.open} (${q1.inner}) -> ${q2.open} (${q2.inner})` : 'no card'}`);
 }
