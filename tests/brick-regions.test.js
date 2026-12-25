@@ -222,6 +222,16 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
     expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
     expect(card().contains($('brickBoardLookRow'))).toBe(true);
   });
+  it('the lay notes ("no room for the wall", "Bands reduced") show in the Wall and Frame cards, above the groups; the Strokes card has none', async () => {
+    // (matrix lay group, ASUS on 95c2de6f: the note stayed in the hidden brick panel body, so the Frame card never said it)
+    for (const sub of ['3', '4']) {
+      await selectSidebarRow('bricks', sub);
+      expect(card().contains($('brickLayWarnings')), sub).toBe(true);
+      expect(card().firstElementChild.id === 'brickLayWarnings' || card().querySelector('.layer-card-group').compareDocumentPosition($('brickLayWarnings')) & Node.DOCUMENT_POSITION_PRECEDING, sub).toBeTruthy();
+    }
+    await selectSidebarRow('bricks', '5');
+    expect(card().contains($('brickLayWarnings'))).toBe(false);
+  });
   it('a group head folds / unfolds it (UI state only)', async () => {
     await selectSidebarRow('bricks', '3');
     card().querySelector('[data-card-group-toggle="brick:wall_pattern"]').click();

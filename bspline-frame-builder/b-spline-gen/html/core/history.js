@@ -278,19 +278,25 @@ export function ensureUndoBaseline(label = 'Before change') {
  *  Apply step, put back pre-lay brick settings and left the laid bricks + 3D as picked): THE way a sidebar change that
  *  re-lays the board becomes ONE global step -- the board before it as the baseline, the drawing before it as the
  *  step's own restore. Inside the editor the editor's own undo owns the change (no global step). */
-export function recordBoardStep(label, change) {
-    return recordStep(label, ['editorSvg'], change);
+export function recordBoardStep(label, change, opts) {
+    return recordStep(label, ['editorSvg'], change, opts);
 }
 
 /** Fred ("changing wood frame doesn't make an undo step"; seat D measured: 0 / 8 sidebar frame edits came back on the
  *  main Undo): THE way a sidebar change becomes ONE global step -- the board before it as the baseline, plus the
  *  UNDO_STEP_RESTORES keys it changes (`restores`) as the step's own transition. Inside the editor the editor's own
  *  undo owns the change (no global step). */
-export function recordStep(label, restores, change) {
-    if (_isRestoring || isEditorOpen()) return change();
-    ensureUndoBaseline('Before ' + label);
+let _stepDepth = 0; // recordStep's nesting (an inner step folds into the outer one)
+export function recordStep(label, restores, change, { written = false } = {}) {
+    // a step inside a step (a sidebar pick whose change commits a brick setting that records its own): ONE step, the outer one
+    if (_isRestoring || isEditorOpen() || _stepDepth) return change();
+    // `written`: the control already wrote its value (a panel control commits after its write) -- the newest snapshot is the
+    // board before it, as for the sidebar binders' own steps; a baseline taken now would hold the new value
+    if (!written) ensureUndoBaseline('Before ' + label);
     const restore = Object.fromEntries(restores.map((k) => [k, { before: UNDO_STEP_RESTORES[k].read() }]));
-    const out = change();
+    let out;
+    _stepDepth++;
+    try { out = change(); } finally { _stepDepth--; }
     for (const k of restores) if (UNDO_STEP_RESTORES[k].afterAt === 'step') restore[k].after = UNDO_STEP_RESTORES[k].read();
     takeSnapshot(label, { restore });
     return out;
