@@ -38,7 +38,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setInvert, setSeed, generateBricks,
-  setBrickTopMode, setSurfaceStyle, setStripeStyle, setRaisedMode, selectBrickRegion, selectBrickElement, restyleSelectedStroke } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  setBrickTopMode, setSurfaceStyle, setStripeStyle, setRaisedMode, selectBrickRegion, selectBrickElement, restyleSelectedStroke, commitBrickSetting } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
@@ -181,6 +181,20 @@ describe('A6: the strokes follow the global size, and the quick Set', () => {
     expect([snapOf(a).setId, snapOf(b).setId]).toEqual([4, 4]);
     $('brickQuick_set_1').click(); // the board-wide quick Set still reaches them
     expect([snapOf(a).setId, snapOf(b).setId]).toEqual([1, 1]);
+  });
+  it('brick regions: the Raised MODE (Grout cut) is what the NEXT stroke does -- All strokes never turns the drawn strokes into cuts', () => {
+    // (ASUS matrix brush group on 618f0795: picking Grout cut on the Strokes row rewrote every drawn brick stroke as a grout cut)
+    setup('wall');
+    const node = window.svgEditor._sketchLayer.node;
+    const a = spineIn(node, 's1', { setId: 1, brickLengthIn: P.brickSettings.brickLengthIn });
+    selectBrickRegion('strokes');
+    P.brickSettings.brushLevelIn = 0.125; commitBrickSetting('settings'); // the Raised level does reach every stroke (All strokes)
+    expect(snapOf(a).levelIn).toBe(0.125);
+    setRaisedMode('grout');
+    expect(P.brickSettings.brushRaisedMode).toBe('grout'); // the next stroke cuts
+    expect(snapOf(a).strokeMode).not.toBe('grout'); // the drawn stroke stays bricks
+    setRaisedMode('bricks');
+    P.brickSettings.brushLevelIn = 0; commitBrickSetting('settings');
   });
   it('brick regions (editor): one stroke picked on the board -- the same Set row edits only THAT stroke', async () => {
     setup('wall');

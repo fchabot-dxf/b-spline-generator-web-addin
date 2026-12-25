@@ -2988,9 +2988,12 @@ export const ALL_STROKES_LABEL = 'All strokes';
 function _strokeFieldsNow() {
   const s = P.brickSettings;
   const raised = brushRaisedOverrides(s);
+  // NOT the Raised MODE (strokeMode): Bricks / Grout cut is what the NEXT stroke does (setRaisedMode: "read at the next
+  // stroke"), a tool's behaviour -- on All strokes it rewrote every drawn brick stroke as a grout cut (ASUS matrix, brush
+  // group, on 618f0795). One stroke picked on the board still edits its own mode (STROKE_FIELDS, restyleSelectedStroke).
   return { brushBandPreset: s.brushBandPreset, profile: s.profile, orientation: s.orientation, brushAccent: s.brushAccent,
     rustic: _rustic('brush'), setId: elementSetId(s, 'brush'), grout: { ...s.grout, widthIn: elementGroutWidth(s, 'brush') },
-    levelIn: raised.levelIn, strokeMode: raised.strokeMode };
+    levelIn: raised.levelIn };
 }
 let _strokesBase = null; // the Strokes panel's fields when last read (null: not on the Strokes row)
 let _allStrokesHold = null; // the All-strokes settings kept while ONE stroke is edited (P holds that stroke's meanwhile)
