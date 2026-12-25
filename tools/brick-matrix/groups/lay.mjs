@@ -11,7 +11,7 @@ export const LAY_WARNING = {
   // for even ONE band: T9 7x9 at 1-1/2 in (measured: no wall; at 3/4 in a 146-brick wall). T86 item 30: there the single
   // band is now NARROWED to fill the web -- still no wall, so the warning still shows, beside the band-fit note
   tooManySize: 1.5, // inches, typed in the size stepper (brickSize; Fred 2026-12-25: the dropdown retired)
-  fitsSize: 'quarter3',
+  fitsSize: 0.75, // inches (was the retired dropdown's 'quarter3': the number box took it as no value, so row 2 stayed at 1-1/2)
   tooMany: 'brickQuick_frameBands_three_band',
   fits: 'brickQuick_frameBands_single_soldier',
   notes: { sidebar: 'brickLayWarnings', editor: 'brickEditorLayWarnings' },
