@@ -182,3 +182,33 @@ describe('item 11: Brick size is ONE stepper (no dropdown, no slider) in the edi
     for (const id of ['brickSize', 'brickQuickSize']) expect([$(id).min, $(id).max, $(id).step], id).toEqual(['0.375', '8', '0.025']);
   });
 });
+
+describe('item 12: the Set rows and the quick Wall-pattern tooltip', () => {
+  it('"Red brick" / "Grey brick" in sentence case, in the app\'s segmented toggle (editor Set row + sidebar quick Set)', () => {
+    const labels = (root) => [...root.querySelectorAll('button')].map((b) => b.textContent.trim());
+    expect(labels($('brickSetRow'))).toContain('Red brick');
+    expect(labels($('brickSetRow'))).toContain('Grey brick');
+    expect(labels($('brickQuickRow_set'))).toEqual(expect.arrayContaining(['Red brick', 'Grey brick']));
+    expect(document.body.textContent).not.toContain('Red Brick');
+    expect($('brickSetRow').classList.contains('relief-toggle')).toBe(true);
+    for (const b of $('brickSetRow').querySelectorAll('button')) expect(b.className).toMatch(/\brelief-toggle-btn\b/);
+    const quick = $('brickQuickRow_set').querySelector('.relief-toggle');
+    expect(quick).not.toBeNull();
+    for (const b of quick.querySelectorAll('button')) expect(b.className).toMatch(/\brelief-toggle-btn\b/);
+  });
+  it('the sidebar quick Wall-pattern chip\'s tooltip follows the real value after the greying lifts (no stale "Stretcher")', () => {
+    const chip = () => $('brickQuickRow_pattern').querySelector('.icon-select-button');
+    const savedSvg = P.editorSvg;
+    P.editorSvg = '';
+    setWallPattern('stretcher');
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored')); // no bricks laid: the quick rows are greyed (the reason as tooltip)
+    expect(chip().disabled).toBe(true);
+    setWallPattern('none'); // the chip now names None
+    P.editorSvg = '<g data-brick="wall" data-brick-gen="1"></g>'; // bricks laid: the greying lifts
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    expect(chip().disabled).toBe(false);
+    expect(chip().title).toBe('Wall pattern: None');
+    P.editorSvg = savedSvg;
+    setWallPattern('stretcher');
+  });
+});

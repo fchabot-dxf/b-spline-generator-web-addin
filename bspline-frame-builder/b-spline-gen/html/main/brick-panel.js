@@ -197,7 +197,7 @@ function notifyChange() { saveLastSession(); _scheduleStrokeRestyle(); }
 /** F35 item 23: the Set row lists the BRICK sets (editor-brick-tool.js BRICK_SET_IDS, from each set's declared
  *  layout -- a new brick set appears by itself) and edits the ACTIVE tool's element (BRICK_TOOLS `ownsSet`;
  *  the Wall with no element tool active). A rock element (Fieldstone) shows no brick set active. */
-const SET_LABELS = { 1: 'Red Brick' };
+const SET_LABELS = { 1: 'Red brick' }; // brick polish item 12: sentence case, as 'Grey brick'
 const _setLabel = (id) => SET_LABELS[id] || (brickSetById(id) || {}).name || `Set ${id}`;
 const SET_KINDS = () => BRICK_TOOLS.filter((t) => t.ownsSet).map((t) => t.id);
 function _setKind() {
@@ -207,15 +207,19 @@ function _setKind() {
 
 // F35 item 61: one button per set any element can take (the row shows the active element's own, syncSetPicker)
 const SET_ROW_IDS = () => [...new Set([...BRICK_SET_IDS, ...FRAME_SET_IDS])].sort((a, b) => a - b);
+/** Brick polish item 12: the Set row is the app's segmented toggle (.relief-toggle, as Relief / Brick top / Profile). */
 function renderSetRow(container) {
   if (!container) return;
   container.innerHTML = '';
+  container.classList.add('relief-toggle');
   for (const id of SET_ROW_IDS()) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = `brickSet_${id}`;
-    btn.className = 'cad-btn brick-set-btn';
-    btn.textContent = _setLabel(id);
+    btn.className = 'relief-toggle-btn brick-set-btn';
+    const label = document.createElement('span');
+    label.textContent = _setLabel(id);
+    btn.appendChild(label);
     btn.addEventListener('click', () => selectSet(id));
     container.appendChild(btn);
   }
@@ -1713,15 +1717,18 @@ function syncControlRequires() {
       if (!met && !unmet.has(el)) unmet.set(el, rule.why);
     }
   }
-  // the control's OWN tooltip (e.g. an icon's name) is kept aside while the reason shows, then put back
+  // the control's OWN tooltip (e.g. an icon's name) is kept aside while the reason shows, then put back. Brick polish
+  // item 12: a control that wrote a NEW own tooltip meanwhile (a picker chip naming its new pick: "Wall pattern: None")
+  // keeps that one -- the one kept aside was stale (the chip said "Wall pattern: Stretcher" on a None board)
   for (const el of ruled) {
     el.disabled = unmet.has(el);
+    const fresh = !!el.title && !whys.has(el.title); // the title on it now is the control's own, not a reason
     if (unmet.has(el)) {
-      if (!el.hasAttribute('data-own-title')) el.setAttribute('data-own-title', whys.has(el.title) ? '' : (el.title || ''));
+      if (!el.hasAttribute('data-own-title') || fresh) el.setAttribute('data-own-title', fresh ? el.title : '');
       el.title = unmet.get(el);
     } else if (el.hasAttribute('data-own-title')) {
       const own = el.getAttribute('data-own-title');
-      if (own) el.title = own; else el.removeAttribute('title');
+      if (!fresh) { if (own) el.title = own; else el.removeAttribute('title'); }
       el.removeAttribute('data-own-title');
     }
   }
@@ -3307,7 +3314,7 @@ const FRAME_PRESET_LIST = Object.keys(FRAME_PRESETS).map((id) => ({ id, label: F
  *  wall patch; a frame corner + a run of band). */
 const PICKER_ICON_PX = PICKER_TILE.tilePx - 8; // the icon inside the tile's 2 px padding + border
 export const BRICK_QUICK_SETTINGS = [
-  { id: 'set', label: 'Set', stage: 'bricks', choices: () => BRICK_SET_IDS.map((id) => ({ id, label: _setLabel(id) })),
+  { id: 'set', label: 'Set', stage: 'bricks', choices: () => BRICK_SET_IDS.map((id) => ({ id, label: _setLabel(id) })), segmented: true, // item 12
     mixed: { label: 'Mixed', title: 'The elements use different sets (picked per element in the Brick tab); a pick here applies to every element',
       when: () => new Set(SET_KINDS().map((k) => elementSetId(P.brickSettings, k))).size > 1 },
     isCurrent: (c) => SET_KINDS().every((k) => elementSetId(P.brickSettings, k) === c.id), apply: (c) => selectSet(c.id, 'auto', SET_KINDS(), { strokes: true }) }, // A6: applies to every element, strokes too
@@ -3412,17 +3419,21 @@ function renderQuickSettings(container) {
       container.appendChild(list);
       continue;
     }
+    // `segmented` (brick polish item 12): the choices are the app's segmented toggle (.relief-toggle), not loose buttons
+    const group = row.segmented ? document.createElement('div') : list;
+    if (row.segmented) { group.className = 'relief-toggle'; group.style.flex = '1 1 auto'; list.appendChild(group); }
     for (const choice of row.choices()) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'cad-btn';
+      btn.className = row.segmented ? 'relief-toggle-btn' : 'cad-btn';
       btn.id = quickButtonId(row, choice);
       // F35 item 13: a visual row (iconFor) shows icons only, the name as the tooltip
       const icon = row.iconFor && row.iconFor(choice);
       if (icon) { btn.innerHTML = icon; btn.title = choice.label; btn.setAttribute('aria-label', choice.label); btn.style.padding = '2px'; }
+      else if (row.segmented) { const t = document.createElement('span'); t.textContent = choice.label; btn.appendChild(t); }
       else btn.textContent = choice.label;
       btn.addEventListener('click', () => pick(choice));
-      list.appendChild(btn);
+      group.appendChild(btn);
     }
     if (row.mixed) { // A5: shown by syncQuickSettings while no choice is current and the row's `when` holds
       const chip = document.createElement('span');

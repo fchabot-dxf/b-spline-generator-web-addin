@@ -903,7 +903,7 @@ describe('F35 item 13: the Wall pattern picker is an engine-drawn icon grid (fla
   it('the sidebar quick Wall pattern row shows the same icons (name as tooltip); the Set row stays text', () => {
     expect($('brickQuick_pattern_flemish').querySelector('svg')).not.toBeNull();
     expect($('brickQuick_pattern_flemish').title).toBe('Flemish');
-    expect($('brickQuick_set_1').textContent).toBe('Red Brick');
+    expect($('brickQuick_set_1').textContent).toBe('Red brick');
   });
 });
 
@@ -1131,7 +1131,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
     // T86 item 24 (seat B): Grey brick (set 4, a bond set) joins by its own declaration; Grey stone (set 5, coursed
     // rubble) is not a bond set, so like White Rocks it is not listed here
     // item 61: the row holds every set some element can take; the Wall shows its own (the Frame adds the band-capable ones)
-    expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red Brick'], ['brickSet_4', 'Grey brick']]);
+    expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red brick'], ['brickSet_4', 'Grey brick']]);
     expect([...document.querySelectorAll('#brickQuickSettings [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
   });
 
