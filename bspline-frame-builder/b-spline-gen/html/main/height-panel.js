@@ -38,6 +38,7 @@ import { EDITOR_TAB_FOCUS } from '../editor/editor-frame-profile.js';
 import { setEditorTab, getEditorTab } from './editor-tabs.js';
 import { createDrawerTree } from './drawer-tree.js';
 import { toolGlyphSvg } from '../editor/tool-icons.js';
+import { uiIconSvg, uiIconEl, paintUiIcon } from '../core/icons.js';
 import { EDITOR_TOOL_BAR, TOOL_BAR_END, TOOL_BAR_IDS, TOOL_BAR_ICONS, registerToolBarTab, syncToolBar, toolBarParked, pictoButton } from './editor-tool-bar.js';
 import { attachControlHelp } from './control-help.js';
 import { mountIconGrid } from './icon-select.js';
@@ -64,6 +65,10 @@ export const HEIGHT_GROUPS = Object.freeze([
   Object.freeze({ id: 'stamp', label: 'Stamp' }),
 ]);
 
+/** The brush modes that are a TOOL of their own (a HEIGHT_TOOLS row whose `brush.mode` it is): the Brush's Mode row never
+ *  offers them. erase = the Eraser (Fred 2026-11-22); smooth = the Blur (owner 2026-12-24, "lets just make a blur tool instead
+ *  of inside brush"). The brush mode is session UI state only (never in a saved board, the session copy or a tool default). */
+export const BRUSH_TOOL_MODES = Object.freeze({ erase: 'eraser', smooth: 'blur' });
 const MODE_LABELS = Object.freeze({ raise: ['▲', 'Raise', 'Add height'], lower: ['▼', 'Lower', 'Take height away'], set: ['＝', 'Set', 'Move toward the target height'], smooth: ['≈', 'Smooth', 'Blur the heights under the brush'], erase: ['⌫', 'Erase', 'Back to 0 (no effect on the board)'] });
 
 /**
@@ -107,11 +112,12 @@ const sameCurve = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length ===
 export const HEIGHT_CONTROLS = Object.freeze([
   // slice 5 (Fred 2026-11-23): INVERT -- the brush paints the opposite (Raise <-> Lower, Set T paints -T; Smooth / the Eraser
   // unaffected); applied once, at the stroke's setup (strokeBrush); Alt while painting flips it once more for that stroke
-  { id: 'invert', group: 'brush', target: 'brush', kind: 'choice', path: ['invert'], label: 'Paint', showWhen: (b, p, ctx) => !ctx || ctx.tool !== 'eraser',
+  { id: 'invert', group: 'brush', target: 'brush', kind: 'choice', path: ['invert'], label: 'Paint', showWhen: (b, p, ctx) => !ctx || !toolOwnMode(ctx.tool),
     options: [[false, 'Normal', 'Paint as set'], [true, '⇅ Inverted', 'Paint the opposite: Raise <-> Lower, a Set height T paints -T (Alt flips it for one stroke)']] },
-  // Fred 2026-11-22 (slice 3b): ONE Brush tool on the rail; its modes are this row in the panel, and erase is the Eraser tool
-  { id: 'mode', short: 'Mode', group: 'brush', target: 'brush', kind: 'choice', path: ['mode'], label: 'Mode', showWhen: (b, p, ctx) => !ctx || ctx.tool !== 'eraser',
-    options: BRUSH_MODES.filter((m) => m !== 'erase').map((m) => [m, MODE_LABELS[m][1], MODE_LABELS[m][2]]) },
+  // Fred 2026-11-22 (slice 3b): ONE Brush tool on the rail; its modes are this row in the panel, and erase is the Eraser tool;
+  // owner 2026-12-24 ("lets just make a blur tool instead of inside brush"): smooth is the Blur tool -- Raise / Lower / Set here
+  { id: 'mode', short: 'Mode', group: 'brush', target: 'brush', kind: 'choice', path: ['mode'], label: 'Mode', showWhen: (b, p, ctx) => !ctx || !toolOwnMode(ctx.tool),
+    options: BRUSH_MODES.filter((m) => !BRUSH_TOOL_MODES[m]).map((m) => [m, MODE_LABELS[m][1], MODE_LABELS[m][2]]) },
   // Fred 2026-11-22 (slice 3c, "we just pick square or round and pick separately a falloff profile"): no presets -- the TIP
   // row, then the FALLOFF row, each option with its own small drawn icon (an option's 4th entry, read by renderControl)
   // (the brush's own tips: BRUSH_TIPS rows with `brush`; the Stamp's shapes are its own picker, stampShape)
@@ -135,8 +141,8 @@ export const HEIGHT_CONTROLS = Object.freeze([
   { id: 'flow', group: 'brushShape', target: 'brush', kind: 'slider', path: ['flow'], label: 'Flow', step: 0.01, range: () => [0, 1], note: 'how fast a stroke builds up to its opacity' },
   { id: 'spacing', group: 'brush', target: 'brush', kind: 'slider', path: ['spacing'], label: 'Spacing (x size)', step: 0.01, range: () => [0.01, 1] },
   { id: 'amountIn', group: 'brushShape', target: 'brush', kind: 'slider', path: ['amountIn'], label: 'Amount (in, raise / lower)', step: 0.005, range: () => [0, 1],
-    help: 'The height one full stroke adds (Raise) or takes away (Lower) on the paint layer: its height over the surface.', showWhen: (b, p, ctx) => !ctx || ctx.tool !== 'eraser' },
-  { id: 'targetIn', group: 'brushShape', target: 'brush', kind: 'slider', path: ['targetIn'], label: 'Set to height (in)', step: 0.005, range: () => [-1, 1.5], showWhen: (b, p, ctx) => !ctx || ctx.tool !== 'eraser',
+    help: 'The height one full stroke adds (Raise) or takes away (Lower) on the paint layer: its height over the surface.', showWhen: (b, p, ctx) => !ctx || !toolOwnMode(ctx.tool) },
+  { id: 'targetIn', group: 'brushShape', target: 'brush', kind: 'slider', path: ['targetIn'], label: 'Set to height (in)', step: 0.005, range: () => [-1, 1.5], showWhen: (b, p, ctx) => !ctx || !toolOwnMode(ctx.tool),
     note: '0 = transparent (no effect on the board)',
     help: 'The painted height it moves toward, from the surface under the patch (0 = no change); Carved flips it.' },
   { id: 'pressureSize', group: 'brush', target: 'brush', kind: 'check', path: ['pressureSize'], label: 'Pen pressure → size' },
@@ -173,7 +179,8 @@ export const HEIGHT_TOOL_ALIASES = Object.freeze({ selectRect: 'marquee', select
 export const HEIGHT_TOOL_SHAPES = Object.freeze({ selectRect: 'rect', selectEllipse: 'ellipse' });
 export const HEIGHT_TOOLS = Object.freeze([
   // owner 2026-11-23 ("reuse tool icons"): `iconGlyph` = the editor's shared glyph for the action (editor/tool-icons.js
-  // TOOL_GLYPHS: the Brick brushes' paintbrush); `icon` is kept only where no tab has the action (lasso, wand, ...)
+  // TOOL_GLYPHS: the Brick brushes' paintbrush); `uiIcon` (the editor icon audit 2, owner 2026-12-24) = the core/icons.js
+  // UI_ICONS picture of a tool no other tab has (Lucide / Fred's library); `icon` = the text left only where neither draws
   Object.freeze({ id: 'brush', icon: '🖌', iconGlyph: 'paintbrush', label: 'Brush', title: 'Paint heights: pick a brush and a mode in the panel (Alt: Raise <-> Lower)', brush: { mode: null }, leads: ['brushShape', 'tip', 'palette'] }),
   // Fred 2026-11-22 ("we need an eraser too"): the SAME brush (picker + settings), its mode 'erase' (toward transparent 0)
   // owner 2026-11-23 ('⌫' read as a keyboard backspace): `iconFrom` = the Draw tool button whose own svg this tool wears (the
@@ -181,29 +188,34 @@ export const HEIGHT_TOOLS = Object.freeze([
   // `key` e (Fred 2026-11-23, "have you tried erasing? it doesnt work"): E is the eraser in every tab -- here it was Draw's
   // hidden one (the vector eraser, which leaves heights untouched); editor-interaction.js clicks the [data-key] button on screen
   Object.freeze({ id: 'eraser', icon: '⌫', iconFrom: 'toolErase', key: 'e', label: 'Eraser', title: 'Erase toward transparent (0) with the picked brush', brush: { mode: 'erase' }, leads: ['brushShape', 'tip'] }),
+  // owner 2026-12-24 ("lets just make a blur tool instead of inside brush"): the BLUR -- the SAME brush (picker + settings), its
+  // mode 'smooth' (core/height/brush.js: the box blur of the stroke-start heights), as the Eraser is its mode 'erase'; the
+  // Brush's Mode row lost Smooth (BRUSH_TOOL_MODES). `uiIcon`: its core/icons.js UI_ICONS name (Lucide droplet, the one
+  // picture of the blur action: Sculpt Smooth wears it too); `key` u (free in every tab)
+  Object.freeze({ id: 'blur', icon: '≈', uiIcon: 'blur_on', key: 'u', label: 'Blur', title: 'Blur the heights under the picked brush', brush: { mode: 'smooth' }, leads: ['brushShape', 'tip'] }),
   // Fred 2026-11-30 ("a dot/stamp tool in Pixel, with a stamp selector and size"): the STAMP -- each click lays ONE shape
   // (core/height/brush.js BRUSH_TIPS rows with `stamp`) through the brush's own dab, in the brush's mode / opacity / amount /
   // hardness / falloff (`brush`: it paints with the shared brush, like the Brush; `stamp`: one dab per click, its own Shape,
   // Size and Rotation, TOOL_DEFAULTS.shapeStamp). Its Shape is the side panel's picker (visual), the falloff the brush's.
   // Its label is "Shape stamp" (advisor review 2026-11-30): the patch's Relief / Blend branch is already titled "Stamp"
-  Object.freeze({ id: 'shapeStamp', icon: '◉', label: 'Shape stamp', title: 'Click: one shape (pick it in the panel) at the Size and Rotation, painted in the brush\'s mode (Alt: Raise <-> Lower)', brush: { mode: null }, stamp: true, leads: ['stampShape', 'brushShape', 'palette'] }),
+  Object.freeze({ id: 'shapeStamp', icon: '◉', uiIcon: 'height-stamp', label: 'Shape stamp', title: 'Click: one shape (pick it in the panel) at the Size and Rotation, painted in the brush\'s mode (Alt: Raise <-> Lower)', brush: { mode: null }, stamp: true, leads: ['stampShape', 'brushShape', 'palette'] }),
   // owner 2026-11-27 ("marquee can be bundled with diff shapes"): ONE Marquee button; its shape (Rectangle | Ellipse) is the
   // `selShape` setting; `iconShapes` = the Draw button whose svg the rail button wears for each shape. The gestures stay
   // GESTURES.selectRect / selectEllipse (GESTURES.marquee dispatches to the chosen one)
   Object.freeze({ id: 'marquee', icon: '⬚', iconFrom: 'toolRect', iconShapes: Object.freeze({ rect: 'toolRect', ellipse: 'toolCircle' }), iconDashed: true, label: 'Marquee', title: 'Drag a rectangle or an ellipse (the Shape setting): the tools work only inside it. Drag inside the selection to move its pixels (Enter drops, Esc cancels, arrows nudge; Alt+drag moves the outline only). Click outside to deselect', leads: ['feather'], selectionBar: true }),
-  Object.freeze({ id: 'selectLasso', icon: '➰', label: 'Lasso select', title: 'Draw round an area: the tools work only inside it. Drag inside the selection to move its pixels (Enter drops, Esc cancels, arrows nudge; Alt+drag moves the outline only). Click outside to deselect.', leads: ['feather'], selectionBar: true }),
+  Object.freeze({ id: 'selectLasso', icon: '➰', uiIcon: 'height-lasso', label: 'Lasso select', title: 'Draw round an area: the tools work only inside it. Drag inside the selection to move its pixels (Enter drops, Esc cancels, arrows nudge; Alt+drag moves the outline only). Click outside to deselect.', leads: ['feather'], selectionBar: true }),
   // slice 4 (Fred 2026-11-23): the MAGIC WAND -- a tap selects the heights within the tolerance of the tapped one
-  Object.freeze({ id: 'wand', icon: '🪄', label: 'Magic wand', title: 'Tap a height: the pixels within the tolerance of it become the selection (Shift adds, Alt subtracts)', leads: ['feather'], selectionBar: true }),
+  Object.freeze({ id: 'wand', icon: '🪄', uiIcon: 'height-wand', label: 'Magic wand', title: 'Tap a height: the pixels within the tolerance of it become the selection (Shift adds, Alt subtracts)', leads: ['feather'], selectionBar: true }),
   // slice 5 (Fred 2026-11-23, a classic heightmap editor): the EYEDROPPER -- `key` is its keyboard letter (the rail button's
   // data-key: the editor's own single-key shortcut mechanism)
-  Object.freeze({ id: 'eyedropper', icon: '💧', key: 'i', label: 'Eyedropper', title: 'Tap a height (I): it becomes the Set target and the Brush comes back in Set mode', leads: ['eyedropper', 'palette'] }),
+  Object.freeze({ id: 'eyedropper', icon: '💧', uiIcon: 'height-eyedropper', key: 'i', label: 'Eyedropper', title: 'Tap a height (I): it becomes the Set target and the Brush comes back in Set mode', leads: ['eyedropper', 'palette'] }),
   // owner 2026-11-27 ("i'd rather have a selection tool"): no separate Move tool -- a drag that starts INSIDE a selection with a
   // selection tool moves its pixels (the slice-3 lift / float / drop gesture below)
   // owner 2026-11-27: the Move tool is the 'Select' tool (the Draw tab's arrow); id 'move' kept (old stored sessions). Bounding-box
   // scale / rotate handles are a later task
   Object.freeze({ id: 'move', icon: '✥', iconFrom: 'toolSelect', label: 'Select', title: 'Drag the selection (no selection: the whole layer); Alt+drag moves the outline only; arrows nudge; Enter drops, Esc cancels', leads: ['move', 'feather'], selectionBar: true }),
-  Object.freeze({ id: 'gradient', icon: '◩', label: 'Gradient', title: 'Drag from the start stop to the end stop (applied on release)', leads: ['gradientCurve'] }),
-  Object.freeze({ id: 'fill', icon: '▣', label: 'Fill', title: 'Tap the patch: the selection (or the whole layer) to the fill height', leads: [] }),
+  Object.freeze({ id: 'gradient', icon: '◩', uiIcon: 'height-gradient', label: 'Gradient', title: 'Drag from the start stop to the end stop (applied on release)', leads: ['gradientCurve'] }),
+  Object.freeze({ id: 'fill', icon: '▣', uiIcon: 'height-fill', label: 'Fill', title: 'Tap the patch: the selection (or the whole layer) to the fill height', leads: [] }),
 ]);
 /** Each precision tool's settings at the start of a session (UI state; HEIGHT_TOOL_CONTROLS targets them by key). */
 export const TOOL_DEFAULTS = Object.freeze({
@@ -540,7 +552,10 @@ function cancelStroke() {
 }
 /** The Eraser's scale Q per brush mode (Fred 2026-11-23): the height that mode paints at full coverage. Absent (Smooth) = 0. */
 export const ERASE_SCALE = Object.freeze({ raise: (b) => b.amountIn, lower: (b) => b.amountIn, set: (b) => Math.abs(b.targetIn) });
-/** True for a HEIGHT_TOOLS row that paints with the brush (the Brush, the Eraser): they share its picker and settings. */
+/** The brush mode a HEIGHT_TOOLS row paints in on its own (the Eraser's 'erase', the Blur's 'smooth'), or null (it paints in
+ *  the brush's mode: the Brush, the Stamp). Such a tool hides the Mode / Invert / Amount / Set height controls. */
+function toolOwnMode(toolId) { const t = HEIGHT_TOOLS.find((x) => x.id === toolId); return (t && t.brush && t.brush.mode) || null; }
+/** True for a HEIGHT_TOOLS row that paints with the brush (the Brush, the Eraser, the Blur): they share its picker and settings. */
 function usesBrush(toolId) { const t = HEIGHT_TOOLS.find((x) => x.id === toolId); return !!(t && t.brush); }
 /** True for a HEIGHT_TOOLS row that lays one shape per click (the Stamp). */
 function isStampTool(toolId) { const t = HEIGHT_TOOLS.find((x) => x.id === toolId); return !!(t && t.stamp); }
@@ -686,11 +701,14 @@ const selectGesture = (kind) => ({
   end: () => (_selMove ? selMoveEnd() : endSelect()),
   cancel: () => { if (_selMove) selMoveCancel(); else cancelSelect(); },
 });
+/** The stroke gesture of a tool that paints with the shared brush (strokeBrush: its own mode, or the brush's with Invert / Alt). */
+const brushGesture = (toolId) => ({ start: (pt, e) => beginStroke(pt, pressureOf(e), strokeBrush(toolId, e)), move: (pt, e) => moveStroke(pt, pressureOf(e)), end: () => endStroke(), cancel: () => cancelStroke() });
 const MARQUEE_SHAPES = Object.freeze({ rect: 'selectRect', ellipse: 'selectEllipse' });
 let _marqueeId = 'selectRect';   // the gesture the Marquee press chose (a shape change mid-drag cannot split a drag)
 const GESTURES = {
-  brush: { start: (pt, e) => beginStroke(pt, pressureOf(e), strokeBrush('brush', e)), move: (pt, e) => moveStroke(pt, pressureOf(e)), end: () => endStroke(), cancel: () => cancelStroke() },
-  eraser: { start: (pt, e) => beginStroke(pt, pressureOf(e), strokeBrush('eraser', e)), move: (pt, e) => moveStroke(pt, pressureOf(e)), end: () => endStroke(), cancel: () => cancelStroke() },
+  brush: brushGesture('brush'),
+  eraser: brushGesture('eraser'),
+  blur: brushGesture('blur'), // the Blur (owner 2026-12-24): the brush's stroke in its own mode 'smooth', like the Eraser
   selectRect: selectGesture('rect'),
   selectEllipse: selectGesture('ellipse'),
   // slice 3: the Select tool: a drag moves the floating piece (lifting it first); its cancel puts back the drag in flight, the piece floats on
@@ -730,13 +748,14 @@ export function setHeightTool(id) {
 export const heightTool = () => _tool;
 
 /** A whole stroke through the same path as the pointer: `points` = [[X, Y, pressure?], ...] in board inches (+Y up),
- *  `brush` over the current one for this stroke only. Resolves when it is stored. (Tests, probes.) */
-export function paintHeightStroke(points, brush = {}) {
+ *  `brush` over the current one for this stroke only, painted as tool `toolId` paints (a brush tool: its own mode, if any).
+ *  Resolves when it is stored. (Tests, probes.) */
+export function paintHeightStroke(points, brush = {}, toolId = 'brush') {
   const was = _brush;
   _brush = { ..._brush, ...brush };
   try {
     const pt = ([X, Y]) => ({ x: X + P.widthIn / 2, y: P.heightIn / 2 - Y });
-    if (!points.length || !beginStroke(pt(points[0]), points[0][2] ?? 1, strokeBrush('brush', null))) return _chain;
+    if (!points.length || !beginStroke(pt(points[0]), points[0][2] ?? 1, strokeBrush(toolId, null))) return _chain;
     for (const q of points.slice(1)) moveStroke(pt(q), q[2] ?? 1);
     return endStroke();
   } finally { _brush = was; }
@@ -935,7 +954,7 @@ export const GREY_SWATCHES = Object.freeze([0, 10, 20, 30, 40, 50, 60, 70, 80, 9
 export function pickHeightGrey(g) {
   const targetIn = mapImageValue(g, greyMapOf(activeHeightLayer()));
   _brush = { ..._brush, targetIn, mode: 'set' };
-  if (!usesBrush(_tool) || _tool === 'eraser') setHeightTool('brush');
+  if (!usesBrush(_tool) || toolOwnMode(_tool)) setHeightTool('brush');
   syncHeightPanel();
   drawCursor();
   return targetIn;
@@ -2082,10 +2101,20 @@ const GROUP_HEADS = Object.freeze({
   ]),
 });
 
-/** The rail icon of tool `t`: a copy of its Draw button's svg (`iconShapes` = one per value of the Marquee's shape setting). */
+/** The rail icon of tool `t`: a copy of its Draw button's icon (`iconShapes` = one per value of the Marquee's shape setting) --
+ *  its svg, or (a button drawn through core/icons.js UI_ICONS, e.g. #toolErase) the same UI_ICONS icon at that button's size,
+ *  painted here if the page has not painted the button's placeholder yet. */
 function toolIconSvg(t) {
   const from = t.iconShapes ? t.iconShapes[_tools.select.shape] || t.iconFrom : t.iconFrom;
-  const svg = from ? byId(from)?.querySelector('svg')?.cloneNode(true) : null;
+  const src = from ? byId(from) : null;
+  const ui = src && src.querySelector('[data-ui-icon]');
+  if (ui) {
+    const span = ui.cloneNode(false);
+    if (!paintUiIcon(span, ui.dataset.uiIcon)) return null;
+    if (t.iconDashed) for (const n of span.querySelector('svg').children) n.setAttribute('stroke-dasharray', '3 2.5');
+    return span;
+  }
+  const svg = src ? src.querySelector('svg')?.cloneNode(true) : null;
   if (svg && t.iconDashed) for (const n of svg.children) n.setAttribute('stroke-dasharray', '3 2.5');
   if (svg) svg.setAttribute('aria-hidden', 'true');
   return svg;
@@ -2113,13 +2142,15 @@ export function renderHeightPanel(body, rail = byId('editorToolbarHeight')) {
     rail.innerHTML = '';
     // a row's `key` = the editor's own single-key shortcut (editor-interaction.js clicks the modal's [data-key] button)
     for (const t of HEIGHT_TOOLS) {
-      // `iconFrom`: a copy of that Draw button's own svg (dashed for a marquee); `iconGlyph`: the shared glyph
-      // (editor/tool-icons.js); its glyph `icon` where neither is there (no other tab has the action)
+      // `iconFrom`: a copy of that Draw button's own icon (dashed for a marquee); `iconGlyph`: the shared glyph
+      // (editor/tool-icons.js); `uiIcon`: its UI_ICONS picture (the rail's 18 px); its glyph `icon` where none is there
       const svg = toolIconSvg(t);
       const glyph = !svg && t.iconGlyph ? toolGlyphSvg(t.iconGlyph) : null;
-      const b = el('button', { type: 'button', class: 'tool-btn', 'data-height-tool': t.id, title: `${t.label}${t.key ? ` (${t.key.toUpperCase()})` : ''}: ${t.title}`, 'aria-label': t.label, text: svg || glyph ? '' : t.icon, ...(t.key ? { 'data-key': t.key } : {}) });
+      const pic = !svg && !glyph && t.uiIcon && uiIconSvg(t.uiIcon) ? uiIconEl(t.uiIcon, { style: 'font-size:18px;' }) : null;
+      const b = el('button', { type: 'button', class: 'tool-btn', 'data-height-tool': t.id, title: `${t.label}${t.key ? ` (${t.key.toUpperCase()})` : ''}: ${t.title}`, 'aria-label': t.label, text: svg || glyph || pic ? '' : t.icon, ...(t.key ? { 'data-key': t.key } : {}) });
       if (svg) b.appendChild(svg);
       if (glyph) b.insertAdjacentHTML('afterbegin', glyph);
+      if (pic) b.appendChild(pic);
       rail.appendChild(b);
     }
     for (const c of HEIGHT_CONTROLS.filter((x) => x.rail)) {

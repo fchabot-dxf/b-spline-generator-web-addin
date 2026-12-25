@@ -1995,11 +1995,12 @@
    doesn't fight the label's own text layout. Renamed from
    editor-drawer-section-chevron since it's no longer drawer-specific. */
 .lattice-section-chevron {
-    display: inline-block;
+    display: inline-flex;
     font-size: 12px;
     color: #666;
     transition: transform 0.15s ease-out;
 }
+.lattice-section-chevron svg { width: 14px; height: 14px; display: block; } /* the Lucide chevron (main/drawer-tree.js paintCaret) */
 
 /* UI3 AMEND 1 (Fred) — the icon tool row replacing the Lattice panel's
    text "Add" row: [Select][Rail][Tie][Node], in the main tool rail's own
@@ -2187,7 +2188,12 @@
     width: 14px;
     color: var(--cad-text-muted);
     font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
 }
+.drawer-branch-caret svg { width: 14px; height: 14px; display: block; } /* the Lucide chevron (main/drawer-tree.js paintCaret) */
 /* Audit quick fix 4 (P3, P6): on a coarse pointer the 14 x 15 branch chevron and the 13 x 13 checkboxes are 28 px targets.
    The visible size stays; the extra is a transparent hit area -- a ::before on the chevron, and on a checkbox's own label
    (a checkbox takes no pseudo-element; a tap on its label toggles it) a strip to its left plus a 28 px row height. */

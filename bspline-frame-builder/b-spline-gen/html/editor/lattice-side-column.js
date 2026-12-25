@@ -25,7 +25,7 @@
  * A body another tab hosts (EDITOR_TABS `modeHosts`: the Brick tab's Stripe) is only ever moved back from THIS column,
  * never pulled out of that host.
  */
-import { createDrawerTree } from '../main/drawer-tree.js';
+import { createDrawerTree, paintCaret } from '../main/drawer-tree.js';
 import { el, on } from './dom.js';
 import { uiIconHtml } from '../core/icons.js';
 import { GUIDE_STROKE } from './editor-guides.js';
@@ -372,7 +372,7 @@ function _wireCollapse(title, label, body, defaultOpen = true) {
   const chevron = document.createElement('span');
   chevron.className = 'lattice-section-chevron';
   chevron.setAttribute('aria-hidden', 'true');
-  chevron.textContent = '▾';
+  paintCaret(chevron, true); // the drawer's chevron (Lucide chevron-down), turned for folded below
   label.style.cursor = 'pointer';
   label.style.display = 'flex';
   label.style.alignItems = 'center';
@@ -489,8 +489,6 @@ function _makeLayersCollapsible(layersPanelEl) {
 //    hidden) latticeAdd-* buttons, so properties-lattice.js's existing
 //    selectDrawKind stays the ONE place drawKind actually gets written.
 // =========================================================================
-const LATTICE_ICON_MUTED = '#9aa0a6'; // AMEND 2d: "Grey = one declared muted grey."
-
 const LATTICE_KIND_ICON_TOOLTIPS = {
   select: 'Select — tap a piece to select it; colour/delete work like the main Select tool.',
   rail: 'Drag along the rail axis.',
@@ -498,32 +496,15 @@ const LATTICE_KIND_ICON_TOOLTIPS = {
   node: 'Click to place a node.',
 };
 
-/** AMEND 2/2b/2c/2d: ONE parameterised inline SVG glyph, not three hand-
- *  drawn icons. Rail/Tie share an orientation-neutral diagonal-ladder
- *  shape (two long ~45deg lines + a short crossbar, since rails/ties can
- *  run horizontally OR vertically) and differ only in WHICH part is drawn
- *  in that kind's own live colour (the rest stays muted grey); Node is a
- *  plain dot, not the ladder (Fred: "Node is just a point"); Select is a
- *  plain pointer (reuses #toolSelect's own cursor path). Colours are CSS
- *  custom properties (`var(--kind-rails)` etc.) inherited from bodyEl —
- *  the SAME ones _wireLiveColors (section 1, above) already keeps live-
- *  synced to the Colors row swatches via a MutationObserver — one colour-
- *  sync mechanism, not a second (AMEND 2c): these icons update live the
- *  instant a swatch changes, with zero JS wiring of their own. */
+/** The add row's icons (owner 2026-12-24, editor icon audit 2): Select = the rail's arrow (Lucide mouse-pointer); Rail, Tie and
+ *  Node = Fred's library chips the layer list's Rails / Ties / Nodes rows wear (main/layer-stack.js LAYER_CHIPS:
+ *  lattice-rails, lattice-ties, lattice-nodes), through core/icons.js UI_ICONS. Their colours are the CSS custom properties
+ *  `var(--kind-rails)` etc. the chips already read, inherited from bodyEl and the row -- the SAME ones _wireLiveColors (section
+ *  1, above) keeps live-synced to the Colors row swatches (AMEND 2c: one colour-sync mechanism): the lattice's own kind
+ *  colours, as on the layer rows. The options popover's tile keeps them (main/editor-tool-bar.js tileIcon). */
+const LATTICE_KIND_UI_ICONS = Object.freeze({ select: 'lattice-select', rail: 'lattice-rail', tie: 'lattice-tie', node: 'lattice-node' });
 function _buildLatticeIconSVG(kind) {
-  if (kind === 'select') {
-    return uiIconHtml('lattice-select', { style: 'font-size:18px' }); // core/icons.js UI_ICONS (Fred 2026-12-21: Lucide mouse-pointer)
-  }
-  if (kind === 'node') {
-    return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
-      + `<circle cx="12" cy="12" r="5" style="fill: var(--kind-nodes, ${LATTICE_ICON_MUTED});" /></svg>`;
-  }
-  const railColor = kind === 'rail' ? `var(--kind-rails, ${LATTICE_ICON_MUTED})` : LATTICE_ICON_MUTED;
-  const tieColor = kind === 'tie' ? `var(--kind-ties, ${LATTICE_ICON_MUTED})` : LATTICE_ICON_MUTED;
-  return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
-    + `<line x1="6" y1="20" x2="11" y2="4" style="stroke: ${railColor}; stroke-width: 2; stroke-linecap: round;" />`
-    + `<line x1="13" y1="20" x2="18" y2="4" style="stroke: ${railColor}; stroke-width: 2; stroke-linecap: round;" />`
-    + `<line x1="8" y1="14" x2="16" y2="10" style="stroke: ${tieColor}; stroke-width: 2; stroke-linecap: round;" /></svg>`;
+  return uiIconHtml(LATTICE_KIND_UI_ICONS[kind], { style: 'font-size:18px' });
 }
 
 /** Replaces `bodyEl`'s "Add" row (if any — Shape Lattice has none) with a
