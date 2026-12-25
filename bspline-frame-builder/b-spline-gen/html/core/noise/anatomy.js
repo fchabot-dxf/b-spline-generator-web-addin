@@ -23,11 +23,37 @@ import { boxBlur, bilinear } from './anatomy-fit.js';
  *  { R, L }: the relief (0..1) and the grain's warp (du, dv) over the half board (ax, yb), L for a board not mirrored. */
 export const ANATOMY_TYPES = Object.freeze([
   Object.freeze({ id: 'none', label: 'None', sides: null }),
-  Object.freeze({ id: 'gaunt', label: 'Gaunt', sides: gauntSides }),
-  Object.freeze({ id: 'back', label: 'Back', sides: backSides }),             // PROTOTYPE (Fred 2026-12-25): Gaunt from behind
-  Object.freeze({ id: 'elder', label: 'Old female', sides: elderSides }),     // PROTOTYPE (Fred 2026-12-25): old female chest, bony
+  // sides read at call time: the bodies import ANATOMY_CONTROLS from here (a module cycle), so nothing is read at load
+  Object.freeze({ id: 'gaunt', label: 'Gaunt', sides: (...a) => gauntSides(...a) }),
+  Object.freeze({ id: 'back', label: 'Back', sides: (...a) => backSides(...a) }),     // PROTOTYPE (Fred 2026-12-25): Gaunt from behind
+  Object.freeze({ id: 'elder', label: 'Old female', sides: (...a) => elderSides(...a) }), // PROTOTYPE (Fred 2026-12-25): old female chest, bony
 ]);
 export const ANATOMY_DEFAULT = 'none';
+
+/** The body sliders for every Anatomy style (PROTOTYPE, Fred 2026-12-25: can the anatomy styles have the Anatomical filter's
+ *  body sliders on every filter?). ONE table, read by every body (anatomy-gaunt.js / -back.js / -elder.js) through
+ *  anatomyControls(); each body applies a row to its own parts: ribs -> its rib bands and costal edge; softTissue -> its
+ *  muscle bulk and how thick its skin drapes; abdomen -> its belly hollow and navel (Back: the lumbar groove and the
+ *  dimples); skinDetail -> its creases, folds and fine crepe; ribAngle -> the rib slope (degrees added to the seed's own).
+ *  Multipliers default 1 and the angle 0, so the default is today's body bit for bit. min / max: the chest filter's own
+ *  slider ranges over its default (chestKey: core/noise/chest.js tweaks), so the two sets mean the same. */
+export const ANATOMY_CONTROLS = Object.freeze([
+  Object.freeze({ key: 'anatomyRibs', id: 'ribs', label: 'Rib Prominence', default: 1, min: 0, max: 0.30 / 0.14, chestKey: 'ribStrength' }),
+  Object.freeze({ key: 'anatomySoftTissue', id: 'softTissue', label: 'Soft Tissue', default: 1, min: 0, max: 0.40 / 0.12, chestKey: 'pectoralStrength' }),
+  Object.freeze({ key: 'anatomyAbdomen', id: 'abdomen', label: 'Abdomen', default: 1, min: 0, max: 0.30 / 0.10, chestKey: 'absStrength' }),
+  Object.freeze({ key: 'anatomySkinDetail', id: 'skinDetail', label: 'Skin Detail', default: 1, min: 0, max: 0.20 / 0.06, chestKey: 'skinDetail' }),
+  Object.freeze({ key: 'anatomyRibAngle', id: 'ribAngle', label: 'Rib Angle', default: 0, min: -30, max: 10, chestKey: 'ribAngle' }),
+]);
+/** A board's body slider values by id ({ ribs, softTissue, abdomen, skinDetail, ribAngle }); absent / not a number = the
+ *  default, a value past the range reads as its end. */
+export function anatomyControls(params) {
+  const out = {};
+  for (const c of ANATOMY_CONTROLS) {
+    const raw = params?.[c.key];
+    out[c.id] = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(c.max, Math.max(c.min, raw)) : c.default;
+  }
+  return out;
+}
 export const ANATOMY_AMOUNT_DEFAULT = 0.6;
 /** The Amount's range (Fred 2026-12-24: "Can we do 0 to 2x?"): 0..1 moves the map to the body, 1..2 strengthens the body
  *  itself (2 = twice the body). A value past it reads as its end. */

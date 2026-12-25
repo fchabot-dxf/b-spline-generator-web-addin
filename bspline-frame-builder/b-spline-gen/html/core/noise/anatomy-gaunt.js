@@ -29,6 +29,7 @@
  * gauntSides() turns the skin into the post-process's inputs: a relief 0..1 and the warp the grain is read through.
  */
 import { sstep, gauss, seedRandom, segDist, detectHills, boxBlur } from './anatomy-fit.js';
+import { anatomyControls } from './anatomy.js'; // the body sliders (read at build time only: anatomy.js imports this module)
 
 const GRID_NX = 110, GRID_NY = 256;
 const FIBRES = 30, STEPS = 44;     // fibres per muscle, samples per fibre
@@ -258,7 +259,9 @@ export const GAUNT_RIBS = Object.freeze({ n: RIBS, y0: 0.165, dy: 0.066, w0: 0.0
  *  1 (so x = t), leaving the axis rising a little (bow), arching over and falling (fall) toward the side; the lower ribs
  *  bow and wrap more; per seed, per side, each rib's bow and angle jitter. shown: how many of the lower ribs show fully
  *  (the rest at cfg.faint). -> { ribC, ribW, ribShow, ribDist(k, ax, yb) } (ribDist in board heights). */
-export function ribCurves(cfg, rnd, shown, ribDrop, a2) {
+export function ribCurves(cfg, rnd, shown, ribDrop0, a2, angleDeg = 0) {
+  // angleDeg (the Rib Angle control): degrees added to the seed's slope, + sweeps down (0: the seed's own, bit for bit)
+  const ribDrop = angleDeg ? ribDrop0 + Math.tan((angleDeg * Math.PI) / 180) * a2 : ribDrop0;
   const ribY = [], ribW = [], ribShow = [], ribC = [];
   const n = cfg.n;
   for (let k = 0; k < n; k++) {
@@ -294,8 +297,9 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
 
   // ── 1. skeleton, per cell (in the default frame, through the inverse warp) ──
   const skel = new Float32Array(N), thickSkin = new Float32Array(N);
+  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
   const ribsShown = Math.floor(v('ribsShown')), ribDrop = v('ribDrop'), navel = v('navel');
-  const { ribW, ribShow, ribDist } = ribCurves(GAUNT_RIBS, rnd, ribsShown, ribDrop, a2);
+  const { ribW, ribShow, ribDist } = ribCurves(GAUNT_RIBS, rnd, ribsShown, ribDrop, a2, K.ribAngle);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const [ax, yb] = warp.inv(i * cellAx, j * cellYb);
     const X = ax * a2;
@@ -309,9 +313,9 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
     if (ribMask > 0) {
       let rb = 0;
       for (let k = 0; k < RIBS; k++) rb = Math.max(rb, ribShow[k] * gauss(ribDist(k, ax, yb), ribW[k]));
-      s += (0.065 * rb - 0.03) * ribMask;
+      s += (0.065 * rb - 0.03) * ribMask * K.ribs;
     }
-    s += 0.03 * gauss(yb - marginY, 0.011) * band(ax, 0.02, 0.92, 0.08);  // the costal arch's edge
+    s += 0.03 * gauss(yb - marginY, 0.011) * band(ax, 0.02, 0.92, 0.08) * K.ribs;  // the costal arch's edge
     s += 0.035 * gauss(X, 0.013) * band(yb, 0.10, 0.445, 0.03);           // sternum
     s += 0.012 * gauss(X, 0.02) * gauss(yb - 0.17, 0.01);                  // the sternal angle
     s += 0.02 * gauss(X, 0.008) * gauss(yb - 0.455, 0.012);                // the xiphoid
@@ -325,18 +329,19 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
     s += 0.075 * gauss(crest, 0.015) + 0.02 * gauss(crest, 0.05);          // the iliac crest
     s += 0.02 * gauss(Math.hypot(dax(ax, 0.58), yb - 0.985), 0.015);      // its front spine
     // the belly sinks between the arch and the crest; the waist hollows at the side
-    s -= 0.035 * sstep(marginY, marginY + 0.08, yb) * (1 - sstep(0.88, 0.99, yb)) * (1 - 0.4 * ax);
+    s -= 0.035 * sstep(marginY, marginY + 0.08, yb) * (1 - sstep(0.88, 0.99, yb)) * (1 - 0.4 * ax) * K.abdomen;
     s -= 0.03 * sstep(marginY, marginY + 0.05, yb) * gauss(crest, 0.06) * sstep(0.6, 0.85, ax);
     skel[j * W + i] = s;
     // skin thickness, 0..1: thin everywhere, least over the sternum and clavicles, most on the lower belly
     const t = 0.18 - 0.15 * gauss(X, 0.02) * (1 - sstep(0.4, 0.5, yb)) - 0.15 * gauss(yb - clavY, 0.02)
       + 0.45 * sstep(0.66, 0.88, yb) * (1 - 0.6 * ax);
-    thickSkin[j * W + i] = clamp01(t);
+    thickSkin[j * W + i] = clamp01(t * K.softTissue);
   }
 
   // ── 2. muscles from fibres ──
   const droop = v('droop');
   const { muscles, grooveField, fibres, pecEdge } = muscleField(MUSCLES, { v, warp, a2, droop, W, H });
+  if (K.softTissue !== 1) for (let c = 0; c < N; c++) muscles[c] *= K.softTissue;
 
   // ── 3. skin: thin and draped (smoothing in proportion to its thickness), then the age detail ──
   const { body, blurS, blurL } = drapeBody(skel, muscles, grooveField, W, H);
@@ -366,21 +371,21 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
     const [ax, yb] = warp.inv(i * cellAx, j * cellYb);
     const X = ax * a2, bx = i * cellAx, by = j * cellYb;
     let s = lerp(blurS[c], blurL[c], t);
-    s += 0.025 * gauss(X, 0.17) * gauss(yb - 0.88, 0.06);                   // the soft lower belly
+    s += 0.025 * gauss(X, 0.17) * gauss(yb - 0.88, 0.06) * K.softTissue;    // the soft lower belly
     for (const q of belly) {                                                // belly creases
       const ly = q.y + q.curve * ax * ax + 0.005 * Math.sin(ax * q.wig + q.ph);
-      s += q.amp * (0.7 + 0.3 * Math.sin(ax * 5 + q.ph)) * (1 - sstep(q.end - 0.15, q.end, ax)) * crease(yb - ly, 0.006);
+      s += K.skinDetail * q.amp * (0.7 + 0.3 * Math.sin(ax * 5 + q.ph)) * (1 - sstep(q.end - 0.15, q.end, ax)) * crease(yb - ly, 0.006);
     }
     if (!Number.isNaN(edgeY[i])) {                                          // loose folds under the pec
       const alongPec = band(bx, 0.08, 0.86, 0.12);
-      s += alongPec * (0.016 * crease(by - (edgeY[i] + 0.012), 0.006) + 0.009 * crease(by - (edgeY[i] + 0.036), 0.007));
+      s += K.skinDetail * alongPec * (0.016 * crease(by - (edgeY[i] + 0.012), 0.006) + 0.009 * crease(by - (edgeY[i] + 0.036), 0.007));
     }
-    for (const q of armpit) s += q.amp * (-gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.005) + 0.35 * gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.014));
+    for (const q of armpit) s += K.skinDetail * q.amp * (-gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.005) + 0.35 * gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.014));
     const crepe = sstep(0.58, 0.7, yb) * (1 - sstep(0.97, 1.0, yb)) + (1 - sstep(0.06, 0.11, yb));
-    s += 0.0035 * crepe * nf.noise2(X * 16 + 311.7, yb * 95 + 71.3);       // fine crepe, along the body
-    s -= 0.035 * gauss(Math.hypot(X, yb - navel), 0.011);                   // the navel
-    s += 0.012 * gauss(Math.hypot(X, yb - navel + 0.02), 0.012);            // and the fold over it
-    s -= 0.006 * gauss(X, 0.006) * band(yb, 0.46, 0.95, 0.04);              // a faint linea alba
+    s += K.skinDetail * 0.0035 * crepe * nf.noise2(X * 16 + 311.7, yb * 95 + 71.3);       // fine crepe, along the body
+    s -= K.abdomen * 0.035 * gauss(Math.hypot(X, yb - navel), 0.011);       // the navel
+    s += K.abdomen * 0.012 * gauss(Math.hypot(X, yb - navel + 0.02), 0.012); // and the fold over it
+    s -= K.abdomen * 0.006 * gauss(X, 0.006) * band(yb, 0.46, 0.95, 0.04);              // a faint linea alba
     skin[c] = s;
   }
   return { W, H, a2, skel, body, skin, fibres, fit };

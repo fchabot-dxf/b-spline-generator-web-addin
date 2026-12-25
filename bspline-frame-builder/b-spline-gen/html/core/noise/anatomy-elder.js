@@ -19,6 +19,7 @@
  *   6. SEED FIT (ELDER_ANCHOR): the found 'pec' hill sets where the breasts sit, the found ab hill the belly.
  */
 import { sstep, gauss, seedRandom, segDist } from './anatomy-fit.js';
+import { anatomyControls } from './anatomy.js'; // the body sliders (read at build time only: anatomy.js imports this module)
 import { ANATOMY_GRID, ribCurves, muscleField, drapeBody, bodySides, makeWarp, band, crease, lerp, clamp01 } from './anatomy-gaunt.js';
 
 /** The ribs from the front: as Gaunt's, the upper ones showing as much as the lower (a bony chest). */
@@ -66,7 +67,8 @@ export function buildElder(params, noiseRefs, aspect, side, fit) {
   const warp = makeWarp(fit);
   const cellAx = 1 / ANATOMY_GRID.nx, cellYb = 1 / ANATOMY_GRID.ny;
   const dax = (a, b) => (a - b) * a2;
-  const { ribW, ribShow, ribDist } = ribCurves(ELDER_RIBS, rnd, Math.floor(v('ribsShown')), v('ribDrop'), a2);
+  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
+  const { ribW, ribShow, ribDist } = ribCurves(ELDER_RIBS, rnd, Math.floor(v('ribsShown')), v('ribDrop'), a2, K.ribAngle);
   const navel = v('navel');
   // the breast: centre (ax, yb), radii in board heights (wide, a long upper slope, a short full lower pole)
   const bs = v('breast'), bCx = v('apart'), bCy = 0.48 + v('low');
@@ -98,9 +100,9 @@ export function buildElder(params, noiseRefs, aspect, side, fit) {
     if (ribMask > 0) {
       let rb = 0;
       for (let k = 0; k < ELDER_RIBS.n; k++) rb = Math.max(rb, ribShow[k] * gauss(ribDist(k, ax, yb), ribW[k]));
-      s += (0.06 * rb - 0.028) * ribMask;
+      s += (0.06 * rb - 0.028) * ribMask * K.ribs;
     }
-    s += 0.028 * gauss(yb - marginY, 0.011) * band(ax, 0.02, 0.92, 0.08) * (1 - 0.8 * hide);
+    s += 0.028 * gauss(yb - marginY, 0.011) * band(ax, 0.02, 0.92, 0.08) * (1 - 0.8 * hide) * K.ribs;
     s += 0.042 * gauss(X, 0.014) * band(yb, 0.10, 0.46, 0.03);            // sternum, prominent
     s += 0.016 * gauss(X, 0.022) * gauss(yb - 0.175, 0.011);               // the sternal angle
     s += 0.018 * gauss(X, 0.008) * gauss(yb - 0.47, 0.012);                // the xiphoid
@@ -112,19 +114,20 @@ export function buildElder(params, noiseRefs, aspect, side, fit) {
     s += 0.04 * gauss(Math.hypot(dax(ax, 0.93), yb - 0.09), 0.02);        // the acromion
     const crest = Math.min(segDist(X, yb, 0.58 * a2, 0.99, 0.76 * a2, 0.91), segDist(X, yb, 0.76 * a2, 0.91, 0.98 * a2, 0.87));
     s += 0.05 * gauss(crest, 0.016) + 0.015 * gauss(crest, 0.05);          // the iliac crest
-    s -= 0.03 * sstep(marginY, marginY + 0.08, yb) * (1 - sstep(0.86, 0.98, yb)) * (1 - 0.4 * ax);
+    s -= 0.03 * sstep(marginY, marginY + 0.08, yb) * (1 - sstep(0.86, 0.98, yb)) * (1 - 0.4 * ax) * K.abdomen;
     // the breast: small and soft, low; it rests on a fold
     s += bAmp * b;
     skel[j * W + i] = s;
     const t = 0.2 - 0.16 * gauss(X, 0.02) * (1 - sstep(0.42, 0.5, yb)) - 0.16 * gauss(yb - clavY, 0.02)
       + 0.5 * hide + 0.4 * sstep(0.68, 0.9, yb) * (1 - 0.6 * ax);
-    thickSkin[j * W + i] = clamp01(t);
+    thickSkin[j * W + i] = clamp01(t * K.softTissue);
   }
 
   // ── 2. muscles ──
   const { muscles, grooveField, fibres } = muscleField(ELDER_MUSCLES, { v, warp, a2, droop: 0, W, H });
   // the breast lies over the pec: the muscles sink under it
   for (let c = 0; c < N; c++) muscles[c] *= 1 - 0.7 * soft[c];
+  if (K.softTissue !== 1) for (let c = 0; c < N; c++) muscles[c] *= K.softTissue;
 
   // ── 3. skin ──
   const { blurS, blurL, body } = drapeBody(skel, muscles, grooveField, W, H);
@@ -151,19 +154,19 @@ export function buildElder(params, noiseRefs, aspect, side, fit) {
     // the soft fold the breast rests on: a crease along its lower edge, a little outward
     const dxB = X - bCx * a2 - 0.25 * Math.max(0, yb - bCy), foldY = bCy + bRd * Math.sqrt(Math.max(0, 1 - (dxB / (bRx * 1.05)) ** 2));
     s += 0.025 * (1 - sstep(0.85, 1.05, Math.abs(dxB) / bRx)) * crease(yb - foldY - 0.004, 0.006);
-    for (const q of lines) s += q.amp * (1 - soft[c]) * crease(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.0035);
+    for (const q of lines) s += K.skinDetail * q.amp * (1 - soft[c]) * crease(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.0035);
     for (let k = 0; k < 3; k++) {                                           // neck rings
       const ly = 0.015 + 0.022 * k + 0.004 * Math.sin(ax * 9 + k);
-      s += 0.008 * (1 - sstep(0.18, 0.3, ax)) * crease(yb - ly, 0.004);
+      s += K.skinDetail * 0.008 * (1 - sstep(0.18, 0.3, ax)) * crease(yb - ly, 0.004);
     }
     for (const q of belly) {
       const ly = q.y + q.curve * ax * ax + 0.004 * Math.sin(ax * 10 + q.ph);
-      s += q.amp * (1 - sstep(q.end - 0.15, q.end, ax)) * crease(yb - ly, 0.006);
+      s += K.skinDetail * q.amp * (1 - sstep(q.end - 0.15, q.end, ax)) * crease(yb - ly, 0.006);
     }
     const crepe = (1 - sstep(0.30, 0.42, yb)) + sstep(0.62, 0.74, yb) * (1 - sstep(0.97, 1.0, yb));
-    s += 0.0035 * crepe * nf.noise2(X * 16 + 143.9, yb * 95 + 811.3);
-    s -= 0.03 * gauss(Math.hypot(X, yb - navel), 0.011);                    // the navel
-    s += 0.01 * gauss(Math.hypot(X, yb - navel + 0.02), 0.012);
+    s += K.skinDetail * 0.0035 * crepe * nf.noise2(X * 16 + 143.9, yb * 95 + 811.3);
+    s -= K.abdomen * 0.03 * gauss(Math.hypot(X, yb - navel), 0.011);                    // the navel
+    s += K.abdomen * 0.01 * gauss(Math.hypot(X, yb - navel + 0.02), 0.012);
     skin[c] = s;
   }
   return { W, H, a2, skel, body, skin, fibres, fit, breast: { size: bs, cx: bCx, cy: bCy } }; // breast: this side's draws (evidence + tests)

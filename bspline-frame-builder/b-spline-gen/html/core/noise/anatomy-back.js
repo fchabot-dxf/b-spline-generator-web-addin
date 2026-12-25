@@ -20,6 +20,7 @@
  *   5. SEED FIT (BACK_ANCHOR): the found 'pec' hill sets where the blades sit, the found ab hill the lower back.
  */
 import { sstep, gauss, seedRandom, segDist } from './anatomy-fit.js';
+import { anatomyControls } from './anatomy.js'; // the body sliders (read at build time only: anatomy.js imports this module)
 import { ANATOMY_GRID, ribCurves, muscleField, drapeBody, bodySides, makeWarp, band, crease, lerp, clamp01 } from './anatomy-gaunt.js';
 
 /** The ribs from behind: they leave the spine (ax 0), rise a little over the rib angle, then fall steeply to the side. */
@@ -94,7 +95,8 @@ export function buildBack(params, noiseRefs, aspect, side, fit) {
   const warp = makeWarp(fit);
   const cellAx = 1 / ANATOMY_GRID.nx, cellYb = 1 / ANATOMY_GRID.ny;
   const ribsShown = Math.floor(v('ribsShown'));
-  const { ribW, ribShow, ribDist } = ribCurves(BACK_RIBS, rnd, ribsShown, v('ribDrop'), a2);
+  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
+  const { ribW, ribShow, ribDist } = ribCurves(BACK_RIBS, rnd, ribsShown, v('ribDrop'), a2, K.ribAngle);
   const bY = v('bladeY'), bX = v('bladeX'), wing = v('wing'), waist = v('waist');
   const hump = v('hump');
   // the blade (BACK_BLADE_SHAPE, moved by the seed's draws), in board heights (X, yb)
@@ -140,13 +142,13 @@ export function buildBack(params, noiseRefs, aspect, side, fit) {
     if (ribMask > 0) {
       let rb = 0;
       for (let k = 0; k < BACK_RIBS.n; k++) rb = Math.max(rb, ribShow[k] * gauss(ribDist(k, ax, yb), ribW[k]));
-      s += (0.06 * rb - 0.028) * ribMask;
+      s += (0.06 * rb - 0.028) * ribMask * K.ribs;
     }
     // the spine: spinous processes on a low ridge (thoracic), sunk between the erectors low down
     let sp = 0;
     for (const q of vert) sp = Math.max(sp, q.amp * gauss(yb - q.y, q.wy));
     s += sp * gauss(X, 0.010) + 0.018 * gauss(X, 0.016) * (1 - sstep(0.55, 0.7, yb));
-    s -= 0.03 * gauss(X, 0.035) * sstep(0.5, 0.68, yb) * (1 - sstep(0.95, 1.05, yb)); // the lumbar groove
+    s -= 0.03 * gauss(X, 0.035) * sstep(0.5, 0.68, yb) * (1 - sstep(0.95, 1.05, yb)) * K.abdomen; // the lumbar groove (Abdomen)
     // the blade (BACK_BLADES row): a plate with soft edges that domes a little; the medial border and the inferior angle
     // lifted (winging, per seed), a soft shadow just outside them; the lateral border thick; every edge a soft shadow
     s += bl.plate * sstep(bl.soft, -bl.inner, sd) + bl.dome * sstep(0, -0.07, sd);
@@ -166,16 +168,17 @@ export function buildBack(params, noiseRefs, aspect, side, fit) {
     // the posterior iliac crest, its dimples, the sacrum
     const crest = Math.min(segDist(X, yb, 0.20 * a2, 0.925, 0.50 * a2, 0.865), segDist(X, yb, 0.50 * a2, 0.865, 0.92 * a2, 0.885));
     s += 0.04 * gauss(crest, 0.014) + 0.015 * gauss(crest, 0.045);
-    s -= 0.04 * gauss(Math.hypot(X - 0.19 * a2, yb - 0.945), 0.014);      // the dimples
+    s -= 0.04 * gauss(Math.hypot(X - 0.19 * a2, yb - 0.945), 0.014) * K.abdomen; // the dimples (Abdomen)
     s += 0.022 * gauss(X, 0.05) * band(yb, 0.9, 1.05, 0.04);              // the sacrum
     skel[j * W + i] = s;
     // skin thickness, 0..1: least over the spine and the blades, most at the waist and the lower back's sides
     const t = 0.2 - 0.16 * gauss(X, 0.015) - 0.1 * inBlade + 0.4 * sstep(0.62, 0.85, yb) * sstep(0.3, 0.8, ax);
-    thickSkin[j * W + i] = clamp01(t);
+    thickSkin[j * W + i] = clamp01(t * K.softTissue);
   }
 
   // ── 2. muscles ──
   const { muscles, grooveField, fibres } = muscleField(BACK_MUSCLES, { v, warp, a2, droop: 0, W, H });
+  if (K.softTissue !== 1) for (let c = 0; c < N; c++) muscles[c] *= K.softTissue;
 
   // ── 3. skin ──
   const { body, blurS, blurL } = drapeBody(skel, muscles, grooveField, W, H);
@@ -195,11 +198,11 @@ export function buildBack(params, noiseRefs, aspect, side, fit) {
     let s = lerp(blurS[c], blurL[c], thickSkin[c]);
     for (const q of flank) {                                                // loose folds across the flank and lower back
       const ly = q.y - q.curve * ax * ax + 0.004 * Math.sin(ax * 11 + q.ph);
-      s += q.amp * sstep(q.start, q.start + 0.15, ax) * (0.7 + 0.3 * Math.sin(ax * 6 + q.ph)) * crease(yb - ly, 0.006);
+      s += K.skinDetail * q.amp * sstep(q.start, q.start + 0.15, ax) * (0.7 + 0.3 * Math.sin(ax * 6 + q.ph)) * crease(yb - ly, 0.006);
     }
-    for (const q of armpit) s += q.amp * (-gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.005) + 0.35 * gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.014));
+    for (const q of armpit) s += K.skinDetail * q.amp * (-gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.005) + 0.35 * gauss(segDist(X, yb, q.x0 * a2, q.y0, q.x1 * a2, q.y1), 0.014));
     const crepe = sstep(0.6, 0.72, yb) + 0.6 * (1 - sstep(0.04, 0.1, yb));
-    s += 0.0035 * crepe * nf.noise2(X * 16 + 517.3, yb * 95 + 29.1);       // fine crepe, along the body
+    s += K.skinDetail * 0.0035 * crepe * nf.noise2(X * 16 + 517.3, yb * 95 + 29.1);       // fine crepe, along the body
     s -= 0.03 * gauss(X, 0.008) * sstep(0.95, 1.0, yb);                     // the top of the cleft
     skin[c] = s;
   }
