@@ -78,7 +78,10 @@ describe('phase 5: the main sidebar tree', () => {
     expect(SIDEBAR_DEFAULT_OPEN).toEqual(['board', 'surface', 'layers']);
     expect(shown()).toEqual([...BOARD, ...SURFACE, ...LAYERS]);
     expect($('sidebarTab_board').getAttribute('aria-expanded')).toBe('true');
-    expect(document.querySelector('[data-branch="output"] .sidebar-branch-caret').textContent).toBe(BRANCH_CARET.folded);
+    const outCaret = document.querySelector('[data-branch="output"] .sidebar-branch-caret');
+    expect(outCaret.dataset.open).toBe('false'); // icon audit 2: the Lucide chevron (paintCaret), right while folded
+    expect(outCaret.querySelector('svg')?.getAttribute('class') || outCaret.textContent).toMatch(/chevron-right|^\u25B8$/);
+    void BRANCH_CARET;
   });
 
   it('a caret folds and unfolds its own branch only; the open set is remembered per device', () => {
