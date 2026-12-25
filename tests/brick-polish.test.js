@@ -167,3 +167,18 @@ describe('items 9 + 10: the accent rows', () => {
     if (band) expect(band.textContent).toMatch(/Accent/);
   });
 });
+
+// Fred 2026-12-25, verbatim: "These fields are redundant, keep one with steppers"
+describe('item 11: Brick size is ONE stepper (no dropdown, no slider) in the editor and the sidebar card', () => {
+  const controls = (el) => [...el.querySelectorAll('input, select')].map((c) => (c.tagName === 'SELECT' ? 'select' : c.type));
+  it('editor Size & joint: only the number box (the stepper wraps it); sidebar quick row: only the number box', () => {
+    expect(controls($('brickSizeBlock'))).toEqual(['number']);
+    expect($('brickSize').closest('.cad-stepper')).not.toBeNull();
+    expect(controls($('brickQuickRow_size'))).toEqual(['number']);
+    expect($('brickSizeSelect')).toBeNull();
+    expect($('brickSizeSlider')).toBeNull();
+    expect($('brickQuickSelect_size')).toBeNull();
+    // the stepper's range / step, unchanged
+    for (const id of ['brickSize', 'brickQuickSize']) expect([$(id).min, $(id).max, $(id).step], id).toEqual(['0.375', '8', '0.025']);
+  });
+});

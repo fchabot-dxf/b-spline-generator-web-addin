@@ -294,68 +294,36 @@ const BRICK_SIZE_MAX_IN = BRICK_SIZE_FIELD.maxIn;
 /** Fred 2026-10-11 (per-pattern defaults): every pattern declares its default size and joint (core/bricks/library.js
  *  patternDefaultsOf; a frame preset's bestSize is its default size) and an element lays at them unless the user overrides
  *  a value in its Size & joint section. The old Best-size hint and its [Use it] are retired: a default applies itself.
- *  Fred 2026-10-14: the size is a DROPDOWN (a <select> showing the current size, the presets + Custom…) with a typed
- *  field beside it, in the editor's Size & joint (the active element) and the sidebar quick row (the Wall,
- *  QUICK_SIZE_ELEMENT). The element's default is said in the list ("1¼″ · default") and marked on the select (a dot,
- *  CSS .pattern-default) whenever the current size equals it -- picked or typed. */
+ *  (Fred 2026-10-14's size dropdown retired 2026-12-25: the size is one stepper, SIZE_FIELD_HOSTS below; the default is
+ *  marked on its box.) */
 export const PATTERN_DEFAULT_MARK = Object.freeze({ cls: 'pattern-default', title: "This element's pattern default", suffix: ' · default' });
 export const QUICK_SIZE_ELEMENT = 'wall'; // Fred 2026-10-11: the sidebar quick Size row sets the Wall's size
-/** The list's last entry: picking it focuses the typed field; it reads the current size when that is no preset. */
-export const BRICK_SIZE_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom…' });
-export const SIZE_SELECT_HOSTS = Object.freeze([
-  { selectId: 'brickSizeSelect', numberId: 'brickSize', kind: () => _jointKind() }, // the Brick editor (renderBrickSizePresetList)
-  { selectId: 'brickQuickSelect_size', numberId: 'brickQuickSize', kind: () => QUICK_SIZE_ELEMENT }, // the sidebar quick settings
+/** Fred 2026-12-25 ("These fields are redundant, keep one with steppers"): the size is ONE number stepper (- value +) in
+ *  the editor's Size & joint (the active element) and the sidebar quick row (the Wall, QUICK_SIZE_ELEMENT) -- the dropdown
+ *  and the editor's log slider retired. The element's default is marked on the box (a green edge, CSS .pattern-default)
+ *  whenever the current size equals it. */
+export const SIZE_FIELD_HOSTS = Object.freeze([
+  { numberId: 'brickSize', kind: () => _jointKind() }, // the Brick editor
+  { numberId: 'brickQuickSize', kind: () => QUICK_SIZE_ELEMENT }, // the sidebar quick settings
 ]);
-const _inches = (v) => `${+Number(v).toFixed(3)}″`;
-/** A size <select>: one option per preset (its value the preset's id) + Custom…; synced by syncSizeSelects. */
-function _buildSizeSelect(id) {
-  const sel = document.createElement('select');
-  sel.id = id;
-  sel.className = 'brick-size-select';
-  for (const c of [...BRICK_SIZE_PRESETS, BRICK_SIZE_CUSTOM]) {
-    const o = document.createElement('option');
-    o.value = c.id;
-    o.textContent = c.label;
-    sel.appendChild(o);
-  }
-  return sel;
-}
 /** A typed size field carries the declared range (BRICK_SIZE_FIELD). */
 function _applySizeField(input) {
   if (!input) return;
   input.min = String(BRICK_SIZE_FIELD.minIn);
   input.max = String(BRICK_SIZE_FIELD.maxIn);
   input.step = String(BRICK_SIZE_FIELD.stepIn);
+  input.classList.add('brick-size-field');
 }
-/** The picked preset of a size <select> (Custom… = null: the typed field takes it). */
-function _sizeSelectPick(sel, host) {
-  const preset = BRICK_SIZE_PRESETS.find((c) => c.id === sel.value);
-  if (preset) return preset;
-  const field = document.getElementById(host.numberId);
-  syncSizeSelects(); // the select keeps showing the current size
-  field?.focus();
-  field?.select?.();
-  return null;
-}
-function syncSizeSelects() {
-  for (const host of SIZE_SELECT_HOSTS) {
-    const sel = document.getElementById(host.selectId);
-    if (!sel) continue;
+function syncSizeFields() {
+  for (const host of SIZE_FIELD_HOSTS) {
+    const field = document.getElementById(host.numberId);
+    if (!field) continue;
     const kind = host.kind();
     const size = elementSize(P.brickSettings, kind), def = elementPatternDefaults(P.brickSettings, kind).sizeIn;
-    const cur = BRICK_SIZE_PRESETS.find((c) => c.lengthIn === size);
-    for (const o of sel.options) {
-      const c = BRICK_SIZE_PRESETS.find((p) => p.id === o.value);
-      const lengthIn = c ? c.lengthIn : (cur ? null : size); // Custom… reads the current size when that is no preset
-      const label = c ? c.label : (cur ? BRICK_SIZE_CUSTOM.label : _inches(size));
-      o.textContent = label + (lengthIn === def ? PATTERN_DEFAULT_MARK.suffix : '');
-    }
-    sel.value = cur ? cur.id : BRICK_SIZE_CUSTOM.id;
     const on = size === def;
-    sel.classList.toggle(PATTERN_DEFAULT_MARK.cls, on);
-    sel.title = on ? PATTERN_DEFAULT_MARK.title : '';
-    const field = document.getElementById(host.numberId);
-    if (field && document.activeElement !== field) field.value = String(size);
+    field.classList.toggle(PATTERN_DEFAULT_MARK.cls, on);
+    field.title = on ? PATTERN_DEFAULT_MARK.title : '';
+    if (document.activeElement !== field) field.value = String(size);
   }
 }
 /** The Size & joint section's resets (Fred: an icon only, the tweak rows' own ↺): each shown only while the active
@@ -416,35 +384,8 @@ function syncElementLook() {
   }
 }
 
-/** The range input's OWN raw value is a LOG position (0..BRICK_SIZE_SLIDER_STEPS), never the real
- *  inches value -- a plain linear 0.375-8in slider put every everyday size (0.375-1.5in) in the
- *  first ~15% of the handle's travel, since 8in is >20x the minimum (Fred's own "is scale easy?"
- *  review). `#brickSize` (the number stepper) stays in REAL inches throughout, exact, never
- *  log-mapped -- only the draggable handle's own position is remapped, via these two inverse
- *  functions, so dragging feels evenly spaced across the whole 0.375-8in range. */
-export const BRICK_SIZE_SLIDER_STEPS = 1000;
-export function brickSizeToSliderPos(inches) {
-  const clamped = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, inches));
-  const t = Math.log(clamped / BRICK_SIZE_MIN_IN) / Math.log(BRICK_SIZE_MAX_IN / BRICK_SIZE_MIN_IN);
-  return Math.round(t * BRICK_SIZE_SLIDER_STEPS);
-}
-export function sliderPosToBrickSize(pos) {
-  const t = Math.min(BRICK_SIZE_SLIDER_STEPS, Math.max(0, pos)) / BRICK_SIZE_SLIDER_STEPS;
-  return BRICK_SIZE_MIN_IN * Math.pow(BRICK_SIZE_MAX_IN / BRICK_SIZE_MIN_IN, t);
-}
-
-function renderBrickSizePresetList(container) {
-  if (!container) return;
-  container.innerHTML = '';
-  const host = SIZE_SELECT_HOSTS[0];
-  const sel = _buildSizeSelect(host.selectId);
-  sel.addEventListener('change', () => { const c = _sizeSelectPick(sel, host); if (c) setBrickSize(c.lengthIn); });
-  container.appendChild(sel);
-  _applySizeField(document.getElementById(host.numberId));
-}
-
 function syncBrickSizePresetButtons() {
-  syncQuickSettings(); // ends with syncSizeSelects (both dropdowns)
+  syncQuickSettings(); // ends with syncSizeFields (both size boxes)
 }
 
 /** An element's size (Fred 2026-10-11: per element, its override; `kind` the active element unless given). */
@@ -455,13 +396,9 @@ export function setBrickSize(lengthIn, commit = 'generate', kind = _jointKind())
   commitBrickSetting(commit);
 }
 
-/** Writes the real inches value `v` to BOTH controls -- the slider's own raw DOM value is its LOG
- *  position (brickSizeToSliderPos), never `v` itself; `#brickSize` (the number stepper) gets `v`
- *  directly, exact, same as every other bound control here. */
+/** Writes the real inches value `v` to the editor's size box. */
 function syncBrickSizeControls(v) {
-  const slider = document.getElementById('brickSizeSlider');
   const number = document.getElementById('brickSize');
-  if (slider) slider.value = String(brickSizeToSliderPos(v));
   if (number) number.value = String(v);
 }
 
@@ -2158,27 +2095,21 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
   number?.addEventListener('change', (e) => release(e.target.value));
 }
 
-/** Brick size's own binder, not the shared bindSlider above: the slider's raw DOM value is a LOG
- *  position (brickSizeToSliderPos/sliderPosToBrickSize), while `#brickSize` (the number stepper)
- *  stays real inches throughout -- the two controls no longer share one raw value the way every
- *  other bindSlider pair does, so this mirrors bindSlider's own input/change-commit shape with that
- *  one difference instead of forcing a log-aware `parse` through the generic helper. */
+/** Brick size's own binder: the active element's size (a per-element look), clamped to the declared range, from the
+ *  number box -- typing / a stepper tick re-lays live ('input'), its 'change' commits. */
 function bindBrickSizeControls(commit = 'generate') {
-  const slider = document.getElementById('brickSizeSlider');
   const number = document.getElementById('brickSize');
+  _applySizeField(number);
   const apply = (v) => {
     if (!Number.isFinite(v)) return false;
     const clamped = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, v));
-    if (slider) slider.value = String(brickSizeToSliderPos(clamped));
     if (number) number.value = String(clamped);
     _setElementLook('size', clamped);
-    syncSizeSelects(); // the dropdown follows a typed / dragged size (Custom… or the preset it equals)
+    syncSizeFields(); // the default mark follows a typed size
     return true;
   };
   const drag = (v) => { if (apply(v)) commitBrickSetting(commit, 'onDrag'); };
   const release = (v) => { if (apply(v)) commitBrickSetting(commit, 'onRelease'); };
-  slider?.addEventListener('input', (e) => drag(sliderPosToBrickSize(parseFloat(e.target.value))));
-  slider?.addEventListener('change', (e) => release(sliderPosToBrickSize(parseFloat(e.target.value))));
   number?.addEventListener('input', (e) => drag(parseFloat(e.target.value)));
   number?.addEventListener('change', (e) => release(parseFloat(e.target.value)));
 }
@@ -3380,7 +3311,7 @@ export const BRICK_QUICK_SETTINGS = [
     mixed: { label: 'Mixed', title: 'The elements use different sets (picked per element in the Brick tab); a pick here applies to every element',
       when: () => new Set(SET_KINDS().map((k) => elementSetId(P.brickSettings, k))).size > 1 },
     isCurrent: (c) => SET_KINDS().every((k) => elementSetId(P.brickSettings, k) === c.id), apply: (c) => selectSet(c.id, 'auto', SET_KINDS(), { strokes: true }) }, // A6: applies to every element, strokes too
-  { id: 'size', label: 'Brick size', stage: 'bricks', choices: () => BRICK_SIZE_PRESETS, select: SIZE_SELECT_HOSTS[1], // a dropdown + typed field
+  { id: 'size', label: 'Brick size', stage: 'bricks', choices: () => BRICK_SIZE_PRESETS, field: SIZE_FIELD_HOSTS[1], // the stepper only (Fred 2026-12-25)
     isCurrent: (c) => c.lengthIn === elementSize(P.brickSettings, QUICK_SIZE_ELEMENT), apply: (c) => setBrickSize(c.lengthIn, 'auto', QUICK_SIZE_ELEMENT) },
   { id: 'pattern', label: 'Wall pattern', stage: 'bricks', choices: () => WALL_PATTERN_LIST, iconFor: (c) => wallPatternTileSvg(c.id, PICKER_ICON_PX), picker: true,
     isCurrent: (c) => c.id === P.brickSettings.pattern, apply: (c) => setWallPattern(c.id, 'auto') },
@@ -3455,16 +3386,15 @@ function renderQuickSettings(container) {
     list.style.cssText = 'display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; align-items:center;';
     // item 71: one global undo step per pick (core/history.js recordBoardStep: the settings AND the laid bricks)
     const pick = (choice) => withLoadingStageShownFirst(row.stage, () => recordBoardStep(`Bricks: ${row.label}`, () => { if (row.lays) requestLay(row.lays); row.apply(choice); }));
-    if (row.select) { // Fred 2026-10-14: the size dropdown + its typed field (SIZE_SELECT_HOSTS)
-      const sel = _buildSizeSelect(row.select.selectId);
-      sel.addEventListener('change', () => { const c = _sizeSelectPick(sel, row.select); if (c) pick(c); });
+    if (row.field) { // Fred 2026-12-25: the size is one number stepper (SIZE_FIELD_HOSTS); a typed / stepped value applies
       const field = document.createElement('input');
       field.type = 'number';
-      field.id = row.select.numberId;
+      field.id = row.field.numberId;
       field.style.width = '64px';
+      field.setAttribute('aria-label', row.label);
       _applySizeField(field);
-      field.addEventListener('change', () => { const v = parseFloat(field.value); if (Number.isFinite(v)) pick({ id: BRICK_SIZE_CUSTOM.id, lengthIn: v }); });
-      list.append(sel, field);
+      field.addEventListener('change', () => { const v = parseFloat(field.value); if (Number.isFinite(v)) pick({ id: 'typed', lengthIn: v }); });
+      list.append(field);
       container.appendChild(list);
       continue;
     }
@@ -3524,7 +3454,7 @@ function syncQuickSettings() {
     const mixed = row.mixed ? document.getElementById(quickMixedId(row)) : null;
     if (mixed) mixed.style.display = !any && row.mixed.when() ? '' : 'none';
   }
-  syncSizeSelects(); // both size dropdowns: the current size, the default said and marked (every size or pattern sync ends here)
+  syncSizeFields(); // both size boxes: the current size, the default marked (every size or pattern sync ends here)
 }
 
 /** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys (the 3
@@ -3726,7 +3656,6 @@ export function initBrickPanel() {
     : withLoadingStageShownFirst('openBuilder', openPatternBuilder)));
   document.getElementById('brickAccentLevel')?.addEventListener('change', (e) => setAccentLevel(e.target.value));
   syncAccentControls();
-  renderBrickSizePresetList(document.getElementById('brickSizePresetList'));
   syncBrickSizePresetButtons();
   renderQuickSettings(document.getElementById('brickQuickSettings'));
 

@@ -3428,24 +3428,14 @@
             <!-- F35 item 16 (Fred: "I'd rather they all have the same size"): ONE global brick
                  SIZE in real inches, replacing the old separate Frame-brick-length override and
                  the 0.5-2x Scale multiplier -- shared by Wall, every Frame band, and Brush.
-                 Advisor follow-up (Fred: "is scale easy?"): the SLIDER's own raw value is a LOG
-                 position, 0-1000, mapped to 0.375-8in by main/brick-panel.js's own
-                 brickSizeToSliderPos/sliderPosToBrickSize -- a plain linear 0.375-8in range put
-                 every everyday size in the first ~15% of the handle's travel. #brickSize (the
-                 number box) stays real inches, exact, unchanged. -->
+                 #brickSize (the number box) is real inches, exact. -->
             <div id="brickSharedLayout">
             <!-- F35 item 43: each block's scope is declared in main/brick-panel.js BRICK_ROW_SCOPES (global = General tab) -->
             <div id="brickSizeBlock">
             <label id="brickSizeLabel" class="cad-label">Brick size (in)</label>
-            <!-- Fred 2026-10-14: a dropdown (BRICK_SIZE_PRESETS + Custom...) over the log slider and the typed field (range:
-                 BRICK_SIZE_FIELD); the editor's side panel is too narrow for the dropdown and the stepper on one line -->
-            <div id="brickSizePresetList" style="margin-bottom:6px;">
-              <!-- Populated at runtime by main/brick-panel.js's declared BRICK_SIZE_PRESETS. -->
-            </div>
-            <div class="cad-slider-row" style="margin-bottom:12px;">
-              <input type="range" id="brickSizeSlider" class="cad-slider" min="0" max="1000" step="1" value="226">
-              <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
-            </div>
+            <!-- Fred 2026-12-25 ("These fields are redundant, keep one with steppers"): the stepper only -- the size dropdown
+                 and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
+            <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
 
             <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">
