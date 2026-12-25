@@ -891,7 +891,7 @@ function buildSidebarCard(V, spec) {
   host.replaceChildren();
   if (!spec) return;
   const stl = spec.type === 'stl';
-  const card = el('div', { class: `panel layer-card layer-card-detail${_cardFolded ? ' collapsed' : ''}${stl ? ' stl-card' : ''}`, 'data-card-key': spec.key,
+  const card = el('div', { class: `panel layer-card layer-card-detail${(V.cardLook || []).map((c) => ` ${c}`).join('')}${_cardFolded ? ' collapsed' : ''}${stl ? ' stl-card' : ''}`, 'data-card-key': spec.key,
     ...(spec.type ? { 'data-stack-type': spec.type } : {}), ...(stl ? { 'data-stl-card': spec.item.ref.id, 'data-job-lock': 'stl' } : {}) });
   themeSectionEl(card, spec.theme);
   const head = el('div', { class: 'panel-header layer-card-detail-head', role: 'button', tabindex: '0', 'aria-expanded': String(!_cardFolded), id: 'layerStackCardHead',
@@ -1435,6 +1435,10 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *                     its "Edit in 2D" link) is built in `card`, under the list frame, never inside it; null: no card (the
  *                     editor: its panels below the list hold the fields)
  *    card             the element the selected row's card is built in (fields 'cardBelow')
+ *    cardLook         the selected row's card's own classes: the sidebar's 'layer-card-attached' -- the card hangs from the
+ *                     list frame (inside its pane, right under the list: one box, one border, its head the selected row's
+ *                     colour; styles/editor.css), the settings OF the selected row, not a section of its own (Fred
+ *                     2026-12-25, main sidebar only). null: no card (the editor: its panels hold the fields)
  *    chevron          'innerFold' (both): it folds the feature's inner layers (_subsOpen, per view)
  *    innerRows        the feature's inner layers show as indented rows; an inner row tap selects it (its type's pick)
  *    select           the view highlights the SELECTED row (is-selected / aria-pressed)
@@ -1465,12 +1469,12 @@ export const STACK_VIEWS = Object.freeze({
     eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: null, thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
     enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer', 'delete']), listStyle: 'compact', unfoldMark: false,
-    title: Object.freeze({ id: 'layerStackTitle', shown: false }) }),
+    title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']) }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
     eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, card: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye',
-    menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }) }),
+    menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }), cardLook: null }),
 });
 /** A view's own title word shown or not (STACK_VIEWS title). */
 const syncViewTitle = (V) => { const t = V.title && byId(V.title.id); if (t) t.hidden = !V.title.shown; };

@@ -155,3 +155,37 @@ describe('one FEATURES heading in the sidebar; the editor keeps its "Layers" tit
     expect($('editorLayerStackTitle').parentElement.contains($('editorLayerStackAddBtn'))).toBe(true);
   });
 });
+
+describe('the selected row\'s card hangs from the list frame (Fred 2026-12-25, main sidebar only; the editor unchanged)', () => {
+  const EDITOR_CSS = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
+  it('the sidebar card is the next box after the list frame, in its pane, with the attached look; one card, the same Stamp box', async () => {
+    mountPage();
+    initLayerStack();
+    await selectSidebarRow('layer:0');
+    const host = $('layerStackCard'), card = host.firstElementChild;
+    expect($('layerStackList').nextElementSibling).toBe(host); // right under the frame, no box between
+    expect(host.parentElement).toBe($('layerStackPane')); // inside the list's box (the list style's tokens reach it)
+    expect($('layerStackList').contains(card)).toBe(false); // never inside the list itself
+    expect(document.querySelectorAll('.layer-card-attached')).toHaveLength(1); // only ever one: the selected row's
+    expect(card.classList.contains('layer-card-attached')).toBe(true);
+    expect(STACK_VIEWS.sidebar.cardLook).toEqual(['layer-card-attached']);
+    expect(card.dataset.cardKey).toBe('layer:0');
+    expect($('layerStackCardStamp')).toBeTruthy(); // its Stamp box, as before
+  });
+  it('the editor view declares no attached card and its list shows none', async () => {
+    mountPage();
+    initLayerStack();
+    await selectSidebarRow('layer:0');
+    expect(STACK_VIEWS.editor.cardLook).toBeNull();
+    expect($('editorLayerStack').querySelector('.layer-card-attached')).toBeNull();
+  });
+  it('the look: no gap and one frame line (the list style\'s tokens), its head the selected row\'s colour, no section stripe', () => {
+    const rule = (sel) => { const i = EDITOR_CSS.indexOf(sel); expect(i, sel).toBeGreaterThan(-1); return EDITOR_CSS.slice(i, EDITOR_CSS.indexOf('}', i)); };
+    const box = rule('.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.panel {');
+    expect(box).toMatch(/margin:\s*0/); expect(box).toMatch(/border:\s*1px solid var\(--ls-frame-line\)/); expect(box).toMatch(/border-top:\s*0/);
+    const head = rule('.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.section-themed > .panel-header:hover {');
+    expect(head).toMatch(/background:\s*var\(--ls-sel\)/); expect(head).toMatch(/border-left:\s*0/); // the selected row's own colour (its .is-selected background)
+    expect(EDITOR_CSS).toMatch(/\.ed-stack-sub\.is-selected \{ background: var\(--ls-sel\)/); // which IS the selected row's
+    expect(EDITOR_CSS).toMatch(/:has\(> \.layer-stack-card:not\(:empty\)\) > \.ed-stack-list \{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; \}/);
+  });
+});
