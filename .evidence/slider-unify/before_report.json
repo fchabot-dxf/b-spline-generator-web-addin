@@ -1,0 +1,475 @@
+{
+  "tag": "before",
+  "ipad-1024x1366": {
+    "coarse": true,
+    "sidebarW": 260,
+    "noiseType": "simplex",
+    "editFilter": [
+      {
+        "id": "anatomyAmountSlider",
+        "cls": "cad-slider",
+        "x": 56,
+        "w": 57,
+        "h": 4,
+        "rowRight": 221,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "warpFreq",
+        "cls": "",
+        "x": 58,
+        "w": 0,
+        "h": 16,
+        "rowRight": 221,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "auto"
+      },
+      {
+        "id": "warpStrength",
+        "cls": "",
+        "x": 58,
+        "w": 0,
+        "h": 16,
+        "rowRight": 221,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "auto"
+      }
+    ],
+    "paired": [
+      {
+        "id": "surfaceHeightInSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "macroSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "peakShapeSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "densitySlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "clusteringSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "mapZoomSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "symOffsetXSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 133,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "symOffsetYSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 133,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "smoothIntensitySlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "smoothRadiusSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 83,
+        "h": 4,
+        "rowRight": 233,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      }
+    ],
+    "pairedFits": {
+      "bodyRight": 245,
+      "readoutRight": 233,
+      "fits": true
+    }
+  },
+  "phone-390x844": {
+    "coarse": true,
+    "sidebarW": 390,
+    "noiseType": "simplex",
+    "editFilter": [
+      {
+        "id": "anatomyAmountSlider",
+        "cls": "cad-slider",
+        "x": 56,
+        "w": 188,
+        "h": 4,
+        "rowRight": 352,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "warpFreq",
+        "cls": "",
+        "x": 58,
+        "w": 128,
+        "h": 16,
+        "rowRight": 352,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "auto"
+      },
+      {
+        "id": "warpStrength",
+        "cls": "",
+        "x": 58,
+        "w": 128,
+        "h": 16,
+        "rowRight": 352,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "auto"
+      }
+    ],
+    "paired": [
+      {
+        "id": "surfaceHeightInSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "macroSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "peakShapeSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "densitySlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "clusteringSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "mapZoomSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "symOffsetXSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 99,
+        "h": 4,
+        "rowRight": 199,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "symOffsetYSlider",
+        "cls": "cad-slider",
+        "x": 207,
+        "w": 99,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "smoothIntensitySlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "smoothRadiusSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 214,
+        "h": 4,
+        "rowRight": 364,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      }
+    ],
+    "pairedFits": {
+      "bodyRight": 376,
+      "readoutRight": 364,
+      "fits": true
+    }
+  },
+  "desktop-1280x800": {
+    "coarse": false,
+    "sidebarW": 260,
+    "noiseType": "simplex",
+    "editFilter": [
+      {
+        "id": "anatomyAmountSlider",
+        "cls": "cad-slider",
+        "x": 56,
+        "w": 63,
+        "h": 4,
+        "rowRight": 206,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "warpFreq",
+        "cls": "",
+        "x": 58,
+        "w": 0,
+        "h": 16,
+        "rowRight": 206,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "auto"
+      },
+      {
+        "id": "warpStrength",
+        "cls": "",
+        "x": 58,
+        "w": 0,
+        "h": 16,
+        "rowRight": 206,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "auto"
+      }
+    ],
+    "paired": [
+      {
+        "id": "surfaceHeightInSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "macroSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "peakShapeSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "densitySlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "clusteringSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": false,
+        "appearance": "none"
+      },
+      {
+        "id": "mapZoomSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "symOffsetXSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 26,
+        "h": 4,
+        "rowRight": 126,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "symOffsetYSlider",
+        "cls": "cad-slider",
+        "x": 134,
+        "w": 26,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "smoothIntensitySlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      },
+      {
+        "id": "smoothRadiusSlider",
+        "cls": "cad-slider",
+        "x": 42,
+        "w": 89,
+        "h": 4,
+        "rowRight": 218,
+        "thumbVar": "",
+        "hit": true,
+        "appearance": "none"
+      }
+    ],
+    "pairedFits": {
+      "bodyRight": 230,
+      "readoutRight": 218,
+      "fits": true
+    }
+  },
+  "errors": []
+}
