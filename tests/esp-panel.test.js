@@ -125,13 +125,14 @@ describe('(a) a sidebar section -> board items, generated from its real controls
     expect(it).toMatchObject({ type: 'slider', min: 0.3, max: 5 });
   });
 
-  it('rows the page hides are left out, and come with the page (the Flatten band\'s real sync)', () => {
+  it('rows the page hides are left out, and come with the page (the Flatten band\'s real sync; its rows are now greyed, not hidden, while off)', () => {
     const p = open('panel-band');
     P.bandEnabled = false;
     syncFlattenBandUI({}, document);
     const off = sectionItems(p, 'panel-band', null).map((it) => it.id);
     expect(off).toContain('bandEnabled');
-    expect(off).not.toContain('bandHeightIn');
+    expect(off).toContain('bandHeightIn'); // greyed rows stay on the page (Fred 2026-12-25); the ESP write skips a disabled control
+    expect(p.querySelector('#bandHeightIn').disabled).toBe(true);
     P.bandEnabled = true;
     syncFlattenBandUI({}, document);
     const on = sectionItems(p, 'panel-band', null);
