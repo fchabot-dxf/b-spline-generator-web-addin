@@ -171,14 +171,25 @@ aside {
     padding-top: 8px;
 }
 
+/* Fred 2026-12-25 ("2 types of slider here, should be one only"): a tweak row is [label ... ↺] over the app's own
+   slider + stepper row (.cad-slider-row, base.css), the same row as the Anatomy Amount above it; the ↺ on the label's
+   line, so the slider is as wide as the Amount one (beside the stepper it had no room left at the 260 px sidebar). */
 .tweak-row {
-    gap: 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 4px;
+    row-gap: 4px;
 }
 
-.tweak-row > .slider-row > input[type=range] {
-    flex: 1;
-    min-width: 0;
-    accent-color: var(--accent);
+.tweak-row > .cad-slider-row {
+    grid-column: 1 / -1;
+}
+
+/* a PAIRED slider row (Offset X | Offset Y, the band feathers, the stamp offsets: slider + 46 px readout, two per line)
+   keeps a 6 px gap, so the bigger handle (base.css --cad-slider-thumb) still has travel at the 260 px sidebar */
+.cad-paired-steppers .cad-slider-row {
+    gap: 6px;
 }
 
 .tweak-row > span {
@@ -838,6 +849,7 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
     color: var(--cad-text-muted);
     font-size: 11px;
 }
+.sidebar-branch-caret svg { width: 14px; height: 14px; display: block; } /* the Lucide chevron (main/drawer-tree.js paintCaret, icon audit 2) */
 .sidebar-branch-label {
     text-transform: uppercase;
     font-size: 13px;
@@ -1184,6 +1196,9 @@ label.has-control-help > div { flex-basis: 100%; }
    drags -- no text selection / callout on a long-press (grab on a mouse: styles/editor.css) */
 .layer-card-drag { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .layer-card-icon { flex: 0 0 auto; font-size: 15px; width: 18px; text-align: center; }
+/* the Thicken line's Lucide unfold-vertical (main/layer-stack.js thickenIcon): the feature icons' 18 px box, in the text colour */
+.layer-thicken-icon { display: inline-flex; align-items: center; justify-content: center; }
+.layer-thicken-icon svg { width: 18px; height: 18px; display: block; }
 .layer-card-enable { width: auto; margin: 0; flex: 0 0 auto; min-width: 20px; min-height: 20px; }
 .layer-card-name { flex: 1 1 auto; min-width: 0; min-height: 28px; display: block; text-align: left; line-height: 28px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
@@ -1219,10 +1234,10 @@ label.has-control-help > div { flex-basis: 100%; }
 .layer-card-edit2d svg { width: 15px; height: 15px; }
 .layer-card-edit2d:hover, .layer-card-edit2d:focus-visible { text-decoration: underline; }
 /* the card's setting rows (main/layer-stack.js FEATURE_CARD_ROWS): the app's slider + number pair, one per row; the
-   range is 28 px tall (its 4 px track drawn centred) so the whole row is a touch target, 32 px on a coarse pointer */
+   range is 28 px tall (its 6 px track drawn centred, base.css) so the whole row is a touch target, 32 px on a coarse pointer */
 .layer-card-row .cad-label { margin: 0 0 2px; }
 .layer-card-row .cad-slider-row { gap: 8px; }
-.layer-card-row input[type="range"].cad-slider { height: 28px; background: linear-gradient(#e0e0e0, #e0e0e0) center / 100% 4px no-repeat; }
+.layer-card-row input[type="range"].cad-slider { height: 28px; } /* base.css draws the track centred at any height */
 .layer-card-row .cad-stepper { flex: 0 0 66px; width: 66px; }
 .layer-card-row input[type="number"] { min-height: 28px; box-sizing: border-box; }
 /* a hosted control the card's rows supersede (main/layer-stack.js syncSuperseded): one control per field in the card */

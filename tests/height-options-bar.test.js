@@ -172,12 +172,12 @@ describe('one setting, one place', () => {
   });
   it('mode and invert: a bar button changes the brush and its active state follows', () => {
     shown('brush');
-    barChoice('brush', 'mode', 'smooth').click();
-    expect(heightBrush().mode).toBe('smooth');
-    expect(barChoice('brush', 'mode', 'smooth').classList.contains('active')).toBe(true);
+    barChoice('brush', 'mode', 'set').click(); // (owner 2026-12-24: smooth left the row -- it is the Blur tool)
+    expect(heightBrush().mode).toBe('set');
+    expect(barChoice('brush', 'mode', 'set').classList.contains('active')).toBe(true);
     barChoice('brush', 'mode', 'lower').click();
     expect(barChoice('brush', 'mode', 'lower').classList.contains('active')).toBe(true);
-    expect(barChoice('brush', 'mode', 'smooth').classList.contains('active')).toBe(false);
+    expect(barChoice('brush', 'mode', 'set').classList.contains('active')).toBe(false);
     openToolBarMore();
     barChoice('brush', 'invert', 'true').click();
     expect(heightBrush().invert).toBe(true);

@@ -820,6 +820,14 @@ function syncRows(card, item) {
   }
 }
 
+/** The Thicken line's icon (owner 2026-12-24, editor icon audit 2: the ⛓️ read as "link"): Lucide unfold-vertical, the line the
+ *  layers thicken from (core/icons.js UI_ICONS thicken-line); the section's glyph only if the icon table had no drawing. */
+function thickenIcon() {
+  const svg = uiIconSvg('thicken-line');
+  const e = el('span', { class: `layer-card-icon${svg ? ' layer-thicken-icon' : ''}`, 'aria-hidden': 'true', text: svg ? null : SECTION_ICONS.thicken });
+  if (svg) e.innerHTML = svg;
+  return e;
+}
 /** The Thicken line: the same striped row in both lists (its own ids per view). The sidebar selects it (its card below holds
  *  its settings, HOSTED #thickenSettings); in the editor it is a line only (its settings stay in the sidebar). */
 function thickenLine(V, sel = NO_SEL) {
@@ -829,7 +837,7 @@ function thickenLine(V, sel = NO_SEL) {
   themeSectionEl(card, 'thicken');
   const head = el('div', { class: 'panel-header layer-card-head' }, [
     el('span', { class: 'layer-card-handle', title: 'Drag the line: features below it are part of the body, above it top-only detail', 'aria-label': 'Move the Thicken line', role: 'button', text: '≡' }),
-    el('span', { class: 'layer-card-icon', 'aria-hidden': 'true', text: SECTION_ICONS.thicken }),
+    thickenIcon(),
     el('button', { type: 'button', class: 'layer-card-name ed-stack-name', id: side ? cardNameId(THICKEN_LINE_KEY) : edRowId(THICKEN_LINE_KEY),
       'data-stack-line': THICKEN_LINE_KEY, 'aria-pressed': String(selected), title: 'Thicken: below the line part of the body, above it top-only detail' },
     [el('span', { class: 'layer-card-title', text: 'Thicken' }), el('span', { class: 'layer-card-state', id: side ? 'layerStackThickenState' : 'editorLayerStackThickenState', text: thickenState() }),

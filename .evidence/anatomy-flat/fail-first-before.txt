@@ -1,0 +1,99 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/anatomy-flat
+
+ ❯ tests/terrain-fit-below-zero.test.js (7 tests | 5 failed) 1253ms
+     × Fred's board (Abdomen 0.30, Strength 2.68): under 0.5 % of cells at the floor height (main: 33.4 %) 343ms
+     × still the fill: inside floor..carveZ, reaching near both ends 19ms
+     ✓ Fred's board at Texture Strength 1 (Abdomen 0.30): no h < 0, the same heights  318ms
+     ✓ a plain simplex board (no anatomy, Strength 1): the same heights 40ms
+     × declared once; a no-op record on fill boards (writes nothing) 16ms
+     × a project load (snapshot-manager applySnapshot: DEFAULT for missing keys, then MIGRATIONS): under 0.5 % at the floor 374ms
+     × a session restore (loadLastSession + MIGRATIONS): under 0.5 % at the floor 141ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/terrain-fit-below-zero.test.js > (a) the Abdomen board: no plateau at the floor > Fred's board (Abdomen 
+0.30, Strength 2.68): under 0.5 % of cells at the floor height (main: 33.4 %)
+AssertionError: expected 33.440245432994004 to be less than 0.5
+ ❯ tests/terrain-fit-below-zero.test.js:32:27
+     30|   it('Fred\'s board (Abdomen 0.30, Strength 2.68): under 0.5 % of cell…
+     31|     const h = gen({});
+     32|     expect(floorShare(h)).toBeLessThan(0.5);
+       |                           ^
+     33|     // its terrain really goes below zero, and the fit now takes it in…
+     34|     expect(terrainFitRange({ ...clone(DEFAULT), ...FRED })[0]).toBeLes…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/terrain-fit-below-zero.test.js > (a) the Abdomen board: no plateau at the floor > still the fill: inside 
+floor..carveZ, reaching near both ends
+AssertionError: expected 1.3445605039596558 to be greater than 1.3579999999999999
+ ❯ tests/terrain-fit-below-zero.test.js:42:16
+     40|     expect(hi).toBeLessThanOrEqual(FRED.carveZ * (1 + 1e-5));
+     41|     expect(lo).toBeLessThan(0.03 * FRED.carveZ);
+     42|     expect(hi).toBeGreaterThan(0.97 * FRED.carveZ);
+       |                ^
+     43|   }, 120000);
+     44| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/terrain-fit-below-zero.test.js > (c) a saved 'fill' board gets the fix too (MIGRATIONS 
+'terrain-fit-below-zero') > declared once; a no-op record on fill boards (writes nothing)
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/terrain-fit-below-zero.test.js:62:15
+     60|   it('declared once; a no-op record on fill boards (writes nothing)', …
+     61|     const m = MIGRATIONS.filter((x) => x.id === 'terrain-fit-below-zer…
+     62|     expect(m).toHaveLength(1);
+       |               ^
+     63|     expect(m[0].when({ terrainFit: 'fill' })).toBe(true);
+     64|     expect(m[0].when({ terrainFit: 'legacy' })).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/terrain-fit-below-zero.test.js > (c) a saved 'fill' board gets the fix too (MIGRATIONS 
+'terrain-fit-below-zero') > a project load (snapshot-manager applySnapshot: DEFAULT for missing keys, then 
+MIGRATIONS): under 0.5 % at the floor
+AssertionError: expected 33.481528527574895 to be less than 0.5
+ ❯ tests/terrain-fit-below-zero.test.js:90:39
+     88|     runMigrations(P);
+     89|     expect(P.terrainFit).toBe('fill');
+     90|     expect(floorShare(await build())).toBeLessThan(0.5);
+       |                                       ^
+     91|   }, 180000);
+     92|   it('a session restore (loadLastSession + MIGRATIONS): under 0.5 % at…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/terrain-fit-below-zero.test.js > (c) a saved 'fill' board gets the fix too (MIGRATIONS 
+'terrain-fit-below-zero') > a session restore (loadLastSession + MIGRATIONS): under 0.5 % at the floor
+AssertionError: expected 33.481528527574895 to be less than 0.5
+ ❯ tests/terrain-fit-below-zero.test.js:98:39
+     96|     runMigrations();
+     97|     expect(P.terrainFit).toBe('fill');
+     98|     expect(floorShare(await build())).toBeLessThan(0.5);
+       |                                       ^
+     99|   }, 180000);
+    100| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 2 passed (7)
+   Start at  05:53:35
+   Duration  3.41s (transform 1.39s, setup 46ms, import 1.76s, tests 1.25s, environment 241ms)
+

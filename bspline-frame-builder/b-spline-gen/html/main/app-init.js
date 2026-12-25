@@ -312,6 +312,15 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'terrain-fit-below-zero',
+    // Fred 2026-12-25 ("Anatomical has easily flat spots" -> "Fix saved"): a 'fill' board's fit takes its terrain below
+    // zero too (core/terrain.js terrainKeepsBelowZero) instead of cutting it flat at the floor. Fred decided saved boards
+    // get it as well: a saved 'fill' board with h < 0 now refits (its flat floor patches become relief); one with no
+    // h < 0 is bit for bit as before. Writes nothing -- DECLARED so the change is on the record (tests/terrain-fit-below-zero.test.js).
+    when: (p) => p.terrainFit === 'fill',
+    apply: () => {},
+  },
+  {
     id: 'terrain-fit-legacy',
     // Fred 2026-11-23 ("carve depth Z ... just lifts the model in the air"; "Relief fills it", new boards only): a NEW board's
     // terrain spans 0..carveZ (P.terrainFit 'fill', core/terrain.js TERRAIN_FIT_REF). A board saved before has no terrainFit

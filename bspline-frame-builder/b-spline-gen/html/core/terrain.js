@@ -44,7 +44,13 @@ export function foldUV(u, v, params, out = {}) {
 //  again across +-1/(steps/2) cell around the best -- so the range is the terrain's own (to a few 1e-5 of it), not one grid's.
 export const TERRAIN_FIT_REF = Object.freeze({ intervals: 320, candidates: 8, steps: 9 });
 export const terrainFills = (params) => params.terrainFit === 'fill' && params.shapeFlat !== true;
-/** The generated terrain's [lowest, highest] value per inch of carve depth (max(0, h), Passes 1 + 2), from the reference
+/** TERRAIN FIT below zero (Fred 2026-12-25, "Anatomical has easily flat spots" -> "Fix saved"): a 'fill' board fits its
+ *  WHOLE terrain onto floor..carveZ, below-zero values too. The old max(0, h) cut every h < 0 (a high Abdomen with a
+ *  Texture Strength above 1 pushed the chest's belly there) to one height: a flat plateau at the floor. A board with no
+ *  h < 0 is bit for bit as before (max(0, h) = h, the same fit range); saved 'fill' boards with h < 0 refit too
+ *  (main/app-init.js MIGRATIONS 'terrain-fit-below-zero'). Legacy boards (no terrainFit) and Flat (no hills) keep the cut. */
+export const terrainKeepsBelowZero = (params) => terrainFills(params);
+/** The generated terrain's [lowest, highest] value per inch of carve depth (h, below zero too: terrainKeepsBelowZero; Passes 1 + 2), from the reference
  *  sampling (TERRAIN_FIT_REF). Depends on the terrain's own settings only, never on the caller's nx / nz. */
 export function terrainFitRange(params) {
   // the last range is reused while every other setting is the same: a carve depth or smoothing change, or another grid, keeps
@@ -69,7 +75,8 @@ function _terrainFitRange(params) {
   const { intervals: R, candidates: K, steps: S } = TERRAIN_FIT_REF;
   const n = R + 1;
   const { sample } = makeTerrainSampler({ ...params, nx: n, nz: n });
-  const val = (u, v) => { const h = Math.max(0, sample(u, v)); return isNaN(h) ? 0 : h; }; // generateHeightmap's own value
+  const keep = terrainKeepsBelowZero(params);
+  const val = (u, v) => { const s = sample(u, v); const h = keep ? s : Math.max(0, s); return isNaN(h) ? 0 : h; }; // generateHeightmap's own value
   const vals = new Float64Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) vals[j * n + i] = val(i / R, j / R);
   // the K highest local maxima (sign 1) / lowest local minima (sign -1) of the grid
@@ -329,13 +336,14 @@ function makePointHeight(params) {
   // the FILL FLOOR (Fred 2026-11-23): the height the lowest point maps to -- the body's bottom clearance under the terrain,
   // decided by the caller from the back (core/engine/build-thicken-data.js fillFloorIn); absent = 0. The highest stays carveZ.
   const fitFloor = Number(params.terrainFloorIn) || 0;
+  const keepBelow = fitLo !== null && terrainKeepsBelowZero(params); // TERRAIN FIT below zero (above): no cut at 0 inside the fit
   const heightOf = (h, gzMin) => {
     if (shapeFlat) { // Flat (no hills): the grain alone, from the surface height (up, or down when carved)
       const grainH = Math.max(0, h) * (carveZ || 0);
       const gz = isNaN(grainH) ? 0 : grainH;
       return carved ? surfaceZ - (gz - gzMin) : surfaceZ + gz; // TEXTURE RELIEF: Carved cuts it down from the surface
     }
-    const finalH = fitLo === null ? Math.max(0, h) * (carveZ || 0) : fitFloor + (Math.max(0, h) - fitLo) / fitSpan * ((carveZ || 0) - fitFloor);
+    const finalH = fitLo === null ? Math.max(0, h) * (carveZ || 0) : fitFloor + ((keepBelow ? h : Math.max(0, h)) - fitLo) / fitSpan * ((carveZ || 0) - fitFloor);
     return isNaN(finalH) ? 0 : finalH;
   };
   return { sample, shapeFlat, carved, last, heightOf };

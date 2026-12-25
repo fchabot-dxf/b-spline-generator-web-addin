@@ -562,7 +562,10 @@
 #editorDrawerContent {
     display: flex;
     flex-direction: column;
-    width: 270px; /* the owner's PC mockup (2026-12-23): a ~270 px side panel, so the folded title line names "Vector 1 › Layer 2" */
+    /* the owner's PC mockup (2026-12-23): a ~270 px side panel, so the folded title line names "Vector 1 › Layer 2"; its
+       left-edge separator (#editorSideSplit, main/sidebar-layout.js EDITOR_SIDE_LAYOUT) sets --ed-side-w */
+    width: var(--ed-side-w, 270px);
+    position: relative; /* the separator's box */
     flex-shrink: 0;
     min-height: 0;
     background: #fdfdfd;
@@ -575,6 +578,17 @@
     flex: 1 1 auto;
     min-height: 0;
 }
+/* THE SIDE COLUMN'S SEPARATOR (Fred 2026-12-25, iPad: "Need a handle for side bar too"; EDITOR_SIDE_LAYOUT): the list
+   separator's grip (.ed-stack-split) turned vertical, centred on the column's left border. It straddles the border with no
+   background of its own, so the canvas keeps its width; a finger's target is 28 px wide (AGENTS.md rule 5). */
+.ed-side-split {
+    position: absolute; top: 0; bottom: 0; left: -6px; width: 12px; z-index: 20; /* above the column's panels (.editor-layers-panel z-index 10) */
+    display: flex; align-items: center; justify-content: center;
+    cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; background: transparent;
+}
+.ed-side-split > .editor-drawer-grip { width: 4px; height: 40px; border-radius: 999px; background: #ccc; }
+.ed-side-split:hover > .editor-drawer-grip, .ed-side-split:active > .editor-drawer-grip, .ed-side-split.resizing > .editor-drawer-grip { background: #999; }
+@media (pointer: coarse) { .ed-side-split { width: 28px; left: -14px; } }
 #editorDrawerBody > .editor-layers-panel,
 #editorDrawerBody > .editor-lattice-panel {
     width: auto !important;
@@ -628,9 +642,11 @@
         min-width: 0;
         min-height: 0;
         width: auto; /* the desktop column's own width / border (above) are the drawer's here */
+        position: static; /* (the desktop's box for its side separator, hidden here) */
         border-left: none;
         background: none;
     }
+    .ed-side-split { display: none; } /* the drawer's own handles size it here */
 
     /* Audit quick fix 9 (P2): layout-app.css pins a panel's head at `top: -14px`, cancelling the sidebar's 14 px padding.
        On the desktop column the panel is its own scroller and has that padding, so it lands flush; here the drawer's
@@ -1995,11 +2011,12 @@
    doesn't fight the label's own text layout. Renamed from
    editor-drawer-section-chevron since it's no longer drawer-specific. */
 .lattice-section-chevron {
-    display: inline-block;
+    display: inline-flex;
     font-size: 12px;
     color: #666;
     transition: transform 0.15s ease-out;
 }
+.lattice-section-chevron svg { width: 14px; height: 14px; display: block; } /* the Lucide chevron (main/drawer-tree.js paintCaret) */
 
 /* UI3 AMEND 1 (Fred) — the icon tool row replacing the Lattice panel's
    text "Add" row: [Select][Rail][Tie][Node], in the main tool rail's own
@@ -2187,7 +2204,12 @@
     width: 14px;
     color: var(--cad-text-muted);
     font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
 }
+.drawer-branch-caret svg { width: 14px; height: 14px; display: block; } /* the Lucide chevron (main/drawer-tree.js paintCaret) */
 /* Audit quick fix 4 (P3, P6): on a coarse pointer the 14 x 15 branch chevron and the 13 x 13 checkboxes are 28 px targets.
    The visible size stays; the extra is a transparent hit area -- a ::before on the chevron, and on a checkbox's own label
    (a checkbox takes no pseudo-element; a tap on its label toggles it) a strip to its left plus a 28 px row height. */

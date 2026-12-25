@@ -104,8 +104,9 @@ describe('no network: the app\'s backup draws every feature icon', () => {
     const { createIcons, LIBRARY_URL } = await LOADER();
     const { FEATURE_ICONS } = await FI();
     // the six feature icons + the layer rows' Compact chips (main/layer-stack.js LAYER_CHIPS: the brick elements, the Lattice kinds)
+    // + the 2D editor's custom tool drafts (owner 2026-12-24, editor icon audit 2: Stripe, Pixel Gradient, Pixel Magic wand)
     expect(Object.keys(ICON_BACKUP).sort()).toEqual(['brick-brush', 'brick-frame', 'brick-wall-fill', 'feature-bricks', 'feature-lattice', 'feature-mesh', 'feature-pixel',
-      'feature-vector', 'feature-wood-frame', 'lattice-nodes', 'lattice-rails', 'lattice-ties']);
+      'feature-vector', 'feature-wood-frame', 'gradient-tool', 'lattice-nodes', 'lattice-rails', 'lattice-ties', 'magic-wand', 'stripe-tool']);
     expect(LIBRARY_URL).toBe('https://fchabot-assets.pages.dev/custom-icons/icons.json');
     const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     vi.stubGlobal('fetch', fetch);

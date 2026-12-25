@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { PM_TOOLBAR, renderPmToolbar, syncPmToolbar } from '../bspline-frame-builder/b-spline-gen/html/main/pm-toolbar.js';
+import { ICON_BACKUP } from '../bspline-frame-builder/b-spline-gen/html/vendor/icon-backup.js';
 
 const HTML_DIR = path.resolve(__dirname, '../bspline-frame-builder/b-spline-gen/html');
 const LUCIDE_DIR = path.join(HTML_DIR, 'assets/lucide');
@@ -44,13 +45,14 @@ function usedIconNames() {
 }
 
 describe('every UI icon name resolves', () => {
-  it('each semantic icon name the app uses is a Lucide file on disk', async () => {
+  it('each semantic icon name the app uses is a Lucide file on disk (or, owner 2026-12-24, a library icon the app\'s backup holds)', async () => {
     const { UI_ICONS } = await loadIcons();
     const used = usedIconNames();
     expect(used.size).toBeGreaterThan(15); // the scan really found the app's icons
     const bad = [...used].filter(([n]) => {
       const e = UI_ICONS[n];
       if (!e) return true;
+      if (e.lib) return !ICON_BACKUP[e.lib]; // core/lib-icons.js draws it from vendor/icon-backup.js first, no network
       return !(e.lucide && existsSync(path.join(LUCIDE_DIR, `${e.lucide}.svg`)));
     }).map(([n, f]) => `${n} (${f})`);
     expect(bad).toEqual([]);
@@ -93,7 +95,7 @@ describe('Fred\'s last icon picks (2026-12-20 / 21)', () => {
     expect({
       texture: UI_ICONS.texture?.lucide, blur_on: UI_ICONS.blur_on?.lucide, 'tool-shape-lattice': UI_ICONS['tool-shape-lattice']?.lucide,
       'tool-select': UI_ICONS['tool-select']?.lucide, 'lattice-select': UI_ICONS['lattice-select']?.lucide, 'tool-node': UI_ICONS['tool-node']?.lucide,
-    }).toEqual({ texture: 'hatch', blur_on: 'blend', 'tool-shape-lattice': 'hourglass', 'tool-select': 'mouse-pointer',
+    }).toEqual({ texture: 'hatch', blur_on: 'droplet', 'tool-shape-lattice': 'hourglass', 'tool-select': 'mouse-pointer',
       'lattice-select': 'mouse-pointer', 'tool-node': 'mouse-pointer-2-filled' });
     expect('folder_off' in UI_ICONS).toBe(false);
     for (const n of ['tool-expand', 'brick-wall', 'style-fill', 'style-stroke', 'style-both']) expect(UI_ICONS[n].recommend, n).toBe('keep');
@@ -120,7 +122,8 @@ describe('Fred\'s last icon picks (2026-12-20 / 21)', () => {
     expect(cls('toolShapeLattice')).toContain('lucide-hourglass');
     expect(document.querySelector('#toolNode svg path').getAttribute('fill')).toBe('currentColor');
     const col = readFileSync(path.join(HTML_DIR, 'editor/lattice-side-column.js'), 'utf8');
-    expect(col).toContain("uiIconHtml('lattice-select'");
+    expect(col).toMatch(/LATTICE_KIND_UI_ICONS = Object\.freeze\(\{ select: 'lattice-select'/); // the kind row: one UI_ICONS name per kind
+    expect(col).toContain('uiIconHtml(LATTICE_KIND_UI_ICONS[kind]');
   });
 
   it('the Projects empty folder shows text only (no icon); the root empty state keeps its inbox', () => {
@@ -157,7 +160,7 @@ describe('the helper draws an inline svg in the text colour', () => {
     expect(root.getAttribute('viewBox')).toBe('0 0 24 24');
     expect(root.getAttribute('style')).toBeNull();
     expect(svg).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
-    expect(uiIconSvg('blur_on')).toContain('lucide-blend');
+    expect(uiIconSvg('blur_on')).toContain('lucide-droplet');
     expect(uiIconSvg('no-such-icon')).toBeNull();
   });
 
@@ -216,6 +219,6 @@ describe('a disabled button still greys its icon', () => {
     expect(html).toMatch(/\.pm-toolbar-btn:disabled\s*\{[^}]*opacity:\s*0\.4/);
     const base = readFileSync(path.resolve(HTML_DIR, '../../styles/base.css'), 'utf8');
     expect(base).toMatch(/\.cad-btn:disabled,?[^{]*\{[^}]*color:\s*#a0a0a0/);
-    expect(base).toMatch(/\.ui-icon\s*>\s*svg\s*\{[^}]*stroke-width:\s*var\(--ui-icon-stroke/);
+    expect(base).toMatch(/\.ui-icon\s*>\s*svg:not\(\[data-lib-icon\]\)\s*\{[^}]*stroke-width:\s*var\(--ui-icon-stroke/); // a library icon keeps its own
   });
 });

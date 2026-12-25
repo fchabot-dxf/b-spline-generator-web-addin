@@ -10,12 +10,15 @@
  * Draw / Lattice tool icons stay on their buttons (bspline_gen_palette.html); a tool of another tab that does the same
  * action wears that button's svg (main/height-panel.js HEIGHT_TOOLS `iconFrom`).
  */
+import { LUCIDE_SVG } from '../core/lucide-svg.js';
+
 export const TOOL_GLYPHS = Object.freeze({
-  // moved from editor/brick-tool-icons.js (the Brick and Raised brushes): the Height Brush paints too
+  // moved from editor/brick-tool-icons.js (the Brick and Raised brushes): the Height Brush paints too. The drawing is Lucide
+  // brush (owner 2026-12-24, editor icon audit 2: the Pixel Brush; the Brick brushes compose it and follow) -- the copied
+  // file's own drawing (core/lucide-svg.js), never a second copy; it fills the whole 24 box
   paintbrush: Object.freeze({
-    svg: '<path d="M21.5 2.5 15 9"/><path d="M15 9 12.8 11.2" stroke-width="3.6"/>'
-      + '<path d="M12.8 11.2c-2.2 0-3.5 1.3-3.8 3.8 2.5-.3 3.8-1.6 3.8-3.8z" fill="currentColor" stroke-width="1"/>',
-    box: '6 -0.5 18 18',
+    svg: LUCIDE_SVG.brush,
+    box: '0 0 24 24',
   }),
 });
 

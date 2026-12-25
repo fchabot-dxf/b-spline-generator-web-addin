@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+import { hydrateUiIcons } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js'; // the mock below: the app's own toast
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
@@ -116,6 +117,7 @@ beforeAll(() => {
   globalThis.MutationObserver = KeptMutationObserver;
   localStorage.clear();
   document.body.innerHTML = BODY.replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
+  hydrateUiIcons(document); // main.js paints the UI_ICONS placeholders at start (the rail's Pen / Line / Eraser / Stripe are placeholders)
   window.togglePanel = vi.fn();
   window.svgEditor = { _currentMode: 'select', setMode(m) { this._currentMode = m; document.dispatchEvent(new CustomEvent('editorModeChanged', { detail: { mode: m, editor: this } })); } };
   initEditorToolBar();

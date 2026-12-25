@@ -1,0 +1,2415 @@
+{
+ "tag": "after",
+ "root": "D:\\APPS\\b-spline-generator-web-addin-wt\\editor-icons-build",
+ "shots": [
+  {
+   "name": "phone-main-sidebar",
+   "file": ".evidence/editor-icons-build/phone-main-sidebar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844
+   }
+  },
+  {
+   "name": "phone-sculpt-panel",
+   "file": ".evidence/editor-icons-build/phone-sculpt-panel-after.png",
+   "clip": {
+    "x": 0,
+    "y": 364,
+    "width": 378,
+    "height": 480
+   }
+  },
+  {
+   "name": "phone-sidebar-thicken",
+   "file": ".evidence/editor-icons-build/phone-sidebar-thicken-after.png",
+   "clip": {
+    "x": 0,
+    "y": 584,
+    "width": 377,
+    "height": 42
+   }
+  },
+  {
+   "name": "phone-vector-bar",
+   "file": ".evidence/editor-icons-build/phone-vector-bar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 51,
+    "width": 390,
+    "height": 97
+   }
+  },
+  {
+   "name": "phone-pixel-bar-brush",
+   "file": ".evidence/editor-icons-build/phone-pixel-bar-brush-after.png",
+   "clip": {
+    "x": 0,
+    "y": 51,
+    "width": 390,
+    "height": 97
+   }
+  },
+  {
+   "name": "phone-pixel-bar-blur",
+   "file": ".evidence/editor-icons-build/phone-pixel-bar-blur-after.png",
+   "clip": {
+    "x": 0,
+    "y": 51,
+    "width": 390,
+    "height": 97
+   }
+  },
+  {
+   "name": "phone-lattice-bar",
+   "file": ".evidence/editor-icons-build/phone-lattice-bar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 51,
+    "width": 390,
+    "height": 97
+   }
+  },
+  {
+   "name": "phone-lattice-popover",
+   "file": ".evidence/editor-icons-build/phone-lattice-popover-after.png",
+   "clip": {
+    "x": 0,
+    "y": 51,
+    "width": 390,
+    "height": 200
+   }
+  },
+  {
+   "name": "phone-layer-list-thicken",
+   "file": ".evidence/editor-icons-build/phone-layer-list-thicken-after.png",
+   "clip": {
+    "x": 0,
+    "y": 449,
+    "width": 390,
+    "height": 253
+   }
+  },
+  {
+   "name": "phone-canvas-menu",
+   "file": ".evidence/editor-icons-build/phone-canvas-menu-after.png",
+   "clip": {
+    "x": 28,
+    "y": 264,
+    "width": 354,
+    "height": 150
+   }
+  },
+  {
+   "name": "phone-canvas-corner-fit",
+   "file": ".evidence/editor-icons-build/phone-canvas-corner-fit-after.png",
+   "clip": {
+    "x": 344,
+    "y": 376,
+    "width": 38,
+    "height": 38
+   }
+  },
+  {
+   "name": "phone-drawer-carets",
+   "file": ".evidence/editor-icons-build/phone-drawer-carets-after.png",
+   "clip": {
+    "x": 16,
+    "y": 504,
+    "width": 361,
+    "height": 150
+   }
+  },
+  {
+   "name": "phone-brick-bar",
+   "file": ".evidence/editor-icons-build/phone-brick-bar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 51,
+    "width": 390,
+    "height": 97
+   }
+  },
+  {
+   "name": "phone-brick-cards",
+   "file": ".evidence/editor-icons-build/phone-brick-cards-after.png",
+   "clip": {
+    "x": 22,
+    "y": 504,
+    "width": 346,
+    "height": 302
+   }
+  },
+  {
+   "name": "desktop-main-sidebar",
+   "file": ".evidence/editor-icons-build/desktop-main-sidebar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 34,
+    "width": 262,
+    "height": 766
+   }
+  },
+  {
+   "name": "desktop-sculpt-panel",
+   "file": ".evidence/editor-icons-build/desktop-sculpt-panel-after.png",
+   "clip": {
+    "x": 0,
+    "y": 98,
+    "width": 232,
+    "height": 516
+   }
+  },
+  {
+   "name": "desktop-sidebar-thicken",
+   "file": ".evidence/editor-icons-build/desktop-sidebar-thicken-after.png",
+   "clip": {
+    "x": 0,
+    "y": 432,
+    "width": 231,
+    "height": 35
+   }
+  },
+  {
+   "name": "desktop-vector-bar",
+   "file": ".evidence/editor-icons-build/desktop-vector-bar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 46,
+    "width": 1280,
+    "height": 43
+   }
+  },
+  {
+   "name": "desktop-pixel-bar-brush",
+   "file": ".evidence/editor-icons-build/desktop-pixel-bar-brush-after.png",
+   "clip": {
+    "x": 0,
+    "y": 46,
+    "width": 1280,
+    "height": 43
+   }
+  },
+  {
+   "name": "desktop-pixel-bar-blur",
+   "file": ".evidence/editor-icons-build/desktop-pixel-bar-blur-after.png",
+   "clip": {
+    "x": 0,
+    "y": 46,
+    "width": 1280,
+    "height": 43
+   }
+  },
+  {
+   "name": "desktop-lattice-bar",
+   "file": ".evidence/editor-icons-build/desktop-lattice-bar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 46,
+    "width": 1280,
+    "height": 43
+   }
+  },
+  {
+   "name": "desktop-lattice-popover",
+   "file": ".evidence/editor-icons-build/desktop-lattice-popover-after.png",
+   "clip": {
+    "x": 0,
+    "y": 46,
+    "width": 1280,
+    "height": 135
+   }
+  },
+  {
+   "name": "desktop-layer-list-thicken",
+   "file": ".evidence/editor-icons-build/desktop-layer-list-thicken-after.png",
+   "clip": {
+    "x": 1009,
+    "y": 85,
+    "width": 271,
+    "height": 240
+   }
+  },
+  {
+   "name": "desktop-canvas-menu",
+   "file": ".evidence/editor-icons-build/desktop-canvas-menu-after.png",
+   "clip": {
+    "x": 28,
+    "y": 205,
+    "width": 190,
+    "height": 110
+   }
+  },
+  {
+   "name": "desktop-canvas-corner-fit",
+   "file": ".evidence/editor-icons-build/desktop-canvas-corner-fit-after.png",
+   "clip": {
+    "x": 964,
+    "y": 754,
+    "width": 38,
+    "height": 38
+   }
+  },
+  {
+   "name": "desktop-drawer-carets",
+   "file": ".evidence/editor-icons-build/desktop-drawer-carets-after.png",
+   "clip": {
+    "x": 1027,
+    "y": 200,
+    "width": 225,
+    "height": 148
+   }
+  },
+  {
+   "name": "desktop-brick-bar",
+   "file": ".evidence/editor-icons-build/desktop-brick-bar-after.png",
+   "clip": {
+    "x": 0,
+    "y": 46,
+    "width": 1280,
+    "height": 43
+   }
+  },
+  {
+   "name": "desktop-brick-cards",
+   "file": ".evidence/editor-icons-build/desktop-brick-cards-after.png",
+   "clip": {
+    "x": 1033,
+    "y": 200,
+    "width": 210,
+    "height": 331
+   }
+  }
+ ],
+ "facts": {
+  "phone:panelCaretsMain": [
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-stock section-themed",
+    "where": "main",
+    "text": "📐 STOCK DIMENSIONS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-frame section-themed",
+    "where": "main",
+    "text": "Wood frame — 1. Hourglass📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-skeleton section-themed",
+    "where": "main",
+    "text": "⛰️ TERRAIN SHAPE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "🎨 TERRAIN TEXTURE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "⚙️ Edit Filter Reset all"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-band section-themed",
+    "where": "main",
+    "text": "🔳 FLATTEN BAND📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-sculpt-top section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT TOP📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "MESH SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Placeinches from the board centre; +Y is up the sc"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Size"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Rotatedegrees"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Detailstored in the project"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Cropcut the stored mesh to a box; fade its edges"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "layer-card layer-card-detail section-themed",
+    "where": "main",
+    "text": "Rails· Lattice 1Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-sculpt-bot section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT BOTTOM📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-view section-themed",
+    "where": "main",
+    "text": "👁️ VIEW📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-export section-themed",
+    "where": "main",
+    "text": "📩 EXPORT SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-resolution section-themed",
+    "where": "main",
+    "text": "⚙️ RESOLUTION📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-pattern section-themed-brick",
+    "where": "editor",
+    "text": "Pattern"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bands section-themed-brick",
+    "where": "editor",
+    "text": "Bands"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-fanCentre section-themed-brick",
+    "where": "editor",
+    "text": "Fan centre"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Frame crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-surround section-themed-brick",
+    "where": "editor",
+    "text": "Window surround"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-stripe-styles section-themed-brick",
+    "where": "editor",
+    "text": "Brick styles"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-look section-themed-brick",
+    "where": "editor",
+    "text": "Look · every element"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-random section-themed-brick",
+    "where": "editor",
+    "text": "Randomness"
+   }
+  ],
+  "phone:sculpt": {
+   "topSmooth": "lucide-droplet",
+   "botSmooth": "lucide-droplet"
+  },
+  "phone:vector": {
+   "stripe": "lib:stripe-tool",
+   "line": "lucide-slash",
+   "erase": "lucide-eraser",
+   "pen": "lucide-pencil"
+  },
+  "phone:pixel": {
+   "brush": "svg",
+   "eraser": "lucide-eraser",
+   "blur": "lucide-droplet",
+   "shapeStamp": "lucide-stamp",
+   "selectLasso": "lucide-lasso",
+   "wand": "lib:magic-wand",
+   "eyedropper": "lucide-pipette",
+   "gradient": "lib:gradient-tool",
+   "fill": "lucide-paint-bucket"
+  },
+  "phone:brushModes": [
+   "mode:raise",
+   "mode:lower",
+   "mode:set"
+  ],
+  "phone:pixelArmed": "blur:raise",
+  "phone:lattice": {
+   "stripe": "lib:stripe-tool",
+   "erase": "lucide-eraser",
+   "rail": "lib:lattice-rails",
+   "tie": "lib:lattice-ties",
+   "node": "lib:lattice-nodes"
+  },
+  "phone:latticePopover": {
+   "rail": "lib:lattice-rails",
+   "tie": "lib:lattice-ties",
+   "node": "lib:lattice-nodes"
+  },
+  "phone:latticePopoverColours": [
+   null,
+   "rgb(198, 40, 40) / rgb(51, 51, 51)",
+   "rgb(249, 200, 14) / rgb(51, 51, 51)",
+   "none / rgb(26, 35, 126)"
+  ],
+  "phone:thicken": {
+   "editor": "lucide-unfold-vertical"
+  },
+  "phone:canvasMenu": {
+   "fitView": "lucide-scan",
+   "corner": "lucide-scan"
+  },
+  "phone:drawerCarets": [
+   "lucide-chevron-down",
+   "lucide-chevron-right",
+   "lucide-chevron-down",
+   "lucide-chevron-down",
+   "lucide-chevron-down"
+  ],
+  "phone:latticeSubChevrons": [
+   "lucide-chevron-down",
+   "lucide-chevron-down"
+  ],
+  "phone:brick": {
+   "wall": "svg",
+   "frame": "svg",
+   "brush": "svg",
+   "raisedBrush": "svg"
+  },
+  "phone:panelCaretsEditor": [
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-stock section-themed",
+    "where": "main",
+    "text": "📐 STOCK DIMENSIONS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-frame section-themed",
+    "where": "main",
+    "text": "Wood frame — 1. Hourglass📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-skeleton section-themed",
+    "where": "main",
+    "text": "⛰️ TERRAIN SHAPE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "🎨 TERRAIN TEXTURE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "⚙️ Edit Filter Reset all"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-band section-themed",
+    "where": "main",
+    "text": "🔳 FLATTEN BAND📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-sculpt-top section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT TOP📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "MESH SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Placeinches from the board centre; +Y is up the sc"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Size"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Rotatedegrees"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Detailstored in the project"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Cropcut the stored mesh to a box; fade its edges"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "layer-card layer-card-detail section-themed",
+    "where": "main",
+    "text": "Rails· Lattice 1Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "panel-sculpt-bot section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT BOTTOM📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-view section-themed",
+    "where": "main",
+    "text": "👁️ VIEW📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-export section-themed",
+    "where": "main",
+    "text": "📩 EXPORT SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-resolution section-themed",
+    "where": "main",
+    "text": "⚙️ RESOLUTION📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-pattern section-themed-brick",
+    "where": "editor",
+    "text": "Pattern"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bands section-themed-brick",
+    "where": "editor",
+    "text": "Bands"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-fanCentre section-themed-brick",
+    "where": "editor",
+    "text": "Fan centre"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Frame crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-surround section-themed-brick",
+    "where": "editor",
+    "text": "Window surround"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-stripe-styles section-themed-brick",
+    "where": "editor",
+    "text": "Brick styles"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-look section-themed-brick",
+    "where": "editor",
+    "text": "Look · every element"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-random section-themed-brick",
+    "where": "editor",
+    "text": "Randomness"
+   }
+  ],
+  "desktop:panelCaretsMain": [
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-stock section-themed",
+    "where": "main",
+    "text": "📐 STOCK DIMENSIONS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-frame section-themed",
+    "where": "main",
+    "text": "Wood frame — 1. Hourglass📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-skeleton section-themed",
+    "where": "main",
+    "text": "⛰️ TERRAIN SHAPE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "🎨 TERRAIN TEXTURE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "⚙️ Edit Filter Reset all"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-band section-themed",
+    "where": "main",
+    "text": "🔳 FLATTEN BAND📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 39,
+    "capW": "16px",
+    "panel": "panel-sculpt-top section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT TOP📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "MESH SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Placeinches from the board centre; +Y is up the sc"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Size"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Rotatedegrees"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Detailstored in the project"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Cropcut the stored mesh to a box; fade its edges"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "layer-card layer-card-detail section-themed",
+    "where": "main",
+    "text": "Rails· Lattice 1Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-sculpt-bot section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT BOTTOM📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-view section-themed",
+    "where": "main",
+    "text": "👁️ VIEW📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-export section-themed",
+    "where": "main",
+    "text": "📩 EXPORT SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-resolution section-themed",
+    "where": "main",
+    "text": "⚙️ RESOLUTION📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-pattern section-themed-brick",
+    "where": "editor",
+    "text": "Pattern"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bands section-themed-brick",
+    "where": "editor",
+    "text": "Bands"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-fanCentre section-themed-brick",
+    "where": "editor",
+    "text": "Fan centre"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Frame crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-surround section-themed-brick",
+    "where": "editor",
+    "text": "Window surround"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-stripe-styles section-themed-brick",
+    "where": "editor",
+    "text": "Brick styles"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-look section-themed-brick",
+    "where": "editor",
+    "text": "Look · every element"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-random section-themed-brick",
+    "where": "editor",
+    "text": "Randomness"
+   }
+  ],
+  "desktop:sculpt": {
+   "topSmooth": "lucide-droplet",
+   "botSmooth": "lucide-droplet"
+  },
+  "desktop:vector": {
+   "stripe": "lib:stripe-tool",
+   "line": "lucide-slash",
+   "erase": "lucide-eraser",
+   "pen": "lucide-pencil"
+  },
+  "desktop:pixel": {
+   "brush": "svg",
+   "eraser": "lucide-eraser",
+   "blur": "lucide-droplet",
+   "shapeStamp": "lucide-stamp",
+   "selectLasso": "lucide-lasso",
+   "wand": "lib:magic-wand",
+   "eyedropper": "lucide-pipette",
+   "gradient": "lib:gradient-tool",
+   "fill": "lucide-paint-bucket"
+  },
+  "desktop:brushModes": [
+   "mode:raise",
+   "mode:lower",
+   "mode:set"
+  ],
+  "desktop:pixelArmed": "blur:raise",
+  "desktop:lattice": {
+   "stripe": "lib:stripe-tool",
+   "erase": "lucide-eraser",
+   "rail": "lib:lattice-rails",
+   "tie": "lib:lattice-ties",
+   "node": "lib:lattice-nodes"
+  },
+  "desktop:latticePopover": {
+   "rail": "lib:lattice-rails",
+   "tie": "lib:lattice-ties",
+   "node": "lib:lattice-nodes"
+  },
+  "desktop:latticePopoverColours": [
+   null,
+   "rgb(198, 40, 40) / rgb(51, 51, 51)",
+   "rgb(249, 200, 14) / rgb(51, 51, 51)",
+   "none / rgb(26, 35, 126)"
+  ],
+  "desktop:thicken": {
+   "editor": "lucide-unfold-vertical"
+  },
+  "desktop:canvasMenu": {
+   "fitView": "lucide-scan",
+   "corner": "lucide-scan"
+  },
+  "desktop:drawerCarets": [
+   "lucide-chevron-down",
+   "lucide-chevron-right",
+   "lucide-chevron-down",
+   "lucide-chevron-down",
+   "lucide-chevron-down"
+  ],
+  "desktop:latticeSubChevrons": [
+   "lucide-chevron-down",
+   "lucide-chevron-down"
+  ],
+  "desktop:brick": {
+   "wall": "svg",
+   "frame": "svg",
+   "brush": "svg",
+   "raisedBrush": "svg"
+  },
+  "desktop:panelCaretsEditor": [
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-stock section-themed",
+    "where": "main",
+    "text": "📐 STOCK DIMENSIONS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-frame section-themed",
+    "where": "main",
+    "text": "Wood frame — 1. Hourglass📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-skeleton section-themed",
+    "where": "main",
+    "text": "⛰️ TERRAIN SHAPE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "🎨 TERRAIN TEXTURE📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-filter section-themed",
+    "where": "main",
+    "text": "⚙️ Edit Filter Reset all"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-band section-themed",
+    "where": "main",
+    "text": "🔳 FLATTEN BAND📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 39,
+    "capW": "16px",
+    "panel": "panel-sculpt-top section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT TOP📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "MESH SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Placeinches from the board centre; +Y is up the sc"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Size"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Rotatedegrees"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Detailstored in the project"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-stl section-themed",
+    "where": "main",
+    "text": "Cropcut the stored mesh to a box; fade its edges"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 48,
+    "capW": "16px",
+    "panel": "layer-card layer-card-detail section-themed",
+    "where": "main",
+    "text": "Rails· Lattice 1Stamp"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 50,
+    "capW": "16px",
+    "panel": "panel-sculpt-bot section-themed",
+    "where": "main",
+    "text": "🎨 SCULPT BOTTOM📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-view section-themed",
+    "where": "main",
+    "text": "👁️ VIEW📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-export section-themed",
+    "where": "main",
+    "text": "📩 EXPORT SETTINGS📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "panel-resolution section-themed",
+    "where": "main",
+    "text": "⚙️ RESOLUTION📌"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-pattern section-themed-brick",
+    "where": "editor",
+    "text": "Pattern"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": true,
+    "headH": 37,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-wall-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-bands section-themed-brick",
+    "where": "editor",
+    "text": "Bands"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-fanCentre section-themed-brick",
+    "where": "editor",
+    "text": "Fan centre"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Frame crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-surround section-themed-brick",
+    "where": "editor",
+    "text": "Window surround"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-frame-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-accent section-themed-brick",
+    "where": "editor",
+    "text": "Accent relief"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-height section-themed-brick",
+    "where": "editor",
+    "text": "Height"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-brush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-stripe-styles section-themed-brick",
+    "where": "editor",
+    "text": "Brick styles"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-bricks section-themed-brick",
+    "where": "editor",
+    "text": "Bricks"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-colour section-themed-brick",
+    "where": "editor",
+    "text": "Colour"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-raisedBrush-joint section-themed-brick",
+    "where": "editor",
+    "text": "Size & joint"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-look section-themed-brick",
+    "where": "editor",
+    "text": "Look · every element"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-crumble section-themed-brick",
+    "where": "editor",
+    "text": "Crumble"
+   },
+   {
+    "drawn": true,
+    "content": "\" \"",
+    "mask": "url(\"http://127.0.0.1:8981/b-spline-gen/html/assets/lucide/c",
+    "shown": false,
+    "headH": 0,
+    "capW": "16px",
+    "panel": "brick-sec panel-bricksec-general-random section-themed-brick",
+    "where": "editor",
+    "text": "Randomness"
+   }
+  ]
+ },
+ "pageErrors": []
+}

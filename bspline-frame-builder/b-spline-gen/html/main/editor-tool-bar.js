@@ -101,6 +101,8 @@ const SEL = Object.freeze({
 // the bar's six (owner 2026-11-27: "if it's too big we'll keep them in the sidebar"): Hardness, Flow, Amount, Set height stay in
 // the panel's Brush section, with the VISUAL Tip and Falloff pickers ("profile is something i'd want in the sidebar")
 const BRUSH_MORE = Object.freeze(['spacing', 'pressureSize', 'pressureOpacity', 'buildUp'].map((id) => h(`heightCtl_${id}`)));
+// a tool that paints with the brush in ITS OWN mode (main/height-panel.js: the Eraser, the Blur): Size and Opacity on the bar
+const BRUSH_OWN_MODE_ROW = row({ control: 'sizeIn', step: 0.05 }, { control: 'opacity', step: 0.05 }, more(...BRUSH_MORE));
 const SEL_BTN = Object.freeze({ feather: h('heightSelFeather'), all: h('heightSelAll'), invert: h('heightSelInvert'), clear: h('heightSelClear'), fromShape: h('heightSelShapePick') });
 
 export const EDITOR_TOOL_BAR = Object.freeze({
@@ -149,12 +151,13 @@ export const EDITOR_TOOL_BAR = Object.freeze({
   }),
   // ── Height (the key: main/height-panel.js HEIGHT_TOOLS id; its items rendered by that module) ───────────────────────
   height: Object.freeze({
-    // the brush (owner 2026-11-27): Size, Mode (its ▲ ▼ ＝ ≈ glyphs), the Set grey, Opacity on the bar; Invert, the grey system
+    // the brush (owner 2026-11-27): Size, Mode (its ▲ ▼ ＝ glyphs; Smooth is the Blur tool since 2026-12-24), the Set grey, Opacity on the bar; Invert, the grey system
     // and the small rarely used ones in its '⋯'; Hardness, Flow, Amount, Set height and the Tip / Falloff pickers: the panel's
     brush: row({ control: 'sizeIn', step: 0.05 }, { control: 'mode', picto: true }, { widget: 'greyChip', label: 'Set' }, { control: 'opacity', step: 0.05 },
       more(h('heightCtl_invert'), ...BRUSH_MORE)),
-    eraser: row({ control: 'sizeIn', step: 0.05 }, { control: 'opacity', step: 0.05 }, more(...BRUSH_MORE)),
-    // the Stamp (Fred 2026-11-30): its Size and Rotation, the brush's Mode (▲ ▼ ＝ ≈) and Opacity on the bar; Invert and a
+    eraser: BRUSH_OWN_MODE_ROW,
+    blur: BRUSH_OWN_MODE_ROW, // the Blur (owner 2026-12-24): the brush in its own mode, as the Eraser
+    // the Stamp (Fred 2026-11-30): its Size and Rotation, the brush's Mode (▲ ▼ ＝) and Opacity on the bar; Invert and a
     // link to the panel's Brush section in its '⋯' -- the edge (Hardness, the Falloff picker), Amount and Set height are the
     // brush's own panel controls, shown there while the Stamp is armed (a setting shows in ONE place). The Shape picker
     // (visual) is the side panel's too (no bar chip: the brush's Tip has none either)
@@ -459,13 +462,29 @@ export function syncToolBarTools(tab = getEditorTab()) {
 
 // ---- the TOOL OPTIONS popover (TOOL_BAR_OPTIONS): one picker over #editorToolOptionsSelect, its chip parked over the tool ----
 let _optNow = null; // { option, choices } while the popover is built for a tool
+/** A choice button's icon for its popover tile: a copy of its svg that keeps the colour variables it reads where the button
+ *  sits (a lattice kind's var(--kind-rails), set on the Lattice panel and its add row: editor/lattice-side-column.js), so the
+ *  tile shows the lattice's own kind colours, as the button does. */
+function tileIcon(btn) {
+  const svg = btn.querySelector('svg');
+  if (!svg) return '';
+  const copy = svg.cloneNode(true);
+  const names = [...new Set([...svg.outerHTML.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
+  const cs = names.length && typeof getComputedStyle === 'function' ? getComputedStyle(svg) : null;
+  for (const n of names) {
+    let v = cs ? cs.getPropertyValue(n).trim() : '';
+    for (let e = svg; !v && e && e.style; e = e.parentElement) v = e.style.getPropertyValue(n).trim(); // set inline up the tree
+    if (v) copy.style.setProperty(n, v);
+  }
+  return copy.outerHTML;
+}
 /** The popover's picker (mounted once): main/icon-select.js over the hidden select; its chip is invisible, placed over the
  *  tool's button when opened, so the grid opens under the tool. A pick clicks the chosen row button. */
 function optionsPicker() {
   const select = $(TOOL_BAR_IDS.options);
   if (!select) return null;
   if (!isIconSelect(select)) {
-    const tile = (c) => `<span class="tool-options-tile">${c.el.querySelector('svg') ? c.el.querySelector('svg').outerHTML : ''}<span>${c.label.replace(/[<&]/g, (x) => (x === '<' ? '&lt;' : '&amp;'))}</span></span>`;
+    const tile = (c) => `<span class="tool-options-tile">${tileIcon(c.el)}<span>${c.label.replace(/[<&]/g, (x) => (x === '<' ? '&lt;' : '&amp;'))}</span></span>`;
     const wrap = mountIconSelect(select, {
       label: 'Tool options',
       columns: { phone: 3, desktop: 4 },

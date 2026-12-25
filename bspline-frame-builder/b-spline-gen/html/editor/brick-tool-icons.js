@@ -18,8 +18,11 @@
 import { toolMiniBricks } from './editor-brick-tool.js';
 import { TOOL_GLYPHS } from './tool-icons.js';
 
-// the paintbrush is the editor's SHARED glyph (editor/tool-icons.js: the Height Brush wears it too)
-const PAINTBRUSH = TOOL_GLYPHS.paintbrush.svg;
+// The Brick brushes keep their OWN thin paintbrush (Fred's picks, F35 item 24): it sits in the top-right corner, clear of the
+// miniature. The Pixel Brush moved to Lucide brush (editor/tool-icons.js TOOL_GLYPHS.paintbrush, icon audit 2, 2026-12-24),
+// whose round head fills the box and would sit on the brick strip (advisor review of editor-icons-build).
+const PAINTBRUSH = '<path d="M21.5 2.5 15 9"/><path d="M15 9 12.8 11.2" stroke-width="3.6"/>'
+  + '<path d="M12.8 11.2c-2.2 0-3.5 1.3-3.8 3.8 2.5-.3 3.8-1.6 3.8-3.8z" fill="currentColor" stroke-width="1"/>';
 const SCISSORS = '<circle cx="4.6" cy="4.2" r="2.3"/><circle cx="4.6" cy="11.3" r="2.3"/><path d="M6.6 5.4 20 10.4M6.6 10.1 20 5.2"/>';
 
 export const BRICK_TOOL_ICONS = Object.freeze({

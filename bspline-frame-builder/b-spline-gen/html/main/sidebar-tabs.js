@@ -11,6 +11,7 @@
  * storage starts on SIDEBAR_DEFAULT_OPEN with nothing pinned).
  */
 import { notoEmojify } from '../core/noto-emoji.js';
+import { paintCaret } from './drawer-tree.js';
 
 // A branch's ORDER on screen is declared, never the page's markup order: its own `sections`, then each of its `groups`
 // (a sub-heading inside the branch with its own sections). Fred 2026-10-11 (final): three branches; Surface holds the
@@ -190,7 +191,7 @@ function apply() {
     for (const box of b.groups.values()) { b.body.appendChild(box); box.hidden = box.children.length < 2; }
     b.body.hidden = !open;
     b.branch.classList.toggle('open', open);
-    b.caret.textContent = open ? BRANCH_CARET.open : BRANCH_CARET.folded;
+    paintCaret(b.caret, open); // the Lucide chevrons the panels and the layer list wear (icon audit 2; BRANCH_CARET only if no drawing)
     b.caret.setAttribute('aria-expanded', open ? 'true' : 'false');
     b.caret.setAttribute('aria-label', `${open ? 'Fold' : 'Unfold'} ${t.label}`);
     b.label.setAttribute('aria-expanded', open ? 'true' : 'false');

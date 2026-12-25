@@ -185,6 +185,15 @@ describe('rename / add a layer / delete stay in the editor', () => {
 });
 
 describe('the Thicken line: the same striped row, still dragged across the features', () => {
+  it('owner 2026-12-24 (editor icon audit 2): its icon is Lucide unfold-vertical (was the chain emoji), in the editor list and the sidebar', () => {
+    mount();
+    for (const r of [side(S.THICKEN_LINE_KEY), ed(S.THICKEN_LINE_KEY)]) {
+      const icon = r.querySelector('.layer-thicken-icon');
+      expect(icon).toBeTruthy();
+      expect(icon.querySelector('svg.lucide-unfold-vertical')).toBeTruthy();
+      expect(r.textContent).not.toContain('\u26d3');
+    }
+  });
   it('its markup is the editor line\'s; its handle dragged under the top feature makes that feature top-only (one drop)', async () => {
     mount();
     expect(shape(side(S.THICKEN_LINE_KEY))).toEqual(shape(ed(S.THICKEN_LINE_KEY)));

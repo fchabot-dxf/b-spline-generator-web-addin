@@ -16,9 +16,13 @@
  *     'view' hide, main/esp-panel-hide.js) the sidebar takes the whole width: as many columns as fit, the same packing.
  * Desktop only: phones (portrait and landscape) keep mobile-resizer.js's own splitters and one column.
  * A tap on the handle cycles the column counts that fit (1 -> 2 -> ... -> 1), told by `handleTitle`.
+ *   EDITOR_SIDE_LAYOUT (Fred 2026-12-25, iPad: "Need a handle for side bar too")
+ *   - the 2D editor's right column (#editorDrawerContent) drag-resizes the same way: its own handle (#editorSideSplit, the
+ *     list separator's grip turned vertical), the same splitter, the same min / max rule (sidebarBounds), its own
+ *     localStorage key; a tap = its own width. Desktop / tablet only: the editor's phone layouts keep their drawer.
  */
 import { makeSplitter } from '../editor/splitter.js';
-import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
+import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY, EDITOR_MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { mountMultiColumn, columnSnaps, settleWidth } from './multi-column.js';
 import { sectionKey } from './sidebar-tabs.js';
 
@@ -46,6 +50,20 @@ export const SIDEBAR_LAYOUT = Object.freeze({
   cellMinPx: 72, // one grid cell's minimum width: a 4-button group is 2 per row at the default, 4 at 1.5x
   handleTitle: 'Drag to set the sidebar\'s columns (1 to 4). Click: the next column count.',
   storageKey: 'bspline.main.sidebarWidthPx',
+});
+
+/** DECLARED: the 2D editor's right column (the layer list + the selected layer's panels). The bounds are the main sidebar's
+ *  (sidebarBounds reads minPx / maxPx / keepViewportPx: the canvas keeps its 300 px as the 3D view does). */
+export const EDITOR_SIDE_LAYOUT = Object.freeze({
+  defaultPx: 270, // = styles/editor.css #editorDrawerContent's var(--ed-side-w, 270px) (the owner's PC mockup, 2026-12-23)
+  minPx: SIDEBAR_LAYOUT.minPx,
+  maxPx: SIDEBAR_LAYOUT.maxPx,
+  keepViewportPx: SIDEBAR_LAYOUT.keepViewportPx,
+  handle: 'editorSideSplit', // the separator (role=separator, aria-orientation=vertical) on the column's left edge
+  target: 'editorDrawerContent',
+  cssVar: '--ed-side-w', // set on the column; the phone drawer's own width:auto wins over it
+  handleTitle: 'Drag to resize the side panel. Click: its own width.',
+  storageKey: 'bspline.editor.sideWidthPx',
 });
 
 /** Pure: the hard bounds at viewport width `vw`. */
@@ -108,6 +126,40 @@ export function initSidebarLayout() {
     if (desktop()) splitter.reapply();
     if (_columns) _columns.refresh(true);
   };
+  mqlMobile.addEventListener('change', onModeChange);
+  mqlLandscapePhone.addEventListener('change', onModeChange);
+  return splitter;
+}
+
+/** The editor's side column handle (EDITOR_SIDE_LAYOUT): drag = its width (dragging LEFT widens it), tap = its own width. */
+export function initEditorSideLayout(L = EDITOR_SIDE_LAYOUT) {
+  const handle = document.getElementById(L.handle);
+  const column = document.getElementById(L.target);
+  if (!handle || !column) return null;
+  const mqlMobile = window.matchMedia(EDITOR_MOBILE_QUERY);
+  const mqlLandscapePhone = window.matchMedia(EDITOR_LANDSCAPE_PHONE_QUERY);
+  const desktop = () => !mqlMobile.matches && !mqlLandscapePhone.matches;
+  handle.title = L.handleTitle;
+  const bounds = () => sidebarBounds(window.innerWidth, L);
+  const splitter = makeSplitter(column, {
+    handle,
+    axis: 'width',
+    enabled: desktop,
+    computeRawSize: (clientX, drag) => drag.startSize - (clientX - drag.startCoord),
+    applySize: (px) => { column.style.setProperty(L.cssVar, `${px}px`); handle.setAttribute('aria-valuenow', String(Math.round(px))); },
+    // the width this splitter set (not the box: the editor may be closed, a display:none box reads 0)
+    readSize: () => parseFloat(column.style.getPropertyValue(L.cssVar)) || L.defaultPx,
+    snaps: () => [{ name: 'own', px: L.defaultPx }],
+    snapDistance: 0, // no snap: a release keeps the width it was let go at
+    initialSnapName: 'own',
+    min: () => bounds().min,
+    max: () => bounds().max,
+    storageKey: L.storageKey,
+    storage: 'local',
+    onDragStart: () => { handle.classList.add('resizing'); document.body.style.cursor = 'col-resize'; },
+    onDragEnd: () => { handle.classList.remove('resizing'); document.body.style.cursor = ''; },
+  });
+  const onModeChange = () => { if (desktop()) splitter.reapply(); };
   mqlMobile.addEventListener('change', onModeChange);
   mqlLandscapePhone.addEventListener('change', onModeChange);
   return splitter;

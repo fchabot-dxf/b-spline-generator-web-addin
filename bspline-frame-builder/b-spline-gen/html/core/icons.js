@@ -10,6 +10,9 @@
  *                                A CUSTOM icon (a variant of a Lucide one; Fred's rule 2026-12-21: its own file, never a per-use
  *                                style hack) is the same kind of entry: assets/lucide/<name>.svg whose first line is
  *                                `<!-- custom icon: based on lucide <x>, approved by Fred <date>, first used in b-spline -->`.
+ *   { lib: '<name>' }            a LIBRARY icon (Fred's own, fred-assets custom-icons): drawn by core/lib-icons.js (the backup in
+ *                                vendor/icon-backup.js at once, the library's newer copy when it answers), in the same 1em
+ *                                .ui-icon box; its own stroke widths and colours stay (a lattice kind's var(--kind-*)).
  *   (No Material Symbols glyph is left: the self-hosted icon font is gone, Fred's last picks 2026-12-21.)
  *   { custom: true, source, ... } a HAND-DRAWN icon (not a library file), kept exactly as drawn where `source` says until Fred
  *                                decides (keep / a Lucide candidate / an edit); listed here so the custom ones are easy to find.
@@ -18,10 +21,12 @@
  *   `recommend`: the candidate the sheet marks (or 'keep').
  */
 import { LUCIDE_SVG } from './lucide-svg.js';
+import { libIcons } from './lib-icons.js';
 
 export const UI_ICON_CLASS = 'ui-icon';
 
 const L = (lucide) => Object.freeze({ lucide });
+const LIB = (lib) => Object.freeze({ lib });
 const D = (source, candidates, recommend, style) => Object.freeze({ custom: true, source, candidates: Object.freeze(candidates), recommend,
   ...(style ? { style } : {}) });
 
@@ -51,12 +56,29 @@ export const UI_ICONS = Object.freeze({
   delete: L('trash'), // PM_TOOLBAR Delete
 
   // ---- Fred's last picks (2026-12-20 / 21) ----
-  blur_on: L('blend'), // Sculpt: Smooth
+  blur_on: L('droplet'), // the BLUR action: Sculpt Smooth and the Pixel Blur tool (owner 2026-12-24, editor icon audit 2: one picture)
   texture: L('hatch'), // Sculpt: Noise (a custom icon file: based on lucide slash)
   'tool-select': L('mouse-pointer'), // rail #toolSelect: the classic arrow, outline
   'tool-node': L('mouse-pointer-2-filled'), // rail #toolNode: the triangle pointer, filled (a custom file: based on lucide mouse-pointer-2)
   'tool-shape-lattice': L('hourglass'), // rail #toolShapeLattice
   'lattice-select': L('mouse-pointer'), // lattice side column: the Select kind (the same arrow as the rail's Select)
+
+  // ---- the 2D editor icon audit 2 (owner 2026-12-24, .evidence/editor-icon-audit-2: the decided rows) ----
+  'tool-stripe': LIB('stripe-tool'), // rail #toolStripe (Vector + Lattice): a slanted line, runs alternating thick / thin
+  'tool-line': L('slash'), // rail #toolLine (a flat dash read as minus)
+  'tool-erase': L('eraser'), // rail #toolErase (Vector + Lattice); the Pixel Eraser wears it too (HEIGHT_TOOLS iconFrom)
+  'tool-pen': L('pencil'), // rail #toolDraw (the freehand Pen)
+  'tool-fit': L('scan'), // the canvas corner's Fit (#toolFit) and the canvas menu's Fit view: one picture
+  'height-stamp': L('stamp'), // Pixel: Shape stamp (main/height-panel.js HEIGHT_TOOLS uiIcon)
+  'height-lasso': L('lasso'), // Pixel: Lasso select
+  'height-wand': LIB('magic-wand'), // Pixel: Magic wand
+  'height-eyedropper': L('pipette'), // Pixel: Eyedropper
+  'height-gradient': LIB('gradient-tool'), // Pixel: Gradient (a square ramping solid to empty)
+  'height-fill': L('paint-bucket'), // Pixel: Fill
+  'lattice-rail': LIB('lattice-rails'), // the Lattice tools' add row + its options popover: the layer list's Rails chip (LAYER_CHIPS)
+  'lattice-tie': LIB('lattice-ties'), // ... the Ties chip
+  'lattice-node': LIB('lattice-nodes'), // ... the Nodes chip
+  'thicken-line': L('unfold-vertical'), // the layer lists' Thicken line row (main/layer-stack.js thickenLine; was the ⛓️ emoji)
 
   // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----
   'panel-reset': L('rotate-ccw'), // a sidebar section header's Reset: its settings back to their defaults (main/panel-reset.js, Fred 2026-12-23)
@@ -96,23 +118,13 @@ export const UI_ICONS = Object.freeze({
   redo: D(`${RAIL} #editorRedo`, ['redo-2', 'redo', 'rotate-cw'], 'redo-2', NO_CAPS),
   'tool-lattice': D(`${RAIL} #toolLattice`, ['hash', 'grid-3x3', 'fence'], 'keep', NO_CAPS),
   'tool-cut': D(`${RAIL} #toolCut`, ['scissors', 'scissors-line-dashed', 'slice'], 'scissors', NO_CAPS),
-  'tool-stripe': D(`${RAIL} #toolStripe`, ['ellipsis', 'grip-horizontal', 'minus'], 'keep', 'stroke 6, faded line'),
-  'tool-pen': D(`${RAIL} #toolDraw`, ['pencil', 'pen', 'pen-line'], 'pencil', NO_CAPS),
   'tool-text': D(`${RAIL} #toolText`, ['type', 'text-cursor', 'a-large-small'], 'type', NO_CAPS),
-  'tool-line': D(`${RAIL} #toolLine`, ['minus', 'slash', 'pen-line'], 'minus', NO_CAPS),
   'tool-rect': D(`${RAIL} #toolRect`, ['square', 'rectangle-horizontal', 'square-dashed'], 'square', 'drawn at 16 px'),
   'tool-circle': D(`${RAIL} #toolCircle`, ['circle', 'circle-dashed', 'circle-dot'], 'circle', 'drawn at 16 px'),
   'tool-expand': D(`${RAIL} #toolExpand`, ['expand', 'scaling', 'square-dashed'], 'keep', 'stroke 2.5, no round caps'),
-  'tool-erase': D(`${RAIL} #toolErase`, ['eraser', 'brush-cleaning', 'delete'], 'eraser', NO_CAPS),
-  'tool-fit': D(`${RAIL} #toolFit`, ['scan', 'maximize', 'fullscreen'], 'scan', NO_CAPS),
   'tool-delete': D(`${RAIL} #toolDelete`, ['trash', 'circle-x', 'delete'], 'trash', NO_CAPS),
   'tool-reset-transform': D(`${RAIL} #toolResetTransform`, ['rotate-ccw', 'refresh-ccw', 'undo-2'], 'rotate-ccw', NO_CAPS),
   'tool-flatten-transform': D(`${RAIL} #toolFlattenTransform`, ['grid-2x2', 'layers-2', 'stamp'], 'keep', NO_CAPS),
-  'lattice-node': D("editor/lattice-side-column.js _buildLatticeIconSVG('node') (the kind's colour)", ['circle-dot', 'dot', 'circle'], 'keep', 'filled dot'),
-  'lattice-rail': D("editor/lattice-side-column.js _buildLatticeIconSVG('rail') (the kind's colours)", ['slash', 'hash', 'grip-vertical'], 'keep'),
-  'lattice-tie': D("editor/lattice-side-column.js _buildLatticeIconSVG('tie') (the kind's colours)", ['slash', 'hash', 'grip-vertical'], 'keep'),
-  paintbrush: D('editor/tool-icons.js TOOL_GLYPHS.paintbrush (the Height Brush; the Brick brushes compose it)', ['paintbrush', 'brush', 'paintbrush-vertical'],
-    'paintbrush', 'filled tip, stroke 3.6 ferrule'),
   'brick-general': D('editor/brick-tool-icons.js BRICK_TOOL_ICONS.general', ['sliders-horizontal', 'settings-2', 'sliders-vertical'], 'sliders-horizontal', 'filled knobs'),
   'brick-brush': D('editor/brick-tool-icons.js BRICK_TOOL_ICONS.brush (glyph + the engine\'s brick miniature)', ['paintbrush', 'brush', 'brick-wall'], 'keep', 'filled miniature'),
   'brick-raised-brush': D('editor/brick-tool-icons.js BRICK_TOOL_ICONS.raisedBrush (glyph + miniature)', ['paintbrush', 'brick-wall', 'arrow-up-from-line'], 'keep', 'filled miniature'),
@@ -130,10 +142,11 @@ export const UI_ICONS = Object.freeze({
   'shape-ellipse': D('main/editor-tool-bar.js TOOL_BAR_ICONS.shapeEllipse', ['circle-dashed', 'circle', 'ellipse'], 'circle-dashed', '16 box, stroke 1.6'),
 });
 
-/** The icon `name` as an inline Lucide <svg> (currentColor, a 1em box through .ui-icon), or null when `name` is not a
- *  Lucide entry (unknown, or a hand-drawn `custom` one). */
+/** The icon `name` as an inline <svg> (a Lucide one: currentColor; a library one: its own look; a 1em box through
+ *  .ui-icon), or null when `name` is neither (unknown, or a hand-drawn `custom` one). */
 export function uiIconSvg(name) {
   const e = UI_ICONS[name];
+  if (e && e.lib) return libIcons().svg(e.lib, { size: '1em' }) || null;
   const body = e && e.lucide ? LUCIDE_SVG[e.lucide] : null;
   if (body == null) return null;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="lucide lucide-${e.lucide}" width="24" height="24" viewBox="0 0 24 24" fill="none"`

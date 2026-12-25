@@ -125,11 +125,16 @@ export function buildRow(filterId, schema) {
   lbl.textContent = label;
   wrap.appendChild(lbl);
 
+  // Fred 2026-12-25 ("I also have 2 types of slider here, should be one only"): the same slider + stepper row as
+  // every other sidebar slider (the palette's own `.cad-slider-row` > `.cad-slider` + `.cad-stepper` width 75px,
+  // e.g. the Anatomy Amount row just above these). This row's own reset sits on its label's line (layout-app.css
+  // .tweak-row), so the slider keeps the Amount row's width: beside the stepper it was squeezed to nothing at 260 px.
   const sliderRow = document.createElement('div');
-  sliderRow.className = 'slider-row';
+  sliderRow.className = 'cad-slider-row';
 
   const range = document.createElement('input');
   range.type = 'range';
+  range.className = 'cad-slider';
   range.min = String(min);
   range.max = String(max);
   range.step = String(step);
@@ -188,9 +193,15 @@ export function buildRow(filterId, schema) {
     wrap.classList.add('tweak-modified');
   }
 
+  // the stepper box main/ui-bindings.js attachNumberSteppers fills with its - / + (it adds them to a wrapper it finds)
+  const stepper = document.createElement('div');
+  stepper.className = 'cad-stepper';
+  stepper.style.width = '75px';
+  stepper.appendChild(num);
+
   sliderRow.appendChild(range);
-  sliderRow.appendChild(num);
-  sliderRow.appendChild(reset);
+  sliderRow.appendChild(stepper);
+  wrap.appendChild(reset); // after the label span: [label ... reset] / [slider stepper]
   wrap.appendChild(sliderRow);
 
   return wrap;
