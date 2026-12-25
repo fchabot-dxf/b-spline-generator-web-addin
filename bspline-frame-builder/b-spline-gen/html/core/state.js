@@ -273,6 +273,9 @@ export const DEFAULT = {
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
     terrainFit: 'fill',
+    // TERRAIN FLOOR (PROTOTYPE, anatomy-flat, core/terrain.js terrainKeepsBelowZero): 'fit' = a 'fill' board fits its terrain
+    // below zero too (no flat plateau at the floor). A NEW board's value only; absent = 'clip' = the cut at 0, as before.
+    terrainBelowFloor: 'fit',
     // Thicken
     thickenEnabled: true,
     thickness: 0.125,
@@ -395,7 +398,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit']);
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'terrainBelowFloor']);
 
 export let P = { ...DEFAULT };
 

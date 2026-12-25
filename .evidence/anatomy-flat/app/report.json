@@ -1,0 +1,75 @@
+{
+  "errors": [],
+  "fred": {
+    "nx": 141,
+    "nz": 201,
+    "min": 0.125,
+    "max": 1.3811454772949219,
+    "floorPct": 11.3,
+    "P": {
+      "widthIn": 7,
+      "heightIn": 10,
+      "carveZ": 1.4,
+      "seed": 90038,
+      "noiseType": "chest",
+      "anatomy": "gaunt",
+      "anatomyAmount": 0.35,
+      "textureStrength": 2.68,
+      "scale": 8.5,
+      "detailDensity": 1,
+      "symmetry": "x",
+      "terrainFit": "fill",
+      "textureRelief": "raised",
+      "filterTweaks": {}
+    },
+    "frame": "template_3"
+  },
+  "fred-noanatomy": {
+    "nx": 141,
+    "nz": 201,
+    "min": 0.125,
+    "max": 1.385615587234497,
+    "floorPct": 26.9,
+    "P": {
+      "widthIn": 7,
+      "heightIn": 10,
+      "carveZ": 1.4,
+      "seed": 90038,
+      "noiseType": "chest",
+      "anatomy": "none",
+      "anatomyAmount": 0.35,
+      "textureStrength": 2.68,
+      "scale": 8.5,
+      "detailDensity": 1,
+      "symmetry": "x",
+      "terrainFit": "fill",
+      "textureRelief": "raised",
+      "filterTweaks": {}
+    },
+    "frame": "template_3"
+  },
+  "fred-strength1": {
+    "nx": 141,
+    "nz": 201,
+    "min": 0.1355673372745514,
+    "max": 1.3899143934249878,
+    "floorPct": 0,
+    "P": {
+      "widthIn": 7,
+      "heightIn": 10,
+      "carveZ": 1.4,
+      "seed": 90038,
+      "noiseType": "chest",
+      "anatomy": "gaunt",
+      "anatomyAmount": 0.35,
+      "textureStrength": 1,
+      "scale": 8.5,
+      "detailDensity": 1,
+      "symmetry": "x",
+      "terrainFit": "fill",
+      "textureRelief": "raised",
+      "filterTweaks": {}
+    },
+    "frame": "template_3"
+  }
+}

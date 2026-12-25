@@ -1,0 +1,566 @@
+[
+ {
+  "name": "s90038-abs0.10-clip",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 90038,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.1
+    }
+   },
+   "terrainBelowFloor": "clip"
+  }
+ },
+ {
+  "name": "s90038-abs0.10-fit",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 90038,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.1
+    }
+   },
+   "terrainBelowFloor": "fit"
+  }
+ },
+ {
+  "name": "s90038-abs0.30-clip",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 90038,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.3
+    }
+   },
+   "terrainBelowFloor": "clip"
+  }
+ },
+ {
+  "name": "s90038-abs0.30-fit",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 90038,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.3
+    }
+   },
+   "terrainBelowFloor": "fit"
+  }
+ },
+ {
+  "name": "s7-abs0.10-clip",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 7,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.1
+    }
+   },
+   "terrainBelowFloor": "clip"
+  }
+ },
+ {
+  "name": "s7-abs0.10-fit",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 7,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.1
+    }
+   },
+   "terrainBelowFloor": "fit"
+  }
+ },
+ {
+  "name": "s7-abs0.30-clip",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 7,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.3
+    }
+   },
+   "terrainBelowFloor": "clip"
+  }
+ },
+ {
+  "name": "s7-abs0.30-fit",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 7,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.3
+    }
+   },
+   "terrainBelowFloor": "fit"
+  }
+ },
+ {
+  "name": "s42-abs0.10-clip",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 42,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.1
+    }
+   },
+   "terrainBelowFloor": "clip"
+  }
+ },
+ {
+  "name": "s42-abs0.10-fit",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 42,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.1
+    }
+   },
+   "terrainBelowFloor": "fit"
+  }
+ },
+ {
+  "name": "s42-abs0.30-clip",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 42,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.3
+    }
+   },
+   "terrainBelowFloor": "clip"
+  }
+ },
+ {
+  "name": "s42-abs0.30-fit",
+  "over": {
+   "widthIn": 7,
+   "heightIn": 10,
+   "carveZ": 1.4,
+   "spacing": 0.05,
+   "seed": 42,
+   "noiseType": "chest",
+   "anatomy": "gaunt",
+   "anatomyAmount": 0.35,
+   "textureStrength": 2.68,
+   "textureRelief": "raised",
+   "scale": 8.5,
+   "detailDensity": 1,
+   "frame": {
+    "recordVersion": 1,
+    "templateId": "template_3",
+    "params": {},
+    "seeds": {
+     "waistReach": 0.2649856785602245,
+     "waistRadius": 0.224802,
+     "cornerRadiusTop": 0.9341725842928568,
+     "waistCenterY": -0.0838117106773823,
+     "topInset": 0.11737170293538995
+    },
+    "genSeed": null,
+    "frameBottomZ": -1,
+    "panelLip": 0,
+    "appearance": "3D Ash - Unfinished",
+    "insetWindow": {
+     "enabled": false,
+     "cx": 0,
+     "cy": 0,
+     "w": 0,
+     "h": 0
+    },
+    "joinedMiters": []
+   },
+   "filterTweaks": {
+    "chest": {
+     "absStrength": 0.3
+    }
+   },
+   "terrainBelowFloor": "fit"
+  }
+ }
+]

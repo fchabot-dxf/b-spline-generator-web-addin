@@ -295,6 +295,14 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'terrain-below-floor-clip',
+    // PROTOTYPE (anatomy-flat; Fred 2026-12-25, "Anatomical has easily flat spots"): a NEW board's 'fill' terrain is fitted
+    // below zero too (P.terrainBelowFloor 'fit', core/terrain.js terrainKeepsBelowZero). A board saved before has no key
+    // (core/state.js NEW_BOARD_ONLY_KEYS) and keeps the cut at 0 -- its heights bit for bit, flat spots included.
+    when: (p) => p.terrainBelowFloor === undefined,
+    apply: (p) => { p.terrainBelowFloor = 'clip'; },
+  },
+  {
     id: 'terrain-fit-legacy',
     // Fred 2026-11-23 ("carve depth Z ... just lifts the model in the air"; "Relief fills it", new boards only): a NEW board's
     // terrain spans 0..carveZ (P.terrainFit 'fill', core/terrain.js TERRAIN_FIT_REF). A board saved before has no terrainFit
