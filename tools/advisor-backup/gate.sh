@@ -4,14 +4,15 @@
 # pushes main + the lucid-ride mirror on green, then fast-forwards Fred's checkout.
 # Gate = vitest (failed/timed-out files re-run alone) + pytest (bspline-frame-builder, root) + gen_frame_defs --check
 #        + check_golden_freshness --check + brick-matrix --parallel (failing groups re-run alone before deciding).
-WT=/c/Users/danse/APPS/b-spline-generator-web-addin-wt/adv-merge
-FRED=/c/Users/danse/APPS/b-spline-generator-web-addin
+WT=/d/APPS/b-spline-generator-web-addin-wt/adv-merge
+FRED=/d/APPS/b-spline-generator-web-addin
 BM=/c/Users/danse/AppData/Local/Temp/bm
 # heavy-run lock (2026-10-07, PC ran out of RAM with gate + seat full runs): seats start no full vitest / matrix while this file exists
 # shared heavy-run lock with Fred's DDCS project (2026-10-08): wait while theirs exists (stale = >3 h old)
 # TIERS (2026-10-11, Fred; modelled on DDCS context/VERIFICATION.md): unit tier (vitest + pytest + defs/golden) ALWAYS;
 # matrix = TARGETED (--groups a,b: only those groups, named by the seat, checked by the advisor) or FULL. FULL is forced
 # when the merge touches CORE_PATHS, every FULL_EVERY-th merge, and with --full (use before a Fusion deploy).
+export PATH="/c/Program Files/nodejs:$PATH"   # new OS 2026-10-18: node is not on the Git-Bash PATH
 MATRIX_GROUPS=""; FORCE_FULL=0
 while [ "${1#--}" != "$1" ]; do case "$1" in --groups) MATRIX_GROUPS=$(echo "$2" | tr ',' ' '); shift 2;; --full) FORCE_FULL=1; shift;; *) echo "unknown option $1"; exit 2;; esac; done
 CORE_PATHS='^bspline-frame-builder/b-spline-gen/html/(core/(bricks/|terrain|history|noise/|photo/)|main/(app-init|snapshot-manager|export-flow|loading-signal)|editor/editor-(io|history|brick-height-mask))|\.py$|^tools/brick-matrix/(run|boot|_shared)'
@@ -23,9 +24,9 @@ while [ -f "$DDCS_LOCK" ] && [ -n "$(find "$DDCS_LOCK" -mmin -180 2>/dev/null)" 
 mkdir -p ~/.bspline-status/probes
 while [ -n "$(find ~/.bspline-status/probes ~/.ddcs-status/probes -type f -mmin -45 2>/dev/null)" ]; do echo "waiting for probes: $(ls ~/.bspline-status/probes | tr '
 ' ' ')"; sleep 30; done
-# shared CPU lock with DDCS (Fred 2026-10-15): DDCS's pre-migration runner lock, then the shared atomic lock
-while [ -e "$TEMP/ddcs-playwright-runner.lock" ] || [ -e /c/Users/danse/AppData/Local/Temp/ddcs-playwright-runner.lock ]; do echo "waiting for DDCS runner lock"; sleep 60; done
-source ~/.shared-cpu/cpu_lock.sh; cpu_lock_take bspline "gate $*" "~25min"
+# shared CPU lock with DDCS (Fred 2026-10-15): the shared atomic lock. DDCS's playwright-runner.lock is DDCS-internal (it keeps
+# their own runs off port 3211), not a CPU guard for us -- dropped 2026-10-18 on the DDCS advisor's word.
+source ~/.shared-cpu/cpu_lock.sh; cpu_lock_take bspline "gate $*" "~25min"; export CPU_LOCK_HELD=bspline-gate  # run.mjs / heavy-run under the gate skip their own take (no self-deadlock)
 LOCK=~/.bspline-status/gate_running; echo "$(cat /proc/$$/winpid) $(date +%H:%M) $*" > "$LOCK"; trap 'rm -f "$LOCK"; cpu_lock_release bspline' EXIT
 export BSPLINE_GATE_LOCK_OWNER=$(cat /proc/$$/winpid)   # heavy-run-guard (seat A 96fe408) lets the gate's own runs through
 # low priority (Fred 2026-10-08, PC slow during gates): Windows children inherit the priority class of this bash
@@ -155,4 +156,6 @@ if [ "$vok" = 1 ] && [ "$p1rc" = 0 ] && [ "$p2rc" = 0 ] && [ "$g1" = 0 ] && [ "$
 else
   echo NOT_PUSHED
 fi
-python ~/.bspline-status/advisor/board.py status "{\"gate\":{\"tier\":\"$TIER\",\"groups\":[$(for g in $MATRIX_GROUPS; do printf '\"%s\",' "$g"; done | sed 's/,$//')],\"refs\":[$(for r in "$@"; do printf '\"%s\",' "$r"; done | sed 's/,$//')],\"pushed\":$( [ -n "$PUSHED_OK" ] && echo true || echo false),\"mainSha\":\"$(git rev-parse --short origin/main)\"}}" >/dev/null 2>&1 || true
+# result for status_auto.py, the ONE poster of the bspline column (a direct /status post here blanked now/next/seats)
+printf '%s
+' "{\"tier\":\"$TIER\",\"groups\":[$(for g in $MATRIX_GROUPS; do printf '\"%s\",' "$g"; done | sed 's/,$//')],\"refs\":[$(for r in "$@"; do printf '\"%s\",' "$r"; done | sed 's/,$//')],\"pushed\":$( [ -n "$PUSHED_OK" ] && echo true || echo false),\"mainSha\":\"$(git rev-parse --short origin/main)\"}" > ~/.bspline-status/advisor/last_gate.json
