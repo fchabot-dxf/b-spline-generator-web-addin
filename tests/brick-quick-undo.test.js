@@ -172,3 +172,75 @@ describe('the sidebar quick settings render their declared icons', () => {
   });
 });
 
+
+// Fred 2026-12-25 ("In main, brick frame doesn't have brick color, only grout color"): the quick rows' Brick colour, right
+// before Grout colour -- every element's FIELD role through the editor Colour section's setElementColour, paint only (no
+// re-lay), one global step; isCurrent / Mixed read the elements' own colours; rendering the row writes nothing.
+describe('the sidebar quick Brick colour row', () => {
+  afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
+  const kinds = ['wall', 'frame', 'brush'];
+  const tap = (id) => { const b = $(id); b.disabled = false; b.click(); }; // the fixture has no laid bricks (bricksLaid greys the row); not under test
+  const mixedShown = () => $('brickQuickMixed_brickColor').style.display !== 'none';
+  const active = () => [...document.querySelectorAll('[id^="brickQuick_brickColor_"].active')].map((b) => b.id);
+
+  it('is declared right before Grout colour, one swatch chip per declared choice', async () => {
+    const { BRICK_QUICK_SETTINGS, BRICK_COLOR_CHOICES } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    const ids = BRICK_QUICK_SETTINGS.map((r) => r.id);
+    expect(ids.indexOf('brickColor')).toBe(ids.indexOf('groutColor') - 1);
+    setup();
+    for (const c of BRICK_COLOR_CHOICES) expect($(`brickQuick_brickColor_${c.id}`).querySelector('svg rect'), c.id).not.toBeNull();
+    expect($(`brickQuick_brickColor_buff`).querySelector('svg rect').getAttribute('fill')).toBe('#d4b483');
+  });
+
+  it('a pick paints every element\u2019s bricks (field) and shows the Colour look: one step, nothing re-laid, the other roles kept', async () => {
+    const { runBricks } = await import('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js');
+    const { paletteOf } = await import('../bspline-frame-builder/b-spline-gen/html/core/bricks/palette.js');
+    P.brickSettings.lookMode = 'height'; // a board saved before the Colour look
+    P.brickSettings.colourByElement = { wall: {}, frame: { accent: '#123456' }, brush: {} };
+    setup();
+    resetHistory();
+    const before = globalHistoryLog.length;
+    tap('brickQuick_brickColor_buff');
+    for (const k of kinds) expect(paletteOf(P.brickSettings, k).field, k).toBe('#d4b483');
+    expect(P.brickSettings.colourByElement.frame.accent).toBe('#123456');
+    expect(P.brickSettings.lookMode).toBe('colour');
+    expect(runBricks).not.toHaveBeenCalled();
+    const steps = globalHistoryLog.slice(before).map((s) => s.label).filter((l) => l === 'Bricks: Brick colour');
+    expect(steps).toEqual(['Bricks: Brick colour']);
+    let undone = null;
+    unifiedUndo((snap) => { undone = snap; });
+    expect(undone.P.brickSettings.colourByElement.wall.field ?? null).toBeNull();
+    expect(undone.P.brickSettings.lookMode).toBe('height');
+    expect(active()).toEqual(['brickQuick_brickColor_buff']);
+  });
+
+  it('isCurrent and Mixed follow the elements\u2019 own colours; the set\u2019s own clears them', () => {
+    P.brickSettings.lookMode = 'colour';
+    P.brickSettings.colourByElement = { wall: { field: '#A5432E' }, frame: {}, brush: {} }; // a per-element pick in the editor
+    setup();
+    expect(active()).toEqual([]);
+    expect(mixedShown()).toBe(true);
+    tap('brickQuick_brickColor_charcoal');
+    expect(active()).toEqual(['brickQuick_brickColor_charcoal']);
+    expect(mixedShown()).toBe(false);
+    tap('brickQuick_brickColor_set');
+    for (const k of kinds) expect(P.brickSettings.colourByElement[k].field, k).toBeNull();
+    expect(active()).toEqual(['brickQuick_brickColor_set']);
+    P.brickSettings.colourByElement = { wall: { field: '#a5432e' }, frame: { field: '#a5432e' }, brush: { field: '#a5432e' } };
+    root.remove(); setup();
+    expect(active()).toEqual(['brickQuick_brickColor_red']);
+    expect(mixedShown()).toBe(false);
+  });
+
+  it('an untouched saved board: rendering the row writes nothing (its settings stay byte-identical)', () => {
+    P.brickSettings.lookMode = 'height';
+    delete P.brickSettings.colourByElement; // a board saved before the colour plan
+    const saved = JSON.stringify(P.brickSettings);
+    root = document.createElement('div'); root.innerHTML = FIXTURE; document.body.appendChild(root);
+    window.svgEditor = { setMode: () => {}, _layers: [], _sketchLayer: { node: document.createElement('div') }, _undoStack: [] };
+    vi.stubGlobal('requestAnimationFrame', () => 1); vi.stubGlobal('cancelAnimationFrame', () => {});
+    initBrickPanel();
+    expect(JSON.stringify(P.brickSettings)).toBe(saved);
+    expect(active()).toEqual(['brickQuick_brickColor_set']);
+  });
+});

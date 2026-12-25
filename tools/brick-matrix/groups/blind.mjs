@@ -56,6 +56,7 @@ export const BLIND_BUDGET = {
     // the Brick panel's body is the Brick card's now (main/layer-stack.js HOSTED): its card is opened first (pre), then stays open
     { name: 'Sidebar quick: brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks'], act: { tap: 'brickQuick_set_4' } },
     { name: 'Sidebar quick: grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_groutColor_none' } },
+    { name: 'Sidebar quick: brick colour Charcoal (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_brickColor_charcoal' } },
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms
     // before the 'frame' card -- main/ui-bindings.js PARAM_STAGES
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },
