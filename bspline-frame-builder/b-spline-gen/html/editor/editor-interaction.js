@@ -78,7 +78,7 @@ import { matchPulledRails } from '../core/pull-rails.js';
 import { renderTouchConfirm } from './editor-touch-confirm.js';
 import {
     currentPattern, currentShape, regenerateSilhouette, regenerateSilhouetteAndFill,
-    paramHandleRecords, renderShapeLatticeHandles, openSegmentStyleBar, _shapeContourRegion,
+    paramHandleRecords, renderShapeLatticeHandles, openSegmentStyleBar, _shapeContourRegion, noteSegmentPicked,
     _contourSegmentEl,
 } from './properties-shape-lattice.js';
 import { commitEdit } from './editor-commit.js';
@@ -888,9 +888,28 @@ function _grabAtFinger(editor, pt, e, exclude) {
  *  a piece is grabbed only where the MARKER is -- a finger resting on another rail must not steal a new rail's
  *  draw. (Unsnapped either way: the grid snap is for placing, not for picking.) */
 function _latticePickPt(editor, pt, e) {
-    const adding = LATTICE_DRAW_KINDS.some((k) => k.value === editor._lattice.drawKind);
+    // only the region's draw action aims with the marker (Fred 2026-12-25: the Contour row's mode never draws)
+    const adding = editor._currentMode === 'lattice' && LATTICE_DRAW_KINDS.some((k) => k.value === editor._lattice.drawKind);
     if (adding) return editor._pressRaw || pt;
     return e && typeof editor._getMousePoint === 'function' ? editor._getMousePoint(e) : pt;
+}
+
+/** Select on a Lattice (a lattice region up: editor._latticeRegion, main/layer-stack.js FEATURE_PANEL_REGIONS): a press on
+ *  a rail / tie / node that wins the pick (a contour segment closer by its visible edge keeps the generic path) goes through
+ *  latticeHandler's grab in its select form. Returns true when it took the press. */
+function _latticeSelectGrab(editor, pt, e) {
+    if (editor._latticeRegion == null || editor._currentMode !== 'select' || !editor._lattice) return false;
+    const tol = getDynamicTolerance(editor, 10, 'slopPx');
+    const rawPt = _latticePickPt(editor, pt, e);
+    const near = _nearbyLatticePiece(editor, rawPt, tol);
+    if (!near.el) return false;
+    if (_contourWinsPick(_boundaryNear(editor, rawPt), near)) return false;
+    const kind = near.el.node.getAttribute(LATTICE_ATTR);
+    if (kind !== 'rail' && kind !== 'tie' && kind !== 'node') return false;
+    const kept = editor._lattice.drawKind;
+    editor._lattice.drawKind = 'select';
+    try { latticeHandler.start(editor, pt, e); } finally { editor._lattice.drawKind = kept; }
+    return true;
 }
 
 /** What a tap / press / aim-select at `pt` selects: the generic pick (any visible layer), except that lattice
@@ -1005,6 +1024,10 @@ const selectHandler = {
     // search resolves in the contour's favor (DOM order). Every other
     // caller omits it and keeps today's own hit-test exactly.
     start(editor, pt, e, presetHit = null) {
+        // Fred 2026-12-25 (Lattice regions: the # tool's Select sub-mode retired): on a Lattice, Select grabs a rail / tie /
+        // node by the lattice's own rule -- selected, and moved / stretched structure-aware (latticeHandler's grab, as its
+        // Select sub-mode did), never translated like a free shape
+        if (!presetHit && _latticeSelectGrab(editor, pt, e)) return;
         const shift = !!(e && e.shiftKey);
         const pick = _pickPt(editor, pt);
         if ((editor._selectedElements || []).length) {
@@ -1079,6 +1102,13 @@ const selectHandler = {
         editor._marqueeStart    = { x: pt.x, y: pt.y };
         editor._marqueeAdditive = shift;
         editor._marqueeRect     = null;
+    },
+    // a lattice piece grabbed by Select (_latticeSelectGrab): its structure-aware move, live and on release
+    update(editor, pt) { if (editor._latticeMove) _updateLatticeMove(editor, pt); },
+    finish(editor) {
+        if (editor._latticeMove) return _finishLatticeMove(editor);
+        editor._isDrawing = false;
+        return undefined;
     },
     hover(editor, pt, raw = pt) {
         if ((editor._selectedElements || []).length
@@ -2922,15 +2952,8 @@ const shapeLatticeHandler = {
             armRailEndStretch(editor, editor._latticeMove); // T81 item 7
             return;
         }
-        // T80 item 2 (Fred: "where are add geometry tools"): with Rail/Tie/
-        // Node picked in the icon row, empty space draws through the box
-        // Lattice tool's own handler -- one add path, not a second (a rail
-        // is clipped to the shape in its finish(), see _emitHandPieces).
-        // Ahead of the segment tap: an add mode means "add here".
-        if (LATTICE_DRAW_KINDS.some((k) => k.value === editor._lattice.drawKind)) {
-            latticeHandler.start(editor, pt, e);
-            return;
-        }
+        // (T80 item 2's "Rail/Tie/Node draw here too" retired, Fred 2026-12-25: this is the Contour region's mode -- its
+        // handles and segment taps; drawing a rail / tie / node is the Rails / Ties / Nodes region's own draw action)
         {
             // F27 item 2 arc pull (Fred: "more intuitive to pull the arc than the arc
             // center"): a radius param's arc is its handle, so a press on one is a
@@ -3109,6 +3132,7 @@ function _pressContourSegment(editor, segIndex, grip, rawPt, pt, e) {
         }
     }
     openSegmentStyleBar(editor, segIndex, e.clientX, e.clientY);
+    noteSegmentPicked(editor, segIndex); // item 8: the Outline group names the tapped segment and styles it
     if (grip) {
         editor._isDrawing = true; // so the move/release reach update()/finish() below
         editor._shapeArcPress = {

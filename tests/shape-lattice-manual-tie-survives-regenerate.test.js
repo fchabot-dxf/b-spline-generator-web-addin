@@ -145,14 +145,17 @@ describe('H23 item 67 amendment: item 66\'s contour clearance never touches a MA
     // _spawnTieBetweenRails needs the click's row to genuinely fall BETWEEN two existing rail
     // rows (by lattice j, not world y) -- use two real adjacent rail rows from the fixture and
     // click at their world-y midpoint, rather than guessing an offset.
+    // (Fred 2026-12-25, Lattice regions: the Ties region's draw action -- the Lattice tool -- places it; the Contour
+    // region's mode no longer draws)
     editor._lattice.drawKind = 'tie';
+    editor._currentMode = 'lattice';
     const railYs = [...new Set(pieces(editor, 'rail').map((r) => num(r, 'y1')))].sort((a, b) => a - b);
     expect(railYs.length, 'fixture sanity: at least two rail rows exist to place a tie between').toBeGreaterThanOrEqual(2);
     const [rowA, rowB] = railYs;
     const rail = pieces(editor, 'rail').find((r) => num(r, 'y1') === rowA);
     const midX = (num(rail, 'x1') + num(rail, 'x2')) / 2;
     const y = (rowA + rowB) / 2;
-    await gesture(editor, 'shapeLattice', { x: midX, y });
+    await gesture(editor, 'lattice', { x: midX, y });
 
     const ties = pieces(editor, 'tie');
     expect(ties.length, 'a new tie was actually placed, not a vacuous no-op click').toBe(before + 1);

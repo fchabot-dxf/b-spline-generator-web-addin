@@ -28,8 +28,8 @@ const MODE_HINTS = {
   circle: 'Circle — drag from center outward.',
   expand: 'Expand — use the Detail input + EXPAND button in the top bar to offset/outline your paths.',
   erase:  'Eraser — drag through shapes to cut them. Filled shapes get clipped; open strokes split at the cut (endcaps preserved). Width follows the stroke width.',
-  lattice: 'Lattice — pick Rail, Tie, or Node above, then drag (Node: just click). Auto-nodes mark the ends and crossings. Drag onto an existing piece to move it instead.',
-  shapeLattice: 'Shape Lattice — pick a preset and Generate a silhouette. Edit a segment’s style in the panel, then Generate to fill it.',
+  lattice: 'Draw — drag to add a rail or a tie (Nodes: tap to place one). Drag an existing piece to move it instead.',
+  shapeLattice: 'Contour — drag a handle to reshape the outline; tap an outline segment to style it.',
 };
 
 // Workflow audit #6: on a touch screen the mouse wording ("click", "Alt = exact", "double-click or Enter") is
@@ -42,7 +42,7 @@ const TOUCH_MODE_HINTS = {
   draw:   'Pen — drag to draw freehand. A tap leaves a dot (the stroke width).',
   line:   'Line — drag from start to end, or tap point by point, then Done (✓). Tap the first point to close.',
   text:   'Text — tap the canvas to start typing. Drag the text to move it.',
-  lattice: 'Lattice — pick Rail, Tie or Node above, then drag (Node: tap). Drag an existing piece to move it.',
+  lattice: 'Draw — drag to add a rail or a tie (Nodes: tap to place one). Drag an existing piece to move it.',
 };
 // the editor's pointer type reads 'mouse' until the canvas is first touched, so a phone (coarse pointer) counts too
 const _isTouch = (editor) => (editor && editor._pointerType === 'touch')
@@ -119,7 +119,9 @@ export function setEditorStatusHint(text) {
 // design. It now opens on the last "working" tool (Select, the lattice tools, scissors, stripe) -- never a drawing
 // tool -- or Select.
 const OPENING_MODE_KEY = 'bspline.editor.openingMode';
-const REMEMBERED_MODES = new Set(['select', 'node', 'lattice', 'shapeLattice', 'cut', 'stripe']);
+// (not 'lattice' / 'shapeLattice': Fred 2026-12-25, the Lattice tab's draw action and its Contour handles come with the selected
+// region -- opening the editor never arms one)
+const REMEMBERED_MODES = new Set(['select', 'node', 'cut', 'stripe']);
 function _rememberOpeningMode(mode) {
     if (!REMEMBERED_MODES.has(mode)) return;
     try { localStorage.setItem(OPENING_MODE_KEY, mode); } catch (_) { /* private mode: Select next time */ }
@@ -186,7 +188,8 @@ export function setMode(editor, mode) {
         // each one only ever ran `.add('active')` in the exact case this
         // toggle had already just set true. Removed; nothing else in this
         // loop depended on them.
-        btn.classList.toggle('active', btn.id === `tool${mode.charAt(0).toUpperCase() + mode.slice(1)}`);
+        // the Contour region's mode is Select with its handles (Fred 2026-12-25: no tool button of its own)
+        btn.classList.toggle('active', btn.id === `tool${mode.charAt(0).toUpperCase() + mode.slice(1)}` || (mode === 'shapeLattice' && btn.id === 'toolSelect'));
     });
 
     const container = getEl('editorSVGContainer');
@@ -244,8 +247,7 @@ export const TOOLBAR_GROUPS = {
   editorStrokeGroup: (rawMode, el) =>
     !TOOLBAR_GROUPS.editorExpandGroup(rawMode) && !TOOLBAR_GROUPS.editorFontGroup(rawMode, el),
   editorAutoNodesGroup: (rawMode, el, currentMode) => currentMode === 'lattice', // SE7a
-  editorLatticePanel: (rawMode, el, currentMode) => currentMode === 'lattice', // SE7b slice 3
-  editorShapeLatticePanel: (rawMode, el, currentMode) => currentMode === 'shapeLattice', // T58 (SE14 Slice 3)
+  // (the Lattice panel is no tool's: it mounts with the Lattice tab, editor/lattice-side-column.js -- Fred 2026-12-25)
   // (editorStripePanel's entry retired, F27 item 3 / turn 195: the Stripe settings are the context bar's Stripe row,
   // main/editor-tool-bar.js; the panel stays hidden)
 };

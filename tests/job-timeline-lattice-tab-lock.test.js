@@ -1,7 +1,7 @@
 /**
  * main/job-timeline-lock.js syncLatticeTabLock -- job-timeline step 3 slice 3 (Fred-approved mockup
  * shots/seatD/timeline/lock_mock_3_lattice_readonly_editor.png): the editor's OWN Lattice tab panel
- * (#editorLatticePanelBody) goes inert + its own banner naming the layer and which of its kinds are cut, separate
+ * (#editorShapeLatticePanelBody, the one Lattice panel since 2026-12-25) goes inert + its own banner naming the layer and which of its kinds are cut, separate
  * from the sidebar banners (syncJobLocks) and from the geometry-edit lock (syncLayerLocks, slice 1).
  */
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -27,7 +27,7 @@ beforeEach(() => {
   document.body.innerHTML = BODY.replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
 });
 
-function panelRoot() { return document.getElementById('editorLatticePanelBody'); }
+function panelRoot() { return document.getElementById('editorShapeLatticePanelBody'); }
 function banner() { return panelRoot().previousElementSibling; }
 
 describe('no active lattice pattern: nothing to lock', () => {
@@ -67,7 +67,7 @@ describe('a lattice pattern, Rails locked', () => {
     const { editor, steps, order, head } = lockedFixture();
     syncLatticeTabLock(steps, order, head, editor, () => {}, document);
     expect(panelRoot().classList.contains('job-readonly')).toBe(true);
-    const widthInput = document.getElementById('latticeSizeWidth');
+    const widthInput = document.getElementById('shapeLatticeSizeWidth');
     expect(widthInput.disabled).toBe(true);
   });
 
@@ -116,7 +116,7 @@ describe('a lattice pattern, Rails locked', () => {
     syncLatticeTabLock(steps, order, 0, editor, () => {}, document);
     expect(panelRoot().classList.contains('job-readonly')).toBe(false);
     expect(banner()?.classList.contains('job-lock-banner')).not.toBe(true);
-    expect(document.getElementById('latticeSizeWidth').disabled).toBe(false);
+    expect(document.getElementById('shapeLatticeSizeWidth').disabled).toBe(false);
   });
 });
 

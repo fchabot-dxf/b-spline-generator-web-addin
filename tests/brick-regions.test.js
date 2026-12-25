@@ -2,7 +2,7 @@
  * Brick regions (Fred 2026-12-25, "bricks aren't about tools, they're regions"): a brick feature has three regions -- Wall,
  * Frame, Strokes -- and SELECTING one (its Layers row, or a tap on one of its bricks) shows that region's panels. Tools are
  * actions only; Raised is a Brush setting; + Brick makes the three regions; the main app's attached card mirrors the
- * editor's panels for the selected row (main/card-mirror.js, one generic mechanism). The REAL palette body (no scripts), the
+ * editor's panels for the selected row (main/layer-stack.js FEATURE_PANEL_REGIONS / mirrorRegion: ONE mechanism, the Lattice's too). The REAL palette body (no scripts), the
  * REAL brick panel and layer stack; only the engine's canvas draw is mocked.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
@@ -29,8 +29,7 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { initBrickPanel, selectBrickRegion, selectBrickElement, activeBrickRegion, brushRaisedOverrides, setWallPattern,
   NEW_BRICK_BOARD } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
-import { initLayerStack, _resetLayerStackForTests, selectSidebarRow, FEATURE_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
-import { cardMirrorOf, declareCardMirror, mountCardMirror, parkCardMirrors, CARD_MIRROR_CLASS } from '../bspline-frame-builder/b-spline-gen/html/main/card-mirror.js';
+import { initLayerStack, _resetLayerStackForTests, selectSidebarRow, FEATURE_TYPES, FEATURE_PANEL_REGIONS } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { savedBoard, REGION_PIN_BOARDS } from './brick-regions-boards.js';
 
@@ -197,45 +196,46 @@ describe('point 4: + Brick makes the three regions', () => {
 
 describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panels, folded', () => {
   const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]');
-  const groups = (host) => [...$(host).querySelectorAll(':scope > .brick-sec')];
-  it('the Wall row: ONE card holding the Wall panels as folding groups -- Pattern open, the others folded; no door', async () => {
+  const groups = () => [...card().querySelectorAll('.layer-card-group')];
+  const titles = () => groups().map((g) => g.querySelector('.layer-card-group-title').textContent);
+  const openOnes = () => groups().filter((g) => !g.classList.contains('is-folded')).map((g) => g.dataset.cardGroup);
+  it('the Wall row: ONE card holding the Wall sections as folding groups (same titles, same order) -- Pattern open, the others folded; no door', async () => {
     await selectSidebarRow('bricks', '3');
     expect(card()).not.toBeNull();
-    expect(card().contains($('brickWallSection'))).toBe(true);
-    expect($('brickWallSection').classList.contains(CARD_MIRROR_CLASS)).toBe(true);
-    const g = groups('brickWallSection');
-    expect(g.map((s) => s.querySelector('.panel-header').textContent.trim().toLowerCase()))
-      .toEqual(BRICK_TAB_SECTIONS.wall.sections.map((s) => s.title.toLowerCase()).filter((t) => g.some((x) => x.textContent.toLowerCase().includes(t))));
-    expect(g.every((s) => s.classList.contains('panel-sub'))).toBe(true);
-    const open = g.filter((s) => !s.classList.contains('collapsed')).map((s) => s.dataset.sec || s.id);
-    expect(open).toHaveLength(1);
-    expect(open[0]).toMatch(/pattern/i);
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.wall.sections.map((s) => s.title));
+    expect(groups().every((g) => g.querySelector(':scope > .layer-card-group-body > .brick-sec[data-brick-tab="wall"]'))).toBe(true);
+    expect(openOnes()).toEqual(['wall_pattern']);
     expect(card().querySelectorAll('.layer-card-door')).toHaveLength(0);
-    expect(card().contains($('brickFrameSection'))).toBe(false);
+    expect(card().querySelector('[data-brick-tab="frame"]')).toBeNull();
   });
-  it('the Frame row: the Frame panels, Bands open; the Bricks row: General (no region panel)', async () => {
+  it('the Frame row: the Frame sections, Bands open; Strokes: "All strokes" + its sections; the Bricks row: General', async () => {
     await selectSidebarRow('bricks', '4');
-    expect(card().contains($('brickFrameSection'))).toBe(true);
-    expect(card().contains($('brickWallSection'))).toBe(false);
-    const open = groups('brickFrameSection').filter((s) => !s.classList.contains('collapsed')).map((s) => s.dataset.sec || s.id);
-    expect(open).toHaveLength(1);
-    expect(open[0]).toMatch(/band/i);
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.frame.sections.map((s) => s.title));
+    expect(openOnes()).toEqual(['frame_bands']);
+    expect(card().querySelector('[data-brick-tab="wall"]')).toBeNull();
+    await selectSidebarRow('bricks', '5');
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.brush.sections.map((s) => s.title));
+    await vi.waitFor(() => expect(card().contains($('brickElementLabel_brush')) && $('brickElementLabel_brush').textContent).toBe('All strokes'));
     await selectSidebarRow('bricks', null);
-    expect(card().contains($('brickWallSection')) || card().contains($('brickFrameSection')) || card().contains($('brickBrushSection'))).toBe(false);
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
+    expect(openOnes()).toEqual([]);
+    expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
     expect(card().contains($('brickBoardLookRow'))).toBe(true);
   });
-  it('declared once, generic: bricks declare their mirror; any other feature type can (Lattice next) -- last: it parks every mirror', () => {
-    const m = cardMirrorOf('brick');
-    expect(m && typeof m.panels === 'function' && typeof m.all === 'function').toBe(true);
-    const home = document.createElement('div'), panel = document.createElement('div'), body = document.createElement('div');
-    panel.id = 'testMirrorPanel';
-    home.appendChild(panel);
-    document.body.append(home, body);
-    declareCardMirror('testType', { panels: () => ['testMirrorPanel'], all: () => ['testMirrorPanel'] });
-    expect(mountCardMirror({ type: 'testType', key: 'x', sub: null }, body)).toEqual(['testMirrorPanel']);
-    expect(body.contains(panel) && panel.classList.contains(CARD_MIRROR_CLASS)).toBe(true);
-    parkCardMirrors();
-    expect(home.contains(panel) && !panel.classList.contains(CARD_MIRROR_CLASS)).toBe(true);
-    home.remove(); body.remove();
+  it('a group head folds / unfolds it (UI state only)', async () => {
+    await selectSidebarRow('bricks', '3');
+    card().querySelector('[data-card-group-toggle="brick:wall_pattern"]').click();
+    await vi.waitFor(() => expect(openOnes()).toEqual([]));
+    card().querySelector('[data-card-group-toggle="brick:wall_pattern"]').click();
+    await vi.waitFor(() => expect(openOnes()).toEqual(['wall_pattern']));
+  });
+  it('declared once, generic: Bricks and Lattice are two entries of the same table, read by the same mirror', () => {
+    const B = FEATURE_PANEL_REGIONS.brick, L = FEATURE_PANEL_REGIONS.lattice;
+    expect(Object.keys(B.regions)).toEqual(['wall', 'frame', 'strokes', 'bricks']);
+    for (const R of [B, L]) {
+      expect(typeof R.regionOf).toBe('function');
+      for (const ids of Object.values(R.regions)) for (const g of ids) expect(typeof R.groups[g].content).toBe('string');
+    }
+    expect(B.edit2d).toBe(false);
   });
 });

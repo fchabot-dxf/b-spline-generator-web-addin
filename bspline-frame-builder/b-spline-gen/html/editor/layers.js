@@ -365,9 +365,11 @@ function _nextLayerId(editor) {
  *  FEATURE_TYPES draw.label); a saved layer keeps the name it has (only a new one is named here). */
 export const NEW_LAYER_TYPE_NAME = 'Vector';
 /** Pure: '<type> N' with N one past the highest '<type> N' already in `layers` (never reuses a number on screen). */
-export function typedLayerName(layers, type = NEW_LAYER_TYPE_NAME) {
+export function typedLayerName(layers, type = NEW_LAYER_TYPE_NAME, taken = 0) {
+  // `taken`: numbers already shown under that type though no layer is named so (item 12, Fred 2026-12-25: a generated Lattice
+  // is named by its count in the tree, its layers are Rails / Ties / ...): the name goes one past those too
   const re = new RegExp(`^${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (\\d+)$`);
-  const top = (Array.isArray(layers) ? layers : []).reduce((m, l) => { const k = re.exec((l && l.name) || ''); return k ? Math.max(m, Number(k[1])) : m; }, 0);
+  const top = (Array.isArray(layers) ? layers : []).reduce((m, l) => { const k = re.exec((l && l.name) || ''); return k ? Math.max(m, Number(k[1])) : m; }, Math.max(0, Number(taken) || 0));
   return `${type} ${top + 1}`;
 }
 

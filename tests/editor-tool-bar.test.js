@@ -12,7 +12,7 @@ import {
   syncToolBarScrollHint,
 } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
-import { initLatticeSideColumn, LATTICE_KIND_ROW_IDS } from '../bspline-frame-builder/b-spline-gen/html/editor/lattice-side-column.js';
+import { initLatticeSideColumn } from '../bspline-frame-builder/b-spline-gen/html/editor/lattice-side-column.js';
 import { mountSelectedPiecePanel, PIECE_COLOUR_IDS } from '../bspline-frame-builder/b-spline-gen/html/editor/lattice-piece-panel.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -111,22 +111,33 @@ describe('the bar in the real editor', () => {
     setMode('select');
     expect(sheet.hidden).toBe(true);
   });
-  it('Lattice: the add-kind row (Select / Rail / Tie / Node) and the selected piece\'s Colour / Reset are in the bar; the piece Width stays in the panel', () => {
+  it('Lattice: the region\'s draw action keeps the selected piece\'s Colour / Reset / Delete in the bar; no add-kind row (Fred 2026-12-25); the piece Width stays in the panel', () => {
     const editor = window.svgEditor;
-    mountSelectedPiecePanel(editor, $('editorLatticePanelBody'));
+    mountSelectedPiecePanel(editor, $('editorShapeLatticePanelBody'));
     initLatticeSideColumn(editor);
     setEditorTab('lattice');
     setMode('lattice');
-    expect(inBar(LATTICE_KIND_ROW_IDS.lattice)).toBe(true);
-    expect($(LATTICE_KIND_ROW_IDS.lattice).querySelectorAll('button.tool-btn').length).toBe(4);
-    // out of its panel body, the row keeps the live kind colours its icons draw with (lattice-side-column.js _applyKindColor)
-    expect($(LATTICE_KIND_ROW_IDS.lattice).style.getPropertyValue('--kind-rails')).toMatch(/^rgb\(/);
-    expect(inBar(PIECE_COLOUR_IDS.editorLatticePanelBody)).toBe(true);
-    const width = $('editorLatticePanelBody').querySelector('.lattice-piece-width-row');
+    expect($('editorLatticeKindRow')).toBeNull(); // the Select / Rail / Tie / Node row is gone: the region picks the kind
+    expect(inBar(PIECE_COLOUR_IDS.editorShapeLatticePanelBody)).toBe(true);
+    expect($(PIECE_COLOUR_IDS.editorShapeLatticePanelBody).querySelector('.lattice-piece-delete')).toBeTruthy();
+    const width = $('editorShapeLatticePanelBody').querySelector('.lattice-piece-width-row');
     expect(width && !activeRow().contains(width)).toBe(true);
-    setMode('shapeLattice');
-    expect(inBar(LATTICE_KIND_ROW_IDS.shapeLattice)).toBe(true);
-    expect(inBar(LATTICE_KIND_ROW_IDS.lattice)).toBe(false);
+  });
+  it('item 7: Select with a lattice piece selected shows the piece\'s actions, not the vector stroke / colour / style', () => {
+    const editor = window.svgEditor;
+    mountSelectedPiecePanel(editor, $('editorShapeLatticePanelBody'));
+    setEditorTab('lattice');
+    setMode('select');
+    expect(activeToolBarKey()).toBe('select'); // nothing selected: the drawing row
+    const tie = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    tie.setAttribute('data-lattice', 'tie');
+    editor._selectedElements = [{ node: tie }];
+    document.dispatchEvent(new CustomEvent('editorSelectionChanged', { detail: { editor, selected: [] } }));
+    expect(activeToolBarKey()).toBe('select.piece');
+    expect(inBar(PIECE_COLOUR_IDS.editorShapeLatticePanelBody)).toBe(true);
+    expect(inBar('editorStrokeGroup')).toBe(false);
+    expect(inBar('editorFillModeGroup')).toBe(false);
+    editor._selectedElements = [];
   });
   it('pictograms: Draw\'s Style is icon-only segments in the bar, the word kept as title + aria-label; the wiring unchanged', () => {
     setMode('draw');

@@ -63,28 +63,10 @@ describe('item 74d: one change = one undo step, Undo puts it back', () => {
     expect(document.getElementById('editorFillModeFill').classList.contains('active')).toBe(false);
   });
 
-  it('a Lattice next-Generate value, a checkbox and a button group: one step each, Undo puts each back', async () => {
-    const count = document.getElementById('latticeTiesModeCount'), density = document.getElementById('latticeTiesModeDensity');
-    expect(count.classList.contains('active')).toBe(true); // the markup opens on Count
-    // the panel's own reflect handlers (properties-lattice.js _showTiesMode): the active class
-    count.addEventListener('click', () => { count.classList.add('active'); density.classList.remove('active'); });
-    density.addEventListener('click', () => { density.classList.add('active'); count.classList.remove('active'); });
-    const sp = document.getElementById('latticeRailsSpacing'), ends = document.getElementById('latticeNodesEnds');
-    const v0 = sp.value, c0 = ends.checked;
-    sp.value = '1.5'; sp.dispatchEvent(new Event('change')); await flush();
-    expect(ed._undoStack.length).toBe(2);
-    ends.checked = !c0; ends.dispatchEvent(new Event('change')); await flush();
-    expect(ed._undoStack.length).toBe(3);
-    density.click(); await flush();
-    expect(ed._undoStack.length).toBe(4);
-    undo(ed);
-    expect(count.classList.contains('active') && !density.classList.contains('active')).toBe(true);
-    expect(ends.checked).toBe(!c0);
-    undo(ed);
-    expect(ends.checked).toBe(c0);
-    expect(sp.value).toBe('1.5');
-    undo(ed);
-    expect(sp.value).toBe(v0);
+  it('Lattice fields are no next-Generate settings (Fred 2026-12-25, item 4: each change is the pattern\'s at once, undone with the layer)', () => {
+    expect(PANEL_NEXT_SETTINGS).toEqual([]);
+    const ids = PANEL_NEXT_SETTINGS.flatMap((p) => [...p.values, ...p.checks, ...p.groups.flat()]);
+    for (const id of ['shapeLatticeRailsSpacing', 'shapeLatticeNodesEnds', 'shapeLatticeTiesModeCount', 'latticeRailsSpacing']) expect(ids).not.toContain(id);
   });
 
   it.each([['editorExpandDetail', '_expandDetail', '1.2'], ['editorFontSize', '_fontSize', '3.2']])(

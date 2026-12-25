@@ -54,7 +54,7 @@ const PALETTE_INVENTORY = Object.freeze({
   brickLevel_wall: 'Level (in)',
   brickLevel_frame: 'Level (in)',
   brickAccentLevel: 'Accent level (in)',
-  brickRaisedLevel: 'Level (in, proud of the other bricks)',
+  brickRaisedLevel: 'Raised (in, proud of the other bricks · 0 = a plain stroke)', // brick regions: Raised is a Brush setting
   brickFrameOffsetDistance: 'Offset from frame (in)',
   stampHeight: 'Height (in)',
   stampTextureSuppression: 'Smooth the terrain under it (0–1)',

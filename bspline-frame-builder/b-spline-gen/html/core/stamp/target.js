@@ -37,12 +37,81 @@ export function layerStampTarget(layer, editorLayer = null) {
   };
 }
 
-/** The Stamp settings' target: the selected layer (or layer index `idx`, for the per-row summary). */
+/** The Stamp settings' target: the selected layer (or layer index `idx`, for the per-row summary). A generated Lattice's
+ *  kind layer: its lattice's stamp group (latticeStampTarget, Fred 2026-12-25 regions). */
 export function stampTarget(idx = P.activeLayerIdx) {
   const layers = _editorLayers();
   const editorLayer = layers ? (layers[idx] || null) : null;
   const layer = editorLayer || (P.stampLayers ? P.stampLayers[idx] : null) || null;
+  const group = editorLayer ? latticeStampGroup(layers, editorLayer) : null;
+  if (group) return latticeStampTarget(group, editorLayer, latticeStampScope());
   return layerStampTarget(layer, editorLayer);
+}
+
+// ── A LATTICE'S STAMP (Fred 2026-12-25, regions: "Stamp on the Lattice row acts on the whole lattice; a region can keep its
+//    own"): one lattice = its kind layers (the owner's pattern.layers, kind -> id: rails / ties / nodes / contour). Each still
+//    carries its OWN stamp fields (what the carve reads -- a saved board lays exactly as before); what changes is only which
+//    of them a write reaches:
+//      the Lattice row selected ('lattice' scope)   every kind layer that follows the lattice
+//      a region row whose layer follows the lattice every kind layer that follows the lattice (they are the lattice's values)
+//      a region row with its OWN setting            that layer only
+//    Follows the lattice: `stampOwn` false; true = its own setting; ABSENT (every lattice made before this) = derived, never
+//    written: it follows when its stamp fields equal its lattice owner's (a board whose Ties were set apart reads "Own"). ──
+/** The per-layer stamp fields a lattice shares (core/state.js's layer-specific P.stamp* keys). */
+export const LATTICE_STAMP_FIELDS = Object.freeze(['depth', 'profile', 'angle', 'blur', 'smoothing', 'suppression', 'edgeFilletRadius', 'filletPower']);
+/** The stamp group of `layer` in `layers`: { owner, members } (its lattice's kind layers), or null (not a lattice layer). */
+export function latticeStampGroup(layers, layer) {
+  if (!layer || !Array.isArray(layers)) return null;
+  const owner = layer.pattern && layer.pattern.layers ? layer
+    : layer.patternOwner != null ? layers.find((l) => l && String(l.id) === String(layer.patternOwner)) : null;
+  const ids = owner && owner.pattern && owner.pattern.layers;
+  if (!ids) return null;
+  const members = Object.values(ids).map((id) => layers.find((l) => l && String(l.id) === String(id))).filter(Boolean);
+  return members.includes(layer) ? { owner, members } : null;
+}
+/** Kind layer `layer` follows its lattice's stamp (see above). */
+export function stampFollowsLattice(layer, group) {
+  if (!layer) return false;
+  if (layer.stampOwn === true) return false;
+  if (layer.stampOwn === false || !group || layer === group.owner) return true;
+  return LATTICE_STAMP_FIELDS.every((k) => layer[k] === group.owner[k]);
+}
+/** What a lattice's Stamp edits right now: 'lattice' (its Lattice row selected: the whole lattice) or 'region' (a region
+ *  row). Set by the layer lists' selection (main/layer-stack.js); the editor carries it (core never imports main/). */
+export function latticeStampScope() {
+  try { const ed = typeof window !== 'undefined' ? window.svgEditor : null; return ed && ed._latticeStampScope === 'lattice' ? 'lattice' : 'region'; } catch (_) { return 'region'; }
+}
+/** The layers a write from `layer` (in `scope`) reaches -- decided before any of them changes. */
+export function latticeStampWriteSet(group, layer, scope) {
+  const following = group.members.filter((l) => stampFollowsLattice(l, group));
+  if (scope === 'lattice') return following.length ? following : [layer];
+  return stampFollowsLattice(layer, group) ? [...new Set([layer, ...following])] : [layer];
+}
+/** The lattice's stamp target: reads the layer the write set starts with, writes every layer of it (ONE tooling change). */
+export function latticeStampTarget(group, editorLayer, scope = 'region') {
+  const reads = latticeStampWriteSet(group, editorLayer, scope)[0] || editorLayer;
+  return {
+    kind: 'layer',
+    layer: reads,
+    editorLayer: reads,
+    lattice: { group, scope },
+    get: (key) => reads[key],
+    set(key, value) {
+      for (const l of latticeStampWriteSet(group, editorLayer, scope)) l[key] = value;
+      layerToolingChanged();
+    },
+  };
+}
+/** A region's "Same as lattice / Own setting": `own` false copies the lattice's values in (from a layer that follows it,
+ *  else the owner) and marks it following; true marks it its own (its values stay, now apart). */
+export function setLatticeStampOwn(group, layer, own) {
+  if (!group || !layer) return;
+  if (!own) {
+    const ref = group.members.find((l) => l !== layer && stampFollowsLattice(l, group)) || group.owner;
+    if (ref && ref !== layer) for (const k of LATTICE_STAMP_FIELDS) { if (ref[k] === undefined) delete layer[k]; else layer[k] = ref[k]; }
+  }
+  layer.stampOwn = !!own;
+  layerToolingChanged();
 }
 
 /** A height for the summary: up to 3 decimals, no trailing zeros ("0.25", "0.1", "0.125"). */

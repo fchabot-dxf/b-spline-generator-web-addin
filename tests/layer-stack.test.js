@@ -186,7 +186,7 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
   });
   // since 2026-12-24 (owner: the sidebar takes the 2D editor's list) a tap SELECTS the row; its settings are ONE card under
   // the list (#layerStackCard): a Draw card shows its stamp summary + "Edit in 2D", and the tap makes its layer active
-  it('a tap selects the row (one at a time), its card under the list: summary + "Edit in 2D"; its layer active', () => {
+  it('a tap selects the row (one at a time), its card under the list: summary + "Edit in 2D" (a Draw); its layer active', () => {
     mount();
     const below = () => $('layerStackCard').querySelector('[data-card-key]');
     card('layer:1').querySelector('.layer-card-name').click(); // the Lattice feature (Rails + Ties: one row)
@@ -198,7 +198,8 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     expect(window.svgEditor._activeLayer).toBe('2');
     expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
     expect(below().querySelector('.layer-card-detail-parent').textContent).toBe('· Lattice 1');
-    expect(below().querySelector('.layer-card-door').textContent).toBe(SIDEBAR_CARD.edit2d);
+    // a Lattice's card holds its region's panels itself (Fred 2026-12-25, FEATURE_PANEL_REGIONS edit2d false): no door
+    expect(below().querySelector('.layer-card-door')).toBeNull();
     card('layer:0').querySelector('.layer-card-name').click();
     expect(card('layer:1').classList.contains('is-selected')).toBe(false);
     expect(below().dataset.cardKey).toBe('layer:0');

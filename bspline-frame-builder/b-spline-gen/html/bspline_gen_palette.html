@@ -2023,8 +2023,7 @@
               <!-- SE7a: drag along a row for a rail, along a column for a tie;
                    auto-nodes mark the ends and crossings. A bare click does
                    nothing — Circle (below) is the node tool. -->
-              <button id="toolLattice" class="tool-btn" title="Lattice (K) — drag along a row = rail, along a column = tie. A bare click does nothing — use Circle for a manual node." data-key="k"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="M4 8h16M4 16h16M9 4v16M15 4v16"/></svg></button>
-              <button id="toolShapeLattice" class="tool-btn" title="Shape Lattice (H) — generate or pick a silhouette, edit its per-segment style, then fill it like the Lattice tool." data-key="h"><span data-ui-icon="tool-shape-lattice" style="font-size:18px;"></span></button>
+              <button id="toolLattice" class="tool-btn" title="Lattice (K): draw a rail, a tie or a node by hand (pick which by tapping the tool again)" data-key="k"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="M4 8h16M4 16h16M9 4v16M15 4v16"/></svg></button>
               <!-- SE16 ✂: tap a line to cut it (snaps by GRID / GEOMETRY, Alt = exact); tap the cut again to join. -->
               <button id="toolCut" class="tool-btn" title="Cut — tap a line to split it; tap the cut again to join." data-key="x"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></button>
               <!-- F27 item 3: tap a line to split it into equal stripes cycling Colours A/B(/C); tap again to re-stripe. -->
@@ -2301,6 +2300,13 @@
           <!-- Wraps the body so BOTH orientations share one always-column-internally content block -- the drawer
                itself flips row/column (styles/editor.css), this wrapper never needs to. -->
           <div id="editorDrawerContent">
+          <!-- THE SIDE COLUMN'S SEPARATOR (Fred 2026-12-25, iPad: "Need a handle for side bar too"; main/sidebar-layout.js
+               EDITOR_SIDE_LAYOUT): on the column's left edge, dragged it sets the column's width (remembered per viewer), a
+               tap = its own width; the list separator's pill turned vertical. Desktop / tablet only (styles/editor.css). -->
+          <div id="editorSideSplit" class="ed-side-split" role="separator" aria-orientation="vertical" tabindex="0"
+               aria-controls="editorDrawerContent" aria-label="Resize the side panel: drag, tap for its own width">
+            <div class="editor-drawer-grip" aria-hidden="true"></div>
+          </div>
           <!-- EDITOR LAYER STACK (Fred 2026-11-23): the board's layers as ONE vertical list ABOVE the selected layer's
                settings -- the same component and data as the sidebar's LAYERS (main/layer-stack.js STACK_VIEWS 'editor').
                Selecting a row switches the editor's tools to that layer's type (the tab strip above is retired from view;
@@ -2335,563 +2341,80 @@
             <div class="editor-drawer-grip" aria-hidden="true"></div>
           </div>
           <div id="editorDrawerBody" class="editor-drawer-body">
-        <!-- Lattice Pattern Panel (SE7b) — lives inside the modal, above
-             Layers, so it sits next to the canvas it acts on. Shown only
-             while the Lattice tool is active (same visibility mechanism
-             as the Font group, editor-ui.js's updateToolbarVisibility).
-             390px-first: every control below is a real tap target, no
-             hover-only affordance (T16 precedent). -->
-        <aside class="editor-lattice-panel hidden" id="editorLatticePanel" style="width:236px; flex-shrink:0; background:#fdfdfd; border-left:1px solid var(--cad-border-standard); display:flex; flex-direction:column; overflow-y:auto; padding:10px; gap:10px; font-size:11px;">
-          <!-- the panel's own title (its body mounts under Layers, lattice-side-column.js) -->
-          <div id="editorLatticePanelHeader" class="editor-lattice-panel-header" style="display:flex; align-items:center; width:100%; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.08em; color:#666;">
-            <span>Lattice Pattern</span>
-          </div>
-
-          <div id="editorLatticePanelBody" data-job-lock="lattice-panel" style="display:flex; flex-direction:column; gap:10px;">
-            <!-- RAIL-SPACING R7 (Fred): "the FIRST section of both lattice
-                 panels is BOUNDARY (Size W x H...)" — Boundary is now the
-                 very first section in this panel, before even Add (moved
-                 to the end, below — a manual drawing tool, not a
-                 generation setting the ruling's own section list names).
-                 T75 LAT-SIZE: same declared PATTERN.size {width,height}
-                 (real inches, outside size, centered on the board) as the
-                 Shape Lattice tool's own #shapeLatticeSizeWidth/Height row
-                 (properties-shape-lattice.js) -- blank means "auto" (the
-                 board minus CONTOUR_SIZE_INSET_IN per side, same fallback
-                 sizedBoardRegion already gives every caller). Immediate
-                 effect, not deferred to Generate -- changing the fill AREA
-                 itself needs a full re-layout of rails/ties, unlike
-                 Widths/Colors' own live re-style of already-owned pieces
-                 in place. -->
-            <div id="latticeSec_boundary" style="display:flex; flex-direction:column; gap:3px;">
-              <span style="font-weight:600;">Boundary</span>
-              <div style="display:flex; gap:6px;">
-                <label class="no-stepper" style="flex:1; display:flex; flex-direction:column; gap:2px;">width
-                  <input id="latticeSizeWidth" type="number" min="0" step="0.25" placeholder="auto" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                </label>
-                <label class="no-stepper" style="flex:1; display:flex; flex-direction:column; gap:2px;">height
-                  <input id="latticeSizeHeight" type="number" min="0" step="0.25" placeholder="auto" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                </label>
-              </div>
-            </div>
-
-            <!-- RAIL-SPACING R7 (Fred): rails are now laid out from the
-                 BOUNDARY (anchor + a real rail-to-rail Spacing), not the
-                 grid -- the OLD grid-step "Spacing" select (#latticeSpacing)
-                 and the Every/Offset + seeded-count-range fields are
-                 REMOVED from the UI entirely (ruling: "REMOVED from the
-                 UI"). An old saved pattern's own stored `rails.every`/
-                 `.offset`/`.count` are UNCHANGED by this removal --
-                 properties-lattice.js's own readFieldsIntoPattern already
-                 falls back to "whatever the pattern already has" whenever
-                 a field is absent (the SAME defensive shape this file
-                 already used for every other optional field), so nothing
-                 here needed new preservation code, just fewer fields to
-                 read. Orientation MOVES here (was "Grid & rails" above) --
-                 same segmented-control shape/class as before, no ID
-                 change. Anchor's own button LABELS swap Top/Center/Bottom
-                 <-> Left/Center/Right with orientation (properties-
-                 lattice.js); the VALUE (start/center/end -> rails.anchor)
-                 never changes meaning, just its on-screen name. -->
-            <div id="latticeSec_rails" style="display:flex; flex-direction:column; gap:3px;">
-              <span style="font-weight:600;">Rails</span>
-              <div role="group" class="segmented-group">
-                <button type="button" id="latticeOrientHorizontal" class="editor-fillmode-btn active" style="flex:1;" title="Rails run horizontally">Horizontal</button>
-                <button type="button" id="latticeOrientVertical" class="editor-fillmode-btn" style="flex:1;" title="Rails run vertically">Vertical</button>
-              </div>
-              <!-- item 74e: everything from here down to Colors waits for Generate (text: properties-lattice.js) -->
-              <div id="latticeNextGenerateHint" data-lattice-hint="next-generate" style="font-size:11px; opacity:0.65;"></div>
-              <label style="display:flex; flex-direction:column; gap:2px;">Anchor
-                <div role="group" id="latticeRailsAnchorGroup" class="segmented-group">
-                  <button type="button" id="latticeRailsAnchorStart" class="editor-fillmode-btn" style="flex:1;" title="The first rail sits ON that edge, repeating toward the other side">Top</button>
-                  <button type="button" id="latticeRailsAnchorCenter" class="editor-fillmode-btn active" style="flex:1;" title="A rail on the centre line, repeating symmetrically both ways">Center</button>
-                  <button type="button" id="latticeRailsAnchorEnd" class="editor-fillmode-btn" style="flex:1;" title="The first rail sits ON that edge, repeating toward the other side">Bottom</button>
-                </div>
-              </label>
-              <div style="display:flex; gap:6px;">
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Spacing (in)
-                  <input id="latticeRailsSpacing" type="number" min="0" step="0.05" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                </label>
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Count
-                  <input id="latticeRailsSpacingCount" type="number" min="1" step="1" placeholder="fill" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                </label>
-              </div>
-            </div>
-
-            <div id="latticeSec_ties" style="display:flex; flex-direction:column; gap:3px;">
-              <span style="font-weight:600;">Ties</span>
-              <!-- T56 (Fred: "I want... 8-10 ties" that BRIDGE rails):
-                   mode toggle, same shape as Rails' own above. Count
-                   (default) picks a seeded tie count on distinct
-                   columns; Density is the ORIGINAL free-anchor/density
-                   control, kept as a real alternative. -->
-              <div role="group" class="segmented-group">
-                <button type="button" id="latticeTiesModeCount" class="editor-fillmode-btn active" style="flex:1;" title="A seeded tie count on distinct columns">Count</button>
-                <button type="button" id="latticeTiesModeDensity" class="editor-fillmode-btn" style="flex:1;" title="Random density + span, snapping toward rails">Density</button>
-              </div>
-              <div id="latticeTiesCountFields" style="display:flex; flex-direction:column; gap:6px;">
-                <div style="display:flex; gap:6px;">
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">count min
-                    <input id="latticeTiesCountMin" type="number" min="1" step="1" value="8" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                  </label>
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">count max
-                    <input id="latticeTiesCountMax" type="number" min="1" step="1" value="13" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                  </label>
-                </div>
-                <!-- T56 AMEND (Fred, having viewed the rendered options and
-                     picked the short-stub panel): Cells (default) is
-                     today's ORIGINAL span behavior (spanMin/spanMax grid
-                     cells, snapped toward a nearby rail); Rails (every tie
-                     bridges adjacent rails exactly, ends land ON a rail)
-                     is a real, declared alternative, not the default. -->
-                <div style="font-size:11px; opacity:0.7; margin:2px 0;">Span</div><!-- F35 item 54: the labels come from TIE_SPAN_MODES -->
-                <div role="group" class="segmented-group" aria-label="Span">
-                  <button type="button" id="latticeTiesSpanModeCells" class="editor-fillmode-btn active" style="flex:1;" title="Short stub, spanMin-spanMax grid cells, snapped toward a nearby rail">Cells</button>
-                  <button type="button" id="latticeTiesSpanModeRails" class="editor-fillmode-btn" style="flex:1;" title="Bridges adjacent rails exactly">Rails</button>
-                </div>
-                <!-- T67 AMEND 3+4 (Fred: "i dont want it to be always rail
-                     to rail... one setting: number of one ended ties;
-                     I'll usually want 1 or 2"): in Rails span mode, this
-                     many of the seeded ties start on a rail and end FREE
-                     (a stub that deliberately doesn't reach the next
-                     rail) instead of bridging rail-to-rail — never BOTH
-                     ends free. Meaningful only when span mode is Rails;
-                     left visible either way rather than adding a THIRD
-                     show/hide state to track. -->
-                <label style="display:flex; flex-direction:column; gap:2px;">one-ended ties
-                  <input id="latticeTiesOneEnded" type="number" min="0" step="1" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                </label>
-              </div>
-              <div id="latticeTiesDensityFields" style="display:none; flex-direction:column; gap:3px;">
-                <label style="display:flex; flex-direction:column; gap:2px;">density
-                  <input id="latticeTiesDensity" type="range" min="0" max="1" step="0.05" value="0.4" style="width:100%; height:26px;">
-                </label>
-                <div style="display:flex; gap:6px;">
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">span min
-                    <input id="latticeTiesSpanMin" type="number" min="1" step="1" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                  </label>
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">span max
-                    <input id="latticeTiesSpanMax" type="number" min="1" step="1" value="3" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                  </label>
-                </div>
-                <label style="display:flex; flex-direction:column; gap:2px;">anchor
-                  <select id="latticeTiesAnchor" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none;">
-                    <option value="free" selected>Free (snaps to rails)</option>
-                    <option value="rails">Between rails (strict)</option>
-                  </select>
-                </label>
-                <!-- T30 (Fred: "don't limit it to rails, but do snap to
-                     them"), amended: ONE setting for BOTH the generator
-                     (anchor:'free' only — 'rails' strict mode ignores it,
-                     already exact) AND the hand-drawn Lattice tool's live
-                     tie-drag snap — no second field/default for the hand
-                     tool. 0 = off for both. -->
-                <label style="display:flex; flex-direction:column; gap:2px;">snap to rails within N rows
-                  <input id="latticeTiesRailSnapRows" type="number" min="0" step="1" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                </label>
-              </div>
-              <!-- T77 (TIE-GAP, Fred: "in ties I want a minimum space
-                   apart"): a UNIVERSAL Ties field (outside both the Count
-                   and Density field groups above -- it applies to
-                   whichever mode is active, since _enforceTieMinSpacing
-                   runs on the final tie-slot list either way). Real
-                   inches, same "0.05" steppers per the dispatch" C1 style
-                   as the Widths section's own fields. -->
-              <label style="display:flex; flex-direction:column; gap:2px;">min spacing (in)
-                <input id="latticeTiesMinSpacing" type="number" min="0" step="0.05" value="0.5" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-              </label>
-            </div>
-
-            <div id="latticeSec_nodes" style="display:flex; flex-direction:column; gap:4px;">
-              <span style="font-weight:600;">Nodes</span>
-              <!-- SE7p: base.css's global `label { flex-direction: column }`
-                   (the "label ABOVE its input" default every OTHER label in
-                   this panel wants) was silently winning here too, since
-                   neither of these two labels overrode it inline — that's
-                   what stacked each checkbox on top of its own text instead
-                   of beside it. flex-direction:row fixes it directly. -->
-              <!-- MOB5 ADD-ON: the 3 checkboxes as one 3-column row on
-                   phones (.panel-row-3) instead of 3 stacked rows — each
-                   label keeps its own row/checkbox layout unchanged. -->
-              <div class="panel-row-3">
-                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                  <input id="latticeNodesEnds" type="checkbox" checked style="width:16px; height:16px; flex-shrink:0;"> at tie ends
-                </label>
-                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                  <input id="latticeNodesCrossings" type="checkbox" checked style="width:16px; height:16px; flex-shrink:0;"> at crossings
-                </label>
-                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                  <input id="latticeNodesRailEnds" type="checkbox" style="width:16px; height:16px; flex-shrink:0;"> at rail ends
-                </label>
-              </div>
-            </div>
-
-            <div id="latticeSec_colors" style="display:flex; flex-direction:column; gap:4px;">
-              <span style="font-weight:600;">Colors</span>
-              <!-- MOB5 ADD-ON: already one row (desktop keeps display:flex
-                   here — no .panel-row-3 needed since there's no stacking
-                   to fix); Fred's own ask was the SWATCH itself ("~44px
-                   wide, not full-width bars") — .panel-color-swatch below
-                   caps its width on phones only, replacing the old
-                   width:100% stretch-to-fill-the-flex-cell. -->
-              <div style="display:flex; gap:6px;">
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Rails
-                  <button id="latticeColorRails" type="button" title="Rails color" aria-label="Rails color" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
-                </label>
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Ties
-                  <button id="latticeColorTies" type="button" title="Ties color" aria-label="Ties color" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
-                </label>
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Nodes
-                  <button id="latticeColorNodes" type="button" title="Nodes color" aria-label="Nodes color" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
-                </label>
-              </div>
-            </div>
-
-            <!-- SE7i (Section 2, "Widths"): mirrors the Colors row above —
-                 one stepper per kind, changing one re-widths that kind's
-                 OWNED pieces in place (no reseed). Node's value is a
-                 RADIUS (matches emitNode's own internal unit), labeled
-                 "size" per the dispatch's own row spec.
-                 MOB2 (superseded by T81 item 4, Fred screenshot: "width
-                 should have steppers"): `no-stepper` used to opt these
-                 fields out of main/ui-bindings.js's own attachNumberSteppers
-                 auto-wrap, reasoned against this panel's OLD 220px width
-                 with no wrap fallback. Both are gone now (panel widened to
-                 236px; styles/editor.css's own min-width + flex-wrap rules,
-                 just below this row's own markup, wrap Rails/Ties/the
-                 linked field/Node size onto their own row rather than
-                 squeezing any one below a usable width) -- measured live in
-                 headless Chrome, zero clipping linked or unlinked, so the
-                 opt-out is removed and every one of these gets the app's
-                 standard -/+ stepper like every other numeric field. -->
-            <!-- T58 ADD-ON (Fred: "I normally want ties and rails to be
-                 the same width"): linked (default) shows ONE "Rails &
-                 ties" stepper; the chain toggle unlinks back to today's
-                 separate Rails/Ties pair. Node size is always its own
-                 stepper (Nodes keep their own size, unaffected). -->
-            <div id="latticeSec_widths" style="display:flex; flex-direction:column; gap:4px;">
-              <span style="font-weight:600;">Widths</span>
-              <!-- MOB5 ADD-ON: Rails & ties | link | Node size as one
-                   3-column row on phones (.panel-row-3), same width ratio
-                   this already used via flex — the link toggle just
-                   centers in its own equal column instead of a tiny fixed
-                   slice. The (rarer, off-by-default) unlinked state has 2
-                   fields of its own; .panel-widths-unlinked spans the
-                   whole row when it's what's showing, and link-toggle +
-                   Node size wrap to their own row below it. -->
-              <div class="panel-row-3" style="display:flex; gap:6px; align-items:flex-end;">
-                <div id="latticeWidthUnlinkedFields" class="panel-widths-unlinked" style="display:none; gap:6px; flex:2;">
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Rails
-                    <input id="latticeWidthRails" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
-                  </label>
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Ties
-                    <input id="latticeWidthTies" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
-                  </label>
-                </div>
-                <label id="latticeWidthLinkedRow" style="flex:2; display:flex; flex-direction:column; gap:2px; align-items:center;">Rails &amp; ties
-                  <input id="latticeWidthLinked" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
-                </label>
-                <button type="button" id="latticeWidthLinkToggle" class="editor-fillmode-btn active" title="Rails and ties share one width — click to set them separately" style="width:24px; height:22px; flex-shrink:0; padding:0; align-self:center;">&#128279;</button>
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Node size
-                  <input id="latticeWidthNodes" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
-                </label>
-              </div>
-            </div>
-
-            <!-- T58 (SE14 Slice 3): the Boundary/Ending/Border section that
-                 used to live here MOVED to the new Shape Lattice tool's own
-                 panel (#editorShapeLatticePanel below) — "the box # Lattice
-                 loses its Boundary row" (NEXT-SESSION-lane-b.md's own T58
-                 dispatch). This tool's own Generate never reads/writes
-                 PATTERN.extent/PATTERN.boundary at all now (see
-                 properties-lattice.js's own readFieldsIntoPattern) — an
-                 EXISTING layer that had extent.mode:'boundary' from before
-                 this split keeps that data untouched (Fred's own ruling,
-                 SE14-SHAPE-LATTICE-DESIGN.md, "Fred 2026-09-25": "handed to
-                 the Shape Lattice tool (settings kept), not reverted to
-                 board") — switching that SAME layer to the new tool picks
-                 up right where it left off. -->
-
-            <!-- SE7g (Fred: "the generate button needs to automatically
-                 use a new seed"): Generate/Regenerate now rolls a fresh
-                 seed on every press (editor-lattice-pattern.js's
-                 nextSeed()) — the standalone Reroll button this field
-                 used to pair with is gone (its own SE7p `no-stepper` opt-
-                 out went with it: that class existed only to keep the
-                 auto-injected +/- stepper from squeezing Reroll out of
-                 this row, so with Reroll gone the field gets the same
-                 stepper every other number input here already has). The
-                 field stays editable (a pattern can still be noted/hand-
-                 set) but the title says plainly that Generate will
-                 overwrite it anyway. -->
-            <!-- RAIL-SPACING R7 (Fred): "Seed field HIDDEN (not deleted
-                 from the pattern); Generate still re-rolls as today." --
-                 the field/id/wiring are untouched (properties-lattice.js
-                 still writes a fresh value into it on every Generate
-                 click, same as before); only its own section is hidden,
-                 via `data-no-collapse` (so editor-drawer.js's collapsible-
-                 section sweep, which reads visible bold-span-first-child
-                 sections, leaves it alone entirely) + `display:none`. -->
-            <div id="latticeSec_seed" data-no-collapse style="display:none;">
-              <span style="font-weight:600;">Seed</span>
-              <label style="display:flex; flex-direction:column; gap:3px;">
-                <input id="latticeSeed" type="number" step="1" value="42" title="Generate picks a new seed each time" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none;">
-              </label>
-            </div>
-
-            <!-- RAIL-SPACING R7: Add (the manual rail/tie/node drawing
-                 tool selector) moves to the END of this panel — the
-                 ruling's own section-order list (Boundary, Rails, Ties,
-                 Nodes) is about GENERATED-pattern settings; Add is a
-                 drawing-mode toggle, closer in kind to the Generate/
-                 Detach footer buttons right below it than to those 4. -->
-            <div id="latticeSec_add" data-no-collapse style="display:flex; flex-direction:column; gap:3px;">
-              <span style="font-weight:600;">Add</span>
-              <!-- SE7k (Fred: "needs an add rail and add tie, add node
-                   button"): explicit kind choice — the tool no longer
-                   guesses rail vs tie from drag direction. IDs/order/
-                   labels/titles come from editor-lattice.js's
-                   LATTICE_DRAW_KINDS (properties-lattice.js wires these
-                   from that table, same "declared table drives the
-                   button group" shape as layers.js's own FUSION_GEOMETRY)
-                   — a 4th kind would be one table entry plus one button
-                   here, not new JS. Same .editor-fillmode-btn segmented-
-                   control shape as Orientation/Style elsewhere in this
-                   panel; title carries the hint text (no separate hint
-                   row — this panel is only 220px wide, no room to spare,
-                   unlike FUSION_GEOMETRY's own wider sidebar). -->
-              <div role="group" id="latticeAddKindGroup" class="segmented-group">
-                <button type="button" id="latticeAdd-rail" class="editor-fillmode-btn active" style="flex:1;" title="Drag along the rail axis.">Rail</button>
-                <button type="button" id="latticeAdd-tie" class="editor-fillmode-btn" style="flex:1;" title="Drag across the rails — snaps to them.">Tie</button>
-                <button type="button" id="latticeAdd-node" class="editor-fillmode-btn" style="flex:1;" title="Click to place a node.">Node</button>
-              </div>
-            </div>
-          </div>
-
-          <div id="editorLatticePanelFooter" style="display:flex; flex-direction:column; gap:10px;">
-            <!-- SE7p: cad-btn/cad-btn-primary (same classes as Apply
-                 Stencils, #editorApply below) replace the old
-                 `btn-primary` + `background:var(--cad-accent)` — that
-                 custom property is never defined anywhere in this repo
-                 (grepped), so the background always resolved to
-                 transparent, leaving white text on nothing. cad-btn-primary
-                 is a real, literal, already-working color. -->
-            <button id="latticeGenerate" type="button" class="cad-btn cad-btn-primary" style="height:32px; border-radius:3px; font-weight:700; cursor:pointer;">Generate</button>
-            <button id="latticeUnprotectAll" type="button" title="Recoloured, striped or cut rails (and contour) are kept when you Generate. This puts them all back to plain." style="height:28px; border-radius:3px; border:1px solid #ccc; background:#f9f9f9; cursor:pointer;">Unprotect all</button>
-          </div>
-        </aside>
-
-        <!-- T58 (SE14 Slice 3): the Shape Lattice tool's own panel — a
-             generated/picked silhouette (Shape), per-segment style
-             (Segments), then the SAME Fill controls the box Lattice panel
-             above has (Grid & rails/Ties/Nodes/Colors/Widths, ids prefixed
-             shapeLattice* to stay unique), plus the Boundary/Ending/Border
-             section this tool now OWNS (moved from the box Lattice panel,
-             minus the Board/Shape toggle — this tool is ALWAYS boundary
-             mode). Same MOB3 collapsible-section shape as #editorLatticePanel
-             (a bold-span-first-child direct child of #editorShapeLatticePanelBody
-             becomes collapsible for free, editor-drawer.js). -->
+        <!-- THE LATTICE PANEL (Fred 2026-12-25, "Lattice = regions, not tools"): ONE panel for the one Lattice feature,
+             the box Lattice panel and the Shape Lattice panel merged into this one declared set (the ids keep their
+             shapeLattice* prefix: the generator, the matrix and saved state read them). Its sections are the lattice's
+             REGIONS -- Lattice (the feature row), Rails, Ties, Nodes, Contour -- and the selected row (Layers, or a tap on
+             its pieces) shows that region's section only (main/layer-stack.js EDITOR_PANEL_SCOPES regions,
+             editor/lattice-side-column.js LATTICE_DRAWER_TREES). It mounts under Layers whenever the Lattice tab shows:
+             no tool needs arming to see a setting or Regenerate. Every change writes to the lattice (layer.pattern) and
+             rebuilds it at once with the same seed (editor/properties-shape-lattice.js); Regenerate rolls a new one. -->
         <aside class="editor-lattice-panel hidden" id="editorShapeLatticePanel" style="width:236px; flex-shrink:0; background:#fdfdfd; border-left:1px solid var(--cad-border-standard); display:flex; flex-direction:column; overflow-y:auto; padding:10px; gap:10px; font-size:11px;">
           <div id="editorShapeLatticePanelHeader" class="editor-lattice-panel-header" style="display:flex; align-items:center; width:100%; font-weight:700; text-transform:uppercase; font-size:11px; letter-spacing:0.08em; color:#666;">
-            <span>Shape Lattice</span>
+            <span>Lattice</span>
           </div>
 
-          <div id="editorShapeLatticePanelBody" style="display:flex; flex-direction:column; gap:10px;">
-            <!-- T59 (live-measured, not just reasoned about): this section
-                 used to be `data-no-collapse` (T58's own first guess,
-                 matching the box Lattice's own minimal "Add" row) — but
-                 unlike Add's 3 buttons, Shape's own preset+seed+ALL preset
-                 sliders is enough content that the drawer's own measured
-                 peek floor (editor-drawer.js's measuredPeekFloorPx, since retired) grew to
-                 ~400px on a real phone-sized viewport, covering the SAME
-                 canvas area a param handle (this turn's own new feature)
-                 needs to be reachable in — confirmed live via CDP: a
-                 handle at board-center fell BEHIND the drawer at that
-                 height. An ordinary (collapsible, open-by-default) section
-                 falls back to the drawer's own small 96px peek floor
-                 instead, leaving the canvas reachable; the user can still
-                 collapse it to reclaim scroll space, or expand the drawer
-                 itself to reach the sliders. F12 (Fred): the Shape and
-                 Segments blocks now live INSIDE the Contour section below
-                 (still an ordinary collapsible section, for the same reason). -->
-            <!-- T75 (LAT-SIZE, Fred): a declared Size (width x height), the
-                 OUTSIDE of the contour/fill area (T74 AMEND 2's own rule),
-                 centred on the board. Blank/auto (placeholder text, same
-                 convention shapeLatticeContourWidth already uses) means
-                 board minus the existing 1in margin -- today's unchanged
-                 default. An explicit value regenerates the contour + fill
-                 at that size immediately (properties-shape-lattice.js's
-                 own regenerateSilhouetteAndFill), same as the Contour
-                 width field's own immediate-effect wiring. -->
-            <!-- RAIL-SPACING R7 (Fred): "the FIRST section of both lattice
-                 panels is BOUNDARY" -- renamed from "Size" (same ids, same
-                 fields, just the section title + its new position: the
-                 first section (F12 moved Shape/Segments into Contour). -->
-            <div id="shapeSec_boundary" style="display:flex; flex-direction:column; gap:3px;">
-              <span style="font-weight:600;">Boundary</span>
-              <!-- Fred ("boundary isnt useful if i have offset from frame on"): greyed while the contour follows the frame -->
-              <div id="shapeLatticeBoundaryFields" style="display:flex; gap:6px;">
-                <label class="no-stepper" style="flex:1; display:flex; flex-direction:column; gap:2px;">width
-                  <input id="shapeLatticeSizeWidth" type="number" min="0" step="0.25" placeholder="auto" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+          <div id="editorShapeLatticePanelBody" data-job-lock="lattice-panel" style="display:flex; flex-direction:column; gap:10px;">
+            <!-- The Lattice row (the feature itself): what is not one region's. Regenerate is pinned above (the panel's head). -->
+            <div id="shapeSec_lattice" style="display:flex; flex-direction:column; gap:6px;">
+              <span style="font-weight:600;">Lattice</span>
+              <span id="shapeLatticeRegionHint" style="font-size:11px; color:#666;">Pick Rails, Ties, Nodes or Contour (in Layers, or tap its pieces on the board) to change that part.</span>
+              <span style="font-size:11px; color:#666;">Every change rebuilds the lattice at once. Regenerate makes a new random variation.</span>
+            </div>
+
+            <!-- LOOK (Fred's mock 2026-12-25): the lattice's colours and widths, on the Lattice row (Node size is in Nodes, the
+                 outline's colour and width in Contour). T58 ADD-ON: rails and ties share one width until unlinked. -->
+            <div id="shapeSec_look" style="display:flex; flex-direction:column; gap:4px;">
+              <span style="font-weight:600;">Look</span>
+              <div style="display:flex; gap:6px;">
+                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Rails
+                  <button id="shapeLatticeColorRails" type="button" title="Rails colour" aria-label="Rails colour" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:28px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
                 </label>
-                <label class="no-stepper" style="flex:1; display:flex; flex-direction:column; gap:2px;">height
-                  <input id="shapeLatticeSizeHeight" type="number" min="0" step="0.25" placeholder="auto" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Ties
+                  <button id="shapeLatticeColorTies" type="button" title="Ties colour" aria-label="Ties colour" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:28px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
                 </label>
+                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Nodes
+                  <button id="shapeLatticeColorNodes" type="button" title="Nodes colour" aria-label="Nodes colour" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:28px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
+                </label>
+              </div>
+              <div style="display:flex; gap:6px; align-items:flex-end;">
+                <label id="shapeLatticeWidthLinkedRow" style="flex:1; display:flex; flex-direction:column; gap:2px;">Width, rails and ties (in)
+                  <input id="shapeLatticeWidthLinked" type="number" min="0" step="0.05" style="width:100%; height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
+                </label>
+                <div id="shapeLatticeWidthUnlinkedFields" style="flex:1; display:none; gap:6px;">
+                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Rails width (in)
+                    <input id="shapeLatticeWidthRails" type="number" min="0" step="0.05" style="width:100%; height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
+                  </label>
+                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Ties width (in)
+                    <input id="shapeLatticeWidthTies" type="number" min="0" step="0.05" style="width:100%; height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
+                  </label>
+                </div>
+                <button type="button" id="shapeLatticeWidthLinkToggle" class="editor-fillmode-btn active" title="Rails and ties share one width. Tap to set them separately." aria-label="Rails and ties share one width" style="width:28px; height:28px; flex-shrink:0; padding:0;">&#128279;</button>
               </div>
             </div>
 
-            <!-- RAIL-SPACING R7 (Fred): "Contour is its OWN section right
-                 after Boundary -- 'contour isn't boundary'" -- MOVED here
-                 from its old position near the end of this panel (right
-                 before Fill seed); no ids/wiring changed, just DOM
-                 position (properties-shape-lattice.js reads every one of
-                 these by id exactly as before). -->
-            <div id="shapeSec_contour" style="display:flex; flex-direction:column; gap:3px;">
-              <span style="font-weight:600;">Contour</span>
-              <div id="shapeLatticeEndRuleRow" style="display:none; flex-direction:column; gap:3px;">
-                <span style="font-size:11px; color:#444;">Rail ends (contour off only)</span>
-                <div role="group" class="segmented-group" id="shapeLatticeEndRule"></div>
-              </div>
-              <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                <input id="shapeLatticeContourShow" type="checkbox" checked style="width:16px; height:16px; flex-shrink:0;"> Contour
-              </label>
-              <label class="no-stepper" style="display:flex; flex-direction:column; gap:2px; max-width:120px;">width
-                <input id="shapeLatticeContourWidth" type="number" min="0" step="0.05" placeholder="auto" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-              </label>
-              <!-- T81 item 3 (Fred: "in shape lattice contour, add a randomize
-                   segment color button"): outside shapeLatticeShapeBlock/
-                   shapeLatticeSegmentsBlock (which go inert under Offset from
-                   frame) -- stays available either way, per its own dispatch. -->
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:11px; color:#444; flex:1;">Segment colours</span>
-                <button type="button" id="shapeLatticeRandomizeSegmentColors" title="Randomize segment colours" style="height:26px; width:26px; flex-shrink:0; border-radius:3px; border:1px solid #ccc; background:#f9f9f9; cursor:pointer;">🎲</button>
-              </div>
-              <!-- F21/F26 CONTOUR-FROM-FRAME (Fred: "offset from frame at 0 is clamped to the inside of frame
-                   rather than outside, and doesn't accept negative value"): ON = the contour is the frame's
-                   OUTER edge (its cut profile) offset by Distance -- 0 = on the outer edge, + = inward,
-                   - = outward (to the contour's outside edge); the Shape / Segments blocks below go inert
-                   while it is on. -->
-              <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                <input id="shapeLatticeContourFromFrame" type="checkbox" style="width:16px; height:16px; flex-shrink:0;"> Offset from frame
-              </label>
-              <label class="no-stepper" style="display:flex; flex-direction:column; gap:2px; max-width:120px;">distance from outer edge (in, +in/-out)
-                <input id="shapeLatticeContourFromFrameDistance" type="number" step="0.05" value="0" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-              </label>
-              <span id="shapeLatticeContourFromFrameHint" style="display:none; font-size:11px; color:#777;">Choose a wood frame first (<span data-frame-label="wood">Wood frame</span> panel).</span>
-              <!-- item 74i: why the Size / Shape / Segments blocks below are dim while the toggle is on (text: properties-shape-lattice.js) -->
-              <span id="shapeLatticeFollowsFrameNote" style="display:none; font-size:11px; color:#777;"></span>
-              <!-- F12 (Fred: "shape goes in contour", "segment too"): the silhouette's preset + sliders,
-                   then its per-segment styles, are part of the Contour section (same ids, same wiring). -->
-              <div id="shapeLatticeShapeBlock" style="display:flex; flex-direction:column; gap:3px;">
-                <span style="font-size:11px; color:#444;">Shape</span>
-                <!-- Item 13 (coordinator follow-up): the preset + sliders fold under the Shape label too, closed by
-                     default on a phone (lattice-side-column.js _foldShapeLatticeSubBlock). -->
-                <div id="shapeLatticeShapeFoldBody" style="display:flex; flex-direction:column; gap:3px;">
-                <div role="group" class="segmented-group">
-                  <button type="button" id="shapePresetHourglass" class="editor-fillmode-btn active" style="flex:1;" title="An hourglass silhouette">Hourglass</button>
-                  <button type="button" id="shapePresetBottle" class="editor-fillmode-btn" style="flex:1;" title="A bottle silhouette">Bottle</button>
-                </div>
-                <div style="display:flex; gap:6px; align-items:flex-end;">
-                  <!-- F12 (Fred): the shape seed field is HIDDEN, like the lattice seed; it stays in the
-                       pattern and is saved; the dice button still rolls a new shape. -->
-                  <label style="flex:1; display:none; flex-direction:column; gap:2px;">seed
-                    <input id="shapeSeed" type="number" step="1" value="42" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
-                  </label>
-                  <button type="button" id="shapeReroll" title="Roll a new seed and regenerate" style="height:26px; width:26px; flex-shrink:0; border-radius:3px; border:1px solid #ccc; background:#f9f9f9; cursor:pointer;">🎲</button>
-                </div>
-                <!-- Hourglass params. -->
-                <label id="shapeParamRow-waistReach" style="display:flex; flex-direction:column; gap:2px;">waist reach
-                  <input id="shapeParam-waistReach" type="range" min="0.05" max="0.92" step="0.01" value="0.55" style="width:100%; height:22px;">
-                </label>
-                <!-- F12 SHAPE-PARAMS: the corners separately (an old pattern's single corner radius becomes both).
-                     F20 (Fred): named Shoulder (top) and Hip (bottom). -->
-                <label id="shapeParamRow-cornerRadiusTop" style="display:flex; flex-direction:column; gap:2px;">shoulder
-                  <input id="shapeParam-cornerRadiusTop" type="range" min="0.04" max="0.6" step="0.01" value="0.22" style="width:100%; height:22px;">
-                </label>
-                <label id="shapeParamRow-cornerRadiusBottom" style="display:flex; flex-direction:column; gap:2px;">hip
-                  <input id="shapeParam-cornerRadiusBottom" type="range" min="0.04" max="0.6" step="0.01" value="0.22" style="width:100%; height:22px;">
-                </label>
-                <label id="shapeParamRow-waistCenterY" style="display:flex; flex-direction:column; gap:2px;">waist position
-                  <input id="shapeParam-waistCenterY" type="range" min="-0.6" max="0.6" step="0.01" value="0" style="width:100%; height:22px;">
-                </label>
-                <!-- F12: the waist radius, independent of the corners. -->
-                <label id="shapeParamRow-waistRadius" style="display:flex; flex-direction:column; gap:2px;">waist radius
-                  <input id="shapeParam-waistRadius" type="range" min="0.02" max="0.9" step="0.01" value="0.33" style="width:100%; height:22px;">
-                </label>
-                <!-- Bottle params. -->
-                <label id="shapeParamRow-neckWidth" style="display:none; flex-direction:column; gap:2px;">neck width
-                  <input id="shapeParam-neckWidth" type="range" min="0.05" max="0.85" step="0.01" value="0.5" style="width:100%; height:22px;">
-                </label>
-                <!-- T74 AMEND 3: the 'body width' slider (shapeParam-
-                     bodyWidth) is RETIRED along with the param itself -- the
-                     bottle's own body always spans the full contour width
-                     now, same as the hourglass. -->
-                <label id="shapeParamRow-skeletonX" style="display:none; flex-direction:column; gap:2px;">S-curve tightness
-                  <input id="shapeParam-skeletonX" type="range" min="0.1" max="0.95" step="0.01" value="0.72" style="width:100%; height:22px;">
-                </label>
-                <label id="shapeParamRow-neckLength" style="display:none; flex-direction:column; gap:2px;">neck length
-                  <input id="shapeParam-neckLength" type="range" min="0.08" max="0.85" step="0.01" value="0.32" style="width:100%; height:22px;">
-                </label>
-                <!-- F12: the body shoulder (the neck-to-body transition). -->
-                <label id="shapeParamRow-bodyRadius" style="display:none; flex-direction:column; gap:2px;">body shoulder radius
-                  <input id="shapeParam-bodyRadius" type="range" min="0.02" max="0.9" step="0.01" value="0.28" style="width:100%; height:22px;">
-                </label>
-                </div>
-              </div>
-              <div id="shapeLatticeSegmentsBlock" style="display:flex; flex-direction:column; gap:3px;">
-                <span style="font-size:11px; color:#444;">Segments</span>
-                <!-- Item 13 (Fred: the panel was ~4 screens on a phone): the per-segment controls fold under the
-                     Segments label, closed by default (lattice-side-column.js _foldShapeLatticeSections). -->
-                <div id="shapeLatticeSegmentsFoldBody" style="display:flex; flex-direction:column; gap:3px;">
-                <select id="shapeSegmentIndex" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none;"></select>
-                <div role="group" class="segmented-group segment-style-group">
-                  <button type="button" id="shapeSegStyleStraight" class="editor-fillmode-btn active" style="flex:1;" title="No arc">Straight</button>
-                  <button type="button" id="shapeSegStyleCurve" class="editor-fillmode-btn" style="flex:1;" title="A circular arc">Curve</button>
-                  <button type="button" id="shapeSegStyleKink" class="editor-fillmode-btn" style="flex:1;" title="A sharp offset vertex">Kink</button>
-                </div>
-                <div id="shapeSegCurveFields" style="display:none; flex-direction:column; gap:3px;">
-                  <div role="group" class="segmented-group">
-                    <button type="button" id="shapeSegDirOut" class="editor-fillmode-btn active" style="flex:1;" title="Bulges away from the centerline">Out</button>
-                    <button type="button" id="shapeSegDirIn" class="editor-fillmode-btn" style="flex:1;" title="Bulges toward the centerline">In</button>
-                  </div>
-                  <label style="display:flex; flex-direction:column; gap:2px;">bulge
-                    <input id="shapeSegBulge" type="range" min="0" max="0.99" step="0.01" value="0.5" style="width:100%; height:22px;">
-                  </label>
-                </div>
-                <span style="font-size:11px; color:#888;">Mirrored side updates together.</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- RAIL-SPACING R7: same restructure as the box Lattice panel
-                 -- Orientation + Anchor + Spacing + optional Count, the OLD
-                 grid-step Spacing select + Every/Offset + seeded count-
-                 range fields REMOVED from the UI (see properties-
-                 lattice.js's own identically-worded comment for the full
-                 reasoning -- this panel shares the SAME PATTERN.rails
-                 shape and the SAME computePattern engine, so nothing here
-                 is a second design). -->
+            <!-- Rails: their layout -->
             <div id="shapeSec_rails" style="display:flex; flex-direction:column; gap:3px;">
               <span style="font-weight:600;">Rails</span>
               <div role="group" class="segmented-group">
                 <button type="button" id="shapeLatticeOrientHorizontal" class="editor-fillmode-btn active" style="flex:1;" title="Rails run horizontally">Horizontal</button>
                 <button type="button" id="shapeLatticeOrientVertical" class="editor-fillmode-btn" style="flex:1;" title="Rails run vertically">Vertical</button>
               </div>
-              <!-- item 74e: everything from here down to Colors waits for Generate (text: properties-lattice.js) -->
-              <div id="shapeLatticeNextGenerateHint" data-lattice-hint="next-generate" style="font-size:11px; opacity:0.65;"></div>
               <label style="display:flex; flex-direction:column; gap:2px;">Anchor
                 <div role="group" id="shapeLatticeRailsAnchorGroup" class="segmented-group">
-                  <button type="button" id="shapeLatticeRailsAnchorStart" class="editor-fillmode-btn" style="flex:1;" title="The first rail sits ON that edge, repeating toward the other side">Top</button>
-                  <button type="button" id="shapeLatticeRailsAnchorCenter" class="editor-fillmode-btn active" style="flex:1;" title="A rail on the centre line, repeating symmetrically both ways">Center</button>
-                  <button type="button" id="shapeLatticeRailsAnchorEnd" class="editor-fillmode-btn" style="flex:1;" title="The first rail sits ON that edge, repeating toward the other side">Bottom</button>
+                  <button type="button" id="shapeLatticeRailsAnchorStart" class="editor-fillmode-btn" style="flex:1;" title="The first rail sits on that edge, repeating toward the other side">Top</button>
+                  <button type="button" id="shapeLatticeRailsAnchorCenter" class="editor-fillmode-btn active" style="flex:1;" title="A rail on the centre line, repeating the same both ways">Center</button>
+                  <button type="button" id="shapeLatticeRailsAnchorEnd" class="editor-fillmode-btn" style="flex:1;" title="The first rail sits on that edge, repeating toward the other side">Bottom</button>
                 </div>
               </label>
+              <!-- item 74h: why a greyed Top / Bottom is greyed, in words (editor/lattice-anchor-grey.js) -->
+              <span id="shapeLatticeRailsAnchorWhy" style="display:none; font-size:11px; color:#777;"></span>
               <div style="display:flex; gap:6px;">
                 <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Spacing (in)
-                  <input id="shapeLatticeRailsSpacing" type="number" min="0" step="0.05" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                  <input id="shapeLatticeRailsSpacing" type="number" min="0" step="0.05" value="1" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                 </label>
                 <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Count
-                  <input id="shapeLatticeRailsSpacingCount" type="number" min="1" step="1" placeholder="fill" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                  <input id="shapeLatticeRailsSpacingCount" type="number" min="1" step="1" placeholder="fill" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                 </label>
               </div>
             </div>
@@ -2899,147 +2422,207 @@
             <div id="shapeSec_ties" style="display:flex; flex-direction:column; gap:3px;">
               <span style="font-weight:600;">Ties</span>
               <div role="group" class="segmented-group">
-                <button type="button" id="shapeLatticeTiesModeCount" class="editor-fillmode-btn active" style="flex:1;" title="A seeded tie count on distinct columns">Count</button>
-                <button type="button" id="shapeLatticeTiesModeDensity" class="editor-fillmode-btn" style="flex:1;" title="Random density + span, snapping toward rails">Density</button>
+                <button type="button" id="shapeLatticeTiesModeCount" class="editor-fillmode-btn active" style="flex:1;" title="A set number of ties, each on its own column">Count</button>
+                <button type="button" id="shapeLatticeTiesModeDensity" class="editor-fillmode-btn" style="flex:1;" title="Ties scattered at random, pulled toward the rails">Density</button>
               </div>
               <div id="shapeLatticeTiesCountFields" style="display:flex; flex-direction:column; gap:6px;">
                 <div style="display:flex; gap:6px;">
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">count min
-                    <input id="shapeLatticeTiesCountMin" type="number" min="1" step="1" value="8" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">At least
+                    <input id="shapeLatticeTiesCountMin" type="number" min="1" step="1" value="8" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                   </label>
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">count max
-                    <input id="shapeLatticeTiesCountMax" type="number" min="1" step="1" value="13" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">At most
+                    <input id="shapeLatticeTiesCountMax" type="number" min="1" step="1" value="13" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                   </label>
                 </div>
                 <div style="font-size:11px; opacity:0.7; margin:2px 0;">Span</div><!-- F35 item 54: the labels come from TIE_SPAN_MODES -->
                 <div role="group" class="segmented-group" aria-label="Span">
-                  <button type="button" id="shapeLatticeTiesSpanModeCells" class="editor-fillmode-btn active" style="flex:1;" title="Short stub, spanMin-spanMax grid cells, snapped toward a nearby rail">Cells</button>
-                  <button type="button" id="shapeLatticeTiesSpanModeRails" class="editor-fillmode-btn" style="flex:1;" title="Bridges adjacent rails exactly">Rails</button>
+                  <button type="button" id="shapeLatticeTiesSpanModeCells" class="editor-fillmode-btn active" style="flex:1;" title="A short tie a few grid squares long, pulled toward a nearby rail">Cells</button>
+                  <button type="button" id="shapeLatticeTiesSpanModeRails" class="editor-fillmode-btn" style="flex:1;" title="Each tie joins two neighbouring rails exactly">Rails</button>
                 </div>
-                <!-- T67 AMEND 3+4 — same field as the box Lattice panel's
-                     own #latticeTiesOneEnded; Shape Lattice's own ties
-                     generate through the identical PATTERN_DEFAULTS.ties/
-                     _tieSlotsByCount mechanism, so it needs the same
-                     control. -->
-                <label style="display:flex; flex-direction:column; gap:2px;">one-ended ties
-                  <input id="shapeLatticeTiesOneEnded" type="number" min="0" step="1" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                <label style="display:flex; flex-direction:column; gap:2px;">Ties with one free end
+                  <input id="shapeLatticeTiesOneEnded" type="number" min="0" step="1" value="1" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                 </label>
               </div>
               <div id="shapeLatticeTiesDensityFields" style="display:none; flex-direction:column; gap:3px;">
-                <label style="display:flex; flex-direction:column; gap:2px;">density
-                  <input id="shapeLatticeTiesDensity" type="range" min="0" max="1" step="0.05" value="0.4" style="width:100%; height:26px;">
+                <label style="display:flex; flex-direction:column; gap:2px;">Density (0 to 1)
+                  <input id="shapeLatticeTiesDensity" type="number" min="0" max="1" step="0.05" value="0.4" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                 </label>
                 <div style="display:flex; gap:6px;">
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">span min
-                    <input id="shapeLatticeTiesSpanMin" type="number" min="1" step="1" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Shortest (squares)
+                    <input id="shapeLatticeTiesSpanMin" type="number" min="1" step="1" value="1" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                   </label>
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">span max
-                    <input id="shapeLatticeTiesSpanMax" type="number" min="1" step="1" value="3" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Longest (squares)
+                    <input id="shapeLatticeTiesSpanMax" type="number" min="1" step="1" value="3" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                   </label>
                 </div>
-                <label style="display:flex; flex-direction:column; gap:2px;">anchor
-                  <select id="shapeLatticeTiesAnchor" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none;">
-                    <option value="free" selected>Free (snaps to rails)</option>
-                    <option value="rails">Between rails (strict)</option>
-                  </select>
-                </label>
-                <label style="display:flex; flex-direction:column; gap:2px;">snap to rails within N rows
-                  <input id="shapeLatticeTiesRailSnapRows" type="number" min="0" step="1" value="1" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                <span style="font-size:11px; opacity:0.7;">Where ties start</span>
+                <div role="group" id="shapeLatticeTiesAnchorGroup" class="segmented-group" aria-label="Where ties start">
+                  <button type="button" id="shapeLatticeTiesAnchorFree" class="editor-fillmode-btn active" style="flex:1;" data-value="free" title="Anywhere, pulled onto a rail when one is close">Anywhere</button>
+                  <button type="button" id="shapeLatticeTiesAnchorRails" class="editor-fillmode-btn" style="flex:1;" data-value="rails" title="Only between two rails">Between rails</button>
+                </div>
+                <label style="display:flex; flex-direction:column; gap:2px;">Pull onto a rail within (rows)
+                  <input id="shapeLatticeTiesRailSnapRows" type="number" min="0" step="1" value="1" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                 </label>
               </div>
-              <!-- T77 (TIE-GAP) — same universal field as the box Lattice
-                   panel's own #latticeTiesMinSpacing; Shape Lattice's own
-                   ties generate through the identical PATTERN_DEFAULTS.
-                   ties/_enforceTieMinSpacing mechanism. -->
-              <label style="display:flex; flex-direction:column; gap:2px;">min spacing (in)
-                <input id="shapeLatticeTiesMinSpacing" type="number" min="0" step="0.05" value="0.5" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+              <label style="display:flex; flex-direction:column; gap:2px;">Space between ties, at least (in)
+                <input id="shapeLatticeTiesMinSpacing" type="number" min="0" step="0.05" value="0.5" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
               </label>
+              <!-- a Generate that fit fewer ties than asked says so here (editor-lattice-pattern.js TIE_COUNT_NOTE) -->
+              <span id="shapeLatticeTiesNote" style="display:none; font-size:11px; color:#8a5a00;"></span>
             </div>
 
             <div id="shapeSec_nodes" style="display:flex; flex-direction:column; gap:4px;">
               <span style="font-weight:600;">Nodes</span>
-              <!-- MOB5 ADD-ON: same 3-column packing as the box Lattice
-                   panel's own Nodes (.panel-row-3, phones only). -->
               <div class="panel-row-3">
-                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                  <input id="shapeLatticeNodesEnds" type="checkbox" checked style="width:16px; height:16px; flex-shrink:0;"> at tie ends
+                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:28px;">
+                  <input id="shapeLatticeNodesEnds" type="checkbox" checked style="width:18px; height:18px; flex-shrink:0;"> At tie ends
                 </label>
-                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                  <input id="shapeLatticeNodesCrossings" type="checkbox" checked style="width:16px; height:16px; flex-shrink:0;"> at crossings
+                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:28px;">
+                  <input id="shapeLatticeNodesCrossings" type="checkbox" checked style="width:18px; height:18px; flex-shrink:0;"> Where they cross
                 </label>
-                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:26px;">
-                  <input id="shapeLatticeNodesRailEnds" type="checkbox" style="width:16px; height:16px; flex-shrink:0;"> at rail ends
+                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:28px;">
+                  <input id="shapeLatticeNodesRailEnds" type="checkbox" style="width:18px; height:18px; flex-shrink:0;"> At rail ends
+                </label>
+              </div>
+              <div style="display:flex; gap:6px; align-items:flex-end;">
+                <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Node size (in)
+                  <input id="shapeLatticeWidthNodes" type="number" min="0" step="0.05" style="width:100%; height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
                 </label>
               </div>
             </div>
 
-            <div id="shapeSec_colors" style="display:flex; flex-direction:column; gap:4px;">
-              <span style="font-weight:600;">Colors</span>
-              <!-- MOB5 ADD-ON: swatch capped to ~44px (.panel-color-swatch,
-                   phones only), same as the box Lattice panel's own Colors. -->
-              <div style="display:flex; gap:6px;">
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Rails
-                  <button id="shapeLatticeColorRails" type="button" title="Rails color" aria-label="Rails color" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
+            <!-- CONTOUR IS A REGION (Fred 2026-12-25): what the lattice fills -- the whole board (Board), a drawn shape
+                 (Shape) or the frame's opening (Frame) -- and the outline drawn around it. While this row is selected its
+                 handles show on the board (no tool button): drag them, or tap a contour segment to style it. -->
+            <div id="shapeSec_contour" style="display:flex; flex-direction:column; gap:3px;">
+              <span style="font-weight:600;">Boundary</span>
+              <span style="font-size:11px; opacity:0.7;">The lattice fills</span>
+              <div role="group" id="shapeLatticeKindGroup" class="segmented-group" aria-label="The lattice fills">
+                <button type="button" id="shapeLatticeKindBoard" class="editor-fillmode-btn active" style="flex:1;" data-value="board" title="The whole board (or the area below), no outline">Board</button>
+                <button type="button" id="shapeLatticeKindShape" class="editor-fillmode-btn" style="flex:1;" data-value="shape" title="A shape (Hourglass, Bottle) with an outline">Shape</button>
+                <button type="button" id="shapeLatticeKindFrame" class="editor-fillmode-btn" style="flex:1;" data-value="frame" title="The wood frame's opening, with an outline">Frame</button>
+              </div>
+              <span id="shapeLatticeContourFromFrameHint" style="display:none; font-size:11px; color:#777;">Frame needs a wood frame first (<span data-frame-label="wood">Wood frame</span> panel).</span>
+              <!-- Board / Shape: the area's outside size, centred on the board (blank = the board less a 1 in margin) -->
+              <div id="shapeLatticeBoundaryFields" style="display:flex; gap:6px;">
+                <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Width (in)
+                  <input id="shapeLatticeSizeWidth" type="number" min="0" step="0.25" placeholder="auto" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                 </label>
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Ties
-                  <button id="shapeLatticeColorTies" type="button" title="Ties color" aria-label="Ties color" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
-                </label>
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Nodes
-                  <button id="shapeLatticeColorNodes" type="button" title="Nodes color" aria-label="Nodes color" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
-                </label>
-                <!-- T72 (AMEND 2, Fred: "I want the contour to be colored
-                     too"): a 4th swatch, same C1 style as the other three. -->
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Contour
-                  <button id="shapeLatticeColorContour" type="button" title="Contour color" aria-label="Contour color" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
+                <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Height (in)
+                  <input id="shapeLatticeSizeHeight" type="number" min="0" step="0.25" placeholder="auto" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
                 </label>
               </div>
-            </div>
-
-            <!-- T58 ADD-ON: same linked-widths row as the box Lattice
-                 panel above (SHARED contract, not a second design). -->
-            <div id="shapeSec_widths" style="display:flex; flex-direction:column; gap:4px;">
-              <span style="font-weight:600;">Widths</span>
-              <!-- MOB5 ADD-ON: same 3-column packing as the box Lattice
-                   panel's own Widths (.panel-row-3, phones only). T81 item 4:
-                   no-stepper removed (see the box Lattice panel's own
-                   identically-worded comment for why). -->
-              <div class="panel-row-3" style="display:flex; gap:6px; align-items:flex-end;">
-                <div id="shapeLatticeWidthUnlinkedFields" class="panel-widths-unlinked" style="display:none; gap:6px; flex:2;">
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Rails
-                    <input id="shapeLatticeWidthRails" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
+              <!-- Frame: how far the outline sits from the frame's outer edge -->
+              <label id="shapeLatticeFromFrameRow" style="display:flex; flex-direction:column; gap:2px;">Distance from the frame's outer edge (in). More = further in, less than 0 = outside it
+                <input id="shapeLatticeContourFromFrameDistance" type="number" step="0.05" value="0" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+              </label>
+              <!-- Shape: the preset and its sliders (each with its value), then the tapped segment's style -->
+              <div id="shapeLatticeShapeBlock" style="display:flex; flex-direction:column; gap:3px;">
+                <span style="font-size:11px; color:#444;">Shape</span>
+                <div id="shapeLatticeShapeFoldBody" style="display:flex; flex-direction:column; gap:3px;">
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <div role="group" class="segmented-group" style="flex:1;">
+                    <button type="button" id="shapePresetHourglass" class="editor-fillmode-btn active" style="flex:1;" title="An hourglass shape">Hourglass</button>
+                    <button type="button" id="shapePresetBottle" class="editor-fillmode-btn" style="flex:1;" title="A bottle shape">Bottle</button>
+                  </div>
+                  <!-- F12 (Fred): the shape seed field is hidden, like the lattice seed; the dice rolls a new shape -->
+                  <label style="display:none;">seed
+                    <input id="shapeSeed" type="number" step="1" value="42" class="no-stepper">
                   </label>
-                  <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Ties
-                    <input id="shapeLatticeWidthTies" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
+                  <button type="button" id="shapeReroll" title="A new random shape" aria-label="A new random shape" style="height:28px; width:28px; flex-shrink:0; border-radius:3px; border:1px solid #ccc; background:#f9f9f9; cursor:pointer;">🎲</button>
+                </div>
+                <!-- Hourglass params (each slider shows its value: shapeParamVal-*) -->
+                <label id="shapeParamRow-waistReach" style="display:flex; flex-direction:column; gap:2px;"><span>Waist reach <output id="shapeParamVal-waistReach" class="shape-param-val"></output></span>
+                  <input id="shapeParam-waistReach" type="range" min="0.05" max="0.92" step="0.01" value="0.55" style="width:100%; height:28px;">
+                </label>
+                <label id="shapeParamRow-cornerRadiusTop" style="display:flex; flex-direction:column; gap:2px;"><span>Shoulder <output id="shapeParamVal-cornerRadiusTop" class="shape-param-val"></output></span>
+                  <input id="shapeParam-cornerRadiusTop" type="range" min="0.04" max="0.6" step="0.01" value="0.22" style="width:100%; height:28px;">
+                </label>
+                <label id="shapeParamRow-cornerRadiusBottom" style="display:flex; flex-direction:column; gap:2px;"><span>Hip <output id="shapeParamVal-cornerRadiusBottom" class="shape-param-val"></output></span>
+                  <input id="shapeParam-cornerRadiusBottom" type="range" min="0.04" max="0.6" step="0.01" value="0.22" style="width:100%; height:28px;">
+                </label>
+                <label id="shapeParamRow-waistCenterY" style="display:flex; flex-direction:column; gap:2px;"><span>Waist position <output id="shapeParamVal-waistCenterY" class="shape-param-val"></output></span>
+                  <input id="shapeParam-waistCenterY" type="range" min="-0.6" max="0.6" step="0.01" value="0" style="width:100%; height:28px;">
+                </label>
+                <label id="shapeParamRow-waistRadius" style="display:flex; flex-direction:column; gap:2px;"><span>Waist radius <output id="shapeParamVal-waistRadius" class="shape-param-val"></output></span>
+                  <input id="shapeParam-waistRadius" type="range" min="0.02" max="0.9" step="0.01" value="0.33" style="width:100%; height:28px;">
+                </label>
+                <!-- Bottle params -->
+                <label id="shapeParamRow-neckWidth" style="display:none; flex-direction:column; gap:2px;"><span>Neck width <output id="shapeParamVal-neckWidth" class="shape-param-val"></output></span>
+                  <input id="shapeParam-neckWidth" type="range" min="0.05" max="0.85" step="0.01" value="0.5" style="width:100%; height:28px;">
+                </label>
+                <label id="shapeParamRow-skeletonX" style="display:none; flex-direction:column; gap:2px;"><span>S-curve tightness <output id="shapeParamVal-skeletonX" class="shape-param-val"></output></span>
+                  <input id="shapeParam-skeletonX" type="range" min="0.1" max="0.95" step="0.01" value="0.72" style="width:100%; height:28px;">
+                </label>
+                <label id="shapeParamRow-neckLength" style="display:none; flex-direction:column; gap:2px;"><span>Neck length <output id="shapeParamVal-neckLength" class="shape-param-val"></output></span>
+                  <input id="shapeParam-neckLength" type="range" min="0.08" max="0.85" step="0.01" value="0.32" style="width:100%; height:28px;">
+                </label>
+                <label id="shapeParamRow-bodyRadius" style="display:none; flex-direction:column; gap:2px;"><span>Body shoulder radius <output id="shapeParamVal-bodyRadius" class="shape-param-val"></output></span>
+                  <input id="shapeParam-bodyRadius" type="range" min="0.02" max="0.9" step="0.01" value="0.28" style="width:100%; height:28px;">
+                </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- the Contour region's second group: the outline drawn around the boundary (Shape / Frame) -->
+            <div id="shapeSec_outline" style="display:flex; flex-direction:column; gap:3px;">
+              <span style="font-weight:600;">Outline</span>
+              <div id="shapeLatticeOutlineFields" style="display:flex; flex-direction:column; gap:3px;">
+                <label style="display:flex; flex-direction:row; align-items:center; gap:6px; height:28px;">
+                  <input id="shapeLatticeContourShow" type="checkbox" checked style="width:18px; height:18px; flex-shrink:0;"> Draw the outline
+                </label>
+                <div id="shapeLatticeEndRuleRow" style="display:none; flex-direction:column; gap:3px;">
+                  <span style="font-size:11px; color:#444;">Rail ends (outline hidden)</span>
+                  <div role="group" class="segmented-group" id="shapeLatticeEndRule"></div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:flex-end;">
+                  <label style="flex:0 0 52px; display:flex; flex-direction:column; gap:2px; align-items:center;">Colour
+                    <button id="shapeLatticeColorContour" type="button" title="Outline colour" aria-label="Outline colour" aria-haspopup="true" aria-expanded="false" class="panel-color-swatch" style="width:100%; height:28px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
+                  </label>
+                  <label style="flex:1; display:flex; flex-direction:column; gap:2px;">Width (in)
+                    <input id="shapeLatticeContourWidth" type="number" min="0" step="0.05" placeholder="auto" style="height:28px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; width:100%;">
+                  </label>
+                  <button type="button" id="shapeLatticeRandomizeSegmentColors" title="Give each outline segment a random colour" aria-label="Random segment colours" style="height:28px; width:28px; flex-shrink:0; border-radius:3px; border:1px solid #ccc; background:#f9f9f9; cursor:pointer;">🎲</button>
+                </div>
+              </div>
+              <!-- item 8 (Fred): a segment is picked by TAPPING it on the board (no index list); this reads its name -->
+              <div id="shapeLatticeSegmentsBlock" style="display:flex; flex-direction:column; gap:3px;">
+                <span style="font-size:11px; color:#444;">Segment</span>
+                <div id="shapeLatticeSegmentsFoldBody" style="display:flex; flex-direction:column; gap:3px;">
+                <span id="shapeSegmentName" style="font-size:11px; font-weight:600;"></span>
+                <div id="shapeSegmentControls" style="display:flex; flex-direction:column; gap:3px;">
+                <div role="group" class="segmented-group segment-style-group">
+                  <button type="button" id="shapeSegStyleStraight" class="editor-fillmode-btn active" style="flex:1;" title="No arc">Straight</button>
+                  <button type="button" id="shapeSegStyleCurve" class="editor-fillmode-btn" style="flex:1;" title="A circular arc">Curve</button>
+                  <button type="button" id="shapeSegStyleKink" class="editor-fillmode-btn" style="flex:1;" title="A sharp corner part way along">Kink</button>
+                </div>
+                <div id="shapeSegCurveFields" style="display:none; flex-direction:column; gap:3px;">
+                  <div role="group" class="segmented-group">
+                    <button type="button" id="shapeSegDirOut" class="editor-fillmode-btn active" style="flex:1;" title="Bulges away from the centre line">Out</button>
+                    <button type="button" id="shapeSegDirIn" class="editor-fillmode-btn" style="flex:1;" title="Bulges toward the centre line">In</button>
+                  </div>
+                  <label style="display:flex; flex-direction:column; gap:2px;"><span>Bulge <output id="shapeSegBulgeVal" class="shape-param-val"></output></span>
+                    <input id="shapeSegBulge" type="range" min="0" max="0.99" step="0.01" value="0.5" style="width:100%; height:28px;">
                   </label>
                 </div>
-                <label id="shapeLatticeWidthLinkedRow" style="flex:2; display:flex; flex-direction:column; gap:2px; align-items:center;">Rails &amp; ties
-                  <input id="shapeLatticeWidthLinked" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
-                </label>
-                <button type="button" id="shapeLatticeWidthLinkToggle" class="editor-fillmode-btn active" title="Rails and ties share one width — click to set them separately" style="width:24px; height:22px; flex-shrink:0; padding:0; align-self:center;">&#128279;</button>
-                <label style="flex:1; display:flex; flex-direction:column; gap:2px; align-items:center;">Node size
-                  <input id="shapeLatticeWidthNodes" type="number" min="0" step="0.05" style="width:100%; height:22px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none; text-align:center;">
-                </label>
+                <span style="font-size:11px; color:#888;">The mirrored side changes with it.</span>
+                </div>
+                </div>
               </div>
             </div>
 
-            <!-- RAIL-SPACING R7 (Fred): "Seed field HIDDEN (not deleted
-                 from the pattern); Generate still re-rolls as today." --
-                 same treatment as the box Lattice panel's own Seed: field/
-                 id/wiring untouched, only the section hidden. (This is the
-                 FILL seed, `PATTERN.seed` -- distinct from the Shape
-                 section's own `#shapeSeed`, the SILHOUETTE's seed, seat
-                 C's SHAPE-PARAMS territory, untouched and still visible.) -->
+            <!-- RAIL-SPACING R7 (Fred): the fill seed is hidden (kept in the pattern); Regenerate rolls a new one -->
             <div id="shapeSec_seed" data-no-collapse style="display:none;">
               <span style="font-weight:600;">Fill seed</span>
               <label style="display:flex; flex-direction:column; gap:3px;">
-                <input id="shapeLatticeSeed" type="number" step="1" value="42" title="Generate picks a new fill seed each time" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none;">
+                <input id="shapeLatticeSeed" type="number" step="1" value="42" class="no-stepper" title="Regenerate picks a new fill seed each time" style="height:26px; font-size:11px; border:1px solid #ccc; border-radius:3px; outline:none;">
               </label>
             </div>
           </div>
 
           <div id="editorShapeLatticePanelFooter" style="display:flex; flex-direction:column; gap:10px;">
             <button id="shapeLatticeGenerate" type="button" class="cad-btn cad-btn-primary" style="height:32px; border-radius:3px; font-weight:700; cursor:pointer;">Generate</button>
-            <button id="shapeLatticeUnprotectAll" type="button" title="Recoloured, striped or cut rails (and contour) are kept when you Generate. This puts them all back to plain." style="height:28px; border-radius:3px; border:1px solid #ccc; background:#f9f9f9; cursor:pointer;">Unprotect all</button>
+            <button id="shapeLatticeUnprotectAll" type="button" title="Recoloured, striped or cut rails and outline pieces are kept when the lattice rebuilds. This puts them all back to plain." style="height:28px; border-radius:3px; border:1px solid #ccc; background:#f9f9f9; cursor:pointer;">Reset hand edits</button>
           </div>
         </aside>
 
@@ -3534,7 +3117,13 @@
                  a Vector's layers are the tree's rows, its '+ Layer' the Properties' -- main/layer-stack.js PROPS_EXTRA) -->
             <div id="drawStampBody">
             <div id="stampLayerSettings" data-job-lock="stamp-panel">
-          <div class="cad-status-text" style="font-size:11px; opacity:0.7; margin-bottom:12px;">For the selected layer.</div>
+          <div class="cad-status-text" id="stampScopeNote" style="font-size:11px; opacity:0.7; margin-bottom:8px;">For the selected layer.</div>
+          <!-- Fred 2026-12-25 (Lattice regions): a lattice region's stamp follows the whole lattice or keeps its own
+               (core/stamp/target.js latticeStampTarget; main/layer-stack.js syncStampScopeUi shows it on a region row) -->
+          <div class="segmented-group" id="stampLatticeFollow" role="group" aria-label="This region's stamp" hidden style="margin-bottom:12px;">
+            <button type="button" class="editor-fillmode-btn active" style="flex:1;" data-value="same" aria-pressed="true" title="This region carves with the whole lattice's settings">Same as lattice</button>
+            <button type="button" class="editor-fillmode-btn" style="flex:1;" data-value="own" aria-pressed="false" title="This region keeps its own stamp settings">Own setting</button>
+          </div>
 
           <!-- LABELS T: the layer's ONE signed `depth` (+ raised, - carved; P.stampDepth mirrors it) shown as a Relief
                Raised | Carved toggle + a magnitude ("Height (in)"). main/stamp/depth.js writes the signed value into the

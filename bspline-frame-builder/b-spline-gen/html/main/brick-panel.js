@@ -3747,6 +3747,14 @@ function updateSpacingHint(groutWidthIn) {
 export function initBrickPanel() {
   _jointSets = _currentJointSets(); // grout per element: the sets at init are the baseline, not a set change
   onPageEvent('spacingHint', 'bricksGenerated', (e) => updateSpacingHint(e.detail?.groutWidthIn));
+  // brick regions (Fred 2026-12-25): a brick row picked in the main app (main/layer-stack.js FEATURE_PANEL_REGIONS.brick
+  // event) -- the panel edits that region ('bricks' = General); the editor's own row pick does it there
+  onPageEvent('cardRegion', 'brickCardRegionChanged', (e) => {
+    const d = e.detail || {};
+    if (!d.main || d.region == null) return;
+    const want = d.region === 'bricks' ? null : d.region;
+    if ((activeBrickRegion() || {}).id !== (want || undefined)) selectBrickRegion(want);
+  });
   // setTimeout(0): this listener's own registration order relative to the generic param-input
   // binding that actually writes P.spacing isn't declared anywhere -- deferring one tick guarantees
   // P.spacing already reflects the new value by the time the hint re-reads it, regardless of order.

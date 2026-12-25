@@ -8,6 +8,7 @@
  * a generated Lattice, a Wall), its sketch layer holding each layer's elements (data-layer, as the canvas draws them), a
  * Pixel patch whose layers hold real stored rasters (encodeRaster).
  */
+import { uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -120,9 +121,14 @@ describe('the declared table: one rule per layer kind and list style', () => {
     expect(Object.keys(S.LAYER_CHIPS).sort()).toEqual([...new Set(kinds)].sort());
     for (const [k, r] of Object.entries(S.LAYER_CHIPS)) {
       expect(r.previews, k).toBe('thumbnail'); // Previews: every layer its own content
-      if (r.compact) expect(LIB_ICON_NAMES, k).toContain(r.compact.lib({ layer: {} })); // a library icon this app backs up
+      if (r.compact && r.compact.lib) expect(LIB_ICON_NAMES, k).toContain(r.compact.lib({ layer: {} })); // a library icon this app backs up
+      if (r.compact && r.compact.ui) expect(uiIconSvg(r.compact.ui({ layer: {} })), k).toBeTruthy(); // or an app UI icon that draws
     }
-    for (const k of ['vector', 'contour', 'paint', 'image']) expect(S.LAYER_CHIPS[k].compact, k).toBeNull(); // Compact: nothing
+    for (const k of ['vector', 'paint', 'image']) expect(S.LAYER_CHIPS[k].compact, k).toBeNull(); // Compact: nothing
+    // Fred 2026-12-25 (Lattice regions: every lattice row its kind's icon): the Contour row too -- an outline in the lattice's
+    // contour colour (on origin/main its chip was null: nothing)
+    expect(S.LAYER_CHIPS.contour.compact.ui({})).toBe('lattice-contour');
+    expect(S.LAYER_CHIPS.contour.compact.style({ chipStyle: '--kind-contour: #123456' })).toContain('var(--kind-contour');
     for (const bk of Object.keys(BRICK_KIND_LAYERS)) expect(LIB_ICON_NAMES).toContain(S.LAYER_CHIPS.brick.compact.lib({ layer: { brickKind: bk } }));
   });
   it('the rows carry their kind: every subRows row of the real roster names a declared chip', async () => {

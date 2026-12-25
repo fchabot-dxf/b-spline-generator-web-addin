@@ -171,11 +171,11 @@ describe('F20 SHOULDER-HIP: the Shape Lattice hourglass has a Shoulder and a Hip
     expect(by2.cornerRadiusBottom.anchor).toEqual(by.cornerRadiusBottom.anchor);
     expect(by2.cornerRadiusTop.anchor.x).not.toBeCloseTo(by.cornerRadiusTop.anchor.x, 6);
   });
-  it('the panel sliders say "shoulder" and "hip"', () => {
+  it('the panel sliders say "Shoulder" and "Hip" (sentence case, item 10), each with its value readout (item 9)', () => {
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf-8');
-    const label = (id) => html.match(new RegExp(`id="shapeParamRow-${id}"[^>]*>([^<]*)<`))[1].trim();
-    expect(label('cornerRadiusTop')).toBe('shoulder');
-    expect(label('cornerRadiusBottom')).toBe('hip');
+    const label = (id) => html.match(new RegExp(`id="shapeParamRow-${id}"[^>]*><span>([^<]*)<output id="shapeParamVal-${id}"`))[1].trim();
+    expect(label('cornerRadiusTop')).toBe('Shoulder');
+    expect(label('cornerRadiusBottom')).toBe('Hip');
   });
 });
 

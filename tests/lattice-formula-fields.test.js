@@ -1,6 +1,6 @@
 /**
- * FORMULA-FIELDS R5: the declared per-panel scope (lattice-formula-fields.js) shared by the Lattice
- * Pattern panel (properties-lattice.js) and the Shape Lattice panel (properties-shape-lattice.js),
+ * FORMULA-FIELDS R5: the declared per-panel scope (lattice-formula-fields.js) of the ONE Lattice panel
+ * (properties-shape-lattice.js; the box Lattice panel merged into it, Fred 2026-12-25),
  * plus the per-piece override width field (lattice-piece-panel.js).
  *
  * Real elements + real init functions (same fixture shape as tests/properties-lattice.test.js /
@@ -8,7 +8,6 @@
  * (Size, rails/ties counts, widths) so a formula can actually be typed and committed against them.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { initLatticeProperties } from '../bspline-frame-builder/b-spline-gen/html/editor/properties-lattice.js';
 import { initShapeLatticeProperties } from '../bspline-frame-builder/b-spline-gen/html/editor/properties-shape-lattice.js';
 import { mountSelectedPiecePanel } from '../bspline-frame-builder/b-spline-gen/html/editor/lattice-piece-panel.js';
 import { latticeScope } from '../bspline-frame-builder/b-spline-gen/html/editor/lattice-formula-fields.js';
@@ -81,43 +80,43 @@ function activeLayerPattern(editor) {
 }
 
 const LATTICE_DOM = `
-  <input id="latticeSizeWidth" type="number" min="0" step="0.25" placeholder="auto">
-  <input id="latticeSizeHeight" type="number" min="0" step="0.25" placeholder="auto">
-  <div role="group" id="latticeRailsAnchorGroup">
-    <button id="latticeRailsAnchorStart"></button>
-    <button id="latticeRailsAnchorCenter" class="active"></button>
-    <button id="latticeRailsAnchorEnd"></button>
+  <input id="shapeLatticeSizeWidth" type="number" min="0" step="0.25" placeholder="auto">
+  <input id="shapeLatticeSizeHeight" type="number" min="0" step="0.25" placeholder="auto">
+  <div role="group" id="shapeLatticeRailsAnchorGroup">
+    <button id="shapeLatticeRailsAnchorStart"></button>
+    <button id="shapeLatticeRailsAnchorCenter" class="active"></button>
+    <button id="shapeLatticeRailsAnchorEnd"></button>
   </div>
-  <input id="latticeRailsSpacing" type="number" min="0" step="0.05" value="1">
-  <input id="latticeRailsSpacingCount" type="number" min="1" step="1" placeholder="fill">
-  <button id="latticeTiesModeCount"></button><button id="latticeTiesModeDensity"></button>
-  <div id="latticeTiesCountFields"></div><div id="latticeTiesDensityFields"></div>
-  <input id="latticeTiesCountMin" type="number" min="1" step="1" value="8">
-  <input id="latticeTiesCountMax" type="number" min="1" step="1" value="13">
-  <button id="latticeTiesSpanModeCells"></button><button id="latticeTiesSpanModeRails"></button>
-  <input id="latticeTiesDensity" type="range" min="0" max="1" step="0.05" value="0.4">
-  <input id="latticeTiesSpanMin" type="number" min="1" step="1" value="1">
-  <input id="latticeTiesSpanMax" type="number" min="1" step="1" value="3">
-  <select id="latticeTiesAnchor"><option value="free" selected>free</option></select>
-  <input id="latticeTiesRailSnapRows" type="number" min="0" step="1" value="1">
-  <input id="latticeTiesOneEnded" type="number" min="0" step="1" value="1">
-  <input id="latticeTiesMinSpacing" type="number" min="0" step="0.05" value="0.5">
-  <input id="latticeNodesEnds" type="checkbox" checked>
-  <input id="latticeNodesCrossings" type="checkbox" checked>
-  <input id="latticeNodesRailEnds" type="checkbox">
-  <input id="latticeSeed" type="number" value="42">
-  <button id="latticeGenerate"></button>
-  <button id="latticeUnprotectAll"></button>
-  <button id="latticeColorRails"></button><button id="latticeColorTies"></button><button id="latticeColorNodes"></button>
-  <input id="latticeWidthRails" type="number" min="0" step="0.05" value="0.1">
-  <input id="latticeWidthTies" type="number" min="0" step="0.05" value="0.1">
-  <input id="latticeWidthNodes" type="number" min="0" step="0.05" value="0.2">
-  <input id="latticeWidthLinked" type="number" min="0" step="0.05" value="0.1">
-  <button id="latticeWidthLinkToggle"></button>
-  <div id="latticeWidthUnlinkedFields"></div><div id="latticeWidthLinkedRow"></div>
-  <button id="latticeOrientHorizontal" class="active"></button><button id="latticeOrientVertical"></button>
+  <input id="shapeLatticeRailsSpacing" type="number" min="0" step="0.05" value="1">
+  <input id="shapeLatticeRailsSpacingCount" type="number" min="1" step="1" placeholder="fill">
+  <button id="shapeLatticeTiesModeCount"></button><button id="shapeLatticeTiesModeDensity"></button>
+  <div id="shapeLatticeTiesCountFields"></div><div id="shapeLatticeTiesDensityFields"></div>
+  <input id="shapeLatticeTiesCountMin" type="number" min="1" step="1" value="8">
+  <input id="shapeLatticeTiesCountMax" type="number" min="1" step="1" value="13">
+  <button id="shapeLatticeTiesSpanModeCells"></button><button id="shapeLatticeTiesSpanModeRails"></button>
+  <input id="shapeLatticeTiesDensity" type="range" min="0" max="1" step="0.05" value="0.4">
+  <input id="shapeLatticeTiesSpanMin" type="number" min="1" step="1" value="1">
+  <input id="shapeLatticeTiesSpanMax" type="number" min="1" step="1" value="3">
+  <button id="shapeLatticeTiesAnchorFree" data-value="free" class="active"></button><button id="shapeLatticeTiesAnchorRails" data-value="rails"></button>
+  <input id="shapeLatticeTiesRailSnapRows" type="number" min="0" step="1" value="1">
+  <input id="shapeLatticeTiesOneEnded" type="number" min="0" step="1" value="1">
+  <input id="shapeLatticeTiesMinSpacing" type="number" min="0" step="0.05" value="0.5">
+  <input id="shapeLatticeNodesEnds" type="checkbox" checked>
+  <input id="shapeLatticeNodesCrossings" type="checkbox" checked>
+  <input id="shapeLatticeNodesRailEnds" type="checkbox">
+  <input id="shapeLatticeSeed" type="number" value="42">
+  <button id="shapeLatticeGenerate"></button>
+  <button id="shapeLatticeUnprotectAll"></button>
+  <button id="shapeLatticeColorRails"></button><button id="shapeLatticeColorTies"></button><button id="shapeLatticeColorNodes"></button>
+  <input id="shapeLatticeWidthRails" type="number" min="0" step="0.05" value="0.1">
+  <input id="shapeLatticeWidthTies" type="number" min="0" step="0.05" value="0.1">
+  <input id="shapeLatticeWidthNodes" type="number" min="0" step="0.05" value="0.2">
+  <input id="shapeLatticeWidthLinked" type="number" min="0" step="0.05" value="0.1">
+  <button id="shapeLatticeWidthLinkToggle"></button>
+  <div id="shapeLatticeWidthUnlinkedFields"></div><div id="shapeLatticeWidthLinkedRow"></div>
+  <button id="shapeLatticeOrientHorizontal" class="active"></button><button id="shapeLatticeOrientVertical"></button>
   <button id="toolLattice"></button>
-  <div id="editorLatticePanelBody"></div>
+  <div id="editorShapeLatticePanelBody"></div>
 `;
 
 describe('lattice panels — formula fields (R5)', () => {
@@ -196,10 +195,10 @@ describe('lattice panels — formula fields (R5)', () => {
     });
   });
 
-  describe('box Lattice panel — formula-capable fields', () => {
+  describe('the Lattice panel — formula-capable fields', () => {
     it('a formula in Size Width commits and re-projects IMMEDIATELY (one pushState, existing handler runs)', () => {
-      initLatticeProperties(editor);
-      const w = document.getElementById('latticeSizeWidth');
+      initShapeLatticeProperties(editor);
+      const w = document.getElementById('shapeLatticeSizeWidth');
       type(w, 'width*2');
       enter(w);
       // editor._mW=4 with no size set -> auto-inset default (CONTOUR_SIZE_INSET_IN=0.5 each side) = 4 - 1 = 3.
@@ -208,20 +207,18 @@ describe('lattice panels — formula fields (R5)', () => {
       expect(activeLayerPattern(editor).size.width).toBe(6);
     });
 
-    it('a formula in a DEFERRED field (Rails Count, R7) commits to a plain number but waits for Generate, same as typing', () => {
-      initLatticeProperties(editor);
-      const count = document.getElementById('latticeRailsSpacingCount');
+    it('a formula in Rails Count (R7) commits to a plain number and is the pattern\'s at once (item 4, Fred 2026-12-25: no "next Generate")', () => {
+      initShapeLatticeProperties(editor);
+      const count = document.getElementById('shapeLatticeRailsSpacingCount');
       type(count, 'spacing*3'); // spacing defaults to 1in -> 3
       enter(count);
       expect(count.value).toBe('3');
-      expect(editor._pushCount || 0).toBe(0); // no Generate yet -- deferred, exactly like a plain typed number today
-      document.getElementById('latticeGenerate').click();
       expect(activeLayerPattern(editor).rails.spacingCount).toBe(3);
     });
 
     it('range clamp holds on a lattice field (Rails Count, R7, min="1")', () => {
-      initLatticeProperties(editor);
-      const count = document.getElementById('latticeRailsSpacingCount');
+      initShapeLatticeProperties(editor);
+      const count = document.getElementById('shapeLatticeRailsSpacingCount');
       type(count, '-spacing'); // -1, below the declared min="1"
       expect(preview().textContent).toMatch(/-1.*→.*1.*min/);
       enter(count);
@@ -229,8 +226,8 @@ describe('lattice panels — formula fields (R5)', () => {
     });
 
     it('bad formula keeps the old value and never reaches the panel', () => {
-      initLatticeProperties(editor);
-      const w = document.getElementById('latticeSizeWidth');
+      initShapeLatticeProperties(editor);
+      const w = document.getElementById('shapeLatticeSizeWidth');
       type(w, '5');
       w.dispatchEvent(new Event('change', { bubbles: true }));
       const before = activeLayerPattern(editor).size.width;
@@ -240,8 +237,8 @@ describe('lattice panels — formula fields (R5)', () => {
     });
 
     it('after Generate mutates the pattern, the SAME scope thunk reads the FRESH values (no stale snapshot)', () => {
-      initLatticeProperties(editor);
-      const widthEl = document.getElementById('latticeWidthRails');
+      initShapeLatticeProperties(editor);
+      const widthEl = document.getElementById('shapeLatticeWidthRails');
       type(widthEl, 'stroke+0.1');
       enter(widthEl);
       expect(widthEl.value).toBe('0.35'); // 0.25 (PATTERN_DEFAULTS.widths.rails) + 0.1
@@ -254,11 +251,11 @@ describe('lattice panels — formula fields (R5)', () => {
     });
 
     it('still works after switching the active layer (SE7i per-layer settings)', () => {
-      initLatticeProperties(editor);
+      initShapeLatticeProperties(editor);
       editor._layers.push({ id: '1', name: 'Layer 2', visible: true, pattern: { ...PATTERN_DEFAULTS, widths: { ...PATTERN_DEFAULTS.widths, rails: 0.9 } } });
       editor._activeLayer = '1';
       document.dispatchEvent(new CustomEvent('editorLayersChanged', { detail: { editor } }));
-      const widthEl = document.getElementById('latticeWidthRails');
+      const widthEl = document.getElementById('shapeLatticeWidthRails');
       type(widthEl, 'stroke+1');
       enter(widthEl);
       expect(widthEl.value).toBe('1.9'); // layer 2's own 0.9, not layer 1's 0.1
@@ -266,7 +263,7 @@ describe('lattice panels — formula fields (R5)', () => {
   });
 
   describe('Shape Lattice panel — same shared scope, its own DOM ids', () => {
-    const SHAPE_DOM = LATTICE_DOM.replace(/id="lattice/g, 'id="shapeLattice').replace('editorLatticePanelBody', 'editorShapeLatticePanelBody')
+    const SHAPE_DOM = LATTICE_DOM
       + '<div id="shapeLatticeEndRule"></div><div id="shapeLatticeEndRuleRow"></div>'
       + '<input id="shapeLatticeContourShow" type="checkbox" checked>'
       + '<input id="shapeLatticeContourWidth" type="number" min="0" step="0.05" placeholder="auto">'
@@ -296,7 +293,7 @@ describe('lattice panels — formula fields (R5)', () => {
 
   describe('per-piece override width (lattice-piece-panel.js)', () => {
     it('the width field is formula-capable when a scope is supplied', () => {
-      const body = document.getElementById('editorLatticePanelBody');
+      const body = document.getElementById('editorShapeLatticePanelBody');
       const scope = [{ name: 'width', get: () => 10 }];
       mountSelectedPiecePanel(editor, body, scope);
       const input = body.querySelector('.lattice-piece-width');
@@ -306,7 +303,7 @@ describe('lattice panels — formula fields (R5)', () => {
     });
 
     it('mounting with NO scope (omitted, backward compatible) never crashes and leaves the field a plain number field', () => {
-      const body = document.getElementById('editorLatticePanelBody');
+      const body = document.getElementById('editorShapeLatticePanelBody');
       expect(() => mountSelectedPiecePanel(editor, body)).not.toThrow();
       expect(body.querySelector('.lattice-piece-width').type).toBe('number');
     });
