@@ -82,14 +82,14 @@ const VARY = {
   creases: [314, 3, 5.99],        // floored: belly creases
 };
 
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const lerp = (a, b, t) => a + (b - a) * t;
-const band = (x, a, b, soft) => sstep(a, a + soft, x) * (1 - sstep(b - soft, b, x));
+export const clamp01 = (v) => Math.min(1, Math.max(0, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const band = (x, a, b, soft) => sstep(a, a + soft, x) * (1 - sstep(b - soft, b, x));
 /** A skin crease at signed distance d (+ = below it): a groove, and the loose skin it folds over just above. */
-const crease = (d, w) => -gauss(d, w) + 0.45 * gauss(d + 1.7 * w, 1.3 * w);
+export const crease = (d, w) => -gauss(d, w) + 0.45 * gauss(d + 1.7 * w, 1.3 * w);
 
 /** A point at parameter s (0..1, by length) along a polyline. */
-function along(poly, s) {
+export function along(poly, s) {
   if (poly.length === 1) return poly[0];
   let total = 0;
   const seg = [];
@@ -104,7 +104,7 @@ function along(poly, s) {
 
 /** The frame warp from the seed fit: default (ax, yb) -> board (ax, yb), and its inverse. Separable: ax scaled about
  *  the axis, yb through a monotonic piecewise-linear map. */
-function makeWarp(fit) {
+export function makeWarp(fit) {
   const ky = fit.knots; // [[defaultYb, boardYb], ...] ascending in both
   const map = (k, y, from, to) => {
     for (let i = 1; i < k.length; i++) if (y <= k[i][from] || i === k.length - 1) {
@@ -123,7 +123,8 @@ function makeWarp(fit) {
 /** The seed fit from anatomy-fit.js detectHills(): which hills move the frame (MEASURED per board, so each seed's body
  *  sits on that seed's own pec / belly / shoulder hills). The ranges below are the frame's reach, not output guards.
  *  ctx = { cMultiplier, fold } (the filter's Macro frequency; terrain.js's foldUV). Exported for the evidence sheets. */
-export function seedFit(params, noiseRefs, aspect, ctx) {
+export const GAUNT_ANCHOR = Object.freeze({ pec: 0.24, pecRange: [0.14, 0.42], belly: 0.62 });
+export function seedFit(params, noiseRefs, aspect, ctx, anchor = GAUNT_ANCHOR) {
   const parts = detectHills(params, noiseRefs, aspect, ctx.cMultiplier, ctx.fold);
   const a2 = aspect / 2;
   const pec = parts.find((p) => p.kind === 'pec');
@@ -132,16 +133,151 @@ export function seedFit(params, noiseRefs, aspect, ctx) {
   const knots = [[0, 0]];
   let sx = 1;
   if (pec) {
-    knots.push([0.24, Math.min(0.42, Math.max(0.14, 1 - pec.y))]);
+    knots.push([anchor.pec, Math.min(anchor.pecRange[1], Math.max(anchor.pecRange[0], 1 - pec.y))]);
     sx = Math.min(1.2, Math.max(0.85, pec.x / a2 / 0.5));
   }
   if (abs) {
-    const absYb = 1 - abs.y, last = knots[knots.length - 1][1];
-    if (absYb > last + 0.18 && absYb < 0.9) knots.push([0.62, absYb]);
+    const absYb = Math.max(anchor.bellyMin ?? -Infinity, 1 - abs.y), last = knots[knots.length - 1][1]; // bellyMin: how high a body lets its belly go
+    if (absYb > last + 0.18 && absYb < 0.9) knots.push([anchor.belly, absYb]);
   }
   knots.push([1, 1]);
   const shoulder = delt ? { dax: Math.max(-0.12, Math.min(0.06, delt.x / a2 - 0.92)), dyb: Math.max(-0.08, Math.min(0.12, (1 - delt.y) - 0.18)) } : { dax: 0, dyb: 0 };
   return { knots, sx, shoulder, parts };
+}
+
+/** A muscles table (rows as MUSCLES) built from fibres, on the body's grid (shared by every body): each muscle's fibres
+ *  splatted into its own layer, the layers joined by a soft max with a groove field where the top muscle changes.
+ *  env = { v: the body's VARY draw, warp: makeWarp's, a2, droop: a sag row's droop, W, H } -> { muscles, grooveField,
+ *  fibres, pecEdge: the sagging row's lowest fibre, board frame }. A row named 'deltoid...' follows the found shoulder,
+ *  'pec...' 0.6 of it. */
+export function muscleField(MUSCLES, env) {
+  const { v, warp, a2, droop, W, H } = env;
+  const N = W * H, cellAx = 1 / (W - 1), cellYb = 1 / (H - 1);
+  const shoulderShift = (p, m) => (m.name.startsWith('deltoid') ? [p[0] + warp.shoulder.dax, p[1] + warp.shoulder.dyb] : p);
+  const layers = [], fibres = [];
+  let pecEdge = null; // the sagging pec's lowest fibre, board frame
+  for (const m of MUSCLES) {
+    const L = new Float32Array(N);
+    const thick = m.thick * v(m.size);
+    const fanK = m.fan ? v('fan') : 1;
+    const tendonH = m.tendonH ?? 0.18;
+    const mf = [];
+    // the fibre curves first (quadratic: origin, control, insertion; in the board frame)
+    const curves = [];
+    for (let f = 0; f < FIBRES; f++) {
+      const s = (f + 0.5) / FIBRES;
+      const o = shoulderShift(along(m.origin, s), m);
+      let ins = along(m.insertion, m.twist ? 1 - s : s);
+      if (m.fan) { const c = along(m.insertion, 0.5); ins = [c[0] + (ins[0] - c[0]) * fanK, c[1] + (ins[1] - c[1]) * fanK]; }
+      ins = shoulderShift(ins, m);
+      if (m.name.startsWith('pec')) ins = [ins[0] + warp.shoulder.dax * 0.6, ins[1] + warp.shoulder.dyb * 0.6];
+      const [ox, oy] = warp.fwd(o[0], o[1]), [ix, iy] = warp.fwd(ins[0], ins[1]);
+      // the bow: the control point off the chord (in board heights, toward the side for bow > 0); a sagging muscle's
+      // lower fibres hang lower
+      const dX = (ix - ox) * a2, dY = iy - oy, len = Math.hypot(dX, dY) || 1;
+      let nx = -dY / len, ny = dX / len; if (nx < 0) { nx = -nx; ny = -ny; }
+      curves.push({ s, ox, oy, ix, iy, cx: (ox + ix) / 2 + (nx * m.bow * len) / a2, cy: (oy + iy) / 2 + ny * m.bow * len + (m.sag ? 2 * droop * s * s : 0) });
+    }
+    // the cap radius covers the widest gap between neighbouring fibres, so the muscle reads as one sheet
+    const at = (q, t) => [(1 - t) * (1 - t) * q.ox + 2 * (1 - t) * t * q.cx + t * t * q.ix, (1 - t) * (1 - t) * q.oy + 2 * (1 - t) * t * q.cy + t * t * q.iy];
+    let gap = 0;
+    for (let f = 1; f < FIBRES; f++) for (const t of [0.2, 0.5, 0.8]) {
+      const p0 = at(curves[f - 1], t), p1 = at(curves[f], t);
+      gap = Math.max(gap, Math.hypot((p1[0] - p0[0]) * a2, p1[1] - p0[1]));
+    }
+    const r = Math.max(SPLAT, 1.1 * gap);
+    for (let f = 0; f < FIBRES; f++) {
+      const { s, ox, oy, ix, iy, cx, cy } = curves[f];
+      // across: rounded; a slack lower edge tapers off gently instead of ending firm
+      const across = m.sag && s > 0.5 ? Math.pow(Math.sin(Math.PI * s), 1.3) : Math.pow(Math.sin(Math.PI * s), 0.4);
+      const striae = 1 - 0.06 * (0.5 + 0.5 * Math.cos(s * FIBRES * 0.9 * Math.PI));
+      const line = [], steps = m.steps ?? STEPS; // a long muscle may ask for more samples (its caps must overlap)
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+        const px = a * ox + b * cx + c * ix, py = a * oy + b * cy + c * iy;
+        if ((f % 3 === 1 || f === FIBRES - 1) && k % 2 === 0) line.push([px, py]);
+        const [tA, tB] = m.tendon;
+        const tb = clamp01((t - tA) / (1 - tA - tB));
+        const belly = t < tA || t > 1 - tB ? tendonH : tendonH + (1 - tendonH) * Math.pow(Math.sin(Math.PI * tb), 0.6);
+        const h = thick * belly * across * striae;
+        // splat: a rounded cap, kept by max
+        const i0 = Math.max(0, Math.floor((px - r / a2) / cellAx)), i1 = Math.min((W - 1), Math.ceil((px + r / a2) / cellAx));
+        const j0 = Math.max(0, Math.floor((py - r) / cellYb)), j1 = Math.min((H - 1), Math.ceil((py + r) / cellYb));
+        for (let jj = j0; jj <= j1; jj++) for (let ii = i0; ii <= i1; ii++) {
+          const ex = (ii * cellAx - px) * a2, ey = jj * cellYb - py, d2 = (ex * ex + ey * ey) / (r * r);
+          if (d2 < 1) { const val = h * Math.sqrt(1 - d2); const c2 = jj * W + ii; if (val > L[c2]) L[c2] = val; }
+        }
+      }
+      if (m.sag && f === FIBRES - 1) pecEdge = line;
+      if (line.length) mf.push(line);
+    }
+    layers.push({ m, L });
+    fibres.push({ name: m.name, lines: mf });
+  }
+  // join: soft max of the two tallest (order breaks near-ties), a groove where the top muscle changes
+  const muscles = new Float32Array(N), labels = new Int16Array(N).fill(-1);
+  for (let c = 0; c < N; c++) {
+    let h1 = 0, h2 = 0, l1 = -1;
+    for (let k = 0; k < layers.length; k++) {
+      const val = layers[k].L[c] * (1 + 0.04 * layers[k].m.order);
+      if (val > h1) { h2 = h1; h1 = val; l1 = k; } else if (val > h2) h2 = val;
+    }
+    const kk = 0.01;
+    muscles[c] = (h1 + h2 + Math.sqrt((h1 - h2) * (h1 - h2) + kk * kk) - kk) / 2;
+    if (h2 > 0.004) labels[c] = l1; // only where two muscles meet
+  }
+  const edge = new Float32Array(N);
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+    const c = j * W + i, l = labels[c];
+    if (l < 0) continue;
+    const nb = [labels[c - 1], labels[c + 1], labels[c - W], labels[c + W]];
+    if (nb.some((q) => q >= 0 && q !== l)) edge[c] = 1;
+  }
+  const grooveField = boxBlur(edge, W, H, 2);
+  return { muscles, grooveField, fibres, pecEdge };
+}
+
+/** The grid every body is built on (GRID_NX x GRID_NY cells over ax 0..1, yb 0..1). */
+export const ANATOMY_GRID = Object.freeze({ nx: GRID_NX, ny: GRID_NY });
+
+/** Skeleton + muscles, a groove where muscles meet; then the skin drapes it: a small and a large blur, which the body
+ *  mixes per cell by its skin thickness (shared by every body). */
+export function drapeBody(skel, muscles, grooveField, W, H) {
+  const body = new Float32Array(W * H);
+  for (let c = 0; c < body.length; c++) {
+    body[c] = skel[c] + muscles[c] - GROOVE * Math.min(1, grooveField[c] * 2.5);
+  }
+  return { body, blurS: boxBlur(body, W, H, 1), blurL: boxBlur(body, W, H, 3) };
+}
+
+/** Gaunt's rib cage (front view): RIBS ribs, rib k at yb y0 + dy * k, band width w0 + dw * k; the upper ones faint
+ *  (the pec lies over them). The other bodies declare their own (anatomy-back.js, anatomy-elder.js). */
+export const GAUNT_RIBS = Object.freeze({ n: RIBS, y0: 0.165, dy: 0.066, w0: 0.010, dw: 0.0012, faint: 0.5, bow: RIB_BOW, wrap: RIB_WRAP, jitter: RIB_JITTER, rise: 0.2, lift: 0.6 });
+
+/** A rib cage's curves (shared by every body): each rib a cubic Bezier in (ax, yb), controls y0..y3 at ax = 0, 1/3, 2/3,
+ *  1 (so x = t), leaving the axis rising a little (bow), arching over and falling (fall) toward the side; the lower ribs
+ *  bow and wrap more; per seed, per side, each rib's bow and angle jitter. shown: how many of the lower ribs show fully
+ *  (the rest at cfg.faint). -> { ribC, ribW, ribShow, ribDist(k, ax, yb) } (ribDist in board heights). */
+export function ribCurves(cfg, rnd, shown, ribDrop, a2) {
+  const ribY = [], ribW = [], ribShow = [], ribC = [];
+  const n = cfg.n;
+  for (let k = 0; k < n; k++) {
+    ribY.push(cfg.y0 + cfg.dy * k); ribW.push(cfg.w0 + cfg.dw * k);
+    ribShow.push(k >= n - shown ? 1 : cfg.faint);
+    const q = k / (n - 1);
+    const bow = cfg.bow * (0.5 + 0.5 * q) * (1 + cfg.jitter[0] * (2 * rnd(500 + k) - 1));
+    const fall = ribDrop * (1 + 0.12 * k) * (1 + cfg.jitter[1] * (2 * rnd(600 + k) - 1)) + cfg.wrap * Math.pow(q, 1.5);
+    const y0 = ribY[k];
+    ribC.push([y0, y0 - bow, y0 + cfg.rise * fall - cfg.lift * bow, y0 + fall]);
+  }
+  // the distance (board heights) from (ax, yb) to rib k's curve: the vertical gap over the slope's secant (first order)
+  const ribDist = (k, ax, yb) => {
+    const [y0, y1, y2, y3] = ribC[k], t = Math.min(1, Math.max(0, ax)), u = 1 - t;
+    const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+    const dy = 3 * (u * u * (y1 - y0) + 2 * u * t * (y2 - y1) + t * t * (y3 - y2)) / a2; // dyb / dX
+    return (yb - y) / Math.sqrt(1 + dy * dy);
+  };
+  return { ribC, ribW, ribShow, ribDist };
 }
 
 /** Build the anatomy for one board side (exported for the layer and fibre evidence sheets, .evidence/anatomical/
@@ -159,24 +295,7 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
   // ── 1. skeleton, per cell (in the default frame, through the inverse warp) ──
   const skel = new Float32Array(N), thickSkin = new Float32Array(N);
   const ribsShown = Math.floor(v('ribsShown')), ribDrop = v('ribDrop'), navel = v('navel');
-  const ribY = [], ribW = [], ribShow = [], ribC = [];
-  for (let k = 0; k < RIBS; k++) {
-    ribY.push(0.165 + 0.066 * k); ribW.push(0.010 + 0.0012 * k);
-    ribShow.push(k >= RIBS - ribsShown ? 1 : 0.5); // the upper ones fainter (the pec lies over them)
-    // its curve: Bezier controls y0..y3 at ax = 0, 1/3, 2/3, 1 (so x = t); the lower ribs bow and wrap more
-    const q = k / (RIBS - 1);
-    const bow = RIB_BOW * (0.5 + 0.5 * q) * (1 + RIB_JITTER[0] * (2 * rnd(500 + k) - 1));
-    const fall = ribDrop * (1 + 0.12 * k) * (1 + RIB_JITTER[1] * (2 * rnd(600 + k) - 1)) + RIB_WRAP * Math.pow(q, 1.5);
-    const y0 = ribY[k];
-    ribC.push([y0, y0 - bow, y0 + 0.2 * fall - 0.6 * bow, y0 + fall]);
-  }
-  // the distance (board heights) from (ax, yb) to rib k's curve: the vertical gap over the slope's secant (first order)
-  const ribDist = (k, ax, yb) => {
-    const [y0, y1, y2, y3] = ribC[k], t = Math.min(1, Math.max(0, ax)), u = 1 - t;
-    const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
-    const dy = 3 * (u * u * (y1 - y0) + 2 * u * t * (y2 - y1) + t * t * (y3 - y2)) / a2; // dyb / dX
-    return (yb - y) / Math.sqrt(1 + dy * dy);
-  };
+  const { ribW, ribShow, ribDist } = ribCurves(GAUNT_RIBS, rnd, ribsShown, ribDrop, a2);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const [ax, yb] = warp.inv(i * cellAx, j * cellYb);
     const X = ax * a2;
@@ -217,94 +336,10 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
 
   // ── 2. muscles from fibres ──
   const droop = v('droop');
-  const shoulderShift = (p, m) => (m.name.startsWith('deltoid') ? [p[0] + warp.shoulder.dax, p[1] + warp.shoulder.dyb] : p);
-  const layers = [], fibres = [];
-  let pecEdge = null; // the sagging pec's lowest fibre, board frame
-  for (const m of MUSCLES) {
-    const L = new Float32Array(N);
-    const thick = m.thick * v(m.size);
-    const fanK = m.fan ? v('fan') : 1;
-    const tendonH = m.tendonH ?? 0.18;
-    const mf = [];
-    // the fibre curves first (quadratic: origin, control, insertion; in the board frame)
-    const curves = [];
-    for (let f = 0; f < FIBRES; f++) {
-      const s = (f + 0.5) / FIBRES;
-      const o = shoulderShift(along(m.origin, s), m);
-      let ins = along(m.insertion, m.twist ? 1 - s : s);
-      if (m.fan) { const c = along(m.insertion, 0.5); ins = [c[0] + (ins[0] - c[0]) * fanK, c[1] + (ins[1] - c[1]) * fanK]; }
-      ins = shoulderShift(ins, m);
-      if (m.name.startsWith('pec')) ins = [ins[0] + warp.shoulder.dax * 0.6, ins[1] + warp.shoulder.dyb * 0.6];
-      const [ox, oy] = warp.fwd(o[0], o[1]), [ix, iy] = warp.fwd(ins[0], ins[1]);
-      // the bow: the control point off the chord (in board heights, toward the side for bow > 0); a sagging muscle's
-      // lower fibres hang lower
-      const dX = (ix - ox) * a2, dY = iy - oy, len = Math.hypot(dX, dY) || 1;
-      let nx = -dY / len, ny = dX / len; if (nx < 0) { nx = -nx; ny = -ny; }
-      curves.push({ s, ox, oy, ix, iy, cx: (ox + ix) / 2 + (nx * m.bow * len) / a2, cy: (oy + iy) / 2 + ny * m.bow * len + (m.sag ? 2 * droop * s * s : 0) });
-    }
-    // the cap radius covers the widest gap between neighbouring fibres, so the muscle reads as one sheet
-    const at = (q, t) => [(1 - t) * (1 - t) * q.ox + 2 * (1 - t) * t * q.cx + t * t * q.ix, (1 - t) * (1 - t) * q.oy + 2 * (1 - t) * t * q.cy + t * t * q.iy];
-    let gap = 0;
-    for (let f = 1; f < FIBRES; f++) for (const t of [0.2, 0.5, 0.8]) {
-      const p0 = at(curves[f - 1], t), p1 = at(curves[f], t);
-      gap = Math.max(gap, Math.hypot((p1[0] - p0[0]) * a2, p1[1] - p0[1]));
-    }
-    const r = Math.max(SPLAT, 1.1 * gap);
-    for (let f = 0; f < FIBRES; f++) {
-      const { s, ox, oy, ix, iy, cx, cy } = curves[f];
-      // across: rounded; a slack lower edge tapers off gently instead of ending firm
-      const across = m.sag && s > 0.5 ? Math.pow(Math.sin(Math.PI * s), 1.3) : Math.pow(Math.sin(Math.PI * s), 0.4);
-      const striae = 1 - 0.06 * (0.5 + 0.5 * Math.cos(s * FIBRES * 0.9 * Math.PI));
-      const line = [];
-      for (let k = 0; k <= STEPS; k++) {
-        const t = k / STEPS, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
-        const px = a * ox + b * cx + c * ix, py = a * oy + b * cy + c * iy;
-        if ((f % 3 === 1 || f === FIBRES - 1) && k % 2 === 0) line.push([px, py]);
-        const [tA, tB] = m.tendon;
-        const tb = clamp01((t - tA) / (1 - tA - tB));
-        const belly = t < tA || t > 1 - tB ? tendonH : tendonH + (1 - tendonH) * Math.pow(Math.sin(Math.PI * tb), 0.6);
-        const h = thick * belly * across * striae;
-        // splat: a rounded cap, kept by max
-        const i0 = Math.max(0, Math.floor((px - r / a2) / cellAx)), i1 = Math.min(GRID_NX, Math.ceil((px + r / a2) / cellAx));
-        const j0 = Math.max(0, Math.floor((py - r) / cellYb)), j1 = Math.min(GRID_NY, Math.ceil((py + r) / cellYb));
-        for (let jj = j0; jj <= j1; jj++) for (let ii = i0; ii <= i1; ii++) {
-          const ex = (ii * cellAx - px) * a2, ey = jj * cellYb - py, d2 = (ex * ex + ey * ey) / (r * r);
-          if (d2 < 1) { const val = h * Math.sqrt(1 - d2); const c2 = jj * W + ii; if (val > L[c2]) L[c2] = val; }
-        }
-      }
-      if (m.sag && f === FIBRES - 1) pecEdge = line;
-      if (line.length) mf.push(line);
-    }
-    layers.push({ m, L });
-    fibres.push({ name: m.name, lines: mf });
-  }
-  // join: soft max of the two tallest (order breaks near-ties), a groove where the top muscle changes
-  const muscles = new Float32Array(N), labels = new Int16Array(N).fill(-1);
-  for (let c = 0; c < N; c++) {
-    let h1 = 0, h2 = 0, l1 = -1;
-    for (let k = 0; k < layers.length; k++) {
-      const val = layers[k].L[c] * (1 + 0.04 * layers[k].m.order);
-      if (val > h1) { h2 = h1; h1 = val; l1 = k; } else if (val > h2) h2 = val;
-    }
-    const kk = 0.01;
-    muscles[c] = (h1 + h2 + Math.sqrt((h1 - h2) * (h1 - h2) + kk * kk) - kk) / 2;
-    if (h2 > 0.004) labels[c] = l1; // only where two muscles meet
-  }
-  const edge = new Float32Array(N);
-  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
-    const c = j * W + i, l = labels[c];
-    if (l < 0) continue;
-    const nb = [labels[c - 1], labels[c + 1], labels[c - W], labels[c + W]];
-    if (nb.some((q) => q >= 0 && q !== l)) edge[c] = 1;
-  }
-  const grooveField = boxBlur(edge, W, H, 2);
+  const { muscles, grooveField, fibres, pecEdge } = muscleField(MUSCLES, { v, warp, a2, droop, W, H });
 
   // ── 3. skin: thin and draped (smoothing in proportion to its thickness), then the age detail ──
-  const body = new Float32Array(N);
-  for (let c = 0; c < N; c++) {
-    body[c] = skel[c] + muscles[c] - GROOVE * Math.min(1, grooveField[c] * 2.5);
-  }
-  const blurS = boxBlur(body, W, H, 1), blurL = boxBlur(body, W, H, 3);
+  const { body, blurS, blurL } = drapeBody(skel, muscles, grooveField, W, H);
   // the pec's sagging lower edge, per column: where the loose folds under it run
   const edgeY = new Float32Array(W).fill(NaN);
   if (pecEdge) {
@@ -351,9 +386,9 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
   return { W, H, a2, skel, body, skin, fibres, fit };
 }
 
-/** The relief (0..1 over the board) and the grain's warp grids for one side. */
-function sideGrids(params, noiseRefs, aspect, side, fit) {
-  const A = buildAnatomy(params, noiseRefs, aspect, side, fit);
+/** The relief (0..1 over the board) and the grain's warp grids for one side, from a built body's skin (shared by every
+ *  body: A = { W, H, a2, skin }). */
+export function reliefGrids(A) {
   // relief 0..1 by a smooth S-curve about the mean (tanh: never reaches 0 or 1, so no clipping): the few tall bones
   // don't squash the rest
   let mean = 0, sq = 0;
@@ -400,9 +435,17 @@ function sideGrids(params, noiseRefs, aspect, side, fit) {
   return { relief, du: su, dv: sv, W, H };
 }
 
-/** The post-process's inputs, per side: { R, L } (L only on a board that is not mirrored: the left side its own draws),
- *  each { relief, du, dv, W, H } over (ax, yb). ctx = { cMultiplier, fold, folded }. */
-export function gauntSides(params, noiseRefs, aspect, ctx) {
-  const fit = seedFit(params, noiseRefs, aspect, ctx);
-  return { R: sideGrids(params, noiseRefs, aspect, 0, fit), L: ctx.folded ? null : sideGrids(params, noiseRefs, aspect, 1, fit) };
+/** A body's sides fn for ANATOMY_TYPES (shared by every body): build(params, noiseRefs, aspect, side, fit) -> its
+ *  skin; anchor: where the found hills move its frame (seedFit). The fn returns the post-process's inputs, per side:
+ *  { R, L } (L only on a board that is not mirrored: the left side its own draws), each { relief, du, dv, W, H } over
+ *  (ax, yb). ctx = { cMultiplier, fold, folded }. */
+export function bodySides(build, anchor = GAUNT_ANCHOR) {
+  return (params, noiseRefs, aspect, ctx) => {
+    const fit = seedFit(params, noiseRefs, aspect, ctx, anchor);
+    const side = (k) => reliefGrids(build(params, noiseRefs, aspect, k, fit));
+    return { R: side(0), L: ctx.folded ? null : side(1) };
+  };
 }
+
+/** Gaunt's sides (anatomy.js ANATOMY_TYPES). */
+export const gauntSides = bodySides(buildAnatomy);

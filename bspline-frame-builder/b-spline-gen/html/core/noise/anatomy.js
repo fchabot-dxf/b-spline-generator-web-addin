@@ -15,6 +15,8 @@
  * The body is on the BOARD (terrain.js hands the board u, v in noiseRefs.rawU / rawV); Map Zoom and the pan move the map.
  */
 import { gauntSides } from './anatomy-gaunt.js';
+import { backSides } from './anatomy-back.js';
+import { elderSides } from './anatomy-elder.js';
 import { boxBlur, bilinear } from './anatomy-fit.js';
 
 /** The body types the Anatomy dropdown offers (its options, in order). sides(params, noiseRefs, aspect, ctx) ->
@@ -22,6 +24,8 @@ import { boxBlur, bilinear } from './anatomy-fit.js';
 export const ANATOMY_TYPES = Object.freeze([
   Object.freeze({ id: 'none', label: 'None', sides: null }),
   Object.freeze({ id: 'gaunt', label: 'Gaunt', sides: gauntSides }),
+  Object.freeze({ id: 'back', label: 'Back', sides: backSides }),             // PROTOTYPE (Fred 2026-12-25): Gaunt from behind
+  Object.freeze({ id: 'elder', label: 'Old female', sides: elderSides }),     // PROTOTYPE (Fred 2026-12-25): old female chest, bony
 ]);
 export const ANATOMY_DEFAULT = 'none';
 export const ANATOMY_AMOUNT_DEFAULT = 0.6;

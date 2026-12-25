@@ -15,6 +15,8 @@ import { DEFAULT, P, updateP } from '../bspline-frame-builder/b-spline-gen/html/
 import { MIGRATIONS, runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { buildAnatomy, seedFit } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy-gaunt.js';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
+import { buildBack, BACK_ANCHOR } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy-back.js';
+import { buildElder, ELDER_ANCHOR } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy-elder.js';
 
 const sha = (a) => createHash('sha256').update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).digest('hex').slice(0, 16);
 const board = (extra) => {
@@ -77,8 +79,8 @@ describe('saved boards: absent anatomy = None = the heights before the setting',
 });
 
 describe('the body types and the filter list', () => {
-  it('ANATOMY_TYPES: None (no body) then Gaunt; an unknown id reads None', () => {
-    expect(ANATOMY_TYPES.map((t) => [t.id, t.label, t.sides !== null])).toEqual([['none', 'None', false], ['gaunt', 'Gaunt', true]]);
+  it('ANATOMY_TYPES: None (no body), Gaunt, then the Back / Old female prototypes; an unknown id reads None', () => {
+    expect(ANATOMY_TYPES.map((t) => [t.id, t.label, t.sides !== null])).toEqual([['none', 'None', false], ['gaunt', 'Gaunt', true], ['back', 'Back', true], ['elder', 'Old female', true]]);
     expect(anatomyOf({ anatomy: 'gaunt' }).id).toBe('gaunt');
     expect(anatomyOf({}).id).toBe('none');
     expect(anatomyOf({ anatomy: 'nope' }).id).toBe('none');
@@ -168,6 +170,77 @@ describe('Gaunt ribs curve (Fred 2026-12-24: "why ribs are always straight, can 
         const half = Math.floor(bows.length / 2);
         expect(Math.max(...bows.slice(-half)), tag).toBeGreaterThan(Math.max(...bows.slice(0, half)));
       }
+    }
+  });
+});
+
+describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s blocks, same rules', () => {
+  const built = (build, anchor, seed, side = 0, symmetry = 'none') => {
+    const p = { ...DEFAULT, seed, widthIn: 7, heightIn: 10, noiseType: 'chest', symmetry };
+    const refs = { noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9), noiseCoarse: new PerlinNoise(seed ^ 0x5f3759df) };
+    const ctx = { cMultiplier: NoiseMetadata.chest.cMultiplier, fold: (u, v, o) => foldUV(u, v, p, o) };
+    return build(p, refs, 0.7, side, seedFit(p, refs, 0.7, ctx, anchor));
+  };
+  it('Smooth Hills, 2 seeds: the grain of each at Amount 1 and 2 is >= 0.9 of the plain board', () => {
+    const nx = 200, nz = 280;
+    for (const seed of [42, 7]) {
+      const base = { ...DEFAULT, noiseType: 'simplex', seed, widthIn: 7, heightIn: 10, nx, nz, symmetry: 'x' };
+      const plain = grainRms(generateHeightmap(base).heights, nx, nz);
+      for (const anatomy of ['back', 'elder']) for (const anatomyAmount of [1, 2]) {
+        const on = grainRms(generateHeightmap({ ...base, anatomy, anatomyAmount }).heights, nx, nz);
+        expect(on / plain, `${anatomy} seed ${seed} amount ${anatomyAmount}`).toBeGreaterThanOrEqual(0.9);
+      }
+    }
+  });
+  it('legacy fit: the highest point stays inside the carve depth and is a point, not a plateau', () => {
+    for (const anatomy of ['back', 'elder']) for (const [seed, symmetry] of [[42, 'x'], [7, 'none']]) {
+      const p = { ...DEFAULT, noiseType: 'chest', seed, symmetry, widthIn: 7, heightIn: 10, nx: 90, nz: 128, terrainFit: 'legacy', anatomy, anatomyAmount: 2, filterTweaks: { chest: { absStrength: 0.3 } } };
+      const hts = generateHeightmap(p).heights;
+      let mx = 0; for (const v of hts) mx = Math.max(mx, v);
+      let atTop = 0; for (const v of hts) if (v === mx) atTop++;
+      expect(mx, `${anatomy} ${seed}`).toBeLessThanOrEqual(p.carveZ);
+      expect(atTop, `${anatomy} ${seed}`).toBeLessThanOrEqual(2);
+    }
+  });
+  it('the three bodies differ: each style moves the same board away from the others', () => {
+    const h = (anatomy) => generateHeightmap({ ...DEFAULT, noiseType: 'chest', seed: 1234, widthIn: 7, heightIn: 10, nx: 70, nz: 100, anatomy, anatomyAmount: 1 }).heights;
+    const g = h('gaunt'), b = h('back'), e = h('elder');
+    const rms = (x, y) => { let q = 0; for (let i = 0; i < x.length; i++) q += (x[i] - y[i]) ** 2; return Math.sqrt(q / x.length); };
+    for (const [x, y, tag] of [[g, b, 'gaunt/back'], [g, e, 'gaunt/elder'], [b, e, 'back/elder']]) expect(rms(x, y), tag).toBeGreaterThan(0.02);
+  });
+  it('Back: the spine is a chain of vertebrae (>= 12 bumps down the axis), on 3 seeds', () => {
+    for (const seed of [7, 1234, 90038]) {
+      const A = built(buildBack, BACK_ANCHOR, seed);
+      let bumps = 0;
+      for (let j = 2; j < A.H - 2; j++) {
+        const at = (jj) => A.skel[jj * A.W];
+        if (at(j) > at(j - 1) && at(j) >= at(j + 1) && at(j) > at(j - 2) && at(j) >= at(j + 2)) bumps++;
+      }
+      expect(bumps, `seed ${seed}`).toBeGreaterThanOrEqual(12);
+    }
+  });
+  it('Old female: each breast is a soft rise below the chest (its middle above the ring around it), on 3 seeds', () => {
+    for (const seed of [7, 1234, 90038]) {
+      const A = built(buildElder, ELDER_ANCHOR, seed);
+      // the skeleton's highest point in the breast zone (ax 0.3..0.75, yb 0.35..0.65) stands over that zone's edge
+      let best = -Infinity, bi = 0, bj = 0;
+      for (let j = Math.round(0.35 * (A.H - 1)); j <= Math.round(0.65 * (A.H - 1)); j++)
+        for (let i = Math.round(0.3 * (A.W - 1)); i <= Math.round(0.75 * (A.W - 1)); i++) if (A.skel[j * A.W + i] > best) { best = A.skel[j * A.W + i]; bi = i; bj = j; }
+      const ring = [];
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * 2 * Math.PI, i = Math.round(bi + Math.cos(a) * 0.3 * (A.W - 1)), j = Math.round(bj + Math.sin(a) * 0.1 * (A.H - 1));
+        if (i >= 0 && i < A.W && j >= 0 && j < A.H) ring.push(A.skel[j * A.W + i]);
+      }
+      const mean = ring.reduce((x, y) => x + y, 0) / ring.length;
+      expect(best - mean, `seed ${seed}`).toBeGreaterThan(0.04);
+      expect(bj / (A.H - 1), `seed ${seed}: it sits low`).toBeGreaterThan(0.38);
+    }
+  });
+  it('a board not mirrored builds two sides, and they meet on the axis without a step (both bodies, skin layer)', () => {
+    for (const [build, anchor] of [[buildBack, BACK_ANCHOR], [buildElder, ELDER_ANCHOR]]) for (const seed of [7, 1234, 90038]) {
+      const R = built(build, anchor, seed, 0), L = built(build, anchor, seed, 1);
+      let step = 0; for (let j = 0; j < R.H; j++) step = Math.max(step, Math.abs(R.skin[j * R.W] - L.skin[j * L.W]));
+      expect(step, `seed ${seed}`).toBeLessThan(0.002);
     }
   });
 });
