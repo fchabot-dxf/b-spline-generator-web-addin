@@ -249,7 +249,8 @@ const LAYER_ROWS = Object.freeze({ frame: 'Frame', draw: 'Vector', lattice: 'Lat
 // frame / strokes; the old ids brickTool_wall / brickTool_frame / brickTool_raisedBrush retired): picked by its layer row
 // 'sidebar:<id>': the same region's row in the MAIN app's list -- its attached card mirrors that region's panels (Wall
 // pattern, Frame bands: the retired quick rows' controls live there now)
-const click = (elId, wait = 1200) => (String(elId).startsWith('region:') ? pickRegion(String(elId).slice(7), { wait })
+// 'region:Rails' / Ties / Nodes / Contour (no brick region of that name): a Lattice region row (pickRegionRow)
+const click = (elId, wait = 1200) => (String(elId).startsWith('region:') ? (regionLayerKind(String(elId).slice(7)) ? pickRegion(String(elId).slice(7), { wait }) : pickRegionRow(String(elId).slice(7), { wait }))
   : String(elId).startsWith('sidebar:') ? pickSidebarRegion(String(elId).slice(8), { wait }) : clickEl(elId, wait));
 const clickEl = (elId, wait = 1200) => js(`(async()=>{ const b=document.getElementById(${JSON.stringify(elId)}); if(!b) return 'MISSING'; if(b.disabled) return 'DISABLED'; b.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
 const setValue = (elId, v, event) => js(`(()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; e.value=${JSON.stringify(String(v))}; e.dispatchEvent(new Event(${JSON.stringify(event)})); return 'ok'; })()`);
@@ -704,9 +705,11 @@ async function pickRegionRow(name, { wait = 900, tapper = mouseTap } = {}) {
  *  stack (the Bricks feature's rows open first; a board with no bricks gets them through '+ Brick'). A board whose bricks
  *  sit on one pre-regions layer has no region rows: the region is picked as a tap on one of its bricks would
  *  (main/brick-panel.js selectBrickRegion). Returns 'ok' or what stopped it. */
-const REGION_LAYER_KIND = Object.freeze({ wall: 'wall', frame: 'frame', strokes: 'brush' });
+// a hoisted function, not a const: the groups run at top level (line ~543) before a const this far down is initialised
+// (a const here threw "Cannot access 'REGION_LAYER_KIND' before initialization" on the first region step)
+function regionLayerKind(region) { return ({ wall: 'wall', frame: 'frame', strokes: 'brush' })[region]; }
 async function pickRegion(region, { wait = 900, tapper = mouseTap } = {}) {
-  const kind = REGION_LAYER_KIND[region];
+  const kind = regionLayerKind(region);
   if (!kind) return `unknown region ${region}`;
   const active = await js(`import('./main/brick-panel.js').then((m) => (m.activeBrickRegion() || {}).id || '')`).catch(() => '');
   if (active === region && (await editorOpen())) return 'ok';
@@ -730,7 +733,7 @@ async function pickRegion(region, { wait = 900, tapper = mouseTap } = {}) {
  *  card mirrors that region's panels); `null`-ish 'bricks' = the Bricks row (General). A board with no bricks gets them
  *  ('+ Brick': the three regions). Returns 'ok' or what stopped it. */
 async function pickSidebarRegion(region, { wait = 900 } = {}) {
-  const kind = REGION_LAYER_KIND[region] || null;
+  const kind = regionLayerKind(region) || null;
   if (await editorOpen()) await click('editorApply', 2000);
   const r = await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => {
     if (!s.stackItems().some((i) => i.type === 'brick')) await s.addStackFeature('brick');
@@ -744,7 +747,7 @@ async function pickSidebarRegion(region, { wait = 900 } = {}) {
  *  in the Lattice's tree, anything else clicked. */
 function go(target, wait = 900) {
   const t = String(target);
-  return t.startsWith('row:') ? pickLayerRow(t.slice(4), { wait }) : t.startsWith('region:') ? pickRegionRow(t.slice(7), { wait }) : click(target, wait);
+  return t.startsWith('row:') ? pickLayerRow(t.slice(4), { wait }) : click(target, wait); // ('region:' routes in click: brick or Lattice)
 }
 
 // ---------------------------------------------------------------- migration (hoisted; MIGRATION in groups/migration.mjs)
