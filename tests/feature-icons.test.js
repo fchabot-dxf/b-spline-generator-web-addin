@@ -90,7 +90,7 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
     // idempotent: a second pass adds none
     const { paintFeatureHeads } = await FI();
     paintFeatureHeads(document);
-    expect(document.querySelectorAll('svg.feature-icon').length).toBe(9);
+    expect(document.querySelectorAll('svg.feature-icon').length).toBe(9 + 3); // + the three panel icons (Terrain texture, Sculpt top, Sculpt bottom: tests/panel-icons.test.js)
     // the title's words follow the icon (editor.css), not pushed to the far side by the header's space-between
     expect(readFileSync('bspline-frame-builder/styles/editor.css', 'utf8')).toContain('.editor-layers-panel .layers-header > svg.feature-icon + span { flex: 1 1 auto; margin-left: 6px; }');
   });

@@ -62,7 +62,8 @@ export function paintSectionIcons(doc = document) {
 /** Every declared feature panel title in `doc`: the sidebar sections, each editor tab's button and its panel's own title.
  *  Returns how many carry the icon. Idempotent. */
 export function paintFeatureHeads(doc = document) {
-  let n = paintSectionIcons(doc);
+  paintSectionIcons(doc); // (not counted: the count is the feature panels)
+  let n = 0;
   for (const [key, type] of Object.entries(SIDEBAR_SECTION_FEATURES)) {
     if (headFeatureIcon(doc.querySelector(`.cad-sidebar .panel.${key} > .panel-header`), type)) n++;
   }
