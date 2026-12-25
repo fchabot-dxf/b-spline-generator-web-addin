@@ -22,8 +22,12 @@ import { P } from '../core/state.js';
 import { fillFloorIn } from '../core/engine/build-thicken-data.js';
 import { BAND_APPLIES_TO, BAND_APPLIES_DEFAULT, bandLevelIn } from '../core/flatten-band.js';
 
+/** What the user reads for the band (Fred 2026-12-25: 'Flat border'; labels only -- every key, id and P field stays band*). The sidebar header
+ *  (bspline_gen_palette.html .panel-band) carries the same words. */
+export const BAND_LABEL = 'Flat Border';
+
 export const BAND_ROWS = Object.freeze([
-  Object.freeze({ row: 'settings', applies: (p) => p.bandEnabled === true, whenOff: 'grey', why: 'Turn Flatten band on to edit' }),
+  Object.freeze({ row: 'settings', applies: (p) => p.bandEnabled === true, whenOff: 'grey', why: `Turn ${BAND_LABEL} on to edit` }),
 ]);
 /** The Flat Border (P.edgeMarginIn) retires into the band: its row shows only on a board that uses it. */
 export const FLAT_BORDER_RETIREMENT = Object.freeze({ row: 'flatBorder', shows: (p) => Number(p.edgeMarginIn) > 0 });
@@ -81,7 +85,7 @@ export function bindFlattenBand({ applyParam, scheduleHeights, snapshot } = {}, 
     b.addEventListener('click', () => {
       if (!BAND_APPLIES_TO[b.dataset.value] || P.bandAppliesTo === b.dataset.value) return;
       applyParam('bandAppliesTo', b.dataset.value);
-      if (snapshot) snapshot('bandAppliesTo', 'Flatten band: applies to');
+      if (snapshot) snapshot('bandAppliesTo', `${BAND_LABEL}: applies to`);
     });
   }
   // the band follows the frame's outline: a frame edit rebuilds the heights while it is on (else the frame is no input)

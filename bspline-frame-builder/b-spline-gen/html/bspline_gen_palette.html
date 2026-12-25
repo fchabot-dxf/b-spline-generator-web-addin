@@ -1107,11 +1107,11 @@
             </div>
           </div>
 
-          <!-- Flat Border (P.edgeMarginIn), RETIRING (Fred 2026-11-25): the Flatten band replaces it. Shown only on a board that
+          <!-- Flat Border (P.edgeMarginIn), RETIRING (Fred 2026-11-25): the FLAT BORDER panel (was Flatten band) replaces it; its label here reads 'old'. Shown only on a board that
                uses it (edgeMarginIn > 0 when the board loads, main/flatten-band-ui.js FLAT_BORDER_RETIREMENT); it keeps building
                exactly as before -->
           <div data-legacy-row="flatBorder">
-            <label class="cad-label">Flat Border</label>
+            <label class="cad-label">Flat border (old)</label>
             <div class="cad-slider-row" style="margin-bottom:12px;">
               <input type="range" id="edgeMarginInSlider" class="cad-slider" min="0" max="10" step="0.05" value="0">
               <div class="cad-stepper" style="width:75px;">
@@ -1253,7 +1253,7 @@
            outline (the board edge with no frame), feathered into the terrain on both sides. Its own section, right after
            Terrain Texture (main/sidebar-tabs.js). The rows under the switch stay visible, greyed while it is off (main/flatten-band-ui.js BAND_ROWS). -->
       <div class="panel panel-band">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">🔳 FLATTEN BAND</div>
+        <div class="panel-header collapsed" onclick="togglePanel(this)">🔳 FLAT BORDER</div>
         <div class="panel-body hidden" data-job-lock="skeleton">
           <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:8px; margin:0 0 2px;">
             <input type="checkbox" id="bandEnabled" style="width:auto; margin:0; flex:0 0 auto;">

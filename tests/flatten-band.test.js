@@ -233,7 +233,7 @@ describe('the panel: its own Surface section after Terrain Texture; the Flat Bor
     expect(ctl.length).toBe(6);
     expect(row.hidden).toBe(false);
     expect(ctl.every((e) => e.disabled)).toBe(true);
-    expect(row.title).toMatch(/Flatten band/);
+    expect(row.title).toMatch(/Flat Border/);
     expect(JSON.stringify(P)).toBe(before);
     P.bandEnabled = true; syncFlattenBandUI();
     expect(ctl.every((e) => !e.disabled)).toBe(true);
