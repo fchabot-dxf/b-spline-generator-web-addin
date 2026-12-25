@@ -21,7 +21,7 @@ async function runHandEdit() {
   const H = HAND_EDIT;
   await openEditorTab('row:brick');
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 0; s.value=${JSON.stringify(H.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
-  await click('brickTool_wall', 800); await setValue('brickSize', H.size, 'change'); await sleep(2000); await click('brickGenerate', 2500);
+  await click('region:wall', 800); await setValue('brickSize', H.size, 'change'); await sleep(2000); await click('brickGenerate', 2500);
   await apply(); const z0 = await heightsSettled(null);
   await openEditorTab('row:brick');
   if (!(await exists(H.selectTool))) { checkRow('handedit', 'Hand-moved brick: 3D follows, survives reopen', false, '', H.introducedBy); return; }

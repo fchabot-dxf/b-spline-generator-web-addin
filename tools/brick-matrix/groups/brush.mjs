@@ -12,8 +12,9 @@ export const rows = [
   { name: 'Brush preset: 1-wide', kind: 'brush', do: click('brickBrushPreset_stretcher_1'), expect: E(false, true, null) },
   // F35 item 16 (seat 37): the Raised brush -- its Level lifts each new stroke's bricks (data-brick-height-offset);
   // its Grout mode waits for the engine's groutCut (main/brick-control-requires.js hides it until then)
-  { name: 'Raised brush level 1/8', kind: 'brush', tool: 'raisedBrush', do: set('brickRaisedLevel', 0.125, 'input'), expect: E(false, true, null), introducedBy: '0f45668' },
-  { name: 'Raised brush mode: Grout', kind: 'brush', tool: 'raisedBrush', do: click('brickRaisedMode_grout'), expect: E(false, true, null), introducedBy: '0f45668' },
+  { name: 'Raised brush level 1/8', kind: 'brush', tool: 'brush', // brick regions: the Raised brush merged into the Brush (its Raised level)
+    do: set('brickRaisedLevel', 0.125, 'input'), expect: E(false, true, null), introducedBy: '0f45668' },
+  { name: 'Raised brush mode: Grout', kind: 'brush', tool: 'brush', do: click('brickRaisedMode_grout'), expect: E(false, true, null), introducedBy: '0f45668' },
   // ---- Stripe panel brick-style picks (seat 37, fb-app 702876d)
   { name: 'Stripe A: White continuous', kind: 'stripe', do: click('stripeBrickStyle_A_white_continuous'), expect: STRIPE, introducedBy: '702876d' },
   { name: 'Stripe B: Red continuous', kind: 'stripe', do: click('stripeBrickStyle_B_red_continuous'), expect: STRIPE, introducedBy: '702876d' },
@@ -27,7 +28,7 @@ export const rows = [
 // The piece COUNT is no criterion: a cut splits bricks but drops the pieces under the quarter-brick floor (measured on
 // this group's board: 50 -> 49; T1 at 0.75 in: 193 -> 197).
 export const GROUT_CUT = {
-  tool: 'raisedBrush', mode: 'brickRaisedMode_grout', stroke: [[1.8, 3.2], [3.5, 4.4], [5.2, 6.2]],
+  tool: 'brush', mode: 'brickRaisedMode_grout', // brick regions: the Brush's Raised mode (the Raised brush merged in) stroke: [[1.8, 3.2], [3.5, 4.4], [5.2, 6.2]],
   marker: 'groutCutPolylines', introducedBy: 'T86 item 10',
 };
 let js, jsJSON, send, sleep, openBrickTool, clickEl, checkRow, key;

@@ -8,7 +8,7 @@ import { CLEAR_MENU } from './clear.mjs';
 // its bricks; Clear Bricks / Clear Artwork split by node, not by layer. 37's seven rows (run.mjs runBrickLayers).
 export const BRICK_LAYERS = {
   // the editor layer stack (Fred 2026-11-24): '+ Add layer' > Draw adds a layer; a row's ⋯ menu holds the old row's carve
-  addChip: 'editorLayerStackAddBtn', addDraw: 'editorLayerStackAdd_draw', wallTool: 'brickTool_wall', selectTool: 'toolSelect',
+  addChip: 'editorLayerStackAddBtn', addDraw: 'editorLayerStackAdd_draw', wallTool: 'region:wall', selectTool: 'toolSelect',
   menuMove: 'Move to layer', menuNewLayer: 'New layer…', // the context menu's own labels (editor-context-menu.js)
   carveItem: 'Stamp into the surface (3D)', framePreset: 'brickFramePreset_none', // a frame change that always leaves a wall
   artworkTab: 'row:draw',
@@ -17,7 +17,7 @@ export const BRICK_LAYERS = {
   introducedBy: 'bb9e664',
   // F35 item 40 (Fred: "We don't see layers still"), since the editor layer stack (2026-11-24): the stack lists every layer
   // ABOVE the Brick panel, with a tool picked too; a new wall still goes on its own Wall layer, whichever layer is active
-  brickTab: { stack: 'editorLayerStackList', wallTool: 'brickTool_wall', generate: 'brickGenerate' },
+  brickTab: { stack: 'editorLayerStackList', wallTool: 'region:wall', generate: 'brickGenerate' },
   // Fred 2026-11-30 ("add the toggle on the layers"): the ⋯ entries declared `row` (main/layer-stack.js EDITOR_ROW_MENU) were
   // icons on the editor row; owner 2026-12-23 (the editor TREE): the row keeps its eye only -- every ⋯ entry is a button of
   // the selected row's Properties (#editorLayerProps): edProps_<entry id>, its aria-label the entry's label
@@ -171,8 +171,8 @@ async function runBrickLayers() {
   // read BEFORE the Bricks row is added: a fresh board reaches the Brick tools by '+ Add layer' > Brick (the Wall's layer)
   const s0 = await layersRead();
   await openEditorTab('row:brick');
-  await click('brickTool_wall', 800); await click('brickGenerate', 2000);
-  await click('brickTool_frame', 800); await click('brickGenerate', 2000);
+  await click('region:wall', 800); await click('brickGenerate', 2000);
+  await click('region:frame', 800); await click('brickGenerate', 2000);
   // 1. F35 item 64 (supersedes slice 3's "on the active layer"): a fresh board: Wall + Frame each land on their KIND's
   // own layer, created on first use ("Wall", "Frame"); the active layer is untouched; no legacy holdsBricks layer
   const s1 = await layersRead();
@@ -206,7 +206,7 @@ async function runBrickLayers() {
   await openEditorTab('row:brick');
   // 3. a frame change re-lays the wall ON its new layer
   const s3a = await layersRead();
-  await click('brickTool_frame', 800); await click(B.framePreset, 2500);
+  await click('region:frame', 800); await click(B.framePreset, 2500);
   const s3 = await layersRead();
   checkRow('layers', 'A frame change re-lays the wall on its own layer', s3.wallPolys !== s3a.wallPolys && s3.wall.join() === s3a.wall.join() && s3.wallN > 0,
     `wall re-laid ${s3.wallPolys !== s3a.wallPolys}, on ${s3a.wall} -> ${s3.wall}`);
@@ -316,7 +316,7 @@ async function runBrickLayers() {
   // 10. Fred 2026-11-27 (bricks cant be deleted): the Bricks row's Delete (its Properties, owner 2026-12-23) removes every brick + brick layer; one Ctrl+Z restores
   await reloadWithStorage({});
   await openEditorTab('row:brick');
-  await click('brickTool_wall', 800); await click('brickGenerate', 2000);
+  await click('region:wall', 800); await click('brickGenerate', 2000);
   const b0 = await layersRead();
   const m = await realTap('edStackRow_bricks'); await sleep(600);
   const d = await propsTap('Delete'); await sleep(1200);

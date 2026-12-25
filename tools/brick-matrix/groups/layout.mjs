@@ -96,7 +96,7 @@ export const BRICK_SECTIONS_LAYOUT = {
     { name: 'narrow 900x900', width: 900, height: 900, mobile: false },
     { name: 'phone 390x844', width: 390, height: 844, mobile: true },
   ],
-  tabs: ['brickTab_general', 'brickTool_wall', 'brickTool_frame', 'brickTool_brush', 'brickTool_raisedBrush'],
+  tabs: ['brickTab_general', 'region:wall', 'region:frame', 'brickTool_brush'], // brick regions: Wall / Frame are regions, the Raised brush merged into the Brush
   // phase 4: the drawer tree's branch headers (main/brick-tab-sections.js BRICK_DRAWER_TREE) are tree controls, not settings
   outside: '#editorToolbarBrick, #brickLayersSlot, .sticky-actions, [id^="brickSubTools_"], #brickWallAreaRow, #brickEditorLayWarnings, .drawer-branch-head',
 };
@@ -117,7 +117,7 @@ export const TOUCH_TARGETS = {
   viewports: [{ name: 'phone 390x844', width: 390, height: 844 }, { name: 'narrow phone 360x780', width: 360, height: 780 }],
   minPx: 28,
   sidebarTabs: SIDEBAR_TABS.map((t) => t.id), // the sidebar tree's branches, read from the app's own declaration
-  brickTabs: ['brickTab_general', 'brickTool_wall', 'brickTool_frame', 'brickTool_brush', 'brickTool_raisedBrush', 'brickTool_scissors'],
+  brickTabs: ['brickTab_general', 'region:wall', 'region:frame', 'brickTool_brush', 'brickTool_scissors'], // brick regions: as `tabs`
   artTabs: ['general', 'draw', 'lattice', 'shape', 'text', 'edit'],
   skip: 'input[type="range"], #editorColor, input[type="hidden"], input[type="color"]',
 };
@@ -191,12 +191,12 @@ export async function run() { await runLayout(); await runPanelFit(); await runA
 // (the Brick panel itself stays hidden until a tool is picked, so readiness is the editor + the active tab;
 // the per-tool settle below then requires Generate to have a real box)
 function brickTabReady() { return js(`import('./main/editor-tabs.js').then((m) => !!window.svgEditor?._sketchLayer && m.getEditorTab() === 'brick')`); } // the Bricks row picked
-function LAYOUT_PROBE(tool) { return `JSON.stringify((()=>{ const g=document.getElementById(${JSON.stringify(PEEK_LAYOUT.element)}); const d=document.getElementById('editorMobileDrawer');
+function LAYOUT_PROBE(tool) { return `import('./main/brick-panel.js').then((M)=>JSON.stringify((()=>{ const g=document.getElementById(${JSON.stringify(PEEK_LAYOUT.element)}); const d=document.getElementById('editorMobileDrawer');
   const b=g ? g.getBoundingClientRect() : { top: 0, bottom: 0, height: 0 };
   return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), innerW: innerWidth, innerH: innerHeight,
     drawerLayout: !!d && getComputedStyle(d).position === 'fixed', dragging: !!d && d.classList.contains('is-dragging'), peek: !!d && d.classList.contains('is-peek'),
-    toolActive: !!document.getElementById(${JSON.stringify('brickTool_' + tool)})?.classList.contains('active'),
-    shownPx: Math.round(Math.max(0, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0))) }; })())`; }
+    toolActive: (M.activeBrickRegion() || {}).id === ${JSON.stringify(tool)} || !!document.getElementById(${JSON.stringify('brickTool_' + tool)})?.classList.contains('active'), // brick regions: Wall / Frame = a region
+    shownPx: Math.round(Math.max(0, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0))) }; })()))`; }
 async function settledLayout(tool, drawer = true) {
   const SETTLE_SAMPLES = 4, SETTLE_POLL_MS = 300, SETTLE_MAX_MS = 20000;
   let last = null, same = 0, r = null;
@@ -221,7 +221,7 @@ async function runLayout() {
       await openBrickTab(); ready = await brickTabReady();
     }
     for (const tool of PEEK_LAYOUT.tools) {
-      for (let i = 0; i < 3 && !(await js(`!!document.getElementById(${JSON.stringify('brickTool_' + tool)})?.classList.contains('active')`)); i++) await click(`brickTool_${tool}`, 1000);
+      for (let i = 0; i < 3 && !(await jsJSON(LAYOUT_PROBE(tool))).toolActive; i++) await click(`region:${tool}`, 1000); // brick regions: Wall / Frame by their layer rows
       const { r, settled } = await settledLayout(tool, vp.drawer);
       const ok = settled && r.top >= 0 && r.bottom <= r.innerH + 0.5;
       const name = `${vp.drawer ? 'Peek' : 'Column'} ${vp.name}: ${tool} Generate fully shown`;
@@ -319,7 +319,8 @@ const BRICK_SECTIONS_PROBE = (outside) => `JSON.stringify((()=>{
   return { titles, stray, spill, dupes };
 })())`;
 // a title tap TOGGLES its branch now: a probe that means "open X" taps only a branch that is not open (tool buttons: a plain click)
-const clickOpen = (elId, wait) => js(`(async()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; const b=e.closest('.drawer-branch, .sidebar-branch'); if(!(b && b.classList.contains('open') && /^(sidebarTab|brickTab)_/.test(${JSON.stringify(elId)}))) e.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
+const clickOpen = (elId, wait) => (String(elId).startsWith('region:') ? click(elId, wait) : clickOpenEl(elId, wait)); // brick regions: a region by its layer row
+const clickOpenEl = (elId, wait) => js(`(async()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; const b=e.closest('.drawer-branch, .sidebar-branch'); if(!(b && b.classList.contains('open') && /^(sidebarTab|brickTab)_/.test(${JSON.stringify(elId)}))) e.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
 async function runBrickSections() {
   const L = BRICK_SECTIONS_LAYOUT;
   for (const vp of L.viewports) {
@@ -331,7 +332,7 @@ async function runBrickSections() {
       const r = await jsJSON(BRICK_SECTIONS_PROBE(L.outside));
       const unique = r.dupes.length === 0;
       const ok = r.titles.length > 0 && unique && r.stray.length === 0 && r.spill.length === 0;
-      checkRow('layout', `Brick sections ${vp.name}: ${tab.replace(/^brick(Tab|Tool)_/, '')} -- unique titles, every control in a section, none past the edge`, ok,
+      checkRow('layout', `Brick sections ${vp.name}: ${tab.replace(/^brick(Tab|Tool)_/, '').replace(/^region:/, '')} -- unique titles, every control in a section, none past the edge`, ok,
         `titles: ${r.titles.join(' / ')}${r.stray.length ? `; outside a section: ${r.stray.join(', ')}` : ''}${r.spill.length ? `; past the edge: ${r.spill.join(', ')}` : ''}`);
       if (!ok) await shot(`FAIL_bricksections_${vp.width}_${tab}`);
     }
@@ -424,7 +425,7 @@ async function runTouchTargets() {
       await touchRow(vp, `sidebar ${t}`, opened, SIDEBAR_ROOT);
     }
     await openBrickTab();
-    for (const id of T.brickTabs) await touchRow(vp, id.replace(/^brick(Tab|Tool)_/, 'Brick '), (await clickOpen(id, 900)) === 'ok', EDITOR_ROOT);
+    for (const id of T.brickTabs) await touchRow(vp, id.replace(/^brick(Tab|Tool)_/, 'Brick ').replace(/^region:/, 'Brick '), (await clickOpen(id, 900)) === 'ok', EDITOR_ROOT);
     for (const t of T.artTabs) {
       const opened = (await go('row:draw', 600)) === 'ok' && (await click(`artTab_${t}`, 900)) === 'ok';
       await touchRow(vp, `Art ${t}`, opened, EDITOR_ROOT);

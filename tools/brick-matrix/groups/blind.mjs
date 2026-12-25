@@ -44,11 +44,11 @@ export const BLIND_BUDGET = {
     // drag + its debounce, ~0.85 s past t0 -- a settle counting quiet from t0 ended the row before it (seat D, MEASURED)
     { name: 'Surface: smoothing slider drag', sidebar: 'surface', act: { drag: 'smoothRadiusSlider', values: [2, 3, 4, 5] } },
     // the layer stack: a fresh board has no Brick layer, so its tools (the Brick card's body) are not in the page until one is added
-    { name: 'Wall Generate, the first lay', sidebar: 'layers', preSidebar: ['layerStackAddBtn', 'layerStackAdd_brick'], open: 'row:brick', pre: ['brickTool_wall'], act: { tap: 'brickGenerate' }, fixedBy: '200ad4c' },
+    { name: 'Wall Generate, the first lay', sidebar: 'layers', preSidebar: ['layerStackAddBtn', 'layerStackAdd_brick'], open: 'row:brick', pre: ['region:wall'], act: { tap: 'brickGenerate' }, fixedBy: '200ad4c' },
     { name: 'Brush stroke', pre: ['brickTool_brush'], act: { stroke: [[0.22, 0.45], [0.78, 0.5]] }, fixedBy: '12718cf' },
-    { name: 'Raised brush stroke', pre: ['brickTool_raisedBrush', 'brickRaisedMode_bricks'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' },
+    { name: 'Raised brush stroke', pre: ['brickTool_brush', 'brickRaisedMode_bricks', 'set:brickRaisedLevel=0.0625'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' }, // brick regions: the Brush at Raised 1/16 in (the Raised brush merged in)
     { name: 'Grout cut stroke', pre: ['brickRaisedMode_grout'], act: { stroke: [[0.3, 0.2], [0.7, 0.75]] }, post: ['brickRaisedMode_bricks'], fixedBy: '12718cf' },
-    { name: 'Area brush stroke', pre: ['brickTool_wall', 'brickSubTool_wall_area', 'brickWallAreaWidth_2'], act: { stroke: [[0.3, 0.3], [0.62, 0.38]] } },
+    { name: 'Area brush stroke', pre: ['region:wall', 'brickSubTool_wall_area', 'brickWallAreaWidth_2'], act: { stroke: [[0.3, 0.3], [0.62, 0.38]] } },
     { name: 'Frame tab Generate', pre: ['row:frame'], act: { tap: 'editorFrameGenerate' } },
     // (the Photo tab's four rows and Surface > Photo's two left with the photo, Fred 2026-11-23)
     // the sidebar's quick settings on a board WITH bricks (seat D 2026-10-09, feedback audit on seat A's loaded board:
@@ -81,8 +81,8 @@ export const BLIND_BUDGET = {
 export const sequential = true; // index.mjs: --parallel runs it alone, after the parallel groups
 export const runsLast = true; // it reloads the page
 
-let sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow;
-export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow } = ctx); }
+let sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion;
+export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion } = ctx); }
 export async function run() { await runBlindBudget(); }
 
 /** Pure: the calibration's words for a FAIL's detail -- never a verdict. `medianMs` = this moment's workload median. */
@@ -132,7 +132,11 @@ const centreOf = (sel) => jsJSON(`JSON.stringify((() => { const e = document.que
   e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return r.width && r.height ? [r.left + r.width / 2, r.top + r.height / 2] : null; })())`);
 async function tap(sel) { const c = await centreOf(sel); if (!c) return false; await touch([c]); return true; }
 // the editor layer stack (Fred 2026-11-24): a 'row:<kind>' step picks that layer's row in the stack with the same real touch
-const step = async (id) => (String(id).startsWith('row:') ? (await pickLayerRow(String(id).slice(4), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok' : tap('#' + id));
+// brick regions: 'region:<id>' picks a region by its layer row (a touch); 'set:<id>=<value>' types a field's value (the Brush's Raised level)
+const step = async (id) => (String(id).startsWith('row:') ? (await pickLayerRow(String(id).slice(4), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
+  : String(id).startsWith('region:') ? (await pickRegion(String(id).slice(7), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
+  : String(id).startsWith('set:') ? (await js(`(()=>{ const [k, v]=${JSON.stringify(String(id).slice(4))}.split('='); const e=document.getElementById(k); if(!e) return false; e.value=v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return true; })()`))
+  : tap('#' + id));
 async function strokeIn(fracs) {
   const pts = await jsJSON(`JSON.stringify((() => { const ed = window.svgEditor, m = ed._sketchLayer.node.getScreenCTM(); const P = ${JSON.stringify(fracs)}.map(([fx, fy]) => [ed._mW * fx, ed._mH * fy]);
     const out = []; for (let i = 1; i < P.length; i++) for (let k = i === 1 ? 0 : 1; k <= 12; k++) { const x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k / 12, y = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k / 12; out.push([m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]); }

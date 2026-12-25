@@ -62,14 +62,14 @@ async function runWallAreas() {
   await openEditorTab('row:frame');
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 0; s.value=${JSON.stringify(A.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
   await openEditorTab('row:brick');
-  await click('brickTool_wall', 800); await click('brickGenerate', 2000);
-  await click('brickTool_frame', 900); await click('brickGenerate', 2000);
-  await click('brickTool_wall', 900);
+  await click('region:wall', 800); await click('brickGenerate', 2000);
+  await click('region:frame', 900); await click('brickGenerate', 2000);
+  await click('region:wall', 900);
   // slice 2's own marker (the Area brush handler): main already carries the hidden Area button, so its presence is no guard
   if (!(await js(`import('./editor/editor-brick-tool.js').then((m) => !!m.brickWallAreaHandler)`))) { checkRow('areas', 'Area paints a wall of whole bricks', false, '', A.introducedBy); return; }
   const wall0 = await wallCount(), canvas0 = await js(CANVAS);
   const paint = async (pattern, width, stroke) => {
-    await click('brickTool_wall', 700); // a tool pick clears the element selection: the next stroke starts a NEW area
+    await click('region:wall', 700); // a tool pick clears the element selection: the next stroke starts a NEW area
     await click(pattern, 1500); await click(A.areaTool, 700); await click(width, 500);
     await dragIn(stroke);
     return jsJSON(areasState());
@@ -98,7 +98,7 @@ async function runWallAreas() {
   checkRow('areas', 'An area across the band stops at the band', !!c && (s4.bricks[c] || []).length > 0 && onBand === 0,
     `area ${c ? 'painted' : 'MISSING'}, ${(c && s4.bricks[c] || []).length} bricks, ${onBand} on a frame brick`);
   // 5. Select on an area brings its own settings back
-  await click('brickTool_wall', 700); await click(A.selectTool, 700);
+  await click('region:wall', 700); await click(A.selectTool, 700);
   const at = await jsJSON(`JSON.stringify((()=>{ const ns=[...window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="wall"]')].filter((e)=>e.getAttribute('data-brick-owner')===${JSON.stringify(a)});
     // item 64: the area's bricks sit on the Wall layer, usually not the active one, so they take no pointer events
     // (.inactive-layer): the Brick tab's Select hit-tests the board point by geometry, so the brick need not be the target
@@ -118,7 +118,7 @@ async function runWallAreas() {
   const re = await jsJSON(areasState());
   checkRow('areas', 'Apply + reopen: the areas persist', saved === 3 && re.areas.length === 3, `saved ${saved} area records, reopened ${re.areas.length}`);
   // 7. Clear areas: the full wall back, exactly the baseline
-  await openEditorTab('row:brick'); await click('brickTool_wall', 700);
+  await openEditorTab('row:brick'); await click('region:wall', 700);
   await click(A.strokes[0].pattern, 1500); await click(A.areaTool, 700); await click(A.clearAreas, 2500);
   const cl = await jsJSON(areasState()), canvas1 = await canvasSettled(null);
   checkRow('areas', 'Clear areas: the full wall back (the baseline)', cl.areas.length === 0 && cl.full === 1 && cl.wall === wall0 && canvas1 === canvas0,
