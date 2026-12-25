@@ -1459,6 +1459,10 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *                     layer rows) -- display only: the stack's items, keys, order and placements are what they were; a
  *                     drop moves a group's keys together (stackSequence). Both views
  *    unfoldMark       the trailing ▾ a folded list shows (none: the phone's folded tree is its one path row now)
+ *    rowTapFolds      a tap on a row that HAS layer rows (a feature's head: anywhere but its eye, toggles, handle or
+ *                     chevron, which keep their own action) selects it AND flips its fold, as a file explorer's folder --
+ *                     the chevron's own toggleSubs (Fred 2026-12-25: "Clicking a feature or layer should expand, not only
+ *                     clicking the chevron"). Both views; a layer row has no layer rows: it only selects
  *    title            the list's own title word on its head line: { id, shown }. The editor shows "Layers"; the sidebar
  *                     shows none -- its FEATURES branch heading sits right above and names it (Fred 2026-12-25, "Tighten
  *                     the space here": "FEATURES" then "Features 1" read twice); its head line keeps the count and the + */
@@ -1469,13 +1473,24 @@ export const STACK_VIEWS = Object.freeze({
     eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: null, thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
     enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer', 'delete']), listStyle: 'compact', unfoldMark: false,
-    title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']) }),
+    title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapFolds: true }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
     eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, card: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye',
-    menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }), cardLook: null }),
+    menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }), cardLook: null, rowTapFolds: true }),
 });
+/** A row tap's fold (STACK_VIEWS rowTapFolds): on a feature head that has a chevron (never one of its layer rows), what
+ *  `after` must do once the tap's pick has run -- flip the fold from where it was before the tap with the chevron's own
+ *  toggleSubs, unless the pick already flipped it (the editor's pick opens a feature's layer rows). Else a no-op. */
+function rowTapFold(V, target) {
+  const none = { after: () => {} };
+  if (!V.rowTapFolds || !target || !target.closest || target.closest('.ed-stack-sub, .layer-card-handle')) return none;
+  const head = target.closest('.layer-card-head'), caret = head && head.querySelector(':scope > [data-ed-caret]');
+  if (!caret) return none;
+  const key = caret.dataset.edCaret, was = _subsOpen[V.id].has(key);
+  return { after: () => { if (_subsOpen[V.id].has(key) === was) toggleSubs(V, key); } };
+}
 /** A view's own title word shown or not (STACK_VIEWS title). */
 const syncViewTitle = (V) => { const t = V.title && byId(V.title.id); if (t) t.hidden = !V.title.shown; };
 /** A view's rows: the stack's items, grouped by EDITOR_TREE when the view declares `tree`. */
@@ -2349,7 +2364,8 @@ function initEditorStack() {
     if (tog) { runRowEntry(tog.dataset.edKey, tog.dataset.edSub, tog.dataset.rowEntry); return; }
     const caret = e.target.closest('[data-ed-caret]');
     if (caret) { toggleSubs(STACK_VIEWS.editor, caret.dataset.edCaret); return; }
-    const row = e.target.closest('[data-ed-select]');
+    // a row: its name or anywhere on its head (as the sidebar's: rowTapFolds, "tapping anywhere on a row")
+    const row = e.target.closest('[data-ed-select]') || rowPickOf(e.target);
     if (!row) return;
     const key = row.dataset.edSelect, sub = row.dataset.edSub != null ? row.dataset.edSub : null;
     const sel = editorSelection();
@@ -2357,7 +2373,8 @@ function initEditorStack() {
     // a click on the SELECTED row's name renames it in place (owner 2026-12-23: "you see how to rename a file in other soft,
     // its a single click on the text that open the input"): the first click selects, the next one on its name renames
     if (same && e.target.closest(RENAME_TARGET) && isStillClick(e) && renameRowInPlace(key, sub)) return;
-    selectEditorRow(key, sub);
+    const fold = rowTapFold(STACK_VIEWS.editor, e.target); // a feature with layers: its fold flips too
+    selectEditorRow(key, sub).then(fold.after);
   });
   // a double-click on a row's name: selected, then renamed (the click above may already have opened it)
   listEl.addEventListener('dblclick', (e) => {
@@ -2445,7 +2462,9 @@ export function initLayerStack(hooks = {}) {
     if (e.target.closest('[data-stack-line]') || e.target.closest('.layer-thicken-line > .layer-card-head')) { selectSidebarRow(THICKEN_LINE_KEY); return; }
     // a row (its name, its icon, anywhere on its head) or a layer row: it becomes the selection, its card shows below
     const pick = e.target.closest('[data-ed-select]') || rowPickOf(e.target);
-    if (pick) selectSidebarRow(pick.dataset.edSelect, pick.dataset.edSub != null ? pick.dataset.edSub : null);
+    if (!pick) return;
+    const fold = rowTapFold(V, e.target); // a feature with layers: its fold flips too
+    selectSidebarRow(pick.dataset.edSelect, pick.dataset.edSub != null ? pick.dataset.edSub : null).then(fold.after);
   });
   // a right-click on a row: its menu (a finger's hold opens it through armRowDrag; the browser's own long-press menu never)
   listEl.addEventListener('contextmenu', (e) => {
