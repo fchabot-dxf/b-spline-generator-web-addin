@@ -828,7 +828,7 @@
           <div id="brickSidebarNoBricks" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);">No bricks on this board yet. Open the editor's Brick tab, pick Wall or Frame and press Generate -- these settings then apply at once.</div>
           <div id="brickQuickSettings"></div>
           <!-- blind-spot audit B1: what the last lay left the user must know (main/brick-panel.js BRICK_LAY_WARNINGS) -->
-          <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
+          <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame wall" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
 
           <label class="cad-label" style="font-weight:600; opacity:0.75; margin:6px 0 4px;">3D</label>
         <label class="cad-label">Relief</label>
@@ -3276,6 +3276,8 @@
               <div id="brickPatternList" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
                 <!-- Populated at runtime by main/brick-panel.js's declared WALL_PATTERN_LIST. -->
               </div>
+              <!-- brick polish item 1: "Wall is off" while the Pattern is None (main/brick-panel.js BRICK_LAY_WARNINGS where 'wall') -->
+              <div id="brickWallOffNote" data-brick-lay-notes="wall" role="status" style="display:none; font-size:11px; margin:-6px 0 10px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
               </div>
               <!-- F35 item 13: the Wall pattern's ROTATION (main/brick-panel.js WALL_ROTATIONS); hidden until the engine lists rotationDeg -->
               <div id="brickWallRotationRow" style="display:flex; gap:4px; align-items:center; margin:0 0 10px;"></div>

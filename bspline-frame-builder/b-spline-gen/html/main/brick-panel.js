@@ -1948,9 +1948,15 @@ export function blocksSkippedText(skipped) {
   const why = [...new Set(list.map((s) => blockReasonText(s.why)))].join('; ');
   return `${list.length} block${list.length === 1 ? '' : 's'} placed nothing (${why}).`;
 }
+/** Item 1: the note while the Wall's Pattern is None (the wall's off switch). */
+export const WALL_OFF_NOTE = 'Wall is off (Pattern: None) \u2014 pick a pattern to lay it.';
 /** `where` = which note line shows it: none = the lay warnings (sidebar + editor Brick tab), 'frame' = the Frame
- *  section's own note line. `text` may read the counts. */
+ *  section's own note line, 'wall' = the Wall's Pattern row (+ the sidebar note). `text` may read the counts. `live`: read
+ *  from the SETTINGS at every sync (a loaded board, a pick), not only after a lay -- never a toast. */
 export const BRICK_LAY_WARNINGS = Object.freeze([
+  // brick polish item 1 (claude 72 audit): Pattern None is the wall's OFF switch (core/bricks/library.js BRICK_PATTERNS
+  // 'none') -- every wall control then did nothing and nothing said why. Detection only: no control is disabled
+  { id: 'wallOff', where: 'wall', live: true, text: WALL_OFF_NOTE, when: (_c, _kinds, s) => !!s && s.pattern === 'none' },
   // F35 item 35: no longer when the frame stack was reduced and now FITS (the note below says it instead) -- unless a
   // band was NARROWED (T86 item 30): that fit is to a feature, not the board, and can leave no wall (T9 7x9 1.5 in: the
   // band fills the web) -- the Brick tab said nothing about the empty wall (brick-matrix lay row, the stack gate)
@@ -1971,7 +1977,7 @@ let _bandsReduced = null;
 export const lastBandsReduced = () => _bandsReduced;
 let _layWarnings = [];
 let _layCounts = null;
-export const currentLayWarnings = () => _layWarnings.slice();
+export const currentLayWarnings = () => [..._layWarnings, ...BRICK_LAY_WARNINGS.filter((w) => w.live && w.when(_layCounts || {}, null, P.brickSettings))];
 const _warningText = (w) => (typeof w.text === 'function' ? w.text(_layCounts || {}) : w.text);
 function _syncLayWarnings() {
   if (typeof document === 'undefined') return;
@@ -1979,8 +1985,10 @@ function _syncLayWarnings() {
   // Brick tab's) and/or data-brick-lay-notes="<where> ..." (a section's notes: F35 item 35, the Frame section's). A1
   // (3D-panel audit): the sidebar lists 'frame' too -- a quick Frame bands pick that only partly fits said nothing there
   const shows = (el, w) => (w.where ? (el.getAttribute('data-brick-lay-notes') || '').split(/\s+/).includes(w.where) : el.hasAttribute('data-brick-lay-warnings'));
+  // the `live` entries: read from the settings now (item 1), after the lay's own
+  const now = [..._layWarnings, ...BRICK_LAY_WARNINGS.filter((w) => w.live && w.when(_layCounts || {}, null, P.brickSettings))];
   for (const el of document.querySelectorAll('[data-brick-lay-warnings], [data-brick-lay-notes]')) {
-    const list = _layWarnings.filter((w) => shows(el, w));
+    const list = now.filter((w) => shows(el, w));
     el.textContent = list.map(_warningText).join(' ');
     el.style.display = list.length ? '' : 'none';
   }
@@ -2002,7 +2010,7 @@ function _layBricks(editor, frameGeom, kinds, { amend = null } = {}) {
   // note for as long as it lasts
   const before = new Set(_layWarnings.map((w) => w.id));
   _layCounts = counts;
-  _layWarnings = counts ? BRICK_LAY_WARNINGS.filter((w) => w.when(counts, kinds, P.brickSettings)) : [];
+  _layWarnings = counts ? BRICK_LAY_WARNINGS.filter((w) => !w.live && w.when(counts, kinds, P.brickSettings)) : [];
   for (const w of _layWarnings) if (!before.has(w.id)) showToast(_warningText(w), 'warn');
   _syncLayWarnings();
   // F35 item 35: a frame lay's band-fit note decides which band rows are greyed (only a frame lay changes it)
@@ -2607,6 +2615,7 @@ function syncWallPatternButtons() {
   for (const pattern of WALL_PATTERN_LIST) {
     document.getElementById(`brickPattern_${pattern.id}`)?.classList.toggle('active', pattern.id === P.brickSettings.pattern);
   }
+  _syncLayWarnings(); // item 1: Pattern None says the wall is off (a `live` note), at once
   syncQuickSettings();
   syncLargeStonesRow();
   syncRusticRows();
