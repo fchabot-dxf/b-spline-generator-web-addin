@@ -40,12 +40,22 @@ export const SECTION_THEMES = Object.freeze({
 /** Fred 2026-10-16 (the job timeline's chips: icon-on-colour, no text): one declared icon per SECTION_THEMES id,
  *  the SAME glyph the sidebar panel header already shows (bspline_gen_palette.html) -- reused, not reinvented.
  *  main/job-timeline-strip.js reads this + SECTION_THEMES' hue so a chip never carries its own hand-picked look. */
+// An entry is an emoji string, or lib(name, emoji): one of Fred's library icons (fred-assets custom-icons, drawn by
+// core/lib-icons.js; main/feature-icons.js paintSectionIcons paints the panel header, the header markup carries no emoji)
+// with its emoji as the plain-text fallback (sectionIconText). Fred 2026-12-25: Terrain texture, Sculpt top, Sculpt bottom.
+const lib = (name, emoji) => Object.freeze({ lib: name, emoji });
 export const SECTION_ICONS = Object.freeze({
   // skeleton = TERRAIN SHAPE's ⛰ since TERRAIN-FLAT (2026-11-22); filter = TERRAIN TEXTURE
-  stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: '🎨', anatomy: '🩻', brick: '🧱', stamp: '📐',
-  band: '🔳', 'sculpt-top': '🎨', stl: '🗿', thicken: '⛓️', 'sculpt-bot': '🎨', view: '👁️', export: '📩', resolution: '⚙️',
+  stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🩻', brick: '🧱', stamp: '📐',
+  band: '🔳', 'sculpt-top': lib('sculpt-top', '🎨'), stl: '🗿', thicken: '⛓️', 'sculpt-bot': lib('sculpt-bottom', '🎨'), view: '👁️', export: '📩', resolution: '⚙️',
   lattice: '🕸️', height: '🎚️', // the layer stack's card kinds (the mockup's Height glyph)
 });
+
+/** A section's icon as plain text: its emoji (the fallback of a library-icon entry). */
+export function sectionIconText(id) {
+  const e = SECTION_ICONS[id];
+  return e && typeof e === 'object' ? e.emoji : (e || '');
+}
 
 /** A SECTION_THEMES hue as a flat CSS colour (not themeTokens' body/header/stripe/text derivation, which is for
  *  TINTING a whole panel) -- job-timeline-strip.js's chips want ONE saturated, readable-on-white colour per

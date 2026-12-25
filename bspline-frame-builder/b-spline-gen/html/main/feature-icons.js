@@ -16,6 +16,7 @@
 import { libIcons } from '../core/lib-icons.js';
 import { SIDEBAR_SECTION_FEATURES } from './sidebar-tabs.js';
 import { EDITOR_TABS } from './editor-tabs.js';
+import { SECTION_ICONS } from './section-themes.js';
 
 export const FEATURE_ICONS = Object.freeze({
   frame: 'feature-wood-frame',
@@ -44,9 +45,24 @@ export function headFeatureIcon(head, type) {
   return true;
 }
 
+/** A sidebar section whose SECTION_ICONS entry names a library icon (main/section-themes.js lib()) gets it first in its
+ *  header (Fred 2026-12-25: Terrain texture, Sculpt top, Sculpt bottom). Same box as the emoji: svg.feature-icon. Idempotent. */
+export function paintSectionIcons(doc = document) {
+  let n = 0;
+  for (const [id, e] of Object.entries(SECTION_ICONS)) {
+    if (!e || typeof e !== 'object' || !e.lib) continue;
+    const head = doc.querySelector(`.cad-sidebar .panel.panel-${id} > .panel-header`);
+    if (!head) continue;
+    if (!head.querySelector(`:scope > svg.${FEATURE_ICON_CLASS}`)) head.insertAdjacentHTML('afterbegin', libIcons().svg(e.lib, { size: '1.2em', className: FEATURE_ICON_CLASS }));
+    n++;
+  }
+  return n;
+}
+
 /** Every declared feature panel title in `doc`: the sidebar sections, each editor tab's button and its panel's own title.
  *  Returns how many carry the icon. Idempotent. */
 export function paintFeatureHeads(doc = document) {
+  paintSectionIcons(doc); // (not counted: the count is the feature panels)
   let n = 0;
   for (const [key, type] of Object.entries(SIDEBAR_SECTION_FEATURES)) {
     if (headFeatureIcon(doc.querySelector(`.cad-sidebar .panel.${key} > .panel-header`), type)) n++;
