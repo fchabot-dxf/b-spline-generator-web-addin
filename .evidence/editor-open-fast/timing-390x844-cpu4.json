@@ -1,0 +1,810 @@
+{
+ "note": "probe_open.mjs via run.sh; ms from the tap on the 2D pill; drawMs = first frame painted with the editor and its drawing; backdropMs = first frame with the terrain image. Ran as short jobs beside a DDCS full gate (shared CPU), before/after interleaved.",
+ "rows": [
+  {
+   "label": "shot-after-c72",
+   "build": "editor-open-fast",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 898,
+   "backdropMs": 1367,
+   "longTasks": [
+    [
+     204,
+     691
+    ],
+    [
+     930,
+     434
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 156,
+     "end": 898
+    },
+    {
+     "stage": "backdrop/pill",
+     "start": 898,
+     "end": 1518
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     269,
+     1
+    ],
+    [
+     "editor.sync3DBackground",
+     284,
+     9
+    ],
+    [
+     "editor.setActiveLayer",
+     612,
+     54
+    ],
+    [
+     "editor.pushState",
+     667,
+     2
+    ],
+    [
+     "editor.open",
+     270,
+     398
+    ],
+    [
+     "editor.setMode",
+     668,
+     7
+    ]
+   ],
+   "firstDrawFrameAt": 1031,
+   "pageErrors": []
+  },
+  {
+   "label": "shot-before-c72",
+   "build": "origin/main 2f813d98",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 1528,
+   "backdropMs": 1528,
+   "longTasks": [
+    [
+     122,
+     1394
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 108,
+     "end": 1648
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     127,
+     5
+    ],
+    [
+     "editor.sync3DBackground",
+     146,
+     485
+    ],
+    [
+     "editor.setActiveLayer",
+     968,
+     181
+    ],
+    [
+     "editor.pushState",
+     1153,
+     11
+    ],
+    [
+     "editor.open",
+     132,
+     1033
+    ],
+    [
+     "editor.setMode",
+     1165,
+     55
+    ]
+   ],
+   "firstDrawFrameAt": 1552,
+   "pageErrors": []
+  },
+  {
+   "label": "t-after-c72-1",
+   "build": "editor-open-fast",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 852,
+   "backdropMs": 1303,
+   "longTasks": [
+    [
+     104,
+     746
+    ],
+    [
+     874,
+     425
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 84,
+     "end": 852
+    },
+    {
+     "stage": "backdrop/pill",
+     "start": 852,
+     "end": 1458
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     110,
+     5
+    ],
+    [
+     "editor.sync3DBackground",
+     128,
+     12
+    ],
+    [
+     "editor.setActiveLayer",
+     379,
+     125
+    ],
+    [
+     "editor.pushState",
+     508,
+     10
+    ],
+    [
+     "editor.open",
+     115,
+     403
+    ],
+    [
+     "editor.setMode",
+     518,
+     59
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-after-c72-2",
+   "build": "editor-open-fast",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 819,
+   "backdropMs": 1245,
+   "longTasks": [
+    [
+     105,
+     704
+    ],
+    [
+     852,
+     391
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 87,
+     "end": 819
+    },
+    {
+     "stage": "backdrop/pill",
+     "start": 819,
+     "end": 1403
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     110,
+     4
+    ],
+    [
+     "editor.sync3DBackground",
+     127,
+     13
+    ],
+    [
+     "editor.setActiveLayer",
+     393,
+     123
+    ],
+    [
+     "editor.pushState",
+     519,
+     9
+    ],
+    [
+     "editor.open",
+     114,
+     414
+    ],
+    [
+     "editor.setMode",
+     528,
+     42
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-after-c72-3",
+   "build": "editor-open-fast",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 784,
+   "backdropMs": 1195,
+   "longTasks": [
+    [
+     101,
+     673
+    ],
+    [
+     812,
+     380
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 84,
+     "end": 784
+    },
+    {
+     "stage": "backdrop/pill",
+     "start": 784,
+     "end": 1362
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     106,
+     4
+    ],
+    [
+     "editor.sync3DBackground",
+     120,
+     11
+    ],
+    [
+     "editor.setActiveLayer",
+     373,
+     123
+    ],
+    [
+     "editor.pushState",
+     498,
+     8
+    ],
+    [
+     "editor.open",
+     111,
+     396
+    ],
+    [
+     "editor.setMode",
+     507,
+     43
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-after-new-1",
+   "build": "editor-open-fast",
+   "board": "new",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 484,
+   "backdropMs": 966,
+   "longTasks": [
+    [
+     117,
+     358
+    ],
+    [
+     506,
+     459
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 104,
+     "end": 484
+    },
+    {
+     "stage": "backdrop/pill",
+     "start": 484,
+     "end": 1147
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     122,
+     1
+    ],
+    [
+     "editor.sync3DBackground",
+     139,
+     17
+    ],
+    [
+     "editor.pushState",
+     278,
+     7
+    ],
+    [
+     "editor.open",
+     123,
+     162
+    ],
+    [
+     "editor.setMode",
+     286,
+     24
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-after-new-2",
+   "build": "editor-open-fast",
+   "board": "new",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 416,
+   "backdropMs": 843,
+   "longTasks": [
+    [
+     100,
+     308
+    ],
+    [
+     436,
+     406
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 85,
+     "end": 416
+    },
+    {
+     "stage": "backdrop/pill",
+     "start": 416,
+     "end": 1016
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     103,
+     2
+    ],
+    [
+     "editor.sync3DBackground",
+     120,
+     14
+    ],
+    [
+     "editor.pushState",
+     253,
+     5
+    ],
+    [
+     "editor.open",
+     105,
+     153
+    ],
+    [
+     "editor.setMode",
+     258,
+     16
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-after-new-3",
+   "build": "editor-open-fast",
+   "board": "new",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 476,
+   "backdropMs": 969,
+   "longTasks": [
+    [
+     120,
+     349
+    ],
+    [
+     497,
+     470
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 107,
+     "end": 476
+    },
+    {
+     "stage": "backdrop/pill",
+     "start": 476,
+     "end": 1130
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     123,
+     2
+    ],
+    [
+     "editor.sync3DBackground",
+     137,
+     14
+    ],
+    [
+     "editor.pushState",
+     278,
+     6
+    ],
+    [
+     "editor.open",
+     125,
+     159
+    ],
+    [
+     "editor.setMode",
+     284,
+     24
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-before-c72-1",
+   "build": "origin/main 2f813d98",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 1573,
+   "backdropMs": 1573,
+   "longTasks": [
+    [
+     102,
+     1456
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 85,
+     "end": 1698
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     108,
+     5
+    ],
+    [
+     "editor.sync3DBackground",
+     124,
+     476
+    ],
+    [
+     "editor.setActiveLayer",
+     950,
+     187
+    ],
+    [
+     "editor.pushState",
+     1142,
+     14
+    ],
+    [
+     "editor.open",
+     113,
+     1042
+    ],
+    [
+     "editor.setMode",
+     1156,
+     64
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-before-c72-2",
+   "build": "origin/main 2f813d98",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 1333,
+   "backdropMs": 1333,
+   "longTasks": [
+    [
+     120,
+     1201
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 104,
+     "end": 1447
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     124,
+     4
+    ],
+    [
+     "editor.sync3DBackground",
+     140,
+     419
+    ],
+    [
+     "editor.setActiveLayer",
+     858,
+     142
+    ],
+    [
+     "editor.pushState",
+     1005,
+     12
+    ],
+    [
+     "editor.open",
+     128,
+     889
+    ],
+    [
+     "editor.setMode",
+     1017,
+     47
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-before-c72-3",
+   "build": "origin/main 2f813d98",
+   "board": "c72",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 1294,
+   "backdropMs": 1294,
+   "longTasks": [
+    [
+     119,
+     1163
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 103,
+     "end": 1415
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     124,
+     5
+    ],
+    [
+     "editor.sync3DBackground",
+     138,
+     385
+    ],
+    [
+     "editor.setActiveLayer",
+     837,
+     141
+    ],
+    [
+     "editor.pushState",
+     982,
+     14
+    ],
+    [
+     "editor.open",
+     128,
+     868
+    ],
+    [
+     "editor.setMode",
+     997,
+     51
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-before-new-1",
+   "build": "origin/main 2f813d98",
+   "board": "new",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 842,
+   "backdropMs": 842,
+   "longTasks": [
+    [
+     107,
+     724
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 96,
+     "end": 946
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     110,
+     1
+    ],
+    [
+     "editor.sync3DBackground",
+     120,
+     369
+    ],
+    [
+     "editor.pushState",
+     643,
+     7
+    ],
+    [
+     "editor.open",
+     111,
+     539
+    ],
+    [
+     "editor.setMode",
+     650,
+     25
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-before-new-2",
+   "build": "origin/main 2f813d98",
+   "board": "new",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 912,
+   "backdropMs": 912,
+   "longTasks": [
+    [
+     117,
+     782
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 104,
+     "end": 1043
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     120,
+     2
+    ],
+    [
+     "editor.sync3DBackground",
+     132,
+     456
+    ],
+    [
+     "editor.pushState",
+     755,
+     7
+    ],
+    [
+     "editor.open",
+     121,
+     641
+    ],
+    [
+     "editor.setMode",
+     762,
+     14
+    ]
+   ],
+   "pageErrors": []
+  },
+  {
+   "label": "t-before-new-3",
+   "build": "origin/main 2f813d98",
+   "board": "new",
+   "cpu": 4,
+   "size": "390x844@3",
+   "drawMs": 968,
+   "backdropMs": 968,
+   "longTasks": [
+    [
+     102,
+     856
+    ]
+   ],
+   "overlay": [
+    {
+     "stage": "openEditor/pill",
+     "start": 87,
+     "end": 1094
+    }
+   ],
+   "steps": [
+    [
+     "editor.save",
+     104,
+     1
+    ],
+    [
+     "editor.sync3DBackground",
+     119,
+     466
+    ],
+    [
+     "editor.pushState",
+     752,
+     6
+    ],
+    [
+     "editor.open",
+     106,
+     652
+    ],
+    [
+     "editor.setMode",
+     758,
+     25
+    ]
+   ],
+   "pageErrors": []
+  }
+ ]
+}
