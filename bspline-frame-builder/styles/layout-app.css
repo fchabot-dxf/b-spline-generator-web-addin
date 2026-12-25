@@ -575,6 +575,18 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
     height: 80px;
 }
 
+/* A FINGER'S TARGET on the drag edge (Fred 2026-12-25; AGENTS.md rule 5, >= --touch-target-min on a coarse pointer): the
+   edge stays 10 px (12 px stacked) to the eye -- the pill and both columns' widths unchanged -- and a transparent hit box
+   (::before, part of the resizer: splitter.js's drag reads it) reaches over the 3D view's edge only, never over the
+   sidebar and its scrollbar: rightwards side by side, upwards when the view is stacked above the sidebar. A mouse keeps
+   the 10 px edge. */
+@media (pointer: coarse) {
+    .cad-resizer::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--touch-target-min, 28px); background: transparent; }
+}
+@media (pointer: coarse) and (max-width: 900px) and (orientation: portrait), (pointer: coarse) and (max-width: 900px) and (min-height: 501px) {
+    .cad-main-content > .cad-resizer::before { top: auto; bottom: 0; right: 0; width: auto; height: var(--touch-target-min, 28px); }
+}
+
 .cad-viewport {
     grid-column: 3;
     grid-row: 1;
@@ -1174,6 +1186,11 @@ label.has-control-help > div { flex-basis: 100%; }
    themeSectionEl -> the .section-themed rules above) inset with the frame (the mock: its stripe on the frame's edge, not
    the sidebar's). Touch targets >= 28 px, 32 px on a coarse pointer. */
 .cad-sidebar .panel.panel-layers { display: flex; flex-direction: column; gap: 10px; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+/* the section has no header and no stripe of its own (the mock): it never steps left by --panel-edge-gap (the stripe-to-
+   the-edge rule, .cad-sidebar .section-themed, that section-themes.js's class brings), so the list frame, its head line
+   and the card keep the inset of every panel's text and fields -- the branch body's content edge (Fred 2026-12-25: "Left
+   side of layer frame is touching edge too close": the step put it at x 0) */
+.cad-sidebar .panel.panel-layers.section-themed { margin-left: 0; }
 .layer-stack-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 0 4px; }
 .layer-stack-count { font-size: 11px; opacity: 0.7; flex: 1 1 auto; }
 .layer-stack-action { height: 30px; font-size: 11px; padding: 0 8px; }
@@ -1203,6 +1220,9 @@ label.has-control-help > div { flex-basis: 100%; }
 /* the list and its card redraw on a pick: never a scroll anchor (Chrome moved the sidebar 114 px back after a Lattice pick,
    measured 2026-12-24 at 1280x800, no script scrolling), so a pick never moves the list; layer-stack.js keeps the scroll */
 .cad-sidebar .panel-layers { overflow-anchor: none; }
+/* the room that keeps the list still while a shorter card settles (main/layer-stack.js CARD_HOLD_ROOM): at the sidebar's
+   END, after every section -- never a blank under the card (Fred 2026-12-25: "Tighten the space here") */
+.cad-sidebar::after { content: ''; display: block; flex: none; height: var(--card-hold-room, 0px); }
 .cad-sidebar .layer-stack-card > .layer-card-detail.section-themed { margin-left: 0; border-left: 0; border-radius: 0 4px 4px 0; }
 .cad-sidebar .layer-stack-card > .layer-card-detail.section-themed > .panel-header,
 .cad-sidebar .layer-stack-card > .layer-card-detail.section-themed > .panel-body { border-left-width: var(--section-stripe-w-card, 6px); }
