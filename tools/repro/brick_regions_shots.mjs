@@ -1,9 +1,10 @@
 // Brick regions (Fred 2026-12-25, bricks = regions): main app + editor per region. (was: brick polish, the claude 72 audit, .evidence/brick-diag/brick-polish-sheet.png): each changed place, in the real app.
-// Usage: node tools/repro/brick_polish_shots.mjs <outdir> <http port> <cdp port> <W> <H> <tag>
+// Usage: node tools/repro/brick_regions_shots.mjs <outdir> <http port> <cdp port> <W> <H> <tag>
 // Needs tools/brick-matrix/serve.py serving bspline-frame-builder/ on <http port> (this build, or the base's for "before").
-// A fresh board (storage cleared, Math.random seeded): a Bricks layer added in the editor, its Wall and Frame laid; then
-// the Brick tab's places (Set row, Size & joint + the joint hint, Generate's note, Pattern None's note, the Wall bar, the
-// Brush bar + its Accent row), then Apply and the sidebar's Bricks card. Facts per step -> <tag>_facts.json.
+// A fresh board (storage cleared, Math.random seeded): + Brick in the editor (the three regions), then each region's row
+// in the editor's Layers (Wall / Frame / Strokes / the Bricks row), then Apply and the same rows in the main app's list
+// (its attached card). Facts per step (sections shown + fold state, the tool bar, the group headers' colours) ->
+// <tag>_facts.json.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -67,7 +68,8 @@ const rowOf = (word) => (rows.find((r) => r.t.toLowerCase().includes(word.toLowe
 const region = async (word, tag) => {
   const id = word ? rowOf(word) : 'edStackRow_bricks';
   console.log('pick', word, id, await clickEl(id, 1500));
-  await note(`ed_${tag}`, `{ secs: [...document.querySelectorAll('.brick-sec')].filter(vis).map(s=>s.id), bar: [...document.querySelectorAll('#editorToolBarGroup button')].filter(vis).map(b=>b.id||b.textContent.trim()).slice(0,12), tools: [...document.querySelectorAll('#editorToolbarBrick button')].filter(vis).map(b=>b.id) }`);
+  await ev(`(()=>{ const s=[...document.querySelectorAll('.brick-sec')].find(e=>e.getBoundingClientRect().height>0); if (s) s.scrollIntoView({ block: 'start' }); })()`); await sleep(400);
+  await note(`ed_${tag}`, `{ label: [...document.querySelectorAll('[id^="brickElementLabel_"]')].filter(vis).map(e=>e.textContent.trim()), hdr: [...document.querySelectorAll('.brick-sec > .panel-header')].filter(vis).slice(0,3).map(h=>getComputedStyle(h).backgroundColor+'|'+getComputedStyle(h).borderLeftWidth), secs: [...document.querySelectorAll('.brick-sec')].filter(vis).map(s=>s.id), bar: [...document.querySelectorAll('#editorToolBarGroup button')].filter(vis).map(b=>b.id||b.textContent.trim()).slice(0,12), tools: [...document.querySelectorAll('#editorToolbarBrick button')].filter(vis).map(b=>b.id) }`);
   await shot(`E-${tag}`);
 };
 await region('Wall', 'wall'); await region('Frame', 'frame'); await region('Strokes', 'strokes'); await region(null, 'bricks');
@@ -76,7 +78,7 @@ const side = async (word, tag) => {
   const id = await ev(`(()=>{ const e=[...document.querySelectorAll(${word ? `'[id^="layerCardSub_bricks"]'` : `'[id^="layerCardName_"]'`})].find(x=>${word ? `x.textContent.trim().toLowerCase().includes(${JSON.stringify(word)}.toLowerCase())` : `x.id.startsWith('layerCardName_') && x.textContent.trim().startsWith('Bricks')`}); return e ? e.id : null; })()`);
   console.log('side', word, id, id && await clickEl(id, 1500));
   await show('layerStackCard');
-  await note(`main_${tag}`, `{ card: document.getElementById('layerStackCard')?.textContent.trim().slice(0,80), secs: [...document.querySelectorAll('#layerStackCard .brick-sec')].filter(vis).map(s=>s.id+(s.classList.contains('collapsed')?':folded':':open')), door: !!document.querySelector('#layerStackCard .layer-card-edit2d') }`);
+  await note(`main_${tag}`, `{ card: document.getElementById('layerStackCard')?.textContent.trim().slice(0,80), secs: [...document.querySelectorAll('#layerStackCard .brick-sec')].filter(vis).map(s=>s.id+(s.classList.contains('collapsed')?':folded':':open')), door: !!document.querySelector('#layerStackCard .layer-card-edit2d, #layerStackCard .layer-card-door'), tools: [...document.querySelectorAll('#layerStackCard [id^="brickSubTool_"], #layerStackCard [id^="brickTool_"]')].filter(vis).map(b=>b.id), hdr: [...document.querySelectorAll('#layerStackCard .brick-sec > .panel-header')].filter(vis).slice(0,3).map(h=>getComputedStyle(h).backgroundColor+'|'+getComputedStyle(h).borderLeftWidth), rows: [...document.querySelectorAll('[id^="layerCardSub_bricks__"]')].map(e=>e.textContent.trim()+':'+(!!e.querySelector('svg'))) }`);
   await shot(`M-${tag}`);
 };
 await side('Wall', 'wall'); await side('Frame', 'frame'); await side('Strokes', 'strokes'); await side(null, 'bricks');
