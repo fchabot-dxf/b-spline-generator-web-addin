@@ -37,7 +37,7 @@ function mkEditor() {
     { id: '7', name: 'Nodes', visible: true, carve: true, depth: 0.15, profile: 'vbit', angle: 90, patternOwner: '1' },
     { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' },
   ];
-  return { _layers: layers, _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), _onChange: vi.fn(), open: vi.fn() };
+  return { _layers: layers, _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), _onChange: vi.fn(), setMode: vi.fn(), open: vi.fn() };
 }
 const pixel = () => ({ id: 'h1', name: 'Pixel 1', enabled: true, layers: [
   { id: 'a', name: 'Paint 1', kind: 'paint', visible: true, opacity: 1, blend: 'normal', raster: { cols: 1, rows: 1 } },

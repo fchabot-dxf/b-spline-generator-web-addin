@@ -13,7 +13,6 @@
 import { themeBrickSection } from './section-themes.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { createDrawerTree } from './drawer-tree.js';
-import { declareCardMirror } from './card-mirror.js';
 
 const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, kind, rows: Object.freeze(rows), ...extra });
 // Fred 2026-10-11 (per-pattern defaults): an element's size and joint (width, depth, profile) -- its pattern's defaults
@@ -71,7 +70,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
 
 /** Brick regions (Fred 2026-12-25, "bricks = regions, not tools"): a brick layer's three REGIONS, each showing ITS tab's
  *  sections above -- in the editor (its row in Layers, or a tap on one of its bricks) and, the same sections moved in, in the
- *  main app's card (main/layer-stack.js HOSTED). No region = the Bricks row = General. `layerKind`: the region's layer
+ *  main app's card (main/layer-stack.js FEATURE_PANEL_REGIONS.brick, from brickCardRegionTable below). No region = the Bricks row = General. `layerKind`: the region's layer
  *  (editor/layers.js BRICK_KIND_LAYERS). */
 export const BRICK_REGIONS = Object.freeze([
   Object.freeze({ id: 'wall', label: 'Wall', layerKind: 'wall', tab: 'wall' }),
@@ -80,27 +79,35 @@ export const BRICK_REGIONS = Object.freeze([
 ]);
 /** The region a brick layer kind (wall / frame / brush) stands for, or null. */
 export const regionOfLayerKind = (kind) => BRICK_REGIONS.find((r) => r.layerKind === kind) || null;
-/** The element holding a region's sections (null: General's) -- what the main app's card shows for that row. */
-export const brickRegionHost = (region) => (region ? BRICK_TAB_SECTIONS[region.tab] : BRICK_TAB_SECTIONS.general).host;
-
-/** The region a main-app card stands for (main/layer-stack.js card spec: its layer row's region), null = the Bricks row. */
-export function brickRegionOfCard(spec) {
-  if (!spec || spec.sub == null || !spec.item) return null;
-  const l = (spec.item.ref || []).find((x) => String(x.id) === String(spec.sub));
-  return l ? regionOfLayerKind(l.brickKind) : null;
+/** The main app's card for a brick row (main/layer-stack.js FEATURE_PANEL_REGIONS.brick, the one mechanism shared with the
+ *  Lattice): a region row = that region's sections, the Bricks row = General's, each section one folding group -- the
+ *  region's pattern open by default (Fred 2026-12-25: "Pattern/Bands open by default, others folded"). */
+export const BRICK_CARD_OPEN_DEFAULT = Object.freeze(['pattern', 'bands']);
+/** The card region ids: each BRICK_REGIONS id, 'bricks' = the Bricks row (General). */
+export const BRICK_CARD_REGIONS = Object.freeze([...BRICK_REGIONS.map((r) => r.id), 'bricks']);
+const tabOfCardRegion = (region) => (region === 'bricks' ? 'general' : BRICK_REGIONS.find((r) => r.id === region).tab);
+/** Pure: the brick entry's `regions` (region -> its group ids, BRICK_TAB_SECTIONS order) and `groups` (id -> { title,
+ *  content: the section's shell, folded }) -- derived, never typed twice. */
+export function brickCardRegionTable() {
+  const regions = {}, groups = {};
+  for (const region of BRICK_CARD_REGIONS) {
+    const tab = tabOfCardRegion(region);
+    regions[region] = Object.freeze(BRICK_TAB_SECTIONS[tab].sections.map((s) => {
+      const g = `${tab}_${s.id}`;
+      groups[g] = Object.freeze({ title: () => s.title, content: sectionDomId(tab, s.id), editorBranch: null,
+        folded: !BRICK_CARD_OPEN_DEFAULT.includes(s.id) });
+      return g;
+    }));
+  }
+  return { regions: Object.freeze(regions), groups: Object.freeze(groups) };
 }
-// The Bricks card MIRRORS the editor's panels (main/card-mirror.js): a region row = that region's sections, the Bricks row =
-// General's; the panel then edits that region (main/brick-panel.js selectBrickRegion)
-declareCardMirror('brick', {
-  panels: (spec) => [brickRegionHost(brickRegionOfCard(spec))],
-  all: () => [...BRICK_REGIONS.map(brickRegionHost), brickRegionHost(null)],
-  folds: (node) => syncBrickSectionFolds(node),
-  select: (spec, isCurrent = () => true) => import('./brick-panel.js').then((bp) => {
-    if (!isCurrent()) return;
-    const want = brickRegionOfCard(spec);
-    if ((bp.activeBrickRegion() || null) !== want) bp.selectBrickRegion(want ? want.id : null);
-  }),
-});
+/** The card region of brick row (item, sub): its layer's region, 'bricks' for the Bricks row. */
+export function brickCardRegionOf(item, sub) {
+  if (sub == null || !item) return 'bricks';
+  const l = (item.ref || []).find((x) => String(x.id) === String(sub));
+  const r = l ? regionOfLayerKind(l.brickKind) : null;
+  return r ? r.id : 'bricks';
+}
 
 /** The rows more than one tab declares (derived, never typed): moved into the active tab's section on a tab switch. */
 export const SHARED_ROWS = Object.freeze((() => {
@@ -155,13 +162,6 @@ export const BRICK_SECTION_OPEN_KEY = 'bspline.sidebar.openPanels';
 
 export const sectionDomId = (tab, id) => `brickSec_${tab}_${id}`;
 const panelKey = (tab, id) => `panel-bricksec-${tab}-${id}`;
-/** The main app's card (main/layer-stack.js HOSTED: the region's sections moved in) folds its sections as the sidebar's
- *  groups do (.panel-sub): their open state remembered apart from the editor's, the region's pattern opening by default
- *  (Fred 2026-12-25: "Pattern/Bands open by default, others folded"); in the editor every section starts open. */
-export const BRICK_CARD_OPEN_DEFAULT = Object.freeze(['pattern', 'bands']);
-const inCard = (shell) => !!(shell.closest && shell.closest('.layer-card'));
-const shellKey = (shell) => (inCard(shell) ? `panel-bricksec-card-${shell.dataset.brickTab}-${shell.dataset.brickSection}`
-  : panelKey(shell.dataset.brickTab, shell.dataset.brickSection));
 
 const _state = { doc: null, active: null, missing: [], observer: null, syncing: false };
 
@@ -171,28 +171,13 @@ function _readOpen() {
 function _setOpen(shell, open) {
   shell.querySelector(':scope > .panel-header').classList.toggle('collapsed', !open);
   shell.querySelector(':scope > .panel-body').classList.toggle('hidden', !open);
-  shell.classList.toggle('collapsed', !open && shell.classList.contains('panel-sub'));
-}
-/** Every section under `root` folded for where it is now (the main app's card: a .panel-sub group, its own remembered
- *  state, else BRICK_CARD_OPEN_DEFAULT; the editor: its own remembered state, else open). */
-export function syncBrickSectionFolds(root) {
-  if (!root || !root.querySelectorAll) return;
-  const saved = _readOpen();
-  const shells = root.classList && root.classList.contains('brick-sec') ? [root] : [...root.querySelectorAll('.brick-sec')];
-  for (const shell of shells) {
-    const card = inCard(shell);
-    shell.classList.toggle('panel-sub', card);
-    const key = shellKey(shell);
-    const open = typeof saved[key] === 'boolean' ? saved[key] : (card ? BRICK_CARD_OPEN_DEFAULT.includes(shell.dataset.brickSection) : true);
-    _setOpen(shell, open);
-  }
 }
 function _toggle(shell) {
   const open = shell.querySelector(':scope > .panel-body').classList.contains('hidden');
   _setOpen(shell, open);
   try {
     const saved = _readOpen();
-    saved[shellKey(shell)] = open;
+    saved[panelKey(shell.dataset.brickTab, shell.dataset.brickSection)] = open;
     localStorage.setItem(BRICK_SECTION_OPEN_KEY, JSON.stringify(saved));
   } catch (_) { /* storage unavailable: nothing remembered */ }
 }
@@ -287,6 +272,9 @@ export function applyBrickTabSections(tabKey, doc = typeof document !== 'undefin
       // a row shown / hidden by its own sync (Corners, Rustic, Large stones...) re-decides its section
       _state.observer = new MutationObserver(() => { if (!_state.syncing) syncBrickSectionVisibility(doc); });
       _state.observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+      // (the main app's card holds a region's sections while the editor is closed: FEATURE_PANEL_REGIONS.brick)
+      const card = doc.getElementById('layerStackCard');
+      if (card) _state.observer.observe(card, { subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
     }
   }
   _state.active = tabKey;

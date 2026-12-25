@@ -245,7 +245,13 @@ async function jsJSON(expr) {
 const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(OUT, `${name}.png`), Buffer.from(r.result.data, 'base64')); };
 // the editor layer stack's row kinds (see pickLayerRow below): a group's 'row:<kind>' token -> the retired tab it replaces
 const LAYER_ROWS = Object.freeze({ frame: 'Frame', draw: 'Vector', lattice: 'Lattice', brick: 'Brick', height: 'Pixel' });
-const click = (elId, wait = 1200) => js(`(async()=>{ const b=document.getElementById(${JSON.stringify(elId)}); if(!b) return 'MISSING'; if(b.disabled) return 'DISABLED'; b.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
+// brick regions (Fred 2026-12-25): Wall / Frame are not tool buttons any more -- a row names one as 'region:<id>' (wall /
+// frame / strokes; the old ids brickTool_wall / brickTool_frame / brickTool_raisedBrush retired): picked by its layer row
+// 'sidebar:<id>': the same region's row in the MAIN app's list -- its attached card mirrors that region's panels (Wall
+// pattern, Frame bands: the retired quick rows' controls live there now)
+const click = (elId, wait = 1200) => (String(elId).startsWith('region:') ? pickRegion(String(elId).slice(7), { wait })
+  : String(elId).startsWith('sidebar:') ? pickSidebarRegion(String(elId).slice(8), { wait }) : clickEl(elId, wait));
+const clickEl = (elId, wait = 1200) => js(`(async()=>{ const b=document.getElementById(${JSON.stringify(elId)}); if(!b) return 'MISSING'; if(b.disabled) return 'DISABLED'; b.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
 const setValue = (elId, v, event) => js(`(()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; e.value=${JSON.stringify(String(v))}; e.dispatchEvent(new Event(${JSON.stringify(event)})); return 'ok'; })()`);
 // F35 item 43: a Brick-panel control is acted on / checked with ITS tab up (General for a global block) -- hidden by
 // the other tab is not "greyed out" (main/brick-panel.js revealBrickControl; a no-op for any other control)
@@ -329,6 +335,9 @@ async function openBrickTool(tool) {
   await pickLayerRow('brick', { wait: 800 });
   // F35 item 43: the tools are tabs (editor/tab-strip.js .ui-tab) at the top of the Brick panel
   const active = await js(`document.querySelector('#editorToolbarBrick .ui-tab.active')?.id || ''`);
+  // brick regions: Wall / Frame are regions (their layer rows); the Raised brush is the Brush (its Raised level)
+  if (tool === 'wall' || tool === 'frame') { await pickRegion(tool, { wait: 800 }); return; }
+  if (tool === 'raisedBrush') tool = 'brush';
   if (tool && active !== `brickTool_${tool}`) await click(`brickTool_${tool}`, 800);
 }
 const apply = () => click('editorApply', 2000);
@@ -424,6 +433,7 @@ try {
       else if (c.kind === 'brush' || c.kind === 'stripe') await openBrickTool('brush');
       else if (await editorOpen()) { await apply(); Z = await heightsSettled(Z); }
       if (c.kind === 'sidebar') await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => { if (s.stackItems().some((i) => i.type === 'brick')) s.openLayerStackItem('bricks'); else await s.addStackFeature('brick'); return 1; })`);
+      if (c.kind === 'sidebar' && c.region) await click(`sidebar:${c.region}`, 900); // brick regions: the region's card
       // the dependency is unmet: the control must be greyed out or hidden -- that is the whole check for this row
       const disabled = await isDisabled(targetId(c.do));
       const row = { name: c.name, kind: c.kind, tool: c.tool || null, result: 'requires unmet', requires: rule.requires, requiresSource: rule.source,
@@ -479,7 +489,7 @@ try {
     } else if (c.kind === 'brush') {
       const brushTool = c.tool || 'brush'; // e.g. 'raisedBrush' -- any stroke-drawing Brick tool
       await openBrickTool(brushTool);
-      const stroke = async () => { await click(`brickTool_${brushTool}`, 300); await drag([[0.3, 0.45], [0.5, 0.5], [0.7, 0.45]]); };
+      const stroke = async () => { await click(`brickTool_${brushTool === 'raisedBrush' ? 'brush' : brushTool}`, 300); await drag([[0.3, 0.45], [0.5, 0.5], [0.7, 0.45]]); };
       await stroke(); const a = await js(BRUSH); await key('z');
       const p0 = await isPending();
       const result = await act(c.do); const p = (await isPending()) && !p0;
@@ -517,6 +527,7 @@ try {
     } else if (c.kind === 'sidebar') {
       if (await editorOpen()) { await apply(); Z = await heightsSettled(Z); }
       await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => { if (s.stackItems().some((i) => i.type === 'brick')) s.openLayerStackItem('bricks'); else await s.addStackFeature('brick'); return 1; })`);
+      if (c.region) await click(`sidebar:${c.region}`, 900); // brick regions: a region's settings live in its card (Wall pattern, Frame bands)
       const c0 = await js(CANVAS);
       const result = await act(c.do);
       await sleep(1500);
@@ -528,7 +539,7 @@ try {
   }
   // each group's own runner (groups/<name>.mjs), after the rows; persistence reloads the page, so it runs LAST (and
   // alone in --parallel's own 'persistence' group) -- groups/index.mjs RUNNER_ORDER
-  bindGroups({ sleep, send, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, exists, clearFingerprint, seedClearBoard, heightsSettled, editorOpen, apply, checkRow, wallCount, openEditorTab, reloadWithStorage, CANVAS, HERE, record, reloadWithSession, setValue, canvasSettled, drag, ROOT, act, openBrickTool, pickLayerRow, go, realTap, LAYER_ROWS });
+  bindGroups({ sleep, send, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, exists, clearFingerprint, seedClearBoard, heightsSettled, editorOpen, apply, checkRow, wallCount, openEditorTab, reloadWithStorage, CANVAS, HERE, record, reloadWithSession, setValue, canvasSettled, drag, ROOT, act, openBrickTool, pickLayerRow, pickRegion, go, realTap, LAYER_ROWS });
   for (const g of RUNNER_ORDER) if (!arg('group') || arg('group') === g) await runGroup(g);
 } catch (e) {
   pageErrors.push(`run error: ${e.message}`); // e.g. setup failed -- reported, exit 1
@@ -595,7 +606,7 @@ async function seedClearBoard() {
   await pickLayerRow('frame', { wait: 800 });
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 'none'; s.value='template_1'; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,1500)); return s.value; })()`);
   await pickLayerRow('draw', { wait: 800 }); await click('toolDraw', 400); await drag(CLEAR_MENU.seed.stroke); await click('toolSelect', 400);
-  await pickLayerRow('brick', { wait: 800 }); await click('brickTool_wall', 800); await click('brickGenerate', 2000);
+  await pickLayerRow('brick', { wait: 800 }); await click('region:wall', 800); await click('brickGenerate', 2000);
   return clearFingerprint();
 }
 // ---------------------------------------------------------------- lay warnings + Select (hoisted)
@@ -687,6 +698,46 @@ async function pickRegionRow(name, { wait = 900, tapper = mouseTap } = {}) {
   if (String(t).startsWith('caret:')) { await realTap(t.slice(6), tapper); await sleep(400); t = await at(); }
   if (!String(t).startsWith('row:')) return t;
   const r = await realTap(t.slice(4), tapper); await sleep(wait);
+  return r;
+}
+/** Brick regions: select region `region` (wall / frame / strokes) as a user does -- a real tap on its layer row in the editor's
+ *  stack (the Bricks feature's rows open first; a board with no bricks gets them through '+ Brick'). A board whose bricks
+ *  sit on one pre-regions layer has no region rows: the region is picked as a tap on one of its bricks would
+ *  (main/brick-panel.js selectBrickRegion). Returns 'ok' or what stopped it. */
+const REGION_LAYER_KIND = Object.freeze({ wall: 'wall', frame: 'frame', strokes: 'brush' });
+async function pickRegion(region, { wait = 900, tapper = mouseTap } = {}) {
+  const kind = REGION_LAYER_KIND[region];
+  if (!kind) return `unknown region ${region}`;
+  const active = await js(`import('./main/brick-panel.js').then((m) => (m.activeBrickRegion() || {}).id || '')`).catch(() => '');
+  if (active === region && (await editorOpen())) return 'ok';
+  const r0 = await pickLayerRow('brick', { wait: 600, tapper });
+  const rowId = () => js(`(()=>{ const l=(window.svgEditor?._layers||[]).find((x)=>x && x.brickKind===${JSON.stringify(kind)}); if(!l) return '';
+    const e=[...document.querySelectorAll('[id^="edStackRow_bricks__"]')].find((x)=>x.id.endsWith('__' + String(l.id).replace(/[^A-Za-z0-9_-]/g, '_'))); return e ? e.id : ''; })()`);
+  let id = await rowId();
+  if (!id) {
+    const r = await js(`import('./main/brick-panel.js').then((m) => { m.selectBrickRegion(${JSON.stringify(region)}); return 'ok'; })`);
+    await sleep(wait); return r0 === 'ok' ? r : r0;
+  }
+  let r = await realTap(id, tapper);
+  if (r !== 'ok') { // the feature's layer rows folded: its caret opens them, then the row
+    await js(`(()=>{ const c=document.querySelector('#editorLayerStackList [data-stack-key="bricks"] .ed-stack-caret, #editorLayerStackList [data-stack-key="bricks"] [data-ed-caret]'); if (c) c.click(); return 1; })()`); await sleep(400);
+    id = await rowId(); r = id ? await realTap(id, tapper) : 'no region row';
+  }
+  await sleep(wait);
+  return r;
+}
+/** Brick regions, MAIN app: select region `region`'s row of the Bricks feature in the sidebar's list (the editor closed: its
+ *  card mirrors that region's panels); `null`-ish 'bricks' = the Bricks row (General). A board with no bricks gets them
+ *  ('+ Brick': the three regions). Returns 'ok' or what stopped it. */
+async function pickSidebarRegion(region, { wait = 900 } = {}) {
+  const kind = REGION_LAYER_KIND[region] || null;
+  if (await editorOpen()) await click('editorApply', 2000);
+  const r = await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => {
+    if (!s.stackItems().some((i) => i.type === 'brick')) await s.addStackFeature('brick');
+    const kind = ${JSON.stringify(kind)}, l = kind ? (window.svgEditor?._layers || []).find((x) => x && x.brickKind === kind) : null;
+    if (kind && !l) return 'no ' + kind + ' layer';
+    await s.selectSidebarRow('bricks', l ? l.id : null); return 'ok'; })`);
+  await sleep(wait);
   return r;
 }
 /** A step of a group's script: a layer-row token ('row:<kind>') is picked in the stack, a Lattice region ('region:<Name>')

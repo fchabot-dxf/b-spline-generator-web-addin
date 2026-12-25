@@ -11,7 +11,6 @@ import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/co
 import * as stack from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import * as target from '../bspline-frame-builder/b-spline-gen/html/core/stamp/target.js';
 import * as profile from '../bspline-frame-builder/b-spline-gen/html/main/stamp/profile-control.js';
-import * as cardMirror from '../bspline-frame-builder/b-spline-gen/html/main/card-mirror.js';
 import { typedLayerName } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -55,26 +54,19 @@ describe('item 3: ONE Regenerate rebuilds the kind the lattice is (the bug: # Re
 
 describe('items 2 / 5: the selected row picks the panels, in the editor and the main app card', () => {
   const R = stack.FEATURE_PANEL_REGIONS && stack.FEATURE_PANEL_REGIONS.lattice;
-  it('Lattice / Rails / Ties / Nodes / Contour each show their own groups, the Stamp group, then Regenerate (the Lattice row: + its Boundary)', () => {
+  it('Lattice / Rails / Ties / Nodes / Contour each show their own groups and the Stamp group (the Lattice row: + its Boundary)', () => {
     const item = latticeItem();
-    expect(stack.regionCardPanels(item, null)).toEqual(['drawBranch_stamp', 'latticeBranch_look', 'latticeBranch_contour', 'shapeLatticeGenerate']);
-    expect(stack.regionCardPanels(item, '0')).toEqual(['latticeBranch_rails', 'drawBranch_stamp', 'shapeLatticeGenerate']);
-    expect(stack.regionCardPanels(item, '1')).toEqual(['latticeBranch_ties', 'drawBranch_stamp', 'shapeLatticeGenerate']);
-    expect(stack.regionCardPanels(item, '2')).toEqual(['latticeBranch_nodes', 'drawBranch_stamp', 'shapeLatticeGenerate']);
-    expect(stack.regionCardPanels(item, '3')).toEqual(['latticeBranch_contour', 'latticeBranch_outline', 'drawBranch_stamp', 'shapeLatticeGenerate']);
-    expect(R.regionOf(item, '3')).toBe('contour');
+    const panels = (sub) => { const r = R.regionOf(item, sub); return R.regions[r].map((g) => R.groups[g].content); };
+    expect(panels(null)).toEqual(['stampLayerSettings', 'shapeSec_look', 'shapeSec_contour']);
+    expect(panels('0')).toEqual(['shapeSec_rails', 'stampLayerSettings']);
+    expect(panels('1')).toEqual(['shapeSec_ties', 'stampLayerSettings']);
+    expect(panels('2')).toEqual(['shapeSec_nodes', 'stampLayerSettings']);
+    expect(panels('3')).toEqual(['shapeSec_contour', 'shapeSec_outline', 'stampLayerSettings']);
+    expect(R.actions).toEqual(['shapeLatticeGenerate']); // the card's Regenerate
   });
-  it('the main app card goes through the ONE card mirror (main/card-mirror.js), the same one the Bricks use', () => {
-    expect(cardMirror.cardMirrorOf('lattice')).toBeTruthy();
-    expect(cardMirror.cardMirrorOf('brick')).toBeTruthy();
-    // the card shows the editor's own branch (moved in, put back on park), never a copy
-    document.body.innerHTML = '<div id="ed"><div id="latticeBranch_rails" class="drawer-branch"></div><div id="drawBranch_stamp"></div>'
-      + '<button id="shapeLatticeGenerate"></button></div><div id="card"></div>';
-    const moved = cardMirror.mountCardMirror({ type: 'lattice', key: 'layer:0', sub: '0', item: latticeItem() }, document.getElementById('card'));
-    expect(moved).toEqual(['latticeBranch_rails', 'drawBranch_stamp', 'shapeLatticeGenerate']);
-    expect(document.getElementById('card').contains(document.getElementById('latticeBranch_rails'))).toBe(true);
-    cardMirror.parkCardMirrors();
-    expect(document.getElementById('ed').contains(document.getElementById('latticeBranch_rails'))).toBe(true);
+  it('the main app card goes through ONE region mirror, the Bricks\' too (FEATURE_PANEL_REGIONS read by mirrorRegion)', () => {
+    expect(Object.keys(stack.FEATURE_PANEL_REGIONS)).toEqual(expect.arrayContaining(['lattice', 'brick']));
+    expect(R.edit2d).toBe(false); // no "Edit in 2D": everything is in the card
   });
   it('the editor hides every other region\'s branches (one CSS rule per region-owned branch)', () => {
     const css = stack.scopeStyleText();
@@ -84,10 +76,10 @@ describe('items 2 / 5: the selected row picks the panels, in the editor and the 
     expect(css).toContain('#editorDrawerContent[data-ed-region="lattice:rails"] #drawDrawerTree { order: 1; }');
     expect(css).not.toContain('[data-ed-region="lattice:lattice"] #drawDrawerTree');
   });
-  it('no panel colours in the main app card: its mirrored branches are plain there', () => {
+  it('no panel colours in the main app card: its groups are plain there', () => {
     const css = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
-    expect(css).toMatch(/\.card-mirror\.drawer-branch\.section-themed-card\s*\{[^}]*background: rgba\(0, 0, 0, 0\.02\)/);
-    expect(css).toMatch(/\.card-mirror\.drawer-branch \[data-lattice-section\]\s*\{[^}]*background: transparent/);
+    expect(css).toMatch(/\.layer-card-group-head\s*\{[^}]*background: transparent/);
+    expect(css).toMatch(/\.layer-card-group-body > \[id\^="shapeSec_"\]\s*\{[^}]*background: transparent !important/);
   });
 });
 

@@ -16,6 +16,6 @@ describe('what-is-laid section comes first', () => {
   });
   it('the other tabs keep their order', () => {
     expect(ids('brush')[0]).toBe('bricks');
-    expect(ids('general')).toEqual(['look', 'crumble', 'random']);
+    expect(ids('general')).toEqual(['look', 'board', 'crumble', 'random']); // + brick regions' board-wide Set & colours (Fred 2026-12-25)
   });
 });

@@ -48,7 +48,8 @@ export const SEGMENT_AUTO = {
 // back, the laid bricks + 3D left as picked). Now each pick is one global step (core/history.js recordBoardStep):
 // Undo -> the canvas, the 3D and the quick button back; Redo -> the pick again.
 export const SIDEBAR_UNDO = {
-  pick: 'brickQuick_pattern_herringbone', row: 'brickQuickRow_pattern', undo: 'btnGlobalUndo', redo: 'btnGlobalRedo',
+  pick: 'brickPattern_herringbone', row: 'brickPatternList', card: 'sidebar:wall', // brick regions: the main app's Wall card
+  undo: 'btnGlobalUndo', redo: 'btnGlobalRedo',
   marker: 'recordBoardStep', // core/history.js export (absent = skipped)
 };
 
@@ -64,7 +65,7 @@ async function runUndoSettings() {
   await reloadWithStorage({});
   await openEditorTab('row:brick');
   if (!(await js(`import(${JSON.stringify(U.marker)}).then(() => true, () => false)`))) { checkRow('undo', 'Undo restores the pattern AND its chip', false, '', U.marker); return; }
-  await click('brickTool_wall', 800); await click(U.from, 1500); await click('brickGenerate', 2000);
+  await click('region:wall', 800); await click(U.from, 1500); await click('brickGenerate', 2000);
   const chips = () => jsJSON(`JSON.stringify({ from: !!document.getElementById(${JSON.stringify(U.from)})?.classList.contains('active'), to: !!document.getElementById(${JSON.stringify(U.to)})?.classList.contains('active') })`);
   const c0 = await canvasSettled(null);
   await click(U.to, 1500);
@@ -133,6 +134,7 @@ async function runSidebarUndo() {
     const s = [...d.querySelectorAll('[data-brick-gen="1"]')].filter((n) => n.getAttribute('points')).map((n) => n.getAttribute('data-brick') + '|' + n.getAttribute('points').trim().split(/\s+/).map((q) => q.split(',').map(r).join(',')).join(' ')).sort().join(';');
     let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + ':' + m.P.brickSettings.pattern; })`;
   const active = (id) => js(`!!document.getElementById(${JSON.stringify(id)})?.classList.contains('active')`);
+  if (U.card) await click(U.card, 900);
   const was = await js(`document.querySelector('#${U.row} button.active')?.id || ''`); // the row's choice before the pick
   const z0 = await heightsSettled(null); const g0 = await js(GEO);
   await click(U.pick, 2500); const z1 = await heightsSettled(z0); await sleep(1500); const g1 = await js(GEO);

@@ -49,8 +49,7 @@ import { makeSplitter } from '../editor/splitter.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
-import { BRICK_REGIONS } from './brick-tab-sections.js'; // (it also declares the Bricks card's mirror: main/card-mirror.js)
-import { mountCardMirror, parkCardMirrors, cardMirrorOf, declareCardMirror } from './card-mirror.js';
+import { BRICK_REGIONS, brickCardRegionTable, brickCardRegionOf } from './brick-tab-sections.js';
 import { mountIconGrid } from './icon-select.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
@@ -502,7 +501,7 @@ export const HOSTED = Object.freeze([
   Object.freeze({ content: 'stampLayerSettings', park: 'drawStampBody', hosts: Object.freeze(['draw']), editorHome: true }),
   Object.freeze({ content: 'stampBlueprint', park: 'layerStackPark', hosts: Object.freeze(['draw']) }), // fills the whole layer
   // the old Brick panel's body (its 3D settings, the lay notes): the Bricks row's, under General (brick regions, Fred 2026-12-25:
-  // a region row's card mirrors that region's editor panels instead -- main/card-mirror.js, declared in brick-tab-sections.js)
+  // a region row's card mirrors that region's editor panels instead -- FEATURE_PANEL_REGIONS.brick)
   Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), when: (spec) => spec.sub == null }),
 ]);
 
@@ -689,19 +688,64 @@ function featureIcon(V, item, T) {
   return e;
 }
 
+/** The region mirror's moved blocks (FEATURE_PANEL_REGIONS): block -> where it was (its parent, its next sibling). */
+const _mirrored = new Map();
+/** Puts every mirrored block back where it came from (the editor's panel), before any card rebuild. */
+function parkMirrored() {
+  for (const [node, at] of [..._mirrored].reverse()) {
+    if (at.parent && at.parent.isConnected !== false) at.parent.insertBefore(node, at.next && at.next.parentNode === at.parent ? at.next : null);
+    _mirrored.delete(node);
+  }
+}
+const mirrorMove = (node, into) => { if (!_mirrored.has(node)) _mirrored.set(node, { parent: node.parentNode, next: node.nextSibling }); into.appendChild(node); };
+/** The card groups' folds (UI state, the session): the groups toggled from their declared start (a group's `folded`: starts
+ *  folded; none = open). */
+const _groupFolded = new Set();
+const groupIsFolded = (type, g, G) => _groupFolded.has(`${type}:${g}`) !== !!G.folded;
+/** The main app's mirror of a region (FEATURE_PANEL_REGIONS, Fred 2026-12-25: the same panels as the editor, folded in the
+ *  one card, NO panel colours -- plain neutral groups): each group a fold header + the editor's own block, then the actions. */
+function mirrorRegion(body, spec) {
+  const R = FEATURE_PANEL_REGIONS[spec.type], region = featureRegionOf(spec.item, spec.sub);
+  if (!R || !region || editorUp()) return;
+  for (const id of (R.leads && R.leads[region]) || []) { const a = byId(id); if (a) mirrorMove(a, body); } // the region's lead line
+  for (const g of R.regions[region]) {
+    const G = R.groups[g], c = byId(G.content);
+    if (!c) continue;
+    const folded = groupIsFolded(spec.type, g, G);
+    const grp = el('div', { class: `layer-card-group${folded ? ' is-folded' : ''}`, 'data-card-group': g });
+    const head = el('button', { type: 'button', class: 'layer-card-group-head', 'aria-expanded': String(!folded), 'data-card-group-toggle': `${spec.type}:${g}` },
+      [el('span', { class: 'layer-card-group-caret', 'aria-hidden': 'true' }), el('span', { class: 'layer-card-group-title', text: G.title(region) })]);
+    const caretSvg = uiIconSvg(folded ? 'row-folded' : 'row-open');
+    if (caretSvg) head.firstChild.innerHTML = caretSvg;
+    const gbody = el('div', { class: 'layer-card-group-body' });
+    grp.append(head, gbody);
+    body.appendChild(grp);
+    mirrorMove(c, gbody);
+    c.hidden = false;
+  }
+  const acts = el('div', { class: 'layer-card-actions' });
+  for (const id of R.actions || []) { const a = byId(id); if (a) mirrorMove(a, acts); }
+  if (acts.childElementCount) body.appendChild(acts);
+}
 /** The region up now, told to the editor (its region's canvas action), the stamp scope set and the Stamp group named. */
 let _regionSent = null;
 function applyRegion(item, sub) {
   const R = item && !item.fixed ? FEATURE_PANEL_REGIONS[item.type] : null;
   const ed = editor();
   const region = R ? R.regionOf(item, sub) : null;
-  if (ed) { ed._latticeStampScope = R ? R.stampScope(region) : 'region'; ed._latticeRegion = region; }
-  syncStampScopeUi(item, sub, R, region);
+  const S = R && R.stampScope ? R : null; // a type whose Stamp follows its region (the Lattice's)
+  if (ed) { ed._latticeStampScope = S ? S.stampScope(region) : 'region'; ed._latticeRegion = S ? region : null; }
+  syncStampScopeUi(item, sub, S, region);
   const sig = `${item ? item.key : ''}|${region}`;
   if (sig === _regionSent) return region;
   _regionSent = sig;
   if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
-    document.dispatchEvent(new CustomEvent(FEATURE_PANEL_REGIONS.lattice.event, { detail: { region: R ? region : null, key: item ? item.key : null } }));
+    // each declared type's `event`: its region when its row is up, else null (it leaves its region); `main`: the main app's
+    // row picked it (the editor closed)
+    const main = !editorUp();
+    for (const D of Object.values(FEATURE_PANEL_REGIONS)) {
+      if (D.event) document.dispatchEvent(new CustomEvent(D.event, { detail: { region: D === R ? region : null, key: item ? item.key : null, main } }));
+    }
   }
   return region;
 }
@@ -738,7 +782,7 @@ function setStampFollow(own) {
 }
 
 function parkHosted() {
-  parkCardMirrors(); // a feature card's mirrored editor panels: back to their place in the editor
+  parkMirrored(); // a feature card's mirrored editor panels (FEATURE_PANEL_REGIONS): back to their place in the editor
   for (const h of HOSTED) {
     const c = byId(h.content), park = byId(h.park);
     if (!c || !park || park.contains(c)) continue;
@@ -959,10 +1003,10 @@ function cardSpec(sel, rows) {
   const s = sub ? rowSubject(item, sub.id) : null;
   const own = s && rowMenuItems(s).find((m) => m.id === 'stamp');
   const stamp = own ? { kind: 'entry', title: own.label(s) } : T.enabled ? { kind: 'feature', title: T.enabled.title } : null;
-  // regions (Fred 2026-12-25): "no tools and no 'Edit in editor' links in the main app" -- a type with a card mirror
-  // (main/card-mirror.js: the Bricks, the Lattice) shows its editor panels in the card instead of a door
+  // (Fred 2026-12-25: "no tools and no 'Edit in editor' links in the main app": a type whose card mirrors its panels, edit2d false)
+  const R = FEATURE_PANEL_REGIONS[item.type];
   return { key: item.key, sub: sub ? String(sub.id) : null, item, theme: T.theme, name: sub ? sub.name : T.name(item), parent: sub ? T.name(item) : null, stamp,
-    door: !!T.editorTab && !cardMirrorOf(item.type), type: item.type, region: featureRegionOf(item, sub ? String(sub.id) : null) };
+    door: !!T.editorTab && !(R && R.edit2d === false), type: item.type, region: featureRegionOf(item, sub ? String(sub.id) : null) };
 }
 const stampNow = (spec) => {
   if (!spec || !spec.stamp) return null;
@@ -973,7 +1017,7 @@ let _cardFolded = false; // the card's body folded by a tap on its head (UI stat
 let _cardSig = null;     // what the card on screen shows (unchanged: its values sync in place, nothing moves)
 /** The card's signature: a change rebuilds it (its rows, its hosted blocks); the same = its values re-read in place. */
 const cardSigOf = (spec) => JSON.stringify(spec ? [spec.key, spec.sub, spec.type, spec.name, spec.parent, stampNow(spec), spec.item && !spec.item.fixed ? cardCarves(spec.item) : null,
-  _cardFolded, editorUp(), spec.region || null] : null);
+  _cardFolded, editorUp(), spec.region || null, [..._groupFolded].sort()] : null);
 function buildSidebarCard(V, spec) {
   const host = byId(V.card);
   if (!host) return;
@@ -995,13 +1039,14 @@ function buildSidebarCard(V, spec) {
   const box = head.querySelector('.layer-card-enable');
   if (box) box.checked = !!stampNow(spec);
   const body = el('div', { class: `panel-body layer-card-body${stl ? ' stl-card-body' : ''}`, ...(spec.key === THICKEN_LINE_KEY ? { id: 'layerStackThickenBody' } : {}) });
-  // a mirrored LAYER row's card is its editor panels alone (the feature row keeps the summary + its rows): main/card-mirror.js
-  if (spec.item && !stl && !(spec.sub != null && cardMirrorOf(spec.type))) fillBody(spec.item, body);
+  // a `bareLayers` type's LAYER row card is its region's panels alone (the feature row keeps the summary + its rows)
+  const R = FEATURE_PANEL_REGIONS[spec.type];
+  if (spec.item && !stl && !(spec.sub != null && R && R.bareLayers)) fillBody(spec.item, body);
   else if (stl) fillRows(spec.item, body); // the STL panel's own settings (#stlActive) follow, moved in by syncStlPanel
   card.append(head, body);
   host.appendChild(card);
-  // the feature's MIRROR of the editor's panels for this row (main/card-mirror.js): first, the hosted blocks below it
-  if (!editorUp()) mountCardMirror(spec, body);
+  // a feature with regions: its region's panels, folding groups (FEATURE_PANEL_REGIONS) -- first, the hosted blocks below them
+  if (spec.item && !spec.item.fixed) mirrorRegion(body, spec);
   // the HOSTED blocks of its type / key, in their declared order (moved in, parked back on the next rebuild)
   for (const h of HOSTED) {
     if (!h.hosts || !(h.hosts.includes(spec.key) || (spec.type && h.hosts.includes(spec.type)))) continue;
@@ -1188,7 +1233,7 @@ export async function selectSidebarRow(key, sub = null) {
   _ownPick++;
   try {
     if (sub != null) { if (T.pick) await T.pick(item, sub); }
-    else if (item.type === 'brick' && T.pick) await T.pick(item, null); // brick regions: the Bricks row = General
+    else if (item.type === 'brick' && T.pick) Promise.resolve(T.pick(item, null)).catch(() => {}); // brick regions: the Bricks row = General (it sets no layer: the row shows at once)
     else if ((item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), innerOf(item).id); // a Vector: its selected inner layer
   } finally { _ownPick--; }
   _side.seenActive = activeLayerId(); // our own pick: never a move to follow
@@ -1723,19 +1768,21 @@ export const NEW_LATTICE_STAMPED = true;
  *   editor    the editor's panel blocks `${prefix}<group>` show only for their region (scopeStyleText, REGION_ATTR on
  *             #editorDrawerContent); `event` tells the editor which region is up (its region's own canvas action: the
  *             Lattice's draw tool / Contour handles, editor/lattice-side-column.js applyLatticeRegion)
- *   main app  the sidebar card MIRRORS the same panels, folded, in the one card, then `actions` (its Regenerate) -- through
- *             the ONE card mirror (main/card-mirror.js, the Bricks' too): `card` is the editor's own folding branch, MOVED in
- *             and put back in its place (one control per value, never a copy); plain there, no panel colours
- *             (styles/layout-app.css .card-mirror); no "Edit in 2D" (a mirrored type has no door: cardSpec)
+ *   main app  the sidebar card MIRRORS the same panels as plain folding groups in the one card (`content`: the editor's own
+ *             block, MOVED in and put back where it was -- one control per value, never a copy), then `actions` (its
+ *             Regenerate); `edit2d` false: no "Edit in 2D" (everything is in the card)
  *   regionOf(item, sub)   the region of a row (sub: the layer row's id, null = the feature row)
- *   regions               region -> its groups, in order; groups: id -> { card, editorBranch } (stamp: + title(region))
+ *   regions               region -> its groups, in order; groups: id -> { title(region), content, editorBranch, folded }
+ *                         (`folded`: the card group starts folded; none = open)
  *   stamp                 the region's Stamp group: the whole feature on the feature row, else "Same as <feature> / Own
  *                         setting" (core/stamp/target.js latticeStampTarget; the editor carries the scope: ed._latticeStampScope)
+ *   optional:  stampScope(region) (a type whose Stamp follows its region) · leads: region -> block ids shown above the groups
+ *              · bareLayers: a layer row's card is its panels alone
  */
 const regionWord = (r) => r[0].toUpperCase() + r.slice(1);
 export const FEATURE_PANEL_REGIONS = Object.freeze({
   lattice: Object.freeze({
-    tab: 'lattice', prefix: 'latticeBranch_', event: 'editorLatticeRegionChanged',
+    tab: 'lattice', prefix: 'latticeBranch_', event: 'editorLatticeRegionChanged', edit2d: false,
     regionOf: (item, sub) => (sub == null ? 'lattice' : latticeKindOf(item.ref, sub) || 'lattice'),
     stampScope: (region) => (region === 'lattice' ? 'lattice' : 'region'),
     regions: Object.freeze({
@@ -1747,15 +1794,14 @@ export const FEATURE_PANEL_REGIONS = Object.freeze({
       contour: Object.freeze(['contour', 'outline', 'stamp']),
     }),
     groups: Object.freeze({
-      // the Stamp group is the Vector tree's Stamp branch (the Draw tree shows on the Lattice tab too: main/draw-tree.js)
-      stamp: Object.freeze({ title: (r) => (r === 'lattice' ? 'Stamp · whole lattice' : `Stamp · ${regionWord(r)}`), card: 'drawBranch_stamp', editorBranch: null }),
-      lattice: Object.freeze({ card: 'latticeBranch_lattice', editorBranch: 'lattice' }),
-      look: Object.freeze({ card: 'latticeBranch_look', editorBranch: 'look' }),
-      rails: Object.freeze({ card: 'latticeBranch_rails', editorBranch: 'rails' }),
-      ties: Object.freeze({ card: 'latticeBranch_ties', editorBranch: 'ties' }),
-      nodes: Object.freeze({ card: 'latticeBranch_nodes', editorBranch: 'nodes' }),
-      contour: Object.freeze({ card: 'latticeBranch_contour', editorBranch: 'contour' }),
-      outline: Object.freeze({ card: 'latticeBranch_outline', editorBranch: 'outline' }),
+      stamp: Object.freeze({ title: (r) => (r === 'lattice' ? 'Stamp · whole lattice' : `Stamp · ${regionWord(r)}`), content: 'stampLayerSettings', editorBranch: null }),
+      lattice: Object.freeze({ title: () => 'Lattice', content: 'shapeSec_lattice', editorBranch: 'lattice' }),
+      look: Object.freeze({ title: () => 'Look', content: 'shapeSec_look', editorBranch: 'look' }),
+      rails: Object.freeze({ title: () => 'Rails', content: 'shapeSec_rails', editorBranch: 'rails' }),
+      ties: Object.freeze({ title: () => 'Ties', content: 'shapeSec_ties', editorBranch: 'ties' }),
+      nodes: Object.freeze({ title: () => 'Nodes', content: 'shapeSec_nodes', editorBranch: 'nodes' }),
+      contour: Object.freeze({ title: () => 'Boundary', content: 'shapeSec_contour', editorBranch: 'contour' }),
+      outline: Object.freeze({ title: () => 'Outline', content: 'shapeSec_outline', editorBranch: 'outline' }),
     }),
     // the editor's Lattice row also shows its Lattice branch (what each row changes); the card's head names the row instead
     editorOnly: Object.freeze({ lattice: Object.freeze(['lattice']) }),
@@ -1765,20 +1811,20 @@ export const FEATURE_PANEL_REGIONS = Object.freeze({
     // groups first (Rails / Ties / Nodes / Contour) moves that tree below them (CSS order: the panel is a flex column)
     stampTree: 'drawDrawerTree', footer: Object.freeze(['shapeLatticeUnprotectAll']),
   }),
+  // Bricks (Fred 2026-12-25, "bricks = regions, not tools"): Wall / Frame / Strokes layer rows + the Bricks row (General); each
+  // region's groups are its BRICK_TAB_SECTIONS sections (main/brick-tab-sections.js brickCardRegionTable: same fields, same
+  // order); the editor shows them by its own region pick (main/brick-panel.js selectBrickRegion: no editorBranch here)
+  brick: Object.freeze({
+    tab: 'brick', prefix: 'brickSec_', edit2d: false, bareLayers: true,
+    regionOf: (item, sub) => brickCardRegionOf(item, sub),
+    ...brickCardRegionTable(),
+    editorOnly: Object.freeze({}),
+    leads: Object.freeze({ strokes: Object.freeze(['brickElementLabel_brush']) }), // "All strokes" (main/brick-panel.js)
+    actions: Object.freeze([]),
+    // the main app's row tells the brick panel which region it edits (main/brick-panel.js initBrickPanel listens)
+    event: 'brickCardRegionChanged',
+  }),
 });
-/** Pure: the element ids the main app's card shows for row (item, sub) of a FEATURE_PANEL_REGIONS type, in order. */
-export function regionCardPanels(item, sub = null) {
-  const R = item && !item.fixed ? FEATURE_PANEL_REGIONS[item.type] : null;
-  const region = R ? R.regionOf(item, sub) : null;
-  return region ? [...R.regions[region].map((g) => R.groups[g].card), ...R.actions] : [];
-}
-// each FEATURE_PANEL_REGIONS type's card mirror (main/card-mirror.js): its region's branches, then its actions
-for (const [type, R] of Object.entries(FEATURE_PANEL_REGIONS)) {
-  declareCardMirror(type, {
-    panels: (spec) => regionCardPanels(spec.item, spec.sub),
-    all: () => [...new Set([...Object.values(R.groups).map((g) => g.card), ...R.actions])],
-  });
-}
 /** The attribute the drawer content carries for FEATURE_PANEL_REGIONS: '<tab>:<region>' (its rules key on it). */
 export const REGION_ATTR = 'data-ed-region';
 /** The region of row (item, sub) when its type declares regions, else null. */
@@ -1808,7 +1854,7 @@ export function scopeStyleText(table = EDITOR_PANEL_SCOPES, regions = FEATURE_PA
       const not = shows.map((r) => `:not([${REGION_ATTR}="${R.tab}:${r}"])`).join('');
       out.push(`#editorDrawerContent[${REGION_ATTR}^="${R.tab}:"]${not} #${R.prefix}${b} { display: none !important; }`);
     }
-    // a region whose own groups come before its Stamp: the Stamp's tree (and the footer) below them
+    // a region whose own groups come before its Stamp: the Stamp's tree (and the footer) below them (a type that declares one)
     for (const [r, groups] of Object.entries(R.regions)) {
       if (!R.stampTree || groups[0] === 'stamp') continue;
       out.push(`#editorDrawerContent[${REGION_ATTR}="${R.tab}:${r}"] #${R.stampTree} { order: 1; }`);
@@ -2689,6 +2735,8 @@ export function initLayerStack(hooks = {}) {
     cardEl.addEventListener('click', (e) => {
       const door = e.target.closest('[data-stack-door]');
       if (door) { openStackRowInEditor(door.dataset.stackDoor, door.dataset.stackDoorSub != null ? door.dataset.stackDoorSub : null); return; }
+      const fold = e.target.closest('[data-card-group-toggle]'); // a region group's fold (FEATURE_PANEL_REGIONS mirror)
+      if (fold) { const k = fold.dataset.cardGroupToggle; if (_groupFolded.has(k)) _groupFolded.delete(k); else _groupFolded.add(k); refreshLayerStack(); return; }
       if (e.target.closest('.layer-card-detail-stamp')) return; // its box: 'change' below
       if (e.target.closest('.layer-card-detail-head')) toggleCardFold();
     });
@@ -2732,7 +2780,7 @@ let _sidePress = null; // the last press on the sidebar's list: its pointer type
 
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
-  _lastSig = null; _regionSent = null; _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
+  _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
   _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();

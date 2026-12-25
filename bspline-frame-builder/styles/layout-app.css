@@ -1395,33 +1395,24 @@ label.has-control-help > div { flex-basis: 100%; }
 #settings-panel .cad-modal-body { min-height: 0; }
 @media (pointer: coarse) { .settings-tabs .ui-tab { min-height: 36px; } }
 
-/* Brick regions (Fred 2026-12-25): the main app's Bricks card MIRRORS the editor's panels (main/layer-stack.js HOSTED moves a
-   region's sections in, folded as .panel-sub groups) -- "no tools in the main app": a region's canvas tools, its "Settings for
-   the next ..." line and the click-on-the-canvas buttons stay out of the card. */
-.card-mirror [id^="brickSubTools_"],
-.card-mirror #brickElementLabel_wall, .card-mirror #brickElementLabel_frame,
-.card-mirror [id^="brickAccentClick_"],
-.card-mirror #brickToolHint { display: none !important; }
-.card-mirror > .brick-sec.panel-sub { margin: 0 0 6px; }
-/* Fred 2026-12-25 ("pas de couleur de panneau dans main"): the mirrored groups are PLAIN in the main app -- the editor's
-   section colours (section-themes.js --section-* tokens) stay in the editor; any feature's mirror (main/card-mirror.js).
-   (0,4,0): beats the editor's own .brick-sec.section-themed-brick > .panel-header */
-.card-mirror .panel-sub[class*="section-themed"] > .panel-header {
-    background: rgba(0, 0, 0, 0.03);
-    color: inherit;
-    border-left: none;
-}
-.card-mirror .panel-sub[class*="section-themed"] > .panel-body {
-    background: transparent;
-    border-left: none;
-}
-.card-mirror > .panel-sub[class*="section-themed"] { background: rgba(0, 0, 0, 0.02); border-left: 2px solid rgba(0, 0, 0, 0.08); }
-/* Lattice regions (Fred 2026-12-25, "pas de couleur"): the Lattice card mirrors the editor's own folding branches
-   (main/layer-stack.js FEATURE_PANEL_REGIONS -> main/card-mirror.js) -- plain in the main app: no card tint, no stripe, no
-   region colour (the editor keeps them: .drawer-branch.section-themed-card, [data-lattice-section]). (0,3,0) beats both. */
-.card-mirror.drawer-branch.section-themed-card { background: rgba(0, 0, 0, 0.02); border-left: 2px solid rgba(0, 0, 0, 0.08); margin: 0 0 6px; }
-.card-mirror.drawer-branch.section-themed-card > .drawer-branch-head { background: rgba(0, 0, 0, 0.03); color: inherit; min-height: 28px; }
-.card-mirror.drawer-branch [data-lattice-section] { background: transparent; border-left-color: transparent; }
-.card-mirror#shapeLatticeGenerate { width: 100%; margin-top: 4px; }
-/* the editor's branch heads stick under its drawer head; in the card they scroll with it (else one sits over the card's head) */
-.card-mirror.drawer-branch > .drawer-branch-head { position: static; }
+/* Fred 2026-12-25 (Lattice regions; "pas de couleur"): the main app's card mirrors the selected region's editor panels as
+   PLAIN folding groups (main/layer-stack.js FEATURE_PANEL_REGIONS / mirrorRegion) -- a thin rule and a fold header, no
+   section colour bar, no tinted background; the editor keeps its coloured sections. */
+.layer-card-group { border-top: 1px solid #e3e6ea; padding-top: 4px; }
+.layer-card-group-head { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 2px 0;
+  border: none; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 12px; text-align: left; cursor: pointer; }
+.layer-card-group-caret { display: inline-flex; width: 14px; height: 14px; opacity: 0.6; }
+.layer-card-group-caret svg { width: 14px; height: 14px; }
+.layer-card-group.is-folded > .layer-card-group-body { display: none; }
+.layer-card-group-body > [id^="shapeSec_"] { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+.layer-card-group-body > [id^="shapeSec_"] > .drawer-host-title { display: none; }
+.layer-card-actions { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid #e3e6ea; }
+/* Bricks in the same card mirror (FEATURE_PANEL_REGIONS.brick): each group's content is a brick section shell -- its own
+   coloured header is the group head's job here, its body always shown (the group folds it), no section colours; the
+   click-on-the-canvas buttons ("Pick bricks") stay in the editor: no tools in the main app. */
+.layer-card-group-body > .brick-sec { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+.layer-card-group-body > .brick-sec > .panel-header { display: none !important; }
+.layer-card-group-body > .brick-sec > .panel-body,
+.layer-card-group-body > .brick-sec > .panel-body.hidden { display: block !important; background: transparent !important; border: none !important; padding: 0 !important; }
+.layer-card-group:has(> .layer-card-group-body > .brick-sec[style*="display: none"]) { display: none; }
+.layer-card-group-body [id^="brickAccentClick_"] { display: none !important; }
