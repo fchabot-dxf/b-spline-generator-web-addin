@@ -27,8 +27,6 @@ import { EDITOR_LANDSCAPE_PHONE_QUERY as LANDSCAPE_PHONE_QUERY } from './breakpo
  *  the drawer to peek: retired, owner 2026-12-23 -- the drawer stays put when a tool is armed.) The Art tabs (Fred: "what's stripe and brick?") retired the drawer's tool | panel tab pair -- the
  *  panel's settings mount under Layers on every viewport now (lattice-side-column.js TOOL_PANEL_MOUNTS). */
 export const TOOL_PANELS = {
-  lattice: { panelId: 'editorLatticePanel' },
-  shapeLattice: { panelId: 'editorShapeLatticePanel' }, // T58 (SE14 Slice 3)
   stripe: { panelId: 'editorStripePanel' }, // F27 item 3
 };
 

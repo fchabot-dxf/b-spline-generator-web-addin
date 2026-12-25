@@ -43,14 +43,18 @@ import { EDITOR_MOBILE_QUERY as MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY as LA
  *  gives it its own 'boundary' kind — it's the Size W×H outer EXTENT
  *  (the dashed-black guide, editor-guides.js), a genuinely different
  *  thing from the Contour/Shape/Border section's own drawn silhouette. */
+// Fred 2026-12-25 (regions): the Contour region's two groups -- Boundary (what the lattice fills) and Outline -- are the
+// contour's green; Lattice and Look stay neutral.
 export const SECTION_KIND_BY_TITLE = {
   'Grid & rails': 'rails',
+  'Rails': 'rails',
   'Ties': 'ties',
   'Nodes': 'nodes',
   'Contour': 'contour',
   'Border': 'contour',
   'Shape': 'contour',
-  'Boundary': 'boundary',
+  'Boundary': 'contour',
+  'Outline': 'contour',
 };
 const DEFAULT_KIND = 'neutral';
 
@@ -86,7 +90,6 @@ const CONTOUR_COLOR_RGB = { r: 0x2e, g: 0x7d, b: 0x32 };
 const BOUNDARY_COLOR_RGB = _hexToRgb(GUIDE_STROKE.color) || { r: 0, g: 0, b: 0 };
 
 const SWATCH_IDS_BY_PANEL = {
-  editorLatticePanel: { rails: 'latticeColorRails', ties: 'latticeColorTies', nodes: 'latticeColorNodes' },
   editorShapeLatticePanel: { rails: 'shapeLatticeColorRails', ties: 'shapeLatticeColorTies', nodes: 'shapeLatticeColorNodes' },
 };
 
@@ -128,8 +131,8 @@ function _readSwatchRgb(swatchEl) {
  *  panel, or mounted into the side column), so colour tracking survives
  *  the AMEND 2 mount/unmount moves for free. */
 function _applyKindColor(bodyEl, kind, { r, g, b }) {
-  // + the body's add-kind icon row, which the context bar hosts OUTSIDE the body (its icons read the same properties)
-  const row = el(KIND_ROW_OF_BODY[bodyEl.id]);
+  // + the region's draw action in the bar (its icon reads the same properties: the lattice's own kind colours)
+  const row = el('toolLattice');
   for (const node of row ? [bodyEl, row] : [bodyEl]) {
     node.style.setProperty(`--kind-${kind}`, `rgb(${r}, ${g}, ${b})`);
     node.style.setProperty(`--kind-${kind}-tint`, `rgba(${r}, ${g}, ${b}, 0.12)`);
@@ -191,16 +194,10 @@ function _hideSectionByTitle(bodyEl, title) {
 // the lattice Generate sits pinned where the Brick tab's own Generate appears (Fred, 2026-10-04:
 // "Generate in the Brick tab makes a lattice").
 // Redesign phase 2: `tabs` -- the lattice panels are the LATTICE tab's; Stripe (the shared tool set) is in both art tabs.
-const TOOL_PANEL_MOUNTS = {
+// Fred 2026-12-25 ("Lattice = regions, not tools"): ONE panel, mounted whenever its tab shows -- no tool needs arming to
+// see a setting or Regenerate. Keyed by the tab (lattice), not by an editor mode any more.
+export const TOOL_PANEL_MOUNTS = {
   lattice: {
-    tabs: ['lattice'],
-    panelId: 'editorLatticePanel',
-    bodyId: 'editorLatticePanelBody',
-    footerId: 'editorLatticePanelFooter',
-    generateId: 'latticeGenerate',
-    unprotectAllId: 'latticeUnprotectAll',
-  },
-  shapeLattice: {
     tabs: ['lattice'],
     panelId: 'editorShapeLatticePanel',
     bodyId: 'editorShapeLatticePanelBody',
@@ -303,9 +300,13 @@ function _mount(mode, layersPanelEl) {
 // imports main/). Starts at that module's own default tab.
 let _activeTab = 'artwork';
 
-function _syncMount(mode) {
+/** The mount the active tab owns (the Lattice tab: the Lattice panel), else none -- whatever tool is armed. */
+const _mountOfTab = (tab) => Object.keys(TOOL_PANEL_MOUNTS).find((k) => TOOL_PANEL_MOUNTS[k].tabs.includes(tab)) || null;
+
+function _syncMount() {
   const layersPanelEl = el('editorLayersPanel');
   if (!layersPanelEl) return;
+  const mode = _mountOfTab(_activeTab);
   const cfg = TOOL_PANEL_MOUNTS[mode];
   const wanted = !!cfg && cfg.tabs.includes(_activeTab); // every viewport (the drawer's tab pair is retired)
   // mounted but its body is elsewhere (a tab switch's modeHosts moved it home): mount it again
@@ -405,24 +406,19 @@ function _wireCollapse(title, label, body, defaultOpen = true) {
  *  (always shown, `data-no-collapse`) and the hidden Seed / Fill seed. `foldedOnPhone`: Fred, item 13 (the Shape
  *  Lattice panel was ~4 screens tall on a phone) -- the rarely used Boundary starts folded there. */
 const sec = (id, title, summary, hosts) => Object.freeze({ id, title, summary, hosts: Object.freeze(hosts) });
+/** Fred 2026-12-25 (regions, his mock lattice-mock2): the ONE Lattice panel's tree. Its branches are grouped by REGION --
+ *  the selected row shows its own (main/layer-stack.js EDITOR_PANEL_SCOPES lattice.regions): the Lattice row its Lattice +
+ *  Look, Rails / Ties / Nodes theirs, Contour its Boundary + Outline. Each branch's summary says what it holds (item 11). */
 export const LATTICE_DRAWER_TREES = Object.freeze({
   lattice: Object.freeze({ treeId: 'latticeDrawerTree', prefix: 'latticeBranch_', openKey: 'bspline.lattice.drawerOpen', foldedOnPhone: Object.freeze([]),
     branches: Object.freeze([
-      sec('boundary', 'Boundary', 'board · shape · frame', ['latticeSec_boundary']),
-      sec('rails', 'Rails', 'spacing · anchor', ['latticeSec_rails']),
-      sec('ties', 'Ties', 'count · span · gap', ['latticeSec_ties']),
-      sec('nodes', 'Nodes', 'size · placement', ['latticeSec_nodes']),
-      sec('look', 'Look', 'colours · widths', ['latticeSec_colors', 'latticeSec_widths']),
-    ]) }),
-  shapeLattice: Object.freeze({ treeId: 'shapeLatticeDrawerTree', prefix: 'shapeLatticeBranch_', openKey: 'bspline.shapeLattice.drawerOpen',
-    foldedOnPhone: Object.freeze(['boundary', 'look']),
-    branches: Object.freeze([
-      sec('boundary', 'Boundary', 'board · shape · frame', ['shapeSec_boundary']),
-      sec('contour', 'Contour', 'shape · segments', ['shapeSec_contour']),
-      sec('rails', 'Rails', 'spacing · anchor', ['shapeSec_rails']),
-      sec('ties', 'Ties', 'count · span · gap', ['shapeSec_ties']),
-      sec('nodes', 'Nodes', 'size · placement', ['shapeSec_nodes']),
-      sec('look', 'Look', 'colours · widths', ['shapeSec_colors', 'shapeSec_widths']),
+      sec('lattice', 'Lattice', 'what each row changes', ['shapeSec_lattice']),
+      sec('look', 'Look', 'colours · widths', ['shapeSec_look']),
+      sec('rails', 'Rails', 'direction · anchor · spacing', ['shapeSec_rails']),
+      sec('ties', 'Ties', 'count or density · span · gap', ['shapeSec_ties']),
+      sec('nodes', 'Nodes', 'placement · size', ['shapeSec_nodes']),
+      sec('contour', 'Boundary', 'board · shape · frame · area', ['shapeSec_contour']),
+      sec('outline', 'Outline', 'show · colour · width · segment', ['shapeSec_outline']),
     ]) }),
 });
 const _latticeTrees = {};
@@ -479,98 +475,47 @@ function _makeLayersCollapsible(layersPanelEl) {
 }
 
 // =========================================================================
-// 5. UI3 AMEND 1 + AMEND 2 (Fred) — icon tool row replacing the Lattice
-//    panel's text "Add" row: [Select] [Rail] [Tie] [Node] (Shape Lattice
-//    too since T80 item 2 — same row, same drawKind). Select reuses the main Select tool's own selection/colour/
-//    delete path (editor._select/_selectAdd, wired into latticeHandler
-//    directly — editor-interaction.js — and editor.setColor/
-//    deleteSelected, both already whole-selection-generic) — no second
-//    selection system. Rail/Tie/Node proxy-click the ORIGINAL (now-
-//    hidden) latticeAdd-* buttons, so properties-lattice.js's existing
-//    selectDrawKind stays the ONE place drawKind actually gets written.
+// 5. THE REGION'S TOOLS (Fred 2026-12-25, his mock lattice-mock2: "the region's tools in green, editor only"; "no # nor
+//    hourglass in the bar"): the selected region decides what the canvas does beyond Select / Cut / Eraser / Stripe.
+//    Rails / Ties / Nodes: the bar's draw action (the existing #toolLattice button, worn as "Draw a rail" etc. -- one
+//    add path, the 'lattice' mode with that region's kind). Contour: its handles and segment taps come with the row (the
+//    'shapeLattice' mode, armed while it is selected -- like the brick Wall's Area). The Lattice row: none.
 // =========================================================================
-const LATTICE_KIND_ICON_TOOLTIPS = {
-  select: 'Select — tap a piece to select it; colour/delete work like the main Select tool.',
-  rail: 'Drag along the rail axis.',
-  tie: 'Drag across the rails — snaps to them.',
-  node: 'Click to place a node.',
-};
+export const LATTICE_REGION_TOOLS = Object.freeze({
+  lattice: null,
+  rails: Object.freeze({ drawKind: 'rail', label: 'Draw a rail', hint: 'Drag along the rail direction.', icon: 'lattice-rail' }),
+  ties: Object.freeze({ drawKind: 'tie', label: 'Draw a tie', hint: 'Drag across the rails: it snaps to them.', icon: 'lattice-tie' }),
+  nodes: Object.freeze({ drawKind: 'node', label: 'Place a node', hint: 'Tap to place a node.', icon: 'lattice-node' }),
+  contour: Object.freeze({ mode: 'shapeLattice' }),
+});
+/** main/layer-stack.js tells the editor the selected region with this event ({ editor?, region }: null = no lattice row). */
+export const LATTICE_REGION_EVENT = 'editorLatticeRegionChanged';
+/** The class that takes the draw action out of the bar while its region is not selected (styles/editor.css). */
+export const REGION_TOOL_OFF_CLASS = 'lattice-region-tool-off';
 
-/** The add row's icons (owner 2026-12-24, editor icon audit 2): Select = the rail's arrow (Lucide mouse-pointer); Rail, Tie and
- *  Node = Fred's library chips the layer list's Rails / Ties / Nodes rows wear (main/layer-stack.js LAYER_CHIPS:
- *  lattice-rails, lattice-ties, lattice-nodes), through core/icons.js UI_ICONS. Their colours are the CSS custom properties
- *  `var(--kind-rails)` etc. the chips already read, inherited from bodyEl and the row -- the SAME ones _wireLiveColors (section
- *  1, above) keeps live-synced to the Colors row swatches (AMEND 2c: one colour-sync mechanism): the lattice's own kind
- *  colours, as on the layer rows. The options popover's tile keeps them (main/editor-tool-bar.js tileIcon). */
-const LATTICE_KIND_UI_ICONS = Object.freeze({ select: 'lattice-select', rail: 'lattice-rail', tie: 'lattice-tie', node: 'lattice-node' });
-function _buildLatticeIconSVG(kind) {
-  return uiIconHtml(LATTICE_KIND_UI_ICONS[kind], { style: 'font-size:18px' });
-}
-
-/** Replaces `bodyEl`'s "Add" row (if any — Shape Lattice has none) with a
- *  new icon tool row for the given `kinds` (declared order: select first,
- *  then whichever of rail/tie/node the panel supports). `data-no-collapse`
- *  on the new row too — same "always visible, never a collapsible
- *  section" exemption Add always had). */
-const _iconRowSetters = [];
-/** The add-kind rows' ids, per lattice tool (the context bar hosts them: main/editor-tool-bar.js). */
-export const LATTICE_KIND_ROW_IDS = Object.freeze({ lattice: 'editorLatticeKindRow', shapeLattice: 'editorShapeLatticeKindRow' });
-const KIND_ROW_OF_BODY = Object.freeze({ editorLatticePanelBody: LATTICE_KIND_ROW_IDS.lattice, editorShapeLatticePanelBody: LATTICE_KIND_ROW_IDS.shapeLattice });
-
-function _buildLatticeIconRow(editor, bodyEl, kinds, rowId) {
-  if (!bodyEl) return;
-  // T81 item 4 (Fred screenshot: the OLD "Add [Rail|Tie|Node]" text row
-  // was STILL VISIBLE alongside the new icon row): a panel body can carry
-  // MULTIPLE `[data-no-collapse]` sections (Seed, Fill seed, Add) — a bare
-  // `querySelector('[data-no-collapse]')` matched whichever came FIRST in
-  // the markup (the box Lattice panel's own Seed section, already
-  // display:none from the markup itself), never the real Add row, which
-  // was left completely untouched. Found via the Add row's own stable,
-  // already-unique id (#latticeAddKindGroup) instead of a generic
-  // attribute match; Shape Lattice has no such id, so this still
-  // correctly resolves to null there (unchanged: its icon row becomes the
-  // panel's first child, it never had an Add row of its own to hide).
-  const oldAddRow = bodyEl.querySelector('#latticeAddKindGroup')?.closest('[data-no-collapse]') || null;
-  if (oldAddRow) oldAddRow.style.display = 'none';
-
-  const row = document.createElement('div');
-  row.dataset.noCollapse = '';
-  row.className = 'lattice-icon-tool-row';
-  // the context bar (owner 2026-11-27): the add-kind row is a TOOL setting -- the lattice tool's row of the bar hosts it by
-  // this id (main/editor-tool-bar.js EDITOR_TOOL_BAR.lattice)
-  if (rowId) row.id = rowId;
-
-  const buttons = {};
-  for (const kind of kinds) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'tool-btn lattice-icon-tool-btn';
-    btn.title = LATTICE_KIND_ICON_TOOLTIPS[kind];
-    btn.innerHTML = _buildLatticeIconSVG(kind);
-    buttons[kind] = btn;
-    row.appendChild(btn);
+/** Carry region `region` out on the editor: the draw action's face / kind / presence, the Contour handles' mode. */
+export function applyLatticeRegion(editor, region) {
+  if (!editor) return;
+  editor._latticeRegion = region || null;
+  const onTab = _activeTab === 'lattice';
+  const tool = (region && LATTICE_REGION_TOOLS[region]) || null;
+  const draw = tool && tool.drawKind ? tool : null;
+  const btn = el('toolLattice');
+  if (btn) {
+    btn.classList.toggle(REGION_TOOL_OFF_CLASS, !draw);
+    if (draw) {
+      btn.title = `${draw.label}: ${draw.hint}`;
+      btn.setAttribute('aria-label', draw.label);
+      btn.innerHTML = uiIconHtml(draw.icon, { style: 'font-size:18px' });
+      btn.dataset.regionTool = region;
+    }
   }
-
-  function setActive(kind) {
-    for (const k of kinds) buttons[k].classList.toggle('active', k === kind);
-  }
-  setActive(editor._lattice.drawKind || 'select');
-  _iconRowSetters.push(setActive);
-
-  for (const kind of kinds) {
-    on(buttons[kind], 'click', () => {
-      if (kind === 'select') {
-        editor._lattice.drawKind = 'select';
-      } else {
-        const oldBtn = el(`latticeAdd-${kind}`);
-        if (oldBtn) oldBtn.click();
-      }
-      for (const set of _iconRowSetters) set(kind); // T80 item 2: both tools' rows show the one shared drawKind
-    });
-  }
-
-  if (oldAddRow) oldAddRow.insertAdjacentElement('afterend', row);
-  else bodyEl.insertBefore(row, bodyEl.firstChild);
+  if (draw && editor._lattice) editor._lattice.drawKind = draw.drawKind;
+  const mode = editor._currentMode;
+  const setMode = (m) => { if (typeof editor.setMode === 'function') editor.setMode(m); };
+  if (onTab && tool && tool.mode && (mode === 'select' || mode === 'lattice')) setMode(tool.mode);
+  else if (mode === 'shapeLattice' && !(onTab && tool && tool.mode)) setMode('select');
+  else if (mode === 'lattice' && !draw) setMode('select');
 }
 
 // =========================================================================
@@ -583,8 +528,7 @@ export function initLatticeSideColumn(editor) {
   // this title-text match (`label.textContent` stops being exactly
   // "Fill seed" once a "▾" child is appended to it).
   const latticeBody = el(TOOL_PANEL_MOUNTS.lattice.bodyId);
-  const shapeBody = el(TOOL_PANEL_MOUNTS.shapeLattice.bodyId);
-  if (shapeBody) _hideSectionByTitle(shapeBody, 'Fill seed');
+  if (latticeBody) _hideSectionByTitle(latticeBody, 'Fill seed');
 
   for (const cfg of Object.values(TOOL_PANEL_MOUNTS)) {
     const bodyEl = el(cfg.bodyId);
@@ -596,27 +540,24 @@ export function initLatticeSideColumn(editor) {
   SHAPE_LATTICE_FOLDED_SUBBLOCKS.forEach(_foldShapeLatticeSubBlock);
   _makeLayersCollapsible(el('editorLayersPanel'));
 
-  // T80 item 2 (Fred: "where are add geometry tools"): Shape Lattice gets
-  // the same row -- one drawKind for both tools; shapeLatticeHandler hands
-  // Rail/Tie/Node presses on empty space to latticeHandler.
-  _buildLatticeIconRow(editor, latticeBody, ['select', 'rail', 'tie', 'node'], LATTICE_KIND_ROW_IDS.lattice);
-  _buildLatticeIconRow(editor, shapeBody, ['select', 'rail', 'tie', 'node'], LATTICE_KIND_ROW_IDS.shapeLattice);
-  for (const sync of _colorSyncs) sync(); // the rows exist now: their icons take the live kind colours too
+  // the region's draw action starts out of the bar (no region yet); its colours are the lattice's (the chips')
+  const toolBtn = el('toolLattice');
+  if (toolBtn) toolBtn.classList.add(REGION_TOOL_OFF_CLASS);
 
-  let lastMode = null;
   document.addEventListener('editorModeChanged', (e) => {
     if (!e.detail || e.detail.editor !== editor) return;
-    lastMode = e.detail.mode;
-    _syncMount(lastMode);
+    _syncMount();
   });
-  // A live resize can cross the desktop/mobile breakpoint while a tool
-  // panel is already mounted (or, on mobile, while it was never
-  // supposed to be) — re-evaluate against whatever mode is current.
-  window.addEventListener('resize', () => {
-    if (lastMode !== null) _syncMount(lastMode);
-  });
+  window.addEventListener('resize', () => _syncMount());
   document.addEventListener('editorTabChanged', (e) => {
     _activeTab = e.detail?.tab || _activeTab;
-    if (lastMode !== null) _syncMount(lastMode);
+    _syncMount();
+    // the tab's tool row is laid out on this same event (main/art-tabs.js): the region's tools after it
+    queueMicrotask(() => applyLatticeRegion(editor, _activeTab === 'lattice' ? editor._latticeRegion : null));
   });
+  document.addEventListener(LATTICE_REGION_EVENT, (e) => {
+    if (e.detail && e.detail.editor && e.detail.editor !== editor) return;
+    applyLatticeRegion(editor, e.detail ? e.detail.region : null);
+  });
+  _syncMount();
 }

@@ -17,8 +17,9 @@ import { EDITOR_TABS, SHARED_ART_TOOLS, getEditorTab, setEditorTab } from './edi
 export const ART_TABS = Object.freeze([
   Object.freeze({ id: 'general', label: 'General', tools: Object.freeze([]) }),
   Object.freeze({ id: 'draw', label: 'Draw', tools: Object.freeze(['toolDraw', 'toolLine', 'toolRect', 'toolCircle', 'toolErase', 'toolExpand']) }),
+  // Fred 2026-12-25 (regions, not tools): no Shape tab -- the Contour region replaces the Shape Lattice tool; #toolLattice is
+  // the selected region's draw action (editor/lattice-side-column.js applyLatticeRegion), never armed on entering the tab
   Object.freeze({ id: 'lattice', label: 'Lattice', tools: Object.freeze(['toolLattice']) }),
-  Object.freeze({ id: 'shape', label: 'Shape', tools: Object.freeze(['toolShapeLattice']) }),
   Object.freeze({ id: 'text', label: 'Text', tools: Object.freeze(['toolText']) }),
   Object.freeze({ id: 'edit', label: 'Edit', tools: Object.freeze(['toolSelect', 'toolNode', 'toolCut', 'toolStripe', 'toolFit', 'toolDelete', 'toolResetTransform', 'toolFlattenTransform']) }),
 ]);

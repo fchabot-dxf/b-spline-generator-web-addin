@@ -111,7 +111,7 @@ function _hasOverride(editor, el, kind) {
 }
 
 /** The selected piece's kind + Colour / Reset block id, per lattice panel body (the context bar hosts it by this id). */
-export const PIECE_COLOUR_IDS = Object.freeze({ editorLatticePanelBody: 'editorLatticePieceColour', editorShapeLatticePanelBody: 'editorShapeLatticePieceColour' });
+export const PIECE_COLOUR_IDS = Object.freeze({ editorShapeLatticePanelBody: 'editorShapeLatticePieceColour' }); // the one Lattice panel (Fred 2026-12-25)
 
 export function mountSelectedPiecePanel(editor, bodyEl, scope) {
   if (!bodyEl) return;
@@ -133,8 +133,10 @@ export function mountSelectedPiecePanel(editor, bodyEl, scope) {
       <span class="lattice-piece-color-mixed" style="font-size:11px; color:#888; display:none;">Mixed</span>
       <button type="button" class="panel-color-swatch lattice-piece-color" title="Piece colour"
         style="width:32px; height:22px; border:1px solid #ccc; border-radius:3px; cursor:pointer; padding:0;"></button>
-      <button type="button" class="lattice-piece-color-reset" title="Reset to layer colour"
+      <button type="button" class="lattice-piece-color-reset" title="Back to the lattice's colour (a recoloured rail keeps its place through Regenerate; reset, it is redrawn like the others)"
         style="font-size:11px; padding:2px 6px; cursor:pointer;">Reset</button>
+      <button type="button" class="lattice-piece-delete" title="Delete the selected pieces"
+        style="font-size:11px; padding:2px 6px; cursor:pointer;">Delete</button>
     </div>
     </div>
     <div class="lattice-piece-width-row" style="display:flex; gap:8px; align-items:center;">
@@ -149,6 +151,9 @@ export function mountSelectedPiecePanel(editor, bodyEl, scope) {
   const colorBtn = section.querySelector('.lattice-piece-color');
   const colorMixedEl = section.querySelector('.lattice-piece-color-mixed');
   const colorResetBtn = section.querySelector('.lattice-piece-color-reset');
+  // item 7 (Fred 2026-12-25): a lattice piece selected with Select -- the bar's piece actions (colour, reset, delete), not
+  // the vector stroke / fill / transform (main/editor-tool-bar.js TOOL_BAR_SELECTION_ROWS lattice)
+  section.querySelector('.lattice-piece-delete').addEventListener('click', () => { if (current && typeof editor.deleteSelected === 'function') editor.deleteSelected(); });
   const widthRow = section.querySelector('.lattice-piece-width-row');
   const widthLabel = section.querySelector('.lattice-piece-width-label');
   const widthInput = section.querySelector('.lattice-piece-width');

@@ -109,7 +109,7 @@ export function syncLayerLocks(steps, order, head, editor) {
   for (const layer of editor._layers) layer.jobLocked = lockedLayerIds.has(String(layer.id));
 }
 
-const LATTICE_PANEL_LOCK_ID = 'lattice-panel'; // data-job-lock on #editorLatticePanelBody (bspline_gen_palette.html)
+const LATTICE_PANEL_LOCK_ID = 'lattice-panel'; // data-job-lock on #editorShapeLatticePanelBody, the one Lattice panel (bspline_gen_palette.html)
 
 function _joinHuman(labels) {
   if (labels.length <= 1) return labels[0] || '';
@@ -144,7 +144,7 @@ function syncLatticeBanner(root, ownerName, lockedLabels, firstLockedStepId, onM
  *  clears both -- nothing to lock, same as before this slice existed. */
 export function syncLatticeTabLock(steps, order, head, editor, onMoveHead, doc = typeof document !== 'undefined' ? document : null) {
   if (!doc || !editor || !Array.isArray(editor._layers)) return;
-  const root = doc.getElementById('editorLatticePanelBody');
+  const root = doc.getElementById('editorShapeLatticePanelBody'); // the one Lattice panel (Fred 2026-12-25)
   if (!root) return;
   const activeId = getActiveLayer(editor);
   const owner = activeId != null ? resolvePatternLayer(editor, activeId) : null;
