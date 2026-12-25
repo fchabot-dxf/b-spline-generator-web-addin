@@ -3595,6 +3595,25 @@ const BRICK_HINT_MAX_SIZE_IN = 1.5;
  *  existing board) the message still surfaces through the always-visible Display panel's own
  *  #spacingGroutHint, since #exportSpacingGroutHint lives inside the Export section that's hidden
  *  in exactly that default case. */
+/** Brick polish item 4 (the audit: "Grout joints need Export resolution <= ... -- try Masonry max" read as code): the
+ *  hint in plain words, and its one-tap fix's label. */
+export const groutSpacingHintText = (nowIn, needsIn) =>
+  `Joints this thin need a finer resolution to carve cleanly (now ${+Number(nowIn).toFixed(3)} in, needs ${Math.floor(Number(needsIn) * 1000 + 1e-6) / 1000} in or finer)`; // rounded DOWN: the value said is fine enough
+export const groutSpacingUseLabel = (valIn) => `Use ${+Number(valIn).toFixed(3)} in`;
+/** The hint's button: the Export resolution set to `valIn` through the Resolution panel's OWN controls (their change
+ *  events: the same apply, save and undo as picking it there) -- Export split from Display first, so the live Display
+ *  preview keeps its resolution. */
+export function useExportResolution(valIn) {
+  const same = document.getElementById('sameAsDisplayResolution');
+  if (same && same.checked) { same.checked = false; same.dispatchEvent(new Event('change', { bubbles: true })); }
+  const sel = document.getElementById('exportSpacing');
+  if (!sel) return;
+  const v = String(valIn);
+  if (![...sel.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = `${v}"`; sel.appendChild(o); }
+  sel.value = v;
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 function updateSpacingHint(groutWidthIn) {
   const gw = groutWidthIn ?? Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k)));
   const bricksExist = document.querySelectorAll('[data-brick-gen="1"]').length > 0;
@@ -3602,17 +3621,30 @@ function updateSpacingHint(groutWidthIn) {
   const targetSpacing = gw > 0 ? gw / GROUT_SAMPLES_ACROSS : null;
   const exportSpacing = effectiveExportSpacing();
   const show = bricksExist && smallEnoughToHelp && targetSpacing != null && exportSpacing > targetSpacing;
-  // The coarsest (cheapest) resolutions that are STILL fine enough, named -- e.g. "Extreme (0.02")
-  // or Masonry (0.015")" for a typical 0.06in grout width's own 0.02in target.
-  const sufficient = RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val).slice(0, 2);
-  const suggestion = sufficient.map((r) => `${r.name} (${r.val}")`).join(' or ');
-  const msg = show
-    ? `Grout joints need Export resolution ≤ ${targetSpacing.toFixed(3)} in to carve cleanly (current ${exportSpacing}in)${suggestion ? ` -- try ${suggestion}` : ''}`
-    : '';
+  // The coarsest (cheapest) resolution that is STILL fine enough -- the one-tap fix's value (item 4)
+  const fix = show ? RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val)[0] || null : null;
+  const msg = show ? groutSpacingHintText(exportSpacing, targetSpacing) : '';
   for (const id of ['brickGroutSpacingHint', P.sameAsDisplayResolution ? 'spacingGroutHint' : 'exportSpacingGroutHint']) {
     const el = document.getElementById(id);
     if (!el) continue;
-    el.textContent = msg;
+    el.replaceChildren();
+    if (show) {
+      const text = document.createElement('span');
+      text.textContent = msg;
+      el.appendChild(text);
+      // brick polish item 4: the fix is one tap -- an explicit user action that sets the EXPORT resolution
+      if (fix) {
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'cad-btn grout-spacing-use';
+        use.id = `${id}Use`;
+        use.textContent = groutSpacingUseLabel(fix.val);
+        use.title = `Set the Export resolution to ${fix.name} (${fix.val} in); the Display resolution is unchanged`;
+        use.style.cssText = 'display:block; margin-top:4px; height:auto; min-height:28px; padding:2px 10px; font-size:11px;';
+        use.addEventListener('click', () => useExportResolution(fix.val));
+        el.appendChild(use);
+      }
+    }
     el.style.display = show ? '' : 'none';
   }
   // Clear whichever hint element ISN'T the active one this time, so flipping "same as display"
