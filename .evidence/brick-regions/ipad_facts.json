@@ -129,22 +129,24 @@
       ]
     },
     "main_wall": {
-      "card": "Wall· BricksStamp\n              \n              \n              Settings for the n",
-      "secs": [
-        "brickSec_wall_pattern:open",
-        "brickSec_wall_bricks:folded",
-        "brickSec_wall_colour:folded",
-        "brickSec_wall_accent:folded",
-        "brickSec_wall_height:folded",
-        "brickSec_wall_joint:folded"
+      "card": "Wall· BricksStampPatternPattern\n              Wall pattern\n              Stretch",
+      "groups": [
+        "wall_pattern:open",
+        "wall_bricks:folded",
+        "wall_colour:folded",
+        "wall_accent:folded",
+        "wall_height:folded",
+        "wall_joint:folded"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px"
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
       ],
+      "secHdrShown": 0,
+      "lead": [],
       "rows": [
         "Strokes:true",
         "Brick frame:true",
@@ -152,22 +154,24 @@
       ]
     },
     "main_frame": {
-      "card": "Brick frame· BricksStamp\n              \n              \n              \n          ",
-      "secs": [
-        "brickSec_frame_bands:open",
-        "brickSec_frame_bricks:folded",
-        "brickSec_frame_colour:folded",
-        "brickSec_frame_height:folded",
-        "brickSec_frame_crumble:folded",
-        "brickSec_frame_joint:folded"
+      "card": "Brick frame· BricksStampBandsBands\n              Brick frame preset\n            ",
+      "groups": [
+        "frame_bands:open",
+        "frame_bricks:folded",
+        "frame_colour:folded",
+        "frame_height:folded",
+        "frame_crumble:folded",
+        "frame_joint:folded"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px"
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
       ],
+      "secHdrShown": 0,
+      "lead": [],
       "rows": [
         "Strokes:true",
         "Brick frame:true",
@@ -175,20 +179,24 @@
       ]
     },
     "main_strokes": {
-      "card": "Strokes· BricksStamp\n              \n              \n              All strokesBric",
-      "secs": [
-        "brickSec_brush_bricks:folded",
-        "brickSec_brush_colour:folded",
-        "brickSec_brush_accent:folded",
-        "brickSec_brush_height:folded",
-        "brickSec_brush_joint:folded"
+      "card": "Strokes· BricksStampAll strokesBricksBricks\n            \n            Red brickWh",
+      "groups": [
+        "brush_bricks:folded",
+        "brush_colour:folded",
+        "brush_accent:folded",
+        "brush_height:folded",
+        "brush_joint:folded"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px"
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
+      ],
+      "secHdrShown": 0,
+      "lead": [
+        "All strokes"
       ],
       "rows": [
         "Strokes:true",
@@ -198,19 +206,21 @@
     },
     "main_bricks": {
       "card": "BricksStampWall · Brick frame · Strokes — Raised 0.125 inReliefRaisedCarvedStren",
-      "secs": [
-        "brickSec_general_look:folded",
-        "brickSec_general_board:folded",
-        "brickSec_general_crumble:folded",
-        "brickSec_general_random:folded"
+      "groups": [
+        "general_look:folded",
+        "general_board:folded",
+        "general_crumble:folded",
+        "general_random:folded"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px",
-        "rgba(0, 0, 0, 0.03)|0px"
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
       ],
+      "secHdrShown": 0,
+      "lead": [],
       "rows": [
         "Strokes:true",
         "Brick frame:true",
