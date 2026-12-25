@@ -196,13 +196,26 @@ for root, dirs, files in os.walk(source_dir):
 # All HTMLs reference these stylesheets via "../../styles/<name>.css" (resolved
 # correctly in the local repo); after deploy we flatten everything under root,
 # so we land styles/ at the deploy root and rewrite the link hrefs below.
+# The stylesheets' own url()s get the same flattening (Fred 2026-12-25, iPad: the editor's + was an empty button on the
+# site): in the repo / the Fusion add-in styles/ reaches the page's pictures as ../b-spline-gen/html/<x>; here
+# b-spline-gen/html/ IS the root, so the same file is ../<x>. Unrewritten, Pages served its HTML fallback for the
+# path, the CSS mask failed and the + (editor.css) and the card fold caret (base.css) drew nothing.
+# test_deploy_style_urls.py: every url() in the published styles names a file this build publishes.
+STYLE_URL_REWRITES = (
+    ("../b-spline-gen/html/", "../"),
+)
 styles_src = os.path.join(workspace_dir, "styles")
 styles_dest = os.path.join(deploy_dist, "styles")
 if os.path.isdir(styles_src):
     os.makedirs(styles_dest, exist_ok=True)
     for filename in os.listdir(styles_src):
         if filename.lower().endswith(('.css',)):
-            shutil.copy2(os.path.join(styles_src, filename), os.path.join(styles_dest, filename))
+            with open(os.path.join(styles_src, filename), 'r', encoding='utf-8') as f:
+                css = f.read()
+            for old, new in STYLE_URL_REWRITES:
+                css = css.replace(old, new)
+            with open(os.path.join(styles_dest, filename), 'w', encoding='utf-8', newline='') as f:
+                f.write(css)
             print(f"  Copied stylesheet: styles/{filename}")
 else:
     print(f"  Warning: styles/ folder not found at {styles_src}")

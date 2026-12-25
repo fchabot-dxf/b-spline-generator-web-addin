@@ -2300,6 +2300,13 @@
           <!-- Wraps the body so BOTH orientations share one always-column-internally content block -- the drawer
                itself flips row/column (styles/editor.css), this wrapper never needs to. -->
           <div id="editorDrawerContent">
+          <!-- THE SIDE COLUMN'S SEPARATOR (Fred 2026-12-25, iPad: "Need a handle for side bar too"; main/sidebar-layout.js
+               EDITOR_SIDE_LAYOUT): on the column's left edge, dragged it sets the column's width (remembered per viewer), a
+               tap = its own width; the list separator's pill turned vertical. Desktop / tablet only (styles/editor.css). -->
+          <div id="editorSideSplit" class="ed-side-split" role="separator" aria-orientation="vertical" tabindex="0"
+               aria-controls="editorDrawerContent" aria-label="Resize the side panel: drag, tap for its own width">
+            <div class="editor-drawer-grip" aria-hidden="true"></div>
+          </div>
           <!-- EDITOR LAYER STACK (Fred 2026-11-23): the board's layers as ONE vertical list ABOVE the selected layer's
                settings -- the same component and data as the sidebar's LAYERS (main/layer-stack.js STACK_VIEWS 'editor').
                Selecting a row switches the editor's tools to that layer's type (the tab strip above is retired from view;
