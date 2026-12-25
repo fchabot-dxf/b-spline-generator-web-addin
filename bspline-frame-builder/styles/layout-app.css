@@ -1203,6 +1203,9 @@ label.has-control-help > div { flex-basis: 100%; }
 /* the list and its card redraw on a pick: never a scroll anchor (Chrome moved the sidebar 114 px back after a Lattice pick,
    measured 2026-12-24 at 1280x800, no script scrolling), so a pick never moves the list; layer-stack.js keeps the scroll */
 .cad-sidebar .panel-layers { overflow-anchor: none; }
+/* the room that keeps the list still while a shorter card settles (main/layer-stack.js CARD_HOLD_ROOM): at the sidebar's
+   END, after every section -- never a blank under the card (Fred 2026-12-25: "Tighten the space here") */
+.cad-sidebar::after { content: ''; display: block; flex: none; height: var(--card-hold-room, 0px); }
 .cad-sidebar .layer-stack-card > .layer-card-detail.section-themed { margin-left: 0; border-left: 0; border-radius: 0 4px 4px 0; }
 .cad-sidebar .layer-stack-card > .layer-card-detail.section-themed > .panel-header,
 .cad-sidebar .layer-stack-card > .layer-card-detail.section-themed > .panel-body { border-left-width: var(--section-stripe-w-card, 6px); }
