@@ -1,0 +1,126 @@
+{
+ "ipad-1024x1366": {
+  "coarse": true,
+  "stacked": false,
+  "resizer": [
+   260,
+   53,
+   10,
+   1313
+  ],
+  "before": [
+   "\"\"",
+   "28px",
+   "1313px"
+  ],
+  "sidebarW": 260,
+  "viewport": [
+   270,
+   53,
+   754,
+   1313
+  ],
+  "pill": [
+   "2px",
+   "60px"
+  ],
+  "probes": {
+   "right9_view": "RESIZER",
+   "right20_view": "previewCanvas",
+   "left3_sidebarScrollbar": "cad-sidebar sidebar-desktop"
+  }
+ },
+ "ipad10-820x1180": {
+  "coarse": true,
+  "stacked": true,
+  "resizer": [
+   0,
+   391,
+   820,
+   12
+  ],
+  "before": [
+   "\"\"",
+   "820px",
+   "28px"
+  ],
+  "sidebarW": 820,
+  "viewport": [
+   0,
+   53,
+   820,
+   338
+  ],
+  "pill": [
+   "60px",
+   "2px"
+  ],
+  "probes": {
+   "up10": "RESIZER",
+   "up20": "previewCanvas",
+   "down3_sidebar": "sticky-actions"
+  }
+ },
+ "phone-390x844": {
+  "coarse": true,
+  "stacked": true,
+  "resizer": [
+   0,
+   290,
+   390,
+   12
+  ],
+  "before": [
+   "\"\"",
+   "390px",
+   "28px"
+  ],
+  "sidebarW": 390,
+  "viewport": [
+   0,
+   53,
+   390,
+   237
+  ],
+  "pill": [
+   "60px",
+   "2px"
+  ],
+  "probes": {
+   "up10": "RESIZER",
+   "up20": "previewCanvas",
+   "down3_sidebar": "sticky-actions"
+  }
+ },
+ "desktop-1280x800": {
+  "coarse": false,
+  "stacked": false,
+  "resizer": [
+   260,
+   36,
+   10,
+   764
+  ],
+  "before": [
+   "none",
+   "auto",
+   "auto"
+  ],
+  "sidebarW": 260,
+  "viewport": [
+   270,
+   36,
+   1010,
+   764
+  ],
+  "pill": [
+   "2px",
+   "60px"
+  ],
+  "probes": {
+   "right9_view": "previewCanvas",
+   "right20_view": "previewCanvas",
+   "left3_sidebarScrollbar": "cad-sidebar sidebar-desktop"
+  }
+ }
+}

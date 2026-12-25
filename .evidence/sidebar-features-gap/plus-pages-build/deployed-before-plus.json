@@ -1,0 +1,332 @@
+{
+ "ipad10-820x1180": {
+  "sidebar": {
+   "l": 0,
+   "r": 820,
+   "t": 403,
+   "w": 820,
+   "h": 777,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "sidebarCls": "cad-sidebar",
+  "head": {
+   "l": 26,
+   "r": 806,
+   "t": 746,
+   "w": 780,
+   "h": 44,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "grid": {
+   "l": 0,
+   "r": 0,
+   "t": 0,
+   "w": 0,
+   "h": 0,
+   "disp": "none",
+   "vis": "visible",
+   "op": "1"
+  },
+  "gridHTML": "<button type=\"button\" class=\"cad-btn layer-add-option\" id=\"layerStackAdd_brick\" title=\"Add a Brick feature\" aria-label=\"Add a Brick feature\" style=\"width: 80px;",
+  "btn": {
+   "l": 772,
+   "r": 804,
+   "t": 752,
+   "w": 32,
+   "h": 32,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "hit": "button",
+  "count": {
+   "l": 28,
+   "r": 48,
+   "t": 759,
+   "w": 20,
+   "h": 18,
+   "disp": "block",
+   "vis": "visible",
+   "op": "1"
+  }
+ },
+ "ipad-768x1024": {
+  "sidebar": {
+   "l": 0,
+   "r": 768,
+   "t": 356,
+   "w": 768,
+   "h": 668,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "sidebarCls": "cad-sidebar",
+  "head": {
+   "l": 26,
+   "r": 754,
+   "t": 590,
+   "w": 728,
+   "h": 44,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "grid": {
+   "l": 0,
+   "r": 0,
+   "t": 0,
+   "w": 0,
+   "h": 0,
+   "disp": "none",
+   "vis": "visible",
+   "op": "1"
+  },
+  "gridHTML": "<button type=\"button\" class=\"cad-btn layer-add-option\" id=\"layerStackAdd_brick\" title=\"Add a Brick feature\" aria-label=\"Add a Brick feature\" style=\"width: 80px;",
+  "btn": {
+   "l": 720,
+   "r": 752,
+   "t": 596,
+   "w": 32,
+   "h": 32,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "hit": "button",
+  "count": {
+   "l": 28,
+   "r": 48,
+   "t": 603,
+   "w": 20,
+   "h": 18,
+   "disp": "block",
+   "vis": "visible",
+   "op": "1"
+  }
+ },
+ "ipad-1024x1366": {
+  "sidebar": {
+   "l": 0,
+   "r": 260,
+   "t": 53,
+   "w": 260,
+   "h": 1313,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "sidebarCls": "cad-sidebar sidebar-desktop",
+  "head": {
+   "l": 26,
+   "r": 245,
+   "t": 917,
+   "w": 219,
+   "h": 44,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "grid": {
+   "l": 0,
+   "r": 0,
+   "t": 0,
+   "w": 0,
+   "h": 0,
+   "disp": "none",
+   "vis": "visible",
+   "op": "1"
+  },
+  "gridHTML": "<button type=\"button\" class=\"cad-btn layer-add-option\" id=\"layerStackAdd_brick\" title=\"Add a Brick feature\" aria-label=\"Add a Brick feature\" style=\"width: 80px;",
+  "btn": {
+   "l": 211,
+   "r": 243,
+   "t": 923,
+   "w": 32,
+   "h": 32,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "hit": "button",
+  "count": {
+   "l": 28,
+   "r": 48,
+   "t": 930,
+   "w": 20,
+   "h": 18,
+   "disp": "block",
+   "vis": "visible",
+   "op": "1"
+  }
+ },
+ "ipad-landscape-1180x820": {
+  "sidebar": {
+   "l": 0,
+   "r": 260,
+   "t": 53,
+   "w": 260,
+   "h": 767,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "sidebarCls": "cad-sidebar sidebar-desktop",
+  "head": {
+   "l": 26,
+   "r": 245,
+   "t": 384,
+   "w": 219,
+   "h": 44,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "grid": {
+   "l": 0,
+   "r": 0,
+   "t": 0,
+   "w": 0,
+   "h": 0,
+   "disp": "none",
+   "vis": "visible",
+   "op": "1"
+  },
+  "gridHTML": "<button type=\"button\" class=\"cad-btn layer-add-option\" id=\"layerStackAdd_brick\" title=\"Add a Brick feature\" aria-label=\"Add a Brick feature\" style=\"width: 80px;",
+  "btn": {
+   "l": 211,
+   "r": 243,
+   "t": 390,
+   "w": 32,
+   "h": 32,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "hit": "button",
+  "count": {
+   "l": 28,
+   "r": 48,
+   "t": 397,
+   "w": 20,
+   "h": 18,
+   "disp": "block",
+   "vis": "visible",
+   "op": "1"
+  }
+ },
+ "phone-390x844": {
+  "sidebar": {
+   "l": 0,
+   "r": 390,
+   "t": 302,
+   "w": 390,
+   "h": 542,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "sidebarCls": "cad-sidebar",
+  "head": {
+   "l": 26,
+   "r": 376,
+   "t": 410,
+   "w": 350,
+   "h": 44,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "grid": {
+   "l": 0,
+   "r": 0,
+   "t": 0,
+   "w": 0,
+   "h": 0,
+   "disp": "none",
+   "vis": "visible",
+   "op": "1"
+  },
+  "gridHTML": "<button type=\"button\" class=\"cad-btn layer-add-option\" id=\"layerStackAdd_brick\" title=\"Add a Brick feature\" aria-label=\"Add a Brick feature\" style=\"width: 80px;",
+  "btn": {
+   "l": 342,
+   "r": 374,
+   "t": 416,
+   "w": 32,
+   "h": 32,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "hit": "button",
+  "count": {
+   "l": 28,
+   "r": 48,
+   "t": 423,
+   "w": 20,
+   "h": 18,
+   "disp": "block",
+   "vis": "visible",
+   "op": "1"
+  }
+ },
+ "desktop-1280x800": {
+  "sidebar": {
+   "l": 0,
+   "r": 260,
+   "t": 36,
+   "w": 260,
+   "h": 764,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "sidebarCls": "cad-sidebar sidebar-desktop",
+  "head": {
+   "l": 26,
+   "r": 230,
+   "t": 392,
+   "w": 204,
+   "h": 38,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "grid": {
+   "l": 0,
+   "r": 0,
+   "t": 0,
+   "w": 0,
+   "h": 0,
+   "disp": "none",
+   "vis": "visible",
+   "op": "1"
+  },
+  "gridHTML": "<button type=\"button\" class=\"cad-btn layer-add-option\" id=\"layerStackAdd_brick\" title=\"Add a Brick feature\" aria-label=\"Add a Brick feature\" style=\"width: 80px;",
+  "btn": {
+   "l": 196,
+   "r": 228,
+   "t": 397,
+   "w": 32,
+   "h": 28,
+   "disp": "flex",
+   "vis": "visible",
+   "op": "1"
+  },
+  "hit": "button",
+  "count": {
+   "l": 28,
+   "r": 48,
+   "t": 402,
+   "w": 20,
+   "h": 18,
+   "disp": "block",
+   "vis": "visible",
+   "op": "1"
+  }
+ }
+}
