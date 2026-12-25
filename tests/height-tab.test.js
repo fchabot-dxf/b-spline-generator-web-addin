@@ -72,7 +72,7 @@ describe('the tab is declared', () => {
     expect(rail).toEqual([]);
     // the context bar (owner 2026-11-27): the mode row is the Brush's row of the bar -- its panel twin is no side-panel section
     expect([...document.querySelectorAll('#heightGroup_brush [data-height-choice^="mode:"]')].map((b) => b.getAttribute('data-height-choice')))
-      .toEqual(['mode:raise', 'mode:lower', 'mode:set', 'mode:smooth']);
+      .toEqual(['mode:raise', 'mode:lower', 'mode:set']); // owner 2026-12-24: smooth = the Blur tool
     expect(document.querySelector('#heightPanelBody [data-height-choice^="mode:"]')).toBeNull();
   });
   it('entering the tab arms the brush mode; leaving it drops the mode (global-events.js, from the declared modes)', () => {
