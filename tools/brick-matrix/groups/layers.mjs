@@ -762,15 +762,26 @@ const DL_READ = `(async()=>{ const c = (window.__fdCatch || []).slice(-1)[0]; if
 /** A REAL right-click on the `type` feature row of list `list`, then a REAL tap on its menu's Download: the file it saved. */
 async function downloadRow(list, type) {
   const F = FEATURE_DOWNLOAD;
-  const at = await jsJSON(`JSON.stringify((()=>{ const c=document.querySelector('#${list} > [data-stack-type="${type}"]'); const n=c && c.querySelector(':scope > .layer-card-head .layer-card-name');
-    if (!n) return null; n.scrollIntoView({ block: 'nearest' }); const r=n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: n.textContent.trim() }; })())`);
+  // the row's name where the pointer will press, scrolled into view and SETTLED: the sidebar keeps its scroll for a moment
+  // after a pick (layer-stack.js holdCardRoom, CARD_HOLD_MS), so a scroll right after the last row's pick can be put back --
+  // re-read until the name is what the pointer hits there (realTap's rule)
+  const POS = `JSON.stringify((()=>{ const c=document.querySelector('#${list} > [data-stack-type="${type}"]'); const n=c && c.querySelector(':scope > .layer-card-head .layer-card-name');
+    if (!n) return null; n.scrollIntoView({ block: 'nearest' }); const r=n.getBoundingClientRect(); const x=r.left + r.width / 2, y=r.top + r.height / 2, h=document.elementFromPoint(x, y);
+    return { x, y, name: n.textContent.trim(), hit: !!h && (h === n || n.contains(h)) }; })())`;
+  await sleep(1600); // past the last pick's scroll hold (CARD_HOLD_MS 1500)
+  let at = null;
+  for (let i = 0; i < 12; i++) { at = await jsJSON(POS); if (!at || at.hit) break; await sleep(250); }
   if (!at) return { err: 'no row' };
+  if (!at.hit) return { err: 'row name not under the pointer', row: at.name };
   const n0 = await js('(window.__fdCatch || []).length');
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', buttons: 0 });
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'right', buttons: 2, clickCount: 1 });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'right', buttons: 0, clickCount: 1 });
-  await sleep(900);
-  const item = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(F.label)}); if (!b) return ''; b.id=b.id || '__fdDownload'; return b.id; })()`);
+  let item = '';
+  for (let i = 0; i < 12 && !item; i++) {
+    await sleep(250);
+    item = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(F.label)}); if (!b) return ''; b.id=b.id || '__fdDownload'; return b.id; })()`);
+  }
   if (!item) { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); return { err: 'no Download in the menu', row: at.name }; }
   const t = await realTap(item);
   for (let i = 0; i < 60 && (await js('(window.__fdCatch || []).length')) <= n0; i++) await sleep(500);
