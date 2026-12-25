@@ -24,14 +24,24 @@ const FRAME = { recordVersion: 1, templateId: 'template_3', params: {}, seeds: {
   panelLip: 0, appearance: '3D Ash - Unfinished', insetWindow: { enabled: false, cx: 0, cy: 0, w: 0, h: 0 }, joinedMiters: [] };
 const FRED = { widthIn: 7, heightIn: 10, carveZ: 1.4, spacing: 0.05, seed: 90038, noiseType: 'chest', anatomy: 'gaunt', anatomyAmount: 0.35,
   textureStrength: 2.68, textureRelief: 'raised', scale: 8.5, detailDensity: 1, filterTweaks: { chest: { absStrength: 0.3 } } };
-const gen = (o) => generateHeightmap({ ...clone(DEFAULT), ...FRED, nx: 71, nz: 101, ...o }).heights;
+// his board as it LOADS (snapshot-manager applySnapshot: DEFAULT for a missing key, a new-board-only key left absent, then
+// MIGRATIONS) -- not a new board's DEFAULT: a key added since he saved (P.anatomyChestLink, 2026-12-25) takes its saved-board
+// value ('anatomy-chest-link-off': false), as on his phone. `o`: what the case changes on that saved record.
+const loaded = (o = {}) => {
+  const rec = { terrainFit: 'fill', ...clone(FRED), ...o }, p = {}; // (a fill board, as his saves)
+  for (const k of Object.keys(DEFAULT)) if (!(k in rec) && !NEW_BOARD_ONLY_KEYS.includes(k)) p[k] = clone(DEFAULT[k]);
+  Object.assign(p, rec);
+  runMigrations(p);
+  return p;
+};
+const gen = (o) => generateHeightmap({ ...loaded(o), nx: 71, nz: 101 }).heights;
 
 describe('(a) the Abdomen board: no plateau at the floor', () => {
   it('Fred\'s board (Abdomen 0.30, Strength 2.68): under 0.5 % of cells at the floor height (main: 33.4 %)', () => {
     const h = gen({});
     expect(floorShare(h)).toBeLessThan(0.5);
     // its terrain really goes below zero, and the fit now takes it in (main: the range started at the cut, 0)
-    expect(terrainFitRange({ ...clone(DEFAULT), ...FRED })[0]).toBeLessThan(-0.1);
+    expect(terrainFitRange(loaded())[0]).toBeLessThan(-0.1);
   }, 120000);
   it('still the fill: inside floor..carveZ, reaching near both ends', () => {
     const h = gen({});
@@ -46,12 +56,12 @@ describe('(a) the Abdomen board: no plateau at the floor', () => {
 describe('(b) a fill board with no h < 0 is byte-identical to main d590f1e0', () => {
   const MAIN = { strength1: '5a8f8fdf', simplex: 'e0923d9' }; // MEASURED on main d590f1e0, 71 x 101
   it('Fred\'s board at Texture Strength 1 (Abdomen 0.30): no h < 0, the same heights', () => {
-    expect(terrainFitRange({ ...clone(DEFAULT), ...FRED, textureStrength: 1 })[0]).toBeGreaterThan(0);
+    expect(terrainFitRange(loaded({ textureStrength: 1 }))[0]).toBeGreaterThan(0);
     expect(fnv(gen({ textureStrength: 1 }))).toBe(MAIN.strength1);
   }, 120000);
   it('a plain simplex board (no anatomy, Strength 1): the same heights', () => {
     const o = { noiseType: 'simplex', anatomy: 'none', textureStrength: 1, filterTweaks: {} };
-    expect(terrainFitRange({ ...clone(DEFAULT), ...FRED, ...o })[0]).toBeGreaterThan(0);
+    expect(terrainFitRange(loaded(o))[0]).toBeGreaterThan(0);
     expect(fnv(gen(o))).toBe(MAIN.simplex);
   }, 120000);
 });

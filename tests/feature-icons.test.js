@@ -67,7 +67,7 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
       expect(h.querySelector('svg.feature-icon, svg[data-lib-icon]'), key).toBeNull();
       kept[key] = findEmoji(emojiText(h))[0] || null;
     }
-    expect(kept).toEqual({ 'panel-stock': '📐', 'panel-skeleton': '⛰️', 'panel-filter': '🎨', 'panel-band': '🔳', 'panel-sculpt-top': '🎨',
+    expect(kept).toEqual({ 'panel-stock': '📐', 'panel-skeleton': '⛰️', 'panel-filter': '🎨', 'panel-anatomy': '🩻', 'panel-band': '🔳', 'panel-sculpt-top': '🎨',
       'panel-sculpt-bot': '🎨', 'panel-view': '👁️', 'panel-export': '📩', 'panel-resolution': '⚙️' });
     // the feature ones are the only ones that changed: in the markup they carry no emoji of their own
     expect(HTML).toMatch(/id="framePanelHeader" onclick="togglePanel\(this\)"><span data-frame-label="wood"/);
