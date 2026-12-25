@@ -838,6 +838,7 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
     color: var(--cad-text-muted);
     font-size: 11px;
 }
+.sidebar-branch-caret svg { width: 14px; height: 14px; display: block; } /* the Lucide chevron (main/drawer-tree.js paintCaret, icon audit 2) */
 .sidebar-branch-label {
     text-transform: uppercase;
     font-size: 13px;
@@ -1184,6 +1185,9 @@ label.has-control-help > div { flex-basis: 100%; }
    drags -- no text selection / callout on a long-press (grab on a mouse: styles/editor.css) */
 .layer-card-drag { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .layer-card-icon { flex: 0 0 auto; font-size: 15px; width: 18px; text-align: center; }
+/* the Thicken line's Lucide unfold-vertical (main/layer-stack.js thickenIcon): the feature icons' 18 px box, in the text colour */
+.layer-thicken-icon { display: inline-flex; align-items: center; justify-content: center; }
+.layer-thicken-icon svg { width: 18px; height: 18px; display: block; }
 .layer-card-enable { width: auto; margin: 0; flex: 0 0 auto; min-width: 20px; min-height: 20px; }
 .layer-card-name { flex: 1 1 auto; min-width: 0; min-height: 28px; display: block; text-align: left; line-height: 28px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }

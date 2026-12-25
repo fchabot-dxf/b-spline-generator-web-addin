@@ -147,11 +147,11 @@ describe('the Height panel is a collapse tree', () => {
   });
   // owner 2026-11-23 ("reuse tool icons where it makes sense"): the Height Brush and the Brick brushes paint -- ONE paintbrush
   // glyph, the shared table's (editor/tool-icons.js), referenced by both (Brick's no longer holds its own)
-  it('the Brush wears the shared paintbrush glyph, the same definition the Brick brushes use', async () => {
+  it('the Brush wears the shared paintbrush glyph (the Brick brushes keep their own corner brush since icon audit 2)', async () => {
     const { TOOL_GLYPHS } = await import('../bspline-frame-builder/b-spline-gen/html/editor/tool-icons.js');
     const { BRICK_TOOL_ICONS } = await import('../bspline-frame-builder/b-spline-gen/html/editor/brick-tool-icons.js');
     expect(HEIGHT_TOOLS.find((t) => t.id === 'brush').iconGlyph).toBe('paintbrush');
-    expect(BRICK_TOOL_ICONS.brush.glyph).toBe(TOOL_GLYPHS.paintbrush.svg);
+    expect(BRICK_TOOL_ICONS.brush.glyph).not.toBe(TOOL_GLYPHS.paintbrush.svg);
     const svg = document.querySelector('#editorToolbarHeight [data-height-tool="brush"] svg');
     expect(svg).toBeTruthy();
     const ref = document.createElement('div'); ref.innerHTML = `<svg>${TOOL_GLYPHS.paintbrush.svg}</svg>`; // the same serialiser

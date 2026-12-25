@@ -2027,11 +2027,11 @@
               <!-- SE16 ✂: tap a line to cut it (snaps by GRID / GEOMETRY, Alt = exact); tap the cut again to join. -->
               <button id="toolCut" class="tool-btn" title="Cut — tap a line to split it; tap the cut again to join." data-key="x"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></button>
               <!-- F27 item 3: tap a line to split it into equal stripes cycling Colours A/B(/C); tap again to re-stripe. -->
-              <button id="toolStripe" class="tool-btn" title="Stripe (S) — tap a line to split it into equal stripes of alternating colours; tap it again to re-stripe." data-key="s"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="M3 12h18" stroke-opacity="0.35"/><path d="M3 12h4M10 12h4M17 12h4" stroke-width="6"/></svg></button>
+              <button id="toolStripe" class="tool-btn" title="Stripe (S) — tap a line to split it into equal stripes of alternating colours; tap it again to re-stripe." data-key="s"><span data-ui-icon="tool-stripe" style="font-size:18px;"></span></button>
               <div class="tool-divider" style="width:24px; height:1px; background:#ddd; margin:4px 0;"></div>
-              <button id="toolDraw" class="tool-btn" title="Pen (P) — drag to draw freehand. A click leaves a dot (the stroke width)." data-key="p"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="m12 3 7 7L7 22H3v-4L12 3z"/><path d="m19 10-6-6"/></svg></button>
+              <button id="toolDraw" class="tool-btn" title="Pen (P) — drag to draw freehand. A click leaves a dot (the stroke width)." data-key="p"><span data-ui-icon="tool-pen" style="font-size:18px;"></span></button>
               <button id="toolText" class="tool-btn" title="Text (T)" data-key="t"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><polyline points="4 7 4 4 20 4 20 7" /><line x1="12" x2="12" y1="4" y2="20" /></svg></button>
-              <button id="toolLine" class="tool-btn" title="Line (L) — drag for one line, or click point by point: double-click or Enter finishes, Backspace drops the last point, Esc cancels. Click the first point to close." data-key="l"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><line x1="5" y1="12" x2="19" y2="12" /></svg></button>
+              <button id="toolLine" class="tool-btn" title="Line (L) — drag for one line, or click point by point: double-click or Enter finishes, Backspace drops the last point, Esc cancels. Click the first point to close." data-key="l"><span data-ui-icon="tool-line" style="font-size:18px;"></span></button>
               <button id="toolRect" class="tool-btn" title="Rectangle (R)" data-key="r"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg></button>
               <button id="toolCircle" class="tool-btn" title="Circle (C)" data-key="c"><svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2;"><circle cx="12" cy="12" r="8"/></svg></button>
               <button id="toolExpand" class="tool-btn" title="Expand — offset and outline paths for CNC carving (opens Detail + EXPAND controls in the top bar)"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5px;"><path d="M7 2h10M7 22h10M22 7v10M2 7v10m13 15 5 5" /></svg></button>
@@ -2039,19 +2039,9 @@
                    split open strokes. Width follows the sidebar stroke
                    width; original endcaps (round/square/butt) are preserved
                    on the surviving sub-strokes. -->
-              <button id="toolErase" class="tool-btn" title="Eraser (E) — drag to subtract from filled shapes and split open strokes. Width = stroke width." data-key="e">
-                <svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;">
-                  <path d="M16 3 3 16l5 5h7l8-8z"/>
-                  <path d="m9 9 11 11"/>
-                  <path d="M3 21h18"/>
-                </svg>
-              </button>
+              <button id="toolErase" class="tool-btn" title="Eraser (E) — drag to subtract from filled shapes and split open strokes. Width = stroke width." data-key="e"><span data-ui-icon="tool-erase" style="font-size:18px;"></span></button>
               <!-- SE2: reset zoom/pan to show the whole board. -->
-              <button id="toolFit" class="tool-btn" title="Fit (0)" data-key="0">
-                <svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;">
-                  <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>
-                </svg>
-              </button>
+              <button id="toolFit" class="tool-btn" title="Fit (0)" data-key="0"><span data-ui-icon="tool-fit" style="font-size:18px;"></span></button>
               <div class="tool-divider" style="width:24px; height:1px; background:#ddd; margin:4px 0;"></div>
               <button id="toolDelete" class="tool-btn" title="Delete" style="color:#d32f2f;"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></svg></button>
               <!-- Reset / Flatten transform — operate on the selection's

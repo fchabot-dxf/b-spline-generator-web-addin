@@ -609,12 +609,19 @@ header {
 }
 
 .panel-header::before {
-    content: '▼';
+    /* the card fold caret (owner 2026-12-24, editor icon audit 2): the Lucide chevron-down the layer list and the drawer
+       sections wear (assets/lucide/chevron-down.svg as a mask, the text colour), turned for folded as the ▼ was; 1em = the
+       font-size (14px here, the .panel-sub cards' 11px). The content is a no-break space so the box keeps the ▼'s line
+       height: the card heads stay the height they were */
+    content: '\00a0';
     font-size: 14px;
-    transition: transform 0.2s;
     width: 16px;
+    flex-shrink: 0; /* a long title (Wood frame — 1. Hourglass) no longer squeezes it: a space is narrower than the ▼ was */
     display: inline-block;
-    text-align: center;
+    background-color: currentColor;
+    -webkit-mask: url('../b-spline-gen/html/assets/lucide/chevron-down.svg') center / 1em 1em no-repeat;
+    mask: url('../b-spline-gen/html/assets/lucide/chevron-down.svg') center / 1em 1em no-repeat;
+    transition: transform 0.2s;
     opacity: 0.6;
 }
 
@@ -1652,7 +1659,8 @@ input[type="number"]:disabled {
 
 /* The UI icons (core/icons.js UI_ICONS, Lucide; Fred 2026-12-20 "UI icons: Lucide only"): an inline svg in a 1em box, so a
    rule's font-size sizes it exactly like the Material glyph it replaced (24px unless a rule says otherwise), centred, in
-   the text colour (a disabled button's grey reaches it). --ui-icon-stroke: the line thickness, one knob (Lucide's 2). */
+   the text colour (a disabled button's grey reaches it). --ui-icon-stroke: the line thickness, one knob (Lucide's 2) -- of the
+   Lucide ones only: a library icon (core/lib-icons.js, svg[data-lib-icon]) keeps its own (the magic wand's 1.5). */
 .ui-icon {
     display: inline-flex;
     align-items: center;
@@ -1668,6 +1676,8 @@ input[type="number"]:disabled {
     width: 1em;
     height: 1em;
     display: block;
+}
+.ui-icon > svg:not([data-lib-icon]) {
     stroke-width: var(--ui-icon-stroke, 2);
 }
 

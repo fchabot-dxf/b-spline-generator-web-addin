@@ -113,12 +113,12 @@ describe('the Brush section: no presets, Tip and Falloff picked separately', () 
 });
 
 describe('kept from slice 3b', () => {
-  it('ONE Brush tool + the Eraser on the rail; the mode row is raise / lower / set / smooth; the Eraser hides it', () => {
+  it('ONE Brush tool + the Eraser on the rail; the mode row is raise / lower / set (owner 2026-12-24: smooth is the Blur tool); the Eraser hides it', () => {
     const rail = document.getElementById('editorToolbarHeight');
     expect([...rail.querySelectorAll('[data-height-tool]')].map((b) => b.getAttribute('data-height-tool'))).toEqual(HEIGHT_TOOLS.map((t) => t.id));
     expect(rail.querySelectorAll('[data-height-choice]').length).toBe(0);
     expect([...document.querySelectorAll('#heightGroup_brush [data-height-choice^="mode:"]')].map((b) => b.getAttribute('data-height-choice')))
-      .toEqual(['mode:raise', 'mode:lower', 'mode:set', 'mode:smooth']);
+      .toEqual(['mode:raise', 'mode:lower', 'mode:set']);
     setHeightTool('eraser');
     expect(document.querySelector('[data-height-control="mode"]').hidden).toBe(true); // its own showWhen: not for the Eraser
     expect(document.querySelector('[data-height-control="tip"]').hidden).toBe(false);

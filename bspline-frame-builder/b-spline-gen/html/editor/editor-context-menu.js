@@ -67,6 +67,7 @@ import { haptic } from '../core/haptics.js';
 import { selectAllLabelFor } from './editor-tab-selectable.js';
 import { commitEdit } from './editor-commit.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { uiIconSvg } from '../core/icons.js';
 
 const LATTICE_OWNED_KINDS = new Set(['rails', 'ties', 'nodes', 'contour']);
 
@@ -91,8 +92,9 @@ function _moveSelectionToLayer(editor, selection, layerId) {
   commitEdit(editor);
 }
 
-/** ONE declared registry — {id, label, icon, appliesTo(kind), when(target),
- *  run(editor, target, rowEl)}. `label` may be a function of `target` for a
+/** ONE declared registry — {id, label, icon, uiIcon?, appliesTo(kind), when(target),
+ *  run(editor, target, rowEl)} (`uiIcon`: a core/icons.js UI_ICONS picture drawn in
+ *  place of the text `icon`). `label` may be a function of `target` for a
  *  kind-dependent string ("Select all rails"). `submenu(editor, target)`
  *  (Move to layer only) returns [{label, run}] instead of running directly. */
 export const CONTEXT_MENU_ITEMS = [
@@ -207,6 +209,7 @@ export const CONTEXT_MENU_ITEMS = [
     id: 'fit-view',
     label: 'Fit view',
     icon: '⤢',
+    uiIcon: 'tool-fit', // owner 2026-12-24 (editor icon audit 2): the canvas corner's Fit picture (core/icons.js UI_ICONS, Lucide scan)
     appliesTo: (kind) => kind === 'empty',
     when: () => true,
     run(editor) { editor.fitView(); },
@@ -323,6 +326,7 @@ export function openContextMenu(editor, target, clientX, clientY, suppressDismis
   const rows = items.map((item) => ({
     label: typeof item.label === 'function' ? item.label(target, editor) : item.label,
     icon: item.icon,
+    iconHtml: item.uiIcon ? uiIconSvg(item.uiIcon) || undefined : undefined, // a UI_ICONS picture, before its text glyph
     hasSubmenu: typeof item.submenu === 'function',
     onSelect(rowEl) {
       if (typeof item.submenu === 'function') {

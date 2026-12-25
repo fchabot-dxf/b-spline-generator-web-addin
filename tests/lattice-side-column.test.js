@@ -614,6 +614,19 @@ describe('UI3 AMEND 1/2 — icon tool row replacing Add', () => {
     expect(nodeBtn.innerHTML).not.toContain('<line');
     expect(nodeBtn.innerHTML).toContain('var(--kind-nodes');
   });
+
+  it('owner 2026-12-24 (editor icon audit 2): Rail / Tie / Node wear the library chips lattice-rails / -ties / -nodes, in BOTH rows', () => {
+    const editor = { _lattice: { drawKind: 'select' } };
+    initLatticeSideColumn(editor);
+    const boxRow = document.getElementById('latticeAddKindGroup').closest('[data-no-collapse]').nextElementSibling;
+    const shapeRow = document.getElementById('editorShapeLatticePanelBody').firstElementChild;
+    for (const iconRow of [boxRow, shapeRow]) {
+      const [, railBtn, tieBtn, nodeBtn] = iconRow.querySelectorAll('button.tool-btn');
+      expect(railBtn.querySelector('svg').getAttribute('data-lib-icon')).toBe('lattice-rails');
+      expect(tieBtn.querySelector('svg').getAttribute('data-lib-icon')).toBe('lattice-ties');
+      expect(nodeBtn.querySelector('svg').getAttribute('data-lib-icon')).toBe('lattice-nodes');
+    }
+  });
 });
 
 // The context bar (owner 2026-11-27): the Stripe settings are the Stripe tool's row of the bar (main/editor-tool-bar.js) --

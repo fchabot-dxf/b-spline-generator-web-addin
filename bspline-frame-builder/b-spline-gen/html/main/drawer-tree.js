@@ -21,6 +21,17 @@
  * every id (brickBranch_*, the headerId) keeps working.
  */
 import { themeEditorCard } from './section-themes.js';
+import { uiIconSvg } from '../core/icons.js';
+
+/** A branch's caret (owner 2026-12-24, editor icon audit 2): the Lucide chevrons the layer list's rows wear (core/icons.js
+ *  UI_ICONS row-open / row-folded) -- down open, right folded; drawn only when it changes. The text glyph only if the icon
+ *  table had no drawing. */
+export function paintCaret(caret, open) {
+  if (!caret || caret.dataset.open === String(open)) return;
+  caret.dataset.open = String(open);
+  const svg = uiIconSvg(open ? 'row-open' : 'row-folded');
+  if (svg) caret.innerHTML = svg; else caret.textContent = open ? '▾' : '▸';
+}
 
 export function createDrawerTree({ id, branches, openKey, defaultOpen = [], branchDomId, armedOnly = false }) {
   const state = { doc: null, open: null, folded: new Set(), armed: null };
@@ -136,7 +147,7 @@ export function createDrawerTree({ id, branches, openKey, defaultOpen = [], bran
         shell.classList.toggle('open', o);
         shell.classList.toggle('armed', !!b.armsTool && b.armsTool === armed);
         shell.querySelector(':scope > .drawer-branch-body').hidden = !o;
-        shell.querySelector('.drawer-branch-caret').textContent = o ? '▾' : '▸';
+        paintCaret(shell.querySelector('.drawer-branch-caret'), o);
         const s = typeof b.summary === 'function' ? b.summary(doc) : b.summary;
         shell.querySelector('.drawer-branch-summary').textContent = s || '';
       }
