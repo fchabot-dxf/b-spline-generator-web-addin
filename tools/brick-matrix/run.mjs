@@ -275,7 +275,10 @@ const appRule = (elId) => js(`(async()=>{ let mod, eng;
   const ctl = rule.requires.control ? document.getElementById(rule.requires.control) : null;
   const met = mod.requirementMet(rule.requires, ctl, { engineOptions: eng.ENGINE_OPTIONS || [] });
   return JSON.stringify({ met, why: rule.why, requires: rule.requires, source: 'app' }); })()`).then((v) => (v ? JSON.parse(v) : null));
-const exists = (elId) => js(`!!document.getElementById(${JSON.stringify(elId)})`);
+// a brick region step ('region:wall' / 'sidebar:frame', brick regions 2026-12-25) is a layer row, not an element id: it is there
+// whenever the region is a known one (pickRegion / pickSidebarRegion reach it: '+ Brick' makes the rows on a board without)
+const exists = (elId) => (/^(region|sidebar):/.test(String(elId)) && regionLayerKind(String(elId).replace(/^\w+:/, ''))
+  ? Promise.resolve(true) : js(`!!document.getElementById(${JSON.stringify(elId)})`));
 
 // ---------------------------------------------------------------- measures
 // 2D: every brick-tool element, attributes SORTED (serialization order differs after a reopen), ids and

@@ -208,7 +208,10 @@ describe('the Thicken line: the same striped row, still dragged across the featu
     const h = side(S.THICKEN_LINE_KEY).querySelector('.layer-card-handle');
     const pe = (type, y) => h.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0, clientX: 5, clientY: y }));
     pe('pointerdown', at * 40 + 10); pe('pointermove', (at + 1) * 40 + 30); pe('pointerup', (at + 1) * 40 + 30);
-    await settle(6);
+    // the drop is async (applyStackDrop awaits the moved feature's own setPlacement -- a lazy module import, slower under
+    // load): the order is the same every run, only WHEN it lands varies -- wait for the editor's list to show it, not a tick count
+    const edKeys = () => rows('editorLayerStackList').map((c) => c.dataset.stackKey || c.dataset.stackFixed);
+    await vi.waitFor(() => expect(edKeys().indexOf(next)).toBeLessThan(edKeys().indexOf(S.THICKEN_LINE_KEY)), { timeout: 5000 });
     const keys = list().map((c) => c.dataset.stackKey || c.dataset.stackFixed);
     expect(keys.indexOf(next)).toBeLessThan(keys.indexOf(S.THICKEN_LINE_KEY)); // the feature is now above the line
     expect(S.stackSequence($('layerStackList'))).toEqual(S.stackSequence($('editorLayerStackList'))); // both lists agree

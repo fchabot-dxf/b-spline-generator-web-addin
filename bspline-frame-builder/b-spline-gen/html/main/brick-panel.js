@@ -223,6 +223,9 @@ function pickBrickTab(id) {
  *  nothing but a second run -- a re-lay twice for frameRecordChanged, and in a test file every earlier init's copy
  *  re-syncing the panel (item 67 measured brickSettingsRestored at 3.7 s after ~80 inits vs 0.28 s alone). */
 const _pageWired = new Set();
+/** The editor's canvas mode (editor/editor.js setMode, on the real svgEditor): a stand-in editor without one (a test's, a
+ *  page that never built the editor's methods) keeps its mode -- a region pick from a row still shows the region's panels. */
+function setEditorMode(editor, mode) { if (editor && typeof editor.setMode === 'function') editor.setMode(mode); }
 function onPageEvent(key, type, fn) {
   if (_pageWired.has(key) || typeof document === 'undefined') return;
   _pageWired.add(key);
@@ -882,7 +885,7 @@ export function toggleAccentClickMode(target = { kind: 'wall' }) {
   };
   const before = _cutsKey(); // Click bricks over a CUT tile: the wall goes back to whole bricks
   acc.set(target, { ...acc.get(target), preset: ACCENT_CUSTOM.id });
-  editor.setMode('brickAccentClick');
+  setEditorMode(editor, 'brickAccentClick');
   _accentChanged('surface', before);
 }
 
@@ -989,7 +992,7 @@ function _disarmAccentClick() {
   _accentClickArmed = false;
   _accentClickTarget = { kind: 'wall' };
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
-  if (editor && editor._currentMode === 'brickAccentClick') editor.setMode('select');
+  if (editor && editor._currentMode === 'brickAccentClick') setEditorMode(editor, 'select');
   syncAccentControls();
 }
 
@@ -2284,7 +2287,7 @@ export function deselectTool() {
   _activeTool = null;
   syncToolButtons();
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
-  if (editor && typeof editor.setMode === 'function') editor.setMode('select');
+  if (editor && typeof editor.setMode === 'function') setEditorMode(editor, 'select');
 }
 
 export function renderFramePresetList(container) {
@@ -3240,14 +3243,14 @@ function _armSubTool(sid) {
     if (_selectedElement) selectBrickElement(null);
     _subTool = sid;
     editor._brickBlockTap = (pt) => { if (!_switchRegionAt(editor, pt)) _blockTap(pt); };
-    editor.setMode('brickBlocks');
+    setEditorMode(editor, 'brickBlocks');
   }
   if (editor && def && def.mode === 'brickHeightPick') { // Fred 2026-10-11: pick bricks to raise / lower
     if (_selectedElement) selectBrickElement(null);
     _subTool = sid;
     editor._brickHeightTap = (pt) => { if (_switchRegionAt(editor, pt)) return; _heightPicks = togglePick(_heightPicks, pt, heightPickBricks(editor)); renderHeightPickRow(); };
     editor._brickHeightBox = (region) => { _heightPicks = [..._heightPicks, { pick: 'region', region }]; renderHeightPickRow(); };
-    editor.setMode('brickHeightPick');
+    setEditorMode(editor, 'brickHeightPick');
   }
   if (editor && def && def.mode === 'brickElementSelect') {
     editor._brickElementSelect = (pt) => {
@@ -3255,17 +3258,17 @@ function _armSubTool(sid) {
       if (!hit) { selectBrickElement(null); return; }
       selectBrickElement(hit);
     };
-    editor.setMode('brickElementSelect');
+    setEditorMode(editor, 'brickElementSelect');
   }
   if (editor && def && def.mode === 'brickBrush') { // F35 item 36: back to drawing strokes (nothing selected)
     if (_selectedElement) selectBrickElement(null);
     _subTool = sid;
-    editor.setMode('brickBrush');
+    setEditorMode(editor, 'brickBrush');
   }
   if (editor && def && def.mode === 'brickWallArea') { // slice 2: paint wall areas
     editor._brickAreaWidthIn = Number(P.brickSettings.wallAreaWidthIn) || 1;
     editor._brickWallArea = (points) => paintWallArea(points);
-    editor.setMode('brickWallArea');
+    setEditorMode(editor, 'brickWallArea');
   }
   _syncSubTools();
   renderWallAreaRow();
@@ -3331,7 +3334,7 @@ function selectTool(id, { keepSelection = false } = {}) {
   if (id == null) { // brick regions: the Bricks row (General) -- a tap on a brick picks its region (with any tool, nothing armed)
     _subTool = 'select';
     editor._brickElementSelect = (pt) => { const hit = brickElementAt(editor, pt); if (hit) selectBrickElement(hit); };
-    editor.setMode('brickElementSelect');
+    setEditorMode(editor, 'brickElementSelect');
     return;
   }
   if (id === 'brush' || (tool && tool.variantOf === 'brush')) {
@@ -3341,7 +3344,7 @@ function selectTool(id, { keepSelection = false } = {}) {
       brickLengthIn: elementSize(P.brickSettings, tool.id), // the Brush's size (it follows it: STROKE_FOLLOWS_GLOBAL)
       grout: { ...P.brickSettings.grout, widthIn: elementGroutWidth(P.brickSettings, tool.id) }, // its own joint, frozen
       ...(tool.strokeOverrides ? tool.strokeOverrides() : {}) });
-    editor.setMode('brickBrush');
+    setEditorMode(editor, 'brickBrush');
     if (!keepSelection) { _subTool = 'draw'; _syncSubTools(); } // F35 item 36: a brush opens on Draw
     return;
   }
@@ -3357,7 +3360,7 @@ function selectTool(id, { keepSelection = false } = {}) {
     // The EXISTING, unmodified Cut mode (editor-interaction.js's own
     // modeHandlers table) -- a brush spine's plain <line> segments are
     // already isCuttable, so this needs no brick-specific mode at all.
-    editor.setMode('cut');
+    setEditorMode(editor, 'cut');
     return;
   }
   if (id === 'stripe') {
@@ -3365,7 +3368,7 @@ function selectTool(id, { keepSelection = false } = {}) {
     // regenerateOwnedBrickElements reacts to the resulting STRIPE_ATTR-
     // tagged pieces on the next commit, giving each run its picked brick style (audit C6).
     editor._brickSettings = P.brickSettings;
-    editor.setMode('stripe');
+    setEditorMode(editor, 'stripe');
     syncStripePanelContext();
     return;
   }

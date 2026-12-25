@@ -77,10 +77,13 @@ describe('item 24 step 2: wired (Fred: Raised = 3 bricks, the middle one raised)
     expect(box.querySelector('#tA svg')).toBeTruthy();
     expect(box.querySelector('#tB').textContent).toBe('y');
     const brickPanel = readFileSync('bspline-frame-builder/b-spline-gen/html/main/brick-panel.js', 'utf-8');
-    // (brick regions, Fred 2026-12-25: the Raised brush MERGED into the Brush -- its level is the Brush's own setting --
-    // so it is no tool of its own any more; its icon is still declared in BRICK_TOOL_ICONS, no tool reads it)
-    expect(brickPanel).not.toContain("id: 'raisedBrush', buttonId:");
-    for (const id of Object.keys(BRICK_TOOL_ICONS).filter((k) => k !== 'raisedBrush')) expect(brickPanel).toContain(`iconSvg: () => brickToolIconSvg('${id}')`);
+    // every declared Brick tool (main/brick-panel.js BRICK_TOOLS) draws its OWN icon; brick regions (Fred 2026-12-25): Raised
+    // is a Brush level now, not a tool -- the tool set has no Raised brush (its glyph stays for the Raised level)
+    const block = brickPanel.slice(brickPanel.indexOf('const BRICK_TOOLS = ['), brickPanel.indexOf('\n];', brickPanel.indexOf('const BRICK_TOOLS = [')));
+    const tools = [...block.matchAll(/^  \{ id: '(\w+)'(.*)$/gm)].map((m) => [m[1], m[2]]);
+    expect(tools.map(([id]) => id)).toEqual(['brush', 'wall', 'frame', 'scissors', 'stripe']);
+    for (const [id, rest] of tools) expect(rest, id).toContain(`iconSvg: () => brickToolIconSvg('${id}')`);
+    for (const [id] of tools) expect(BRICK_TOOL_ICONS[id], id).toBeTruthy();
   });
   it('the Artwork-only bold-stroke rule no longer reaches a registry icon (it would turn the white icon dark)', () => {
     const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf-8');
