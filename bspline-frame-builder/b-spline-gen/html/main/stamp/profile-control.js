@@ -18,6 +18,47 @@ function syncConditionalInputs(profileId) {
   if (container) container.style.display = needsAngle ? 'block' : 'none';
 }
 
+/** Item 9 (Fred 2026-12-25, "one control per value; segmented instead of native selects"): the profiles as ONE segmented
+ *  row (their short `summary` words) in place of the dropdown, which stays in the page hidden -- still the bound control
+ *  (a tap sets it and fires its own 'change', so every write and rebuild path is the one it always was). */
+export const PROFILE_SEGMENTS_ID = 'stampProfileSegments';
+function mountProfileSegments(sel) {
+  if (document.getElementById(PROFILE_SEGMENTS_ID)) return;
+  const box = sel.closest('.cad-nested-input') || sel;
+  const group = document.createElement('div');
+  group.id = PROFILE_SEGMENTS_ID;
+  group.className = 'segmented-group stamp-profile-segments';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Tool profile');
+  for (const p of listProfiles()) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'editor-fillmode-btn';
+    b.style.flex = '1';
+    b.dataset.value = p.id;
+    b.textContent = p.summary || p.label;
+    b.title = p.label;
+    b.addEventListener('click', () => {
+      if (sel.value === p.id) return;
+      sel.value = p.id;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    group.appendChild(b);
+  }
+  box.style.display = 'none';
+  box.parentNode.insertBefore(group, box.nextSibling);
+  syncSegments(sel.value);
+}
+function syncSegments(value) {
+  const group = document.getElementById(PROFILE_SEGMENTS_ID);
+  if (!group) return;
+  for (const b of group.querySelectorAll('button[data-value]')) {
+    const on = b.dataset.value === value;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+}
+
 export function initProfileControl(ctx) {
   // Populate the profile dropdown from the registry so adding a new
   // profile shows up automatically. (Only does anything if the HTML
@@ -43,7 +84,8 @@ export function initProfileControl(ctx) {
     }
 
     // Show/hide the V-Bit Angle input based on the active profile.
-    sel.addEventListener('change', () => syncConditionalInputs(sel.value));
+    sel.addEventListener('change', () => { syncConditionalInputs(sel.value); syncSegments(sel.value); });
+    mountProfileSegments(sel);
     syncConditionalInputs(sel.value);
   }
 
@@ -57,6 +99,7 @@ export function initProfileControl(ctx) {
       if (!layer) return;
       if (sel && layer.profile) sel.value = layer.profile;
       syncConditionalInputs(layer.profile || (sel && sel.value) || '');
+      if (sel) syncSegments(sel.value);
       syncAngle(layer);
     },
   });
