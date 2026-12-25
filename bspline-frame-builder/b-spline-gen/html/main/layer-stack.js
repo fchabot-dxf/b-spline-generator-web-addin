@@ -370,11 +370,12 @@ export const FEATURE_TYPES = Object.freeze({
       const { freshPattern } = await lazy.lattice();
       const owners = editorTreeItems().filter((i) => i.group && i.type === 'lattice').length;
       const made = addLayer(ed, { name: typedLayerName(edLayers(), 'Lattice', owners), skipUndo: true });
-      made.pattern = freshPattern(ed);
+      const pattern = made.pattern = freshPattern(ed);
       setActiveLayer(ed, made.id);
       const { regenerateLattice } = await import('../editor/properties-shape-lattice.js');
       await regenerateLattice(ed, { reroll: false, fromPanel: false });
-      const owner = edLayers().find((l) => l && l.pattern === made.pattern) || made;
+      // its owner: the new Rails layer the generate gave the pattern to (the layer it started on is dropped, its .pattern gone)
+      const owner = edLayers().find((l) => l && l.pattern === pattern) || made;
       for (const id of Object.values((owner.pattern && owner.pattern.layers) || {})) { const l = edLayer(id); if (l) l.carve = NEW_LATTICE_STAMPED; }
       setActiveLayer(ed, owner.id);
       commitEdit(ed, { amend: ed._lastPushedState }); // ONE undo step: the layer, its pattern, its generated rows (Generate's own step, corrected)
