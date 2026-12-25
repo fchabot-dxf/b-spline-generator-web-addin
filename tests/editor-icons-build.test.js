@@ -88,11 +88,12 @@ describe('the Pixel tool row', () => {
       expect(tool(id).textContent.trim(), id).toBe('');
     }
   });
-  it('the Brush wears Lucide brush: the shared glyph (editor/tool-icons.js), the same drawing the Brick brushes compose', () => {
+  it('the Brush wears Lucide brush (editor/tool-icons.js); the Brick brushes keep their own thin corner brush, clear of the miniature', () => {
     const ref = document.createElement('div'); ref.innerHTML = `<svg>${LUCIDE_SVG.brush}</svg>`;
     expect(tool('brush').querySelector('svg').innerHTML).toBe(ref.firstChild.innerHTML);
-    expect(BRICK_TOOL_ICONS.brush.glyph).toBe(LUCIDE_SVG.brush);
-    expect(BRICK_TOOL_ICONS.raisedBrush.glyph).toBe(LUCIDE_SVG.brush);
+    expect(BRICK_TOOL_ICONS.brush.glyph).not.toBe(LUCIDE_SVG.brush); // advisor review: Lucide's round head sat on the brick strip
+    expect(BRICK_TOOL_ICONS.brush.glyph).toContain('M21.5 2.5 15 9');
+    expect(BRICK_TOOL_ICONS.raisedBrush.glyph).toBe(BRICK_TOOL_ICONS.brush.glyph);
   });
   it('the Eraser follows the Vector eraser: the same drawing as #toolErase, at its size', () => {
     expect(tool('eraser').querySelector('svg').innerHTML).toBe(document.querySelector('#toolErase svg').innerHTML);
