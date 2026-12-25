@@ -77,7 +77,10 @@ describe('item 24 step 2: wired (Fred: Raised = 3 bricks, the middle one raised)
     expect(box.querySelector('#tA svg')).toBeTruthy();
     expect(box.querySelector('#tB').textContent).toBe('y');
     const brickPanel = readFileSync('bspline-frame-builder/b-spline-gen/html/main/brick-panel.js', 'utf-8');
-    for (const id of Object.keys(BRICK_TOOL_ICONS)) expect(brickPanel).toContain(`iconSvg: () => brickToolIconSvg('${id}')`);
+    // (brick regions, Fred 2026-12-25: the Raised brush MERGED into the Brush -- its level is the Brush's own setting --
+    // so it is no tool of its own any more; its icon is still declared in BRICK_TOOL_ICONS, no tool reads it)
+    expect(brickPanel).not.toContain("id: 'raisedBrush', buttonId:");
+    for (const id of Object.keys(BRICK_TOOL_ICONS).filter((k) => k !== 'raisedBrush')) expect(brickPanel).toContain(`iconSvg: () => brickToolIconSvg('${id}')`);
   });
   it('the Artwork-only bold-stroke rule no longer reaches a registry icon (it would turn the white icon dark)', () => {
     const css = readFileSync('bspline-frame-builder/styles/editor.css', 'utf-8');
