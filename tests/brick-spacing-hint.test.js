@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { bind } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
 
 const FIXTURE = `
   <div id="editorToolbarBrick"></div>
@@ -115,11 +116,17 @@ describe('Brick tab / Resolution panel: the grout-vs-export-resolution hint', ()
     expect(text).not.toMatch(/Export resolution|--|≤|Masonry/); // no code-speak
     const use = $('brickGroutSpacingHintUse');
     expect(use.textContent).toBe('Use 0.011 in');
+    // the app's own param binding (main/ui-bindings.js binds every P key with core/ui-utils.js bind(): a checkbox
+    // commits on 'input', a select on 'change') -- the Use button must reach P through it, as a user's tap does
+    bind('sameAsDisplayResolution', 'checkbox', (v) => { P.sameAsDisplayResolution = v; });
+    bind('exportSpacing', 'select', (v) => { P.exportSpacing = Number(v); });
     const seen = [];
     $('sameAsDisplayResolution').addEventListener('change', () => seen.push(['same', $('sameAsDisplayResolution').checked]));
     $('exportSpacing').addEventListener('change', () => seen.push(['export', $('exportSpacing').value]));
     use.click();
     expect(seen).toEqual([['same', false], ['export', '0.011']]); // Export split from Display, then set: the panel's own path
+    expect(P.sameAsDisplayResolution).toBe(false); // live app (shot 03 before the fix): the box unticked but P still true
+    expect(P.exportSpacing).toBe(0.011);
     expect($('spacing').value).toBe('0.05'); // Display untouched
   });
 

@@ -1191,8 +1191,8 @@ function setProfile(v) {
  *  never actually COLLIDE in the engine -- Orientation is simply INERT for Stripped, every preset,
  *  not just multi-row ones. Disabling it there (rather than leaving a control that silently does
  *  nothing) is the honest fix; Continuous keeps it fully live. */
-/** Brick polish item 7: the greyed Orientation's reason, shown inline beside the toggle (the tooltip kept). */
-export const ORIENTATION_INERT_NOTE = 'Continuous profile only';
+/** Brick polish item 7: the greyed Orientation's reason, shown inline under its label (the tooltip keeps the long form). */
+export const ORIENTATION_INERT_NOTE = 'Continuous only';
 function syncOrientationAvailability() {
   const inert = P.brickSettings.profile !== 'continuous';
   const title = inert ? 'Only affects the Continuous profile -- Striped\'s own band pattern already sets each row\'s orientation' : '';
@@ -3579,7 +3579,8 @@ export const groutSpacingUseLabel = (valIn) => `Use ${+Number(valIn).toFixed(3)}
  *  preview keeps its resolution. */
 export function useExportResolution(valIn) {
   const same = document.getElementById('sameAsDisplayResolution');
-  if (same && same.checked) { same.checked = false; same.dispatchEvent(new Event('change', { bubbles: true })); }
+  // a real tap on the box: its input + change, so the app's own param binding (bind() commits a checkbox on 'input') runs
+  if (same && same.checked) same.click();
   const sel = document.getElementById('exportSpacing');
   if (!sel) return;
   const v = String(valIn);

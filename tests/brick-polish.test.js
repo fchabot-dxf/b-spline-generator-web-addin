@@ -117,7 +117,7 @@ describe('items 7 + 8: the Brush bar', () => {
     const note = $('brickBrushOrientationNote');
     expect(note.closest('#brickBrushOrientationRow')).not.toBeNull();
     expect(shown(note)).toBe(true);
-    expect(note.textContent).toBe('Continuous profile only');
+    expect(note.textContent).toBe('Continuous only');
     $('brickBtnProfileContinuous').click();
     expect($('brickBtnOrientationStretcher').disabled).toBe(false);
     expect(shown(note)).toBe(false);
