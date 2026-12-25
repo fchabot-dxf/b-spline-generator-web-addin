@@ -195,3 +195,38 @@ describe('the selected row\'s card hangs from the list frame (Fred 2026-12-25, m
     expect(EDITOR_CSS).toMatch(/:has\(> \.layer-stack-card:not\(:empty\)\) > \.ed-stack-list \{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; \}/);
   });
 });
+
+describe('the main drag edge is a finger\'s target on a coarse pointer (Fred 2026-12-25; AGENTS.md rule 5)', () => {
+  const EDITOR_CSS = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8');
+  /** The top-level @media blocks of a stylesheet: [{ query, body }] (comments stripped). */
+  const mediaBlocks = (css) => {
+    const t = css.replace(/\/\*[\s\S]*?\*\//g, ''), out = [];
+    const re = /@media([^{]+)\{/g;
+    let m;
+    while ((m = re.exec(t))) {
+      let depth = 1, i = re.lastIndex;
+      for (; i < t.length && depth; i++) { if (t[i] === '{') depth++; else if (t[i] === '}') depth--; }
+      out.push({ query: m[1].trim(), body: t.slice(re.lastIndex, i - 1) });
+      re.lastIndex = i;
+    }
+    return out;
+  };
+  const decl = (body, sel) => { const i = body.indexOf(sel); return i < 0 ? null : body.slice(body.indexOf('{', i) + 1, body.indexOf('}', i)); };
+  it('a coarse pointer gets a transparent hit box of --touch-target-min (28 px) over the 3D view\'s edge; the 10 px edge and its pill stay', () => {
+    const touchMin = mediaBlocks(EDITOR_CSS).find((b) => b.query === '(pointer: coarse)' && /--touch-target-min:\s*28px/.test(b.body));
+    expect(touchMin).toBeTruthy(); // the app's one touch floor
+    const blocks = mediaBlocks(CSS);
+    const side = blocks.map((b) => (b.query === '(pointer: coarse)' ? decl(b.body, '.cad-resizer::before') : null)).find(Boolean);
+    expect(side).toBeTruthy();
+    expect(side).toMatch(/width:\s*var\(--touch-target-min, 28px\)/);
+    expect(side).toMatch(/left:\s*0/); // from the edge rightwards over the view: never over the sidebar's scrollbar
+    expect(side).toMatch(/background:\s*transparent/);
+    const stacked = blocks.find((b) => /pointer: coarse/.test(b.query) && /max-width: 900px/.test(b.query) && b.body.includes('.cad-resizer::before'));
+    expect(stacked).toBeTruthy();
+    expect(decl(stacked.body, '.cad-main-content > .cad-resizer::before')).toMatch(/bottom:\s*0;[^}]*height:\s*var\(--touch-target-min, 28px\)/); // upwards into the view
+    // a mouse keeps the edge as it was: the hit box exists only under a coarse pointer, the edge is still 10 px
+    const top = CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    expect(top).not.toContain('.cad-resizer::before');
+    expect(decl(top, '.cad-resizer {')).toMatch(/width:\s*10px/);
+  });
+});
