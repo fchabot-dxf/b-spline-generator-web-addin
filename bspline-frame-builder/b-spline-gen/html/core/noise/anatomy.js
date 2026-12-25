@@ -44,6 +44,15 @@ export const ANATOMY_CONTROLS = Object.freeze([
   Object.freeze({ key: 'anatomySkinDetail', id: 'skinDetail', label: 'Skin Detail', default: 1, min: 0, max: 0.20 / 0.06, chestKey: 'skinDetail' }),
   Object.freeze({ key: 'anatomyRibAngle', id: 'ribAngle', label: 'Rib Angle', default: 0, min: -30, max: 10, chestKey: 'ribAngle' }),
 ]);
+/** The board's params with the body sliders at their defaults (their keys removed: the reference body the sliders are
+ *  measured against), or null when they already are. */
+export function defaultControlParams(params) {
+  const now = anatomyControls(params);
+  if (ANATOMY_CONTROLS.every((c) => now[c.id] === c.default)) return null;
+  const base = { ...params };
+  for (const c of ANATOMY_CONTROLS) delete base[c.key];
+  return base;
+}
 /** A board's body slider values by id ({ ribs, softTissue, abdomen, skinDetail, ribAngle }); absent / not a number = the
  *  default, a value past the range reads as its end. */
 export function anatomyControls(params) {

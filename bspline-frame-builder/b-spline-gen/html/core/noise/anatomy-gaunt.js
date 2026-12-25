@@ -29,7 +29,7 @@
  * gauntSides() turns the skin into the post-process's inputs: a relief 0..1 and the warp the grain is read through.
  */
 import { sstep, gauss, seedRandom, segDist, detectHills, boxBlur } from './anatomy-fit.js';
-import { anatomyControls } from './anatomy.js'; // the body sliders (read at build time only: anatomy.js imports this module)
+import { anatomyControls, defaultControlParams } from './anatomy.js'; // the body sliders (read at build time only: anatomy.js imports this module)
 
 const GRID_NX = 110, GRID_NY = 256;
 const FIBRES = 30, STEPS = 44;     // fibres per muscle, samples per fibre
@@ -393,12 +393,17 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
 
 /** The relief (0..1 over the board) and the grain's warp grids for one side, from a built body's skin (shared by every
  *  body: A = { W, H, a2, skin }). */
-export function reliefGrids(A) {
-  // relief 0..1 by a smooth S-curve about the mean (tanh: never reaches 0 or 1, so no clipping): the few tall bones
-  // don't squash the rest
+export function skinStats(skin) {
   let mean = 0, sq = 0;
-  for (const v of A.skin) { mean += v; sq += v * v; }
-  mean /= A.skin.length; const sd = Math.sqrt(Math.max(1e-12, sq / A.skin.length - mean * mean));
+  for (const v of skin) { mean += v; sq += v * v; }
+  mean /= skin.length; const sd = Math.sqrt(Math.max(1e-12, sq / skin.length - mean * mean));
+  return { mean, sd };
+}
+export function reliefGrids(A, ref = null) {
+  // relief 0..1 by a smooth S-curve about the mean (tanh: never reaches 0 or 1, so no clipping): the few tall bones
+  // don't squash the rest. ref: the mean / spread to scale by (bodySides: the default body's, so the body sliders act
+  // absolutely); none = this skin's own
+  const { mean, sd } = ref || skinStats(A.skin);
   const relief = new Float32Array(A.skin.length);
   for (let c = 0; c < relief.length; c++) relief[c] = 0.5 + 0.5 * Math.tanh((A.skin[c] - mean) / (RELIEF_SD * sd));
   // the warp the grain is read through: along the relief's gradient (per unit ax / yb), largest FOLLOW_SHIFT
@@ -447,7 +452,11 @@ export function reliefGrids(A) {
 export function bodySides(build, anchor = GAUNT_ANCHOR) {
   return (params, noiseRefs, aspect, ctx) => {
     const fit = seedFit(params, noiseRefs, aspect, ctx, anchor);
-    const side = (k) => reliefGrids(build(params, noiseRefs, aspect, k, fit));
+    // the body sliders act absolutely (as the chest filter's do): a body built with sliders moved is scaled by the spread
+    // of the SAME seed's body at the default sliders (built once more, per side), not by its own -- so Rib Prominence
+    // max raises the ribs on the board instead of only reweighting the parts. At the defaults: its own (bit for bit)
+    const base = defaultControlParams(params);
+    const side = (k) => reliefGrids(build(params, noiseRefs, aspect, k, fit), base ? skinStats(build(base, noiseRefs, aspect, k, fit).skin) : null);
     return { R: side(0), L: ctx.folded ? null : side(1) };
   };
 }
