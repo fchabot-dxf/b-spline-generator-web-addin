@@ -31,7 +31,7 @@ for spec in d['items']:
     nt, style, seed, ctl = spec.split('@'); key = (nt, style, seed)
     if key not in [r[0] for r in rows]: rows.append((key, []))
     next(r for r in rows if r[0] == key)[1].append(spec)
-cw = 186; bh = int(cw * 10 / 7); oh = 0; tiles = {}
+cw = 196; bh = int(cw * 10 / 7); oh = 0; tiles = {}
 for spec, g in d['items'].items():
     b = bodyimg(g).resize((cw, bh), Image.LANCZOS); o = oblique(g['h']); o = o.resize((cw, int(o.size[1] * cw / nx)), Image.LANCZOS)
     a = np.array(g['h'], dtype=np.float64).reshape(nz, nx)[::-1]; cell = 7.0 / (nx - 1)
@@ -43,14 +43,17 @@ for spec, g in d['items'].items():
     diff = (np.array(g['h']) - np.array(g['plain'])).reshape(nz, nx)[::-1]
     bi = np.array(Image.fromarray(body.astype(np.float32)).resize((nx, nz), Image.BILINEAR))
     c = np.corrcoef(bi.ravel(), diff.ravel())[0, 1]
-    print(f"{spec:44s} body/board corr {c:+.2f}  board change rms {np.sqrt((diff ** 2).mean()):.3f} in")
-ncol = max(len(r[1]) for r in rows); rowh = 20 + 2 * bh + 8 + oh + 12
+    h0 = np.array(d['items'][spec.rsplit('@', 1)[0] + '@default']['h']); dd = np.array(g['h']) - h0
+    rms, mx = float(np.sqrt((dd ** 2).mean())), float(np.abs(dd).max()); tiles[spec] = tiles[spec] + ((rms, mx),)
+    print(f"{spec:44s} body/board corr {c:+.2f}  vs plain rms {np.sqrt((diff ** 2).mean()):.3f} in  vs default rms {rms:.3f} max {mx:.3f} in")
+ncol = max(len(r[1]) for r in rows); rowh = 20 + 2 * bh + 8 + oh + 26
 sh = Image.new('RGB', (10 + ncol * (cw + 8), 40 + len(rows) * rowh), (40, 40, 40)); dr = ImageDraw.Draw(sh)
-dr.text((10, 10), 'Body sliders on non-anatomical filters (Amount 1, seed 1234, 7 x 10 in): body layer / board top-down / board 3D', fill=(230, 230, 230))
+dr.text((10, 10), 'Body sliders on non-anatomical filters (Amount 1, seed 1234, 7 x 10 in; sliders act absolutely; yellow: the board change vs the default cell): body layer / board top-down / board 3D', fill=(230, 230, 230))
 for ri, (key, specs) in enumerate(rows):
     for ci, s in enumerate(specs):
         nt, style, seed, ctl = s.split('@'); x, y = 10 + ci * (cw + 8), 40 + ri * rowh
-        b, td, o = tiles[s]; ck = ctl.split('=')[0]
+        b, td, o, rms = tiles[s]; ck = ctl.split('=')[0]
         dr.text((x, y + 4), f"{style.title()} {FILT.get(nt, nt)}: {CTL[ck]}", fill=(230, 230, 230))
+        if ck != 'default': dr.text((x, y + 30 + 2 * bh + oh), f"vs default: rms {rms[0]:.3f} in, max {rms[1]:.2f} in", fill=(255, 220, 150))
         sh.paste(b, (x, y + 20)); sh.paste(td, (x, y + 24 + bh)); sh.paste(o, (x, y + 28 + 2 * bh))
 sh.save(outp); print(outp, sh.size)
