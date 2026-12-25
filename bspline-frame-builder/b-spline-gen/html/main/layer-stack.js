@@ -49,7 +49,8 @@ import { makeSplitter } from '../editor/splitter.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
-import { BRICK_REGIONS, regionOfLayerKind, brickRegionHost, syncBrickSectionFolds } from './brick-tab-sections.js';
+import { BRICK_REGIONS } from './brick-tab-sections.js'; // (it also declares the Bricks card's mirror: main/card-mirror.js)
+import { mountCardMirror, parkCardMirrors, cardMirrorOf } from './card-mirror.js';
 import { mountIconGrid } from './icon-select.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
@@ -479,9 +480,6 @@ export const cardCarves = (item) => { const T = FEATURE_TYPES[item.type]; return
  *             main/stl-panel.js syncStlPanel hosts #stlActive in the open STL card; the stack only parks it on a re-render)
  *    editorHome  its park IS its place in the 2D editor (the Draw tab's Stamp branch): while the editor is open it stays there
  *  A Height patch card hosts none: a patch has no sidebar fields (they are all in the editor's Height tab). */
-/** A HOSTED block's park that is its own place: a marker left where it was the first time it moved. */
-const HOME = 'home';
-const homeMarkId = (id) => `${id}__home`;
 export const HOSTED = Object.freeze([
   Object.freeze({ content: 'stlActive', park: 'stlLayerBody', hide: true }),
   Object.freeze({ content: 'thickenSettings', park: 'thickenSettingsPark', hosts: Object.freeze([THICKEN_LINE_KEY]) }),
@@ -490,22 +488,11 @@ export const HOSTED = Object.freeze([
   // Lattice card IS the selected layer (opening it makes it active), so they edit that layer
   Object.freeze({ content: 'stampLayerSettings', park: 'drawStampBody', hosts: Object.freeze(['draw', 'lattice']), editorHome: true }),
   Object.freeze({ content: 'stampBlueprint', park: 'layerStackPark', hosts: Object.freeze(['draw']) }), // fills the whole layer
-  // brick regions (Fred 2026-12-25): the card MIRRORS the editor's panels -- the region's own sections (main/brick-tab-sections.js
-  // BRICK_TAB_SECTIONS), the same nodes moved in (`park: HOME`: back to their place in the editor; `editorHome`: the editor
-  // keeps them while it is open), folded as the sidebar's groups. `when`: the card it belongs to (a region row / the Bricks row)
-  ...BRICK_REGIONS.map((r) => Object.freeze({ content: brickRegionHost(r), park: HOME, hosts: Object.freeze(['brick']), editorHome: true,
-    mirror: true, when: (spec) => brickRegionOfSpec(spec) === r })),
-  Object.freeze({ content: brickRegionHost(null), park: HOME, hosts: Object.freeze(['brick']), editorHome: true, mirror: true,
-    when: (spec) => spec.sub == null }), // the Bricks row: General
-  // the old Brick panel's body (its 3D settings, the lay notes): the Bricks row's, under General
+  // the old Brick panel's body (its 3D settings, the lay notes): the Bricks row's, under General (brick regions, Fred 2026-12-25:
+  // a region row's card mirrors that region's editor panels instead -- main/card-mirror.js, declared in brick-tab-sections.js)
   Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), when: (spec) => spec.sub == null }),
 ]);
-/** The brick region a card stands for (its layer row's region), or null (the Bricks row / not a brick card). */
-function brickRegionOfSpec(spec) {
-  if (!spec || spec.type !== 'brick' || spec.sub == null || !spec.item) return null;
-  const l = (spec.item.ref || []).find((x) => String(x.id) === String(spec.sub));
-  return l ? regionOfLayerKind(l.brickKind) : null;
-}
+
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
 const editorUp = () => { try { return !!isEditorOpen(); } catch (_) { return false; } };
 
@@ -688,15 +675,8 @@ function featureIcon(V, item, T) {
 }
 
 function parkHosted() {
+  parkCardMirrors(); // a feature card's mirrored editor panels: back to their place in the editor
   for (const h of HOSTED) {
-    if (h.park === HOME) {
-      const c = byId(h.content), mark = byId(homeMarkId(h.content));
-      if (!c || !mark || mark.nextSibling === c) continue;
-      mark.after(c);
-      c.classList.remove('brick-card-mirror');
-      syncBrickSectionFolds(c); // the editor's folds again
-      continue;
-    }
     const c = byId(h.content), park = byId(h.park);
     if (!c || !park || park.contains(c)) continue;
     if (h.hide) c.hidden = true;
@@ -950,27 +930,20 @@ function buildSidebarCard(V, spec) {
   const box = head.querySelector('.layer-card-enable');
   if (box) box.checked = !!stampNow(spec);
   const body = el('div', { class: `panel-body layer-card-body${stl ? ' stl-card-body' : ''}`, ...(spec.key === THICKEN_LINE_KEY ? { id: 'layerStackThickenBody' } : {}) });
-  // brick regions: a region row's card is its region's sections alone (the Bricks row keeps the summary + the 3D rows)
-  if (spec.item && !stl && !(spec.type === 'brick' && spec.sub != null)) fillBody(spec.item, body);
+  // a mirrored LAYER row's card is its editor panels alone (the feature row keeps the summary + its rows): main/card-mirror.js
+  if (spec.item && !stl && !(spec.sub != null && cardMirrorOf(spec.type))) fillBody(spec.item, body);
   else if (stl) fillRows(spec.item, body); // the STL panel's own settings (#stlActive) follow, moved in by syncStlPanel
   card.append(head, body);
   host.appendChild(card);
+  // the feature's MIRROR of the editor's panels for this row (main/card-mirror.js): first, the hosted blocks below it
+  if (!editorUp()) mountCardMirror(spec, body);
   // the HOSTED blocks of its type / key, in their declared order (moved in, parked back on the next rebuild)
   for (const h of HOSTED) {
     if (!h.hosts || !(h.hosts.includes(spec.key) || (spec.type && h.hosts.includes(spec.type)))) continue;
     if (h.editorHome && editorUp()) continue; // the editor shows it now
     if (h.when && !h.when(spec)) continue;
     const c = byId(h.content);
-    if (!c) continue;
-    if (h.park === HOME && !byId(homeMarkId(h.content))) { const m = document.createElement('span'); m.id = homeMarkId(h.content); m.hidden = true; c.before(m); }
-    body.appendChild(c); c.hidden = false;
-    if (h.mirror) {
-      c.classList.add('brick-card-mirror');
-      syncBrickSectionFolds(c);
-      // the panel edits the region the card stands for (a card shown without a pick: the active layer's row, a reload)
-      const want = brickRegionOfSpec(spec);
-      lazy.brickPanel().then((bp) => { if ((bp.activeBrickRegion() || null) !== want) bp.selectBrickRegion(want ? want.id : null); }, () => {});
-    }
+    if (c) { body.appendChild(c); c.hidden = false; }
   }
   if (spec.door) {
     const b = el('button', { type: 'button', class: 'layer-card-door layer-card-edit2d', id: cardDoorId(spec.key), 'data-stack-door': spec.key, ...(spec.sub != null ? { 'data-stack-door-sub': spec.sub } : {}),

@@ -1672,12 +1672,16 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // that applies to ALL elements (the quick Set), `strokeValues`; they regenerate with the re-lay's own commit -- or,
   // with no Wall / Frame on the board to re-lay, their own one
   const editor = phase === 'onRelease' && typeof window !== 'undefined' ? window.svgEditor : null;
-  const strokeKeys = [...STROKE_FOLLOWS_GLOBAL, ...Object.keys(strokeValues || {})];
+  // brick regions (Fred 2026-12-25): the Strokes row edits ALL strokes -- the value just changed reaches every drawn stroke,
+  // through this same path as the quick Set's (one stroke picked on the board: only it, restyleSelectedStroke; no follow)
+  if (phase === 'onRelease') { const all = _allStrokesEdit(); if (all) strokeValues = { ...all, ...(strokeValues || {}) }; }
+  const oneStroke = _isStroke(_selectedElement);
+  const strokeKeys = [...(oneStroke ? [] : STROKE_FOLLOWS_GLOBAL), ...Object.keys(strokeValues || {})];
   // the size a stroke follows is the BRUSH element's (per-pattern defaults: override ?? the brush preset's default)
   const strokesMoved = editor ? strokesFollowGlobals(editor, { ...P.brickSettings, brickLengthIn: elementSize(P.brickSettings, 'brush'), ...(strokeValues || {}) }, strokeKeys) : 0;
   const relayCommits = strokesMoved > 0 && _kindsToLay(editor, resolveFrameGeom(editor)).length > 0;
   (BRICK_COMMIT[commit] || BRICK_COMMIT.generate)[phase]();
-  if (strokesMoved && !relayCommits) commitEdit(editor);
+  if (strokesMoved && !relayCommits && commit !== 'settings') commitEdit(editor); // ('settings' just committed the editor once)
   // Seat D 2026-10-08 (phone profile, CPU x4): this sync's corner facts run a full contour-band pass (~55 ms cold);
   // inline, it held the staged lay's card back -- the first Generate froze 81-101 ms with no card. With a lay staged
   // it now runs inside that lay's stage (after the lay, before the card clears); a press before then flushes it first
@@ -2313,7 +2317,8 @@ export function renderFramePresetList(container) {
     btn.setAttribute('aria-label', label);
     btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
     btn.innerHTML = framePresetIconSvg(preset.id, 30) || preset.label;
-    btn.addEventListener('click', () => setFrameBandPreset(preset.id));
+    // F35 item 63 (the quick Frame bands row's rule, kept now that the panel's chips are the only pick): a pick LAYS the frame
+    btn.addEventListener('click', () => { if (preset.id !== 'none') requestLay('frame'); setFrameBandPreset(preset.id); });
     container.appendChild(btn);
   });
   // Fred: one chip + its name, tap opens the grid (main/icon-select.js -- the one picker system); E's headings span its rows
@@ -2961,6 +2966,40 @@ function _loadStroke(snap, kind) {
   }
 }
 const _isStroke = (el) => !!el && (el.kind === 'brush' || el.kind === 'raisedBrush');
+/** Brick regions (Fred 2026-12-25): "All strokes" -- the Strokes row's panels edit every drawn stroke. The fields a stroke
+ *  freezes from the panel (STROKE_FIELDS, as a new stroke takes them: the brush tool's overrides), read now; a changed one
+ *  is written into every stroke (editor-brick-tool.js strokesFollowGlobals, the quick Set's path) by commitBrickSetting. */
+export const ALL_STROKES_LABEL = 'All strokes';
+function _strokeFieldsNow() {
+  const s = P.brickSettings;
+  const raised = brushRaisedOverrides(s);
+  return { brushBandPreset: s.brushBandPreset, profile: s.profile, orientation: s.orientation, brushAccent: s.brushAccent,
+    rustic: _rustic('brush'), setId: elementSetId(s, 'brush'), grout: { ...s.grout, widthIn: elementGroutWidth(s, 'brush') },
+    levelIn: raised.levelIn, strokeMode: raised.strokeMode };
+}
+let _strokesBase = null; // the Strokes panel's fields when last read (null: not on the Strokes row)
+let _allStrokesHold = null; // the All-strokes settings kept while ONE stroke is edited (P holds that stroke's meanwhile)
+const _onAllStrokes = () => { const r = activeBrickRegion(); return !!r && r.id === 'strokes' && !_isStroke(_selectedElement); };
+function _rebaseStrokes() { _strokesBase = _onAllStrokes() ? JSON.parse(JSON.stringify(_strokeFieldsNow())) : null; }
+/** The stroke fields changed since the last read, on the Strokes row with no stroke picked -- or null. */
+function _allStrokesEdit() {
+  if (!_onAllStrokes()) { _strokesBase = null; return null; }
+  const now = JSON.parse(JSON.stringify(_strokeFieldsNow()));
+  const before = _strokesBase;
+  _strokesBase = now;
+  if (!before) return null;
+  const out = {};
+  for (const k of new Set([...Object.keys(now), ...Object.keys(before)])) if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) out[k] = now[k];
+  return Object.keys(out).length ? out : null;
+}
+const ALL_STROKES_KEYS = ['brushBandPreset', 'profile', 'orientation', 'brushAccent', 'rusticByElement', 'groutByElement', 'setIds', 'sizeByElement',
+  BRUSH_RAISED.levelKey, BRUSH_RAISED.modeKey];
+function _holdAllStrokes() { if (!_allStrokesHold) _allStrokesHold = JSON.parse(JSON.stringify(Object.fromEntries(ALL_STROKES_KEYS.map((k) => [k, P.brickSettings[k]])))); }
+function _releaseAllStrokes() {
+  if (!_allStrokesHold) return;
+  for (const [k, v] of Object.entries(_allStrokesHold)) { if (v === undefined) delete P.brickSettings[k]; else P.brickSettings[k] = v; }
+  _allStrokesHold = null;
+}
 export const STROKE_RESTYLE_SETTLE_MS = 300;
 let _strokeRestyleTimer = null;
 function _scheduleStrokeRestyle() {
@@ -3160,8 +3199,10 @@ function _syncSubTools() {
     const label = document.getElementById(`brickElementLabel_${tool.id}`);
     const own = tool.lays || tool.id;
     if (label) {
-      label.textContent = _selectedElement && (_selectedElement.kind === 'raisedBrush' ? 'brush' : _selectedElement.kind) === own
-        ? `Editing: this ${ELEMENT_LABELS[own]}` : `Settings for the next ${(ELEMENT_LABELS[own] || '').toLowerCase()}`;
+      const editing = _selectedElement && (_selectedElement.kind === 'raisedBrush' ? 'brush' : _selectedElement.kind) === own;
+      // brick regions: the Strokes row edits every stroke ("All strokes"); one stroke picked on the board: only it
+      label.textContent = editing ? `Editing: this ${ELEMENT_LABELS[own]}` : own === 'brush' ? ALL_STROKES_LABEL
+        : `Settings for the next ${(ELEMENT_LABELS[own] || '').toLowerCase()}`;
     }
   }
 }
@@ -3238,7 +3279,8 @@ export function selectBrickElement(element) {
   if (area && area.settings) { Object.assign(P.brickSettings, withWallFields(P.brickSettings, area.settings)); syncControlsFromState(); }
   // F35 item 36: a STROKE's own settings come into its brush's section
   const stroke = editor && _isStroke(element) ? brushStrokeSettings(editor, element.id) : null;
-  if (stroke) _loadStroke(stroke, 'brush'); // a raised stroke too: the Brush edits it (the merged Raised brush)
+  if (stroke) { _holdAllStrokes(); _loadStroke(stroke, 'brush'); } // one stroke: the All-strokes values wait aside
+  else if (_allStrokesHold) { _releaseAllStrokes(); syncControlsFromState(); syncBrushPresetButtons(); syncProfileToggle(); syncOrientationToggle(); syncRaisedSection(); syncAccentControls(); } // a raised stroke too: the Brush edits it (the merged Raised brush)
   if (element) {
     const kind = element.kind === 'raisedBrush' ? 'brush' : element.kind;
     const tool = BRICK_TOOLS.find((t) => (t.lays || t.id) === kind);
@@ -3247,6 +3289,7 @@ export function selectBrickElement(element) {
     if (stroke) { _armSubTool('select'); syncControlsFromState(); syncBrushPresetButtons(); syncProfileToggle(); syncOrientationToggle(); syncRaisedSection(); syncAccentControls(); }
   }
   showElementSelection(editor, _selectedElement && _selectedElement.id);
+  _rebaseStrokes(); // All strokes reads its fields from here on
   _syncSubTools();
   syncWallAreaHint(); // item 68: the hint follows the area selection
   syncGroutPaintRow(); // item 55: the Grout block edits the picked element's paint
@@ -3268,6 +3311,8 @@ function selectTool(id, { keepSelection = false } = {}) {
   if (id === 'stripe') _subTool = 'stripe';
   syncToolButtons();
   if (activeBrickRegion() !== regionBefore) _announceRegion();
+  if (!keepSelection && _allStrokesHold) { _releaseAllStrokes(); syncControlsFromState(); syncRaisedSection(); } // a tool / region switch drops the one-stroke edit
+  _rebaseStrokes();
   syncElementLook(); // the Size & joint section follows the active element (its size, joint, default mark, resets)
   syncEdgeTaperRow(); // the Edge taper row, the active element's shoulder
   syncGroutPaintRow();

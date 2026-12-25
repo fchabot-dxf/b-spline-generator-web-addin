@@ -1387,8 +1387,21 @@ label.has-control-help > div { flex-basis: 100%; }
 /* Brick regions (Fred 2026-12-25): the main app's Bricks card MIRRORS the editor's panels (main/layer-stack.js HOSTED moves a
    region's sections in, folded as .panel-sub groups) -- "no tools in the main app": a region's canvas tools, its "Settings for
    the next ..." line and the click-on-the-canvas buttons stay out of the card. */
-.brick-card-mirror [id^="brickSubTools_"],
-.brick-card-mirror [id^="brickElementLabel_"],
-.brick-card-mirror [id^="brickAccentClick_"],
-.brick-card-mirror #brickToolHint { display: none !important; }
-.brick-card-mirror > .brick-sec.panel-sub { margin: 0 0 6px; }
+.card-mirror [id^="brickSubTools_"],
+.card-mirror #brickElementLabel_wall, .card-mirror #brickElementLabel_frame,
+.card-mirror [id^="brickAccentClick_"],
+.card-mirror #brickToolHint { display: none !important; }
+.card-mirror > .brick-sec.panel-sub { margin: 0 0 6px; }
+/* Fred 2026-12-25 ("pas de couleur de panneau dans main"): the mirrored groups are PLAIN in the main app -- the editor's
+   section colours (section-themes.js --section-* tokens) stay in the editor; any feature's mirror (main/card-mirror.js).
+   (0,4,0): beats the editor's own .brick-sec.section-themed-brick > .panel-header */
+.card-mirror .panel-sub[class*="section-themed"] > .panel-header {
+    background: rgba(0, 0, 0, 0.03);
+    color: inherit;
+    border-left: none;
+}
+.card-mirror .panel-sub[class*="section-themed"] > .panel-body {
+    background: transparent;
+    border-left: none;
+}
+.card-mirror > .panel-sub[class*="section-themed"] { background: rgba(0, 0, 0, 0.02); border-left: 2px solid rgba(0, 0, 0, 0.08); }

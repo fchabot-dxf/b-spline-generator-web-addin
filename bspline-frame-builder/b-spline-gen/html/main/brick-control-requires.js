@@ -59,10 +59,13 @@ export const BRICK_CONTROL_REQUIRES = [
     why: 'The band-fit note comes from the engine\'s fit rule (seat B, T86 item 28) -- hidden until it exists' },
   { controls: ['brickRaisedMode_grout'], requires: { engineOption: 'groutCut' }, hides: true,
     why: 'Grout mode cuts joints with the engine\'s bricksGroutCut (seat B, T86 item 10) -- hidden until it exists' },
-  { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickQuickSettings', 'brickSurfaceStyleToggle'], requires: { fact: 'bricksLaid' },
+  // (brick regions, Fred 2026-12-25: the quick card's board-wide rows are General's #brickBoardLookRow now)
+  { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickBoardLookRow', 'brickSurfaceStyleToggle'], requires: { fact: 'bricksLaid' },
     why: 'No bricks on this board yet -- lay a Wall, a Frame or a Brush stroke in the editor\'s Brick tab first' },
   // F35 item 63: the sidebar's Frame bands pick lays the frame along its contour -- none for an outline that can't carry one
-  { controls: [], within: ['brickQuickRow_frameBands'], requires: { fact: 'frameContour' }, why: FRAME_NEEDS_A_FRAME },
+  // (brick regions, Fred 2026-12-25: the quick Frame bands row left; the rule is on the Frame panel's preset chips, the same
+  // control in the main app's card and the editor)
+  { controls: [], within: ['brickFramePresetList'], requires: { fact: 'frameContour' }, why: FRAME_NEEDS_A_FRAME },
   // item 74b: one rule per cutting corner style (core/bricks CORNER_CUT_STYLES)
   // Fred 2026-10-11 (a preset bundles its corner; the Corners row is retired): the rule moved onto the preset chips --
   // every preset whose declared corner is that style, in the Frame tab and the sidebar's Frame bands row

@@ -13,6 +13,7 @@
 import { themeBrickSection } from './section-themes.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { createDrawerTree } from './drawer-tree.js';
+import { declareCardMirror } from './card-mirror.js';
 
 const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, kind, rows: Object.freeze(rows), ...extra });
 // Fred 2026-10-11 (per-pattern defaults): an element's size and joint (width, depth, profile) -- its pattern's defaults
@@ -81,6 +82,24 @@ export const BRICK_REGIONS = Object.freeze([
 export const regionOfLayerKind = (kind) => BRICK_REGIONS.find((r) => r.layerKind === kind) || null;
 /** The element holding a region's sections (null: General's) -- what the main app's card shows for that row. */
 export const brickRegionHost = (region) => (region ? BRICK_TAB_SECTIONS[region.tab] : BRICK_TAB_SECTIONS.general).host;
+
+/** The region a main-app card stands for (main/layer-stack.js card spec: its layer row's region), null = the Bricks row. */
+export function brickRegionOfCard(spec) {
+  if (!spec || spec.sub == null || !spec.item) return null;
+  const l = (spec.item.ref || []).find((x) => String(x.id) === String(spec.sub));
+  return l ? regionOfLayerKind(l.brickKind) : null;
+}
+// The Bricks card MIRRORS the editor's panels (main/card-mirror.js): a region row = that region's sections, the Bricks row =
+// General's; the panel then edits that region (main/brick-panel.js selectBrickRegion)
+declareCardMirror('brick', {
+  panels: (spec) => [brickRegionHost(brickRegionOfCard(spec))],
+  all: () => [...BRICK_REGIONS.map(brickRegionHost), brickRegionHost(null)],
+  folds: (node) => syncBrickSectionFolds(node),
+  select: (spec) => import('./brick-panel.js').then((bp) => {
+    const want = brickRegionOfCard(spec);
+    if ((bp.activeBrickRegion() || null) !== want) bp.selectBrickRegion(want ? want.id : null);
+  }),
+});
 
 /** The rows more than one tab declares (derived, never typed): moved into the active tab's section on a tab switch. */
 export const SHARED_ROWS = Object.freeze((() => {
