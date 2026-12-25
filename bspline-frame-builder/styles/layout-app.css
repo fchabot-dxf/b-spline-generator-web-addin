@@ -1174,6 +1174,11 @@ label.has-control-help > div { flex-basis: 100%; }
    themeSectionEl -> the .section-themed rules above) inset with the frame (the mock: its stripe on the frame's edge, not
    the sidebar's). Touch targets >= 28 px, 32 px on a coarse pointer. */
 .cad-sidebar .panel.panel-layers { display: flex; flex-direction: column; gap: 10px; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+/* the section has no header and no stripe of its own (the mock): it never steps left by --panel-edge-gap (the stripe-to-
+   the-edge rule, .cad-sidebar .section-themed, that section-themes.js's class brings), so the list frame, its head line
+   and the card keep the inset of every panel's text and fields -- the branch body's content edge (Fred 2026-12-25: "Left
+   side of layer frame is touching edge too close": the step put it at x 0) */
+.cad-sidebar .panel.panel-layers.section-themed { margin-left: 0; }
 .layer-stack-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 0 4px; }
 .layer-stack-count { font-size: 11px; opacity: 0.7; flex: 1 1 auto; }
 .layer-stack-action { height: 30px; font-size: 11px; padding: 0 8px; }

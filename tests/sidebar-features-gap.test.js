@@ -96,6 +96,43 @@ describe('the gap under the sidebar card (Fred 2026-12-25: "Tighten the space he
   });
 });
 
+/** The margin-left layout-app.css's cascade gives `el` (happy-dom keeps no calc(var()) value): the winning declaration's
+ *  text, by specificity then order, over the file's top-level rules whose selector matches (its @media blocks skipped). */
+function marginLeftOf(el) {
+  const text = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [];
+  for (let i = 0, depth = 0, start = 0, atBlock = false; i < text.length; i++) {
+    if (text[i] === '{') { if (depth === 0) { const sel = text.slice(start, i).trim(); atBlock = sel.startsWith('@'); rules.push({ sel, body: '', open: i + 1, atBlock }); } depth++; }
+    else if (text[i] === '}') { depth--; if (depth === 0) { const r = rules[rules.length - 1]; r.body = text.slice(r.open, i); start = i + 1; } }
+  }
+  const spec = (sel) => [(sel.match(/#[\w-]+/g) || []).length, (sel.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[a-z-]+/g) || []).length, (sel.match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length];
+  let best = null, bestSpec = [-1, -1, -1];
+  for (const r of rules) {
+    if (r.atBlock) continue;
+    const m = r.body.match(/(?:^|;)\s*margin-left\s*:\s*([^;!]+)/);
+    if (!m) continue;
+    for (const sel of r.sel.split(',').map((x) => x.trim())) {
+      let ok = false; try { ok = el.matches(sel); } catch (_) { /* a selector happy-dom cannot read */ }
+      if (!ok) continue;
+      const sp = spec(sel), cmp = sp[0] - bestSpec[0] || sp[1] - bestSpec[1] || sp[2] - bestSpec[2];
+      if (cmp >= 0) { best = m[1].replace(/\s+/g, ' ').trim(); bestSpec = sp; }
+    }
+  }
+  return best === '0px' ? '0' : best;
+}
+
+describe('the list frame keeps the panels\' inset (Fred 2026-12-25: "Left side of layer frame is touching edge too close")', () => {
+  it('the Features section never steps left by --panel-edge-gap (it has no stripe to carry to the edge); a themed panel still does', () => {
+    mountPage();
+    initLayerStack();
+    const layers = document.querySelector('.cad-sidebar .panel-layers'), mesh = document.querySelector('.cad-sidebar .panel-stl');
+    // section-themes.js themes every sidebar section by its panel-<id> class, the Features section included
+    for (const p of [layers, mesh]) p.classList.add('section-themed');
+    expect(marginLeftOf(mesh)).toBe('calc(-1 * var(--panel-edge-gap))'); // the stripe-to-the-edge step
+    expect(marginLeftOf(layers)).toBe('0'); // was that same step: the frame at the sidebar's x 0
+  });
+});
+
 describe('one FEATURES heading in the sidebar; the editor keeps its "Layers" title line', () => {
   it('the sidebar list shows no title word of its own under the FEATURES branch heading; its count and + stay', () => {
     mountPage();
