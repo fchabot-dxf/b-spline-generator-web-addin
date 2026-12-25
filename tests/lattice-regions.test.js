@@ -52,6 +52,21 @@ describe('item 3: ONE Regenerate rebuilds the kind the lattice is (the bug: # Re
   });
 });
 
+describe('item 2: a rebuild keeps the selected row (panels follow the row)', () => {
+  it('Regenerate with the Ties row or the Contour row selected keeps that layer active (it bounced to Rails)', async () => {
+    const { editor, owner } = await savedLatticeBoard('shape');
+    initShapeLatticeProperties(editor);
+    for (const kind of ['ties', 'contour']) {
+      const id = owner.pattern.layers[kind];
+      expect(id, kind).toBeTruthy();
+      editor._activeLayer = id;
+      document.getElementById('shapeLatticeGenerate').click();
+      await settle();
+      expect(String(editor._activeLayer), kind).toBe(String(id));
+    }
+  });
+});
+
 describe('items 2 / 5: the selected row picks the panels, in the editor and the main app card', () => {
   const R = stack.FEATURE_PANEL_REGIONS && stack.FEATURE_PANEL_REGIONS.lattice;
   it('Lattice / Rails / Ties / Nodes / Contour each show their own groups and the Stamp group (the Lattice row: + its Boundary)', () => {
