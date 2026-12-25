@@ -63,12 +63,11 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
     const kept = {};
     for (const h of topHeaders()) {
       const key = sectionOf(h);
-      if (SIDEBAR_SECTION_FEATURES[key]) continue;
+      if (SIDEBAR_SECTION_FEATURES[key] || ['panel-filter', 'panel-sculpt-top', 'panel-sculpt-bot'].includes(key)) continue; // (those three: tests/panel-icons.test.js)
       expect(h.querySelector('svg.feature-icon, svg[data-lib-icon]'), key).toBeNull();
       kept[key] = findEmoji(emojiText(h))[0] || null;
     }
-    expect(kept).toEqual({ 'panel-stock': '📐', 'panel-skeleton': '⛰️', 'panel-filter': '🎨', 'panel-band': '🔳', 'panel-sculpt-top': '🎨',
-      'panel-sculpt-bot': '🎨', 'panel-view': '👁️', 'panel-export': '📩', 'panel-resolution': '⚙️' });
+    expect(kept).toEqual({ 'panel-stock': '📐', 'panel-skeleton': '⛰️', 'panel-anatomy': '🩻', 'panel-band': '🔳', 'panel-view': '👁️', 'panel-export': '📩', 'panel-resolution': '⚙️' });
     // the feature ones are the only ones that changed: in the markup they carry no emoji of their own
     expect(HTML).toMatch(/id="framePanelHeader" onclick="togglePanel\(this\)"><span data-frame-label="wood"/);
     expect(HTML).toMatch(/onclick="togglePanel\(this\)">MESH SETTINGS<\/div>/);
@@ -91,7 +90,7 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
     // idempotent: a second pass adds none
     const { paintFeatureHeads } = await FI();
     paintFeatureHeads(document);
-    expect(document.querySelectorAll('svg.feature-icon').length).toBe(9);
+    expect(document.querySelectorAll('svg.feature-icon').length).toBe(9 + 3); // + the three panel icons (Terrain texture, Sculpt top, Sculpt bottom: tests/panel-icons.test.js)
     // the title's words follow the icon (editor.css), not pushed to the far side by the header's space-between
     expect(readFileSync('bspline-frame-builder/styles/editor.css', 'utf8')).toContain('.editor-layers-panel .layers-header > svg.feature-icon + span { flex: 1 1 auto; margin-left: 6px; }');
   });
@@ -104,9 +103,10 @@ describe('no network: the app\'s backup draws every feature icon', () => {
     const { createIcons, LIBRARY_URL } = await LOADER();
     const { FEATURE_ICONS } = await FI();
     // the six feature icons + the layer rows' Compact chips (main/layer-stack.js LAYER_CHIPS: the brick elements, the Lattice kinds)
+    // + the sidebar panel icons (owner 2026-12-25: terrain-texture, sculpt-top, sculpt-bottom)
     // + the 2D editor's custom tool drafts (owner 2026-12-24, editor icon audit 2: Stripe, Pixel Gradient, Pixel Magic wand)
     expect(Object.keys(ICON_BACKUP).sort()).toEqual(['brick-brush', 'brick-frame', 'brick-wall-fill', 'feature-bricks', 'feature-lattice', 'feature-mesh', 'feature-pixel',
-      'feature-vector', 'feature-wood-frame', 'gradient-tool', 'lattice-nodes', 'lattice-rails', 'lattice-ties', 'magic-wand', 'stripe-tool']);
+      'feature-vector', 'feature-wood-frame', 'gradient-tool', 'lattice-nodes', 'lattice-rails', 'lattice-ties', 'magic-wand', 'sculpt-bottom', 'sculpt-top', 'stripe-tool', 'terrain-texture']);
     expect(LIBRARY_URL).toBe('https://fchabot-assets.pages.dev/custom-icons/icons.json');
     const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     vi.stubGlobal('fetch', fetch);

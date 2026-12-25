@@ -25,7 +25,9 @@
  * the way it holds for the pinned Generate New Seed button: the button carries its section body's data-job-lock id (and
  * data-job-lock-banner="false"), so core/ui-utils.js setSectionReadOnly disables it with the section -- no check of its own.
  */
-import { DEFAULT, INPUT_PAIRS } from '../core/state.js';
+import { P, DEFAULT, INPUT_PAIRS } from '../core/state.js';
+import { resetHostedTweaks } from '../core/noise/tweaks-ui.js';
+import { ANATOMY_CHEST_FILTER } from '../core/noise/anatomy.js';
 import { recordStep, setUndoRestoring } from '../core/history.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { uiIconSvg } from '../core/icons.js';
@@ -45,6 +47,9 @@ export const panelResetTitle = (label) => `Reset ${label} to defaults`;
  *  stage (`stage`, shown first). */
 export const PANEL_RESET_HOOKS = Object.freeze({
   'panel-frame': Object.freeze({ run: () => resetFrameToTemplate(), restores: Object.freeze(['frame']), stage: 'frame' }),
+  // ANATOMY (Fred 2026-12-25): its P keys are found as any section's; the Anatomical filter's own body sliders it hosts
+  // (core/noise/tweaks-ui.js tweakHost: P.filterTweaks.chest) go back too while that filter is the board's
+  'panel-anatomy': Object.freeze({ run: () => { if (P.noiseType === ANATOMY_CHEST_FILTER) resetHostedTweaks(ANATOMY_CHEST_FILTER); }, restores: Object.freeze([]) }),
 });
 const hookOf = (panel) => PANEL_RESET_HOOKS[sectionKey(panel.classList)] || null;
 

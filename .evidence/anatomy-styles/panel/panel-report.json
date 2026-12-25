@@ -1,0 +1,651 @@
+{
+  "phone-390x844": {
+    "gaunt": {
+      "labels": [
+        [
+          "strength",
+          [
+            "Amount"
+          ]
+        ],
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ],
+        [
+          "position",
+          [
+            "Body Offset",
+            "Chest Offset",
+            "Belly Offset"
+          ]
+        ]
+      ],
+      "targets": [
+        [
+          "anatomyAmountSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyAmount",
+          "number",
+          44
+        ],
+        [
+          "anatomyRibsSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyRibs",
+          "number",
+          44
+        ],
+        [
+          "anatomyRibAngleSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyRibAngle",
+          "number",
+          44
+        ],
+        [
+          "anatomySoftTissueSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomySoftTissue",
+          "number",
+          44
+        ],
+        [
+          "anatomyAbdomenSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyAbdomen",
+          "number",
+          44
+        ],
+        [
+          "anatomySkinDetailSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomySkinDetail",
+          "number",
+          44
+        ],
+        [
+          "anatomyBodyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBodyOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyChestOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyChestOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyBellyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBellyOffset",
+          "number",
+          44
+        ]
+      ]
+    },
+    "drag": {
+      "P": {
+        "anatomyChestOffset": -0.16
+      },
+      "field": "-0.16",
+      "rebuilt": true,
+      "heightsChanged": true,
+      "undoSteps": 1
+    },
+    "afterUndo": {
+      "P": {
+        "anatomyChestOffset": 0
+      },
+      "field": "0"
+    },
+    "back": {
+      "labels": [
+        [
+          "strength",
+          [
+            "Amount"
+          ]
+        ],
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle",
+            "Spine"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ],
+        [
+          "position",
+          [
+            "Body Offset",
+            "Chest Offset",
+            "Belly Offset"
+          ]
+        ]
+      ]
+    },
+    "chestGaunt": {
+      "labels": [
+        [
+          "strength",
+          [
+            "Amount"
+          ]
+        ],
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ],
+        [
+          "position",
+          [
+            "Body Offset",
+            "Chest Offset",
+            "Belly Offset"
+          ]
+        ]
+      ],
+      "editFilter": {
+        "shown": "none",
+        "rows": []
+      },
+      "targets": [
+        [
+          "anatomyAmountSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyAmount",
+          "number",
+          44
+        ],
+        [
+          "ribStrength",
+          "range",
+          16
+        ],
+        [
+          "ribStrength",
+          "number",
+          28
+        ],
+        [
+          "ribAngle",
+          "range",
+          16
+        ],
+        [
+          "ribAngle",
+          "number",
+          28
+        ],
+        [
+          "pectoralStrength",
+          "range",
+          16
+        ],
+        [
+          "pectoralStrength",
+          "number",
+          28
+        ],
+        [
+          "absStrength",
+          "range",
+          16
+        ],
+        [
+          "absStrength",
+          "number",
+          28
+        ],
+        [
+          "skinDetail",
+          "range",
+          16
+        ],
+        [
+          "skinDetail",
+          "number",
+          28
+        ],
+        [
+          "anatomyBodyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBodyOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyChestOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyChestOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyBellyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBellyOffset",
+          "number",
+          44
+        ]
+      ]
+    },
+    "chestNone": {
+      "labels": [
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ]
+      ]
+    }
+  },
+  "ipad-1024x1366": {
+    "gaunt": {
+      "labels": [
+        [
+          "strength",
+          [
+            "Amount"
+          ]
+        ],
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ],
+        [
+          "position",
+          [
+            "Body Offset",
+            "Chest Offset",
+            "Belly Offset"
+          ]
+        ]
+      ],
+      "targets": [
+        [
+          "anatomyAmountSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyAmount",
+          "number",
+          44
+        ],
+        [
+          "anatomyRibsSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyRibs",
+          "number",
+          44
+        ],
+        [
+          "anatomyRibAngleSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyRibAngle",
+          "number",
+          44
+        ],
+        [
+          "anatomySoftTissueSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomySoftTissue",
+          "number",
+          44
+        ],
+        [
+          "anatomyAbdomenSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyAbdomen",
+          "number",
+          44
+        ],
+        [
+          "anatomySkinDetailSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomySkinDetail",
+          "number",
+          44
+        ],
+        [
+          "anatomyBodyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBodyOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyChestOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyChestOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyBellyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBellyOffset",
+          "number",
+          44
+        ]
+      ]
+    },
+    "drag": {
+      "P": {
+        "anatomyChestOffset": -0.2
+      },
+      "field": "-0.2",
+      "rebuilt": true,
+      "heightsChanged": true,
+      "undoSteps": 1
+    },
+    "afterUndo": {
+      "P": {
+        "anatomyChestOffset": 0
+      },
+      "field": "0"
+    },
+    "back": {
+      "labels": [
+        [
+          "strength",
+          [
+            "Amount"
+          ]
+        ],
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle",
+            "Spine"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ],
+        [
+          "position",
+          [
+            "Body Offset",
+            "Chest Offset",
+            "Belly Offset"
+          ]
+        ]
+      ]
+    },
+    "chestGaunt": {
+      "labels": [
+        [
+          "strength",
+          [
+            "Amount"
+          ]
+        ],
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ],
+        [
+          "position",
+          [
+            "Body Offset",
+            "Chest Offset",
+            "Belly Offset"
+          ]
+        ]
+      ],
+      "editFilter": {
+        "shown": "none",
+        "rows": []
+      },
+      "targets": [
+        [
+          "anatomyAmountSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyAmount",
+          "number",
+          44
+        ],
+        [
+          "ribStrength",
+          "range",
+          16
+        ],
+        [
+          "ribStrength",
+          "number",
+          28
+        ],
+        [
+          "ribAngle",
+          "range",
+          16
+        ],
+        [
+          "ribAngle",
+          "number",
+          28
+        ],
+        [
+          "pectoralStrength",
+          "range",
+          16
+        ],
+        [
+          "pectoralStrength",
+          "number",
+          28
+        ],
+        [
+          "absStrength",
+          "range",
+          16
+        ],
+        [
+          "absStrength",
+          "number",
+          28
+        ],
+        [
+          "skinDetail",
+          "range",
+          16
+        ],
+        [
+          "skinDetail",
+          "number",
+          28
+        ],
+        [
+          "anatomyBodyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBodyOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyChestOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyChestOffset",
+          "number",
+          44
+        ],
+        [
+          "anatomyBellyOffsetSlider",
+          "range",
+          4
+        ],
+        [
+          "anatomyBellyOffset",
+          "number",
+          44
+        ]
+      ]
+    },
+    "chestNone": {
+      "labels": [
+        [
+          "bones",
+          [
+            "Rib Prominence",
+            "Rib Angle"
+          ]
+        ],
+        [
+          "flesh",
+          [
+            "Soft Tissue",
+            "Abdomen",
+            "Skin Detail"
+          ]
+        ]
+      ]
+    }
+  },
+  "errors": []
+}

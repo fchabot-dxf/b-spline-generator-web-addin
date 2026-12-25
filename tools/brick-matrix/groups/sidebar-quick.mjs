@@ -10,9 +10,10 @@ export const setup = [{ brickSizes: { frame: 0.75 }, why: 'Quick frame bands: 3-
 export const rows = [
   // ---- main sidebar
   // (item 23: the quick Set row lists the brick sets only -- one choice today, nothing to change)
-  { name: 'Quick size: 1-1/2', kind: 'sidebar', do: set('brickQuickSelect_size', 'half1'), expect: AUTO },
-  { name: 'Quick size: 3/4', kind: 'sidebar', do: set('brickQuickSelect_size', 'quarter3'), expect: AUTO },
-  { name: 'Quick size typed: 1.3 (Custom)', kind: 'sidebar', do: set('brickQuickSize', 1.3), expect: AUTO }, // Fred 2026-10-14: any typed size
+  // Fred 2026-12-25 ("keep one with steppers"): the quick size is the stepper's box only (the dropdown retired)
+  { name: 'Quick size: 1-1/2', kind: 'sidebar', do: set('brickQuickSize', 1.5), expect: AUTO },
+  { name: 'Quick size: 3/4', kind: 'sidebar', do: set('brickQuickSize', 0.75), expect: AUTO },
+  { name: 'Quick size typed: 1.3', kind: 'sidebar', do: set('brickQuickSize', 1.3), expect: AUTO }, // Fred 2026-10-14: any typed size
   { name: 'Quick pattern: Herringbone', kind: 'sidebar', do: click('brickQuick_pattern_herringbone'), expect: AUTO },
   { name: 'Quick frame bands: 3-band', kind: 'sidebar', do: click('brickQuick_frameBands_three_band'), expect: AUTO },
   // Fred 2026-12-25: the bricks' colour, board-wide (every element's field role) -- paint only: the laid bricks and the heights stay

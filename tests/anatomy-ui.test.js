@@ -1,9 +1,9 @@
 /**
- * Fred 2026-12-24 ("Can anatomy slider just be a new dropdown in each filter?"): TERRAIN TEXTURE > Edit Filter > Anatomy --
- * a select (P.anatomy, options from core/noise/anatomy.js ANATOMY_TYPES) and, while it is not None, the Amount slider
- * (P.anatomyAmount), shown for EVERY filter (a filter with no knobs keeps the box). Plain P controls: the section's header
- * Reset (main/panel-reset.js) puts them back. On the palette's own markup with the real sidebar tree; mocks as
- * tests/panel-reset.test.js.
+ * Fred 2026-12-24 ("Can anatomy slider just be a new dropdown in each filter?") -> 2026-12-25 (its own panel): the ANATOMY
+ * section -- the style select (P.anatomy, options from core/noise/anatomy.js ANATOMY_TYPES), then the folding groups Strength
+ * (Amount), Bones, Flesh, Position (main/anatomy-ui.js ANATOMY_GROUPS), cad-slider rows on P keys; on the Anatomical filter its
+ * own body sliders sit there (not in the Edit Filter). Plain P controls: the section's header Reset (main/panel-reset.js) puts
+ * them back. On the palette's own markup with the real sidebar tree; mocks as tests/panel-reset.test.js.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -24,23 +24,29 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/main/app-init.js', () => ({
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (importOriginal) => ({ ...(await importOriginal()), renderLayersPanel: vi.fn() }));
 
 import { mountPanelResets, panelResetKeys } from '../bspline-frame-builder/b-spline-gen/html/main/panel-reset.js';
-import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { initSidebarTabs, SIDEBAR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
 import { applyParam } from '../bspline-frame-builder/b-spline-gen/html/main/param-manager.js';
-import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { P, DEFAULT, SLIDER_PAIRS } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
 import { NoiseTweaks, populateNoiseDropdown } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
-import { ANATOMY_TYPES, ANATOMY_AMOUNT_MAX } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
-import { populateAnatomySelect, syncAnatomyUI } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
+import { ANATOMY_TYPES, ANATOMY_AMOUNT_MAX, ANATOMY_CONTROLS } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
+import { populateAnatomySelect, syncAnatomyUI, ANATOMY_GROUPS } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
 const $ = (id) => document.getElementById(id);
 const panel = (key) => document.querySelector(`.cad-sidebar .panel.${key}`);
-const amountRow = () => document.querySelector('[data-anatomy-row="amount"]');
+const group = (id) => document.querySelector(`[data-anatomy-group="${id}"]`);
+const row = (key) => document.querySelector(`[data-anatomy-control="${key}"]`);
+const shown = (el) => { for (let e = el; e; e = e.parentElement) if (e.hidden) return false; return true; };
+// the slider rows a reader sees in the Anatomy panel, by label (the style's own and the chest filter's hosted ones)
+const visibleLabels = () => [...panel('panel-anatomy').querySelectorAll('.cad-label, .tweak-row > span')].filter((l) => shown(l) && l.closest('[data-anatomy-group]')).map((l) => l.textContent);
+const CHEST_LABELS = ['Soft Tissue', 'Abdomen', 'Rib Prominence', 'Skin Detail', 'Rib Angle'];
 
-describe('Edit Filter > Anatomy', () => {
+describe('the ANATOMY panel', () => {
   const saved = JSON.parse(JSON.stringify(P));
   beforeEach(() => {
     localStorage.clear();
@@ -49,6 +55,7 @@ describe('Edit Filter > Anatomy', () => {
     document.body.innerHTML = BODY;
     setPaintScheduler((cb) => cb());
     initSidebarTabs();
+    bindTweaksUI({ panelEl: $('filterTweaksPanel'), bodyEl: $('filterTweaksBody'), resetBtnEl: $('filterTweaksReset'), getActiveFilterId: () => P.noiseType, onChange: () => {} });
     populateAnatomySelect();
     syncAnatomyUI();
   });
@@ -59,51 +66,79 @@ describe('Edit Filter > Anatomy', () => {
     document.body.innerHTML = '';
   });
 
-  it('the select sits in the Edit Filter box, above the filter knobs, with one option per ANATOMY_TYPES row; the Amount row is a slider pair', () => {
-    const box = $('filterTweaksPanel');
+  it('is its own section, declared right after Terrain Texture in Surface (theme + the X-ray emoji); the select left the Edit Filter', () => {
+    const surface = SIDEBAR_TABS.find((t) => t.id === 'surface').sections;
+    expect(surface.indexOf('panel-anatomy')).toBe(surface.indexOf('panel-filter') + 1);
+    expect(SECTION_THEMES.anatomy).toBeTruthy();
+    expect(SECTION_ICONS.anatomy).toBe('\u{1FA7B}');
+    expect(panel('panel-anatomy').querySelector(':scope > .panel-header').textContent).toContain('\u{1FA7B} ANATOMY');
     const sel = $('anatomy');
-    expect(box.contains(sel) && box.contains($('anatomyAmountSlider')) && box.contains($('anatomyAmount'))).toBe(true);
-    expect(sel.compareDocumentPosition($('filterTweaksBody')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(panel('panel-anatomy').contains(sel)).toBe(true);
+    expect($('filterTweaksPanel').contains(sel)).toBe(false);
     expect([...sel.options].map((o) => [o.value, o.textContent])).toEqual(ANATOMY_TYPES.map((t) => [t.id, t.label]));
-    expect(sel.value).toBe('none');
-    expect(amountRow().contains($('anatomyAmountSlider'))).toBe(true);
-    // the Amount spans 0..ANATOMY_AMOUNT_MAX (2) on the slider and on the number field (its - / + stepper keeps to the field's)
-    expect([$('anatomyAmountSlider').min, $('anatomyAmountSlider').max, $('anatomyAmount').min, $('anatomyAmount').max]).toEqual(['0', String(ANATOMY_AMOUNT_MAX), '0', String(ANATOMY_AMOUNT_MAX)]);
   });
 
-  it('the Amount row shows only while a body type is picked', () => {
-    expect(amountRow().hidden).toBe(true);
-    applyParam('anatomy', 'gaunt');
-    expect(amountRow().hidden).toBe(false);
-    expect($('anatomy').value).toBe('gaunt');
-    applyParam('anatomy', 'none');
-    expect(amountRow().hidden).toBe(true);
-  });
-
-  it('a filter with no knobs keeps the box (the Anatomy rows are for every filter)', () => {
-    bindTweaksUI({ panelEl: $('filterTweaksPanel'), bodyEl: $('filterTweaksBody'), resetBtnEl: $('filterTweaksReset'), getActiveFilterId: () => 'x', onChange: () => {} });
-    const bare = Object.keys(NoiseTweaks).find((k) => NoiseTweaks[k].length === 0);
-    const withKnobs = Object.keys(NoiseTweaks).find((k) => NoiseTweaks[k].length > 0);
-    renderTweaksPanel(withKnobs);
-    expect($('filterTweaksPanel').style.display).toBe('');
-    if (bare) {
-      renderTweaksPanel(bare);
-      expect($('filterTweaksPanel').style.display).toBe('');
-      expect($('filterTweaksBody').children.length).toBe(0);
+  it('its groups, in order, are folding sub-sections of cad-slider pairs, one per row; each pair is a SLIDER_PAIRS entry', () => {
+    expect([...panel('panel-anatomy').querySelectorAll('[data-anatomy-group]')].map((g) => [g.dataset.anatomyGroup, g.querySelector('.panel-header').textContent]))
+      .toEqual([['strength', 'Strength'], ['bones', 'Bones'], ['flesh', 'Flesh'], ['position', 'Position']]);
+    for (const g of ANATOMY_GROUPS) {
+      expect(group(g.id).classList.contains('panel-sub')).toBe(true);
+      expect(group(g.id).querySelector(':scope > .panel-header').getAttribute('onclick')).toBe('togglePanel(this)');
     }
+    for (const key of ['anatomyAmount', ...ANATOMY_CONTROLS.map((c) => c.key)]) {
+      const r = row(key);
+      expect(r.querySelector('.cad-slider-row > input.cad-slider[type=range]').id, key).toBe(`${key}Slider`);
+      expect(r.querySelector('.cad-slider-row > .cad-stepper > input[type=number]').id, key).toBe(key);
+      expect(SLIDER_PAIRS[key], key).toBe(`${key}Slider`);
+    }
+    expect([$('anatomyAmountSlider').max, $('anatomyAmount').max]).toEqual([String(ANATOMY_AMOUNT_MAX), String(ANATOMY_AMOUNT_MAX)]);
+    expect(group('bones').contains(row('anatomyRibs')) && group('bones').contains(row('anatomySpine')) && group('flesh').contains(row('anatomySoftTissue'))
+      && group('position').contains(row('anatomyChestOffset')) && group('strength').contains(row('anatomyAmount'))).toBe(true);
   });
 
-  it("TERRAIN TEXTURE's header Reset covers both keys and hides the Amount row again", async () => {
-    expect(panelResetKeys(panel('panel-filter'))).toEqual(expect.arrayContaining(['anatomy', 'anatomyAmount']));
+  it('None: no group on a plain filter; Gaunt: every row but Spine; Back: Spine too', () => {
+    applyParam('noiseType', 'simplex');
+    expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([false, false, false, false]);
+    applyParam('anatomy', 'gaunt');
+    expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([true, true, true, true]);
+    expect(visibleLabels()).toEqual(['Amount', 'Rib Prominence', 'Rib Angle', 'Soft Tissue', 'Abdomen', 'Skin Detail', 'Body Offset', 'Chest Offset', 'Belly Offset']);
+    applyParam('anatomy', 'back');
+    expect(visibleLabels()).toContain('Spine');
+    expect(shown(row('anatomySpine'))).toBe(true);
+  });
+
+  it('the Anatomical filter: its 5 body sliders sit in Bones / Flesh (gone from the Edit Filter), shown even at None, never twice', () => {
+    applyParam('noiseType', 'chest');
+    renderTweaksPanel('chest');
+    expect($('filterTweaksBody').querySelectorAll('.tweak-row').length).toBe(NoiseTweaks.chest.length - 5);
+    expect(visibleLabels()).toEqual(['Rib Prominence', 'Rib Angle', 'Soft Tissue', 'Abdomen', 'Skin Detail']);
+    expect(shown(group('strength')) || shown(group('position'))).toBe(false);
+    applyParam('anatomy', 'back');
+    const labels = visibleLabels();
+    for (const l of CHEST_LABELS) expect(labels.filter((x) => x === l), l).toHaveLength(1);
+    expect(labels).toEqual(expect.arrayContaining(['Amount', 'Spine', 'Body Offset']));
+    // they are the chest filter's own rows (P.filterTweaks.chest), each beside the style's (hidden) row
+    const rib = group('bones').querySelector('[data-tweak-host="chest:ribStrength"] .tweak-row');
+    expect(rib.dataset.tweakKey).toBe('ribStrength');
+    expect(row('anatomyRibs').nextElementSibling.contains(rib)).toBe(true);
+    applyParam('noiseType', 'simplex');
+    renderTweaksPanel('simplex');
+    expect(group('bones').querySelector('.tweak-row')).toBeNull();
+  });
+
+  it("the section's header Reset covers every key (the body sliders too) and hides the groups again", async () => {
+    const keys = panelResetKeys(panel('panel-anatomy'));
+    expect(keys).toEqual(expect.arrayContaining(['anatomy', 'anatomyAmount', ...ANATOMY_CONTROLS.map((c) => c.key)]));
     populateNoiseDropdown($('noiseType'));
     mountPanelResets();
     applyParam('anatomy', 'gaunt');
     applyParam('anatomyAmount', 0.25);
-    expect([P.anatomy, P.anatomyAmount, $('anatomyAmount').value]).toEqual(['gaunt', 0.25, '0.25']);
-    panel('panel-filter').querySelector(':scope > .panel-header > .panel-reset').click();
+    applyParam('anatomyChestOffset', -0.1);
+    expect([P.anatomy, P.anatomyAmount, P.anatomyChestOffset, $('anatomyChestOffset').value]).toEqual(['gaunt', 0.25, -0.1, '-0.1']);
+    panel('panel-anatomy').querySelector(':scope > .panel-header > .panel-reset').click();
     await new Promise((r) => setTimeout(r, 0));
-    expect([P.anatomy, P.anatomyAmount]).toEqual([DEFAULT.anatomy, DEFAULT.anatomyAmount]);
+    expect([P.anatomy, P.anatomyAmount, P.anatomyChestOffset]).toEqual([DEFAULT.anatomy, DEFAULT.anatomyAmount, DEFAULT.anatomyChestOffset]);
     expect($('anatomy').value).toBe('none');
-    expect(amountRow().hidden).toBe(true);
+    expect(shown(group('strength'))).toBe(false);
   });
 });

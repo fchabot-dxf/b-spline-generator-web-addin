@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
     //    <select>s are populated when the listeners attach).
     const noiseSelect = document.getElementById('noiseType');
     populateNoiseDropdown(noiseSelect);
-    populateAnatomySelect(); // Edit Filter > Anatomy: its options from core/noise/anatomy.js ANATOMY_TYPES
+    populateAnatomySelect(); // the ANATOMY panel: its style options (core/noise/anatomy.js ANATOMY_TYPES) and its groups of sliders (main/anatomy-ui.js)
 
     // 4. Edit-Filter slider panel — per-filter knobs from each mode's
     //    `tweaks` schema.

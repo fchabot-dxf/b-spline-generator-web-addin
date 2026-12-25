@@ -830,7 +830,7 @@
           <div id="brickSidebarNoBricks" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);">No bricks on this board yet. Open the editor's Brick tab, pick Wall or Frame and press Generate -- these settings then apply at once.</div>
           <div id="brickQuickSettings"></div>
           <!-- blind-spot audit B1: what the last lay left the user must know (main/brick-panel.js BRICK_LAY_WARNINGS) -->
-          <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
+          <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame wall" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
 
           <label class="cad-label" style="font-weight:600; opacity:0.75; margin:6px 0 4px;">3D</label>
         <label class="cad-label">Relief</label>
@@ -1149,7 +1149,7 @@
 
       <!-- 4. TERRAIN TEXTURE (was Filter; the section id stays 'filter'): the grain only -- noise type + per-filter tweaks -->
       <div class="panel panel-filter">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">🎨 TERRAIN TEXTURE</div>
+        <div class="panel-header collapsed" onclick="togglePanel(this)">TERRAIN TEXTURE</div>
         <div class="panel-body hidden" data-job-lock="filter">
           <!-- BRICK audit A8 + A10: a surface setting (it changes the texture over the whole terrain, no brick); a
                checkbox-and-text row. TERRAIN-FLAT: the texture's own Flat switch (P.isolateSkeleton, unchanged), at the top -->
@@ -1217,37 +1217,35 @@
             <span>Detail Respects Symmetry</span>
           </label>
 
-          <!-- Edit-Filter sub-panel: per-filter slider knobs from tweaks schema. -->
-          <!-- data-tweaks-keep-shown: the Anatomy rows are there for every filter, so a filter with no knobs keeps the box -->
-          <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel" data-tweaks-keep-shown>
+          <!-- Edit-Filter sub-panel: per-filter slider knobs from tweaks schema (the chest filter's body sliders sit in ANATOMY). -->
+          <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel">
             <div class="panel-header collapsed" onclick="togglePanel(this)">
               <span>⚙️ Edit Filter</span>
               <button type="button" class="filter-tweaks-reset" id="filterTweaksReset" data-reset-with-panel
                   title="Reset all knobs to defaults">Reset all</button>
             </div>
             <div class="panel-body hidden">
-              <!-- ANATOMY (Fred 2026-12-24, core/noise/anatomy.js): P.anatomy, a body type shaped into any filter's map; its
-                   options are ANATOMY_TYPES (main/anatomy-ui.js). The Amount row (P.anatomyAmount) shows while it is not None. -->
-              <label class="cad-label" for="anatomy">Anatomy</label>
-              <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
-                <select id="anatomy" data-default="none" style="width:100%; border:none; background:transparent; font-size:11px;"></select>
-              </div>
-              <div data-anatomy-row="amount">
-                <label class="cad-label">Amount</label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <!-- 0..2 = core/noise/anatomy.js ANATOMY_AMOUNT_MAX (Fred 2026-12-24: "0 to 2x"); the stepper keeps to it too -->
-                  <input type="range" id="anatomyAmountSlider" class="cad-slider" min="0" max="2" step="0.05" value="0.6">
-                  <div class="cad-stepper" style="width:75px;">
-                    <input type="number" id="anatomyAmount" value="0.6" min="0" max="2" step="0.05">
-                  </div>
-                </div>
-              </div>
               <div id="filterTweaksBody">
                 <!-- Populated at runtime by core/noise/tweaks-ui.js → renderTweaksPanel(). -->
               </div>
             </div>
           </div>
 
+        </div>
+      </div>
+
+      <!-- ANATOMY (Fred 2026-12-24 / 25, core/noise/anatomy.js, main/anatomy-ui.js): its own section after Terrain Texture. The
+           style (P.anatomy, a body shaped into any filter's map; options ANATOMY_TYPES), then its folding groups -- Strength,
+           Bones, Flesh, Position -- filled from main/anatomy-ui.js ANATOMY_GROUPS (shown while the style is not None; on the
+           Anatomical filter its own body sliders live here, shown whatever the style). -->
+      <div class="panel panel-anatomy">
+        <div class="panel-header collapsed" onclick="togglePanel(this)">🩻 ANATOMY</div>
+        <div class="panel-body hidden" data-job-lock="filter">
+          <label class="cad-label" for="anatomy">Style</label>
+          <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
+            <select id="anatomy" data-default="none" style="width:100%; border:none; background:transparent; font-size:11px;"></select>
+          </div>
+          <div data-anatomy-groups></div>
         </div>
       </div>
 
@@ -1319,7 +1317,7 @@
 
       <!-- 6. Sculpt Top -->
       <div class="panel panel-sculpt-top">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">🎨 SCULPT TOP</div>
+        <div class="panel-header collapsed" onclick="togglePanel(this)">SCULPT TOP</div>
         <div class="panel-body hidden" data-job-lock="sculptTop">
           <div class="cad-tool-group">
             <button id="btnToolTopDraw" class="cad-btn cad-tool-btn">
@@ -1382,7 +1380,7 @@
       <!-- 8. Sculpt Bottom -->
       <div class="panel panel-sculpt-bot">
         <!-- data-back-flat-row / -note: greyed + its one line while Back is Flat (main/back-flat-ui.js; display only) -->
-        <div class="panel-header collapsed" onclick="togglePanel(this)" data-back-flat-row="sculptBottom">🎨 SCULPT BOTTOM</div>
+        <div class="panel-header collapsed" onclick="togglePanel(this)" data-back-flat-row="sculptBottom">SCULPT BOTTOM</div>
         <div class="back-flat-note" data-back-flat-note="sculptBottom" hidden></div>
         <div class="panel-body hidden" data-back-flat-row="sculptBottom">
           <div class="cad-tool-group">
@@ -3221,7 +3219,7 @@
             <div id="brickSharedSet">
             <!-- F35 item 23: rendered from the BRICK sets' declarations (main/brick-panel.js renderSetRow); the rock
                  set is implied by the Fieldstone pattern. Per element: it edits the active tool's set. -->
-            <div id="brickSetRow" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+            <div id="brickSetRow" class="relief-toggle" style="margin-bottom:12px;"></div>
             </div>
 
             <!-- F35 item 10 follow-up (Fred): the Brush tool's own section, shown only while Brush
@@ -3242,25 +3240,28 @@
                 </div>
               </div>
               <div id="brickBrushProfileRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Profile</label>
+              <!-- brick polish item 8: no "Brush:" prefix (the bar is the Brush's own row); "Striped" (the code value stays 'bricks', the id ...Stripped) -->
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Profile</label>
               <div class="relief-toggle" id="brickBrushProfileToggle" style="margin-bottom:12px;">
-                <button type="button" class="relief-toggle-btn active" id="brickBtnProfileStripped" title="Individual bricks with grout joints"><span>Stripped</span></button>
+                <button type="button" class="relief-toggle-btn active" id="brickBtnProfileStripped" title="Individual bricks with grout joints"><span>Striped</span></button>
                 <button type="button" class="relief-toggle-btn" id="brickBtnProfileContinuous" title="One unbroken textured band, no joints"><span>Continuous</span></button>
               </div>
               </div>
 
               <div id="brickBrushOrientationRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Orientation</label>
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Orientation</label>
               <div class="relief-toggle" id="brickBrushOrientationToggle" style="margin-bottom:12px;">
                 <button type="button" class="relief-toggle-btn active" id="brickBtnOrientationStretcher" title="Bricks laid along the stroke"><span>Stretcher</span></button>
                 <button type="button" class="relief-toggle-btn" id="brickBtnOrientationSoldier" title="Bricks standing on end, across the stroke"><span>Soldier</span></button>
               </div>
+              <!-- brick polish item 7: why the toggle is greyed, ON the row (a touch user never sees the buttons' tooltip) -->
+              <span id="brickBrushOrientationNote" class="brick-inline-note" role="note" style="display:none; font-size:11px; opacity:0.7; margin:-8px 0 12px;"></span>
               </div>
 
               <!-- T86 item 7: the Brush band-preset picker (core/bricks/library.js BRUSH_PRESETS),
                    straddling the drawn stroke's centreline; replaces the earlier greyed width placeholders. -->
               <div id="brickBrushPresetRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Width / pattern</label>
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Width / pattern</label>
               <div id="brickBrushPresetList" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
                 <!-- Populated at runtime by main/brick-panel.js's declared BRUSH_PRESET_LIST. -->
               </div>
@@ -3285,6 +3286,8 @@
               <div id="brickPatternList" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
                 <!-- Populated at runtime by main/brick-panel.js's declared WALL_PATTERN_LIST. -->
               </div>
+              <!-- brick polish item 1: "Wall is off" while the Pattern is None (main/brick-panel.js BRICK_LAY_WARNINGS where 'wall') -->
+              <div id="brickWallOffNote" data-brick-lay-notes="wall" role="status" style="display:none; font-size:11px; margin:-6px 0 10px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
               </div>
               <!-- F35 item 13: the Wall pattern's ROTATION (main/brick-panel.js WALL_ROTATIONS); hidden until the engine lists rotationDeg -->
               <div id="brickWallRotationRow" style="display:flex; gap:4px; align-items:center; margin:0 0 10px;"></div>
@@ -3297,7 +3300,7 @@
               </div>
               <div id="brickAccentActionsRow" style="display:flex; gap:6px; margin-bottom:6px;">
                 <button type="button" class="cad-btn" id="brickAccentCustomOpen" style="flex:1; height:auto; min-height:22px;" title="Build your own pattern: a tile of bricks to raise or sink, repeated over the wall">Custom…</button>
-                <button type="button" class="cad-btn" id="brickAccentClick" style="flex:1; height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;" title="Custom: click Wall bricks on the canvas to raise one, click it again to lower it">Click bricks</button>
+                <button type="button" class="cad-btn" id="brickAccentClick" style="flex:1; height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;" title="Custom: pick Wall bricks on the canvas to raise one, pick it again to lower it">Pick bricks</button>
               </div>
               <!-- F35 item 31: the PATTERN BUILDER sub-panel (main/brick-panel.js renderPatternBuilder), closed at rest -->
               <div id="brickPatternBuilder" style="display:none; border:1px solid var(--cad-border-standard); border-radius:4px; padding:8px; margin-bottom:8px; background:#fff; box-sizing:border-box; max-width:100%; overflow:hidden;"></div>
@@ -3432,24 +3435,14 @@
             <!-- F35 item 16 (Fred: "I'd rather they all have the same size"): ONE global brick
                  SIZE in real inches, replacing the old separate Frame-brick-length override and
                  the 0.5-2x Scale multiplier -- shared by Wall, every Frame band, and Brush.
-                 Advisor follow-up (Fred: "is scale easy?"): the SLIDER's own raw value is a LOG
-                 position, 0-1000, mapped to 0.375-8in by main/brick-panel.js's own
-                 brickSizeToSliderPos/sliderPosToBrickSize -- a plain linear 0.375-8in range put
-                 every everyday size in the first ~15% of the handle's travel. #brickSize (the
-                 number box) stays real inches, exact, unchanged. -->
+                 #brickSize (the number box) is real inches, exact. -->
             <div id="brickSharedLayout">
             <!-- F35 item 43: each block's scope is declared in main/brick-panel.js BRICK_ROW_SCOPES (global = General tab) -->
             <div id="brickSizeBlock">
             <label id="brickSizeLabel" class="cad-label">Brick size (in)</label>
-            <!-- Fred 2026-10-14: a dropdown (BRICK_SIZE_PRESETS + Custom...) over the log slider and the typed field (range:
-                 BRICK_SIZE_FIELD); the editor's side panel is too narrow for the dropdown and the stepper on one line -->
-            <div id="brickSizePresetList" style="margin-bottom:6px;">
-              <!-- Populated at runtime by main/brick-panel.js's declared BRICK_SIZE_PRESETS. -->
-            </div>
-            <div class="cad-slider-row" style="margin-bottom:12px;">
-              <input type="range" id="brickSizeSlider" class="cad-slider" min="0" max="1000" step="1" value="226">
-              <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
-            </div>
+            <!-- Fred 2026-12-25 ("These fields are redundant, keep one with steppers"): the stepper only -- the size dropdown
+                 and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
+            <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
 
             <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">

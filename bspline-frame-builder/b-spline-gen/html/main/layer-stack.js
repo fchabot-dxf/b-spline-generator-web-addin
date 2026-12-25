@@ -269,6 +269,11 @@ export const FEATURE_TYPES = Object.freeze({
       if (v === 'afterBack') P.brickSettings.placement = 'afterBack'; else delete P.brickSettings.placement;
       (await lazy.brickPanel()).commitBrickSetting('surface'); // a 3D-only brick setting: re-masks, no re-lay (SURFACE_ONLY_SETTING_KEYS)
     },
+    // brick polish item 6: the bricks' Stamp switch is their layers' own (layer.carve, the gate the brick masks read:
+    // stamp-mask-manager.js carvesNow) -- the Vector / Lattice feature's switch, every brick layer at once, ONE commit
+    enabled: { get: (item) => item.ref.some(isCarved),
+      set: (item, on) => setLayerStampField(editor(), item.ref.map((l) => l.id), 'carve', !!on),
+      title: 'Stamp the bricks into the surface (3D)' },
     rows: BRICK_ROWS,
     stackTab: 'brick',
     // a part row = its layer becomes the active one (bricks land on the ACTIVE layer, item 22 slice 3)

@@ -149,7 +149,7 @@ describe('TERRAIN SHAPE / TERRAIN TEXTURE: the controls in their new panels', ()
   const header = (cls) => document.querySelector(`.${cls} > .panel-header`).textContent.trim();
   it('the panels are renamed (labels only: the section classes stay panel-skeleton / panel-filter)', () => {
     expect(header('panel-skeleton')).toBe('⛰️ TERRAIN SHAPE');
-    expect(header('panel-filter')).toBe('🎨 TERRAIN TEXTURE');
+    expect(header('panel-filter')).toBe('TERRAIN TEXTURE'); // its icon is the library's terrain-texture, painted (tests/panel-icons.test.js)
   });
   it('each control exists once, inside its new panel, in the declared order', () => {
     for (const [cls, ids] of [['panel-skeleton', SHAPE_ORDER], ['panel-filter', TEXTURE_ORDER]]) {

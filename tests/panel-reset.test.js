@@ -66,7 +66,7 @@ describe('a reset per sidebar panel, in its header', () => {
     const withReset = [...document.querySelectorAll('.cad-sidebar .panel-reset')].map((b) => b.dataset.section);
     // every declared section, in the declared order, that has a P-keyed control (the STL panel's own checkbox is rendered at run
     // time by main/stl-panel.js, so the static page has none: covered by the browser matrix)
-    expect(withReset.sort()).toEqual(['panel-band', 'panel-export', 'panel-filter', 'panel-frame', 'panel-resolution', 'panel-sculpt-bot', 'panel-sculpt-top',
+    expect(withReset.sort()).toEqual(['panel-anatomy', 'panel-band', 'panel-export', 'panel-filter', 'panel-frame', 'panel-resolution', 'panel-sculpt-bot', 'panel-sculpt-top',
       'panel-skeleton', 'panel-stock', 'panel-view'].sort());
     for (const t of SIDEBAR_TABS) for (const key of branchSections(t)) {
       const p = panel(key);
