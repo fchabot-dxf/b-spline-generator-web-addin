@@ -1,0 +1,29 @@
+Gaunt byte-identity (gaunt-hash.mjs: gauntSides relief/du/dv for seeds 7,1234,90038,42,5 x symmetry x/none + 3 Gaunt heightmaps)
+origin/main ec61bc38: 67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023
+anatomy-styles:       67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023
+
+Plateaus (boards.py): share of the board within 0.01 in of its top / bottom; flat = |slope| < 0.002
+chest@none@1@7           top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@1@7          top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@back@1@7           top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@elder@1@7          top  0.04%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@none@1@1234        top  0.07%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@1@1234       top  0.04%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@back@1@1234        top  0.04%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@elder@1@1234       top  0.01%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+chest@none@1@90038       top  0.03%  bottom  0.12%  flat&top  0.00%  flat  0.01%
+chest@gaunt@1@90038      top  0.00%  bottom  0.16%  flat&top  0.00%  flat  0.00%
+chest@back@1@90038       top  0.01%  bottom  0.10%  flat&top  0.00%  flat  0.00%
+chest@elder@1@90038      top  0.01%  bottom  0.08%  flat&top  0.00%  flat  0.00%
+simplex@none@1@1234      top  0.02%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+simplex@gaunt@1@1234     top  0.02%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+simplex@back@1@1234      top  0.01%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+simplex@elder@1@1234     top  0.01%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@none@2@7@0.3       top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@2@7@0.3      top  0.01%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@back@2@7@0.3       top  0.03%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+chest@elder@2@7@0.3      top  0.04%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+chest@none@2@1234@0.3    top  0.09%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@2@1234@0.3   top  0.01%  bottom  0.03%  flat&top  0.00%  flat  0.00%
+chest@back@2@1234@0.3    top  0.03%  bottom  0.03%  flat&top  0.00%  flat  0.00%
+chest@elder@2@1234@0.3   top  0.01%  bottom  0.02%  flat&top  0.00%  flat  0.00%
