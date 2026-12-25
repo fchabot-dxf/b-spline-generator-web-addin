@@ -125,13 +125,14 @@ describe('(a) a sidebar section -> board items, generated from its real controls
     expect(it).toMatchObject({ type: 'slider', min: 0.3, max: 5 });
   });
 
-  it('rows the page hides are left out, and come with the page (the Flatten band\'s real sync)', () => {
+  it('rows the page hides are left out, and come with the page (the Flatten band\'s real sync; its rows are now greyed, not hidden, while off)', () => {
     const p = open('panel-band');
     P.bandEnabled = false;
     syncFlattenBandUI({}, document);
     const off = sectionItems(p, 'panel-band', null).map((it) => it.id);
     expect(off).toContain('bandEnabled');
-    expect(off).not.toContain('bandHeightIn');
+    expect(off).toContain('bandHeightIn'); // greyed rows stay on the page (Fred 2026-12-25); the ESP write skips a disabled control
+    expect(p.querySelector('#bandHeightIn').disabled).toBe(true);
     P.bandEnabled = true;
     syncFlattenBandUI({}, document);
     const on = sectionItems(p, 'panel-band', null);
@@ -1213,7 +1214,7 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
     board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-band' });
     await settle();
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
-    expect(page(board).header).toBe('FLATTEN BAND');
+    expect(page(board).header).toBe('FLAT BORDER');
     expect(page(board).back).toEqual({ id: 'esp.menu.back' });
     expect(page(board).items.map((it) => it.id)).toEqual(sectionItems(panel('panel-band'), 'panel-band', null).map((it) => it.id));
     // a value from the section's controls reaches the real control

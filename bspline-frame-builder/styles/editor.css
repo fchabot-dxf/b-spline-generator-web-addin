@@ -2704,6 +2704,19 @@
 .cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel { margin: 0; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head, .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head:hover { filter: none; }
+/* THE CARD, ATTACHED (Fred 2026-12-25, main sidebar only; main/layer-stack.js STACK_VIEWS sidebar cardLook): the selected
+   row's settings hang from the list frame -- right under it, no gap, the frame's own line around both (the list's bottom
+   corners square while a card hangs there), its head the selected row's colour in the row's words (no section stripe, no
+   capitals): the settings OF that row, not a new section. Its fold, Stamp box and fields are the card's as before. */
+.cad-sidebar .ed-stack-side:has(> .layer-stack-card:not(:empty)) > .ed-stack-list { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.panel {
+    margin: 0; border: 1px solid var(--ls-frame-line); border-top: 0; border-radius: 0 0 var(--ls-radius) var(--ls-radius); box-shadow: none; background: var(--ls-frame);
+}
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.section-themed > .panel-header,
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.section-themed > .panel-header:hover {
+    background: var(--ls-sel); color: var(--ls-text); border-left: 0; text-transform: none; letter-spacing: 0; filter: none;
+}
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.section-themed > .panel-body { background: var(--ls-frame); border-left: 0; }
 
 /* ===================================================================================================================
    CONTEXT BAR (owner 2026-11-27; main/editor-tool-bar.js): the active tool's settings, one row at the top of the canvas.

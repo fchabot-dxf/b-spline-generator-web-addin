@@ -15,6 +15,8 @@ export const rows = [
   { name: 'Quick size typed: 1.3 (Custom)', kind: 'sidebar', do: set('brickQuickSize', 1.3), expect: AUTO }, // Fred 2026-10-14: any typed size
   { name: 'Quick pattern: Herringbone', kind: 'sidebar', do: click('brickQuick_pattern_herringbone'), expect: AUTO },
   { name: 'Quick frame bands: 3-band', kind: 'sidebar', do: click('brickQuick_frameBands_three_band'), expect: AUTO },
+  // Fred 2026-12-25: the bricks' colour, board-wide (every element's field role) -- paint only: the laid bricks and the heights stay
+  { name: 'Quick brick colour: Buff (paint only)', kind: 'sidebar', do: click('brickQuick_brickColor_buff'), expect: E(false, false, false), introducedBy: 'b8d15162' },
   { name: 'Quick grout colour: Charcoal (paint only)', kind: 'sidebar', do: click('brickQuick_groutColor_charcoal'), expect: E(false, true, false), introducedBy: '3a10b65' }, // F35 item 55
   // turn 207 (Fred): the BRICK section's "Brick editor" button opens the editor on the Brick tab
   // the Brick panel's 'Brick editor' retired (Fred 2026-11-23): the layer stack's Brick card door opens the Brick tab

@@ -368,7 +368,7 @@ async function runBrickLayers() {
   if (await editorOpen()) await apply();
   // 12. the sidebar (owner 2026-12-24: the sidebar takes the 2D editor's list, the approved mock 2026-12-23): the Wood frame
   // row first (no drag handle, a gap under it); a REAL tap on each row SELECTS it -- the one card under the list shows that
-  // row (never a card inside a row) and the list itself does not move (every row's top the same before / after, 0 px); a row
+  // row (never a card inside a row) and the list itself does not move (every row's top up to the tapped one the same before / after, 0 px: the tap also unfolds a row with layer rows since 2026-12-25); a row
   // with layer rows (the Bricks, a Vector, a generated Lattice) has a real chevron: a tap unfolds its layer rows (the Lucide
   // chevron down, read as ▾; aria-expanded true), a second folds them (right, ▸; 2026-12-24 feature-icons); nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
@@ -376,7 +376,7 @@ async function runBrickLayers() {
     const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
     const card=document.querySelector('#layerStackCard [data-card-key]');
     return { first: f ? (f.dataset.stackFixed || f.dataset.stackKey) : null, handle: !!(f && f.querySelector('.layer-card-handle')), gap: !!(f && f.classList.contains('stack-fixed-gap')),
-      card: card ? card.dataset.cardKey : null, cardInList: !!l.querySelector('.layer-card-body, [data-card-key]'), tops: [...l.children].map((c) => Math.round(c.getBoundingClientRect().top)),
+      card: card ? card.dataset.cardKey : null, cardInList: !!l.querySelector('.layer-card-body, [data-card-key]'), tops: [...l.children].map((c) => Math.round(c.getBoundingClientRect().top)), keys: [...l.children].map((c) => c.dataset.stackFixed || c.dataset.stackKey || ''),
       rows: rows.map((c, i)=>{ const b=c.querySelector(':scope > .layer-card-head > button[data-ed-caret]'); if (b) b.id='__mxFold' + i;
         const n=c.querySelector(':scope > .layer-card-head [data-ed-select]');
         const subs=c.querySelector(':scope > .ed-stack-subs');
@@ -392,7 +392,10 @@ async function runBrickLayers() {
     const before = await side();
     const tS = r0.name ? await realTap(r0.name) : 'no name'; await sleep(600);
     const a = await side(), ra = a.rows.find((x) => x.key === r0.key) || {};
-    const shift = Math.max(0, ...before.tops.map((t, i) => Math.abs((a.tops[i] ?? t) - t)));
+    // the list does not move: every row's top up to the tapped one the same (Fred 2026-12-25, STACK_VIEWS rowTapFolds: a
+    // tap on a row with layer rows unfolds it too, so the rows UNDER it move down by its own layer rows -- by design)
+    const upTo = Math.max(0, before.keys.indexOf(r0.key));
+    const shift = Math.max(0, ...before.tops.slice(0, upTo + 1).map((t, i) => Math.abs((a.tops[i] ?? t) - t)));
     const picked = tS === 'ok' && ra.selected && a.card === r0.key && !a.cardInList && shift === 0;
     // its chevron (a row with layer rows): unfold / fold, the glyph and aria-expanded saying which
     const folds = (x) => x.key === 'bricks' || x.type === 'draw' || x.type === 'lattice';
@@ -553,8 +556,12 @@ async function runVectorInnerLayers() {
   const u2 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
   const q2 = await side();
   const sideOk = !!q0 && u1 === 'ok' && u2 === 'ok' && q1.open === !q0.open && q2.open === q0.open && [q0, q1, q2].every((q) => q.inner === (q.open ? 2 : 0));
+  // the editor's fold starts where the re-pick above left it: a tap on the selected, open row folds it since 2026-12-25 (Fred
+  // "Clicking a feature or layer should expand, not only clicking the chevron"; main/layer-stack.js rowTapFolds) -- so, as
+  // for the sidebar, each chevron tap flips it from wherever it starts and the inner rows shown follow
+  const edOk = e1.subsOpen === !e0.subsOpen && e2.subsOpen === e0.subsOpen && [e0, e1, e2].every((s) => shown(s) === (s.subsOpen ? 2 : 0));
   checkRow('layers', names[1],
-    t1 === 'ok' && t2 === 'ok' && e0.subsOpen && shown(e0) === 2 && !e1.subsOpen && shown(e1) === 0 && e2.subsOpen && shown(e2) === 2 && sideOk,
+    t1 === 'ok' && t2 === 'ok' && edOk && sideOk,
     `editor chevron ${t1}/${t2}: open ${e0.subsOpen} (${shown(e0)} rows) -> ${e1.subsOpen} (${shown(e1)}) -> ${e2.subsOpen} (${shown(e2)}); sidebar chevron ${u1}/${u2}: `
       + `${q0 ? `${q0.open} (${q0.inner}) -> ${q1.open} (${q1.inner}) -> ${q2.open} (${q2.inner})` : 'no card'}`);
 }

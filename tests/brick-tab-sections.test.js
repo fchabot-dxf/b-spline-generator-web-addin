@@ -74,7 +74,7 @@ describe('the declaration', () => {
   it('the accent sections are titled "Accent relief" (Fred); item 9\'s Frame Crumble + Window surround are Frame sections', () => {
     for (const tab of ['wall', 'brush']) expect(BRICK_TAB_SECTIONS[tab].sections.find((s) => s.kind === 'brick-accent').title).toBe('Accent relief');
     const frame = BRICK_TAB_SECTIONS.frame.sections;
-    expect(frame.map((s) => s.title)).toEqual(['Bricks', 'Colour', 'Bands', 'Fan centre', 'Height', 'Frame crumble', 'Window surround', 'Size & joint']); // + Colour (2026-10-15) // Corners -> Fan centre (2026-10-11) // 'Frame crumble': General has 'Crumble' (2026-11-27)
+    expect(frame.map((s) => s.title)).toEqual(['Bands', 'Bricks', 'Colour', 'Fan centre', 'Height', 'Frame crumble', 'Window surround', 'Size & joint']); // + Colour (2026-10-15) // Corners -> Fan centre (2026-10-11) // 'Frame crumble': General has 'Crumble' (2026-11-27)
     expect(frame.find((s) => s.id === 'crumble').kind).toBe(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'crumble').kind);
   });
 });
@@ -86,11 +86,11 @@ describe('in the panel', () => {
   });
   it('the Wall tab shows its own sections, in order, each themed by its kind; General\'s live in their own branch', () => {
     expect(activeBrickTab()).toBe('wall');
-    expect(shownSections('wall')).toEqual(['bricks', 'colour', 'pattern', 'accent', 'height', 'joint']);
+    expect(shownSections('wall')).toEqual(['pattern', 'bricks', 'colour', 'accent', 'height', 'joint']);
     // phase 4: General's sections are always there, inside the General branch (its fold hides them)
     for (const id of ['look', 'crumble', 'random']) expect($('brickBranch_general').contains($(sectionDomId('general', id))), id).toBe(true);
     const shells = [...$('brickWallSection').querySelectorAll(':scope > .brick-sec')].map((s) => s.querySelector('.panel-header').textContent);
-    expect(shells).toEqual(['Bricks', 'Colour', 'Pattern', 'Accent relief', 'Height', 'Size & joint']);
+    expect(shells).toEqual(['Pattern', 'Bricks', 'Colour', 'Accent relief', 'Height', 'Size & joint']);
     const joint = $(sectionDomId('wall', 'joint'));
     expect(joint.classList.contains('section-themed-brick')).toBe(true);
     expect(joint.style.getPropertyValue('--section-stripe')).toBe(themeTokens('brick-joint', 'light').stripe);
