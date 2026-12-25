@@ -64,6 +64,7 @@ import {
 } from './stl-panel.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
+import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
 
 /** The stack key of the Thicken line (never a layer: not stored, not in P.layerOrder). */
 export const THICKEN_LINE_KEY = 'thicken';
@@ -1526,7 +1527,7 @@ export const EDITOR_TREE = Object.freeze({
     Object.freeze({ type: 'lattice', ownerOf: (item, layers) => (isLatticeLayer(layers, item.ref.id) ? latticeOwnerLayer(layers, item.ref.id) : null), name: (n) => `Lattice ${n}` }),
   ]),
   props: Object.freeze({ id: 'editorLayerProps', order: Object.freeze(['addLayer', 'stamp', 'colour', 'up', 'down', 'delete']) }),
-  menu: Object.freeze({ order: Object.freeze(['rename', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'delete']) }),
+  menu: Object.freeze({ order: Object.freeze(['rename', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'download', 'delete']) }),
   path: Object.freeze({ text: 'editorLayerStackPathText', toggle: 'editorLayerStackPathToggle', sep: '›' }),
 });
 // (THE FEATURE ROW ICONS, once TREE_FEATURE_ICONS here, are main/feature-icons.js FEATURE_ICONS: the owner's picked set from
@@ -1693,9 +1694,15 @@ export async function selectEditorRow(key, sub = null) {
 // ── the editor rows' controls (Fred 2026-11-24, phase 2): the EYE on every row; everything else the old Layers list row
 // had (lock, rename, delete, Stamp / carve, own colours; a paint layer's up / down) in ONE ⋯ menu per row, opened with the
 // editor's own context-menu popover (editor/editor-context-menu.js openMenuRows) -- declared below, one table.
+/** What a row stands for (subjectOf); a FEATURE row whose type has its own file (main/download-menu.js FEATURE_DOWNLOADS)
+ *  carries its tree key, `feature` (its menu's Download, ROW_DOWNLOAD). */
+export function rowSubject(item, sub = null) {
+  const s = subjectOf(item, sub);
+  return s && sub == null && !item.fixed && FEATURE_DOWNLOADS[item.type] ? { ...s, feature: item.key } : s;
+}
 /** What a row stands for: an editor layer (a Draw / Lattice layer, a Brick part), all the bricks, a height patch, one of its
  *  paint layers, or an STL record. */
-export function rowSubject(item, sub = null) {
+function subjectOf(item, sub = null) {
   if (!item) return null;
   // a Vector's inner layer (Pixel's paint layer: eye, Rename, Move up / down, Delete); a several-layer Vector's row is the
   // whole feature (every inner layer at once, as the Bricks row); a one-layer Vector's row is its layer, as before
@@ -1857,7 +1864,7 @@ const entryIcon = (m, s) => (m.row ? m.row.svg(!!m.row.on(s)) : (m.uiIcon && uiI
 /** The entries of the ONE action table (EDITOR_ROW_MENU + PROPS_EXTRA) that apply to subject `s`, in `order`. */
 function actionsFor(s, order) {
   if (!s) return [];
-  const all = [...rowMenuItems(s), ...PROPS_EXTRA.filter((m) => m.applies(s))];
+  const all = [...rowMenuItems(s), ...PROPS_EXTRA.filter((m) => m.applies(s)), ...(ROW_DOWNLOAD.applies(s) ? [ROW_DOWNLOAD] : [])];
   return order.map((id) => all.find((m) => m.id === id)).filter(Boolean);
 }
 /** A view's row-menu order: EDITOR_TREE menu's, less the entries the view omits (STACK_VIEWS menuOmit: the sidebar's). */
@@ -2046,6 +2053,18 @@ export const PROPS_EXTRA = Object.freeze([
       refreshLayerStack();
     } }),
 ]);
+/** A FEATURE row's Download (Fred 2026-12-25, "Can we save each feature image file independently" -- "Oui dans chaque
+ *  feature"): that feature alone as its type's file, through its type's own exporter (main/download-menu.js
+ *  FEATURE_DOWNLOADS, the ONE table: a type absent there has no entry). In both lists' row menus (EDITOR_TREE menu). */
+const ROW_DOWNLOAD = Object.freeze({ id: 'download', applies: (s) => !!(s && s.feature), label: () => FEATURE_DOWNLOAD_LABEL, icon: () => '⤓', uiIcon: () => 'row-download',
+  run: (s) => downloadFeature(featureOfRow(treeItem(s.feature))) });
+/** A tree feature as main/download-menu.js reads it: { type, key, name (its row's), layerIds (its editor layers), patchId }. */
+export function featureOfRow(item) {
+  if (!item || item.fixed) return null;
+  const T = FEATURE_TYPES[item.type];
+  const layerIds = item.type === 'brick' ? item.ref.map((l) => String(l.id)) : item.type === 'draw' || item.type === 'lattice' ? idsOf(item).map(String) : [];
+  return { type: item.type, key: item.key, name: T ? T.name(item) : item.key, layerIds, patchId: item.type === 'height' ? item.ref.id : null };
+}
 /** The icon bar's entries for subject `s`: the ONE action table's, in EDITOR_TREE props order. */
 export const propsEntries = (s) => actionsFor(s, EDITOR_TREE.props.order);
 /** The selected row's own name (the tree's row name: a feature's, or its layer row's). */

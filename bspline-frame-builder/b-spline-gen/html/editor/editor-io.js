@@ -681,11 +681,13 @@ export async function saveForRasterization(editor, dpi = 96) {
  *  layer / bricks per element / grout per element), named for Illustrator / Inkscape, bricks as flat vector colours
  *  (SVG_BRICK_EXPORT). The fonts and the text copies (each <text>'s data-original-text-svg) travel in <defs>. Replaces
  *  saveWithTextCopies (retired with item 56: art + bricks as drawn, every brick fill a pattern the file lacked). */
-export async function saveSvgDownload(editor, { style = SVG_BRICK_EXPORT.default, dpi = 96 } = {}) {
+export async function saveSvgDownload(editor, { style = SVG_BRICK_EXPORT.default, dpi = 96, layerIds = null, look = null } = {}) {
     if (!editor._draw || !editor._sketchLayer) return "";
     const textCopies = [];
     const fontFamilies = new Set();
+    const only = layerIds ? new Set(layerIds.map(String)) : null; // one feature's file (svgDownloadGroups layerIds): its texts only
     for (const ch of editor._sketchLayer.node.children) {
+        if (only && !only.has(String(ch.getAttribute('data-layer')))) continue;
         const originalTextSvg = decodeSnapshot(ch.getAttribute('data-original-text-svg'));
         if (!originalTextSvg) continue;
         textCopies.push(originalTextSvg);
@@ -704,7 +706,7 @@ export async function saveSvgDownload(editor, { style = SVG_BRICK_EXPORT.default
     // seat D 2026-10-08 (a cutter-style import check of the download): the size in INCHES, not unitless px -- Inkscape
     // reads a bare number as 96 dpi px, but Illustrator and several cutter apps read it at 72 dpi (a 7 x 9 in board came
     // in at 9.33 x 12 in). One viewBox unit = 1 in either way; `dpi` stays declared (data-export-dpi) for a raster consumer.
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="${INKSCAPE_NS}" width="${editor._mW}in" height="${editor._mH}in" viewBox="0 0 ${editor._mW} ${editor._mH}" preserveAspectRatio="none" data-export-dpi="${dpi}">${styleBlock}${svgDownloadGroups(editor, style)}${textContent}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="${INKSCAPE_NS}" width="${editor._mW}in" height="${editor._mH}in" viewBox="0 0 ${editor._mW} ${editor._mH}" preserveAspectRatio="none" data-export-dpi="${dpi}">${styleBlock}${svgDownloadGroups(editor, style, { layerIds, look })}${textContent}</svg>`;
 }
 
 /**
