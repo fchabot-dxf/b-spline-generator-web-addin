@@ -4,7 +4,7 @@
 // ---- F35 item 65 (seat D): a brick moved BY HAND (Select tool, a real drag) follows in the 3D and survives Apply +
 // reopen. Measured before the fix: the move was stored as a transform the height mask never read -- 3D unchanged.
 export const HAND_EDIT = {
-  template: 'template_1', size: 'half1', // size: a BRICK_SIZE_PRESETS id, picked in the size dropdown
+  template: 'template_1', size: 1.5, // inches, typed in the size stepper (Fred 2026-12-25: the dropdown retired)
   selectTool: 'toolSelect', // (was eaten by the comment above: the row read 'not in this build' and skipped)
   dragBrickWidths: 0.6, // drag the middle wall brick right by this share of its own width
   introducedBy: 'item 65',
@@ -21,7 +21,7 @@ async function runHandEdit() {
   const H = HAND_EDIT;
   await openEditorTab('row:brick');
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 0; s.value=${JSON.stringify(H.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
-  await click('brickTool_wall', 800); await setValue('brickSizeSelect', H.size, 'change'); await sleep(2000); await click('brickGenerate', 2500);
+  await click('brickTool_wall', 800); await setValue('brickSize', H.size, 'change'); await sleep(2000); await click('brickGenerate', 2500);
   await apply(); const z0 = await heightsSettled(null);
   await openEditorTab('row:brick');
   if (!(await exists(H.selectTool))) { checkRow('handedit', 'Hand-moved brick: 3D follows, survives reopen', false, '', H.introducedBy); return; }

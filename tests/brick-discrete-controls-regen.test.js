@@ -95,7 +95,7 @@ const FIXTURE = `
 
 const $ = (id) => document.getElementById(id);
 const fire = (id, value, type) => { $(id).value = String(value); $(id).dispatchEvent(new Event(type)); };
-const pickSize = (selId, id) => { const s = document.getElementById(selId); s.value = id; s.dispatchEvent(new Event('change')); };
+const pickSize = (id, v) => { const s = document.getElementById(id); s.value = String(v); s.dispatchEvent(new Event('change')); }; // a typed size (the stepper)
 const firstInactive = (sel) => [...document.querySelectorAll(sel)].find((b) => !b.disabled && !b.classList.contains('active'));
 const pending = () => $('brickGenerate').classList.contains('pending');
 
@@ -165,7 +165,7 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
     expectReLaidAtOnce((call) => expect(call[1].pattern).toBe('herringbone'));
   });
   it('the set picker (item 23: the Wall element\'s set)', () => { $('brickSet_1').click(); expectReLaidAtOnce((c) => expect(c[1].setIds.wall).toBe(1)); });
-  it('a brick-size dropdown pick', () => { pickSize('brickSizeSelect', 'three'); expectReLaidAtOnce(); });
+  it('a typed brick size (Fred 2026-12-25: the stepper is the one size control)', () => { pickSize('brickSize', 3); expectReLaidAtOnce(); });
   it('the brick-size stepper, drag and release', () => {
     fire('brickSize', 1.5, 'input'); fire('brickSize', 1.5, 'change');
     expectReLaidAtOnce((c) => expect(elementSize(c[1], 'wall')).toBe(1.5)); // the Wall's own size
@@ -389,7 +389,7 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
   });
   it('one quick row per declared setting, a button per choice, the current one active', () => {
     const rows = [...$('brickQuickSettings').querySelectorAll('label')].map((l) => l.textContent);
-    expect(rows).toEqual(['Set', 'Brick size', 'Wall pattern', FRAME_LABELS.brick, 'Brick colour', 'Grout colour']); // + F35 item 55; + Brick colour (brick-colour-quick)
+    expect(rows).toEqual(['Set', 'Brick size', 'Wall pattern', FRAME_LABELS.brick, 'Brick colour', 'Grout colour']); // + F35 item 55; + Brick colour (Fred 2026-12-25)
     expect($('brickQuick_set_1').classList.contains('active')).toBe(true);
     expect($('brickQuick_pattern_stretcher').classList.contains('active')).toBe(true);
     expect($('brickQuick_frameBands_single_soldier').classList.contains('active')).toBe(true);
@@ -412,10 +412,10 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
     expect(runBricks).toHaveBeenCalledTimes(1);
   });
   it('quick brick size re-lays at once', () => {
-    pickSize('brickQuickSelect_size', 'three');
+    pickSize('brickQuickSize', 3);
     expect(elementSize(P.brickSettings, 'wall')).toBe(3); // the sidebar quick row sets the Wall's size (Fred 2026-10-11)
     expect(runBricks).toHaveBeenCalledTimes(1);
-    expect($('brickQuickSelect_size').value).toBe('three');
+    expect($('brickQuickSize').value).toBe('3');
   });
 });
 
@@ -903,7 +903,7 @@ describe('F35 item 13: the Wall pattern picker is an engine-drawn icon grid (fla
   it('the sidebar quick Wall pattern row shows the same icons (name as tooltip); the Set row stays text', () => {
     expect($('brickQuick_pattern_flemish').querySelector('svg')).not.toBeNull();
     expect($('brickQuick_pattern_flemish').title).toBe('Flemish');
-    expect($('brickQuick_set_1').textContent).toBe('Red Brick');
+    expect($('brickQuick_set_1').textContent).toBe('Red brick');
   });
 });
 
@@ -972,7 +972,7 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
 
   it('N4: a brush-only board never shows a Generate dot (nothing for Generate to re-lay)', () => {
     setup('brush');
-    pickSize('brickSizeSelect', 'three');
+    pickSize('brickSize', 3);
     $('brickSet_1').click();
     expect(pending()).toBe(false);
     expect($('editorTabBrick').hasAttribute('data-brick-pending')).toBe(false);
@@ -1131,7 +1131,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
     // T86 item 24 (seat B): Grey brick (set 4, a bond set) joins by its own declaration; Grey stone (set 5, coursed
     // rubble) is not a bond set, so like White Rocks it is not listed here
     // item 61: the row holds every set some element can take; the Wall shows its own (the Frame adds the band-capable ones)
-    expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red Brick'], ['brickSet_4', 'Grey brick']]);
+    expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red brick'], ['brickSet_4', 'Grey brick']]);
     expect([...document.querySelectorAll('#brickQuickSettings [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
   });
 

@@ -104,7 +104,7 @@ export const ACCENT_PRESETS = Object.freeze([
   { id: 'cross', label: 'Cross motif', motif: 'cross', params: { period: 6, arm: 1 }, zone: WHOLE },
   { id: 'diaperLattice', label: 'Diaper lattice', motif: 'diaperLattice', params: { period: 6 }, zone: WHOLE },
 ]);
-export const ACCENT_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom (click bricks)' });
+export const ACCENT_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom (pick bricks)' });
 export const DEFAULT_ACCENT = Object.freeze({ preset: 'none', levelIn: 0.0625, clicks: [] });
 
 /** F35 item 32 (Fred: "raised brick should allow sunk bricks"): the accent LEVEL is SIGNED -- + raises the marked

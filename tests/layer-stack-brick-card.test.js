@@ -73,3 +73,24 @@ describe('the Brick card holds the old Brick panel\'s fields', () => {
     expect(P.brickSettings.brickTopMode).toBe('flat');
   });
 });
+
+// brick polish item 6 (claude 72 audit: the Pixel / Vector card heads carry a Stamp box, the Bricks card's did not): the
+// bricks' Stamp is their layers' own carve switch (what the brick masks read) -- the same head control, the same code
+describe('item 6: the Bricks card head carries the Stamp box', () => {
+  it('shown checked while the brick layers stamp; unticked = every brick layer carve:false; ticked = back on', async () => {
+    openLayerStackItem('bricks');
+    const box = () => card()?.querySelector('#layerStackCardStamp');
+    expect(box()).toBeTruthy();
+    expect(box().closest('.layer-card-detail-head')).not.toBeNull();
+    expect(box().checked).toBe(true);
+    box().checked = false;
+    box().dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(window.svgEditor._layers.map((l) => l.carve)).toEqual([false]);
+    expect(box().checked).toBe(false);
+    box().checked = true;
+    box().dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(window.svgEditor._layers.map((l) => l.carve)).toEqual([true]);
+  });
+});

@@ -1,0 +1,94 @@
+{
+  "facts": {
+    "setRow": {
+      "labels": [
+        "Red brick",
+        "Grey brick"
+      ],
+      "cls": "relief-toggle"
+    },
+    "sizeJoint": {
+      "controls": [
+        "number"
+      ],
+      "hint": "Joints this thin need a finer resolution to carve cleanly (now 0.05 in, needs 0.011 in or finer)Use 0.011 in",
+      "use": "Use 0.011 in"
+    },
+    "afterUse": {
+      "same": false,
+      "exportSpacing": "0.011",
+      "spacing": 0.05,
+      "hintShown": false
+    },
+    "generateToast": "This pattern lays the same every time — nothing to re-roll.",
+    "wallOff": {
+      "note": "Wall is off (Pattern: None) — pick a pattern to lay it.",
+      "sidebar": "Wall is off (Pattern: None) — pick a pattern to lay it."
+    },
+    "wallBarNone": {
+      "pick": null
+    },
+    "wallBarCustom": {
+      "pick": "Pick bricks",
+      "text": "Pick bricks"
+    },
+    "brushBar": {
+      "labels": [
+        "Profile",
+        "Orientation",
+        "Width / pattern"
+      ],
+      "striped": "Striped",
+      "orientNote": "Continuous only",
+      "presetLabel": {
+        "left": 811,
+        "right": 896,
+        "barRight": 934,
+        "clipped": false
+      },
+      "presetRow": {
+        "left": 811,
+        "right": 1002,
+        "barLeft": 183,
+        "barRight": 934,
+        "fits": false,
+        "scrollW": 865
+      },
+      "kids": [
+        "brickSubTool_brush_draw:183-258",
+        "brickSubTool_brush_select:264-339",
+        "brickSubTool_brush_stripe:345-420",
+        "Profile:434-469",
+        "brickBtnProfileStripped:476-527",
+        "brickBtnProfileContinuous:527-599",
+        "Orientation:614-679",
+        "brickBtnOrientationStretcher:686-746",
+        "brickBtnOrientationSoldier:746-796",
+        "brickBrushOrientationNote:614-679",
+        "Width / patter:811-896",
+        "1-wide (Stretc:902-1002",
+        "1-wide (Stretc:902-1002",
+        "⋯:1016-1048"
+      ]
+    },
+    "brushAccent": {
+      "text": "NonePick bricks",
+      "chipSvg": true
+    },
+    "sidebarCard": {
+      "head": "BricksStamp",
+      "stamp": true,
+      "stampChecked": true,
+      "wallOff": "Wall is off (Pattern: None) — pick a pattern to lay it.",
+      "quickSize": [
+        "number"
+      ],
+      "quickSet": [
+        "Red brick",
+        "Grey brick"
+      ],
+      "patternChipTitle": "Wall pattern: None"
+    }
+  },
+  "errors": []
+}

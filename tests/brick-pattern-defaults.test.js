@@ -42,8 +42,7 @@ const FIXTURE = `
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
   <div id="brickSetRow"></div>
   <div id="brickSizeBlock"><label id="brickSizeLabel">Brick size (in)</label>
-  <input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75">
-  <div id="brickSizePresetList"></div></div>
+  <input id="brickSize" type="number" value="0.75"></div>
   <div id="brickGroutWidthRow"><label id="brickGroutWidthLabel">Joint width (in)</label><input id="brickGroutWidth"></div>
   <div id="brickGroutDepthRow"><button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <label id="brickGroutDepthLabel">Joint depth (in)</label><input id="brickGroutDepth"></div>
@@ -72,7 +71,7 @@ function setup({ preset = 'single_soldier', sizes = { wall: null, frame: null, b
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 
-const pickSize = (selId, id) => { const s = document.getElementById(selId); s.value = id; s.dispatchEvent(new Event('change')); };
+const typeSize = (id, v) => { const s = document.getElementById(id); s.value = String(v); s.dispatchEvent(new Event('change')); };
 const marked = () => [...document.querySelectorAll(`.${PATTERN_DEFAULT_MARK.cls}`)].map((b) => b.id).sort();
 const resetShown = (id) => !!$(id) && $(id).style.display !== 'none';
 const declared = Object.entries(FRAME_PRESETS).filter(([, b]) => b.bestSize != null);
@@ -112,12 +111,13 @@ describe('patternDefaultsOf: the fallback, a frame preset\u2019s bestSize, then 
 describe('Size & joint: each element on its pattern\u2019s defaults unless overridden', () => {
   const [bestId, bestBands] = declared[0];
 
-  it('a new board: every element at its pattern\u2019s default; both size dropdowns say and mark it; no ↺', () => {
+  // (Fred 2026-12-25: the size dropdowns retired -- the size is one stepper; its box carries the default mark)
+  it('a new board: every element at its pattern\u2019s default; both size boxes show and mark it; no ↺', () => {
     setup();
     expect(elementSize(P.brickSettings, 'wall')).toBe(1.25);
-    expect($('brickSizeSelect').value).toBe('one_quarter1');
-    expect($('brickSizeSelect').selectedOptions[0].textContent).toBe('1¼″' + PATTERN_DEFAULT_MARK.suffix);
-    expect(marked()).toEqual(['brickQuickSelect_size', 'brickSizeSelect']); // editor (Wall) + sidebar (Wall)
+    expect($('brickSize').value).toBe('1.25');
+    expect($('brickSize').title).toBe(PATTERN_DEFAULT_MARK.title);
+    expect(marked()).toEqual(['brickQuickSize', 'brickSize']); // editor (Wall) + sidebar (Wall)
     for (const r of ELEMENT_LOOK_RESETS) {
       expect($(r.id).className, r.id).toBe('tweak-reset'); // the tweak rows' own ↺ icon, its tooltip
       expect($(r.id).title).toBe(LOOK_RESET_TITLE);
@@ -127,11 +127,10 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
 
   it('a size pick is the active element\u2019s override: its ↺ shows; the ↺ puts it back on the pattern default', () => {
     setup();
-    pickSize('brickSizeSelect', 'three');
+    typeSize('brickSize', 3);
     expect(P.brickSettings.sizeByElement).toEqual({ wall: 3, frame: null, brush: null }); // the Wall only
     expect(resetShown('brickLookReset_size')).toBe(true);
     expect(marked()).toEqual([]); // the current size is not the default
-    expect($('brickSizeSelect').querySelector('option[value=one_quarter1]').textContent).toBe('1¼″' + PATTERN_DEFAULT_MARK.suffix); // the list still says it
     $('brickLookReset_size').click();
     expect(P.brickSettings.sizeByElement.wall).toBeNull();
     expect(elementSize(P.brickSettings, 'wall')).toBe(1.25);
@@ -165,7 +164,7 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
 
   it('the sidebar quick Size row sets the WALL\u2019s size (Fred 2026-10-11)', () => {
     setup();
-    pickSize('brickQuickSelect_size', 'half1');
+    typeSize('brickQuickSize', 1.5);
     expect(P.brickSettings.sizeByElement).toEqual({ wall: 1.5, frame: null, brush: null });
   });
 
@@ -175,9 +174,8 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
     type(1.3);
     expect(P.brickSettings.sizeByElement.wall).toBe(1.3);
     expect(marked()).toEqual([]);
-    expect($('brickQuickSelect_size').value).toBe('custom');
     type(1.25);
-    expect(marked()).toEqual(['brickQuickSelect_size', 'brickSizeSelect']);
+    expect(marked()).toEqual(['brickQuickSize', 'brickSize']);
   });
 
   it('the retired Best-size hint and [Use it] are gone', () => {
