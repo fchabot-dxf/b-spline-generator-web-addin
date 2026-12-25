@@ -16,6 +16,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', ()
 
 import { initBrickPanel, setWallPattern } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js';
+import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -25,8 +28,31 @@ const shown = (el) => !!el && el.style.display !== 'none';
 beforeAll(() => {
   document.body.innerHTML = BODY.replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
   window.svgEditor = null;
+  setPaintScheduler((cb) => cb()); // a staged lay runs at once
   initBrickPanel();
 });
+
+/** A board whose Wall is on the canvas (its record + pieces); runBricks draws `n` wall bricks whose x positions follow
+ *  the seed only when `seeded` (a fieldstone-like layout) -- a bond wall lays the same bricks for any seed. */
+function boardWithWall({ seeded }) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const rec = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  rec.setAttribute('data-brick-record', 'wall-full');
+  node.appendChild(rec);
+  window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node } };
+  runBricks.mockImplementation((ed, s) => {
+    ed._sketchLayer.node.querySelectorAll('[data-brick-gen="1"]').forEach((n) => n.remove());
+    for (let i = 0; i < 4; i++) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      const x = i + (seeded ? (s.seed % 97) / 100 : 0);
+      el.setAttribute('data-brick-gen', '1'); el.setAttribute('data-brick', 'wall');
+      el.setAttribute('points', `${x},0 ${x + 0.8},0 ${x + 0.8},0.3 ${x},0.3`);
+      ed._sketchLayer.node.appendChild(el);
+    }
+    return { wallCount: 4, frameCount: 0 };
+  });
+  runBricks(window.svgEditor, P.brickSettings); // what is on the board before Generate
+}
 
 describe('item 1: Wall Pattern None says the wall is off', () => {
   it('the editor Wall section and the sidebar Bricks card show the note while the pattern is None, and only then', () => {
@@ -53,5 +79,33 @@ describe('item 1: Wall Pattern None says the wall is off', () => {
     P.brickSettings.pattern = 'stretcher';
     document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
     expect(shown($('brickWallOffNote'))).toBe(false);
+  });
+});
+
+describe('item 5: Generate on a pattern that lays the same says so', () => {
+  const SAME = 'This pattern lays the same every time \u2014 nothing to re-roll.';
+  it('a bond wall: Generate re-lays identical bricks -> a short note; Generate itself stays', () => {
+    boardWithWall({ seeded: false });
+    showToast.mockClear();
+    $('brickGenerate').click();
+    expect(runBricks).toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith(SAME, 'info');
+    expect($('brickGenerate').disabled).toBe(false);
+    window.svgEditor = null;
+  });
+  it('a seeded layout: Generate changes the bricks -> no note; an ordinary re-lay (a setting change) never says it', () => {
+    boardWithWall({ seeded: true });
+    showToast.mockClear();
+    const before = P.brickSettings.seed;
+    $('brickGenerate').click();
+    expect(P.brickSettings.seed % 97).not.toBe(before % 97); // (the seeded board really changed)
+    expect(showToast).not.toHaveBeenCalledWith(SAME, expect.anything());
+    boardWithWall({ seeded: false });
+    showToast.mockClear();
+    setWallPattern('stack'); // a re-lay that is not a Generate
+    expect(runBricks).toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalledWith(SAME, expect.anything());
+    setWallPattern('stretcher');
+    window.svgEditor = null;
   });
 });

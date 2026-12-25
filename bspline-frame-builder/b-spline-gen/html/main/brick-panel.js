@@ -1994,7 +1994,7 @@ function _syncLayWarnings() {
   }
 }
 
-function _layBricks(editor, frameGeom, kinds, { amend = null } = {}) {
+function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = null } = {}) {
   // Turn 195: an engine throw keeps the previous bricks (runBricks computes before it clears) and says
   // so -- never an empty canvas with no message. The layout stays pending (nothing new was laid).
   let failed = null, counts = null;
@@ -2013,6 +2013,9 @@ function _layBricks(editor, frameGeom, kinds, { amend = null } = {}) {
   _layWarnings = counts ? BRICK_LAY_WARNINGS.filter((w) => !w.live && w.when(counts, kinds, P.brickSettings)) : [];
   for (const w of _layWarnings) if (!before.has(w.id)) showToast(_warningText(w), 'warn');
   _syncLayWarnings();
+  // item 5: a Generate that laid bricks identical to the ones it replaced says so
+  if (generateBefore != null && counts && (counts.wallCount || 0) + (counts.frameCount || 0) > 0
+    && brickLaySignature(editor) === generateBefore) showToast(GENERATE_SAME_NOTE, 'info');
   // F35 item 35: a frame lay's band-fit note decides which band rows are greyed (only a frame lay changes it)
   if (counts && (kinds || BRICK_KINDS).includes('frame')) {
     const next = counts.bandsReduced || null;
@@ -2068,7 +2071,20 @@ export function generateNow() {
   // item 41: Generate is a declared sequence (lay -> carve -> build). Its lay shows first like every re-lay
   // (_relayStaged); the steps after it read "step 2 of 3", "step 3 of 3".
   beginLoadingSequence('generate');
+  // brick polish item 5: what the board shows now, to tell after the lay whether the new seed changed anything
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  _generateBefore = editor ? brickLaySignature(editor) : null;
   setSeed(newBrickSeed());
+}
+/** Brick polish item 5 (claude 72 audit: Generate on a bond wall re-laid the same bricks, nothing changed on screen):
+ *  detection only -- after a Generate whose lay draws exactly what was there, a note says so (Generate stays). */
+export const GENERATE_SAME_NOTE = 'This pattern lays the same every time \u2014 nothing to re-roll.';
+let _generateBefore = null;
+/** What the laid bricks look like on the canvas: every drawn piece's tag, geometry and paint, in document order. */
+export function brickLaySignature(editor) {
+  const nodes = editor?._sketchLayer?.node?.querySelectorAll?.('[data-brick-gen="1"]') || [];
+  const attrs = ['data-brick', 'points', 'd', 'x', 'y', 'width', 'height', 'transform', 'fill', 'stroke'];
+  return [...nodes].map((n) => [n.tagName, ...attrs.map((a) => n.getAttribute(a) ?? '')].join('|')).join('\n');
 }
 
 export function generateBricks({ amend = null } = {}) {
@@ -2079,9 +2095,10 @@ export function generateBricks({ amend = null } = {}) {
   const frameGeom = resolveFrameGeom(editor);
   const kinds = _kindsToLay(editor, frameGeom);
   _requestedKinds.clear(); // item 63: a request is for the next lay only
+  const generateBefore = _generateBefore; _generateBefore = null; // item 5: a Generate's own lay only
   if (!frameGeom && BRICK_TOOLS.find((t) => t.id === _activeTool)?.lays === 'frame') showToast(FRAME_NEEDS_A_FRAME, 'warn');
   if (!kinds.length) return false;
-  return _layBricks(editor, frameGeom, kinds, { amend }) !== false;
+  return _layBricks(editor, frameGeom, kinds, { amend, generateBefore }) !== false;
 }
 
 /** Turn 197 (88's matrix): a NUMBER BOX applies while typing, like a slider's release -- for a commit
