@@ -25,7 +25,8 @@ def oblique(h, tilt=np.radians(55), exag=0.5):
             yy = lo + k; ok = yy <= hi; img[yy[ok], cols[ok]] = v[r, ok]
     rgb = colour(np.clip(img, 0, 1)); rgb[img < 0] = (40, 40, 40); return Image.fromarray(rgb)
 FILT = {'simplex': 'Smooth Hills', 'basalt': 'Basalt', 'sculptural': 'Ridged Armor'}
-CTL = {'default': 'default', 'anatomyRibs': 'Rib Prominence max', 'anatomySoftTissue': 'Soft Tissue max', 'anatomyAbdomen': 'Abdomen max', 'anatomySkinDetail': 'Skin Detail max', 'anatomyRibAngle': 'Rib Angle -30'}
+CTL = {'default': 'default', 'anatomyRibs': 'Rib Prominence max', 'anatomySoftTissue': 'Soft Tissue max', 'anatomyAbdomen': 'Abdomen max', 'anatomySkinDetail': 'Skin Detail max', 'anatomyRibAngle': 'Rib Angle -30', 'anatomySpine': 'Spine max',
+       'anatomyBodyOffset': 'Body Offset +0.2', 'anatomyChestOffset': 'Chest Offset -0.15', 'anatomyBellyOffset': 'Belly Offset +0.15'}
 rows = []
 for spec in d['items']:
     nt, style, seed, ctl = spec.split('@'); key = (nt, style, seed)

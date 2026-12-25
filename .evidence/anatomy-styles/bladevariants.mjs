@@ -1,3 +1,4 @@
+// HISTORIC (2026-12-25): the A/B/C prototype key params.backBlade is gone -- Fred picked B, now anatomy-back.js BACK_BLADE; this script made blade-variants.png
 // usage: node bladevariants.mjs out.json seed[,seed...] variant[,variant...]  -> per seed x Back blade variant (BACK_BLADES row):
 // the body layer (both sides) and the board's heights (Anatomical, Back, Amount 1, 7 x 10 in, default settings)
 import fs from 'node:fs';
