@@ -1374,3 +1374,16 @@ label.has-control-help > div { flex-basis: 100%; }
 .settings-pane > .cad-panel-section + .cad-panel-section { margin-top: 14px; }
 #settings-panel .cad-modal-body { min-height: 0; }
 @media (pointer: coarse) { .settings-tabs .ui-tab { min-height: 36px; } }
+
+/* Fred 2026-12-25 (Lattice regions; "pas de couleur"): the main app's card mirrors the selected region's editor panels as
+   PLAIN folding groups (main/layer-stack.js FEATURE_PANEL_REGIONS / mirrorRegion) -- a thin rule and a fold header, no
+   section colour bar, no tinted background; the editor keeps its coloured sections. */
+.layer-card-group { border-top: 1px solid #e3e6ea; padding-top: 4px; }
+.layer-card-group-head { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 2px 0;
+  border: none; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 12px; text-align: left; cursor: pointer; }
+.layer-card-group-caret { display: inline-flex; width: 14px; height: 14px; opacity: 0.6; }
+.layer-card-group-caret svg { width: 14px; height: 14px; }
+.layer-card-group.is-folded > .layer-card-group-body { display: none; }
+.layer-card-group-body > [id^="shapeSec_"] { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+.layer-card-group-body > [id^="shapeSec_"] > .drawer-host-title { display: none; }
+.layer-card-actions { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid #e3e6ea; }

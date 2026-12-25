@@ -30,7 +30,7 @@ import { P, scheduleSessionSave } from '../core/state.js';
 import { scheduleUndoSnapshot, isEditorOpen } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
 import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf } from '../core/stamp/order.js';
-import { stampSummaryText, layerStampTarget } from '../core/stamp/target.js';
+import { stampSummaryText, layerStampTarget, latticeStampGroup, stampFollowsLattice, setLatticeStampOwn } from '../core/stamp/target.js';
 import {
   isLatticeLayer, latticeOwnerLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
@@ -204,7 +204,9 @@ const brickKindOf = (row) => (row.layer && BRICK_CHIP_ICONS[row.layer.brickKind]
 const latticeChip = (kind) => Object.freeze({ compact: Object.freeze({ lib: () => `lattice-${kind}`, style: (row) => row.chipStyle || '' }), previews: 'thumbnail' });
 export const LAYER_CHIPS = Object.freeze({
   vector: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Vector's layer
-  contour: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Shape Lattice's Contour layer (its drawn outline)
+  // a Lattice's Contour layer (its drawn outline; Fred 2026-12-25: every lattice row wears its kind's icon): the outline in its
+  // lattice's contour colour (Fred's library has no contour picture: core/icons.js 'lattice-contour', a Lucide one)
+  contour: Object.freeze({ compact: Object.freeze({ ui: () => 'lattice-contour', style: (row) => `${row.chipStyle || ''}; color: var(--kind-contour, ${PATTERN_DEFAULTS.colors.contour})` }), previews: 'thumbnail' }),
   nodes: latticeChip('nodes'),
   ties: latticeChip('ties'),
   rails: latticeChip('rails'),
@@ -227,7 +229,7 @@ const THUMBNAIL_OF = Object.freeze({
 /** The kind colours a lattice's chips draw with: its pattern's own, else the defaults (the Colors swatches' values). */
 const latticeChipColours = (owner) => {
   const c = { ...PATTERN_DEFAULTS.colors, ...(owner && owner.pattern && owner.pattern.colors) };
-  return LATTICE_KINDS.map((k) => `--kind-${k}: ${c[k]}`).join('; ');
+  return [...LATTICE_KINDS, 'contour'].map((k) => `--kind-${k}: ${c[k]}`).join('; ');
 };
 
 /**
@@ -337,19 +339,28 @@ export const FEATURE_TYPES = Object.freeze({
     subRows: (item) => (item.group ? recordsOf(item).map((l) => { const kind = latticeKindOf(item.ref, l.id);
       return { id: l.id, name: l.name || 'Layer', icon: LATTICE_KIND_ICONS[kind] || '✒', kind, chip: LAYER_CHIPS[kind] ? kind : 'vector', layer: l,
         chipStyle: latticeChipColours(item.ref) }; }).reverse() : []),
-    // a new layer holding a fresh Lattice pattern (the Lattice panel's own lazy create, editor-lattice-pattern.js freshPattern),
-    // then the editor on the Lattice tab: a lattice is made by its Generate there (the Rails / Ties / Nodes layers); until it
-    // runs once the layer is a plain drawing layer (layers.js isLatticeLayer: pattern.id, the panels' own signal)
+    // Fred 2026-12-25 (item 1, "+ Add Lattice ready"): a new layer holding a fresh Lattice pattern (editor-lattice-pattern.js
+    // freshPattern), GENERATED at once behind the loading card (properties-shape-lattice.js regenerateLattice: its Rails /
+    // Ties / Nodes / Contour rows, no plain "Layer 1" row first), STAMPED by default (NEW lattices only, item 6:
+    // app-init.js MIGRATIONS 'lattice-new-stamped' -- a saved one keeps its own carve), then the editor on its Lattice row.
+    // Named one past the lattices already there (item 12: the tree names a generated one by its count, EDITOR_TREE groups).
     async add() {
       const ed = editor();
       if (!ed) return null;
       const { freshPattern } = await lazy.lattice();
-      const made = addLayer(ed, { name: typedLayerName(edLayers(), 'Lattice'), skipUndo: true }); // named by type, one past the last
+      const owners = editorTreeItems().filter((i) => i.group && i.type === 'lattice').length;
+      const made = addLayer(ed, { name: typedLayerName(edLayers(), 'Lattice', owners), skipUndo: true });
       made.pattern = freshPattern(ed);
       setActiveLayer(ed, made.id);
-      commitEdit(ed); // ONE undo step: the layer and its pattern
+      const { regenerateLattice } = await import('../editor/properties-shape-lattice.js');
+      await regenerateLattice(ed, { reroll: false, fromPanel: false });
+      const owner = edLayers().find((l) => l && l.pattern === made.pattern) || made;
+      for (const id of Object.values((owner.pattern && owner.pattern.layers) || {})) { const l = edLayer(id); if (l) l.carve = NEW_LATTICE_STAMPED; }
+      setActiveLayer(ed, owner.id);
+      commitEdit(ed, { amend: ed._lastPushedState }); // ONE undo step: the layer, its pattern, its generated rows (Generate's own step, corrected)
+      _edScope = 'feature'; // its Lattice row: the whole lattice's panels
       openEditorTab('lattice');
-      return `layer:${made.id}`;
+      return `layer:${owner.id}`;
     },
   }),
   height: Object.freeze({
@@ -466,7 +477,8 @@ export const HOSTED = Object.freeze([
   // the selected layer's stamp settings (Relief + Height, Tool profile, V-bit angle, Fusion geometry, Transform, Blur,
   // Smoothing, Smooth the terrain, Edge fillet, Fillet sharpness, metrics: DRAW-STAMP U's moved controls): an open Draw /
   // Lattice card IS the selected layer (opening it makes it active), so they edit that layer
-  Object.freeze({ content: 'stampLayerSettings', park: 'drawStampBody', hosts: Object.freeze(['draw', 'lattice']), editorHome: true }),
+  // (a Lattice's: its card's "Stamp" group, FEATURE_PANEL_REGIONS -- moved and put back by that one mirror)
+  Object.freeze({ content: 'stampLayerSettings', park: 'drawStampBody', hosts: Object.freeze(['draw']), editorHome: true }),
   Object.freeze({ content: 'stampBlueprint', park: 'layerStackPark', hosts: Object.freeze(['draw']) }), // fills the whole layer
   Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']) }), // the old Brick panel's body
 ]);
@@ -634,7 +646,9 @@ function caretGlyph(btn, open) {
 /** A layer row's chip: its kind's Compact rule (LAYER_CHIPS) -- a library icon, or nothing (an empty chip column). */
 function subChip(s) {
   const rule = s.chip && LAYER_CHIPS[s.chip] ? LAYER_CHIPS[s.chip].compact : null;
-  const svg = rule ? libIcons().svg(rule.lib(s), { size: '1em', className: 'layer-chip-icon' }) : '';
+  // a library icon (`lib`), or an app UI icon (`ui`: core/icons.js) in the same 1em chip box
+  const svg = !rule ? '' : rule.ui ? (uiIconSvg(rule.ui(s)) || '').replace('class="lucide ', 'width="1em" height="1em" class="layer-chip-icon lucide ').replace(' width="24" height="24"', '')
+    : libIcons().svg(rule.lib(s), { size: '1em', className: 'layer-chip-icon' });
   const chip = el('span', { class: `ed-stack-sub-icon ${svg ? 'ed-stack-chip-pic' : 'ed-stack-chip-empty'}`, 'aria-hidden': 'true', 'data-chip-kind': s.chip || '',
     style: svg && rule.style ? rule.style(s) : '' });
   if (svg) chip.innerHTML = svg;
@@ -651,7 +665,92 @@ function featureIcon(V, item, T) {
   return e;
 }
 
+/** The region mirror's moved blocks (FEATURE_PANEL_REGIONS): block -> where it was (its parent, its next sibling). */
+const _mirrored = new Map();
+/** Puts every mirrored block back where it came from (the editor's panel), before any card rebuild. */
+function parkMirrored() {
+  for (const [node, at] of [..._mirrored].reverse()) {
+    if (at.parent && at.parent.isConnected !== false) at.parent.insertBefore(node, at.next && at.next.parentNode === at.parent ? at.next : null);
+    _mirrored.delete(node);
+  }
+}
+const mirrorMove = (node, into) => { if (!_mirrored.has(node)) _mirrored.set(node, { parent: node.parentNode, next: node.nextSibling }); into.appendChild(node); };
+/** The card groups' folds (UI state, the session): group id -> folded. Every group starts open. */
+const _groupFolded = new Set();
+/** The main app's mirror of a region (FEATURE_PANEL_REGIONS, Fred 2026-12-25: the same panels as the editor, folded in the
+ *  one card, NO panel colours -- plain neutral groups): each group a fold header + the editor's own block, then the actions. */
+function mirrorRegion(body, spec) {
+  const R = FEATURE_PANEL_REGIONS[spec.type], region = featureRegionOf(spec.item, spec.sub);
+  if (!R || !region || editorUp()) return;
+  for (const g of R.regions[region]) {
+    const G = R.groups[g], c = byId(G.content);
+    if (!c) continue;
+    const folded = _groupFolded.has(`${spec.type}:${g}`);
+    const grp = el('div', { class: `layer-card-group${folded ? ' is-folded' : ''}`, 'data-card-group': g });
+    const head = el('button', { type: 'button', class: 'layer-card-group-head', 'aria-expanded': String(!folded), 'data-card-group-toggle': `${spec.type}:${g}` },
+      [el('span', { class: 'layer-card-group-caret', 'aria-hidden': 'true' }), el('span', { class: 'layer-card-group-title', text: G.title(region) })]);
+    const caretSvg = uiIconSvg(folded ? 'row-folded' : 'row-open');
+    if (caretSvg) head.firstChild.innerHTML = caretSvg;
+    const gbody = el('div', { class: 'layer-card-group-body' });
+    grp.append(head, gbody);
+    body.appendChild(grp);
+    mirrorMove(c, gbody);
+    c.hidden = false;
+  }
+  const acts = el('div', { class: 'layer-card-actions' });
+  for (const id of R.actions) { const a = byId(id); if (a) mirrorMove(a, acts); }
+  if (acts.childElementCount) body.appendChild(acts);
+}
+/** The region up now, told to the editor (its region's canvas action), the stamp scope set and the Stamp group named. */
+let _regionSent = null;
+function applyRegion(item, sub) {
+  const R = item && !item.fixed ? FEATURE_PANEL_REGIONS[item.type] : null;
+  const ed = editor();
+  const region = R ? R.regionOf(item, sub) : null;
+  if (ed) { ed._latticeStampScope = R ? R.stampScope(region) : 'region'; ed._latticeRegion = region; }
+  syncStampScopeUi(item, sub, R, region);
+  const sig = `${item ? item.key : ''}|${region}`;
+  if (sig === _regionSent) return region;
+  _regionSent = sig;
+  if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    document.dispatchEvent(new CustomEvent(FEATURE_PANEL_REGIONS.lattice.event, { detail: { region: R ? region : null, key: item ? item.key : null } }));
+  }
+  return region;
+}
+/** The Stamp block says what it edits: the whole lattice, a region following it, or the region's own (its "Same as lattice /
+ *  Own setting" pair), and the editor's Stamp branch is titled the same as the card's group. */
+function syncStampScopeUi(item, sub, R, region) {
+  const note = byId('stampScopeNote'), pair = byId('stampLatticeFollow');
+  const head = byId('drawBranch_stamp_head'), title = head && head.querySelector('.drawer-branch-title');
+  const layer = R && sub != null ? edLayer(sub) : null;
+  const group = layer ? latticeStampGroup(edLayers(), layer) : null;
+  if (title) title.textContent = R ? R.groups.stamp.title(region) : 'Stamp';
+  if (note) note.textContent = !R ? 'For the selected layer.' : region === 'lattice' ? 'For the whole lattice: every region set to "Same as lattice".'
+    : group && stampFollowsLattice(layer, group) ? `Same as the lattice: a change here is the whole lattice's.` : `${regionWord(region)} only.`;
+  if (!pair) return;
+  pair.hidden = !group;
+  if (group) {
+    const follows = stampFollowsLattice(layer, group);
+    pair.dataset.layer = String(layer.id);
+    for (const b of pair.querySelectorAll('button[data-value]')) {
+      const on = (b.dataset.value === 'own') !== follows;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
+    }
+  }
+}
+/** "Same as lattice / Own setting" tapped: the layer's stampOwn (core/stamp/target.js setLatticeStampOwn), one undo step. */
+function setStampFollow(own) {
+  const pair = byId('stampLatticeFollow'), layer = pair && edLayer(pair.dataset.layer);
+  const group = layer ? latticeStampGroup(edLayers(), layer) : null;
+  if (!group) return;
+  setLatticeStampOwn(group, layer, own);
+  const ed = editor(); if (ed) commitEdit(ed);
+  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('stampTargetChanged'));
+  refreshLayerStack();
+}
+
 function parkHosted() {
+  parkMirrored();
   for (const h of HOSTED) {
     const c = byId(h.content), park = byId(h.park);
     if (!c || !park || park.contains(c)) continue;
@@ -872,7 +971,9 @@ function cardSpec(sel, rows) {
   const s = sub ? rowSubject(item, sub.id) : null;
   const own = s && rowMenuItems(s).find((m) => m.id === 'stamp');
   const stamp = own ? { kind: 'entry', title: own.label(s) } : T.enabled ? { kind: 'feature', title: T.enabled.title } : null;
-  return { key: item.key, sub: sub ? String(sub.id) : null, item, theme: T.theme, name: sub ? sub.name : T.name(item), parent: sub ? T.name(item) : null, stamp, door: !!T.editorTab, type: item.type };
+  const R = FEATURE_PANEL_REGIONS[item.type];
+  return { key: item.key, sub: sub ? String(sub.id) : null, item, theme: T.theme, name: sub ? sub.name : T.name(item), parent: sub ? T.name(item) : null, stamp,
+    door: !!T.editorTab && !(R && R.edit2d === false), type: item.type, region: featureRegionOf(item, sub ? String(sub.id) : null) };
 }
 const stampNow = (spec) => {
   if (!spec || !spec.stamp) return null;
@@ -883,7 +984,7 @@ let _cardFolded = false; // the card's body folded by a tap on its head (UI stat
 let _cardSig = null;     // what the card on screen shows (unchanged: its values sync in place, nothing moves)
 /** The card's signature: a change rebuilds it (its rows, its hosted blocks); the same = its values re-read in place. */
 const cardSigOf = (spec) => JSON.stringify(spec ? [spec.key, spec.sub, spec.type, spec.name, spec.parent, stampNow(spec), spec.item && !spec.item.fixed ? cardCarves(spec.item) : null,
-  _cardFolded, editorUp()] : null);
+  _cardFolded, editorUp(), spec.region || null, [..._groupFolded].sort()] : null);
 function buildSidebarCard(V, spec) {
   const host = byId(V.card);
   if (!host) return;
@@ -916,6 +1017,7 @@ function buildSidebarCard(V, spec) {
     const c = byId(h.content);
     if (c) { body.appendChild(c); c.hidden = false; }
   }
+  if (spec.item && !spec.item.fixed) mirrorRegion(body, spec); // a feature with regions: its region's panels, folded groups
   if (spec.door) {
     const b = el('button', { type: 'button', class: 'layer-card-door layer-card-edit2d', id: cardDoorId(spec.key), 'data-stack-door': spec.key, ...(spec.sub != null ? { 'data-stack-door-sub': spec.sub } : {}),
       title: `Open the 2D editor on ${spec.name}` });
@@ -1019,6 +1121,7 @@ export function refreshLayerStack() {
     }
     const pane = byId(V.pane);
     if (pane && V.listStyle && pane.dataset.listStyle !== V.listStyle) pane.dataset.listStyle = V.listStyle;
+    if (!editorUp()) applyRegion(spec && spec.item, spec ? spec.sub : null); // the main app's row picks the region (its Stamp scope)
     const cardSig = cardSigOf(spec), host = byId(V.card);
     if (host && (cardSig !== _cardSig || (!!spec && !host.childElementCount))) { _cardSig = cardSig; buildSidebarCard(V, spec); }
     else syncSidebarCard(V, spec);
@@ -1575,19 +1678,84 @@ function thumbSlot(item, sub = null, row = null, subs = null) {
  */
 export const EDITOR_PANEL_SCOPES = Object.freeze({
   artwork: Object.freeze({ layer: Object.freeze(['drawBranch_stamp']) }),    // a Vector layer's own stamp settings
-  lattice: Object.freeze({ layer: Object.freeze(['drawBranch_stamp']) }),    // a Lattice kind layer's own stamp settings
+  // (a Lattice: its Stamp shows on every row since Fred 2026-12-25 -- the Lattice row's acts on the whole lattice; the rest of
+  // its panels follow its REGION, FEATURE_PANEL_REGIONS below)
   height: Object.freeze({ layer: Object.freeze(['heightBranch_patch', 'heightBranch_feather']) }), // a paint layer's opacity / blend / mapping
 });
+/** New lattices are stamped (Fred 2026-12-25, item 6; NEW only: app-init.js MIGRATIONS 'lattice-new-stamped'). */
+export const NEW_LATTICE_STAMPED = true;
+/**
+ * FEATURE PANEL REGIONS (Fred 2026-12-25: "Lattice = regions, not tools"; one generic table, feature type -> its editor panels
+ * per region). A feature declared here has fixed REGIONS (its tree rows: the feature row + its layer rows); the row selected
+ * picks the region, and the region picks the panels -- in BOTH lists:
+ *   editor    the editor's panel blocks `${prefix}<group>` show only for their region (scopeStyleText, REGION_ATTR on
+ *             #editorDrawerContent); `event` tells the editor which region is up (its region's own canvas action: the
+ *             Lattice's draw tool / Contour handles, editor/lattice-side-column.js applyLatticeRegion)
+ *   main app  the sidebar card MIRRORS the same panels as plain folding groups in the one card (`content`: the editor's own
+ *             block, MOVED in and put back where it was -- one control per value, never a copy), then `actions` (its
+ *             Regenerate); `edit2d` false: no "Edit in 2D" (everything is in the card)
+ *   regionOf(item, sub)   the region of a row (sub: the layer row's id, null = the feature row)
+ *   regions               region -> its groups, in order; groups: id -> { title(region), content, editorBranch }
+ *   stamp                 the region's Stamp group: the whole feature on the feature row, else "Same as <feature> / Own
+ *                         setting" (core/stamp/target.js latticeStampTarget; the editor carries the scope: ed._latticeStampScope)
+ */
+const regionWord = (r) => r[0].toUpperCase() + r.slice(1);
+export const FEATURE_PANEL_REGIONS = Object.freeze({
+  lattice: Object.freeze({
+    tab: 'lattice', prefix: 'latticeBranch_', event: 'editorLatticeRegionChanged', edit2d: false,
+    regionOf: (item, sub) => (sub == null ? 'lattice' : latticeKindOf(item.ref, sub) || 'lattice'),
+    stampScope: (region) => (region === 'lattice' ? 'lattice' : 'region'),
+    regions: Object.freeze({
+      lattice: Object.freeze(['stamp', 'look']),
+      rails: Object.freeze(['rails', 'stamp']),
+      ties: Object.freeze(['ties', 'stamp']),
+      nodes: Object.freeze(['nodes', 'stamp']),
+      contour: Object.freeze(['contour', 'outline', 'stamp']),
+    }),
+    groups: Object.freeze({
+      stamp: Object.freeze({ title: (r) => (r === 'lattice' ? 'Stamp · whole lattice' : `Stamp · ${regionWord(r)}`), content: 'stampLayerSettings', editorBranch: null }),
+      lattice: Object.freeze({ title: () => 'Lattice', content: 'shapeSec_lattice', editorBranch: 'lattice' }),
+      look: Object.freeze({ title: () => 'Look', content: 'shapeSec_look', editorBranch: 'look' }),
+      rails: Object.freeze({ title: () => 'Rails', content: 'shapeSec_rails', editorBranch: 'rails' }),
+      ties: Object.freeze({ title: () => 'Ties', content: 'shapeSec_ties', editorBranch: 'ties' }),
+      nodes: Object.freeze({ title: () => 'Nodes', content: 'shapeSec_nodes', editorBranch: 'nodes' }),
+      contour: Object.freeze({ title: () => 'Boundary', content: 'shapeSec_contour', editorBranch: 'contour' }),
+      outline: Object.freeze({ title: () => 'Outline', content: 'shapeSec_outline', editorBranch: 'outline' }),
+    }),
+    // the editor's Lattice row also shows its Lattice branch (what each row changes); the card's head names the row instead
+    editorOnly: Object.freeze({ lattice: Object.freeze(['lattice']) }),
+    actions: Object.freeze(['shapeLatticeGenerate']),
+    stampTitle: 'drawBranch_stamp_head',
+  }),
+});
+/** The attribute the drawer content carries for FEATURE_PANEL_REGIONS: '<tab>:<region>' (its rules key on it). */
+export const REGION_ATTR = 'data-ed-region';
+/** The region of row (item, sub) when its type declares regions, else null. */
+export function featureRegionOf(item, sub = null) {
+  const R = item && !item.fixed ? FEATURE_PANEL_REGIONS[item.type] : null;
+  return R ? R.regionOf(item, sub) : null;
+}
+/** Pure: the editor branches region `region` of `R` shows (its groups' editor branches + its editor-only ones). */
+export const regionEditorBranches = (R, region) => [...(R.editorOnly[region] || []), ...R.regions[region].map((g) => R.groups[g].editorBranch).filter(Boolean)];
 /** The attribute the drawer content carries for EDITOR_PANEL_SCOPES: '<tab>:<scope>' (its rules key on it). */
 export const PANEL_SCOPE_ATTR = 'data-ed-scope';
 export const panelScopeValue = (tab, scope) => `${tab}:${scope}`;
 /** Pure: the CSS that hides each declared block outside its scope (EDITOR_PANEL_SCOPES). */
-export function scopeStyleText(table = EDITOR_PANEL_SCOPES) {
+export function scopeStyleText(table = EDITOR_PANEL_SCOPES, regions = FEATURE_PANEL_REGIONS) {
   const out = [];
   for (const [tab, scopes] of Object.entries(table)) {
     for (const [scope, ids] of Object.entries(scopes)) {
       const other = scope === 'layer' ? 'feature' : 'layer';
       for (const id of ids) out.push(`#editorDrawerContent[${PANEL_SCOPE_ATTR}="${panelScopeValue(tab, other)}"] #${id} { display: none !important; }`);
+    }
+  }
+  // FEATURE_PANEL_REGIONS: each region-owned branch hides while another region of its tab is up
+  for (const R of Object.values(regions)) {
+    const owned = new Set(Object.keys(R.regions).flatMap((r) => regionEditorBranches(R, r)));
+    for (const b of owned) {
+      const shows = Object.keys(R.regions).filter((r) => regionEditorBranches(R, r).includes(b));
+      const not = shows.map((r) => `:not([${REGION_ATTR}="${R.tab}:${r}"])`).join('');
+      out.push(`#editorDrawerContent[${REGION_ATTR}^="${R.tab}:"]${not} #${R.prefix}${b} { display: none !important; }`);
     }
   }
   return out.join('\n');
@@ -2261,6 +2429,11 @@ export function refreshEditorStack() {
   ensureScopeStyle();
   const host = byId('editorDrawerContent');
   if (host) host.setAttribute(PANEL_SCOPE_ATTR, panelScopeValue(_edMods.tabs ? _edMods.tabs.getEditorTab() : 'artwork', sel.sub != null ? 'layer' : 'feature'));
+  // FEATURE_PANEL_REGIONS: the selected row's region (the Lattice's: its Lattice / Rails / Ties / Nodes / Contour panels)
+  // (told to the editor -- its canvas action, the Stamp scope -- while it is up; the main app's own row does it otherwise)
+  const selItem = sel.key ? items.find((i) => i.key === sel.key) : null;
+  const region = editorUp() || !byId('layerStackList') ? applyRegion(selItem, sel.sub) : featureRegionOf(selItem, sel.sub);
+  if (host) { if (region) host.setAttribute(REGION_ATTR, `${FEATURE_PANEL_REGIONS[selItem.type].tab}:${region}`); else host.removeAttribute(REGION_ATTR); }
   // the selected row in view (a long list scrolls to it)
   const row = sel.key ? byId(edRowId(sel.key, sel.sub)) || byId(edRowId(sel.key)) : null;
   if (row && !folded && typeof row.scrollIntoView === 'function' && listEl.scrollHeight > listEl.clientHeight) {
@@ -2436,6 +2609,8 @@ export function initLayerStack(hooks = {}) {
     cardEl.addEventListener('click', (e) => {
       const door = e.target.closest('[data-stack-door]');
       if (door) { openStackRowInEditor(door.dataset.stackDoor, door.dataset.stackDoorSub != null ? door.dataset.stackDoorSub : null); return; }
+      const fold = e.target.closest('[data-card-group-toggle]'); // a region group's fold (FEATURE_PANEL_REGIONS mirror)
+      if (fold) { const k = fold.dataset.cardGroupToggle; if (_groupFolded.has(k)) _groupFolded.delete(k); else _groupFolded.add(k); refreshLayerStack(); return; }
       if (e.target.closest('.layer-card-detail-stamp')) return; // its box: 'change' below
       if (e.target.closest('.layer-card-detail-head')) toggleCardFold();
     });
@@ -2445,6 +2620,11 @@ export function initLayerStack(hooks = {}) {
     cardEl.addEventListener('change', (e) => { if (e.target.id === 'layerStackCardStamp') setCardStamp(e.target.checked); });
   }
   initEditorStack();
+  const follow = byId('stampLatticeFollow'); // a Lattice region's "Same as lattice / Own setting" (it moves with the Stamp block)
+  if (follow && !follow.dataset.wired) {
+    follow.dataset.wired = '1';
+    follow.addEventListener('click', (e) => { const b = e.target.closest('button[data-value]'); if (b) setStampFollow(b.dataset.value === 'own'); });
+  }
   const t = byId('thickenSettings');
   if (t) for (const ev of ['input', 'change']) t.addEventListener(ev, () => syncThickenStates());
   if (!_docWired && typeof document !== 'undefined') {
@@ -2474,7 +2654,7 @@ let _sidePress = null; // the last press on the sidebar's list: its pointer type
 
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
-  _lastSig = null; _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
+  _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
   _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();
