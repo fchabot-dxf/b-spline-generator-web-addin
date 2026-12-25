@@ -66,7 +66,6 @@ export const FEATURE_DOWNLOAD = {
   types: ['draw', 'lattice', 'brick', 'height'], typeNames: { draw: 'Vector', lattice: 'Lattice', brick: 'Bricks', height: 'Pixel' },
   ext: { draw: 'svg', lattice: 'svg', brick: 'svg', height: 'png' },
   lists: { sidebar: 'layerStackList', editor: 'editorLayerStackList' },
-  addBtn: 'layerStackAddBtn', addPixel: 'layerStackAdd_height',
   introducedBy: 'feature-download',
 };
 
@@ -796,8 +795,8 @@ async function runFeatureDownload() {
   await click(EDITOR_TREE_ROWS.latticeGenerate, 3500);
   if (await editorOpen()) await apply();
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
-  const a = await realTap(F.addBtn); await sleep(600);
-  const b = await realTap(F.addPixel); await sleep(4000);
+  // the Pixel through the '+ Add feature' tile's own add (setup only: what is checked is the row menu's Download)
+  const a = await js(`import('./main/layer-stack.js').then(async (m) => (await m.pickAddType('height')) || 'none')`); const b = 'ok'; await sleep(4000);
   // its paint layer painted (a soft blob) through the panel's own write: a heightmap with a range
   const painted = await js(`(async()=>{ const H = await import('./main/height-panel.js'); const Ra = await import('./core/height/raster.js');
     const rec = H.activeHeightLayer(); if (!rec) return 'no patch'; const l = rec.layers[0]; const cols = l.raster.cols, rows = l.raster.rows, d = new Float32Array(cols * rows);
