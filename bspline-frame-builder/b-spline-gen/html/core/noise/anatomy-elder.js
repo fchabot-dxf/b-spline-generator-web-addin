@@ -166,7 +166,7 @@ export function buildElder(params, noiseRefs, aspect, side, fit) {
     s += 0.01 * gauss(Math.hypot(X, yb - navel + 0.02), 0.012);
     skin[c] = s;
   }
-  return { W, H, a2, skel, body, skin, fibres, fit };
+  return { W, H, a2, skel, body, skin, fibres, fit, breast: { size: bs, cx: bCx, cy: bCy } }; // breast: this side's draws (evidence + tests)
 }
 
 /** Old female's sides (anatomy.js ANATOMY_TYPES). */

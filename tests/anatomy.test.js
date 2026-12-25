@@ -236,6 +236,13 @@ describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s
       expect(bj / (A.H - 1), `seed ${seed}: it sits low`).toBeGreaterThan(0.38);
     }
   });
+  it('Old female: the breast size is a per-seed draw (Fred: "Vary size still"): 5 seeds draw >= 3 sizes inside 0.8..1.2, spread > 0.15', () => {
+    const seeds = [7, 42, 1234, 90038, 31337], got = seeds.map((seed) => built(buildElder, ELDER_ANCHOR, seed, 0, 'x'));
+    const sizes = got.map((A) => A.breast.size);
+    for (const z of sizes) { expect(z).toBeGreaterThanOrEqual(0.8); expect(z).toBeLessThanOrEqual(1.2); }
+    expect(new Set(sizes.map((z) => z.toFixed(2))).size).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThan(0.15);
+  });
   it('a board not mirrored builds two sides, and they meet on the axis without a step (both bodies, skin layer)', () => {
     for (const [build, anchor] of [[buildBack, BACK_ANCHOR], [buildElder, ELDER_ANCHOR]]) for (const seed of [7, 1234, 90038]) {
       const R = built(build, anchor, seed, 0), L = built(build, anchor, seed, 1);
