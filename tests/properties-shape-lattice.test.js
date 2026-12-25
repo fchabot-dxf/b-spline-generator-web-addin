@@ -16,7 +16,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   initShapeLatticeProperties, regenerateSilhouette, regenerateSilhouetteAndFill, writeSegmentStyle,
   paramHandleRecords, renderShapeLatticeHandles, detectShapeLatticeDetach, openSegmentStyleBar,
-  currentPattern, currentShape,
+  currentPattern, currentShape, noteSegmentPicked, segmentName, SEGMENT_NAMES, SEGMENT_PICK_HINT,
 } from '../bspline-frame-builder/b-spline-gen/html/editor/properties-shape-lattice.js';
 import { PATTERN_DEFAULTS, CONTOUR_SEG_INDEX_ATTR, BOUNDARY_REF_ATTR, stampBoundaryRef } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-lattice-pattern.js';
 import { primitiveFromContourD, splitContourPrimitive } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-contour-cut.js';
@@ -130,8 +130,10 @@ function fixtureHTML() {
     <label id="shapeParamRow-neckLength" style="display:none"><input id="shapeParam-neckLength" type="range" min="0.08" max="0.85" step="0.01" value="0.32"></label>
     <label id="shapeParamRow-bodyRadius" style="display:none"><input id="shapeParam-bodyRadius" type="range" min="0.02" max="0.9" step="0.01" value="0.28"></label>
 
-    <select id="shapeSegmentIndex"></select>
+    <span id="shapeSegmentName"></span>
+    <div id="shapeSegmentControls" style="display:none">
     <div role="group">
+      <button id="shapeSegStyleAuto" class="editor-fillmode-btn"></button>
       <button id="shapeSegStyleStraight" class="editor-fillmode-btn active"></button>
       <button id="shapeSegStyleCurve" class="editor-fillmode-btn"></button>
       <button id="shapeSegStyleKink" class="editor-fillmode-btn"></button>
@@ -142,6 +144,12 @@ function fixtureHTML() {
         <button id="shapeSegDirIn" class="editor-fillmode-btn"></button>
       </div>
       <input id="shapeSegBulge" type="range" min="0" max="0.99" step="0.01" value="0.5">
+    </div>
+    </div>
+    <div role="group" id="shapeLatticeKindGroup">
+      <button id="shapeLatticeKindBoard" class="editor-fillmode-btn active" data-value="board"></button>
+      <button id="shapeLatticeKindShape" class="editor-fillmode-btn" data-value="shape"></button>
+      <button id="shapeLatticeKindFrame" class="editor-fillmode-btn" data-value="frame"></button>
     </div>
 
     <input id="shapeLatticeSizeWidth" type="number">
@@ -164,7 +172,8 @@ function fixtureHTML() {
     <input id="shapeLatticeTiesDensity" type="range" value="0.4">
     <input id="shapeLatticeTiesSpanMin" type="number" value="1">
     <input id="shapeLatticeTiesSpanMax" type="number" value="3">
-    <select id="shapeLatticeTiesAnchor"><option value="free" selected>free</option></select>
+    <button id="shapeLatticeTiesAnchorFree" class="editor-fillmode-btn active" data-value="free"></button>
+    <button id="shapeLatticeTiesAnchorRails" class="editor-fillmode-btn" data-value="rails"></button>
     <input id="shapeLatticeTiesRailSnapRows" type="number" value="1">
     <input id="shapeLatticeTiesOneEnded" type="number" value="1">
     <input id="shapeLatticeTiesMinSpacing" type="number" value="0.5">
@@ -313,25 +322,32 @@ describe('initShapeLatticeProperties: Shape section', () => {
   });
 });
 
-describe('initShapeLatticeProperties: Segments section', () => {
-  it('the segment list is populated BEFORE any Generate press (a pure preview of the fresh default), with the hourglass\'s own 12 entries', () => {
+// item 8 (Fred 2026-12-25): a segment is picked by TAPPING it on the board (editor-interaction.js _pressContourSegment ->
+// noteSegmentPicked); the Outline group names it ("Right waist") and styles it -- the old "Segment N" list is gone
+const shapeKind = async () => { document.getElementById('shapeLatticeKindShape').click(); await flush(); };
+describe('initShapeLatticeProperties: the tapped segment (item 8)', () => {
+  it('nothing tapped: the group says how to pick one; no style buttons yet', async () => {
     initShapeLatticeProperties(editor);
-    const select = document.getElementById('shapeSegmentIndex');
-    expect(select.options.length).toBe(12);
-    expect(select.options[0].textContent).toMatch(/R horn/);
+    await shapeKind();
+    expect(document.getElementById('shapeSegmentIndex')).toBeNull();
+    expect(document.getElementById('shapeSegmentName').textContent).toBe(SEGMENT_PICK_HINT);
+    expect(document.getElementById('shapeSegmentControls').style.display).toBe('none');
   });
 
-  it('switching to Bottle re-lists 10 segments', async () => {
+  it('a tapped segment is named in plain words (Hourglass: 12, Bottle: 10, each its own name)', async () => {
+    expect(SEGMENT_NAMES.hourglass).toHaveLength(12);
+    expect(SEGMENT_NAMES.bottle).toHaveLength(10);
     initShapeLatticeProperties(editor);
-    document.getElementById('shapePresetBottle').click();
-    await flush();
-    const select = document.getElementById('shapeSegmentIndex');
-    expect(select.options.length).toBe(10);
+    await shapeKind();
+    noteSegmentPicked(editor, 0);
+    expect(document.getElementById('shapeSegmentName').textContent).toBe(segmentName('hourglass', 0));
+    expect(document.getElementById('shapeSegmentControls').style.display).toBe('flex');
   });
 
-  it('picking Curve on segment 0 shows the curve fields and defaults the bulge to a nonzero value', async () => {
+  it('picking Curve on the tapped segment 0 shows the curve fields and defaults the bulge to a nonzero value', async () => {
     initShapeLatticeProperties(editor);
-    document.getElementById('shapeSegmentIndex').value = '0';
+    await shapeKind();
+    noteSegmentPicked(editor, 0);
     document.getElementById('shapeSegStyleCurve').click();
     await flush();
     expect(document.getElementById('shapeSegStyleCurve').classList.contains('active')).toBe(true);
@@ -343,8 +359,10 @@ describe('initShapeLatticeProperties: Segments section', () => {
 
   it('SE14 §4: editing segment 0 (right shoulder) ALSO writes its mirror (segment 10, left shoulder) with the SAME style/bulge/dir', async () => {
     initShapeLatticeProperties(editor);
-    document.getElementById('shapeSegmentIndex').value = '0';
+    await shapeKind();
+    noteSegmentPicked(editor, 0);
     document.getElementById('shapeSegStyleKink').click();
+    await flush();
     document.getElementById('shapeSegDirIn').click();
     await flush();
     const segs = activeLayerPattern(editor).shape.segments;
@@ -355,7 +373,8 @@ describe('initShapeLatticeProperties: Segments section', () => {
 
   it('editing a CAP segment (index 5, the bottom edge) does NOT touch any other segment (no mirror partner)', async () => {
     initShapeLatticeProperties(editor);
-    document.getElementById('shapeSegmentIndex').value = '5';
+    await shapeKind();
+    noteSegmentPicked(editor, 5);
     document.getElementById('shapeSegStyleKink').click();
     await flush();
     const segs = activeLayerPattern(editor).shape.segments;
@@ -366,17 +385,13 @@ describe('initShapeLatticeProperties: Segments section', () => {
     }
   });
 
-  it('selecting a different segment in the list reflects ITS OWN choice, not the previously-edited one (item 74j: an unpinned one = Auto)', async () => {
+  it('tapping a different segment reflects ITS OWN choice, not the previously-edited one (item 74j: an unpinned one = Auto)', async () => {
     initShapeLatticeProperties(editor);
-    document.getElementById('shapeSegmentIndex').value = '0';
+    await shapeKind();
+    noteSegmentPicked(editor, 0);
     document.getElementById('shapeSegStyleCurve').click();
     await flush();
-
-    const select = document.getElementById('shapeSegmentIndex');
-    select.value = '1';
-    select.dispatchEvent(new Event('change'));
-    // segment 1 (the shoulder arc) is a 'curve' by the GENERATOR's own fresh default, but nobody pinned it: item 74j
-    // (Fred: Auto | Straight | Curve, Auto the default) -- it shows Auto, NOT segment 0's pinned Curve
+    noteSegmentPicked(editor, 1);
     expect(document.getElementById('shapeSegStyleAuto').classList.contains('active')).toBe(true);
     expect(document.getElementById('shapeSegStyleCurve').classList.contains('active')).toBe(false);
   });
@@ -406,6 +421,7 @@ describe('initShapeLatticeProperties: Fill + Generate', () => {
 
   it('pressing Generate (bottom button) fills rails/ties INSIDE the generated boundary, non-vacuously', async () => {
     initShapeLatticeProperties(editor);
+    await shapeKind();
     document.getElementById('shapeLatticeGenerate').click();
     await flush();
     const rail = editor._sketchLayer.children().find((e) => e.attr('data-lattice') === 'rail');
@@ -460,6 +476,7 @@ describe('initShapeLatticeProperties: Fill + Generate', () => {
 
   it('clicking an Ending button moves .active to it, and Generate reads that value into the pattern', async () => {
     initShapeLatticeProperties(editor);
+    await shapeKind();
     const group = document.getElementById('shapeLatticeEndRule');
     group.querySelector('[data-value="loose"]').click();
     expect(group.querySelector('.active').dataset.value).toBe('loose');
@@ -470,6 +487,7 @@ describe('initShapeLatticeProperties: Fill + Generate', () => {
 
   it('T74 AMEND 1: the Contour width field writes PATTERN.contour.width on Generate', async () => {
     initShapeLatticeProperties(editor);
+    await shapeKind();
     document.getElementById('shapeLatticeContourWidth').value = '0.1';
     document.getElementById('shapeLatticeGenerate').click();
     await flush();

@@ -20,7 +20,7 @@ const buttonsIn = (root) => [...root.querySelectorAll('#editorToolbarArtwork > b
 describe('Art tabs: the declaration against the real markup', () => {
   it('every Artwork tool button sits in exactly one tab, and every declared one exists', () => {
     const real = buttonsIn(doc);
-    expect(real.length).toBeGreaterThanOrEqual(17);
+    expect(real.length).toBeGreaterThanOrEqual(16); // (no #toolShapeLattice since Fred 2026-12-25: the Contour region)
     for (const id of real) expect(ART_TABS.filter((t) => t.tools.includes(id)).length, id).toBe(1);
     for (const t of ART_TABS) for (const id of t.tools) expect(real, id).toContain(id);
   });

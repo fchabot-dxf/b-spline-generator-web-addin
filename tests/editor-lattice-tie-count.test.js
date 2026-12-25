@@ -70,7 +70,8 @@ async function run(pattern) {
 }
 
 beforeEach(() => {
-  document.body.innerHTML = '<div id="editorStatusHint" style="display:none"></div>';
+  // item 10 (Fred 2026-12-25): the shortfall is the Ties group's inline note, not a status-bar line
+  document.body.innerHTML = '<div id="editorStatusHint" style="display:none"></div><span id="shapeLatticeTiesNote" style="display:none"></span>';
 });
 
 describe('T80 item 1: Count is honoured -- the valid ties are found first, then the count is chosen', () => {
@@ -98,27 +99,30 @@ describe('T80 item 1: Count is honoured -- the valid ties are found first, then 
     expect(honoured).toBe(18);
   });
 
-  it('when fewer than the minimum fit, all that fit are placed and the editor says so', async () => {
+  it('when fewer than the minimum fit, all that fit are placed and the Ties note says so in plain words', async () => {
     const { result, drawn } = await run(fredsHourglass(7, { minSpacing: 3 }));
     expect(drawn).toBeGreaterThan(0);
     expect(drawn).toBeLessThan(8);
     expect(result.tieShortfall).toEqual({ placed: drawn, min: 8 });
-    const hint = document.getElementById('editorStatusHint');
-    expect(hint.textContent).toBe(tieShortfallText(result.tieShortfall));
-    expect(hint.textContent).toContain(`only ${drawn} fit`);
-    expect(hint.style.display).toBe('block');
+    const note = document.getElementById('shapeLatticeTiesNote');
+    expect(note.textContent).toBe(tieShortfallText(result.tieShortfall));
+    expect(note.textContent).toContain(`Only ${drawn} ties fit (you asked for at least 8)`);
+    expect(note.style.display).toBe('');
+    expect(document.getElementById('editorStatusHint').textContent).toBe(''); // no status-bar log line
   });
 
-  it('the shortfall message is cleared once enough ties fit again, without touching an unrelated hint', async () => {
+  it('the note is cleared once enough ties fit again, and never touches the status hint', async () => {
     await run(fredsHourglass(7, { minSpacing: 3 }));
-    const hint = document.getElementById('editorStatusHint');
-    expect(hint.textContent).toContain('only');
+    const note = document.getElementById('shapeLatticeTiesNote');
+    expect(note.textContent).toContain('Only');
     await run(fredsHourglass(7));
-    expect(hint.textContent).toBe('');
+    expect(note.textContent).toBe('');
+    expect(note.style.display).toBe('none');
 
+    const hint = document.getElementById('editorStatusHint');
     hint.textContent = 'Some other panel message';
     hint.style.display = 'block';
-    await run(fredsHourglass(7));
+    await run(fredsHourglass(7, { minSpacing: 3 }));
     expect(hint.textContent).toBe('Some other panel message');
   });
 

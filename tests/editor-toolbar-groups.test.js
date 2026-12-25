@@ -36,7 +36,9 @@ describe('TOOLBAR_GROUPS: an ordinary mode (select)', () => {
     expect(TOOLBAR_GROUPS.editorExpandGroup('select')).toBe(false);
     expect(TOOLBAR_GROUPS['.property-divider']('select', null)).toBe(false);
     expect(TOOLBAR_GROUPS.editorAutoNodesGroup('select', null, 'select')).toBe(false);
-    expect(TOOLBAR_GROUPS.editorLatticePanel('select', null, 'select')).toBe(false);
+    // (the Lattice panel is no TOOLBAR_GROUPS entry since Fred 2026-12-25: it follows the Lattice tab, not a mode)
+    expect(TOOLBAR_GROUPS.editorLatticePanel).toBeUndefined();
+    expect(TOOLBAR_GROUPS.editorShapeLatticePanel).toBeUndefined();
   });
 });
 
@@ -50,15 +52,13 @@ describe('TOOLBAR_GROUPS: Font also shows for a selected text element from a DIF
   });
 });
 
-describe('TOOLBAR_GROUPS: AutoNodes / LatticePanel read currentMode, not rawMode', () => {
-  it('both show when currentMode is "lattice", even if rawMode is undefined (the parameterless call-site case)', () => {
+describe('TOOLBAR_GROUPS: AutoNodes reads currentMode, not rawMode', () => {
+  it('shows when currentMode is "lattice", even if rawMode is undefined (the parameterless call-site case)', () => {
     expect(TOOLBAR_GROUPS.editorAutoNodesGroup(undefined, null, 'lattice')).toBe(true);
-    expect(TOOLBAR_GROUPS.editorLatticePanel(undefined, null, 'lattice')).toBe(true);
   });
 
-  it('both stay hidden when currentMode is anything else, regardless of rawMode', () => {
+  it('stays hidden when currentMode is anything else, regardless of rawMode', () => {
     expect(TOOLBAR_GROUPS.editorAutoNodesGroup('lattice', null, 'select')).toBe(false);
-    expect(TOOLBAR_GROUPS.editorLatticePanel('lattice', null, 'select')).toBe(false);
   });
 });
 

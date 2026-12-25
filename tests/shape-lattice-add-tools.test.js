@@ -73,9 +73,11 @@ const pieces = (editor, kind) => editor._sketchLayer.children().toArray().filter
 const handPieces = (editor, kind) => pieces(editor, kind).filter((e) => !e.node.hasAttribute(OWNERSHIP_ATTR));
 const num = (el, k) => parseFloat(el.attr(k));
 
-/** One real gesture through the Shape Lattice canvas handler. */
+/** One real gesture through the region's draw action (Fred 2026-12-25, Lattice regions: the Rails / Ties / Nodes rows' tool
+ *  -- the Lattice tool -- on a Shape Lattice; the Contour row's mode no longer draws). */
 async function gesture(editor, from, to = from) {
-  const h = getModeHandler('shapeLattice');
+  editor._currentMode = 'lattice';
+  const h = getModeHandler('lattice');
   h.start(editor, from, from);
   if (to !== from) h.update(editor, to);
   if (editor._isDrawing) await h.finish(editor);
@@ -89,7 +91,7 @@ function waistRail(editor) {
 
 beforeEach(() => { document.body.innerHTML = '<div id="editorStatusHint"></div>'; });
 
-describe('T80 item 2: Rail / Tie / Node add tools in Shape Lattice', () => {
+describe('T80 item 2: Rail / Tie / Node drawn by hand on a Shape Lattice (the region\'s draw action)', () => {
   it('a rail dragged across the whole board at the waist is clipped to the shape -- same ends as the generated rail on that row', async () => {
     const { editor } = await shapeLatticeEditor();
     const gen = waistRail(editor);
@@ -153,11 +155,14 @@ describe('T80 item 2: Rail / Tie / Node add tools in Shape Lattice', () => {
     expect(handPieces(editor, 'node').length).toBe(1);
   });
 
-  it('Select still adds nothing on empty space', async () => {
+  it('the Contour region\'s mode adds nothing on empty space, whatever kind was last drawn (Fred 2026-12-25)', async () => {
     const { editor } = await shapeLatticeEditor();
     const before = editor._sketchLayer.children().length;
-    editor._lattice.drawKind = 'select';
-    await gesture(editor, { x: 0.1, y: 0.1 });
+    editor._lattice.drawKind = 'rail';
+    editor._currentMode = 'shapeLattice';
+    const h = getModeHandler('shapeLattice');
+    h.start(editor, { x: 0.1, y: 0.1 }, { x: 0.1, y: 0.1 });
+    if (editor._isDrawing) await h.finish(editor);
     expect(editor._sketchLayer.children().length).toBe(before);
   });
 

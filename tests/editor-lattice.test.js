@@ -56,8 +56,9 @@ describe('LATTICE_DRAW_KINDS (SE7k, declared table)', () => {
     }
   });
 
-  it('select is the default drawKind (LATTICE_DEFAULTS) -- UI3 AMEND 1', () => {
-    expect(LATTICE_DEFAULTS.drawKind).toBe('select');
+  // Fred 2026-12-25: the Select sub-mode retired -- Select is the bar's own tool; the selected region sets rail / tie / node
+  it('the default drawKind is a draw kind (LATTICE_DEFAULTS)', () => {
+    expect(LATTICE_DEFAULTS.drawKind).toBe('rail');
   });
 });
 

@@ -149,19 +149,9 @@ describe('the drawer panels\' carets: the layer list\'s chevrons', () => {
   });
 });
 
-describe('the Lattice tool\'s options popover keeps the lattice\'s kind colours', () => {
-  it('a tile copies its add-row button\'s library chip with the --kind-* colours the button reads', () => {
-    document.body.innerHTML = `<button id="toolLattice" class="tool-btn active"></button>
-      <div id="editorLatticeKindRow" style="--kind-rails: rgb(1, 2, 3); --kind-ties: rgb(4, 5, 6); --kind-nodes: rgb(7, 8, 9);">
-        <button class="tool-btn" aria-label="Rail">${ICON_BACKUP['lattice-rails']}</button>
-        <button class="tool-btn" aria-label="Tie">${ICON_BACKUP['lattice-ties']}</button>
-      </div><div><select id="editorToolOptionsSelect"></select></div>`;
-    const grid = openToolOptions(document.getElementById('toolLattice'), 'lattice');
-    expect(grid).toBeTruthy();
-    const svgs = [...grid.querySelectorAll('.tool-options-tile svg')];
-    expect(svgs).toHaveLength(2);
-    expect(svgs[0].style.getPropertyValue('--kind-rails')).toBe('rgb(1, 2, 3)');
-    expect(svgs[1].style.getPropertyValue('--kind-ties')).toBe('rgb(4, 5, 6)');
-    expect(svgs[1].style.getPropertyValue('--kind-nodes')).toBe('rgb(7, 8, 9)');
+describe('the Lattice tool has no add-kind popover (Fred 2026-12-25, Lattice regions)', () => {
+  it('its kind is the selected region (Rails / Ties / Nodes), never a pick in an options popover', () => {
+    document.body.innerHTML = `<button id="toolLattice" class="tool-btn active"></button><div><select id="editorToolOptionsSelect"></select></div>`;
+    expect(openToolOptions(document.getElementById('toolLattice'), 'lattice')).toBeNull();
   });
 });

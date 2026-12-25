@@ -35,7 +35,7 @@ describe('item 74h: the rail plan says which anchors lay the same rails', () => 
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
-const btn = (a) => document.getElementById(`latticeRailsAnchor${a}`);
+const btn = (a) => document.getElementById(`shapeLatticeRailsAnchor${a}`); // the one Lattice panel (Fred 2026-12-25)
 
 describe('item 74h: a greyed segment LOOKS greyed', () => {
   it('base.css dims a disabled .editor-fillmode-btn (measured: without it a greyed anchor was the inactive grey exactly)', () => {
@@ -54,33 +54,27 @@ describe('item 74h: the panel row (real markup)', () => {
   });
   it('1 in: Start / End greyed with why, Center (current) live; 0.75 in: all live, own titles back', () => {
     const ownTitle = btn('Start').title;
-    syncAnchorGrey(ed, 'lattice');
+    syncAnchorGrey(ed, 'shapeLattice');
     expect([btn('Start').disabled, btn('Center').disabled, btn('End').disabled]).toEqual([true, false, true]);
     expect(btn('Start').title).toBe(SAME_RAILS_WHY);
-    document.getElementById('latticeRailsSpacing').value = '0.75';
-    syncAnchorGrey(ed, 'lattice');
+    document.getElementById('shapeLatticeRailsSpacing').value = '0.75';
+    syncAnchorGrey(ed, 'shapeLattice');
     expect([btn('Start').disabled, btn('Center').disabled, btn('End').disabled]).toEqual([false, false, false]);
     expect(btn('Start').title).toBe(ownTitle);
   });
   it('no Generate yet (no stored span): nothing greyed', () => {
     ed._layers[0].pattern.railSpan = undefined;
-    syncAnchorGrey(ed, 'lattice');
+    syncAnchorGrey(ed, 'shapeLattice');
     expect([btn('Start').disabled, btn('End').disabled]).toEqual([false, false]);
   });
-  it('74d: an Undo back to a stored anchor still restores it while that button is greyed', async () => {
-    UNDO_PARTS.clear();
-    const und = { _undoStack: [], _notifyChange: () => {} };
-    und._snapshotState = () => ({ svg: '', parts: takeUndoParts() });
-    und.pushState = () => { und._undoStack.push(und._snapshotState()); };
-    for (const a of ['Start', 'Center', 'End']) btn(a).addEventListener('click', () => ['Start', 'Center', 'End'].forEach((x) => btn(x).classList.toggle('active', x === a)));
-    initNextSettingsUndo(und);
-    btn('Start').click(); und.pushState(); // an entry holding Start
-    expect(und._undoStack[0].parts[NEXT_SETTINGS_PART].panel.latticeRailsAnchorStart).toBe('latticeRailsAnchorStart');
-    // now Center (set directly: happy-dom forwards a click on a button inside a <label> to the label's first button)
-    ['Start', 'Center', 'End'].forEach((x) => btn(x).classList.toggle('active', x === 'Center'));
-    syncAnchorGrey(ed, 'lattice'); // Start is greyed now (same rails as Center at 1 in)
-    expect(btn('Start').disabled).toBe(true);
-    restoreUndoParts(und._undoStack[0].parts);
-    expect(btn('Start').classList.contains('active')).toBe(true);
+  it('item 11 (Fred 2026-12-25): the reason shows INLINE under the row while a choice is greyed, gone when none is', () => {
+    const why = document.getElementById('shapeLatticeRailsAnchorWhy');
+    syncAnchorGrey(ed, 'shapeLattice');
+    expect(why.style.display).toBe('');
+    expect(why.textContent).toBe(`${btn('Start').textContent.trim()} and ${btn('End').textContent.trim()}: ${SAME_RAILS_WHY.toLowerCase()}.`);
+    document.getElementById('shapeLatticeRailsSpacing').value = '0.75';
+    syncAnchorGrey(ed, 'shapeLattice');
+    expect(why.style.display).toBe('none');
+    expect(why.textContent).toBe('');
   });
 });
