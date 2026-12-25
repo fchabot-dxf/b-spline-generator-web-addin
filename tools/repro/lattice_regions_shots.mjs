@@ -99,10 +99,10 @@ const side = async (word, tag) => {
   console.log('side', word, id, id && await clickEl(id, 1500));
   await ev(`(async()=>{ const e=document.getElementById('layerStackCard'); if (e) e.scrollIntoView({ block: 'start' }); await new Promise(r=>setTimeout(r,500)); })()`);
   await note(`main_${tag}`, `{ head: document.querySelector('#layerStackCard .layer-card-head, #layerStackCard .layer-card-detail-head')?.textContent.trim().slice(0,60) || '',
-    groups: [...document.querySelectorAll('#layerStackCard .card-mirror')].filter(${vis}).map(g=>g.id+(g.classList.contains('drawer-branch') ? (g.classList.contains('open')?':open':':folded') : '')),
+    groups: [...document.querySelectorAll('#layerStackCard .layer-card-group')].filter(${vis}).map(g=>g.dataset.cardGroup+':'+(g.classList.contains('is-folded')?'folded':'open')+'='+[...g.querySelectorAll(':scope > .layer-card-group-body > [id]')].map(c=>c.id).join('+')),
     door: !!document.querySelector('#layerStackCard .layer-card-edit2d, #layerStackCard .layer-card-door'),
     tools: [...document.querySelectorAll('#layerStackCard .tool-btn, #layerStackCard #toolLattice')].filter(${vis}).map(b=>b.id),
-    hdr: [...document.querySelectorAll('#layerStackCard .card-mirror.drawer-branch > .drawer-branch-head')].filter(${vis}).slice(0,3).map(h=>getComputedStyle(h).backgroundColor+'|'+getComputedStyle(h.parentElement).borderLeftColor+'|'+getComputedStyle(h.parentElement).backgroundColor),
+    hdr: [...document.querySelectorAll('#layerStackCard .layer-card-group > .layer-card-group-head')].filter(${vis}).slice(0,3).map(h=>h.textContent.trim()+'|'+getComputedStyle(h).backgroundColor+'|'+getComputedStyle(h.parentElement).borderLeftColor+'|'+getComputedStyle(h.parentElement).backgroundColor),
     stampTitle: document.querySelector('#layerStackCard #drawBranch_stamp_head .drawer-branch-title')?.textContent || '',
     rows: [...document.querySelectorAll('#layerStackList [id^="layerCardSub_"], #layerStackList [id^="layerCardName_"]')].filter(${vis}).map(e=>e.textContent.trim().slice(0,16)+':icon='+!!(e.closest('[data-stack-key]')||e).querySelector('svg')) }`);
   await shot(`M-${tag}`);

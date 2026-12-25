@@ -206,7 +206,7 @@
       "follow": "Same as lattice",
       "hdr": [
         "rgb(215, 241, 244)",
-        "rgb(215, 241, 244)"
+        "rgb(206, 238, 241)"
       ],
       "bar": [],
       "toolLattice": false,
@@ -228,19 +228,18 @@
     "main_lattice": {
       "head": "Lattice 1Stamp",
       "groups": [
-        "drawBranch_stamp:open",
-        "latticeBranch_look:open",
-        "latticeBranch_contour:open",
-        "shapeLatticeGenerate"
+        "stamp:open=stampLayerSettings",
+        "look:open=shapeSec_look",
+        "contour:open=shapeSec_contour"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)",
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)",
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)"
+        "Stamp · whole lattice|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Look|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Boundary|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
       ],
-      "stampTitle": "Stamp · whole lattice",
+      "stampTitle": "",
       "rows": [
         "Wood frame:icon=false",
         "Thicken0.125 in↓:icon=true",
@@ -250,17 +249,16 @@
     "main_rails": {
       "head": "Rails· Lattice 1Stamp",
       "groups": [
-        "latticeBranch_rails:open",
-        "drawBranch_stamp:open",
-        "shapeLatticeGenerate"
+        "rails:open=shapeSec_rails",
+        "stamp:open=stampLayerSettings"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)",
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)"
+        "Rails|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Rails|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
       ],
-      "stampTitle": "Stamp · Rails",
+      "stampTitle": "",
       "rows": [
         "Wood frame:icon=false",
         "Thicken0.125 in↓:icon=true",
@@ -274,17 +272,16 @@
     "main_ties": {
       "head": "Ties· Lattice 1Stamp",
       "groups": [
-        "latticeBranch_ties:open",
-        "drawBranch_stamp:open",
-        "shapeLatticeGenerate"
+        "ties:open=shapeSec_ties",
+        "stamp:open=stampLayerSettings"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)",
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)"
+        "Ties|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Ties|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
       ],
-      "stampTitle": "Stamp · Ties",
+      "stampTitle": "",
       "rows": [
         "Wood frame:icon=false",
         "Thicken0.125 in↓:icon=true",
@@ -298,17 +295,16 @@
     "main_nodes": {
       "head": "Nodes· Lattice 1Stamp",
       "groups": [
-        "latticeBranch_nodes:open",
-        "drawBranch_stamp:open",
-        "shapeLatticeGenerate"
+        "nodes:open=shapeSec_nodes",
+        "stamp:open=stampLayerSettings"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)",
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)"
+        "Nodes|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Nodes|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
       ],
-      "stampTitle": "Stamp · Nodes",
+      "stampTitle": "",
       "rows": [
         "Wood frame:icon=false",
         "Thicken0.125 in↓:icon=true",
@@ -322,19 +318,18 @@
     "main_contour": {
       "head": "Contour· Lattice 1Stamp",
       "groups": [
-        "latticeBranch_contour:open",
-        "latticeBranch_outline:open",
-        "drawBranch_stamp:open",
-        "shapeLatticeGenerate"
+        "contour:open=shapeSec_contour",
+        "outline:open=shapeSec_outline",
+        "stamp:open=stampLayerSettings"
       ],
       "door": false,
       "tools": [],
       "hdr": [
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)",
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)",
-        "rgba(0, 0, 0, 0.03)|rgba(0, 0, 0, 0.08)|rgba(0, 0, 0, 0.02)"
+        "Boundary|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Outline|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Contour|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
       ],
-      "stampTitle": "Stamp · Contour",
+      "stampTitle": "",
       "rows": [
         "Wood frame:icon=false",
         "Thicken0.125 in↓:icon=true",
