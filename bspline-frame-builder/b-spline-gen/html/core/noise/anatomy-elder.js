@@ -64,10 +64,10 @@ export function buildElder(params, noiseRefs, aspect, side, fit) {
   const rnd = (salt) => seedRandom(noiseRefs.noiseFine, salt + 37 * side);
   // a draw for a part that meets the axis is the same on both sides (no seam on a board that is not mirrored)
   const v = (name) => { const [salt, lo, hi] = ELDER_VARY[name]; return lo + (ELDER_ON_AXIS.has(name) ? seedRandom(noiseRefs.noiseFine, salt) : rnd(salt)) * (hi - lo); };
-  const warp = makeWarp(fit);
+  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
+  const warp = makeWarp(fit, K);     // (the offsets move the frame)
   const cellAx = 1 / ANATOMY_GRID.nx, cellYb = 1 / ANATOMY_GRID.ny;
   const dax = (a, b) => (a - b) * a2;
-  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
   const { ribW, ribShow, ribDist } = ribCurves(ELDER_RIBS, rnd, Math.floor(v('ribsShown')), v('ribDrop'), a2, K.ribAngle);
   const navel = v('navel');
   // the breast: centre (ax, yb), radii in board heights (wide, a long upper slope, a short full lower pole)

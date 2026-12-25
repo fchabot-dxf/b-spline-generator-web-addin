@@ -287,6 +287,23 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'anatomy-controls-default',
+    // Fred 2026-12-25 (Edit Filter > Anatomy's body sliders, core/noise/anatomy.js ANATOMY_CONTROLS): a board saved before
+    // them has no anatomySoftTissue .. anatomySpine; absent reads the default = today's body bit for bit, so this entry writes
+    // nothing -- DECLARED so the default is on the record (tests/anatomy.test.js pins the three styles' digests).
+    when: (p) => p.anatomySoftTissue === undefined,
+    apply: () => {},
+  },
+  {
+    id: 'anatomy-chest-link-off',
+    // Fred 2026-12-25 (one set of body sliders: on the chest filter the Anatomy styles read the chest's own Soft Tissue ..
+    // Rib Angle): a NEW board's link (P.anatomyChestLink true). A board saved before has no key -- its loaders leave it
+    // absent (core/state.js NEW_BOARD_ONLY_KEYS) -- and its styles keep ignoring the chest's sliders: false, its heights bit
+    // for bit (tests/anatomy.test.js pins a chest + Gaunt board with moved chest sliders).
+    when: (p) => p.anatomyChestLink === undefined,
+    apply: (p) => { p.anatomyChestLink = false; },
+  },
+  {
     id: 'clip-to-stock-top-off',
     // Fred 2026-11-30 (STOCK DIMENSIONS > Flatten above the stock top, core/clip-stock-top.js): a board saved before it has no
     // clipToStockTop; absent reads OFF = the heights exactly as before (nothing is clipped), so this entry writes nothing --

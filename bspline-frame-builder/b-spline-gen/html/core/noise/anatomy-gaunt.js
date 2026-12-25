@@ -105,7 +105,7 @@ export function along(poly, s) {
 
 /** The frame warp from the seed fit: default (ax, yb) -> board (ax, yb), and its inverse. Separable: ax scaled about
  *  the axis, yb through a monotonic piecewise-linear map. */
-export function makeWarp(fit) {
+export function makeWarp(fit, K = null) {
   const ky = fit.knots; // [[defaultYb, boardYb], ...] ascending in both
   const map = (k, y, from, to) => {
     for (let i = 1; i < k.length; i++) if (y <= k[i][from] || i === k.length - 1) {
@@ -114,11 +114,41 @@ export function makeWarp(fit) {
     }
     return y;
   };
-  return {
+  const body = K?.bodyOffset || 0, chest = K?.chestOffset || 0, belly = K?.bellyOffset || 0;
+  if (!body && !chest && !belly) return {
     fwd: (ax, yb) => [ax * fit.sx, map(ky, yb, 0, 1)],
     inv: (ax, yb) => [ax / fit.sx, map(ky, yb, 1, 0)],
     shoulder: fit.shoulder,
   };
+  // the offsets (anatomy.js ANATOMY_CONTROLS, + = up, board heights), on top of the seed fit: a part at default yb sits at
+  // yb + D(yb) -- D moves the chest and belly bands (OFFSET_BANDS), its slope kept above -1 by the ramps, so the move
+  // never folds -- then the fit, then the whole body; the inverse reads a fine table of yb + D(yb)
+  const D = (y) => -chest * offsetBand(y, OFFSET_BANDS.chest) - belly * offsetBand(y, OFFSET_BANDS.belly);
+  const T0 = -1, T1 = 2, TN = 3000, tab = new Float64Array(TN + 1);
+  for (let k = 0; k <= TN; k++) { const y = T0 + ((T1 - T0) * k) / TN; tab[k] = y + D(y); }
+  const invD = (t) => {
+    let lo = 0, hi = TN;
+    if (t <= tab[0]) return T0 + (t - tab[0]);
+    if (t >= tab[TN]) return T1 + (t - tab[TN]);
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m] <= t) lo = m; else hi = m; }
+    return T0 + ((T1 - T0) * (lo + (t - tab[lo]) / (tab[hi] - tab[lo] || 1))) / TN;
+  };
+  return {
+    fwd: (ax, yb) => [ax * fit.sx, map(ky, yb + D(yb), 0, 1) - body],
+    inv: (ax, yb) => [ax / fit.sx, invD(map(ky, yb + body, 1, 0))],
+    shoulder: fit.shoulder,
+  };
+}
+/** The bands the Chest / Belly Offsets move (default-frame yb): full inside [lo, hi], cosine ramps `ramp` wide outside
+ *  (wide enough that the largest offsets, even opposed, never fold the body: tests/anatomy.test.js). The belly's runs past
+ *  the board's foot, so the hips go with it. */
+export const OFFSET_BANDS = Object.freeze({ chest: Object.freeze([0.08, 0.5]), belly: Object.freeze([0.6, 1.3]), ramp: 0.45 });
+function offsetBand(y, [lo, hi]) {
+  const r = OFFSET_BANDS.ramp;
+  if (y <= lo - r || y >= hi + r) return 0;
+  if (y < lo) return 0.5 - 0.5 * Math.cos((Math.PI * (y - lo + r)) / r);
+  if (y > hi) return 0.5 + 0.5 * Math.cos((Math.PI * (y - hi)) / r);
+  return 1;
 }
 
 /** The seed fit from anatomy-fit.js detectHills(): which hills move the frame (MEASURED per board, so each seed's body
@@ -291,13 +321,13 @@ export function buildAnatomy(params, noiseRefs, aspect, side, fit) {
   const W = GRID_NX + 1, H = GRID_NY + 1, N = W * H;
   const rnd = (salt) => seedRandom(noiseRefs.noiseFine, salt + 37 * side);
   const v = (name) => { const [salt, lo, hi] = VARY[name]; return lo + rnd(salt) * (hi - lo); };
-  const warp = makeWarp(fit);
+  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
+  const warp = makeWarp(fit, K);     // (the offsets move the frame)
   const cellAx = 1 / GRID_NX, cellYb = 1 / GRID_NY;
   const dax = (a, b) => (a - b) * a2; // an ax difference in board heights
 
   // ── 1. skeleton, per cell (in the default frame, through the inverse warp) ──
   const skel = new Float32Array(N), thickSkin = new Float32Array(N);
-  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
   const ribsShown = Math.floor(v('ribsShown')), ribDrop = v('ribDrop'), navel = v('navel');
   const { ribW, ribShow, ribDist } = ribCurves(GAUNT_RIBS, rnd, ribsShown, ribDrop, a2, K.ribAngle);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {

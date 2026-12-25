@@ -68,19 +68,14 @@ export const BACK_BLADE_SHAPE = Object.freeze({
   round: 0.025,
   root: [0.36, 0.20], acromion: [0.92, 0.12],
 });
-/** The blade's profile (rows = the variants Fred compares; BACK_BLADE_DEFAULT is used unless params.backBlade names
- *  another -- a prototype key). All heights in the skeleton's units, widths in board heights:
+/** The blade's profile (Fred 2026-12-25 picked B of the three compared, .evidence/anatomy-styles/blade-variants.png: the
+ *  stronger wing, its medial border lifted). All heights in the skeleton's units, widths in board heights:
  *   soft: the edge's half-width (a soft shadow, never a cut line); inner: how far in the plate reaches full height;
  *   plate / dome: its height and its gentle curve; wing / wingReach: the medial border lifted, and how far in the lift
  *   runs; tip: the inferior angle lifted; shadow: the soft hollow just outside the lifted border and tip; rim: the thick
  *   lateral border; ridge / ridgeW: the scapular spine's height and width (wider at its root); fossa: the hollow above
  *   it; acromion: the shoulder tip; ribHide: how much the plate hides the ribs under it. */
-export const BACK_BLADES = Object.freeze({
-  A: Object.freeze({ label: 'anatomical, moderate wing', soft: 0.022, inner: 0.02, plate: 0.035, dome: 0.02, wing: 0.03, wingReach: 0.03, tip: 0.02, shadow: 0.022, rim: 0.024, ridge: 0.058, ridgeW: 0.013, fossa: 0.02, acromion: 0.035, ribHide: 0.85 }),
-  B: Object.freeze({ label: 'stronger wing, the medial border lifted', soft: 0.022, inner: 0.02, plate: 0.035, dome: 0.02, wing: 0.06, wingReach: 0.025, tip: 0.035, shadow: 0.04, rim: 0.024, ridge: 0.058, ridgeW: 0.013, fossa: 0.02, acromion: 0.035, ribHide: 0.85 }),
-  C: Object.freeze({ label: 'soft: the ridge and the medial border, the plate blended in', soft: 0.04, inner: 0.04, plate: 0.012, dome: 0.015, wing: 0.03, wingReach: 0.02, tip: 0.012, shadow: 0.014, rim: 0.01, ridge: 0.062, ridgeW: 0.015, fossa: 0.012, acromion: 0.035, ribHide: 0.5 }),
-});
-export const BACK_BLADE_DEFAULT = 'A';
+export const BACK_BLADE = Object.freeze({ soft: 0.022, inner: 0.02, plate: 0.035, dome: 0.02, wing: 0.06, wingReach: 0.025, tip: 0.035, shadow: 0.04, rim: 0.024, ridge: 0.058, ridgeW: 0.013, fossa: 0.02, acromion: 0.035, ribHide: 0.85 });
 
 const BACK_ON_AXIS = new Set(['trapSize', 'latSize', 'erectorSize', 'hump']); // their parts meet the spine
 const VERTEBRAE = 18;              // C7 .. L5, down the board
@@ -92,15 +87,15 @@ export function buildBack(params, noiseRefs, aspect, side, fit) {
   const rnd = (salt) => seedRandom(noiseRefs.noiseFine, salt + 37 * side);
   // a draw for a part that meets the axis is the same on both sides (no seam on a board that is not mirrored)
   const v = (name) => { const [salt, lo, hi] = BACK_VARY[name]; return lo + (BACK_ON_AXIS.has(name) ? seedRandom(noiseRefs.noiseFine, salt) : rnd(salt)) * (hi - lo); };
-  const warp = makeWarp(fit);
+  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
+  const warp = makeWarp(fit, K);     // (the offsets move the frame)
   const cellAx = 1 / ANATOMY_GRID.nx, cellYb = 1 / ANATOMY_GRID.ny;
   const ribsShown = Math.floor(v('ribsShown'));
-  const K = anatomyControls(params); // the body sliders (anatomy.js ANATOMY_CONTROLS): 1 / 0 = today's body bit for bit
   const { ribW, ribShow, ribDist } = ribCurves(BACK_RIBS, rnd, ribsShown, v('ribDrop'), a2, K.ribAngle);
   const bY = v('bladeY'), bX = v('bladeX'), wing = v('wing'), waist = v('waist');
   const hump = v('hump');
   // the blade (BACK_BLADE_SHAPE, moved by the seed's draws), in board heights (X, yb)
-  const bl = BACK_BLADES[params.backBlade] || BACK_BLADES[BACK_BLADE_DEFAULT], shape = BACK_BLADE_SHAPE, R0 = shape.round;
+  const bl = BACK_BLADE, shape = BACK_BLADE_SHAPE, R0 = shape.round;
   const poly = shape.outline.map(([x, y], k) => [(x + bX) * a2, y + bY * (k === 2 ? 0.5 : 1)]); // the glenoid moves half as far
   const area = poly.reduce((acc, p, k) => { const q = poly[(k + 1) % poly.length]; return acc + p[0] * q[1] - q[0] * p[1]; }, 0);
   // the signed distance (- inside) to the inset outline, less the rounding: a convex outline with rounded corners
@@ -147,9 +142,9 @@ export function buildBack(params, noiseRefs, aspect, side, fit) {
     // the spine: spinous processes on a low ridge (thoracic), sunk between the erectors low down
     let sp = 0;
     for (const q of vert) sp = Math.max(sp, q.amp * gauss(yb - q.y, q.wy));
-    s += sp * gauss(X, 0.010) + 0.018 * gauss(X, 0.016) * (1 - sstep(0.55, 0.7, yb));
-    s -= 0.03 * gauss(X, 0.035) * sstep(0.5, 0.68, yb) * (1 - sstep(0.95, 1.05, yb)) * K.abdomen; // the lumbar groove (Abdomen)
-    // the blade (BACK_BLADES row): a plate with soft edges that domes a little; the medial border and the inferior angle
+    s += (sp * gauss(X, 0.010) + 0.018 * gauss(X, 0.016) * (1 - sstep(0.55, 0.7, yb))) * K.spine;   // (Spine)
+    s -= 0.03 * gauss(X, 0.035) * sstep(0.5, 0.68, yb) * (1 - sstep(0.95, 1.05, yb)) * K.abdomen * K.spine; // the lumbar groove between the erectors (Abdomen, Spine)
+    // the blade (BACK_BLADE): a plate with soft edges that domes a little; the medial border and the inferior angle
     // lifted (winging, per seed), a soft shadow just outside them; the lateral border thick; every edge a soft shadow
     s += bl.plate * sstep(bl.soft, -bl.inner, sd) + bl.dome * sstep(0, -0.07, sd);
     const dMed = Math.max(0, segDist(X, yb, Sx, Sy, Fx, Fy) - R0), dTip = Math.max(0, Math.hypot(X - Ix, yb - Iy) - R0);
@@ -206,7 +201,7 @@ export function buildBack(params, noiseRefs, aspect, side, fit) {
     s -= 0.03 * gauss(X, 0.008) * sstep(0.95, 1.0, yb);                     // the top of the cleft
     skin[c] = s;
   }
-  return { W, H, a2, skel, body, skin, fibres, fit };
+  return { W, H, a2, skel, body, skin, fibres, fit, blade: { medial: [[Sx, Sy], [Fx, Fy]], inferior: [Ix, Iy] } }; // blade: this side's outline points (tests)
 }
 
 /** Back's sides (anatomy.js ANATOMY_TYPES). */
