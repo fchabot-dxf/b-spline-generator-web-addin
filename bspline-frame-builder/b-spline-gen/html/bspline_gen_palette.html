@@ -828,7 +828,6 @@
                Frame bands are one chip each, the wood frame's picker (main/brick-panel.js QUICK_PICKER) -->
           <!-- audit v2 N5: shown while the board has no Wall/Frame bricks (main/brick-panel.js syncControlRequires) -->
           <div id="brickSidebarNoBricks" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);">No bricks on this board yet. Open the editor's Brick tab, pick Wall or Frame and press Generate -- these settings then apply at once.</div>
-          <div id="brickQuickSettings"></div>
           <!-- blind-spot audit B1: what the last lay left the user must know (main/brick-panel.js BRICK_LAY_WARNINGS) -->
           <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame wall" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
 
@@ -3295,7 +3294,6 @@
               </div>
               <div id="brickAccentActionsRow" style="display:flex; gap:6px; margin-bottom:6px;">
                 <button type="button" class="cad-btn" id="brickAccentCustomOpen" style="flex:1; height:auto; min-height:22px;" title="Build your own pattern: a tile of bricks to raise or sink, repeated over the wall">Custom…</button>
-                <button type="button" class="cad-btn" id="brickAccentClick" style="flex:1; height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;" title="Custom: pick Wall bricks on the canvas to raise one, pick it again to lower it">Pick bricks</button>
               </div>
               <!-- F35 item 31: the PATTERN BUILDER sub-panel (main/brick-panel.js renderPatternBuilder), closed at rest -->
               <div id="brickPatternBuilder" style="display:none; border:1px solid var(--cad-border-standard); border-radius:4px; padding:8px; margin-bottom:8px; background:#fff; box-sizing:border-box; max-width:100%; overflow:hidden;"></div>
@@ -3339,20 +3337,15 @@
             </div>
 
             <!-- F35 item 16 follow-up: shown only while Frame is the active tool (syncFrameSection). -->
-            <!-- F35 item 16 (turn 201): the RAISED BRUSH's own section -- its mode picker (rendered from
-                 main/brick-panel.js RAISED_BRUSH_MODES) and its Level -->
-            <div id="brickRaisedSection" style="display:none;">
-              <!-- F35 item 36: Draw / Select a raised stroke -->
-              <div id="brickSubTools_raisedBrush" style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap;"></div>
-              <div id="brickElementLabel_raisedBrush" style="font-size:11px; opacity:0.65; margin:0 0 10px;"></div>
-              <div id="brickRaisedModeRow">
-              <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Raised brush: Mode</label>
-              <div class="relief-toggle" id="brickRaisedModeToggle" style="margin-bottom:12px;"></div>
-              </div>
-              <div id="brickRaisedLevelRow">
-              <label class="cad-label">Level (in, proud of the other bricks)</label>
-              <input type="number" id="brickRaisedLevel" value="0.0625" min="-0.25" max="0.25" step="0.015625" style="width:100%; margin-bottom:12px;">
-              </div>
+            <!-- brick regions (Fred 2026-12-25): the Raised brush merged into the Brush -- its Level (0 = a plain stroke) and
+                 mode (main/brick-panel.js BRUSH_RAISED, RAISED_BRUSH_MODES) are the Brush's, in its Height section -->
+            <div id="brickRaisedLevelRow">
+            <label class="cad-label">Raised (in, proud of the other bricks · 0 = a plain stroke)</label>
+            <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickRaisedLevel" value="0" min="-0.25" max="0.25" step="0.015625"></div>
+            </div>
+            <div id="brickRaisedModeRow">
+            <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Raised mode</label>
+            <div class="relief-toggle" id="brickRaisedModeToggle" style="margin-bottom:12px;"></div>
             </div>
 
             <!-- turn 195: the Stripe tool's own section -- main/editor-tabs.js (modeHosts) moves the stripe
@@ -3432,6 +3425,8 @@
                  the 0.5-2x Scale multiplier -- shared by Wall, every Frame band, and Brush.
                  #brickSize (the number box) is real inches, exact. -->
             <div id="brickSharedLayout">
+              <!-- brick regions (Fred 2026-12-25): the board-wide Set / Brick colour / Grout colour rows (main/brick-panel.js BRICK_QUICK_SETTINGS) -->
+              <div id="brickBoardLookRow"></div>
             <!-- F35 item 43: each block's scope is declared in main/brick-panel.js BRICK_ROW_SCOPES (global = General tab) -->
             <div id="brickSizeBlock">
             <label id="brickSizeLabel" class="cad-label">Brick size (in)</label>

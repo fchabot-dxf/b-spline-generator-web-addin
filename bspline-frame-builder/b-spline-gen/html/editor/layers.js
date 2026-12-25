@@ -1126,7 +1126,7 @@ export function isLatticeLayer(layers, layerId) {
 export const BRICK_KIND_LAYERS = Object.freeze({
   wall: Object.freeze({ name: 'Wall', tint: '#c0503a' }),
   frame: Object.freeze({ name: FRAME_LABELS.brick, tint: '#8a6a44' }),
-  brush: Object.freeze({ name: 'Brush', tint: '#d9963a' }),
+  brush: Object.freeze({ name: 'Strokes', tint: '#d9963a' }), // brick regions (Fred 2026-12-25): the Strokes region; a saved 'Brush' name reads as Strokes too
 });
 export const BRICK_KIND_LAYER_OF = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
 /** The kind's own layer (created, unselected, inside the caller's one undo step, when it does not exist yet), or null

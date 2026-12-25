@@ -49,6 +49,7 @@ import { makeSplitter } from '../editor/splitter.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
+import { BRICK_REGIONS, regionOfLayerKind, brickRegionHost, syncBrickSectionFolds } from './brick-tab-sections.js';
 import { mountIconGrid } from './icon-select.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
@@ -275,15 +276,28 @@ export const FEATURE_TYPES = Object.freeze({
       title: 'Stamp the bricks into the surface (3D)' },
     rows: BRICK_ROWS,
     stackTab: 'brick',
-    // a part row = its layer becomes the active one (bricks land on the ACTIVE layer, item 22 slice 3)
-    pick: (_item, sub) => { const ed = editor(); if (ed && sub != null) { setActiveLayer(ed, sub); flashLayerGeometry(ed, sub); } },
+    // a part row = its layer becomes the active one (bricks land on the ACTIVE layer, item 22 slice 3); brick regions (Fred
+    // 2026-12-25): a region row (Wall / Frame / Strokes) shows THAT region's panels, the Bricks row (sub null) General
+    async pick(item, sub) {
+      const ed = editor();
+      if (ed && sub != null) { setActiveLayer(ed, sub); flashLayerGeometry(ed, sub); }
+      const l = sub != null ? item.ref.find((x) => String(x.id) === String(sub)) : null;
+      const bp = await lazy.brickPanel();
+      bp.selectBrickRegion(l ? (bp.regionOfLayerKind(l.brickKind) || {}).id || null : null, { arm: true });
+    },
     activeSub: (item) => { const ed = editor(), id = ed ? getActiveLayer(ed) : null; return id != null && item.ref.some((l) => String(l.id) === String(id)) ? String(id) : null; },
-    subRows: (item) => item.ref.map((l) => ({ id: l.id, name: l.name || 'Bricks', icon: '▪', chip: 'brick', layer: l })).reverse(),
-    // a new board's bricks start on the Wall's own layer (layers.js BRICK_KIND_LAYERS); they are laid in the Brick tab
-    add() {
+    subRows: (item) => item.ref.map((l) => ({ id: l.id, name: brickRowName(l), icon: '▪', chip: 'brick', layer: l })).reverse(),
+    // brick regions (Fred 2026-12-25): '+ Brick' makes the three regions' layers (layers.js BRICK_KIND_LAYERS) -- the Wall
+    // laid at once (Stretcher), the Frame there but off, the Strokes empty (main/brick-panel.js NEW_BRICK_BOARD). A board
+    // that already has bricks gets nothing new (a saved board is never added to)
+    async add() {
       const ed = editor();
       if (!ed) return null;
-      if (!stackItems().some((i) => i.type === 'brick')) { brickKindLayer(ed, 'wall'); commitEdit(ed); }
+      if (!stackItems().some((i) => i.type === 'brick')) {
+        const bp = await lazy.brickPanel();
+        for (const r of BRICK_REGIONS) brickKindLayer(ed, r.layerKind);
+        await bp.layNewBrickBoard();
+      }
       return STACK_BRICKS_KEY;
     },
   }),
@@ -465,6 +479,9 @@ export const cardCarves = (item) => { const T = FEATURE_TYPES[item.type]; return
  *             main/stl-panel.js syncStlPanel hosts #stlActive in the open STL card; the stack only parks it on a re-render)
  *    editorHome  its park IS its place in the 2D editor (the Draw tab's Stamp branch): while the editor is open it stays there
  *  A Height patch card hosts none: a patch has no sidebar fields (they are all in the editor's Height tab). */
+/** A HOSTED block's park that is its own place: a marker left where it was the first time it moved. */
+const HOME = 'home';
+const homeMarkId = (id) => `${id}__home`;
 export const HOSTED = Object.freeze([
   Object.freeze({ content: 'stlActive', park: 'stlLayerBody', hide: true }),
   Object.freeze({ content: 'thickenSettings', park: 'thickenSettingsPark', hosts: Object.freeze([THICKEN_LINE_KEY]) }),
@@ -473,8 +490,22 @@ export const HOSTED = Object.freeze([
   // Lattice card IS the selected layer (opening it makes it active), so they edit that layer
   Object.freeze({ content: 'stampLayerSettings', park: 'drawStampBody', hosts: Object.freeze(['draw', 'lattice']), editorHome: true }),
   Object.freeze({ content: 'stampBlueprint', park: 'layerStackPark', hosts: Object.freeze(['draw']) }), // fills the whole layer
-  Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']) }), // the old Brick panel's body
+  // brick regions (Fred 2026-12-25): the card MIRRORS the editor's panels -- the region's own sections (main/brick-tab-sections.js
+  // BRICK_TAB_SECTIONS), the same nodes moved in (`park: HOME`: back to their place in the editor; `editorHome`: the editor
+  // keeps them while it is open), folded as the sidebar's groups. `when`: the card it belongs to (a region row / the Bricks row)
+  ...BRICK_REGIONS.map((r) => Object.freeze({ content: brickRegionHost(r), park: HOME, hosts: Object.freeze(['brick']), editorHome: true,
+    mirror: true, when: (spec) => brickRegionOfSpec(spec) === r })),
+  Object.freeze({ content: brickRegionHost(null), park: HOME, hosts: Object.freeze(['brick']), editorHome: true, mirror: true,
+    when: (spec) => spec.sub == null }), // the Bricks row: General
+  // the old Brick panel's body (its 3D settings, the lay notes): the Bricks row's, under General
+  Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), when: (spec) => spec.sub == null }),
 ]);
+/** The brick region a card stands for (its layer row's region), or null (the Bricks row / not a brick card). */
+function brickRegionOfSpec(spec) {
+  if (!spec || spec.type !== 'brick' || spec.sub == null || !spec.item) return null;
+  const l = (spec.item.ref || []).find((x) => String(x.id) === String(spec.sub));
+  return l ? regionOfLayerKind(l.brickKind) : null;
+}
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
 const editorUp = () => { try { return !!isEditorOpen(); } catch (_) { return false; } };
 
@@ -658,6 +689,14 @@ function featureIcon(V, item, T) {
 
 function parkHosted() {
   for (const h of HOSTED) {
+    if (h.park === HOME) {
+      const c = byId(h.content), mark = byId(homeMarkId(h.content));
+      if (!c || !mark || mark.nextSibling === c) continue;
+      mark.after(c);
+      c.classList.remove('brick-card-mirror');
+      syncBrickSectionFolds(c); // the editor's folds again
+      continue;
+    }
     const c = byId(h.content), park = byId(h.park);
     if (!c || !park || park.contains(c)) continue;
     if (h.hide) c.hidden = true;
@@ -877,7 +916,8 @@ function cardSpec(sel, rows) {
   const s = sub ? rowSubject(item, sub.id) : null;
   const own = s && rowMenuItems(s).find((m) => m.id === 'stamp');
   const stamp = own ? { kind: 'entry', title: own.label(s) } : T.enabled ? { kind: 'feature', title: T.enabled.title } : null;
-  return { key: item.key, sub: sub ? String(sub.id) : null, item, theme: T.theme, name: sub ? sub.name : T.name(item), parent: sub ? T.name(item) : null, stamp, door: !!T.editorTab, type: item.type };
+  // brick regions (Fred 2026-12-25): "no tools and no 'Edit in editor' links in the main app" -- the Bricks card mirrors the panels
+  return { key: item.key, sub: sub ? String(sub.id) : null, item, theme: T.theme, name: sub ? sub.name : T.name(item), parent: sub ? T.name(item) : null, stamp, door: !!T.editorTab && item.type !== 'brick', type: item.type };
 }
 const stampNow = (spec) => {
   if (!spec || !spec.stamp) return null;
@@ -910,7 +950,8 @@ function buildSidebarCard(V, spec) {
   const box = head.querySelector('.layer-card-enable');
   if (box) box.checked = !!stampNow(spec);
   const body = el('div', { class: `panel-body layer-card-body${stl ? ' stl-card-body' : ''}`, ...(spec.key === THICKEN_LINE_KEY ? { id: 'layerStackThickenBody' } : {}) });
-  if (spec.item && !stl) fillBody(spec.item, body);
+  // brick regions: a region row's card is its region's sections alone (the Bricks row keeps the summary + the 3D rows)
+  if (spec.item && !stl && !(spec.type === 'brick' && spec.sub != null)) fillBody(spec.item, body);
   else if (stl) fillRows(spec.item, body); // the STL panel's own settings (#stlActive) follow, moved in by syncStlPanel
   card.append(head, body);
   host.appendChild(card);
@@ -918,8 +959,18 @@ function buildSidebarCard(V, spec) {
   for (const h of HOSTED) {
     if (!h.hosts || !(h.hosts.includes(spec.key) || (spec.type && h.hosts.includes(spec.type)))) continue;
     if (h.editorHome && editorUp()) continue; // the editor shows it now
+    if (h.when && !h.when(spec)) continue;
     const c = byId(h.content);
-    if (c) { body.appendChild(c); c.hidden = false; }
+    if (!c) continue;
+    if (h.park === HOME && !byId(homeMarkId(h.content))) { const m = document.createElement('span'); m.id = homeMarkId(h.content); m.hidden = true; c.before(m); }
+    body.appendChild(c); c.hidden = false;
+    if (h.mirror) {
+      c.classList.add('brick-card-mirror');
+      syncBrickSectionFolds(c);
+      // the panel edits the region the card stands for (a card shown without a pick: the active layer's row, a reload)
+      const want = brickRegionOfSpec(spec);
+      lazy.brickPanel().then((bp) => { if ((bp.activeBrickRegion() || null) !== want) bp.selectBrickRegion(want ? want.id : null); }, () => {});
+    }
   }
   if (spec.door) {
     const b = el('button', { type: 'button', class: 'layer-card-door layer-card-edit2d', id: cardDoorId(spec.key), 'data-stack-door': spec.key, ...(spec.sub != null ? { 'data-stack-door-sub': spec.sub } : {}),
@@ -1098,6 +1149,7 @@ export async function selectSidebarRow(key, sub = null) {
   _ownPick++;
   try {
     if (sub != null) { if (T.pick) await T.pick(item, sub); }
+    else if (item.type === 'brick' && T.pick) await T.pick(item, null); // brick regions: the Bricks row = General
     else if ((item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), innerOf(item).id); // a Vector: its selected inner layer
   } finally { _ownPick--; }
   _side.seenActive = activeLayerId(); // our own pick: never a move to follow
@@ -1714,6 +1766,23 @@ export function editorSelection(items = stackItems()) {
 
 /** Select a row: its type's pick (the app's own active-layer / patch call), the tree's scope (a feature row or a layer row:
  *  EDITOR_PANEL_SCOPES), then the editor shows its type's tab. The phone's list stays as the user left it (EDITOR_LIST_FOLD). */
+/** Brick regions (Fred 2026-12-25): a brick tapped on the board picks its region -- its row becomes the selection (the
+ *  region's existing layer; none is created), no region = the Bricks row. The stack only follows: no pick runs again. */
+let _regionWired = false;
+function followBrickRegion(e) {
+  const kind = e && e.detail ? e.detail.layerKind : null;
+  const ed = editor();
+  if (!ed) return;
+  const l = kind ? edLayers().find((x) => x && x.brickKind === kind) : null;
+  if (l) { if (String(getActiveLayer(ed)) !== String(l.id)) setActiveLayer(ed, l.id); _edScope = 'layer'; } else if (!kind) _edScope = 'feature';
+  refreshEditorStack();
+  if (byId('layerStackList')) refreshLayerStack();
+}
+/** A brick layer's row name: its region's (a new board's Brush layer reads "Strokes", its region) unless renamed. */
+function brickRowName(l) {
+  if (l && l.brickKind === 'brush' && (!l.name || l.name === 'Brush')) return 'Strokes';
+  return (l && l.name) || 'Bricks';
+}
 export async function selectEditorRow(key, sub = null) {
   let tab;
   if (key === FRAME_ROW_KEY) tab = STACK_FIXED_ROWS[0].stackTab;
@@ -2344,6 +2413,7 @@ function initEditorStack() {
   const listEl = byId(STACK_VIEWS.editor.list);
   if (!listEl || _edWiredLists.has(listEl)) return false;
   _edWiredLists.add(listEl);
+  if (!_regionWired && typeof document !== 'undefined') { _regionWired = true; document.addEventListener('brickRegionChanged', followBrickRegion); }
   loadTabs().then(() => refreshEditorStack(), () => {});
   // both stacks (the sidebar's activeSub reads it too; refreshLayerStack ends with the editor's)
   lazy.heightPanel().then((m) => { _edMods.height = m; if (byId('layerStackList')) refreshLayerStack(); else refreshEditorStack(); }, () => {});

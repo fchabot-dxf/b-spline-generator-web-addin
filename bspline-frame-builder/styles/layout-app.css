@@ -1383,3 +1383,12 @@ label.has-control-help > div { flex-basis: 100%; }
 .settings-pane > .cad-panel-section + .cad-panel-section { margin-top: 14px; }
 #settings-panel .cad-modal-body { min-height: 0; }
 @media (pointer: coarse) { .settings-tabs .ui-tab { min-height: 36px; } }
+
+/* Brick regions (Fred 2026-12-25): the main app's Bricks card MIRRORS the editor's panels (main/layer-stack.js HOSTED moves a
+   region's sections in, folded as .panel-sub groups) -- "no tools in the main app": a region's canvas tools, its "Settings for
+   the next ..." line and the click-on-the-canvas buttons stay out of the card. */
+.brick-card-mirror [id^="brickSubTools_"],
+.brick-card-mirror [id^="brickElementLabel_"],
+.brick-card-mirror [id^="brickAccentClick_"],
+.brick-card-mirror #brickToolHint { display: none !important; }
+.brick-card-mirror > .brick-sec.panel-sub { margin: 0 0 6px; }
