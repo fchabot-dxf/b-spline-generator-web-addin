@@ -14,7 +14,7 @@ describe('N5: the sidebar BRICK controls need laid bricks (a board fact)', () =>
   it('a fact requirement is met unless the fact is false; a missing fact (e.g. the Node matrix) counts as met', () => {
     const rule = ruleFor('brickBtnReliefCarved');
     expect(rule.requires).toEqual({ fact: 'bricksLaid' });
-    expect(rule.within).toEqual(['brickQuickSettings', 'brickSurfaceStyleToggle']);
+    expect(rule.within).toEqual(['brickBoardLookRow', 'brickSurfaceStyleToggle']);
     expect(requirementMet(rule.requires, null, { facts: { bricksLaid: false } })).toBe(false);
     expect(requirementMet(rule.requires, null, { facts: { bricksLaid: true } })).toBe(true);
     expect(requirementMet(rule.requires, null, {})).toBe(true);

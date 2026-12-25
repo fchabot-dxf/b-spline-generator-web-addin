@@ -15,7 +15,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
   return { ...actual, runBricks: vi.fn(), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn() };
 });
 
-import { initBrickPanel, bindSlider } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, bindSlider, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, runBricksOutlinePreview } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 const FIXTURE = `
@@ -86,7 +86,7 @@ beforeEach(() => {
   vi.stubGlobal('cancelAnimationFrame', raf.caf);
   initBrickPanel();
   bindSlider('autoSlider', 'autoNumber', 'brickLengthIn', parseFloat, 'auto');
-  document.getElementById('brickTool_wall').click(); // Wall tool active for most of these tests
+  selectBrickRegion('wall'); // Wall tool active for most of these tests
   vi.clearAllMocks(); // the setup click above itself calls the mocked runBricks once -- don't count it
 });
 afterEach(() => {
@@ -154,7 +154,7 @@ describe('Brick slider timing: live preview while dragging, full commit on relea
   // so the Frame tool previews while dragging and lays on release like the Wall
   it('Frame tool with no frame template (item 66): the bands follow the board rectangle -- live preview + a lay on release', () => {
     window.svgEditor._mW = 7; window.svgEditor._mH = 9; // a real editor always has its board size
-    document.getElementById('brickTool_frame').click();
+    selectBrickRegion('frame');
     vi.clearAllMocks();
     setAndFire('autoNumber', 1.6, 'input');
     raf.runPending();

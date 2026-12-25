@@ -12,7 +12,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
   return { ...actual, runBricks: vi.fn(), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn() };
 });
 
-import { initBrickPanel, BRICK_SIZE_FIELD, setBrickSize } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, BRICK_SIZE_FIELD, setBrickSize, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, elementSize } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 const FIXTURE = `
@@ -32,7 +32,7 @@ const FIXTURE = `
   <input id="brickReliefHeightSlider" type="range"><input id="brickReliefHeight">
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
 `;
 
@@ -46,7 +46,7 @@ beforeEach(() => {
   // Fred 2026-10-11: the size is per element -- the Wall back on its pattern's default (1 1/4 in)
   P.brickSettings.sizeByElement = { wall: null, frame: null, brush: null };
   initBrickPanel();
-  $('brickTool_wall').click();
+  selectBrickRegion('wall');
   vi.clearAllMocks();
 });
 afterEach(() => { root.remove(); window.svgEditor = null; });
@@ -66,9 +66,9 @@ describe('the Brick size stepper', () => {
   });
   it('carries the declared range and step (BRICK_SIZE_FIELD, unchanged: 0.375 .. 8 in, 0.025)', () => {
     expect(BRICK_SIZE_FIELD).toEqual({ minIn: 0.375, maxIn: 8, stepIn: 0.025 });
-    for (const id of ['brickSize', 'brickQuickSize']) {
-      expect([$(id).min, $(id).max, $(id).step], id).toEqual(['0.375', '8', '0.025']);
-    }
+    // brick regions (Fred 2026-12-25): the quick size box left the sidebar -- the Wall / Frame panel's brickSize is the one box
+    expect([$('brickSize').min, $('brickSize').max, $('brickSize').step]).toEqual(['0.375', '8', '0.025']);
+    expect($('brickQuickSize')).toBeNull();
   });
   it('a value lays exactly as setBrickSize lays it (the retired dropdown\'s path): same clamp, same stored size', () => {
     for (const v of [0.2, 0.75, 1.5, 3, 9]) {
@@ -79,8 +79,8 @@ describe('the Brick size stepper', () => {
     }
     expect(elementSize(P.brickSettings, 'wall')).toBe(8); // 9 clamped to the field max, as before
   });
-  it('the sidebar quick box sets the WALL\'s size (QUICK_SIZE_ELEMENT)', () => {
-    type('brickQuickSize', 1.5);
+  it('the Wall panel\'s box sets the WALL\'s size (the quick box moved here, brick regions 2026-12-25)', () => {
+    type('brickSize', 1.5);
     expect(elementSize(P.brickSettings, 'wall')).toBe(1.5);
   });
 });

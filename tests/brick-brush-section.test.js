@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 
 const FIXTURE = `
   <div id="editorToolbarBrick"></div>
@@ -57,7 +57,7 @@ describe('Brick tab: Brush section', () => {
     $(`#editorToolbarBrick button`); // sanity: toolbar rendered
     document.getElementById('brickTool_brush').click();
     expect(shown('brickBrushSection')).toBe(true);
-    document.getElementById('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(shown('brickBrushSection')).toBe(false);
   });
 
