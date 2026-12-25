@@ -1215,37 +1215,35 @@
             <span>Detail Respects Symmetry</span>
           </label>
 
-          <!-- Edit-Filter sub-panel: per-filter slider knobs from tweaks schema. -->
-          <!-- data-tweaks-keep-shown: the Anatomy rows are there for every filter, so a filter with no knobs keeps the box -->
-          <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel" data-tweaks-keep-shown>
+          <!-- Edit-Filter sub-panel: per-filter slider knobs from tweaks schema (the chest filter's body sliders sit in ANATOMY). -->
+          <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel">
             <div class="panel-header collapsed" onclick="togglePanel(this)">
               <span>⚙️ Edit Filter</span>
               <button type="button" class="filter-tweaks-reset" id="filterTweaksReset" data-reset-with-panel
                   title="Reset all knobs to defaults">Reset all</button>
             </div>
             <div class="panel-body hidden">
-              <!-- ANATOMY (Fred 2026-12-24, core/noise/anatomy.js): P.anatomy, a body type shaped into any filter's map; its
-                   options are ANATOMY_TYPES (main/anatomy-ui.js). The Amount row (P.anatomyAmount) shows while it is not None. -->
-              <label class="cad-label" for="anatomy">Anatomy</label>
-              <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
-                <select id="anatomy" data-default="none" style="width:100%; border:none; background:transparent; font-size:11px;"></select>
-              </div>
-              <div data-anatomy-row="amount">
-                <label class="cad-label">Amount</label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <!-- 0..2 = core/noise/anatomy.js ANATOMY_AMOUNT_MAX (Fred 2026-12-24: "0 to 2x"); the stepper keeps to it too -->
-                  <input type="range" id="anatomyAmountSlider" class="cad-slider" min="0" max="2" step="0.05" value="0.6">
-                  <div class="cad-stepper" style="width:75px;">
-                    <input type="number" id="anatomyAmount" value="0.6" min="0" max="2" step="0.05">
-                  </div>
-                </div>
-              </div>
               <div id="filterTweaksBody">
                 <!-- Populated at runtime by core/noise/tweaks-ui.js → renderTweaksPanel(). -->
               </div>
             </div>
           </div>
 
+        </div>
+      </div>
+
+      <!-- ANATOMY (Fred 2026-12-24 / 25, core/noise/anatomy.js, main/anatomy-ui.js): its own section after Terrain Texture. The
+           style (P.anatomy, a body shaped into any filter's map; options ANATOMY_TYPES), then its folding groups -- Strength,
+           Bones, Flesh, Position -- filled from main/anatomy-ui.js ANATOMY_GROUPS (shown while the style is not None; on the
+           Anatomical filter its own body sliders live here, shown whatever the style). -->
+      <div class="panel panel-anatomy">
+        <div class="panel-header collapsed" onclick="togglePanel(this)">🩻 ANATOMY</div>
+        <div class="panel-body hidden" data-job-lock="filter">
+          <label class="cad-label" for="anatomy">Style</label>
+          <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
+            <select id="anatomy" data-default="none" style="width:100%; border:none; background:transparent; font-size:11px;"></select>
+          </div>
+          <div data-anatomy-groups></div>
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+// HISTORIC (2026-12-25): Anatomy left the Edit Filter for its own panel -- the current shots are .evidence/anatomy-styles/panelshots.mjs
 // Fred 2026-12-24 ("Can anatomy slider just be a new dropdown in each filter?", core/noise/anatomy.js): the Edit Filter's
 // Anatomy rows in the real app. Usage: node tools/repro/anatomy_shots.mjs <outdir> <http port> <cdp port>
 // Needs tools/brick-matrix/serve.py serving bspline-frame-builder/ on <http port>. A fresh board (storage cleared, Math.random

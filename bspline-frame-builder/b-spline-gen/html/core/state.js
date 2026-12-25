@@ -269,6 +269,20 @@ export const DEFAULT = {
     // map, at anatomyAmount (0..2). Absent on a saved board = 'none' = the heights exactly as before (tests/anatomy.test.js).
     anatomy: 'none',
     anatomyAmount: 0.6,
+    // its body sliders (Fred 2026-12-25, core/noise/anatomy.js ANATOMY_CONTROLS): the chest filter's own values and ranges
+    // (Soft Tissue .. Rib Angle), Spine (Back) and the Body / Chest / Belly Offsets; absent on a saved board = these defaults = the body exactly as before
+    // (MIGRATIONS 'anatomy-controls-default'). anatomyChestLink: on the chest filter the styles read the chest's own sliders
+    // -- a NEW board's value only (NEW_BOARD_ONLY_KEYS): a board saved before keeps its styles off them ('anatomy-chest-link-off').
+    anatomySoftTissue: 0.12,
+    anatomyAbdomen: 0.10,
+    anatomyRibs: 0.14,
+    anatomySkinDetail: 0.06,
+    anatomyRibAngle: 0,
+    anatomySpine: 1,
+    anatomyBodyOffset: 0,
+    anatomyChestOffset: 0,
+    anatomyBellyOffset: 0,
+    anatomyChestLink: true,
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
@@ -395,7 +409,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit']);
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyChestLink']);
 
 export let P = { ...DEFAULT };
 
@@ -423,6 +437,16 @@ export const SLIDER_PAIRS = {
     detailDensity: 'detailDensitySlider',
     detailStrength: 'detailStrengthSlider',
     anatomyAmount: 'anatomyAmountSlider', // TERRAIN TEXTURE > Edit Filter > Anatomy's Amount
+    // its body sliders: rows main/anatomy-ui.js builds from core/noise/anatomy.js ANATOMY_CONTROLS (tests/anatomy-ui.test.js: one pair each)
+    anatomySoftTissue: 'anatomySoftTissueSlider',
+    anatomyAbdomen: 'anatomyAbdomenSlider',
+    anatomyRibs: 'anatomyRibsSlider',
+    anatomySkinDetail: 'anatomySkinDetailSlider',
+    anatomyRibAngle: 'anatomyRibAngleSlider',
+    anatomySpine: 'anatomySpineSlider',
+    anatomyBodyOffset: 'anatomyBodyOffsetSlider',
+    anatomyChestOffset: 'anatomyChestOffsetSlider',
+    anatomyBellyOffset: 'anatomyBellyOffsetSlider',
     textureStrength: 'textureStrengthSlider',
     peakShape: 'peakShapeSlider',
     density: 'densitySlider',
