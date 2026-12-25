@@ -15,8 +15,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
-import { initBrickPanel, revealBrickControl, activeBrickTab, brickTabs } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { BRICK_TAB_SECTIONS, BRICK_DRAWER_TREE, SHARED_ROWS, sectionDomId, applyBrickTabSections, syncBrickSectionVisibility } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
+import { initBrickPanel, revealBrickControl, activeBrickTab, brickTabs, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { BRICK_REGIONS, BRICK_TAB_SECTIONS, BRICK_DRAWER_TREE, SHARED_ROWS, sectionDomId, applyBrickTabSections, syncBrickSectionVisibility } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { BRICK_SECTION_THEMES, themeTokens } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
@@ -31,7 +31,7 @@ beforeAll(() => {
   document.body.innerHTML = BODY.replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
   window.svgEditor = { setMode: () => {} };
   initBrickPanel();
-  $('brickTool_wall').click();
+  selectBrickRegion('wall');
 });
 
 describe('the declaration', () => {
@@ -40,8 +40,8 @@ describe('the declaration', () => {
   });
   // phase 4: the sections' tabs are the drawer tree's branches (an element branch = its tool's, General its own)
   it('a title is unique within its tab; tabs are the drawer tree\'s branches (General + the tools that have settings)', () => {
-    const branchTabs = BRICK_DRAWER_TREE.map((b) => b.armsTool || b.id), stripIds = brickTabs().map((t) => t.id);
-    for (const b of BRICK_DRAWER_TREE) if (b.armsTool) expect(stripIds, b.id).toContain(b.armsTool); // an element branch arms a tool of the row
+    const branchTabs = BRICK_DRAWER_TREE.map((b) => b.armsTool || b.id), stripIds = [...brickTabs().map((t) => t.id), ...BRICK_REGIONS.map((r) => r.tab)];
+    for (const b of BRICK_DRAWER_TREE) if (b.armsTool) expect(stripIds, b.id).toContain(b.armsTool); // an element branch arms a tool of the row or a region (Wall / Frame, Fred 2026-12-25)
     for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) {
       // (the Stripe tool, a sub-tool of Brush's tab: its section host sits in the Brush branch)
       expect(branchTabs.includes(tab) || BRICK_DRAWER_TREE.some((b) => b.hosts.includes(def.host)), tab).toBe(true);
@@ -64,17 +64,17 @@ describe('the declaration', () => {
   });
   it('Fred\'s placements: the grout colour and the role colours in each element\'s Colour (2026-10-15), the 2D look in General; widths in each element tab; crumble + top bias in General', () => {
     const tabsWith = (row) => Object.entries(BRICK_TAB_SECTIONS).filter(([, d]) => d.sections.some((s) => s.rows.includes(row))).map(([t]) => t);
-    expect(tabsWith('brickGroutPaintRow')).toEqual(['wall', 'frame', 'brush', 'raisedBrush']);
-    expect(tabsWith('brickColourRow')).toEqual(['wall', 'frame', 'brush', 'raisedBrush']);
+    expect(tabsWith('brickGroutPaintRow')).toEqual(['wall', 'frame', 'brush']);
+    expect(tabsWith('brickColourRow')).toEqual(['wall', 'frame', 'brush']);
     expect(tabsWith('brickLookModeRow')).toEqual(['general']);
-    expect(tabsWith('brickGroutWidthRow')).toEqual(['wall', 'frame', 'brush', 'raisedBrush']);
+    expect(tabsWith('brickGroutWidthRow')).toEqual(['wall', 'frame', 'brush']);
     expect(tabsWith('brickTopBiasRow')).toEqual(['general']);
     expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'crumble').rows).toEqual(['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow']);
   });
   it('the accent sections are titled "Accent relief" (Fred); item 9\'s Frame Crumble + Window surround are Frame sections', () => {
     for (const tab of ['wall', 'brush']) expect(BRICK_TAB_SECTIONS[tab].sections.find((s) => s.kind === 'brick-accent').title).toBe('Accent relief');
     const frame = BRICK_TAB_SECTIONS.frame.sections;
-    expect(frame.map((s) => s.title)).toEqual(['Bricks', 'Colour', 'Bands', 'Fan centre', 'Height', 'Frame crumble', 'Window surround', 'Size & joint']); // + Colour (2026-10-15) // Corners -> Fan centre (2026-10-11) // 'Frame crumble': General has 'Crumble' (2026-11-27)
+    expect(frame.map((s) => s.title)).toEqual(['Bands', 'Bricks', 'Colour', 'Fan centre', 'Height', 'Frame crumble', 'Window surround', 'Size & joint']); // + Colour (2026-10-15) // Corners -> Fan centre (2026-10-11) // 'Frame crumble': General has 'Crumble' (2026-11-27)
     expect(frame.find((s) => s.id === 'crumble').kind).toBe(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'crumble').kind);
   });
 });
@@ -86,11 +86,11 @@ describe('in the panel', () => {
   });
   it('the Wall tab shows its own sections, in order, each themed by its kind; General\'s live in their own branch', () => {
     expect(activeBrickTab()).toBe('wall');
-    expect(shownSections('wall')).toEqual(['bricks', 'colour', 'pattern', 'accent', 'height', 'joint']);
+    expect(shownSections('wall')).toEqual(['pattern', 'bricks', 'colour', 'accent', 'height', 'joint']);
     // phase 4: General's sections are always there, inside the General branch (its fold hides them)
     for (const id of ['look', 'crumble', 'random']) expect($('brickBranch_general').contains($(sectionDomId('general', id))), id).toBe(true);
     const shells = [...$('brickWallSection').querySelectorAll(':scope > .brick-sec')].map((s) => s.querySelector('.panel-header').textContent);
-    expect(shells).toEqual(['Bricks', 'Colour', 'Pattern', 'Accent relief', 'Height', 'Size & joint']);
+    expect(shells).toEqual(['Pattern', 'Bricks', 'Colour', 'Accent relief', 'Height', 'Size & joint']);
     const joint = $(sectionDomId('wall', 'joint'));
     expect(joint.classList.contains('section-themed-brick')).toBe(true);
     expect(joint.style.getPropertyValue('--section-stripe')).toBe(themeTokens('brick-joint', 'light').stripe);
@@ -98,7 +98,7 @@ describe('in the panel', () => {
   });
   it('the shared rows follow the active tab: the set and the joint width move into Frame\'s own sections', () => {
     expect($(sectionDomId('wall', 'bricks')).contains($('brickSharedSet'))).toBe(true);
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect($(sectionDomId('frame', 'bricks')).contains($('brickSharedSet'))).toBe(true);
     expect($(sectionDomId('frame', 'joint')).contains($('brickGroutWidthRow'))).toBe(true);
     expect(shownSections('wall')).toEqual([]);
@@ -116,20 +116,20 @@ describe('in the panel', () => {
     syncBrickSectionVisibility();
     expect(shellShown('frame', 'fanCentre')).toBe(true);
   });
-  it('General shows Look / Crumble / Randomness, its branch open beside the armed element; the paint row lives there only; the size is per element', () => {
-    const before = shownSections('frame');
-    $('brickTab_general').click();
+  it('General shows Look / Board / Crumble / Randomness, its branch open while no region is selected; the paint row lives there only; the size is per element', () => {
+    selectBrickRegion(null, { arm: true }); // brick regions (Fred 2026-12-25): General is the Bricks row's; the row opens it
     expect($('brickBranch_general').classList.contains('open')).toBe(true);
-    expect(shownSections('general')).toEqual(['look', 'crumble', 'random']); // Fred 2026-10-11: no global size any more
-    expect(shownSections('frame')).toEqual(before); // phase 4: the armed element's sections stay
+    expect(shownSections('general')).toEqual(['look', 'board', 'crumble', 'random']); // Fred 2026-10-11: no global size any more
+    expect($('brickBranch_frame').style.display).toBe('none'); // no region selected: no element's sections
     expect($(sectionDomId('general', 'look')).contains($('brickLook_colour'))).toBe(true); // Fred 2026-10-15: the grout colour moved to each Colour
     // the size + joint depth sit in every element tab's own Size & joint section (declared; one DOM row moved per tab)
-    for (const tab of ['wall', 'frame', 'brush', 'raisedBrush']) {
+    for (const tab of ['wall', 'frame', 'brush']) { // brick regions: the Raised rows merged into the Brush's Height section
       const joint = BRICK_TAB_SECTIONS[tab].sections.find((x) => x.id === 'joint');
       expect(joint.rows, tab).toEqual(expect.arrayContaining(['brickSizeBlock', 'brickGroutWidthRow', 'brickGroutDepthRow']));
     }
   });
   it('revealBrickControl brings up the tab of the section a control sits in', () => {
+    selectBrickRegion('frame'); // (the previous test left the Bricks row selected)
     revealBrickControl('brickGroutWidth');
     expect(activeBrickTab()).toBe('frame');
     revealBrickControl('brickTopBias');

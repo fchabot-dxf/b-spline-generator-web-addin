@@ -14,7 +14,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
   return { ...actual, runBricks: vi.fn(), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn() };
 });
 
-import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 
 const FIXTURE = `
   <div id="editorToolbarBrick"></div>
@@ -57,14 +57,14 @@ afterEach(() => { root.remove(); window.svgEditor = null; });
 
 describe('Brick tab: tool sections are contextual, one visible at a time', () => {
   it('Wall tool: shows ONLY brickWallSection', () => {
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(shown('brickWallSection')).toBe(true);
     expect(shown('brickFrameSection')).toBe(false);
     expect(shown('brickBrushSection')).toBe(false);
   });
 
   it('Frame tool: shows ONLY brickFrameSection', () => {
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect(shown('brickFrameSection')).toBe(true);
     expect(shown('brickWallSection')).toBe(false);
     expect(shown('brickBrushSection')).toBe(false);
@@ -81,7 +81,7 @@ describe('Brick tab: tool sections are contextual, one visible at a time', () =>
     const pick = { scissors: () => $('brickTool_scissors').click(), // item 43: Stripe = Brush > Stripe (no tab of its own)
       stripe: () => { $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click(); } };
     for (const id of ['scissors', 'stripe']) {
-      $('brickTool_wall').click(); // start from a section showing, to prove this ACTUALLY hides it
+      selectBrickRegion('wall'); // start from a section showing, to prove this ACTUALLY hides it
       pick[id]();
       expect(shown('brickWallSection')).toBe(false);
       expect(shown('brickFrameSection')).toBe(false);
@@ -90,8 +90,9 @@ describe('Brick tab: tool sections are contextual, one visible at a time', () =>
   });
 
   it('switching tools back and forth never leaves two sections visible at once', () => {
+    // brick regions (Fred 2026-12-25): Wall / Frame arm through selectBrickRegion, Brush through its tool button
     for (const id of ['brickTool_wall', 'brickTool_frame', 'brickTool_brush', 'brickTool_wall']) {
-      $(id).click();
+      if (id === 'brickTool_brush') $(id).click(); else selectBrickRegion(id.slice('brickTool_'.length));
       const visibleCount = ['brickWallSection', 'brickFrameSection', 'brickBrushSection'].filter(shown).length;
       expect(visibleCount).toBe(1);
     }

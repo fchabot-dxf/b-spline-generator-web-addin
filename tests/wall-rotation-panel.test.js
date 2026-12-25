@@ -27,7 +27,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setWallRotation, WALL_ROTATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setWallRotation, WALL_ROTATIONS, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { MIGRATION } from '../tools/brick-matrix/controls.mjs';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS }); // the declared heavy-test timeout: timed out at 5 s under the fleet's load (turns 261-265)
@@ -54,7 +54,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -84,7 +84,7 @@ function setup(tool = 'wall') {
   P.brickSettings.wallRotationDeg = 0;
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
-  $(`brickTool_${tool}`).click();
+  (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click());
   vi.clearAllMocks();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); engineOpts.extra = []; });

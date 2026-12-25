@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { bind } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
 
 const FIXTURE = `
   <div id="editorToolbarBrick"></div>
@@ -87,9 +88,9 @@ describe('Brick tab / Resolution panel: the grout-vs-export-resolution hint', ()
     expect(shown('spacingGroutHint')).toBe(true);
     expect(shown('brickGroutSpacingHint')).toBe(true);
     expect(shown('exportSpacingGroutHint')).toBe(false); // sameAsDisplayResolution=true: NOT the active one
-    expect($('spacingGroutHint').textContent).toMatch(/0\.020/);
-    expect($('spacingGroutHint').textContent).toMatch(/0\.5/);
-    expect($('spacingGroutHint').textContent).toMatch(/Extreme \(0\.02"\) or Masonry \(0\.015"\)/);
+    expect($('spacingGroutHint').textContent).toMatch(/needs 0\.02 in or finer/);
+    expect($('spacingGroutHint').textContent).toMatch(/now 0\.5 in/);
+    expect($('spacingGroutHintUse').textContent).toBe('Use 0.02 in'); // brick polish item 4: the coarsest fine-enough one (Extreme)
     expect(P.spacing).toBe(0.5); // detection only -- the historical auto-tighten is GONE
     expect(P.exportSpacing).toBe(0.05);
   });
@@ -102,7 +103,31 @@ describe('Brick tab / Resolution panel: the grout-vs-export-resolution hint', ()
     expect(shown('spacingGroutHint')).toBe(false); // Display's own panel: not the active one now
     expect(shown('exportSpacingGroutHint')).toBe(true);
     expect(shown('brickGroutSpacingHint')).toBe(true);
-    expect($('exportSpacingGroutHint').textContent).toMatch(/current 0\.5/);
+    expect($('exportSpacingGroutHint').textContent).toMatch(/now 0\.5 in/);
+  });
+
+  // brick polish item 4 (the audit's "Grout joints need Export resolution <= 0.011 in ... -- try Masonry max" read as code)
+  it('item 4: plain words + a one-tap "Use 0.011 in" that sets the EXPORT resolution through the panel\'s own controls', () => {
+    P.brickSettings.grout.widthIn = 0.035; // 0.035 / 3 = 0.0117: only Masonry max (0.011) is fine enough
+    P.spacing = 0.05;
+    fireBricksGenerated(0.035);
+    const text = $('brickGroutSpacingHint').textContent;
+    expect(text).toContain('Joints this thin need a finer resolution to carve cleanly (now 0.05 in, needs 0.011 in or finer)');
+    expect(text).not.toMatch(/Export resolution|--|≤|Masonry/); // no code-speak
+    const use = $('brickGroutSpacingHintUse');
+    expect(use.textContent).toBe('Use 0.011 in');
+    // the app's own param binding (main/ui-bindings.js binds every P key with core/ui-utils.js bind(): a checkbox
+    // commits on 'input', a select on 'change') -- the Use button must reach P through it, as a user's tap does
+    bind('sameAsDisplayResolution', 'checkbox', (v) => { P.sameAsDisplayResolution = v; });
+    bind('exportSpacing', 'select', (v) => { P.exportSpacing = Number(v); });
+    const seen = [];
+    $('sameAsDisplayResolution').addEventListener('change', () => seen.push(['same', $('sameAsDisplayResolution').checked]));
+    $('exportSpacing').addEventListener('change', () => seen.push(['export', $('exportSpacing').value]));
+    use.click();
+    expect(seen).toEqual([['same', false], ['export', '0.011']]); // Export split from Display, then set: the panel's own path
+    expect(P.sameAsDisplayResolution).toBe(false); // live app (shot 03 before the fix): the box unticked but P still true
+    expect(P.exportSpacing).toBe(0.011);
+    expect($('spacing').value).toBe('0.05'); // Display untouched
   });
 
   it('stays hidden when the effective export resolution is already fine enough', () => {
@@ -127,7 +152,7 @@ describe('Brick tab / Resolution panel: the grout-vs-export-resolution hint', ()
     P.spacing = 0.5; // simulates the generic param-input binding (elsewhere) having already run
     $('spacing').dispatchEvent(new Event('change'));
     await new Promise((r) => setTimeout(r, 0)); // this module's own listener defers one tick -- see its comment
-    expect($('spacingGroutHint').textContent).toMatch(/current 0\.5/);
+    expect($('spacingGroutHint').textContent).toMatch(/now 0\.5 in/);
   });
 
   it('toggling "same as display" off re-evaluates the hint live and moves it to the Export panel', async () => {

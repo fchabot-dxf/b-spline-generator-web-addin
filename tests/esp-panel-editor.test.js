@@ -471,8 +471,9 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
     setEditorTab('brick');
     let ov = loadOverrides();
     const keys = itemsOf(editorToolControls('brick')).map((it) => it.id);
-    ov = setControlHidden(ov, editorPath('brick', 'tools'), 'brickTool_scissors', true);
-    ov = moveControl(ov, editorPath('brick', 'tools'), keys, 'brickTool_brush', -1);
+    // brick regions (Fred 2026-12-25): the Brick tools are Brush + Scissors only (Wall / Frame are regions), so Scissors moves up
+    ov = setControlHidden(ov, editorPath('brick', 'tools'), 'hold.shift', true);
+    ov = moveControl(ov, editorPath('brick', 'tools'), keys, 'brickTool_scissors', -1);
     ov = setControlLabel(ov, editorPath('brick', 'tools'), 'hold.alt', 'Opt');
     actControl('brickTool_brush', { kind: 'tap' });
     syncToolBar();
@@ -480,9 +481,9 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
     saveOverrides(ov);
     const back = loadOverrides();
     const tools = editorPageItems('tools', 'brick', back)[0].items;
-    expect(tools.map((it) => it.id)).not.toContain('brickTool_scissors');
-    const i = keys.indexOf('brickTool_brush');
-    expect(tools.findIndex((it) => it.id === 'brickTool_brush')).toBe(tools.findIndex((it) => it.id === keys[i - 1]) - 1);
+    expect(tools.map((it) => it.id)).not.toContain('hold.shift');
+    const i = keys.indexOf('brickTool_scissors');
+    expect(tools.findIndex((it) => it.id === 'brickTool_scissors')).toBe(tools.findIndex((it) => it.id === keys[i - 1]) - 1);
     expect(tools.find((it) => it.id === 'hold.alt').label).toBe('Opt');
     expect(editorPageItems('options', 'brick', back).find((it) => it.id === 'brickBrushProfileToggle').label).toBe('Prof');
     // another tool's options and another tab are untouched
@@ -547,13 +548,13 @@ describe('reassignable: the editor pages take the same overrides (per tab, per t
     expect(document.querySelector('[data-esp-editor="brick/options/brush"]')).not.toBeNull();
     const sec = document.querySelector('[data-esp-editor="brick/tools"]');
     sec.open = true; sec.dispatchEvent(new Event('toggle'));
-    const box = sec.querySelector('[data-esp-control="brickTool_wall"]');
+    const box = sec.querySelector('[data-esp-control="brickTool_scissors"]');
     expect(box.checked).toBe(true);
     expect(sec.querySelector('[data-esp-control="hold.shift"]')).not.toBeNull();
     box.click();
     await tick(CHANGE_WAIT);
-    expect(flat(pageOf(board.lastLayout(), TOOLS).items).map((it) => it.id)).not.toContain('brickTool_wall');
-    expect(loadOverrides().editor.brick.tools.hidden).toEqual(['brickTool_wall']);
+    expect(flat(pageOf(board.lastLayout(), TOOLS).items).map((it) => it.id)).not.toContain('brickTool_scissors');
+    expect(loadOverrides().editor.brick.tools.hidden).toEqual(['brickTool_scissors']);
   });
 
   it('Settings shows the rules as readable lines; a pick is stored in the same overrides', async () => {

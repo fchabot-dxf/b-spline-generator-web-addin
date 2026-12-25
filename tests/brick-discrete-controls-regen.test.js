@@ -41,8 +41,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, renderFramePresetList, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setInvert, setSeed, generateBricks,
-  setBrickTopMode, setSurfaceStyle, setStripeStyle, setRaisedMode,
-} from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  setBrickTopMode, setSurfaceStyle, setStripeStyle, setRaisedMode, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, elementSize, elementGroutProfile, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
@@ -73,9 +72,9 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
-  <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
-  <div id="brickWallSection"></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
+  <div id="brickBoardLookRow"></div>
+  <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
+  <div id="brickWallSection"><div id="brickSubTools_wall"></div></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
   <span id="stripeColoursLabel">Colours</span><input type="checkbox" id="stripeThree"><button id="stripeColorsReset"></button>
   <div id="stripeColorPresets"></div><div id="stripeColorSwatches"></div><div id="stripeBrickStyles" style="display:none;"></div>
@@ -95,7 +94,7 @@ const FIXTURE = `
 
 const $ = (id) => document.getElementById(id);
 const fire = (id, value, type) => { $(id).value = String(value); $(id).dispatchEvent(new Event(type)); };
-const pickSize = (selId, id) => { const s = document.getElementById(selId); s.value = id; s.dispatchEvent(new Event('change')); };
+const pickSize = (id, v) => { const s = document.getElementById(id); s.value = String(v); s.dispatchEvent(new Event('change')); }; // a typed size (the stepper)
 const firstInactive = (sel) => [...document.querySelectorAll(sel)].find((b) => !b.disabled && !b.classList.contains('active'));
 const pending = () => $('brickGenerate').classList.contains('pending');
 
@@ -133,7 +132,7 @@ function setup(tool) {
   P.brickSettings.setIds = { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }; // item 23: per element
   P.brickSettings.invert = false;
   initBrickPanel();
-  $(`brickTool_${tool}`).click(); // audit C2: selecting the tool only shows its settings...
+  (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click()); // audit C2: selecting the tool only shows its settings...
   if (tool === 'wall' || tool === 'frame') $('brickGenerate').click(); // ...Generate lays it and records what was laid
   vi.clearAllMocks();
 }
@@ -165,7 +164,7 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
     expectReLaidAtOnce((call) => expect(call[1].pattern).toBe('herringbone'));
   });
   it('the set picker (item 23: the Wall element\'s set)', () => { $('brickSet_1').click(); expectReLaidAtOnce((c) => expect(c[1].setIds.wall).toBe(1)); });
-  it('a brick-size dropdown pick', () => { pickSize('brickSizeSelect', 'three'); expectReLaidAtOnce(); });
+  it('a typed brick size (Fred 2026-12-25: the stepper is the one size control)', () => { pickSize('brickSize', 3); expectReLaidAtOnce(); });
   it('the brick-size stepper, drag and release', () => {
     fire('brickSize', 1.5, 'input'); fire('brickSize', 1.5, 'change');
     expectReLaidAtOnce((c) => expect(elementSize(c[1], 'wall')).toBe(1.5)); // the Wall's own size
@@ -387,17 +386,18 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
     expect(runBricks.mock.calls[0][1].invert).toBe(true);
     expect(pending()).toBe(false);
   });
+  // brick regions (Fred 2026-12-25): the quick Brick size / Wall pattern / Frame bands rows moved to their region panels
+  // (#brickSize, the pattern picker, the frame preset picker); the board-wide rows left are Set, Brick colour, Grout colour
   it('one quick row per declared setting, a button per choice, the current one active', () => {
-    const rows = [...$('brickQuickSettings').querySelectorAll('label')].map((l) => l.textContent);
-    expect(rows).toEqual(['Set', 'Brick size', 'Wall pattern', FRAME_LABELS.brick, 'Grout colour']); // + F35 item 55
+    const rows = [...$('brickBoardLookRow').querySelectorAll('label')].map((l) => l.textContent);
+    expect(rows).toEqual(['Set', 'Brick colour', 'Grout colour']); // + F35 item 55; + Brick colour (Fred 2026-12-25)
     expect($('brickQuick_set_1').classList.contains('active')).toBe(true);
-    expect($('brickQuick_pattern_stretcher').classList.contains('active')).toBe(true);
-    expect($('brickQuick_frameBands_single_soldier').classList.contains('active')).toBe(true);
+    for (const gone of ['brickQuickRow_size', 'brickQuickRow_pattern', 'brickQuickRow_frameBands']) expect($(gone), gone).toBeNull();
+    expect($('brickPattern_stretcher').classList.contains('active')).toBe(true); // the Wall panel's own picker
+    expect($('brickFramePreset_single_soldier').classList.contains('active')).toBe(true);
   });
   it.each([
     ['set', 'brickQuick_set_1', (c) => expect(c[1].setIds).toEqual({ wall: 1, frame: 1, brush: 1, raisedBrush: 1 }), 'brickSet_1'],
-    ['pattern', 'brickQuick_pattern_herringbone', (c) => expect(c[1].pattern).toBe('herringbone'), 'brickPattern_herringbone'],
-    ['frame bands', 'brickQuick_frameBands_three_band', null, 'brickFramePreset_three_band'],
   ])("quick %s: re-lays once, never pending, and the editor's own button follows", (_n, quickId, check, editorId) => {
     $(quickId).click();
     expect(runBricks).toHaveBeenCalledTimes(1);
@@ -406,16 +406,28 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
     expect($(quickId).classList.contains('active')).toBe(true);
     expect($(editorId).classList.contains('active')).toBe(true);
   });
-  it('an editor change (re-laid at once, item 27) is mirrored by the quick row, which adds no second lay', () => {
+  it('a pattern / frame bands pick in the region panels (the same nodes in the main app\'s card) re-lays once, never pending', () => {
+    $('brickPattern_herringbone').click();
+    expect(runBricks).toHaveBeenCalledTimes(1);
+    expect(runBricks.mock.calls[0][1].pattern).toBe('herringbone');
+    expect(pending()).toBe(false);
+    expect($('brickPattern_herringbone').classList.contains('active')).toBe(true);
+    runBricks.mockClear();
+    $('brickFramePreset_three_band').click();
+    expect(runBricks).toHaveBeenCalledTimes(1);
+    expect(pending()).toBe(false);
+    expect($('brickFramePreset_three_band').classList.contains('active')).toBe(true);
+  });
+  it('an editor change (re-laid at once, item 27) lays once', () => {
     $('brickPattern_flemish').click();
-    expect($('brickQuick_pattern_flemish').classList.contains('active')).toBe(true);
+    expect($('brickPattern_flemish').classList.contains('active')).toBe(true);
     expect(runBricks).toHaveBeenCalledTimes(1);
   });
-  it('quick brick size re-lays at once', () => {
-    pickSize('brickQuickSelect_size', 'three');
-    expect(elementSize(P.brickSettings, 'wall')).toBe(3); // the sidebar quick row sets the Wall's size (Fred 2026-10-11)
+  it('the Wall panel\'s brick size re-lays at once', () => {
+    pickSize('brickSize', 3);
+    expect(elementSize(P.brickSettings, 'wall')).toBe(3); // the Wall's size (Fred 2026-10-11; the quick row moved here)
     expect(runBricks).toHaveBeenCalledTimes(1);
-    expect($('brickQuickSelect_size').value).toBe('three');
+    expect($('brickSize').value).toBe('3');
   });
 });
 
@@ -471,7 +483,7 @@ describe('Generate visibility, no pending badge, and a hidden Bricks layer', () 
     $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click(); // item 43: Stripe = Brush > Stripe
     expect(slotShown(), 'stripe').toBe(false);
     expect($('editorToolbarBrick').closest('.sticky-actions').style.display).not.toBe('none');
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect(slotShown()).toBe(true);
     $('brickTab_general').click(); // the General branch opens; Frame stays armed
     expect(slotShown(), 'general beside frame').toBe(true);
@@ -533,28 +545,28 @@ describe('audit C1/C2 (F35 item 16): Wall and Frame are their own tools', () => 
   beforeEach(() => setup('brush'));
 
   it('C2: picking Wall or Frame only shows its settings -- nothing is laid', () => {
-    $('brickTool_wall').click();
-    $('brickTool_frame').click();
+    selectBrickRegion('wall');
+    selectBrickRegion('frame');
     expect(runBricks).not.toHaveBeenCalled();
   });
   it('C1: Wall + Generate on an empty board lays the wall only', () => {
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     $('brickGenerate').click();
     expect(kindsOfCall()).toEqual(['wall']);
   });
   it('C1: Frame + Generate lays the frame bands only', () => {
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     $('brickGenerate').click();
     expect(kindsOfCall()).toEqual(['frame']);
   });
   it('Generate re-lays what is already on the canvas plus the active tool\'s own kind', () => {
     putOnCanvas('frame');
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     $('brickGenerate').click();
     expect(kindsOfCall()).toEqual(['wall', 'frame']);
   });
   it('the Wall hint no longer claims the whole board', () => {
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect($('brickToolHint').textContent).toMatch(/frame's interior/);
     expect($('brickToolHint').textContent).not.toMatch(/^Fills the whole board/);
   });
@@ -738,18 +750,18 @@ describe('turn 197: Stripe hides the shared rows; F35 item 21 Large stones (fiel
     expect(shown('brickSizeBlock')).toBe(true); // per element since 2026-10-11 (the Wall's Size & joint)
     $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click();
     for (const id of ['brickSharedSet', 'brickGroutWidthRow', 'brickSizeBlock', 'brickGroutDepthRow']) expect(shown(id), id).toBe(false);
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(shown('brickSharedSet')).toBe(true);
     expect(shown('brickGroutWidthRow')).toBe(true);
   });
-  // phase 4: General is a branch of the drawer tree -- it opens BESIDE the armed element's branch (no longer a tab that
-  // hides it); since 2026-10-11 it holds no element row (the size + joint are per element): those stay the armed tool's
-  it('phase 4: opening General shows its sections beside the armed tool, whose section and element rows stay', () => {
-    expect(onScreen('brickSharedLayout')).toBe(false); // General's host, folded at first (BRICK_TREE_DEFAULT_OPEN)
-    $('brickTab_general').click();
-    expect(onScreen('brickSharedLayout')).toBe(true);
+  // brick regions (Fred 2026-12-25): General is the Bricks row's -- shown while NO region is selected (a region shows its own
+  // sections instead); the Wall / Frame / Strokes rows keep the size + joint as the region's own
+  it('brick regions: General shows while no region is selected, the selected region\'s sections instead otherwise', () => {
+    expect(onScreen('brickSharedLayout')).toBe(false); // General's host: a region (Wall) is selected
     for (const id of ['brickSharedSet', 'brickSizeBlock', 'brickGroutWidthRow', 'brickWallSection', 'brickToolHint']) expect(onScreen(id), id).toBe(true);
-    expect($('brickTool_wall').classList.contains('active')).toBe(true);
+    selectBrickRegion(null, { arm: true }); // the Bricks row
+    expect(onScreen('brickSharedLayout')).toBe(true);
+    expect(onScreen('brickWallSection')).toBe(false);
     $('brickTab_general').click(); // the title folds like the caret (a second tap closes it)
     expect(onScreen('brickSharedLayout')).toBe(false);
     $('brickBranch_general').querySelector('.drawer-branch-caret').click();
@@ -839,46 +851,51 @@ describe('turn 197 (88): a number box applies while typing, once the typing paus
   });
 });
 
-describe('turn 201: the Raised brush (a Brush variant; Level + modes in its own section)', () => {
+describe('turn 201: the Raised brush merged into the Brush (Level + modes in its Height section; Level 0 = a plain stroke)', () => {
   beforeEach(() => {
-    P.brickSettings.raisedLevelIn = 0.0625;
-    P.brickSettings.raisedMode = 'bricks';
+    delete P.brickSettings.brushLevelIn; // absent = a plain stroke (every board saved before the merge)
+    delete P.brickSettings.brushRaisedMode;
     engineOpts.extra = [];
     setup('wall');
     window.svgEditor.setMode = vi.fn();
   });
-  it('its own tool button; picking it arms the brush mode with live stroke overrides (Level + mode)', () => {
-    $('brickTool_raisedBrush').click();
+  it('brick regions (Fred 2026-12-25): no Raised tool button; a plain Brush stroke freezes no level / mode, a raised one freezes { levelIn, strokeMode }', () => {
+    expect($('brickTool_raisedBrush')).toBeNull();
+    $('brickTool_brush').click();
     expect(window.svgEditor.setMode).toHaveBeenCalledWith('brickBrush');
     expect(window.svgEditor._brickSettings).toBe(P.brickSettings);
-    expect(window.svgEditor._brickStrokeOverrides()).toMatchObject({ setId: 1, rustic: 0, levelIn: 0.0625, strokeMode: 'bricks' }); // item 23: + its set; item 29: + Rustic
-    expect(window.svgEditor._brickStrokeOverrides().grout.widthIn).toBe(0.034); // + its own joint (grout per element)
+    // item 23: only its own set is frozen in; item 29: + Rustic; + its joint; + (2026-10-11) the Brush's size, which every stroke follows
+    expect(window.svgEditor._brickStrokeOverrides()).toEqual({ setId: 1, rustic: 0, brickLengthIn: elementSize(P.brickSettings, 'brush'), grout: expect.objectContaining({ widthIn: 0.034 }) });
     fire('brickRaisedLevel', 0.125, 'input'); // changed AFTER picking the tool: the next stroke still gets it
-    expect(window.svgEditor._brickStrokeOverrides().levelIn).toBe(0.125);
-    expect($('brickRaisedSection').style.display).not.toBe('none');
+    expect(window.svgEditor._brickStrokeOverrides()).toMatchObject({ setId: 1, rustic: 0, levelIn: 0.125, strokeMode: 'bricks' });
+    expect(window.svgEditor._brickStrokeOverrides().grout.widthIn).toBe(0.034); // + its own joint (grout per element)
+    expect(P.brickSettings.brushLevelIn).toBe(0.125);
+    expect($('brickBrushSection').style.display).not.toBe('none');
   });
-  it('the plain Brush clears the Raised brush\'s overrides (item 23: only its own set is frozen in)', () => {
-    $('brickTool_raisedBrush').click();
+  it('Level back to 0 (and mode Raised bricks) is a plain stroke again: its overrides carry no Raised fields', () => {
     $('brickTool_brush').click();
-    // item 29: + Rustic; + its joint; + (2026-10-11) the Brush's size, which every stroke follows
+    fire('brickRaisedLevel', 0.125, 'input');
+    expect(window.svgEditor._brickStrokeOverrides().levelIn).toBe(0.125);
+    fire('brickRaisedLevel', 0, 'input');
     expect(window.svgEditor._brickStrokeOverrides()).toEqual({ setId: 1, rustic: 0, brickLengthIn: elementSize(P.brickSettings, 'brush'), grout: expect.objectContaining({ widthIn: 0.034 }) });
   });
   it('Grout mode shows and is pickable now the engine lists groutCut (T86 item 10); hidden + refused without it', () => {
     const resync = () => document.dispatchEvent(new CustomEvent('brickSettingsRestored')); // the panel's full re-sync
     engineOpts.drop = ['groutCut'];
-    $('brickTool_raisedBrush').click(); resync();
+    $('brickTool_brush').click(); resync();
     expect($('brickRaisedMode_grout').style.display).toBe('none');
     setRaisedMode('grout');
-    expect(P.brickSettings.raisedMode).toBe('bricks'); // refused while hidden
+    expect(P.brickSettings.brushRaisedMode ?? 'bricks').toBe('bricks'); // refused while hidden
     engineOpts.drop = [];
     resync();
     expect($('brickRaisedMode_grout').style.display).toBe('');
     setRaisedMode('grout');
-    expect(P.brickSettings.raisedMode).toBe('grout');
+    expect(P.brickSettings.brushRaisedMode).toBe('grout');
+    expect(window.svgEditor._brickStrokeOverrides()).toMatchObject({ levelIn: 0, strokeMode: 'grout' }); // a grout cut freezes its mode even at level 0
     setRaisedMode('bricks');
   });
-  it('Raised brush settings never make the Wall pending', () => {
-    $('brickTool_raisedBrush').click();
+  it('Brush Raised settings never make the Wall pending', () => {
+    $('brickTool_brush').click();
     fire('brickRaisedLevel', 0.1, 'input');
     expect(pending()).toBe(false);
     expect(runBricks).not.toHaveBeenCalled();
@@ -900,10 +917,9 @@ describe('F35 item 13: the Wall pattern picker is an engine-drawn icon grid (fla
     expect(hb.querySelector('svg')).not.toBeNull();
     expect(hb.textContent.trim()).toBe('');
   });
-  it('the sidebar quick Wall pattern row shows the same icons (name as tooltip); the Set row stays text', () => {
-    expect($('brickQuick_pattern_flemish').querySelector('svg')).not.toBeNull();
-    expect($('brickQuick_pattern_flemish').title).toBe('Flemish');
-    expect($('brickQuick_set_1').textContent).toBe('Red Brick');
+  it('the quick Wall pattern row is gone (its icons are the Wall panel\'s grid, above); the quick Set row stays text', () => {
+    expect($('brickQuickRow_pattern')).toBeNull(); // brick regions (Fred 2026-12-25)
+    expect($('brickQuick_set_1').textContent).toBe('Red brick');
   });
 });
 
@@ -933,20 +949,20 @@ describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-o
     expect(runBricks).not.toHaveBeenCalled();
     expect(pending()).toBe(false);
   });
-  it('Click bricks arms the canvas mode as Custom; a tool pick or a preset disarms it', () => {
+  it('Pick bricks (a Wall sub-tool, brick regions 2026-12-25) arms the canvas mode as Custom; another region or a preset disarms it', () => {
     const modes = [];
     window.svgEditor.setMode = (m) => { window.svgEditor._currentMode = m; modes.push(m); };
-    $('brickAccentClick').click();
+    $('brickSubTool_wall_pick').click();
     expect(P.brickSettings.accent.preset).toBe('custom');
     expect(window.svgEditor._currentMode).toBe('brickAccentClick');
-    expect($('brickAccentClick').classList.contains('active')).toBe(true);
+    expect($('brickSubTool_wall_pick').classList.contains('active')).toBe(true);
     $('brickAccent_checker').click();
-    expect(window.svgEditor._currentMode).toBe('select');
-    expect($('brickAccentClick').classList.contains('active')).toBe(false);
-    $('brickAccentClick').click();
-    $('brickTool_frame').click();
-    expect(modes).toContain('select');
-    expect($('brickAccentClick').classList.contains('active')).toBe(false);
+    expect(window.svgEditor._currentMode).not.toBe('brickAccentClick'); // back to the Wall's own mode (Select)
+    $('brickSubTool_wall_pick').click();
+    expect(window.svgEditor._currentMode).toBe('brickAccentClick');
+    selectBrickRegion('frame');
+    expect(window.svgEditor._currentMode).not.toBe('brickAccentClick');
+    expect($('brickSubTool_wall_pick').classList.contains('active')).toBe(false);
   });
 });
 
@@ -954,7 +970,7 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
   const shown = (id) => $(id).style.display !== 'none';
   beforeEach(() => { P.editorSvg = null; });
 
-  it("N2: P.brickSettings REPLACED (reload / project load) -> the panel shows the board's values, editor + sidebar", () => {
+  it("N2: P.brickSettings REPLACED (reload / project load) -> the panel shows the board's values (the one panel, editor + main card)", () => {
     setup('brush');
     const before = P.brickSettings;
     P.brickSettings = { ...JSON.parse(JSON.stringify(before)), pattern: 'fieldstone', sizeByElement: { wall: 1.5, frame: 1.5, brush: 1.5 }, surfaceStyle: 'weathered' };
@@ -964,7 +980,6 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
     P.brickSettings.pattern = 'herringbone';
     document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
     expect($('brickPattern_herringbone').classList.contains('active')).toBe(true);
-    expect($('brickQuick_pattern_herringbone').classList.contains('active')).toBe(true);
     expect($('brickSize').value).toBe('1.5');
     expect(window.svgEditor._brickSettings).toBe(P.brickSettings);
     P.brickSettings = before;
@@ -972,7 +987,7 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
 
   it('N4: a brush-only board never shows a Generate dot (nothing for Generate to re-lay)', () => {
     setup('brush');
-    pickSize('brickSizeSelect', 'three');
+    pickSize('brickSize', 3);
     $('brickSet_1').click();
     expect(pending()).toBe(false);
     expect($('editorTabBrick').hasAttribute('data-brick-pending')).toBe(false);
@@ -981,13 +996,13 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
   it('N5: no Wall/Frame bricks -> the sidebar BRICK controls are greyed with a visible reason; a Generate enables them', () => {
     setup('brush');
     expect($('brickBtnReliefCarved').disabled).toBe(true);
-    expect($('brickQuick_pattern_herringbone').disabled).toBe(true);
+    expect($('brickQuick_set_4').disabled).toBe(true);
     expect($('brickBtnReliefCarved').title).toMatch(/No bricks on this board yet/);
     expect(shown('brickSidebarNoBricks')).toBe(true);
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     $('brickGenerate').click();
     expect($('brickBtnReliefCarved').disabled).toBe(false);
-    expect($('brickQuick_pattern_herringbone').disabled).toBe(false);
+    expect($('brickQuick_set_4').disabled).toBe(false);
     expect(shown('brickSidebarNoBricks')).toBe(false);
   });
 
@@ -1033,7 +1048,7 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
     expect($('brickStartHint').textContent).toMatch(/Wall/);
     expect($('brickStartHint').textContent).toContain(FRAME_LABELS.brick);
     expect($('brickStartHint').textContent).toMatch(/Brush/);
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(shown('brickStartHint')).toBe(false);
     setEditorTab('artwork');
     expect(shown('brickStartHint')).toBe(false);
@@ -1131,8 +1146,8 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
     // T86 item 24 (seat B): Grey brick (set 4, a bond set) joins by its own declaration; Grey stone (set 5, coursed
     // rubble) is not a bond set, so like White Rocks it is not listed here
     // item 61: the row holds every set some element can take; the Wall shows its own (the Frame adds the band-capable ones)
-    expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red Brick'], ['brickSet_4', 'Grey brick']]);
-    expect([...document.querySelectorAll('#brickQuickSettings [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
+    expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red brick'], ['brickSet_4', 'Grey brick']]);
+    expect([...document.querySelectorAll('#brickBoardLookRow [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
   });
 
   it('Wall + Fieldstone: the wall is rock (no brick set shown active), laid with the Fieldstone pattern', () => {
@@ -1186,7 +1201,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
   it('per element: the Set row with the Frame tool turns ONLY the frame back to bricks; the rock wall stays rock', () => {
     setup('wall');
     $('brickPattern_fieldstone').click();
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     $('brickFrameBandPattern_0_fieldstone').click();
     $('brickSet_1').click(); // with the Frame tool active
     expect(P.brickSettings.frameBandPatterns).toEqual([]);
@@ -1196,7 +1211,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
   it('the sidebar quick Set applies to ALL elements (rock ones back to bricks)', () => {
     setup('wall');
     $('brickPattern_fieldstone').click();
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     $('brickFrameBandPattern_0_fieldstone').click();
     $('brickQuick_set_1').click();
     expect(P.brickSettings.pattern).toBe('stretcher');
@@ -1334,9 +1349,9 @@ describe("Fred 2026-10-11: EDGE TAPER per element -- the active element's should
   });
   it("another element's tab shows ITS shoulder (the Wall untouched = its set's own)", () => {
     fire('brickEdgeTaperSlider', 0, 'change');
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(Number($('brickEdgeTaper').value)).toBe(ownEdge('wall'));
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect(Number($('brickEdgeTaper').value)).toBe(0);
   });
 });

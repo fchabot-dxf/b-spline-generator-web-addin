@@ -56,8 +56,8 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
-  <div id="brickRaisedSection"><div id="brickSubTools_raisedBrush"></div><div id="brickElementLabel_raisedBrush"></div><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
+  <div id="brickBoardLookRow"></div>
+  <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
   <span id="stripeColoursLabel">Colours</span><input type="checkbox" id="stripeThree"><button id="stripeColorsReset"></button>
@@ -105,8 +105,8 @@ function setup() {
   stroke(node, 'beR1', RAISED, 1, 5);
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
-  P.brickSettings.raisedLevelIn = 0.0625;
-  P.brickSettings.setIds = { ...(P.brickSettings.setIds || {}), raisedBrush: 1 };
+  P.brickSettings.brushLevelIn = 0; // brick regions (Fred 2026-12-25): the Raised brush merged into the Brush (level 0 = plain)
+  P.brickSettings.setIds = { ...(P.brickSettings.setIds || {}), brush: 1 };
   initBrickPanel();
   vi.clearAllMocks();
 }
@@ -139,20 +139,21 @@ describe('item 36: Select a stroke in the panel', () => {
     expect(selectedBrickElement()).toBe(null);
     expect(window.svgEditor.modes.at(-1)).toBe('brickBrush');
   });
-  it('selecting a Raised stroke: its tool + ITS level and set come into the section', () => {
+  it('selecting a Raised stroke: the BRUSH arms and ITS level and set come into the section', () => {
     setup();
     selectBrickElement({ id: 'beR1', kind: 'raisedBrush' });
-    expect($('brickTool_raisedBrush').classList.contains('active')).toBe(true);
-    expect(P.brickSettings.raisedLevelIn).toBe(0.1);
-    expect(P.brickSettings.setIds.raisedBrush).toBe(4);
-    expect($('brickElementLabel_raisedBrush').textContent).toBe('Editing: this raised stroke');
+    expect($('brickTool_brush').classList.contains('active')).toBe(true);
+    expect($('brickTool_raisedBrush')).toBeNull();
+    expect(P.brickSettings.brushLevelIn).toBe(0.1);
+    expect(P.brickSettings.setIds.brush).toBe(4);
+    expect($('brickElementLabel_brush').textContent).toBe('Editing: this stroke');
     expect(window.svgEditor.modes.at(-1)).toBe('brickElementSelect');
-    expect(STROKE_FIELDS.map(([f]) => f)).toContain('raisedLevelIn');
+    expect(STROKE_FIELDS.map(([f]) => f)).toContain('brushLevelIn');
   });
   it('an edit writes the stroke back (one commit, its bricks regenerate there); unchanged = nothing', () => {
     setup();
     selectBrickElement({ id: 'beR1', kind: 'raisedBrush' });
-    P.brickSettings.raisedLevelIn = 0.2;
+    P.brickSettings.brushLevelIn = 0.2;
     expect(restyleSelectedStroke()).toBe(true);
     expect([spine('beR1').levelIn, spine('beR1').strokeMode]).toEqual([0.2, 'bricks']); // its Raised overrides kept
     expect(commitEdit).toHaveBeenCalledTimes(1);

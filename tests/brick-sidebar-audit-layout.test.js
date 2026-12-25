@@ -17,7 +17,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
-import { initBrickPanel, selectSet, revealBrickControl, activeBrickTab } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, selectSet, revealBrickControl, activeBrickTab, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_SET_IDS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
@@ -46,19 +46,19 @@ describe('BRICK audit layout items', () => {
   });
   // Fred (2026-10-11, redesign phase 1) replaced A9's 4-column tile grid in the sidebar: the Wall pattern and the Frame
   // bands are ONE chip each -- the wood frame's picker (icon-select), its grid at QUICK_PICKER's size -- with the name
-  it('phase 1: Wall pattern and Frame bands are the shared picker (one chip + its name; the grid keeps the chip ids)', async () => {
+  it('phase 1: Wall pattern and Frame bands are the shared picker (one chip + its name; the grid keeps the button ids); the quick rows are gone (brick regions, Fred 2026-12-25)', async () => {
     const { PICKER_TILE: QUICK_PICKER } = await import('../bspline-frame-builder/b-spline-gen/html/main/icon-select.js');
-    for (const row of ['pattern', 'frameBands']) {
-      const line = $(`brickQuickRow_${row}`);
-      expect(line.querySelectorAll('.icon-select-button').length).toBe(1); // one chip
-      expect($(`brickQuickSelect_${row}`).style.display).toBe('none'); // the select stays the source of truth, hidden
-      const grid = line.querySelector('.icon-select-grid');
-      expect(grid.style.display).toBe('none'); // closed until the chip is clicked
-      const items = [...grid.querySelectorAll('.icon-select-option')];
-      expect(items.length).toBeGreaterThan(3);
-      for (const b of items) expect(b.id).toMatch(new RegExp(`^brickQuick_${row}_`)); // the old chip ids, kept
-      expect(parseFloat(items[0].style.width)).toBe(QUICK_PICKER.tilePx);
-      expect(line.querySelector('.icon-select-name').textContent.length).toBeGreaterThan(0); // the chosen pick, named
+    for (const row of ['pattern', 'frameBands']) expect($(`brickQuickRow_${row}`), row).toBeNull();
+    for (const [list, idPrefix] of [['brickPatternList', 'brickPattern_'], ['brickFramePresetList', 'brickFramePreset_']]) {
+      const grid = $(list);
+      const picker = grid.closest('.icon-grid-picker');
+      expect(picker.querySelectorAll('.icon-select-button').length, list).toBe(1); // one chip
+      expect(grid.style.display, list).toBe('none'); // closed until the chip is clicked
+      const items = [...grid.querySelectorAll('button')];
+      expect(items.length, list).toBeGreaterThan(3);
+      for (const b of items) expect(b.id, list).toMatch(new RegExp(`^${idPrefix}`)); // the buttons keep their ids
+      expect(parseFloat(items[0].style.width), list).toBe(QUICK_PICKER.tilePx);
+      expect(picker.querySelector('.icon-select-name').textContent.length, list).toBeGreaterThan(0); // the chosen pick, named
     }
     expect(QUICK_PICKER).toEqual({ tilePx: 80, columns: { phone: 3, desktop: 4 }, chipPx: 40 });
     // the sidebar no longer carries the "Quick settings" title / hint
@@ -123,7 +123,7 @@ describe('item 43: revealBrickControl (the brick matrix acts with the tab of the
   // phase 4: General is a branch of the drawer tree -- revealing a global control OPENS it, beside the armed tool's
   it('a global control opens the General branch (the tool stays armed); an element control stays with the armed tool; others change nothing', () => {
     window.svgEditor = { setMode: () => {} };
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(activeBrickTab()).toBe('wall');
     revealBrickControl('brickSuppression');
     expect($('brickBranch_general').classList.contains('open')).toBe(true);

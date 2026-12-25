@@ -13,6 +13,7 @@
 import { themeBrickSection } from './section-themes.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { createDrawerTree } from './drawer-tree.js';
+import { declareCardMirror } from './card-mirror.js';
 
 const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, kind, rows: Object.freeze(rows), ...extra });
 // Fred 2026-10-11 (per-pattern defaults): an element's size and joint (width, depth, profile) -- its pattern's defaults
@@ -24,21 +25,23 @@ const COLOUR = () => sec('colour', 'Colour', 'brick-colour', ['brickColourRow', 
 export const BRICK_TAB_SECTIONS = Object.freeze({
   general: Object.freeze({ host: 'brickSharedLayout', after: null, sections: Object.freeze([
     sec('look', 'Look · every element', 'brick-look', ['brickLookModeRow']), // Fred 2026-10-15: the grout colour moved to each element's Colour
+    // brick regions (Fred 2026-12-25): the board-wide Set, Brick colour and Grout colour (main/brick-panel.js BRICK_QUICK_SETTINGS)
+    sec('board', 'Set & colours · every element', 'brick-colour', ['brickBoardLookRow']),
     sec('crumble', 'Crumble', 'brick-crumble', ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow']),
     sec('random', 'Randomness', 'brick-random', ['brickSeedRow']),
   ]) }),
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
+    sec('pattern', 'Pattern', 'brick-pattern', ['brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow'], { titleOf: 'brickWallPatternLabel' }),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
-    sec('pattern', 'Pattern', 'brick-pattern', ['brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow'], { titleOf: 'brickWallPatternLabel' }),
     sec('accent', 'Accent relief', 'brick-accent', ['brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow'], { titleOf: 'brickWallAccentLabel' }),
     sec('height', 'Height', 'brick-height', ['brickRusticRow_wall', 'brickLevelRow_wall', 'brickEdgeTaperRow']), // + Edge taper (Fred 2026-10-11), shared
     sec('joint', 'Size & joint', 'brick-joint', JOINT),
   ]) }),
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
+    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow']), // + Offset from frame (where the bands start)
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
-    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow']), // + Offset from frame (where the bands start)
     // Fred 2026-10-11: the Corners picker is retired (a preset bundles its corner) -- the section holds the fan-centre row alone
     sec('fanCentre', 'Fan centre', 'brick-fan-centre', ['brickFrameFanCentreRow'], { titleOf: 'brickFrameFanCentreLabel' }), // T86 item 16e
     sec('height', 'Height', 'brick-height', ['brickLevelRow_frame', 'brickEdgeTaperRow']),
@@ -55,12 +58,8 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
     sec('accent', 'Accent relief', 'brick-accent', ['brickBrushAccentRow']),
-    sec('height', 'Height', 'brick-height', ['brickEdgeTaperRow']),
-    sec('joint', 'Size & joint', 'brick-joint', JOINT),
-  ]) }),
-  raisedBrush: Object.freeze({ host: 'brickRaisedSection', after: 'brickElementLabel_raisedBrush', sections: Object.freeze([
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
-    COLOUR(),
+    // brick regions (Fred 2026-12-25): the merged Raised brush's Level + mode (main/brick-panel.js BRUSH_RAISED)
+    sec('height', 'Height', 'brick-height', ['brickRaisedLevelRow', 'brickRaisedModeRow', 'brickEdgeTaperRow']),
     sec('joint', 'Size & joint', 'brick-joint', JOINT),
   ]) }),
   // the Stripe tool's brick STYLES for its A / B / C runs (main/brick-panel.js renderStripeBrickStyles): thumbnails, too big
@@ -68,6 +67,39 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   stripe: Object.freeze({ host: 'brickStripeSection', after: null, sections: Object.freeze([
     sec('styles', 'Brick styles', 'brick-pattern', ['stripeBrickStyles']),
   ]) }),
+});
+
+/** Brick regions (Fred 2026-12-25, "bricks = regions, not tools"): a brick layer's three REGIONS, each showing ITS tab's
+ *  sections above -- in the editor (its row in Layers, or a tap on one of its bricks) and, the same sections moved in, in the
+ *  main app's card (main/layer-stack.js HOSTED). No region = the Bricks row = General. `layerKind`: the region's layer
+ *  (editor/layers.js BRICK_KIND_LAYERS). */
+export const BRICK_REGIONS = Object.freeze([
+  Object.freeze({ id: 'wall', label: 'Wall', layerKind: 'wall', tab: 'wall' }),
+  Object.freeze({ id: 'frame', label: FRAME_LABELS.brick, layerKind: 'frame', tab: 'frame' }),
+  Object.freeze({ id: 'strokes', label: 'Strokes', layerKind: 'brush', tab: 'brush' }),
+]);
+/** The region a brick layer kind (wall / frame / brush) stands for, or null. */
+export const regionOfLayerKind = (kind) => BRICK_REGIONS.find((r) => r.layerKind === kind) || null;
+/** The element holding a region's sections (null: General's) -- what the main app's card shows for that row. */
+export const brickRegionHost = (region) => (region ? BRICK_TAB_SECTIONS[region.tab] : BRICK_TAB_SECTIONS.general).host;
+
+/** The region a main-app card stands for (main/layer-stack.js card spec: its layer row's region), null = the Bricks row. */
+export function brickRegionOfCard(spec) {
+  if (!spec || spec.sub == null || !spec.item) return null;
+  const l = (spec.item.ref || []).find((x) => String(x.id) === String(spec.sub));
+  return l ? regionOfLayerKind(l.brickKind) : null;
+}
+// The Bricks card MIRRORS the editor's panels (main/card-mirror.js): a region row = that region's sections, the Bricks row =
+// General's; the panel then edits that region (main/brick-panel.js selectBrickRegion)
+declareCardMirror('brick', {
+  panels: (spec) => [brickRegionHost(brickRegionOfCard(spec))],
+  all: () => [...BRICK_REGIONS.map(brickRegionHost), brickRegionHost(null)],
+  folds: (node) => syncBrickSectionFolds(node),
+  select: (spec, isCurrent = () => true) => import('./brick-panel.js').then((bp) => {
+    if (!isCurrent()) return;
+    const want = brickRegionOfCard(spec);
+    if ((bp.activeBrickRegion() || null) !== want) bp.selectBrickRegion(want ? want.id : null);
+  }),
 });
 
 /** The rows more than one tab declares (derived, never typed): moved into the active tab's section on a tab switch. */
@@ -94,12 +126,14 @@ export const BRICK_DRAWER_TREE = Object.freeze([
   branch('wall', 'Wall', 'pattern · stones · accents', ['brickWallSection'], { armsTool: 'wall', flat: true }),
   branch('frame', FRAME_LABELS.brick, 'bands · fan centre · crumble', ['brickFrameSection'], { armsTool: 'frame', flat: true }),
   branch('brush', 'Brush', 'stroke · accents', ['brickBrushSection', 'brickStripeSection'], { armsTool: 'brush', flat: true }),
-  branch('raisedBrush', 'Raised', 'mode · height', ['brickRaisedSection'], { armsTool: 'raisedBrush', flat: true }), // retiring (E: heights move to Select)
-  branch('general', 'General', 'brick size · look · crumble', ['brickSharedLayout'], { headerId: 'brickTab_general', flat: true }),
+  // brick regions (Fred 2026-12-25): General is the Bricks row's -- shown while no region is selected (a region shows its own)
+  branch('general', 'General', 'brick size · look · crumble', ['brickSharedLayout'], { headerId: 'brickTab_general', flat: true,
+    showWhen: () => _treeArmed === 'general' }),
   // (the Layers card retired with the editor layer stack, Fred 2026-11-24: the stack above the panel lists the layers)
 ]);
 // the free branches a device starts with: General folded (the Layers card retired: the editor layer stack lists them)
 export const BRICK_TREE_DEFAULT_OPEN = Object.freeze([]);
+let _treeArmed = null; // the tab the tree was last synced for (syncBrickDrawerTree): 'general' = no region
 export const BRICK_TREE_OPEN_KEY = 'bspline.brick.drawerOpen';
 export const brickBranchDomId = (id) => `brickBranch_${id}`;
 
@@ -113,7 +147,7 @@ export const openBrickBranch = (id) => BRICK_TREE.open(id);
 /** The caret: folds / unfolds branch `id`. */
 export const toggleBrickBranch = (id) => BRICK_TREE.toggle(id);
 /** Each branch's open state for the armed tool (a tool switch unfolds the new tool's branch). */
-export const syncBrickDrawerTree = (armedTool) => BRICK_TREE.sync(armedTool);
+export const syncBrickDrawerTree = (armedTool) => { _treeArmed = armedTool; BRICK_TREE.sync(armedTool); };
 
 /** Which sections are open is remembered per device -- the SAME store as the main sidebar's sections (the palette's
  *  PANEL_OPEN_KEY), keyed by the section's own `panel-<key>` class. */
@@ -121,6 +155,13 @@ export const BRICK_SECTION_OPEN_KEY = 'bspline.sidebar.openPanels';
 
 export const sectionDomId = (tab, id) => `brickSec_${tab}_${id}`;
 const panelKey = (tab, id) => `panel-bricksec-${tab}-${id}`;
+/** The main app's card (main/layer-stack.js HOSTED: the region's sections moved in) folds its sections as the sidebar's
+ *  groups do (.panel-sub): their open state remembered apart from the editor's, the region's pattern opening by default
+ *  (Fred 2026-12-25: "Pattern/Bands open by default, others folded"); in the editor every section starts open. */
+export const BRICK_CARD_OPEN_DEFAULT = Object.freeze(['pattern', 'bands']);
+const inCard = (shell) => !!(shell.closest && shell.closest('.layer-card'));
+const shellKey = (shell) => (inCard(shell) ? `panel-bricksec-card-${shell.dataset.brickTab}-${shell.dataset.brickSection}`
+  : panelKey(shell.dataset.brickTab, shell.dataset.brickSection));
 
 const _state = { doc: null, active: null, missing: [], observer: null, syncing: false };
 
@@ -130,13 +171,28 @@ function _readOpen() {
 function _setOpen(shell, open) {
   shell.querySelector(':scope > .panel-header').classList.toggle('collapsed', !open);
   shell.querySelector(':scope > .panel-body').classList.toggle('hidden', !open);
+  shell.classList.toggle('collapsed', !open && shell.classList.contains('panel-sub'));
+}
+/** Every section under `root` folded for where it is now (the main app's card: a .panel-sub group, its own remembered
+ *  state, else BRICK_CARD_OPEN_DEFAULT; the editor: its own remembered state, else open). */
+export function syncBrickSectionFolds(root) {
+  if (!root || !root.querySelectorAll) return;
+  const saved = _readOpen();
+  const shells = root.classList && root.classList.contains('brick-sec') ? [root] : [...root.querySelectorAll('.brick-sec')];
+  for (const shell of shells) {
+    const card = inCard(shell);
+    shell.classList.toggle('panel-sub', card);
+    const key = shellKey(shell);
+    const open = typeof saved[key] === 'boolean' ? saved[key] : (card ? BRICK_CARD_OPEN_DEFAULT.includes(shell.dataset.brickSection) : true);
+    _setOpen(shell, open);
+  }
 }
 function _toggle(shell) {
   const open = shell.querySelector(':scope > .panel-body').classList.contains('hidden');
   _setOpen(shell, open);
   try {
     const saved = _readOpen();
-    saved[panelKey(shell.dataset.brickTab, shell.dataset.brickSection)] = open;
+    saved[shellKey(shell)] = open;
     localStorage.setItem(BRICK_SECTION_OPEN_KEY, JSON.stringify(saved));
   } catch (_) { /* storage unavailable: nothing remembered */ }
 }

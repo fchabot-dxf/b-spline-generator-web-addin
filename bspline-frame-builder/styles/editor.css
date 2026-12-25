@@ -2704,6 +2704,19 @@
 .cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel { margin: 0; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head, .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head:hover { filter: none; }
+/* THE CARD, ATTACHED (Fred 2026-12-25, main sidebar only; main/layer-stack.js STACK_VIEWS sidebar cardLook): the selected
+   row's settings hang from the list frame -- right under it, no gap, the frame's own line around both (the list's bottom
+   corners square while a card hangs there), its head the selected row's colour in the row's words (no section stripe, no
+   capitals): the settings OF that row, not a new section. Its fold, Stamp box and fields are the card's as before. */
+.cad-sidebar .ed-stack-side:has(> .layer-stack-card:not(:empty)) > .ed-stack-list { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.panel {
+    margin: 0; border: 1px solid var(--ls-frame-line); border-top: 0; border-radius: 0 0 var(--ls-radius) var(--ls-radius); box-shadow: none; background: var(--ls-frame);
+}
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.section-themed > .panel-header,
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.section-themed > .panel-header:hover {
+    background: var(--ls-sel); color: var(--ls-text); border-left: 0; text-transform: none; letter-spacing: 0; filter: none;
+}
+.cad-sidebar .ed-stack-side .layer-stack-card > .layer-card-attached.section-themed > .panel-body { background: var(--ls-frame); border-left: 0; }
 
 /* ===================================================================================================================
    CONTEXT BAR (owner 2026-11-27; main/editor-tool-bar.js): the active tool's settings, one row at the top of the canvas.
@@ -2738,6 +2751,13 @@
 .tool-bar-row #brickBrushProfileRow > .cad-label, .tool-bar-row #brickBrushOrientationRow > .cad-label, .tool-bar-row #brickBrushPresetRow > .cad-label,
 .tool-bar-row #brickRaisedModeRow > .cad-label, .tool-bar-row #brickRaisedLevelRow > .cad-label { margin: 0 !important; white-space: nowrap; }
 .tool-bar-row .relief-toggle, .tool-bar-row #brickBrushPresetList { margin-bottom: 0 !important; flex-wrap: nowrap !important; }
+/* brick polish item 7: the greyed Orientation's reason UNDER its label, the toggle beside both (shown on a phone too: no
+   tooltip there). Stacked, not a third piece on the line: beside the toggle it pushed "Width / pattern" off an iPad's bar
+   (1024 px: label right edge 1002 > the bar's 939, measured; stacked it ends inside). */
+.tool-bar-row #brickBrushOrientationRow { display: grid; grid-template-columns: max-content max-content; column-gap: 6px; row-gap: 0; align-items: center; flex: none; }
+.tool-bar-row #brickBrushOrientationRow > .cad-label { grid-column: 1; grid-row: 1; line-height: 1.1; }
+.tool-bar-row #brickBrushOrientationToggle { grid-column: 2; grid-row: 1 / span 2; width: max-content; }
+.tool-bar-row #brickBrushOrientationNote { grid-column: 1; grid-row: 2; margin: 0 !important; white-space: nowrap; font-size: 9px !important; line-height: 1.1; }
 .tool-bar-row #brickRaisedLevel { width: 72px !important; margin: 0 !important; }
 .tool-bar-row [id^="brickHeightPickRow_"], .tool-bar-row #brickBlocksRow_frame, .tool-bar-row #brickWallAreaRow { display: flex; align-items: center; gap: 10px; margin: 0 !important; flex-wrap: nowrap !important; }
 .tool-bar-row [id^="brickHeightPickRow_"] > div, .tool-bar-row #brickBlocksRow_frame > div { margin: 0 !important; flex-wrap: nowrap !important; }

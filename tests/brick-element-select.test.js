@@ -27,8 +27,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import {
-  initBrickPanel, deselectTool, selectedBrickElement, BRICK_SUB_TOOLS,
-} from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  initBrickPanel, deselectTool, selectedBrickElement, BRICK_SUB_TOOLS, selectBrickRegion, activeBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import {
   runBricks, brickElementAt, showElementSelection, BRICK_RECORD_KINDS, ELEMENT_SELECT_OUTLINE,
 } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
@@ -56,7 +55,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -109,9 +108,9 @@ function setup() {
   P.brickSettings.frameBandPreset = 'single_soldier';
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
-  $('brickTool_wall').click(); $('brickGenerate').click();
-  $('brickTool_frame').click(); $('brickGenerate').click();
-  $('brickTool_wall').click();
+  selectBrickRegion('wall'); $('brickGenerate').click();
+  selectBrickRegion('frame'); $('brickGenerate').click();
+  selectBrickRegion('wall');
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); engineOpts.extra = []; });
 
@@ -143,7 +142,7 @@ describe('item 22 step 4: Select in the panel', () => {
     expect($('brickSubTool_wall_area').style.display).toBe('none');
     expect($('brickSubTool_frame_select')).toBeTruthy();
     expect($('brickSubTool_frame_area')).toBeNull(); // Frame = Select only
-    expect(Object.keys(BRICK_SUB_TOOLS)).toEqual(['draw', 'select', 'heights', 'blocks', 'stripe', 'area']); // F35 item 36: + the brushes' Draw; item 43: + Stripe (Brush's)
+    expect(Object.keys(BRICK_SUB_TOOLS)).toEqual(['draw', 'select', 'heights', 'blocks', 'stripe', 'pick', 'area']); // F35 item 36: + the brushes' Draw; item 43: + Stripe (Brush's); brick regions (Fred 2026-12-25): + Pick bricks (a Wall tool)
     root.remove(); engineOpts.extra = ['wallRegion'];
     setup();
     expect($('brickSubTool_wall_area').style.display).toBe('');
@@ -154,7 +153,7 @@ describe('item 22 step 4: Select in the panel', () => {
     expect($('brickElementLabel_wall').textContent).toMatch(/next wall/);
     window.svgEditor._brickElementSelect({ x: 5.5, y: 0.1 });
     expect(selectedBrickElement()).toEqual({ id: IDS.frame, kind: 'frame' });
-    expect($('brickTool_frame').classList.contains('active')).toBe(true);
+    expect(activeBrickRegion().id).toBe('frame'); // brick regions (Fred 2026-12-25): the tap selects the Frame REGION (no tool button)
     expect($('brickElementLabel_frame').textContent).toBe(`Editing: this ${FRAME_LABELS.brick}`);
     expect(window.svgEditor._highlightLayer.added.filter((e) => !e.removed).map((e) => e.pts)).toEqual([SQ.frame]);
   });
@@ -165,10 +164,10 @@ describe('item 22 step 4: Select in the panel', () => {
     expect(selectedBrickElement().kind).toBe('wall');
     deselectTool();
     expect(selectedBrickElement()).toBeNull();
-    expect($('brickTool_wall').classList.contains('active')).toBe(true);
+    expect(activeBrickRegion().id).toBe('wall'); // (Wall is a region now: no tool button to read)
     deselectTool();
-    expect($('brickTool_wall').classList.contains('active')).toBe(false);
-    $('brickTool_wall').click();
+    expect(activeBrickRegion()).toBeNull();
+    selectBrickRegion('wall');
     window.svgEditor._brickElementSelect({ x: 1.5, y: 0.1 });
     window.svgEditor._brickElementSelect({ x: 3.5, y: 0.1 });
     expect(selectedBrickElement()).toBeNull();
@@ -220,7 +219,7 @@ describe('Fred 2026-10-11: Wall / Frame > Heights -- pick bricks, Raise / Lower 
   it('a box drag hands a region pick: the whole bricks whose centroid is in it (on the Frame too)', () => {
     setup();
     P.brickSettings.heights = [];
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     $('brickSubTool_frame_heights').click();
     expect(window.svgEditor.modes.at(-1)).toBe('brickHeightPick');
     window.svgEditor._brickHeightBox([{ x: 4.5, y: -1 }, { x: 6.5, y: -1 }, { x: 6.5, y: 1 }, { x: 4.5, y: 1 }]);
@@ -232,26 +231,26 @@ describe('Fred 2026-10-11: Wall / Frame > Heights -- pick bricks, Raise / Lower 
     setup();
     $('brickSubTool_wall_heights').click();
     tap({ x: 1.5, y: 0.1 });
-    $('brickTool_frame').click();
-    $('brickTool_wall').click();
+    selectBrickRegion('frame');
+    selectBrickRegion('wall');
     $('brickSubTool_wall_heights').click();
     expect($('brickHeightPicked').textContent).toBe('No bricks picked');
   });
-  it('Heights and the Raised brush do not fight: the Raised tab stays, picking it drops the picks and leaves pick mode, and Esc then touches no heights', async () => {
+  it('Heights and the Brush do not fight: picking the Brush drops the picks and leaves pick mode, and Esc then touches no heights', async () => {
     setup();
     P.brickSettings.heights = [];
-    expect($('brickTool_raisedBrush')).toBeTruthy(); // Fred (c): the Raised brush stays beside Heights
+    expect($('brickTool_raisedBrush')).toBeNull(); // brick regions (Fred 2026-12-25): the Raised brush merged into the Brush
     $('brickSubTool_wall_heights').click();
     tap({ x: 1.5, y: 0.1 });
     $('brickHeightRaise').click();
     expect($('brickHeightPicked').textContent).toMatch(/^1 brick picked/); // Raise keeps the picks
-    $('brickTool_raisedBrush').click();
+    $('brickTool_brush').click();
     await Promise.resolve(); // the row follows the sub-tool on a microtask
-    expect(window.svgEditor.modes.at(-1)).not.toBe('brickHeightPick'); // Raised arms its own draw mode
+    expect(window.svgEditor.modes.at(-1)).not.toBe('brickHeightPick'); // the Brush arms its own draw mode
     expect($('brickHeightPickRow_wall').style.display).toBe('none');
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(P.brickSettings.heights).toHaveLength(1); // Esc is Heights' only while it holds picks
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     $('brickSubTool_wall_heights').click();
     expect($('brickHeightPicked').textContent).toBe('No bricks picked');
   });

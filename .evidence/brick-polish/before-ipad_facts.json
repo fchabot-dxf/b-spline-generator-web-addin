@@ -1,0 +1,67 @@
+{
+  "facts": {
+    "setRow": {
+      "labels": [
+        "Red Brick",
+        "Grey brick"
+      ],
+      "cls": ""
+    },
+    "sizeJoint": {
+      "controls": [
+        "select",
+        "range",
+        "number"
+      ],
+      "hint": "Grout joints need Export resolution ≤ 0.011 in to carve cleanly (current 0.05in) -- try Masonry max (0.011\")",
+      "use": null
+    },
+    "generateToast": "",
+    "wallOff": {
+      "note": null,
+      "sidebar": null
+    },
+    "wallBarNone": {
+      "pick": "Click bricks"
+    },
+    "wallBarCustom": {
+      "pick": "Click bricks",
+      "text": "Click bricks"
+    },
+    "brushBar": {
+      "labels": [
+        "Brush: Profile",
+        "Brush: Orientation",
+        "Brush: Width / pattern"
+      ],
+      "striped": "Stripped",
+      "orientNote": null,
+      "presetLabel": {
+        "left": 889,
+        "right": 1011,
+        "barRight": 939,
+        "clipped": true
+      }
+    },
+    "brushAccent": {
+      "text": "AccentNoneNoneNoneClick",
+      "chipSvg": false
+    },
+    "sidebarCard": {
+      "head": "Bricks",
+      "stamp": false,
+      "stampChecked": null,
+      "wallOff": null,
+      "quickSize": [
+        "select",
+        "number"
+      ],
+      "quickSet": [
+        "Red Brick",
+        "Grey brick"
+      ],
+      "patternChipTitle": "Wall pattern: None"
+    }
+  },
+  "errors": []
+}

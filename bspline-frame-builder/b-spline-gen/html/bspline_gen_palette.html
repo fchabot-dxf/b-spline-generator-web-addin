@@ -753,7 +753,8 @@
       <!-- 2a. FEATURES: the unified stack (Fred 2026-11-23, main/layer-stack.js; SIDEBAR_TABS 'layers', after Surface). Since
            the owner's mock of 2026-12-23 ("Great"; 2026-12-24: "integrate the frame we made in 2D editor") it is the 2D
            editor's list (STACK_VIEWS sidebar, a declared variant of the editor's view; the list styles of styles/editor.css):
-           the title line "Features <count>" with the + on the right, ONE frame of rows (the Wood frame on top, the Thicken
+           the title line (its count with the + on the right; its own word "Features" hidden, STACK_VIEWS sidebar title:
+           the FEATURES branch heading right above names it, Fred 2026-12-25), ONE frame of rows (the Wood frame on top, the Thicken
            line a striped row inside it), and UNDER the frame the selected row's settings card (#layerStackCard). The
            hidden park holds the blocks the card hosts (layer-stack.js HOSTED). -->
       <div class="panel panel-layers">
@@ -764,8 +765,9 @@
             <div id="layerStackAddGrid" class="layer-stack-add-grid"></div>
           </div>
           <div id="layerStackList" class="layer-stack ed-stack-list" role="list"></div>
+          <!-- the selected row's card, ATTACHED under the list frame (Fred 2026-12-25; STACK_VIEWS sidebar cardLook) -->
+          <div id="layerStackCard" class="layer-stack-card" aria-live="polite"></div>
         </div>
-        <div id="layerStackCard" class="layer-stack-card" aria-live="polite"></div>
         <div class="layer-stack-actions">
           <button type="button" id="btnMainLayersPullFusion" class="cad-btn cad-btn-secondary layer-stack-action" title="Bring this board's sketch and dimensions, as edited in Fusion, back into the app"><span data-pull-label>Get Fusion edits</span> 🔄</button>
         </div>
@@ -826,9 +828,8 @@
                Frame bands are one chip each, the wood frame's picker (main/brick-panel.js QUICK_PICKER) -->
           <!-- audit v2 N5: shown while the board has no Wall/Frame bricks (main/brick-panel.js syncControlRequires) -->
           <div id="brickSidebarNoBricks" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);">No bricks on this board yet. Open the editor's Brick tab, pick Wall or Frame and press Generate -- these settings then apply at once.</div>
-          <div id="brickQuickSettings"></div>
           <!-- blind-spot audit B1: what the last lay left the user must know (main/brick-panel.js BRICK_LAY_WARNINGS) -->
-          <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
+          <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame wall" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
 
           <label class="cad-label" style="font-weight:600; opacity:0.75; margin:6px 0 4px;">3D</label>
         <label class="cad-label">Relief</label>
@@ -2795,7 +2796,7 @@
             <div id="brickSharedSet">
             <!-- F35 item 23: rendered from the BRICK sets' declarations (main/brick-panel.js renderSetRow); the rock
                  set is implied by the Fieldstone pattern. Per element: it edits the active tool's set. -->
-            <div id="brickSetRow" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+            <div id="brickSetRow" class="relief-toggle" style="margin-bottom:12px;"></div>
             </div>
 
             <!-- F35 item 10 follow-up (Fred): the Brush tool's own section, shown only while Brush
@@ -2816,25 +2817,28 @@
                 </div>
               </div>
               <div id="brickBrushProfileRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Profile</label>
+              <!-- brick polish item 8: no "Brush:" prefix (the bar is the Brush's own row); "Striped" (the code value stays 'bricks', the id ...Stripped) -->
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Profile</label>
               <div class="relief-toggle" id="brickBrushProfileToggle" style="margin-bottom:12px;">
-                <button type="button" class="relief-toggle-btn active" id="brickBtnProfileStripped" title="Individual bricks with grout joints"><span>Stripped</span></button>
+                <button type="button" class="relief-toggle-btn active" id="brickBtnProfileStripped" title="Individual bricks with grout joints"><span>Striped</span></button>
                 <button type="button" class="relief-toggle-btn" id="brickBtnProfileContinuous" title="One unbroken textured band, no joints"><span>Continuous</span></button>
               </div>
               </div>
 
               <div id="brickBrushOrientationRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Orientation</label>
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Orientation</label>
               <div class="relief-toggle" id="brickBrushOrientationToggle" style="margin-bottom:12px;">
                 <button type="button" class="relief-toggle-btn active" id="brickBtnOrientationStretcher" title="Bricks laid along the stroke"><span>Stretcher</span></button>
                 <button type="button" class="relief-toggle-btn" id="brickBtnOrientationSoldier" title="Bricks standing on end, across the stroke"><span>Soldier</span></button>
               </div>
+              <!-- brick polish item 7: why the toggle is greyed, ON the row (a touch user never sees the buttons' tooltip) -->
+              <span id="brickBrushOrientationNote" class="brick-inline-note" role="note" style="display:none; font-size:10px; opacity:0.7; margin:-8px 0 12px;"></span>
               </div>
 
               <!-- T86 item 7: the Brush band-preset picker (core/bricks/library.js BRUSH_PRESETS),
                    straddling the drawn stroke's centreline; replaces the earlier greyed width placeholders. -->
               <div id="brickBrushPresetRow">
-              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Brush: Width / pattern</label>
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Width / pattern</label>
               <div id="brickBrushPresetList" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
                 <!-- Populated at runtime by main/brick-panel.js's declared BRUSH_PRESET_LIST. -->
               </div>
@@ -2859,6 +2863,8 @@
               <div id="brickPatternList" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
                 <!-- Populated at runtime by main/brick-panel.js's declared WALL_PATTERN_LIST. -->
               </div>
+              <!-- brick polish item 1: "Wall is off" while the Pattern is None (main/brick-panel.js BRICK_LAY_WARNINGS where 'wall') -->
+              <div id="brickWallOffNote" data-brick-lay-notes="wall" role="status" style="display:none; font-size:11px; margin:-6px 0 10px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
               </div>
               <!-- F35 item 13: the Wall pattern's ROTATION (main/brick-panel.js WALL_ROTATIONS); hidden until the engine lists rotationDeg -->
               <div id="brickWallRotationRow" style="display:flex; gap:4px; align-items:center; margin:0 0 10px;"></div>
@@ -2871,7 +2877,6 @@
               </div>
               <div id="brickAccentActionsRow" style="display:flex; gap:6px; margin-bottom:6px;">
                 <button type="button" class="cad-btn" id="brickAccentCustomOpen" style="flex:1; height:auto; min-height:22px;" title="Build your own pattern: a tile of bricks to raise or sink, repeated over the wall">Custom…</button>
-                <button type="button" class="cad-btn" id="brickAccentClick" style="flex:1; height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;" title="Custom: click Wall bricks on the canvas to raise one, click it again to lower it">Click bricks</button>
               </div>
               <!-- F35 item 31: the PATTERN BUILDER sub-panel (main/brick-panel.js renderPatternBuilder), closed at rest -->
               <div id="brickPatternBuilder" style="display:none; border:1px solid var(--cad-border-standard); border-radius:4px; padding:8px; margin-bottom:8px; background:#fff; box-sizing:border-box; max-width:100%; overflow:hidden;"></div>
@@ -2915,20 +2920,15 @@
             </div>
 
             <!-- F35 item 16 follow-up: shown only while Frame is the active tool (syncFrameSection). -->
-            <!-- F35 item 16 (turn 201): the RAISED BRUSH's own section -- its mode picker (rendered from
-                 main/brick-panel.js RAISED_BRUSH_MODES) and its Level -->
-            <div id="brickRaisedSection" style="display:none;">
-              <!-- F35 item 36: Draw / Select a raised stroke -->
-              <div id="brickSubTools_raisedBrush" style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap;"></div>
-              <div id="brickElementLabel_raisedBrush" style="font-size:11px; opacity:0.65; margin:0 0 10px;"></div>
-              <div id="brickRaisedModeRow">
-              <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Raised brush: Mode</label>
-              <div class="relief-toggle" id="brickRaisedModeToggle" style="margin-bottom:12px;"></div>
-              </div>
-              <div id="brickRaisedLevelRow">
-              <label class="cad-label">Level (in, proud of the other bricks)</label>
-              <input type="number" id="brickRaisedLevel" value="0.0625" min="-0.25" max="0.25" step="0.015625" style="width:100%; margin-bottom:12px;">
-              </div>
+            <!-- brick regions (Fred 2026-12-25): the Raised brush merged into the Brush -- its Level (0 = a plain stroke) and
+                 mode (main/brick-panel.js BRUSH_RAISED, RAISED_BRUSH_MODES) are the Brush's, in its Height section -->
+            <div id="brickRaisedLevelRow">
+            <label class="cad-label">Raised (in, proud of the other bricks · 0 = a plain stroke)</label>
+            <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickRaisedLevel" value="0" min="-0.25" max="0.25" step="0.015625"></div>
+            </div>
+            <div id="brickRaisedModeRow">
+            <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Raised mode</label>
+            <div class="relief-toggle" id="brickRaisedModeToggle" style="margin-bottom:12px;"></div>
             </div>
 
             <!-- turn 195: the Stripe tool's own section -- main/editor-tabs.js (modeHosts) moves the stripe
@@ -3006,24 +3006,16 @@
             <!-- F35 item 16 (Fred: "I'd rather they all have the same size"): ONE global brick
                  SIZE in real inches, replacing the old separate Frame-brick-length override and
                  the 0.5-2x Scale multiplier -- shared by Wall, every Frame band, and Brush.
-                 Advisor follow-up (Fred: "is scale easy?"): the SLIDER's own raw value is a LOG
-                 position, 0-1000, mapped to 0.375-8in by main/brick-panel.js's own
-                 brickSizeToSliderPos/sliderPosToBrickSize -- a plain linear 0.375-8in range put
-                 every everyday size in the first ~15% of the handle's travel. #brickSize (the
-                 number box) stays real inches, exact, unchanged. -->
+                 #brickSize (the number box) is real inches, exact. -->
             <div id="brickSharedLayout">
+              <!-- brick regions (Fred 2026-12-25): the board-wide Set / Brick colour / Grout colour rows (main/brick-panel.js BRICK_QUICK_SETTINGS) -->
+              <div id="brickBoardLookRow"></div>
             <!-- F35 item 43: each block's scope is declared in main/brick-panel.js BRICK_ROW_SCOPES (global = General tab) -->
             <div id="brickSizeBlock">
             <label id="brickSizeLabel" class="cad-label">Brick size (in)</label>
-            <!-- Fred 2026-10-14: a dropdown (BRICK_SIZE_PRESETS + Custom...) over the log slider and the typed field (range:
-                 BRICK_SIZE_FIELD); the editor's side panel is too narrow for the dropdown and the stepper on one line -->
-            <div id="brickSizePresetList" style="margin-bottom:6px;">
-              <!-- Populated at runtime by main/brick-panel.js's declared BRICK_SIZE_PRESETS. -->
-            </div>
-            <div class="cad-slider-row" style="margin-bottom:12px;">
-              <input type="range" id="brickSizeSlider" class="cad-slider" min="0" max="1000" step="1" value="226">
-              <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
-            </div>
+            <!-- Fred 2026-12-25 ("These fields are redundant, keep one with steppers"): the stepper only -- the size dropdown
+                 and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
+            <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
 
             <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">

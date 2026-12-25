@@ -22,7 +22,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, BRICK_RECORD_KINDS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { setFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { openRebuildHold, isRebuildHeld } from '../bspline-frame-builder/b-spline-gen/html/core/engine/scheduler.js';
@@ -50,7 +50,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -95,8 +95,8 @@ function setup() {
   P.brickSettings.frameBandPreset = 'single_soldier';
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
-  $('brickTool_wall').click(); $('brickGenerate').click();
-  $('brickTool_frame').click(); $('brickGenerate').click();
+  selectBrickRegion('wall'); $('brickGenerate').click();
+  selectBrickRegion('frame'); $('brickGenerate').click();
   vi.clearAllMocks();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); vi.useRealTimers(); });

@@ -1,0 +1,275 @@
+{
+ "ipad-1024x1366": {
+  "rows": [
+   "layerCardName_frame",
+   "layerCardName_thicken",
+   "layerCardName_height_hpmy34yzod0"
+  ],
+  "m": {
+   "cardBox": 278,
+   "cardContent": 278,
+   "cardMinH": "",
+   "cardBottomToPull": 10,
+   "room": "177px",
+   "inset": {
+    "sidebar": [
+     0,
+     260
+    ],
+    "branchContentLeft": 26,
+    "pane": [
+     26,
+     245
+    ],
+    "list": [
+     26,
+     245
+    ],
+    "card": [
+     26,
+     245
+    ],
+    "meshPanel": [
+     0,
+     245
+    ],
+    "meshHeadText": 44,
+    "sculptBotPanel": [
+     0,
+     245
+    ],
+    "layersMarginLeft": "0px"
+   },
+   "title": [
+    true,
+    "Features",
+    "1"
+   ]
+  },
+  "shotGap": {
+   "x": 0,
+   "y": 579,
+   "w": 260,
+   "bottom": 1087
+  },
+  "shotHead": {
+   "x": 0,
+   "y": 505,
+   "w": 260,
+   "bottom": 992
+  },
+  "card": {
+   "listBottom": 708,
+   "cardTop": 708,
+   "gap": 0,
+   "list": [
+    26,
+    245
+   ],
+   "card": [
+    26,
+    245
+   ],
+   "cardBorder": [
+    "1px",
+    "rgb(200, 200, 200)",
+    "0px"
+   ],
+   "listBorder": "rgb(200, 200, 200)",
+   "headBg": "rgb(220, 236, 251)",
+   "headStripe": "0px",
+   "headText": "Pixel 1Stamp",
+   "headTransform": "none",
+   "selectedRowBg": "rgb(220, 236, 251)",
+   "attached": true
+  },
+  "shotCard": {
+   "x": 0,
+   "y": 505,
+   "w": 260,
+   "bottom": 1169
+  }
+ },
+ "phone-390x844": {
+  "rows": [
+   "layerCardName_frame",
+   "layerCardName_thicken",
+   "layerCardName_height_hpmy34yzod0"
+  ],
+  "m": {
+   "cardBox": 278,
+   "cardContent": 278,
+   "cardMinH": "",
+   "cardBottomToPull": 10,
+   "room": "177px",
+   "inset": {
+    "sidebar": [
+     0,
+     390
+    ],
+    "branchContentLeft": 26,
+    "pane": [
+     26,
+     376
+    ],
+    "list": [
+     26,
+     376
+    ],
+    "card": [
+     26,
+     376
+    ],
+    "meshPanel": [
+     0,
+     376
+    ],
+    "meshHeadText": 44,
+    "sculptBotPanel": [
+     0,
+     376
+    ],
+    "layersMarginLeft": "0px"
+   },
+   "title": [
+    true,
+    "Features",
+    "1"
+   ]
+  },
+  "shotGap": {
+   "x": 0,
+   "y": 357,
+   "w": 390,
+   "bottom": 565
+  },
+  "shotHead": {
+   "x": 0,
+   "y": 411,
+   "w": 390,
+   "bottom": 844
+  },
+  "card": {
+   "listBottom": 564,
+   "cardTop": 564,
+   "gap": 0,
+   "list": [
+    26,
+    376
+   ],
+   "card": [
+    26,
+    376
+   ],
+   "cardBorder": [
+    "1px",
+    "rgb(200, 200, 200)",
+    "0px"
+   ],
+   "listBorder": "rgb(200, 200, 200)",
+   "headBg": "rgb(220, 236, 251)",
+   "headStripe": "0px",
+   "headText": "Pixel 1Stamp",
+   "headTransform": "none",
+   "selectedRowBg": "rgb(220, 236, 251)",
+   "attached": true
+  },
+  "shotCard": {
+   "x": 0,
+   "y": 361,
+   "w": 390,
+   "bottom": 844
+  }
+ },
+ "desktop-1280x800": {
+  "rows": [
+   "layerCardName_frame",
+   "layerCardName_thicken",
+   "layerCardName_height_hpmy34yzod0"
+  ],
+  "m": {
+   "cardBox": 234,
+   "cardContent": 234,
+   "cardMinH": "",
+   "cardBottomToPull": 10,
+   "room": "156px",
+   "inset": {
+    "sidebar": [
+     0,
+     260
+    ],
+    "branchContentLeft": 26,
+    "pane": [
+     26,
+     230
+    ],
+    "list": [
+     26,
+     230
+    ],
+    "card": [
+     26,
+     230
+    ],
+    "meshPanel": [
+     0,
+     230
+    ],
+    "meshHeadText": 44,
+    "sculptBotPanel": [
+     0,
+     230
+    ],
+    "layersMarginLeft": "0px"
+   },
+   "title": [
+    true,
+    "Features",
+    "1"
+   ]
+  },
+  "shotGap": {
+   "x": 0,
+   "y": 103,
+   "w": 260,
+   "bottom": 545
+  },
+  "shotHead": {
+   "x": 0,
+   "y": 145,
+   "w": 260,
+   "bottom": 557
+  },
+  "card": {
+   "listBottom": 267,
+   "cardTop": 267,
+   "gap": 0,
+   "list": [
+    26,
+    230
+   ],
+   "card": [
+    26,
+    230
+   ],
+   "cardBorder": [
+    "1px",
+    "rgb(200, 200, 200)",
+    "0px"
+   ],
+   "listBorder": "rgb(200, 200, 200)",
+   "headBg": "rgb(220, 236, 251)",
+   "headStripe": "0px",
+   "headText": "Pixel 1Stamp",
+   "headTransform": "none",
+   "selectedRowBg": "rgb(220, 236, 251)",
+   "attached": true
+  },
+  "shotCard": {
+   "x": 0,
+   "y": 95,
+   "w": 260,
+   "bottom": 663
+  }
+ }
+}

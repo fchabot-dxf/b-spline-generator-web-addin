@@ -56,14 +56,14 @@ import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js'
 import { getFrameRecord } from '../core/frame-record.js';
 import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
-import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
+import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
 import { setEditorTab, getEditorTab } from './editor-tabs.js';
 import { EDITOR_TOOL_BAR, registerToolBarTab, syncToolBar } from './editor-tool-bar.js';
 import { renderTabStrip } from '../editor/tab-strip.js';
 import { BRICK_SURFACE_STYLES, surfaceStyleById } from '../editor/brick-surface-styles.js';
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
-import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch } from './brick-tab-sections.js';
+import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, PICKER_TILE } from './icon-select.js';
 import { notoEmojify } from '../core/noto-emoji.js';
@@ -91,25 +91,23 @@ const BRICK_TOOLS = [
   { id: 'brush', buttonId: 'brickTool_brush', iconSvg: () => brickToolIconSvg('brush'), label: 'Brush', icon: '✏️', settingsSection: 'brickBrushSection', ownsSet: true,
     tab: { order: 3, label: 'Brush' },
     subTools: ['draw', 'select', 'stripe'], // F35 item 36; item 43: + Stripe (its tab is Brush's)
+    // brick regions (Fred 2026-12-25): the Raised brush MERGED into the Brush -- its Raised level (0 = a plain stroke) and
+    // mode are the Brush's own settings (BRUSH_RAISED); a stroke drawn raised freezes them as the Raised brush's did
+    // ({ levelIn, strokeMode }); a plain one carries neither (as every Brush stroke before)
+    strokeOverrides: () => brushRaisedOverrides(P.brickSettings),
     hint: 'Click here, then drag a stroke on the canvas to lay bricks along it.' },
-  // F35 item 16 (turn 201): the RAISED BRUSH -- a variant of Brush (`variantOf`: the same brickBrush mode,
-  // same stroke machinery) whose strokes carry `strokeOverrides` (its Level + mode), frozen per stroke.
-  { id: 'raisedBrush', buttonId: 'brickTool_raisedBrush', iconSvg: () => brickToolIconSvg('raisedBrush'), label: 'Raised brush', icon: '⏫', settingsSection: 'brickRaisedSection', ownsSet: true,
-    variantOf: 'brush', strokeOverrides: () => ({ levelIn: P.brickSettings.raisedLevelIn, strokeMode: P.brickSettings.raisedMode }),
-    tab: { order: 4, label: 'Raised' },
-    subTools: ['draw', 'select'], // F35 item 36
-    hint: 'Drag a stroke: bricks laid proud of the others by Level.' },
   // `generates` (audit C9): Generate re-lays this tool's output, so the pinned Generate shows for it.
   // Brush/Scissors/Stripe act on drawn strokes, whose settings freeze at draw time.
   // `lays` (audit C1): the ONE element kind this tool lays (editor-brick-tool.js BRICK_KINDS). Since item 27 a
   // setting change lays it at once; Generate re-lays it (audit B7: the hints say so).
   // `subTools` (F35 item 22): the element tool's own sub-tools (BRICK_SUB_TOOLS below), shown in its section
   { id: 'wall', buttonId: 'brickTool_wall', iconSvg: () => brickToolIconSvg('wall'), label: 'Wall', icon: '🧱', settingsSection: 'brickWallSection', generates: true, lays: 'wall', ownsSet: true,
-    tab: { order: 1, label: 'Wall' },
-    subTools: ['select', 'heights', 'area'],
+    // brick regions (Fred 2026-12-25, "bricks = regions, not tools"): no tool button -- the Wall is a REGION, picked by its
+    // row in Layers or a tap on its bricks (BRICK_REGIONS below); its canvas tools show in the bar while it is picked.
+    // Pick bricks (the Custom accent's click mode) is one of them: "if a setting needs the editor it's a tool"
+    subTools: ['select', 'area', 'heights', 'pick'],
     hint: 'Fills the frame\'s interior with bricks (the whole board when there is no frame). Change a setting to lay it; Generate re-lays.' },
   { id: 'frame', buttonId: 'brickTool_frame', iconSvg: () => brickToolIconSvg('frame'), label: FRAME_LABELS.brick, icon: '⬚', settingsSection: 'brickFrameSection', generates: true, lays: 'frame', ownsSet: true,
-    tab: { order: 2, label: FRAME_LABELS.brick },
     subTools: ['select', 'heights', 'blocks'],
     hint: 'Bands of bricks along the frame\'s outer edge (the board\'s edge when no frame template is picked). Change a setting to lay them; Generate re-lays.' },
   // F35 item 3: arm the EXISTING, unmodified editor cut/stripe modes --
@@ -177,6 +175,45 @@ export function revealBrickControl(id) {
   else if (scope === 'element' && _activeTool) openBrickBranch(activeBrickTab());
   return true;
 }
+/** Brick regions (Fred 2026-12-25): a brick layer's three REGIONS -- what the panel edits is the SELECTED region (its
+ *  row in Layers, or a tap on one of its bricks), never an armed tool. `layerKind`: the region's layer
+ *  (editor/layers.js BRICK_KIND_LAYERS); `tool`: the BRICK_TOOLS entry whose sections + canvas tools it shows. No region
+ *  selected = the Bricks row = General. */
+// (declared in main/brick-tab-sections.js BRICK_REGIONS, beside the sections each region shows: `tab` = its tool's id here)
+export { BRICK_REGIONS, regionOfLayerKind };
+/** The region the armed tool belongs to (Brush, its Stripe and Scissors: the Strokes), or null (General). */
+export function activeBrickRegion() {
+  const tool = BRICK_TOOLS.find((t) => t.id === _activeTool);
+  if (!tool) return null;
+  const home = tool.variantOf || tool.tabOf || (tool.id === 'scissors' ? 'brush' : tool.id);
+  return BRICK_REGIONS.find((r) => r.tab === home) || null;
+}
+/** Select region `id` ('wall' / 'frame' / 'strokes'), or null for the Bricks row (General). Shows that region's sections and
+ *  its canvas tools; never lays, never changes a setting. Already in the region: nothing changes (its sub-tool stays). */
+export function selectBrickRegion(id, { arm = false } = {}) {
+  const region = BRICK_REGIONS.find((r) => r.id === id) || null;
+  const now = activeBrickRegion();
+  if (region && now && now.id === region.id) return;
+  // the Bricks row: General; `arm` (a row tap): a tap on a brick picks its region from then on (nothing else armed)
+  if (!region) { if (_activeTool !== null || arm) selectTool(null); if (arm) openBrickBranch(BRICK_GENERAL_TAB.id); return; }
+  selectTool(region.tab);
+}
+/** Brick regions: a tap on a brick of ANOTHER region (with any of the canvas tools) picks that region instead of acting.
+ *  True when it did. */
+function _switchRegionAt(editor, pt) {
+  const hit = editor ? brickElementAt(editor, pt) : null;
+  const r = hit ? regionOfLayerKind(JOINT_ELEMENT[hit.kind] || hit.kind) : null;
+  const now = activeBrickRegion();
+  if (!r || (now && now.id === r.id)) return false;
+  selectBrickElement(hit);
+  return true;
+}
+/** The layer stack follows the region (a tap on a brick picks its region: its row lights up). */
+function _announceRegion() {
+  if (typeof document === 'undefined') return;
+  const r = activeBrickRegion();
+  document.dispatchEvent(new CustomEvent('brickRegionChanged', { detail: { region: r ? r.id : null, layerKind: r ? r.layerKind : null } }));
+}
 function pickBrickTab(id) {
   if (id === BRICK_GENERAL_TAB.id) { openBrickBranch(id); return; }
   selectTool(id);
@@ -197,7 +234,7 @@ function notifyChange() { saveLastSession(); _scheduleStrokeRestyle(); }
 /** F35 item 23: the Set row lists the BRICK sets (editor-brick-tool.js BRICK_SET_IDS, from each set's declared
  *  layout -- a new brick set appears by itself) and edits the ACTIVE tool's element (BRICK_TOOLS `ownsSet`;
  *  the Wall with no element tool active). A rock element (Fieldstone) shows no brick set active. */
-const SET_LABELS = { 1: 'Red Brick' };
+const SET_LABELS = { 1: 'Red brick' }; // brick polish item 12: sentence case, as 'Grey brick'
 const _setLabel = (id) => SET_LABELS[id] || (brickSetById(id) || {}).name || `Set ${id}`;
 const SET_KINDS = () => BRICK_TOOLS.filter((t) => t.ownsSet).map((t) => t.id);
 function _setKind() {
@@ -207,15 +244,19 @@ function _setKind() {
 
 // F35 item 61: one button per set any element can take (the row shows the active element's own, syncSetPicker)
 const SET_ROW_IDS = () => [...new Set([...BRICK_SET_IDS, ...FRAME_SET_IDS])].sort((a, b) => a - b);
+/** Brick polish item 12: the Set row is the app's segmented toggle (.relief-toggle, as Relief / Brick top / Profile). */
 function renderSetRow(container) {
   if (!container) return;
   container.innerHTML = '';
+  container.classList.add('relief-toggle');
   for (const id of SET_ROW_IDS()) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = `brickSet_${id}`;
-    btn.className = 'cad-btn brick-set-btn';
-    btn.textContent = _setLabel(id);
+    btn.className = 'relief-toggle-btn brick-set-btn';
+    const label = document.createElement('span');
+    label.textContent = _setLabel(id);
+    btn.appendChild(label);
     btn.addEventListener('click', () => selectSet(id));
     container.appendChild(btn);
   }
@@ -294,68 +335,35 @@ const BRICK_SIZE_MAX_IN = BRICK_SIZE_FIELD.maxIn;
 /** Fred 2026-10-11 (per-pattern defaults): every pattern declares its default size and joint (core/bricks/library.js
  *  patternDefaultsOf; a frame preset's bestSize is its default size) and an element lays at them unless the user overrides
  *  a value in its Size & joint section. The old Best-size hint and its [Use it] are retired: a default applies itself.
- *  Fred 2026-10-14: the size is a DROPDOWN (a <select> showing the current size, the presets + Custom…) with a typed
- *  field beside it, in the editor's Size & joint (the active element) and the sidebar quick row (the Wall,
- *  QUICK_SIZE_ELEMENT). The element's default is said in the list ("1¼″ · default") and marked on the select (a dot,
- *  CSS .pattern-default) whenever the current size equals it -- picked or typed. */
+ *  (Fred 2026-10-14's size dropdown retired 2026-12-25: the size is one stepper, SIZE_FIELD_HOSTS below; the default is
+ *  marked on its box.) */
 export const PATTERN_DEFAULT_MARK = Object.freeze({ cls: 'pattern-default', title: "This element's pattern default", suffix: ' · default' });
 export const QUICK_SIZE_ELEMENT = 'wall'; // Fred 2026-10-11: the sidebar quick Size row sets the Wall's size
-/** The list's last entry: picking it focuses the typed field; it reads the current size when that is no preset. */
-export const BRICK_SIZE_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom…' });
-export const SIZE_SELECT_HOSTS = Object.freeze([
-  { selectId: 'brickSizeSelect', numberId: 'brickSize', kind: () => _jointKind() }, // the Brick editor (renderBrickSizePresetList)
-  { selectId: 'brickQuickSelect_size', numberId: 'brickQuickSize', kind: () => QUICK_SIZE_ELEMENT }, // the sidebar quick settings
+/** Fred 2026-12-25 ("These fields are redundant, keep one with steppers"): the size is ONE number stepper (- value +) in
+ *  the editor's Size & joint (the active element) and the sidebar quick row (the Wall, QUICK_SIZE_ELEMENT) -- the dropdown
+ *  and the editor's log slider retired. The element's default is marked on the box (a green edge, CSS .pattern-default)
+ *  whenever the current size equals it. */
+export const SIZE_FIELD_HOSTS = Object.freeze([
+  { numberId: 'brickSize', kind: () => _jointKind() }, // the Brick editor
 ]);
-const _inches = (v) => `${+Number(v).toFixed(3)}″`;
-/** A size <select>: one option per preset (its value the preset's id) + Custom…; synced by syncSizeSelects. */
-function _buildSizeSelect(id) {
-  const sel = document.createElement('select');
-  sel.id = id;
-  sel.className = 'brick-size-select';
-  for (const c of [...BRICK_SIZE_PRESETS, BRICK_SIZE_CUSTOM]) {
-    const o = document.createElement('option');
-    o.value = c.id;
-    o.textContent = c.label;
-    sel.appendChild(o);
-  }
-  return sel;
-}
 /** A typed size field carries the declared range (BRICK_SIZE_FIELD). */
 function _applySizeField(input) {
   if (!input) return;
   input.min = String(BRICK_SIZE_FIELD.minIn);
   input.max = String(BRICK_SIZE_FIELD.maxIn);
   input.step = String(BRICK_SIZE_FIELD.stepIn);
+  input.classList.add('brick-size-field');
 }
-/** The picked preset of a size <select> (Custom… = null: the typed field takes it). */
-function _sizeSelectPick(sel, host) {
-  const preset = BRICK_SIZE_PRESETS.find((c) => c.id === sel.value);
-  if (preset) return preset;
-  const field = document.getElementById(host.numberId);
-  syncSizeSelects(); // the select keeps showing the current size
-  field?.focus();
-  field?.select?.();
-  return null;
-}
-function syncSizeSelects() {
-  for (const host of SIZE_SELECT_HOSTS) {
-    const sel = document.getElementById(host.selectId);
-    if (!sel) continue;
+function syncSizeFields() {
+  for (const host of SIZE_FIELD_HOSTS) {
+    const field = document.getElementById(host.numberId);
+    if (!field) continue;
     const kind = host.kind();
     const size = elementSize(P.brickSettings, kind), def = elementPatternDefaults(P.brickSettings, kind).sizeIn;
-    const cur = BRICK_SIZE_PRESETS.find((c) => c.lengthIn === size);
-    for (const o of sel.options) {
-      const c = BRICK_SIZE_PRESETS.find((p) => p.id === o.value);
-      const lengthIn = c ? c.lengthIn : (cur ? null : size); // Custom… reads the current size when that is no preset
-      const label = c ? c.label : (cur ? BRICK_SIZE_CUSTOM.label : _inches(size));
-      o.textContent = label + (lengthIn === def ? PATTERN_DEFAULT_MARK.suffix : '');
-    }
-    sel.value = cur ? cur.id : BRICK_SIZE_CUSTOM.id;
     const on = size === def;
-    sel.classList.toggle(PATTERN_DEFAULT_MARK.cls, on);
-    sel.title = on ? PATTERN_DEFAULT_MARK.title : '';
-    const field = document.getElementById(host.numberId);
-    if (field && document.activeElement !== field) field.value = String(size);
+    field.classList.toggle(PATTERN_DEFAULT_MARK.cls, on);
+    field.title = on ? PATTERN_DEFAULT_MARK.title : '';
+    if (document.activeElement !== field) field.value = String(size);
   }
 }
 /** The Size & joint section's resets (Fred: an icon only, the tweak rows' own ↺): each shown only while the active
@@ -416,35 +424,8 @@ function syncElementLook() {
   }
 }
 
-/** The range input's OWN raw value is a LOG position (0..BRICK_SIZE_SLIDER_STEPS), never the real
- *  inches value -- a plain linear 0.375-8in slider put every everyday size (0.375-1.5in) in the
- *  first ~15% of the handle's travel, since 8in is >20x the minimum (Fred's own "is scale easy?"
- *  review). `#brickSize` (the number stepper) stays in REAL inches throughout, exact, never
- *  log-mapped -- only the draggable handle's own position is remapped, via these two inverse
- *  functions, so dragging feels evenly spaced across the whole 0.375-8in range. */
-export const BRICK_SIZE_SLIDER_STEPS = 1000;
-export function brickSizeToSliderPos(inches) {
-  const clamped = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, inches));
-  const t = Math.log(clamped / BRICK_SIZE_MIN_IN) / Math.log(BRICK_SIZE_MAX_IN / BRICK_SIZE_MIN_IN);
-  return Math.round(t * BRICK_SIZE_SLIDER_STEPS);
-}
-export function sliderPosToBrickSize(pos) {
-  const t = Math.min(BRICK_SIZE_SLIDER_STEPS, Math.max(0, pos)) / BRICK_SIZE_SLIDER_STEPS;
-  return BRICK_SIZE_MIN_IN * Math.pow(BRICK_SIZE_MAX_IN / BRICK_SIZE_MIN_IN, t);
-}
-
-function renderBrickSizePresetList(container) {
-  if (!container) return;
-  container.innerHTML = '';
-  const host = SIZE_SELECT_HOSTS[0];
-  const sel = _buildSizeSelect(host.selectId);
-  sel.addEventListener('change', () => { const c = _sizeSelectPick(sel, host); if (c) setBrickSize(c.lengthIn); });
-  container.appendChild(sel);
-  _applySizeField(document.getElementById(host.numberId));
-}
-
 function syncBrickSizePresetButtons() {
-  syncQuickSettings(); // ends with syncSizeSelects (both dropdowns)
+  syncQuickSettings(); // ends with syncSizeFields (both size boxes)
 }
 
 /** An element's size (Fred 2026-10-11: per element, its override; `kind` the active element unless given). */
@@ -455,13 +436,9 @@ export function setBrickSize(lengthIn, commit = 'generate', kind = _jointKind())
   commitBrickSetting(commit);
 }
 
-/** Writes the real inches value `v` to BOTH controls -- the slider's own raw DOM value is its LOG
- *  position (brickSizeToSliderPos), never `v` itself; `#brickSize` (the number stepper) gets `v`
- *  directly, exact, same as every other bound control here. */
+/** Writes the real inches value `v` to the editor's size box. */
 function syncBrickSizeControls(v) {
-  const slider = document.getElementById('brickSizeSlider');
   const number = document.getElementById('brickSize');
-  if (slider) slider.value = String(brickSizeToSliderPos(v));
   if (number) number.value = String(v);
 }
 
@@ -562,7 +539,6 @@ export function syncAccentControls() {
   const pattern = (P && P.brickSettings && P.brickSettings.pattern) || 'stretcher';
   const choices = wallAccentChoices(pattern, a.preset);
   for (const choice of choices) document.getElementById(`brickAccent_${choice.id}`)?.classList.toggle('active', a.preset === choice.id);
-  document.getElementById('brickAccentClick')?.classList.toggle('active', a.preset === ACCENT_CUSTOM.id && _accentClickArmed && _accentClickTarget.kind === 'wall');
   const row = document.getElementById('brickAccentLevelRow');
   if (row) row.style.display = a.preset === 'none' ? 'none' : '';
   const level = document.getElementById('brickAccentLevel');
@@ -899,6 +875,7 @@ export function toggleAccentClickMode(target = { kind: 'wall' }) {
   _accentClickTarget = target;
   const acc = ELEMENT_ACCENTS[target.kind];
   editor._brickAccentClick = (pt) => {
+    if (target.kind === 'wall' && _switchRegionAt(editor, pt)) return; // a tap on another region's brick picks that region
     const a = acc.get(target);
     acc.set(target, { ...a, preset: ACCENT_CUSTOM.id, clicks: toggleAccentClick(a.clicks || [], pt, acc.bricks(editor, target)) });
     _accentChanged('surface');
@@ -944,17 +921,22 @@ export function setElementAccent(target, patch, commit = 'surface') {
 
 /** One Accent row (None + the presets as engine icons, the name as tooltip; Click bricks; the signed level) for a
  *  non-Wall element, ids prefixed per element: brickAccent_<key>_<preset>, brickAccentClick_<key>, brickAccentLevel_<key>. */
-function renderAccentRowFor(container, target, iconPx) {
+/** Brick polish item 10 (the Brush's row read "Accent [None] None Click"): `labelled: false` = the row under its own
+ *  'Accent relief' section title (the Brush) -- no "Accent" word, the None tile drawn like the Wall's (the plain wall
+ *  icon), the chip + its name on one line like the Pattern row; a band's row keeps its "Accent" word (beside its pattern). */
+function renderAccentRowFor(container, target, iconPx, { labelled = true } = {}) {
   const key = _targetKey(target);
   const a = ELEMENT_ACCENTS[target.kind].get(target);
   const row = document.createElement('div');
   row.className = 'brick-element-accent';
   row.dataset.accentFor = key;
   row.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:2px 0 6px;';
-  const label = document.createElement('span');
-  label.textContent = 'Accent';
-  label.style.cssText = 'font-size:11px; font-weight:600; opacity:0.75; width:44px; flex:0 0 auto;';
-  row.appendChild(label);
+  if (labelled) {
+    const label = document.createElement('span');
+    label.textContent = 'Accent';
+    label.style.cssText = 'font-size:11px; font-weight:600; opacity:0.75; width:44px; flex:0 0 auto;';
+    row.appendChild(label);
+  }
 
   const popover = document.createElement('div'); // the accent buttons: the picker's grid (Click and the level stay in the row)
   popover.id = `brickAccentPopover_${key}`;
@@ -967,18 +949,19 @@ function renderAccentRowFor(container, target, iconPx) {
     btn.title = c.label;
     btn.setAttribute('aria-label', c.label);
     btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
-    btn.innerHTML = c.id === 'none' ? '<span style="font-size:11px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: a.levelIn < 0 }) || c.label);
+    btn.innerHTML = c.id === 'none' && labelled ? '<span style="font-size:11px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: a.levelIn < 0 }) || c.label);
     btn.addEventListener('click', () => setElementAccent(target, { preset: c.id }));
     popover.appendChild(btn);
   }
-  mountIconGrid(popover, { label: 'Accent', ids: { wrap: `brickAccentTriggerWrap_${key}`, chip: `brickAccentTrigger_${key}`, name: `brickAccentTriggerName_${key}` } });
+  const wrap = mountIconGrid(popover, { label: 'Accent', ids: { wrap: `brickAccentTriggerWrap_${key}`, chip: `brickAccentTrigger_${key}`, name: `brickAccentTriggerName_${key}` } });
+  if (!labelled && wrap) wrap.style.flex = '1 1 100%'; // the chip + its name: one line, as the Pattern row
 
   const click = document.createElement('button');
   click.type = 'button';
   click.className = 'cad-btn' + (a.preset === ACCENT_CUSTOM.id && _accentClickArmed && _targetKey(_accentClickTarget) === key ? ' active' : '');
   click.id = `brickAccentClick_${key}`;
-  click.textContent = 'Click';
-  click.title = 'Click bricks of this element on the canvas to raise / sink them';
+  click.textContent = 'Pick bricks'; // brick polish item 9/10: a finger picks too ("Click" was a mouse word)
+  click.title = 'Pick bricks of this element on the canvas to raise / sink them';
   click.style.cssText = 'font-size:11px; padding:0 6px; min-width:0;';
   click.addEventListener('click', () => toggleAccentClickMode(target));
   row.appendChild(click);
@@ -998,7 +981,7 @@ export function renderElementAccentRows() {
   renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
   syncFrameBandPatternButtons();
   const brush = document.getElementById('brickBrushAccentRow');
-  if (brush) { brush.innerHTML = ''; renderAccentRowFor(brush, { kind: 'brush' }, 22); }
+  if (brush) { brush.innerHTML = ''; renderAccentRowFor(brush, { kind: 'brush' }, 22, { labelled: false }); }
 }
 
 function _disarmAccentClick() {
@@ -1106,6 +1089,17 @@ export function setStripeStyle(slot, styleId) {
   if (editor) { editor._brickSettings = P.brickSettings; commitEdit(editor); }
 }
 
+/** Brick regions (Fred 2026-12-25): the Brush's Raised setting (the merged Raised brush) -- its own fields, absent on every
+ *  board from before (absent = a plain stroke: level 0, mode 'bricks'), so no saved board's next stroke changes. */
+export const BRUSH_RAISED = Object.freeze({ levelKey: 'brushLevelIn', modeKey: 'brushRaisedMode', level: 0, mode: 'bricks' });
+const _brushLevel = (s) => (Number.isFinite(s && s[BRUSH_RAISED.levelKey]) ? s[BRUSH_RAISED.levelKey] : BRUSH_RAISED.level);
+const _brushMode = (s) => (s && s[BRUSH_RAISED.modeKey]) || BRUSH_RAISED.mode;
+/** The stroke fields a Brush stroke freezes for its Raised setting: { levelIn, strokeMode } (the Raised brush's own) when it is
+ *  raised or a grout cut, else none -- a plain stroke's snapshot is what it always was. */
+export function brushRaisedOverrides(s) {
+  const level = _brushLevel(s), mode = _brushMode(s);
+  return level !== 0 || mode !== BRUSH_RAISED.mode ? { levelIn: level, strokeMode: mode } : {};
+}
 /** turn 201: the Raised brush's modes, declared. 'grout' needs the engine's grout cut (BRICK_CONTROL_REQUIRES
  *  hides it until core/bricks ENGINE_OPTIONS lists 'groutCut'). */
 const RAISED_BRUSH_MODES = [
@@ -1134,17 +1128,17 @@ function syncRaisedSection() {
   for (const mode of RAISED_BRUSH_MODES) {
     const btn = document.getElementById(`brickRaisedMode_${mode.id}`);
     if (!btn) continue;
-    btn.classList.toggle('active', mode.id === P.brickSettings.raisedMode);
+    btn.classList.toggle('active', mode.id === _brushMode(P.brickSettings));
     btn.style.display = _hiddenUntilMet(btn.id) ? 'none' : '';
   }
   const lvl = document.getElementById('brickRaisedLevel');
-  if (lvl && document.activeElement !== lvl) lvl.value = Number.isFinite(P.brickSettings.raisedLevelIn) ? P.brickSettings.raisedLevelIn : 0.0625;
+  if (lvl && document.activeElement !== lvl) lvl.value = _brushLevel(P.brickSettings);
 }
 
 /** turn 201: a Raised-brush setting -- read at the next stroke (frozen per stroke), never pending the Wall. */
 export function setRaisedMode(modeId) {
   if (!RAISED_BRUSH_MODES.some((m) => m.id === modeId) || _hiddenUntilMet(`brickRaisedMode_${modeId}`)) return;
-  P.brickSettings.raisedMode = modeId;
+  P.brickSettings[BRUSH_RAISED.modeKey] = modeId;
   syncRaisedSection();
   commitBrickSetting('settings');
 }
@@ -1238,15 +1232,19 @@ function setProfile(v) {
  *  never actually COLLIDE in the engine -- Orientation is simply INERT for Stripped, every preset,
  *  not just multi-row ones. Disabling it there (rather than leaving a control that silently does
  *  nothing) is the honest fix; Continuous keeps it fully live. */
+/** Brick polish item 7: the greyed Orientation's reason, shown inline under its label (the tooltip keeps the long form). */
+export const ORIENTATION_INERT_NOTE = 'Continuous only';
 function syncOrientationAvailability() {
   const inert = P.brickSettings.profile !== 'continuous';
-  const title = inert ? 'Only affects the Continuous profile -- Stripped\'s own band pattern already sets each row\'s orientation' : '';
+  const title = inert ? 'Only affects the Continuous profile -- Striped\'s own band pattern already sets each row\'s orientation' : '';
   for (const id of ['brickBtnOrientationStretcher', 'brickBtnOrientationSoldier']) {
     const btn = document.getElementById(id);
     if (!btn) continue;
     btn.disabled = inert;
     btn.title = title;
   }
+  const note = document.getElementById('brickBrushOrientationNote');
+  if (note) { note.textContent = inert ? ORIENTATION_INERT_NOTE : ''; note.style.display = inert ? '' : 'none'; note.title = title; }
 }
 
 function syncOrientationToggle() {
@@ -1576,10 +1574,12 @@ export function setLookMode(mode) {
   syncLookModeRow();
   _paletteChanged();
 }
+/** `kind` = one element or a list of them (the sidebar's quick Brick colour: every element at once, one commit). */
 export function setElementColour(kind, role, hex) {
   if (hex != null && !/^#[0-9a-f]{6}$/i.test(String(hex))) return false;
-  const all = P.brickSettings.colourByElement || {};
-  P.brickSettings.colourByElement = { ...all, [kind]: { ...(all[kind] || {}), [role]: hex } };
+  const all = { ...(P.brickSettings.colourByElement || {}) };
+  for (const k of [].concat(kind)) all[k] = { ...(all[k] || {}), [role]: hex };
+  P.brickSettings.colourByElement = all;
   renderColourRow();
   _paletteChanged();
   return true;
@@ -1672,12 +1672,16 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // that applies to ALL elements (the quick Set), `strokeValues`; they regenerate with the re-lay's own commit -- or,
   // with no Wall / Frame on the board to re-lay, their own one
   const editor = phase === 'onRelease' && typeof window !== 'undefined' ? window.svgEditor : null;
-  const strokeKeys = [...STROKE_FOLLOWS_GLOBAL, ...Object.keys(strokeValues || {})];
+  // brick regions (Fred 2026-12-25): the Strokes row edits ALL strokes -- the value just changed reaches every drawn stroke,
+  // through this same path as the quick Set's (one stroke picked on the board: only it, restyleSelectedStroke; no follow)
+  if (phase === 'onRelease') { const all = _allStrokesEdit(); if (all) strokeValues = { ...all, ...(strokeValues || {}) }; }
+  const oneStroke = _isStroke(_selectedElement);
+  const strokeKeys = [...(oneStroke ? [] : STROKE_FOLLOWS_GLOBAL), ...Object.keys(strokeValues || {})];
   // the size a stroke follows is the BRUSH element's (per-pattern defaults: override ?? the brush preset's default)
   const strokesMoved = editor ? strokesFollowGlobals(editor, { ...P.brickSettings, brickLengthIn: elementSize(P.brickSettings, 'brush'), ...(strokeValues || {}) }, strokeKeys) : 0;
   const relayCommits = strokesMoved > 0 && _kindsToLay(editor, resolveFrameGeom(editor)).length > 0;
   (BRICK_COMMIT[commit] || BRICK_COMMIT.generate)[phase]();
-  if (strokesMoved && !relayCommits) commitEdit(editor);
+  if (strokesMoved && !relayCommits && commit !== 'settings') commitEdit(editor); // ('settings' just committed the editor once)
   // Seat D 2026-10-08 (phone profile, CPU x4): this sync's corner facts run a full contour-band pass (~55 ms cold);
   // inline, it held the staged lay's card back -- the first Generate froze 81-101 ms with no card. With a lay staged
   // it now runs inside that lay's stage (after the lay, before the card clears); a press before then flushes it first
@@ -1758,15 +1762,18 @@ function syncControlRequires() {
       if (!met && !unmet.has(el)) unmet.set(el, rule.why);
     }
   }
-  // the control's OWN tooltip (e.g. an icon's name) is kept aside while the reason shows, then put back
+  // the control's OWN tooltip (e.g. an icon's name) is kept aside while the reason shows, then put back. Brick polish
+  // item 12: a control that wrote a NEW own tooltip meanwhile (a picker chip naming its new pick: "Wall pattern: None")
+  // keeps that one -- the one kept aside was stale (the chip said "Wall pattern: Stretcher" on a None board)
   for (const el of ruled) {
     el.disabled = unmet.has(el);
+    const fresh = !!el.title && !whys.has(el.title); // the title on it now is the control's own, not a reason
     if (unmet.has(el)) {
-      if (!el.hasAttribute('data-own-title')) el.setAttribute('data-own-title', whys.has(el.title) ? '' : (el.title || ''));
+      if (!el.hasAttribute('data-own-title') || fresh) el.setAttribute('data-own-title', fresh ? el.title : '');
       el.title = unmet.get(el);
     } else if (el.hasAttribute('data-own-title')) {
       const own = el.getAttribute('data-own-title');
-      if (own) el.title = own; else el.removeAttribute('title');
+      if (!fresh) { if (own) el.title = own; else el.removeAttribute('title'); }
       el.removeAttribute('data-own-title');
     }
   }
@@ -1777,7 +1784,7 @@ function syncControlRequires() {
 
 /** Settings keys a Wall/Frame layout never reads -- a Brush stroke's own settings freeze at draw
  *  time, so changing them never makes the Wall/Frame layout pending. */
-const BRUSH_ONLY_SETTING_KEYS = ['brushBandPreset', 'profile', 'orientation', 'stripeStyles', 'raisedLevelIn', 'raisedMode'];
+const BRUSH_ONLY_SETTING_KEYS = ['brushBandPreset', 'profile', 'orientation', 'stripeStyles', 'raisedLevelIn', 'raisedMode', BRUSH_RAISED.levelKey, BRUSH_RAISED.modeKey];
 /** F35 item 18: keys only the 3D height pass reads (main/stamp-mask-manager.js), never a 2D layout --
  *  changing them never makes the Wall/Frame layout pending either. Committed with 'surface'. */
 // (Level, elementLevelIn, left this list for audit v2 N6: an editor Level change re-lays like a layout setting)
@@ -1946,9 +1953,15 @@ export function blocksSkippedText(skipped) {
   const why = [...new Set(list.map((s) => blockReasonText(s.why)))].join('; ');
   return `${list.length} block${list.length === 1 ? '' : 's'} placed nothing (${why}).`;
 }
+/** Item 1: the note while the Wall's Pattern is None (the wall's off switch). */
+export const WALL_OFF_NOTE = 'Wall is off (Pattern: None) \u2014 pick a pattern to lay it.';
 /** `where` = which note line shows it: none = the lay warnings (sidebar + editor Brick tab), 'frame' = the Frame
- *  section's own note line. `text` may read the counts. */
+ *  section's own note line, 'wall' = the Wall's Pattern row (+ the sidebar note). `text` may read the counts. `live`: read
+ *  from the SETTINGS at every sync (a loaded board, a pick), not only after a lay -- never a toast. */
 export const BRICK_LAY_WARNINGS = Object.freeze([
+  // brick polish item 1 (claude 72 audit): Pattern None is the wall's OFF switch (core/bricks/library.js BRICK_PATTERNS
+  // 'none') -- every wall control then did nothing and nothing said why. Detection only: no control is disabled
+  { id: 'wallOff', where: 'wall', live: true, text: WALL_OFF_NOTE, when: (_c, _kinds, s) => !!s && s.pattern === 'none' },
   // F35 item 35: no longer when the frame stack was reduced and now FITS (the note below says it instead) -- unless a
   // band was NARROWED (T86 item 30): that fit is to a feature, not the board, and can leave no wall (T9 7x9 1.5 in: the
   // band fills the web) -- the Brick tab said nothing about the empty wall (brick-matrix lay row, the stack gate)
@@ -1969,7 +1982,7 @@ let _bandsReduced = null;
 export const lastBandsReduced = () => _bandsReduced;
 let _layWarnings = [];
 let _layCounts = null;
-export const currentLayWarnings = () => _layWarnings.slice();
+export const currentLayWarnings = () => [..._layWarnings, ...BRICK_LAY_WARNINGS.filter((w) => w.live && w.when(_layCounts || {}, null, P.brickSettings))];
 const _warningText = (w) => (typeof w.text === 'function' ? w.text(_layCounts || {}) : w.text);
 function _syncLayWarnings() {
   if (typeof document === 'undefined') return;
@@ -1977,14 +1990,16 @@ function _syncLayWarnings() {
   // Brick tab's) and/or data-brick-lay-notes="<where> ..." (a section's notes: F35 item 35, the Frame section's). A1
   // (3D-panel audit): the sidebar lists 'frame' too -- a quick Frame bands pick that only partly fits said nothing there
   const shows = (el, w) => (w.where ? (el.getAttribute('data-brick-lay-notes') || '').split(/\s+/).includes(w.where) : el.hasAttribute('data-brick-lay-warnings'));
+  // the `live` entries: read from the settings now (item 1), after the lay's own
+  const now = [..._layWarnings, ...BRICK_LAY_WARNINGS.filter((w) => w.live && w.when(_layCounts || {}, null, P.brickSettings))];
   for (const el of document.querySelectorAll('[data-brick-lay-warnings], [data-brick-lay-notes]')) {
-    const list = _layWarnings.filter((w) => shows(el, w));
+    const list = now.filter((w) => shows(el, w));
     el.textContent = list.map(_warningText).join(' ');
     el.style.display = list.length ? '' : 'none';
   }
 }
 
-function _layBricks(editor, frameGeom, kinds, { amend = null } = {}) {
+function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = null } = {}) {
   // Turn 195: an engine throw keeps the previous bricks (runBricks computes before it clears) and says
   // so -- never an empty canvas with no message. The layout stays pending (nothing new was laid).
   let failed = null, counts = null;
@@ -2000,9 +2015,12 @@ function _layBricks(editor, frameGeom, kinds, { amend = null } = {}) {
   // note for as long as it lasts
   const before = new Set(_layWarnings.map((w) => w.id));
   _layCounts = counts;
-  _layWarnings = counts ? BRICK_LAY_WARNINGS.filter((w) => w.when(counts, kinds, P.brickSettings)) : [];
+  _layWarnings = counts ? BRICK_LAY_WARNINGS.filter((w) => !w.live && w.when(counts, kinds, P.brickSettings)) : [];
   for (const w of _layWarnings) if (!before.has(w.id)) showToast(_warningText(w), 'warn');
   _syncLayWarnings();
+  // item 5: a Generate that laid bricks identical to the ones it replaced says so
+  if (generateBefore != null && counts && (counts.wallCount || 0) + (counts.frameCount || 0) > 0
+    && brickLaySignature(editor) === generateBefore) showToast(GENERATE_SAME_NOTE, 'info');
   // F35 item 35: a frame lay's band-fit note decides which band rows are greyed (only a frame lay changes it)
   if (counts && (kinds || BRICK_KINDS).includes('frame')) {
     const next = counts.bandsReduced || null;
@@ -2027,6 +2045,24 @@ function _layBricks(editor, frameGeom, kinds, { amend = null } = {}) {
  *  pick, BRICK_QUICK_SETTINGS `lays`). Kept until the next lay runs -- a deferred lay (_relayOnRelease) still sees
  *  it -- and dropped by that lay. */
 const _requestedKinds = new Set();
+/** Brick regions (Fred 2026-12-25): what '+ Brick' starts a board with (main/layer-stack.js FEATURE_TYPES.brick.add makes the
+ *  three regions' layers): the Wall laid at once with this pattern, the Frame there but off (no bands). A new board only --
+ *  a loaded board keeps its own settings. */
+export const NEW_BRICK_BOARD = Object.freeze({ pattern: 'stretcher', frameBandPreset: 'none' });
+export function layNewBrickBoard() {
+  return withLoadingStageShownFirst('bricks', () => recordBoardStep('Add bricks', () => {
+    P.brickSettings.frameBandPreset = NEW_BRICK_BOARD.frameBandPreset;
+    for (const [key, fresh] of Object.entries(FRAME_PRESET_DROPS)) P.brickSettings[key] = fresh();
+    P.brickSettings.pattern = NEW_BRICK_BOARD.pattern;
+    syncFramePresetButtons();
+    renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
+    syncFrameBandPatternButtons();
+    syncWallPatternButtons();
+    syncAccentControls();
+    requestLay('wall');
+    commitBrickSetting('auto');
+  }));
+}
 export function requestLay(kind) { if (BRICK_KINDS.includes(kind)) _requestedKinds.add(kind); }
 
 function _kindsToLay(editor, frameGeom) {
@@ -2058,7 +2094,20 @@ export function generateNow() {
   // item 41: Generate is a declared sequence (lay -> carve -> build). Its lay shows first like every re-lay
   // (_relayStaged); the steps after it read "step 2 of 3", "step 3 of 3".
   beginLoadingSequence('generate');
+  // brick polish item 5: what the board shows now, to tell after the lay whether the new seed changed anything
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  _generateBefore = editor ? brickLaySignature(editor) : null;
   setSeed(newBrickSeed());
+}
+/** Brick polish item 5 (claude 72 audit: Generate on a bond wall re-laid the same bricks, nothing changed on screen):
+ *  detection only -- after a Generate whose lay draws exactly what was there, a note says so (Generate stays). */
+export const GENERATE_SAME_NOTE = 'This pattern lays the same every time \u2014 nothing to re-roll.';
+let _generateBefore = null;
+/** What the laid bricks look like on the canvas: every drawn piece's tag, geometry and paint, in document order. */
+export function brickLaySignature(editor) {
+  const nodes = editor?._sketchLayer?.node?.querySelectorAll?.('[data-brick-gen="1"]') || [];
+  const attrs = ['data-brick', 'points', 'd', 'x', 'y', 'width', 'height', 'transform', 'fill', 'stroke'];
+  return [...nodes].map((n) => [n.tagName, ...attrs.map((a) => n.getAttribute(a) ?? '')].join('|')).join('\n');
 }
 
 export function generateBricks({ amend = null } = {}) {
@@ -2069,9 +2118,10 @@ export function generateBricks({ amend = null } = {}) {
   const frameGeom = resolveFrameGeom(editor);
   const kinds = _kindsToLay(editor, frameGeom);
   _requestedKinds.clear(); // item 63: a request is for the next lay only
+  const generateBefore = _generateBefore; _generateBefore = null; // item 5: a Generate's own lay only
   if (!frameGeom && BRICK_TOOLS.find((t) => t.id === _activeTool)?.lays === 'frame') showToast(FRAME_NEEDS_A_FRAME, 'warn');
   if (!kinds.length) return false;
-  return _layBricks(editor, frameGeom, kinds, { amend }) !== false;
+  return _layBricks(editor, frameGeom, kinds, { amend, generateBefore }) !== false;
 }
 
 /** Turn 197 (88's matrix): a NUMBER BOX applies while typing, like a slider's release -- for a commit
@@ -2115,27 +2165,21 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
   number?.addEventListener('change', (e) => release(e.target.value));
 }
 
-/** Brick size's own binder, not the shared bindSlider above: the slider's raw DOM value is a LOG
- *  position (brickSizeToSliderPos/sliderPosToBrickSize), while `#brickSize` (the number stepper)
- *  stays real inches throughout -- the two controls no longer share one raw value the way every
- *  other bindSlider pair does, so this mirrors bindSlider's own input/change-commit shape with that
- *  one difference instead of forcing a log-aware `parse` through the generic helper. */
+/** Brick size's own binder: the active element's size (a per-element look), clamped to the declared range, from the
+ *  number box -- typing / a stepper tick re-lays live ('input'), its 'change' commits. */
 function bindBrickSizeControls(commit = 'generate') {
-  const slider = document.getElementById('brickSizeSlider');
   const number = document.getElementById('brickSize');
+  _applySizeField(number);
   const apply = (v) => {
     if (!Number.isFinite(v)) return false;
     const clamped = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, v));
-    if (slider) slider.value = String(brickSizeToSliderPos(clamped));
     if (number) number.value = String(clamped);
     _setElementLook('size', clamped);
-    syncSizeSelects(); // the dropdown follows a typed / dragged size (Custom… or the preset it equals)
+    syncSizeFields(); // the default mark follows a typed size
     return true;
   };
   const drag = (v) => { if (apply(v)) commitBrickSetting(commit, 'onDrag'); };
   const release = (v) => { if (apply(v)) commitBrickSetting(commit, 'onRelease'); };
-  slider?.addEventListener('input', (e) => drag(sliderPosToBrickSize(parseFloat(e.target.value))));
-  slider?.addEventListener('change', (e) => release(sliderPosToBrickSize(parseFloat(e.target.value))));
   number?.addEventListener('input', (e) => drag(parseFloat(e.target.value)));
   number?.addEventListener('change', (e) => release(parseFloat(e.target.value)));
 }
@@ -2273,7 +2317,8 @@ export function renderFramePresetList(container) {
     btn.setAttribute('aria-label', label);
     btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
     btn.innerHTML = framePresetIconSvg(preset.id, 30) || preset.label;
-    btn.addEventListener('click', () => setFrameBandPreset(preset.id));
+    // F35 item 63 (the quick Frame bands row's rule, kept now that the panel's chips are the only pick): a pick LAYS the frame
+    btn.addEventListener('click', () => { if (preset.id !== 'none') requestLay('frame'); setFrameBandPreset(preset.id); });
     container.appendChild(btn);
   });
   // Fred: one chip + its name, tap opens the grid (main/icon-select.js -- the one picker system); E's headings span its rows
@@ -2605,6 +2650,7 @@ function syncWallPatternButtons() {
   for (const pattern of WALL_PATTERN_LIST) {
     document.getElementById(`brickPattern_${pattern.id}`)?.classList.toggle('active', pattern.id === P.brickSettings.pattern);
   }
+  _syncLayWarnings(); // item 1: Pattern None says the wall is off (a `live` note), at once
   syncQuickSettings();
   syncLargeStonesRow();
   syncRusticRows();
@@ -2806,6 +2852,9 @@ export const BRICK_SUB_TOOLS = Object.freeze({
     title: 'Tap the frame\'s run where a block should go: it snaps to whole bricks, 1.1 in square, and clears what is under it. Tap a block to take it away.' },
   // F35 item 43: Stripe has no tab of its own -- a sub-tool of the Brush tab that picks the Stripe TOOL (`tool`)
   stripe: { label: 'Stripe', tool: 'stripe', title: 'Tap a brush stroke to split it into alternating brick-style runs.' },
+  // brick regions (Fred 2026-12-25): the Custom accent's click mode is a Wall TOOL now (it was a button in the Accent section)
+  pick: { label: 'Pick bricks', mode: 'brickAccentClick',
+    title: 'Pick Wall bricks on the canvas to raise one, pick it again to lower it (the Accent becomes Custom).' },
   area: { label: 'Area', mode: 'brickWallArea',
     title: 'Paint an area: it fills with this wall -- once an area is painted, only painted areas get bricks. A stroke adds to the selected area; with none selected it starts a new one.' },
 });
@@ -2901,10 +2950,13 @@ const ELEMENT_LABELS = { wall: 'Wall', frame: FRAME_LABELS.brick, brush: 'stroke
 export const STROKE_FIELDS = Object.freeze([
   ['brushBandPreset', 'brushBandPreset'], ['profile', 'profile'], ['orientation', 'orientation'], ['brushAccent', 'brushAccent'],
   ['rusticByElement.brush', 'rustic'], ['groutByElement.brush', 'grout.widthIn'], ['setIds.{kind}', 'setId'],
-  ['raisedLevelIn', 'levelIn'], ['raisedMode', 'strokeMode'],
+  [BRUSH_RAISED.levelKey, 'levelIn'], [BRUSH_RAISED.modeKey, 'strokeMode'], // the merged Raised brush (brick regions)
 ]);
 const _getPath = (o, path) => path.split('.').reduce((v, k) => (v == null ? undefined : v[k]), o);
 function _loadStroke(snap, kind) {
+  // a plain stroke has no Raised fields: the panel shows it plain (level 0), so an edit never raises it
+  P.brickSettings[BRUSH_RAISED.levelKey] = BRUSH_RAISED.level;
+  P.brickSettings[BRUSH_RAISED.modeKey] = BRUSH_RAISED.mode;
   for (const [field, from] of STROKE_FIELDS) {
     const v = _getPath(snap, from);
     if (v === undefined) continue;
@@ -2914,6 +2966,41 @@ function _loadStroke(snap, kind) {
   }
 }
 const _isStroke = (el) => !!el && (el.kind === 'brush' || el.kind === 'raisedBrush');
+/** Brick regions (Fred 2026-12-25): "All strokes" -- the Strokes row's panels edit every drawn stroke. The fields a stroke
+ *  freezes from the panel (STROKE_FIELDS, as a new stroke takes them: the brush tool's overrides), read now; a changed one
+ *  is written into every stroke (editor-brick-tool.js strokesFollowGlobals, the quick Set's path) by commitBrickSetting. */
+export const ALL_STROKES_LABEL = 'All strokes';
+function _strokeFieldsNow() {
+  const s = P.brickSettings;
+  const raised = brushRaisedOverrides(s);
+  return { brushBandPreset: s.brushBandPreset, profile: s.profile, orientation: s.orientation, brushAccent: s.brushAccent,
+    rustic: _rustic('brush'), setId: elementSetId(s, 'brush'), grout: { ...s.grout, widthIn: elementGroutWidth(s, 'brush') },
+    levelIn: raised.levelIn, strokeMode: raised.strokeMode };
+}
+let _strokesBase = null; // the Strokes panel's fields when last read (null: not on the Strokes row)
+let _allStrokesHold = null; // the All-strokes settings kept while ONE stroke is edited (P holds that stroke's meanwhile)
+const _onAllStrokes = () => { const r = activeBrickRegion(); return !!r && r.id === 'strokes' && !_isStroke(_selectedElement); };
+function _rebaseStrokes() { _strokesBase = _onAllStrokes() ? JSON.parse(JSON.stringify(_strokeFieldsNow())) : null; }
+/** The stroke fields changed since the last read, on the Strokes row with no stroke picked -- or null. */
+function _allStrokesEdit() {
+  if (!_onAllStrokes()) { _strokesBase = null; return null; }
+  const now = JSON.parse(JSON.stringify(_strokeFieldsNow()));
+  const before = _strokesBase;
+  _strokesBase = now;
+  if (!before) return null;
+  const out = {};
+  for (const k of new Set([...Object.keys(now), ...Object.keys(before)])) if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) out[k] = now[k];
+  return Object.keys(out).length ? out : null;
+}
+const ALL_STROKES_KEYS = ['brushBandPreset', 'profile', 'orientation', 'brushAccent', 'rusticByElement', 'groutByElement', 'setIds', 'sizeByElement',
+  BRUSH_RAISED.levelKey, BRUSH_RAISED.modeKey];
+function _holdAllStrokes() { if (!_allStrokesHold) _allStrokesHold = JSON.parse(JSON.stringify(Object.fromEntries(ALL_STROKES_KEYS.map((k) => [k, P.brickSettings[k]])))); }
+function _releaseAllStrokes() {
+  if (!_allStrokesHold) return;
+  // every key, also one the All-strokes settings did not have (JSON dropped it): the stroke's own value never stays behind
+  for (const k of ALL_STROKES_KEYS) { const v = _allStrokesHold[k]; if (v === undefined) delete P.brickSettings[k]; else P.brickSettings[k] = v; }
+  _allStrokesHold = null;
+}
 export const STROKE_RESTYLE_SETTLE_MS = 300;
 let _strokeRestyleTimer = null;
 function _scheduleStrokeRestyle() {
@@ -3113,8 +3200,10 @@ function _syncSubTools() {
     const label = document.getElementById(`brickElementLabel_${tool.id}`);
     const own = tool.lays || tool.id;
     if (label) {
-      label.textContent = _selectedElement && _selectedElement.kind === own
-        ? `Editing: this ${ELEMENT_LABELS[own]}` : `Settings for the next ${(ELEMENT_LABELS[own] || '').toLowerCase()}`;
+      const editing = _selectedElement && (_selectedElement.kind === 'raisedBrush' ? 'brush' : _selectedElement.kind) === own;
+      // brick regions: the Strokes row edits every stroke ("All strokes"); one stroke picked on the board: only it
+      label.textContent = editing ? `Editing: this ${ELEMENT_LABELS[own]}` : own === 'brush' ? ALL_STROKES_LABEL
+        : `Settings for the next ${(ELEMENT_LABELS[own] || '').toLowerCase()}`;
     }
   }
 }
@@ -3138,19 +3227,21 @@ function _pickSubTool(rowTool, sid) {
 function _armSubTool(sid) {
   const def = BRICK_SUB_TOOLS[sid];
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  if (sid !== 'pick') _disarmAccentClick(); // another canvas tool ends Pick bricks
   _subTool = sid;
+  if (editor && def && def.mode === 'brickAccentClick' && !_accentClickArmed) toggleAccentClickMode({ kind: 'wall' });
   if (sid !== 'heights') _clearHeightPicks();
   if (sid !== 'blocks') _blocksNote = null;
   if (editor && def && def.mode === 'brickBlocks') { // Fred 2026-10-18: tap the frame's run to place / remove a mid-course block
     if (_selectedElement) selectBrickElement(null);
     _subTool = sid;
-    editor._brickBlockTap = (pt) => _blockTap(pt);
+    editor._brickBlockTap = (pt) => { if (!_switchRegionAt(editor, pt)) _blockTap(pt); };
     editor.setMode('brickBlocks');
   }
   if (editor && def && def.mode === 'brickHeightPick') { // Fred 2026-10-11: pick bricks to raise / lower
     if (_selectedElement) selectBrickElement(null);
     _subTool = sid;
-    editor._brickHeightTap = (pt) => { _heightPicks = togglePick(_heightPicks, pt, heightPickBricks(editor)); renderHeightPickRow(); };
+    editor._brickHeightTap = (pt) => { if (_switchRegionAt(editor, pt)) return; _heightPicks = togglePick(_heightPicks, pt, heightPickBricks(editor)); renderHeightPickRow(); };
     editor._brickHeightBox = (region) => { _heightPicks = [..._heightPicks, { pick: 'region', region }]; renderHeightPickRow(); };
     editor.setMode('brickHeightPick');
   }
@@ -3189,14 +3280,17 @@ export function selectBrickElement(element) {
   if (area && area.settings) { Object.assign(P.brickSettings, withWallFields(P.brickSettings, area.settings)); syncControlsFromState(); }
   // F35 item 36: a STROKE's own settings come into its brush's section
   const stroke = editor && _isStroke(element) ? brushStrokeSettings(editor, element.id) : null;
-  if (stroke) _loadStroke(stroke, element.kind);
+  if (stroke) { _holdAllStrokes(); _loadStroke(stroke, 'brush'); } // one stroke: the All-strokes values wait aside
+  else if (_allStrokesHold) { _releaseAllStrokes(); syncControlsFromState(); syncBrushPresetButtons(); syncProfileToggle(); syncOrientationToggle(); syncRaisedSection(); syncAccentControls(); } // a raised stroke too: the Brush edits it (the merged Raised brush)
   if (element) {
-    const tool = BRICK_TOOLS.find((t) => (t.lays || t.id) === element.kind);
+    const kind = element.kind === 'raisedBrush' ? 'brush' : element.kind;
+    const tool = BRICK_TOOLS.find((t) => (t.lays || t.id) === kind);
     // a stroke's brush is (re)armed even when already active: its editor needs the brush's stroke overrides
     if (tool && (tool.id !== _activeTool || stroke)) selectTool(tool.id, { keepSelection: true });
     if (stroke) { _armSubTool('select'); syncControlsFromState(); syncBrushPresetButtons(); syncProfileToggle(); syncOrientationToggle(); syncRaisedSection(); syncAccentControls(); }
   }
   showElementSelection(editor, _selectedElement && _selectedElement.id);
+  _rebaseStrokes(); // All strokes reads its fields from here on
   _syncSubTools();
   syncWallAreaHint(); // item 68: the hint follows the area selection
   syncGroutPaintRow(); // item 55: the Grout block edits the picked element's paint
@@ -3213,9 +3307,13 @@ function selectTool(id, { keepSelection = false } = {}) {
     if (ed) ed._brickWallAreaId = null;
     showElementSelection(ed, null);
   }
+  const regionBefore = activeBrickRegion();
   _activeTool = id;
   if (id === 'stripe') _subTool = 'stripe';
   syncToolButtons();
+  if (activeBrickRegion() !== regionBefore) _announceRegion();
+  if (!keepSelection && _allStrokesHold) { _releaseAllStrokes(); syncControlsFromState(); syncRaisedSection(); } // a tool / region switch drops the one-stroke edit
+  _rebaseStrokes();
   syncElementLook(); // the Size & joint section follows the active element (its size, joint, default mark, resets)
   syncEdgeTaperRow(); // the Edge taper row, the active element's shoulder
   syncGroutPaintRow();
@@ -3226,6 +3324,12 @@ function selectTool(id, { keepSelection = false } = {}) {
     return;
   }
   const tool = BRICK_TOOLS.find((t) => t.id === id);
+  if (id == null) { // brick regions: the Bricks row (General) -- a tap on a brick picks its region (with any tool, nothing armed)
+    _subTool = 'select';
+    editor._brickElementSelect = (pt) => { const hit = brickElementAt(editor, pt); if (hit) selectBrickElement(hit); };
+    editor.setMode('brickElementSelect');
+    return;
+  }
   if (id === 'brush' || (tool && tool.variantOf === 'brush')) {
     editor._brickSettings = P.brickSettings; // same object, mutated in place -- see header
     // turn 201: a variant's own stroke fields; item 23: + the tool's own set, frozen into each stroke
@@ -3332,19 +3436,21 @@ const FRAME_PRESET_LIST = Object.keys(FRAME_PRESETS).map((id) => ({ id, label: F
  *  wall patch; a frame corner + a run of band). */
 const PICKER_ICON_PX = PICKER_TILE.tilePx - 8; // the icon inside the tile's 2 px padding + border
 export const BRICK_QUICK_SETTINGS = [
-  { id: 'set', label: 'Set', stage: 'bricks', choices: () => BRICK_SET_IDS.map((id) => ({ id, label: _setLabel(id) })),
+  { id: 'set', label: 'Set', stage: 'bricks', choices: () => BRICK_SET_IDS.map((id) => ({ id, label: _setLabel(id) })), segmented: true, // item 12
     mixed: { label: 'Mixed', title: 'The elements use different sets (picked per element in the Brick tab); a pick here applies to every element',
       when: () => new Set(SET_KINDS().map((k) => elementSetId(P.brickSettings, k))).size > 1 },
     isCurrent: (c) => SET_KINDS().every((k) => elementSetId(P.brickSettings, k) === c.id), apply: (c) => selectSet(c.id, 'auto', SET_KINDS(), { strokes: true }) }, // A6: applies to every element, strokes too
-  { id: 'size', label: 'Brick size', stage: 'bricks', choices: () => BRICK_SIZE_PRESETS, select: SIZE_SELECT_HOSTS[1], // a dropdown + typed field
-    isCurrent: (c) => c.lengthIn === elementSize(P.brickSettings, QUICK_SIZE_ELEMENT), apply: (c) => setBrickSize(c.lengthIn, 'auto', QUICK_SIZE_ELEMENT) },
-  { id: 'pattern', label: 'Wall pattern', stage: 'bricks', choices: () => WALL_PATTERN_LIST, iconFor: (c) => wallPatternTileSvg(c.id, PICKER_ICON_PX), picker: true,
-    isCurrent: (c) => c.id === P.brickSettings.pattern, apply: (c) => setWallPattern(c.id, 'auto') },
-  // F35 item 63 (Fred: the pick "does nothing" with no Frame element on the board): a pick LAYS the frame
-  // (`lays`), or re-lays it; greyed while the board has no frame contour (BRICK_CONTROL_REQUIRES 'frameContour')
-  { id: 'frameBands', label: FRAME_LABELS.brick, stage: 'bricks', choices: () => framePresetsForTemplate(P.frame && P.frame.templateId, FRAME_PRESET_LIST) // every preset, its family's first
-    .map((c) => (c.fits ? { ...c, label: `${c.label} · ${FITS_FRAME_LABEL}` } : c)), iconFor: (c) => framePresetTileSvg(c.id, PICKER_ICON_PX), picker: true,
-    lays: 'frame', isCurrent: (c) => c.id === P.brickSettings.frameBandPreset, apply: (c) => setFrameBandPreset(c.id, 'auto') },
+  // brick regions (Fred 2026-12-25): the Wall's size and pattern and the Frame's bands left this list -- each lives in its
+  // region's own panel (main/brick-tab-sections.js), mirrored in the main app's card; these board-wide rows are General's
+  // Fred 2026-12-25 ("brick frame doesn't have brick color, only grout color"): the bricks' colour, board-wide like the
+  // grout's -- every element's FIELD role (the bricks; motif / accent / stone keep theirs), through the editor Colour
+  // section's own setElementColour (paint only, nothing re-lays). A colour pick shows the Colour look (a board saved in
+  // the Height look shows no colour at all); 'set' clears the user's own (each element's set / pattern colour again).
+  { id: 'brickColor', label: 'Brick colour', stage: 'heightMask', choices: () => BRICK_COLOR_CHOICES, iconFor: _brickSwatchSvg, // paint only, as the grout's
+    mixed: { label: 'Mixed', title: 'The elements have different brick colours (picked per element in the Brick tab); a pick here applies to every element',
+      when: () => new Set(PALETTE_KINDS.map(_ownFieldColour)).size > 1 },
+    isCurrent: (c) => PALETTE_KINDS.every((k) => _ownFieldColour(k) === c.color),
+    apply: (c) => { if (c.color && lookModeOf(P.brickSettings) !== 'colour') { P.brickSettings.lookMode = 'colour'; syncLookModeRow(); } setElementColour(PALETTE_KINDS, 'field', c.color); } },
   // F35 item 55: the board-wide grout colour (paint only, nothing re-lays); any other hex from the Brick tab's picker
   { id: 'groutColor', label: 'Grout colour', stage: 'heightMask', choices: () => GROUT_COLOR_CHOICES, iconFor: _groutSwatchSvg, // paint only: the re-mask
     isCurrent: (c) => c.color === ((P.brickSettings.groutPaint || {}).color ?? null), apply: (c) => setGroutPaint({ color: c.color }, null) },
@@ -3361,6 +3467,28 @@ export const GROUT_COLOR_CHOICES = Object.freeze([
   { id: 'grey', label: 'Grey', color: '#8f8f8a' },
   { id: 'charcoal', label: 'Charcoal', color: '#3b3b3b' },
 ]);
+/** Fred 2026-12-25: the sidebar's brick colours, declared -- the set's own (the user's colour cleared) + a few brick shades. */
+export const BRICK_COLOR_CHOICES = Object.freeze([
+  { id: 'set', label: 'The set\u2019s own colour', color: null },
+  { id: 'red', label: 'Red brick', color: '#a5432e' },
+  { id: 'buff', label: 'Buff', color: '#d4b483' },
+  { id: 'brown', label: 'Brown', color: '#7a4b33' },
+  { id: 'grey', label: 'Grey', color: '#8f8f8a' },
+  { id: 'charcoal', label: 'Charcoal', color: '#4a4744' },
+]);
+/** The user's own field colour of element `kind` (null = its set / pattern colour). */
+function _ownFieldColour(kind) {
+  const own = P.brickSettings.colourByElement && P.brickSettings.colourByElement[kind];
+  return (own && typeof own.field === 'string') ? own.field.toLowerCase() : null;
+}
+/** A brick-colour tile: two courses of bricks with joints (the grout row's swatches are plain squares); the set's own
+ *  colour = the red and grey sets' colours, split. */
+function _brickSwatchSvg(c) {
+  const fill = c.color || 'url(#brickSwatchSet)';
+  const defs = c.color ? '' : '<defs><linearGradient id="brickSwatchSet" x1="0" y1="0" x2="1" y2="1"><stop offset="0.5" stop-color="#a5432e"/><stop offset="0.5" stop-color="#8f8f8a"/></linearGradient></defs>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${defs}<rect x="2" y="2" width="20" height="20" rx="3" fill="${fill}" stroke="#888"/>`
+    + '<path d="M2 12h20M12 2v10M7 12v10M17 12v10" stroke="#f2efe8" stroke-width="1.5" fill="none"/></svg>';
+}
 function _groutSwatchSvg(c) {
   const fill = c.color || '#ffffff';
   const slash = c.color ? '' : '<line x1="3" y1="21" x2="21" y2="3" stroke="#c0392b" stroke-width="2"/>';
@@ -3380,16 +3508,15 @@ function renderQuickSettings(container) {
     list.style.cssText = 'display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; align-items:center;';
     // item 71: one global undo step per pick (core/history.js recordBoardStep: the settings AND the laid bricks)
     const pick = (choice) => withLoadingStageShownFirst(row.stage, () => recordBoardStep(`Bricks: ${row.label}`, () => { if (row.lays) requestLay(row.lays); row.apply(choice); }));
-    if (row.select) { // Fred 2026-10-14: the size dropdown + its typed field (SIZE_SELECT_HOSTS)
-      const sel = _buildSizeSelect(row.select.selectId);
-      sel.addEventListener('change', () => { const c = _sizeSelectPick(sel, row.select); if (c) pick(c); });
+    if (row.field) { // Fred 2026-12-25: the size is one number stepper (SIZE_FIELD_HOSTS); a typed / stepped value applies
       const field = document.createElement('input');
       field.type = 'number';
-      field.id = row.select.numberId;
+      field.id = row.field.numberId;
       field.style.width = '64px';
+      field.setAttribute('aria-label', row.label);
       _applySizeField(field);
-      field.addEventListener('change', () => { const v = parseFloat(field.value); if (Number.isFinite(v)) pick({ id: BRICK_SIZE_CUSTOM.id, lengthIn: v }); });
-      list.append(sel, field);
+      field.addEventListener('change', () => { const v = parseFloat(field.value); if (Number.isFinite(v)) pick({ id: 'typed', lengthIn: v }); });
+      list.append(field);
       container.appendChild(list);
       continue;
     }
@@ -3407,17 +3534,21 @@ function renderQuickSettings(container) {
       container.appendChild(list);
       continue;
     }
+    // `segmented` (brick polish item 12): the choices are the app's segmented toggle (.relief-toggle), not loose buttons
+    const group = row.segmented ? document.createElement('div') : list;
+    if (row.segmented) { group.className = 'relief-toggle'; group.style.flex = '1 1 auto'; list.appendChild(group); }
     for (const choice of row.choices()) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'cad-btn';
+      btn.className = row.segmented ? 'relief-toggle-btn' : 'cad-btn';
       btn.id = quickButtonId(row, choice);
       // F35 item 13: a visual row (iconFor) shows icons only, the name as the tooltip
       const icon = row.iconFor && row.iconFor(choice);
       if (icon) { btn.innerHTML = icon; btn.title = choice.label; btn.setAttribute('aria-label', choice.label); btn.style.padding = '2px'; }
+      else if (row.segmented) { const t = document.createElement('span'); t.textContent = choice.label; btn.appendChild(t); }
       else btn.textContent = choice.label;
       btn.addEventListener('click', () => pick(choice));
-      list.appendChild(btn);
+      group.appendChild(btn);
     }
     if (row.mixed) { // A5: shown by syncQuickSettings while no choice is current and the row's `when` holds
       const chip = document.createElement('span');
@@ -3449,7 +3580,7 @@ function syncQuickSettings() {
     const mixed = row.mixed ? document.getElementById(quickMixedId(row)) : null;
     if (mixed) mixed.style.display = !any && row.mixed.when() ? '' : 'none';
   }
-  syncSizeSelects(); // both size dropdowns: the current size, the default said and marked (every size or pattern sync ends here)
+  syncSizeFields(); // both size boxes: the current size, the default marked (every size or pattern sync ends here)
 }
 
 /** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys (the 3
@@ -3553,6 +3684,26 @@ const BRICK_HINT_MAX_SIZE_IN = 1.5;
  *  existing board) the message still surfaces through the always-visible Display panel's own
  *  #spacingGroutHint, since #exportSpacingGroutHint lives inside the Export section that's hidden
  *  in exactly that default case. */
+/** Brick polish item 4 (the audit: "Grout joints need Export resolution <= ... -- try Masonry max" read as code): the
+ *  hint in plain words, and its one-tap fix's label. */
+export const groutSpacingHintText = (nowIn, needsIn) =>
+  `Joints this thin need a finer resolution to carve cleanly (now ${+Number(nowIn).toFixed(3)} in, needs ${Math.floor(Number(needsIn) * 1000 + 1e-6) / 1000} in or finer)`; // rounded DOWN: the value said is fine enough
+export const groutSpacingUseLabel = (valIn) => `Use ${+Number(valIn).toFixed(3)} in`;
+/** The hint's button: the Export resolution set to `valIn` through the Resolution panel's OWN controls (their change
+ *  events: the same apply, save and undo as picking it there) -- Export split from Display first, so the live Display
+ *  preview keeps its resolution. */
+export function useExportResolution(valIn) {
+  const same = document.getElementById('sameAsDisplayResolution');
+  // a real tap on the box: its input + change, so the app's own param binding (bind() commits a checkbox on 'input') runs
+  if (same && same.checked) same.click();
+  const sel = document.getElementById('exportSpacing');
+  if (!sel) return;
+  const v = String(valIn);
+  if (![...sel.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = `${v}"`; sel.appendChild(o); }
+  sel.value = v;
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 function updateSpacingHint(groutWidthIn) {
   const gw = groutWidthIn ?? Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k)));
   const bricksExist = document.querySelectorAll('[data-brick-gen="1"]').length > 0;
@@ -3560,17 +3711,30 @@ function updateSpacingHint(groutWidthIn) {
   const targetSpacing = gw > 0 ? gw / GROUT_SAMPLES_ACROSS : null;
   const exportSpacing = effectiveExportSpacing();
   const show = bricksExist && smallEnoughToHelp && targetSpacing != null && exportSpacing > targetSpacing;
-  // The coarsest (cheapest) resolutions that are STILL fine enough, named -- e.g. "Extreme (0.02")
-  // or Masonry (0.015")" for a typical 0.06in grout width's own 0.02in target.
-  const sufficient = RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val).slice(0, 2);
-  const suggestion = sufficient.map((r) => `${r.name} (${r.val}")`).join(' or ');
-  const msg = show
-    ? `Grout joints need Export resolution ≤ ${targetSpacing.toFixed(3)} in to carve cleanly (current ${exportSpacing}in)${suggestion ? ` -- try ${suggestion}` : ''}`
-    : '';
+  // The coarsest (cheapest) resolution that is STILL fine enough -- the one-tap fix's value (item 4)
+  const fix = show ? RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val)[0] || null : null;
+  const msg = show ? groutSpacingHintText(exportSpacing, targetSpacing) : '';
   for (const id of ['brickGroutSpacingHint', P.sameAsDisplayResolution ? 'spacingGroutHint' : 'exportSpacingGroutHint']) {
     const el = document.getElementById(id);
     if (!el) continue;
-    el.textContent = msg;
+    el.replaceChildren();
+    if (show) {
+      const text = document.createElement('span');
+      text.textContent = msg;
+      el.appendChild(text);
+      // brick polish item 4: the fix is one tap -- an explicit user action that sets the EXPORT resolution
+      if (fix) {
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'cad-btn grout-spacing-use';
+        use.id = `${id}Use`;
+        use.textContent = groutSpacingUseLabel(fix.val);
+        use.title = `Set the Export resolution to ${fix.name} (${fix.val} in); the Display resolution is unchanged`;
+        use.style.cssText = 'display:block; margin-top:4px; height:auto; min-height:28px; padding:2px 10px; font-size:11px;';
+        use.addEventListener('click', () => useExportResolution(fix.val));
+        el.appendChild(use);
+      }
+    }
     el.style.display = show ? '' : 'none';
   }
   // Clear whichever hint element ISN'T the active one this time, so flipping "same as display"
@@ -3612,16 +3776,14 @@ export function initBrickPanel() {
   syncWallPatternButtons();
   renderAccentList(document.getElementById('brickAccentList'));
   renderElementAccentRows(); // the Frame bands' + the Brush's Accent rows
-  document.getElementById('brickAccentClick')?.addEventListener('click', () => toggleAccentClickMode({ kind: 'wall' }));
   onPageEvent('heightPicksEsc', 'keydown', (e) => { if (e.key === 'Escape' && _heightPicks.length) { _clearHeightPicks(); renderHeightPickRow(); } }); // Heights: Esc clears the picked bricks
   // item 41: opening the builder renders its grid + previews (279 ms blocked at 900 px / CPU x4): its pill paints first
   document.getElementById('brickAccentCustomOpen')?.addEventListener('click', () => (_builder.open ? closePatternBuilder()
     : withLoadingStageShownFirst('openBuilder', openPatternBuilder)));
   document.getElementById('brickAccentLevel')?.addEventListener('change', (e) => setAccentLevel(e.target.value));
   syncAccentControls();
-  renderBrickSizePresetList(document.getElementById('brickSizePresetList'));
   syncBrickSizePresetButtons();
-  renderQuickSettings(document.getElementById('brickQuickSettings'));
+  renderQuickSettings(document.getElementById('brickBoardLookRow')); // brick regions: General's board-wide rows
 
   renderSetRow(document.getElementById('brickSetRow')); // item 23: from the brick sets' declarations
 
@@ -3656,7 +3818,7 @@ export function initBrickPanel() {
   document.getElementById('brickRaisedLevel')?.addEventListener('input', (e) => {
     const v = parseFloat(e.target.value);
     if (!Number.isFinite(v)) return;
-    P.brickSettings.raisedLevelIn = v;
+    P.brickSettings[BRUSH_RAISED.levelKey] = v;
     notifyChange();
   });
   // item 68: the typed / stepped level is one settings step once it is committed ('change'), not one per keystroke

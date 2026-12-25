@@ -16,8 +16,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
-import { initBrickPanel, brickTabs, activeBrickTab } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { BRICK_DRAWER_TREE, BRICK_TREE_DEFAULT_OPEN, BRICK_TREE_OPEN_KEY, brickBranchDomId } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
+import { initBrickPanel, brickTabs, activeBrickTab, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { BRICK_REGIONS, BRICK_DRAWER_TREE, BRICK_TREE_DEFAULT_OPEN, BRICK_TREE_OPEN_KEY, brickBranchDomId } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -37,7 +37,8 @@ beforeAll(() => {
 describe('the declaration', () => {
   it('every host declared is in the real palette and sits in its branch; the strip lists the tools only', () => {
     for (const b of BRICK_DRAWER_TREE) for (const h of b.hosts) expect(branch(b.id).contains($(h)), `${b.id} ${h}`).toBe(true);
-    const tools = brickTabs().map((t) => t.id);
+    // brick regions (Fred 2026-12-25): Wall / Frame are regions (layer rows), not tool buttons: their branches arm through selectBrickRegion
+    const tools = [...brickTabs().map((t) => t.id), ...BRICK_REGIONS.map((r) => r.tab)];
     for (const b of BRICK_DRAWER_TREE) if (b.armsTool) expect(tools, b.id).toContain(b.armsTool);
     expect(tools).not.toContain('general');
   });
@@ -47,8 +48,10 @@ describe('the declaration', () => {
     expect(BRICK_DRAWER_TREE.map((b) => b.id)).not.toContain('layers');
     expect(open('general')).toBe(false);
   });
-  it('Raised is ONE declaration (retiring with E\'s Select-on-bricks heights): removing it is one line', () => {
-    expect(BRICK_DRAWER_TREE.filter((b) => b.id === 'raisedBrush').length).toBe(1);
+  it('the Raised brush merged into the Brush: no tree branch of its own (its rows are the Brush\'s Height section)', () => {
+    // brick regions (Fred 2026-12-25)
+    expect(BRICK_DRAWER_TREE.filter((b) => b.id === 'raisedBrush').length).toBe(0);
+    expect(branch('brush').contains($('brickRaisedLevelRow'))).toBe(true);
   });
 });
 
@@ -57,9 +60,9 @@ describe('an element branch opens by arming its tool: an accordion in step with 
     for (const b of BRICK_DRAWER_TREE.filter((x) => x.armsTool)) expect(open(b.id), b.id).toBe(false);
   });
   it('a tool picked in the row opens ITS branch only', () => {
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(open('wall')).toBe(true);
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect(open('frame')).toBe(true);
     expect(open('wall')).toBe(false);
     expect(branch('frame').classList.contains('armed')).toBe(true);
@@ -96,20 +99,23 @@ const shown = (id) => branch(id).style.display !== 'none';
 const shownBranches = () => [...$('brickDrawerTree').querySelectorAll(':scope > .drawer-branch')].filter((s) => s.style.display !== 'none').map((s) => s.dataset.branch);
 const elementCards = () => BRICK_DRAWER_TREE.filter((b) => b.armsTool && shown(b.id));
 const rowTool = () => brickTabs().find((t) => $(t.buttonId).classList.contains('active'))?.id ?? null;
+// brick regions: Wall / Frame arm through the region API (no tool button), Brush / Scissors through their buttons
+const armTool = (t) => (t.region ? selectBrickRegion(t.id) : $(t.buttonId).click());
 describe('one element card: the armed tool\'s, below the tool row', () => {
   const hostNodes = new Map();
   beforeAll(() => { for (const b of BRICK_DRAWER_TREE) for (const h of b.hosts) hostNodes.set(h, $(h)); });
-  const withCard = () => brickTabs().filter((x) => BRICK_DRAWER_TREE.some((b) => b.armsTool === x.id));
-  it('the tree shows exactly the armed tool\'s card + General, for each tool of the row with settings', () => {
-    expect(withCard().map((t) => t.id)).toEqual(['wall', 'frame', 'brush', 'raisedBrush']);
+  const withCard = () => [...BRICK_REGIONS.filter((r) => r.id !== 'strokes').map((r) => ({ id: r.tab, label: r.label, region: true })),
+    ...brickTabs().filter((x) => BRICK_DRAWER_TREE.some((b) => b.armsTool === x.id))];
+  it('the tree shows exactly the armed tool\'s card (General only while no region is selected), for each region / tool with settings', () => {
+    expect(withCard().map((t) => t.id)).toEqual(['wall', 'frame', 'brush']);
     for (const t of withCard()) {
-      $(t.buttonId).click();
-      expect(shownBranches(), t.id).toEqual([BRICK_DRAWER_TREE.find((b) => b.armsTool === t.id).id, 'general']);
+      armTool(t);
+      expect(shownBranches(), t.id).toEqual([BRICK_DRAWER_TREE.find((b) => b.armsTool === t.id).id]);
     }
   });
   it('arming each tool swaps the card: its title is the row\'s label, its summary and hosts the tool\'s, open; the host nodes are the same nodes', () => {
     for (const t of withCard()) {
-      $(t.buttonId).click();
+      armTool(t);
       const cards = elementCards();
       expect(cards.length, t.id).toBe(1);
       const [card] = cards;
@@ -122,9 +128,11 @@ describe('one element card: the armed tool\'s, below the tool row', () => {
       }
     }
   });
-  it('Scissors (no settings): no element card, only General', () => {
+  it('Scissors (no settings): no element card, and General stays hidden (a tool is armed)', () => {
     $('brickTool_scissors').click();
     expect(elementCards().map((b) => b.id)).toEqual([]);
+    expect(shownBranches()).toEqual([]);
+    selectBrickRegion(null, { arm: true }); // the Bricks row: no region, General only
     expect(shownBranches()).toEqual(['general']);
   });
   it('the tool row and the card never disagree (Stripe, Brush\'s sub-tool, keeps the Brush card)', () => {
@@ -143,10 +151,9 @@ describe('one element card: the armed tool\'s, below the tool row', () => {
 });
 
 describe('General and Layers fold on their own, remembered per device', () => {
-  it('General opens beside the armed element; its caret folds it; the open set is stored', () => {
-    head('general').click();
+  it('General (shown while no region is selected) opens; its caret folds it; the open set is stored', () => {
+    selectBrickRegion(null, { arm: true }); // brick regions (Fred 2026-12-25): General is the Bricks row's, and the row opens it
     expect(open('general')).toBe(true);
-    expect(open('brush')).toBe(true);
     expect(JSON.parse(localStorage.getItem(BRICK_TREE_OPEN_KEY))).toContain('general');
     caret('general').click();
     expect(open('general')).toBe(false);
