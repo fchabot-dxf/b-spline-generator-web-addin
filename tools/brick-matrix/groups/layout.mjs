@@ -59,11 +59,12 @@ export const PANEL_FIT = {
   viewports: [{ name: 'desktop 1366x900', width: 1366, height: 900 }, { name: 'narrow 900x900', width: 900, height: 900 }],
   sections: [
     // (the 'Photo crop' section, this table's first row, left with the photo, Fred 2026-11-23)
-    // item 74e: the "Applies on the next Generate" line over each lattice panel's next-Generate group
-    { name: 'Lattice next-Generate hint', open: ['row:draw', 'artTab_lattice', 'toolLattice'], ids: ['latticeNextGenerateHint'] },
-    { name: 'Shape Lattice next-Generate hint', open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], ids: ['shapeLatticeNextGenerateHint'] },
-    // item 74j: the four segment-style choices fit their row (measured: "Kink" was clipped at 1366)
-    { name: 'Shape segment styles', open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], ids: ['shapeSegStyleAuto', 'shapeSegStyleStraight', 'shapeSegStyleCurve', 'shapeSegStyleKink'],
+    // (item 74e's "Applies on the next Generate" lines retired with the Lattice regions, Fred 2026-12-25: every choice rebuilds)
+    // Lattice regions: the Lattice row's Boundary choices fit their row
+    { name: 'Lattice Boundary choices', open: ['row:draw', 'row:lattice'], ids: ['shapeLatticeKindBoard', 'shapeLatticeKindShape', 'shapeLatticeKindFrame'] },
+    // item 74j: the four segment-style choices fit their row (measured: "Kink" was clipped at 1366) -- the Contour row of a
+    // Shape lattice (its Boundary set to Shape first)
+    { name: 'Shape segment styles', open: ['row:draw', 'row:lattice', 'shapeLatticeKindShape', 'region:Contour'], ids: ['shapeSegStyleAuto', 'shapeSegStyleStraight', 'shapeSegStyleCurve', 'shapeSegStyleKink'],
       unfold: ['shapeLatticeSegmentsBlock'] }, // folded by default when narrow: opened by its label, as a user does
   ],
 };
@@ -74,16 +75,19 @@ export const PANEL_FIT = {
 export const ANCHOR_GREY = {
   why: 'Same rails as the current anchor at this spacing', liveSpacing: 0.75,
   panels: [
-    { name: 'Lattice', open: ['row:draw', 'artTab_lattice', 'toolLattice'], generate: 'latticeGenerate', prefix: 'lattice', greyAt1: ['Start', 'End'] },
-    { name: 'Shape Lattice', open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: [] },
+    // Lattice regions (Fred 2026-12-25): ONE panel; a Board lattice (what + Add makes) then the same lattice as a Shape one,
+    // each on its Rails row
+    { name: 'Lattice (Board)', open: ['row:draw', 'row:lattice', 'shapeLatticeKindBoard', 'region:Rails'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: ['Start', 'End'] },
+    { name: 'Lattice (Shape)', open: ['row:lattice', 'shapeLatticeKindShape', 'region:Rails'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: [] },
   ],
 };
 
-// ---- item 74i: with the Shape Lattice's "Offset from frame" on, the Size / Shape / Segments blocks are inert (F21) and a
-// declared line says why. Driven with REAL pointer input (advisor: a scripted click bypasses inert -- 74g's false finding).
+// ---- item 74i, re-declared for the Lattice regions (Fred 2026-12-25): the retired "Offset from frame" toggle is the Boundary's
+// Frame choice now. A REAL click on Frame: the frame-distance row shows, the Shape / Segments blocks hide, the lattice is a
+// Frame one, ONE undo step; a real click on Shape: the Shape block back, the distance row gone.
 export const FOLLOWS_FRAME = {
-  open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], toggle: 'shapeLatticeContourFromFrame', note: 'shapeLatticeFollowsFrameNote',
-  text: 'The shape follows the frame while Offset from frame is on', blocks: ['shapeLatticeShapeBlock', 'shapeLatticeSegmentsBlock'], probe: 'shapeSegStyleCurve',
+  open: ['row:draw', 'row:lattice'], frame: 'shapeLatticeKindFrame', shape: 'shapeLatticeKindShape', distance: 'shapeLatticeFromFrameRow',
+  blocks: ['shapeLatticeShapeBlock', 'shapeLatticeSegmentsBlock'],
 };
 
 // ---- Brick-tab v2 (Fred, 2026-10-07: "sections are unique"; "organise the params into actual sections"): per viewport x
@@ -289,19 +293,20 @@ async function runFollowsFrame() {
   const realClick = async (id) => {
     const r = await jsJSON(`JSON.stringify((()=>{ const e=document.getElementById(${JSON.stringify(id)}); e.scrollIntoView({block:'center'}); const b=e.getBoundingClientRect(); return { x: b.left + b.width/2, y: b.top + b.height/2 }; })())`);
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', buttons: 1, clickCount: 1 });
-    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(900);
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(2500);
   };
-  const state = () => jsJSON(`JSON.stringify((()=>{ const n=document.getElementById(${JSON.stringify(F.note)}); return { on: document.getElementById(${JSON.stringify(F.toggle)}).checked,
-    shown: !!n && n.offsetParent !== null, text: n ? n.textContent : '', inert: ${JSON.stringify(F.blocks)}.map((id)=>!!document.getElementById(id)?.inert),
-    probeActive: document.getElementById(${JSON.stringify(F.probe)}).classList.contains('active'), steps: window.svgEditor._undoStack.length }; })())`);
+  const shown = `(e)=>!!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'`;
+  const state = () => jsJSON(`JSON.stringify((()=>{ const vis=${shown}; const ed=window.svgEditor; const o=ed._layers.find((l)=>l.pattern && l.pattern.layers); const p=o && o.pattern;
+    return { kind: p ? (p.extent && p.extent.mode === 'boundary' ? (((p.contour||{}).fromFrame||{}).on ? 'frame' : 'shape') : 'board') : null,
+      distance: vis(document.getElementById(${JSON.stringify(F.distance)})), blocks: ${JSON.stringify(F.blocks)}.map((id)=>vis(document.getElementById(id))), steps: ed._undoStack.length }; })())`);
   const s0 = await state();
-  await realClick(F.probe); const s1 = await state();
-  checkRow('layout', 'Follows frame: while Offset from frame is on, the line says why and the blocks ignore a real click',
-    s0.on && s0.shown && s0.text === F.text && s0.inert.every(Boolean) && !s1.probeActive && s1.steps === s0.steps,
-    `on ${s0.on}, line ${s0.shown ? 'shown' : 'HIDDEN'} "${s0.text}", inert ${s0.inert}, real click on ${F.probe}: ${s1.probeActive ? 'TOOK' : 'ignored'}, steps +${s1.steps - s0.steps}`);
-  await realClick(F.toggle); const s2 = await state();
-  checkRow('layout', 'Follows frame: Offset from frame off -- the line hides, the blocks are live',
-    !s2.on && !s2.shown && s2.inert.every((x) => !x), `on ${s2.on}, line ${s2.shown ? 'SHOWN' : 'hidden'}, inert ${s2.inert}`);
+  await realClick(F.frame); const s1 = await state();
+  checkRow('layout', 'Boundary Frame (was Offset from frame): the distance row shows, Shape / Segments hide, one undo step',
+    s1.kind === 'frame' && s1.distance && s1.blocks.every((x) => !x) && s1.steps === s0.steps + 1,
+    `${s0.kind} -> ${s1.kind}, distance ${s1.distance ? 'shown' : 'HIDDEN'}, blocks ${s1.blocks}, steps +${s1.steps - s0.steps}`);
+  await realClick(F.shape); const s2 = await state();
+  checkRow('layout', 'Boundary Shape: the Shape block back, the distance row gone',
+    s2.kind === 'shape' && !s2.distance && s2.blocks[0], `${s2.kind}, distance ${s2.distance ? 'SHOWN' : 'hidden'}, blocks ${s2.blocks}`);
 }
 
 // ---------------------------------------------------------------- Brick-tab v2 sections

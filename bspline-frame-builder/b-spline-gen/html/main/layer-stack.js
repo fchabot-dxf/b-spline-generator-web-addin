@@ -369,11 +369,12 @@ export const FEATURE_TYPES = Object.freeze({
       const { freshPattern } = await lazy.lattice();
       const owners = editorTreeItems().filter((i) => i.group && i.type === 'lattice').length;
       const made = addLayer(ed, { name: typedLayerName(edLayers(), 'Lattice', owners), skipUndo: true });
-      made.pattern = freshPattern(ed);
+      const pattern = made.pattern = freshPattern(ed);
       setActiveLayer(ed, made.id);
       const { regenerateLattice } = await import('../editor/properties-shape-lattice.js');
       await regenerateLattice(ed, { reroll: false, fromPanel: false });
-      const owner = edLayers().find((l) => l && l.pattern === made.pattern) || made;
+      // its owner: the new Rails layer the generate gave the pattern to (the layer it started on is dropped, its .pattern gone)
+      const owner = edLayers().find((l) => l && l.pattern === pattern) || made;
       for (const id of Object.values((owner.pattern && owner.pattern.layers) || {})) { const l = edLayer(id); if (l) l.carve = NEW_LATTICE_STAMPED; }
       setActiveLayer(ed, owner.id);
       commitEdit(ed, { amend: ed._lastPushedState }); // ONE undo step: the layer, its pattern, its generated rows (Generate's own step, corrected)
@@ -1785,7 +1786,8 @@ export const FEATURE_PANEL_REGIONS = Object.freeze({
     regionOf: (item, sub) => (sub == null ? 'lattice' : latticeKindOf(item.ref, sub) || 'lattice'),
     stampScope: (region) => (region === 'lattice' ? 'lattice' : 'region'),
     regions: Object.freeze({
-      lattice: Object.freeze(['stamp', 'look']),
+      // + its Boundary: what the lattice fills (Board / Shape / Frame) -- a Board lattice has no Contour row to pick it from
+      lattice: Object.freeze(['stamp', 'look', 'contour']),
       rails: Object.freeze(['rails', 'stamp']),
       ties: Object.freeze(['ties', 'stamp']),
       nodes: Object.freeze(['nodes', 'stamp']),
@@ -1805,6 +1807,9 @@ export const FEATURE_PANEL_REGIONS = Object.freeze({
     editorOnly: Object.freeze({ lattice: Object.freeze(['lattice']) }),
     actions: Object.freeze(['shapeLatticeGenerate']),
     stampTitle: 'drawBranch_stamp_head',
+    // the editor's order: the Stamp branch lives in the Draw tree, above the Lattice panel -- a region that lists its own
+    // groups first (Rails / Ties / Nodes / Contour) moves that tree below them (CSS order: the panel is a flex column)
+    stampTree: 'drawDrawerTree', footer: Object.freeze(['shapeLatticeUnprotectAll']),
   }),
   // Bricks (Fred 2026-12-25, "bricks = regions, not tools"): Wall / Frame / Strokes layer rows + the Bricks row (General); each
   // region's groups are its BRICK_TAB_SECTIONS sections (main/brick-tab-sections.js brickCardRegionTable: same fields, same
@@ -1848,6 +1853,12 @@ export function scopeStyleText(table = EDITOR_PANEL_SCOPES, regions = FEATURE_PA
       const shows = Object.keys(R.regions).filter((r) => regionEditorBranches(R, r).includes(b));
       const not = shows.map((r) => `:not([${REGION_ATTR}="${R.tab}:${r}"])`).join('');
       out.push(`#editorDrawerContent[${REGION_ATTR}^="${R.tab}:"]${not} #${R.prefix}${b} { display: none !important; }`);
+    }
+    // a region whose own groups come before its Stamp: the Stamp's tree (and the footer) below them (a type that declares one)
+    for (const [r, groups] of Object.entries(R.regions)) {
+      if (!R.stampTree || groups[0] === 'stamp') continue;
+      out.push(`#editorDrawerContent[${REGION_ATTR}="${R.tab}:${r}"] #${R.stampTree} { order: 1; }`);
+      for (const f of R.footer || []) out.push(`#editorDrawerContent[${REGION_ATTR}="${R.tab}:${r}"] #${f} { order: 2; }`);
     }
   }
   return out.join('\n');

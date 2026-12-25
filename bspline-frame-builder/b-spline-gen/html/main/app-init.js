@@ -283,8 +283,8 @@ export const MIGRATIONS = [
     // Fred 2026-12-25 (Lattice regions, item 6): a lattice made with '+ Add feature > Lattice' is stamped from the start
     // (main/layer-stack.js NEW_LATTICE_STAMPED: its kind layers' carve on). NEW lattices only: a saved board's kind layers
     // keep the carve they were saved with (editor-lattice-pattern.js LATTICE_KIND_LAYER_DEFAULTS stays carve false for
-    // every other way a kind layer is made), and a region's stamp "Same as lattice / Own setting" is DERIVED from its saved
-    // fields, never written on load (core/stamp/target.js stampFollowsLattice) -- so this entry writes nothing, DECLARED so
+    // every other way a kind layer is made), and a region's stamp "Same as lattice / Own setting" reads 'Same' unless set
+    // apart, never written on load (core/stamp/target.js stampFollowsLattice) -- so this entry writes nothing, DECLARED so
     // the default is on the record (tests/lattice-regions-saved.test.js pins saved box / shape / frame lattices' pieces).
     when: () => false,
     apply: () => {},

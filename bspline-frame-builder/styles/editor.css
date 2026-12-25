@@ -2897,8 +2897,17 @@
   #editorShapeLatticePanelBody .editor-fillmode-btn { min-height: 28px; }
 }
 /* Fred 2026-12-25 (Lattice regions): the Stamp block's "Same as lattice / Own setting" pair, a touch target on a finger */
-@media (pointer: coarse) { #stampLatticeFollow { height: 28px; } }
+@media (pointer: coarse) { #stampLatticeFollow { min-height: 28px; } }
+/* "Same as lattice" in the iPad side column's ~165 px card: the words wrap inside the button, never cut off */
+#stampLatticeFollow { height: auto; min-height: 26px; }
+#stampLatticeFollow > .editor-fillmode-btn { white-space: normal; line-height: 1.15; padding: 3px 4px; }
 /* item 9: the Tool profile's segmented row (main/stamp/profile-control.js) -- four short words; a finger's target */
-.stamp-profile-segments { height: 26px; }
-.stamp-profile-segments > .editor-fillmode-btn { padding: 0 4px; }
-@media (pointer: coarse) { .stamp-profile-segments { height: 30px; } }
+/* the Same / Own pair shows only on a lattice region row ([hidden]: a .segmented-group's display:flex would beat the UA rule) */
+#stampLatticeFollow[hidden] { display: none; }
+/* Tool Profile's segmented row takes its own full line (four words do not fit half a phone row beside V-Bit Angle) */
+.cad-paired-steppers:has(#stampProfileSegments) { flex-wrap: wrap; }
+.cad-paired-steppers > :has(> #stampProfileSegments) { flex: 1 1 100% !important; } /* (beats its inline flex:1) */
+/* four words: one row where they fit, two rows of two in a narrow column (the iPad sidebar's ~165 px card) */
+.stamp-profile-segments { flex-wrap: wrap; height: auto; }
+.stamp-profile-segments > .editor-fillmode-btn { flex: 1 1 72px !important; min-height: 26px; padding: 0 4px; }
+@media (pointer: coarse) { .stamp-profile-segments > .editor-fillmode-btn { min-height: 30px; } }

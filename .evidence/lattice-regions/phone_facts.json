@@ -1,0 +1,345 @@
+{
+  "facts": {
+    "afterAdd": {
+      "rows": [
+        "edStackRow_frame:Wood frame:icon=true",
+        "edStackRow_thicken:Thicken0.125 in↓ body · :icon=true",
+        "edStackRow_layer_1:Lattice 1:icon=true",
+        "edStackRow_layer_1__1:Rails:icon=true",
+        "edStackRow_layer_1__3:Nodes:icon=true",
+        "edStackRow_layer_1__2:Ties:icon=true"
+      ],
+      "lattice": {
+        "rails": 9,
+        "ties": 8,
+        "nodes": 16,
+        "contour": 0,
+        "kind": "board",
+        "carve": [
+          "Rails:true",
+          "Ties:true",
+          "Nodes:true"
+        ]
+      },
+      "undo": 2,
+      "tab": "editorTabLattice"
+    },
+    "boundaryReachable": true,
+    "bug_beforeRegenerate": {
+      "rails": 7,
+      "ties": 8,
+      "nodes": 16,
+      "contour": 12,
+      "kind": "shape",
+      "carve": [
+        "Rails:true",
+        "Ties:true",
+        "Nodes:true",
+        "Contour:false"
+      ]
+    },
+    "bug_afterRegenerate": {
+      "rails": 7,
+      "ties": 10,
+      "nodes": 20,
+      "contour": 12,
+      "kind": "shape",
+      "carve": [
+        "Rails:true",
+        "Ties:true",
+        "Nodes:true",
+        "Contour:false"
+      ],
+      "railsInsideOutline": true
+    },
+    "ed_lattice": {
+      "branches": [
+        "drawBranch_stamp",
+        "latticeBranch_lattice",
+        "latticeBranch_look",
+        "latticeBranch_contour"
+      ],
+      "stampTitle": "Stamp · whole lattice",
+      "scope": "lattice:lattice",
+      "follow": "hidden",
+      "hdr": [
+        "rgb(215, 241, 244)",
+        "rgb(178, 228, 233)"
+      ],
+      "bar": [
+        "editorStrokeWidthMinus",
+        "editorStrokeWidthPlus",
+        "editorColorToggle",
+        "editorFillModeStroke",
+        "editorFillModeFill",
+        "editorFillModeBoth"
+      ],
+      "toolLattice": false,
+      "mode": "select",
+      "lattice": {
+        "rails": 7,
+        "ties": 10,
+        "nodes": 20,
+        "contour": 12,
+        "kind": "shape",
+        "carve": [
+          "Rails:true",
+          "Ties:true",
+          "Nodes:true",
+          "Contour:false"
+        ]
+      }
+    },
+    "ed_rails": {
+      "branches": [
+        "latticeBranch_rails",
+        "drawBranch_stamp"
+      ],
+      "stampTitle": "Stamp · Rails",
+      "scope": "lattice:rails",
+      "follow": "Same as lattice",
+      "hdr": [
+        "rgb(206, 238, 241)"
+      ],
+      "bar": [
+        "editorStrokeWidthMinus",
+        "editorStrokeWidthPlus",
+        "editorColorToggle",
+        "editorFillModeStroke",
+        "editorFillModeFill",
+        "editorFillModeBoth"
+      ],
+      "toolLattice": true,
+      "mode": "select",
+      "lattice": {
+        "rails": 7,
+        "ties": 10,
+        "nodes": 20,
+        "contour": 12,
+        "kind": "shape",
+        "carve": [
+          "Rails:true",
+          "Ties:true",
+          "Nodes:true",
+          "Contour:false"
+        ]
+      }
+    },
+    "ed_ties": {
+      "branches": [
+        "latticeBranch_ties",
+        "drawBranch_stamp"
+      ],
+      "stampTitle": "Stamp · Ties",
+      "scope": "lattice:ties",
+      "follow": "Same as lattice",
+      "hdr": [
+        "rgb(197, 235, 238)"
+      ],
+      "bar": [
+        "editorStrokeWidthMinus",
+        "editorStrokeWidthPlus",
+        "editorColorToggle",
+        "editorFillModeStroke",
+        "editorFillModeFill",
+        "editorFillModeBoth"
+      ],
+      "toolLattice": true,
+      "mode": "select",
+      "lattice": {
+        "rails": 7,
+        "ties": 10,
+        "nodes": 20,
+        "contour": 12,
+        "kind": "shape",
+        "carve": [
+          "Rails:true",
+          "Ties:true",
+          "Nodes:true",
+          "Contour:false"
+        ]
+      }
+    },
+    "ed_nodes": {
+      "branches": [
+        "latticeBranch_nodes",
+        "drawBranch_stamp"
+      ],
+      "stampTitle": "Stamp · Nodes",
+      "scope": "lattice:nodes",
+      "follow": "Same as lattice",
+      "hdr": [
+        "rgb(187, 231, 235)"
+      ],
+      "bar": [
+        "editorStrokeWidthMinus",
+        "editorStrokeWidthPlus",
+        "editorColorToggle",
+        "editorFillModeStroke",
+        "editorFillModeFill",
+        "editorFillModeBoth"
+      ],
+      "toolLattice": true,
+      "mode": "select",
+      "lattice": {
+        "rails": 7,
+        "ties": 10,
+        "nodes": 20,
+        "contour": 12,
+        "kind": "shape",
+        "carve": [
+          "Rails:true",
+          "Ties:true",
+          "Nodes:true",
+          "Contour:false"
+        ]
+      }
+    },
+    "ed_contour": {
+      "branches": [
+        "latticeBranch_contour",
+        "latticeBranch_outline",
+        "drawBranch_stamp"
+      ],
+      "stampTitle": "Stamp · Contour",
+      "scope": "lattice:contour",
+      "follow": "Same as lattice",
+      "hdr": [
+        "rgb(215, 241, 244)",
+        "rgb(206, 238, 241)"
+      ],
+      "bar": [],
+      "toolLattice": false,
+      "mode": "shapeLattice",
+      "lattice": {
+        "rails": 7,
+        "ties": 10,
+        "nodes": 20,
+        "contour": 12,
+        "kind": "shape",
+        "carve": [
+          "Rails:true",
+          "Ties:true",
+          "Nodes:true",
+          "Contour:false"
+        ]
+      }
+    },
+    "main_lattice": {
+      "head": "Lattice 1Stamp",
+      "groups": [
+        "stamp:open=stampLayerSettings",
+        "look:open=shapeSec_look",
+        "contour:open=shapeSec_contour"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "Stamp · whole lattice|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Look|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Boundary|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
+      ],
+      "stampTitle": "",
+      "rows": [
+        "Wood frame:icon=false",
+        "Thicken0.125 in↓:icon=true",
+        "Lattice 1:icon=true"
+      ]
+    },
+    "main_rails": {
+      "head": "Rails· Lattice 1Stamp",
+      "groups": [
+        "rails:open=shapeSec_rails",
+        "stamp:open=stampLayerSettings"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "Rails|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Rails|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
+      ],
+      "stampTitle": "",
+      "rows": [
+        "Wood frame:icon=false",
+        "Thicken0.125 in↓:icon=true",
+        "Lattice 1:icon=true",
+        "Contour:icon=true",
+        "Rails:icon=true",
+        "Nodes:icon=true",
+        "Ties:icon=true"
+      ]
+    },
+    "main_ties": {
+      "head": "Ties· Lattice 1Stamp",
+      "groups": [
+        "ties:open=shapeSec_ties",
+        "stamp:open=stampLayerSettings"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "Ties|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Ties|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
+      ],
+      "stampTitle": "",
+      "rows": [
+        "Wood frame:icon=false",
+        "Thicken0.125 in↓:icon=true",
+        "Lattice 1:icon=true",
+        "Contour:icon=true",
+        "Rails:icon=true",
+        "Nodes:icon=true",
+        "Ties:icon=true"
+      ]
+    },
+    "main_nodes": {
+      "head": "Nodes· Lattice 1Stamp",
+      "groups": [
+        "nodes:open=shapeSec_nodes",
+        "stamp:open=stampLayerSettings"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "Nodes|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Nodes|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
+      ],
+      "stampTitle": "",
+      "rows": [
+        "Wood frame:icon=false",
+        "Thicken0.125 in↓:icon=true",
+        "Lattice 1:icon=true",
+        "Contour:icon=true",
+        "Rails:icon=true",
+        "Nodes:icon=true",
+        "Ties:icon=true"
+      ]
+    },
+    "main_contour": {
+      "head": "Contour· Lattice 1Stamp",
+      "groups": [
+        "contour:open=shapeSec_contour",
+        "outline:open=shapeSec_outline",
+        "stamp:open=stampLayerSettings"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "Boundary|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Outline|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)",
+        "Stamp · Contour|rgba(0, 0, 0, 0)|rgb(34, 34, 34)|rgba(0, 0, 0, 0)"
+      ],
+      "stampTitle": "",
+      "rows": [
+        "Wood frame:icon=false",
+        "Thicken0.125 in↓:icon=true",
+        "Lattice 1:icon=true",
+        "Contour:icon=true",
+        "Rails:icon=true",
+        "Nodes:icon=true",
+        "Ties:icon=true"
+      ]
+    }
+  },
+  "errors": []
+}
