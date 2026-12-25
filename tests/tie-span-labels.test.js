@@ -21,9 +21,11 @@ describe('item 54: the tie Span toggle says what it does', () => {
     expect([cells.textContent, rails.textContent]).toEqual(['Short stub', 'Rail to rail']);
     expect(cells.title).toBe(TIE_SPAN_MODES[0].title);
   });
-  it('both panels label the row "Span" and keep their button ids', () => {
+  it('the Lattice panel labels the row "Span" and keep their button ids', () => {
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf-8');
-    for (const prefix of ['lattice', 'shapeLattice']) {
+    // (Fred 2026-12-25, Lattice regions: ONE Lattice panel -- the box Lattice's own panel, prefix 'lattice', is gone)
+    expect(html).not.toContain('id="latticeTiesSpanModeCells"');
+    for (const prefix of ['shapeLattice']) {
       const at = html.indexOf(`id="${prefix}TiesSpanModeCells"`);
       expect(at, prefix).toBeGreaterThan(0);
       expect(html.slice(Math.max(0, at - 400), at)).toMatch(/>Span</);

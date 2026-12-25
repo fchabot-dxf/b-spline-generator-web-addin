@@ -41,7 +41,8 @@ function mkEditor() {
     { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' },
     { id: '4', name: 'Brick frame', visible: true, carve: true, depth: 0.125, brickKind: 'frame' },
   ];
-  return { _layers: layers, _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
+  // setMode: the real editor has it (editor.js) -- a Brick region row arms that region's canvas tool (brick regions)
+  return { _layers: layers, _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), setMode: vi.fn(function (m) { this._currentMode = m; }) };
 }
 function mount(matches = () => false) {
   window.matchMedia = (q) => ({ matches: matches(q), media: q, addEventListener() {}, removeEventListener() {} });

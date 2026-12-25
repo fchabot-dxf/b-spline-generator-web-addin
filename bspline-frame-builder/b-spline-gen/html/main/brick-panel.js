@@ -65,7 +65,7 @@ import { BRICK_SURFACE_STYLES, surfaceStyleById } from '../editor/brick-surface-
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
 import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
-import { mountIconSelect, refreshIconSelect, mountIconGrid, PICKER_TILE } from './icon-select.js';
+import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 
 /** The declared tool list (Fred's own UI lock: "a declared tool list
@@ -2653,6 +2653,10 @@ function syncWallPatternButtons() {
   for (const pattern of WALL_PATTERN_LIST) {
     document.getElementById(`brickPattern_${pattern.id}`)?.classList.toggle('active', pattern.id === P.brickSettings.pattern);
   }
+  // the Wall pattern chip (its tooltip, its name) refreshes NOW from the active tile -- not only through its grid's
+  // MutationObserver, which missed a change at times (brick-polish item 12: the chip kept "Stretcher" with Herringbone set)
+  const grid = document.getElementById('brickPatternList');
+  if (isIconGrid(grid)) mountIconGrid(grid); // (an already-mounted grid: mountIconGrid only refreshes it)
   _syncLayWarnings(); // item 1: Pattern None says the wall is off (a `live` note), at once
   syncQuickSettings();
   syncLargeStonesRow();
