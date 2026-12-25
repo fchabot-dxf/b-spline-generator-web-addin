@@ -55,8 +55,9 @@ export function stampTarget(idx = P.activeLayerIdx) {
 //      the Lattice row selected ('lattice' scope)   every kind layer that follows the lattice
 //      a region row whose layer follows the lattice every kind layer that follows the lattice (they are the lattice's values)
 //      a region row with its OWN setting            that layer only
-//    Follows the lattice: `stampOwn` false; true = its own setting; ABSENT (every lattice made before this) = derived, never
-//    written: it follows when its stamp fields equal its lattice owner's (a board whose Ties were set apart reads "Own"). ──
+//    Follows the lattice unless `stampOwn` is true (its own setting, set only by the region's "Own setting"); ABSENT (every
+//    lattice made before this) follows -- nothing is written on load, and the kind layers keep their own saved values (what
+//    the carve reads) until the user writes a Stamp value from the Lattice row or a following region. ──
 /** The per-layer stamp fields a lattice shares (core/state.js's layer-specific P.stamp* keys). */
 export const LATTICE_STAMP_FIELDS = Object.freeze(['depth', 'profile', 'angle', 'blur', 'smoothing', 'suppression', 'edgeFilletRadius', 'filletPower']);
 /** The stamp group of `layer` in `layers`: { owner, members } (its lattice's kind layers), or null (not a lattice layer). */
@@ -70,11 +71,8 @@ export function latticeStampGroup(layers, layer) {
   return members.includes(layer) ? { owner, members } : null;
 }
 /** Kind layer `layer` follows its lattice's stamp (see above). */
-export function stampFollowsLattice(layer, group) {
-  if (!layer) return false;
-  if (layer.stampOwn === true) return false;
-  if (layer.stampOwn === false || !group || layer === group.owner) return true;
-  return LATTICE_STAMP_FIELDS.every((k) => layer[k] === group.owner[k]);
+export function stampFollowsLattice(layer, group) { // (group: kept in the signature, every caller has it)
+  return !!layer && layer.stampOwn !== true;
 }
 /** What a lattice's Stamp edits right now: 'lattice' (its Lattice row selected: the whole lattice) or 'region' (a region
  *  row). Set by the layer lists' selection (main/layer-stack.js); the editor carries it (core never imports main/). */

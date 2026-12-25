@@ -1423,3 +1423,5 @@ label.has-control-help > div { flex-basis: 100%; }
 .card-mirror.drawer-branch.section-themed-card > .drawer-branch-head { background: rgba(0, 0, 0, 0.03); color: inherit; min-height: 28px; }
 .card-mirror.drawer-branch [data-lattice-section] { background: transparent; border-left-color: transparent; }
 .card-mirror#shapeLatticeGenerate { width: 100%; margin-top: 4px; }
+/* the editor's branch heads stick under its drawer head; in the card they scroll with it (else one sits over the card's head) */
+.card-mirror.drawer-branch > .drawer-branch-head { position: static; }

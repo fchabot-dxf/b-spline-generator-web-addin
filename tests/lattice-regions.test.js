@@ -55,9 +55,9 @@ describe('item 3: ONE Regenerate rebuilds the kind the lattice is (the bug: # Re
 
 describe('items 2 / 5: the selected row picks the panels, in the editor and the main app card', () => {
   const R = stack.FEATURE_PANEL_REGIONS && stack.FEATURE_PANEL_REGIONS.lattice;
-  it('Lattice / Rails / Ties / Nodes / Contour each show their own groups, the Stamp group, then Regenerate', () => {
+  it('Lattice / Rails / Ties / Nodes / Contour each show their own groups, the Stamp group, then Regenerate (the Lattice row: + its Boundary)', () => {
     const item = latticeItem();
-    expect(stack.regionCardPanels(item, null)).toEqual(['drawBranch_stamp', 'latticeBranch_look', 'shapeLatticeGenerate']);
+    expect(stack.regionCardPanels(item, null)).toEqual(['drawBranch_stamp', 'latticeBranch_look', 'latticeBranch_contour', 'shapeLatticeGenerate']);
     expect(stack.regionCardPanels(item, '0')).toEqual(['latticeBranch_rails', 'drawBranch_stamp', 'shapeLatticeGenerate']);
     expect(stack.regionCardPanels(item, '1')).toEqual(['latticeBranch_ties', 'drawBranch_stamp', 'shapeLatticeGenerate']);
     expect(stack.regionCardPanels(item, '2')).toEqual(['latticeBranch_nodes', 'drawBranch_stamp', 'shapeLatticeGenerate']);
@@ -80,6 +80,9 @@ describe('items 2 / 5: the selected row picks the panels, in the editor and the 
     const css = stack.scopeStyleText();
     expect(css).toContain('#editorDrawerContent[data-ed-region^="lattice:"]:not([data-ed-region="lattice:rails"]) #latticeBranch_rails');
     expect(css).toContain(':not([data-ed-region="lattice:contour"]) #latticeBranch_outline');
+    // a region row shows its own groups first, its Stamp after (the Lattice row: the Stamp first)
+    expect(css).toContain('#editorDrawerContent[data-ed-region="lattice:rails"] #drawDrawerTree { order: 1; }');
+    expect(css).not.toContain('[data-ed-region="lattice:lattice"] #drawDrawerTree');
   });
   it('no panel colours in the main app card: its mirrored branches are plain there', () => {
     const css = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
@@ -92,12 +95,13 @@ describe('item 6: the Lattice row\'s Stamp acts on the whole lattice; a region c
   const layers = () => [
     { id: '0', name: 'Rails', depth: 0.1, profile: 'flat', pattern: { layers: { rails: '0', ties: '1', nodes: '2' } } },
     { id: '1', name: 'Ties', depth: 0.1, profile: 'flat', patternOwner: '0' },
-    { id: '2', name: 'Nodes', depth: 0.3, profile: 'flat', patternOwner: '0' }, // saved apart: reads "Own" (derived)
+    { id: '2', name: 'Nodes', depth: 0.3, profile: 'flat', patternOwner: '0', stampOwn: true }, // set apart by "Own setting"
   ];
   it('a write from the Lattice row reaches every layer that follows the lattice, not one set apart', () => {
     const L = layers();
     const group = target.latticeStampGroup(L, L[1]);
     expect(group.members.map((l) => l.id)).toEqual(['0', '1', '2']);
+    expect(target.stampFollowsLattice(L[1], group)).toBe(true); // a saved lattice (no stampOwn): follows, nothing written
     expect(target.stampFollowsLattice(L[2], group)).toBe(false);
     target.latticeStampTarget(group, L[0], 'lattice').set('depth', 0.2);
     expect(L.map((l) => l.depth)).toEqual([0.2, 0.2, 0.3]);
