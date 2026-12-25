@@ -327,8 +327,9 @@ describe('the palette: the LAYERS section, the retired Thicken panel and the mov
     // the editor). Since 2026-12-24 (the owner's mock): ONE list frame first (its title row "Features <n>" + Add feature, then
     // the list), then the selected row's card under it
     expect(layersPanel.querySelector(':scope > .panel-header')).toBeNull();
-    expect([...layersPanel.children].map((c) => c.id).slice(0, 2)).toEqual(['layerStackPane', 'layerStackCard']);
-    expect([...$('layerStackPane').children].map((c) => c.id)).toEqual(['layerStackActions', 'layerStackList']);
+    // (Fred 2026-12-25: the card ATTACHED -- inside the list's pane, right under the frame; STACK_VIEWS sidebar cardLook)
+    expect([...layersPanel.children].map((c) => c.id)[0]).toBe('layerStackPane');
+    expect([...$('layerStackPane').children].map((c) => c.id)).toEqual(['layerStackActions', 'layerStackList', 'layerStackCard']);
     expect($('layerStackActions').contains($('layerStackAddGrid'))).toBe(true);
     expect($('btnMainLayersOpenEditor')).toBeNull();
     expect(document.querySelector('.panel.panel-brick')).toBeNull(); // its body is the Brick card's (#brickPanelBody, parked)

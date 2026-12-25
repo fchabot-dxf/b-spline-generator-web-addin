@@ -1,0 +1,12 @@
+{
+ "before": {
+  "expanded": "false",
+  "selected": false,
+  "layerRows": 0
+ },
+ "afterTap": {
+  "expanded": "true",
+  "selected": true,
+  "layerRows": 1
+ }
+}

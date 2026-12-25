@@ -891,7 +891,7 @@ function buildSidebarCard(V, spec) {
   host.replaceChildren();
   if (!spec) return;
   const stl = spec.type === 'stl';
-  const card = el('div', { class: `panel layer-card layer-card-detail${_cardFolded ? ' collapsed' : ''}${stl ? ' stl-card' : ''}`, 'data-card-key': spec.key,
+  const card = el('div', { class: `panel layer-card layer-card-detail${(V.cardLook || []).map((c) => ` ${c}`).join('')}${_cardFolded ? ' collapsed' : ''}${stl ? ' stl-card' : ''}`, 'data-card-key': spec.key,
     ...(spec.type ? { 'data-stack-type': spec.type } : {}), ...(stl ? { 'data-stl-card': spec.item.ref.id, 'data-job-lock': 'stl' } : {}) });
   themeSectionEl(card, spec.theme);
   const head = el('div', { class: 'panel-header layer-card-detail-head', role: 'button', tabindex: '0', 'aria-expanded': String(!_cardFolded), id: 'layerStackCardHead',
@@ -1041,25 +1041,39 @@ export function refreshLayerStack() {
 
 /** The scroll a redraw must keep ({ scroller, top, until, height }) while the card settles (CARD_HOLD_MS: its hosted panels
  *  redraw a frame or two later). A shorter card would shrink the content under the sidebar's scroll and the browser would
- *  pull the list down: the card's box keeps just the room that scroll needs (blank under a short card), so a pick never
- *  moves the list. Any other scroll (the user's, a jump's scrollIntoView: the content height unchanged) ends the hold. */
+ *  pull the list down: the SIDEBAR'S END keeps just the room that scroll needs (CARD_HOLD_ROOM: blank after the last
+ *  section, never between the card and what follows it), so a pick never moves the list. Any other scroll (the user's, a
+ *  jump's scrollIntoView: the content height unchanged) ends the hold; once it has ended, every scroll (and the hold's end)
+ *  trims the room to what the scroll position still needs, so it closes as the sidebar scrolls back up.
+ *  Fred 2026-12-25 ("Tighten the space here", iPad 1024x1366, measured): the room was the card's own min-height and nothing
+ *  released it after the hold -- a Thicken card of 278 px kept a 455 px box, 177 px of blank above "Get Fusion edits". */
 const CARD_HOLD_MS = 1500;
+/** The room's CSS variable on the scroller (styles/layout-app.css: the sidebar's ::after is that tall). */
+export const CARD_HOLD_ROOM = '--card-hold-room';
 let _cardHold = null, _cardRo = null, _cardRoOn = null;
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+/** The room at the scroller's end set to what scroll top `top` needs (none when the content alone reaches it). */
+function cardRoomFor(scroller, top) {
+  const room = parseFloat(scroller.style.getPropertyValue(CARD_HOLD_ROOM)) || 0;
+  const need = Math.ceil(top - Math.max(0, scroller.scrollHeight - room - scroller.clientHeight));
+  const v = need > 0 ? `${need}px` : '';
+  if (scroller.style.getPropertyValue(CARD_HOLD_ROOM) !== v) { if (v) scroller.style.setProperty(CARD_HOLD_ROOM, v); else scroller.style.removeProperty(CARD_HOLD_ROOM); }
+}
 function holdCardRoom() {
   const host = byId(STACK_VIEWS.sidebar.card), hold = _cardHold;
   if (!host || !hold || !hold.scroller.isConnected) return;
-  if (nowMs() > hold.until) { _cardHold = null; return; }
-  host.style.minHeight = '';
-  const max = hold.scroller.scrollHeight - hold.scroller.clientHeight;
-  if (hold.top > max) host.style.minHeight = `${host.offsetHeight + (hold.top - max)}px`;
+  if (nowMs() > hold.until) { _cardHold = null; cardRoomFor(hold.scroller, hold.scroller.scrollTop); return; }
+  cardRoomFor(hold.scroller, hold.top);
   hold.height = hold.scroller.scrollHeight;
   if (hold.scroller.scrollTop !== hold.top) hold.scroller.scrollTop = hold.top;
   if (!_cardRo && typeof ResizeObserver === 'function') {
     _cardRo = new ResizeObserver(() => holdCardRoom());
-    hold.scroller.addEventListener('scroll', () => {
+    const scroller = hold.scroller;
+    scroller.addEventListener('scroll', () => {
       const h = _cardHold;
       if (h && h.scroller.scrollTop !== h.top && h.scroller.scrollHeight === h.height) _cardHold = null; // not a clamp: someone scrolled
+      if (h && nowMs() > h.until) _cardHold = null;
+      if (!_cardHold) cardRoomFor(scroller, scroller.scrollTop); // the hold is over: only the room this scroll still needs
     }, { passive: true });
   }
   const card = host.firstElementChild || null; // observed once per card (a fresh observe reports at once: no loop)
@@ -1421,6 +1435,10 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *                     its "Edit in 2D" link) is built in `card`, under the list frame, never inside it; null: no card (the
  *                     editor: its panels below the list hold the fields)
  *    card             the element the selected row's card is built in (fields 'cardBelow')
+ *    cardLook         the selected row's card's own classes: the sidebar's 'layer-card-attached' -- the card hangs from the
+ *                     list frame (inside its pane, right under the list: one box, one border, its head the selected row's
+ *                     colour; styles/editor.css), the settings OF the selected row, not a section of its own (Fred
+ *                     2026-12-25, main sidebar only). null: no card (the editor: its panels hold the fields)
  *    chevron          'innerFold' (both): it folds the feature's inner layers (_subsOpen, per view)
  *    innerRows        the feature's inner layers show as indented rows; an inner row tap selects it (its type's pick)
  *    select           the view highlights the SELECTED row (is-selected / aria-pressed)
@@ -1440,20 +1458,41 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    tree             the rows are EDITOR_TREE's (editorTreeItems: a generated Lattice ONE feature, its kind layers its
  *                     layer rows) -- display only: the stack's items, keys, order and placements are what they were; a
  *                     drop moves a group's keys together (stackSequence). Both views
- *    unfoldMark       the trailing ▾ a folded list shows (none: the phone's folded tree is its one path row now) */
+ *    unfoldMark       the trailing ▾ a folded list shows (none: the phone's folded tree is its one path row now)
+ *    rowTapFolds      a tap on a row that HAS layer rows (a feature's head: anywhere but its eye, toggles, handle or
+ *                     chevron, which keep their own action) selects it AND flips its fold, as a file explorer's folder --
+ *                     the chevron's own toggleSubs (Fred 2026-12-25: "Clicking a feature or layer should expand, not only
+ *                     clicking the chevron"). Both views; a layer row has no layer rows: it only selects
+ *    title            the list's own title word on its head line: { id, shown }. The editor shows "Layers"; the sidebar
+ *                     shows none -- its FEATURES branch heading sits right above and names it (Fred 2026-12-25, "Tighten
+ *                     the space here": "FEATURES" then "Features 1" read twice); its head line keeps the count and the + */
 const safeId = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, '_');
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ id: 'sidebar', list: 'layerStackList', pane: 'layerStackPane', tap: 'select',
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
     eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: null, thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
-    enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer', 'delete']), listStyle: 'compact', unfoldMark: false }),
+    enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer', 'delete']), listStyle: 'compact', unfoldMark: false,
+    title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapFolds: true }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
     eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, card: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye',
-    menuOmit: null, listStyle: null, unfoldMark: false }),
+    menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }), cardLook: null, rowTapFolds: true }),
 });
+/** A row tap's fold (STACK_VIEWS rowTapFolds): on a feature head that has a chevron (never one of its layer rows), what
+ *  `after` must do once the tap's pick has run -- flip the fold from where it was before the tap with the chevron's own
+ *  toggleSubs, unless the pick already flipped it (the editor's pick opens a feature's layer rows). Else a no-op. */
+function rowTapFold(V, target) {
+  const none = { after: () => {} };
+  if (!V.rowTapFolds || !target || !target.closest || target.closest('.ed-stack-sub, .layer-card-handle')) return none;
+  const head = target.closest('.layer-card-head'), caret = head && head.querySelector(':scope > [data-ed-caret]');
+  if (!caret) return none;
+  const key = caret.dataset.edCaret, was = _subsOpen[V.id].has(key);
+  return { after: () => { if (_subsOpen[V.id].has(key) === was) toggleSubs(V, key); } };
+}
+/** A view's own title word shown or not (STACK_VIEWS title). */
+const syncViewTitle = (V) => { const t = V.title && byId(V.title.id); if (t) t.hidden = !V.title.shown; };
 /** A view's rows: the stack's items, grouped by EDITOR_TREE when the view declares `tree`. */
 const viewItems = (V, items = stackItems()) => (V.tree ? editorTreeItems(items) : items);
 /** The sidebar row holding stack key `key` (a Lattice kind layer: its group's row), or null. */
@@ -2325,7 +2364,8 @@ function initEditorStack() {
     if (tog) { runRowEntry(tog.dataset.edKey, tog.dataset.edSub, tog.dataset.rowEntry); return; }
     const caret = e.target.closest('[data-ed-caret]');
     if (caret) { toggleSubs(STACK_VIEWS.editor, caret.dataset.edCaret); return; }
-    const row = e.target.closest('[data-ed-select]');
+    // a row: its name or anywhere on its head (as the sidebar's: rowTapFolds, "tapping anywhere on a row")
+    const row = e.target.closest('[data-ed-select]') || rowPickOf(e.target);
     if (!row) return;
     const key = row.dataset.edSelect, sub = row.dataset.edSub != null ? row.dataset.edSub : null;
     const sel = editorSelection();
@@ -2333,7 +2373,8 @@ function initEditorStack() {
     // a click on the SELECTED row's name renames it in place (owner 2026-12-23: "you see how to rename a file in other soft,
     // its a single click on the text that open the input"): the first click selects, the next one on its name renames
     if (same && e.target.closest(RENAME_TARGET) && isStillClick(e) && renameRowInPlace(key, sub)) return;
-    selectEditorRow(key, sub);
+    const fold = rowTapFold(STACK_VIEWS.editor, e.target); // a feature with layers: its fold flips too
+    selectEditorRow(key, sub).then(fold.after);
   });
   // a double-click on a row's name: selected, then renamed (the click above may already have opened it)
   listEl.addEventListener('dblclick', (e) => {
@@ -2402,6 +2443,7 @@ export function initLayerStack(hooks = {}) {
   const listEl = byId('layerStackList');
   if (!listEl) return false;
   renderAddPickers();
+  for (const view of Object.values(STACK_VIEWS)) syncViewTitle(view); // each view's own title word (STACK_VIEWS title)
   const V = STACK_VIEWS.sidebar;
   // ROW_DRAG: a row's head (a mouse moves; a finger holds, then moves), or the Thicken line's handle; a finger's hold
   // released without moving: the row's menu (as in the editor)
@@ -2420,7 +2462,9 @@ export function initLayerStack(hooks = {}) {
     if (e.target.closest('[data-stack-line]') || e.target.closest('.layer-thicken-line > .layer-card-head')) { selectSidebarRow(THICKEN_LINE_KEY); return; }
     // a row (its name, its icon, anywhere on its head) or a layer row: it becomes the selection, its card shows below
     const pick = e.target.closest('[data-ed-select]') || rowPickOf(e.target);
-    if (pick) selectSidebarRow(pick.dataset.edSelect, pick.dataset.edSub != null ? pick.dataset.edSub : null);
+    if (!pick) return;
+    const fold = rowTapFold(V, e.target); // a feature with layers: its fold flips too
+    selectSidebarRow(pick.dataset.edSelect, pick.dataset.edSub != null ? pick.dataset.edSub : null).then(fold.after);
   });
   // a right-click on a row: its menu (a finger's hold opens it through armRowDrag; the browser's own long-press menu never)
   listEl.addEventListener('contextmenu', (e) => {

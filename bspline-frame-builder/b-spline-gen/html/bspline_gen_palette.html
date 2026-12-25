@@ -753,7 +753,8 @@
       <!-- 2a. FEATURES: the unified stack (Fred 2026-11-23, main/layer-stack.js; SIDEBAR_TABS 'layers', after Surface). Since
            the owner's mock of 2026-12-23 ("Great"; 2026-12-24: "integrate the frame we made in 2D editor") it is the 2D
            editor's list (STACK_VIEWS sidebar, a declared variant of the editor's view; the list styles of styles/editor.css):
-           the title line "Features <count>" with the + on the right, ONE frame of rows (the Wood frame on top, the Thicken
+           the title line (its count with the + on the right; its own word "Features" hidden, STACK_VIEWS sidebar title:
+           the FEATURES branch heading right above names it, Fred 2026-12-25), ONE frame of rows (the Wood frame on top, the Thicken
            line a striped row inside it), and UNDER the frame the selected row's settings card (#layerStackCard). The
            hidden park holds the blocks the card hosts (layer-stack.js HOSTED). -->
       <div class="panel panel-layers">
@@ -764,8 +765,9 @@
             <div id="layerStackAddGrid" class="layer-stack-add-grid"></div>
           </div>
           <div id="layerStackList" class="layer-stack ed-stack-list" role="list"></div>
+          <!-- the selected row's card, ATTACHED under the list frame (Fred 2026-12-25; STACK_VIEWS sidebar cardLook) -->
+          <div id="layerStackCard" class="layer-stack-card" aria-live="polite"></div>
         </div>
-        <div id="layerStackCard" class="layer-stack-card" aria-live="polite"></div>
         <div class="layer-stack-actions">
           <button type="button" id="btnMainLayersPullFusion" class="cad-btn cad-btn-secondary layer-stack-action" title="Bring this board's sketch and dimensions, as edited in Fusion, back into the app"><span data-pull-label>Get Fusion edits</span> 🔄</button>
         </div>

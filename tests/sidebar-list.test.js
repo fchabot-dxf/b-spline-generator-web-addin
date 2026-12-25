@@ -128,8 +128,10 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
     expect(below().querySelectorAll('[data-card-row-wrap]').length).toBeGreaterThan(0); // its setting rows
     expect(below().querySelector('.layer-card-edit2d').textContent).toBe(S.SIDEBAR_CARD.edit2d);
     // under the frame, not in it: the list holds rows only
-    expect($('layerStackPane').contains(below())).toBe(false);
-    expect($('layerStackPane').nextElementSibling).toBe($('layerStackCard'));
+    // Fred 2026-12-25 (main sidebar): the card hangs from the list frame -- in its pane, right after the list, never in it
+    expect($('layerStackList').contains(below())).toBe(false);
+    expect($('layerStackList').nextElementSibling).toBe($('layerStackCard'));
+    expect(below().classList.contains('layer-card-attached')).toBe(true);
     expect($('layerStackList').querySelector('.layer-card-body, [data-card-row-wrap], .layer-card-door')).toBeNull();
     // another row: the one card follows it
     side('bricks').querySelector('.layer-card-name').click();
