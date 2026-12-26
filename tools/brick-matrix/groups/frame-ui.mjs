@@ -22,8 +22,8 @@ export const setup =
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
-let HERE, sleep, send, js, jsJSON, click, setValue, exists, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, waitApp, checkRow, openEditorTab, reloadWithSession, drag;
-export function bind(ctx) { ({ HERE, sleep, send, js, jsJSON, click, setValue, exists, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, waitApp, checkRow, openEditorTab, reloadWithSession, drag } = ctx); }
+let HERE, sleep, send, js, jsJSON, click, setValue, exists, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, waitApp, checkRow, openEditorTab, reloadWithSession, drag, realTap;
+export function bind(ctx) { ({ HERE, sleep, send, js, jsJSON, click, setValue, exists, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, waitApp, checkRow, openEditorTab, reloadWithSession, drag, realTap } = ctx); }
 export async function run() { await runFrameUi(); }
 
 // Seat 37: item 33 (fb-app f0e3728) and per-element accents (ed618f3). Fred 2026-10-11: a frame PRESET bundles its corner
@@ -136,6 +136,7 @@ async function runFrameUi() {
   }
   await runCornerEffect();
   await runFanCentre();
+  await runCardSuits();
 }
 
 // ---- item 74b (Fred: grey + explain): a corner choice is greyed exactly where it would re-lay the identical frame. On the
@@ -210,4 +211,89 @@ async function runFanCentre() {
   checkRow('frame-ui', `Fan centre: greyed with no fan corner (${R.noFanTemplate}), the Needle live`, g.grey.eye && g.grey.stone && !g.grey.needle && g.eyeTitle === g.why,
     `eye ${g.grey.eye ? 'greyed' : 'LIVE'}, stone ${g.grey.stone ? 'greyed' : 'LIVE'}, needle ${g.grey.needle ? 'GREYED' : 'live'}; tooltip "${g.eyeTitle}"`);
   await js(`(async()=>{ const { P }=await import('./core/state.js'); const BP=await import('./main/brick-panel.js'); P.brickSettings.frameFanCentre=null; BP.generateBricks(); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
+}
+
+// ---- T21 Spade / T22 Diamond (advisor 2026-12-26): picked from the Frame tab's REAL template picker (the icon chip, then
+// the template's tile, real mouse input) on CARD_SUIT_ROWS' board with the template's default bars: the Frame tab draws it,
+// the real [Generate] gives a frame that passes Generate's own checks (editor-frame-profile.js frameGenerateFailure, the
+// ONE declaration) and no frameFitWarning shows. Then the spade's Neck width handle dragged narrow with a real pointer at
+// the 0.75 in bar: the detection-only "too thick" line appears and the neck stays where it was dropped (nothing clamps
+// it back). On a build without the templates the picker has no tile / the handle is missing: the rows FAIL.
+export const CARD_SUIT_ROWS = { widthIn: 7, heightIn: 9, templates: ['template_21', 'template_22'], spade: 'template_21',
+  neckBar: 0.75, neckTo: 0.35, neckKey: 'footNeck', warnText: 'too thick' }; // neckTo: inside the drag guard's reach (measured 0.25-0.42 warn, no undercut)
+/** A real mouse tap at the centre of the first element `sel` matches inside the editor Frame picker's widget -- only when
+ *  the element is what the pointer hits there. */
+async function tapPicker(sel) {
+  const at = await jsJSON(`JSON.stringify((()=>{ const s=document.getElementById('editorFrameTemplate'); const w=s && s.nextElementSibling;
+    const e=w && w.classList.contains('icon-select') ? w.querySelector(${JSON.stringify(sel)}) : null; if(!e) return { miss: 'MISSING ' + ${JSON.stringify(sel)} };
+    e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r=e.getBoundingClientRect(); if(!r.width || !r.height) return { miss: 'HIDDEN' };
+    const x=r.left+r.width/2, y=r.top+r.height/2, h=document.elementFromPoint(x, y);
+    return h && (h===e || e.contains(h)) ? { x, y } : { miss: 'COVERED by ' + (h ? (h.id || String(h.className || h.tagName)) : 'nothing') }; })())`);
+  if (at.miss) return at.miss;
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', buttons: 0 });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', buttons: 0, clickCount: 1 });
+  return 'ok';
+}
+const CARD_SUIT_STATE = `(async()=>{ const R=await import('./core/frame-record.js'); const F=await import('./editor/editor-frame-profile.js'); const { P }=await import('./core/state.js');
+  const rec=R.getFrameRecord(), tpl=R.findFrameTemplate(R.FRAME_DEFS, rec.templateId), board={ widthIn: P.widthIn, heightIn: P.heightIn };
+  let failure='no template';
+  if (tpl) { try { const region=F.frameCutProfile(R.FRAME_DEFS, rec, board).region; const t=R.frameParam(R.FRAME_DEFS, rec, 'frame_thickness');
+    failure=F.frameGenerateFailure(R.FRAME_DEFS, rec, board, tpl, region, t)(rec.seeds || {}); } catch (e) { failure='threw ' + e.message; } }
+  const g=document.getElementById(F.FRAME_PROFILE_GROUP_ID);
+  const warn=document.getElementById('frameFitWarning');
+  return JSON.stringify({ templateId: rec.templateId, genSeed: rec.genSeed ?? null, seeds: rec.seeds || {}, board, failure,
+    thickness: tpl ? R.frameParam(R.FRAME_DEFS, rec, 'frame_thickness') : null,
+    drawn: !!g && !!g.querySelector('.frame-inner-edge'), panel: document.getElementById('editorFramePanel')?.style.display !== 'none',
+    warnShown: !!warn && warn.style.display !== 'none' && !!warn.textContent, warnText: warn ? warn.textContent : '' }); })()`;
+async function runCardSuits() {
+  const C = CARD_SUIT_ROWS;
+  await setValue('widthIn', C.widthIn, 'change'); await setValue('heightIn', C.heightIn, 'change'); await sleep(1500);
+  const row = await openEditorTab('row:frame'); await sleep(600);
+  const picked = [];
+  let ok1 = row === 'ok' || row === undefined;
+  for (const id of C.templates) {
+    const a = await tapPicker('.icon-select-button'); await sleep(500);
+    const b = a === 'ok' ? await tapPicker(`.icon-select-option[data-value="${id}"]`) : 'chip ' + a; await sleep(2500);
+    const s0 = await jsJSON(CARD_SUIT_STATE);
+    const g = b === 'ok' && s0.templateId === id ? await realTap('editorFrameGenerate') : 'not picked'; await sleep(3000);
+    const s = await jsJSON(CARD_SUIT_STATE);
+    const good = b === 'ok' && g === 'ok' && s.templateId === id && s.panel && s.drawn && s.genSeed !== s0.genSeed && s.failure === null && !s.warnShown;
+    ok1 = ok1 && good;
+    picked.push(`${id}: pick ${b}, on ${s.templateId}, drawn ${s.drawn}, Generate ${g} (${s.genSeed !== s0.genSeed ? 'new seed' : 'SAME seed'}), checks ${s.failure === null ? 'pass' : 'FAIL ' + s.failure}, warning ${s.warnShown ? 'SHOWN "' + s.warnText + '"' : 'none'}`);
+  }
+  checkRow('frame-ui', `Card suits: T21 Spade then T22 Diamond from the Frame picker (${C.widthIn}x${C.heightIn}, default bars) draw, Generate passes, no warning`, ok1,
+    `${row !== 'ok' && row !== undefined ? 'Frame row: ' + row + '; ' : ''}${picked.join('; ')}`);
+  // 2. the spade's Neck width dragged narrow at the 0.75 in bar
+  const a = await tapPicker('.icon-select-button'); await sleep(500);
+  const b = a === 'ok' ? await tapPicker(`.icon-select-option[data-value="${C.spade}"]`) : 'chip ' + a; await sleep(2500);
+  await setValue('editorFrameThickness', C.neckBar, 'change'); await sleep(1500);
+  const before = await jsJSON(CARD_SUIT_STATE);
+  const aim = await jsJSON(`(()=>{ const ed=window.svgEditor; const h=(ed?._frameHandles||[]).find((q)=>q.key===${JSON.stringify(C.neckKey)});
+    const el=document.querySelector('.frame-handle[data-key="${C.neckKey}"]'); if(!h || !el) return JSON.stringify({ miss: 'no ${C.neckKey} handle' });
+    const m=el.parentNode.getScreenCTM(); const sc=(x,y)=>{ const p=el.ownerSVGElement.createSVGPoint(); p.x=x; p.y=y; const q=p.matrixTransform(m); return { x: q.x, y: q.y }; };
+    const r=el.getBoundingClientRect(), from={ x: r.left+r.width/2, y: r.top+r.height/2 };
+    // the target x through the handle's OWN world -> value map (linear along its axis): two samples, then solve
+    const y=h.anchor.y, x0=h.anchor.x, v0=h.valueFromWorld({ x: x0, y }, {}), v1=h.valueFromWorld({ x: x0 - 0.5, y }, {});
+    if (!(Math.abs(v1 - v0) > 1e-9)) return JSON.stringify({ miss: 'handle value does not move along x' });
+    const to=sc(x0 - 0.5 * (${C.neckTo} - v0) / (v1 - v0), y);
+    return JSON.stringify({ from, to, v0 }); })()`);
+  let drop = 'not dragged';
+  if (!aim.miss && b === 'ok') {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: aim.from.x, y: aim.from.y, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: aim.from.x, y: aim.from.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let k = 1; k <= 12; k++) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: aim.from.x + (aim.to.x - aim.from.x) * k / 12, y: aim.from.y + (aim.to.y - aim.from.y) * k / 12, button: 'left', buttons: 1 });
+      await sleep(30);
+    }
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: aim.to.x, y: aim.to.y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(1500);
+    drop = 'ok';
+  }
+  const after = await jsJSON(CARD_SUIT_STATE);
+  const neck = Number(after.seeds[C.neckKey]);
+  const ok2 = drop === 'ok' && after.templateId === C.spade && after.thickness === C.neckBar && Math.abs(neck - C.neckTo) < 0.05
+    && after.warnShown && after.warnText.includes(C.warnText);
+  checkRow('frame-ui', `Card suits: the spade's Neck width dragged to ${C.neckTo} at a ${C.neckBar} in bar shows the "too thick" line, not clamped`, ok2,
+    `pick ${b}, ${aim.miss || 'handle found'}, bar ${after.thickness}, neck ${before.seeds[C.neckKey] ?? 'default'} -> ${Number.isFinite(neck) ? neck.toFixed(3) : '-'} (aimed ${C.neckTo}), warning ${after.warnShown ? '"' + after.warnText + '"' : 'NONE'}`);
 }
