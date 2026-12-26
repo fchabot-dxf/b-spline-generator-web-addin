@@ -40,7 +40,7 @@ function frameUiState() {
       presetCorners: Object.fromEntries(Object.entries(L.FRAME_PRESETS).map(([k,b])=>[k,(b[0]&&b[0].cornerStyle)||'mitre'])),
       pickChip: Object.fromEntries(Object.keys(L.FRAME_PRESETS).map((k)=>[k,(L.framePickOf(k).entry||{}).id||k])),
       picker: L.FRAME_PICKER.map((e)=>e.id),
-      cornerButtons: document.querySelectorAll('[id^="brickFrameCorner"]').length,
+      cornerButtons: document.querySelectorAll('[id^="brickFrameCorner_"]').length,
       chips: [...document.querySelectorAll('[id^="brickFramePreset_"]')].map((b)=>b.id.replace('brickFramePreset_','')),
       activeChip: [...document.querySelectorAll('[id^="brickFramePreset_"].active')].map((b)=>b.id.replace('brickFramePreset_','')),
       frames: frames.length, notGrey: G ? frames.filter((n)=>{ const f=n.getAttribute('fill'); return f!==G.NEUTRAL_BRICK_GREY && f!==greyOf(n); }).length : frames.length }); })()`;
