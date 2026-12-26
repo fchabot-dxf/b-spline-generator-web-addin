@@ -17,6 +17,7 @@
  * handshake (sync_board / import_ready / reset_ui) into applyParam.
  */
 import { populateAnatomySelect } from './anatomy-ui.js';
+import { populatePlantSelect } from './plant-ui.js';
 import { initResizer, resizeApp, setupMobileViewportHandling } from '../core/ui-utils.js';
 import { paintFusionMemory } from '../core/fusion-memory-line.js';
 import { initMobilePreviewResizer } from './mobile-resizer.js';
@@ -138,6 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
     //    <select>s are populated when the listeners attach).
     const noiseSelect = document.getElementById('noiseType');
     populateNoiseDropdown(noiseSelect);
+    populatePlantSelect(); // the PLANT panel: its style options (core/noise/leaf-veins.js PLANT_TYPES) and its groups (main/plant-ui.js)
     populateAnatomySelect(); // the ANATOMY panel: its style options (core/noise/anatomy.js ANATOMY_TYPES) and its groups of sliders (main/anatomy-ui.js)
 
     // 4. Edit-Filter slider panel — per-filter knobs from each mode's

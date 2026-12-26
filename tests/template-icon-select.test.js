@@ -70,6 +70,25 @@ describe('mountIconSelect over a <select>', () => {
     window.dispatchEvent(new Event('scroll'));
     expect(grid.style.display).toBe('none');
   });
+  it('a chip low in the window opens its grid ABOVE it when it does not fit below (the + Add feature chip, 2026-12-26)', () => {
+    const btn = button();
+    const vh = window.innerHeight; // jsdom 768
+    btn.getBoundingClientRect = () => ({ left: 30, right: 70, top: vh - 64, bottom: vh - 36, width: 40, height: 28, x: 30, y: vh - 64 });
+    const grid = root.querySelector('.icon-select-grid');
+    grid.getBoundingClientRect = () => ({ left: 30, right: 387, top: 0, bottom: 120, width: 357, height: 120, x: 30, y: 0 });
+    btn.click();
+    expect(grid.style.top).toBe(`${vh - 64 - 120}px`);
+    expect(parseFloat(grid.style.top) + 120).toBeLessThanOrEqual(vh);
+    expect(grid.style.maxHeight).toBe(`${vh - 64 - 8}px`);
+  });
+  it('a grid that fits below still opens under its chip', () => {
+    const btn = button();
+    btn.getBoundingClientRect = () => ({ left: 30, right: 70, top: 100, bottom: 140, width: 40, height: 40, x: 30, y: 100 });
+    const grid = root.querySelector('.icon-select-grid');
+    grid.getBoundingClientRect = () => ({ left: 30, right: 387, top: 0, bottom: 120, width: 357, height: 120, x: 30, y: 0 });
+    btn.click();
+    expect(grid.style.top).toBe('140px');
+  });
   it('a pick sets the select and fires its own change, exactly once', () => {
     button().click();
     options()[2].click();

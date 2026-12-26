@@ -8,16 +8,38 @@
  * The callers that build a heightmap (core/engine/rebuild.js buildHeights, core/render-topview.js) hand the result to
  * generateHeightmap as params.bandOutline; the heights cache's digest (rebuild.js heightsInputDigest) carries
  * bandOutlineDigest, so the frame -- otherwise not a heights input -- reaches the heights only while the band is on.
+ * LEAF VEINS' Follow Frame (core/noise/leaf-veins.js) reads the same outline the same way (leafOutlineOf -> params.leafOutline,
+ * leafOutlineDigest): only while a leaf species with Follow Frame on is the board's Noise Type.
  */
 import FRAME_DEFS from '../data/frame-defs.js';
 import { normalizeFrameRecord } from './frame-record.js';
 import { frameCutProfile } from '../editor/editor-frame-profile.js';
 import { rectOutline } from './flatten-band.js';
+import { followsFrame } from './noise/leaf-veins.js';
 
 let _memo = null; // { key, outline }
 /** The band's outline primitives (board inches, editor frame) for board params `p`, or null while the band is off. */
 export function bandOutlineOf(p) {
   if (!p || p.bandEnabled !== true) return null;
+  return frameOutlineOf(p);
+}
+
+/** LEAF VEINS' Follow Frame (core/noise/leaf-veins.js): the same outline for a leaf species with Follow Frame on, else
+ *  undefined -- absent from the heightmap's params then, so every other board's params (and the terrain fit's memo key)
+ *  are exactly as before. */
+export function leafOutlineOf(p) {
+  return followsFrame(p) ? frameOutlineOf(p) || undefined : undefined;
+}
+
+/** The heights cache's term for the leaf outline: '' while no leaf follows the frame (the digest is then as before). */
+export function leafOutlineDigest(p) {
+  const o = leafOutlineOf(p);
+  return o ? `|leaf ${JSON.stringify(o)}` : '';
+}
+
+/** The frame's outline primitives (board inches, editor frame) for board params `p`: the template's outer cut profile, or
+ *  the board rectangle (no frame, or a profile the frame guard rejects); null for a board with no size. Memoised. */
+function frameOutlineOf(p) {
   const W = Number(p.widthIn), H = Number(p.heightIn);
   if (!(W > 0) || !(H > 0)) return null;
   const key = JSON.stringify([p.frame ?? null, W, H]);

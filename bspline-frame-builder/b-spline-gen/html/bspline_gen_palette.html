@@ -1248,6 +1248,20 @@
         </div>
       </div>
 
+      <!-- PLANT (Fred 2026-12-26, core/noise/leaf-veins.js, main/plant-ui.js): its own section right after Anatomy. The style
+           (P.plant: a leaf laid on top of the map, after the Anatomy body; options PLANT_TYPES), then its folding groups --
+           Strength, Veins, Cells, Follow -- filled from main/plant-ui.js PLANT_GROUPS (shown while one of their rows applies). -->
+      <div class="panel panel-plant">
+        <div class="panel-header collapsed" onclick="togglePanel(this)">🌿 PLANT</div>
+        <div class="panel-body hidden" data-job-lock="filter">
+          <label class="cad-label" for="plant">Style</label>
+          <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
+            <select id="plant" data-default="none" style="width:100%; border:none; background:transparent; font-size:11px;"></select>
+          </div>
+          <div data-plant-groups></div>
+        </div>
+      </div>
+
       <!-- FLATTEN BAND (Fred 2026-11-25, core/flatten-band.js + main/flatten-band-ui.js): a flat strip along the wood frame's
            outline (the board edge with no frame), feathered into the terrain on both sides. Its own section, right after
            Terrain Texture (main/sidebar-tabs.js). The rows under the switch stay visible, greyed while it is off (main/flatten-band-ui.js BAND_ROWS). -->

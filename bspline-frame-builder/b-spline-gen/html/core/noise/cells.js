@@ -52,3 +52,28 @@ export function meshCellsInLattice(params, unitsPerSu, meshCells) {
   const meshIn = widthIn / Math.max(1, (params.nx ?? 141) - 1);
   return (meshCells * meshIn * unitsPerSu) / (widthIn / 2);
 }
+
+/**
+ * cellGap(x, y, salt, jitter) -> f2 - f1: the distance between the nearest and the second-nearest cell point, the
+ * cell-wall field alone (0 on a wall). Its own lattice (an integer hash, no Math.sin: about 4x cheaper than cells()),
+ * for filters that read cell walls at every sample (core/noise/leaf-veins.js); cells() above is unchanged.
+ */
+export function cellGap(x, y, salt = 0, jitter = 0.85) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  let d1 = 1e9, d2 = 1e9;
+  const s = Math.imul(salt | 0, 0x27d4eb2d);
+  for (let j = -1; j <= 1; j++) {
+    for (let i = -1; i <= 1; i++) {
+      const cx = ix + i, cy = iy + j;
+      let h = Math.imul(cx, 0x8da6b343) ^ Math.imul(cy, 0xd8163841) ^ s;
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+      h ^= h >>> 15;
+      const px = cx + 0.5 + (((h & 0xffff) / 65536) - 0.5) * jitter;
+      const py = cy + 0.5 + (((h >>> 16) / 65536) - 0.5) * jitter;
+      const dx = x - px, dy = y - py, d = dx * dx + dy * dy;
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    }
+  }
+  return Math.sqrt(d2) - Math.sqrt(d1);
+}

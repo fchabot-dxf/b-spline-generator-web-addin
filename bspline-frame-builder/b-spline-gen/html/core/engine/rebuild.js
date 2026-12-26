@@ -38,7 +38,7 @@ import { stockReport, stockOvershoot, setHeightStockReport } from '../stock.js';
 import { clipToStockTop } from '../clip-stock-top.js';
 import { updateStlGhosts, ghostSurface } from '../stl/ghost.js';
 import { buildThickenData, fillFloorIn } from './build-thicken-data.js';
-import { bandOutlineOf, bandOutlineDigest } from '../flatten-band-outline.js';
+import { bandOutlineOf, bandOutlineDigest, leafOutlineOf, leafOutlineDigest } from '../flatten-band-outline.js';
 import { scheduleRebuild, isRebuildScheduled } from './scheduler.js';
 import { carvesNow } from '../../editor/layers.js';
 import { isJobTimelineEnabled } from '../job-timeline-enabled.js';
@@ -130,6 +130,8 @@ export function heightsInputDigest(nx, nz) {
         h = _fnv(h, JSON.stringify(P, (k, v) => (REBUILD_INERT_KEYS.has(k) || HEIGHTS_INERT_KEYS.has(k) ? undefined : _digestValue(v))));
         h = _fnv(h, `|floor ${fillFloorIn(P)}`); // the fill floor (a 'fill' board: from the back's settings; else 0)
         h = _fnv(h, `|band ${bandOutlineDigest(P)}`); // the FLATTEN BAND's loop (the frame's outline): '-' while the band is off
+        const leaf = leafOutlineDigest(P); // LEAF VEINS' Follow Frame (the same outline): nothing added while no leaf follows it
+        if (leaf) h = _fnv(h, leaf);
         h = _fnvArray(h, preDelta);
         const layers = (typeof window !== 'undefined' && window.svgEditor && Array.isArray(window.svgEditor._layers)) ? window.svgEditor._layers : [];
         for (const l of layers) {
@@ -374,7 +376,8 @@ export function terrainParams(nx, nz) {
     const edgeMargin = (P.edgeMarginIn > 0)
         ? Math.min(0.49, P.edgeMarginIn / Math.min(P.widthIn, P.heightIn))
         : 0;
-    return { ...P, nx, nz, edgeMargin, terrainFloorIn: fillFloorIn(P), bandOutline: bandOutlineOf(P) };
+    const leafOutline = leafOutlineOf(P); // LEAF VEINS' Follow Frame: only on a board with it on (else no key at all)
+    return { ...P, nx, nz, edgeMargin, terrainFloorIn: fillFloorIn(P), bandOutline: bandOutlineOf(P), ...(leafOutline ? { leafOutline } : {}) };
 }
 /** The terrain's own height at any board point now (terrain.js terrainHeightAt over terrainParams: the value the build's
  *  generateHeightmap gives a grid point there, before the band, smoothing and every layer), or null (a Carved texture relief;

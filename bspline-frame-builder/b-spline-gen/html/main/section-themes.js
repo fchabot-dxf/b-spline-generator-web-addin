@@ -19,6 +19,7 @@ export const SECTION_THEMES = Object.freeze({
   skeleton: { hue: 265 },
   filter: { hue: 175 },
   anatomy: { hue: 155 }, // ANATOMY (Fred 2026-12-25): the widest free gap, between Vector stamping 135 and Texture 175
+  plant: { hue: 102 }, // PLANT (Fred 2026-12-26): leaf green, in the free gap between Export 90 and Layers 115
   band: { hue: 343 }, // the FLATTEN BAND (Fred 2026-11-25): in the widest free gap, between Sculpt top 320 and Brick 6
   brick: { hue: 6 },
   stamp: { hue: 135 }, // Vector Stamping = the editor's Artwork tab
@@ -46,7 +47,7 @@ export const SECTION_THEMES = Object.freeze({
 const lib = (name, emoji) => Object.freeze({ lib: name, emoji });
 export const SECTION_ICONS = Object.freeze({
   // skeleton = TERRAIN SHAPE's ⛰ since TERRAIN-FLAT (2026-11-22); filter = TERRAIN TEXTURE
-  stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🩻', brick: '🧱', stamp: '📐',
+  stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🩻', plant: '🌿', brick: '🧱', stamp: '📐',
   band: '🔳', 'sculpt-top': lib('sculpt-top', '🎨'), stl: '🗿', thicken: '⛓️', 'sculpt-bot': lib('sculpt-bottom', '🎨'), view: '👁️', export: '📩', resolution: '⚙️',
   lattice: '🕸️', height: '🎚️', // the layer stack's card kinds (the mockup's Height glyph)
 });

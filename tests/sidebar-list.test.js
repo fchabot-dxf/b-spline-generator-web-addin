@@ -147,7 +147,7 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
     await settle();
     expect(below().querySelector('.layer-card-edit2d').textContent).toBe(S.SIDEBAR_CARD.edit2d);
     below().querySelector('.layer-card-edit2d').click();
-    await vi.waitFor(() => expect($('svgEditorModal').style.display).toBe('flex'));
+    await vi.waitFor(() => expect($('svgEditorModal').style.display).toBe('flex'), { timeout: 5000 }); // the editor opens in ~1.2 s on slower PCs (ASUS test node, 3/3 fails at the default 1 s)
     await settle();
     expect(getEditorTab()).toBe('artwork');
     expect(S.editorSelection()).toEqual({ key: 'layer:0', sub: '6' });
