@@ -23,7 +23,8 @@ export const VECTOR_DRAW = {
 };
 export const rows = [];
 /** The Noto dove the burn row's fetch stand-in serves (the test fixture: a real Noto file). */
-const DOVE_SVG = readFileSync(fileURLToPath(new URL('../../../tests/fixtures/noto/emoji_u1f54a.svg', import.meta.url)), 'utf8');
+// read when the row runs, not at import: vitest imports the group index under jsdom, where import.meta.url is not a file: URL
+const doveSvg = () => readFileSync(fileURLToPath(new URL('../../../tests/fixtures/noto/emoji_u1f54a.svg', import.meta.url)), 'utf8');
 
 let js, jsJSON, send, sleep, exists, editorOpen, apply, checkRow, pickLayerRow, realTap;
 export function bind(ctx) { ({ js, jsJSON, send, sleep, exists, editorOpen, apply, checkRow, pickLayerRow, realTap } = ctx); }
@@ -143,7 +144,7 @@ async function runVectorDraw() {
   await tool(V.select);
   // 8-9. the emoji burn, through the canvas menu (its rows clicked), the Noto picture served by a fetch stand-in
   const burn = await jsJSON(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); const ed=window.svgEditor;
-    const DOVE=${JSON.stringify(DOVE_SVG)}; const real=window.fetch; const urls=[];
+    const DOVE=${JSON.stringify(doveSvg())}; const real=window.fetch; const urls=[];
     window.fetch=async(input,init)=>{ const url=typeof input==='string'?input:input.url;
       if(url.startsWith('https://fchabot-assets.pages.dev/noto-emoji/')){ urls.push(url); return url.endsWith('/emoji_u1f54a.svg')?new Response(DOVE,{status:200}):new Response('',{status:404}); }
       return real(input,init); };
