@@ -15,7 +15,7 @@ import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spli
 import { populateAnatomySelect, ANATOMY_ROWS, ANATOMY_ROW_SHOWS } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
 import { populatePlantSelect, PLANT_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/plant-ui.js';
 import { SIDEBAR_TABS, branchSections, initSidebarTabs, sectionKey } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
-import { mountIconSelect, mountIconGrid, setIconPickerInline } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
+import { mountIconSelect, mountIconGrid } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
 import {
   EASY_TIER, UI_TIERS, UI_TIER_DEFAULT, UI_TIER_STORAGE_KEY, TIER_ATTR, declaredTier, tierOf, controlKey, stampTiers, sectionPanels,
   panelRoot, panelControls, hiddenSettings, initEasyMode, setUiTier, readUiTier, _resetEasyModeForTests,
@@ -315,56 +315,32 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
     expect(sv).toHaveBeenCalledTimes(1);
   });
 
-  it('a picker in the open sheet shows its options in place as tiles; a tile picks through the select; back to its chip in Full', () => {
+  it('Easy pickers work as in Full: CLOSED (one chip, the current choice) when the sheet shows; a tap opens, a pick closes', () => {
+    // owner 2026-12-26 ("all picker choices show by default"): the sheet once laid every picker's grid open in place
     boot();
     const sel = $('frameTemplate');
     sel.replaceChildren(...['none', 'a', 'b'].map((v) => Object.assign(document.createElement('option'), { value: v, textContent: `T ${v}` })));
     const wrap = mountIconSelect(sel, { iconFor: () => null, label: 'Template' });
+    const tiles = document.createElement('div'); // a grid picker over existing option buttons (the brick rows' kind)
+    for (const v of ['x', 'y']) { const t = document.createElement('button'); t.dataset.value = v; t.className = v === 'x' ? 'active' : ''; tiles.appendChild(t); }
+    document.querySelector('.cad-sidebar .panel.panel-frame').appendChild(tiles);
+    const wrap2 = mountIconGrid(tiles, { label: 'Tiles' });
     initEasyMode();
     initEasyView();
     openEasySection('panel-frame');
-    expect(wrap.classList.contains('icon-select-inline')).toBe(true);
+    const shownOpen = () => [...document.querySelectorAll('.cad-sidebar .icon-select-grid')].filter((g) => g.style.display !== 'none');
+    expect(shownOpen()).toEqual([]); // no grid open when the sheet first shows
+    for (const w of [wrap, wrap2]) expect(getComputedStyle(w.querySelector('.icon-select-button')).display).not.toBe('none');
     const grid = wrap.querySelector('.icon-select-grid');
+    wrap.querySelector('.icon-select-button').click();
     expect(grid.style.display).toBe('grid');
     const changed = vi.fn();
     sel.addEventListener('change', changed);
     grid.querySelector('[data-value="b"]').click();
     expect(sel.value).toBe('b');
     expect(changed).toHaveBeenCalledTimes(1);
-    expect(grid.style.display).toBe('grid'); // a pick keeps the tiles up
-    $('uiTierFull').click();
-    expect(wrap.classList.contains('icon-select-inline')).toBe(false);
-    expect(grid.style.display).toBe('none');
-    expect(setIconPickerInline(null, true)).toBe(false);
-  });
-
-  it('tiles in place stay UNDER the sheet\'s sticky tabs and title, and fill their row', () => {
-    // Easy, the Frame card scrolled (2026-12-26): the pop-up's z-index:10001 still counted on the static grid (a flex item of
-    // its wrap) -- the frame tiles painted over the tabs; the band patterns' wrap sat beside its 'Band 1' label, ONE column
-    boot();
-    const row = document.createElement('div');
-    row.style.display = 'flex';
-    const lab = document.createElement('span'); lab.textContent = 'Band 1';
-    const grid = document.createElement('div');
-    for (const v of ['a', 'b', 'c']) { const b = document.createElement('button'); b.dataset.value = v; grid.appendChild(b); }
-    row.append(lab, grid);
-    document.querySelector('.cad-sidebar .panel.panel-frame').appendChild(row);
-    const wrap = mountIconGrid(grid, { label: 'Band' });
-    const sel = $('frameTemplate');
-    sel.replaceChildren(...['none', 'a'].map((v) => Object.assign(document.createElement('option'), { value: v, textContent: v })));
-    const wrap2 = mountIconSelect(sel, { iconFor: () => null, label: 'Template' });
-    initEasyMode();
-    initEasyView();
-    openEasySection('panel-frame');
-    for (const w of [wrap, wrap2]) {
-      expect(w.classList.contains('icon-select-inline')).toBe(true);
-      expect(w.querySelector('.icon-select-grid').style.zIndex).toBe('auto');
-    }
-    expect(grid.style.gridTemplateColumns).toContain('auto-fill');
-    // the one CSS rule: the wrap takes its row's width and the row wraps it under the label
-    const rule = (sel) => { const m = CSS.match(new RegExp(`(^|\\n)${sel.replace(/[.()>:]/g, (c) => `\\${c}`)}\\s*\\{([^}]*)\\}`)); return m ? m[2] : ''; };
-    expect(rule('.icon-select-inline')).toMatch(/width:\s*100%/);
-    expect(rule(':has(> .icon-select-inline)')).toMatch(/flex-wrap:\s*wrap/);
+    expect(grid.style.display).toBe('none'); // the pick closes it, as in Full
+    expect(wrap.querySelector('.icon-select-button').title).toBe('Template: T b');
   });
 });
 

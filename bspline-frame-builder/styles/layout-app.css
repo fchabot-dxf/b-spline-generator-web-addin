@@ -1514,17 +1514,6 @@ body[data-ui-tier="easy"] #easyMore:not([hidden]) { display: flex; align-items: 
 .easy-more-changed { color: #b45309; font-weight: 700; }
 .easy-more-btn { flex: 0 0 auto; min-height: 30px; font-size: 12px; }
 
-/* a picker shown in place as tiles (main/icon-select.js setIconPickerInline) */
-/* the tiles take their row's whole width (a band's 'Band 1' label beside them squeezed the wrap to ONE 80 px column) and
-   wrap under the row's label: the grid's auto-fill columns then fill the sheet */
-.icon-select-inline { width: 100%; min-width: 0; flex: 1 1 auto; }
-:has(> .icon-select-inline) { flex-wrap: wrap; }
-.icon-select-inline > .icon-select-button, .icon-select-inline > .icon-select-name { display: none !important; }
-.icon-select-inline .icon-select-option { width: auto !important; height: auto !important; min-height: 80px; flex-direction: column; gap: 2px;
-    border-radius: 10px; background: #faf7f2; padding: 6px 2px !important; }
-.icon-select-caption { display: none; }
-.icon-select-inline .icon-select-caption { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-
 /* the layout: desktop -- Full's own grid (--cad-main-columns: the big preview, then the sheet on the RIGHT, where Full has its
    sidebar: switching never moves the panel), only the sheet's own width (main/sidebar-layout.js EASY_SHEET_LAYOUT: the same
    handle drags it, remembered apart from Full's) */

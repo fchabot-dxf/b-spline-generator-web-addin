@@ -305,7 +305,34 @@
             "Bricks",
             "Size & joint"
           ],
-          "more": "26 more settingsShow ▸"
+          "more": "19 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 27,
+            "top": 8,
+            "right": 285,
+            "bottom": 593,
+            "cols": 3
+          },
+          "W": 390,
+          "H": 844
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
         },
         "shown": {
           "groups": [
@@ -327,7 +354,7 @@
             "Joint width (in)",
             "Joint depth (in)"
           ],
-          "more": "Showing 26 more settingsFewer ▴"
+          "more": "Showing 19 more settingsFewer ▴"
         }
       },
       "frame": {
@@ -345,6 +372,33 @@
             "Size & joint"
           ],
           "more": "17 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 27,
+            "top": 8,
+            "right": 285,
+            "bottom": 633,
+            "cols": 3
+          },
+          "W": 390,
+          "H": 844
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
         },
         "shown": {
           "groups": [
@@ -384,7 +438,7 @@
             "Height",
             "Size & joint"
           ],
-          "more": "29 more settingsShow ▸"
+          "more": "14 more settingsShow ▸"
         },
         "shown": {
           "groups": [
@@ -401,7 +455,7 @@
             "Height",
             "Size & joint"
           ],
-          "more": "Showing 29 more settingsFewer ▴"
+          "more": "Showing 14 more settingsFewer ▴"
         }
       }
     },
@@ -487,22 +541,22 @@
       "more": "4 more settingsShow ▸"
     },
     "sideEasy": {
-      "W": 1280,
+      "W": 1000,
       "sidebar": {
-        "left": 840,
-        "right": 1280,
+        "left": 560,
+        "right": 1000,
         "top": 36,
         "bottom": 800
       },
       "resizer": {
-        "left": 830,
-        "right": 840,
+        "left": 550,
+        "right": 560,
         "top": 36,
         "bottom": 800
       },
       "viewport": {
         "left": 0,
-        "right": 830,
+        "right": 550,
         "top": 36,
         "bottom": 800
       },
@@ -519,14 +573,14 @@
         "bottom": 244
       },
       "pill": {
-        "left": 737,
-        "right": 820,
+        "left": 457,
+        "right": 540,
         "top": 46,
         "bottom": 75
       },
       "hud": {
-        "left": 757,
-        "right": 820,
+        "left": 477,
+        "right": 540,
         "top": 81,
         "bottom": 96
       }
@@ -544,19 +598,19 @@
         "w": 57
       },
       "actions": {
-        "left": 432,
-        "right": 1264,
-        "w": 832
+        "left": 153,
+        "right": 984,
+        "w": 831
       },
       "overflow": [],
       "smallTargets": [],
-      "scrollW": 1280,
-      "innerW": 1280
+      "scrollW": 1000,
+      "innerW": 1000
     },
     "tabs": [
       {
         "tab": "board",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 2,
         "rowW": 31,
@@ -565,7 +619,7 @@
       },
       {
         "tab": "shape",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 4,
         "rowW": 63,
@@ -574,7 +628,7 @@
       },
       {
         "tab": "surface",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 3,
         "rowW": 47,
@@ -583,7 +637,7 @@
       },
       {
         "tab": "layers",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 2,
         "rowW": 31,
@@ -592,7 +646,7 @@
       },
       {
         "tab": "output",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 3,
         "rowW": 48,
@@ -783,7 +837,34 @@
             "Bricks",
             "Size & joint"
           ],
-          "more": "26 more settingsShow ▸"
+          "more": "19 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 588,
+            "top": 8,
+            "right": 945,
+            "bottom": 448,
+            "cols": 4
+          },
+          "W": 1000,
+          "H": 800
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
         },
         "shown": {
           "groups": [
@@ -805,7 +886,7 @@
             "Joint width (in)",
             "Joint depth (in)"
           ],
-          "more": "Showing 26 more settingsFewer ▴"
+          "more": "Showing 19 more settingsFewer ▴"
         }
       },
       "frame": {
@@ -823,6 +904,33 @@
             "Size & joint"
           ],
           "more": "17 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 588,
+            "top": 8,
+            "right": 945,
+            "bottom": 448,
+            "cols": 4
+          },
+          "W": 1000,
+          "H": 800
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
         },
         "shown": {
           "groups": [
@@ -862,7 +970,7 @@
             "Height",
             "Size & joint"
           ],
-          "more": "29 more settingsShow ▸"
+          "more": "14 more settingsShow ▸"
         },
         "shown": {
           "groups": [
@@ -879,7 +987,7 @@
             "Height",
             "Size & joint"
           ],
-          "more": "Showing 29 more settingsFewer ▴"
+          "more": "Showing 14 more settingsFewer ▴"
         }
       }
     },
@@ -896,32 +1004,32 @@
         "w": 57
       },
       "actions": {
-        "left": 432,
-        "right": 1264,
-        "w": 832
+        "left": 153,
+        "right": 984,
+        "w": 831
       },
       "overflow": [],
       "smallTargets": [],
-      "scrollW": 1280,
-      "innerW": 1280
+      "scrollW": 1000,
+      "innerW": 1000
     },
     "sideFull": {
-      "W": 1280,
+      "W": 1000,
       "sidebar": {
-        "left": 1020,
-        "right": 1280,
+        "left": 740,
+        "right": 1000,
         "top": 36,
         "bottom": 800
       },
       "resizer": {
-        "left": 1010,
-        "right": 1020,
+        "left": 730,
+        "right": 740,
         "top": 36,
         "bottom": 800
       },
       "viewport": {
         "left": 0,
-        "right": 1010,
+        "right": 730,
         "top": 36,
         "bottom": 800
       },
@@ -938,24 +1046,24 @@
         "bottom": 244
       },
       "pill": {
-        "left": 917,
-        "right": 1000,
+        "left": 637,
+        "right": 720,
         "top": 46,
         "bottom": 75
       },
       "hud": {
-        "left": 937,
-        "right": 1000,
+        "left": 657,
+        "right": 720,
         "top": 81,
         "bottom": 96
       }
     },
     "editor": {
       "side": {
-        "left": 1010,
-        "right": 1280
+        "left": 730,
+        "right": 1000
       },
-      "W": 1280
+      "W": 1000
     }
   }
 }

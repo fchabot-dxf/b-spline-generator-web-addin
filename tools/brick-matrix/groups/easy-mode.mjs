@@ -10,12 +10,10 @@
 //   0. desktop first (the matrix's own 1400 x 900; Fred 2026-12-26 "right side is good, editor and main and easy and full"):
 //      the sidebar's box ends at the window's right edge in Full and in Easy (switching never moves the panel), its handle
 //      on its left edge in Full, and the view cube sits on the far (left) side of the 2D/3D toggle.
-//   4. desktop, a long brick card (Bricks, Frame region; a board with no bricks gets them, as the brick groups do): the card's
-//      in-place tiles scrolled past the sheet's top stay UNDER its sticky tabs and title (elementFromPoint at the tabs'
-//      centre is still a tab), and every in-place grid wraps in several columns (coordinator 2026-12-26: the frame tiles
-//      painted over the tabs; the band patterns stacked in one column).
-// Then the board and the viewport go back as found.
-export const EASY_SCROLL_ROW = { region: 'frame', pastTabsPx: 200, minCols: 3 };
+//   4. desktop, a brick card (Bricks, Frame region; a board with no bricks gets them, as the brick groups do): its pickers
+//      start CLOSED as in Full (owner 2026-12-26, "all picker choices show by default"): no grid open when the sheet shows;
+//      a real tap on the Frame preset chip opens its grid in several columns inside the window; Escape closes it.
+export const EASY_PICKER_ROW = { region: 'frame', chip: 'brickFramePresetTrigger', minCols: 3 };
 export const EASY_MODE_ROW = {
   viewport: { width: 390, height: 844 }, restore: { width: 1400, height: 900 }, minPx: 28,
   easy: 'uiTierEasy', full: 'uiTierFull', tab: 'easyTab_surface', chip: 'easyChip_panel-filter',
@@ -73,29 +71,16 @@ async function runDesktopSide(T) {
   checkRow('easy-mode', name, ok, `taps ${tE}/${tF}; main right ${full.main && full.main.right}; Full sidebar ${JSON.stringify(full.sidebar)} handle ${JSON.stringify(full.resizer)} view ${JSON.stringify(full.viewport)}; Easy sheet ${JSON.stringify(easy.sidebar)} handle ${JSON.stringify(easy.resizer)} dragged 120 px left -> ${JSON.stringify(dragged && dragged.sidebar)} view ${JSON.stringify(easy.viewport)}; back ${JSON.stringify(back.sidebar)}; cube ${JSON.stringify(full.cube)} home ${JSON.stringify(full.home)} 2D/3D ${JSON.stringify(full.pill)}`);
 }
 
-const SCROLLED = (pastPx) => `(async()=>{ const card = document.getElementById('layerStackCard'), tabs = document.getElementById('easyTabs'), head = document.querySelector('.easy-sheet-head');
-  if (!card || !tabs) return JSON.stringify({ error: 'no ' + (card ? 'tabs' : 'card') });
-  const shown = (e) => e.getClientRects().length > 0;
-  const grids = [...card.querySelectorAll('.icon-select-inline > .icon-select-grid')].filter(shown);
-  if (!grids.length) return JSON.stringify({ error: 'no tiles in place' });
-  const cols = grids.map((g) => ({ id: g.parentElement.id || g.parentElement.dataset.for || '', n: g.children.length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length }));
-  const g = grids.reduce((a, b) => (b.getBoundingClientRect().height > a.getBoundingClientRect().height ? b : a));
-  let sc = card.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
-  if (!sc) return JSON.stringify({ error: 'no scroller' });
-  const t = tabs.getBoundingClientRect(), cy = t.top + t.height / 2;
-  sc.scrollTop += g.getBoundingClientRect().top - (cy - ${pastPx});
-  await new Promise((r) => setTimeout(r, 300));
-  const gr = g.getBoundingClientRect(), t2 = tabs.getBoundingClientRect(), x = t2.left + t2.width / 2, y = t2.top + t2.height / 2;
-  const at = document.elementFromPoint(x, y), hr = head && shown(head) ? head.getBoundingClientRect() : null;
-  const atHead = hr ? document.elementFromPoint(hr.left + hr.width / 2, hr.top + hr.height / 2) : null;
-  const name = (e) => (e ? (e.id || String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className) || e.tagName) : null);
-  const out = { grid: g.parentElement.id || g.parentElement.dataset.for || '', gridTop: Math.round(gr.top), gridBottom: Math.round(gr.bottom), tabsY: Math.round(y),
-    under: gr.top < y && gr.bottom > y, atTab: !!(at && at.closest('.easy-tab')), at: name(at), atHead: hr ? !!(atHead && head.contains(atHead)) : null, atHeadName: name(atHead), cols };
-  sc.scrollTop = 0; return JSON.stringify(out); })()`;
+const PICKERS = (chip) => `JSON.stringify((()=>{ const open=[...document.querySelectorAll('.cad-sidebar .icon-select-grid')].filter((g)=>g.style.display!=='none' && g.getClientRects().length);
+  const c=document.getElementById(${JSON.stringify(chip)}), w=c && c.closest('.icon-select'), g=w && w.querySelector('.icon-select-grid');
+  const r=g && g.style.display!=='none' && g.getClientRects().length ? g.getBoundingClientRect() : null, cr=c && c.getClientRects().length ? c.getBoundingClientRect() : null;
+  return { open: open.map((x)=>x.parentElement.id || x.parentElement.dataset.for || x.id || 'grid'), chip: !!cr, chipH: cr && Math.round(cr.height),
+    grid: r && { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, n: g.children.length },
+    W: innerWidth, H: innerHeight }; })())`;
 
-async function runScrolledCard(T) {
-  const S = EASY_SCROLL_ROW;
-  const name = 'Easy (desktop): a long brick card scrolled -- its in-place tiles pass UNDER the sticky tabs and title (a tab at the tabs\' centre), and every in-place grid wraps in columns';
+async function runPickersClosed(T) {
+  const S = EASY_PICKER_ROW;
+  const name = 'Easy (desktop): a brick card\'s pickers start CLOSED (no grid open, the chip shows); a tap on the Frame preset chip opens a multi-column grid inside the window; Escape closes it';
   const tE = await realTap(T.easy); await sleep(800);
   const pick = await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => {
     if (!s.stackItems().some((i) => i.type === 'brick')) await s.addStackFeature('brick');
@@ -103,11 +88,19 @@ async function runScrolledCard(T) {
     if (!l) return 'no ${S.region} layer';
     await s.selectSidebarRow('bricks', l.id); return 'ok'; }).then(async (r) => { (await import('./main/easy-view.js')).openEasySection('panel-layers'); return r; })`);
   await sleep(1500);
-  const m = pick === 'ok' ? await jsJSON(SCROLLED(S.pastTabsPx)) : { error: pick };
+  const shut = pick === 'ok' ? await jsJSON(PICKERS(S.chip)) : { error: pick };
+  await js(`(()=>{ document.getElementById(${JSON.stringify(S.chip)})?.scrollIntoView({ block: 'center' }); return 1; })()`); await sleep(400);
+  const tC = pick === 'ok' ? await realTap(S.chip) : 'skipped'; await sleep(700);
+  const opened = await jsJSON(PICKERS(S.chip));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(500);
+  const after = await jsJSON(PICKERS(S.chip));
   const tF = await realTap(T.full); await sleep(800);
-  const narrow = (m.cols || []).filter((c) => c.n >= S.minCols && c.cols < S.minCols);
-  const ok = tE === 'ok' && tF === 'ok' && !m.error && m.under === true && m.atTab === true && m.atHead !== false && narrow.length === 0;
-  checkRow('easy-mode', name, ok, m.error ? `${m.error} (taps ${tE}/${tF})` : `taps ${tE}/${tF}; tallest tiles ${m.grid} ${m.gridTop}..${m.gridBottom} under the tabs' centre y ${m.tabsY}: ${m.under}; there: ${m.at} (a tab: ${m.atTab}); title centre: ${m.atHeadName} (the title: ${m.atHead}); columns ${JSON.stringify(m.cols)}`);
+  const g = opened.grid;
+  const ok = tE === 'ok' && tF === 'ok' && tC === 'ok' && !shut.error && shut.open.length === 0 && shut.chip === true
+    && g && g.cols >= S.minCols && g.left >= 0 && g.top >= 0 && g.right <= opened.W && g.bottom <= opened.H && after.grid === null;
+  checkRow('easy-mode', name, ok, shut.error ? `${shut.error} (taps ${tE}/${tF})` : `taps ${tE}/${tC}/${tF}; at first: open grids ${JSON.stringify(shut.open)}, chip shown ${shut.chip} (${shut.chipH} px); after the tap: ${JSON.stringify(g)} in ${opened.W}x${opened.H}; after Escape: ${after.grid ? 'STILL OPEN' : 'closed'}`);
 }
 
 async function runEasyMode() {
@@ -156,5 +149,5 @@ async function runEasyMode() {
     await send('Emulation.setDeviceMetricsOverride', { width: T.restore.width, height: T.restore.height, deviceScaleFactor: 1, mobile: false });
     await sleep(500);
   }
-  await runScrolledCard(T);
+  await runPickersClosed(T);
 }

@@ -72,16 +72,29 @@ const CARD = `JSON.stringify((()=>{ const card=document.getElementById('layerSta
   const groups=[...card.querySelectorAll('[data-card-group]')].filter(vis).map(g=>g.querySelector('.layer-card-group-title')?.textContent);
   const rows=[...card.querySelectorAll('label.cad-label, .layer-card-group-title, .brick-sec-title-label')].filter(vis).map(l=>l.textContent.trim().replace(/\\s+/g,' ').slice(0,40)).filter(Boolean);
   return { groups, rows, more: document.getElementById('easyMore')?.textContent.trim() || null }; })())`;
-const shotCard = async (n) => {
-  // every group shown unfolded (a fresh device folds all but Pattern / Bands), the card's top, then its end with the foot
+const PICKER = (chip) => `JSON.stringify((()=>{ const open=[...document.querySelectorAll('.cad-sidebar .icon-select-grid')].filter((g)=>g.style.display!=='none' && g.getClientRects().length);
+  const c=document.getElementById(${JSON.stringify(chip)}), g=c && c.closest('.icon-select')?.querySelector('.icon-select-grid'), r=g && g.style.display!=='none' ? g.getBoundingClientRect() : null;
+  return { openGrids: open.length, chip: !!(c && c.getClientRects().length), grid: r && { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), cols: getComputedStyle(g).gridTemplateColumns.split(' ').length }, W: innerWidth, H: innerHeight }; })())`;
+const scrollTo = (js) => ev(`(()=>{ const card=document.getElementById('layerStackCard'); let sc=card.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement; sc=sc||document.scrollingElement;
+  const el=${js}; if (!el) return 0; const v=document.getElementById('easyView').getBoundingClientRect(); sc.scrollTop += el.getBoundingClientRect().top - v.bottom - 8; return 1; })()`);
+// a card in Easy: its pickers CLOSED as in Full (owner 2026-12-26), then the picker open (a tap on its chip), then Escape
+const shotCard = async (n, chip, out) => {
   for (let k = 0; k < 12; k++) if (!(await ev(`(()=>{ const b=[...document.querySelectorAll('#layerStackCard [data-card-group-toggle][aria-expanded="false"]')].find((x)=>x.getClientRects().length); if(!b) return 0; b.click(); return 1; })()`))) break; else await sleep(350);
-  await ev(`(()=>{ const card=document.getElementById('layerStackCard'); let sc=card.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement; window.__sc=sc||document.scrollingElement;
-    const v=document.getElementById('easyView').getBoundingClientRect(); window.__sc.scrollTop += card.getBoundingClientRect().top - v.bottom - 8; return 1; })()`);
-  await sleep(400); await shot(`${n}_1`);
-  if (await ev(`(()=>{ const sc=window.__sc, t=sc.scrollTop; sc.scrollTop = sc.scrollHeight; return sc.scrollTop !== t; })()`)) { await sleep(400); await shot(`${n}_2`); }
+  await scrollTo(`document.getElementById('layerStackCard')`); await sleep(400);
+  out.closed = JSON.parse(await ev(PICKER(chip)));
+  await shot(`${n}_closed`);
+  await ev(`(async()=>{ document.getElementById(${JSON.stringify(chip)})?.click(); await new Promise(r=>setTimeout(r,700)); return 1; })()`);
+  out.open = JSON.parse(await ev(PICKER(chip)));
+  await shot(`${n}_open`);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(400);
+  out.afterEscape = JSON.parse(await ev(PICKER(chip)));
+  if (out.afterEscape.grid) { await ev(`(()=>{ document.body.click(); return 1; })()`); await sleep(300); }
+  // the Brick set row (a segmented row: its choices are its buttons, no grid)
+  if (await scrollTo(`document.getElementById('brickSharedSet')`)) { await sleep(300); await shot(`${n}_set`); }
 };
 const report = { errors };
-for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 800, false]]) {
+for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1000, 800, false]]) {
   await load(w, h, mobile);
   report[tag] = { tier: await ev('document.body.dataset.uiTier'), frame: await pickFrame() };
   await settle();
@@ -102,14 +115,13 @@ for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 
     report[tag].panels[k] = JSON.parse(await ev(VISIBLE));
   }
   report[tag].brickCards = {};
-  for (const [name, kind] of [['bricks', null], ['wall', 'wall'], ['frame', 'frame'], ['strokes', 'brush']]) {
+  for (const [name, kind, chip] of [['bricks', null, null], ['wall', 'wall', 'brickPatternTrigger'], ['frame', 'frame', 'brickFramePresetTrigger'], ['strokes', 'brush', null]]) {
     report[tag].brickCards[name] = { row: await BRICK_REGION(kind) };
     report[tag].brickCards[name].easy = JSON.parse(await ev(CARD));
-    if (name === 'wall' || name === 'frame') await shotCard(`easy_${tag}_card-${name}`);
+    if (chip) await shotCard(`easy_${tag}_card-${name}`, chip, report[tag].brickCards[name]);
     // "Show": the rest of the card (Full's rows) in the sheet, then back
     await ev(`(async()=>{ document.getElementById('easyMoreShow')?.click(); await new Promise(r=>setTimeout(r,600)); return 1; })()`);
     report[tag].brickCards[name].shown = JSON.parse(await ev(CARD));
-    if (name === 'frame') await shotCard(`easy_${tag}_card-${name}-show`);
     await ev(`(async()=>{ document.getElementById('easyMoreShow')?.click(); await new Promise(r=>setTimeout(r,400)); return 1; })()`);
   }
   await openSection('panel-filter'); await tier('full'); await sleep(800);
