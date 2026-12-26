@@ -13,6 +13,11 @@ import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noi
 import { NoiseModes, NoiseMetadata } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import * as mycelium from '../bspline-frame-builder/b-spline-gen/html/core/noise/mycelium.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { NoiseList } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { ANATOMY_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
+import { PLANT_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
+import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
+import * as cli from '../tools/filter-lab/cli.mjs';
 
 const maxAbsDiff = (a, b) => { let m = 0; for (let k = 0; k < a.length; k++) m = Math.max(m, Math.abs(a[k] - b[k])); return m; };
 const SEED = 7;
@@ -90,5 +95,129 @@ describe('Filter Lab evaluates what the app builds', () => {
     const back = lab.stateFromQuery(lab.queryFromState(st, view));
     expect(back.state).toEqual(st);
     expect(back.view).toEqual(view);
+  });
+});
+
+// ── relief layers (Anatomy, Plant), --all-modes / --all-frames, --score (filter-lab-2) ──────────────────────────────
+/** FNV-1a over the heights' bytes. */
+const fnv = (f32) => { const b = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let h = 0x811c9dc5; for (const x of b) { h ^= x; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+/** grid.mjs's own path: the CLI flags -> the lab URL -> the page's state + grid (lab-core), no browser. */
+const fromCli = (...args) => {
+  const { opt, error } = cli.parseArgs([...args, '--out', 'x.png']);
+  if (error) throw new Error(error);
+  const built = cli.buildQuery(opt);
+  if (built.error) throw new Error(built.error);
+  return { ...lab.stateFromQuery(built.query), notes: built.notes };
+};
+const SMALL = ['--res', '6', '--set', 'seed=7']; // the pinned board: seed 7, 4x6 at 6 samples/in
+const heightsHash = (state) => fnv(lab.evaluate(state).heights);
+
+describe('Filter Lab relief layers (Anatomy, Plant) from the CLI', () => {
+  // the lab's heights on main f181c130 (before the layers existed), mycelium / simplex, seed 7, 4x6 at 6 samples/in
+  const MAIN = { 'mycelium texture': '25a8390c', 'mycelium hills': '251f0673', 'simplex texture': 'be0ee660', 'simplex hills': '5ccc0902' };
+  for (const [k, want] of Object.entries(MAIN)) {
+    const [mode, view] = k.split(' ');
+    it(`--anatomy none --plant none = main's lab output (${k})`, () => {
+      const { state } = fromCli('--mode', mode, '--view', view, '--anatomy', 'none', '--plant', 'none', ...SMALL);
+      expect(state.anatomy).toBe('none');
+      expect(state.plant).toBe('none');
+      expect(heightsHash(state)).toBe(want);
+    });
+  }
+  it('--plant and --anatomy change the heights (every declared id vs none)', () => {
+    const none = heightsHash(fromCli('--mode', 'mycelium', ...SMALL).state);
+    expect(none).toBe(MAIN['mycelium texture']);
+    const seen = new Set([none]);
+    for (const t of PLANT_TYPES.filter((x) => x.id !== 'none')) {
+      const { state } = fromCli('--mode', 'mycelium', '--plant', t.id, ...SMALL);
+      const h = heightsHash(state);
+      expect(h, t.id).not.toBe(none);
+      seen.add(h);
+    }
+    for (const t of ANATOMY_TYPES.filter((x) => x.id !== 'none')) {
+      const h = heightsHash(fromCli('--mode', 'mycelium', '--anatomy', t.id, ...SMALL).state);
+      expect(h, t.id).not.toBe(none);
+      seen.add(h);
+    }
+    expect(seen.size).toBe(PLANT_TYPES.length + ANATOMY_TYPES.length - 1); // every layer its own heights
+    // stacked: filter -> anatomy -> plant differs from either alone
+    const both = heightsHash(fromCli('--mode', 'mycelium', '--anatomy', 'gaunt', '--plant', 'leaf-maple', ...SMALL).state);
+    expect(seen.has(both)).toBe(false);
+  });
+  it('the layers are the app\'s: a plant through the lab = generateHeightmap on the board with P.plant', () => {
+    const r = lab.evaluate(fromCli('--mode', 'mycelium', '--plant', 'leaf-oak', '--set', 'plantAmount=1.2', ...SMALL).state);
+    const P = { ...DEFAULT, widthIn: 4, heightIn: 6, seed: SEED, noiseType: 'mycelium', symmetry: 'none', filterTweaks: {}, shapeFlat: true, surfaceHeightIn: 0, plant: 'leaf-oak', plantAmount: 1.2 };
+    const want = generateHeightmap({ ...P, nx: r.nx, nz: r.nz, edgeMargin: 0, terrainFloorIn: DEFAULT.thickness }, { mask: null }).heights;
+    expect(maxAbsDiff(r.heights, want)).toBe(0);
+  });
+  it('--vary sweeps plantAmount / plantFollowHillsAmount / plant / anatomy: one distinct tile per value', () => {
+    for (const [vary, n] of [['plantAmount=0,0.6,1.5', 3], ['plantFollowHillsAmount=0,1', 2], ['plant=leaf-oak,leaf-fig', 2], ['anatomy=*', ANATOMY_TYPES.length]]) {
+      const { state, view } = fromCli('--mode', 'simplex', '--view', 'hills', '--plant', 'leaf-beech', '--set', 'plantFollowHills=1', '--vary', vary, ...SMALL);
+      const g = lab.gridCells(state, view);
+      expect(g.cells.length, vary).toBe(n);
+      const hashes = new Set(g.cells.map((c) => heightsHash(c.state)));
+      expect(hashes.size, vary).toBe(n);
+    }
+  });
+  it('--frame + Follow Frame: the frame outline reaches the heights (a template differs from no frame)', () => {
+    const noFrame = heightsHash(fromCli('--mode', 'mycelium', '--plant', 'leaf-maple', '--set', 'plantFollowFrame=1', ...SMALL).state);
+    const st = fromCli('--mode', 'mycelium', '--plant', 'leaf-maple', '--frame', 'template_21', '--set', 'plantFollowFrame=1', ...SMALL).state;
+    expect(lab.evaluate(st).params.leafOutline.length).toBeGreaterThan(4);
+    expect(heightsHash(st)).not.toBe(noFrame);
+  });
+});
+
+describe('Filter Lab --all-modes / --all-frames', () => {
+  it('--all-modes: one tile per declared filter (every NoiseList entry, in order), each labelled with its name', () => {
+    const { state, view } = fromCli('--plant', 'leaf-maple', '--all-modes');
+    const g = lab.gridCells(state, view);
+    expect(g.cells.map((c) => c.state.mode)).toEqual(NoiseList.map((m) => m.id));
+    expect(g.cells.map((c) => c.label)).toEqual(NoiseList.map((m) => m.label));
+    expect(g.cells.every((c) => c.state.plant === 'leaf-maple')).toBe(true);
+    expect([g.nCols, g.nRows]).toEqual([cli.ALL_WRAP, Math.ceil(NoiseList.length / cli.ALL_WRAP)]);
+    expect(cli.cellCount(cli.buildQuery(cli.parseArgs(['--all-modes', '--out', 'x.png']).opt).query)).toBe(NoiseList.length);
+  });
+  it('--all-frames: one tile per frame template (data/frame-defs.js), Follow Frame on, each a real outline', () => {
+    const { state, view } = fromCli('--plant', 'leaf-maple', '--all-frames');
+    const g = lab.gridCells(state, view);
+    expect(g.cells.map((c) => c.state.frame).sort()).toEqual(FRAME_DEFS.templates.map((t) => t.id).sort());
+    for (const c of g.cells) {
+      expect(c.state.layer.plantFollowFrame, c.label).toBe(true);
+      expect(c.label).toMatch(/^T\d+ /);
+    }
+    const one = lab.buildParams({ ...g.cells[0].state, res: 4 });
+    expect(Array.isArray(one.leafOutline)).toBe(true);
+    // without a plant there is no outline to follow: said, not silently empty
+    expect(fromCli('--all-frames').notes.join(' ')).toMatch(/no --plant/);
+  });
+  it('the CLI refuses a third grid axis', () => {
+    const { opt } = cli.parseArgs(['--all-modes', '--all-frames', '--vary', 'seed=1,2', '--out', 'x.png']);
+    expect(cli.buildQuery(opt).error).toMatch(/at most two/);
+  });
+});
+
+describe('Filter Lab --score (the local DINOv2 scorer)', () => {
+  // captured from C:\Users\danse\.bspline-tools\dino_score.py on 2026-12-26 (stdout, CRLF line ends, as printed)
+  const REAL = '1.0000  .evidence/filter-lab-2/ref-terraced-basalt-tile.png\r\n0.7394  .evidence/filter-lab-2/smoke-plant-amount.png\r\n';
+  it('parses the scorer\'s real output and ranks the tiles best first', () => {
+    const parsed = cli.parseScoreOutput(REAL);
+    expect(parsed).toEqual([
+      { score: 1, file: '.evidence/filter-lab-2/ref-terraced-basalt-tile.png' },
+      { score: 0.7394, file: '.evidence/filter-lab-2/smoke-plant-amount.png' },
+    ]);
+    const { rows, unscored } = cli.rankScores([
+      { label: 'Smoke', file: '.evidence/filter-lab-2/smoke-plant-amount.png' },
+      { label: 'Basalt', file: '.evidence\\filter-lab-2\\ref-terraced-basalt-tile.png' },
+      { label: 'Missing', file: 'nope.png' },
+    ], parsed);
+    expect(rows.map((r) => [r.rank, r.label, r.score])).toEqual([[1, 'Basalt', 1], [2, 'Smoke', 0.7394]]);
+    expect(unscored).toEqual(['Missing']);
+    expect(cli.formatScoreTable(rows).split('\n')[1]).toMatch(/^\s+1\s+1\.0000\s+Basalt$/);
+    expect(cli.scoreJsonPath('D:/x/maple-all-modes.png')).toBe('D:/x/maple-all-modes.scores.json');
+  });
+  it('the scorer path comes from FILTER_LAB_SCORER / FILTER_LAB_SCORER_PYTHON; a missing one is reported, not run', () => {
+    const sc = cli.scorerCommand({ FILTER_LAB_SCORER: 'Z:/no/such/dino_score.py', FILTER_LAB_SCORER_PYTHON: 'Z:/no/python.exe' });
+    expect(sc.script).toBe('Z:/no/such/dino_score.py');
+    expect(sc.missing).toEqual(['Z:/no/such/dino_score.py', 'Z:/no/python.exe']);
   });
 });

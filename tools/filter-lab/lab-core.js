@@ -12,6 +12,10 @@ import { generateHeightmap } from '../../bspline-frame-builder/b-spline-gen/html
 import { NoiseModes, NoiseMetadata, NoiseList, NoiseTweaks } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { DEFAULT } from '../../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { fillFloorIn } from '../../bspline-frame-builder/b-spline-gen/html/core/engine/build-thicken-data.js';
+import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, controlApplies } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
+import { PLANT_TYPES, PLANT_CONTROLS, plantRowApplies } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
+import { leafOutlineOf } from '../../bspline-frame-builder/b-spline-gen/html/core/flatten-band-outline.js';
+import FRAME_DEFS from '../../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { PROTOS } from './protos/index.js';
 
 export const PROTO_PREFIX = 'proto:';
@@ -31,9 +35,45 @@ export const GLOBALS = {
   mapZoom:    ['mapZoom',         DEFAULT.mapZoom,         0.25, 4, 0.05],
 };
 
+// ── the relief layers stacked on the filter (core/terrain.js makeTerrainSampler: filter -> Anatomy -> Plant) ──────────
+// Every list below is READ from the engine's own declared tables (never a copy): the pickers' options, the frame
+// templates (Follow Frame) and the layer rows (the app's own rows: key, label, default, range, step, toggle).
+export const ANATOMY_OPTIONS = Object.freeze(ANATOMY_TYPES.map((t) => Object.freeze({ id: t.id, label: t.label })));
+export const PLANT_OPTIONS = Object.freeze(PLANT_TYPES.map((t) => Object.freeze({ id: t.id, label: t.label })));
+const frameNo = (t) => Number((String(t.id).match(/(\d+)$/) || [])[1]) || 0;
+/** The wood-frame templates (data/frame-defs.js), template number order; 'none' = no frame (the board rectangle). */
+export const FRAME_OPTIONS = Object.freeze([
+  Object.freeze({ id: 'none', label: 'No frame' }),
+  ...[...(FRAME_DEFS.templates || [])].sort((a, b) => frameNo(a) - frameNo(b))
+    .map((t) => Object.freeze({ id: t.id, label: String(t.name || t.id).replace(/^Template (\d+) - /, 'T$1 ') })),
+]);
+/** The layer rows: the Anatomy Amount (anatomy.js's declared default / max), ANATOMY_CONTROLS, PLANT_CONTROLS. A row's
+ *  params key is its `key`; a state's `layer` object holds the lab's overrides (absent = the app DEFAULT's value). */
+export const LAYER_ROWS = Object.freeze([
+  Object.freeze({ key: 'anatomyAmount', label: 'Amount', default: ANATOMY_AMOUNT_DEFAULT, min: 0, max: ANATOMY_AMOUNT_MAX, step: 0.05, layer: 'anatomy' }),
+  ...ANATOMY_CONTROLS.map((c) => Object.freeze({ ...c, layer: 'anatomy' })),
+  ...PLANT_CONTROLS.map((c) => Object.freeze({ ...c, layer: 'plant' })),
+]);
+const LAYER_BY_KEY = Object.fromEntries(LAYER_ROWS.map((r) => [r.key, r]));
+export const isLayerKey = (k) => Object.prototype.hasOwnProperty.call(LAYER_BY_KEY, k);
+/** Whether a layer row applies to board params `p` (the app's own rules: anatomy.js controlApplies, plantRowApplies). */
+export function layerRowApplies(row, p) {
+  if (row.layer === 'anatomy') return !!p && p.anatomy !== 'none' && ANATOMY_OPTIONS.some((t) => t.id === p.anatomy) && controlApplies(row, p);
+  return plantRowApplies(row, p);
+}
+const toBool = (v) => v === true || v === 1 || v === '1' || v === 'true' || v === 'on';
+/** A layer value as the board stores it: a toggle row -> boolean, else a number (undefined if it is no number). */
+export function layerValue(key, v) {
+  const row = LAYER_BY_KEY[key];
+  if (!row) return undefined;
+  if (row.type === 'toggle') return toBool(v);
+  return v === '' || v == null || !Number.isFinite(Number(v)) ? undefined : Number(v);
+}
+
 export const DEFAULT_STATE = Object.freeze({
   mode: 'mycelium', tweaks: {}, symmetry: 'none', size: [4, 6], res: 40, view: 'texture',
   ...Object.fromEntries(Object.entries(GLOBALS).map(([k, g]) => [k, g[1]])),
+  anatomy: DEFAULT.anatomy ?? 'none', plant: DEFAULT.plant ?? 'none', frame: 'none', layer: {},
 });
 
 /** Every mode the lab offers: the app's (dropdown order) then the protos. key = the URL / grid id. */
@@ -101,8 +141,14 @@ export function buildParams(state, info = modeInfo(state.mode)) {
     symmetry: SYMMETRIES.includes(state.symmetry) ? state.symmetry : 'none' };
   for (const [k, [pk]] of Object.entries(GLOBALS)) if (state[k] != null && Number.isFinite(Number(state[k]))) P[pk] = Number(state[k]);
   if ((state.view || 'texture') === 'texture') { P.shapeFlat = true; P.surfaceHeightIn = 0; }
+  // the relief layers: the board's P.anatomy / P.plant + the overridden layer rows; a frame template only when picked
+  if (state.anatomy != null) P.anatomy = String(state.anatomy);
+  if (state.plant != null) P.plant = String(state.plant);
+  for (const [k, v] of Object.entries(state.layer || {})) { const x = layerValue(k, v); if (x !== undefined) P[k] = x; }
+  if (state.frame && state.frame !== 'none') P.frame = { templateId: String(state.frame) };
   const edgeMargin = (P.edgeMarginIn > 0) ? Math.min(0.49, P.edgeMarginIn / Math.min(P.widthIn, P.heightIn)) : 0; // rebuild.js terrainParams
-  const params = { ...P, nx, nz, edgeMargin, terrainFloorIn: fillFloorIn(P) };
+  const leafOutline = leafOutlineOf(P); // rebuild.js terrainParams: Follow Frame's outline, only while a plant follows it
+  const params = { ...P, nx, nz, edgeMargin, terrainFloorIn: fillFloorIn(P), ...(leafOutline ? { leafOutline } : {}) };
   if (info.source === 'proto') params.labProtoRun = ++_protoRun;
   return params;
 }
@@ -192,7 +238,9 @@ export function shade(heights, nx, nz, widthIn, heightIn, exag = 1) {
 }
 
 // ── URL state ────────────────────────────────────────────────────────────────
-// mode, view, sym, size=WxH, res, exag, cell, ref, the GLOBALS keys, t.<tweak>=v, vary=key:a,b,c, vary2=key:a,b, seeds=1,2
+// mode, view, sym, size=WxH, res, exag, cell, ref, the GLOBALS keys, t.<tweak>=v, vary=key:a,b,c, vary2=key:a,b, seeds=1,2,
+// anatomy, plant, frame, L.<layer row key>=v, wrap=<columns> (a one-axis grid wrapped into rows). An axis value '*' = every
+// declared value of that key (axisValues).
 
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? undefined : Number(v));
 
@@ -217,6 +265,12 @@ export function stateFromQuery(q) {
   if (num(p.get('res')) > 0) st.res = num(p.get('res'));
   for (const k of Object.keys(GLOBALS)) if (num(p.get(k)) !== undefined) st[k] = num(p.get(k));
   for (const [k, v] of p) if (k.startsWith('t.') && num(v) !== undefined) st.tweaks[k.slice(2)] = num(v);
+  if (p.get('anatomy')) st.anatomy = p.get('anatomy');
+  if (p.get('plant')) st.plant = p.get('plant');
+  if (p.get('frame')) st.frame = p.get('frame');
+  st.layer = {};
+  for (const [k, v] of p) if (k.startsWith('L.') && layerValue(k.slice(2), v) !== undefined) st.layer[k.slice(2)] = layerValue(k.slice(2), v);
+  const wrap = num(p.get('wrap')) > 0 ? Math.round(num(p.get('wrap'))) : 0;
   const view = {
     exag: num(p.get('exag')) > 0 ? num(p.get('exag')) : 1,
     cell: num(p.get('cell')) > 0 ? num(p.get('cell')) : 220,
@@ -224,6 +278,7 @@ export function stateFromQuery(q) {
     vary: parseAxis(p.get('vary')),
     vary2: parseAxis(p.get('vary2')),
     seeds: (p.get('seeds') || '').split(',').map(num).filter((x) => x !== undefined),
+    ...(wrap ? { wrap } : {}),
   };
   return { state: st, view };
 }
@@ -238,6 +293,11 @@ export function queryFromState(st, view = {}) {
   if (st.res !== DEFAULT_STATE.res) p.set('res', String(st.res));
   for (const k of Object.keys(GLOBALS)) if (st[k] !== DEFAULT_STATE[k]) p.set(k, String(st[k]));
   for (const [k, v] of Object.entries(st.tweaks || {})) p.set(`t.${k}`, String(v));
+  if (st.anatomy && st.anatomy !== DEFAULT_STATE.anatomy) p.set('anatomy', st.anatomy);
+  if (st.plant && st.plant !== DEFAULT_STATE.plant) p.set('plant', st.plant);
+  if (st.frame && st.frame !== 'none') p.set('frame', st.frame);
+  for (const [k, v] of Object.entries(st.layer || {})) p.set(`L.${k}`, String(v));
+  if (view.wrap) p.set('wrap', String(view.wrap));
   if (view.exag && view.exag !== 1) p.set('exag', String(view.exag));
   if (view.cell && view.cell !== 220) p.set('cell', String(view.cell));
   if (view.vary) p.set('vary', `${view.vary.key}:${view.vary.values.join(',')}`);
@@ -247,29 +307,60 @@ export function queryFromState(st, view = {}) {
   return p.toString();
 }
 
-/** A state with one axis value applied: a GLOBALS key, 'symmetry' / 'sym', 'view', 'mode', 'res', or else a tweak key. */
+/** A state with one axis value applied: a GLOBALS key, 'symmetry' / 'sym', 'view', 'mode', 'res', 'anatomy', 'plant',
+ *  'frame', a layer row key (LAYER_ROWS: plantAmount, plantFollowHillsAmount, anatomyRibs, ...), or else a tweak key. */
 export function withAxis(st, key, value) {
-  const s = { ...st, tweaks: { ...st.tweaks } };
+  const s = { ...st, tweaks: { ...st.tweaks }, layer: { ...(st.layer || {}) } };
   if (key in GLOBALS || key === 'res') s[key] = Number(value);
   else if (key === 'symmetry' || key === 'sym') s.symmetry = String(value);
   else if (key === 'view') s.view = String(value);
   else if (key === 'mode') s.mode = String(value);
+  else if (key === 'anatomy' || key === 'plant' || key === 'frame') s[key] = String(value);
+  else if (isLayerKey(key)) s.layer[key] = layerValue(key, value);
   else s.tweaks[key] = Number(value);
   return s;
 }
 
+/** Every declared value of an axis key (an axis written `key=*`): mode = every app filter (core/noise NoiseList), anatomy /
+ *  plant = their pickers' ids, frame = every frame template (not 'none'), symmetry / view; null for any other key. */
+export function axisValues(key) {
+  if (key === 'mode') return NoiseList.map((m) => m.id);
+  if (key === 'anatomy') return ANATOMY_OPTIONS.map((t) => t.id);
+  if (key === 'plant') return PLANT_OPTIONS.map((t) => t.id);
+  if (key === 'frame') return FRAME_OPTIONS.filter((t) => t.id !== 'none').map((t) => t.id);
+  if (key === 'symmetry' || key === 'sym') return [...SYMMETRIES];
+  if (key === 'view') return [...VIEWS];
+  return null;
+}
+
+/** A grid cell's label for one axis value: the declared label for mode / anatomy / plant / frame, else key=value. */
+export function axisLabel(key, value) {
+  const find = (list) => (list.find((t) => t.id === String(value)) || {}).label;
+  const named = key === 'mode' ? modeInfo(String(value))?.label : key === 'anatomy' ? find(ANATOMY_OPTIONS)
+    : key === 'plant' ? find(PLANT_OPTIONS) : key === 'frame' ? find(FRAME_OPTIONS) : null;
+  return named || `${key}=${value}`;
+}
+
+const expandAxis = (a) => (a && a.values.length === 1 && a.values[0] === '*' && axisValues(a.key) ? { key: a.key, values: axisValues(a.key) } : a);
+
 /** The grid's cells: [{ row, col, state, label }] from vary (columns), vary2 (rows) and seeds (rows, or columns alone). */
+//  An axis 'key=*' expands to axisValues(key). view.wrap = N: a grid with one axis only lays its cells N to a row.
 export function gridCells(st, view) {
-  let cols = view.vary, rows = view.vary2;
+  let cols = expandAxis(view.vary), rows = expandAxis(view.vary2);
   const seedAxis = view.seeds && view.seeds.length ? { key: 'seed', values: view.seeds } : null;
   if (seedAxis) { if (!cols) cols = seedAxis; else if (!rows) rows = seedAxis; }
   const C = cols ? cols.values : [null], R = rows ? rows.values : [null];
   const cells = [];
   R.forEach((rv, r) => C.forEach((cv, c) => {
     let s = st; const lab = [];
-    if (rows) { s = withAxis(s, rows.key, rv); lab.push(`${rows.key}=${rv}`); }
-    if (cols) { s = withAxis(s, cols.key, cv); lab.push(`${cols.key}=${cv}`); }
+    if (rows) { s = withAxis(s, rows.key, rv); lab.push(axisLabel(rows.key, rv)); }
+    if (cols) { s = withAxis(s, cols.key, cv); lab.push(axisLabel(cols.key, cv)); }
     cells.push({ row: r, col: c, state: s, label: lab.join('  ') });
   }));
+  const wrap = view.wrap > 0 && cols && !rows && C.length > view.wrap ? view.wrap : 0;
+  if (wrap) {
+    cells.forEach((cell, k) => { cell.row = Math.floor(k / wrap); cell.col = k % wrap; });
+    return { cells, nRows: Math.ceil(C.length / wrap), nCols: wrap, isGrid: true };
+  }
   return { cells, nRows: R.length, nCols: C.length, isGrid: !!(cols || rows) };
 }

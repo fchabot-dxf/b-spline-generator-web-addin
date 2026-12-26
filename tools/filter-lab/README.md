@@ -8,7 +8,9 @@ what ships. Never shipped in the app; changes no app file and no saved board.
   (a probe records the raw filter values) and the registry is restored right after.
 - Views: **texture** = the filter alone (TERRAIN SHAPE "Flat (no hills)", surface 0), **hills** = the full
   default terrain (coarse hills + filter, Terrain Fit "fill"). Relief x 1 = the real carved relief.
-- `tests/filter-lab.test.js` pins "lab = app" (raw values vs the mode fn, heights vs `generateHeightmap`).
+- `tests/filter-lab.test.js` pins "lab = app" (raw values vs the mode fn, heights vs `generateHeightmap`), the
+  layers' flags (None = the lab's output before the layers, bit for bit) and the `--score` parser.
+- `cli.mjs`: `grid.mjs`'s pure parts (flags -> lab URL, the scorer's command, output parser and ranked table).
 
 ## Run the page
 
@@ -18,7 +20,8 @@ From the repo root:
 
 then open `http://127.0.0.1:8765/tools/filter-lab/index.html`. Every setting is in the query string (Copy link).
 Drop a reference photo on the page (or `?ref=<url>`). Fill **Columns / Rows / Seeds** for a variant grid
-(`tendrilStrength=0.1,0.3,0.6`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view).
+(`tendrilStrength=0.1,0.3,0.6`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view,
+mode, anatomy, plant, frame, any layer row; `mode=*` = every filter).
 **Export PNG** saves exactly the canvas on screen.
 
 ## Make a grid from the CLI
@@ -30,6 +33,54 @@ Other options: `--vary2 key=a,b`, `--size 4x6`, `--res 40` (samples/in), `--view
 `--cell 260`, `--set key=value` (repeatable), `--page` (screenshot the whole page), `--lock` (shared CPU lock;
 taken anyway above 16 cells). It starts its own server + hidden headless Chrome, kills only those PIDs, deletes
 its Chrome profile and prints the PNG path.
+
+## Relief layers, all modes / all frames, scoring
+
+The page's **Relief layers** section stacks the app's two layers on the filter, in the app's order (filter ->
+Anatomy -> Plant, core/terrain.js): **Anatomy** and **Plant** pickers, **Wood frame** (the outline Plant > Follow
+Frame follows) and the rows that apply to the picks (Amount, the body sliders, Plant Amount, Follow Hills / Frame...).
+Their options and rows are read from the engine's own tables (`ANATOMY_TYPES`, `ANATOMY_CONTROLS`, `PLANT_TYPES`,
+`PLANT_CONTROLS`, `data/frame-defs.js`), so a new species / body / template shows up by itself. The same flags on
+the CLI (`grid.mjs`):
+
+- `--anatomy <id>` (`none`, `gaunt`, `back`, `elder` = Old female):
+
+      node tools/filter-lab/grid.mjs --mode mycelium --anatomy gaunt --out out.png
+
+- `--plant <id>` (`none`, `leaf-maple`, `leaf-oak`, `leaf-beech`, `leaf-fig`, `leaf-cells`); `--set` any layer row
+  (`plantAmount`, `plantFollowHills`, `anatomyRibs`, ...), and `--vary` sweeps them (also `plant=*`, `anatomy=*`):
+
+      node tools/filter-lab/grid.mjs --mode simplex --view hills --plant leaf-oak --set plantFollowHills=1 --vary plantFollowHillsAmount=0,0.5,1 --out out.png
+
+- `--frame <template id>`: the wood frame whose outline Follow Frame reads (`template_1` .. ; default no frame = the
+  board rectangle):
+
+      node tools/filter-lab/grid.mjs --plant leaf-maple --frame template_21 --set plantFollowFrame=1 --out out.png
+
+- `--all-modes`: one tile per app filter (every `NoiseList` entry, labelled), 6 to a row:
+
+      node tools/filter-lab/grid.mjs --plant leaf-maple --all-modes --out maple-all-modes.png
+
+- `--all-frames`: one tile per frame template (labelled T1 .., template number order), Follow Frame turned on (the
+  outline reaches the heights only through it, so pick a `--plant`):
+
+      node tools/filter-lab/grid.mjs --plant leaf-maple --all-frames --out maple-all-frames.png
+
+- `--wrap <n>`: a one-axis grid, n tiles to a row (`--all-*` alone default to 6):
+
+      node tools/filter-lab/grid.mjs --mode mycelium --vary plant=* --wrap 3 --out out.png
+
+- `--score <reference image>`: every tile and the reference are converted to GREYSCALE and scored with the advisor's
+  local DINOv2 scorer (cosine similarity, 1 = the same look); prints a ranked table (rank, score, tile) and writes
+  it next to the PNG as `<name>.scores.json`. The scorer is never installed or shipped by the lab: its script is
+  `FILTER_LAB_SCORER` (default `~/.bspline-tools/dino_score.py`), its interpreter `FILTER_LAB_SCORER_PYTHON`
+  (default `~/.bspline-tools/dinov2-venv/Scripts/python.exe`); when either is missing the run prints one note and
+  skips the scoring. It runs offline (`HF_HUB_OFFLINE=1` unless set) from the scorer's own model cache.
+
+      node tools/filter-lab/grid.mjs --plant leaf-maple --all-modes --score photo.jpg --out maple-all-modes.png
+
+Grid axes: `--all-modes`, `--all-frames`, `--vary`, `--vary2` fill columns then rows (two at most). Any axis value
+`*` means every declared value of that key (`mode`, `frame`, `plant`, `anatomy`, `symmetry`, `view`).
 
 ## Add a prototype
 

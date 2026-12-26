@@ -1,6 +1,7 @@
 // Filter Lab page (dev tool). Every number it shows comes from lab-core.js evaluate() = the app's generateHeightmap.
 // The canvas on screen IS the export: Export PNG and grid.mjs save exactly what is drawn.
-// window.__lab (grid.mjs drives it): ready (Promise), render() -> Promise, png() -> data URL, setRef(url) -> Promise.
+// window.__lab (grid.mjs drives it): ready (Promise), render() -> Promise, png() -> data URL, setRef(url) -> Promise,
+// tiles({ grey }) -> [{ label, png }] (each cell of the last render alone), grey(url) -> Promise<greyscale PNG data URL>.
 import * as lab from './lab-core.js';
 import { PROTOS } from './protos/index.js';
 
@@ -9,6 +10,7 @@ const out = $('out');
 let { state, view } = lab.stateFromQuery(location.search);
 let refImg = null;
 let lastStats = null;
+let lastResults = null; // the last render's cells (tiles() exports them one by one)
 
 // ── controls ──────────────────────────────────────────────────────────────────
 function sliderRow(host, { key, label, min, max, step, value, desc }, onChange) {
@@ -63,13 +65,52 @@ function buildTweaks() {
   }
 }
 
+// the relief layers: the pickers' options and rows come from lab-core (= the engine's declared tables)
+function fillSelect(sel, options, value) {
+  sel.innerHTML = '';
+  for (const t of options) { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label; sel.appendChild(o); }
+  sel.value = options.some((t) => t.id === value) ? value : options[0].id;
+}
+
+function buildLayerPickers() {
+  fillSelect($('anatomy'), lab.ANATOMY_OPTIONS, state.anatomy);
+  fillSelect($('plant'), lab.PLANT_OPTIONS, state.plant);
+  fillSelect($('frame'), lab.FRAME_OPTIONS, state.frame);
+}
+
+/** The layer rows that apply to the picked Anatomy / Plant (the app's own rules), at the state's value or the app default. */
+function buildLayers() {
+  const host = $('layers'); host.innerHTML = '';
+  const P = lab.buildParams(state);
+  let group = null;
+  for (const row of lab.LAYER_ROWS) {
+    if (!lab.layerRowApplies(row, P)) continue;
+    if (row.layer !== group) {
+      group = row.layer;
+      const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '8px 0 2px';
+      h.textContent = group === 'anatomy' ? `Anatomy: ${lab.axisLabel('anatomy', state.anatomy)}` : `Plant: ${lab.axisLabel('plant', state.plant)}`;
+      host.appendChild(h);
+    }
+    const value = P[row.key] ?? row.default;
+    if (row.type === 'toggle') {
+      const el = document.createElement('label'); el.className = 'row'; if (row.desc) el.title = row.desc;
+      el.innerHTML = `<span>${row.label}</span><input type="checkbox" style="justify-self:start;min-height:28px">`;
+      const cb = el.querySelector('input'); cb.checked = value === true;
+      cb.addEventListener('change', () => { state.layer[row.key] = cb.checked; buildLayers(); schedule(); });
+      host.appendChild(el);
+    } else {
+      sliderRow(host, { ...row, value }, (v) => { state.layer[row.key] = v; schedule(); });
+    }
+  }
+}
+
 function syncInputs() {
   $('view').value = state.view; $('sym').value = state.symmetry;
   $('size').value = `${state.size[0]}x${state.size[1]}`; $('res').value = state.res;
   $('exag').value = view.exag; $('exagOut').textContent = view.exag;
   $('vary').value = view.vary ? `${view.vary.key}=${view.vary.values.join(',')}` : '';
   $('vary2').value = view.vary2 ? `${view.vary2.key}=${view.vary2.values.join(',')}` : '';
-  $('seeds').value = (view.seeds || []).join(','); $('cell').value = view.cell;
+  $('seeds').value = (view.seeds || []).join(','); $('cell').value = view.cell; $('wrap').value = view.wrap || 0;
 }
 
 function wire() {
@@ -86,6 +127,8 @@ function wire() {
   $('vary2').addEventListener('change', () => { view.vary2 = lab.parseAxis($('vary2').value); schedule(); });
   $('seeds').addEventListener('change', () => { view.seeds = $('seeds').value.split(',').map((x) => x.trim()).filter(Boolean).map(Number).filter(Number.isFinite); schedule(); });
   $('cell').addEventListener('change', () => { const v = Number($('cell').value); if (v > 0) { view.cell = v; schedule(); } });
+  $('wrap').addEventListener('change', () => { const v = Math.round(Number($('wrap').value)); if (v > 0) view.wrap = v; else delete view.wrap; schedule(); });
+  for (const k of ['anatomy', 'plant', 'frame']) $(k).addEventListener('change', () => { state[k] = $(k).value; buildLayers(); schedule(); });
   $('render').addEventListener('click', () => render());
   $('png').addEventListener('click', () => {
     const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = `filter-lab-${lab.modeInfo(state.mode)?.id || 'x'}.png`; a.click();
@@ -167,6 +210,8 @@ function titleOf(st, grid) {
     ['seed', `seed ${st.seed}`], ['symmetry', `sym ${st.symmetry}`], ['scale', `scale ${st.scale}`],
     ['strength', `strength ${st.strength}`], ['mapZoom', `zoom ${st.mapZoom}`],
   ];
+  for (const k of ['anatomy', 'plant', 'frame']) if (st[k] && st[k] !== 'none') parts.push([k, lab.axisLabel(k, st[k])]);
+  for (const [k, v] of Object.entries(st.layer || {})) parts.push([k, `${k} ${v}`]);
   if (view.exag !== 1) parts.push(['exag', `relief x${view.exag}`]);
   return parts.filter(([k]) => !varied.has(k)).map(([, t]) => t).join('  ·  ');
 }
@@ -181,6 +226,7 @@ async function render() {
     const grid = lab.gridCells(state, view);
     const results = grid.cells.map((c) => ({ ...c, r: lab.evaluate(c.state) }));
     draw(grid, results);
+    lastResults = results;
     const ms = results.reduce((a, c) => a + c.r.ms, 0);
     const r0 = results[0].r;
     setStatus(`${results.length} cell(s), ${r0.nx}x${r0.nz} samples each, ${ms.toFixed(0)} ms`);
@@ -246,6 +292,40 @@ function draw(grid, results) {
   }
 }
 
+// ── tiles for grid.mjs --score (each cell alone, the size it is drawn at; optionally greyscale) ─────────────────────
+function toGrey(ctx, w, h) {
+  const id = ctx.getImageData(0, 0, w, h), d = id.data;
+  for (let k = 0; k < d.length; k += 4) { const y = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]; d[k] = d[k + 1] = d[k + 2] = y; }
+  ctx.putImageData(id, 0, 0);
+}
+
+function tiles({ grey = false } = {}) {
+  if (!lastResults) return [];
+  const [w, h] = state.size;
+  const cellW = lastResults.length === 1 ? Math.max(view.cell, 380) : view.cell, cellH = Math.round(cellW * h / w);
+  return lastResults.map((c) => {
+    const cv = document.createElement('canvas'); cv.width = cellW; cv.height = cellH;
+    const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cellCanvas(c.r), 0, 0, cellW, cellH);
+    if (grey) toGrey(ctx, cellW, cellH);
+    return { label: c.label || lab.axisLabel('mode', c.state.mode), png: cv.toDataURL('image/png') };
+  });
+}
+
+/** An image URL -> its greyscale PNG data URL (null if it does not load). */
+function grey(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+      const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0); toGrey(ctx, cv.width, cv.height);
+      resolve(cv.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
 // ── boot ──────────────────────────────────────────────────────────────────────
 let readyResolve;
 const ready = new Promise((r) => { readyResolve = r; });
@@ -254,12 +334,14 @@ window.__lab = {
   render: () => render(),
   png: () => out.toDataURL('image/png'),
   setRef: async (url) => { const ok = await setRef(url); return ok; },
+  tiles: (o) => tiles(o),
+  grey: (url) => grey(url),
   get state() { return JSON.parse(JSON.stringify({ state, view: { ...view, ref: view.ref && view.ref.slice(0, 64) } })); },
   get stats() { return lastStats; },
 };
 
 (async () => {
-  buildModeSelect(); buildGlobals(); buildTweaks(); syncInputs(); wire();
+  buildModeSelect(); buildLayerPickers(); buildLayers(); buildGlobals(); buildTweaks(); syncInputs(); wire();
   if (view.ref) await setRef(view.ref);
   try { await render(); } catch { /* shown in the status line */ }
   readyResolve(true);

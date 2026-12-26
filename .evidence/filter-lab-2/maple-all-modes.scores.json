@@ -1,0 +1,120 @@
+{
+  "png": "maple-all-modes.png",
+  "reference": ".evidence/filter-lab-2/ref-terraced-basalt-tile.png",
+  "greyscale": true,
+  "scorer": "dino_score.py",
+  "metric": "cosine (DINOv2-small, CLS + mean patch)",
+  "ranked": [
+    {
+      "rank": 1,
+      "label": "Terraced Basalt",
+      "score": 1
+    },
+    {
+      "rank": 2,
+      "label": "Molten Crust",
+      "score": 0.9225
+    },
+    {
+      "rank": 3,
+      "label": "Venus Surface",
+      "score": 0.9153
+    },
+    {
+      "rank": 4,
+      "label": "Smooth Hills",
+      "score": 0.9123
+    },
+    {
+      "rank": 5,
+      "label": "Fibrous Grain",
+      "score": 0.9055
+    },
+    {
+      "rank": 6,
+      "label": "Eroded Hills",
+      "score": 0.8839
+    },
+    {
+      "rank": 7,
+      "label": "Glacier Ice",
+      "score": 0.8697
+    },
+    {
+      "rank": 8,
+      "label": "Sandstone Waves",
+      "score": 0.8696
+    },
+    {
+      "rank": 9,
+      "label": "Mycelial Web",
+      "score": 0.8653
+    },
+    {
+      "rank": 10,
+      "label": "Artifact",
+      "score": 0.8304
+    },
+    {
+      "rank": 11,
+      "label": "Stone",
+      "score": 0.8214
+    },
+    {
+      "rank": 12,
+      "label": "Cracked Earth",
+      "score": 0.8126
+    },
+    {
+      "rank": 13,
+      "label": "Ridged Armor",
+      "score": 0.8076
+    },
+    {
+      "rank": 14,
+      "label": "Anatomical",
+      "score": 0.8068
+    },
+    {
+      "rank": 15,
+      "label": "Faceted Stone",
+      "score": 0.8008
+    },
+    {
+      "rank": 16,
+      "label": "Wind Dunes",
+      "score": 0.8007
+    },
+    {
+      "rank": 17,
+      "label": "Moon Surface",
+      "score": 0.7877
+    },
+    {
+      "rank": 18,
+      "label": "Coral Reef",
+      "score": 0.7869
+    },
+    {
+      "rank": 19,
+      "label": "Hand-Carved",
+      "score": 0.7848
+    },
+    {
+      "rank": 20,
+      "label": "Mars Surface",
+      "score": 0.764
+    },
+    {
+      "rank": 21,
+      "label": "Pond Ripples",
+      "score": 0.7341
+    },
+    {
+      "rank": 22,
+      "label": "Draped Silk",
+      "score": 0.7117
+    }
+  ],
+  "unscored": []
+}

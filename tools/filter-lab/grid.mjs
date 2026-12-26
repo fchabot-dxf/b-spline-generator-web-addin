@@ -10,6 +10,10 @@
 //   --res <samples/in>  --view texture|hills  --sym none|x|y|radial  --exag <relief x>  --cell <px>
 //   --set key=value (repeatable: a GLOBALS key -- seed scale strength warp macroScale mapZoom -- or a tweak)
 //   --page (save a screenshot of the whole page instead of the lab canvas)  --lock (take the shared CPU lock)
+//   --anatomy <id> / --plant <id> / --frame <template id>: the relief layers stacked on the filter (core/noise/anatomy.js,
+//   core/noise/leaf-veins.js; --set plantAmount=.. etc. for their rows, which --vary sweeps too)
+//   --all-modes (one tile per app filter)  --all-frames (one tile per frame template, Follow Frame on)  --wrap <columns>
+//   --score <reference image> (rank every tile vs the reference with the local DINOv2 scorer, greyscale; FILTER_LAB_SCORER)
 //   --out <file.png> (required)
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -17,6 +21,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs, buildQuery, cellCount, scorerCommand, parseScoreOutput, rankScores, formatScoreTable, scoreJsonPath } from './cli.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -25,50 +30,36 @@ const PAGE = 'tools/filter-lab/index.html';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── args ──────────────────────────────────────────────────────────────────────
-const argv = process.argv.slice(2);
-const opt = { set: [] };
-for (let i = 0; i < argv.length; i++) {
-  const a = argv[i];
-  if (!a.startsWith('--')) { console.error(`grid.mjs: unexpected argument ${a}`); process.exit(2); }
-  const k = a.slice(2);
-  if (k === 'page' || k === 'lock') { opt[k] = true; continue; }
-  const v = argv[++i];
-  if (v === undefined) { console.error(`grid.mjs: --${k} needs a value`); process.exit(2); }
-  if (k === 'set') opt.set.push(v); else opt[k] = v;
-}
+const parsed = parseArgs(process.argv.slice(2));
+if (parsed.error) { console.error(`grid.mjs: ${parsed.error}`); process.exit(2); }
+const opt = parsed.opt;
 if (!opt.out) { console.error('grid.mjs: --out <file.png> is required'); process.exit(2); }
-const q = new URLSearchParams();
-q.set('mode', opt.mode || 'mycelium');
-if (opt.size) q.set('size', opt.size);
-if (opt.res) q.set('res', opt.res);
-if (opt.view) q.set('view', opt.view);
-if (opt.sym) q.set('sym', opt.sym);
-if (opt.exag) q.set('exag', opt.exag);
-if (opt.cell) q.set('cell', opt.cell);
-if (opt.vary) q.set('vary', opt.vary);
-if (opt.vary2) q.set('vary2', opt.vary2);
-if (opt.seeds) q.set('seeds', opt.seeds);
-const GLOBAL_KEYS = ['seed', 'scale', 'strength', 'warp', 'macroScale', 'mapZoom'];
-for (const kv of opt.set) {
-  const m = kv.match(/^([A-Za-z0-9_]+)=(.+)$/);
-  if (!m) { console.error(`grid.mjs: --set ${kv}: want key=value`); process.exit(2); }
-  q.set(GLOBAL_KEYS.includes(m[1]) ? m[1] : `t.${m[1]}`, m[2]);
-}
+const built = buildQuery(opt);
+if (built.error) { console.error(`grid.mjs: ${built.error}`); process.exit(2); }
+const q = built.query;
+for (const n of built.notes) console.error(`grid.mjs: note: ${n}`);
+const dataUrlOf = (file) => {
+  const buf = readFileSync(path.resolve(file));
+  const ext = path.extname(file).toLowerCase();
+  const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+  return `data:${mime};base64,${buf.toString('base64')}`;
+};
 let refData = null;
 if (opt.ref) {
   if (/^https?:/.test(opt.ref)) q.set('ref', opt.ref);
-  else {
-    const buf = readFileSync(path.resolve(opt.ref));
-    const ext = path.extname(opt.ref).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-    refData = `data:${mime};base64,${buf.toString('base64')}`;
-  }
+  else refData = dataUrlOf(opt.ref);
+}
+// --score: the scorer must exist (never installed by the lab); a missing one is a one-line note and no scoring
+let scorer = null, scoreRef = null;
+if (opt.score) {
+  const sc = scorerCommand();
+  if (sc.missing.length) console.error(`grid.mjs: note: --score skipped: no scorer at ${sc.missing.join(' / ')} (set FILTER_LAB_SCORER / FILTER_LAB_SCORER_PYTHON)`);
+  else if (!existsSync(path.resolve(opt.score))) { console.error(`grid.mjs: --score ${opt.score}: no such file`); process.exit(2); }
+  else { scorer = sc; scoreRef = dataUrlOf(opt.score); }
 }
 
-// the cells (for the lock decision): lab-core gridCells -- seeds fill the free axis (columns, else rows)
-const count = (s) => (s ? String(s).split(/[:=]/).pop().split(',').filter(Boolean).length : 0);
-const nSeeds = opt.seeds ? opt.seeds.split(',').filter(Boolean).length : 0;
-const cells = Math.max(1, count(opt.vary) || nSeeds) * Math.max(1, count(opt.vary2) || (opt.vary ? nSeeds : 0));
+// the cells (for the lock decision): lab-core gridCells, the page's own layout
+const cells = cellCount(q);
 if (opt.lock || cells > 16) {
   const { takeCpuLock } = await import('../cpu-lock.mjs');
   await takeCpuLock('filter-lab grid', 2);
@@ -154,15 +145,47 @@ async function main() {
   const file = path.resolve(opt.out);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, Buffer.from(b64, 'base64'));
+  // --score: every tile and the reference, GREYSCALE (the page converts them), for the scorer
+  let tiles = null, refGrey = null;
+  if (scorer) {
+    tiles = await js('window.__lab.tiles({ grey: true })');
+    refGrey = await js(`window.__lab.grey(${JSON.stringify(scoreRef)})`);
+    if (!refGrey) throw new Error('the --score reference did not load');
+  }
   ws.close();
-  return { file, status, errors };
+  return { file, status, errors, tiles, refGrey };
+}
+
+/** Run the scorer on the greyscale tiles vs the greyscale reference; print the ranked table, write it next to the PNG. */
+function score(file, tiles, refGrey) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'filter-lab-score-'));
+  try {
+    const b64 = (u) => Buffer.from(u.replace(/^data:image\/png;base64,/, ''), 'base64');
+    const refFile = path.join(dir, 'reference-grey.png');
+    writeFileSync(refFile, b64(refGrey));
+    const tileFiles = tiles.map((t, k) => { const f = path.join(dir, `tile-${String(k).padStart(3, '0')}.png`); writeFileSync(f, b64(t.png)); return { label: t.label || `tile ${k + 1}`, file: f }; });
+    const env = { ...process.env, HF_HUB_OFFLINE: process.env.HF_HUB_OFFLINE ?? '1' }; // the model is in the scorer's cache
+    const r = spawnSync(scorer.python, [scorer.script, refFile, ...tileFiles.map((t) => t.file)], { encoding: 'utf8', windowsHide: true, env, timeout: 600000, maxBuffer: 16 << 20 });
+    if (r.status !== 0) throw new Error(`the scorer failed (exit ${r.status}): ${String(r.stderr || r.error || '').trim().split(/\r?\n/).pop()}`);
+    const { rows, unscored } = rankScores(tileFiles, parseScoreOutput(r.stdout));
+    console.log(formatScoreTable(rows));
+    if (unscored.length) console.error(`grid.mjs: no score for ${unscored.join(', ')}`);
+    const json = scoreJsonPath(file);
+    writeFileSync(json, JSON.stringify({ png: path.basename(file), reference: path.relative(ROOT, path.resolve(opt.score)).replace(/\\/g, '/'), greyscale: true,
+      scorer: path.basename(scorer.script), metric: 'cosine (DINOv2-small, CLS + mean patch)', ranked: rows.map(({ rank, label, score: s }) => ({ rank, label, score: s })), unscored }, null, 2));
+    console.log(json);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 let code = 0;
 try {
-  const { file, status, errors } = await main();
+  const { file, status, errors, tiles, refGrey } = await main();
   console.log(file);
   console.error(`grid.mjs: ${status}${errors.length ? ` (page errors: ${errors.join(' | ')})` : ''}`);
+  stop(); // Chrome + the server are done before the scorer runs
+  if (tiles) score(file, tiles, refGrey);
 } catch (e) {
   console.error(`grid.mjs: ${e.message}`); code = 1;
 } finally {
