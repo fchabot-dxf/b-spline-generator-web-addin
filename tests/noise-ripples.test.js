@@ -21,10 +21,10 @@ const FILTERS = [
   ['ripples', 'Pond Ripples', ripples, ['dropCount', 'ringDepth', 'ringSpacing']],
 ];
 
-describe('T79 item 2: registered after Faceted Stone', () => {
-  it('Pond Ripples follows Hand-Carved and Faceted Stone', () => {
-    const ids = NoiseList.map((m) => m.id);
-    expect(ids[ids.indexOf('faceted') + 1]).toBe('ripples');
+describe('T79 item 2: retired 2026-12-26 (Fred: "Don\'t keep pond")', () => {
+  it('Pond Ripples is no new choice (tests/noise-retired.test.js); its mode stays for saved boards', () => {
+    expect(NoiseList.map((m) => m.id)).not.toContain('ripples');
+    expect(ripples.listed).toBe(false);
   });
 });
 

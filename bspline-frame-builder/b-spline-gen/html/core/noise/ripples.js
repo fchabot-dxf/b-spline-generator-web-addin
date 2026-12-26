@@ -19,6 +19,9 @@ import { mirrorSeam } from './mirror-seam.js';
 
 export const id = 'ripples';
 export const label = 'Pond Ripples';
+// RETIRED (Fred 2026-12-26, "Don't keep pond", after seeing a v2 render): no new board picks it (core/noise/index.js
+// RETIRED FILTERS); a board saved on it still renders, shows and edits as before.
+export const listed = false;
 export const cMultiplier = 2.5;
 // this filter's declared output span (NoiseMetadata nominalRange; the photo layer's "Filter shows through" read it until
 // the photo was removed, Fred 2026-11-23):
