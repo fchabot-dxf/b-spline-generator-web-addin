@@ -26,6 +26,7 @@
  * Move, don't duplicate: this replaced Board > Layers' list, Vector stamping's layer list and the STL panel's cards; the
  * Thicken panel retired into the Thicken line (its settings, #thickenSettings, open from it).
  */
+import { SURFACE_STOPS } from './stamp/suppression.js'; // Organic | Flat = the two stops of layer.suppression
 import { P, scheduleSessionSave } from '../core/state.js';
 import { scheduleUndoSnapshot, isEditorOpen } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
@@ -135,6 +136,17 @@ const EDITOR_LAYER_ROWS = Object.freeze({
     set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'edgeFilletRadius', v),
   }),
   ground: Object.freeze({ get: (item) => Math.round(num(innerOf(item).suppression) * 100), set: (item, pct) => setLayerStampField(editor(), innerOf(item).id, 'suppression', pct / 100) }),
+});
+/** A Vector's own rows: the shared ones + surface (Organic | Flat, the owner 2026-12-26: the filter's influence on the layer's
+ *  volume). It is the SAME field as ground (layer.suppression), two stops of it: Organic = 0 (the filter's texture shows
+ *  through under the artwork), Flat = 1 (the terrain under it fully smoothed). Between: neither (detection only: a read never
+ *  writes). ONE write through the slider's own setter (setLayerStampField: one commit, one undo step). */
+const DRAW_ROWS = Object.freeze({
+  ...EDITOR_LAYER_ROWS,
+  surface: Object.freeze({
+    get: (item) => { const s = num(innerOf(item).suppression); return s === SURFACE_STOPS.organic ? 'organic' : s === SURFACE_STOPS.flat ? 'flat' : ''; },
+    set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'suppression', SURFACE_STOPS[v]),
+  }),
 });
 /** A brick setting written (absent at its default) and committed as the 3D-only brick setting it is ('surface': re-masks). */
 async function setBrickSurfaceField(field, v) {
@@ -315,7 +327,7 @@ export const FEATURE_TYPES = Object.freeze({
     enabled: { get: (item) => recordsOf(item).some(isCarved),
       set: (item, on) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'carve', !!on) : setLayerCarve(editor(), item.ref.id, on)),
       title: 'Stamp this feature into the surface (3D)' },
-    rows: EDITOR_LAYER_ROWS,
+    rows: DRAW_ROWS,
     stackTab: 'artwork',
     // the row: its selected inner layer stays the drawing target (Pixel's pickHeightPatch keeps the patch's active layer);
     // an inner row: that layer (the old row's flash)
@@ -447,8 +459,13 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in',
     help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
+  // Vector only (its type's rows declares it): the two stops of Ground under it, as the bricks' Brick top toggle (Organic | Flat)
+  Object.freeze({ id: 'surface', label: 'Surface', kind: 'choice', options: Object.freeze([['organic', 'Organic'], ['flat', 'Flat']]),
+    help: 'Organic: the filter\'s texture shows through under the artwork. Flat: the terrain under it is smoothed, so its top stays clean but still follows the big hills.',
+    supersedes: Object.freeze({ draw: Object.freeze([rowBlock('stampSurfaceToggle')]) }) }),
   Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
     help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
+    tiers: Object.freeze({ draw: 'full' }), // a Vector: the Surface toggle above is the easy form; this stays as fine tuning (Full only)
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),
 ]);
 /** The attribute a superseded block carries while hidden (styles/layout-app.css: display none). */
@@ -897,6 +914,8 @@ function fillRows(item, body) {
 }
 /** A card row's ids: layerCardRow_<row>_<key> (the slider) / layerCardRowNum_<row>_<key> (its number box), ':' as '_'. */
 export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === 'number' ? 'RowNum' : 'Row'}_${rowId}_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;
+/** A card row's tier for its type (main/easy-mode.js: hide-only; the row's tiers names the types that differ): else 'easy'. */
+const tierOfRow = (row, item) => (row.tiers && row.tiers[item.type]) || 'easy';
 /** ONE row component: the app's slider + number pair (.cad-slider-row / .cad-slider / .cad-stepper, as Texture Strength),
  *  or for a 'choice' row its segmented pair (.relief-toggle, as the panels' own Relief). */
 function cardRow(item, row) {
@@ -910,7 +929,7 @@ function cardRow(item, row) {
     }
     const lab = el('label', { class: 'cad-label', text: row.label });
     attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
-    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id }, [lab, wrap]);
+    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, 'data-tier': tierOfRow(row, item) }, [lab, wrap]);
   }
   const label = `${row.label} (${row.unit})`;
   const s = el('input', { type: 'range', class: 'cad-slider', id: cardRowId(row.id, item.key), min: String(row.min), max: String(row.max), step: String(row.step),
@@ -928,7 +947,7 @@ function cardRow(item, row) {
   n.addEventListener('change', () => { s.value = n.value; commit(n.value); });
   const lab = el('label', { class: 'cad-label', for: s.id, text: label });
   attachControlHelp(lab, [s, n], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
-  return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id }, [
+  return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, 'data-tier': tierOfRow(row, item) }, [
     lab,
     el('div', { class: 'cad-slider-row' }, [s, el('div', { class: 'cad-stepper' }, [n])]),
   ]);

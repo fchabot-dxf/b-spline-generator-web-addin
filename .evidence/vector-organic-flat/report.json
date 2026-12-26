@@ -1,0 +1,155 @@
+{
+  "errors": [],
+  "desktop": {
+    "texture": "stone",
+    "board": {
+      "id": "0",
+      "W": 7,
+      "H": 9,
+      "suppression": 0.15
+    },
+    "card": "layer:0",
+    "organic": "true",
+    "flat": "true",
+    "easyRows": [
+      {
+        "row": "relief",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "strength",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "zOffset",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "soften",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "surface",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "ground",
+        "tier": "full",
+        "shown": false
+      }
+    ],
+    "fullRows": [
+      {
+        "row": "relief",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "strength",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "zOffset",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "soften",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "surface",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "ground",
+        "tier": "full",
+        "shown": true
+      }
+    ],
+    "suppression": "1"
+  },
+  "phone": {
+    "texture": "stone",
+    "board": {
+      "id": "0",
+      "W": 7,
+      "H": 9,
+      "suppression": 0.15
+    },
+    "card": "layer:0",
+    "easyRows": [
+      {
+        "row": "relief",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "strength",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "zOffset",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "soften",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "surface",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "ground",
+        "tier": "full",
+        "shown": false
+      }
+    ],
+    "fullRows": [
+      {
+        "row": "relief",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "strength",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "zOffset",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "soften",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "surface",
+        "tier": "easy",
+        "shown": true
+      },
+      {
+        "row": "ground",
+        "tier": "full",
+        "shown": true
+      }
+    ],
+    "suppression": "1"
+  }
+}

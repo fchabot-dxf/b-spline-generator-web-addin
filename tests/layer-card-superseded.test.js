@@ -43,7 +43,7 @@ beforeEach(() => {
 afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
 const SUPERSEDED = {
-  'layer:0': ['stampReliefToggle', 'stampTextureSuppression', 'stampEdgeFilletRadius'],
+  'layer:0': ['stampReliefToggle', 'stampSurfaceToggle', 'stampTextureSuppression', 'stampEdgeFilletRadius'],
   bricks: ['brickReliefToggle'],
   'stl:s1': ['stl_raiseField', 'stl_posZField', 'stl_softnessField'],
 };
@@ -56,6 +56,7 @@ describe('an open card shows ONE control per field', () => {
       strength: {},
       zOffset: { stl: ['stl_posZField'] },
       soften: { draw: ['stampEdgeFilletRadius'], lattice: ['stampEdgeFilletRadius'], stl: ['stl_softnessField'] },
+      surface: { draw: ['stampSurfaceToggle'] },
       ground: { draw: ['stampTextureSuppression'], lattice: ['stampTextureSuppression'] },
     });
   });
@@ -63,7 +64,7 @@ describe('an open card shows ONE control per field', () => {
     it(`${key}: the hosted controls for the same fields are hidden in the open card (their labels too); the others still show`, () => {
       openLayerStackItem(key);
       const c = card(key);
-      expect(c.querySelectorAll('[data-card-row-wrap]').length).toBe(5);
+      expect(c.querySelectorAll('[data-card-row-wrap]').length).toBe(key === 'layer:0' ? 6 : 5); // a Vector also has Surface (Organic | Flat)
       for (const id of ids) {
         expect(c.contains($(id)), `${id} hosted in the card`).toBe(true);
         expect(shown($(id)), `${id} hidden`).toBe(false);
