@@ -42,8 +42,8 @@ export const tweaks = [
 ];
 
 // ── No broad flat basin (round 2): declared constants ──
-const BLOB_DIST = 0.05;      // past this distance from n1's zero line (x 1 / f0, physical units) a near-zero patch is lifted
-                             // (0.03 removed more of seed 1's basin but scored 0.5821 vs 0.5993; 0.05 scored 0.5952)
+const BLOB_DIST = 0.03;      // past this distance from n1's zero line (x 1 / f0, physical units) a near-zero patch is lifted
+                             // (owner rule: full-screen beats the score -- 0.03 scored 0.5821, 0.05 0.5952, none 0.5993)
 const BLOB_SLOPE = 0.8;      // ... as if n1 had this slope (x f0: the median |grad n1|, measured over seeds 42, 1, 2)
 const BLOB_BAND = 0.1;       // ... up to this |n1|; at or above it nothing changes
 
