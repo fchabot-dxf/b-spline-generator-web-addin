@@ -1,0 +1,68 @@
+/**
+ * Brick frame redo (Fred 2026-12-26: "Share of Max Height"): a RAISED piece (a band motif's, the arch's hood / keystone)
+ * stands at the board's Max Height (brickSettings.reliefIn) and the rest of that frame sits RELIEF_SHARE (library.js) of
+ * Max Height lower -- raised bricks never stand above Max Height. Before, raised was +1/8 in absolute: 0.065 + 0.125 = 0.19
+ * in on Pascal 4x6, about 3x his Max Height. brickSettings.reliefRule (core/state.js DEFAULT 'share'); a SAVED board has
+ * no key: main/app-init.js MIGRATIONS 'relief-share-legacy' writes 'absolute', the +1/8 in lift as before (pinned here on
+ * a Pascal-like board, tests/fixtures/brick-raised-legacy.json, PIN=1 re-pins -- taken on the code before the redo).
+ */
+import { describe, it, expect, vi } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
+import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { brickFaceHeight } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
+import { pascalLike, layBoard, layDigest } from './brick-legacy-board-helpers.js';
+
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+const PINNED = 'tests/fixtures/brick-raised-legacy.json';
+const pinned = (() => { try { return JSON.parse(readFileSync(PINNED, 'utf8')); } catch (_) { return {}; } })();
+const got = {};
+const check = (key, value) => {
+  got[key] = value;
+  if (process.env.PIN === '1') { writeFileSync(PINNED, JSON.stringify({ ...pinned, ...got }, null, 1) + '\n'); return; }
+  expect(value, key).toBe(pinned[key]);
+};
+const MAX = 0.065;
+const migrated = (over) => { const p = { brickSettings: pascalLike(over) }; runMigrations(p); return p.brickSettings; };
+// a NEW board with Pascal's frame: DEFAULT's new-board keys (one kind, the share rule) over his settings
+const fresh = (over) => ({ ...pascalLike(over), uniformBricks: DEFAULT.brickSettings.uniformBricks, reliefRule: DEFAULT.brickSettings.reliefRule });
+
+describe('a saved board keeps the +1/8 in raise', () => {
+  for (const [preset, over] of [['crenellated_battlement', {}], ['zigzag_band', { frameBandPatterns: [] }], ['diaper_lattice', { frameBandPatterns: [] }]]) {
+    it(`${preset}: lays byte-identical, raised pieces 1/8 in up`, () => {
+      const s = migrated({ frameBandPreset: preset, ...over });
+      const r = layBoard(s);
+      check(`${preset} T2 4x6`, layDigest(r));
+      expect(s.reliefRule).toBe('absolute');
+      const raised = r.frameBricks.filter((b) => b.relief === 'raised');
+      expect(raised.length).toBeGreaterThan(5);
+      for (const b of raised) expect(Math.abs(b.heightOffset - 0.125)).toBeLessThanOrEqual(0.0147); // + the set's own jitter
+    });
+  }
+});
+
+describe('a new board: raised = Max Height, the rest of the frame RELIEF_SHARE lower', () => {
+  it('Pascal-like Crenellated battlement: raised at 0, the other frame pieces at -0.5 x Max Height, the wall untouched', () => {
+    const r = layBoard(fresh());
+    const raised = r.frameBricks.filter((b) => b.relief === 'raised'), rest = r.frameBricks.filter((b) => b.relief !== 'raised');
+    expect(raised.length).toBeGreaterThan(5);
+    for (const b of raised) expect(b.heightOffset).toBeCloseTo(0, 9);
+    for (const b of rest) expect(b.heightOffset).toBeCloseTo(-0.5 * MAX, 9);
+    for (const b of r.bricks) expect(b.heightOffset || 0).toBeCloseTo(0, 9);
+    // the carved face: a raised piece never above Max Height (Grey brick, Max Height 0.065)
+    const set = { ...brickSetById(4), reliefIn: MAX };
+    for (const b of raised) expect(brickFaceHeight(b, set)).toBeLessThanOrEqual(MAX + 1e-12);
+    expect(Math.max(...rest.map((b) => brickFaceHeight(b, set)))).toBeLessThan(Math.min(...raised.map((b) => brickFaceHeight(b, set))));
+  });
+  it('a preset that raises nothing is not lowered (Plain: every piece at Max Height)', () => {
+    const r = layBoard(fresh({ frameBandPreset: 'english_frame', frameBandPatterns: [] }));
+    expect(r.frameBricks.length).toBeGreaterThan(20);
+    for (const b of [...r.frameBricks, ...r.bricks]) expect(b.heightOffset || 0).toBeCloseTo(0, 9);
+  });
+  it('the share follows Max Height (0.125 -> raised still at 0, the rest at -0.0625)', () => {
+    const r = layBoard(fresh({ reliefIn: 0.125 }));
+    for (const b of r.frameBricks) expect(b.heightOffset).toBeCloseTo(b.relief === 'raised' ? 0 : -0.0625, 9);
+  });
+});
