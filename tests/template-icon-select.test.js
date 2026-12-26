@@ -299,3 +299,125 @@ describe('a picker inside a scrolling sheet keeps its grid inside the sheet\'s v
     expect(grid.style.maxHeight).toBe(`${1041 - 140 - 8}px`);
   });
 });
+
+// Fred's iPad bug (2026-12-26, landscape 1180x682, Chrome = WebKit): "the pickers in brick are almost all clipped by the UI".
+// The sidebar is a 260 px SCROLLER (x0 y53 w260 h629, his diagnostics); every Brick card picker's grid is 4 x 80 px tiles,
+// 357 px wide, and WebKit clips a position:fixed grid to its scrolling ancestor -- the right-hand columns were cut at x 260.
+// In the editor's short panel (a 221 px scroller) the grid opened under a chip low in the window and ran past its bottom.
+// Measured headless on batch-1226l: Brick frame preset grid 39..396 x 387..674 vs the sidebar's 0..260; the editor's
+// pattern grid 819..1176 x 591..711 in a 682 px window. The grid now opens in the TOP LAYER (the Popover API), where no
+// ancestor clips it, placed inside the window.
+describe('a picker in a scroller narrower / shorter than its grid opens in the top layer, inside the window (Fred\'s iPad)', () => {
+  const WIN = { w: 1180, h: 682 };
+  const SIDEBAR = { left: 0, right: 260, top: 53, bottom: 682 };    // .cad-sidebar, Fred's diagnostics
+  const CHIP = { left: 39, right: 79, top: 347, bottom: 387 };       // brickFramePresetTrigger in the Brick frame card
+  const GRID_W = 357, ROW = 84;                                      // 4 x 80 px columns + gaps + padding + scrollbar, measured
+  let vh, vw, saved;
+  const rect = (o) => ({ ...o, width: o.right - o.left, height: o.bottom - o.top, x: o.left, y: o.top });
+  const proto = HTMLElement.prototype;
+  // the browser's Popover API as it behaves: needs the popover attribute and a connected element; :popover-open matches
+  // while shown. happy-dom has none, so it is installed here (and taken away after)
+  beforeEach(() => {
+    vh = window.innerHeight; vw = window.innerWidth; window.innerHeight = WIN.h; window.innerWidth = WIN.w;
+    saved = { show: proto.showPopover, hide: proto.hidePopover, matches: Element.prototype.matches };
+    proto.showPopover = function () {
+      if (!this.hasAttribute('popover') || !this.isConnected || this.__popoverOpen) throw new DOMException('not a closed popover', 'InvalidStateError');
+      this.__popoverOpen = true;
+    };
+    proto.hidePopover = function () { if (!this.__popoverOpen) throw new DOMException('not open', 'InvalidStateError'); this.__popoverOpen = false; };
+    Element.prototype.matches = function (sel) { return sel === ':popover-open' ? !!this.__popoverOpen : saved.matches.call(this, sel); };
+  });
+  afterEach(() => {
+    window.innerHeight = vh; window.innerWidth = vw; document.body.innerHTML = '';
+    if (saved.show) proto.showPopover = saved.show; else delete proto.showPopover;
+    if (saved.hide) proto.hidePopover = saved.hide; else delete proto.hidePopover;
+    Element.prototype.matches = saved.matches;
+  });
+  /** the sidebar scroller (overflow-y:auto, Fred's box) holding a Brick card with the picker */
+  const sidebar = (inner, box = SIDEBAR) => {
+    document.body.innerHTML = `<aside class="cad-sidebar" id="side" style="overflow-y:auto"><div class="layer-card">${inner}</div></aside>`;
+    document.getElementById('side').getBoundingClientRect = () => rect(box);
+  };
+  /** the grid's box as the browser lays it: `rows` rows of ROW px, capped by its max-height, at its style top / left */
+  const layGrid = (grid, rows) => {
+    grid.getBoundingClientRect = () => {
+      const h = Math.min(rows * ROW + 10, parseFloat(grid.style.maxHeight) || Infinity);
+      const top = parseFloat(grid.style.top) || 0, left = parseFloat(grid.style.left) || 0;
+      return rect({ left, right: left + GRID_W, top, bottom: top + h });
+    };
+  };
+  /** what can be SEEN of the grid: the window, cut (WebKit) to every scrolling ancestor -- unless it is in the top layer */
+  const seen = (grid) => {
+    const g = grid.getBoundingClientRect();
+    const b = { left: Math.max(0, g.left), top: Math.max(0, g.top), right: Math.min(WIN.w, g.right), bottom: Math.min(WIN.h, g.bottom) };
+    if (!grid.matches(':popover-open')) {
+      for (let e = grid.parentElement; e && e !== document.documentElement; e = e.parentElement) {
+        if (!/(auto|scroll)/.test(e.style.overflowY || '')) continue;
+        const r = e.getBoundingClientRect();
+        b.left = Math.max(b.left, r.left); b.top = Math.max(b.top, r.top); b.right = Math.min(b.right, r.right); b.bottom = Math.min(b.bottom, r.bottom);
+      }
+    }
+    return { g, b };
+  };
+  const expectWhollySeen = (grid) => {
+    const { g, b } = seen(grid);
+    expect([b.left, b.top, b.right, b.bottom]).toEqual([g.left, g.top, g.right, g.bottom]); // nothing of it cut
+    expect(g.left).toBeGreaterThanOrEqual(0); expect(g.top).toBeGreaterThanOrEqual(0);
+    expect(g.right).toBeLessThanOrEqual(WIN.w); expect(g.bottom).toBeLessThanOrEqual(WIN.h);
+  };
+  const presets = (n) => Array.from({ length: n }, (_, i) => `<button id="brickFramePreset_p${i}" class="${i ? '' : 'active'}" title="Preset ${i}"><svg></svg></button>`).join('');
+
+  it('mountIconGrid (the Brick frame preset picker, 46 presets): the grid is in the top layer, wholly seen; closing takes it out', () => {
+    sidebar(`<div id="brickFramePresetGrid">${presets(46)}</div>`);
+    const grid = document.getElementById('brickFramePresetGrid');
+    const wrap = mountIconGrid(grid, { label: 'Brick frame preset', ids: { chip: 'brickFramePresetTrigger' } });
+    const chip = wrap.querySelector('.icon-select-button');
+    chip.getBoundingClientRect = () => rect(CHIP);
+    layGrid(grid, 12);
+    chip.click();
+    expect(grid.matches(':popover-open')).toBe(true);
+    expect(grid.getAttribute('popover')).toBe('manual'); // closed by the picker's own listeners, not the browser's light dismiss
+    expect([grid.style.right, grid.style.bottom, grid.style.margin]).toEqual(['auto', 'auto', '0px']); // placed by top / left, not centred
+    expectWhollySeen(grid);
+    chip.click(); // the chip again closes it
+    expect(grid.style.display).toBe('none');
+    expect(grid.matches(':popover-open')).toBe(false);
+  });
+  it('mountIconSelect (a select\'s picker in the same card): the same top layer, wholly seen; a pick closes it', () => {
+    sidebar('<select id="sel">' + Array.from({ length: 27 }, (_, i) => `<option value="v${i}">V${i}</option>`).join('') + '</select>');
+    const wrap = mountIconSelect(document.getElementById('sel'), { iconFor: () => '<svg></svg>', label: 'Wall pattern' });
+    const chip = wrap.querySelector('.icon-select-button'), grid = wrap.querySelector('.icon-select-grid');
+    chip.getBoundingClientRect = () => rect(CHIP);
+    layGrid(grid, 7);
+    chip.click();
+    expect(grid.matches(':popover-open')).toBe(true);
+    expectWhollySeen(grid);
+    grid.querySelector('[data-value="v3"]').click();
+    expect(document.getElementById('sel').value).toBe('v3');
+    expect(grid.matches(':popover-open')).toBe(false);
+  });
+  it('the editor\'s short panel (a 221 px scroller): a chip low in the window opens above it by the WINDOW\'s room, not past the bottom', () => {
+    sidebar(`<div id="brickPatternGrid">${presets(27)}</div>`, { left: 911, right: 1180, top: 461, bottom: 682 });
+    const grid = document.getElementById('brickPatternGrid');
+    const wrap = mountIconGrid(grid, { label: 'Wall pattern' });
+    const chip = wrap.querySelector('.icon-select-button');
+    chip.getBoundingClientRect = () => rect({ left: 950, right: 990, top: 551, bottom: 591 }); // measured, 1180x682
+    layGrid(grid, 7);
+    chip.click();
+    expect(grid.style.maxHeight).toBe(`${551 - 8}px`); // the room above the chip in the window
+    expect(grid.getBoundingClientRect().height).toBeGreaterThanOrEqual(5 * ROW); // rows to pick from, not a sliver
+    expectWhollySeen(grid);
+  });
+  it('without the Popover API the grid stays a fixed box placed inside the scroller (as before)', () => {
+    delete proto.showPopover;
+    sidebar('<select id="sel"><option value="a">A</option></select>', { left: 0, right: 820, top: 361, bottom: 1041 });
+    window.innerHeight = 1041; window.innerWidth = 820;
+    const wrap = mountIconSelect(document.getElementById('sel'), { iconFor: () => '<svg></svg>', label: 'X' });
+    const chip = wrap.querySelector('.icon-select-button'), grid = wrap.querySelector('.icon-select-grid');
+    chip.getBoundingClientRect = () => rect({ left: 42, right: 82, top: 900, bottom: 940 });
+    layGrid(grid, 6);
+    chip.click();
+    expect(grid.hasAttribute('popover')).toBe(false);
+    expect(grid.style.maxHeight).toBe(`${900 - 361 - 8}px`);
+  });
+});

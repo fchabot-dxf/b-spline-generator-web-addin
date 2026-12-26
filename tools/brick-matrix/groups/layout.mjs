@@ -186,11 +186,29 @@ export const ICON_FONT = {
   maxWidthEm: 1.3, // a drawn icon is 1em wide; a ligature WORD in a fallback face is wider
 };
 
+// ---- picker fit (Fred 2026-12-26, live iPad Chrome landscape 1180x682: "the pickers in brick are almost all clipped by the UI").
+// His sidebar is a 260 px scroller and WebKit clips a position:fixed grid to it; the editor's short panel let a grid run past the
+// window's bottom. main/icon-select.js now opens every picker's grid in the TOP LAYER, inside the window. One row per viewport x
+// place: the main app's Bricks region cards (each group unfolded) and the editor's brick regions; every icon picker chip there,
+// tapped with real input, opens a grid that is wholly inside the window, in the top layer (or inside every scrolling ancestor
+// where the Popover API is missing) and whose every tile in view is the topmost element at its centre.
+export const PICKER_FIT = {
+  viewports: [
+    { name: 'iPad landscape 1180x682 (Fred)', width: 1180, height: 682, mobile: false, touch: true },
+    { name: 'phone 390x844', width: 390, height: 844, mobile: true, touch: true },
+    { name: 'desktop 1400x900', width: 1400, height: 900, mobile: false, touch: false },
+  ],
+  cards: ['sidebar:wall', 'sidebar:frame', 'sidebar:strokes', 'sidebar:bricks'], // the main app's Bricks rows (run.mjs pickSidebarRegion; bricks = the feature row)
+  editor: ['region:wall', 'region:frame', 'brickTool_brush'],
+  // the brick pickers (chips other than the + Add buttons) a place shows at least
+  minPickers: { 'sidebar:wall': 2, 'sidebar:frame': 1, 'sidebar:strokes': 1, 'region:wall': 2, 'region:frame': 1, 'brickTool_brush': 1 },
+};
+
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, send, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, checkRow, go, LAYER_ROWS;
 export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, checkRow, go, LAYER_ROWS } = ctx); }
-export async function run() { await runLayout(); await runPanelFit(); await runAnchorGrey(); await runFollowsFrame(); await runBrickSections(); await runBoardFollows(); await runTouchTargets(); await runToggleClear(); await runOutlineStroke(); await runFoldedSwipe(); await runPageZoom(); await runFitEdgeHandles(); await runIpadShell(); await runIconFont(); }
+export async function run() { await runLayout(); await runPanelFit(); await runAnchorGrey(); await runFollowsFrame(); await runBrickSections(); await runBoardFollows(); await runTouchTargets(); await runToggleClear(); await runOutlineStroke(); await runFoldedSwipe(); await runPageZoom(); await runFitEdgeHandles(); await runIpadShell(); await runPickerFit(); await runIconFont(); }
 
 // ---------------------------------------------------------------- layout (hoisted)
 // Layout rows judge only a SETTLED page (the advisor's loaded --parallel gate measured mid-boot and mid-re-snap):
@@ -761,6 +779,69 @@ async function runIpadShell() {
       checkRow('layout', `iPad shell (${vp.name}, touch): 100dvh fixed shell, the document never scrolls, the header stays fully visible`, ok,
         r.missing ? 'no shell / header' : `shell rule(s) height|min-height: ${r.decl.join(' ; ')} (dvh ${dvh}); position ${r.pos}; document scrollTop ${r.scrollTop}, overflow ${r.overflowY}px; header ${Math.round(r.hTop)}..${Math.round(r.hBottom)} of ${r.ih}; shell ${r.shellH} px`);
       if (!ok) await shot(`FAIL_ipad_shell_${vp.width}x${vp.height}`);
+    }
+  } finally {
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
+  }
+}
+
+// ---------------------------------------------------------------- picker fit: every brick picker's grid wholly seen
+const PICKER_TAG = (rootExpr) => `JSON.stringify((() => { const root = ${rootExpr}; if (!root) return null;
+  for (const o of document.querySelectorAll('[data-picker-fit]')) delete o.dataset.pickerFit;
+  return [...root.querySelectorAll('.icon-select-button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !b.disabled; })
+    .map((b, i) => { b.dataset.pickerFit = String(i); return b.id || b.closest('.icon-select').id || b.title; }); })())`;
+const PICKER_AIM = (i) => `(async () => { const b = document.querySelector('[data-picker-fit="${i}"]'); if (!b) return JSON.stringify(null);
+  b.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 400)); const r = b.getBoundingClientRect();
+  return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`;
+const PICKER_SEEN = `JSON.stringify((() => { const g = [...document.querySelectorAll('.icon-select-grid')].find((e) => getComputedStyle(e).display !== 'none' && !e.closest('.icon-select-inline'));
+  if (!g) return { open: false }; const r = g.getBoundingClientRect();
+  let top = false; try { top = g.matches(':popover-open'); } catch (_) { top = false; }
+  const V = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+  if (!top) for (let e = g.parentElement; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (!/(auto|scroll|overlay)/.test(cs.overflowX + ' ' + cs.overflowY)) continue; const b = e.getBoundingClientRect(); V.l = Math.max(V.l, b.left); V.t = Math.max(V.t, b.top); V.r = Math.min(V.r, b.right); V.b = Math.min(V.b, b.bottom); }
+  const inWin = r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
+  const inSeen = r.left >= V.l - 0.5 && r.top >= V.t - 0.5 && r.right <= V.r + 0.5 && r.bottom <= V.b + 0.5;
+  const covered = []; for (const t of g.children) { const b = t.getBoundingClientRect(); if (!b.width) continue; const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    if (y < r.top || y > r.bottom || x < r.left || x > r.right) continue; const h = document.elementFromPoint(x, y); if (!h || !g.contains(h)) covered.push(t.id || t.title || '?'); }
+  return { open: true, rect: [r.left, r.top, r.right, r.bottom].map(Math.round), top, inWin, inSeen, covered: covered.slice(0, 4) }; })())`;
+async function pickerTap(x, y, touch) {
+  if (touch) { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+  else for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+}
+/** Every picker chip under `rootExpr`, tapped open, measured, closed: one row for the place. */
+async function pickerFitRow(vp, place, rootExpr, opened) {
+  const P = PICKER_FIT, chips = (await jsJSON(PICKER_TAG(rootExpr))) || [];
+  const bad = []; let brick = 0;
+  for (let i = 0; i < chips.length; i++) {
+    const at = await jsJSON(PICKER_AIM(i));
+    if (!at) { bad.push(`${chips[i]}: gone`); continue; }
+    await pickerTap(at[0], at[1], vp.touch); await sleep(500);
+    const m = await jsJSON(PICKER_SEEN);
+    if (!/AddBtn$/.test(chips[i])) brick++;
+    if (!m.open) bad.push(`${chips[i]}: did not open`);
+    else if (!m.inWin || !(m.top || m.inSeen) || m.covered.length) bad.push(`${chips[i]}: grid ${m.rect.join(',')}${m.top ? ' (top layer)' : ''}${m.inWin ? '' : ' past the window'}${m.top || m.inSeen ? '' : ' cut by its scroller'}${m.covered.length ? ` covered: ${m.covered.join(' ')}` : ''}`);
+    await js(`document.body.click()`); await sleep(200);
+  }
+  const want = P.minPickers[place] || 0, ok = opened && bad.length === 0 && brick >= want;
+  checkRow('layout', `Picker fit ${vp.name}: ${place} -- every picker's grid wholly in the window, none cut or covered`, ok,
+    `${opened ? '' : 'place did not open; '}${chips.length} chips (${brick} brick pickers, want >= ${want})${bad.length ? `; ${bad.join('; ')}` : ''}`);
+  if (!ok) await shot(`FAIL_pickerfit_${vp.width}_${place.replace(/[^A-Za-z0-9]+/g, '_')}`);
+}
+async function runPickerFit() {
+  const P = PICKER_FIT;
+  try {
+    for (const vp of P.viewports) {
+      await send('Emulation.setEmulatedMedia', { features: vp.touch ? [{ name: 'pointer', value: 'coarse' }, { name: 'any-pointer', value: 'coarse' }] : [] });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: vp.touch, maxTouchPoints: vp.touch ? 5 : 1 });
+      await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile });
+      await send('Page.reload', {}); await waitApp();
+      for (const card of P.cards) {
+        const opened = (await click(card, 1500)) === 'ok';
+        await js(`(async () => { for (let k = 0; k < 30; k++) { const h = document.querySelector('.cad-sidebar .layer-card-group.is-folded > .layer-card-group-head'); if (!h) break; h.click(); await new Promise((r) => setTimeout(r, 250)); } return 1; })()`);
+        await pickerFitRow(vp, card, SIDEBAR_ROOT, opened);
+      }
+      await openBrickTab();
+      for (const place of P.editor) await pickerFitRow(vp, place, EDITOR_ROOT, (await clickOpen(place, 1200)) === 'ok');
     }
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });
