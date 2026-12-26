@@ -65,7 +65,7 @@ describe('the ANATOMY panel', () => {
     document.body.innerHTML = '';
   });
 
-  it('is its own section, declared right after Terrain Texture in Surface (theme + the X-ray emoji); the select left the Edit Filter', () => {
+  it('is its own section, declared right after Terrain Texture in Texture (theme + the X-ray emoji); the select left the Edit Filter', () => {
     const surface = SIDEBAR_TABS.find((t) => t.id === 'surface').sections;
     expect(surface.indexOf('panel-anatomy')).toBe(surface.indexOf('panel-filter') + 1);
     expect(SECTION_THEMES.anatomy).toBeTruthy();

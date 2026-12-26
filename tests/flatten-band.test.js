@@ -187,11 +187,9 @@ describe("saved boards: MIGRATIONS 'flatten-band-off' and the Flat Border", () =
 });
 
 describe('the panel: its own Surface section after Terrain Texture; the Flat Border retires', () => {
-  it('declared in SIDEBAR_TABS right after panel-filter (since 2026-12-25 after ANATOMY, which shapes the texture, and 2026-12-26 PLANT, laid on it), with a theme', () => {
-    const surface = SIDEBAR_TABS.find((t) => t.id === 'surface').sections;
-    expect(surface.indexOf('panel-band')).toBe(surface.indexOf('panel-filter') + 3);
-    expect(surface.indexOf('panel-plant')).toBe(surface.indexOf('panel-filter') + 2);
-    expect(surface.indexOf('panel-anatomy')).toBe(surface.indexOf('panel-filter') + 1);
+  it('declared in SIDEBAR_TABS in Shape right after Terrain Shape (the Surface split, Fred 2026-12-26), with a theme', () => {
+    const shape = SIDEBAR_TABS.find((t) => t.id === 'shape').sections;
+    expect(shape.indexOf('panel-band')).toBe(shape.indexOf('panel-skeleton') + 1);
     expect(SECTION_THEMES.band).toBeTruthy();
     expect(HTML).toMatch(/<div class="panel panel-band">/);
   });

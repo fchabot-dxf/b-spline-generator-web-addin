@@ -11,7 +11,7 @@
  *     grids (styles/layout-app.css; .sidebar-desktop scopes them, so phones keep their own layout);
  *   SIDEBAR_COLUMNS (main/multi-column.js reads it)
  *   - the sidebar's sections flow into columns, one more per SIDEBAR_COLUMN_PX of width (up to `maxColumns`); a release
- *     snaps the drag to exactly 1..4 columns (`snap`); the packing keeps the order and a branch (Board, Surface, Features,
+ *     snaps the drag to exactly 1..4 columns (`snap`); the packing keeps the order and a branch (Board, Shape, Texture, Features,
  *     Output) whole in one column when that wastes no room (`groupSlack`). With the 3D view out of the layout (the ESP
  *     'view' hide, main/esp-panel-hide.js) the sidebar takes the whole width: as many columns as fit, the same packing.
  * Desktop only: phones (portrait and landscape) keep mobile-resizer.js's own splitters and one column.

@@ -25,12 +25,20 @@ export const SIDEBAR_TABS = Object.freeze([
   // body moved whole into the Brick card (main/layer-stack.js HOSTED), so that panel retired (Fred 2026-11-23)
   // panel-anatomy = ANATOMY (Fred 2026-12-25, main/anatomy-ui.js): its own section right after Terrain Texture (it shapes its map)
   // panel-plant = PLANT (Fred 2026-12-26, main/plant-ui.js): right after Anatomy (a leaf laid on top, after the body)
-  Object.freeze({ id: 'surface', label: 'Surface', sections: Object.freeze(['panel-skeleton', 'panel-filter', 'panel-anatomy', 'panel-plant', 'panel-band', 'panel-sculpt-top', 'panel-stl']) }),
-  // the unified FEATURES STACK (Fred 2026-11-23, main/layer-stack.js): after Surface, before Sculpt bottom and Output. The
-  // stack's section (panel-layers, moved here from Board) has no header: since the owner's mock of 2026-12-23 it is the 2D
-  // editor's list (one frame of rows, STACK_VIEWS sidebar) with the selected row's card under it (styles/layout-app.css);
-  // the Thicken panel retired into its Thicken line; Sculpt bottom (the back) follows it as it followed Thicken.
-  Object.freeze({ id: 'layers', label: 'Features', sections: Object.freeze(['panel-layers', 'panel-sculpt-bot']) }),
+  // SHAPE (Fred 2026-12-26, the Surface split, docs/design/EASY-MODE-DESIGN.md 6.1): what forms the board -- Terrain Shape, the Flat
+  // Border, then Sculpt Top and Sculpt Bottom side by side (the bottom no longer follows the Features stack; nothing depends on its
+  // place: the Back = Flat greying, main/back-flat-ui.js, finds its row by data attribute). `splitFrom`: a device saved before this
+  // branch existed opens it when its Surface was open (see initialOpenBranches).
+  Object.freeze({ id: 'shape', label: 'Shape', splitFrom: 'surface', sections: Object.freeze(['panel-skeleton', 'panel-band', 'panel-sculpt-top', 'panel-sculpt-bot']) }),
+  // TEXTURE keeps the id 'surface' (a device's saved open set, sidebarTab_surface in the matrix, SIDEBAR_UNLISTED_TAB): what is laid on the shape.
+  // panel-anatomy = ANATOMY (Fred 2026-12-25, main/anatomy-ui.js): right after Terrain Texture (it shapes its map)
+  // panel-plant = PLANT (Fred 2026-12-26, main/plant-ui.js): right after Anatomy (a leaf laid on top, after the body)
+  Object.freeze({ id: 'surface', label: 'Texture', sections: Object.freeze(['panel-filter', 'panel-anatomy', 'panel-plant']) }),
+  // the unified FEATURES STACK (Fred 2026-11-23, main/layer-stack.js). The stack's section (panel-layers) has no header: since the
+  // owner's mock of 2026-12-23 it is the 2D editor's list (one frame of rows, STACK_VIEWS sidebar) with the selected row's card under
+  // it; the Thicken panel retired into its Thicken line. panel-stl = Mesh settings (its GLOBAL settings; their layers are cards in
+  // the stack), after the layer list (Fred 2026-12-26). The Brick panel's body moved whole into the Brick card (main/layer-stack.js HOSTED).
+  Object.freeze({ id: 'layers', label: 'Features', sections: Object.freeze(['panel-layers', 'panel-stl']) }),
   Object.freeze({ id: 'output', label: 'Output', sections: Object.freeze(['panel-view', 'panel-export', 'panel-resolution']) }),
 ]);
 /** The sections that are a FEATURE's panel (owner 2026-12-24, "the same icon we use for layers for their panels"): section
@@ -46,8 +54,10 @@ export const groupOfSection = (key) => SIDEBAR_TABS.flatMap((t) => t.groups || [
 export const SIDEBAR_TAB_ALIASES = Object.freeze({ decor: Object.freeze({ tab: 'surface' }) });
 export const SIDEBAR_UNLISTED_TAB = 'surface';
 // the mockup's first look: Board and Surface open, Output folded; the Features stack open too (Fred 2026-11-23; was 'Layers', renamed 2026-11-27: the branch id stays 'layers', a device's saved open set)
-export const SIDEBAR_DEFAULT_OPEN = Object.freeze(['board', 'surface', 'layers']);
+export const SIDEBAR_DEFAULT_OPEN = Object.freeze(['board', 'shape', 'surface', 'layers']);
 export const SIDEBAR_OPEN_STORAGE_KEY = 'bspline.main.sidebarOpen';
+// the branch ids a device knew when it last saved its open set: a branch NOT in it is new to that device (splitFrom applies once)
+export const SIDEBAR_SEEN_STORAGE_KEY = 'bspline.main.sidebarSeen';
 export const SIDEBAR_PINNED_STORAGE_KEY = 'bspline.main.sidebarPinned';
 // the tab a viewer last had (the tab strip's key, read once): on a device with no tree state yet it opens too
 export const SIDEBAR_LEGACY_TAB_STORAGE_KEY = 'bspline.main.sidebarTab';
@@ -75,10 +85,15 @@ export const branchOf = (id) => (SIDEBAR_TAB_ALIASES[id] ? SIDEBAR_TAB_ALIASES[i
 
 /** Pure: the open branches a device starts with -- its saved set, else the default plus the tab it last had (a retired
  *  id in either read as the branch it became). */
-export function initialOpenBranches(saved, legacyTab) {
+export function initialOpenBranches(saved, legacyTab, seen = null) {
   const ids = SIDEBAR_TABS.map((t) => t.id);
-  if (Array.isArray(saved)) { const now = saved.map(branchOf); return ids.filter((id) => now.includes(id)); }
-  return ids.filter((id) => SIDEBAR_DEFAULT_OPEN.includes(id) || id === branchOf(legacyTab));
+  if (Array.isArray(saved)) {
+    const now = saved.map(branchOf), known = Array.isArray(seen) ? seen : [];
+    // a branch split out of another (splitFrom) opens with it on a device that had not met it yet; once met, its own state rules
+    return ids.filter((id) => now.includes(id) || (!known.includes(id) && now.includes(SIDEBAR_TABS.find((t) => t.id === id).splitFrom)));
+  }
+  const legacy = branchOf(legacyTab);
+  return ids.filter((id) => SIDEBAR_DEFAULT_OPEN.includes(id) || id === legacy || SIDEBAR_TABS.find((t) => t.id === id).splitFrom === legacy);
 }
 
 /** Pure: the sections' order on screen -- each branch's declared `sections`, branch by branch; a section none lists
@@ -102,7 +117,7 @@ export function initSidebarTabs(doc = document) {
   const panels = [...sections.querySelectorAll(':scope > .panel')].filter((p) => sectionKey(p.classList));
   const savedPinned = read(SIDEBAR_PINNED_STORAGE_KEY, []);
   _state = {
-    open: initialOpenBranches(read(SIDEBAR_OPEN_STORAGE_KEY, null), read(SIDEBAR_LEGACY_TAB_STORAGE_KEY, null)),
+    open: initialOpenBranches(read(SIDEBAR_OPEN_STORAGE_KEY, null), read(SIDEBAR_LEGACY_TAB_STORAGE_KEY, null), read(SIDEBAR_SEEN_STORAGE_KEY, null)),
     pinned: Array.isArray(savedPinned) ? savedPinned.filter((k) => panels.some((p) => sectionKey(p.classList) === k)) : [],
     panels, sections, branches: new Map(),
   };
@@ -203,6 +218,7 @@ function setOpen(id, open) {
   const s = _state;
   s.open = SIDEBAR_TABS.map((t) => t.id).filter((x) => (x === id ? open : s.open.includes(x)));
   write(SIDEBAR_OPEN_STORAGE_KEY, s.open);
+  write(SIDEBAR_SEEN_STORAGE_KEY, SIDEBAR_TABS.map((t) => t.id));
   apply();
 }
 

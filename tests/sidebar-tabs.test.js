@@ -22,7 +22,7 @@ const $ = (id) => document.getElementById(id);
 const sectionsOf = (id) => branchSections(SIDEBAR_TABS.find((t) => t.id === id));
 // a branch's sections as they stand in the page (its own, then its groups')
 const inBranch = (id) => [...$(`sidebarBranch_${id}`).querySelectorAll('.panel')].filter((p) => sectionKey(p.classList)).map((p) => sectionKey(p.classList));
-const BOARD = sectionsOf('board'), SURFACE = sectionsOf('surface'), LAYERS = sectionsOf('layers'), OUTPUT = sectionsOf('output');
+const BOARD = sectionsOf('board'), SHAPE = sectionsOf('shape'), SURFACE = sectionsOf('surface'), LAYERS = sectionsOf('layers'), OUTPUT = sectionsOf('output');
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,12 +37,13 @@ describe('phase 5: the main sidebar tree', () => {
     for (const k of keys) expect(SIDEBAR_TABS.flatMap(branchSections).filter((s) => s === k).length, k).toBe(1);
   });
 
-  it('Fred 2026-10-11 (final) + 2026-11-23 (the layer stack): four branches; no "2D editor" group / Vector stamping panel; the LAYERS branch after Surface', () => {
-    expect(SIDEBAR_TABS.map((t) => t.id)).toEqual(['board', 'surface', 'layers', 'output']);
+  it('Fred 2026-10-11 (final) + 2026-11-23 (the layer stack): five branches (Surface split into Shape + Texture, Fred 2026-12-26); no "2D editor" group / Vector stamping panel; the LAYERS branch after Texture', () => {
+    expect(SIDEBAR_TABS.map((t) => t.id)).toEqual(['board', 'shape', 'surface', 'layers', 'output']);
     expect(BOARD).toEqual(['panel-stock', 'panel-frame']);
-    expect(SURFACE).toEqual(['panel-skeleton', 'panel-filter', 'panel-anatomy', 'panel-plant', 'panel-band', 'panel-sculpt-top', 'panel-stl']); // ANATOMY after Texture (Fred 2026-12-25), PLANT after it (2026-12-26) // the Brick panel's body is the Brick card's (layer stack); the Flatten band after Texture (Fred 2026-11-25)
-    // the stack (its Thicken line holds the retired Thicken panel's settings), then Sculpt bottom as it followed Thicken
-    expect(LAYERS).toEqual(['panel-layers', 'panel-sculpt-bot']);
+    expect(SHAPE).toEqual(['panel-skeleton', 'panel-band', 'panel-sculpt-top', 'panel-sculpt-bot']);
+    expect(SURFACE).toEqual(['panel-filter', 'panel-anatomy', 'panel-plant']); // ANATOMY after Texture (Fred 2026-12-25), PLANT after it (2026-12-26) // the Brick panel's body is the Brick card's (layer stack); the Flatten band after Texture (Fred 2026-11-25)
+    // the stack (its Thicken line holds the retired Thicken panel's settings), then Mesh settings
+    expect(LAYERS).toEqual(['panel-layers', 'panel-stl']);
     // the Vector stamping panel (an Open SVG Editor button + a pointer note) retired: nothing declares it, nothing in the page carries it
     expect(SIDEBAR_TABS.flatMap(branchSections)).not.toContain('panel-stamp');
     expect(SIDEBAR_TABS.flatMap((t) => t.groups || [])).toEqual([]);
@@ -63,20 +64,20 @@ describe('phase 5: the main sidebar tree', () => {
     expect([...actions.children].map((c) => c.id)).toEqual(['btnRandomSeed']);
     const branches = [...document.querySelectorAll('.cad-sidebar-sections > .sidebar-branch')];
     expect(branches.map((b) => b.dataset.branch)).toEqual(SIDEBAR_TABS.map((t) => t.id));
-    expect(branches.map((b) => b.querySelector('.sidebar-branch-label').textContent)).toEqual(['Board', 'Surface', 'Features', 'Output']);
+    expect(branches.map((b) => b.querySelector('.sidebar-branch-label').textContent)).toEqual(['Board', 'Shape', 'Texture', 'Features', 'Output']);
     // the page's markup has its sections in its own order: the declaration, not the markup, orders them
     for (const t of SIDEBAR_TABS) expect(inBranch(t.id), t.id).toEqual(branchSections(t));
   });
 
   it('declaredSectionOrder: branch by branch in the declared order; an undeclared section after its branch\'s own', () => {
     expect(declaredSectionOrder(['panel-view', 'panel-stl', 'panel-stock', 'panel-new', 'panel-skeleton']))
-      .toEqual(['panel-stock', 'panel-skeleton', 'panel-stl', 'panel-new', 'panel-view']);
+      .toEqual(['panel-stock', 'panel-skeleton', 'panel-new', 'panel-stl', 'panel-view']);
   });
 
-  it('the first look is the mockup\'s: Board, Surface and the Layers stack open, Output folded', () => {
+  it('the first look is the mockup\'s: Board, Shape, Texture and the Features stack open, Output folded', () => {
     initSidebarTabs();
-    expect(SIDEBAR_DEFAULT_OPEN).toEqual(['board', 'surface', 'layers']);
-    expect(shown()).toEqual([...BOARD, ...SURFACE, ...LAYERS]);
+    expect(SIDEBAR_DEFAULT_OPEN).toEqual(['board', 'shape', 'surface', 'layers']);
+    expect(shown()).toEqual([...BOARD, ...SHAPE, ...SURFACE, ...LAYERS]);
     expect($('sidebarTab_board').getAttribute('aria-expanded')).toBe('true');
     const outCaret = document.querySelector('[data-branch="output"] .sidebar-branch-caret');
     expect(outCaret.dataset.open).toBe('false'); // icon audit 2: the Lucide chevron (paintCaret), right while folded
@@ -87,32 +88,32 @@ describe('phase 5: the main sidebar tree', () => {
   it('a caret folds and unfolds its own branch only; the open set is remembered per device', () => {
     initSidebarTabs();
     document.querySelector('[data-branch="board"] .sidebar-branch-caret').click();
-    expect(shown()).toEqual([...SURFACE, ...LAYERS]);
+    expect(shown()).toEqual([...SHAPE, ...SURFACE, ...LAYERS]);
     document.querySelector('[data-branch="output"] .sidebar-branch-caret').click();
-    expect(shown()).toEqual([...SURFACE, ...LAYERS, ...OUTPUT]);
-    expect(JSON.parse(localStorage.getItem(SIDEBAR_OPEN_STORAGE_KEY))).toEqual(['surface', 'layers', 'output']);
+    expect(shown()).toEqual([...SHAPE, ...SURFACE, ...LAYERS, ...OUTPUT]);
+    expect(JSON.parse(localStorage.getItem(SIDEBAR_OPEN_STORAGE_KEY))).toEqual(['shape', 'surface', 'layers', 'output']);
     document.body.innerHTML = SIDEBAR;
     initSidebarTabs();
-    expect(shown()).toEqual([...SURFACE, ...LAYERS, ...OUTPUT]);
+    expect(shown()).toEqual([...SHAPE, ...SURFACE, ...LAYERS, ...OUTPUT]);
   });
 
   it('a branch label (the former tab id) toggles like the caret; setSidebarTab (code) only ever opens and scrolls', () => {
     initSidebarTabs();
     toggleSidebarBranch('surface');
-    if (!shown().includes('panel-stl')) toggleSidebarBranch('surface');
-    expect(shown()).toContain('panel-stl');
+    if (!shown().includes('panel-filter')) toggleSidebarBranch('surface');
+    expect(shown()).toContain('panel-filter');
     $('sidebarTab_surface').click(); // open -> closed
-    expect(shown()).not.toContain('panel-stl');
+    expect(shown()).not.toContain('panel-filter');
     $('sidebarTab_surface').click(); // closed -> open
-    expect(shown()).toContain('panel-stl');
+    expect(shown()).toContain('panel-filter');
     const head = document.querySelector('[data-branch="surface"] .sidebar-branch-head');
     head.scrollIntoView = vi.fn();
     setSidebarTab('surface'); // programmatic: an open branch stays open
-    expect(shown()).toContain('panel-stl');
+    expect(shown()).toContain('panel-filter');
     expect(head.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     toggleSidebarBranch('surface');
     setSidebarTab('surface'); // a folded one opens
-    expect(shown()).toContain('panel-stl');
+    expect(shown()).toContain('panel-filter');
   });
 
   it('the retired Decor id: setSidebarTab("decor") opens Surface (its 2D editor group is gone); no element carries it', () => {
@@ -122,20 +123,45 @@ describe('phase 5: the main sidebar tree', () => {
     const head = document.querySelector('[data-branch="surface"] .sidebar-branch-head');
     head.scrollIntoView = vi.fn();
     setSidebarTab('decor');
-    expect(shown()).toContain('panel-stl');
+    expect(shown()).toContain('panel-filter');
     expect(head.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     expect($('sidebarTab_decor')).toBeNull();
   });
 
   it('a device\'s saved state from before the merge: a stored "decor" open flag reads as Surface, the old Decor tab too', () => {
-    expect(initialOpenBranches(['decor', 'output'], null)).toEqual(['surface', 'output']);
+    expect(initialOpenBranches(['decor', 'output'], null, ['board', 'shape', 'surface', 'layers', 'output'])).toEqual(['surface', 'output']);
     expect(initialOpenBranches(['board'], 'decor')).toEqual(['board']); // a saved set wins
-    expect(initialOpenBranches(null, 'decor')).toEqual(['board', 'surface', 'layers']);
-    expect(initialOpenBranches(null, 'output')).toEqual(['board', 'surface', 'layers', 'output']);
+    expect(initialOpenBranches(null, 'decor')).toEqual(['board', 'shape', 'surface', 'layers']);
+    expect(initialOpenBranches(null, 'output')).toEqual(['board', 'shape', 'surface', 'layers', 'output']);
     expect(initialOpenBranches(['gone'], null)).toEqual([]); // unknown ids dropped
     localStorage.setItem(SIDEBAR_OPEN_STORAGE_KEY, JSON.stringify(['decor']));
     initSidebarTabs();
+    expect(shown()).toEqual([...SHAPE, ...SURFACE]); // (a device that predates Shape: Surface open opens Shape too)
+  });
+
+  it('Surface split (Fred 2026-12-26): a saved open set with Surface but not Shape opens Shape too, once; after that Shape follows its own state', () => {
+    const all = ['board', 'shape', 'surface', 'layers', 'output'];
+    expect(initialOpenBranches(['surface'], null)).toEqual(['shape', 'surface']);
+    expect(initialOpenBranches(['board', 'surface', 'layers'], null)).toEqual(['board', 'shape', 'surface', 'layers']);
+    expect(initialOpenBranches(['output'], null)).toEqual(['output']); // Surface was folded: Shape stays folded
+    expect(initialOpenBranches(['surface'], null, all)).toEqual(['surface']); // Shape is known to the device: closed stays closed
+    expect(initialOpenBranches(null, 'surface')).toEqual(['board', 'shape', 'surface', 'layers']);
+    localStorage.setItem(SIDEBAR_OPEN_STORAGE_KEY, JSON.stringify(['surface']));
+    initSidebarTabs();
+    expect(shown()).toEqual([...SHAPE, ...SURFACE]);
+    toggleSidebarBranch('shape'); // the user folds Shape: it stays folded on the next load
+    document.body.innerHTML = SIDEBAR;
+    initSidebarTabs();
     expect(shown()).toEqual(SURFACE);
+  });
+
+  it('Mesh settings sits in Features after the layer list; Sculpt Bottom in Shape right after Sculpt Top (DOM, not only the table)', () => {
+    initSidebarTabs();
+    expect(inBranch('layers')).toEqual(['panel-layers', 'panel-stl']);
+    expect(inBranch('shape')).toEqual(['panel-skeleton', 'panel-band', 'panel-sculpt-top', 'panel-sculpt-bot']);
+    expect(inBranch('surface')).toEqual(['panel-filter', 'panel-anatomy', 'panel-plant']);
+    expect(tabOfSection('panel-sculpt-bot')).toBe('shape');
+    expect(tabOfSection('panel-stl')).toBe('layers');
   });
 
   it('a device with no tree state yet: the default plus the tab it last had open', () => {
@@ -151,13 +177,13 @@ describe('phase 5: the main sidebar tree', () => {
     pin.click();
     expect(window.togglePanel).not.toHaveBeenCalled(); // the pin never folds the section
     expect(brick.parentElement.id).toBe('sidebarPinned');
-    toggleSidebarBranch('board'); toggleSidebarBranch('surface'); toggleSidebarBranch('layers');
+    toggleSidebarBranch('board'); toggleSidebarBranch('shape'); toggleSidebarBranch('surface'); toggleSidebarBranch('layers');
     expect(shown()).toEqual(['panel-stl']);
     expect(pin.classList.contains('pinned')).toBe(true);
     expect(JSON.parse(localStorage.getItem(SIDEBAR_PINNED_STORAGE_KEY))).toEqual(['panel-stl']);
     toggleSidebarPin('panel-stl');
-    expect(inBranch('surface')).toEqual(SURFACE);
-    expect(brick.parentElement.id).toBe('sidebarBranch_surface');
+    expect(inBranch('layers')).toEqual(LAYERS);
+    expect(brick.parentElement.id).toBe('sidebarBranch_layers');
   });
 
   it('the pinned block sits first among the sections; pins keep the declared order', () => {
@@ -167,13 +193,13 @@ describe('phase 5: the main sidebar tree', () => {
     toggleSidebarPin('panel-sculpt-bot');
     const box = $('sidebarPinned');
     expect(box.parentElement.firstElementChild).toBe(box);
-    expect([...box.children].map((p) => sectionKey(p.classList))).toEqual(['panel-stl', 'panel-sculpt-bot', 'panel-view']);
+    expect([...box.children].map((p) => sectionKey(p.classList))).toEqual(['panel-sculpt-bot', 'panel-stl', 'panel-view']);
   });
 
   it('revealSidebarSection: its branch opens and the section unfolds (the brick matrix uses it); a pinned one stays put', () => {
     window.togglePanel = (h) => h.classList.toggle('collapsed');
     initSidebarTabs();
-    toggleSidebarBranch('surface');
+    toggleSidebarBranch('layers'); // (folds it; revealSidebarSection opens it again)
     const header = document.querySelector('.panel.panel-stl > .panel-header');
     expect(header.classList.contains('collapsed')).toBe(true);
     revealSidebarSection('panel-stl');
@@ -193,7 +219,7 @@ describe('phase 5: the main sidebar tree', () => {
     const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
     try {
       initSidebarTabs();
-      expect(shown()).toEqual([...BOARD, ...SURFACE, ...LAYERS]);
+      expect(shown()).toEqual([...BOARD, ...SHAPE, ...SURFACE, ...LAYERS]);
       setSidebarTab('output');
       expect(shown()).toContain('panel-export');
     } finally { get.mockRestore(); set.mockRestore(); }

@@ -62,13 +62,10 @@ const setup = () => {
 };
 
 describe('declared, not hand-built', () => {
-  it('the section is in the real palette, in SIDEBAR_TABS (Surface, before the Layers stack and its Thicken line), themed, with an icon and a loading stage', () => {
+  it('the section is in the real palette, in SIDEBAR_TABS (Features, after the layer list), themed, with an icon and a loading stage', () => {
     expect(HTML).toContain('class="panel panel-stl"');
     expect(HTML).toContain('id="stlLayerBody"');
-    const surface = branchSections(SIDEBAR_TABS.find((t) => t.id === 'surface'));
-    expect(surface).toContain('panel-stl');
-    // the Thicken panel retired into the Layers stack's Thicken line (Fred 2026-11-23), a branch AFTER Surface
-    expect(SIDEBAR_TABS.findIndex((t) => t.id === 'surface')).toBeLessThan(SIDEBAR_TABS.findIndex((t) => t.id === 'layers'));
+    expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))).toEqual(['panel-layers', 'panel-stl']); // Mesh settings: a feature (Fred 2026-12-26)
     expect(SIDEBAR_TABS.flatMap(branchSections)).not.toContain('panel-thicken');
     expect(SECTION_THEMES.stl).toBeTruthy();
     expect(SECTION_ICONS.stl).toBeTruthy();
