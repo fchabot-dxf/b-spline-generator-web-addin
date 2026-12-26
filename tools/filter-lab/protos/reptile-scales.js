@@ -1,27 +1,28 @@
 /**
  * Reptile Scales (Filter Lab prototype) -- a full-board reptile skin: domed scales with thin joints, from a flat mosaic
- * to overlapping roof-tile rows, three scale sizes that grade into each other (big / medium / granular), optional keels
- * and radial grain, and skin folds (a roll lapping over a crease) that the scales ride on and shrink into.
+ * to roof-tile laps, a scale size that grades CONTINUOUSLY from granular skin to big plates, optional keels and radial
+ * grain, and skin folds (a roll lapping over a crease) that the scales ride on and shrink into.
  *
  * How it is built (all in "pattern units": X = u * aspect * scale, Y = v * scale, the app's usual filter space):
- *  1. THE SKIN is bent first: q = p + fold push + warp (skinPoint). The fold push moves the lattice TOWARD each crease
- *     line, so the scales along a crease are narrower across it, with no cut cell: the push is a continuous map, local
- *     to the crease, and measured never to fold over (det(dq/dp) > 0.3 at every setting).
- *  2. THE TILING is a Voronoi diagram of a point set on a triangular lattice in q. The lattice has three nested
- *     levels (spacing 2a, a, a/2: each level's points contain the coarser level's; a finer point is the midpoint of a
- *     coarser edge). A big-lattice point is always there; a finer point is there when it and both ends of its edge ask
- *     for its level (the size field, plus the creases, read at the points themselves). The size field only ever decides
- *     "is this point there", and the diagram of whatever points are there is a real partition: no seam, no clipped
- *     cell, any size mix. Each point's cell is clipped ONCE (ring by ring until no farther point can cut it) and
- *     cached: its edges are exact, however many neighbours it has (a big scale ringed by granules has 12+).
- *  3. A SCALE is a height bump H_i(p) defined on the whole plane: 0 outside its outline, a wall, then a dome; the
- *     outline is the cell inset by half a joint, its corners rounded by a soft minimum over the edges (a rounded
- *     hexagon). With Overlap the front edges are pushed out over the scales in front and the top tilts up toward the
- *     front, so the rear tucks under the next row. The surface is max_i H_i over every scale that can reach the
- *     point (the search radius is the scales' own largest reach): a max of continuous bumps has no step.
+ *  1. THE SKIN is bent first: q = p + fold push + warp (skinPoint). The fold push moves the scale centres TOWARD each
+ *     crease line, so the scales along a crease are narrower across it, with no cut cell: the push is a continuous map,
+ *     local to the crease, and measured never to fold over (det(dq/dp) > 0.3 at every setting).
+ *  2. THE TILING is a Voronoi diagram of a point set whose spacing follows a continuous size field (a smooth noise,
+ *     pulled toward small along the creases). The points are a variable-radius Poisson-disk set: candidates on a fine
+ *     jittered grid, each with a hashed priority; a candidate is a scale centre when no higher-priority centre lies
+ *     within its radius (a local, order-free rule: the same answer whichever point is asked first). Two Lloyd passes
+ *     (each centre moves to the centroid of its cell) even the cells out. No lattice levels, so no transition rows:
+ *     the size changes a little from one scale to the next. Each centre's cell is clipped ONCE and cached; its edges
+ *     are exact, however many neighbours it has.
+ *  3. A SCALE is a height bump H_i(p) defined on the whole plane: 0 outside its outline, a wall, then a plate plus a
+ *     dome; the outline is the cell inset by half a joint, its corners rounded by a soft minimum over the edges. The
+ *     surface is max_i H_i over every scale that can reach the point: a max of continuous bumps has no step.
+ *     OVERLAP never moves an outline across a joint (a joint is the same width all along an edge: no slit, no stitch
+ *     line): a scale tilts up toward its front, its rear sits low beside the next scale's front lip, and the joint
+ *     shifts a little under the lip.
  *  4. Joint and wall widths are set in BOARD space: an edge across a crease is widened in q by the fold compression at
- *     the scale, so a joint is never thinner on the wood than Joint Width; a scale too small to carve fades out, and
- *     the granular level is dropped altogether when Scale Size makes it too small.
+ *     the scale, so a joint is never thinner on the wood than Joint Width; the size field has a floor (the smallest
+ *     scale that can be carved at this Joint Width) and a scale that still comes out too small fades out.
  *  5. SYMMETRY: the big shape (folds, size field) is read on mirrored coordinates and mirrors; the tiling is laid on
  *     the UNFOLDED board (noiseRefs.rawU / rawV with the same pan + zoom as foldUV; the precedent is Mars v2's
  *     fissures), so no scale is cut in half along the mirror line. The fold push across the mirror line eases to 0 on
@@ -31,53 +32,60 @@ export const id = 'reptileScales';
 export const label = 'Reptile Scales';
 export const cMultiplier = 2.0;
 // MEASURED in the lab (tools/filter-lab, 2026-12-26): default tweaks, seeds 1-8 x 4x6 / 7x9 / 9x12 / 12x9 boards, the 0.5 / 99.5
-// percentiles (min 0.30, max 0.93; every tweak at its max: min 0.26, max 1.14, never below 0)
-export const nominalRange = [0.30, 0.87];
+// percentiles (min 0.30, max 0.88; every tweak at its max: min 0.26, max 1.34, never below 0)
+export const nominalRange = [0.305, 0.82];
 
 export const tweaks = [
-  { key: 'scaleSize',     label: 'Scale Size',     default: 1.0,  min: 0.6, max: 2.5, step: 0.05, desc: 'Size of the medium scales (big ones are twice this, granular ones half)' },
-  { key: 'sizeVariation', label: 'Size Variation', default: 0.85, min: 0.0, max: 1.0, step: 0.05, desc: '0 = one size everywhere, 1 = fields of big scales grading into granular skin' },
-  { key: 'dome',          label: 'Dome',           default: 0.55, min: 0.0, max: 1.0, step: 0.05, desc: '0 = flat plates with rounded shoulders, 1 = full round domes' },
-  { key: 'overlap',       label: 'Overlap',        default: 0.45, min: 0.0, max: 1.0, step: 0.05, desc: '0 = flat mosaic, 1 = roof-tile rows: each scale tilts up and covers the next' },
+  { key: 'scaleSize',     label: 'Scale Size',     default: 1.0,  min: 0.6, max: 2.5, step: 0.05, desc: 'Size of the average scale' },
+  { key: 'sizeVariation', label: 'Size Variation', default: 0.85, min: 0.0, max: 1.0, step: 0.05, desc: '0 = one size everywhere, 1 = big plates grading smoothly into granular skin' },
+  { key: 'dome',          label: 'Dome',           default: 0.55, min: 0.0, max: 1.0, step: 0.05, desc: '0 = flat plates, 1 = high round domes' },
+  { key: 'overlap',       label: 'Overlap',        default: 0.45, min: 0.0, max: 1.0, step: 0.05, desc: '0 = flat mosaic, 1 = roof tiles: each scale tilts up and laps the next' },
   { key: 'keel',          label: 'Keel',           default: 0.0,  min: 0.0, max: 1.0, step: 0.05, desc: 'A ridge down the middle of each scale' },
   { key: 'radialGrain',   label: 'Radial Grain',   default: 0.3,  min: 0.0, max: 1.0, step: 0.05, desc: 'Fine grooves fanning out from each scale centre (big scales only)' },
   { key: 'jointWidth',    label: 'Joint Width',    default: 1.0,  min: 0.6, max: 2.5, step: 0.05, desc: 'Width of the grooves between scales' },
   { key: 'foldAmount',    label: 'Fold Amount',    default: 0.6,  min: 0.0, max: 1.0, step: 0.05, desc: 'Skin folds: depth of the creases and how much the scales squeeze into them' },
   { key: 'foldSize',      label: 'Fold Size',      default: 1.0,  min: 0.5, max: 2.0, step: 0.05, desc: 'Width of the rolls between creases' },
   { key: 'foldDirection', label: 'Fold Direction', default: 25,   min: 0,   max: 180, step: 5,    desc: 'Direction the creases run (degrees)' },
-  { key: 'surfaceGrain',  label: 'Surface Grain',  default: 0.25, min: 0.0, max: 1.0, step: 0.05, desc: 'Fine pitting on the scale tops' },
+  { key: 'surfaceGrain',  label: 'Surface Grain',  default: 0.25, min: 0.0, max: 1.0, step: 0.05, desc: 'Pebbled texture on the scale tops' },
 ];
 
 // ── declared constants (pattern units; at the default 4x6 in board, scale 3.7, 40 samples/in: 1 unit = 65 samples) ────
 const K = Object.freeze({
-  cell: 0.30,        // medium lattice spacing a at Scale Size 1 (19.5 samples = 0.49 in); fine = a/2, coarse = 2a
-  joint: 0.034,      // joint width at Joint Width 1 (2.2 samples)
-  wall: 0.040,       // the ramp from the joint floor up to the scale's shoulder (2.6 samples: no vertical wall)
-  jitter: 0.13,      // site jitter, in units of the site's own level spacing (organic outlines)
-  dither: 0.22,      // per-site noise on the level threshold: the width of a size transition
+  cell: 0.30,        // centre-to-centre spacing of an average scale at Scale Size 1 (19.5 samples = 0.49 in)
+  sizeOct: 1.1,      // Size Variation 1: the spacing swings this many octaves each way (2.1x bigger / smaller)
+  sizeGain: 2.4,     // contrast of the size field (tanh of noise x this): fields of big / small with a slope between
   sizeFreq: 0.33,    // size field: cycles per unit (about one swing across a board)
-  rowAngle: 118,     // degrees: the direction the scales point (their free front edge); rows run across it
+  pack: 1.28,        // spacing / Poisson radius of a maximal Poisson-disk set (measured density 0.70 / r^2)
+  candPer: 3.0,      // candidate grid cells per smallest Poisson radius
+  binN: 6,           // candidate cells per bin side (bins hold the candidates, the centres and the per-point scale lists)
+  fill: 0.85,        // the filler pass: a hole wider than this x the radius gets a scale of its own
+  lloyd: 2,          // Lloyd passes
+  move: 0.12,        // a Lloyd pass moves a centre at most this x its radius (bounds every neighbour search)
+  reachK: 1.6,       // a scale never reaches farther than this x its radius from its candidate point (measured: 1.4)
+  joint: 0.034,      // joint width at Joint Width 1 (2.2 samples)
+  wall: 0.045,       // the ramp from the joint floor up to the scale's shoulder (2.9 samples: no vertical wall)
+  rowAngle: 118,     // degrees: the direction the scales point (their free front edge)
   roundK: 9,         // soft-min sharpness x inradius: corner rounding of the outline (lower = rounder)
-  ext: 0.6,          // Overlap 1: the front edge reaches this x inradius over the scales in front
+  lip: 0.7,          // Overlap 1: the joint shifts this share of its half width under the front lip
   tilt: 0.8,         // Overlap 1: the rear of a scale sits this share lower than its front
+  plate: 0.45,       // height of a flat plate (Dome 0) as a share of a full dome (Dome 1)
   foldFreq: 0.6,     // creases: noise cycles per unit across the folds at Fold Size 1
   foldAspect: 0.3,   // along / across frequency: how long the creases run
   foldBand: 0.16,    // half width of the zone where the scales are squeezed, in units of 1 / fold frequency (board space)
   foldRoll: 0.16,    // the roll beside a crease: distance from the crease line to the roll's crest, same units
   foldRollH: 0.42,   // filter-value height of that roll at Fold Amount 1
-  foldSmall: 1.6,    // how far a crease pulls the size field toward small at Fold Amount 1 (the field spans about +-2)
+  foldSmall: 0.9,    // octaves a crease shrinks the scales by at Fold Amount 1
   foldPit: 0.16,     // filter-value depth of the crease line itself
-  foldPush: 0.07,    // the lattice push toward a crease at Fold Amount 1, in units of 1 / fold frequency: the scales in a
+  foldPush: 0.07,    // the push toward a crease at Fold Amount 1, in units of 1 / fold frequency: the scales in a
                      // crease are at most 1 + foldPush / foldBand = 1.44x narrower across it
   foldG0: 0.6,       // gradient (per noise unit) under which the push direction eases to 0 (no flip on a roll's crest)
   striWave: 0.075,   // radial grain: groove spacing at 0.7 of the scale's radius (4.9 samples)
   striMin: 0.028,    // a groove spacing under this is not drawn (1.8 samples); full depth from twice this
-  grainFreq: 15,     // surface grain: cycles per unit (4.3 samples per cycle)
-  base: 0.36, relief: 0.34, // filter value of the joint floor / height of a full scale above it
+  grainFreq: 7,      // surface grain: cycles per unit (9 samples per cycle)
+  base: 0.36, relief: 0.40, // filter value of the joint floor / height of a full dome above it
   minR: 0.02, fadeR: 0.045, granMin: 0.036, // a scale whose board-space dome radius is under minR is flat; full height from fadeR
 });
 
-const SQ3H = Math.sqrt(3) / 2;
 const sstep = (x) => { const t = x <= 0 ? 0 : x >= 1 ? 1 : x; return t * t * (3 - 2 * t); };
 function hashInt(x) {
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
@@ -85,8 +93,6 @@ function hashInt(x) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 const hash = (fp, i, j, salt) => hashInt((Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(salt, 2246822519) + fp) | 0) / 4294967296;
-// hex ring walk (axial coordinates on the 0 / 60 degree basis)
-const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
 
 // ── the context: everything that is constant for one heightmap (one params object + one seeded noise) ────────────────
 let CTX = null;
@@ -105,33 +111,31 @@ function ctxOf(params, noiseRefs, aspect) {
   const sym = params.symmetry;
   const overlap = t.overlap ?? 0.45;
   const a = K.cell * (t.scaleSize ?? 1.0);
-  const af = a / 2;
-  const d = K.rowAngle * Math.PI / 180, phi = d - Math.PI / 6;
+  const d = K.rowAngle * Math.PI / 180;
   const fd = (t.foldDirection ?? 25) * Math.PI / 180;
   const foldAmount = t.foldAmount ?? 0.6;
   const fc = K.foldFreq / (t.foldSize ?? 1.0);
   const f = noiseFine.noise2(0.5173, 0.7291);
+  const joint = K.joint * (t.jointWidth ?? 1.0), sizeVar = t.sizeVariation ?? 0.85;
+  // The size floor: the smallest spacing whose dome can still be carved (its board-space dome radius, about 0.34 x the
+  // spacing less half a joint, must reach K.granMin). The size field never asks for less (never a sub-sample field).
+  const sFloor = (K.granMin + joint * 0.5) / 0.34;
+  const sHi = Math.max(sFloor, a * Math.pow(2, K.sizeOct * sizeVar));
+  const sLow = Math.max(sFloor, a * Math.pow(2, -K.sizeOct * sizeVar - K.foldSmall * foldAmount));
+  const g = sLow / K.pack / K.candPer;
   const c = CTX = {
     params, noiseFine, noiseWarp, sig, aspect, scale: params.scale,
     fp: hashInt(Math.floor((f * 0.5 + 0.5) * 0xffffffff) | 0),
     fx: sym === 'x' || sym === 'radial', fy: sym === 'y' || sym === 'radial',
     mx: 0.5 + (params.symOffsetX || 0), my: 0.5 + (params.symOffsetY || 0),
-    af, cphi: Math.cos(phi), sphi: Math.sin(phi), dx: Math.cos(d), dy: Math.sin(d),
-    sizeVar: t.sizeVariation ?? 0.85, sizeThr: 1.55 - 1.3 * (t.sizeVariation ?? 0.85), maxLvl: 2,
-    dome: t.dome ?? 0.55, overlap, keel: t.keel ?? 0, stri: t.radialGrain ?? 0.3, grain: t.surfaceGrain ?? 0.25,
-    joint: K.joint * (t.jointWidth ?? 1.0), tilt: K.tilt * overlap,
+    a, sFloor, sizeVar, g, BS: g * K.binN, rMax: sHi / K.pack, dx: Math.cos(d), dy: Math.sin(d),
+    domeH: (1 - K.plate) * (t.dome ?? 0.55), overlap, keel: t.keel ?? 0, stri: t.radialGrain ?? 0.3, grain: t.surfaceGrain ?? 0.25,
+    joint, tilt: K.tilt * overlap,
     foldAmount, fc, fa: fc * K.foldAspect, cfd: Math.cos(fd), sfd: Math.sin(fd), push: K.foldPush * foldAmount / fc, g0: K.foldG0 * fc, band: K.foldBand / fc, rollW: K.foldRoll / fc,
     warp: (params.warpIntensity ?? 0) * 0.1,
-    sites: new Map(), wants: new Map(), buckets: new Map(), lastKey: NaN, lastList: null,
+    bins: new Map(), nodes: new Map(), lastKey: NaN, lastList: null, maxReachR: 0, nSites: 0,
     out: { n: 0, gx: 0, gy: 0, m: 0 }, skin: { qx: 0, qy: 0, foldH: 0 },
   };
-  // The granular level exists only where it can be carved: a granule's dome radius (half its spacing, less the corner
-  // rounding and half a joint) must reach K.fadeR, else those fields stay medium (never a blank or sub-sample field).
-  if ((t.sizeVariation ?? 0.85) <= 0) c.maxLvl = 1;
-  else if (af * 0.5 * (1 - Math.log(6) / K.roundK) - c.joint * 0.5 < K.granMin) c.maxLvl = 1;
-  // the widest a scale can reach from its site, in fine spacings (coarse cell circumradius + jitter + overlap reach):
-  // the bucket lists search this far, so no scale that covers a point is ever missed
-  c.reachMax = (4 / Math.sqrt(3) + 2 * K.jitter * 4 * Math.SQRT2 + K.ext * overlap * 2.2) * af;
   return c;
 }
 
@@ -158,62 +162,99 @@ function foldField(c, X, Y, o) {
   return o;
 }
 
-// ── sites ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── scale centres ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const siteKey = (i, j) => (i + 32768) * 65536 + (j + 32768);
-// the size level a lattice point asks for: 0 = big, 1 = medium, 2 = granular (the size field at the point, read on the
-// folded coordinates so it mirrors, plus a per-point dither that roughens a size transition)
-function wantAt(c, i, j) {
+// The size field: the octaves E the skin's scale spacing is above (+) or below (-) the average, at a node of the bin
+// grid. Read on the mirrored coordinates (so it mirrors); smaller along a crease.
+function sizeNode(c, i, j) {
   const key = siteKey(i, j);
-  let w = c.wants.get(key);
-  if (w !== undefined) return w;
-  const lx = (i + j * 0.5) * c.af, ly = j * SQ3H * c.af;
-  const x = lx * c.cphi - ly * c.sphi, y = lx * c.sphi + ly * c.cphi;
-  const sz = c.noiseWarp.noise2(foldX(c, x) * K.sizeFreq + 40.7, foldY(c, y) * K.sizeFreq + 9.3) * 3.0;
-  // Size Variation sets how much of the board leaves the medium size: the field must pass +-thr (1.5 at 0.05, 0.25 at 1).
-  // A crease pulls the field toward small: the scales in a fold are a size down (big -> medium -> granular).
-  let v = sz + (hash(c.fp, i, j, 3) - 0.5) * K.dither;
+  let E = c.nodes.get(key);
+  if (E !== undefined) return E;
+  const x = i * c.BS, y = j * c.BS;
+  E = 0;
+  if (c.sizeVar > 0) E = c.sizeVar * K.sizeOct * Math.tanh(-K.sizeGain * c.noiseWarp.noise2(foldX(c, x) * K.sizeFreq + 40.7, foldY(c, y) * K.sizeFreq + 9.3));
   if (c.foldAmount > 0) {
     const fo = foldField(c, x, y, c.out), tt = fo.n / (c.band * Math.sqrt(fo.gx * fo.gx + fo.gy * fo.gy + c.g0 * c.g0));
-    v += K.foldSmall * c.foldAmount * fo.m * Math.exp(-0.25 * tt * tt);
+    E -= K.foldSmall * c.foldAmount * fo.m * Math.exp(-0.25 * tt * tt);
   }
-  w = v > c.sizeThr ? 2 : v < -c.sizeThr ? 0 : 1;
-  if (w > c.maxLvl) w = c.maxLvl;
-  c.wants.set(key, w);
-  return w;
+  c.nodes.set(key, E);
+  return E;
 }
-// Is the lattice point there? A big-lattice point always is. A finer point is the MIDPOINT of an edge of the next
-// coarser lattice: it is there only when it and both ends of that edge ask for its level (and the ends are there), so a
-// big scale keeps its whole hexagon on every side where its neighbour is big too, and no thin wedge cell appears.
-function aliveAt(c, i, j, rank) {
-  if (rank === 0) return true;
-  if (wantAt(c, i, j) < rank) return false;
-  const s = rank === 1 ? 2 : 1, m = 2 * s - 1; // this level's step in fine indices; the parents' lattice has step 2s
-  let di = i & m, dj = j & m;
-  if (di && dj) dj = -dj; // (s, s): the edge runs along the (-1, +1) lattice direction
-  const i1 = i - di, j1 = j - dj, i2 = i + di, j2 = j + dj;
-  if (wantAt(c, i1, j1) < rank || wantAt(c, i2, j2) < rank) return false;
-  if (rank === 2) {
-    const r1 = ((i1 | j1) & 3) === 0 ? 0 : 1, r2 = ((i2 | j2) & 3) === 0 ? 0 : 1;
-    if ((r1 && !aliveAt(c, i1, j1, 1)) || (r2 && !aliveAt(c, i2, j2, 1))) return false;
+/** The bin (bx, by) and its candidates (a jittered grid, each with its Poisson radius + priority).
+ *  The spacing inside a bin is the bilinear blend of the size field at its four corners (a smooth field needs no more,
+ *  and the largest radius in a bin is then known from its corners alone), never under the carvable floor. */
+function binAt(c, bx, by) {
+  const key = siteKey(bx, by);
+  let bin = c.bins.get(key);
+  if (bin) return bin;
+  const e00 = sizeNode(c, bx, by), e10 = sizeNode(c, bx + 1, by), e01 = sizeNode(c, bx, by + 1), e11 = sizeNode(c, bx + 1, by + 1);
+  bin = { bx, by, nb: null, e00, e10, e01, e11, rB: Math.max(c.sFloor, c.a * Math.pow(2, Math.max(e00, e10, e01, e11))) / K.pack, cands: null, sites: null, list: null };
+  c.bins.set(key, bin);
+  return bin;
+}
+function candsOf(c, bx, by) {
+  const bin = binAt(c, bx, by);
+  if (bin.cands) return bin.cands;
+  // as many candidates as the smallest radius in the bin needs (K.candPer per radius): a field of big scales has few
+  const rMin = Math.max(c.sFloor, c.a * Math.pow(2, Math.min(bin.e00, bin.e10, bin.e01, bin.e11))) / K.pack;
+  const N = Math.max(1, Math.ceil(c.BS * K.candPer / rMin - 1e-9)), cands = bin.cands = new Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const ci = bx * 64 + i, cj = by * 64 + j;
+    const fu = (i + hash(c.fp, ci, cj, 5)) / N, fv = (j + hash(c.fp, ci, cj, 7)) / N;
+    const x = (bx + fu) * c.BS, y = (by + fv) * c.BS;
+    const sp = c.a * Math.pow(2, (bin.e00 * (1 - fu) + bin.e10 * fu) * (1 - fv) + (bin.e01 * (1 - fu) + bin.e11 * fu) * fv);
+    cands[j * N + i] = { bin, ci, cj, x, y, r: (sp > c.sFloor ? sp : c.sFloor) / K.pack, pri: hash(c.fp, ci, cj, 3), acc: -1, fil: -1, near: false, lv: 0, px: [x], py: [y], built: false };
   }
+  return cands;
+}
+// Is the candidate a scale centre? Yes when no centre of higher priority lies within the mean of the two radii.
+// (The recursion only ever goes up in priority, so it ends, and the answer does not depend on who is asked first.)
+// The filler pass (fill = true): a maximal Poisson-disk set still leaves a few holes almost one radius wide, and a ring
+// of scales around such a hole makes a pinwheel of wedges. A candidate that is farther than K.fill x the mean radius
+// from every centre of the first pass (and from every higher-priority filler) is a centre too: a scale in the hole.
+function centre(c, a, fill) {
+  if (a.acc === 1) return true;
+  if (fill) { if (a.fil >= 0) return a.fil === 1; if (centre(c, a, false)) return true; if (a.near) { a.fil = 0; return false; } }
+  else if (a.acc === 0) return false;
+  const BS = c.BS, r = a.r, f = fill ? K.fill * 0.5 : 0.5;
+  // the bins near enough to hold a conflicting candidate (the bin's own neighbour list, cut down by each bin's largest radius)
+  const home = a.bin;
+  let nb = home.nb;
+  if (!nb) {
+    nb = home.nb = [];
+    const R = Math.ceil((home.rB + c.rMax) * 0.5 / BS);
+    for (let by = home.by - R; by <= home.by + R; by++) for (let bx = home.bx - R; bx <= home.bx + R; bx++) nb.push(binAt(c, bx, by));
+  }
+  for (let pass = 0; pass < 2; pass++) { // the centres already known first: most candidates are refused with no recursion
+    for (let m = 0; m < nb.length; m++) {
+      const bin = nb[m], x0 = bin.bx * BS, y0 = bin.by * BS;
+      const ddx = a.x < x0 ? x0 - a.x : a.x > x0 + BS ? a.x - x0 - BS : 0;
+      const ddy = a.y < y0 ? y0 - a.y : a.y > y0 + BS ? a.y - y0 - BS : 0, lim = (r + bin.rB) * f;
+      if (ddx * ddx + ddy * ddy >= lim * lim) continue; // no candidate of that bin is near enough
+      const cands = bin.cands || candsOf(c, bin.bx, bin.by);
+      for (let q = 0; q < cands.length; q++) {
+        const b = cands[q];
+        if (b === a) continue;
+        const ex = b.x - a.x, ey = b.y - a.y, rr = (b.r + r) * f;
+        if (ex * ex + ey * ey >= rr * rr) continue;
+        if (b.acc === 1) { if (fill) a.fil = 0; else { a.acc = 0; a.near = ex * ex + ey * ey < rr * rr * K.fill * K.fill; } return false; }
+        if (pass === 0) continue;
+        if (!fill) { if (b.pri > a.pri && b.acc !== 0 && centre(c, b, false)) { a.acc = 0; a.near = ex * ex + ey * ey < rr * rr * K.fill * K.fill; return false; } }
+        else if (centre(c, b, false) || (b.pri > a.pri && b.fil !== 0 && centre(c, b, true))) { a.fil = 0; return false; }
+      }
+    }
+  }
+  if (fill) a.fil = 1; else a.acc = 1;
+  c.nSites++;
   return true;
 }
-/** The alive site at fine-lattice index (i, j), or null. */
-function siteAt(c, i, j) {
-  const key = siteKey(i, j);
-  let s = c.sites.get(key);
-  if (s !== undefined) return s;
-  const rank = ((i | j) & 3) === 0 ? 0 : ((i | j) & 1) === 0 ? 1 : 2;
-  s = null;
-  if (rank <= c.maxLvl && aliveAt(c, i, j, rank)) {
-    const lx = (i + j * 0.5) * c.af, ly = j * SQ3H * c.af;
-    const x = lx * c.cphi - ly * c.sphi, y = lx * c.sphi + ly * c.cphi;
-    const lvl = rank === 0 ? wantAt(c, i, j) : rank;
-    const sp = c.af * (4 >> lvl) * K.jitter * 2; // jitter in units of the level's spacing
-    s = { i, j, lvl, x: x + (hash(c.fp, i, j, 5) - 0.5) * sp, y: y + (hash(c.fp, i, j, 7) - 0.5) * sp, built: false };
-  }
-  c.sites.set(key, s);
-  return s;
+/** The scale centres whose candidate lies in bin (bx, by). */
+function sitesOf(c, bx, by) {
+  const bin = binAt(c, bx, by);
+  if (bin.sites) return bin.sites;
+  const out = [], cands = candsOf(c, bx, by);
+  for (let q = 0; q < cands.length; q++) if (centre(c, cands[q], true)) out.push(cands[q]);
+  return bin.sites = out;
 }
 
 // clip the convex polygon (px, py) to n . p <= o; returns true when it cut something
@@ -233,29 +274,66 @@ function clip(poly, nx, ny, o) {
   return true;
 }
 
-/** Build a site's scale: its Voronoi cell (exact: rings of the lattice until no farther point can cut it), the outline
- *  half-planes (inset by the joint, pushed out in front by Overlap) and its per-scale numbers. Cached on the site. */
-function buildSite(c, s) {
-  const af = c.af, R0 = af * 12;
-  const poly = { x: [s.x - R0, s.x + R0, s.x + R0, s.x - R0], y: [s.y - R0, s.y - R0, s.y + R0, s.y + R0] };
-  const nxs = [], nys = [], os = [];
-  const jm = K.jitter * 4 * Math.SQRT2 * af; // the largest jitter of any site
-  for (let r = 1; r <= 16; r++) {
-    let i = s.i + DIRS[4][0] * r, j = s.j + DIRS[4][1] * r;
-    for (let k = 0; k < 6; k++) for (let q = 0; q < r; q++) {
-      const o2 = siteAt(c, i, j);
-      if (o2) {
-        const ex = o2.x - s.x, ey = o2.y - s.y, L = Math.sqrt(ex * ex + ey * ey);
-        const nx = ex / L, ny = ey / L, o = nx * (s.x + o2.x) * 0.5 + ny * (s.y + o2.y) * 0.5;
-        if (clip(poly, nx, ny, o)) { nxs.push(nx); nys.push(ny); os.push(o); }
+/** The Voronoi cell of centre a among the centres at Lloyd level k (exact: bins ring by ring until no farther centre
+ *  can cut it; a centre at level k is never farther than k * move * its radius from its candidate). */
+function voro(c, a, k, planes) {
+  const ax = a.px[k], ay = a.py[k], R0 = 3 * a.r, BS = c.BS, mu = k * K.move;
+  const poly = { x: [ax - R0, ax + R0, ax + R0, ax - R0], y: [ay - R0, ay - R0, ay + R0, ay + R0] };
+  let vr = R0 * Math.SQRT2;
+  const abx = Math.floor(a.x / BS), aby = Math.floor(a.y / BS);
+  for (let ring = 0; ring < 400; ring++) {
+    for (let by = aby - ring; by <= aby + ring; by++) {
+      const edge = by === aby - ring || by === aby + ring;
+      for (let bx = abx - ring; bx <= abx + ring; bx += edge ? 1 : Math.max(1, 2 * ring)) {
+        if (ring > 0) { // a bin too far for any of its centres to cut the cell is not even opened
+          const ddx = a.x < bx * BS ? bx * BS - a.x : a.x > (bx + 1) * BS ? a.x - (bx + 1) * BS : 0;
+          const ddy = a.y < by * BS ? by * BS - a.y : a.y > (by + 1) * BS ? a.y - (by + 1) * BS : 0, lim = 2 * vr + mu * (a.r + binAt(c, bx, by).rB);
+          if (ddx * ddx + ddy * ddy > lim * lim) continue;
+        }
+        const sites = sitesOf(c, bx, by);
+        for (let q = 0; q < sites.length; q++) {
+          const b = sites[q];
+          if (b === a) continue;
+          const e0x = b.x - a.x, e0y = b.y - a.y, lim = 2 * vr + mu * (a.r + b.r);
+          if (e0x * e0x + e0y * e0y > lim * lim) continue;
+          if (b.lv < k) relax(c, b, k);
+          const ex = b.px[k] - ax, ey = b.py[k] - ay, L = Math.sqrt(ex * ex + ey * ey);
+          if (L < 1e-12) continue;
+          const nx = ex / L, ny = ey / L, o = nx * (ax + b.px[k]) * 0.5 + ny * (ay + b.py[k]) * 0.5;
+          if (clip(poly, nx, ny, o)) {
+            if (planes) { planes.nx.push(nx); planes.ny.push(ny); planes.o.push(o); }
+            let v2 = 0;
+            for (let m = 0; m < poly.x.length; m++) { const vx = poly.x[m] - ax, vy = poly.y[m] - ay; v2 = Math.max(v2, vx * vx + vy * vy); }
+            vr = Math.sqrt(v2);
+          }
+        }
       }
-      i += DIRS[k][0]; j += DIRS[k][1];
     }
-    let vr = 0;
-    for (let k = 0; k < poly.x.length; k++) { const ex = poly.x[k] - s.x, ey = poly.y[k] - s.y; vr = Math.max(vr, ex * ex + ey * ey); }
-    s.vr = Math.sqrt(vr);
-    if (((r + 1) * SQ3H * af - 2 * jm) * 0.5 > s.vr) break; // the next ring's bisectors pass outside every vertex
+    if (ring * BS - mu * (a.r + c.rMax) > 2 * vr) break; // no centre in a farther bin can cut the cell
   }
+  return poly;
+}
+// Lloyd: bring centre b up to level k (each pass: to the centroid of its cell among the previous level's centres)
+function relax(c, b, k) {
+  for (let l = b.lv; l < k; l++) {
+    const poly = voro(c, b, l, null), P = poly.x.length;
+    let cx = 0, cy = 0, area = 0;
+    for (let m = 0; m < P; m++) { const m2 = (m + 1) % P, w = poly.x[m] * poly.y[m2] - poly.x[m2] * poly.y[m]; area += w; cx += (poly.x[m] + poly.x[m2]) * w; cy += (poly.y[m] + poly.y[m2]) * w; }
+    let mx = cx / (3 * area) - b.px[l], my = cy / (3 * area) - b.py[l];
+    const ml = Math.sqrt(mx * mx + my * my), cap = K.move * b.r;
+    if (ml > cap) { mx *= cap / ml; my *= cap / ml; }
+    b.px[l + 1] = b.px[l] + mx; b.py[l + 1] = b.py[l] + my; b.lv = l + 1;
+  }
+}
+
+/** Build a centre's scale: its final Voronoi cell, the outline half-planes (inset by the joint) and its per-scale
+ *  numbers. Cached on the centre. */
+function buildSite(c, s) {
+  if (s.lv < K.lloyd) relax(c, s, K.lloyd);
+  const pl = { nx: [], ny: [], o: [] };
+  const poly = voro(c, s, K.lloyd, pl);
+  const nxs = pl.nx, nys = pl.ny, os = pl.o, af = c.g;
+  s.fx = s.px[K.lloyd]; s.fy = s.py[K.lloyd];
   // keep only the planes that still bound the final polygon (an early cut can be made redundant by a nearer site)
   const M = nxs.length, P = poly.x.length;
   let rho = Infinity, cx = 0, cy = 0, area = 0;
@@ -271,41 +349,37 @@ function buildSite(c, s) {
     if (on) { keep.push(m); rho = Math.min(rho, os[m] - nxs[m] * cx - nys[m] * cy); }
   }
   // the fold at the scale: how much the skin is compressed here and across which direction (for board-space widths)
-  const fo = foldField(c, s.x, s.y, c.out);
+  const fo = foldField(c, s.fx, s.fy, c.out);
   const g2 = fo.gx * fo.gx + fo.gy * fo.gy, G2 = g2 + c.g0 * c.g0, tt = fo.n / (c.band * Math.sqrt(G2));
   const comp = Math.max(0.6, 1 + c.push * fo.m * (1 - tt * tt) * Math.exp(-0.5 * tt * tt) * (g2 / G2) / c.band);
   const gl = Math.sqrt(g2) || 1, ghx = fo.gx / gl, ghy = fo.gy / gl;
   const n = keep.length;
   const pnx = new Float64Array(n), pny = new Float64Array(n), po = new Float64Array(n);
   const O = c.overlap;
-  let reach = s.vr, pushed = false;
   for (let q = 0; q < n; q++) {
     const m = keep[q], nx = nxs[m], ny = nys[m];
     const across = nx * ghx + ny * ghy;
     const wide = 1 + (comp - 1) * across * across; // q-space width of a board-space length across this edge
+    // Overlap: the joint shifts under the front lip (a front edge is inset less, the rear edge it faces is inset more by
+    // the same length), so the joint keeps its full width all along the edge and no outline ever crosses a joint.
     const front = nx * c.dx + ny * c.dy;
-    // Overlap: a front edge is pushed out over the scale in front by E * (n . d), which is the same as sliding the
-    // outline's front E along the row direction d: the pushed outline never reaches farther than E beyond the cell
-    // An edge whose push could not cross the whole joint is not pushed at all (it stays a full joint): a joint is never
-    // narrowed to a slit thinner than a sample. Small scales therefore start to overlap at a higher Overlap than big ones.
-    let ext = front > 0 ? O * K.ext * rho * front : 0;
-    if (ext < c.joint * wide) ext = 0; else pushed = true;
-    pnx[q] = nx; pny[q] = ny; po[q] = os[m] - c.joint * 0.5 * wide + ext;
+    pnx[q] = nx; pny[q] = ny; po[q] = os[m] - c.joint * 0.5 * wide * (1 - O * K.lip * front);
   }
-  reach += O * K.ext * rho;
+  let reach = 0;
+  for (let k = 0; k < P; k++) { const ex = poly.x[k] - cx, ey = poly.y[k] - cy; reach = Math.max(reach, ex * ex + ey * ey); }
   s.n = n; s.pnx = pnx; s.pny = pny; s.po = po;
-  s.cx = cx; s.cy = cy; s.rho = rho; s.reach2 = reach * reach; s.comp = comp;
-  s.k = (K.roundK - 4 * O) / rho;
-  // A scale that laps over its neighbours has a taller edge (its lip stands on the next scale's top): its wall ramp is
-  // wider by Overlap, so the lip stays a slope of several samples instead of a 2-sample step (no stair-steps on a lip).
-  s.wall = K.wall * Math.sqrt(comp) * (pushed ? 1 + O : 1);
+  s.cx = cx; s.cy = cy; s.rho = rho; s.reach2 = reach; s.comp = comp;
+  const rr = (Math.sqrt(reach) + Math.sqrt((cx - s.x) * (cx - s.x) + (cy - s.y) * (cy - s.y))) / s.r;
+  if (rr > c.maxReachR) c.maxReachR = rr;
+  s.k = K.roundK / rho;
+  s.wall = K.wall * Math.sqrt(comp);
   s.eC = 0; s.eC = Math.max(1e-9, edgeOf(s, cx, cy)); // the outline distance at the centre: the dome's full height is there
   // board-space dome radius -> too small to carve fades out (never a sub-sample bump)
-  s.amp = sstep((s.eC / Math.sqrt(comp) - K.minR) / (K.fadeR - K.minR)) * (0.86 + 0.14 * hash(c.fp, s.i, s.j, 11));
-  s.len = rho * (1 + 0.5 * O * K.ext);
+  s.amp = sstep((s.eC / Math.sqrt(comp) - K.minR) / (K.fadeR - K.minR)) * (0.86 + 0.14 * hash(c.fp, s.ci, s.cj, 11));
+  s.len = rho;
   const nf = 2 * Math.PI * 0.7 * rho / K.striWave;
-  s.striN = Math.round(nf); s.striWl = 2 * Math.PI * rho / (Math.max(1, s.striN) * Math.sqrt(comp)); s.striAmp = sstep((nf - 7) / 4); s.striPh = hash(c.fp, s.i, s.j, 13) * 6.2832; s.striPh2 = hash(c.fp, s.i, s.j, 17) * 6.2832;
-  s.keelW = Math.max(0.034, 0.17 * rho); s.keelAmp = sstep((rho - 0.05) / 0.06);
+  s.striN = Math.round(nf); s.striWl = 2 * Math.PI * rho / (Math.max(1, s.striN) * Math.sqrt(comp)); s.striAmp = sstep((nf - 7) / 4); s.striPh = hash(c.fp, s.ci, s.cj, 13) * 6.2832; s.striPh2 = hash(c.fp, s.ci, s.cj, 17) * 6.2832;
+  s.keelW = Math.max(0.03, 0.13 * rho); s.keelAmp = sstep((rho - 0.04) / 0.05);
   s.built = true;
 }
 
@@ -322,31 +396,27 @@ function edgeOf(s, x, y) {
   return e > 0 ? e : 0;
 }
 
-/** The scales that can reach any point of lattice bucket (bi, bj) (2 x 2 fine cells). */
-function bucketOf(c, bi, bj) {
-  const key = siteKey(bi, bj);
-  let list = c.buckets.get(key);
-  if (list) return list;
-  list = [];
-  const af = c.af, ci = 2 * bi + 1, cj = 2 * bj + 1;
-  const lx = (ci + cj * 0.5) * af, ly = cj * SQ3H * af;
-  const bx = lx * c.cphi - ly * c.sphi, by = lx * c.sphi + ly * c.cphi;
-  const br = 1.7321 * af + 1e-9; // half the bucket's long diagonal
-  const R = Math.ceil((br + c.reachMax) / (SQ3H * af)) + 1;
-  for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
-    const rank = ((i | j) & 3) === 0 ? 0 : ((i | j) & 1) === 0 ? 1 : 2;
-    if (rank > c.maxLvl) continue;
-    const s = siteAt(c, i, j);
-    if (!s) continue;
-    const ex = s.x - bx, ey = s.y - by, d2 = ex * ex + ey * ey;
-    const far = br + c.reachMax;
-    if (d2 > far * far) continue;
-    if (!s.built) buildSite(c, s);
-    const lim = br + Math.sqrt(s.reach2);
-    if (d2 <= lim * lim) list.push(s);
+/** The scales that can reach any point of bin (bx, by). */
+function listOf(c, bx, by) {
+  const bin = binAt(c, bx, by);
+  if (bin.list) return bin.list;
+  const list = [], BS = c.BS, hd = BS * 0.70711 + 1e-9, kk = K.reachK;
+  const mx = (bx + 0.5) * BS, my = (by + 0.5) * BS;
+  const R = Math.ceil((hd + kk * c.rMax) / BS) + 1;
+  for (let j = by - R; j <= by + R; j++) for (let i = bx - R; i <= bx + R; i++) {
+    const far = 2 * hd + kk * binAt(c, i, j).rB, bxd = (i - bx) * BS, byd = (j - by) * BS;
+    if (bxd * bxd + byd * byd > far * far) continue; // no centre in that bin can reach this one
+    const sites = sitesOf(c, i, j);
+    for (let q = 0; q < sites.length; q++) {
+      const s = sites[q];
+      let ex = s.x - mx, ey = s.y - my, lim = hd + kk * s.r;
+      if (ex * ex + ey * ey > lim * lim) continue;
+      if (!s.built) buildSite(c, s);
+      ex = s.cx - mx; ey = s.cy - my; lim = hd + Math.sqrt(s.reach2);
+      if (ex * ex + ey * ey <= lim * lim) list.push(s);
+    }
   }
-  c.buckets.set(key, list);
-  return list;
+  return bin.list = list;
 }
 
 /** The skin map at a raw pattern point: q (where the point lands on the scale lattice) and the fold relief there. */
@@ -381,6 +451,7 @@ function skinPoint(c, X, Y, o) {
   return o;
 }
 /** Lab probe (not part of the mode contract): the skin map for a params / noiseRefs pair, to measure that it never folds over. */
+export const probeStat = (params, noiseRefs, aspect) => { const c = ctxOf(params, noiseRefs, aspect); return { maxReachR: c.maxReachR, sites: c.nSites, g: c.g, rMax: c.rMax }; };
 export const probeSkin = (X, Y, aspect, params, noiseRefs) => { const o = skinPoint(ctxOf(params, noiseRefs, aspect), X, Y, {}); return [o.qx, o.qy, o.foldH]; };
 
 export const fn = (su, sv, aspect, params, noiseRefs) => {
@@ -400,33 +471,28 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const qx = sk.qx, qy = sk.qy, foldH = sk.foldH;
 
   // ── 2. the scales that can cover this point ──
-  const lx = qx * c.cphi + qy * c.sphi, ly = -qx * c.sphi + qy * c.cphi;
-  const fj = ly / (SQ3H * c.af), fi = lx / c.af - fj * 0.5;
-  const bi = Math.floor(fi * 0.5), bj = Math.floor(fj * 0.5);
+  const bi = Math.floor(qx / c.BS), bj = Math.floor(qy / c.BS);
   const bkey = siteKey(bi, bj);
   let list = c.lastList;
-  if (bkey !== c.lastKey) { list = c.lastList = bucketOf(c, bi, bj); c.lastKey = bkey; }
+  if (bkey !== c.lastKey) { list = c.lastList = listOf(c, bi, bj); c.lastKey = bkey; }
 
   // ── 3. the surface: the highest scale here ──
   let S = 0;
-  const O = c.overlap, dome = c.dome;
-  const share = 0.35 + 0.5 * dome, sw = 0.55 + 0.45 * dome;
-  const shareO = share;
+  const O = c.overlap, domeH = c.domeH;
   let grain = 2; // not sampled yet
   for (let q = 0; q < list.length; q++) {
     const s = list[q];
-    const ex = qx - s.x, ey = qy - s.y;
-    if (ex * ex + ey * ey > s.reach2 || s.amp <= 0) continue;
+    const rx = qx - s.cx, ry = qy - s.cy;
+    if (rx * rx + ry * ry > s.reach2 || s.amp <= 0) continue;
     const e = edgeOf(s, qx, qy);
     if (e <= 0) continue;
-    const t = e / s.eC, u = t >= sw ? 0 : 1 - t / sw; // the shoulder: 1 - u^3 meets the flat top with no visible line
+    const t = e / s.eC, u = t >= 1 ? 0 : 1 - t;
     const wall = sstep(e / s.wall);
-    let body = (1 - shareO) * wall + shareO * (1 - u * u * u);
-    const rx = qx - s.cx, ry = qy - s.cy;
+    let body = K.plate * wall + domeH * (1 - u * u); // a flat plate + a round cap over the whole scale
     const along = rx * c.dx + ry * c.dy;
     if (c.keel > 0 && s.keelAmp > 0) {
       const xp = (-rx * c.dy + ry * c.dx) / s.keelW;
-      body += c.keel * 0.45 * s.keelAmp * Math.exp(-xp * xp) * sstep(e / (0.45 * s.eC)) * sstep(along / s.len * 1.2 + 0.9); // none on the tucked rear
+      body += c.keel * 0.75 * s.keelAmp * Math.exp(-xp * xp) * sstep(e / (0.3 * s.eC)) * sstep(along / s.len * 1.2 + 1.1); // fades on the tucked rear
     }
     if (c.stri > 0 && s.striAmp > 0) {
       const rr = Math.sqrt(rx * rx + ry * ry) / s.rho;
@@ -438,10 +504,10 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     }
     if (c.grain > 0) {
       if (grain === 2) grain = c.noiseFine.noise2(X * K.grainFreq + 5.5, Y * K.grainFreq + 2.2) + 0.5 * c.noiseFine.noise2(X * K.grainFreq * 1.9 + 31.5, Y * K.grainFreq * 1.9 + 12.2);
-      body += c.grain * 0.075 * grain * wall;
+      body += c.grain * 0.4 * grain * sstep(e / (0.8 * s.wall) - 0.75); // on the tops only: the foot of a wall stays a clean ramp
     }
     let h = body * s.amp;
-    if (O > 0) h *= 1 - c.tilt * (1 - sstep((along / s.len + 1.15) / 2.15)); // the rear sits low, under the next row
+    if (O > 0) h *= 1 - c.tilt * (1 - sstep((along / s.len + 1.15) / 2.15)); // the rear sits low, beside the next scale's lip
     if (h > S) S = h;
   }
   return K.base + K.relief * S + foldH;
