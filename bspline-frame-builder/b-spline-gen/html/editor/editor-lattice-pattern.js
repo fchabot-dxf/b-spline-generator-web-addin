@@ -2623,7 +2623,8 @@ export async function generatePattern(editor, PATTERN, { amendUndo = false } = {
   // separately by regenerateSilhouette — the function that actually draws
   // it). Ensured before anything below (occupancy/clear-before-redraw)
   // resolves per kind-layer.
-  const kindLayerIds = _ensureKindLayers(editor, PATTERN, getActiveLayer(editor), ['rails', 'ties', 'nodes']);
+  const activeBefore = getActiveLayer(editor); // (a region row's layer stays the active one: see the setActiveLayer below)
+  const kindLayerIds = _ensureKindLayers(editor, PATTERN, activeBefore, ['rails', 'ties', 'nodes']);
 
   // SE7g AMEND: emitSegment/emitNode (editor-lattice.js) paint from
   // editor._color — the general drawing-tool color, shared with the
@@ -2798,7 +2799,13 @@ export async function generatePattern(editor, PATTERN, { amendUndo = false } = {
   // "generated layers were never the active one, so pieces were
   // unclickable" bug, on top of (not instead of) `editor-interaction.js`'s
   // own click-to-activate-that-layer behavior for every OTHER kind-layer.
-  setActiveLayer(editor, kindLayerIds.rails);
+  // Lattice regions (Fred 2026-12-25, "panels follow the row"): every setting change rebuilds the lattice, so a rebuild started
+  // on one of THIS lattice's own layers (its Ties / Nodes / Contour row selected) keeps that layer active -- landing on Rails
+  // bounced the editor to the Rails row after each Ties / Nodes / Contour edit. Any other start lands on Rails, as before.
+  const ownIds = Object.values(PATTERN.layers || {}).filter((v) => v != null).map(String);
+  const keep = activeBefore != null && ownIds.includes(String(activeBefore))
+    && (editor._layers || []).some((l) => l && String(l.id) === String(activeBefore));
+  setActiveLayer(editor, keep ? activeBefore : kindLayerIds.rails);
 
   // T74 AMEND 1 (Fred: "if draw boundary is off I shouldn't see it at
   // all"): the separate "Border" clone piece (T49 SE13 §7) — a SECOND,
