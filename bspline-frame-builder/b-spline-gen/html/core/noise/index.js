@@ -27,6 +27,18 @@
  * A board that loads naming it goes through ONE migration (main/app-init.js
  * MIGRATIONS 'removed-noise-type-to-next'): its noiseType becomes `next`, the
  * removed filter's tweaks are dropped, and a toast says so.
+ *
+ * To give a filter its own SHARED-SLIDER values (Fred 2026-12-26, "each filter
+ * dictates its slider settings"): TERRAIN TEXTURE's five shared sliders
+ * (FILTER_SHARED_KEYS below: Texture Strength, Relief, Fine Scale, Detail
+ * Coverage, Empty Zone Detail) follow the filter. A mode module may export
+ *     export const shared = { scale: 3.7, textureStrength: 1 };
+ * -- its best values for any of those keys (Relief: 'raised' | 'carved'). A key
+ * it leaves out reads the app's DEFAULT (core/state.js). They are read through
+ * filterSharedBest() only: a user pick of the filter applies them on its first
+ * visit (a filter visited before gets back the values it was left with,
+ * P.filterShared), and the Edit Filter's "Reset all" puts them back. A load
+ * never applies them (core/noise/tweaks-ui.js switchFilterShared).
  */
 
 import * as simplex    from './simplex.js';
@@ -74,6 +86,18 @@ export const NoiseList     = _all.map(m => ({ id: m.id, label: m.label }));
 // Per-filter UI-tweak schemas: id → array of { key, label, default, min, max, step, desc? }.
 // Empty array if a filter exposes no tweaks. Used by the Edit-Filter panel.
 export const NoiseTweaks   = Object.fromEntries(_all.map(m => [m.id, m.tweaks ?? []]));
+
+/** The shared TERRAIN TEXTURE sliders a filter may declare (see the header): their P keys, in panel order. */
+export const FILTER_SHARED_KEYS = Object.freeze(['textureStrength', 'textureRelief', 'scale', 'detailDensity', 'detailStrength']);
+// Per-filter declared shared-slider values: id -> { key: value } ({} = the filter declares none).
+export const NoiseShared   = Object.fromEntries(_all.map(m => [m.id, m.shared ?? {}]));
+
+/** A filter's best values for the five shared sliders: its declared `shared` value per key, else `defaults[key]`
+ *  (core/state.js DEFAULT -- passed in, this registry never imports the app state). */
+export function filterSharedBest(id, defaults) {
+  const declared = NoiseShared[id] ?? {};
+  return Object.fromEntries(FILTER_SHARED_KEYS.map(k => [k, k in declared ? declared[k] : defaults[k]]));
+}
 
 /**
  * Return a {key:value} object filled with each tweak's default value
