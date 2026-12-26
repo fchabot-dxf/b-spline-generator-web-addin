@@ -12,8 +12,9 @@
  *                    "allow checkbox for crack overrides and such"), e.g. { type: 'symmetryFree', key: 'cracksFree',
  *                    label: 'Cracks ignore symmetry', default: <today's behaviour> }. Shown only while the texture fold is
  *                    on (core/fold.js textureFoldActive; main/texture-symmetry-ui.js re-syncs it on a symmetry write).
- *                    The filter reads it with core/fold.js symmetryFree(params, entry) -- false whenever the texture is
- *                    not folded -- and, where it is free, draws the feature at core/fold.js unfoldedUV(params, noiseRefs)
+ *                    The filter reads it with core/fold.js symmetryFree(params, params.tweaks?.<key> ?? <default>) --
+ *                    false whenever the texture is not folded -- and, where it is free, draws the feature at core/fold.js
+ *                    unfoldedUV(params, noiseRefs)
  *                    (the board's own point from noiseRefs.rawU / rawV, zoomed and panned like su / sv, never folded).
  *                    `default` must reproduce the filter's output before the row existed (a hash pin per filter).
  *                    A filter declares one only for a feature it really unmirrors; none is declared on main yet.

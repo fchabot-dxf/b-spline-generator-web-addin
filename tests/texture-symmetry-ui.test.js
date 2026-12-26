@@ -128,11 +128,13 @@ describe('a filter\'s symmetry-free feature (tweaks entry type \'symmetryFree\')
   afterEach(() => { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, saved); document.body.innerHTML = ''; });
 
   it('core/fold.js: free only while the texture folds and the checkbox (else its default) is on', () => {
-    expect(symmetryFree({ symmetry: 'x', tweaks: { cracksFree: true } }, FREE)).toBe(true);
-    expect(symmetryFree({ symmetry: 'x', tweaks: {} }, FREE)).toBe(false);
-    expect(symmetryFree({ symmetry: 'x', tweaks: {} }, { ...FREE, default: true })).toBe(true);
-    expect(symmetryFree({ symmetry: 'x', textureSymmetry: 'none', tweaks: { cracksFree: true } }, FREE)).toBe(false);
-    expect(symmetryFree({ symmetry: 'none', textureSymmetry: 'radial', tweaks: { cracksFree: 1 } }, FREE)).toBe(true);
+    // the filter reads its tweak the usual way: params.tweaks?.<key> ?? <default>
+    const read = (p) => symmetryFree(p, p.tweaks?.cracksFree ?? FREE.default);
+    expect(read({ symmetry: 'x', tweaks: { cracksFree: true } })).toBe(true);
+    expect(read({ symmetry: 'x', tweaks: {} })).toBe(false);
+    expect(symmetryFree({ symmetry: 'x' }, true)).toBe(true); // a default of true
+    expect(read({ symmetry: 'x', textureSymmetry: 'none', tweaks: { cracksFree: true } })).toBe(false);
+    expect(read({ symmetry: 'none', textureSymmetry: 'radial', tweaks: { cracksFree: 1 } })).toBe(true); // the Filter Lab's number
   });
   it('core/fold.js unfoldedUV: the board\'s own point (noiseRefs.rawU / rawV), zoomed and panned like su / sv, never folded', () => {
     const p = { symmetry: 'x', mapZoom: 1.5, seedOffsetX: 0.1, symOffsetX: 0.05 };

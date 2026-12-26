@@ -11,7 +11,7 @@
  * Both folds share the zoom, the pan and the mirror axes (symOffsetX / Y): ONE foldUV, asked for either side.
  *
  * SYMMETRY-FREE features (core/noise/tweaks-ui.js, tweak type 'symmetryFree'): a filter may declare a feature that ignores
- * the texture fold (its cracks crossing the mirror line). It reads symmetryFree(params, entry) -- the texture fold is on and
+ * the texture fold (its cracks crossing the mirror line). It reads symmetryFree(params, its tweak) -- the texture fold is on and
  * the feature's checkbox is on -- and unfoldedUV(params, noiseRefs) for the board's own (zoomed, panned, unfolded) point.
  *
  * No imports: core/terrain.js and the filters under core/noise/ both read it.
@@ -74,14 +74,11 @@ export function foldUV(u, v, params, out = {}, side = 'shape') {
   return out;
 }
 
-/** Whether a filter's declared symmetry-free feature (its tweaks entry { type: 'symmetryFree', key, default }) is free on
- *  this board: the texture fold is on and the feature's checkbox (params.tweaks[key], else its default) is on. */
-export function symmetryFree(params, entry) {
-  if (!textureFoldActive(params)) return false;
-  const v = params.tweaks && params.tweaks[entry.key];
-  if (v === true || v === 1) return true; // the checkbox stores a boolean; the Filter Lab's tweak table a number
-  if (v === false || v === 0) return false;
-  return !!entry.default;
+/** Whether a filter's declared symmetry-free feature is free on this board: the texture fold is on and the feature's
+ *  checkbox is on. `flag`: the filter reads its tweak like any other, `params.tweaks?.<key> ?? <default>` (its entry
+ *  { type: 'symmetryFree', key, default }); a boolean from the checkbox, a number from the Filter Lab's tweak table. */
+export function symmetryFree(params, flag) {
+  return textureFoldActive(params) && (flag === true || flag === 1);
 }
 /** The board's own point under the filter's sample (noiseRefs.rawU / rawV, the terrain hands it in), zoomed and panned like
  *  su / sv but never folded: out.zu / out.zv (out.su / out.sv: the texture fold, as the filter was called). */
