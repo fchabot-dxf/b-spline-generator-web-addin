@@ -1427,9 +1427,12 @@ const AUTO_COMMIT = {
 // cards, and the release's session save, 9 ms, ran in the tap after the card was set): a release's session save (`save`)
 // and the stack's stale summary (_stackStalePending, commitBrickSetting) run INSIDE the staged lay -- after the card paints,
 // as 200ad4c moved the requires sync. Same order of writes as before for the lay: the save first, then the lay.
+// brick regions (ASUS matrix brush group on 618f0795: a Grout cut stroke drawn while the mode click's relay was still
+// queued took TWO undo steps -- the merge kept the older amend, no longer the stack's top, so the lay pushed a step of its
+// own): the merged lay amends the NEWEST step asked for. commitEdit amends only the stack's top, so a stale one never wins.
 let _relayQueued = null; // the queued lay's options
 function _relayStaged(opts = {}) {
-  if (_relayQueued) { _relayQueued = { amend: _relayQueued.amend || opts.amend || null, save: _relayQueued.save || !!opts.save }; return; }
+  if (_relayQueued) { _relayQueued = { amend: opts.amend || _relayQueued.amend || null, save: _relayQueued.save || !!opts.save }; return; }
   _relayQueued = { amend: opts.amend || null, save: !!opts.save };
   const closeHoldStage = _takeBoardRelayHold(); // a board-size re-lay: its stage closes once the lay has committed
   withLoadingStageShownFirst('bricks', () => {

@@ -731,6 +731,27 @@ describe('turn 195: Generate failure, and items 20 + 27 (a brush stroke change r
     expect(runBricks).toHaveBeenCalledTimes(2);
     expect(pending()).toBe(false);
   });
+  // brick regions (ASUS matrix brush group on 618f0795: 'Raised brush mode: Grout' left the grout stroke after one Undo --
+  // its re-lay was merged into a relay still queued from the mode click and kept THAT step's amend, no longer the stack's
+  // top, so the lay pushed a second step): a queued relay that takes a newer gesture's relay amends the NEWER step
+  it('a brush re-lay merged into a still-queued relay amends the newest gesture\'s step (one stroke = one undo step)', async () => {
+    const { setPaintScheduler } = await import('../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js');
+    const held = []; setPaintScheduler((fn) => held.push(fn));
+    try {
+      const ed = window.svgEditor, node = ed._sketchLayer.node;
+      ed._sketchLayer.children = () => ({ toArray: () => [] });
+      const commit = async () => { document.dispatchEvent(new CustomEvent('editorCommit', { detail: { editor: ed } })); await Promise.resolve(); await Promise.resolve(); };
+      const addStroke = (y) => { const s = document.createElement('polygon'); s.setAttribute('data-brick-gen', '1'); s.setAttribute('data-brick', 'brush'); s.setAttribute('points', `1,${y} 2,${y} 2,${y + 0.3} 1,${y + 0.3}`); node.appendChild(s); };
+      const first = { step: 'first' }, second = { step: 'second' };
+      addStroke(1); ed._lastPushedState = first; await commit(); // queued, its lay waits for the paint
+      addStroke(2); ed._lastPushedState = second; await commit(); // the next gesture, its step now on top
+      expect(runBricks).not.toHaveBeenCalled();
+      while (held.length) held.shift()();
+      await Promise.resolve();
+      expect(runBricks).toHaveBeenCalledTimes(1);
+      expect(runBricks.mock.calls[0][3].amend).toBe(second);
+    } finally { setPaintScheduler((fn) => fn()); }
+  });
 });
 
 describe('turn 197: Stripe hides the shared rows; F35 item 21 Large stones (fieldstone walls only)', () => {
