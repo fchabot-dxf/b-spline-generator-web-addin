@@ -189,12 +189,16 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     expect(css).toMatch(/\.ed-stack-caret svg \{[^}]*width: var\(--stack-chevron-size\);[^}]*stroke-width: var\(--stack-caret-stroke\)/);
     expect(css).toMatch(/\.ed-stack-caret:not\(\.ed-stack-caret-none\)::after \{[^}]*left: calc\(-1 \* var\(--stack-caret-spill\)\); right: calc\(-1 \* var\(--stack-caret-spill\)\)/);
     expect(css).toMatch(/\.ed-stack-caret \{[^}]*align-self: stretch/); // a finger's tap height: the row's
-    // the editor's list: its frame clips a left spill, so the target spills right over the gap: column + spill >= 28
+    // the list styles (both stacks): its frame clips a left spill. Bricks UI review B5 (2026-12-26, measured 20 x 35 at 390: the
+    // target was a ::after spill, not the button's box): the BUTTON's own box is >= 28 wide, its negative margin giving the extra
+    // width back to the gap -- the column (where the chip starts) is the narrow one as before, no spill left
     const lsCoarse = css.slice(css.indexOf('@media (pointer: coarse) {', css.indexOf('.ed-stack[data-list-style="previews"]')));
-    const lsCol = px('--ls-caret', lsCoarse.slice(0, lsCoarse.indexOf('}')));
-    const lsSpill = Number((lsCoarse.match(/\.ed-stack\[data-list-style\] \.ed-stack-caret::after \{ left: 0; right: -(\d+)px; \}/) || [])[1]);
-    expect(lsCol + lsSpill).toBeGreaterThanOrEqual(28);
+    const lsVars = lsCoarse.slice(0, lsCoarse.indexOf('}'));
+    const lsCol = px('--ls-caret', lsVars), lsTarget = px('--ls-caret-target', lsVars);
+    expect(lsTarget).toBeGreaterThanOrEqual(28);
     expect(lsCol).toBeLessThanOrEqual(gC);
+    expect(lsCoarse).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-caret:not\(\.ed-stack-caret-none\) \{ flex-basis: var\(--ls-caret-target\); width: var\(--ls-caret-target\); margin-right: calc\(var\(--ls-caret\) - var\(--ls-caret-target\)\); \}/);
+    expect(lsCoarse).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-caret::after \{ content: none; \}/);
     // its colour: the row's eye's
     expect(css).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-caret \{[^}]*color: var\(--ls-ctl\)/);
     expect(css).toMatch(/\.ed-stack\[data-list-style\] \.ed-stack-eye, \.ed-stack\[data-list-style\] \.ed-stack-tog \{ color: var\(--ls-ctl\)/);
