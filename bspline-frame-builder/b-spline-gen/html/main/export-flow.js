@@ -15,7 +15,7 @@
 
 import { P, lastResult, isFusionMode, RESOLUTIONS, flushSessionSave } from '../core/state.js';
 import { resolveGrid } from '../core/terrain.js';
-import { frameSendPayload, currentFrameSolidSpec } from './frame-panel.js';
+import { frameSendPayload, currentFrameSolidSpec, FRAME_PRE_CUT_KEY } from './frame-panel.js';
 import { buildStlSolid, writeBinaryStl, stlFileName, STL_UNITS, STL_UNITS_DEFAULT } from '../core/stl-writer.js';
 import { mbText } from '../core/stl/libraries.js';
 import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
@@ -628,20 +628,38 @@ export async function executeExport(preview, options = null, isAppend = false, f
     }
 }
 
-/** The Send's STEP files, one per base ('Clean', 'Stamped'), each a single PRODUCT. UNCUT: the frame rides in the
- *  payload's `frame` and the Fusion add-in cuts the body itself (a body cut here too would be cut twice) -- so no
- *  `frameCut`, ever (the download's stepDownloadTexts is the one that passes it). Pure of the DOM. */
-export function fusionStepVariants({ shared, heights, offsetPts, unstamped, options }) {
+/** The Send's STEP files, one per base ('Clean', 'Stamped'), each a single PRODUCT. `frameCut` (fusionSendParts: the
+ *  frame's 3D spec, the download's own cut) cuts every body to the frame; null = UNCUT, the file of before byte for byte
+ *  (the add-in then cuts it from the payload's `frame`). Pure of the DOM. */
+export function fusionStepVariants({ shared, heights, offsetPts, unstamped, options, frameCut = null }) {
     const bases = [];
     if (options.clean   || options.cleanSurf)   bases.push('Clean');
     if (options.stamped || options.stampedSurf) bases.push('Stamped');
+    const cut = frameCut ? { frameCut } : {};
     return bases
         .map(baseName => ({
             name: baseName,
             stepText: generateThickenedStep(heights, offsetPts,
-                { ...shared, baseFilter: baseName }, unstamped),
+                { ...shared, baseFilter: baseName, ...cut }, unstamped),
         }))
         .filter(v => v.stepText && v.stepText.length > 0);
+}
+
+/**
+ * The Send's frame payload and its STEP files, decided together (Fred 2026-12-26, measured on the shop PC: the add-in's
+ * cut through a 369 x 551 panel ran over 4.5 min at ~47 GB -- "better to cut before"). A frame chosen AND a solid in the
+ * Send (Thicken on: the Clean or Stamped solid): every body of both bases arrives CUT to the frame (currentFrameSolidSpec,
+ * the STEP download's, STL's and 3D view's own trim: the lip, else the outline, the inset window's hole out) and the frame
+ * payload says so (FRAME_PRE_CUT_KEY): the add-in builds the frame's sketches and bars and skips its own trim / window cut.
+ * No frame, an append, no solid (Fusion had nothing to cut before either) or a frame with no valid 3D spec: the uncut files
+ * and no flag -- the Send of before, byte for byte. Pure of the DOM. Returns { frame, stepVariants }.
+ */
+export function fusionSendParts({ shared, heights, offsetPts, unstamped, options, isAppend = false }) {
+    const solid = !!(offsetPts && (options.clean || options.stamped));
+    const spec = !isAppend && solid ? currentFrameSolidSpec(shared.widthIn, shared.heightIn) : null;
+    const frame = isAppend ? null : frameSendPayload({ preCut: !!spec });
+    const frameCut = frame && spec ? spec : null;
+    return { frame, stepVariants: fusionStepVariants({ shared, heights, offsetPts, unstamped, options, frameCut }) };
 }
 
 /**
@@ -667,8 +685,8 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
     // Per-base STEP files. Each PRODUCT in its own file → Fusion's multi-
     // PRODUCT auto-wrapper never triggers, so each variant imports as a
     // single component directly under B-Spline Set with both panel and
-    // surface bodies inside it.
-    const stepVariants = fusionStepVariants({ shared, heights, offsetPts, unstamped, options });
+    // surface bodies inside it. With a frame and a solid, the bodies arrive cut to it (fusionSendParts).
+    const { frame, stepVariants } = fusionSendParts({ shared, heights, offsetPts, unstamped, options, isAppend });
 
     if (stepVariants.length === 0) {
         if (typeof fusLog === 'function') fusLog('[EXPORT] No bodies selected; skipping Fusion send.');
@@ -801,8 +819,9 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
         isPreview: false,
         isAppend,
         // Fred ("send bspline and frame at same time" / "no send frame"): the frame goes with the Send and is built
-        // right after the body; the add-in first clears the previous frame + B-Spline Set (b-spline-gen.py)
-        frame: isAppend ? null : frameSendPayload(),
+        // right after the body; the add-in first clears the previous frame + B-Spline Set (b-spline-gen.py).
+        // fusionSendParts: null on append; bodiesPreCut when the STEP bodies above are already cut to it
+        frame,
         // Send targets: where it goes (replace / newComponent / newDocument), the project's board, the locked items
         ...(isAppend ? {} : sendTargetPayload(options && options.sendTarget, { name: currentProjectName() })),
         isVisible: options.isVisible !== undefined ? options.isVisible : true,
@@ -816,7 +835,7 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
         },
     });
     if (typeof fusLog === 'function') {
-        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length}`);
+        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length} frame=${!frame ? 'none' : frame[FRAME_PRE_CUT_KEY] ? 'pre-cut' : 'uncut'}`);
     }
     // item 70: the transfer, then Fusion's first stage HELD and painted BEFORE generate_finish -- the add-in runs the
     // import from that call, and the palette must already say what Fusion is doing however long it takes

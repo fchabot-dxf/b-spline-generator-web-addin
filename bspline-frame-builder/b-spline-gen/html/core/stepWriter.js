@@ -138,11 +138,11 @@ export function generateStep(heights, params) {
  * Python receiver: _handle_generate() → multi-variant path (stepVariants) OR single-stepText path.
  * Each body is registered as its own PRODUCT in the STEP assembly so Fusion imports them separately.
  *
- * params.frameCut (DOWNLOAD ONLY -- main/export-flow.js downloadFiles): the frame's 3D spec (main/frame-panel.js
- * currentFrameSolidSpec). Given, every body is cut to the loop the STL and the 3D view trim to (the lip, else the
- * outline), the inset window cut out, the bars left out (core/step-frame-cut.js; writeCutBody below). Absent / null:
- * the file is exactly what it was before the cut existed. The Send never passes it: the Fusion add-in makes the cut
- * itself (from the payload's `frame`), and cutting twice would break it.
+ * params.frameCut (main/export-flow.js: the download's stepDownloadTexts, and the Send's fusionSendParts): the frame's 3D
+ * spec (main/frame-panel.js currentFrameSolidSpec). Given, every body is cut to the loop the STL and the 3D view trim to
+ * (the lip, else the outline), the inset window cut out, the bars left out (core/step-frame-cut.js; writeCutBody below).
+ * Absent / null: the file is exactly what it was before the cut existed. A Send that passes it marks its frame payload
+ * `bodiesPreCut`, and the Fusion add-in then skips its own cut (fb_engine/frame_pre_cut.py) -- never cut twice.
  */
 export function generateThickenedStep(heights, offsetPts, params, unstampedHeights) {
   const b = new StepBuilder();
