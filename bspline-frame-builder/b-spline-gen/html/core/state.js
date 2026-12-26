@@ -269,10 +269,9 @@ export const DEFAULT = {
     // map, at anatomyAmount (0..2). Absent on a saved board = 'none' = the heights exactly as before (tests/anatomy.test.js).
     anatomy: 'none',
     anatomyAmount: 0.6,
-    // its body sliders (Fred 2026-12-25, core/noise/anatomy.js ANATOMY_CONTROLS): the chest filter's own values and ranges
-    // (Soft Tissue .. Rib Angle), Spine (Back) and the Body / Chest / Belly Offsets; absent on a saved board = these defaults = the body exactly as before
-    // (MIGRATIONS 'anatomy-controls-default'). anatomyChestLink: on the chest filter the styles read the chest's own sliders
-    // -- a NEW board's value only (NEW_BOARD_ONLY_KEYS): a board saved before keeps its styles off them ('anatomy-chest-link-off').
+    // its body sliders (Fred 2026-12-25, core/noise/anatomy.js ANATOMY_CONTROLS): Soft Tissue .. Rib Angle (the removed
+    // Anatomical filter's values and ranges), Spine (Back) and the Body / Chest / Belly Offsets; absent on a saved board = these defaults = the body exactly as before
+    // (MIGRATIONS 'anatomy-controls-default').
     anatomySoftTissue: 0.12,
     anatomyAbdomen: 0.10,
     anatomyRibs: 0.14,
@@ -282,7 +281,6 @@ export const DEFAULT = {
     anatomyBodyOffset: 0,
     anatomyChestOffset: 0,
     anatomyBellyOffset: 0,
-    anatomyChestLink: true,
     // the PLANT panel (Fred 2026-12-26, core/noise/leaf-veins.js PLANT_TYPES / PLANT_CONTROLS; the cell rows multiply the
     // species' own levels): a board saved before has no P.plant = None, its sliders never read (MIGRATIONS 'plant-none')
     plant: 'none',
@@ -425,7 +423,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyChestLink']);
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit']);
 
 export let P = { ...DEFAULT };
 

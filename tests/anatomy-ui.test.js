@@ -1,8 +1,8 @@
 /**
  * Fred 2026-12-24 ("Can anatomy slider just be a new dropdown in each filter?") -> 2026-12-25 (its own panel): the ANATOMY
  * section -- the style select (P.anatomy, options from core/noise/anatomy.js ANATOMY_TYPES), then the folding groups Strength
- * (Amount), Bones, Flesh, Position (main/anatomy-ui.js ANATOMY_GROUPS), cad-slider rows on P keys; on the Anatomical filter its
- * own body sliders sit there (not in the Edit Filter). Plain P controls: the section's header Reset (main/panel-reset.js) puts
+ * (Amount), Bones, Flesh, Position (main/anatomy-ui.js ANATOMY_GROUPS), cad-slider rows on P keys (the Anatomical filter that
+ * hosted its own sliders here was removed, Fred 2026-12-26). Plain P controls: the section's header Reset (main/panel-reset.js) puts
  * them back. On the palette's own markup with the real sidebar tree; mocks as tests/panel-reset.test.js.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -29,8 +29,8 @@ import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline
 import { applyParam } from '../bspline-frame-builder/b-spline-gen/html/main/param-manager.js';
 import { P, DEFAULT, SLIDER_PAIRS } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
-import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
-import { NoiseTweaks, populateNoiseDropdown } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { bindTweaksUI } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
+import { populateNoiseDropdown } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { ANATOMY_TYPES, ANATOMY_AMOUNT_MAX, ANATOMY_CONTROLS } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { populateAnatomySelect, syncAnatomyUI, ANATOMY_GROUPS } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
 
@@ -42,9 +42,8 @@ const panel = (key) => document.querySelector(`.cad-sidebar .panel.${key}`);
 const group = (id) => document.querySelector(`[data-anatomy-group="${id}"]`);
 const row = (key) => document.querySelector(`[data-anatomy-control="${key}"]`);
 const shown = (el) => { for (let e = el; e; e = e.parentElement) if (e.hidden) return false; return true; };
-// the slider rows a reader sees in the Anatomy panel, by label (the style's own and the chest filter's hosted ones)
+// the slider rows a reader sees in the Anatomy panel, by label
 const visibleLabels = () => [...panel('panel-anatomy').querySelectorAll('.cad-label, .tweak-row > span')].filter((l) => shown(l) && l.closest('[data-anatomy-group]')).map((l) => l.textContent);
-const CHEST_LABELS = ['Soft Tissue', 'Abdomen', 'Rib Prominence', 'Skin Detail', 'Rib Angle'];
 
 describe('the ANATOMY panel', () => {
   const saved = JSON.parse(JSON.stringify(P));
@@ -105,25 +104,6 @@ describe('the ANATOMY panel', () => {
     applyParam('anatomy', 'back');
     expect(visibleLabels()).toContain('Spine');
     expect(shown(row('anatomySpine'))).toBe(true);
-  });
-
-  it('the Anatomical filter: its 5 body sliders sit in Bones / Flesh (gone from the Edit Filter), shown even at None, never twice', () => {
-    applyParam('noiseType', 'chest');
-    renderTweaksPanel('chest');
-    expect($('filterTweaksBody').querySelectorAll('.tweak-row').length).toBe(NoiseTweaks.chest.length - 5);
-    expect(visibleLabels()).toEqual(['Rib Prominence', 'Rib Angle', 'Soft Tissue', 'Abdomen', 'Skin Detail']);
-    expect(shown(group('strength')) || shown(group('position'))).toBe(false);
-    applyParam('anatomy', 'back');
-    const labels = visibleLabels();
-    for (const l of CHEST_LABELS) expect(labels.filter((x) => x === l), l).toHaveLength(1);
-    expect(labels).toEqual(expect.arrayContaining(['Amount', 'Spine', 'Body Offset']));
-    // they are the chest filter's own rows (P.filterTweaks.chest), each beside the style's (hidden) row
-    const rib = group('bones').querySelector('[data-tweak-host="chest:ribStrength"] .tweak-row');
-    expect(rib.dataset.tweakKey).toBe('ribStrength');
-    expect(row('anatomyRibs').nextElementSibling.contains(rib)).toBe(true);
-    applyParam('noiseType', 'simplex');
-    renderTweaksPanel('simplex');
-    expect(group('bones').querySelector('.tweak-row')).toBeNull();
   });
 
   it("the section's header Reset covers every key (the body sliders too) and hides the groups again", async () => {

@@ -25,7 +25,6 @@ import { NoiseTweaks } from './index.js';
 import { P, DEFAULT, saveLastSession, scheduleSessionSave, updateP } from '../state.js';
 import { syncUItoParam } from '../ui-utils.js';
 import { scheduleUndoSnapshot } from '../history.js';
-import { ANATOMY_CONTROLS, ANATOMY_CHEST_FILTER } from './anatomy.js';
 
 // Top-level FILTER-panel knobs that live OUTSIDE the per-filter tweaks schema
 // (their controls are hardcoded HTML in the outer .panel-body, not in the
@@ -238,15 +237,7 @@ function _allTargets() {
  * of its own -- or one marked data-tweaks-keep-shown).
  */
 export function renderTweaksPanel(filterId) {
-  const all = NoiseTweaks[filterId] ?? [];
-  // a HOSTED row (tweakHost) renders in its host instead -- one row, never a second copy; every host empties first
-  const doc = typeof document !== 'undefined' ? document : null;
-  if (doc) for (const h of doc.querySelectorAll(`[${TWEAK_HOST_ATTR}]`)) h.replaceChildren();
-  const schema = all.filter((t) => {
-    const host = doc && tweakHost(filterId, t.key) ? doc.querySelector(`[${TWEAK_HOST_ATTR}="${tweakHost(filterId, t.key)}"]`) : null;
-    if (host) host.appendChild(buildRow(filterId, t));
-    return !host;
-  });
+  const schema = NoiseTweaks[filterId] ?? [];
   for (const { panelEl, bodyEl } of _allTargets()) {
     bodyEl.innerHTML = '';
     if (schema.length === 0) {
@@ -257,24 +248,6 @@ export function renderTweaksPanel(filterId) {
     if (panelEl) panelEl.style.display = '';
     for (const t of schema) bodyEl.appendChild(buildRow(filterId, t));
   }
-}
-
-/** HOSTED filter rows (Fred 2026-12-25: the Anatomical filter's body sliders sit in the ANATOMY panel, main/anatomy-ui.js):
- *  the chest filter's rows that core/noise/anatomy.js ANATOMY_CONTROLS names (chestKey) render in the element
- *  [data-tweak-host="chest:<key>"] when the page has one, else in the Edit Filter as before. Same row, same store. */
-export const TWEAK_HOST_ATTR = 'data-tweak-host';
-export const tweakHost = (filterId, key) =>
-  (filterId === ANATOMY_CHEST_FILTER && ANATOMY_CONTROLS.some((c) => c.chestKey === key) ? `${filterId}:${key}` : null);
-/** The hosted rows of `filterId` back to their defaults (the host panel's own Reset, main/panel-reset.js PANEL_RESET_HOOKS). */
-export function resetHostedTweaks(filterId) {
-  const bucket = P.filterTweaks && P.filterTweaks[filterId];
-  if (bucket) {
-    for (const k of Object.keys(bucket)) if (tweakHost(filterId, k)) delete bucket[k];
-    if (Object.keys(bucket).length === 0) delete P.filterTweaks[filterId];
-  }
-  saveLastSession();
-  if (_onChange) _onChange();
-  renderTweaksPanel(filterId);
 }
 
 /**

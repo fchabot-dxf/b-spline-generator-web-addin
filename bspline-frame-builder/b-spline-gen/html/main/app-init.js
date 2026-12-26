@@ -2,7 +2,7 @@ import { P, DEFAULT, loadLastSession, saveLastSession, markBootRestoreComplete }
 import { encodeLayersAttr, decodeLayersAttr } from '../editor/layers-attr.js';
 import { reopenKeepingLocks } from '../editor/layers.js';
 import { jobProjectOf, deriveJobSteps, normalizeJobTimeline } from '../core/job-timeline.js';
-import { NoiseModes } from '../core/noise/index.js';
+import { NoiseModes, NoiseLabels, REMOVED_FILTERS } from '../core/noise/index.js';
 import { syncUItoParam, updateSpacingLabels } from '../core/ui-utils.js';
 import { resolveGrid } from '../core/terrain.js';
 import { rebuild, whenRebuildIdle } from '../core/engine.js';
@@ -316,13 +316,11 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
-    id: 'anatomy-chest-link-off',
-    // Fred 2026-12-25 (one set of body sliders: on the chest filter the Anatomy styles read the chest's own Soft Tissue ..
-    // Rib Angle): a NEW board's link (P.anatomyChestLink true). A board saved before has no key -- its loaders leave it
-    // absent (core/state.js NEW_BOARD_ONLY_KEYS) -- and its styles keep ignoring the chest's sliders: false, its heights bit
-    // for bit (tests/anatomy.test.js pins a chest + Gaunt board with moved chest sliders).
-    when: (p) => p.anatomyChestLink === undefined,
-    apply: (p) => { p.anatomyChestLink = false; },
+    id: 'anatomy-chest-link-removed',
+    // Fred 2026-12-26 (the Anatomical filter removed, core/noise/index.js REMOVED_FILTERS): its link to the Anatomy styles'
+    // sliders (P.anatomyChestLink, 2026-12-25) went with it; nothing reads the key, a board saved with it drops it.
+    when: (p) => 'anatomyChestLink' in p,
+    apply: (p) => { delete p.anatomyChestLink; },
   },
   {
     id: 'clip-to-stock-top-off',
@@ -401,6 +399,19 @@ export const MIGRATIONS = [
     // pins the new masks of real boards: a V-bit line with a fillet, a flat-endmill shape, a ball nose with a fillet, text).
     when: (p) => typeof p.editorSvg === 'string' && /data-layer=/.test(p.editorSvg),
     apply: () => {},
+  },
+  {
+    id: 'removed-noise-type-to-next',
+    // Fred 2026-12-26 ("Nothing is kept, just notice and use the next filter"): a board on a REMOVED filter
+    // (core/noise/index.js REMOVED_FILTERS: Anatomical, Pond Ripples, Terraced Basalt) loads on the filter that came next in
+    // the dropdown; the removed filter's tweaks are dropped, and a toast says so. Runs before the catch-all below.
+    when: (p) => typeof p.noiseType === 'string' && Object.prototype.hasOwnProperty.call(REMOVED_FILTERS, p.noiseType),
+    apply: (p) => {
+      const gone = REMOVED_FILTERS[p.noiseType];
+      if (p.filterTweaks) delete p.filterTweaks[p.noiseType];
+      p.noiseType = gone.next;
+      if (typeof document !== 'undefined') showToast(`${gone.label} was removed: this board now uses ${NoiseLabels[gone.next]}.`, 'info');
+    },
   },
   {
     id: 'removed-noise-type-to-default',

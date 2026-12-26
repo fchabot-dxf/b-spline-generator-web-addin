@@ -6,15 +6,11 @@
  *   - fills the select's options from ANATOMY_TYPES and the panel's folding groups from ANATOMY_GROUPS (main/control-groups.js; the sidebar's own
  *     sub-section: .panel-sub > .panel-header + .panel-body, folded by togglePanel), one row per slider -- the cad-slider
  *     pair (label, .cad-slider-row: range + .cad-stepper number), ids <key> / <key>Slider -- both before bindControls;
- *   - gives each chest-filter row a HOST beside it ([data-tweak-host="chest:<key>"]): on the Anatomical filter its own
- *     Soft Tissue .. Rib Angle render there (core/noise/tweaks-ui.js renderTweaksPanel), not in the Edit Filter -- one set;
- *   - shows what applies (ANATOMY_ROW_SHOWS / ANATOMY_GROUP_SHOWS): the style's rows while it is not None; on the
- *     Anatomical filter its own sliders whatever the style (they shape that filter), the style's copy of them never.
+ *   - shows what applies (ANATOMY_ROW_SHOWS / ANATOMY_GROUP_SHOWS): the style's rows while it is not None.
  */
 import { P } from '../core/state.js';
-import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, ANATOMY_CHEST_FILTER, anatomyOf, controlApplies }
+import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, anatomyOf, controlApplies }
   from '../core/noise/anatomy.js';
-import { TWEAK_HOST_ATTR, renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { buildControlGroups, syncControlGroups } from './control-groups.js';
 
 /** The Amount, as a row like the others (0..ANATOMY_AMOUNT_MAX: Fred 2026-12-24 "0 to 2x"). */
@@ -30,14 +26,12 @@ export const ANATOMY_GROUPS = Object.freeze([
 ]);
 
 const styleOn = (p) => anatomyOf(p).sides !== null;
-const onChest = (p) => p.noiseType === ANATOMY_CHEST_FILTER;
-/** A style's row shows while the style is on and the row applies to it (its `styles`) -- not a chest row on the Anatomical
- *  filter, where that filter's own slider (hosted beside it) is the one set. */
-export const ANATOMY_ROW_SHOWS = (r, p) => styleOn(p) && controlApplies(r, p) && !(r.chestKey && onChest(p));
-/** A group shows while the style is on -- or, on the Anatomical filter, when it hosts that filter's own sliders. */
-export const ANATOMY_GROUP_SHOWS = (g, p) => styleOn(p) || (onChest(p) && g.rows.some((id) => ROWS[id].chestKey));
+/** A style's row shows while the style is on and the row applies to it (its `styles`). */
+export const ANATOMY_ROW_SHOWS = (r, p) => styleOn(p) && controlApplies(r, p);
+/** A group shows while the style is on. */
+export const ANATOMY_GROUP_SHOWS = (g, p) => styleOn(p);
 /** The P keys whose write re-syncs the panel. */
-export const ANATOMY_UI_KEYS = Object.freeze(['anatomy', 'noiseType']);
+export const ANATOMY_UI_KEYS = Object.freeze(['anatomy']);
 
 export function populateAnatomySelect(doc = document) {
   const sel = doc.getElementById('anatomy');
@@ -52,22 +46,15 @@ export function populateAnatomySelect(doc = document) {
 }
 
 /** The groups and their rows, once (every row is there -- so the panel's Reset finds each key -- what does not apply hidden;
- *  main/control-groups.js, shared with the Plant panel). A chest-filter row gets its host right after it. */
+ *  main/control-groups.js, shared with the Plant panel). */
 function populateAnatomyGroups(doc) {
   const box = doc.querySelector('[data-anatomy-groups]');
   if (!box) return;
-  buildControlGroups(doc, box, ANATOMY_GROUPS, ROWS, P, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup', after: (r) => {
-    if (!r.chestKey) return [];
-    const host = doc.createElement('div');
-    host.setAttribute(TWEAK_HOST_ATTR, `${ANATOMY_CHEST_FILTER}:${r.chestKey}`);
-    return [host];
-  } });
+  buildControlGroups(doc, box, ANATOMY_GROUPS, ROWS, P, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup' });
 }
 
 export function syncAnatomyUI(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc) return;
   syncControlGroups(doc, ANATOMY_GROUPS, ROWS, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup',
     groupShows: (g) => ANATOMY_GROUP_SHOWS(g, P), rowShows: (r) => (r === AMOUNT_ROW ? styleOn(P) : ANATOMY_ROW_SHOWS(r, P)) });
-  // the Anatomical filter's own rows in their hosts (an undo / a load restored P.filterTweaks; the filter changed)
-  renderTweaksPanel(P.noiseType);
 }

@@ -18,7 +18,6 @@ import { gauntSides } from './anatomy-gaunt.js';
 import { backSides } from './anatomy-back.js';
 import { elderSides } from './anatomy-elder.js';
 import { boxBlur, bilinear } from './anatomy-fit.js';
-import { tweaks as CHEST_TWEAKS } from './chest.js';
 
 /** The body types the Anatomy dropdown offers (its options, in order). sides(params, noiseRefs, aspect, ctx) ->
  *  { R, L }: the relief (0..1) and the grain's warp (du, dv) over the half board (ax, yb), L for a board not mirrored. */
@@ -38,27 +37,26 @@ export const ANATOMY_DEFAULT = 'none';
  *  drapes (never the breasts); abdomen -> its belly hollow and navel (Back: the lumbar groove and the dimples);
  *  skinDetail -> its creases, folds and fine crepe; ribAngle -> the rib slope (degrees ADDED to the seed's own); spine ->
  *  the vertebra bumps and the groove between the muscle columns (Back only: `styles`).
- *  A row with a chestKey IS the chest filter's own slider (core/noise/chest.js tweaks: its label, default, range and step;
- *  the board stores the same values in P[key]) -- on the chest filter itself the styles read the filter's own value
- *  (anatomyChestLink below), so there is one set. A value moves the body by value / default (exact 1 at the default, so
- *  the default is today's body bit for bit); past the default, `gain` x that ("More of it": the end of a slider moves the
- *  board clearly), below it straight down to none at 0. */
-const CHEST_SCHEMA = Object.fromEntries(CHEST_TWEAKS.map((t) => [t.key, t]));
-const fromChest = (row) => {
-  const t = CHEST_SCHEMA[row.chestKey];
-  return Object.freeze({ label: t.label, default: t.default, min: t.min, max: t.max, step: t.step, desc: t.desc, ...row });
-};
+ *  The first five rows came from the Anatomical filter's own sliders (its label, default, range and step, frozen here as
+ *  literals when that filter was removed, Fred 2026-12-26). A value moves the body by value / default (exact 1 at the
+ *  default, so the default is today's body bit for bit); past the default, `gain` x that ("More of it": the end of a
+ *  slider moves the board clearly), below it straight down to none at 0. */
 export const ANATOMY_CONTROLS = Object.freeze([
-  fromChest({ key: 'anatomySoftTissue', id: 'softTissue', chestKey: 'pectoralStrength', gain: 3.5 }),
-  fromChest({ key: 'anatomyAbdomen', id: 'abdomen', chestKey: 'absStrength', gain: 10 }),
-  fromChest({ key: 'anatomyRibs', id: 'ribs', chestKey: 'ribStrength', gain: 6 }),
-  fromChest({ key: 'anatomySkinDetail', id: 'skinDetail', chestKey: 'skinDetail', gain: 12 }),
-  fromChest({ key: 'anatomyRibAngle', id: 'ribAngle', chestKey: 'ribAngle', shape: true, desc: 'Rib angle in degrees, added to the seed\'s own (+ sweeps down, - sweeps up)' }),
+  Object.freeze({ key: 'anatomySoftTissue', id: 'softTissue', label: 'Soft Tissue', default: 0.12, min: 0, max: 0.4, step: 0.02, gain: 3.5,
+    desc: 'Muscle bulk and how thick the skin drapes' }),
+  Object.freeze({ key: 'anatomyAbdomen', id: 'abdomen', label: 'Abdomen', default: 0.1, min: 0, max: 0.3, step: 0.01, gain: 10,
+    desc: 'The belly hollow and the navel (Back: the lumbar groove and the dimples)' }),
+  Object.freeze({ key: 'anatomyRibs', id: 'ribs', label: 'Rib Prominence', default: 0.14, min: 0, max: 0.3, step: 0.01, gain: 6,
+    desc: 'The rib bands and the costal edge' }),
+  Object.freeze({ key: 'anatomySkinDetail', id: 'skinDetail', label: 'Skin Detail', default: 0.06, min: 0, max: 0.2, step: 0.01, gain: 12,
+    desc: 'Creases, folds and fine crepe' }),
+  Object.freeze({ key: 'anatomyRibAngle', id: 'ribAngle', label: 'Rib Angle', default: 0, min: -30, max: 10, step: 1, shape: true,
+    desc: 'Rib angle in degrees, added to the seed\'s own (+ sweeps down, - sweeps up)' }),
   Object.freeze({ key: 'anatomySpine', id: 'spine', label: 'Spine', default: 1, min: 0, max: 3, step: 0.05, gain: 4, styles: Object.freeze(['back']),
     desc: 'The vertebrae and the groove between the back muscles' }),
   // the offsets (Fred 2026-12-25 "offset sliders for anatomic features" -> "Position"): the parts MOVE, up (+) or down (-),
   // in board heights, on top of the seed fit (anatomy-gaunt.js makeWarp, OFFSET_BANDS); vertical only -- the body is
-  // mirrored on the centre line. Every style, every filter (no chestKey: the chest filter has none).
+  // mirrored on the centre line. Every style, every filter.
   Object.freeze({ key: 'anatomyBodyOffset', id: 'bodyOffset', label: 'Body Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
     desc: 'Moves the whole body up (+) or down (-), in board heights' }),
   Object.freeze({ key: 'anatomyChestOffset', id: 'chestOffset', label: 'Chest Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
@@ -66,25 +64,18 @@ export const ANATOMY_CONTROLS = Object.freeze([
   Object.freeze({ key: 'anatomyBellyOffset', id: 'bellyOffset', label: 'Belly Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
     desc: 'Moves the belly (navel, hollow, creases; on Back the lumbar groove, dimples and hips) up (+) or down (-) on the body' }),
 ]);
-/** On the chest filter the styles read the chest filter's own sliders (P.filterTweaks.chest[chestKey]) -- a NEW board's
- *  value only (core/state.js NEW_BOARD_ONLY_KEYS): a board saved before has no key, its styles never read the chest's
- *  sliders, and its heights stay bit for bit (main/app-init.js MIGRATIONS 'anatomy-chest-link-off'). */
-// The chest filter is RETIRED (Fred 2026-12-26; core/noise/index.js): no new board picks it, so only a board saved on it
-// reaches this link -- kept, unchanged, so those boards lay, show and edit as before.
-export const ANATOMY_CHEST_FILTER = 'chest'; // the Anatomical filter (core/noise/chest.js): its sliders are the chestKey rows
-export const anatomyReadsChest = (params) => params?.noiseType === ANATOMY_CHEST_FILTER && params?.anatomyChestLink === true;
 /** Whether a row applies to the board's style (a row with `styles` only to those). */
 export const controlApplies = (c, params) => !c.styles || c.styles.includes(anatomyOf(params).id);
 /** The value a row holds on the board (absent / not a number = its default; past its range = its end). */
 export function controlValue(c, params) {
-  const raw = c.chestKey && anatomyReadsChest(params) ? params.filterTweaks?.chest?.[c.chestKey] : params?.[c.key];
+  const raw = params?.[c.key];
   return typeof raw === 'number' && Number.isFinite(raw) ? Math.min(c.max, Math.max(c.min, raw)) : c.default;
 }
 /** The board's params with the body sliders at their defaults (the reference body the sliders are measured against), or
  *  null when they already are. */
 export function defaultControlParams(params) {
   if (ANATOMY_CONTROLS.every((c) => controlValue(c, params) === c.default)) return null;
-  const base = { ...params, anatomyChestLink: false };
+  const base = { ...params };
   for (const c of ANATOMY_CONTROLS) delete base[c.key];
   return base;
 }

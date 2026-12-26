@@ -466,12 +466,12 @@ describe('runMigrations: removed-noise-type-to-default (T78 item 10: Biomechanic
     const { DEFAULT } = await import('../bspline-frame-builder/b-spline-gen/html/core/state.js');
     const P = {
       noiseType: 'xeno',
-      filterTweaks: { xeno: { spineStrength: 0.9, plateStrength: 0.4 }, chest: { ribAngle: -12 } },
+      filterTweaks: { xeno: { spineStrength: 0.9, plateStrength: 0.4 }, carved: { depth: 0.2 } },
     };
     runMigrations(P);
     expect(P.noiseType).toBe(DEFAULT.noiseType);
     expect(P.filterTweaks.xeno).toBeUndefined();
-    expect(P.filterTweaks.chest).toEqual({ ribAngle: -12 });
+    expect(P.filterTweaks.carved).toEqual({ depth: 0.2 });
   });
 
   it('the migrated project generates terrain without error', async () => {
@@ -488,15 +488,15 @@ describe('runMigrations: removed-noise-type-to-default (T78 item 10: Biomechanic
   });
 
   it('filters that still exist are left alone, and running twice is a no-op', () => {
-    const P = { noiseType: 'chest', filterTweaks: { chest: { ribAngle: 5 } } };
+    const P = { noiseType: 'carved', filterTweaks: { carved: { depth: 0.2 } } };
     runMigrations(P);
     runMigrations(P);
     // (2026-10-10 .. 2026-11-23: 'photo-mirror-mode' / 'photo-orientation' / 'photo-edge' wrote a photo key on any board that
     // had none; retired with the photo, Fred 2026-11-23 -- no photo key is written any more)
     // (2026-10-14: 'job-timeline' gives a board with no timeline its default order -- here the sections alone, head 0)
     // (2026-11-23: 'terrain-fit-legacy' gives a board saved without terrainFit the old terrain scale, 'legacy')
-    // (2026-12-25: 'anatomy-chest-link-off' keeps a saved board's Anatomy styles off the chest filter's sliders: false)
-    expect(P).toEqual({ noiseType: 'chest', filterTweaks: { chest: { ribAngle: 5 } }, terrainFit: 'legacy', anatomyChestLink: false,
+    // (2026-12-25 .. 2026-12-26: 'anatomy-chest-link-off' wrote anatomyChestLink false; removed with the chest filter)
+    expect(P).toEqual({ noiseType: 'carved', filterTweaks: { carved: { depth: 0.2 } }, terrainFit: 'legacy',
       jobTimeline: { order: ['stock', 'seed', 'skeleton', 'filter', 'sculptTop', 'back'], head: 0 } });
   });
 });

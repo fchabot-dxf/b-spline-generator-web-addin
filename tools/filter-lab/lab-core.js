@@ -9,7 +9,7 @@
 // DEFAULT (core/state.js) plus the lab's settings, assembled as core/engine/rebuild.js terrainParams does (edgeMargin from
 // edgeMarginIn, terrainFloorIn = fillFloorIn). The Flatten band stays off (DEFAULT), so bandOutline is not built.
 import { generateHeightmap } from '../../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
-import { NoiseModes, NoiseMetadata, NoiseList, NoiseLabels, NoiseRetired, NoiseTweaks } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { NoiseModes, NoiseMetadata, NoiseList, NoiseTweaks } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { DEFAULT } from '../../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { fillFloorIn } from '../../bspline-frame-builder/b-spline-gen/html/core/engine/build-thicken-data.js';
 import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, controlApplies } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
@@ -76,12 +76,10 @@ export const DEFAULT_STATE = Object.freeze({
   anatomy: DEFAULT.anatomy ?? 'none', plant: DEFAULT.plant ?? 'none', frame: 'none', layer: {},
 });
 
-/** Every mode the lab offers: the app's (dropdown order), its retired ones (core/noise/index.js RETIRED FILTERS: still
- *  renderable with --mode <id>, to study or compare; never in --all-modes), then the protos. key = the URL / grid id. */
+/** Every mode the lab offers: the app's (dropdown order) then the protos. key = the URL / grid id. */
 export function labModes() {
   return [
     ...NoiseList.map((m) => ({ key: m.id, id: m.id, label: m.label, source: 'app' })),
-    ...NoiseRetired.map((id) => ({ key: id, id, label: `${NoiseLabels[id]} [retired]`, source: 'app', retired: true })),
     ...PROTOS.map((p) => ({ key: PROTO_PREFIX + p.id, id: p.id, label: `${p.label} [proto]`, source: 'proto' })),
   ];
 }
@@ -116,7 +114,7 @@ export function modeInfo(key) {
       nominalRange: p.nominalRange || null, tweaks: p.tweaks || [], fn: p.fn };
   }
   const meta = NoiseMetadata[key];
-  return { key, id: key, label: NoiseLabels[key] || key, source: 'app', cMultiplier: meta.cMultiplier,
+  return { key, id: key, label: NoiseList.find((m) => m.id === key)?.label || key, source: 'app', cMultiplier: meta.cMultiplier,
     nominalRange: meta.nominalRange, tweaks: NoiseTweaks[key] || [], fn: NoiseModes[key] };
 }
 
@@ -323,8 +321,7 @@ export function withAxis(st, key, value) {
   return s;
 }
 
-/** Every declared value of an axis key (an axis written `key=*`): mode = every listed app filter (core/noise NoiseList: not
- *  the retired ones), anatomy /
+/** Every declared value of an axis key (an axis written `key=*`): mode = every app filter (core/noise NoiseList), anatomy /
  *  plant = their pickers' ids, frame = every frame template (not 'none'), symmetry / view; null for any other key. */
 export function axisValues(key) {
   if (key === 'mode') return NoiseList.map((m) => m.id);

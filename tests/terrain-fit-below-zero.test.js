@@ -2,7 +2,10 @@
  * Fred 2026-12-25 ("Anatomical has easily flat spots" -> "Fix saved"): a 'fill' board's fit takes the terrain below zero
  * too (core/terrain.js terrainKeepsBelowZero). Before, max(0, h) cut every h < 0 to one value and the fit put it at the
  * floor: on his board (chest + Gaunt, Texture Strength 2.68, Abdomen 0.30) a flat plateau over a third of the board.
- *   (a) his board has (almost) no cells at the floor height any more (main d590f1e0: 33.4 % at this grid);
+ * Fred 2026-12-26: the chest filter was removed (core/noise/index.js REMOVED_FILTERS), so the board here is his settings with
+ * the filter swapped for Glacier (no tweaks) at seed 5 -- found by search: it goes well below zero and its plateau on main
+ * d590f1e0 is as big as his was (MEASURED there: 30.0 % of cells at the floor; his chest board 33.4 %).
+ *   (a) that board has (almost) no cells at the floor height any more (main d590f1e0: 30.0 % at this grid);
  *   (b) a 'fill' board with no h < 0 builds byte-identical to main d590f1e0 (digests MEASURED there, this same build);
  *   (c) a SAVED 'fill' board, loaded through the project-load / session-restore paths and MIGRATIONS, gets the fixed map
  *       (Fred: saved boards too) -- MIGRATIONS 'terrain-fit-below-zero' is the declared, no-op record of it.
@@ -18,15 +21,14 @@ const fnv = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLeng
 /** The share (%) of cells at the grid's lowest height (within 1e-4 in): a cut plateau puts many there, relief a few. */
 const floorShare = (h) => { let mn = Infinity; for (const v of h) if (v < mn) mn = v; let n = 0; for (const v of h) if (v <= mn + 1e-4) n++; return (100 * n) / h.length; };
 
-// Fred's board from his 2026-12-25 phone log (bspline diagnostics), the Edit Filter's Abdomen at his 0.30
+// Fred's board from his 2026-12-25 phone log (bspline diagnostics); its removed chest filter (Abdomen 0.30, seed 90038) -> Glacier, seed 5
 const FRAME = { recordVersion: 1, templateId: 'template_3', params: {}, seeds: { waistReach: 0.2649856785602245, waistRadius: 0.224802,
   cornerRadiusTop: 0.9341725842928568, waistCenterY: -0.0838117106773823, topInset: 0.11737170293538995 }, genSeed: null, frameBottomZ: -1,
   panelLip: 0, appearance: '3D Ash - Unfinished', insetWindow: { enabled: false, cx: 0, cy: 0, w: 0, h: 0 }, joinedMiters: [] };
-const FRED = { widthIn: 7, heightIn: 10, carveZ: 1.4, spacing: 0.05, seed: 90038, noiseType: 'chest', anatomy: 'gaunt', anatomyAmount: 0.35,
-  textureStrength: 2.68, textureRelief: 'raised', scale: 8.5, detailDensity: 1, filterTweaks: { chest: { absStrength: 0.3 } } };
+const FRED = { widthIn: 7, heightIn: 10, carveZ: 1.4, spacing: 0.05, seed: 5, noiseType: 'glacier', anatomy: 'gaunt', anatomyAmount: 0.35,
+  textureStrength: 2.68, textureRelief: 'raised', scale: 8.5, detailDensity: 1, filterTweaks: {} };
 // his board as it LOADS (snapshot-manager applySnapshot: DEFAULT for a missing key, a new-board-only key left absent, then
-// MIGRATIONS) -- not a new board's DEFAULT: a key added since he saved (P.anatomyChestLink, 2026-12-25) takes its saved-board
-// value ('anatomy-chest-link-off': false), as on his phone. `o`: what the case changes on that saved record.
+// MIGRATIONS) -- not a new board's DEFAULT. `o`: what the case changes on that saved record.
 const loaded = (o = {}) => {
   const rec = { terrainFit: 'fill', ...clone(FRED), ...o }, p = {}; // (a fill board, as his saves)
   for (const k of Object.keys(DEFAULT)) if (!(k in rec) && !NEW_BOARD_ONLY_KEYS.includes(k)) p[k] = clone(DEFAULT[k]);
@@ -36,8 +38,8 @@ const loaded = (o = {}) => {
 };
 const gen = (o) => generateHeightmap({ ...loaded(o), nx: 71, nz: 101 }).heights;
 
-describe('(a) the Abdomen board: no plateau at the floor', () => {
-  it('Fred\'s board (Abdomen 0.30, Strength 2.68): under 0.5 % of cells at the floor height (main: 33.4 %)', () => {
+describe('(a) his board: no plateau at the floor', () => {
+  it('Fred\'s board (Glacier, Strength 2.68): under 0.5 % of cells at the floor height (main d590f1e0: 30.0 %)', () => {
     const h = gen({});
     expect(floorShare(h)).toBeLessThan(0.5);
     // its terrain really goes below zero, and the fit now takes it in (main: the range started at the cut, 0)
@@ -54,13 +56,13 @@ describe('(a) the Abdomen board: no plateau at the floor', () => {
 });
 
 describe('(b) a fill board with no h < 0 is byte-identical to main d590f1e0', () => {
-  const MAIN = { strength1: '5a8f8fdf', simplex: 'e0923d9' }; // MEASURED on main d590f1e0, 71 x 101
-  it('Fred\'s board at Texture Strength 1 (Abdomen 0.30): no h < 0, the same heights', () => {
+  const MAIN = { strength1: 'e5a503f0', simplex: 'e0923d9' }; // MEASURED on main d590f1e0, 71 x 101
+  it('Fred\'s board at Texture Strength 1 (Glacier): no h < 0, the same heights', () => {
     expect(terrainFitRange(loaded({ textureStrength: 1 }))[0]).toBeGreaterThan(0);
     expect(fnv(gen({ textureStrength: 1 }))).toBe(MAIN.strength1);
   }, 120000);
   it('a plain simplex board (no anatomy, Strength 1): the same heights', () => {
-    const o = { noiseType: 'simplex', anatomy: 'none', textureStrength: 1, filterTweaks: {} };
+    const o = { noiseType: 'simplex', seed: 90038, anatomy: 'none', textureStrength: 1, filterTweaks: {} }; // (his own seed, as measured)
     expect(terrainFitRange(loaded(o))[0]).toBeGreaterThan(0);
     expect(fnv(gen(o))).toBe(MAIN.simplex);
   }, 120000);

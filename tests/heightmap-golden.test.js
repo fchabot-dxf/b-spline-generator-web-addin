@@ -5,7 +5,8 @@
  * photo sampler's tweaks / rotation / cover scale). The OUTPUT must not move by one bit: GOLDEN holds the sha256 of
  * every filter's heightmap and of the photo filter under its tweaks, measured on the code BEFORE that change.
  * Fred 2026-11-23 ("Remove photo"): the photo sampler and its cases left with the photo; every filter's hash is
- * unchanged by that removal (the same GOLDEN values).
+ * unchanged by that removal (the same GOLDEN values). Fred 2026-12-26: Anatomical / Pond Ripples / Terraced Basalt removed
+ * (their cases with them); every other value unchanged.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -23,15 +24,12 @@ const CASES = () => [
   // ANATOMY (Fred 2026-12-24, core/noise/anatomy.js): the Gaunt body shaped into a filter (pinned when it shipped)
   ['filter simplex, anatomy gaunt 0.6', { ...BASE, noiseType: 'simplex', anatomy: 'gaunt', anatomyAmount: 0.6 }],
   ['filter sculptural, anatomy gaunt 1, symmetry x', { ...BASE, noiseType: 'sculptural', symmetry: 'x', anatomy: 'gaunt', anatomyAmount: 1 }],
-  ['filter chest, anatomy gaunt 0.6', { ...BASE, noiseType: 'chest', anatomy: 'gaunt', anatomyAmount: 0.6 }],
   ['filter sandstone, anatomy gaunt 2', { ...BASE, noiseType: 'sandstone', anatomy: 'gaunt', anatomyAmount: 2 }],
 ];
 // measured on the code before the change (see the header); a missing entry fails, never passes
 const GOLDEN = {
   "filter artifact": "70fe1f456535c168",
-  "filter basalt": "7b29663f6b988d33",
   "filter carved": "53ad29cdf6082183",
-  "filter chest": "1b8c0c73774f8db2",
   "filter cracked": "2976cc167366879d",
   "filter dunes": "92b681846b89ca0d",
   "filter eroded": "72afcb4ab86a16ff",
@@ -43,7 +41,6 @@ const GOLDEN = {
   "filter moon": "ded42d395b6b8c24",
   "filter mycelium": "5ffdf06ea3d022c9",
   "filter reef": "e02f8c696f1d2b70",
-  "filter ripples": "430a0a4fd995652e",
   "filter sandstone": "5d5e1b20fd38e4e2",
   "filter sculptural": "54aaa9b9448a2b61",
   "filter silk": "4def270af44c12e3",
@@ -54,7 +51,6 @@ const GOLDEN = {
   "filter simplex, symmetry radial": "41a662ce2f26c056",
   "filter simplex, anatomy gaunt 0.6": "e3039b9dc652255b",
   "filter sculptural, anatomy gaunt 1, symmetry x": "6a27d78790cb5179",
-  "filter chest, anatomy gaunt 0.6": "abd96b1368009b33",
   "filter sandstone, anatomy gaunt 2": "96425685c6d05dc7",
 };
 
