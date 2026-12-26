@@ -1445,7 +1445,9 @@ label.has-control-help > div { flex-basis: 100%; }
    (data-easy-open) under them -- its own header replaced by the sheet's title line -- and its full-tier rows hidden
    ([data-tier="full"], stamped by main/easy-mode.js stampTiers) until "Show" (data-easy-all). Nothing here names a setting.
    ========================================================================= */
-:root { --easy-sheet-w: 440px; --easy-preview-h: 34vh; }
+:root { --easy-sheet-w: 440px; --easy-preview-h: 34vh;
+    /* the Easy CARD BUTTON, one declaration: the category tabs (.easy-tab) and, in Easy, the top bar's buttons wear it */
+    --easy-card-border: 1px solid var(--cad-border-standard); --easy-card-radius: 10px; --easy-card-bg: #fff; --easy-card-weight: 700; --easy-card-shadow: none; }
 .ui-tier-toggle { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--cad-border-standard); border-radius: 8px; overflow: hidden; background: #fff; }
 .ui-tier-toggle > button { border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; padding: 0 10px; height: 28px; cursor: pointer; }
 .ui-tier-toggle > button[aria-pressed="true"] { background: var(--cad-accent-blue); color: #fff; }
@@ -1457,6 +1459,18 @@ label.has-control-help > div { flex-basis: 100%; }
     .ui-tier-toggle > button { padding: 0 7px; font-size: 11px; }
     .cad-navbar #btnGlobalRedo, .cad-navbar #btnFullscreen { display: none !important; }
 }
+
+/* EASY's top bar: its buttons are the same cards as the category tabs (the --easy-card-* tokens above; the active one in the
+   tabs' blue). Sizes stay the bar's own (32 px, icon-only on a phone), so nothing wraps; Full's bar is untouched. The
+   primary actions (Download / Send) keep their blue, in the card's shape. */
+body[data-ui-tier="easy"] .cad-navbar :is(.cad-nav-btn, .cad-btn-primary, .ui-tier-toggle) {
+    border: var(--easy-card-border); border-radius: var(--easy-card-radius); box-shadow: var(--easy-card-shadow); font-weight: var(--easy-card-weight);
+}
+body[data-ui-tier="easy"] .cad-navbar .cad-nav-btn { background: var(--easy-card-bg); }
+body[data-ui-tier="easy"] .cad-navbar .cad-nav-label { font-weight: var(--easy-card-weight); }
+body[data-ui-tier="easy"] .cad-navbar .ui-tier-toggle { overflow: hidden; background: var(--easy-card-bg); }
+body[data-ui-tier="easy"] .cad-navbar .ui-tier-toggle > button { font-weight: var(--easy-card-weight); }
+body[data-ui-tier="easy"] .cad-navbar .ui-tier-toggle > button[aria-pressed="true"] { background: var(--cad-accent-blue); color: #fff; }
 
 #easyView, #easyMore { display: none; }
 body[data-ui-tier="easy"] #easyView {
@@ -1484,7 +1498,7 @@ body[data-ui-tier="easy"] .cad-sidebar .panel [data-tier="full"]:not([data-easy-
 /* the tabs, chips, actions and title line (#easyView) */
 .easy-tabs { display: grid; grid-template-columns: repeat(var(--easy-tab-count, 5), minmax(0, 1fr)); gap: 6px; }
 .easy-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 2px; min-width: 0;
-    border: 1px solid var(--cad-border-standard); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    border: var(--easy-card-border); border-radius: var(--easy-card-radius); background: var(--easy-card-bg); box-shadow: var(--easy-card-shadow); color: inherit; font: inherit; font-size: 13px; font-weight: var(--easy-card-weight); cursor: pointer; }
 .easy-tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .easy-tab > .easy-tab-icons { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 3px; max-width: 100%; overflow: hidden;
     margin-top: 3px; font-size: 11px; line-height: 1; opacity: 0.75; }
