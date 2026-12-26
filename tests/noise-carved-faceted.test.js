@@ -1,12 +1,13 @@
 /**
  * T79 item 1 — Hand-Carved (carved.js) and Faceted Stone (faceted.js), built
- * from Fred's approved prototypes, sharing core/noise/cells.js.
+ * from Fred's approved prototypes, sharing core/noise/cells.js. Hand-Carved
+ * was removed (Fred 2026-12-26, tests/noise-removed.test.js): Faceted Stone's
+ * cases stay.
  */
 import { describe, it, expect } from 'vitest';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
 import { NoiseList, NoiseTweaks } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { latticeSalt, APPROVED_SEED } from '../bspline-frame-builder/b-spline-gen/html/core/noise/cells.js';
-import * as carved from '../bspline-frame-builder/b-spline-gen/html/core/noise/carved.js';
 import * as faceted from '../bspline-frame-builder/b-spline-gen/html/core/noise/faceted.js';
 
 const ASPECT = 7 / 9;
@@ -20,16 +21,15 @@ function sample(mod, seed, n = 40, extra = {}, tweaks = {}) {
 }
 
 const FILTERS = [
-  ['carved', 'Hand-Carved', carved, ['gougeDepth', 'gougeSize', 'grainTurn']],
   ['faceted', 'Faceted Stone', faceted, ['facetHeight', 'facetSize', 'seamSoftness']],
 ];
 
 describe('T79 item 1: registered in Biomechanical\'s old slot', () => {
-  it('both appear in the filter list right after Anatomical (retired 2026-12-26: so right after Cracked)', () => {
+  it('Faceted Stone sits in the filter list right after Stone (Cracked Earth, Anatomical and Hand-Carved removed 2026-12-26)', () => {
     const ids = NoiseList.map((m) => m.id);
-    const at = ids.indexOf('cracked');
-    expect(ids.slice(at + 1, at + 3)).toEqual(['carved', 'faceted']);
-    expect(NoiseList.find((m) => m.id === 'carved').label).toBe('Hand-Carved');
+    const at = ids.indexOf('stone');
+    expect(ids[at + 1]).toBe('faceted');
+    expect(NoiseList.find((m) => m.id === 'carved')).toBeUndefined();
     expect(NoiseList.find((m) => m.id === 'faceted').label).toBe('Faceted Stone');
   });
 });

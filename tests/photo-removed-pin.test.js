@@ -26,7 +26,9 @@ const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v))
 
 // main 9c3f6618, the same build (heights / back)
 const MAIN = {
-  'claude 14': { heights: '9c672c69', back: '6e8935d9' },
+  // ('claude 14' is saved on Hand-Carved, removed Fred 2026-12-26 ("Nothing is kept"): it loads on Faceted Stone -- MIGRATIONS
+  // 'removed-noise-type-to-next' -- so its pin is the board on Faceted Stone, MEASURED on filter-retire-chest 549b118b, before the removal.)
+  'claude 14': { heights: 'f0e4cafb', back: 'e208568f' },
   'Armor': { heights: 'fff93c3e', back: '90b8f878' }, // its photo layer OFF
   'claude 18': { heights: '2ad64b81', back: 'c0fce10a' }, // its photo layer OFF
 };

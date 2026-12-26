@@ -12,6 +12,8 @@ import { syncFlattenBandUI, BAND_UI_KEYS } from './flatten-band-ui.js';
 import { syncShapeFlatUI, SHAPE_FLAT_UI_KEYS } from './terrain-shape-flat.js';
 import { syncAnatomyUI, ANATOMY_UI_KEYS } from './anatomy-ui.js';
 import { syncPlantUI, PLANT_UI_KEYS } from './plant-ui.js';
+import { isRestoring } from '../core/history.js';
+import { switchFilterShared } from '../core/noise/tweaks-ui.js';
 
 const immediateRebuildParams = [
   'widthIn', 'heightIn', 'spacing', 'seed', 'noiseType',
@@ -85,9 +87,18 @@ export function applyParam(key, value, { rebuild: wantRebuild = true } = {}) {
     }
   }
 
+  // Fred 2026-12-26 ("each filter dictates its slider settings"): a USER pick of another filter -- this is the one path
+  // every control's pick takes (the Edit Filter select, the ESP panel driving it) -- carries TERRAIN TEXTURE's five shared
+  // sliders with it (core/noise/tweaks-ui.js switchFilterShared). Never on a restore (an undo, a load; a section's header
+  // Reset writes under the same flag) nor while the app initialises: those write the board as saved.
+  const leavingFilter = (key === 'noiseType' && !isRestoring() && !AppState.isInitializing && String(value) !== P.noiseType) ? P.noiseType : null;
+
   updateP(key, value);
   markDirty();
   syncUItoParam(key, value);
+
+  // the five as the new filter has them: written and shown, no rebuild of their own (this pick's rebuild below builds them)
+  if (leavingFilter !== null) switchFilterShared(leavingFilter, P.noiseType, (k, v) => applyParam(k, v, { rebuild: false }));
 
   if (key === 'widthIn' || key === 'heightIn') {
     updateSpacingLabels(P.widthIn, P.heightIn);

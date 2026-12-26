@@ -13,6 +13,8 @@
  *   renderTweaksPanel(filterId)          — populate the panel for a filter
  *   resetAllTweaks(filterId)             — clear that filter's overrides
  *   resetOneTweak(filterId, key)         — clear a single override
+ *   switchFilterShared(from, to, apply)  — a user filter pick: the five shared sliders follow the filter
+ *   resetFilterShared(filterId, apply)   — the five back to the filter's declared best
  *   bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId,
  *                  onChange })           — one-time wire-up
  *
@@ -21,7 +23,7 @@
  *   - providing onChange() which schedules a rebuild.
  */
 
-import { NoiseTweaks } from './index.js';
+import { NoiseTweaks, FILTER_SHARED_KEYS, filterSharedBest } from './index.js';
 import { P, DEFAULT, saveLastSession, scheduleSessionSave, updateP } from '../state.js';
 import { syncUItoParam } from '../ui-utils.js';
 import { scheduleUndoSnapshot } from '../history.js';
@@ -30,11 +32,9 @@ import { scheduleUndoSnapshot } from '../history.js';
 // (their controls are hardcoded HTML in the outer .panel-body, not in the
 // dynamic Edit-Filter sub-panel). Reset-all should also revert these or the
 // user is left with stale values after clicking "Reset all". See BUG-03.
+// The five SHARED sliders (core/noise/index.js FILTER_SHARED_KEYS) go back to
+// the filter's own declared best (resetFilterShared); the rest to DEFAULT.
 const OUTER_FILTER_KEYS = [
-  'scale',
-  'detailDensity',
-  'detailStrength',
-  'textureStrength',
   'detailDensityRespectSymmetry',
 ];
 
@@ -44,6 +44,9 @@ let _bodyEl        = null;
 let _resetBtnEl    = null;
 let _getFilterId   = null;
 let _onChange      = null;
+// How a reset writes an outer-panel key: the host's applyParam (main.js: the value, its fields AND its panel's own sync --
+// the Relief buttons), else the value and its fields.
+let _applyParam    = (key, value) => { updateP(key, value); syncUItoParam(key, value); };
 
 /** Read the live override for (filterId, key), or undefined. */
 function readOverride(filterId, key) {
@@ -92,18 +95,60 @@ export function resetAllTweaks(filterId) {
   // Reset the per-filter overrides (Edit-Filter sub-panel rows).
   if (P.filterTweaks) delete P.filterTweaks[filterId];
 
-  // Reset outer-panel FILTER knobs to their DEFAULT values, and push the
-  // change through to both state and DOM controls so the UI reflects it.
+  // Fred 2026-12-26 ("A but with a reset filter"): the five shared sliders back to THIS filter's declared best, its
+  // remembered entry forgotten.
+  resetFilterShared(filterId, _applyParam);
+
+  // Reset the other outer-panel FILTER knobs to their DEFAULT values, and push
+  // the change through to both state and DOM controls so the UI reflects it.
   for (const key of OUTER_FILTER_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(DEFAULT, key)) continue;
-    const def = DEFAULT[key];
-    updateP(key, def);
-    syncUItoParam(key, def);
+    _applyParam(key, DEFAULT[key]);
   }
 
   saveLastSession();
   if (_onChange) _onChange();
   scheduleUndoSnapshot(`filterTweaksReset:${filterId}`);
+}
+
+/**
+ * SHARED SLIDERS PER FILTER (Fred 2026-12-26, "each filter dictates its slider settings", option "A but with a reset
+ * filter"): TERRAIN TEXTURE's five shared sliders (core/noise/index.js FILTER_SHARED_KEYS) follow the filter.
+ *
+ * switchFilterShared(fromId, toId, apply) -- a USER pick of another filter (main/param-manager.js applyParam, the one
+ * noiseType change path every control takes: the Edit Filter select, the ESP panel driving it): the five as they are now
+ * are remembered under the filter left (P.filterShared[fromId], saved with the board), then the new filter's remembered
+ * values are applied; a filter not visited yet in this board keeps the five as they are (Fred: "use my own value within
+ * a file"). Its declared best (filterSharedBest: its `shared`, DEFAULT for a key it leaves out) is applied by Reset all
+ * and by a New project (newSharedForBoard). `apply`
+ * writes one key (the host's applyParam without a rebuild: the pick's own rebuild covers them, and its undo step).
+ * A load / session restore / undo never calls it: they write P directly.
+ *
+ * resetFilterShared(filterId, apply) -- the Edit Filter's Reset all: the five back to the filter's declared best, its
+ * remembered entry forgotten.
+ *
+ * P.filterShared is replaced, never mutated in place (P starts as a shallow copy of DEFAULT: an in-place write would
+ * write DEFAULT's own {}).
+ */
+const sharedNow = () => Object.fromEntries(FILTER_SHARED_KEYS.map((k) => [k, P[k]]));
+
+export function switchFilterShared(fromId, toId, apply) {
+  P.filterShared = { ...(P.filterShared || {}), [fromId]: sharedNow() };
+  // Fred 2026-12-26 ("use my own value within a file, reset to default in a new file"): a filter not visited yet in
+  // this board keeps the user's values as they are; only one visited before gets its own remembered values back.
+  // The declared best is for Reset all and a New project (main/cloud-project-manager.js newProject).
+  const next = P.filterShared[toId];
+  if (!next) return;
+  for (const k of FILTER_SHARED_KEYS) if (k in next) apply(k, next[k]);
+}
+
+export function resetFilterShared(filterId, apply) {
+  if (P.filterShared && Object.prototype.hasOwnProperty.call(P.filterShared, filterId)) {
+    const { [filterId]: _forgotten, ...rest } = P.filterShared;
+    P.filterShared = rest;
+  }
+  const best = filterSharedBest(filterId, DEFAULT);
+  for (const k of FILTER_SHARED_KEYS) apply(k, best[k]);
 }
 
 /**
@@ -259,8 +304,10 @@ export function renderTweaksPanel(filterId) {
  * @param {HTMLElement} cfg.resetBtnEl           — "Reset all" button
  * @param {() => string} cfg.getActiveFilterId   — returns the current noiseType
  * @param {() => void}   cfg.onChange            — called on any value change
+ * @param {(key, value) => void} [cfg.applyParam] — how Reset all writes an outer-panel key (main.js: applyParam, no rebuild)
  */
-export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, onChange }) {
+export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, onChange, applyParam }) {
+  if (applyParam) _applyParam = applyParam;
   _panelEl     = panelEl;
   _bodyEl      = bodyEl;
   _resetBtnEl  = resetBtnEl;
@@ -277,4 +324,13 @@ export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, o
       renderTweaksPanel(id);
     });
   }
+}
+
+/**
+ * A New project's five shared sliders and memory (Fred 2026-12-26, "reset to default in a new file"): the starting
+ * filter's declared best, and no remembered values. Written into the new board's snapshot by newProject.
+ */
+export function newSharedForBoard(snapP) {
+  Object.assign(snapP, filterSharedBest(snapP.noiseType, DEFAULT));
+  snapP.filterShared = {};
 }

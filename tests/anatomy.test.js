@@ -96,7 +96,8 @@ describe('the body types and the filter list', () => {
     // Fred 2026-12-26 ("Anatomical can remove" -> "Nothing is kept"): gone (tests/noise-removed.test.js)
     expect(ids).not.toContain('chest');
     expect(NoiseMetadata.chest).toBeUndefined();
-    expect(ids.slice(ids.indexOf('cracked'), ids.indexOf('cracked') + 3)).toEqual(['cracked', 'carved', 'faceted']);
+    // (Cracked Earth and Hand-Carved removed too, Fred 2026-12-26: Stone, then Faceted Stone)
+    expect(ids.slice(ids.indexOf('stone'), ids.indexOf('stone') + 3)).toEqual(['stone', 'faceted', 'sandstone']);
   });
 });
 
@@ -182,7 +183,7 @@ describe('Gaunt ribs curve (Fred 2026-12-24: "why ribs are always straight, can 
 
 describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s blocks, same rules', () => {
   const built = (build, anchor, seed, side = 0, symmetry = 'none') => {
-    const p = { ...DEFAULT, seed, widthIn: 7, heightIn: 10, noiseType: 'carved', symmetry };
+    const p = { ...DEFAULT, seed, widthIn: 7, heightIn: 10, noiseType: 'faceted', symmetry };
     const refs = { noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9), noiseCoarse: new PerlinNoise(seed ^ 0x5f3759df) };
     const ctx = { cMultiplier: CHEST_C, fold: (u, v, o) => foldUV(u, v, p, o) };
     return build(p, refs, 0.7, side, seedFit(p, refs, 0.7, ctx, anchor));
@@ -200,7 +201,7 @@ describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s
   });
   it('legacy fit: the highest point stays inside the carve depth and is a point, not a plateau', () => {
     for (const anatomy of ['back', 'elder']) for (const [seed, symmetry] of [[42, 'x'], [7, 'none']]) {
-      const p = { ...DEFAULT, noiseType: 'carved', seed, symmetry, widthIn: 7, heightIn: 10, nx: 90, nz: 128, terrainFit: 'legacy', anatomy, anatomyAmount: 2 };
+      const p = { ...DEFAULT, noiseType: 'faceted', seed, symmetry, widthIn: 7, heightIn: 10, nx: 90, nz: 128, terrainFit: 'legacy', anatomy, anatomyAmount: 2 };
       const hts = generateHeightmap(p).heights;
       let mx = 0; for (const v of hts) mx = Math.max(mx, v);
       let atTop = 0; for (const v of hts) if (v === mx) atTop++;
@@ -209,7 +210,7 @@ describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s
     }
   });
   it('the three bodies differ: each style moves the same board away from the others', () => {
-    const h = (anatomy) => generateHeightmap({ ...DEFAULT, noiseType: 'carved', seed: 1234, widthIn: 7, heightIn: 10, nx: 70, nz: 100, anatomy, anatomyAmount: 1 }).heights;
+    const h = (anatomy) => generateHeightmap({ ...DEFAULT, noiseType: 'faceted', seed: 1234, widthIn: 7, heightIn: 10, nx: 70, nz: 100, anatomy, anatomyAmount: 1 }).heights;
     const g = h('gaunt'), b = h('back'), e = h('elder');
     const rms = (x, y) => { let q = 0; for (let i = 0; i < x.length; i++) q += (x[i] - y[i]) ** 2; return Math.sqrt(q / x.length); };
     for (const [x, y, tag] of [[g, b, 'gaunt/back'], [g, e, 'gaunt/elder'], [b, e, 'back/elder']]) expect(rms(x, y), tag).toBeGreaterThan(0.02);
@@ -274,18 +275,19 @@ describe('the body sliders (Fred 2026-12-25: the Anatomical filter\'s sliders on
   const saved = (o) => { const p = { ...DEFAULT, widthIn: 7, heightIn: 10, nx: 70, nz: 100, terrainFit: 'legacy', ...o }; for (const k of KEYS) delete p[k]; return p; };
   const rms = (a, b) => { let q = 0; for (let i = 0; i < a.length; i++) q += (a[i] - b[i]) ** 2; return Math.sqrt(q / a.length); };
   // PINNED: a board saved before the sliders (no keys) -- Gaunt and Old female against the build before them (8f5adda3),
-  // Back against blade B; [Smooth Hills 1234 Amount 1, Hand-Carved 7 Amount 0.6 not mirrored, Hand-Carved 90038 Amount 1].
-  // The Hand-Carved pins (Fred 2026-12-26: the chest filter removed; its boards moved to Hand-Carved, where a chest board now loads) MEASURED
-  // on the code before the chest filter's removal (filter-retire-chest 1f91121a), the same after.
+  // Back against blade B; [Smooth Hills 1234 Amount 1, Faceted Stone 7 Amount 0.6 not mirrored, Faceted Stone 90038 Amount 1].
+  // The Faceted Stone pins (Fred 2026-12-26: the chest filter removed, its boards moved to Hand-Carved; then Hand-Carved removed, so
+  // they moved on to Faceted Stone, where a chest or Hand-Carved board now loads) MEASURED on filter-retire-chest 549b118b, before
+  // Hand-Carved's removal; the same after.
   const PIN = {
-    gaunt: ['72cd5150755330bc', 'a4a4284492e0853c', 'a17b065b40382eda'],
-    back: ['779e8c2c0e11ad82', '6dbf569cb1d7f1d9', 'b206b8f5b84bd44c'],
-    elder: ['ec6e7f44e9a33284', 'c1694460c27d20bb', 'e8042634518380dc'],
+    gaunt: ['72cd5150755330bc', '5441c3e034116cc7', '67e476b3543de8b0'],
+    back: ['779e8c2c0e11ad82', 'a0cb1bc213a728cb', '070d35e5adbfc394'],
+    elder: ['ec6e7f44e9a33284', '391b2485677766b5', 'daae4101089b0733'],
   };
   const boards = (anatomy) => [
     { anatomy, noiseType: 'simplex', seed: 1234, anatomyAmount: 1 },
-    { anatomy, noiseType: 'carved', seed: 7, anatomyAmount: 0.6, symmetry: 'none' },
-    { anatomy, noiseType: 'carved', seed: 90038, anatomyAmount: 1 },
+    { anatomy, noiseType: 'faceted', seed: 7, anatomyAmount: 0.6, symmetry: 'none' },
+    { anatomy, noiseType: 'faceted', seed: 90038, anatomyAmount: 1 },
   ];
   it('one row per slider; the first five keep the removed Anatomical filter\'s label, default, range, step; DEFAULT holds each default', () => {
     expect(ANATOMY_CONTROLS.map((c) => c.id)).toEqual(['softTissue', 'abdomen', 'ribs', 'skinDetail', 'ribAngle', 'spine', 'bodyOffset', 'chestOffset', 'bellyOffset']);
@@ -335,7 +337,7 @@ describe('the body sliders (Fred 2026-12-25: the Anatomical filter\'s sliders on
   it('the offsets MOVE their parts (Fred: "Position"), on top of the seed fit: Gaunt\'s ribs, navel and whole body shift by about the offset (+ = up), on 2 seeds', () => {
     // a part's place: the board-yb centroid of what it adds to the skeleton (that slider at 0 vs its default)
     const part = (seed, off, key) => {
-      const p = { ...DEFAULT, seed, widthIn: 7, heightIn: 10, noiseType: 'carved', symmetry: 'x', ...off }; // (the sliders' own keys)
+      const p = { ...DEFAULT, seed, widthIn: 7, heightIn: 10, noiseType: 'faceted', symmetry: 'x', ...off }; // (the sliders' own keys)
       const refs = { noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9), noiseCoarse: new PerlinNoise(seed ^ 0x5f3759df) };
       const fit = seedFit(p, refs, 0.7, { cMultiplier: CHEST_C, fold: (u, v, o) => foldUV(u, v, p, o) });
       const A = buildAnatomy(p, refs, 0.7, 0, fit), Z = buildAnatomy({ ...p, [key]: 0 }, refs, 0.7, 0, fit);
