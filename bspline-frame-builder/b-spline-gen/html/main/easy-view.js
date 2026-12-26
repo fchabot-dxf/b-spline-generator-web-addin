@@ -24,7 +24,6 @@ import { libIcons } from '../core/lib-icons.js';
 import { uiIconEl } from '../core/icons.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { getUiTier, onUiTierChange, setUiTier, stampTiers, hiddenSettings, sectionPanels } from './easy-mode.js';
-import { setIconPickerInline } from './icon-select.js';
 
 /** A panel that should read differently in Easy: section key -> { hidden?: true, label?: string }. Starts empty. */
 export const EASY_PANEL_OVERRIDES = Object.freeze({});
@@ -165,7 +164,6 @@ function render() {
     const on = easy && k === v.open;
     p.toggleAttribute('data-easy-open', on);
     p.toggleAttribute('data-easy-all', easy && v.showAll.has(k));
-    for (const w of p.querySelectorAll('.icon-select')) setIconPickerInline(w, on);
   }
   if (!easy) { v.sidebar.removeAttribute('data-easy-tab'); setLayout(false, false); return; }
   const all = easyTabs(doc);

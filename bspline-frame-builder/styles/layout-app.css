@@ -459,21 +459,29 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 
 .cad-main-content {
     display: grid;
-    grid-template-columns: var(--cad-sidebar-width) auto 1fr;
+    grid-template-columns: var(--cad-main-columns);
     grid-template-rows: 1fr;
     flex: 1 1 0; /* fills what the shell leaves under the navbar (was calc(100vh - 35px): 100vh is the large viewport on iPad / phone) */
     min-height: 0;
     overflow: hidden;
     background: #f5f5f5;
+    /* THE side-by-side order, declared once (main/sidebar-layout.js SIDEBAR_LAYOUT.side 'right', Fred 2026-12-26: every side
+       panel on the RIGHT -- the main app in Full and in Easy, the editor too): the 3D view | the handle | the sidebar, each
+       keeping its own size. Desktop and a phone held sideways both read these; a portrait phone stacks instead. Declared on
+       the grid itself, not :root, so its var(--cad-sidebar-width) resolves HERE (Easy's own sheet width reaches the track). */
+    --cad-main-columns: minmax(0, 1fr) auto var(--cad-sidebar-width);
+    --cad-viewport-column: 1;
+    --cad-resizer-column: 2;
+    --cad-sidebar-column: 3;
 }
 
 .cad-sidebar {
-    grid-column: 1;
+    grid-column: var(--cad-sidebar-column);
     grid-row: 1;
     width: var(--cad-sidebar-width);
     height: 100%;
     background: #fdfdfd;
-    border-right: 1px solid var(--cad-border-standard);
+    border-left: 1px solid var(--cad-border-standard); /* its inner edge, toward the 3D view (the sidebar is on the right) */
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -557,7 +565,7 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 }
 
 .cad-resizer {
-    grid-column: 2;
+    grid-column: var(--cad-resizer-column);
     grid-row: 1;
     width: 10px; /* Broader interactive area */
     height: 100% !important;
@@ -598,17 +606,17 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 /* A FINGER'S TARGET on the drag edge (Fred 2026-12-25; AGENTS.md rule 5, >= --touch-target-min on a coarse pointer): the
    edge stays 10 px (12 px stacked) to the eye -- the pill and both columns' widths unchanged -- and a transparent hit box
    (::before, part of the resizer: splitter.js's drag reads it) reaches over the 3D view's edge only, never over the
-   sidebar and its scrollbar: rightwards side by side, upwards when the view is stacked above the sidebar. A mouse keeps
-   the 10 px edge. */
+   sidebar and its scrollbar: leftwards side by side (the view is left of the handle, the sidebar right: Fred 2026-12-26),
+   upwards when the view is stacked above the sidebar. A mouse keeps the 10 px edge. */
 @media (pointer: coarse) {
-    .cad-resizer::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--touch-target-min, 28px); background: transparent; }
+    .cad-resizer::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: var(--touch-target-min, 28px); background: transparent; }
 }
 @media (pointer: coarse) and (max-width: 900px) and (orientation: portrait), (pointer: coarse) and (max-width: 900px) and (min-height: 501px) {
-    .cad-main-content > .cad-resizer::before { top: auto; bottom: 0; right: 0; width: auto; height: var(--touch-target-min, 28px); }
+    .cad-main-content > .cad-resizer::before { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: var(--touch-target-min, 28px); }
 }
 
 .cad-viewport {
-    grid-column: 3;
+    grid-column: var(--cad-viewport-column);
     grid-row: 1;
     height: 100%;
     width: 100%;
@@ -698,6 +706,7 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
         grid-row: 3;
         width: 100%;
         border-right: none;
+        border-left: none;
         border-top: none;
         padding-bottom: 60px;
     }
@@ -705,19 +714,18 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
 
 
 /* MOB4 landscape phone (a phone held sideways, breakpoints.js SHORT_LANDSCAPE_QUERY at ANY width): side by side, the
-   sidebar on the LEFT like PC landscape. Fred 2026-12-20, "I'd want it on the left like PC landscape" (was: right, MOB4
-   2025-09, "canvas/preview LEFT, the tool panel/sidebar RIGHT" -- a reversed grid-template-columns + swapped grid-column).
-   This is DESKTOP's own 3-column order (Section 9 above: sidebar column 1, resizer column 2, viewport column 3, each side
-   keeping its own size: --cad-sidebar-width | auto | 1fr), stated again here so the portrait block above (single column,
-   excluded from this condition) can never leak into a sideways phone. The portrait block excludes it, so the two never
-   both match. Fred 2026-12-19: the condition is the declared short-landscape query at ANY width (was >= 901 px). */
+   sidebar where PC landscape has it. Fred 2026-12-20, "I'd want it on the left like PC landscape"; Fred 2026-12-26, every
+   side panel on the RIGHT, PC included -- so this follows PC there too. This is DESKTOP's own order, read from the same
+   declaration (:root --cad-main-columns and the three --cad-*-column, Section 9), stated again here so the portrait block
+   above (single column, excluded from this condition) can never leak into a sideways phone. The portrait block excludes
+   it, so the two never both match. Fred 2026-12-19: the condition is the declared short-landscape query at ANY width. */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .cad-main-content {
-        grid-template-columns: var(--cad-sidebar-width) auto 1fr;
+        grid-template-columns: var(--cad-main-columns);
     }
-    .cad-main-content > .cad-sidebar { grid-column: 1; }
-    .cad-main-content > .cad-resizer { grid-column: 2; }
-    .cad-main-content > .cad-viewport { grid-column: 3; }
+    .cad-main-content > .cad-sidebar { grid-column: var(--cad-sidebar-column); }
+    .cad-main-content > .cad-resizer { grid-column: var(--cad-resizer-column); }
+    .cad-main-content > .cad-viewport { grid-column: var(--cad-viewport-column); }
 }
 
 /* The header at a PHONE (pointer coarse, <= 900 px), declared in the markup: a button marked .cad-nav-phone-hidden leaves
@@ -1286,6 +1294,11 @@ label.has-control-help > div { flex-basis: 100%; }
 /* SMITHSONIAN-BROWSER (SMITHSONIAN-BROWSER-DESIGN.md): the full-screen library sheet (main/stl-library-sheet.js). The grid's
    columns come from PICKER_TILE.tilePx (set inline). Desktop: grid left, preview pane right; <= 600 px: the pane above the grid. */
 .cad-modal-body.stl-lib-body { overflow-y: auto; padding: 10px 12px; display: block; }
+/* Owner 2026-12-26 (iPad Chrome landscape: "no way to exit the library without choosing a mesh"): the window was 100vh inside the
+   100dvh overlay. 100vh is the LARGE viewport (768 on that iPad vs 682 visible), so the centred window ran 43 px past the top and its
+   header, with the close button, was off screen. Sized by 100dvh (the visible viewport) like .cad-modal-window.overhauled (editor.css);
+   100vh only as the fallback before it. */
+.stl-lib-window { width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; max-height: 100vh !important; max-height: 100dvh !important; border-radius: 0 !important; }
 .stl-lib-header { font-size: 13px; }
 .stl-lib-close { min-width: 32px; min-height: 32px; padding: 0 6px; }
 .stl-lib-search { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -1348,7 +1361,7 @@ label.has-control-help > div { flex-basis: 100%; }
 .stl-lib-pane-pic .stl-lib-preview { cursor: zoom-in; }
 .stl-lib-pane-3d[hidden] { display: none; }
 .cad-modal-overlay.stl-lib-lightbox { z-index: 100000; background: rgba(0, 0, 0, 0.96); align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
-.stl-lib-lightbox-img { max-width: 100vw; max-height: 100vh; object-fit: contain; touch-action: none; user-select: none; -webkit-user-drag: none; cursor: grab; }
+.stl-lib-lightbox-img { max-width: 100vw; max-height: 100vh; max-height: 100dvh; object-fit: contain; touch-action: none; user-select: none; -webkit-user-drag: none; cursor: grab; }
 .stl-lib-lightbox-close { position: absolute; top: 10px; right: 10px; min-width: 36px; min-height: 36px; padding: 0 8px; }
 /* Fred 2026-11-22 ("maybe on desktop make the tiles bigger so we have about 20 tiles"): on a desktop sheet (> 600 px wide) the grid's
    tiles are this big (7 columns, 3 full rows = 21 tiles in view beside the preview pane at 1400 x 900); the phone keeps PICKER_TILE.tilePx (set inline by the sheet).
@@ -1464,7 +1477,9 @@ body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open] > .panel-body.hidd
 /* the palette's own sub-folds (togglePanel): open, their fold line hidden, while the panel is simplified */
 body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open]:not([data-easy-all]) .panel-sub > .panel-header[onclick^="togglePanel"] { display: none; }
 body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open]:not([data-easy-all]) .panel-sub:has(> .panel-header[onclick^="togglePanel"]) > .panel-body.hidden { display: block !important; }
-body[data-ui-tier="easy"] .cad-sidebar .panel:not([data-easy-all]) [data-tier="full"] { display: none !important; }
+/* (inside any panel; "Show" on the SECTION reveals them all -- also inside the folds that are panels themselves, a brick card's
+   sections: the rule once read the nearest .panel, and those rows stayed hidden after Show) */
+body[data-ui-tier="easy"] .cad-sidebar .panel [data-tier="full"]:not([data-easy-all] *) { display: none !important; }
 
 /* the tabs, chips, actions and title line (#easyView) */
 .easy-tabs { display: grid; grid-template-columns: repeat(var(--easy-tab-count, 5), minmax(0, 1fr)); gap: 6px; }
@@ -1499,23 +1514,16 @@ body[data-ui-tier="easy"] #easyMore:not([hidden]) { display: flex; align-items: 
 .easy-more-changed { color: #b45309; font-weight: 700; }
 .easy-more-btn { flex: 0 0 auto; min-height: 30px; font-size: 12px; }
 
-/* a picker shown in place as tiles (main/icon-select.js setIconPickerInline) */
-.icon-select-inline > .icon-select-button, .icon-select-inline > .icon-select-name { display: none !important; }
-.icon-select-inline .icon-select-option { width: auto !important; height: auto !important; min-height: 80px; flex-direction: column; gap: 2px;
-    border-radius: 10px; background: #faf7f2; padding: 6px 2px !important; }
-.icon-select-caption { display: none; }
-.icon-select-inline .icon-select-caption { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-
-/* the layout: desktop -- the big preview on the left, the sheet a column on the right */
-body[data-ui-tier="easy"] .cad-main-content { grid-template-columns: minmax(0, 1fr) 0 var(--easy-sheet-w) !important; grid-template-rows: minmax(0, 1fr) !important; }
-body[data-ui-tier="easy"] .cad-main-content > .cad-viewport { grid-column: 1; grid-row: 1; }
-body[data-ui-tier="easy"] .cad-main-content > .cad-resizer { display: none !important; }
-body[data-ui-tier="easy"] .cad-main-content > .cad-sidebar { grid-column: 3; grid-row: 1; width: auto; border-right: none; border-left: 1px solid var(--cad-border-standard); }
+/* the layout: desktop -- Full's own grid (--cad-main-columns: the big preview, then the sheet on the RIGHT, where Full has its
+   sidebar: switching never moves the panel), only the sheet's own width (main/sidebar-layout.js EASY_SHEET_LAYOUT: the same
+   handle drags it, remembered apart from Full's) */
+body[data-ui-tier="easy"] .cad-main-content { --cad-sidebar-width: var(--easy-sheet-w); }
 /* phone (the same condition as the stacked layout above): the preview on top, the sheet under it; with no panel open the
    preview takes the room */
 @media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 501px), (max-width: 900px) and (pointer: fine), (max-width: 900px) and (pointer: none) {
     body[data-ui-tier="easy"] .cad-main-content { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) 0 auto !important; }
     body[data-ui-tier="easy"].easy-sheet-open .cad-main-content { grid-template-rows: var(--easy-preview-h) 0 minmax(0, 1fr) !important; }
     body[data-ui-tier="easy"] .cad-main-content > .cad-viewport { grid-column: 1; grid-row: 1; }
+    body[data-ui-tier="easy"] .cad-main-content > .cad-resizer { display: none !important; } /* the sheet sizes to its panel */
     body[data-ui-tier="easy"] .cad-main-content > .cad-sidebar { grid-column: 1; grid-row: 3; width: 100%; border-left: none; border-top: 1px solid var(--cad-border-standard); padding-bottom: 16px; }
 }

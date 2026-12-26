@@ -13,42 +13,49 @@
 import { themeBrickSection } from './section-themes.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { createDrawerTree } from './drawer-tree.js';
+import { TIER_ATTR } from './easy-mode.js';
 
 const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, kind, rows: Object.freeze(rows), ...extra });
+// EASY MODE (coordinator for Fred 2026-12-26, main/easy-mode.js): a section FULL(...) shows in Full only, except its
+// `easyRows`; a section without `tier` shows in Easy too. _build stamps it on the section (nothing easy: its card group folds
+// away whole) or on each of its rows. Nothing is deleted: a hidden row keeps its value and keeps building.
+const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRows) });
 // Fred 2026-10-11 (per-pattern defaults): an element's size and joint (width, depth, profile) -- its pattern's defaults
 // unless overridden there (main/brick-panel.js ELEMENT_LOOK_RESETS)
 const JOINT = ['brickSizeBlock', 'brickGroutWidthRow', 'brickGroutDepthRow', 'brickGroutSpacingHint'];
 // Fred 2026-10-15 (colour plan): an element's colours -- its roles (main/brick-panel.js renderColourRow) and its grout
-const COLOUR = () => sec('colour', 'Colour', 'brick-colour', ['brickColourRow', 'brickGroutPaintRow']);
+const COLOUR = () => sec('colour', 'Colour', 'brick-colour', ['brickColourRow', 'brickGroutPaintRow'], FULL());
+// the element's size shows in Easy; its joint is Full
+const JOINT_SEC = () => sec('joint', 'Size & joint', 'brick-joint', JOINT, FULL(['brickSizeBlock']));
 
 export const BRICK_TAB_SECTIONS = Object.freeze({
   general: Object.freeze({ host: 'brickSharedLayout', after: null, sections: Object.freeze([
-    sec('look', 'Look · every element', 'brick-look', ['brickLookModeRow']), // Fred 2026-10-15: the grout colour moved to each element's Colour
+    sec('look', 'Look · every element', 'brick-look', ['brickLookModeRow'], FULL()), // Fred 2026-10-15: the grout colour moved to each element's Colour
     // brick regions (Fred 2026-12-25): the board-wide Set, Brick colour and Grout colour (main/brick-panel.js BRICK_QUICK_SETTINGS)
     sec('board', 'Set & colours · every element', 'brick-colour', ['brickBoardLookRow']),
-    sec('crumble', 'Crumble', 'brick-crumble', ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow']),
+    sec('crumble', 'Crumble', 'brick-crumble', ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow'], FULL()),
     sec('random', 'Randomness', 'brick-random', ['brickSeedRow']),
   ]) }),
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
-    sec('pattern', 'Pattern', 'brick-pattern', ['brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow'], { titleOf: 'brickWallPatternLabel' }),
+    sec('pattern', 'Pattern', 'brick-pattern', ['brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow'], { titleOf: 'brickWallPatternLabel', ...FULL(['brickWallPatternRow']) }),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
-    sec('accent', 'Accent relief', 'brick-accent', ['brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow'], { titleOf: 'brickWallAccentLabel' }),
-    sec('height', 'Height', 'brick-height', ['brickRusticRow_wall', 'brickLevelRow_wall', 'brickEdgeTaperRow']), // + Edge taper (Fred 2026-10-11), shared
-    sec('joint', 'Size & joint', 'brick-joint', JOINT),
+    sec('accent', 'Accent relief', 'brick-accent', ['brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow'], { titleOf: 'brickWallAccentLabel', ...FULL() }),
+    sec('height', 'Height', 'brick-height', ['brickRusticRow_wall', 'brickLevelRow_wall', 'brickEdgeTaperRow'], FULL()), // + Edge taper (Fred 2026-10-11), shared
+    JOINT_SEC(),
   ]) }),
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
-    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow']), // + Offset from frame (where the bands start)
+    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow'], FULL(['brickFramePresetRow'])), // + Offset from frame (where the bands start)
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
     // Fred 2026-10-11: the Corners picker is retired (a preset bundles its corner) -- the section holds the fan-centre row alone
-    sec('fanCentre', 'Fan centre', 'brick-fan-centre', ['brickFrameFanCentreRow'], { titleOf: 'brickFrameFanCentreLabel' }), // T86 item 16e
-    sec('height', 'Height', 'brick-height', ['brickLevelRow_frame', 'brickEdgeTaperRow']),
+    sec('fanCentre', 'Fan centre', 'brick-fan-centre', ['brickFrameFanCentreRow'], { titleOf: 'brickFrameFanCentreLabel', ...FULL() }), // T86 item 16e
+    sec('height', 'Height', 'brick-height', ['brickLevelRow_frame', 'brickEdgeTaperRow'], FULL()),
     // item 9 (Fred: the frame crumbles by the wall's rule; the inset window's brick surround)
     // (titled for what it is: General has the board-wide 'Crumble' -- advisor audit 2026-11-27, two sections one name)
-    sec('crumble', 'Frame crumble', 'brick-crumble', ['brickFrameCrumbleRow']),
-    sec('surround', 'Window surround', 'brick-surround', ['brickWindowSurroundRow'], { titleOf: 'brickSurroundLabel' }),
-    sec('joint', 'Size & joint', 'brick-joint', JOINT),
+    sec('crumble', 'Frame crumble', 'brick-crumble', ['brickFrameCrumbleRow'], FULL()),
+    sec('surround', 'Window surround', 'brick-surround', ['brickWindowSurroundRow'], { titleOf: 'brickSurroundLabel', ...FULL() }),
+    JOINT_SEC(),
   ]) }),
   // the context bar (owner 2026-11-27): the Brush's next-stroke settings (Profile, Orientation, Width / pattern, Rustic) and
   // the Raised brush's Mode + Level are the tool's row of the bar (main/editor-tool-bar.js), not sections; the Brush's Accent
@@ -56,10 +63,10 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   brush: Object.freeze({ host: 'brickBrushSection', after: 'brickElementLabel_brush', sections: Object.freeze([
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
-    sec('accent', 'Accent relief', 'brick-accent', ['brickBrushAccentRow']),
+    sec('accent', 'Accent relief', 'brick-accent', ['brickBrushAccentRow'], FULL()),
     // brick regions (Fred 2026-12-25): the merged Raised brush's Level + mode (main/brick-panel.js BRUSH_RAISED)
-    sec('height', 'Height', 'brick-height', ['brickRaisedLevelRow', 'brickRaisedModeRow', 'brickEdgeTaperRow']),
-    sec('joint', 'Size & joint', 'brick-joint', JOINT),
+    sec('height', 'Height', 'brick-height', ['brickRaisedLevelRow', 'brickRaisedModeRow', 'brickEdgeTaperRow'], FULL(['brickRaisedLevelRow'])),
+    JOINT_SEC(),
   ]) }),
   // the Stripe tool's brick STYLES for its A / B / C runs (main/brick-panel.js renderStripeBrickStyles): thumbnails, too big
   // for the context bar (its other Stripe settings are there) -- its section in the Stripe tool's panel host
@@ -212,6 +219,9 @@ function _build(doc) {
         if (!row.closest('.brick-sec')) body.appendChild(row); // a shared row parks in the first tab declaring it
       }
       if (s.titleOf) doc.getElementById(s.titleOf)?.classList.add('brick-sec-title-label');
+      // Easy mode: the section's declared tier (FULL above) -- on the section when none of its rows is easy, else per row
+      if (s.tier === 'full' && !s.easyRows.length) shell.setAttribute(TIER_ATTR, 'full');
+      else if (s.tier === 'full') for (const r of s.rows) doc.getElementById(r)?.setAttribute(TIER_ATTR, s.easyRows.includes(r) ? 'easy' : 'full');
       themeBrickSection(shell, s.kind);
       const key = panelKey(tab, s.id);
       if (typeof saved[key] === 'boolean') _setOpen(shell, saved[key]);

@@ -51,6 +51,7 @@ import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
 import { BRICK_REGIONS, brickCardRegionTable, brickCardRegionOf } from './brick-tab-sections.js';
 import { mountIconGrid } from './icon-select.js';
+import { TIER_ATTR, builderTier } from './easy-mode.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
@@ -429,6 +430,9 @@ export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'hei
 const rowBlock = (id) => Object.freeze({ id, block: 'row' });
 const selfBlock = (id) => Object.freeze({ id, block: 'self' });
 const EDITOR_STAMP = (blocks) => ({ draw: blocks, lattice: blocks }); // Draw + Lattice share #stampLayerSettings
+/** `tier` (EASY MODE, main/easy-mode.js; coordinator for Fred 2026-12-26): per feature type, the row's tier on that type's card
+ *  ('full' = Full only; absent = shown in Easy too). The Bricks card shows Relief; its other rows are Full. */
+const BRICK_CARD_FULL = Object.freeze({ brick: 'full' });
 /**
  * `supersedes` (advisor 2026-11-27, Fred rejects duplicated controls): per type, the controls of that type's HOSTED block
  * (HOSTED below: #stampLayerSettings, #brickPanelBody, the STL panel's #stlActive) that edit the SAME field as this row.
@@ -439,15 +443,15 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
     help: 'Raised: the layer stands up from the surface under it. Carved: it is cut down into that surface.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), brick: [rowBlock('brickReliefToggle')], stl: [selfBlock('stl_raiseField')] }) }),
-  Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
+  Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: BRICK_CARD_FULL,
     help: 'Multiplies the layer\'s own height: 100 % = as set, 0 % = no relief. The Z offset is not scaled.' }),
-  Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in',
+  Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in', tier: BRICK_CARD_FULL,
     help: 'Shifts the layer up from where it would sit, over its own area (down when Carved); not scaled by Strength.',
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
-  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in',
+  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: BRICK_CARD_FULL,
     help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
-  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
+  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: BRICK_CARD_FULL,
     help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),
 ]);
@@ -713,7 +717,9 @@ function mirrorRegion(body, spec) {
     const G = R.groups[g], c = byId(G.content);
     if (!c) continue;
     const folded = groupIsFolded(spec.type, g, G);
-    const grp = el('div', { class: `layer-card-group${folded ? ' is-folded' : ''}`, 'data-card-group': g });
+    // a group takes its content's declared Easy-mode tier (a brick section with nothing easy: head + body fold away whole)
+    const tier = builderTier(c);
+    const grp = el('div', { class: `layer-card-group${folded ? ' is-folded' : ''}`, 'data-card-group': g, ...(tier ? { [TIER_ATTR]: tier } : {}) });
     const head = el('button', { type: 'button', class: 'layer-card-group-head', 'aria-expanded': String(!folded), 'data-card-group-toggle': `${spec.type}:${g}` },
       [el('span', { class: 'layer-card-group-caret', 'aria-hidden': 'true' }), el('span', { class: 'layer-card-group-title', text: G.title(region) })]);
     const caretSvg = uiIconSvg(folded ? 'row-folded' : 'row-open');
@@ -902,6 +908,7 @@ export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === '
 function cardRow(item, row) {
   const spec = FEATURE_TYPES[item.type].rows[row.id];
   const v = String(spec.get(item));
+  const tier = row.tier && row.tier[item.type] ? { [TIER_ATTR]: row.tier[item.type] } : {}; // its declared Easy-mode tier
   if (row.kind === 'choice') {
     const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': row.label },
       row.options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
@@ -910,7 +917,7 @@ function cardRow(item, row) {
     }
     const lab = el('label', { class: 'cad-label', text: row.label });
     attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
-    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id }, [lab, wrap]);
+    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...tier }, [lab, wrap]);
   }
   const label = `${row.label} (${row.unit})`;
   const s = el('input', { type: 'range', class: 'cad-slider', id: cardRowId(row.id, item.key), min: String(row.min), max: String(row.max), step: String(row.step),
@@ -928,7 +935,7 @@ function cardRow(item, row) {
   n.addEventListener('change', () => { s.value = n.value; commit(n.value); });
   const lab = el('label', { class: 'cad-label', for: s.id, text: label });
   attachControlHelp(lab, [s, n], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
-  return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id }, [
+  return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...tier }, [
     lab,
     el('div', { class: 'cad-slider-row' }, [s, el('div', { class: 'cad-stepper' }, [n])]),
   ]);

@@ -345,7 +345,7 @@ describe('f. the full-screen sheet', () => {
     const overlay = document.querySelector('.cad-modal-overlay');
     expect(overlay).toBeTruthy();
     const win = overlay.querySelector('.cad-modal-window');
-    expect(win.style.width).toBe('100vw'); expect(win.style.height).toBe('100vh');
+    expect(win.style.height).toBe(''); // sized by .stl-lib-window (100dvh; tests/stl-library-close.test.js), never inline 100vh
     expect(win.querySelector('.cad-modal-header').textContent).toContain('Smithsonian 3D');
     expect(win.querySelector('.cad-modal-body')).toBeTruthy();
     const close = win.querySelector('.cad-modal-header button');

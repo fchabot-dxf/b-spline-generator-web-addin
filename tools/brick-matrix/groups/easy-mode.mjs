@@ -7,7 +7,13 @@
 //   2. a value changed in the sheet (Texture Strength, typed) reaches P and the 3D rebuilds;
 //   3. Full (a real tap): the same control, now in the full sidebar, shows the same value; the board is unchanged by the
 //      switch (P's hash before == after); the Easy chrome is hidden.
-// Then the board and the viewport go back as found.
+//   0. desktop first (the matrix's own 1400 x 900; Fred 2026-12-26 "right side is good, editor and main and easy and full"):
+//      the sidebar's box ends at the window's right edge in Full and in Easy (switching never moves the panel), its handle
+//      on its left edge in Full, and the view cube sits on the far (left) side of the 2D/3D toggle.
+//   4. desktop, a brick card (Bricks, Frame region; a board with no bricks gets them, as the brick groups do): its pickers
+//      start CLOSED as in Full (owner 2026-12-26, "all picker choices show by default"): no grid open when the sheet shows;
+//      a real tap on the Frame preset chip opens its grid in several columns inside the window; Escape closes it.
+export const EASY_PICKER_ROW = { region: 'frame', chip: 'brickFramePresetTrigger', minCols: 3 };
 export const EASY_MODE_ROW = {
   viewport: { width: 390, height: 844 }, restore: { width: 1400, height: 900 }, minPx: 28,
   easy: 'uiTierEasy', full: 'uiTierFull', tab: 'easyTab_surface', chip: 'easyChip_panel-filter',
@@ -31,6 +37,72 @@ const READ = (control, hidden) => `(async()=>{ const { P } = await import('./cor
     shown: shown(${JSON.stringify(control)}), hiddenShown: shown(${JSON.stringify(hidden)}), viewShown: shown('easyTabs'), hash: h.toString(16),
     open: document.querySelector('.cad-sidebar .panel[data-easy-open]')?.className || null, targets }); })()`;
 
+const SIDE = `JSON.stringify((()=>{ const r=(s)=>{ const e=document.querySelector(s); if(!e||!e.getClientRects().length) return null; const b=e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width) }; };
+  return { tier: document.body.dataset.uiTier, W: window.innerWidth, main: r('.cad-main-content'), sidebar: r('.cad-main-content > .cad-sidebar'), resizer: r('.cad-main-content > .cad-resizer'),
+    viewport: r('.cad-main-content > .cad-viewport'), cube: r('#previewArea .view-cube'), home: r('#previewArea .view-home'), pill: r('#previewArea .view-mode-toggle') }; })())`;
+
+async function runDesktopSide(T) {
+  const name = 'desktop: the sidebar on the RIGHT in Full and in Easy (same right edge), its handle on its left edge (a drag left widens the Easy sheet, Full keeps its width); the view cube left of the 2D/3D toggle';
+  const full = await jsJSON(SIDE);
+  const tE = await realTap(T.easy); await sleep(800);
+  const easy = await jsJSON(SIDE);
+  // Easy has the handle too (coordinator 2026-12-26): a real mouse drag LEFT widens the sheet, its own width
+  let dragged = null;
+  if (easy.resizer) {
+    const x = (easy.resizer.left + easy.resizer.right) / 2, y = 400;
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let k = 1; k <= 6; k++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x - 20 * k, y, button: 'left', buttons: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x - 120, y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(600);
+    dragged = await jsJSON(SIDE);
+  }
+  const tF = await realTap(T.full); await sleep(800);
+  const back = await jsJSON(SIDE);
+  // the Easy width this row set is not kept (the next rows and runs start from the default)
+  await js(`(async()=>{ const { EASY_SHEET_LAYOUT: E } = await import('./main/sidebar-layout.js'); localStorage.removeItem(E.storageKey); document.documentElement.style.removeProperty(E.cssVar); return 1; })()`);
+  const near = (a, b) => a != null && b != null && Math.abs(a - b) <= 1;
+  const ok = tE === 'ok' && tF === 'ok' && full.tier === 'full' && easy.tier === 'easy' && back.tier === 'full'
+    && full.sidebar && easy.sidebar && near(full.sidebar.right, full.main.right) && near(easy.sidebar.right, full.main.right)
+    && full.resizer && near(full.resizer.right, full.sidebar.left) && full.viewport.right <= full.resizer.left + 1
+    && easy.viewport.right <= easy.sidebar.left + 1 && back.sidebar.left === full.sidebar.left && back.sidebar.w === full.sidebar.w
+    && full.cube && full.pill && full.cube.right <= full.pill.left && full.home && full.home.left < full.pill.left
+    && easy.resizer && near(easy.resizer.right, easy.sidebar.left) && dragged && near(dragged.sidebar.w, easy.sidebar.w + 120) && near(dragged.sidebar.right, full.main.right);
+  checkRow('easy-mode', name, ok, `taps ${tE}/${tF}; main right ${full.main && full.main.right}; Full sidebar ${JSON.stringify(full.sidebar)} handle ${JSON.stringify(full.resizer)} view ${JSON.stringify(full.viewport)}; Easy sheet ${JSON.stringify(easy.sidebar)} handle ${JSON.stringify(easy.resizer)} dragged 120 px left -> ${JSON.stringify(dragged && dragged.sidebar)} view ${JSON.stringify(easy.viewport)}; back ${JSON.stringify(back.sidebar)}; cube ${JSON.stringify(full.cube)} home ${JSON.stringify(full.home)} 2D/3D ${JSON.stringify(full.pill)}`);
+}
+
+const PICKERS = (chip) => `JSON.stringify((()=>{ const open=[...document.querySelectorAll('.cad-sidebar .icon-select-grid')].filter((g)=>g.style.display!=='none' && g.getClientRects().length);
+  const c=document.getElementById(${JSON.stringify(chip)}), w=c && c.closest('.icon-select'), g=w && w.querySelector('.icon-select-grid');
+  const r=g && g.style.display!=='none' && g.getClientRects().length ? g.getBoundingClientRect() : null, cr=c && c.getClientRects().length ? c.getBoundingClientRect() : null;
+  return { open: open.map((x)=>x.parentElement.id || x.parentElement.dataset.for || x.id || 'grid'), chip: !!cr, chipH: cr && Math.round(cr.height),
+    grid: r && { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, n: g.children.length },
+    W: innerWidth, H: innerHeight }; })())`;
+
+async function runPickersClosed(T) {
+  const S = EASY_PICKER_ROW;
+  const name = 'Easy (desktop): a brick card\'s pickers start CLOSED (no grid open, the chip shows); a tap on the Frame preset chip opens a multi-column grid inside the window; Escape closes it';
+  const tE = await realTap(T.easy); await sleep(800);
+  const pick = await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => {
+    if (!s.stackItems().some((i) => i.type === 'brick')) await s.addStackFeature('brick');
+    const l = (window.svgEditor?._layers || []).find((x) => x && x.brickKind === ${JSON.stringify(S.region)});
+    if (!l) return 'no ${S.region} layer';
+    await s.selectSidebarRow('bricks', l.id); return 'ok'; }).then(async (r) => { (await import('./main/easy-view.js')).openEasySection('panel-layers'); return r; })`);
+  await sleep(1500);
+  const shut = pick === 'ok' ? await jsJSON(PICKERS(S.chip)) : { error: pick };
+  await js(`(()=>{ document.getElementById(${JSON.stringify(S.chip)})?.scrollIntoView({ block: 'center' }); return 1; })()`); await sleep(400);
+  const tC = pick === 'ok' ? await realTap(S.chip) : 'skipped'; await sleep(700);
+  const opened = await jsJSON(PICKERS(S.chip));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(500);
+  const after = await jsJSON(PICKERS(S.chip));
+  const tF = await realTap(T.full); await sleep(800);
+  const g = opened.grid;
+  const ok = tE === 'ok' && tF === 'ok' && tC === 'ok' && !shut.error && shut.open.length === 0 && shut.chip === true
+    && g && g.cols >= S.minCols && g.left >= 0 && g.top >= 0 && g.right <= opened.W && g.bottom <= opened.H && after.grid === null;
+  checkRow('easy-mode', name, ok, shut.error ? `${shut.error} (taps ${tE}/${tF})` : `taps ${tE}/${tC}/${tF}; at first: open grids ${JSON.stringify(shut.open)}, chip shown ${shut.chip} (${shut.chipH} px); after the tap: ${JSON.stringify(g)} in ${opened.W}x${opened.H}; after Escape: ${after.grid ? 'STILL OPEN' : 'closed'}`);
+}
+
 async function runEasyMode() {
   const T = EASY_MODE_ROW;
   const names = [
@@ -40,6 +112,7 @@ async function runEasyMode() {
   ];
   if (!(await exists(T.easy))) { for (const n of names) checkRow('easy-mode', n, false, '', T.introducedBy); return; }
   if (await editorOpen()) await apply();
+  await runDesktopSide(T);
   await send('Emulation.setDeviceMetricsOverride', { width: T.viewport.width, height: T.viewport.height, deviceScaleFactor: 1, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await sleep(800);
@@ -76,4 +149,5 @@ async function runEasyMode() {
     await send('Emulation.setDeviceMetricsOverride', { width: T.restore.width, height: T.restore.height, deviceScaleFactor: 1, mobile: false });
     await sleep(500);
   }
+  await runPickersClosed(T);
 }

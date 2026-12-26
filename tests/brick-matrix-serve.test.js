@@ -54,3 +54,12 @@ describe('item 74k: the matrix server takes a burst of requests', () => {
     expect(readFileSync('tools/brick-matrix/boot.mjs', 'utf8')).toMatch(/retry === 'navigate' \? send\('Page\.navigate', \{ url \}\) : send\('Page\.reload', \{\}\)/);
   });
 });
+
+describe('matrix row picks close a left-open context menu (run.mjs closeContextMenu)', () => {
+  it('pickLayerRow, pickRegionRow and pickRegion call it before tapping, and it dismisses with Escape', () => {
+    const src = readFileSync('tools/brick-matrix/run.mjs', 'utf8');
+    expect(src).toMatch(/async function closeContextMenu\(\)[\s\S]*?\.context-menu-popover[\s\S]*?key: 'Escape'/);
+    for (const fn of ['pickLayerRow', 'pickRegionRow']) expect(src).toMatch(new RegExp(`async function ${fn}\\([^)]*\\{[\\s\\S]{0,200}?await closeContextMenu\\(\\);`));
+    expect(src).toMatch(/await closeContextMenu\(\);\r?\n  let r = await realTap\(id, tapper\);/);
+  });
+});

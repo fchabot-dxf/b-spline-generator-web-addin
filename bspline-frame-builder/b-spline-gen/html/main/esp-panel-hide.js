@@ -57,7 +57,7 @@ export const ESP_HIDE_HOW = Object.freeze({
   view: Object.freeze({ resize: true, refit: false,
     css: (sel) => `${sel}{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important}`
       + `${sel}>.cad-viewport,${sel}>.cad-resizer{display:none !important}`
-      + `${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;border-right:none !important}` }),
+      + `${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;border-right:none !important;border-left:none !important}` }),
 });
 const HIDE_CSS = Object.entries(ESP_HIDE_HOW).map(([how, h]) => h.css(`[${HIDE_ATTR}~="${how}"]`)).join('');
 
