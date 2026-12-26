@@ -57,6 +57,8 @@ bspline-frame-builder/bspline-frame-builder.zip
 !tools/pwa-icons/*.svg
 # the copied Lucide UI icons (core/icons.js UI_ICONS; tools/gen_lucide_icons.mjs builds core/lucide-svg.js from them)
 !bspline-frame-builder/b-spline-gen/html/assets/lucide/*.svg
+# the emoji burn's test fixture: a real Noto picture (tests/editor-emoji-burn.test.js)
+!tests/fixtures/noto/*.svg
 *.pdf
 *.docx
 tmp_*

@@ -1294,7 +1294,6 @@ export async function importHeightmap(file, { asNewPatch = _tools.file.asNewPatc
       const bytes = typeof Blob !== 'undefined' && file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file.bytes;
       const img = await decodeHeightmap(name, bytes, loaders);
       info = img;
-      const mapping = mappingFromName(name) || { ...IMAGE_MAPPING_DEFAULTS };
       const into = asNewPatch ? null : activeHeightLayer();
       const g = into ? patchGrid(into) : null;
       let sizeIn = null, cols, rows;
@@ -1302,31 +1301,66 @@ export async function importHeightmap(file, { asNewPatch = _tools.file.asNewPatc
       else {
         const k = Math.min(P.widthIn / img.width, P.heightIn / img.height);
         sizeIn = { w: img.width * k, h: img.height * k };
-        cols = Math.max(1, Math.round(sizeIn.w * HEIGHT_PX_PER_IN)); rows = Math.max(1, Math.round(sizeIn.h * HEIGHT_PX_PER_IN));
+        ({ cols, rows } = gridOfSize(sizeIn));
       }
-      const raster = await encodeRaster(resampleToGrid(img.values, img.width, img.height, cols, rows), cols, rows, RASTER_ENC_U16);
-      const layer = { id: newLayerId(), name, kind: 'image', visible: true, opacity: 1, blend: 'normal', raster, mapping, source: { name, width: img.width, height: img.height, bits: img.bits } };
-      made = into ? { id: into.id, layer } : { rec: { ...normaliseHeightLayer({}), id: newHeightId(), name: name.replace(/\.[a-z0-9]+$/i, ''), sizeIn, layers: [layer] }, layer };
+      const layer = await imageLayerFrom(name, img, cols, rows);
+      made = into ? { id: into.id, layer } : { rec: imagePatchRecord(name, layer, sizeIn), layer };
     });
   } catch (e) {
     status(`Could not read the heightmap: ${e && e.message ? e.message : e}`, true);
     return null;
   }
   if (!made) return null;
-  if (made.rec) {
-    P.heightLayers = [...list(), made.rec];
-    _active = made.rec.id;
-    _activeLayer.set(made.rec.id, made.layer.id);
-    commitStep('import');
-    syncHeightPanel();
-    syncHeightOverlay();
-  } else {
+  if (made.rec) addImagePatchRecord(made.rec, made.layer, 'import');
+  else {
     if (!find(made.id)) return null;
     _active = made.id;
     insertLayer(made.layer, 'import');
   }
   status(`${name}: ${info.width} x ${info.height} px, ${info.bits === 32 ? 'float' : `${info.bits}-bit`}. Paint over it on a paint layer above.`);
   return made.layer;
+}
+
+/** A patch size's pixel grid at 100 px/in (newHeightLayer's rule). */
+const gridOfSize = (sizeIn) => ({ cols: Math.max(1, Math.round(sizeIn.w * HEIGHT_PX_PER_IN)), rows: Math.max(1, Math.round(sizeIn.h * HEIGHT_PX_PER_IN)) });
+/** THE image -> Pixel step: a decoded picture (core/height/import.js's shape: { width, height, values grey 0..1, row 0 = the
+ *  top, bits }) as an IMAGE layer on a cols x rows grid. Its mapping: an exported file's name's (name_0-0.5in.png), else the
+ *  declared default (IMAGE_MAPPING_DEFAULTS: black = 0, white = 0.25 in). */
+async function imageLayerFrom(name, img, cols, rows) {
+  const raster = await encodeRaster(resampleToGrid(img.values, img.width, img.height, cols, rows), cols, rows, RASTER_ENC_U16);
+  const mapping = mappingFromName(name) || { ...IMAGE_MAPPING_DEFAULTS };
+  return { id: newLayerId(), name, kind: 'image', visible: true, opacity: 1, blend: 'normal', raster, mapping, source: { name, width: img.width, height: img.height, bits: img.bits } };
+}
+/** A new patch record holding that one image layer (`place`: its { position, rotation }, absent = the defaults). */
+const imagePatchRecord = (name, layer, sizeIn, place = null) => ({
+  ...normaliseHeightLayer({}), id: newHeightId(), name: name.replace(/\.[a-z0-9]+$/i, ''), sizeIn,
+  ...(place ? { position: { x: place.position.x, y: place.position.y }, rotation: place.rotation } : {}), layers: [layer],
+});
+/** The new patch joins the list, made active: ONE step. */
+function addImagePatchRecord(rec, layer, what) {
+  P.heightLayers = [...list(), rec];
+  _active = rec.id;
+  _activeLayer.set(rec.id, layer.id);
+  commitStep(what);
+  syncHeightPanel();
+  syncHeightOverlay();
+}
+/**
+ * A picture already in memory (`img`: the decoded shape above) as a NEW Pixel patch placed at `place` = { position: {x, y}
+ * board inches from the centre, +Y up; rotation: degrees counter-clockwise; sizeIn: { w, h } } -- the emoji burn's 'Convert
+ * to Pixel' (editor/editor-emoji-burn.js), through the same image layer an imported file makes. `beforeCommit()` runs just
+ * before the ONE step is pushed: the burn removes its text there, so one undo puts the text back and drops the patch.
+ * Resolves to the new record.
+ */
+export async function addImagePatch(name, img, place, { beforeCommit = null } = {}) {
+  dropHeightMove();
+  const sizeIn = { w: place.sizeIn.w, h: place.sizeIn.h };
+  const { cols, rows } = gridOfSize(sizeIn);
+  const layer = await imageLayerFrom(name, img, cols, rows);
+  const rec = imagePatchRecord(name, layer, sizeIn, place);
+  if (beforeCommit) beforeCommit();
+  addImagePatchRecord(rec, layer, 'emoji');
+  return rec;
 }
 
 // ── heightmap export (slice 2; core/height/export.js): the composite as a 16-bit grey PNG ─────────────────────────────

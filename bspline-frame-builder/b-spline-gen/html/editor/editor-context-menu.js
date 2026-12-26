@@ -68,6 +68,7 @@ import { selectAllLabelFor } from './editor-tab-selectable.js';
 import { commitEdit } from './editor-commit.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { uiIconSvg } from '../core/icons.js';
+import { EMOJI_BURN_TARGETS, EMOJI_LOOKS, isEmojiText, lastEmojiLook, burnEmojiText } from './editor-emoji-burn.js';
 
 /** The kinds that live on their feature's own FIXED region layer -- never moved to another layer (Move to layer hidden):
  *  the lattice's pieces (SE17: that layer IS its Fusion sketch), and since brick regions (Fred 2026-12-25: fixed Wall / Frame
@@ -140,6 +141,19 @@ export const CONTEXT_MENU_ITEMS = [
     when: (target) => !!(target.cutIntent && target.cutIntent.action === 'join'),
     run(editor, target) { join(editor, target.cutIntent.joint); },
   },
+  // the owner 2026-12-26 ("allow to burn them in the file"): an emoji text -> a Pixel patch or Vector shapes, each asking
+  // for the look (Noto | as shown on this device; the last pick checked) -- editor-emoji-burn.js EMOJI_BURN_TARGETS / LOOKS
+  ...EMOJI_BURN_TARGETS.map((t) => ({
+    id: `emoji-${t.id}`,
+    label: t.label,
+    icon: t.icon,
+    appliesTo: (kind) => kind === 'text',
+    when: (target) => isEmojiText(target.el),
+    submenu(editor, target) {
+      const last = lastEmojiLook();
+      return EMOJI_LOOKS.map((look) => ({ label: look.label, checked: look.id === last, run: () => burnEmojiText(editor, target.el, { target: t.id, look: look.id }) }));
+    },
+  })),
   {
     id: 'duplicate',
     label: 'Duplicate',
@@ -342,15 +356,18 @@ export function openContextMenu(editor, target, clientX, clientY, suppressDismis
       if (typeof item.submenu === 'function') {
         const subRows = item.submenu(editor, target).map((sub) => ({
           label: sub.label,
-          onSelect() { menu.close(); sub.run(); },
+          checked: sub.checked, // a choice of a set (the emoji burn's look): the one in use marked
+          // a pick closes the submenu too (it stayed open over the canvas until the next click outside -- measured
+          // 2026-12-26 in the emoji burn's shots), then runs
+          onSelect() { subMenu.close(); sub.run(); },
         }));
         const subRect = rowEl.getBoundingClientRect();
-        const sub = _buildPopover(subRows, subRect.right, subRect.top);
+        const subMenu = _buildPopover(subRows, subRect.right, subRect.top);
         // The submenu closing (pick or outside-click/Escape) also closes
         // the parent — one committed action ends the whole menu, matching
         // openColorMosaic's own "a pick closes the popover" contract.
-        const origClose = sub.close;
-        sub.close = () => { origClose(); menu.close(); };
+        const origClose = subMenu.close;
+        subMenu.close = () => { origClose(); menu.close(); };
         return;
       }
       menu.close();

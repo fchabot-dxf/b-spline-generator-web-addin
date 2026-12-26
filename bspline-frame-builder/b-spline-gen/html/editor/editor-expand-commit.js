@@ -95,61 +95,82 @@ function _snapshotMarkup(el) {
  *      data-original-svg for everything else.
  */
 export function commitExpandedPath(editor, originalEl, d, options) {
+    const made = commitExpandedPaths(editor, originalEl, [{ d }], options);
+    return made ? made[0] : null;
+}
+
+/**
+ * The same commit for SEVERAL paths from one element (the emoji burn's Noto shapes, editor/editor-emoji-burn.js): `items`
+ * = [{ d, fill?, fillRule? }] (fill default '#000000', fillRule default 'evenodd' -- commitExpandedPath's one path), every
+ * one on the original's layer, in order; the original removed ONCE, the new paths selected, ONE pushState (when `commit`).
+ * `options.snapshot` false: no data-original-* snapshot on the pieces (a burn is undone by Undo, not Un-expand: one piece
+ * would bring the whole text back beside its siblings). Returns the new elements, or null (nothing made: the original kept).
+ */
+export function commitExpandedPaths(editor, originalEl, items, options) {
     const opts = options || {};
     const commit = opts.commit !== false;
     const isText = opts.isText === true;
     const layer = originalEl.attr('data-layer') || '0';
-
-    if (!d || typeof d !== 'string' || !d.trim()) {
+    const list = (items || []).filter((it) => it && typeof it.d === 'string' && it.d.trim());
+    if (!list.length) {
         _cLog('commit aborted: empty d');
         return null;
     }
 
-    let expanded;
-    try {
-        expanded = editor._sketchLayer.path(d)
-            .fill('#000000')
-            .stroke('none')
-            .attr('fill-rule', 'evenodd')
-            .attr('data-layer', layer);
-    } catch (e) {
-        _cLog('sketchLayer.path() threw: ' + e.message);
-        return null;
+    const made = [];
+    for (const it of list) {
+        let expanded;
+        try {
+            expanded = editor._sketchLayer.path(it.d)
+                .fill(it.fill || '#000000')
+                .stroke('none')
+                .attr('fill-rule', it.fillRule || 'evenodd')
+                .attr('data-layer', layer);
+        } catch (e) {
+            _cLog('sketchLayer.path() threw: ' + e.message);
+            for (const m of made) { try { m.remove(); } catch (_) {} }
+            return null;
+        }
+        // Clear transform — it's been baked into the path's d coords.
+        expanded.attr('transform', null);
+        made.push(expanded);
     }
 
-    // Clear transform — it's been baked into the path's d coords.
-    expanded.attr('transform', null);
-
-    // Carry forward existing metadata if the original came from a
-    // previous expansion. Otherwise snapshot fresh, picking the
-    // attribute that matches this strategy's input type.
-    const carriedText = originalEl.attr('data-original-text-svg');
-    const carriedSvg  = originalEl.attr('data-original-svg');
-    if (carriedText) {
-        expanded.attr('data-original-text-svg', carriedText);
-    } else if (carriedSvg) {
-        expanded.attr('data-original-svg', carriedSvg);
-    } else {
+    if (opts.snapshot !== false) {
+        // Carry forward existing metadata if the original came from a
+        // previous expansion. Otherwise snapshot fresh, picking the
+        // attribute that matches this strategy's input type.
+        const carriedText = originalEl.attr('data-original-text-svg');
+        const carriedSvg  = originalEl.attr('data-original-svg');
         // base64-encode so the raw <>-markup can't invalidate the containing
-        // SVG's XML (EDM2). carried* values (above) are already encoded.
-        const snap = encodeSnapshot(_snapshotMarkup(originalEl));
-        expanded.attr(isText ? 'data-original-text-svg' : 'data-original-svg', snap);
+        // SVG's XML (EDM2). carried* values are already encoded.
+        const snap = carriedText || carriedSvg ? null : encodeSnapshot(_snapshotMarkup(originalEl));
+        for (const expanded of made) {
+            if (carriedText) expanded.attr('data-original-text-svg', carriedText);
+            else if (carriedSvg) expanded.attr('data-original-svg', carriedSvg);
+            else expanded.attr(isText ? 'data-original-text-svg' : 'data-original-svg', snap);
+        }
     }
 
     if (opts.extraAttrs) {
-        for (const k of Object.keys(opts.extraAttrs)) {
-            try { expanded.attr(k, opts.extraAttrs[k]); } catch (_) {}
+        for (const expanded of made) {
+            for (const k of Object.keys(opts.extraAttrs)) {
+                try { expanded.attr(k, opts.extraAttrs[k]); } catch (_) {}
+            }
         }
     }
 
     try { originalEl.remove(); } catch (e) { _cLog('originalEl.remove() threw: ' + e.message); }
-    try { editor._select(expanded); } catch (e) { _cLog('_select threw: ' + e.message); }
+    try {
+        if (made.length > 1 && typeof editor._selectMany === 'function') editor._selectMany(made);
+        else editor._select(made[0]);
+    } catch (e) { _cLog('_select threw: ' + e.message); }
     if (commit && editor.pushState) {
         try { editor.pushState(); } catch (e) { _cLog('pushState threw: ' + e.message); }
     }
-    _cLog('committed  isText=' + isText + '  dLen=' + d.length +
+    _cLog('committed  isText=' + isText + '  paths=' + made.length + '  dLen=' + list.reduce((n, it) => n + it.d.length, 0) +
           '  layer=' + layer);
-    return expanded;
+    return made;
 }
 
 /**

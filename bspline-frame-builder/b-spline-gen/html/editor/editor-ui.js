@@ -5,6 +5,7 @@ import { logAction } from '../core/action-log.js';
 import { clearTouchConfirm } from './editor-touch-confirm.js';
 import { el as getEl, queryAll, query } from './dom.js';
 import { worldBbox } from './editor-coords.js';
+import { isEmojiText } from './editor-emoji-burn.js';
 import { fusLog } from '../core/fusion-bridge.js';
 import { getElementLayer, setActiveLayer as _setActiveLayer, isLockedNode } from './layers.js';
 import { isSelectableInTab } from './editor-tab-selectable.js';
@@ -333,6 +334,10 @@ export function updateToolbarVisibility(editor, mode, el) {
     // panel). Removed rather than resurrected; if the described
     // auto-hide-on-non-text-tool behavior is wanted, it needs real code,
     // not this empty shell.
+
+    // the emoji burn: Expand on a text of emoji burns it in as Vector (editor-expand.js), so its button says so
+    const runExpand = getEl('editorRunExpand');
+    if (runExpand) runExpand.textContent = isEmojiText(el) ? 'BURN IN' : 'EXPAND';
 
     const expandBtn = getEl('toolExpand');
     // Ensure Expand tool is always visible in the new Native CAD layout
