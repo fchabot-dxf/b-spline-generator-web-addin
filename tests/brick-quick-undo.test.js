@@ -263,3 +263,53 @@ describe('the sidebar quick Brick colour row', () => {
     expect(active()).toEqual(['brickQuick_brickColor_set']);
   });
 });
+
+// Bricks UI review B1 (2026-12-26, live at 1400 and 390): Relief Carved, then Surface Weathered -- one main Undo took back
+// both and Redo never brought Weathered back: only the re-lay commits ('generate' / 'auto') took a global step, the
+// 3D-only ('surface') and next-stroke ('settings') commits none. Every released brick commit is now ONE step of its own.
+describe('B1: every committed brick setting is its own main-app undo step that Redo restores', () => {
+  afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
+  const look = (snap) => [snap.P.brickSettings.invert ? 'carved' : 'raised', snap.P.brickSettings.surfaceStyle, snap.P.brickSettings.brickTopMode];
+
+  it('Relief Carved, Surface Weathered, Brick top Flat: three steps; three Undos and three Redos walk them one at a time', () => {
+    P.brickSettings.invert = false; P.brickSettings.surfaceStyle = 'clean'; P.brickSettings.brickTopMode = 'organic';
+    setup();
+    resetHistory();
+    const tap = (id) => { const b = $(id); b.disabled = false; b.click(); }; // the fixture has no laid bricks (requires greys them); not under test
+    tap('brickBtnReliefCarved');
+    tap('brickSurfaceStyle_weathered');
+    tap('brickBtnTopFlat');
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting', 'Bricks: setting', 'Bricks: setting']);
+    const seen = [];
+    for (let i = 0; i < 3; i++) unifiedUndo((snap) => seen.push(look(snap)));
+    for (let i = 0; i < 3; i++) unifiedRedo((snap) => seen.push(look(snap)));
+    expect(seen).toEqual([
+      ['carved', 'weathered', 'organic'], ['carved', 'clean', 'organic'], ['raised', 'clean', 'organic'],
+      ['carved', 'clean', 'organic'], ['carved', 'weathered', 'organic'], ['carved', 'weathered', 'flat'],
+    ]);
+  });
+
+  it('a slider makes ONE step per drag (the release), none per input tick', () => {
+    P.brickSettings.surfaceStyle = 'weathered';
+    setup();
+    resetHistory();
+    const s = $('brickSurfaceWearSlider');
+    for (const v of ['0.2', '0.4', '0.6']) { s.value = v; s.dispatchEvent(new Event('input')); }
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial']);
+    s.dispatchEvent(new Event('change'));
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: setting']);
+    expect(globalHistoryLog.at(-1).P.brickSettings.surfaceWear).toBe(0.6);
+  });
+
+  it('a next-stroke setting (Raised level) committed in the main app is a step; inside the editor none', () => {
+    setup();
+    resetHistory();
+    const lvl = $('brickRaisedLevel');
+    lvl.value = '0.2'; lvl.dispatchEvent(new Event('input')); lvl.dispatchEvent(new Event('change'));
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: setting']);
+    const modal = document.createElement('div'); modal.id = 'svgEditorModal'; modal.style.display = 'block'; document.body.appendChild(modal);
+    lvl.value = '0.3'; lvl.dispatchEvent(new Event('input')); lvl.dispatchEvent(new Event('change'));
+    modal.remove();
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: setting']);
+  });
+});

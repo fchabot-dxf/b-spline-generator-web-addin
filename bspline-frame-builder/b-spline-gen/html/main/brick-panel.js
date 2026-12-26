@@ -1677,7 +1677,11 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // change is one global step, as the retired quick rows' picks were (item 71, core/history.js recordBoardStep: inside the
   // editor, or inside a pick's own step, it records nothing more). ASUS matrix, undo group, on 4ef827db: a Wall card pattern
   // pick took no step, so the main Undo took back the step before it.
-  if (phase === 'onRelease' && (commit === 'generate' || commit === 'auto')) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
+  // Every released commit is its own step, not only a re-lay (bricks UI review B1, 2026-12-26: Relief Carved then Surface
+  // Weathered -- the 'surface' / 'settings' commits took no step, so one Undo took back both and Redo never brought
+  // Weathered back). Covers every control routed here: Surface, Brick top, Wear, joints, accents, Edge taper, colours,
+  // Raised level / mode, the Bricks card's Strength / Z offset / Soften. A drag tick ('onDrag') records nothing.
+  if (phase === 'onRelease') return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
   return _commitBrickSetting(commit, phase, strokeValues);
 }
 function _commitBrickSetting(commit, phase, strokeValues) {
