@@ -1073,7 +1073,9 @@ function _resyncWillChange() {
   const ed = window.svgEditor;
   return !!ed && !!ed._draw && !(ed._mW === P.widthIn && ed._mH === P.heightIn);
 }
-function _resyncEditorToStockNow() {
+/** `silent` (the boot, 2026-12-26): a LOADED board with no drawing -- the editor model takes the board size in memory only: no
+ *  commit (no P.editorSvg write, no dirty flag), no 'editorBoardResized' (nothing re-lays on a load). Same code, one flag. */
+function _resyncEditorToStockNow({ silent = false } = {}) {
   if (!_resyncWillChange()) return;
   const ed = window.svgEditor;
   const editorOpen = _editorModalOpen();
@@ -1092,6 +1094,7 @@ function _resyncEditorToStockNow() {
     ed.open(editorRestoreSvg(), P.widthIn, P.heightIn);
     drawFrameProfile(ed);
   }
+  if (silent) return;
   if (typeof ed._notifyChange === 'function') ed._notifyChange('commit');
   document.dispatchEvent(new CustomEvent('editorBoardResized', { detail: { w: P.widthIn, h: P.heightIn, editorOpen } }));
 }
@@ -1259,6 +1262,9 @@ export function initSvgEditor(preview) {
         .then(() => refreshDrape(preview))
         .finally(closeBootDrape)
         .then(whenRebuildIdle).then(markBootRestoreComplete);
+    } else {
+      // a loaded board with no drawing: the editor model still has its 7 x 9 default, and '+ Brick' lays on the editor's size
+      _resyncEditorToStockNow({ silent: true });
     }
   } catch (e) {
     console.warn('[initSvgEditor] editor SVG restore failed:', e);

@@ -51,9 +51,13 @@ await load(1280, 800, false);
 let crafted = null;
 const craft = async (w, h, keepSvg) => { const s = JSON.parse(await ev(`localStorage.getItem('splineGenLastSession')`)); s.P.widthIn = w; s.P.heightIn = h; if (!keepSvg) s.P.editorSvg = ''; s.dirty = false; crafted = JSON.stringify(s); return (s.P.editorSvg || '').length; };
 const savedSvg = async () => JSON.parse(crafted).P.editorSvg || '';
-let injId; const reload = async () => { await send('Page.navigate', { url: 'about:blank' }); await sleep(600);
-  const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('splineGenLastSession', ${JSON.stringify(crafted)})` }); injId = inj.result.identifier;
-  await send('Page.navigate', { url: URL }); await sleep(1500); for (let i = 0; i < 80 && !(await ev('!!window.__preview && !!window.__preview._mesh')); i++) await sleep(500); await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: injId }); await settle(); await sleep(1500); };
+const reloadOnce = async () => { await send('Page.navigate', { url: 'about:blank' }); await sleep(600);
+  const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('splineGenLastSession', ${JSON.stringify(crafted)})` });
+  await send('Page.navigate', { url: URL }); await sleep(1500);
+  for (let i = 0; i < 80 && !(await ev('!!window.__preview && !!window.__preview._mesh')); i++) await sleep(500);
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: inj.result.identifier }); await settle(); await sleep(1500); };
+// the injected session must be the one that loaded (a stale unload-save can win a race): retry until the board size is the crafted one
+const reload = async () => { const want = JSON.parse(crafted).P.widthIn; for (let t = 0; t < 4; t++) { await reloadOnce(); if (JSON.parse(await ev(STATE)).w === want) return; console.log('retry load', t); } };
 const out = {};
 // A
 await ev(`(async()=>{ const m=await import('/b-spline-gen/html/core/state.js'); m.saveLastSession(); return 1; })()`);
@@ -61,11 +65,16 @@ await craft(4, 6, false);
 const aSaved = await savedSvg();
 await reload();
 out.A = { saved: aSaved.length, state: JSON.parse(await ev(STATE)), same: (await ev(`(async()=>(${ST}).P.editorSvg||'')()`)) === aSaved, dirty: await ev(DIRTY), hash: await ev(HASH), lsSame: JSON.parse(await ev(`localStorage.getItem('splineGenLastSession')`)).P.editorSvg === JSON.parse(crafted).P.editorSvg };
-// B: lay a brick board at 5x8
+// B: lay a brick board at 5x8 (or reuse the fixture file argv[5]: the lay is not byte-stable run to run)
+import { existsSync, readFileSync } from 'node:fs';
+const FIX = process.argv[5];
+if (FIX && existsSync(FIX)) { crafted = readFileSync(FIX, 'utf8'); } else {
 await ev(`(async()=>{ const m=await import('/b-spline-gen/html/main/layer-stack.js'); await m.FEATURE_TYPES.brick.add(); return 1; })()`);
 await sleep(2500); await settle();
 await ev(`(async()=>{ const m=await import('/b-spline-gen/html/core/state.js'); m.saveLastSession(); return 1; })()`);
 await craft(5, 8, true);
+if (FIX) writeFileSync(FIX, crafted);
+}
 const bSaved = await savedSvg();
 await reload();
 out.B = { saved: bSaved.length, state: JSON.parse(await ev(STATE)), same: (await ev(`(async()=>(${ST}).P.editorSvg||'')()`)) === bSaved, dirty: await ev(DIRTY), hash: await ev(HASH), lsSame: JSON.parse(await ev(`localStorage.getItem('splineGenLastSession')`)).P.editorSvg === JSON.parse(crafted).P.editorSvg };
