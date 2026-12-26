@@ -267,9 +267,14 @@ export const UNDO_KEEPS = Object.freeze(['editorSvg', 'frame']);
 const _undoComparable = (p) => JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => !UNDO_KEEPS.includes(k))),
     (k, v) => (UNDO_BLOB_STORES.some((s) => s.isStored(v)) ? { ref: v.h } : v));
 
-export function ensureUndoBaseline(label = 'Before change') {
+/** The board now is the newest step's (nothing a global undo restores changed since it was taken). */
+export function boardMatchesNewestStep() {
     const top = globalHistoryLog[globalHistoryLog.length - 1];
-    if (top && _undoComparable(top.P) === _undoComparable(persistableP())) return false;
+    return !!top && _undoComparable(top.P) === _undoComparable(persistableP());
+}
+
+export function ensureUndoBaseline(label = 'Before change') {
+    if (boardMatchesNewestStep()) return false;
     takeSnapshot(label);
     return true;
 }

@@ -19,7 +19,7 @@
  */
 import { P, saveLastSession, RESOLUTIONS, effectiveExportSpacing } from '../core/state.js';
 import { withLoadingStageShownFirst, beginLoadingSequence } from '../core/loading-signal.js';
-import { recordBoardStep } from '../core/history.js';
+import { recordBoardStep, boardMatchesNewestStep } from '../core/history.js';
 import { joinRebuildHold } from '../core/engine/scheduler.js';
 import { showToast } from '../core/toast.js';
 import {
@@ -1681,7 +1681,10 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // Weathered -- the 'surface' / 'settings' commits took no step, so one Undo took back both and Redo never brought
   // Weathered back). Covers every control routed here: Surface, Brick top, Wear, joints, accents, Edge taper, colours,
   // Raised level / mode, the Bricks card's Strength / Z offset / Soften. A drag tick ('onDrag') records nothing.
-  if (phase === 'onRelease') return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
+  // A 3D-only / next-stroke commit that changed nothing (the active chip tapped again, a typed value committed twice) is no
+  // step (setWallAreaWidth's rule); a re-lay is always one (its drawing may change with the same settings).
+  const lays = (BRICK_COMMIT[commit] || BRICK_COMMIT.generate) === AUTO_COMMIT;
+  if (phase === 'onRelease' && (lays || !boardMatchesNewestStep())) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
   return _commitBrickSetting(commit, phase, strokeValues);
 }
 function _commitBrickSetting(commit, phase, strokeValues) {

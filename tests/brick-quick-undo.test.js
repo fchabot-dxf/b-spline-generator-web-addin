@@ -289,6 +289,16 @@ describe('B1: every committed brick setting is its own main-app undo step that R
     ]);
   });
 
+  it('tapping the ACTIVE choice again (nothing changed) is no step', () => {
+    P.brickSettings.surfaceStyle = 'clean';
+    setup();
+    resetHistory();
+    const tap = (id) => { const b = $(id); b.disabled = false; b.click(); };
+    tap('brickSurfaceStyle_weathered');
+    tap('brickSurfaceStyle_weathered');
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: setting']);
+  });
+
   it('a slider makes ONE step per drag (the release), none per input tick', () => {
     P.brickSettings.surfaceStyle = 'weathered';
     setup();
