@@ -164,7 +164,7 @@ describe('the Bricks row and a Brick part can be deleted (Fred 2026-11-27: brick
     const items = rowMenuItems(sub);
     expect(items.map((m) => m.id)).toEqual(['stamp', 'delete']); // the Bricks' Stamp joined the row menu (Fred 2026-12-26)
     const steps = ed.pushState.mock.calls.length;
-    await items[0].run(sub);
+    await items.find((m) => m.id === 'delete').run(sub);
     expect(ed._layers.filter((l) => l.brickKind)).toEqual([]);
     expect(ed._sketchLayer.node.querySelectorAll('[data-brick], [data-brick-record]').length).toBe(0);
     expect(ed.pushState.mock.calls.length - steps).toBe(1); // one snapshot: one Ctrl+Z restores it all
