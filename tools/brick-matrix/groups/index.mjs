@@ -31,6 +31,7 @@ import * as stlExport from './stl-export.mjs';
 import * as espCanvas from './esp-canvas.mjs';
 import * as espSidebar from './esp-sidebar.mjs';
 import * as espConnect from './esp-connect.mjs';
+import * as easyMode from './easy-mode.mjs';
 
 const MODULES = {
   wall: wall,
@@ -62,6 +63,7 @@ const MODULES = {
   'esp-canvas': espCanvas, // the ESP panel's Canvas role (2026-12-20): its capture and a board stroke replayed as a hand's pointer, Pen + Pixel Brush
   'esp-sidebar': espSidebar, // the ESP panel's whole-sidebar hide (2026-12-20): 4 sizes x ESP off / on / linked / hidden / editor / Canvas / restored + the ESP Settings block, fake board
   'esp-connect': espConnect, // the ESP panel's header connect button (2026-12-20, the client's link.connectButton): 4 sizes x ESP off / Connect / Connecting / Board / busy / took / taken / Retrying, fake board
+  'easy-mode': easyMode, // EASY MODE (Fred 2026-12-26): Easy at 390 px, a chip's sheet, a value typed, Full shows the same value
   // 'photo-layer' RETIRED with the photo (Fred 2026-11-23, "Remove photo"): every row drove the removed Surface > Photo
   // section / Photo tab; a saved photo board's build is pinned in tests/photo-removed-pin.test.js instead
 };

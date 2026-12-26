@@ -1,0 +1,336 @@
+/**
+ * EASY MODE (Fred 2026-12-26, "I really like your new UI"; docs/design/EASY-MODE-DESIGN.md sections 4 + 6 B): the declared tier
+ * (main/easy-mode.js EASY_TIER + the `tier` of the table rows), the device's Easy | Full mode, and layout B generated from
+ * SIDEBAR_TABS (main/easy-view.js). On the palette's own markup (its header + sidebar), with the table-built rows the app
+ * builds (Anatomy, Plant, the Edit Filter tweaks).
+ */
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
+import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { NoiseTweaks, NoiseList } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
+import { populateAnatomySelect, ANATOMY_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
+import { populatePlantSelect, PLANT_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/plant-ui.js';
+import { SIDEBAR_TABS, branchSections, initSidebarTabs, sectionKey } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { mountIconSelect, setIconPickerInline } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
+import {
+  EASY_TIER, UI_TIERS, UI_TIER_DEFAULT, UI_TIER_STORAGE_KEY, TIER_ATTR, declaredTier, tierOf, controlKey, stampTiers, sectionPanels,
+  panelRoot, panelControls, hiddenSettings, initEasyMode, setUiTier, readUiTier, _resetEasyModeForTests,
+} from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
+import { initEasyView, openEasySection, easyViewState, EASY_VIEW_STORAGE_KEY, _resetEasyViewForTests }
+  from '../bspline-frame-builder/b-spline-gen/html/main/easy-view.js';
+
+const PALETTE = 'bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html';
+const HTML = readFileSync(PALETTE, 'utf8');
+const cut = (open, close) => { const a = HTML.indexOf(open); return HTML.slice(a, HTML.indexOf(close, a) + close.length); };
+const HEADER = cut('<header class="cad-navbar">', '</header>');
+const SIDEBAR = cut('<aside class="cad-sidebar">', '</aside>');
+const CSS = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
+const $ = (id) => document.getElementById(id);
+const P0 = JSON.parse(JSON.stringify(P));
+
+/** The page as the app has it before the view: header + sidebar, the tables' rows built, the sidebar tree. */
+function boot({ filter = 'stone' } = {}) {
+  document.body.innerHTML = HEADER + SIDEBAR;
+  for (const k of Object.keys(P)) delete P[k];
+  Object.assign(P, JSON.parse(JSON.stringify(P0)));
+  P.noiseType = filter;
+  window.togglePanel = (h) => { h.classList.toggle('collapsed'); h.nextElementSibling.classList.toggle('hidden'); };
+  populateAnatomySelect();
+  populatePlantSelect();
+  const sel = $('noiseType');
+  sel.replaceChildren(...NoiseList.map((n) => Object.assign(document.createElement('option'), { value: n.id, textContent: n.label })));
+  sel.value = filter;
+  bindTweaksUI({ panelEl: $('filterTweaksPanel'), bodyEl: $('filterTweaksBody'), resetBtnEl: $('filterTweaksReset'), getActiveFilterId: () => sel.value, onChange: () => {} });
+  renderTweaksPanel(filter);
+  steppers();
+  initSidebarTabs();
+}
+/** The number boxes' - / + as the app adds them (main/ui-bindings.js attachNumberSteppers: two anonymous buttons around the box,
+ *  in its .cad-stepper, a wrapper made when it has none) -- the real shape the tier's row lookup meets. */
+function steppers() {
+  for (const input of document.querySelectorAll('.cad-sidebar input[type="number"]')) {
+    if (input.classList.contains('no-stepper') || input.closest('label')?.classList.contains('no-stepper')) continue;
+    let wrap = input.closest('.cad-stepper');
+    if (wrap && wrap.querySelector('button')) continue;
+    if (!wrap) { wrap = document.createElement('div'); wrap.className = 'cad-stepper'; input.parentNode.insertBefore(wrap, input); wrap.appendChild(input); }
+    const b = (t) => Object.assign(document.createElement('button'), { type: 'button', textContent: t });
+    wrap.insertBefore(b('\u2212'), input); wrap.appendChild(b('+'));
+  }
+}
+const sidebarSections = () => SIDEBAR_TABS.flatMap(branchSections);
+const panelOf = (key) => document.querySelector(`.cad-sidebar .panel.${key}`);
+const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
+const sorted = (o) => (Array.isArray(o) ? o.map(sorted) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sorted(o[k])])) : o);
+const boardHash = () => fnv(JSON.stringify(sorted(P)));
+const storageExcept = (...skip) => Object.fromEntries(Object.keys(localStorage).filter((k) => !skip.includes(k)).sort().map((k) => [k, localStorage.getItem(k)]));
+
+beforeEach(() => {
+  localStorage.clear();
+  delete window.__uiTierDefault;
+  _resetEasyModeForTests();
+  _resetEasyViewForTests();
+});
+
+describe('the tier inventory: every control has a declared tier', () => {
+  it('every control of every sidebar section (palette markup + the rows the tables build, every filter\'s tweaks) resolves to easy or full', () => {
+    const missing = [];
+    for (const filter of NoiseList.map((n) => n.id)) {
+      boot({ filter });
+      for (const key of sidebarSections()) {
+        const panel = panelOf(key);
+        expect(panel, key).toBeTruthy();
+        for (const c of panelControls(panel)) {
+          const t = declaredTier(c, panelRoot(panel));
+          if (!UI_TIERS.includes(t)) missing.push(`${filter}/${key}: ${controlKey(c) || c.outerHTML.slice(0, 80)}`);
+        }
+      }
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('the table-built rows carry their own tier: every Anatomy and Plant row; a filter tweak carries one or sits in the declared Edit Filter fold', () => {
+    for (const r of Object.values(ANATOMY_ROWS)) expect(UI_TIERS, `anatomy ${r.id}`).toContain(r.tier);
+    for (const r of Object.values(PLANT_ROWS)) expect(UI_TIERS, `plant ${r.id}`).toContain(r.tier);
+    expect(EASY_TIER.filterTweaksPanel).toBe('full');
+    for (const [id, rows] of Object.entries(NoiseTweaks)) for (const t of rows) if (t.tier !== undefined) expect(UI_TIERS, `${id}.${t.key}`).toContain(t.tier);
+  });
+
+  it('every EASY_TIER entry names an element of a sidebar section (no stale entry) and only easy / full', () => {
+    boot();
+    const inSections = (id) => sidebarSections().some((k) => panelOf(k).querySelector(`#${CSS_ESCAPE(id)}`));
+    for (const [id, t] of Object.entries(EASY_TIER)) {
+      expect(UI_TIERS, id).toContain(t);
+      expect(inSections(id), id).toBe(true);
+    }
+  });
+
+  it('Fred\'s first picks (2026-12-26): Anatomy and Plant show Style, Amount + 2 each in Easy; Terrain Shape and Texture keep their main rows', () => {
+    const easyRows = (rows) => Object.values(rows).filter((r) => r.tier === 'easy').map((r) => r.key);
+    expect(easyRows(ANATOMY_ROWS).sort()).toEqual(['anatomyAmount', 'anatomyRibs', 'anatomySpine']);
+    expect(easyRows(PLANT_ROWS).sort()).toEqual(['plantAmount', 'plantCellWalls', 'plantVeinHeight']);
+    const easy = Object.entries(EASY_TIER).filter(([, t]) => t === 'easy').map(([k]) => k);
+    expect(easy).toEqual(expect.arrayContaining(['anatomy', 'plant', 'shapeFlat', 'surfaceHeightIn', 'macroScale', 'peakShape', 'symmetry',
+      'isolateSkeleton', 'noiseType', 'textureStrength', 'textureReliefGroup', 'scale', 'widthIn', 'heightIn', 'carveZ', 'frameTemplate']));
+  });
+});
+const CSS_ESCAPE = (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`);
+
+describe('Easy hides exactly the full-tier rows', () => {
+  it('after stampTiers, a control sits inside a [data-tier="full"] row exactly when its tier is full -- every section', () => {
+    boot({ filter: 'stone' });
+    P.anatomy = 'none';
+    stampTiers();
+    const wrong = [];
+    for (const key of sidebarSections()) {
+      const panel = panelOf(key), root = panelRoot(panel);
+      for (const c of panelControls(panel)) {
+        const hidden = !!c.closest(`[${TIER_ATTR}="full"]`);
+        const full = tierOf(c, root) === 'full';
+        if (hidden !== full) wrong.push(`${key}: ${controlKey(c)} tier ${full ? 'full' : 'easy'} but ${hidden ? 'hidden' : 'shown'}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    // the label above a hidden slider goes with it; an easy slider's label stays
+    expect($('mapZoom').closest('[data-job-lock="filter"]').getAttribute(TIER_ATTR)).toBe('full');
+    const labelBefore = (id) => { let r = $(id).closest('.cad-slider-row'); return r.previousElementSibling; };
+    expect(labelBefore('smoothRadius').getAttribute(TIER_ATTR)).toBe('full');
+    expect(labelBefore('scale').getAttribute(TIER_ATTR)).toBeNull();
+    // a table row: Rib Prominence shows, Soft Tissue hides (their own `tier`)
+    expect($('anatomyRibs').closest(`[${TIER_ATTR}="full"]`)).toBeNull();
+    expect($('anatomySoftTissue').closest(`[${TIER_ATTR}="full"]`)).not.toBeNull();
+    // the ONE CSS rule hides them in Easy, never in Full, and not in a panel shown whole ("Show")
+    expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.cad-sidebar \.panel:not\(\[data-easy-all\]\) \[data-tier="full"\] \{ display: none !important; \}/);
+  });
+
+  it('"N more settings" counts the panel\'s hidden settings once each; "N changed" counts those off their default (detection only)', () => {
+    boot({ filter: 'stone' });
+    stampTiers();
+    const tex = panelOf('panel-filter');
+    const before = hiddenSettings(tex);
+    // Detail Coverage, Empty Zone Detail, Texture Symmetry, the 4 Stone tweaks (Detail Respects Symmetry is hidden by the app)
+    expect(before.count).toBe(7);
+    expect(before.changed).toBe(0);
+    P.detailStrength = 0.9;
+    P.filterTweaks = { stone: { pitDepth: 0.15 } };
+    const after = hiddenSettings(tex);
+    expect(after.count).toBe(7);
+    expect(after.changed).toBe(2);
+    expect(P.detailStrength).toBe(0.9); // nothing reset
+  });
+});
+
+describe('the mode: per device, writes nothing to the board', () => {
+  it('a new device starts in the declared default; the choice is remembered on the device (localStorage) only', () => {
+    boot();
+    expect(UI_TIER_DEFAULT).toBe('easy');
+    expect(readUiTier()).toBe(UI_TIER_DEFAULT);
+    initEasyMode();
+    expect(document.body.dataset.uiTier).toBe('easy');
+    expect($('uiTierEasy').getAttribute('aria-pressed')).toBe('true');
+    $('uiTierFull').click();
+    expect(document.body.dataset.uiTier).toBe('full');
+    expect(localStorage.getItem(UI_TIER_STORAGE_KEY)).toBe('full');
+    // the next start on this device: Full
+    _resetEasyModeForTests();
+    boot();
+    initEasyMode();
+    expect(document.body.dataset.uiTier).toBe('full');
+    // never in the board
+    expect(Object.keys(P).filter((k) => /tier|easy/i.test(k))).toEqual([]);
+    expect(Object.keys(DEFAULT).filter((k) => /tier|easy/i.test(k))).toEqual([]);
+  });
+
+  it('blocked storage: the default, and the switch still works for the session', () => {
+    boot();
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    try {
+      expect(readUiTier()).toBe(UI_TIER_DEFAULT);
+      initEasyMode();
+      expect(setUiTier('full')).toBe(true);
+      expect(document.body.dataset.uiTier).toBe('full');
+    } finally { get.mockRestore(); set.mockRestore(); }
+  });
+
+  it('switching Easy <-> Full, opening every chip and "Show" change no state key and no board hash', () => {
+    boot();
+    P.noiseType = 'stone';
+    const hash0 = boardHash(), store0 = storageExcept();
+    initEasyMode();
+    initEasyView();
+    for (const t of ['full', 'easy', 'full', 'easy']) $(t === 'easy' ? 'uiTierEasy' : 'uiTierFull').click();
+    for (const k of sidebarSections()) { openEasySection(k); if ($('easyMoreShow')) $('easyMoreShow').click(); }
+    $('uiTierFull').click();
+    expect(boardHash()).toBe(hash0);
+    expect(storageExcept(UI_TIER_STORAGE_KEY, EASY_VIEW_STORAGE_KEY)).toEqual(store0);
+  });
+});
+
+describe('layout B, generated from SIDEBAR_TABS', () => {
+  it('its tabs are SIDEBAR_TABS (ids, labels, order) and each tab\'s chips are that branch\'s sections, in order', () => {
+    boot();
+    initEasyMode();
+    initEasyView();
+    const tabs = [...$('easyTabs').querySelectorAll('.easy-tab')];
+    expect(tabs.map((b) => b.dataset.tab)).toEqual(SIDEBAR_TABS.map((t) => t.id));
+    expect(tabs.map((b) => b.querySelector('span').textContent)).toEqual(SIDEBAR_TABS.map((t) => t.label));
+    for (const t of SIDEBAR_TABS) {
+      $(`easyTab_${t.id}`).click();
+      expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section), t.id).toEqual(branchSections(t));
+      // the tab's first panel opens: the REAL panel, the only one open, in its sidebar home (never moved or copied)
+      const open = [...document.querySelectorAll('.cad-sidebar .panel[data-easy-open]')];
+      expect(open.map((p) => sectionKey(p.classList))).toEqual([branchSections(t)[0]]);
+      expect(open[0].closest('.cad-sidebar-sections')).not.toBeNull();
+    }
+    // a chip opens its panel; the sheet's title is the panel's own name; ids stay unique
+    $('easyTab_board').click();
+    $('easyChip_panel-frame').click();
+    expect(easyViewState()).toMatchObject({ tab: 'board', open: 'panel-frame' });
+    expect($('easySheetHead').textContent).toContain('Wood frame');
+    $('easyTab_shape').click();
+    $('easyChip_panel-skeleton').click();
+    expect($('easySheetHead').textContent).toContain('Terrain Shape');
+    const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
+    expect(ids.length).toBe(new Set(ids).size);
+    // Full: no panel is marked open, the view's layout class is off
+    $('uiTierFull').click();
+    expect(document.querySelectorAll('.cad-sidebar .panel[data-easy-open]').length).toBe(0);
+    expect(document.body.classList.contains('easy-sheet-open')).toBe(false);
+  });
+
+  it('"Show" shows the panel\'s hidden rows in place (that panel only) and "Fewer" hides them again; the open tab persists per device', () => {
+    boot();
+    initEasyMode();
+    initEasyView();
+    openEasySection('panel-skeleton');
+    expect($('easyMore').textContent).toMatch(/^11 more settings/);
+    $('easyMoreShow').click();
+    expect(panelOf('panel-skeleton').hasAttribute('data-easy-all')).toBe(true);
+    expect($('easyMore').textContent).toMatch(/Showing 11 more settings/);
+    $('easyMoreShow').click();
+    expect(panelOf('panel-skeleton').hasAttribute('data-easy-all')).toBe(false);
+    expect(JSON.parse(localStorage.getItem(EASY_VIEW_STORAGE_KEY))).toEqual({ tab: 'shape', open: 'panel-skeleton' });
+  });
+
+  it('Output carries Download and Save: big buttons that press the app\'s own header buttons', () => {
+    boot();
+    initEasyMode();
+    initEasyView();
+    $('easyTab_output').click();
+    const dl = vi.fn(), sv = vi.fn();
+    $('btnDownload').addEventListener('click', dl);
+    $('btnQuickSave').addEventListener('click', sv);
+    $('easyAction_btnDownload').click();
+    $('easyAction_btnQuickSave').click();
+    expect(dl).toHaveBeenCalledTimes(1);
+    expect(sv).toHaveBeenCalledTimes(1);
+  });
+
+  it('a picker in the open sheet shows its options in place as tiles; a tile picks through the select; back to its chip in Full', () => {
+    boot();
+    const sel = $('frameTemplate');
+    sel.replaceChildren(...['none', 'a', 'b'].map((v) => Object.assign(document.createElement('option'), { value: v, textContent: `T ${v}` })));
+    const wrap = mountIconSelect(sel, { iconFor: () => null, label: 'Template' });
+    initEasyMode();
+    initEasyView();
+    openEasySection('panel-frame');
+    expect(wrap.classList.contains('icon-select-inline')).toBe(true);
+    const grid = wrap.querySelector('.icon-select-grid');
+    expect(grid.style.display).toBe('grid');
+    const changed = vi.fn();
+    sel.addEventListener('change', changed);
+    grid.querySelector('[data-value="b"]').click();
+    expect(sel.value).toBe('b');
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(grid.style.display).toBe('grid'); // a pick keeps the tiles up
+    $('uiTierFull').click();
+    expect(wrap.classList.contains('icon-select-inline')).toBe(false);
+    expect(grid.style.display).toBe('none');
+    expect(setIconPickerInline(null, true)).toBe(false);
+  });
+});
+
+// a NEW panel declared in SIDEBAR_TABS shows in B with no other edit: a fixture copy of main/sidebar-tabs.js whose table
+// lists one more section in Board and one more branch, swapped in for the real module
+const FIXTURE = 'tests/.easy-mode-fixture-sidebar-tabs.js';
+afterAll(() => rmSync(FIXTURE, { force: true }));
+describe('a new panel or category in SIDEBAR_TABS appears in B with no other edit (fixture)', () => {
+  it('Board gains a chip, a new branch gains a tab; the chip opens the new real panel', async () => {
+    let src = readFileSync('bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js', 'utf8');
+    src = src.replace(/from '\.\.\/core\//g, "from '../bspline-frame-builder/b-spline-gen/html/core/").replace(/from '\.\//g, "from '../bspline-frame-builder/b-spline-gen/html/main/");
+    const board = "sections: Object.freeze(['panel-stock', 'panel-frame'])";
+    expect(src).toContain(board);
+    src = src.replace(board, "sections: Object.freeze(['panel-stock', 'panel-frame', 'panel-fixture'])");
+    const out = "Object.freeze({ id: 'output', label: 'Output',";
+    expect(src).toContain(out);
+    src = src.replace(out, "Object.freeze({ id: 'extra', label: 'Extra', sections: Object.freeze(['panel-fixture2']) }),\n  " + out);
+    writeFileSync(FIXTURE, src);
+    vi.resetModules();
+    vi.doMock('../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js', () => import(/* @vite-ignore */ `../${FIXTURE}`));
+    const tabsMod = await import('../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js');
+    const mode = await import('../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js');
+    const view = await import('../bspline-frame-builder/b-spline-gen/html/main/easy-view.js');
+    expect(tabsMod.SIDEBAR_TABS.map((t) => t.id)).toContain('extra');
+    document.body.innerHTML = HEADER + SIDEBAR;
+    const add = (cls, title, input) => document.querySelector('.cad-sidebar-sections').insertAdjacentHTML('beforeend',
+      `<div class="panel ${cls}"><div class="panel-header collapsed">${title}</div><div class="panel-body hidden"><input type="checkbox" id="${input}"></div></div>`);
+    add('panel-fixture', 'FIXTURE PANEL', 'fixtureBox');
+    add('panel-fixture2', 'SECOND FIXTURE', 'fixtureBox2');
+    tabsMod.initSidebarTabs();
+    mode.initEasyMode();
+    view.initEasyView();
+    expect([...$('easyTabs').querySelectorAll('.easy-tab')].map((b) => b.dataset.tab)).toEqual(['board', 'shape', 'surface', 'layers', 'extra', 'output']);
+    $('easyTab_board').click();
+    expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section)).toEqual(['panel-stock', 'panel-frame', 'panel-fixture']);
+    $('easyChip_panel-fixture').click();
+    expect($('easySheetHead').textContent).toContain('Fixture Panel');
+    expect(document.querySelector('.panel.panel-fixture').hasAttribute('data-easy-open')).toBe(true);
+    $('easyTab_extra').click();
+    expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section)).toEqual(['panel-fixture2']);
+    expect(document.querySelector('.panel.panel-fixture2').hasAttribute('data-easy-open')).toBe(true);
+    vi.doUnmock('../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js');
+  });
+});

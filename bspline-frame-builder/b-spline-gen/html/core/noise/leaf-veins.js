@@ -71,20 +71,20 @@ function mulberry32(a) {
 // id: the engine's name for it; veins: only for a species with veins; mul: a multiplier of the species' own level
 // (LEAF_SPECIES `cells`); type 'toggle': a checkbox (P holds true / false); when: shown only while that toggle is on
 export const PLANT_CONTROLS = Object.freeze([
-  { key: 'plantAmount',        id: 'amount',       label: 'Amount',             default: 0.6, min: 0,     max: 2,    step: 0.05, desc: 'How high the plant stands on the map (0 = not at all)' },
-  { key: 'plantMainVeinPos',   id: 'midribPos',    label: 'Main Vein Position', default: 0,   min: -0.45, max: 0.45, step: 0.01, veins: true, desc: 'Sideways shift of the main vein, a share of the board width (0 = centred)' },
-  { key: 'plantMainVeinAngle', id: 'midribAngle',  label: 'Main Vein Angle',    default: 0,   min: -45,   max: 45,   step: 1,    veins: true, desc: 'Tilt of the main vein, degrees (0 = along the board)' },
-  { key: 'plantVeinHeight',    id: 'veinHeight',   label: 'Vein Height',        default: 1,   min: 0,     max: 2,    step: 0.05, veins: true, desc: 'How high the veins stand' },
-  { key: 'plantVeinWidth',     id: 'veinWidth',    label: 'Vein Width',         default: 1,   min: 0.5,   max: 2,    step: 0.05, veins: true, desc: 'Thickness of every vein' },
-  { key: 'plantVeinDensity',   id: 'veinDensity',  label: 'Vein Density',       default: 1,   min: 0.5,   max: 2,    step: 0.05, veins: true, desc: 'More / fewer side veins' },
-  { key: 'plantRandomness',    id: 'randomness',   label: 'Randomness',         default: 0.5, min: 0,     max: 1,    step: 0.05, desc: 'Wobble along each vein, uneven gaps and branch angles, uneven cells (0 = regular)' },
-  { key: 'plantCellSize',      id: 'cellSize',     label: 'Cell Size',          default: 1,   min: 0.4,   max: 2.5,  step: 0.05, mul: true, desc: 'Size of the polygon cells (1 = the species\' own)' },
-  { key: 'plantCellWalls',     id: 'cellStrength', label: 'Cell Walls',         default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'Height of the cell walls (1 = the species\' own)' },
-  { key: 'plantFineMesh',      id: 'meshStrength', label: 'Fine Mesh',          default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'The finer mesh inside each cell (1 = the species\' own)' },
-  { key: 'plantFollowFrame',   id: 'followFrame',  label: 'Follow Frame',       default: false, type: 'toggle', desc: 'The board\'s cut outline becomes the leaf\'s: the veins stop before it, small cells near it' },
-  { key: 'plantFollowHills',   id: 'followHills',  label: 'Follow Hills',       default: false, type: 'toggle', veins: true, desc: 'The leaf bends with the hills: the main vein moves toward their crest, the side veins tilt down their slopes (nothing when Flat)' },
+  { key: 'plantAmount',        id: 'amount', tier: 'easy',       label: 'Amount',             default: 0.6, min: 0,     max: 2,    step: 0.05, desc: 'How high the plant stands on the map (0 = not at all)' },
+  { key: 'plantMainVeinPos',   id: 'midribPos', tier: 'full',    label: 'Main Vein Position', default: 0,   min: -0.45, max: 0.45, step: 0.01, veins: true, desc: 'Sideways shift of the main vein, a share of the board width (0 = centred)' },
+  { key: 'plantMainVeinAngle', id: 'midribAngle', tier: 'full',  label: 'Main Vein Angle',    default: 0,   min: -45,   max: 45,   step: 1,    veins: true, desc: 'Tilt of the main vein, degrees (0 = along the board)' },
+  { key: 'plantVeinHeight',    id: 'veinHeight', tier: 'easy',   label: 'Vein Height',        default: 1,   min: 0,     max: 2,    step: 0.05, veins: true, desc: 'How high the veins stand' },
+  { key: 'plantVeinWidth',     id: 'veinWidth', tier: 'full',    label: 'Vein Width',         default: 1,   min: 0.5,   max: 2,    step: 0.05, veins: true, desc: 'Thickness of every vein' },
+  { key: 'plantVeinDensity',   id: 'veinDensity', tier: 'full',  label: 'Vein Density',       default: 1,   min: 0.5,   max: 2,    step: 0.05, veins: true, desc: 'More / fewer side veins' },
+  { key: 'plantRandomness',    id: 'randomness', tier: 'full',   label: 'Randomness',         default: 0.5, min: 0,     max: 1,    step: 0.05, desc: 'Wobble along each vein, uneven gaps and branch angles, uneven cells (0 = regular)' },
+  { key: 'plantCellSize',      id: 'cellSize', tier: 'full',     label: 'Cell Size',          default: 1,   min: 0.4,   max: 2.5,  step: 0.05, mul: true, desc: 'Size of the polygon cells (1 = the species\' own)' },
+  { key: 'plantCellWalls',     id: 'cellStrength', tier: 'easy', label: 'Cell Walls',         default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'Height of the cell walls (1 = the species\' own)' },
+  { key: 'plantFineMesh',      id: 'meshStrength', tier: 'full', label: 'Fine Mesh',          default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'The finer mesh inside each cell (1 = the species\' own)' },
+  { key: 'plantFollowFrame',   id: 'followFrame', tier: 'full',  label: 'Follow Frame',       default: false, type: 'toggle', desc: 'The board\'s cut outline becomes the leaf\'s: the veins stop before it, small cells near it' },
+  { key: 'plantFollowHills',   id: 'followHills', tier: 'full',  label: 'Follow Hills',       default: false, type: 'toggle', veins: true, desc: 'The leaf bends with the hills: the main vein moves toward their crest, the side veins tilt down their slopes (nothing when Flat)' },
   // shown only while Follow Hills is on (`when`: the toggle's key)
-  { key: 'plantFollowHillsAmount', id: 'followAmount', label: 'Follow Hills Amount', default: 0.5, min: 0, max: 1, step: 0.05, veins: true, when: 'plantFollowHills', desc: 'How far the leaf bends with the hills (0 = not at all, 1 = the main vein on the crest, the side veins tilted the most)' },
+  { key: 'plantFollowHillsAmount', id: 'followAmount', tier: 'full', label: 'Follow Hills Amount', default: 0.5, min: 0, max: 1, step: 0.05, veins: true, when: 'plantFollowHills', desc: 'How far the leaf bends with the hills (0 = not at all, 1 = the main vein on the crest, the side veins tilted the most)' },
 ].map((r) => Object.freeze({ ...r, plant: true })));
 // the raster's inputs (the cells and Follow Frame are read per point)
 const VEIN_IDS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness', 'followHills', 'followAmount'];

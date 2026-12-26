@@ -42,26 +42,26 @@ export const ANATOMY_DEFAULT = 'none';
  *  default, so the default is today's body bit for bit); past the default, `gain` x that ("More of it": the end of a
  *  slider moves the board clearly), below it straight down to none at 0. */
 export const ANATOMY_CONTROLS = Object.freeze([
-  Object.freeze({ key: 'anatomySoftTissue', id: 'softTissue', label: 'Soft Tissue', default: 0.12, min: 0, max: 0.4, step: 0.02, gain: 3.5,
+  Object.freeze({ key: 'anatomySoftTissue', id: 'softTissue', tier: 'full', label: 'Soft Tissue', default: 0.12, min: 0, max: 0.4, step: 0.02, gain: 3.5,
     desc: 'Muscle bulk and how thick the skin drapes' }),
-  Object.freeze({ key: 'anatomyAbdomen', id: 'abdomen', label: 'Abdomen', default: 0.1, min: 0, max: 0.3, step: 0.01, gain: 10,
+  Object.freeze({ key: 'anatomyAbdomen', id: 'abdomen', tier: 'full', label: 'Abdomen', default: 0.1, min: 0, max: 0.3, step: 0.01, gain: 10,
     desc: 'The belly hollow and the navel (Back: the lumbar groove and the dimples)' }),
-  Object.freeze({ key: 'anatomyRibs', id: 'ribs', label: 'Rib Prominence', default: 0.14, min: 0, max: 0.3, step: 0.01, gain: 6,
+  Object.freeze({ key: 'anatomyRibs', id: 'ribs', tier: 'easy', label: 'Rib Prominence', default: 0.14, min: 0, max: 0.3, step: 0.01, gain: 6,
     desc: 'The rib bands and the costal edge' }),
-  Object.freeze({ key: 'anatomySkinDetail', id: 'skinDetail', label: 'Skin Detail', default: 0.06, min: 0, max: 0.2, step: 0.01, gain: 12,
+  Object.freeze({ key: 'anatomySkinDetail', id: 'skinDetail', tier: 'full', label: 'Skin Detail', default: 0.06, min: 0, max: 0.2, step: 0.01, gain: 12,
     desc: 'Creases, folds and fine crepe' }),
-  Object.freeze({ key: 'anatomyRibAngle', id: 'ribAngle', label: 'Rib Angle', default: 0, min: -30, max: 10, step: 1, shape: true,
+  Object.freeze({ key: 'anatomyRibAngle', id: 'ribAngle', tier: 'full', label: 'Rib Angle', default: 0, min: -30, max: 10, step: 1, shape: true,
     desc: 'Rib angle in degrees, added to the seed\'s own (+ sweeps down, - sweeps up)' }),
-  Object.freeze({ key: 'anatomySpine', id: 'spine', label: 'Spine', default: 1, min: 0, max: 3, step: 0.05, gain: 4, styles: Object.freeze(['back']),
+  Object.freeze({ key: 'anatomySpine', id: 'spine', tier: 'easy', label: 'Spine', default: 1, min: 0, max: 3, step: 0.05, gain: 4, styles: Object.freeze(['back']),
     desc: 'The vertebrae and the groove between the back muscles' }),
   // the offsets (Fred 2026-12-25 "offset sliders for anatomic features" -> "Position"): the parts MOVE, up (+) or down (-),
   // in board heights, on top of the seed fit (anatomy-gaunt.js makeWarp, OFFSET_BANDS); vertical only -- the body is
   // mirrored on the centre line. Every style, every filter.
-  Object.freeze({ key: 'anatomyBodyOffset', id: 'bodyOffset', label: 'Body Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
+  Object.freeze({ key: 'anatomyBodyOffset', id: 'bodyOffset', tier: 'full', label: 'Body Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
     desc: 'Moves the whole body up (+) or down (-), in board heights' }),
-  Object.freeze({ key: 'anatomyChestOffset', id: 'chestOffset', label: 'Chest Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
+  Object.freeze({ key: 'anatomyChestOffset', id: 'chestOffset', tier: 'full', label: 'Chest Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
     desc: 'Moves the rib cage (ribs, costal edge, breasts, shoulder blades) up (+) or down (-) on the body' }),
-  Object.freeze({ key: 'anatomyBellyOffset', id: 'bellyOffset', label: 'Belly Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
+  Object.freeze({ key: 'anatomyBellyOffset', id: 'bellyOffset', tier: 'full', label: 'Belly Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
     desc: 'Moves the belly (navel, hollow, creases; on Back the lumbar groove, dimples and hips) up (+) or down (-) on the body' }),
 ]);
 /** Whether a row applies to the board's style (a row with `styles` only to those). */

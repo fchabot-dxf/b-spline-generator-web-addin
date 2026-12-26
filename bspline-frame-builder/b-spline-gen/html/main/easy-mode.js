@@ -1,0 +1,248 @@
+/**
+ * main/easy-mode.js -- EASY MODE, the base layer: ONE declared TIER per control (Fred 2026-12-26, "I really like your new UI";
+ * docs/design/EASY-MODE-DESIGN.md section 4). Hide-only: a control's tier is 'easy' (shown in Easy) or 'full' (shown in Full
+ * only). Nothing here writes a setting: a hidden control keeps its value and keeps building.
+ *
+ * WHERE A TIER IS DECLARED (the inventory test, tests/easy-mode.test.js, fails on any control with none):
+ *   - a control a module BUILDS from its own table: a `tier` field on its row (core/noise/anatomy.js ANATOMY_CONTROLS +
+ *     main/anatomy-ui.js AMOUNT_ROW, core/noise/leaf-veins.js PLANT_CONTROLS; a filter tweak may carry one too), stamped as
+ *     data-tier on the row by its builder (main/control-groups.js, core/noise/tweaks-ui.js);
+ *   - a hand-written palette control: EASY_TIER below, keyed by the control's id (a slider's number box id; a Raised / Carved
+ *     group's id). An id of a CONTAINER (a panel area the app fills at run time: the Features list, the Edit Filter fold, the
+ *     Mesh settings body) gives every control inside it that tier, unless a row inside declares its own.
+ *   - undeclared reads as 'easy' (shown): a new control can never vanish from Easy.
+ *
+ * THE MECHANISM (one): stampTiers marks each full-tier control's ROW -- the highest wrapper around it that holds no control of
+ * the other tier, plus the label before it and an unnamed hint line after it -- with data-tier="full"; one CSS rule
+ * (styles/layout-app.css, body[data-ui-tier="easy"]) hides them in Easy. The mode is per DEVICE (localStorage
+ * UI_TIER_STORAGE_KEY), never in the board: switching flips one attribute on <body> and writes no setting.
+ * hiddenSettings(panel) counts a panel's applicable hidden controls and which of them differ from their default
+ * (DETECTION ONLY: the "N more settings - N changed" line, main/easy-view.js).
+ */
+import { P, DEFAULT, INPUT_PAIRS, SLIDER_PAIRS } from '../core/state.js';
+import { NoiseTweaks, filterSharedBest } from '../core/noise/index.js';
+
+export const UI_TIERS = Object.freeze(['easy', 'full']);
+/** A device that never chose starts here (advisor's reading of Fred's "I really like your new UI", 2026-12-26). ONE constant. */
+export const UI_TIER_DEFAULT = 'easy';
+export const UI_TIER_STORAGE_KEY = 'bspline.main.uiTier';
+/** The attribute a row carries (its builder's, or stampTiers'); AUTO marks the rows stampTiers itself marked. */
+export const TIER_ATTR = 'data-tier';
+const AUTO_ATTR = 'data-tier-auto';
+
+/** The palette's hand-written controls (and containers) -> tier. First assignment from the design's inventory (section 4.3);
+ *  Fred adjusts here. Grouped by sidebar section. */
+export const EASY_TIER = Object.freeze({
+  // ── Board > Stock Dimensions ──
+  widthIn: 'easy', heightIn: 'easy', carveZ: 'easy', clipToStockTop: 'full',
+  // ── Board > Wood frame ──
+  btnEditFrameShape: 'easy', frameTemplate: 'easy', frameBarsSwitch: 'easy', frameThickness: 'easy', frameAppearance: 'easy',
+  btnDeleteFrame: 'easy',
+  frameShapeControls: 'full', frameBottomZ: 'full', frameTrimOffset: 'full', framePanelLip: 'full',
+  frameInsetWindowToggle: 'full', frameInsetWindowFields: 'full',
+  // ── Shape > Terrain Shape ──
+  shapeFlat: 'easy', surfaceHeightIn: 'easy', macroScale: 'easy', peakShape: 'easy', symmetry: 'easy',
+  density: 'full', clustering: 'full', mapZoom: 'full', seedOffsetX: 'full', seedOffsetY: 'full', symOffsetX: 'full',
+  symOffsetY: 'full', edgeMarginIn: 'full', smoothIntensity: 'full', smoothRadius: 'full', smoothRespectSymmetry: 'full',
+  // ── Shape > Flat Border ──
+  bandEnabled: 'easy', bandStrength: 'easy', bandWidthIn: 'easy',
+  bandAppliesToGroup: 'full', bandHeightIn: 'full', bandInnerFeatherIn: 'full', bandOuterFeatherIn: 'full',
+  // ── Shape > Sculpt Top / Sculpt Bottom ──
+  btnToolTopDraw: 'easy', btnToolTopSmooth: 'easy', btnToolTopErase: 'easy', sculptTopRadius: 'easy', sculptTopHardness: 'easy',
+  btnSculptTopUndo: 'easy', btnSculptTopRedo: 'easy', btnSculptTopClear: 'easy',
+  btnToolTopNoise: 'full', btnToolTopInflate: 'full', sculptTopNoiseScale: 'full',
+  btnToolBotDraw: 'easy', btnToolBotSmooth: 'easy', btnToolBotErase: 'easy', sculptBotRadius: 'easy', sculptBotHardness: 'easy',
+  btnSculptBotUndo: 'easy', btnSculptBotRedo: 'easy', btnSculptBotClear: 'easy',
+  btnToolBotNoise: 'full', btnToolBotInflate: 'full', sculptBotNoiseScale: 'full',
+  // ── Texture > Terrain Texture (the Edit Filter fold: every tweak, unless a tweak row declares its own) ──
+  isolateSkeleton: 'easy', noiseType: 'easy', textureStrength: 'easy', textureReliefGroup: 'easy', scale: 'easy',
+  detailDensity: 'full', detailStrength: 'full', textureSymmetry: 'full', detailDensityRespectSymmetry: 'full',
+  filterTweaksPanel: 'full',
+  // ── Texture > Anatomy / Plant (their rows: the `tier` of each table row) ──
+  anatomy: 'easy', plant: 'easy',
+  // ── Features: the layer list, its cards and the bodies they host -- as today (a card row's own tier is a later slice) ──
+  layerStackPane: 'easy', layerStackPark: 'easy', btnMainLayersPullFusion: 'full',
+  // ── Features > Mesh settings: as today ──
+  stlLayerBody: 'easy',
+  // ── Output > View ──
+  envMap: 'easy', showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
+  // ── Output > Export ──
+  stlUnits: 'easy', exportOrientation: 'full', carveDirection: 'full',
+  // ── Output > Resolution ──
+  spacing: 'easy', adaptiveDisplay: 'full', sameAsDisplayResolution: 'full', exportResolutionOptions: 'full',
+});
+
+/** What counts as one control on screen (a Raised / Carved group is one; its buttons are its parts). */
+export const CONTROL_SELECTOR = 'input:not([type="hidden"]):not([type="file"]), select, textarea, button, .relief-toggle';
+
+// a slider -> its number box (core/state.js SLIDER_PAIRS: macroSlider -> macroScale), else the id without 'Slider'
+const SLIDER_TWIN = Object.fromEntries(Object.entries(SLIDER_PAIRS).map(([k, s]) => [s, INPUT_PAIRS[k] || k]));
+// a control id -> its P key (INPUT_PAIRS, else the key itself)
+const PARAM_OF_ID = Object.fromEntries(Object.keys(DEFAULT).map((k) => [INPUT_PAIRS[k] || k, k]));
+
+/** Pure: the key one control is known by -- its group's id, its picker's select id (main/icon-select.js data-for), a filter
+ *  tweak's 'tweak:<key>', a slider's number box id, else its own id (null: anonymous). */
+export function controlKey(el) {
+  if (!el || !el.closest) return null;
+  // a help '?' (main/control-help.js) belongs to the control it explains (its key = that control's id)
+  if (el.hasAttribute && el.hasAttribute('data-control-help')) return el.getAttribute('data-control-help');
+  const grp = el.closest('.relief-toggle, [role="group"][id]');
+  if (grp && grp.id) return grp.id;
+  const pick = el.closest('.icon-select[data-for]');
+  if (pick) return pick.dataset.for;
+  const tw = el.closest('[data-tweak-key]');
+  if (tw) return `tweak:${tw.dataset.tweakKey}`;
+  if (el.type === 'range' && el.id) return SLIDER_TWIN[el.id] || (el.id.endsWith('Slider') ? el.id.slice(0, -6) : el.id);
+  if (el.id) return el.id;
+  // an anonymous part (a number box's - / + from main/ui-bindings.js attachNumberSteppers): the one named field of its
+  // nearest wrapper that holds one
+  for (let a = el.parentElement; a; a = a.parentElement) {
+    const named = a.querySelectorAll('input[id], select[id], textarea[id]');
+    if (named.length === 1) return controlKey(named[0]);
+    if (named.length > 1) break;
+  }
+  return null;
+}
+
+/** The DECLARED tier of a control (or of an element named in EASY_TIER) inside `root`: its key's entry, else the nearest
+ *  wrapper that declares one (a builder's row, an EASY_TIER container). null = undeclared. */
+export function declaredTier(el, root = null, table = EASY_TIER) {
+  const key = controlKey(el);
+  if (key && table[key]) return table[key];
+  if (el.id && table[el.id]) return table[el.id];
+  for (let a = el; a && a !== root; a = a.parentElement) {
+    if (a.hasAttribute && a.hasAttribute(TIER_ATTR) && !a.hasAttribute(AUTO_ATTR)) return a.getAttribute(TIER_ATTR);
+    if (a !== el && a.id && table[a.id]) return table[a.id];
+  }
+  return null;
+}
+/** The tier a control is shown at (undeclared shows: 'easy'). */
+export const tierOf = (el, root = null, table = EASY_TIER) => declaredTier(el, root, table) || 'easy';
+
+/** The sidebar's top-level sections and the box their controls sit in (their .panel-body, else the panel). */
+export function sectionPanels(doc = document) {
+  return [...doc.querySelectorAll('.cad-sidebar .panel:not(.panel-sub)')].filter((p) => !p.parentElement.closest('.panel'));
+}
+export const panelRoot = (panel) => panel.querySelector(':scope > .panel-body') || panel;
+/** A section's controls (the sub-folds' own header buttons belong to their fold: not counted apart). */
+export function panelControls(panel) {
+  const root = panelRoot(panel);
+  return [...root.querySelectorAll(CONTROL_SELECTOR)]
+    .filter((c) => !c.closest('.panel-header') && !(c.parentElement && c.parentElement.closest('.relief-toggle')));
+}
+
+function stamp(node) {
+  if (node.hasAttribute(TIER_ATTR) && !node.hasAttribute(AUTO_ATTR)) return; // a builder's own row: its declaration stays as it is
+  node.setAttribute(TIER_ATTR, 'full'); node.setAttribute(AUTO_ATTR, '');
+}
+const hasControl = (el) => el.matches(CONTROL_SELECTOR) || !!el.querySelector(CONTROL_SELECTOR);
+
+/** Marks the full-tier rows of one section (or of every section). Idempotent: its own earlier marks go first. */
+export function stampTiers(doc = document, only = null, table = EASY_TIER) {
+  const panels = only ? [only] : sectionPanels(doc);
+  let n = 0;
+  for (const panel of panels) {
+    const root = panelRoot(panel);
+    for (const e of root.querySelectorAll(`[${AUTO_ATTR}]`)) { e.removeAttribute(TIER_ATTR); e.removeAttribute(AUTO_ATTR); }
+    const ctrls = [...root.querySelectorAll(CONTROL_SELECTOR)];
+    const tier = new Map(ctrls.map((c) => [c, tierOf(c, root, table)]));
+    const allFull = (el) => [...el.querySelectorAll(CONTROL_SELECTOR)].every((c) => (tier.get(c) || tierOf(c, root, table)) === 'full');
+    // every full control, and every element named full (a container the app fills later may hold no control yet)
+    const units = [...ctrls.filter((c) => tier.get(c) === 'full'),
+      ...[...root.querySelectorAll('[id]')].filter((e) => table[e.id] === 'full')];
+    for (const u of units) {
+      if (u.closest(`[${AUTO_ATTR}]`)) continue;
+      let node = u;
+      while (node.parentElement && node.parentElement !== root && allFull(node.parentElement)) node = node.parentElement;
+      if (node.closest(`[${AUTO_ATTR}]`)) continue;
+      stamp(node); n++;
+    }
+    // a row's label before it, an unnamed hint line after it (no control, no id, no data-*: never a warning or a status box)
+    for (const e of root.querySelectorAll('*')) {
+      if (e.closest(`[${AUTO_ATTR}]`) || hasControl(e)) continue;
+      const next = e.nextElementSibling, prev = e.previousElementSibling;
+      const isFull = (s) => !!s && s.getAttribute(TIER_ATTR) === 'full';
+      if (e.tagName === 'LABEL' && isFull(next)) { stamp(e); n++; continue; }
+      if (e.tagName === 'DIV' && !e.id && !Object.keys(e.dataset).length && !e.getAttribute('role') && isFull(prev)) { stamp(e); n++; }
+    }
+  }
+  return n;
+}
+
+const near = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)) : JSON.stringify(a) === JSON.stringify(b));
+/** Pure on P: is this hidden control's value not its default? (a filter tweak: its filter's own default; a shared Terrain
+ *  Texture slider: the filter's declared best). undefined = no known default (never counted). */
+export function controlChanged(el, key = controlKey(el)) {
+  if (!key) return undefined;
+  if (key.startsWith('tweak:')) {
+    const k = key.slice(6), row = (NoiseTweaks[P.noiseType] || []).find((t) => t.key === k);
+    const cur = P.filterTweaks && P.filterTweaks[P.noiseType] && P.filterTweaks[P.noiseType][k];
+    return row && typeof row.default === 'number' ? (typeof cur === 'number' && !near(cur, row.default)) : undefined;
+  }
+  const pkey = PARAM_OF_ID[key] || (el && el.closest && el.closest('[data-param]') ? el.closest('[data-param]').dataset.param : null);
+  if (!pkey || !(pkey in DEFAULT)) return undefined;
+  const best = filterSharedBest(P.noiseType, DEFAULT);
+  return !near(P[pkey], pkey in best ? best[pkey] : DEFAULT[pkey]);
+}
+
+// hidden by the app's own rules (not this tier): a [hidden] or an inline display:none between it and the panel
+function appliesNow(el, panel) {
+  for (let a = el; a && a !== panel; a = a.parentElement) if (a.hidden || (a.style && a.style.display === 'none')) return false;
+  return true;
+}
+/** A section's hidden settings that apply now: { count, changed, keys } (one per control key; a slider and its box count once). */
+export function hiddenSettings(panel, table = EASY_TIER) {
+  const root = panelRoot(panel), seen = new Set();
+  let changed = 0;
+  for (const c of panelControls(panel)) {
+    if (c.matches('.tweak-reset, .panel-reset')) continue;
+    if (tierOf(c, root, table) !== 'full' || !appliesNow(c, panel)) continue;
+    const key = controlKey(c) || c;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (controlChanged(c, typeof key === 'string' ? key : null)) changed++;
+  }
+  return { count: seen.size, changed, keys: [...seen].filter((k) => typeof k === 'string') };
+}
+
+// ── the mode (per device) ──
+const _listeners = new Set();
+let _tier = null;
+/** The device's mode: its saved choice, else the run's declared default (a probe's window.__uiTierDefault, e.g. the brick
+ *  matrix running in Full), else UI_TIER_DEFAULT. */
+export function readUiTier() {
+  try { const v = localStorage.getItem(UI_TIER_STORAGE_KEY); if (UI_TIERS.includes(v)) return v; } catch (_) { /* blocked storage */ }
+  const hook = typeof window !== 'undefined' ? window.__uiTierDefault : null;
+  return UI_TIERS.includes(hook) ? hook : UI_TIER_DEFAULT;
+}
+export const getUiTier = () => _tier || readUiTier();
+export function onUiTierChange(fn) { _listeners.add(fn); return () => _listeners.delete(fn); }
+
+function applyUiTier(tier, doc) {
+  _tier = tier;
+  if (doc.body) doc.body.dataset.uiTier = tier;
+  for (const b of doc.querySelectorAll('[data-ui-tier-pick]')) b.setAttribute('aria-pressed', b.dataset.uiTierPick === tier ? 'true' : 'false');
+  for (const fn of [..._listeners]) { try { fn(tier); } catch (e) { console.error('[easy-mode] listener', e); } }
+}
+/** The Easy | Full switch: remembered on this device; writes no setting (the board, P, the undo stack are untouched). */
+export function setUiTier(tier, doc = document) {
+  if (!UI_TIERS.includes(tier)) return false;
+  try { localStorage.setItem(UI_TIER_STORAGE_KEY, tier); } catch (_) { /* not remembered */ }
+  applyUiTier(tier, doc);
+  return true;
+}
+
+/** At start, after the panels' tables built their rows: stamp the tiers, wire the header switch, apply the device's mode. */
+export function initEasyMode(doc = document) {
+  stampTiers(doc);
+  for (const b of doc.querySelectorAll('[data-ui-tier-pick]')) {
+    if (b.dataset.uiTierWired) continue;
+    b.dataset.uiTierWired = '1';
+    b.addEventListener('click', () => setUiTier(b.dataset.uiTierPick, doc));
+  }
+  applyUiTier(readUiTier(), doc);
+  return _tier;
+}
+
+/** Tests only. */
+export function _resetEasyModeForTests() { _listeners.clear(); _tier = null; }

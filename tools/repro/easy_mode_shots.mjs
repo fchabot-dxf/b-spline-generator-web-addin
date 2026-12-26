@@ -1,0 +1,84 @@
+// Easy mode, slices 1 + 2 (2026-12-26): shots of the built app + a per-panel report of the rows Easy shows / hides.
+// Usage: node tools/repro/easy_mode_shots.mjs <outdir> [http port] [cdp port]
+// Serves bspline-frame-builder/ itself (tools/brick-matrix/serve.py), headless Chrome, fresh storage, Math.random seeded.
+// Phone 390x844 (touch) and desktop 1280x800: Easy with Board > Wood frame open, Easy with Texture > Terrain Texture open, then
+// Full. The report: each section's visible controls in Easy, its "N more settings" line, the header's fit, the touch targets.
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const OUT = path.resolve(process.argv[2] || 'shots/easy-mode'), HP = process.argv[3] || '8987', CDP = Number(process.argv[4] || 9587);
+const URL = `http://127.0.0.1:${HP}/b-spline-gen/html/bspline_gen_palette.html`;
+const PROFILE = path.join(os.tmpdir(), `easy-mode-shots-${CDP}`);
+mkdirSync(OUT, { recursive: true }); rmSync(PROFILE, { recursive: true, force: true }); mkdirSync(PROFILE, { recursive: true });
+const server = spawn('python', [path.join(ROOT, 'tools/brick-matrix/serve.py'), HP], { cwd: path.join(ROOT, 'bspline-frame-builder'), stdio: 'ignore', windowsHide: true });
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${CDP}`,
+  `--user-data-dir=${PROFILE}`, '--no-first-run', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,800', 'about:blank'], { stdio: 'ignore', windowsHide: true });
+console.log('server pid', server.pid, 'chrome pid', chrome.pid);
+const stop = () => { try { chrome.kill(); } catch {} try { server.kill(); } catch {} };
+process.on('exit', stop);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+let wsUrl; for (let i = 0; i < 60 && !wsUrl; i++) { try { wsUrl = (await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json()).find(t => t.type === 'page')?.webSocketDebuggerUrl; } catch {} if (!wsUrl) await sleep(250); }
+const ws = new WebSocket(wsUrl); await new Promise(r => ws.addEventListener('open', r));
+let id = 0; const pend = new Map(); const errors = [];
+ws.addEventListener('message', ev => { const m = JSON.parse(ev.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } else if (m.method === 'Page.javascriptDialogOpening') { ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } })); } else if (m.method === 'Runtime.exceptionThrown') { errors.push(m.params.exceptionDetails.exception?.description?.split('\n')[0]); } });
+const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) console.log('EVAL-EXC', r.result.exceptionDetails.exception?.description?.split('\n')[0]); return r.result?.result?.value; };
+const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')); console.log('shot', n); };
+await send('Runtime.enable'); await send('Page.enable');
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{let s=12345;Math.random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};})()` });
+const ST = `await import('/b-spline-gen/html/core/state.js')`;
+const gen = () => ev(`(async()=>(${ST}).lastResultGeneration)()`);
+const settle = async () => { for (let i = 0; i < 60; i++) { const a = await gen(); await sleep(1200); if (a === await gen() && i > 0) return; } };
+async function load(w, h, mobile) {
+  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: !!mobile, maxTouchPoints: mobile ? 5 : 1 });
+  await send('Page.navigate', { url: 'about:blank' }); await sleep(600);
+  await send('Storage.clearDataForOrigin', { origin: `http://127.0.0.1:${HP}`, storageTypes: 'all' });
+  await send('Page.navigate', { url: URL }); await sleep(1500);
+  for (let i = 0; i < 80 && !(await ev('!!window.__preview && !!window.__preview._mesh')); i++) await sleep(500);
+  await settle();
+}
+const V = `await import('/b-spline-gen/html/main/easy-view.js')`;
+const M = `await import('/b-spline-gen/html/main/easy-mode.js')`;
+const openSection = (k) => ev(`(async()=>{ (${V}).openEasySection(${JSON.stringify(k)}); await new Promise(r=>setTimeout(r,500)); return 1; })()`);
+const tier = (t) => ev(`(async()=>{ document.getElementById(${JSON.stringify(t === 'easy' ? 'uiTierEasy' : 'uiTierFull')}).click(); await new Promise(r=>setTimeout(r,700)); return document.body.dataset.uiTier; })()`);
+// a frame on the board (the Wood frame sheet then shows its rows): the template select's second option (a real pick)
+const pickFrame = () => ev(`(async()=>{ const s=document.getElementById('frameTemplate'); const o=[...s.options].find(o=>/hourglass/i.test(o.textContent)) || s.options[1]; if(!o) return null; s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,800)); return o.value; })()`);
+const VISIBLE = `(()=>{ const vis=(e)=>e.getClientRects().length>0 && getComputedStyle(e).visibility!=='hidden';
+  const p=document.querySelector('.cad-sidebar .panel[data-easy-open]'); if(!p) return JSON.stringify(null);
+  const labels=[...p.querySelectorAll('label, .tweak-row > span')].filter(vis).map(l=>l.textContent.replace(/\\s+/g,' ').trim().slice(0,40)).filter(Boolean);
+  const more=document.getElementById('easyMore'); return JSON.stringify({ key:[...p.classList].find(c=>c.startsWith('panel-')&&c!=='panel-body'), labels, more: more && !more.hidden ? more.textContent.trim() : '' }); })()`;
+const HEADER = `JSON.stringify((()=>{ const h=document.querySelector('header.cad-navbar'); const r=h.getBoundingClientRect(); const over=[...h.querySelectorAll('button')].filter(b=>b.getClientRects().length).map(b=>({id:b.id, r:b.getBoundingClientRect()})).filter(x=>x.r.right>window.innerWidth+0.5||x.r.left<-0.5).map(x=>x.id);
+  const small=[...document.querySelectorAll('#easyView button, #uiTierToggle button, #easyMore button')].filter(b=>b.getClientRects().length).map(b=>({id:b.id||b.className, h:Math.round(b.getBoundingClientRect().height), w:Math.round(b.getBoundingClientRect().width)})).filter(x=>x.h<28||x.w<28);
+  const rect=(sel)=>{ const e=document.querySelector(sel); if(!e) return null; const b=e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width) }; };
+  return { headerH: Math.round(r.height), home: rect('[data-fred-home-mount]'), title: rect('.cad-nav-titlebox'), actions: rect('.cad-navbar-actions'), overflow: over, smallTargets: small, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }; })())`;
+const report = { errors };
+for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 800, false]]) {
+  await load(w, h, mobile);
+  report[tag] = { tier: await ev('document.body.dataset.uiTier'), frame: await pickFrame() };
+  await settle();
+  await tier('easy');
+  await openSection('panel-frame'); await sleep(600);
+  report[tag].frameSheet = JSON.parse(await ev(VISIBLE));
+  report[tag].header = JSON.parse(await ev(HEADER));
+  await shot(`easy_${tag}_board-frame`);
+  await openSection('panel-filter'); await sleep(600);
+  report[tag].textureSheet = JSON.parse(await ev(VISIBLE));
+  await shot(`easy_${tag}_texture`);
+  report[tag].panels = {};
+  for (const k of JSON.parse(await ev(`(async()=>JSON.stringify((${V}).easyTabs(document).flatMap(t=>t.sections)))()`))) {
+    await openSection(k); await sleep(250);
+    report[tag].panels[k] = JSON.parse(await ev(VISIBLE));
+  }
+  await openSection('panel-filter'); await tier('full'); await sleep(800);
+  report[tag].headerFull = JSON.parse(await ev(HEADER));
+  await shot(`full_${tag}`);
+}
+writeFileSync(`${OUT}/easy-mode-report.json`, JSON.stringify(report, null, 2));
+ws.close(); stop();
+console.log('done', errors.length, 'page errors');
+process.exit(0);

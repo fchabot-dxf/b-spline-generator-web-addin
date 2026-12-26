@@ -11,7 +11,8 @@ import { P } from '../core/state.js';
 import { PLANT_TYPES, PLANT_CONTROLS, plantOf, plantRowApplies } from '../core/noise/leaf-veins.js';
 import { buildControlGroups, syncControlGroups } from './control-groups.js';
 
-const ROWS = Object.freeze(Object.fromEntries(PLANT_CONTROLS.map((r) => [r.id, r])));
+/** Every row the panel builds, by id (PLANT_CONTROLS): each declares its easy-mode `tier` (main/easy-mode.js). */
+export const PLANT_ROWS = Object.freeze(Object.fromEntries(PLANT_CONTROLS.map((r) => [r.id, r])));
 /** The panel's groups, in order, each a folding sub-section of the rows it names (PLANT_CONTROLS ids). */
 export const PLANT_GROUPS = Object.freeze([
   Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount']) }),
@@ -22,7 +23,7 @@ export const PLANT_GROUPS = Object.freeze([
 const OPTS = { dataRow: 'plantControl', dataGroup: 'plantGroup' };
 
 export const PLANT_ROW_SHOWS = (r, p) => plantRowApplies(r, p);
-export const PLANT_GROUP_SHOWS = (g, p) => g.rows.some((id) => PLANT_ROW_SHOWS(ROWS[id], p));
+export const PLANT_GROUP_SHOWS = (g, p) => g.rows.some((id) => PLANT_ROW_SHOWS(PLANT_ROWS[id], p));
 /** The P keys whose write re-syncs the panel: the style and every `when` row's checkbox. */
 export const PLANT_UI_KEYS = Object.freeze(['plant', ...new Set(PLANT_CONTROLS.filter((r) => r.when).map((r) => r.when))]);
 
@@ -32,10 +33,10 @@ export function populatePlantSelect(doc = document) {
   sel.replaceChildren(...PLANT_TYPES.map((t) => Object.assign(doc.createElement('option'), { value: t.id, textContent: t.label })));
   sel.value = plantOf(P).id;
   const box = doc.querySelector('[data-plant-groups]');
-  if (box) buildControlGroups(doc, box, PLANT_GROUPS, ROWS, P, OPTS);
+  if (box) buildControlGroups(doc, box, PLANT_GROUPS, PLANT_ROWS, P, OPTS);
 }
 
 export function syncPlantUI(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc) return;
-  syncControlGroups(doc, PLANT_GROUPS, ROWS, { ...OPTS, groupShows: (g) => PLANT_GROUP_SHOWS(g, P), rowShows: (r) => PLANT_ROW_SHOWS(r, P) });
+  syncControlGroups(doc, PLANT_GROUPS, PLANT_ROWS, { ...OPTS, groupShows: (g) => PLANT_GROUP_SHOWS(g, P), rowShows: (r) => PLANT_ROW_SHOWS(r, P) });
 }
