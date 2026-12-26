@@ -252,6 +252,8 @@ export function toggleSidebarPin(key) {
  *  section unfolds (its header's own togglePanel). */
 export function revealSidebarSection(key, doc = document) {
   if (!_state) return false;
+  // easy mode's view (main/easy-view.js) opens that section's sheet; the tree below is Full's and opens as before
+  if (typeof CustomEvent === 'function') doc.dispatchEvent(new CustomEvent('sidebar-section-reveal', { detail: { key } }));
   if (!_state.pinned.includes(key) && !_state.open.includes(tabOfSection(key))) setOpen(tabOfSection(key), true);
   const header = doc.querySelector(`.cad-sidebar .panel.${key} > .panel-header`);
   if (header && header.classList.contains('collapsed')) {

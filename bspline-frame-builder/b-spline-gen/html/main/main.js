@@ -24,6 +24,8 @@ import { initMobilePreviewResizer } from './mobile-resizer.js';
 import { initSidebarLayout, initEditorSideLayout } from './sidebar-layout.js';
 import { initStickyHeads } from './sticky-heads.js';
 import { initSidebarTabs } from './sidebar-tabs.js';
+import { initEasyMode } from './easy-mode.js';
+import { initEasyView } from './easy-view.js';
 import { mountPanelResets } from './panel-reset.js';
 import { initArtTabs } from './art-tabs.js';
 import { initDrawTree } from './draw-tree.js';
@@ -232,6 +234,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initViewModeToggle();
     applyCanvasCorners(); // the toggle and the heights readout stacked in their declared corner (main/canvas-corners.js)
     initJobTimelineStrip({ opener: openJobStepTarget }); // the job timeline along each canvas bottom (main/job-timeline-strip.js)
+    // EASY MODE (Fred 2026-12-26): every control's declared tier stamped, the header's Easy | Full, then the simplified view
+    // generated from SIDEBAR_TABS (main/easy-mode.js, main/easy-view.js) -- after every panel built its rows; device UI only
+    initEasyMode();
+    initEasyView();
     mountControlHelp(); // Fred 2026-11-30: what each height / depth / offset is measured from (main/control-help.js CONTROL_HELP)
     notoEmojify(document.body); // Fred 2026-12-20: the page's emoji as Noto pictures (core/noto-emoji.js; off while NOTO_EMOJI_BASE is empty)
 

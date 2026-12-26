@@ -617,6 +617,12 @@
     <div class="cad-nav-spacer" style="flex:1;"></div>
 
     <div class="cad-navbar-actions" style="display:flex; gap:8px; align-items:center;">
+      <!-- EASY | FULL (Fred 2026-12-26, docs/design/EASY-MODE-DESIGN.md): the device's mode (main/easy-mode.js, localStorage
+           only, never the board). Easy = the simplified view (main/easy-view.js) with the easy-tier rows; Full = today's sidebar. -->
+      <div class="ui-tier-toggle" id="uiTierToggle" role="group" aria-label="Easy or full settings">
+        <button type="button" id="uiTierEasy" data-ui-tier-pick="easy" aria-pressed="false" title="Easy: the main settings, a big preview">Easy</button>
+        <button type="button" id="uiTierFull" data-ui-tier-pick="full" aria-pressed="false" title="Full: every setting">Full</button>
+      </div>
       <!-- Undo/Redo (UX3: moved out of the sidebar sticky header). Ids
            unchanged — history.js's updateGlobalButtons finds them by id
            and the Ctrl+Z/Y wiring is untouched. -->

@@ -49,6 +49,7 @@ export function refreshIconSelect(select) {
   if (svg) { svg.setAttribute('width', PICKER_TILE.chipPx - 6); svg.setAttribute('height', PICKER_TILE.chipPx - 6); }
   m.button.title = `${m.label}: ${opt ? opt.textContent : ''}`;
   if (m.name) m.name.textContent = opt ? opt.textContent : '';
+  if (m.inline && m.inline()) m.showInline(); // the tiles shown in place follow too (options re-read, the pick outlined)
 }
 
 /** A pick of `value` in a mounted picker, as its grid's tile does it: the select takes the value and dispatches 'change'
@@ -77,6 +78,18 @@ export const PHONE_MAX_PX = 600;
  *  double with corner variants; the corner, the motif and a template's shape must read), 3 columns on a phone, 4 on a
  *  desktop. Board > Frame's template, the editor Frame tab's, the sidebar Brick rows: all read this. */
 export const PICKER_TILE = Object.freeze({ tilePx: 80, columns: Object.freeze({ phone: 3, desktop: 4 }), chipPx: 40 });
+/** The pickers that can show IN PLACE (wrap -> setter): easy mode's sheet shows a picker's options as big tiles there. */
+const INLINE = new WeakMap();
+const _escText = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const _inlineGridCss = (tilePx) => ` display:grid; position:static; grid-template-columns:repeat(auto-fill, minmax(${tilePx}px, 1fr));`
+  + ' width:100%; max-height:none; overflow:visible; box-shadow:none; border:none; background:transparent; padding:0; gap:6px; flex:1 1 100%;';
+/** Shows a mounted picker (its .icon-select wrap) in place as tiles (`on`), or back to its chip + pop-up. A MENU grid never
+ *  shows in place (false). Writes nothing: a tile's pick is the picker's own. */
+export function setIconPickerInline(wrap, on) {
+  const set = wrap && INLINE.get(wrap);
+  return set ? set(on) : false;
+}
+export const isIconPickerInline = (wrap) => !!wrap && wrap.classList.contains('icon-select-inline');
 export function mountIconSelect(select, { iconFor, label = '', optionId = null, pickSame = false, tilePx = PICKER_TILE.tilePx, columns = PICKER_TILE.columns }) {
   if (!select || MOUNTED.has(select)) return null;
   const wrap = document.createElement('div');
@@ -98,15 +111,16 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
   name.className = 'icon-select-name';
   name.style.cssText = 'flex:1 1 110px; min-width:0; font-size:12px; opacity:0.85;'; // wraps under the chip when narrow
   wrap.append(button, name, grid);
+  if (select.id) wrap.dataset.for = select.id; // the select this picker shows (main/easy-mode.js controlKey)
   select.style.display = 'none';
   // a select inside a .cad-nested-input (the sidebar's: a 24 px box, overflow hidden) would clip the 40 px
   // button -- the dropdown goes AFTER that box, which hides with its select (turn 207)
   const host = select.closest('.cad-nested-input') || select;
   if (host !== select) { wrap.style.marginBottom = host.style.marginBottom; host.style.display = 'none'; }
   host.insertAdjacentElement('afterend', wrap);
-  MOUNTED.set(select, { button, iconFor, label, name, pickSame });
-
-  const entry = { wrap, grid, close: () => { grid.style.display = 'none'; _open.delete(entry); } };
+  let inline = false; // shown IN PLACE as tiles (setIconPickerInline: easy mode's sheet), not as the chip's pop-up
+  const popupCss = grid.style.cssText;
+  const entry = { wrap, grid, close: () => { if (inline) return; grid.style.display = 'none'; _open.delete(entry); } };
   const close = entry.close;
   const build = () => {
     grid.innerHTML = '';
@@ -121,16 +135,26 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
       b.setAttribute('aria-label', opt.textContent);
       b.style.cssText = `display:flex; align-items:center; justify-content:center; width:${tilePx}px; min-width:0; height:${tilePx}px; padding:2px; box-sizing:border-box;`;
       b.innerHTML = _iconHtml(iconFor, opt.value, opt.textContent);
+      if (inline) b.insertAdjacentHTML('beforeend', `<span class="icon-select-caption">${_escText(opt.textContent)}</span>`);
       b.addEventListener('click', () => { close(); pickIconSelect(select, opt.value); });
       grid.appendChild(b);
     }
   };
+  const outline = () => { for (const b of grid.children) b.style.outline = b.dataset.value === select.value ? '2px solid #0078d4' : ''; };
   const open = () => {
     if (!optionId) build(); // a kept grid (optionId) is built once, at mount
-    for (const b of grid.children) b.style.outline = b.dataset.value === select.value ? '2px solid #0078d4' : '';
+    outline();
     _placeGrid(grid, button, tilePx, columns);
     _open.add(entry);
   };
+  const showInline = () => { build(); outline(); grid.style.cssText = popupCss + _inlineGridCss(tilePx); };
+  MOUNTED.set(select, { button, iconFor, label, name, pickSame, inline: () => inline, showInline });
+  INLINE.set(wrap, (on) => {
+    inline = !!on;
+    wrap.classList.toggle('icon-select-inline', inline);
+    if (inline) { _open.delete(entry); showInline(); } else { grid.style.cssText = popupCss; build(); }
+    return true;
+  });
   button.addEventListener('click', () => (grid.style.display === 'none' ? open() : close()));
   _wireGlobal();
   if (optionId) build();
@@ -265,8 +289,8 @@ export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, c
   };
   if (menu) { grid.classList.add('icon-grid-menu'); grid.setAttribute('role', 'menu'); for (const o of opts()) o.setAttribute('role', 'menuitem'); }
   const isOpen = () => grid.style.display !== 'none';
-  let hoverOpened = false, openT = 0, closeT = 0;
-  const entry = { wrap, grid, close: () => { clearTimeout(openT); clearTimeout(closeT); hoverOpened = false; grid.style.display = 'none'; _open.delete(entry); button.setAttribute('aria-expanded', 'false'); } };
+  let hoverOpened = false, openT = 0, closeT = 0, inline = false;
+  const entry = { wrap, grid, close: () => { if (inline) return; clearTimeout(openT); clearTimeout(closeT); hoverOpened = false; grid.style.display = 'none'; _open.delete(entry); button.setAttribute('aria-expanded', 'false'); } };
   const open = () => {
     for (const o of opts()) o.style.outline = o.classList.contains('active') ? '2px solid #0078d4' : '';
     _placeGrid(grid, button, tilePx, menu ? 1 : columns, menu);
@@ -313,5 +337,15 @@ export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, c
   _wireGlobal();
   refresh();
   MOUNTED_GRIDS.set(grid, { wrap, refresh });
+  if (!menu) {
+    const popupCss = grid.style.cssText;
+    INLINE.set(wrap, (on) => {
+      inline = !!on;
+      wrap.classList.toggle('icon-select-inline', inline);
+      if (inline) { _open.delete(entry); grid.style.cssText = popupCss + _inlineGridCss(tilePx); refresh(); for (const o of opts()) o.style.outline = o.classList.contains('active') ? '2px solid #0078d4' : ''; }
+      else grid.style.cssText = popupCss;
+      return true;
+    });
+  }
   return wrap;
 }

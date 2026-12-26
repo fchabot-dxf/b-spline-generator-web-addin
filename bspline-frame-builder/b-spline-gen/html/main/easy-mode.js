@@ -93,7 +93,15 @@ export function controlKey(el) {
   const tw = el.closest('[data-tweak-key]');
   if (tw) return `tweak:${tw.dataset.tweakKey}`;
   if (el.type === 'range' && el.id) return SLIDER_TWIN[el.id] || (el.id.endsWith('Slider') ? el.id.slice(0, -6) : el.id);
-  return el.id || null;
+  if (el.id) return el.id;
+  // an anonymous part (a number box's - / + from main/ui-bindings.js attachNumberSteppers): the one named field of its
+  // nearest wrapper that holds one
+  for (let a = el.parentElement; a; a = a.parentElement) {
+    const named = a.querySelectorAll('input[id], select[id], textarea[id]');
+    if (named.length === 1) return controlKey(named[0]);
+    if (named.length > 1) break;
+  }
+  return null;
 }
 
 /** The DECLARED tier of a control (or of an element named in EASY_TIER) inside `root`: its key's entry, else the nearest
