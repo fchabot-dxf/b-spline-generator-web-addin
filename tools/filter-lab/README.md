@@ -24,6 +24,10 @@ Drop a reference photo on the page (or `?ref=<url>`). Fill **Columns / Rows / Se
 mode, anatomy, plant, frame, any layer row; `mode=*` = every filter).
 **Export PNG** saves exactly the canvas on screen.
 
+A filter's own shared-slider values (its `export const shared`: Texture Strength, Scale, Detail Coverage, Empty Zone
+Detail; `core/noise/index.js` `FILTER_SHARED_KEYS`) apply when its mode is picked, as in the app; a value you set
+(a slider, the URL, `--set`, an axis) wins, and `shared=0` (`--set shared=0`) shows the mode with the app defaults.
+
 ## Make a grid from the CLI
 
     node tools/filter-lab/grid.mjs --mode mycelium --vary tendrilStrength=0.1,0.3,0.6,1 --out out.png

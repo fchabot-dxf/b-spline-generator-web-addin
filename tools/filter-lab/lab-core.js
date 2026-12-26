@@ -9,7 +9,7 @@
 // DEFAULT (core/state.js) plus the lab's settings, assembled as core/engine/rebuild.js terrainParams does (edgeMargin from
 // edgeMarginIn, terrainFloorIn = fillFloorIn). The Flatten band stays off (DEFAULT), so bandOutline is not built.
 import { generateHeightmap } from '../../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
-import { NoiseModes, NoiseMetadata, NoiseList, NoiseTweaks } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { NoiseModes, NoiseMetadata, NoiseList, NoiseTweaks, NoiseShared } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { DEFAULT } from '../../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { fillFloorIn } from '../../bspline-frame-builder/b-spline-gen/html/core/engine/build-thicken-data.js';
 import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, controlApplies } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
@@ -114,11 +114,33 @@ export function modeInfo(key) {
     const p = PROTOS.find((m) => m.id === protoId);
     if (!p) return null;
     return { key: PROTO_PREFIX + p.id, id: p.id, label: p.label, source: 'proto', cMultiplier: p.cMultiplier,
-      nominalRange: p.nominalRange || null, tweaks: p.tweaks || [], fn: p.fn };
+      nominalRange: p.nominalRange || null, tweaks: p.tweaks || [], fn: p.fn, shared: p.shared || {} };
   }
   const meta = NoiseMetadata[key];
   return { key, id: key, label: NoiseList.find((m) => m.id === key)?.label || key, source: 'app', cMultiplier: meta.cMultiplier,
-    nominalRange: meta.nominalRange, tweaks: NoiseTweaks[key] || [], fn: NoiseModes[key] };
+    nominalRange: meta.nominalRange, tweaks: NoiseTweaks[key] || [], fn: NoiseModes[key], shared: NoiseShared[key] || {} };
+}
+
+// A filter's own SHARED-SLIDER values (core/noise/index.js FILTER_SHARED_KEYS: a mode module's `export const shared`): the
+// app applies them when the user picks the filter, and so does the lab: a state's mode is set with withMode (the URL, the
+// mode picker, a `mode` axis), which moves every shared slider still at the old mode's value to the new mode's.
+const SHARED_LAB_KEY = { textureStrength: 'strength', scale: 'scale', detailDensity: 'coverage', detailStrength: 'emptyDetail' };
+/** The lab values of the shared sliders a mode starts from: the lab defaults, with the mode's declared values (on = false:
+ *  the lab defaults alone -- URL shared=0). */
+export function sharedBase(mode, on = true) {
+  const info = on ? modeInfo(mode) : null, out = {};
+  for (const [pk, k] of Object.entries(SHARED_LAB_KEY)) {
+    const v = info && info.shared ? info.shared[pk] : undefined;
+    out[k] = Number.isFinite(v) ? v : DEFAULT_STATE[k];
+  }
+  return out;
+}
+/** `state` with another mode picked: a shared slider still at the old mode's own value takes the new mode's (one the user
+ *  moved stays). */
+export function withMode(state, mode) {
+  const on = state.shared !== false, a = sharedBase(state.mode, on), b = sharedBase(mode, on), s = { ...state, mode };
+  for (const k of Object.keys(b)) if (state[k] === a[k]) s[k] = b[k];
+  return s;
 }
 
 /** A tweak object filled with the mode's schema defaults, then `over` (only the mode's own keys). */
@@ -143,6 +165,7 @@ export function buildParams(state, info = modeInfo(state.mode)) {
   const P = { ...DEFAULT, widthIn, heightIn, noiseType: info.id, filterTweaks: { [info.id]: tweaksFor(info, state.tweaks) },
     symmetry: SYMMETRIES.includes(state.symmetry) ? state.symmetry : 'none' };
   for (const [k, [pk]] of Object.entries(GLOBALS)) if (state[k] != null && Number.isFinite(Number(state[k]))) P[pk] = Number(state[k]);
+  if (state.shared !== false && info.shared && typeof info.shared.textureRelief === 'string') P.textureRelief = info.shared.textureRelief;
   if ((state.view || 'texture') === 'texture') { P.shapeFlat = true; P.surfaceHeightIn = 0; }
   // the relief layers: the board's P.anatomy / P.plant + the overridden layer rows; a frame template only when picked
   if (state.anatomy != null) P.anatomy = String(state.anatomy);
@@ -260,7 +283,8 @@ export function parseAxis(s) {
 export function stateFromQuery(q) {
   const p = q instanceof URLSearchParams ? q : new URLSearchParams(q || '');
   const st = { ...DEFAULT_STATE, tweaks: {} };
-  if (p.get('mode')) st.mode = p.get('mode');
+  if (p.get('shared') === '0') st.shared = false;
+  if (p.get('mode')) Object.assign(st, withMode(st, p.get('mode')));
   if (VIEWS.includes(p.get('view'))) st.view = p.get('view');
   if (SYMMETRIES.includes(p.get('sym'))) st.symmetry = p.get('sym');
   const sz = (p.get('size') || '').match(/^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/);
@@ -294,7 +318,9 @@ export function queryFromState(st, view = {}) {
   if (st.symmetry !== 'none') p.set('sym', st.symmetry);
   p.set('size', `${st.size[0]}x${st.size[1]}`);
   if (st.res !== DEFAULT_STATE.res) p.set('res', String(st.res));
-  for (const k of Object.keys(GLOBALS)) if (st[k] !== DEFAULT_STATE[k]) p.set(k, String(st[k]));
+  if (st.shared === false) p.set('shared', '0');
+  const base = { ...DEFAULT_STATE, ...sharedBase(st.mode, st.shared !== false) }; // (a shared slider is written when it is not the mode's own value)
+  for (const k of Object.keys(GLOBALS)) if (st[k] !== base[k]) p.set(k, String(st[k]));
   for (const [k, v] of Object.entries(st.tweaks || {})) p.set(`t.${k}`, String(v));
   if (st.anatomy && st.anatomy !== DEFAULT_STATE.anatomy) p.set('anatomy', st.anatomy);
   if (st.plant && st.plant !== DEFAULT_STATE.plant) p.set('plant', st.plant);
@@ -317,7 +343,7 @@ export function withAxis(st, key, value) {
   if (key in GLOBALS || key === 'res') s[key] = Number(value);
   else if (key === 'symmetry' || key === 'sym') s.symmetry = String(value);
   else if (key === 'view') s.view = String(value);
-  else if (key === 'mode') s.mode = String(value);
+  else if (key === 'mode') Object.assign(s, withMode(s, String(value)));
   else if (key === 'anatomy' || key === 'plant' || key === 'frame') s[key] = String(value);
   else if (isLayerKey(key)) s.layer[key] = layerValue(key, value);
   else s.tweaks[key] = Number(value);

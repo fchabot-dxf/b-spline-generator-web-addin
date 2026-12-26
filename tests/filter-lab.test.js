@@ -261,4 +261,35 @@ describe('Filter Lab: Detail Coverage / Empty Zone Detail and the Honeycomb Rock
     expect(step).toBeLessThanOrEqual(worst);   // the line is no steeper than a pit wall elsewhere
     expect(step).toBeLessThan(0.45);
   });
+  it('a mode\'s own shared-slider values (its `shared`) apply when the mode is picked; a value set by hand stays', () => {
+    const picked = lab.stateFromQuery('mode=proto:honeycombRock').state;
+    expect([picked.strength, picked.coverage, picked.emptyDetail]).toEqual([2, 0.6, 1]);
+    expect(lab.buildParams(picked).textureStrength).toBe(2);
+    expect(lab.buildParams(picked).detailDensity).toBe(0.6);
+    // a value in the URL wins, also when it is the lab's default (Detail Coverage 1)
+    expect(lab.stateFromQuery('mode=proto:honeycombRock&coverage=1').state.coverage).toBe(1);
+    expect(lab.stateFromQuery('mode=proto:honeycombRock&shared=0').state.strength).toBe(lab.DEFAULT_STATE.strength);
+    // the URL of a state: the mode's own values are not written, a moved one is, and it reads back the same
+    expect(lab.queryFromState(picked)).not.toMatch(/strength|coverage/);
+    const moved = { ...picked, coverage: 1 };
+    expect(lab.queryFromState(moved)).toMatch(/coverage=1/);
+    expect(lab.stateFromQuery(lab.queryFromState(moved)).state.coverage).toBe(1);
+    // picking another mode (the picker, a `mode` axis): the untouched shared sliders follow the mode, a moved one stays
+    const back = lab.withAxis(moved, 'mode', 'stone');
+    expect(back.strength).toBe(lab.DEFAULT_STATE.strength);
+    expect(lab.withAxis({ ...picked, strength: 3 }, 'mode', 'stone').strength).toBe(3);
+    expect(lab.withMode({ ...lab.DEFAULT_STATE, tweaks: {} }, 'proto:honeycombRock').strength).toBe(2);
+  });
+  it('Honeycomb Rock: the cells are packed (thin shared walls), and Big Hollows adds alcoves with a proud rim', () => {
+    const base = { ...HC, coverage: 1, res: 40, tweaks: { poreGrain: 0, beddingLines: 0, nestedPits: 0, bigHollows: 0 } };
+    const flat = lab.evaluate(base);
+    // the wall share: samples within 15 % of a cell's depth of the surface (round 2: 0.63 of a 4x6 board)
+    let wall = 0; for (const v of flat.raw) if (v >= 0.5 - 0.15 * 0.32 * 0.9) wall++;
+    expect(wall / flat.raw.length).toBeLessThan(0.5);
+    expect(Math.max(...flat.raw)).toBeLessThanOrEqual(0.5 + 1e-9); // no hollow: nothing stands above the surface
+    const big = lab.evaluate({ ...base, tweaks: { ...base.tweaks, bigHollows: 1 } });
+    expect(Math.max(...big.raw)).toBeGreaterThan(0.52);            // the rim wall is taller than the cells' walls
+    expect(Math.min(...big.raw)).toBeLessThan(Math.min(...flat.raw) - 0.03); // a hollow's depth adds to its cells'
+    expect(Math.min(...big.raw)).toBeGreaterThan(0);
+  });
 });

@@ -48,7 +48,7 @@ export function buildQuery(opt) {
     const m = kv.match(/^([A-Za-z0-9_]+)=(.+)$/);
     if (!m) return { error: `--set ${kv}: want key=value` };
     const [, k, v] = m;
-    q.set(GLOBAL_KEYS.includes(k) || NAMED_KEYS.includes(k) ? k : lab.isLayerKey(k) ? `L.${k}` : `t.${k}`, v);
+    q.set(GLOBAL_KEYS.includes(k) || NAMED_KEYS.includes(k) || k === 'shared' ? k : lab.isLayerKey(k) ? `L.${k}` : `t.${k}`, v);
   }
   if (opt['all-frames']) {
     if (!q.has('L.plantFollowFrame')) q.set('L.plantFollowFrame', '1');
