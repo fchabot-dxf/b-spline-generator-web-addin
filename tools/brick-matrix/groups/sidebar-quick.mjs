@@ -19,7 +19,7 @@ export const rows = [
   // brick regions (Fred 2026-12-25): the Wall pattern and the Frame bands left the quick rows -- each lives in its region's
   // card in the main app (the editor's panels, mirrored): the region row picked, then the same control as the editor's
   { name: 'Wall card pattern: Herringbone', kind: 'sidebar', region: 'wall', do: click('brickPattern_herringbone'), expect: AUTO },
-  { name: 'Frame card bands: 3-band', kind: 'sidebar', region: 'frame', do: click('brickFramePreset_three_band'), expect: AUTO },
+  { name: 'Frame card bands: Plain 3 bands', kind: 'sidebar', region: 'frame', do: click('brickFrameOption_bands_3'), expect: AUTO }, // brick frame redo: Plain's Bands option
   // Fred 2026-12-25: the bricks' colour, board-wide (every element's field role) -- paint only: the laid bricks and the heights stay
   { name: 'Quick brick colour: Buff (paint only)', kind: 'sidebar', do: click('brickQuick_brickColor_buff'), expect: E(false, false, false), introducedBy: 'b8d15162' },
   { name: 'Quick grout colour: Charcoal (paint only)', kind: 'sidebar', do: click('brickQuick_groutColor_charcoal'), expect: E(false, true, false), introducedBy: '3a10b65' }, // F35 item 55

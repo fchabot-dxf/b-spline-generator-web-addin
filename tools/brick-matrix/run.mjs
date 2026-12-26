@@ -253,7 +253,22 @@ const LAYER_ROWS = Object.freeze({ frame: 'Frame', draw: 'Vector', lattice: 'Lat
 // 'region:Rails' / Ties / Nodes / Contour (no brick region of that name): a Lattice region row (pickRegionRow)
 const click = (elId, wait = 1200) => (String(elId).startsWith('region:') ? (regionLayerKind(String(elId).slice(7)) ? pickRegion(String(elId).slice(7), { wait }) : pickRegionRow(String(elId).slice(7), { wait }))
   : String(elId).startsWith('sidebar:') ? pickSidebarRegion(String(elId).slice(8), { wait }) : clickEl(elId, wait));
-const clickEl = (elId, wait = 1200) => js(`(async()=>{ const b=document.getElementById(${JSON.stringify(elId)}); if(!b) return 'MISSING'; if(b.disabled) return 'DISABLED'; b.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
+const clickEl = (elId, wait = 1200) => js(`(async()=>{ const b=document.getElementById(${JSON.stringify(elId)}); if(!b) return 'MISSING'; if(b.disabled) return 'DISABLED'; b.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`)
+  .then((r) => (r === 'MISSING' && String(elId).startsWith('brickFramePreset_') ? pickFramePreset(String(elId).slice('brickFramePreset_'.length), wait) : r));
+// Brick frame redo (2026-12-26): the frame picker is None + 5 entries with option buttons (core/bricks/library.js FRAME_PICKER);
+// a row written for a preset id the picker no longer shows as a chip reaches it the way the app does: a picker id by its
+// entry chip + option buttons, an older id (kept declared, laying as before) as a saved board has it -- the panel's own
+// setter, after which its "Older preset" chip is shown and active. An id FRAME_PRESETS does not declare stays MISSING.
+const pickFramePreset = (id, wait) => js(`(async()=>{ const L=await import('./core/bricks/library.js'); const W=(ms)=>new Promise((r)=>setTimeout(r,ms));
+  if (!L.FRAME_PRESETS[${JSON.stringify(id)}] && ${JSON.stringify(id)} !== 'none') return 'MISSING';
+  const pick=L.framePickOf(${JSON.stringify(id)});
+  if (!pick.entry) { const BP=await import('./main/brick-panel.js'); BP.setFrameBandPreset(${JSON.stringify(id)}); await W(${wait}); return 'ok (older preset, as a saved board)'; }
+  const chip=document.getElementById('brickFramePreset_'+pick.entry.id); if(!chip) return 'MISSING'; if(chip.disabled) return 'DISABLED';
+  const { P }=await import('./core/state.js');
+  if (P.brickSettings.frameBandPreset !== ${JSON.stringify(id)}) { if (!chip.classList.contains('active')) { chip.click(); await W(300); } }
+  for (const a of pick.entry.axes) { if (P.brickSettings.frameBandPreset === ${JSON.stringify(id)}) break;
+    const b=document.getElementById('brickFrameOption_'+a.key+'_'+pick.option[a.key]); if(!b) return 'MISSING option '+a.key; b.click(); await W(300); }
+  await W(${wait}); return P.brickSettings.frameBandPreset === ${JSON.stringify(id)} ? 'ok (picker '+pick.entry.id+')' : 'NOT REACHED '+P.brickSettings.frameBandPreset; })()`);
 const setValue = (elId, v, event) => js(`(()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; e.value=${JSON.stringify(String(v))}; e.dispatchEvent(new Event(${JSON.stringify(event)})); return 'ok'; })()`);
 // F35 item 43: a Brick-panel control is acted on / checked with ITS tab up (General for a global block) -- hidden by
 // the other tab is not "greyed out" (main/brick-panel.js revealBrickControl; a no-op for any other control)
@@ -295,7 +310,9 @@ const BRUSH = CANVAS.replace("'[data-brick]'", `'[data-brick="brush"]'`).replace
 const HEIGHTS = `(async()=>{ const m=await import('./core/state.js'); const h=m.lastResult?.heights; if(!h) return 'none';
   let x=2166136261; for (let i=0;i<h.length;i++){ x^=Math.round(h[i]*1e5); x=Math.imul(x,16777619);} return h.length+'#'+(x>>>0).toString(36); })()`;
 /** The frame every group's baseline lays (the pre-regions new-board frame: one Soldier band). */
-const BASELINE_FRAME_PRESET = 'brickFramePreset_single_soldier';
+// Brick frame redo (2026-12-26): the new board's one Soldier band is Plain (1 band, Soldier: plain_soldier_1, the picker's entry
+// chip lands on it); the rows' expectations are changes, so the declared-rows frame laying instead of single_soldier moves none
+const BASELINE_FRAME_PRESET = 'brickFramePreset_plain';
 const isPending = () => js(`!!document.getElementById('brickGenerate')?.classList.contains('pending')`);
 // a rebuild is async: wait until the heightmap hash is stable for 3 polls (and give a change 6s to appear).
 // MEASURED (advisor's band-rows gate, 182 rows): "Clumping 0.9 (Suppression 0.5)" read "3D unchanged" under the

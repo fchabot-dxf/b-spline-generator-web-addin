@@ -38,6 +38,8 @@ function frameUiState() {
     const frames=[...window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="frame"]')];
     return JSON.stringify({ ownCorner: T.frameCornerOf(s), preset: s.frameBandPreset, pick: s.frameCorner ?? null,
       presetCorners: Object.fromEntries(Object.entries(L.FRAME_PRESETS).map(([k,b])=>[k,(b[0]&&b[0].cornerStyle)||'mitre'])),
+      pickChip: Object.fromEntries(Object.keys(L.FRAME_PRESETS).map((k)=>[k,(L.framePickOf(k).entry||{}).id||k])),
+      picker: L.FRAME_PICKER.map((e)=>e.id),
       cornerButtons: document.querySelectorAll('[id^="brickFrameCorner"]').length,
       chips: [...document.querySelectorAll('[id^="brickFramePreset_"]')].map((b)=>b.id.replace('brickFramePreset_','')),
       activeChip: [...document.querySelectorAll('[id^="brickFramePreset_"].active')].map((b)=>b.id.replace('brickFramePreset_','')),
@@ -51,12 +53,15 @@ async function runFrameUi() {
   await openEditorTab('row:brick');
   await click('region:wall', 800); await click('brickGenerate', 2000);
   await click('region:frame', 900);
-  await click('brickFramePreset_single_soldier', 2000);
-  // 1. no corner picker; every preset is a chip, the corner variants included
+  await click('brickFramePreset_plain', 2000);
+  // 1. no corner picker. Brick frame redo (Fred 2026-12-26): the picker is None + 5 entries (library.js FRAME_PICKER) -- a
+  //    corner variant is the Quoin entry's options, an older one (butt / lapped / the pre-redo quoins) is shown only while
+  //    the board uses it ("Older preset"), still laying with its own corner
   let st = await frameUiRead();
   const cornered = Object.keys(st.presetCorners).filter((k) => st.presetCorners[k] !== 'mitre');
-  checkRow('frame-ui', 'Presets: no corner picker; every corner variant is a preset chip', st.cornerButtons === 0 && cornered.length > 0 && cornered.every((k) => st.chips.includes(k)),
-    `${st.cornerButtons} corner buttons, corner variants ${cornered.filter((k) => st.chips.includes(k)).length}/${cornered.length} listed`);
+  checkRow('frame-ui', 'Presets: no corner picker; the picker lists exactly None + 5 entries (the Quoin entry carries the corner stones)',
+    st.cornerButtons === 0 && cornered.length > 0 && st.chips.join() === st.picker.join() && cornered.some((k) => st.pickChip[k] === 'quoin'),
+    `${st.cornerButtons} corner buttons, chips ${st.chips.join(',')} (picker ${st.picker.join(',')}), ${cornered.filter((k) => st.pickChip[k] === 'quoin').length} corner variants under Quoin, ${cornered.filter((k) => st.pickChip[k] === k).length} older`);
   // 2. each corner variant re-lays the frame at once and is the active chip; its corner is its own (no pick)
   for (const id of cornered) {
     // from None each time: two variants the fit rule reduces to the same stack lay the same frame (MEASURED: T1 9x12 at
@@ -66,7 +71,7 @@ async function runFrameUi() {
     await click(`brickFramePreset_${id}`, 400);
     const moved = await relaid(before);
     const s2 = await frameUiRead();
-    checkRow('frame-ui', `Presets: ${id} re-lays the frame at once with its own corner (${st.presetCorners[id]})`, moved && s2.activeChip.join() === id && s2.ownCorner === st.presetCorners[id] && s2.pick === null && s2.frames > 0,
+    checkRow('frame-ui', `Presets: ${id} re-lays the frame at once with its own corner (${st.presetCorners[id]})`, moved && s2.activeChip.join() === st.pickChip[id] && s2.ownCorner === st.presetCorners[id] && s2.pick === null && s2.frames > 0,
       `re-laid ${moved}, active ${s2.activeChip.join(',')}, corner ${s2.ownCorner}, pick ${s2.pick}, ${s2.frames} frame bricks${st.presetCorners[id] === 'block' ? `, ${s2.notGrey} not grey` : ''}`);
     // grey by height (Fred 2026-10-08, "grey only"): the quoin blocks (their own element set) read like every frame brick --
     // their layer's height greys, or the neutral grey until its mask lands; never a set colour or a photo
@@ -78,7 +83,7 @@ async function runFrameUi() {
   const s4 = await frameUiRead();
   checkRow('frame-ui', 'Presets: a preset pick drops a legacy explicit corner', s4.pick === null && s4.ownCorner === s4.presetCorners.three_band,
     `pick ${s4.pick}, corner ${s4.ownCorner} (preset's own ${s4.presetCorners.three_band})`);
-  await click('brickFramePreset_single_soldier', 2000);
+  await click('brickFramePreset_plain', 2000);
   await click('brickFrameBandPattern_0_fieldstone', 2000);
   // 5. per-element accents (ed618f3): a band's own accent marks only that band; its level moves the relief
   if (await editorOpen()) await apply();
@@ -154,14 +159,18 @@ async function runCornerEffect() {
   await openEditorTab('row:brick'); await click('region:frame', 900);
   await setValue('brickSize', B.brickLengthIn, 'change'); await sleep(2000);
   await click('brickFramePreset_single_soldier', 2000);
+  // Brick frame redo (2026-12-26): the corner chips are older presets now, each shown only while the board uses it -- each
+  // one's grey is read with it the board's preset (same single 0.75 in Soldier band as single_soldier: the same corner facts)
   const r = await jsJSON(`(async()=>{ const { P }=await import('./core/state.js'); const BP=await import('./main/brick-panel.js'); const W=(ms)=>new Promise((r)=>setTimeout(r,ms));
     const hash=()=>{ const s=[...window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="frame"]')].map((n)=>n.getAttribute('points')).sort().join('|'); let x=2166136261; for (let i=0;i<s.length;i++){ x^=s.charCodeAt(i); x=Math.imul(x,16777619);} return (x>>>0).toString(36)+'/'+s.split('|').length; };
     const chip=${JSON.stringify({ mitre: 'single_soldier', ...CORNER_CHIP })};
-    const grey=Object.fromEntries(Object.entries(chip).map(([c,id])=>[c, !!document.getElementById('brickFramePreset_'+id)?.disabled]));
+    const grey={}; let title='';
+    for (const [c,id] of Object.entries(chip)) { BP.setFrameBandPreset(id); await W(2500); const b=document.getElementById('brickFramePreset_'+id); grey[c]=!!b?.disabled; if (c==='butt') title=b?.title||''; }
+    BP.setFrameBandPreset('single_soldier'); await W(2500);
     const lay=async(c)=>{ P.brickSettings.frameCorner=c; BP.generateBricks(); await W(2500); return hash(); };
     const laid={}; for (const c of ['mitre','butt','block','lapped']) laid[c]=await lay(c);
     P.brickSettings.frameCorner=null; BP.generateBricks(); await W(2000);
-    return JSON.stringify({ grey, laid, title: document.getElementById('brickFramePreset_'+chip.butt)?.title || '' }); })()`);
+    return JSON.stringify({ grey, laid, title }); })()`);
   const cut = ['butt', 'block', 'lapped'];
   const agree = cut.every((c) => r.grey[c] === (r.laid[c] === r.laid.mitre));
   checkRow('frame-ui', 'Presets: a corner chip is greyed exactly where its corner re-lays the identical frame (T18 7x9, 1.25 in)',
