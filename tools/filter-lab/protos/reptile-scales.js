@@ -32,7 +32,7 @@ export const id = 'reptileScales';
 export const label = 'Reptile Scales';
 export const cMultiplier = 2.0;
 // MEASURED in the lab (tools/filter-lab, 2026-12-26): default tweaks, seeds 1-8 x 4x6 / 7x9 / 9x12 / 12x9 boards, the 0.5 / 99.5
-// percentiles (min 0.30, max 0.88; every tweak at its max: min 0.26, max 1.34, never below 0)
+// percentiles (min 0.30, max 0.88; every tweak at its max: min 0.26, max 1.27, never below 0)
 export const nominalRange = [0.305, 0.82];
 
 export const tweaks = [
@@ -46,7 +46,6 @@ export const tweaks = [
   { key: 'foldAmount',    label: 'Fold Amount',    default: 0.6,  min: 0.0, max: 1.0, step: 0.05, desc: 'Skin folds: depth of the creases and how much the scales squeeze into them' },
   { key: 'foldSize',      label: 'Fold Size',      default: 1.0,  min: 0.5, max: 2.0, step: 0.05, desc: 'Width of the rolls between creases' },
   { key: 'foldDirection', label: 'Fold Direction', default: 25,   min: 0,   max: 180, step: 5,    desc: 'Direction the creases run (degrees)' },
-  { key: 'surfaceGrain',  label: 'Surface Grain',  default: 0.25, min: 0.0, max: 1.0, step: 0.05, desc: 'Pebbled texture on the scale tops' },
 ];
 
 // ── declared constants (pattern units; at the default 4x6 in board, scale 3.7, 40 samples/in: 1 unit = 65 samples) ────
@@ -81,7 +80,6 @@ const K = Object.freeze({
   foldG0: 0.6,       // gradient (per noise unit) under which the push direction eases to 0 (no flip on a roll's crest)
   striWave: 0.075,   // radial grain: groove spacing at 0.7 of the scale's radius (4.9 samples)
   striMin: 0.028,    // a groove spacing under this is not drawn (1.8 samples); full depth from twice this
-  grainFreq: 7,      // surface grain: cycles per unit (9 samples per cycle)
   base: 0.36, relief: 0.40, // filter value of the joint floor / height of a full dome above it
   minR: 0.02, fadeR: 0.045, granMin: 0.036, // a scale whose board-space dome radius is under minR is flat; full height from fadeR
 });
@@ -99,7 +97,7 @@ let CTX = null;
 function sigOf(params, t) {
   return (t.scaleSize ?? 1) * 1.37 + (t.sizeVariation ?? 0.85) * 2.11 + (t.dome ?? 0.55) * 3.3 + (t.overlap ?? 0.45) * 5.7 + (t.keel ?? 0) * 7.1
     + (t.radialGrain ?? 0.3) * 11.3 + (t.jointWidth ?? 1) * 13.9 + (t.foldAmount ?? 0.6) * 17.7 + (t.foldSize ?? 1) * 19.1
-    + (t.foldDirection ?? 25) * 0.231 + (t.surfaceGrain ?? 0.25) * 29.3 + params.scale * 31.7 + (params.warpIntensity ?? 0) * 37.3
+    + (t.foldDirection ?? 25) * 0.231 + params.scale * 31.7 + (params.warpIntensity ?? 0) * 37.3
     + (params.mapZoom || 1) * 41.9 + (params.symOffsetX || 0) * 43.1 + (params.symOffsetY || 0) * 47.7;
 }
 function ctxOf(params, noiseRefs, aspect) {
@@ -129,7 +127,7 @@ function ctxOf(params, noiseRefs, aspect) {
     fx: sym === 'x' || sym === 'radial', fy: sym === 'y' || sym === 'radial',
     mx: 0.5 + (params.symOffsetX || 0), my: 0.5 + (params.symOffsetY || 0),
     a, sFloor, sizeVar, g, BS: g * K.binN, rMax: sHi / K.pack, dx: Math.cos(d), dy: Math.sin(d),
-    domeH: (1 - K.plate) * (t.dome ?? 0.55), overlap, keel: t.keel ?? 0, stri: t.radialGrain ?? 0.3, grain: t.surfaceGrain ?? 0.25,
+    domeH: (1 - K.plate) * (t.dome ?? 0.55), overlap, keel: t.keel ?? 0, stri: t.radialGrain ?? 0.3,
     joint, tilt: K.tilt * overlap,
     foldAmount, fc, fa: fc * K.foldAspect, cfd: Math.cos(fd), sfd: Math.sin(fd), push: K.foldPush * foldAmount / fc, g0: K.foldG0 * fc, band: K.foldBand / fc, rollW: K.foldRoll / fc,
     warp: (params.warpIntensity ?? 0) * 0.1,
@@ -479,7 +477,6 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   // ── 3. the surface: the highest scale here ──
   let S = 0;
   const O = c.overlap, domeH = c.domeH;
-  let grain = 2; // not sampled yet
   for (let q = 0; q < list.length; q++) {
     const s = list[q];
     const rx = qx - s.cx, ry = qy - s.cy;
@@ -501,10 +498,6 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
         const th = Math.atan2(ry, rx);
         body += c.stri * 0.11 * s.striAmp * fadeIn * sstep(e / (0.3 * s.eC)) * Math.cos(s.striN * th + s.striPh + 0.9 * Math.sin(2 * th + s.striPh2));
       }
-    }
-    if (c.grain > 0) {
-      if (grain === 2) grain = c.noiseFine.noise2(X * K.grainFreq + 5.5, Y * K.grainFreq + 2.2) + 0.5 * c.noiseFine.noise2(X * K.grainFreq * 1.9 + 31.5, Y * K.grainFreq * 1.9 + 12.2);
-      body += c.grain * 0.4 * grain * sstep(e / (0.8 * s.wall) - 0.75); // on the tops only: the foot of a wall stays a clean ramp
     }
     let h = body * s.amp;
     if (O > 0) h *= 1 - c.tilt * (1 - sstep((along / s.len + 1.15) / 2.15)); // the rear sits low, beside the next scale's lip
