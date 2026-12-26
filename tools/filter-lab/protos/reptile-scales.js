@@ -32,8 +32,8 @@ export const id = 'reptileScales';
 export const label = 'Reptile Scales';
 export const cMultiplier = 2.0;
 // MEASURED in the lab (tools/filter-lab, 2026-12-26): default tweaks, seeds 1-8 x 4x6 / 7x9 / 9x12 / 12x9 boards, the 0.5 / 99.5
-// percentiles (min 0.30, max 0.88; every tweak at its max: min 0.26, max 1.27, never below 0)
-export const nominalRange = [0.305, 0.82];
+// percentiles (min 0.29, max 0.89; every tweak at its max: min 0.15, max 1.35, never below 0)
+export const nominalRange = [0.31, 0.81];
 
 export const tweaks = [
   { key: 'scaleSize',     label: 'Scale Size',     default: 1.0,  min: 0.6, max: 2.5, step: 0.05, desc: 'Size of the average scale' },
@@ -45,7 +45,9 @@ export const tweaks = [
   { key: 'jointWidth',    label: 'Joint Width',    default: 1.0,  min: 0.6, max: 2.5, step: 0.05, desc: 'Width of the grooves between scales' },
   { key: 'foldAmount',    label: 'Fold Amount',    default: 0.6,  min: 0.0, max: 1.0, step: 0.05, desc: 'Skin folds: depth of the creases and how much the scales squeeze into them' },
   { key: 'foldSize',      label: 'Fold Size',      default: 1.0,  min: 0.5, max: 2.0, step: 0.05, desc: 'Width of the rolls between creases' },
-  { key: 'foldDirection', label: 'Fold Direction', default: 25,   min: 0,   max: 180, step: 5,    desc: 'Direction the creases run (degrees)' },
+  { key: 'foldDirection', label: 'Fold Direction', default: 25,   min: 0,   max: 180, step: 5,    desc: 'Direction the big folds run (degrees)' },
+  { key: 'foldBranching', label: 'Fold Branching', default: 0.6,  min: 0.0, max: 1.0, step: 0.05, desc: '0 = single big folds, 1 = smaller folds branch off them, and wrinkles off those' },
+  { key: 'creaseDepth',   label: 'Crease Depth',   default: 0.5,  min: 0.0, max: 1.0, step: 0.05, desc: '0 = soft shallow folds, 1 = a sharp deep crease along every fold (the roll stays raised)' },
 ];
 
 // ── declared constants (pattern units; at the default 4x6 in board, scale 3.7, 40 samples/in: 1 unit = 65 samples) ────
@@ -68,16 +70,24 @@ const K = Object.freeze({
   lip: 0.7,          // Overlap 1: the joint shifts this share of its half width under the front lip
   tilt: 0.8,         // Overlap 1: the rear of a scale sits this share lower than its front
   plate: 0.45,       // height of a flat plate (Dome 0) as a share of a full dome (Dome 1)
-  foldFreq: 0.6,     // creases: noise cycles per unit across the folds at Fold Size 1
-  foldAspect: 0.3,   // along / across frequency: how long the creases run
+  foldUnit: 1.667,   // pattern units per fold unit at Fold Size 1 (the fold widths below are in fold units)
+  foldSpacing: 2.4,  // big folds: mean distance between two of them at Fold Size 1 (one or two cross a 4x6 in board)
+  foldJit: 0.5,      // ... each shifted by up to +-half this share of the spacing
+  foldWander: 0.22,  // ... and wandering sideways by about this share of the spacing
+  foldWanderF: 0.35, // ... over this many cycles per unit along the fold
+  brEvery: 1.1,      // branches: one place where a branch may leave a big fold per this length at Fold Size 1
+  brL0: 1.2, brL1: 2.0, // branch length range at Fold Size 1 (shorter at low Fold Branching)
+  brA0: 30, brA1: 55,   // angle range (degrees) between a branch and the fold it leaves
+  brIn: 0.25,        // a branch reaches its full depth this far from the junction (x the parent's width scale)
+  brTaper: 0.7,      // the last share of a branch over which it tapers out to nothing
+  win0: 2.5, win1: 4.5, // a fold's reach, in roll widths: full effect inside win0, none beyond win1
   foldBand: 0.16,    // half width of the zone where the scales are squeezed, in units of 1 / fold frequency (board space)
   foldRoll: 0.16,    // the roll beside a crease: distance from the crease line to the roll's crest, same units
   foldRollH: 0.42,   // filter-value height of that roll at Fold Amount 1
   foldSmall: 0.9,    // octaves a crease shrinks the scales by at Fold Amount 1
-  foldPit: 0.16,     // filter-value depth of the crease line itself
+  foldPit: 0.16,     // filter-value depth of the crease line itself at Crease Depth 0.5
   foldPush: 0.07,    // the push toward a crease at Fold Amount 1, in units of 1 / fold frequency: the scales in a
                      // crease are at most 1 + foldPush / foldBand = 1.44x narrower across it
-  foldG0: 0.6,       // gradient (per noise unit) under which the push direction eases to 0 (no flip on a roll's crest)
   striWave: 0.075,   // radial grain: groove spacing at 0.7 of the scale's radius (4.9 samples)
   striMin: 0.028,    // a groove spacing under this is not drawn (1.8 samples); full depth from twice this
   base: 0.36, relief: 0.40, // filter value of the joint floor / height of a full dome above it
@@ -97,7 +107,7 @@ let CTX = null;
 function sigOf(params, t) {
   return (t.scaleSize ?? 1) * 1.37 + (t.sizeVariation ?? 0.85) * 2.11 + (t.dome ?? 0.55) * 3.3 + (t.overlap ?? 0.45) * 5.7 + (t.keel ?? 0) * 7.1
     + (t.radialGrain ?? 0.3) * 11.3 + (t.jointWidth ?? 1) * 13.9 + (t.foldAmount ?? 0.6) * 17.7 + (t.foldSize ?? 1) * 19.1
-    + (t.foldDirection ?? 25) * 0.231 + params.scale * 31.7 + (params.warpIntensity ?? 0) * 37.3
+    + (t.foldDirection ?? 25) * 0.231 + (t.foldBranching ?? 0.6) * 53.3 + (t.creaseDepth ?? 0.5) * 59.9 + params.scale * 31.7 + (params.warpIntensity ?? 0) * 37.3
     + (params.mapZoom || 1) * 41.9 + (params.symOffsetX || 0) * 43.1 + (params.symOffsetY || 0) * 47.7;
 }
 function ctxOf(params, noiseRefs, aspect) {
@@ -112,7 +122,7 @@ function ctxOf(params, noiseRefs, aspect) {
   const d = K.rowAngle * Math.PI / 180;
   const fd = (t.foldDirection ?? 25) * Math.PI / 180;
   const foldAmount = t.foldAmount ?? 0.6;
-  const fc = K.foldFreq / (t.foldSize ?? 1.0);
+  const creaseDepth = t.creaseDepth ?? 0.5, fs = t.foldSize ?? 1.0, fc = 1 / (K.foldUnit * fs);
   const f = noiseFine.noise2(0.5173, 0.7291);
   const joint = K.joint * (t.jointWidth ?? 1.0), sizeVar = t.sizeVariation ?? 0.85;
   // The size floor: the smallest spacing whose dome can still be carved (its board-space dome radius, about 0.34 x the
@@ -129,10 +139,13 @@ function ctxOf(params, noiseRefs, aspect) {
     a, sFloor, sizeVar, g, BS: g * K.binN, rMax: sHi / K.pack, dx: Math.cos(d), dy: Math.sin(d),
     domeH: (1 - K.plate) * (t.dome ?? 0.55), overlap, keel: t.keel ?? 0, stri: t.radialGrain ?? 0.3,
     joint, tilt: K.tilt * overlap,
-    foldAmount, fc, fa: fc * K.foldAspect, cfd: Math.cos(fd), sfd: Math.sin(fd), push: K.foldPush * foldAmount / fc, g0: K.foldG0 * fc, band: K.foldBand / fc, rollW: K.foldRoll / fc,
+    foldAmount, fs, P: K.foldSpacing * fs, branching: t.foldBranching ?? 0.6,
+    // Crease Depth: the pit along a crease line, from a faint wide dip (0) to a deep narrow cut (1); 0.5 = K.foldPit, exp(-2 d^2)
+    pit: K.foldPit * (0.2 + 1.6 * creaseDepth), pitK: 2 * Math.pow(3, 2 * creaseDepth - 1), cfd: Math.cos(fd), sfd: Math.sin(fd), push: K.foldPush * foldAmount / fc, band: K.foldBand / fc, rollW: K.foldRoll / fc,
+    brs: new Map(), fcells: new Map(), fLastKey: NaN, fLast: null, pr: { f: 0, fp: 0 },
     warp: (params.warpIntensity ?? 0) * 0.1,
     bins: new Map(), nodes: new Map(), lastKey: NaN, lastList: null, maxReachR: 0, nSites: 0,
-    out: { n: 0, gx: 0, gy: 0, m: 0 }, skin: { qx: 0, qy: 0, foldH: 0 },
+    out: { px: 0, py: 0, up: 0, down: 0, shrink: 0, cv: 0, nx: 1, ny: 0, m: 0 }, skin: { qx: 0, qy: 0, foldH: 0 },
   };
   return c;
 }
@@ -142,21 +155,128 @@ function ctxOf(params, noiseRefs, aspect) {
 function foldX(c, X) { return c.fx ? Math.abs(X - c.mx * c.aspect * c.scale) : X; }
 function foldY(c, Y) { return c.fy ? Math.abs(Y - c.my * c.scale) : Y; }
 
-// the fold field at a RAW pattern point: n (creases where n = 0), its raw-space gradient, and the fold mask m (0..1).
-// The gradient is measured on the mirrored coordinates and its sign put back, so its length does not dip on a mirror line.
-function foldField(c, X, Y, o) {
-  const e = 1e-3, nw = c.noiseWarp;
+// ── the folds ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// A BRANCHING hierarchy of creases, laid out in the fold frame (al = along Fold Direction, ac = across it):
+//  level 0: big folds, endless, one every K.foldSpacing across, each wandering gently (a graph ac = f(al));
+//  level 1: branches that leave a big fold at an angle, bend a little and taper out;
+//  level 2: wrinkles that leave a branch the same way.
+// Each crease is a graph in its own frame (s along, v across), so "the distance to the crease" d = (v - f(s)) / sqrt(1 + f'^2)
+// is a smooth function of the point everywhere (no nearest-point search, no medial axis), and its strength w(s) is a
+// smooth function too: 0 behind the junction, full a short way out (so the branch's crease runs out of its parent's: a
+// Y, never a T), tapering to 0 at the tip (a branch's roll swells more slowly: it grows out of the parent's flank). Every effect of a crease (relief, push, shrink) is cut off by a smooth
+// window at K.win1 roll widths: a crease has compact support, and everything a point feels is a sum / soft maximum of
+// smooth compact terms.
+const LVW = [1, 0.58, 0.36];  // per level: width of the roll / pit / squeeze zone
+const LVD = [1, 0.78, 0.55];  // ... depth of the relief and strength of the squeeze
+const LVS = [1, 0.65, 0.4];  // ... how much it shrinks the scales
+// the big fold i at al: where it is (f) and its slope (fp)
+function primaryAt(c, i, al, o) {
+  const fr = K.foldWanderF / c.fs, A = 2 * K.foldWander * c.P, e = 1e-3, nw = c.noiseWarp;
+  const v = nw.noise2(al * fr + 17.3, i * 7.31 + 4.1);
+  o.f = (i + (hash(c.fp, i, 0, 21) - 0.5) * K.foldJit) * c.P + A * v;
+  o.fp = A * (nw.noise2((al + e) * fr + 17.3, i * 7.31 + 4.1) - v) / e;
+  return o;
+}
+function mkBranch(c, lv, al0, ac0, tx, ty, L, parent, i, j, k) {
+  const h = (n) => hash(c.fp, i * 131 + j * 7 + k, j - i * 17, 40 + n);
+  const side = h(1) < 0.5 ? -1 : 1, beta = (K.brA0 + (K.brA1 - K.brA0) * h(2)) * Math.PI / 180 * side;
+  const cs = Math.cos(beta), sn = Math.sin(beta), ux = tx * cs - ty * sn, uy = tx * sn + ty * cs;
+  const B = { lv, al0, ac0, ux, uy, L, kap: (h(3) - 0.5) * 0.6 - side * 0.2, sd: h(4) < 0.5 ? -1 : 1, ws: LVW[lv], dp: LVD[lv], sh: LVS[lv],
+    din: K.brIn * c.fs * (parent ? parent.ws : 1), s0: 0.05 * c.fs, mx: 0, my: 0, R: 0 };
+  B.mx = al0 + ux * L * 0.5; B.my = ac0 + uy * L * 0.5;
+  B.R = L * 0.5 + B.s0 + Math.abs(B.kap) * L * 0.5 + K.win1 * c.rollW * B.ws;
+  return B;
+}
+/** The branches (and their wrinkles) that leave big fold i in its cell j: an array, cached. */
+function branchesOf(c, i, j) {
+  const key = siteKey(i, j);
+  let list = c.brs.get(key);
+  if (list) return list;
+  list = [];
+  const b = c.branching, h = (n) => hash(c.fp, i * 131 + j, i, 30 + n);
+  if (h(0) < 1.15 * b) {
+    const al0 = (j + 0.15 + 0.7 * h(1)) * K.brEvery * c.fs, pr = primaryAt(c, i, al0, c.pr), head = h(2) < 0.5 ? -1 : 1;
+    const inv = head / Math.sqrt(1 + pr.fp * pr.fp);
+    const B = mkBranch(c, 1, al0, pr.f, inv, pr.fp * inv, (K.brL0 + (K.brL1 - K.brL0) * h(3)) * c.fs * (0.6 + 0.4 * b), null, i, j, 0);
+    list.push(B);
+    for (let k = 1; k <= 2; k++) if (h(3 + k) < (b - 0.35) / 0.65) { // wrinkles: only at higher Fold Branching
+      const st = (k === 1 ? 0.25 : 0.55) * B.L + 0.15 * B.L * h(5 + k), fv = 0.5 * B.kap * st * st / B.L, fp = B.kap * st / B.L, iv = 1 / Math.sqrt(1 + fp * fp);
+      const tx = (B.ux - fp * B.uy) * iv, ty = (B.uy + fp * B.ux) * iv; // the branch's tangent there
+      list.push(mkBranch(c, 2, B.al0 + B.ux * st - B.uy * fv, B.ac0 + B.uy * st + B.ux * fv, tx, ty, (0.3 + 0.25 * h(7 + k)) * B.L, B, i, j, k));
+    }
+  }
+  c.brs.set(key, list);
+  return list;
+}
+/** The branches that can reach fold-frame cell (gx, gy). */
+function foldCell(c, gx, gy) {
+  const key = siteKey(gx, gy);
+  let list = c.fcells.get(key);
+  if (list) return list;
+  list = [];
+  const CS = 0.6 * c.fs, mx = (gx + 0.5) * CS, my = (gy + 0.5) * CS, hd = CS * 0.70711, Lc = K.brEvery * c.fs;
+  const i0 = Math.round(my / c.P), j0 = Math.floor(mx / Lc);
+  for (let i = i0 - 3; i <= i0 + 3; i++) for (let j = j0 - 5; j <= j0 + 5; j++) {
+    const brs = branchesOf(c, i, j);
+    for (let q = 0; q < brs.length; q++) { const B = brs[q], ex = B.mx - mx, ey = B.my - my, lim = B.R + hd; if (ex * ex + ey * ey <= lim * lim) list.push(B); }
+  }
+  c.fcells.set(key, list);
+  return list;
+}
+// one crease's effect at signed distance d (roll side positive), strength w (wr for its roll), width scale ws, unit normal (nx, ny)
+function addCrease(c, o, d, w, wr, ws, dp, sh, nx, ny) {
+  const rollW = c.rollW * ws, dr = d / rollW, adr = dr < 0 ? -dr : dr;
+  if (adr >= K.win1 || w <= 0) return;
+  const win = adr <= K.win0 ? 1 : 1 - sstep((adr - K.win0) / (K.win1 - K.win0));
+  const tt = d / (c.band * ws), g = Math.exp(-0.5 * tt * tt), k = dp * w * win;
+  // the push toward the crease is LOCAL to it (tt * exp(-tt^2 / 2): squeeze on the line, the same length given back on
+  // its two flanks, nothing farther out); a narrower crease pushes less far, so the squeeze ratio only follows its depth
+  const pk = c.push * ws * k * tt * g;
+  o.px += pk * nx; o.py += pk * ny;
+  const cv = c.push / c.band * k * (1 - tt * tt) * g;
+  if (Math.abs(cv) > Math.abs(o.cv)) { o.cv = cv; o.nx = nx; o.ny = ny; }
+  // the relief: a skin roll lapping over the skin beside it: a narrow pit on the crease line, the roll on its positive side
+  const sp = 0.5 * (dr + Math.sqrt(dr * dr + 0.04)); // smooth positive part
+  let up = dp * wr * win * sp * Math.exp(1 - sp), down = c.pit * k * Math.exp(-c.pitK * dr * dr);
+  up *= up; down *= down; o.up += up * up; o.down += down * down;
+  let s2 = sh * w * win * Math.exp(-0.25 * tt * tt); s2 *= s2; o.shrink += s2 * s2;
+}
+/** The folds at a RAW pattern point: the push (raw-space vector, per unit fold mask), the relief parts (up / down, soft
+ *  maxima over the creases), the scale shrink, the strongest squeeze (cv, with its direction) and the fold mask m.
+ *  Read on the mirrored coordinates, the vectors' signs put back, so it all mirrors. */
+function foldsAt(c, X, Y, o) {
   const xf = foldX(c, X), yf = foldY(c, Y);
-  const val = (x, y) => {
-    const al = x * c.cfd + y * c.sfd, ac = -x * c.sfd + y * c.cfd;
-    const bend = nw.noise2(al * c.fa * 1.3 + 71.3, ac * c.fa * 1.3 + 23.9) * 0.55; // the creases curve gently
-    return nw.noise2(al * c.fa + 17.3, ac * c.fc + bend + 4.1);
-  };
-  const n = val(xf, yf);
-  o.n = n; o.gx = (val(xf + e, yf) - n) / e; o.gy = (val(xf, yf + e) - n) / e;
-  if (c.fx && X < c.mx * c.aspect * c.scale) o.gx = -o.gx;
-  if (c.fy && Y < c.my * c.scale) o.gy = -o.gy;
-  o.m = 0.3 + 0.7 * sstep(nw.noise2(xf * 0.31 + 91.7, yf * 0.31 + 57.1) * 1.6 + 0.5); // some parts of the skin fold more
+  const al = xf * c.cfd + yf * c.sfd, ac = -xf * c.sfd + yf * c.cfd;
+  o.px = 0; o.py = 0; o.up = 0; o.down = 0; o.shrink = 0; o.cv = 0; o.nx = 1; o.ny = 0;
+  // big folds
+  const i0 = Math.round(ac / c.P), reachP = (0.5 * K.foldJit + 1.6 * K.foldWander) * c.P + K.win1 * c.rollW, pr = c.pr;
+  for (let i = i0 - 1; i <= i0 + 1; i++) {
+    const far = ac - i * c.P;
+    if (far > reachP || far < -reachP) continue;
+    primaryAt(c, i, al, pr);
+    const inv = 1 / Math.sqrt(1 + pr.fp * pr.fp);
+    addCrease(c, o, (ac - pr.f) * inv, 1, 1, 1, 1, 1, -pr.fp * inv, inv);
+  }
+  // branches + wrinkles
+  if (c.branching > 0) {
+    const CS = 0.6 * c.fs, gx = Math.floor(al / CS), gy = Math.floor(ac / CS), key = siteKey(gx, gy);
+    let list = c.fLast;
+    if (key !== c.fLastKey) { list = c.fLast = foldCell(c, gx, gy); c.fLastKey = key; }
+    for (let q = 0; q < list.length; q++) {
+      const B = list[q], rx = al - B.al0, ry = ac - B.ac0, s = rx * B.ux + ry * B.uy;
+      if (s <= -B.s0 || s >= B.L) continue;
+      const taper = sstep((B.L - s) / (K.brTaper * B.L)), fp = B.kap * s / B.L, inv = B.sd / Math.sqrt(1 + fp * fp);
+      const d = (-rx * B.uy + ry * B.ux - 0.5 * B.kap * s * s / B.L) * inv;
+      addCrease(c, o, d, taper * sstep((s + B.s0) / B.din), taper * sstep((s + B.s0) / (0.4 * B.L)), B.ws * (0.55 + 0.45 * taper), B.dp, B.sh, (-fp * B.ux - B.uy) * inv, (-fp * B.uy + B.ux) * inv);
+    }
+  }
+  o.up = Math.sqrt(Math.sqrt(o.up)); o.down = Math.sqrt(Math.sqrt(o.down)); o.shrink = Math.sqrt(Math.sqrt(o.shrink));
+  // fold frame -> mirrored xy -> raw xy
+  let px = o.px * c.cfd - o.py * c.sfd, py = o.px * c.sfd + o.py * c.cfd, nx = o.nx * c.cfd - o.ny * c.sfd, ny = o.nx * c.sfd + o.ny * c.cfd;
+  if (c.fx && X < c.mx * c.aspect * c.scale) { px = -px; nx = -nx; }
+  if (c.fy && Y < c.my * c.scale) { py = -py; ny = -ny; }
+  o.px = px; o.py = py; o.nx = nx; o.ny = ny;
+  o.m = 0.3 + 0.7 * sstep(c.noiseWarp.noise2(xf * 0.31 + 91.7, yf * 0.31 + 57.1) * 1.6 + 0.5); // some parts of the skin fold more
   return o;
 }
 
@@ -172,8 +292,8 @@ function sizeNode(c, i, j) {
   E = 0;
   if (c.sizeVar > 0) E = c.sizeVar * K.sizeOct * Math.tanh(-K.sizeGain * c.noiseWarp.noise2(foldX(c, x) * K.sizeFreq + 40.7, foldY(c, y) * K.sizeFreq + 9.3));
   if (c.foldAmount > 0) {
-    const fo = foldField(c, x, y, c.out), tt = fo.n / (c.band * Math.sqrt(fo.gx * fo.gx + fo.gy * fo.gy + c.g0 * c.g0));
-    E -= K.foldSmall * c.foldAmount * fo.m * Math.exp(-0.25 * tt * tt);
+    const fo = foldsAt(c, x, y, c.out);
+    E -= K.foldSmall * c.foldAmount * fo.m * fo.shrink;
   }
   c.nodes.set(key, E);
   return E;
@@ -347,10 +467,8 @@ function buildSite(c, s) {
     if (on) { keep.push(m); rho = Math.min(rho, os[m] - nxs[m] * cx - nys[m] * cy); }
   }
   // the fold at the scale: how much the skin is compressed here and across which direction (for board-space widths)
-  const fo = foldField(c, s.fx, s.fy, c.out);
-  const g2 = fo.gx * fo.gx + fo.gy * fo.gy, G2 = g2 + c.g0 * c.g0, tt = fo.n / (c.band * Math.sqrt(G2));
-  const comp = Math.max(0.6, 1 + c.push * fo.m * (1 - tt * tt) * Math.exp(-0.5 * tt * tt) * (g2 / G2) / c.band);
-  const gl = Math.sqrt(g2) || 1, ghx = fo.gx / gl, ghy = fo.gy / gl;
+  const fo = foldsAt(c, s.fx, s.fy, c.out);
+  const comp = Math.max(0.6, 1 + fo.cv * fo.m), ghx = fo.nx, ghy = fo.ny;
   const n = keep.length;
   const pnx = new Float64Array(n), pny = new Float64Array(n), po = new Float64Array(n);
   const O = c.overlap;
@@ -422,23 +540,13 @@ function skinPoint(c, X, Y, o) {
   const aspect = c.aspect, scale = c.scale;
   let qx = X, qy = Y, foldH = 0;
   if (c.foldAmount > 0) {
-    const fo = foldField(c, X, Y, c.out);
-    // tt = the distance to the crease line in crease half-widths (n / |grad n|, eased where the gradient is small)
-    const G = Math.sqrt(fo.gx * fo.gx + fo.gy * fo.gy + c.g0 * c.g0);
-    // The push is LOCAL to the crease (tt * exp(-tt^2 / 2): squeeze on the line, the same length given back on its two
-    // flanks, nothing farther out), so the scales on a roll are a little wider and the rest of the skin is untouched.
-    const tt = fo.n / (c.band * G);
-    const pk = c.push * fo.m * tt * Math.exp(-0.5 * tt * tt) / G;
-    let px = pk * fo.gx, py = pk * fo.gy;
-    // across a mirror line the push eases to 0 on the line (it would otherwise jump there: the gradient flips)
+    const fo = foldsAt(c, X, Y, c.out);
+    let px = fo.px * fo.m, py = fo.py * fo.m;
+    // across a mirror line the push eases to 0 on the line (it would otherwise jump there: its direction flips)
     if (c.fx) px *= sstep(Math.abs(X - c.mx * aspect * scale) / 0.25);
     if (c.fy) py *= sstep(Math.abs(Y - c.my * scale) / 0.25);
     qx += px; qy += py;
-    // The relief: ONE skin roll lapping over the skin beside it. On the crease line a narrow pit; on its positive side
-    // the roll rises steeply to its crest (foldRoll away) and falls back gently; the other side stays level.
-    const d = fo.n / (c.rollW * G);                       // distance to the crease line, in roll widths
-    const sp = 0.5 * (d + Math.sqrt(d * d + 0.04));        // smooth positive part
-    foldH = c.foldAmount * fo.m * (K.foldRollH * sp * Math.exp(1 - sp) - K.foldPit * Math.exp(-2 * d * d));
+    foldH = c.foldAmount * fo.m * (K.foldRollH * fo.up - fo.down);
   }
   if (c.warp > 0) {
     const nw = c.noiseWarp;
