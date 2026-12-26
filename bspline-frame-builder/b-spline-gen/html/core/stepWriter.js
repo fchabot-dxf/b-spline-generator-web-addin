@@ -1,5 +1,6 @@
 import { clampedKnots } from './bspline-math.js';
 import { COORD_SYSTEM } from './coords.js';
+import { frameCutLoops, topSurfaceAsWritten, backSurfaceAsWritten, knotsAndMults, STEP_CUT_KNOT_DECIMALS, STEP_CUT_POINT_DECIMALS } from './step-frame-cut.js';
 
 class StepBuilder {
   constructor() {
@@ -136,6 +137,12 @@ export function generateStep(heights, params) {
  *
  * Python receiver: _handle_generate() → multi-variant path (stepVariants) OR single-stepText path.
  * Each body is registered as its own PRODUCT in the STEP assembly so Fusion imports them separately.
+ *
+ * params.frameCut (DOWNLOAD ONLY -- main/export-flow.js downloadFiles): the frame's 3D spec (main/frame-panel.js
+ * currentFrameSolidSpec). Given, every body is cut to the loop the STL and the 3D view trim to (the lip, else the
+ * outline), the inset window cut out, the bars left out (core/step-frame-cut.js; writeCutBody below). Absent / null:
+ * the file is exactly what it was before the cut existed. The Send never passes it: the Fusion add-in makes the cut
+ * itself (from the payload's `frame`), and cutting twice would break it.
  */
 export function generateThickenedStep(heights, offsetPts, params, unstampedHeights) {
   const b = new StepBuilder();
@@ -241,6 +248,14 @@ export function generateThickenedStep(heights, offsetPts, params, unstampedHeigh
       const idSurfUsage = b.nextId(); b.write(idSurfUsage, `SURFACE_STYLE_USAGE(.BOTH.,#${idSurfSide})`);
       const idPres = b.nextId(); b.write(idPres, `PRESENTATION_STYLE_ASSIGNMENT((#${idSurfUsage}))`);
       return idPres;
+    }
+
+    if (params.frameCut && body.label !== 'thick_regions') {
+      const cut = writeCutBody(b, body, { spec: params.frameCut, W, H: Ht, nx: bNx, nz: bNz, mapPt, fmt });
+      resultIds.push(cut.id);
+      const styleId = getStyleId(body.rgb);
+      for (const fid of cut.faces) styledItemIds.push(b.write(b.nextId(), `STYLED_ITEM('',(#${styleId}),#${fid})`));
+      continue;
     }
 
     if (body.isSolid && body.offsetPts) {
@@ -392,6 +407,102 @@ export function generateThickenedStep(heights, offsetPts, params, unstampedHeigh
   }
 
   return assembleFile(b, name);
+}
+
+// ─── The frame cut (download only) ────────────────────────────────────────────
+
+/** A knot as the file writes it (nums() -> fmt): what the importer reads, so what the cut evaluates. */
+const knotAsWritten = (k) => Number(fmt(k));
+/** The cut's own curve knots, at STEP_CUT_KNOT_DECIMALS (core/step-frame-cut.js solves its control points on them). */
+function cutKnotText(k) {
+  if (k === 0) return '0.';
+  if (k === 1) return '1.';
+  return k.toFixed(STEP_CUT_KNOT_DECIMALS).replace(/0+$/, '');
+}
+
+/**
+ * One body cut to the frame (generateThickenedStep's params.frameCut): its top surface (and, solid, its Thicken back)
+ * written exactly as the uncut body's, each trimmed by the cut's loops (core/step-frame-cut.js frameCutLoops: the panel
+ * loop, then the window's hole); a solid gets one ruled wall per cut edge between its top and back curves and a pillar
+ * at every vertex -- ONE closed shell, every edge used by two faces in opposite senses, faces facing out (a back above
+ * the top -- Thicken up -- turns every face and loop round). A surface body is the trimmed top alone (an open shell).
+ * Returns { id (the MANIFOLD_SOLID_BREP / SHELL_BASED_SURFACE_MODEL), faces }.
+ */
+function writeCutBody(b, body, { spec, W, H, nx, nz, mapPt, fmt: f6 }) {
+  const coord = (v) => Number(f6(v));
+  const point = (x, y, z) => { const [ex, ey, ez] = mapPt(x, y, z); return b.write(b.nextId(), `CARTESIAN_POINT('',(${f6(ex)},${f6(ey)},${f6(ez)}))`); };
+  // the cut's own vertices and curve control points: finer than the grid's 6 decimals, so an edge stays on its surface
+  // to the solve's precision rather than to the file's rounding (the surfaces themselves are evaluated as written)
+  const fc = (v) => v.toFixed(STEP_CUT_POINT_DECIMALS);
+  const cutPoint = (x, y, z) => { const [ex, ey, ez] = mapPt(x, y, z); return b.write(b.nextId(), `CARTESIAN_POINT('',(${fc(ex)},${fc(ey)},${fc(ez)}))`); };
+  const solid = !!(body.isSolid && body.offsetPts);
+  const ukn = clampedKnots(nx, 3), vkn = clampedKnots(nz, 3);
+  const gridSurface = (label, at) => {
+    const ptId = [];
+    for (let i = 0; i < nx; i++) { ptId.push([]); for (let j = 0; j < nz; j++) ptId[i].push(point(...at(i, j))); }
+    return b.write(b.nextId(), `B_SPLINE_SURFACE_WITH_KNOTS('${label}',3,3,${ids2(ptId)},.UNSPECIFIED.,.F.,.F.,.F.,${ints(ukn.mults)},${ints(vkn.mults)},${nums(ukn.knots)},${nums(vkn.knots)},.CONTINUOUS.)`);
+  };
+  const topAt = (i, j) => [-W / 2 + i * W / (nx - 1), -H / 2 + j * H / (nz - 1), body.data[j * nx + i]];
+  const idBotSurf = solid ? gridSurface(`${body.label} Bottom`, (i, j) => { const k = (j * nx + i) * 3; return [body.offsetPts[k], body.offsetPts[k + 1], body.offsetPts[k + 2]]; }) : null;
+  const idTopSurf = gridSurface(solid ? `${body.label} Top` : body.label, topAt);
+
+  const top = topSurfaceAsWritten(body.data, nx, nz, W, H, coord, knotAsWritten);
+  const back = solid ? backSurfaceAsWritten(body.offsetPts, nx, nz, coord, knotAsWritten) : null;
+  const { loops } = frameCutLoops({ top, back, spec, grid: { W, H, nx, nz } });
+
+  // Thicken up (the back above the top): the solid lies between them the other way up
+  let flip = false;
+  if (solid) {
+    let zt = 0, zb = 0;
+    for (let k = 0; k < nx * nz; k++) { zt += body.data[k]; zb += body.offsetPts[k * 3 + 2]; }
+    flip = zb > zt;
+  }
+  const curve = (label, U, ctrlIds) => {
+    const { knots, mults } = knotsAndMults(U);
+    return b.write(b.nextId(), `B_SPLINE_CURVE_WITH_KNOTS('${label}',3,${ids(ctrlIds)},.UNSPECIFIED.,.F.,.F.,${ints(mults)},(${knots.map(cutKnotText).join(',')}),.UNSPECIFIED.)`);
+  };
+  const faceOf = (surfId, sameSense, loopsOe) => {
+    const bounds = loopsOe.map((oes, k) => {
+      const loopId = b.write(b.nextId(), `EDGE_LOOP('',${ids(oes)})`);
+      return b.write(b.nextId(), `${k === 0 ? 'FACE_OUTER_BOUND' : 'FACE_BOUND'}('',#${loopId},${flip ? '.F.' : '.T.'})`);
+    });
+    return b.write(b.nextId(), `ADVANCED_FACE('',${ids(bounds)},#${surfId},${(sameSense !== flip) ? '.T.' : '.F.'})`);
+  };
+
+  const faces = [], topLoops = [], botLoops = [];
+  loops.forEach((edges, li) => {
+    const m = edges.length, tag = `${body.label}_${li === 0 ? 'cut' : 'window'}`;
+    const ptT = edges.map((e) => cutPoint(...e.top.ctrl[0]));
+    const vT = ptT.map((p) => b.write(b.nextId(), `VERTEX_POINT('',#${p})`));
+    const ptB = solid ? edges.map((e) => cutPoint(...e.back.ctrl[0])) : null;
+    const vB = solid ? ptB.map((p) => b.write(b.nextId(), `VERTEX_POINT('',#${p})`)) : null;
+    const pil = solid ? vT.map((v, g) => pillar(b, `${tag}-P${g}`, v, vB[g], ptT[g], ptB[g])) : null;
+    const eT = [], eB = [];
+    edges.forEach((e, g) => {
+      const h = (g + 1) % m, inner = (c) => c.slice(1, -1).map((q) => cutPoint(...q));
+      const topCtrl = [ptT[g], ...inner(e.top.ctrl), ptT[h]];
+      eT.push(b.write(b.nextId(), `EDGE_CURVE('',#${vT[g]},#${vT[h]},#${curve(`${tag}-T${g}`, e.top.U, topCtrl)},.T.)`));
+      if (!solid) return;
+      const botCtrl = [ptB[g], ...inner(e.back.ctrl), ptB[h]];
+      eB.push(b.write(b.nextId(), `EDGE_CURVE('',#${vB[g]},#${vB[h]},#${curve(`${tag}-B${g}`, e.back.U, botCtrl)},.T.)`));
+      // the wall: ruled between the edge's top curve (v = 0) and its back curve (v = 1), the same knots
+      const { knots, mults } = knotsAndMults(e.top.U);
+      const rows = topCtrl.map((t, k) => [t, botCtrl[k]]);
+      const wall = b.write(b.nextId(), `B_SPLINE_SURFACE_WITH_KNOTS('${tag}-W${g}',3,1,${ids2(rows)},.UNSPECIFIED.,.F.,.F.,.F.,${ints(mults)},(2,2),(${knots.map(cutKnotText).join(',')}),(0.,1.),.CONTINUOUS.)`);
+      // seen from outside: along the back edge, up the far pillar, back along the top edge, down the near pillar
+      faces.push(faceOf(wall, false, [[oe(b, eB[g], true), oe(b, pil[h], false), oe(b, eT[g], false), oe(b, pil[g], true)]]));
+    });
+    topLoops.push(eT.map((e) => oe(b, e, true)));
+    if (solid) botLoops.push(eB.slice().reverse().map((e) => oe(b, e, false)));
+  });
+  faces.unshift(faceOf(idTopSurf, true, topLoops));
+  if (!solid) {
+    const idShell = b.write(b.nextId(), `OPEN_SHELL('${body.label}',(#${faces[0]}))`);
+    return { id: b.write(b.nextId(), `SHELL_BASED_SURFACE_MODEL('${body.label}',(#${idShell}))`), faces };
+  }
+  faces.splice(1, 0, faceOf(idBotSurf, false, botLoops));
+  const idShell = b.write(b.nextId(), `CLOSED_SHELL('${body.label}',(#${faces.join(',#')}))`);
+  return { id: b.write(b.nextId(), `MANIFOLD_SOLID_BREP('${body.label}',#${idShell})`), faces };
 }
 
 // ─── Internal Implementation Helpers ──────────────────────────────────────────

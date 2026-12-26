@@ -49,6 +49,9 @@ const _primPoint = (p, t) => (p.type === 'L'
   ? { x: p.p0.x + (p.p1.x - p.p0.x) * t, y: p.p0.y + (p.p1.y - p.p0.y) * t }
   : { x: p.cx + p.rx * Math.cos(p.theta1 + p.dTheta * t), y: p.cy + p.ry * Math.sin(p.theta1 + p.dTheta * t) });
 
+/** The number of steps samplePairedOutlines lays along one primitive pair (one place: frameLoopPieces reads it too). */
+const _pairedSteps = (po, pi, maxStep) => Math.max(1, Math.ceil(Math.max(_primLength(po), _primLength(pi)) / maxStep));
+
 /**
  * F7 AMEND (Fred: the bar top must meet the SCULPTED underside): sample two
  * loops of the same topology with the SAME number of steps per primitive pair,
@@ -60,7 +63,7 @@ export function samplePairedOutlines(outerPrims, innerPrims, maxStep) {
   const outer = [], inner = [];
   outerPrims.forEach((po, i) => {
     const pi = innerPrims[i];
-    const n = Math.max(1, Math.ceil(Math.max(_primLength(po), _primLength(pi)) / maxStep));
+    const n = _pairedSteps(po, pi, maxStep);
     for (let k = 0; k < n; k++) { outer.push(_primPoint(po, k / n)); inner.push(_primPoint(pi, k / n)); }
   });
   return { outer, inner };
@@ -538,15 +541,45 @@ export function ringArrays(outer, inner, zBottom, zTop, maxStep = Infinity, incl
  */
 export const WALL_COLOR_OVERSAMPLE = 4;
 
+/** The terrain cell the frame's loops are sampled at (one place: the trim, the bars, the STEP's frame cut). */
+export const frameLoopCell = ({ W, H, nx, nz }) => Math.min(W / Math.max(1, nx - 1), H / Math.max(1, nz - 1));
+
 /** The grid-fine world-space loops the trim, wall and bars all use (one place). */
 export function frameLoopsWorld(spec, grid) {
-  const { W, H, nx, nz } = grid;
-  const cell = Math.min(W / Math.max(1, nx - 1), H / Math.max(1, nz - 1));
+  const { W, H } = grid;
+  const cell = frameLoopCell(grid);
   const paired = samplePairedOutlines(spec.outerPrimitives, spec.innerPrimitives || spec.outerPrimitives, cell);
   const outer = toWorld(paired.outer, W, H);
   // F22: the panel's own trim loop (the outline offset outward by the panel lip); no lip = the outline itself
   const panel = spec.panelPrimitives ? toWorld(samplePairedOutlines(spec.panelPrimitives, spec.panelPrimitives, cell).outer, W, H) : outer;
   return { cell, outer, panel, inner: spec.innerPrimitives ? toWorld(paired.inner, W, H) : null };
+}
+
+/**
+ * frameLoopsWorld's `panel` loop (the lip, else the outline) as one piece per primitive, in world coordinates, every
+ * one of its steps split into `subdiv` equal parameter steps: each piece runs from its primitive's start up to (not
+ * including) the next primitive's start. With subdiv = 1 the pieces, joined, ARE frameLoopsWorld's `panel` point for
+ * point (the same primitives, the same step counts, the same k / n fractions); with subdiv > 1 every one of those
+ * points is still one of these, bit for bit (k / n = k*s / (n*s) exactly). The STEP download's frame cut
+ * (core/step-frame-cut.js) walks this, so its cut passes through every point the STL and the 3D view trim along.
+ */
+export function frameLoopPieces(spec, grid, subdiv = 1) {
+  const { W, H } = grid;
+  const cell = frameLoopCell(grid);
+  const prims = spec.panelPrimitives || spec.outerPrimitives;
+  const pairs = spec.panelPrimitives || spec.innerPrimitives || spec.outerPrimitives; // frameLoopsWorld's own pairing
+  return prims.map((po, i) => {
+    const n = _pairedSteps(po, pairs[i], cell) * subdiv, pts = [];
+    for (let k = 0; k < n; k++) pts.push(_primPoint(po, k / n));
+    return toWorld(pts, W, H);
+  });
+}
+
+/** The inset window's hole in world coordinates ({ x1 < x2, y1 < y2 }), or null with no window: editor (x, y-down) ->
+ *  world (x - W/2, H/2 - y), so the editor's y1/y2 swap. The ONE conversion the trim and the STEP's frame cut read. */
+export function windowHoleWorld(spec, W, H) {
+  const win = spec && spec.insetWindow;
+  return win ? { x1: win.hole.x1 - W / 2, x2: win.hole.x2 - W / 2, y1: H / 2 - win.hole.y2, y2: H / 2 - win.hole.y1 } : null;
 }
 
 /**
@@ -699,8 +732,7 @@ export function trimPanelToSpec(pos, full, grid, spec, attrs = {}, loops = frame
   // The inset window is a literal hole -- no panel triangle may stay inside it. World mapping per this
   // file's own header comment: editor (x, y-down) -> world (x - W/2, H/2 - y), x unflipped, y flipped (and
   // therefore sorted the OTHER way: editor y1 < y2 becomes world y2' < y1').
-  const win = spec.insetWindow;
-  const windowed = win ? { x1: win.hole.x1 - W / 2, x2: win.hole.x2 - W / 2, y1: H / 2 - win.hole.y2, y2: H / 2 - win.hole.y1 } : null;
+  const windowed = windowHoleWorld(spec, W, H);
   let keptFinal = kept;
   if (windowed) {
     // T82 item 3 (Fred, phone shot from below: the hole's own edge was JAGGED): an EXACT clip against the

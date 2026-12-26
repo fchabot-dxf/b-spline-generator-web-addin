@@ -628,23 +628,47 @@ export async function executeExport(preview, options = null, isAppend = false, f
     }
 }
 
-async function sendToFusion({ shared, heights, offsetPts, unstamped, options, layersToExport, isAppend, filename_hint, btn }) {
-    flushSessionSave(); // a Send: the session copy is current first (state.js SESSION_SAVE)
-    // Per-base STEP files. Each PRODUCT in its own file → Fusion's multi-
-    // PRODUCT auto-wrapper never triggers, so each variant imports as a
-    // single component directly under B-Spline Set with both panel and
-    // surface bodies inside it.
+/** The Send's STEP files, one per base ('Clean', 'Stamped'), each a single PRODUCT. UNCUT: the frame rides in the
+ *  payload's `frame` and the Fusion add-in cuts the body itself (a body cut here too would be cut twice) -- so no
+ *  `frameCut`, ever (the download's stepDownloadTexts is the one that passes it). Pure of the DOM. */
+export function fusionStepVariants({ shared, heights, offsetPts, unstamped, options }) {
     const bases = [];
     if (options.clean   || options.cleanSurf)   bases.push('Clean');
     if (options.stamped || options.stampedSurf) bases.push('Stamped');
-
-    const stepVariants = bases
+    return bases
         .map(baseName => ({
             name: baseName,
             stepText: generateThickenedStep(heights, offsetPts,
                 { ...shared, baseFilter: baseName }, unstamped),
         }))
         .filter(v => v.stepText && v.stepText.length > 0);
+}
+
+/**
+ * The website's STEP download files (downloadFiles): one per picked variant (none picked: one file of `shared.options`),
+ * every body CUT to the frame -- `frameCut` = the frame's 3D spec (currentFrameSolidSpec, the same trim the STL and the
+ * 3D view use: the lip, else the outline, the inset window out, no bars), null with no frame (the file of before, byte for
+ * byte). Fred (via a test node): "the downloaded stamped solid doesn't get the frame cuts... make the STEP match".
+ * Pure of the DOM. Returns [{ name, text }].
+ */
+export function stepDownloadTexts({ shared, heights, offsetPts, unstamped, selectedVariants, frameCut = null }) {
+    const cut = frameCut ? { frameCut } : {};
+    if (selectedVariants.length > 0) {
+        return selectedVariants.map((variant) => ({
+            name: `B-Spline-${variant.fileLabel}.step`,
+            text: generateThickenedStep(heights, offsetPts, { ...shared, options: { ...variant.opts }, ...cut }, unstamped),
+        }));
+    }
+    return [{ name: `B-Spline-${Date.now()}.step`, text: generateThickenedStep(heights, offsetPts, { ...shared, ...cut }, unstamped) }];
+}
+
+async function sendToFusion({ shared, heights, offsetPts, unstamped, options, layersToExport, isAppend, filename_hint, btn }) {
+    flushSessionSave(); // a Send: the session copy is current first (state.js SESSION_SAVE)
+    // Per-base STEP files. Each PRODUCT in its own file → Fusion's multi-
+    // PRODUCT auto-wrapper never triggers, so each variant imports as a
+    // single component directly under B-Spline Set with both panel and
+    // surface bodies inside it.
+    const stepVariants = fusionStepVariants({ shared, heights, offsetPts, unstamped, options });
 
     if (stepVariants.length === 0) {
         if (typeof fusLog === 'function') fusLog('[EXPORT] No bodies selected; skipping Fusion send.');
@@ -804,24 +828,9 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
 }
 
 async function downloadFiles({ shared, heights, offsetPts, unstamped, selectedVariants, layersToExport, btn }) {
-    const exportFiles = [];
-
-    if (selectedVariants.length > 0) {
-        for (const variant of selectedVariants) {
-            const variantOptions = { ...shared, options: { ...variant.opts } };
-            const variantText = generateThickenedStep(heights, offsetPts, variantOptions, unstamped);
-            exportFiles.push({
-                name: `B-Spline-${variant.fileLabel}.step`,
-                blob: new Blob([variantText], { type: 'text/plain' }),
-            });
-        }
-    } else {
-        const stepText = generateThickenedStep(heights, offsetPts, shared, unstamped);
-        exportFiles.push({
-            name: `B-Spline-${Date.now()}.step`,
-            blob: new Blob([stepText], { type: 'text/plain' }),
-        });
-    }
+    const frameCut = currentFrameSolidSpec(shared.widthIn, shared.heightIn); // the STL's and the 3D view's own trim
+    const exportFiles = stepDownloadTexts({ shared, heights, offsetPts, unstamped, selectedVariants, frameCut })
+        .map(({ name, text }) => ({ name, blob: new Blob([text], { type: 'text/plain' }) }));
 
     if (layersToExport.length > 0) {
         // SE8d: bakeSvgForCarving is now async (see sendToFusion's own note

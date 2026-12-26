@@ -205,9 +205,16 @@ function splitTJunctions(points, tris, tol, cellIn) {
   return cur;
 }
 
+/** Below this, twice a triangle's x, y area is none (frame-mesh.js's own clip threshold). */
+const FLAT_AREA2 = 1e-14;
+
 /**
  * The trimmed top: the grid's top triangles through the view's trim (trimPanelToSpec), the clipped pieces welded onto the
  * grid points, degenerate triangles dropped, T-junctions split. Returns { points (xyz), tris }.
+ * A triangle with no x, y area is dropped too (the top is a height field: it carries no surface). MEASURED (a 4 x 6 board,
+ * template_9 at 0.1 in, template_6 at 0.1 in): an outline line lying ON a grid line leaves the ear-clipped rim a
+ * collinear sliver along it; kept, it paired the outline's real edge with its own reverse, so no wall was laid there and
+ * the STL was not closed (4 to 8 open edges). Dropped, the T-junction split below closes the top.
  */
 function trimmedTop(field, nx, nz, W, H, spec) {
   const { pos, indices } = field;
@@ -218,7 +225,8 @@ function trimmedTop(field, nx, nz, W, H, spec) {
   all.set(rim.position, pos.length);
   const { map, points } = weldXY(all, WELD_TOL_IN);
   const tris = [];
-  const push = (a, b, c) => { if (a !== b && b !== c && a !== c) tris.push(a, b, c); };
+  const area2 = (a, b, c) => (points[b * 3] - points[a * 3]) * (points[c * 3 + 1] - points[a * 3 + 1]) - (points[c * 3] - points[a * 3]) * (points[b * 3 + 1] - points[a * 3 + 1]);
+  const push = (a, b, c) => { if (a !== b && b !== c && a !== c && Math.abs(area2(a, b, c)) >= FLAT_AREA2) tris.push(a, b, c); };
   for (let t = 0; t < kept.length; t += 3) push(map[kept[t]], map[kept[t + 1]], map[kept[t + 2]]);
   for (let t = 0; t < rim.index.length; t += 3) push(map[n + rim.index[t]], map[n + rim.index[t + 1]], map[n + rim.index[t + 2]]);
   const cell = Math.min(W / Math.max(1, nx - 1), H / Math.max(1, nz - 1));
