@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SIDEBAR_LAYOUT, SIDEBAR_COLUMNS, SIDEBAR_COLUMN_PX, sidebarBounds, initSidebarLayout } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-layout.js';
+import { SIDEBAR_LAYOUT, SIDEBAR_COLUMNS, SIDEBAR_COLUMN_PX, sidebarBounds, initSidebarLayout, EASY_SHEET_LAYOUT } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-layout.js';
 import { columnSnaps } from '../bspline-frame-builder/b-spline-gen/html/main/multi-column.js';
 import { makeSplitter } from '../bspline-frame-builder/b-spline-gen/html/editor/splitter.js';
 
@@ -126,6 +126,38 @@ describe('F35 item 26: initSidebarLayout', () => {
     press(document.body, 'pointermove', 1135);
     press(document.body, 'pointerup', 1135); // back right: one column
     expect(width()).toBe(`${SIDEBAR_COLUMN_PX}px`);
+  });
+  it('Easy (desktop): the same handle drags the Easy sheet the same way, remembered apart; Full keeps its own width (coordinator 2026-12-26)', () => {
+    stubMedia(false);
+    boxFollowsWidth();
+    initSidebarLayout();
+    const E = EASY_SHEET_LAYOUT;
+    expect(E.defaultPx).toBe(440);
+    expect(css).toContain(`--easy-sheet-w: ${E.defaultPx}px;`); // one number, two readers
+    const sheet = () => document.documentElement.style.getPropertyValue(E.cssVar);
+    const press = (node, type, x) => node.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 8, pointerType: 'mouse', button: 0, clientX: x, clientY: 300 }));
+    const h = document.getElementById('resizer');
+    document.body.dataset.uiTier = 'easy';
+    press(h, 'pointerdown', 900); press(document.body, 'pointermove', 850); press(document.body, 'pointermove', 800); press(document.body, 'pointerup', 800);
+    expect(sheet()).toBe(`${E.defaultPx + 100}px`); // 100 px left = 100 px wider
+    expect(localStorage.getItem(E.storageKey)).toBe(String(E.defaultPx + 100));
+    expect(width()).toBe(`${SIDEBAR_LAYOUT.defaultPx}px`); // Full's width untouched
+    expect(localStorage.getItem(SIDEBAR_LAYOUT.storageKey)).toBeNull();
+    // never narrower than the five tabs need
+    press(h, 'pointerdown', 800); press(document.body, 'pointermove', 1000); press(document.body, 'pointermove', 1300); press(document.body, 'pointerup', 1300);
+    expect(sheet()).toBe(`${E.minPx}px`);
+    // Full: the handle drags the sidebar again, the sheet's width stays remembered
+    document.body.dataset.uiTier = 'full';
+    press(h, 'pointerdown', 1135); press(document.body, 'pointermove', 1000); press(document.body, 'pointermove', 870); press(document.body, 'pointerup', 870);
+    expect(width()).toBe(`${2 * SIDEBAR_COLUMN_PX}px`);
+    expect(sheet()).toBe(`${E.minPx}px`);
+    delete document.body.dataset.uiTier;
+  });
+  it('the handle shows in Easy on the desktop (hidden only on a phone, where the sheet sits under the view)', () => {
+    const easy = css.slice(css.indexOf('EASY MODE'));
+    const phoneAt = easy.indexOf('@media (max-width: 900px) and (orientation: portrait)');
+    expect(easy.slice(0, phoneAt)).not.toMatch(/\.cad-resizer \{ display: none/);
+    expect(easy.slice(phoneAt, easy.indexOf('\n}', phoneAt))).toMatch(/body\[data-ui-tier="easy"\] \.cad-main-content > \.cad-resizer \{ display: none !important; \}/);
   });
   it('a fresh viewer gets the default, one column (no CSS columns at all)', () => {
     stubMedia(false);

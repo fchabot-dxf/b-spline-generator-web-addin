@@ -81,7 +81,9 @@ export const PICKER_TILE = Object.freeze({ tilePx: 80, columns: Object.freeze({ 
 /** The pickers that can show IN PLACE (wrap -> setter): easy mode's sheet shows a picker's options as big tiles there. */
 const INLINE = new WeakMap();
 const _escText = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const _inlineGridCss = (tilePx) => ` display:grid; position:static; grid-template-columns:repeat(auto-fill, minmax(${tilePx}px, 1fr));`
+// z-index:auto -- the pop-up's z-index:10001 still counts on a static grid that is a FLEX item (its wrap is display:flex): the
+// tiles painted over the sheet's sticky tabs and title when the sheet scrolled (Easy, Frame card, 2026-12-26)
+const _inlineGridCss = (tilePx) => ` display:grid; position:static; z-index:auto; grid-template-columns:repeat(auto-fill, minmax(${tilePx}px, 1fr));`
   + ' width:100%; max-height:none; overflow:visible; box-shadow:none; border:none; background:transparent; padding:0; gap:6px; flex:1 1 100%;';
 /** Shows a mounted picker (its .icon-select wrap) in place as tiles (`on`), or back to its chip + pop-up. A MENU grid never
  *  shows in place (false). Writes nothing: a tile's pick is the picker's own. */

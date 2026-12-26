@@ -15,7 +15,7 @@ import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spli
 import { populateAnatomySelect, ANATOMY_ROWS, ANATOMY_ROW_SHOWS } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
 import { populatePlantSelect, PLANT_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/plant-ui.js';
 import { SIDEBAR_TABS, branchSections, initSidebarTabs, sectionKey } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
-import { mountIconSelect, setIconPickerInline } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
+import { mountIconSelect, mountIconGrid, setIconPickerInline } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
 import {
   EASY_TIER, UI_TIERS, UI_TIER_DEFAULT, UI_TIER_STORAGE_KEY, TIER_ATTR, declaredTier, tierOf, controlKey, stampTiers, sectionPanels,
   panelRoot, panelControls, hiddenSettings, initEasyMode, setUiTier, readUiTier, _resetEasyModeForTests,
@@ -336,6 +336,35 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
     expect(wrap.classList.contains('icon-select-inline')).toBe(false);
     expect(grid.style.display).toBe('none');
     expect(setIconPickerInline(null, true)).toBe(false);
+  });
+
+  it('tiles in place stay UNDER the sheet\'s sticky tabs and title, and fill their row', () => {
+    // Easy, the Frame card scrolled (2026-12-26): the pop-up's z-index:10001 still counted on the static grid (a flex item of
+    // its wrap) -- the frame tiles painted over the tabs; the band patterns' wrap sat beside its 'Band 1' label, ONE column
+    boot();
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    const lab = document.createElement('span'); lab.textContent = 'Band 1';
+    const grid = document.createElement('div');
+    for (const v of ['a', 'b', 'c']) { const b = document.createElement('button'); b.dataset.value = v; grid.appendChild(b); }
+    row.append(lab, grid);
+    document.querySelector('.cad-sidebar .panel.panel-frame').appendChild(row);
+    const wrap = mountIconGrid(grid, { label: 'Band' });
+    const sel = $('frameTemplate');
+    sel.replaceChildren(...['none', 'a'].map((v) => Object.assign(document.createElement('option'), { value: v, textContent: v })));
+    const wrap2 = mountIconSelect(sel, { iconFor: () => null, label: 'Template' });
+    initEasyMode();
+    initEasyView();
+    openEasySection('panel-frame');
+    for (const w of [wrap, wrap2]) {
+      expect(w.classList.contains('icon-select-inline')).toBe(true);
+      expect(w.querySelector('.icon-select-grid').style.zIndex).toBe('auto');
+    }
+    expect(grid.style.gridTemplateColumns).toContain('auto-fill');
+    // the one CSS rule: the wrap takes its row's width and the row wraps it under the label
+    const rule = (sel) => { const m = CSS.match(new RegExp(`(^|\\n)${sel.replace(/[.()>:]/g, (c) => `\\${c}`)}\\s*\\{([^}]*)\\}`)); return m ? m[2] : ''; };
+    expect(rule('.icon-select-inline')).toMatch(/width:\s*100%/);
+    expect(rule(':has(> .icon-select-inline)')).toMatch(/flex-wrap:\s*wrap/);
   });
 });
 
