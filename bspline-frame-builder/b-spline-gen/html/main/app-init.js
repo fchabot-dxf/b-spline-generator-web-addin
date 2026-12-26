@@ -979,7 +979,7 @@ export async function refreshDrape(preview) {
     const svg = window.svgEditor.save();
     const layers = window.svgEditor._layers || [];
     _drapeLog(`called: layers=${layers.length} savedSvgLen=${svg ? svg.length : 0}`);
-    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings) }); // the Colour look's palette (3D = 2D)
+    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings), outline: true }); // the Colour look's palette (3D = 2D)
     _drapeLog(`buildDrapeSvg returned length=${drapeSvg.length}`);
     if (!drapeSvg) {
         _drapeLog('no qualifying/coloured elements - clearing drape texture');

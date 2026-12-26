@@ -37,6 +37,24 @@ function elementColor(el) {
   return null;
 }
 
+/** The outline's line: a thin neutral stroke, ~1/400 of the board's longer side (model units; no vector-effect in a raster). */
+export const OUTLINE_STROKE = '#808080';
+function outlineWidth(root) {
+  const vb = (root.getAttribute('viewBox') || '0 0 1 1').split(/[\s,]+/).map(Number);
+  return Math.max(vb[2] || 1, vb[3] || 1) / 400;
+}
+/** A shape's true outline for a colour-off layer: the element as drawn (a text keeps its glyphs), no fill, the thin neutral stroke. */
+function outlineOf(el, width) {
+  const c = el.cloneNode(true);
+  for (const n of [c, ...c.querySelectorAll('*')]) {
+    n.setAttribute('fill', 'none');
+    n.setAttribute('stroke', OUTLINE_STROKE);
+    n.setAttribute('stroke-width', String(width));
+    n.removeAttribute('style'); n.removeAttribute('class'); // the palette's / the editor's own colour rules do not reach it
+  }
+  return c;
+}
+
 /**
  * @param {Array<{id:*, visible?:boolean, carve?:boolean, showColor?:boolean}>} editorLayers
  * @param {string} sketchSvg - editor.save()'s full SVG document string.
@@ -44,7 +62,7 @@ function elementColor(el) {
  *   coloured elements, or "" when nothing qualifies (caller treats that
  *   as "no drape" — the model looks exactly as today).
  */
-export function buildDrapeSvg(editorLayers, sketchSvg, { css = '' } = {}) {
+export function buildDrapeSvg(editorLayers, sketchSvg, { css = '', outline = false } = {}) {
   if (!sketchSvg) return '';
 
   let doc;
@@ -59,12 +77,17 @@ export function buildDrapeSvg(editorLayers, sketchSvg, { css = '' } = {}) {
   const qualifyingIds = new Set(
     (editorLayers || []).filter(layerQualifies).map(l => String(l.id))
   );
-  if (qualifyingIds.size === 0) return '';
+  // `outline` (the 3D / 2D preview alone, not the Fusion decal): a SHOWN layer whose colour is off still drapes, as the thin neutral OUTLINE of
+  // its shapes (Fred 2026-12-26: "it should still show a correct outline") -- display only, its stored colours are untouched
+  const outlineIds = new Set(outline ? (editorLayers || []).filter((l) => l && l.visible !== false && !layerQualifies(l)).map((l) => String(l.id)) : []);
+  if (qualifyingIds.size === 0 && outlineIds.size === 0) return '';
 
   const kept = [];
   for (const ch of Array.from(root.children)) {
     const lid = ch.getAttribute('data-layer');
-    if (lid == null || !qualifyingIds.has(String(lid))) continue;
+    if (lid == null) continue;
+    if (outlineIds.has(String(lid))) { kept.push(outlineOf(ch, outlineWidth(root))); continue; }
+    if (!qualifyingIds.has(String(lid))) continue;
     const color = elementColor(ch);
     if (!color) continue;
     kept.push(ch);

@@ -1003,7 +1003,10 @@ function cardSpec(sel, rows) {
   // the row's 3D switch: a layer row's own Stamp (a Lattice kind layer: its own carve) where the row menu has one, else the feature's
   const s = sub ? rowSubject(item, sub.id) : null;
   const own = s && rowMenuItems(s).find((m) => m.id === 'stamp');
-  const stamp = own ? { kind: 'entry', title: own.label(s) } : T.enabled ? { kind: 'feature', title: T.enabled.title } : null;
+  // a row that shows its OWN Stamp icon toggle (STACK_VIEWS sidebar rowToggles) has no second Stamp box in the card head (Fred 2026-12-26)
+  const rowSubj = rowSubject(item, sub ? sub.id : null);
+  const rowStamp = !!rowSubj && STACK_VIEWS.sidebar.rowToggles.includes('stamp') && rowMenuItems(rowSubj).some((m) => m.id === 'stamp' && m.row);
+  const stamp = rowStamp ? null : own ? { kind: 'entry', title: own.label(s) } : T.enabled ? { kind: 'feature', title: T.enabled.title } : null;
   // (Fred 2026-12-25: "no tools and no 'Edit in editor' links in the main app": a type whose card mirrors its panels, edit2d false)
   const R = FEATURE_PANEL_REGIONS[item.type];
   return { key: item.key, sub: sub ? String(sub.id) : null, item, theme: T.theme, name: sub ? sub.name : T.name(item), parent: sub ? T.name(item) : null, stamp,
@@ -1590,7 +1593,7 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    memberToggles    the EDITOR_ROW_MENU `row` entries a GROUP's layer row shows beside its eye (none in either view now:
  *                     the sidebar's Stamp moved to its card head with the mock)
  *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye (the editor: Lock, owner 2026-12-23 "the eye and
- *                     the lock on each row"; the sidebar none)
+ *                     the lock on each row"; the sidebar: Stamp, Colour, Fred 2026-12-26 "in main it's better on every feature or layer")
  *    menuOmit         the EDITOR_TREE menu entries the view's row menu leaves out (the sidebar: rename / add-layer /
  *                     delete stay in the editor, owner's mock 2026-12-23)
  *    listStyle        the list's look (core/layer-list-style.js id); null = the user's choice (the editor). The sidebar
@@ -1612,7 +1615,7 @@ const safeId = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, '_');
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ id: 'sidebar', list: 'layerStackList', pane: 'layerStackPane', tap: 'select',
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
-    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: null, thumbs: false, tree: true,
+    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: Object.freeze(['stamp', 'colour']), thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
     enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer', 'delete']), listStyle: 'compact', unfoldMark: false,
     title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapFolds: true }),
@@ -2038,7 +2041,8 @@ export const EDITOR_ROW_EYE = Object.freeze({
 });
 const check = (on) => (on ? '☑' : '☐');
 const enabledOf = (s) => ((s.kind === 'patch' ? heightRec(s.id) : stlRecOf(s.id)) || {}).enabled !== false;
-const stampOn = (s) => (s.kind === 'layer' ? (edLayer(s.id) || {}).carve !== false : multi(s) ? someOf(s, (l) => l.carve !== false) : enabledOf(s));
+const ownLayer = (s) => s.kind === 'layer' || s.kind === 'inner'; // a layer row's own switches: a lone Vector layer, a Vector's inner layer (Fred 2026-12-26: Stamp + Colour on every layer row)
+const stampOn = (s) => (ownLayer(s) ? (edLayer(s.id) || {}).carve !== false : multi(s) ? someOf(s, (l) => l.carve !== false) : enabledOf(s));
 const colourOn = (s) => (multi(s) ? someOf(s, (l) => l.showColor !== false) : (edLayer(s.id) || {}).showColor !== false);
 const allLocked = (s) => (multi(s) ? s.ids.every((id) => isUserLocked(edLayer(id))) : isUserLocked(edLayer(s.id)));
 /** A Vector's inner layer can move one place `dir` within its feature (Pixel's canMovePaint). */
@@ -2062,15 +2066,15 @@ export const EDITOR_ROW_MENU = Object.freeze([
   // menu (a `row` toggle draws its own svg); `icon` stays the board's / the old ⋯ menu's text glyph
   Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎', uiIcon: () => 'row-rename',
     run: (s, row) => beginRowRename(row, s), ask: Object.freeze({ label: (s) => (s.kind === 'inner' || s.kind === 'paint' ? 'Layer name' : 'Feature name'), now: rowName, set: renameRow }) }),
-  Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'vector', 'lattice', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
+  Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'inner', 'vector', 'lattice', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
     icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
     async run(s) {
-      if (s.kind === 'layer') setLayerCarve(editor(), s.id, (edLayer(s.id) || {}).carve === false);
+      if (ownLayer(s)) setLayerCarve(editor(), s.id, (edLayer(s.id) || {}).carve === false);
       else if (multi(s)) writeAll(s, 'carve', !stampOn(s));
       else if (s.kind === 'patch') (await heightMod()).setHeightEnabled(s.id, !enabledOf(s));
       else setStlEnabled(s.id, !enabledOf(s));
     } }),
-  Object.freeze({ id: 'colour', applies: (s) => s.kind === 'layer' || multi(s), label: () => 'Its own colours', icon: (s) => check(colourOn(s)), row: Object.freeze({ on: colourOn, svg: paletteIconSVG }),
+  Object.freeze({ id: 'colour', applies: (s) => ownLayer(s) || multi(s), label: () => 'Its own colours', icon: (s) => check(colourOn(s)), row: Object.freeze({ on: colourOn, svg: paletteIconSVG }),
     run: (s) => (multi(s) ? writeAll(s, 'showColor', !colourOn(s)) : setLayerShowColor(editor(), s.id, (edLayer(s.id) || {}).showColor === false)) }),
   // the LOCK is a row toggle in the editor tree (owner 2026-12-23: "the eye and the lock on each row"; STACK_VIEWS rowToggles):
   // faint unlocked, solid locked. `stateInLabel`: its label already says its state (Lock / Unlock): the board adds no on / off
@@ -2292,7 +2296,7 @@ function togButton(V, item, sub, name, m, s) {
 }
 /** A row's controls: its EYE (owner 2026-12-23, STACK_VIEWS controls 'eye'); on a group's layer row, the view's memberToggles
  *  (the sidebar: each kind layer's own Stamp box, which its own card's head had before the Lattice became one feature); then
- *  the view's rowToggles (the editor's Lock, owner 2026-12-23) -- a row whose kind has none keeps the toggle's room, so every
+ *  the view's rowToggles (the editor's Lock, owner 2026-12-23; the sidebar's Stamp and Colour) -- a row whose kind has none keeps the toggle's room, so every
  *  eye and every lock line up in their columns. */
 function rowControls(V, item, sub, name) {
   const out = [];

@@ -183,8 +183,8 @@ describe('the controls write the active record, only when the user moves them', 
   it('the checkbox turns one STL off: it stamps no pass; the placement ghost toggle reaches the preview hook', () => {
     const hooks = setup();
     const rec = addStlFromBuffer(binaryStl(pyramidSoup()), 'p.stl');
-    const box = document.querySelector(`[data-stl-enable="${rec.id}"]`);
-    box.checked = false; fire(box, 'change');
+    const box = document.querySelector(`[data-row-entry="stamp"][data-ed-key="stl:${rec.id}"]`); // the row's Stamp icon toggle (Fred 2026-12-26)
+    box.click();
     expect(activeStlLayer().enabled).toBe(false);
     expect(stlPasses(P.stlLayers, { nx: 15, nz: 19, widthIn: 7, heightIn: 9 })).toEqual([]);
     hooks.refreshGhosts.mockClear();

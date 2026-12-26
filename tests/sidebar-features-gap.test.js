@@ -176,7 +176,7 @@ describe('the selected row\'s card hangs from the list frame (Fred 2026-12-25, m
     expect(card.classList.contains('layer-card-attached')).toBe(true);
     expect(STACK_VIEWS.sidebar.cardLook).toEqual(['layer-card-attached']);
     expect(card.dataset.cardKey).toBe('layer:0');
-    expect($('layerStackCardStamp')).toBeTruthy(); // its Stamp box, as before
+    expect($('layerStackCardStamp')).toBeNull(); // its Stamp is the row's icon toggle now (Fred 2026-12-26)
   });
   it('the editor view declares no attached card and its list shows none', async () => {
     mountPage();

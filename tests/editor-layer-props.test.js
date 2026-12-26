@@ -270,7 +270,7 @@ describe('a row\'s MENU: right-click, or a finger\'s hold -- every action of the
     expect(subRow('layer:0', '6').classList.contains('is-held')).toBe(true);
     press(document, 'pointerup', 20, 20);
     await waitFor(() => !!menu());
-    expect(menuLabels()).toEqual(['Rename…', 'Add a layer', 'Move down', 'Delete']);
+    expect(menuLabels()).toEqual(['Rename…', 'Stamp into the surface (3D)', 'Its own colours', 'Add a layer', 'Move down', 'Delete']); // Stamp + Colour on every layer row too (Fred 2026-12-26)
     menu().remove();
     // held, then moved past the finger's threshold: no menu (a layer row does not drag either)
     press(pick(), 'pointerdown', 20, 20);
