@@ -9,13 +9,15 @@
  * dataRow / dataGroup: the dataset names the panel's rows and groups carry (e.g. 'anatomyControl' -> data-anatomy-control).
  */
 
+// a row's declared easy-mode tier (main/easy-mode.js) rides on its wrapper as data-tier
+const tierData = (r) => (r.tier ? { tier: r.tier } : {});
 const make = (doc, tag, props = {}, data = {}) => { const e = Object.assign(doc.createElement(tag), props); Object.assign(e.dataset, data); return e; };
 
 function toggleRow(doc, r, P, dataRow) {
   const box = make(doc, 'input', { type: 'checkbox', id: r.key, checked: typeof P[r.key] === 'boolean' ? P[r.key] : !!r.default });
   const lab = make(doc, 'label', { className: 'ck-toggle control-toggle', htmlFor: r.key });
   lab.append(box, doc.createTextNode(r.label));
-  const wrap = make(doc, 'div', { title: r.desc || '' }, { [dataRow]: r.key });
+  const wrap = make(doc, 'div', { title: r.desc || '' }, { [dataRow]: r.key, ...tierData(r) });
   wrap.append(lab);
   return wrap;
 }
@@ -29,7 +31,7 @@ function sliderRow(doc, r, P, dataRow) {
   const pair = make(doc, 'div', { className: 'cad-slider-row' });
   pair.style.marginBottom = '12px';
   pair.append(make(doc, 'input', { type: 'range', id: `${r.key}Slider`, className: 'cad-slider', ...range }), stepper);
-  const wrap = make(doc, 'div', { title: r.desc || '' }, { [dataRow]: r.key });
+  const wrap = make(doc, 'div', { title: r.desc || '' }, { [dataRow]: r.key, ...tierData(r) });
   wrap.append(make(doc, 'label', { className: 'cad-label', htmlFor: r.key, textContent: r.label }), pair);
   return wrap;
 }

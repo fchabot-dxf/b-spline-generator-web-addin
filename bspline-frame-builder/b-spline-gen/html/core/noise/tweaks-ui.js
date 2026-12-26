@@ -184,6 +184,7 @@ export function buildRow(filterId, schema) {
   const wrap = document.createElement('label');
   wrap.className = 'tweak-row';
   wrap.dataset.tweakKey = key;
+  if (schema.tier) wrap.dataset.tier = schema.tier; // its own easy-mode tier, if declared (else the Edit Filter fold's: main/easy-mode.js)
   if (desc) wrap.title = desc;
 
   const lbl = document.createElement('span');
@@ -282,6 +283,7 @@ function buildSymmetryFreeRow(filterId, schema) {
   wrap.className = 'tweak-row-check';
   wrap.dataset.tweakKey = key;
   wrap.dataset.tweakType = SYMMETRY_FREE;
+  if (schema.tier) wrap.dataset.tier = schema.tier; // as buildRow
   wrap.hidden = !textureFoldActive(P);
   if (desc) wrap.title = desc;
   const lab = document.createElement('label');

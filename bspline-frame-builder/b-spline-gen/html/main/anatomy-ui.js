@@ -14,9 +14,10 @@ import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT
 import { buildControlGroups, syncControlGroups } from './control-groups.js';
 
 /** The Amount, as a row like the others (0..ANATOMY_AMOUNT_MAX: Fred 2026-12-24 "0 to 2x"). */
-const AMOUNT_ROW = Object.freeze({ key: 'anatomyAmount', id: 'amount', label: 'Amount', default: ANATOMY_AMOUNT_DEFAULT, min: 0,
+const AMOUNT_ROW = Object.freeze({ key: 'anatomyAmount', id: 'amount', tier: 'easy', label: 'Amount', default: ANATOMY_AMOUNT_DEFAULT, min: 0,
   max: ANATOMY_AMOUNT_MAX, step: 0.05, desc: 'How far the filter\'s map takes the body; past 1 the body itself grows' });
-const ROWS = Object.freeze(Object.fromEntries([AMOUNT_ROW, ...ANATOMY_CONTROLS].map((r) => [r.id, r])));
+/** Every row the panel builds, by id (its Amount + ANATOMY_CONTROLS): each declares its easy-mode `tier` (main/easy-mode.js). */
+export const ANATOMY_ROWS = Object.freeze(Object.fromEntries([AMOUNT_ROW, ...ANATOMY_CONTROLS].map((r) => [r.id, r])));
 /** The panel's groups, in order (Fred 2026-12-25), each a folding sub-section of the rows it names (ANATOMY_CONTROLS ids). */
 export const ANATOMY_GROUPS = Object.freeze([
   Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount']) }),
@@ -50,11 +51,11 @@ export function populateAnatomySelect(doc = document) {
 function populateAnatomyGroups(doc) {
   const box = doc.querySelector('[data-anatomy-groups]');
   if (!box) return;
-  buildControlGroups(doc, box, ANATOMY_GROUPS, ROWS, P, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup' });
+  buildControlGroups(doc, box, ANATOMY_GROUPS, ANATOMY_ROWS, P, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup' });
 }
 
 export function syncAnatomyUI(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc) return;
-  syncControlGroups(doc, ANATOMY_GROUPS, ROWS, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup',
+  syncControlGroups(doc, ANATOMY_GROUPS, ANATOMY_ROWS, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup',
     groupShows: (g) => ANATOMY_GROUP_SHOWS(g, P), rowShows: (r) => (r === AMOUNT_ROW ? styleOn(P) : ANATOMY_ROW_SHOWS(r, P)) });
 }
