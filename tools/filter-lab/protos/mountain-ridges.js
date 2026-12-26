@@ -14,22 +14,28 @@
  *   3. Channel Detail = the area a slope needs before a channel starts: large = big planar faces and a few spurs
  *      (glaciated ranges), small = gullies down to the grid cell (badlands).
  *   4. Channel Depth -- each channel is cut deeper and wider by the log of its drainage area (the network reads at
- *      every scale). Glacier Fill -- the big valleys are filled to a level above their own river, then smoothed.
- *      Crest Sharpness -- a blur of the finished grid.
+ *      every scale). Glacier Fill -- ice in the channels above a snout height, thicker with drainage area: tongues in the
+ *      trunk valleys, tributary tongues feeding in, a convex smooth surface. Crest Sharpness -- a blur of the grid.
+ *   5. Per sample only: rills down the local slope when the board is zoomed in past the grid's detail (RILL_CELLS), and
+ *      Mirror Detail (a Symmetry board: the big shape stays mirrored, the ridges and channels are read unfolded).
+ *
+ * Every level's start is flood-filled (priority flood): an upsampled valley is beaded with hollows, and each hollow
+ * would end its river there -- the land then breaks into hundreds of closed basins whose drainage area restarts, which
+ * showed as blobs with crisp outlines (round 1's artifact).
  *
  * Caches (CACHE_MAX entries each): stage 1 (the network) on the seed's permutation + Channel Detail + Valley Floor;
  * stage 2 (the finished grid) on that + Channel Depth + Glacier Fill + Crest Sharpness. Ridge Spacing, Direction,
- * Stretch and the board's Scale / Warp / zoom / pan / symmetry only move the lookup (no solve).
+ * Stretch, Mirror Detail and the board's Scale / Warp / zoom / pan / symmetry only move the lookup (no solve).
  * Limits: the tile repeats (seamlessly) past TILE_PERIODS noise periods -- a 4 x 6 board at Scale 3.7 shows 3 x 4.4, so
- * Scale above ~5 at Ridge Spacing 1 repeats; zoomed far in (Ridge Spacing 2+) the grid's cells show as softness.
- * Before graduating: Math.pow / Math.log (acLen, the carve) are not bit-exact across JS engines -- the golden hash is
- * V8's; replace them with exact operations if another engine must match to the bit.
+ * Scale above ~5 at Ridge Spacing 1 repeats (8 periods on the same grid scored clearly lower: fewer cells per ridge).
+ * Before graduating: Math.pow / Math.log (acLen, the carve, the snout) are not bit-exact across JS engines -- the golden
+ * hash is V8's; replace them with exact operations if another engine must match to the bit.
  */
 export const id = 'mountainRidges';
 export const label = 'Mountain Ridges';
 export const cMultiplier = 2.5;
 // MEASURED in the lab (tools/filter-lab, 2026-12-26): default tweaks, seeds 1-6, 4x6 + 7x9 boards, the 0.5 / 99.5 percentiles
-export const nominalRange = [0, 0.89];
+export const nominalRange = [0, 0.88];
 
 export const tweaks = [
   { key: 'ridgeSpacing',  label: 'Ridge Spacing',   default: 1.0, min: 0.7, max: 2.5, step: 0.05, desc: 'Size of the ranges (higher = fewer, bigger mountains)' },
@@ -37,28 +43,39 @@ export const tweaks = [
   { key: 'valleyDepth',   label: 'Channel Depth',   default: 0.7, min: 0,   max: 1,   step: 0.05, desc: 'How deep the channels are cut (bigger rivers deeper and wider)' },
   { key: 'sharpness',     label: 'Crest Sharpness', default: 1  , min: 0,   max: 1,   step: 0.05, desc: 'Rounded (0) to knife-edge crests and V valleys (1)' },
   { key: 'valleyFloor',   label: 'Valley Floor',    default: 0.3, min: 0,   max: 1,   step: 0.05, desc: 'How much of the land is wide flat valley floor / lake' },
-  { key: 'glacierFill',   label: 'Glacier Fill',    default: 0,   min: 0,   max: 1,   step: 0.05, desc: 'Smooth glacier tongues filling the main valleys' },
+  { key: 'glacierFill',   label: 'Glacier Fill',    default: 0,   min: 0,   max: 1,   step: 0.05, desc: 'Smooth glacier tongues in the main valleys, side tongues feeding in (0 = bare rock)' },
   { key: 'stretch',       label: 'Range Stretch',   default: 0,   min: 0,   max: 1,   step: 0.05, desc: 'Round massifs (0) to long parallel ranges (1)' },
+  { key: 'mirrorDetail',  label: 'Mirror Detail',   default: 1,   min: 0,   max: 1,   step: 0.05, desc: 'On a Symmetry board: 1 = everything mirrors, 0 = only the big shape mirrors, the ridges and channels differ' },
   { key: 'direction',     label: 'Direction',       default: 30,  min: 0,   max: 180, step: 5,    desc: 'Which way the ranges run (degrees)' },
 ];
 
 // ── the solve's declared constants ──
 const TILE_PERIODS = 6;                 // noise periods across the seamless tile (a 4 x 6 board shows ~3 x 4.4 at the defaults)
 const GRID_LEVELS = [                   // coarse -> fine: [cells across the tile, iterations, time step]
-  [128, 40, 3], [256, 12, 2], [512, 6, 1],
+  [128, 24, 3], [256, 4, 2], [512, 2, 1],
 ];
 const FIELD_N = 256;                    // the smooth fields' grid (plains noise, uplift), read bilinearly by every level
+const FLOOD_RISE = 0.13;                 // a filled hollow's floor rises this much per tile width (x 0.2 .. 1.2 per cell, random)
 const CACHE_MAX = 4;                    // solved networks / finished grids kept (each)
 const CELL_JITTER = 0.35;               // the cells' own positions, +- this share of a cell
 const NBX = [-1, 1, 0, 0, -1, 1, -1, 1], NBY = [0, 0, -1, 1, -1, -1, 1, 1];
 // stream power's area exponent m = 0.25 (sqrt of sqrt: exact IEEE operations, the same bits on every engine). Lower than the
 // textbook 0.5 on purpose: the relief goes to the big faces and spines, and the Channel Depth carve draws the network.
 const AREA_POW = (a) => Math.sqrt(Math.sqrt(a));
-const CARVE_MAX = 0.3;                  // Channel Depth 1: the biggest river is cut this share of the relief
+const CARVE_MAX = 0.43;                 // Channel Depth 1: the biggest rivers are cut this share of the relief
+const CARVE_FULL_AREA = 0.006;          // ... a river draining this share of the tile (or more) gets the whole cut
 const CARVE_SPREAD = 4;                 // the cut widens into a V: this many cells each side at the biggest river
-const FILL_LIFT = 0.16;                 // Glacier Fill 1: the biggest valleys are filled this share of the relief
-const FILL_MOUTH = 0.05;                // ... fading to none where the river is this low (share of the relief) or lower
-const FILL_FULL_AREA = 0.002;           // ... a valley draining this share of the tile (or more) gets the whole lift
+const LOW_RADIUS = 7;                    // Mirror Detail: the big shape = the grid blurred by 3 box passes of this radius (cells)
+const MIRROR_SHORE = 0.05;              // ... fading back to the mirrored relief where either side is this low (a plain's shore)
+const RILL_CELLS = 300;                 // rills come in when the board's height spans fewer grid cells than this (zoomed in)
+const RILL_WAVE = 2.2;                  // the first rill octave's stripe spacing (cells); the second is half that
+const RILL_DEPTH = 0.2;                 // a rill's depth = this share of the slope's rise over one stripe
+const GLACIER_THICK = 0.32;             // Glacier Fill 1: the ice in the biggest valleys is this share of the relief thick (40% of it near Fill 0)
+const GLACIER_FULL_AREA = 0.002;        // ... in a valley draining this share of the tile (or more); thinner by sqrt(area) below
+const GLACIER_MIN_AREA = 0.00006;       // ... and none in a channel draining less than this (about 16 cells)
+const GLACIER_SNOUT = [0.1, 0.005];     // the snout height (share of the relief) at Glacier Fill 0 -> 1 (log scale): the ice ends there
+const GLACIER_CONVEX = 0.35;            // the ice surface at the rock is this share of the thickness below the centre line
+const GLACIER_SMOOTH = 8;               // blur passes over the ice
 
 /** Periodic Perlin (lattice wrapped at `per`), value ~[-1, 1]. */
 const GX = [1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0];
@@ -82,7 +99,7 @@ function cellRand(perm, i, j, salt) {
 
 /** Priority flood (Barnes 2014): raises every closed hollow of `h` to its spill level plus a small random rise, from the
  *  plains outward, so every cell has a way down to a plain. In place. */
-function floodFill(h, outlet, n, perm) {
+function floodFill(h, outlet, n, perm, rise) {
   const N = n * n, heap = new Int32Array(N), seen = new Uint8Array(N);
   let size = 0;
   const push = (i) => {
@@ -113,7 +130,7 @@ function floodFill(h, outlet, n, perm) {
         const xx = (x + dxx + n) % n, j = yy * n + xx;
         if (seen[j]) continue;
         seen[j] = 1;
-        const lo = hi + 1e-3 * (0.2 + cellRand(perm, xx, yy, 11));
+        const lo = hi + rise * (0.2 + cellRand(perm, xx, yy, 11));
         if (h[j] < lo) h[j] = lo;
         push(j);
       }
@@ -170,7 +187,7 @@ function solveNetwork(perm, detail, floor) {
     const hn = new Float32Array(N);
     if (!h) {
       for (let i = 0; i < N; i++) hn[i] = outlet[i] ? 0 : (base[i] - thr) * 0.6 + 0.02 * cellRand(perm, i % nn, (i / nn) | 0, 3);
-      floodFill(hn, outlet, nn, perm);
+      floodFill(hn, outlet, nn, perm, FLOOD_RISE / nn);
     } else {
       for (let y = 0; y < nn; y++) {
         const yc = (y - 0.5) * 0.5, y0f = Math.floor(yc), ty = yc - y0f;
@@ -183,6 +200,9 @@ function solveNetwork(perm, detail, floor) {
           hn[i] = outlet[i] ? 0 : v;
         }
       }
+      // the upsampled valleys have hollows along them (a bilinear V is beaded): without this every hollow is the end of a
+      // river, and the land breaks into hundreds of closed basins whose area count restarts (blobs with crisp outlines)
+      floodFill(hn, outlet, nn, perm, FLOOD_RISE / nn);
     }
     h = hn; n = nn;
     rec = new Int32Array(N); order = new Int32Array(N); A = new Float32Array(N);
@@ -269,9 +289,9 @@ function finish(net, depth, fill, sharp) {
   if (depth > 0) {
     let amax = 0;
     for (let i = 0; i < N; i++) if (A[i] > amax && !outlet[i]) amax = A[i];
-    const a0 = Math.max(Ac, 1 / N) * 2, span = Math.log(amax / a0);
+    const a0 = Math.max(Ac, 1 / N) * 2, span = Math.log(Math.min(amax, CARVE_FULL_AREA) / a0);
     const C = new Float32Array(N), cmax = hmax * CARVE_MAX * depth, fall = cmax / (CARVE_SPREAD + 1);
-    if (span > 0) for (let i = 0; i < N; i++) if (!outlet[i] && A[i] > a0) C[i] = cmax * Math.log(A[i] / a0) / span;
+    if (span > 0) for (let i = 0; i < N; i++) if (!outlet[i] && A[i] > a0) C[i] = cmax * Math.min(1, Math.log(A[i] / a0) / span);
     for (let p = 0; p < CARVE_SPREAD; p++) {
       for (let y = 0; y < n; y++) {
         const yu = (y === 0 ? n - 1 : y - 1) * n, yd = (y === n - 1 ? 0 : y + 1) * n, yr = y * n;
@@ -289,19 +309,31 @@ function finish(net, depth, fill, sharp) {
     // the cut fades out on the plains' shore (no trench below the valley floor)
     for (let i = 0; i < N; i++) if (!outlet[i]) { const v = h[i] - C[i], lo = h[i] * 0.15; h[i] = v > lo ? v : lo; }
   }
-  // ── glacier fill: the fill level over a channel = its own height + a lift that grows with the area draining through
-  //    it, and it runs level up every side valley from there: the big valleys get wide smooth floors ──
+  // ── glacier fill: ice lies in the channels above the snout height, thicker the more land drains through them (the
+  //    trunk valleys carry the big tongues, side valleys feed in as smaller ones, the valley heads hold small bowls).
+  //    The ice level runs flat up every side valley from its channel; across the valley the surface is convex (highest
+  //    on the centre line, GLACIER_CONVEX of the thickness lower at the rock); thinning to nothing at the snout ──
   const filled = new Uint8Array(N);
   if (fill > 0) {
-    const level = new Float32Array(N);
-    const k = hmax * fill * FILL_LIFT, minMark = hmax * 0.012;
+    const level = new Float32Array(N), thick = new Float32Array(N);
+    const tmax = hmax * GLACIER_THICK * (0.4 + 0.6 * fill);
+    const snoutHi = hmax * GLACIER_SNOUT[0] * Math.pow(GLACIER_SNOUT[1] / GLACIER_SNOUT[0], fill), snoutLo = snoutHi * 0.45;
     for (let q = 0; q < N; q++) {
       const i = order[q], r = rec[i];
-      // (no lift at a river's mouth: the tongue ends before the plain)
-      const own = h[i] + k * Math.min(1, A[i] / FILL_FULL_AREA) * Math.min(1, h[i] / (hmax * FILL_MOUTH));
-      const g = r === i ? own : (level[r] > own ? level[r] : own);
-      level[i] = g;
-      if (!outlet[i] && h[i] < g) { if (g - h[i] > minMark) filled[i] = 1; h[i] = g; }
+      let own = 0;
+      if (!outlet[i] && A[i] >= GLACIER_MIN_AREA && h[i] > snoutLo) {
+        const e = h[i] >= snoutHi ? 1 : (h[i] - snoutLo) / (snoutHi - snoutLo);
+        own = tmax * Math.sqrt(Math.min(1, A[i] / GLACIER_FULL_AREA)) * e * e * (3 - 2 * e);
+      }
+      let lv = h[i] + own, th = own;
+      if (r !== i && level[r] > lv) { lv = level[r]; th = thick[r]; }
+      level[i] = lv; thick[i] = th;
+      const d = lv - h[i];
+      if (th > 0 && d > 0) {
+        const m = d < th ? 1 - d / th : 0;
+        const surf = lv - GLACIER_CONVEX * th * m * m;
+        if (surf > h[i]) { h[i] = surf; filled[i] = 1; }
+      }
     }
   }
   // ── smoothing: the glacier surface (always), then the whole grid by (1 - sharpness) ──
@@ -318,7 +350,7 @@ function finish(net, depth, fill, sharp) {
     }
     h.set(tmp);
   };
-  if (fill > 0) for (let p = 0; p < 6; p++) blur(filled, 1);
+  if (fill > 0) for (let p = 0; p < GLACIER_SMOOTH; p++) blur(filled, 1);
   const soft = (1 - sharp) * 4;
   for (let p = 0; p < soft; p++) blur(null, Math.min(1, soft - p));
   hmax = 0;
@@ -326,6 +358,78 @@ function finish(net, depth, fill, sharp) {
   const inv = hmax > 0 ? 1 / hmax : 1;
   for (let i = 0; i < N; i++) h[i] *= inv;
   return { n, h };
+}
+
+/** The finished grid's low-pass (the big shape: massifs and main valleys), for the Mirror Detail split: 3 box blurs of
+ *  radius LOW_RADIUS cells (about a Gaussian). Made on first use, kept on the grid object. */
+function lowOf(g) {
+  if (g.low) return g.low;
+  const n = g.n, a = Float32Array.from(g.h), b = new Float32Array(n * n), w = 2 * LOW_RADIUS + 1;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < n; y++) {                           // rows: a -> b
+      let sum = 0;
+      for (let k = -LOW_RADIUS; k <= LOW_RADIUS; k++) sum += a[y * n + ((k + n) % n)];
+      for (let x = 0; x < n; x++) {
+        b[y * n + x] = sum / w;
+        sum += a[y * n + ((x + LOW_RADIUS + 1) % n)] - a[y * n + ((x - LOW_RADIUS + n) % n)];
+      }
+    }
+    for (let x = 0; x < n; x++) {                           // columns: b -> a
+      let sum = 0;
+      for (let k = -LOW_RADIUS; k <= LOW_RADIUS; k++) sum += b[((k + n) % n) * n + x];
+      for (let y = 0; y < n; y++) {
+        a[y * n + x] = sum / w;
+        sum += b[((y + LOW_RADIUS + 1) % n) * n + x] - b[((y - LOW_RADIUS + n) % n) * n + x];
+      }
+    }
+  }
+  g.low = a;
+  return a;
+}
+
+// Biquadratic B-spline read of a grid at (gx, gy) cells (smooth across cell borders at any zoom); _dx / _dy = its slope
+// per cell (filled when `grad`).
+let _dx = 0, _dy = 0;
+function readGrid(h, n, gx, gy, grad) {
+  const xc = Math.floor(gx + 0.5), yc = Math.floor(gy + 0.5);
+  const tx = gx - xc, ty = gy - yc;                          // [-0.5, 0.5)
+  const wx0 = 0.5 * (0.5 - tx) * (0.5 - tx), wx2 = 0.5 * (0.5 + tx) * (0.5 + tx), wx1 = 1 - wx0 - wx2;
+  const wy0 = 0.5 * (0.5 - ty) * (0.5 - ty), wy2 = 0.5 * (0.5 + ty) * (0.5 + ty), wy1 = 1 - wy0 - wy2;
+  const x1 = ((xc % n) + n) % n, y1 = ((yc % n) + n) % n;
+  const x0 = x1 === 0 ? n - 1 : x1 - 1, x2 = x1 + 1 === n ? 0 : x1 + 1;
+  const r0 = (y1 === 0 ? n - 1 : y1 - 1) * n, r1 = y1 * n, r2 = (y1 + 1 === n ? 0 : y1 + 1) * n;
+  const a0 = h[r0 + x0], a1 = h[r0 + x1], a2 = h[r0 + x2], b0 = h[r1 + x0], b1 = h[r1 + x1], b2 = h[r1 + x2];
+  const c0 = h[r2 + x0], c1 = h[r2 + x1], c2 = h[r2 + x2];
+  const ra = a0 * wx0 + a1 * wx1 + a2 * wx2, rb = b0 * wx0 + b1 * wx1 + b2 * wx2, rc = c0 * wx0 + c1 * wx1 + c2 * wx2;
+  if (grad) {
+    const ex0 = tx - 0.5, ex2 = tx + 0.5, ex1 = -2 * tx, ey0 = ty - 0.5, ey2 = ty + 0.5, ey1 = -2 * ty;
+    _dx = (a0 * ex0 + a1 * ex1 + a2 * ex2) * wy0 + (b0 * ex0 + b1 * ex1 + b2 * ex2) * wy1 + (c0 * ex0 + c1 * ex1 + c2 * ex2) * wy2;
+    _dy = ra * ey0 + rb * ey1 + rc * ey2;
+  }
+  return ra * wy0 + rb * wy1 + rc * wy2;
+}
+
+/** Rills under the grid cell (only when the board is zoomed in past the grid's own detail): one octave of stripes that run
+ *  DOWN the local slope (dx, dy per cell), `freq` stripes per cell, blended over a 3 x 3 neighbourhood of jittered cell
+ *  points so the direction can turn smoothly. Returns ~[-1, 1]. */
+function rills(perm, gx, gy, freq, dx, dy, salt) {
+  const sl = Math.sqrt(dx * dx + dy * dy);
+  if (sl < 1e-9) return 0;
+  const cx = -dy / sl, cy = dx / sl;                        // along the contour: the stripes repeat that way
+  const qx = gx * freq, qy = gy * freq;
+  const ix = Math.floor(qx), iy = Math.floor(qy), fx = qx - ix, fy = qy - iy;
+  let v = 0, wt = 0;
+  for (let j = -1; j <= 1; j++) {
+    for (let i = -1; i <= 1; i++) {
+      const hh = perm[(perm[(ix + i) & 255] + ((iy + j) & 255) + salt) & 255];
+      const ppx = fx - i - perm[hh] / 256, ppy = fy - j - perm[hh + 1] / 256;
+      const d2 = ppx * ppx + ppy * ppy;
+      if (d2 >= 2.25) continue;
+      const w0 = 1 - d2 / 2.25, w = w0 * w0;
+      v += Math.cos(6.283185307179586 * (ppx * cx + ppy * cy)) * w; wt += w;
+    }
+  }
+  return wt > 0 ? v / wt : 0;
 }
 
 // ── the caches: stage 1 on the seed's permutation (by content) + Channel Detail + Valley Floor, stage 2 on that + the
@@ -366,28 +470,54 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const depth   = t.valleyDepth   ?? 0.7;
   const stretch = t.stretch       ?? 0;
   const dirDeg  = t.direction     ?? 30;
+  const mirror  = t.mirrorDetail  ?? 1;
   const g = solved(perm, detail, floor, depth, fill, sharp);
   const n = g.n, h = g.h;
 
-  // board -> tile: Scale / Ridge Spacing, a gentle warp, then the rotation and the stretch along the range direction
+  // board -> tile cells: Scale / Ridge Spacing, a gentle warp, then the rotation and the stretch along the range direction
   const F = scale * 1.2 / spacing;
   const wa = 0.12 * warpIntensity;
+  const th = dirDeg * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th), k = n / TILE_PERIODS, ks = k / (1 + stretch * 1.2);
   const wx = noiseWarp.noise2(su * 2.3 + 5.2, sv * 2.3 + 1.3) * wa;
   const wy = noiseWarp.noise2(su * 2.3 + 9.7, sv * 2.3 + 4.1) * wa;
   const px = (su + wx) * F * aspect, py = (sv + wy) * F;
-  const th = dirDeg * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
-  const along = (px * cs + py * sn) / (1 + stretch * 1.2), across = -px * sn + py * cs;
-  const gx = (along / TILE_PERIODS) * n, gy = (across / TILE_PERIODS) * n;
-  // biquadratic B-spline over the 3 x 3 nearest cells (smooth across cell borders at any zoom; the grid's crests stay
-  // crests, one cell wide)
-  const xc = Math.floor(gx + 0.5), yc = Math.floor(gy + 0.5);
-  const tx = gx - xc, ty = gy - yc;                          // [-0.5, 0.5)
-  const wx0 = 0.5 * (0.5 - tx) * (0.5 - tx), wx2 = 0.5 * (0.5 + tx) * (0.5 + tx), wx1 = 1 - wx0 - wx2;
-  const wy0 = 0.5 * (0.5 - ty) * (0.5 - ty), wy2 = 0.5 * (0.5 + ty) * (0.5 + ty), wy1 = 1 - wy0 - wy2;
-  const x1 = ((xc % n) + n) % n, y1 = ((yc % n) + n) % n;
-  const x0 = x1 === 0 ? n - 1 : x1 - 1, x2 = x1 + 1 === n ? 0 : x1 + 1;
-  const r0 = (y1 === 0 ? n - 1 : y1 - 1) * n, r1 = y1 * n, r2 = (y1 + 1 === n ? 0 : y1 + 1) * n;
-  return (h[r0 + x0] * wx0 + h[r0 + x1] * wx1 + h[r0 + x2] * wx2) * wy0
-    + (h[r1 + x0] * wx0 + h[r1 + x1] * wx1 + h[r1 + x2] * wx2) * wy1
-    + (h[r2 + x0] * wx0 + h[r2 + x1] * wx1 + h[r2 + x2] * wx2) * wy2;
+  const gx = (px * cs + py * sn) * ks, gy = (-px * sn + py * cs) * k;
+
+  // how many grid cells the board's height spans: under RILL_CELLS the board is zoomed in past the grid's own detail
+  const cells = F * k / (params.mapZoom || 1);
+  const rillW = cells >= RILL_CELLS ? 0 : Math.min(1, (RILL_CELLS - cells) / (RILL_CELLS * 0.4));
+  let v = readGrid(h, n, gx, gy, rillW > 0);
+
+  // MIRROR DETAIL (a Symmetry board, Mirror Detail < 1): the big shape (the grid's low-pass) stays mirrored; the fine
+  // relief (grid - low-pass) is read at the UNFOLDED position, so the two halves differ in their ridges and channels
+  const sym = params.symmetry;
+  if (mirror < 1 && (sym === 'x' || sym === 'y' || sym === 'radial')) {
+    const zoom = params.mapZoom || 1;
+    const zu = 0.5 + (noiseRefs.rawU - 0.5 + (params.seedOffsetX || 0)) / zoom, zv = 0.5 + (noiseRefs.rawV - 0.5 + (params.seedOffsetY || 0)) / zoom;
+    const uu = sym === 'y' ? zu : (zu - 0.5 - (params.symOffsetX || 0)) * 2, vv = sym === 'x' ? zv : (zv - 0.5 - (params.symOffsetY || 0)) * 2;
+    if (uu !== su || vv !== sv) {
+      const ux = noiseWarp.noise2(uu * 2.3 + 5.2, vv * 2.3 + 1.3) * wa, uy = noiseWarp.noise2(uu * 2.3 + 9.7, vv * 2.3 + 4.1) * wa;
+      const qx = (uu + ux) * F * aspect, qy = (vv + uy) * F;
+      const hx = (qx * cs + qy * sn) * ks, hy = (-qx * sn + qy * cs) * k;
+      const low = lowOf(g);
+      const fineHere = v - readGrid(low, n, gx, gy, false), bigHere = v - fineHere;
+      const there = readGrid(h, n, hx, hy, false), fineThere = there - readGrid(low, n, hx, hy, false);
+      // a plain on either side keeps its own mirrored relief (the other side's detail has nothing to stand on there)
+      const land = Math.min(1, v / MIRROR_SHORE) * Math.min(1, there / MIRROR_SHORE), m = 1 - (1 - mirror) * land;
+      v = bigHere + fineHere * m + fineThere * (1 - m);
+    }
+  }
+  if (rillW > 0) {
+    // two octaves, RILL_WAVE cells and half that; depth = RILL_DEPTH x the slope's rise over one stripe
+    const sl = Math.sqrt(_dx * _dx + _dy * _dy), dx = _dx, dy = _dy;
+    const w2 = cells >= RILL_CELLS * 0.5 ? 0 : Math.min(1, (RILL_CELLS * 0.5 - cells) / (RILL_CELLS * 0.2));
+    let r = rills(perm, gx, gy, 1 / RILL_WAVE, dx, dy, 19) * RILL_WAVE;
+    if (w2 > 0) r += rills(perm, gx, gy, 2 / RILL_WAVE, dx, dy, 53) * RILL_WAVE * 0.5 * w2;
+    // (deeper in some places than others: a slow noise, so the slopes are not evenly combed)
+    v += r * sl * RILL_DEPTH * rillW * (0.6 + 0.8 * Math.abs(noiseFine.noise2(gx * 0.11 + 3.3, gy * 0.11 + 8.1)));
+  }
+  return v;
 };
+
+/** Dev hook (diagnostics, timing): the two solve stages. */
+export const _dev = { solveNetwork, finish };
