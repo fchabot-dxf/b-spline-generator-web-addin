@@ -1,0 +1,90 @@
+{
+  "png": "sweep-rill-z2-ref1.png",
+  "reference": "shots/filter-ridges-carbon/ref/fred-ridges-ref.jpg",
+  "greyscale": true,
+  "scorer": "dino_score.py",
+  "metric": "cosine (DINOv2-small, CLS + mean patch)",
+  "ranked": [
+    {
+      "rank": 1,
+      "label": "_rillSm=8  _rillDepth=0.35",
+      "score": 0.6036
+    },
+    {
+      "rank": 2,
+      "label": "_rillSm=6  _rillDepth=0.7",
+      "score": 0.5998
+    },
+    {
+      "rank": 3,
+      "label": "_rillSm=6  _rillDepth=0.35",
+      "score": 0.5995
+    },
+    {
+      "rank": 4,
+      "label": "_rillSm=8  _rillDepth=0.2",
+      "score": 0.5986
+    },
+    {
+      "rank": 5,
+      "label": "_rillSm=8  _rillDepth=0.5",
+      "score": 0.5984
+    },
+    {
+      "rank": 6,
+      "label": "_rillSm=6  _rillDepth=0.5",
+      "score": 0.5973
+    },
+    {
+      "rank": 7,
+      "label": "_rillSm=6  _rillDepth=0.2",
+      "score": 0.5955
+    },
+    {
+      "rank": 8,
+      "label": "_rillSm=2  _rillDepth=0.2",
+      "score": 0.5954
+    },
+    {
+      "rank": 9,
+      "label": "_rillSm=4  _rillDepth=0.35",
+      "score": 0.593
+    },
+    {
+      "rank": 10,
+      "label": "_rillSm=4  _rillDepth=0.2",
+      "score": 0.5919
+    },
+    {
+      "rank": 11,
+      "label": "_rillSm=2  _rillDepth=0.35",
+      "score": 0.5907
+    },
+    {
+      "rank": 12,
+      "label": "_rillSm=8  _rillDepth=0.7",
+      "score": 0.588
+    },
+    {
+      "rank": 13,
+      "label": "_rillSm=4  _rillDepth=0.5",
+      "score": 0.587
+    },
+    {
+      "rank": 14,
+      "label": "_rillSm=4  _rillDepth=0.7",
+      "score": 0.5815
+    },
+    {
+      "rank": 15,
+      "label": "_rillSm=2  _rillDepth=0.5",
+      "score": 0.5691
+    },
+    {
+      "rank": 16,
+      "label": "_rillSm=2  _rillDepth=0.7",
+      "score": 0.5399
+    }
+  ],
+  "unscored": []
+}
