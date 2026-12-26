@@ -1,32 +1,45 @@
 /**
- * Microscopic (Filter Lab prototype, 2026-12-26) -- Fred's four micrograph references (a Micrasterias desmid, a
- * bladderwort trap full of desmids, a pile of pollen grains, a mirrored ribbed shell form). Design only: not an app mode.
+ * Microscopic (Filter Lab prototype, 2026-12-26) -- Fred's micrograph references (a Micrasterias desmid, a bladderwort
+ * trap full of desmids, a pile of pollen grains, a mirrored ribbed shell form). Design only: not an app mode.
  *
- * A FIELD of small organisms carved in relief on a low background (a texture that tiles the board, not one picture):
- *   background  -- a faint polygonal cell mesh (raised walls) with a small 4-armed X hair in most cells (ref 2);
- *   organisms   -- one per occupied placement cell, each its own rotated, mirrored shape with a crisp wall and a rim:
+ * A FULL-BOARD texture (Fred, round 2: "full-screen textures, not a central object"): organisms packed edge to edge,
+ * touching and partly overlapping, the gaps filled by smaller ones; the background only shows in the few gaps left.
+ *   organisms   -- each its own rotated, mirrored shape with a crisp wall, a rim and a thin moat that parts it from
+ *                  its neighbours:
  *                    star desmid   (Micrasterias: two semicells split by a seam, lobes cut by slits that fork 2-3 times,
  *                                   rounded-square rings round the centre),
  *                    round desmid  (Cosmarium: two domed semicells, a pinched seam, a scalloped margin),
  *                    triangle      (Staurastrum seen from the pole),
  *                    pollen grain  (a spindle, domed, covered by a raised honeycomb net, most with one long furrow),
  *                    ribbed form   (a slit and nested ribbed bands curving round it, ref 4; occasional: Ribbed Forms).
- *   Single Large -- an OPTION: one big star desmid at the board centre (ref 1), the field around it.
+ *                    disc          (ref 5, a brittle star's tube feet: a round coin stack -- stepped edge -- with a
+ *                                   notch in the middle; it fills its circle, so it packs tightly: Discs).
+ *   background  -- what shows in the gaps (the refs' black): fine granular bumps, a faint polygonal cell mesh (raised
+ *                  walls) and a small 4-armed X hair in most cells (ref 2). ONE slider, Background Detail (0 = smooth floor).
+ *   Centre      -- an OPTION (refs 5, 6, 7): a polygonal disc of nested rings round a crumpled mound, and 5 to 8 arms
+ *                  radiating from it past the board's edge, each two staggered rows of discs (tube feet) that get
+ *                  smaller outward along a centre groove, on a granular membrane with a raised lobed rim and blunt
+ *                  finger spines. The packed field fills everything between the arms, right up to the fringe.
+ *
+ * Packing: every placement cell proposes 14 sites -- one big, three medium, ten small. In priority order (big first) a
+ * site takes the largest radius, up to its own cap, that clears the already-placed organisms round it (Overlap lets
+ * them lap: pollen over pollen a lot, the others a little) and the Centre's arms, and is dropped when less than ~6.5 samples is left. So the
+ * big ones are laid first and ever smaller ones fill what is left. An overlapped organism is partly hidden by the one
+ * above it (ref 3's pile), never cut by a cell.
  *
  * Seam-free: an organism reaches at most 0.6 cell + its moat from its site, and a site sits 0.1 .. 0.9 inside its cell,
- * so the 3 x 3 cells round a sample hold every organism that can touch it (no clipping at a cell edge). Organisms never
- * cut each other in half: a site is dropped when a higher-priority (bigger) neighbour is closer than the two radii
- * allow (Overlap lets pollen grains pile up; the upper grain then hides part of the lower one, as in ref 3).
+ * so the 3 x 3 cells round a sample hold every organism that can touch it (no clipping at a cell edge).
  *
  * Symmetry: terrain.js folds su / sv as |z - axis| * 2 (a mirrored half squeezed 2x) -- undone here, so shapes keep
- * their proportions. A site whose organism would cross the mirror line is moved ONTO the line and turned square to
- * it (every shape here is mirror-symmetric, so it stays one whole organism instead of a half glued to its reflection).
- * The fine detail (background mesh, hairs, each pollen grain's honeycomb) is laid on the UNFOLDED board from
- * noiseRefs.rawU / rawV + mapZoom / seedOffset (the Mars v2 fissures precedent): the big shapes mirror, the detail
- * does not. "Detail Follows Symmetry" mirrors it too.
+ * their proportions. A site close to the mirror line is moved ONTO the line and turned square to it (every shape here
+ * is mirror-symmetric, so it stays one whole organism); any other site grows no further than the line (it touches its
+ * own reflection). The fine detail (background mesh, hairs, each pollen grain's honeycomb) is laid on the UNFOLDED
+ * board from noiseRefs.rawU / rawV + mapZoom / seedOffset (the Mars v2 fissures precedent): the big shapes mirror, the
+ * detail does not. "Detail Follows Symmetry" mirrors it too.
  *
  * Carvable: every wall, slit, groove and hair is sized in U = 1/240 world unit = 1 sample at 40 samples/in on a 6 in
- * tall board at the default scale (walls and slits >= 2.5 U wide), and small organisms drop their finest level of detail (fewer slits, rings, ribs).
+ * tall board at the default scale (walls and slits >= 2.5 U wide), and small organisms drop their finest detail (fewer
+ * slits, rings and ribs; a small pollen grain keeps its furrow and loses its net).
  *
  * Output: background ~0.3, organisms ~0.55 .. 1 (inside 0 .. 1, so 'Flat (no hills)' cuts nothing flat).
  */
@@ -34,22 +47,23 @@ export const id = 'microscopic';
 export const label = 'Microscopic';
 export const cMultiplier = 3.0;
 // MEASURED in the lab (lab-core evaluate, 2026-12-26): default tweaks, seeds 1-8 + 42 x 4x6 / 7x9 / 9x12 boards, the mean
-// 0.5 / 99.5 percentiles 0.279 / 0.884 (extremes over those boards: 0.249 / 0.937); pollen-only boards reach p99.5 0.93
-export const nominalRange = [0.27, 0.89];
+// 0.5 / 99.5 percentiles 0.272 / 0.889 (extremes over those boards: 0.236 / 0.937); pollen-only boards reach p99.5 0.93
+export const nominalRange = [0.27, 0.90];
 
 export const tweaks = [
   { key: 'organismMix',    label: 'Organism Mix',    default: 0.35, min: 0.0, max: 1.0, step: 0.05, desc: '0 = all desmids, 1 = all pollen grains' },
   { key: 'ribbedForms',    label: 'Ribbed Forms',    default: 0.1,  min: 0.0, max: 1.0, step: 0.05, desc: 'Share of mirrored ribbed forms (a slit with nested ribbed bands) among the organisms' },
+  { key: 'discs',          label: 'Discs',           default: 0.25, min: 0.0, max: 1.0, step: 0.05, desc: 'Share of round notched discs (coin stacks) among the organisms' },
   { key: 'size',           label: 'Size',            default: 1.0,  min: 0.5, max: 2.0, step: 0.05, desc: 'Organism size (the fine detail keeps its carvable width)' },
-  { key: 'sizeMix',        label: 'Size Mix',        default: 0.5,  min: 0.0, max: 1.0, step: 0.05, desc: '0 = all the same size, 1 = big and small together' },
-  { key: 'density',        label: 'Density',         default: 0.85, min: 0.0, max: 1.0, step: 0.05, desc: 'How many organisms (0 = background only)' },
-  { key: 'overlap',        label: 'Overlap',         default: 0.3,  min: 0.0, max: 0.7, step: 0.05, desc: 'Pollen grains pile up over each other (desmids never overlap)' },
-  { key: 'lobeDepth',      label: 'Lobe Depth',      default: 0.5,  min: 0.0, max: 1.0, step: 0.05, desc: 'How deep the slits cut the star desmids\' lobes' },
+  { key: 'sizeMix',        label: 'Size Mix',        default: 0.7,  min: 0.0, max: 1.0, step: 0.05, desc: '0 = big organisms only (gaps stay open), 1 = many small ones fill the gaps' },
+  { key: 'density',        label: 'Density',         default: 1.0,  min: 0.0, max: 1.0, step: 0.05, desc: 'How tightly packed (1 = edge to edge, lower = gaps open and the background shows)' },
+  { key: 'overlap',        label: 'Overlap',         default: 0.25, min: 0.0, max: 0.7, step: 0.05, desc: 'How far neighbours lap over each other (pollen grains pile up; desmids lap a little)' },
+  { key: 'lobeDepth',      label: 'Lobe Depth',      default: 0.6,  min: 0.0, max: 1.0, step: 0.05, desc: 'How deep the slits cut the star desmids\' lobes' },
   { key: 'surfaceNet',     label: 'Surface Net',     default: 0.7,  min: 0.0, max: 1.0, step: 0.05, desc: 'Honeycomb net on the pollen grains' },
-  { key: 'backgroundMesh', label: 'Background Mesh', default: 0.7,  min: 0.0, max: 1.0, step: 0.05, desc: 'Faint polygonal cell walls between the organisms' },
-  { key: 'hairs',          label: 'Hairs',           default: 0.6,  min: 0.0, max: 1.0, step: 0.05, desc: 'Small 4-armed hairs on the background' },
+  { key: 'backgroundDetail', label: 'Background Detail', default: 0.5, min: 0.0, max: 1.0, step: 0.05, desc: 'Texture of the gaps between organisms: granular bumps, cell mesh, small hairs (0 = smooth floor)' },
   // 0 / 1 switches (the filter tweaks are sliders today; a 'toggle' row type like the Plant layer's would suit them)
-  { key: 'singleLarge',    label: 'Feature: Single Large', default: 0, min: 0, max: 1, step: 1, desc: 'One big star desmid at the board centre, the field around it' },
+  { key: 'centre',         label: 'Centre',          default: 0, min: 0, max: 1, step: 1, desc: 'A central ringed disc with arms of packed discs radiating from it; the packed field fills the rest of the board' },
+  { key: 'arms',           label: 'Centre Arms',     default: 5, min: 5, max: 8, step: 1, desc: 'How many arms the Centre has' },
   { key: 'detailFollowsSymmetry', label: 'Detail Follows Symmetry', default: 0, min: 0, max: 1, step: 1, desc: 'Off: mesh, hairs and honeycomb are not mirrored. On: mirrored with the organisms' },
 ];
 
@@ -60,7 +74,8 @@ const RMAX = 0.6;           // biggest organism radius, cells
 const BG_FREQ = 13;         // background mesh cells per world unit
 const NET_FREQ = 1 / (5.6 * U); // pollen honeycomb cells per world unit (a cell ~5.6 U across)
 const BG = 0.30;            // background level
-const T_STAR = 0, T_ROUND = 1, T_TRI = 2, T_POLLEN = 3, T_RIBBED = 4;
+const EDGE = 1.0 * U, MOAT = 2.4 * U;   // an organism's wall and the moat round it, world units
+const T_STAR = 0, T_ROUND = 1, T_TRI = 2, T_POLLEN = 3, T_RIBBED = 4, T_DISC = 5;
 
 // ── hashing (the same as craterField.js / Mars v2, so placement is seeded the same way) ──────────────────────────────
 function hashInt(x) {
@@ -121,7 +136,9 @@ function edgeDist(a, x, y) {
 const HAIR_SIN = Math.sin(0.58), HAIR_COS = Math.cos(0.58);   // the X's arms, 33 deg off the vertical
 function background(ctx, BX, BY) {
   let h = BG;
-  if (ctx.mesh <= 0 && ctx.hairs <= 0) return h;
+  if (ctx.bgDetail <= 0) return h;
+  // fine granular bumps (~4 samples apart)
+  h += ctx.bgDetail * 0.05 * ctx.noise.noise2(BX / (3.2 * U) + 31.7, BY / (3.2 * U) + 12.9);
   const x = BX * BG_FREQ, y = BY * BG_FREQ;
   const a = sites9(ctx.bgMap, ctx.fp, Math.floor(x), Math.floor(y), 811, 0.8);
   if (ctx.mesh > 0) {
@@ -171,87 +188,90 @@ function starSlits(Rs, lobeDepth, h1, h2, big) {
   return { phi, dep, wid, n: phi.length };
 }
 
-/** site `kk` (0 or 1) of placement cell (cx, cy): two sites per cell, the second one rarer and smaller (it fills gaps) */
+const K = 14;                                             // sites proposed per placement cell
+// their biggest radius, cells: one big, three medium, ten small
+const CAP = [RMAX, 0.42, 0.42, 0.36, 0.3, 0.3, 0.3, 0.3, 0.3, 0.26, 0.26, 0.26, 0.26, 0.26];
+const CULL = [0.92, 0.9, 0.72, 0.62, 0.86, 0.98];             // an organism's packing radius / its radius, per type
+/** site `kk` of placement cell (cx, cy), unfitted (its radius is still its cap); null = not there */
 function makeSite(ctx, cx, cy, kk) {
-  const fp = ctx.fp, so = kk * 100;
-  if (cellHash(fp, cx, cy, 401 + so) >= ctx.density * (kk ? 0.8 : 1)) return null;
-  let x = cx + 0.1 + cellHash(fp, cx, cy, 402 + so) * 0.8, y = cy + 0.1 + cellHash(fp, cx, cy, 403 + so) * 0.8;
-  const hs = cellHash(fp, cx, cy, 404 + so);
-  let R = RMAX * (kk ? 0.72 : 1) * (1 - ctx.sizeMix * 0.68 * Math.pow(hs, 0.6));
-  const ht = cellHash(fp, cx, cy, 405 + so), hd = cellHash(fp, cx, cy, 406 + so);
+  const fp = ctx.fp, so = 1000 + kk * 40;
+  const small = kk >= 4;
+  const prob = kk === 0 ? 0.35 + 0.65 * ctx.density : ctx.density * (0.25 + 0.75 * ctx.sizeMix);
+  if (cellHash(fp, cx, cy, so + 1) >= prob) return null;
+  let x = cx + 0.1 + cellHash(fp, cx, cy, so + 2) * 0.8, y = cy + 0.1 + cellHash(fp, cx, cy, so + 3) * 0.8;
+  let cap = CAP[kk] * (1 - ctx.sizeMix * (kk === 0 ? 0.45 : 0.3) * Math.pow(cellHash(fp, cx, cy, so + 4), 0.7));
+  const ht = cellHash(fp, cx, cy, so + 5), hd = cellHash(fp, cx, cy, so + 6);
   let type;
-  if (cellHash(fp, cx, cy, 407 + so) < ctx.ribbed) type = T_RIBBED;
+  if (!small && cellHash(fp, cx, cy, so + 7) < ctx.ribbed) type = T_RIBBED;
+  else if (cellHash(fp, cx, cy, so + 12) < ctx.discs) type = T_DISC;
   else if (ht < ctx.mix) type = T_POLLEN;
-  else type = hd < 0.45 ? T_STAR : hd < 0.8 ? T_ROUND : T_TRI;
-  if (type === T_ROUND || type === T_TRI) R *= 0.8;       // the plain desmids are the small ones (ref 2)
-  let ang = cellHash(fp, cx, cy, 408 + so) * Math.PI * 2;
-  const moat = ctx.moatC;
-  // symmetry: beyond the mirror line = not there; crossing it = moved onto it, square to it
+  else type = hd < (small ? 0.22 : 0.66) ? T_STAR : hd < 0.88 ? T_ROUND : T_TRI;   // the small fillers are mostly plain cells
+  let ang = cellHash(fp, cx, cy, so + 8) * Math.PI * 2;
+  // symmetry: beyond the mirror line = not there; close to it = moved onto it, square to it; else it grows up to it
   let snapX = false, snapY = false;
-  if (ctx.fx) { if (x < 0) return null; if (x < R + moat) { x = 0; snapX = true; } }
-  if (ctx.fy) { if (y < 0) return null; if (y < R + moat) { y = 0; snapY = true; } }
+  if (ctx.fx) { if (x < 0) return null; if (x < cap * 0.5) { x = 0; snapX = true; } else cap = Math.min(cap, x - ctx.moatC * 0.5); }
+  if (ctx.fy) { if (y < 0) return null; if (y < cap * 0.5) { y = 0; snapY = true; } else cap = Math.min(cap, y - ctx.moatC * 0.5); }
   if (snapX && snapY && type === T_TRI) type = T_ROUND;
+  // the Centre's disc and arms own their ground: a site grows no further than their fringe
+  if (ctx.centre) {
+    cap = Math.min(cap, (centreClear(ctx, x / ctx.F - ctx.cFX, y / ctx.F - ctx.cFY) * ctx.F - ctx.gap) / CULL[type]);
+    if (cap < ctx.rMin) return null;
+  }
   if (snapX || snapY) {
     if (type === T_TRI) ang = snapX ? Math.PI / 2 : 0;    // a tip on the mirror line
     else ang = ang < Math.PI ? 0 : Math.PI / 2;
   }
-  // the Single Large desmid owns its disc
-  if (ctx.big) { const dx = x - ctx.bigX, dy = y - ctx.bigY, rr = ctx.bigR + R + moat; if (dx * dx + dy * dy < rr * rr) return null; }
-  const s = { x, y, R, Rw: 0, Rs: 0, type, c: Math.cos(ang), s: Math.sin(ang), snapX, snapY,
-    pr: R + 0.2 * cellHash(fp, cx, cy, 409 + so), cull: 0,
-    h1: cellHash(fp, cx, cy, 410 + so), h2: cellHash(fp, cx, cy, 411 + so), h3: cellHash(fp, cx, cy, 412 + so),
-    ox: Math.floor(cellHash(fp, cx, cy, 413 + so) * 4000) * 8, oy: Math.floor(cellHash(fp, cx, cy, 414 + so) * 4000) * 8, slits: null };
-  return sized(ctx, s, R);
-}
-const CULL = [1, 1, 1, 0.78, 0.9];                        // an organism's packing radius / its radius, per type
-/** set a site's radius (cells) and what follows from it */
-function sized(ctx, s, R) {
-  s.R = R; s.Rw = R / ctx.F; s.Rs = s.Rw / U; s.cull = R * CULL[s.type];
-  if (s.type === T_STAR) s.slits = starSlits(s.Rs, ctx.lobeDepth, s.h1, s.h2, false);
-  return s;
+  return { x, y, cap, R: cap, Rw: 0, Rs: 0, cull: cap * CULL[type], type, c: Math.cos(ang), s: Math.sin(ang), snapX, snapY,
+    pr: cap + 0.03 * cellHash(fp, cx, cy, so + 9), cx, cy, state: 0,
+    h1: cellHash(fp, cx, cy, so + 10), h2: cellHash(fp, cx, cy, so + 11),
+    ox: Math.floor(cellHash(fp, cx, cy, so + 13) * 4000) * 8, oy: Math.floor(cellHash(fp, cx, cy, so + 14) * 4000) * 8, slits: null };
 }
 function rawSite(ctx, cx, cy, kk) {
-  const key = cellKey(cx, cy) * 2 + kk;
+  const key = cellKey(cx, cy) * 16 + kk;
   let s = ctx.rawMap.get(key);
   if (s === undefined) { s = makeSite(ctx, cx, cy, kk); ctx.rawMap.set(key, s); }
   return s;
 }
-/** A site next to higher-priority (bigger) neighbours shrinks until it clears them (Overlap lets pollen grains lap);
- *  null when it would get smaller than ~9 samples. The neighbours' own (unshrunk) radii are used: no chain to follow. */
-function fitted(ctx, a, cx, cy, kk) {
-  const key = cellKey(cx, cy) * 2 + kk;
-  let f = ctx.fitMap.get(key);
-  if (f !== undefined) return f;
-  let R = a.R;
-  const cr = CULL[a.type];
-  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (let k2 = 0; k2 < 2; k2++) {
-    const b = rawSite(ctx, cx + i, cy + j, k2);
+/**
+ * Fit a site (once; state 1 = placed, 2 = dropped): the largest radius up to its cap that clears every PLACED
+ * higher-priority organism round it. Pure: the answer depends only on the hashes (the recursion climbs strictly rising
+ * priorities, so it ends), not on which sample asked first.
+ */
+function fitted(ctx, a) {
+  if (a.state) return a.state === 1;
+  let R = a.cap;
+  const cr = CULL[a.type], gap = ctx.gap, rMin = ctx.rMin;
+  search:
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (let k2 = 0; k2 < K; k2++) {
+    const b = rawSite(ctx, a.cx + i, a.cy + j, k2);
     if (!b || b === a || b.pr <= a.pr) continue;
-    const both = (a.type === T_POLLEN) + (b.type === T_POLLEN);
-    const ov = both === 2 ? ctx.overlap : 0;             // only pollen laps pollen
-    const dx = a.x - b.x, dy = a.y - b.y;
-    const fit = ((Math.sqrt(dx * dx + dy * dy) - (ov > 0 ? 0 : ctx.moatC)) / (1 - ov) - b.cull) / cr;
-    if (fit < R) R = fit;
+    const dx = a.x - b.x, dy = a.y - b.y, dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > R * cr + b.cap * CULL[b.type] + gap) continue;          // too far to matter, whatever b's fitted radius
+    if (!fitted(ctx, b)) continue;
+    const ov = a.type === T_POLLEN && b.type === T_POLLEN ? ctx.overlap : ctx.overlap * 0.5;
+    const fit = ((dist - gap) / (1 - ov) - b.cull) / cr;
+    if (fit < R) { R = fit; if (R < rMin) break search; }
   }
-  if (R < 9 * ctx.F / 240) f = null;
-  else f = R < a.R ? sized(ctx, { ...a }, R) : a;
-  ctx.fitMap.set(key, f);
-  return f;
+  if (R < rMin) { a.state = 2; return false; }
+  a.R = R; a.Rw = R / ctx.F; a.Rs = a.Rw / U; a.cull = R * cr;
+  if (a.type === T_STAR) a.slits = starSlits(a.Rs, ctx.lobeDepth, a.h1, a.h2, false);
+  a.state = 1;
+  return true;
 }
-/** the organisms of the 3 x 3 cells round (ix, iy), lowest first (the last one drawn is on top) */
+/** the placed organisms that can reach cell (ix, iy), lowest first (the last one is on top) */
 function organismsAround(ctx, ix, iy) {
   const key = cellKey(ix, iy);
   let list = ctx.listMap.get(key);
   if (list) return list;
   list = [];
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (let kk = 0; kk < 2; kk++) {
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (let kk = 0; kk < K; kk++) {
     const s = rawSite(ctx, ix + i, iy + j, kk);
-    const f = s && fitted(ctx, s, ix + i, iy + j, kk);
-    if (f) list.push(f);
+    if (!s || !fitted(ctx, s)) continue;
+    const ex = Math.max(ix - s.x, 0, s.x - ix - 1), ey = Math.max(iy - s.y, 0, s.y - iy - 1), reach = s.R + ctx.moatC;
+    if (ex * ex + ey * ey < reach * reach) list.push(s);
   }
   list.sort((p, q) => p.pr - q.pr);
-  if (ctx.listMap.size > 60000) { ctx.listMap.clear(); }
-  if (ctx.rawMap.size > 200000) { ctx.rawMap.clear(); ctx.fitMap.clear(); }
+  if (ctx.listMap.size > 60000) ctx.listMap.clear();
   ctx.listMap.set(key, list);
   return list;
 }
@@ -290,7 +310,7 @@ function shapeStar(sl, p, q, R, Rs) {
   _d = d;
   if (d > 0) { _h = 0; return; }
   let h = BODY + rimOf(d);
-  h += 0.07 * (0.5 - prox) * smoothstep(0.25, 0.6, r);                 // puffed lobes, creased along the slits
+  if (Rs >= 19) h += 0.07 * (0.5 - prox) * smoothstep(0.25, 0.6, r);   // puffed lobes, creased along the slits (big cells only)
   // rounded-square rings round the centre
   const rq = Math.pow(pn * pn * pn + qn * qn * qn, 1 / 3);
   const sp = Math.max(0.15, 9 / Rs);                                   // a ring at least ~4.5 samples apart
@@ -317,6 +337,7 @@ function shapeRound(p, q, R, Rs, h1) {
   let h = BODY + rimOf(d);
   const ex = pn / 0.8, ey = (qn - 0.45) / 0.5;
   h += 0.15 * Math.max(0, 1 - ex * ex - ey * ey);
+  if (Rs >= 17) { const g = (r / ro - 0.6) * Rs * ro / 2.6; h -= 0.08 * Math.exp(-g * g); }   // a groove following the outline
   h -= 0.16 * Math.exp(-(q * q) / (1.5 * U * 1.5 * U));
   _h = h;
 }
@@ -353,7 +374,7 @@ function shapePollen(ctx, st, p, q, R, np, nq) {
   const furrow = st.h2 < 0.65 ? smoothstep(0.92, 0.7, pn) : 0;
   const fq = aq / (1.7 * U);
   const fGroove = furrow * Math.exp(-fq * fq);
-  if (ctx.net > 0) {
+  if (ctx.net > 0 && st.Rs >= 15) {
     const x = np * NET_FREQ + st.ox, y = nq * NET_FREQ + st.oy;
     const ed = edgeDist(sites9(ctx.netMap, ctx.fp, Math.floor(x), Math.floor(y), 911, 0.62), x, y);
     const ww = 1.05 * U * NET_FREQ;
@@ -380,39 +401,135 @@ function shapeRibbed(p, q, R, Rs) {
   _h = h;
 }
 
+/** disc (a tube foot seen end-on): a coin stack -- two steps down to the edge -- with a notch in the middle */
+function shapeDisc(p, q, R, Rs) {
+  const r = Math.sqrt(p * p + q * q) / R;
+  const d = (r - 1) * R;
+  _d = d;
+  if (d > 0) { _h = 0; return; }
+  const e = Math.min(0.08, 1.3 / Rs);                     // a step's slope, ~1.3 samples
+  let h = BODY + 0.05 + 0.08 * smoothstep(0.9, 0.9 - e, r);
+  if (Rs >= 9) h += 0.08 * smoothstep(0.76, 0.76 - e, r);
+  h += 0.03 * (1 - r * r);
+  // the notch: a short slit with a pit at its middle
+  const a = p / (0.34 * R), b = q / (1.2 * U + 0.07 * R);
+  h -= 0.2 * Math.exp(-(a * a + b * b)) + 0.08 * Math.exp(-(r * r) / 0.03);
+  _h = h;
+}
+
+// ── the Centre option (refs 5-7): a ringed polygonal disc, arms of discs, a granular fringe of lobes and finger spines ─
+const ARM_G = 0.9;                                        // how fast an arm narrows outward (per world unit)
+const FRINGE_P = 11 * U;                                  // one lobe + finger every 11 samples along an arm
+const FINGER_W = 2.4 * U;                                 // a finger's half-width
+/** (dx, dy) from the centre (world) -> arm coordinates: _au along the nearest arm, _av across it (>= 0), _aa the angle
+ *  off that arm (>= 0), _aj its index, _as the side, _ar the radius */
+let _au = 0, _av = 0, _aa = 0, _aj = 0, _as = 1, _ar = 0;
+function armCoords(ctx, dx, dy) {
+  const r = Math.sqrt(dx * dx + dy * dy), step = Math.PI * 2 / ctx.cN;
+  const th = Math.atan2(dy, dx) - ctx.cTh, j = Math.round(th / step), a = th - j * step;
+  const v = r * Math.sin(a);
+  _ar = r; _aa = Math.abs(a); _au = r * Math.cos(a); _av = Math.abs(v); _as = v >= 0 ? 1 : -1; _aj = ((j % ctx.cN) + ctx.cN) % ctx.cN;
+}
+const armW = (ctx, u) => ctx.cW * Math.exp(-ARM_G * Math.max(0, u - ctx.cR));   // an arm's half-width = one disc's diameter
+/** how far (world) a point is from the ground the Centre keeps: its disc, its arms and most of their fringe */
+function centreClear(ctx, dx, dy) {
+  armCoords(ctx, dx, dy);
+  return Math.min(_ar - ctx.cR, _av - armW(ctx, _au) * 1.5);
+}
+/** fine granules (refs 6, 7: the membrane is densely beaded): 0 .. 1, ~4 samples apart */
+const granules = (ctx, dx, dy) => Math.max(0, ctx.noise.noise2(dx / (3.2 * U) + 11.3, dy / (3.2 * U) + 4.9));
+/** the Centre at (dx, dy): sets _d (< 0 inside) and _h */
+function centreShape(ctx, dx, dy) {
+  armCoords(ctx, dx, dy);
+  const R = ctx.cR, r = _ar;
+  if (r < R) {
+    // a polygonal disc (a corner on each arm) of nested rings round a crumpled mound; granular membrane outside it
+    _d = r - R;
+    const half = Math.PI / ctx.cN;
+    const rr = r / (R * Math.min(0.96, Math.cos(half) / Math.cos(half - _aa) * 1.04));
+    if (rr >= 1) { _h = 0.50 + (0.05 + 0.10 * ctx.bgDetail) * granules(ctx, dx, dy); return; }
+    const nR = Math.max(1, Math.min(3, Math.floor(R * 0.55 / (4.5 * U))));       // rings >= 4.5 samples apart
+    const band = 0.6 / nR, t = (1 - rr) / band;
+    if (t < nR) { _h = 0.60 + 0.085 * Math.cos((t - 0.5) * Math.PI * 2) + 0.06 * (1 - rr); return; }
+    const n = ctx.noise.fbm(dx * 55 + 3.1, dy * 55 + 7.7, 3);
+    _h = 0.50 + 0.36 * Math.max(0, 0.45 + 0.55 * (1 - Math.abs(n) * 2.2)) * smoothstep(0.4, 0.2, rr);
+    return;
+  }
+  const u = _au, av = _av, W = armW(ctx, u);
+  if (av < W * 1.03) {
+    // two staggered rows of discs; disc i of a row sits where the arm is one disc wide: s(u) counts discs along the arm
+    const gw = ARM_G * ctx.cW, off = _as > 0 ? 0 : 0.5;
+    const sAt = (Math.exp(ARM_G * Math.max(0, u - R)) - 1) / gw - off;
+    const i0 = Math.floor(sAt);
+    let bd = 1e9, bh = 0;
+    for (let i = i0 - 1; i <= i0 + 1; i++) {
+      if (i < 0) continue;
+      const uc = R + Math.log(1 + gw * (i + 0.5 + off)) / ARM_G, rd = armW(ctx, uc) * 0.5;
+      shapeDisc(u - uc, av - rd, rd * 0.95, rd * 0.95 / U);
+      if (_d < bd) { bd = _d; bh = _h; }
+    }
+    let h = bh;
+    if (bd > 0) {                                         // between the discs: the arm's floor (its groove), moated round each disc
+      const m = Math.max(0, 1 - bd / MOAT);
+      h = 0.45 - 0.09 * m * m + (0.03 + 0.06 * ctx.bgDetail) * granules(ctx, dx, dy);
+      if (bd < EDGE) h += (BODY - h) * (1 - smoothstep(0, EDGE, bd));
+    }
+    _d = av - W * 1.03 - 1e-4; _h = h;
+    return;
+  }
+  // the fringe: a granular membrane with a raised lobed rim, a blunt finger on each lobe
+  const M = 0.42 * W, uu = (u - R) / FRINGE_P, fi = Math.round(uu), du = (uu - fi) * FRINGE_P;
+  const dM = av - (W + M * (0.6 + 0.4 * Math.cos(uu * Math.PI * 2)));
+  const L = W * (0.25 + 0.45 * cellHash(ctx.fp, fi, _aj * 2 + (_as > 0 ? 1 : 0), 977));
+  const top = W + M + L - FINGER_W;                       // the centre of the finger's round tip
+  const adu = Math.abs(du), fr = adu / FINGER_W;
+  const dF = fi < 0 ? 1e9 : av > top ? Math.sqrt(adu * adu + (av - top) * (av - top)) - FINGER_W : adu - FINGER_W;
+  if (dM <= 0) {
+    _d = dM; _h = 0.50 + rimOf(dM) * 0.9 + (0.05 + 0.10 * ctx.bgDetail) * granules(ctx, dx, dy);
+    if (dF < 0 && av > W + M * 0.4) _h = Math.max(_h, 0.56 + 0.1 * (1 - fr * fr));
+    return;
+  }
+  if (dF <= 0) { _d = dF; _h = 0.56 + 0.1 * (1 - fr * fr); return; }
+  _d = Math.min(dM, dF); _h = 0;
+}
+
 // ── per-heightmap context (the constants of one params object + seed; its caches are pure memos of the hashes) ────────
 let _ctx = null;
 function contextOf(params, noiseFine, aspect) {
   if (_ctx && _ctx.params === params && _ctx.noise === noiseFine && _ctx.aspect === aspect) return _ctx;
   const t = params.tweaks ?? {};
   const sym = params.symmetry;
-  const fx = sym === 'x' || sym === 'radial', fy = sym === 'y' || sym === 'radial';
-  const k = (params.scale ?? 3.7) / 3.7;
   const F = CELLS / Math.max(0.05, t.size ?? 1.0);
-  const big = (t.singleLarge ?? 0) >= 0.5;
-  const zoom = params.mapZoom || 1;
-  const ctx = {
-    params, noise: noiseFine, aspect, fp: seedFingerprint(noiseFine), fx, fy, k, F, zoom,
-    offX: params.seedOffsetX || 0, offY: params.seedOffsetY || 0,
+  const density = Math.min(1, Math.max(0, t.density ?? 1.0));
+  _ctx = {
+    params, noise: noiseFine, aspect, fp: seedFingerprint(noiseFine),
+    fx: sym === 'x' || sym === 'radial', fy: sym === 'y' || sym === 'radial', k: (params.scale ?? 3.7) / 3.7, F,
+    zoom: params.mapZoom || 1, offX: params.seedOffsetX || 0, offY: params.seedOffsetY || 0,
     mx: 0.5 + (params.symOffsetX || 0), my: 0.5 + (params.symOffsetY || 0),
-    mix: t.organismMix ?? 0.35, ribbed: t.ribbedForms ?? 0.1, sizeMix: t.sizeMix ?? 0.5, density: t.density ?? 0.85, overlap: t.overlap ?? 0.3,
-    lobeDepth: t.lobeDepth ?? 0.5, net: t.surfaceNet ?? 0.7, mesh: t.backgroundMesh ?? 0.7, hairs: t.hairs ?? 0.6,
+    mix: t.organismMix ?? 0.35, ribbed: t.ribbedForms ?? 0.1, discs: t.discs ?? 0.25, sizeMix: t.sizeMix ?? 0.7, density, overlap: t.overlap ?? 0.25,
+    lobeDepth: t.lobeDepth ?? 0.6, net: t.surfaceNet ?? 0.7,
     detailFollows: (t.detailFollowsSymmetry ?? 0) >= 0.5,
-    moatC: 2.4 * U * F, big,
-    // the Single Large desmid: on the mirror line when there is one, else the (zoomed) board centre; world units
-    bigRw: 0.44 * Math.min(aspect, 1) * k, bigCu: fx ? 0.5 + (params.symOffsetX || 0) : 0.5, bigCv: fy ? 0.5 + (params.symOffsetY || 0) : 0.5,
-    bigX: 0, bigY: 0, bigR: 0, bigSlits: null,
-    rawMap: new Map(), fitMap: new Map(), listMap: new Map(), bgMap: new Map(), netMap: new Map(),
+    moatC: MOAT * F,                                      // the moat, cells
+    gap: MOAT * F * 0.4 + (1 - density) * 0.3,            // clear space kept between two organisms, cells
+    rMin: 6.5 * U * F,                                    // smallest organism: 6.5 samples
+    rawMap: new Map(), listMap: new Map(), bgMap: new Map(), netMap: new Map(),
+    // Background Detail drives the granules, the mesh walls and the hairs together (0.5 = the faint look of ref 2)
+    bgDetail: 0, mesh: 0, hairs: 0,
+    // the Centre: on the mirror line when there is one (else the zoomed board's centre), one arm along the mirror
+    // line; an even arm count under a radial symmetry (an odd star has no two mirror lines at right angles). World units.
+    centre: (t.centre ?? 0) >= 0.5, cN: 5, cTh: Math.PI / 2, cR: 0, cW: 0, cU: 0.5, cV: 0.5, cFX: 0, cFY: 0,
   };
-  ctx.bigR = ctx.bigRw * F;
-  ctx.bigX = (fx ? 0 : 0.5 * aspect * k) * F;
-  ctx.bigY = (fy ? 0 : 0.5 * k) * F;
-  if (big) ctx.bigSlits = starSlits(ctx.bigRw / U, ctx.lobeDepth, 0.5, 0.9, true);
-  _ctx = ctx;
-  return ctx;
+  const c = _ctx, sz = Math.max(0.05, t.size ?? 1.0);
+  c.bgDetail = Math.max(0, t.backgroundDetail ?? 0.5); c.mesh = c.bgDetail * 1.4; c.hairs = c.bgDetail * 1.3;
+  c.cN = Math.max(3, Math.min(12, Math.round(t.arms ?? 5)));
+  if (c.fx && c.fy) { c.cN += c.cN % 2; c.cTh = 0; } else if (c.fy) c.cTh = 0;
+  c.cR = 0.125 * sz * (1 + 0.12 * (c.cN - 5));
+  c.cW = Math.min(0.092 * sz, 1.05 * c.cR * Math.tan(Math.PI / c.cN));      // arms that fit side by side at the disc
+  if (c.fx) c.cU = c.mx;
+  if (c.fy) c.cV = c.my;
+  c.cFX = c.fx ? 0 : 0.5 * aspect * c.k; c.cFY = c.fy ? 0 : 0.5 * c.k;     // the centre in the folded world
+  return _ctx;
 }
-
-const EDGE = 1.0 * U, MOAT = 2.4 * U;
 
 export const fn = (su, sv, aspect, params, noiseRefs) => {
   const { noiseFine, noiseWarp } = noiseRefs;
@@ -423,7 +540,7 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const X = gu * aspect * k, Y = gv * k;
   // the unfolded board (same pan + zoom as foldUV): where the unmirrored detail is read, and which side of the mirror
   let UX = X, UY = Y, sgx = 1, sgy = 1;
-  if ((ctx.fx || ctx.fy || ctx.big) && typeof noiseRefs.rawU === 'number') {
+  if ((ctx.fx || ctx.fy || ctx.centre) && typeof noiseRefs.rawU === 'number') {
     const zu = 0.5 + (noiseRefs.rawU - 0.5 + ctx.offX) / ctx.zoom;
     const zv = 0.5 + (noiseRefs.rawV - 0.5 + ctx.offY) / ctx.zoom;
     UX = zu * aspect * k; UY = zv * k;
@@ -432,11 +549,19 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   }
   const unmirrored = !ctx.detailFollows;
 
-  // ── organisms covering this sample, lowest first ──
+  // ── the Centre lies over everything (read on the unfolded board) ──
+  let n = 0, covered = false;
+  if (ctx.centre) {
+    centreShape(ctx, UX - ctx.cU * aspect * k, UY - ctx.cV * k);
+    if (_d <= 0) return _h;
+    if (_d < MOAT) { _ds[0] = _d; _hs[0] = _h; n = 1; }
+  }
+
+  // ── the organisms at this sample, from the top one down to the first that covers it ──
   const x = X * F, y = Y * F;
-  const list = ctx.density > 0 ? organismsAround(ctx, Math.floor(x), Math.floor(y)) : EMPTY;
-  let n = 0;
-  for (let i = 0; i < list.length; i++) {
+  if (ctx.rawMap.size > 400000) { ctx.rawMap.clear(); ctx.listMap.clear(); }
+  const list = organismsAround(ctx, Math.floor(x), Math.floor(y));
+  for (let i = list.length - 1; i >= 0 && n < 32; i--) {
     const st = list[i];
     let dx = x - st.x, dy = y - st.y;
     const reach = st.R + ctx.moatC;
@@ -454,26 +579,17 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
       case T_ROUND: shapeRound(p, q, st.Rw, st.Rs, st.h1); break;
       case T_TRI: shapeTri(p, q, st.Rw, st.Rs); break;
       case T_POLLEN: shapePollen(ctx, st, p, q, st.Rw, p + side * 23.0, q + side * 11.0); break;
+      case T_DISC: shapeDisc(p, q, st.Rw, st.Rs); break;
       default: shapeRibbed(p, q, st.Rw, st.Rs);
     }
     if (_d >= MOAT) continue;
     _ds[n] = _d; _hs[n] = _h; n++;
-  }
-  // the Single Large desmid, on top of everything (read on the unfolded board)
-  if (ctx.big) {
-    const dx = UX - ctx.bigCu * aspect * k, dy = UY - ctx.bigCv * k;
-    const reach = ctx.bigRw + MOAT;
-    if (dx * dx + dy * dy < reach * reach) {
-      const tall = aspect < 1;                             // the poles along the board's long side
-      shapeStar(ctx.bigSlits, tall ? dx : dy, tall ? dy : dx, ctx.bigRw, ctx.bigRw / U);
-      if (_d < MOAT) { _ds[n] = _d; _hs[n] = _h; n++; }
-    }
+    if (_d <= 0) { covered = true; break; }
   }
 
-  // ── composite: start from the topmost organism that fully covers the sample, else from the background ──
-  let first = 0, h = 0, covered = false;
-  for (let i = n - 1; i >= 0; i--) if (_ds[i] <= 0) { first = i; covered = true; break; }
-  if (covered) { h = _hs[first]; first++; }
+  // ── composite upward: the covering organism (else the background), then the walls and moats of those above it ──
+  let h;
+  if (covered) { n--; h = _hs[n]; }
   else {
     let BX = X, BY = Y;
     if (unmirrored) { BX = UX; BY = UY; }
@@ -484,15 +600,12 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     }
     h = background(ctx, BX, BY);
   }
-  for (let i = first; i < n; i++) {
-    const d = _ds[i];
-    if (d <= 0) { h = _hs[i]; continue; }
+  for (let i = n - 1; i >= 0; i--) {
     // outside this organism's wall: a moat in whatever lies under it, then its steep wall
-    const m = 1 - d / MOAT;
+    const d = _ds[i], m = 1 - d / MOAT;
     h -= Math.min(0.10, Math.max(0, h - 0.2)) * m * m;
     if (d < EDGE) { const c = 1 - smoothstep(0, EDGE, d); h += (BODY - h) * c; }
   }
   return h;
 };
-const EMPTY = [];
-const _ds = new Float64Array(24), _hs = new Float64Array(24);
+const _ds = new Float64Array(32), _hs = new Float64Array(32);
