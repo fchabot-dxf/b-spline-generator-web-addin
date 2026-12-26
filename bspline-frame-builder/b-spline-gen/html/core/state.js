@@ -1,5 +1,5 @@
 import { COORD_SYSTEM } from './coords.js';
-import { isDirty, markDirty } from './dirty.js';
+import { isDirty, markDirty, onDirtyChange } from './dirty.js';
 import { dbg } from './debug.js';
 import { fusDebug } from './fusion-log.js';
 import { stampTarget } from './stamp/target.js'; // a cycle by design: both only call each other at run time
@@ -662,6 +662,19 @@ export function saveLastSession() {
         console.warn('saveLastSession failed:', e);
     }
 }
+
+// A completed save/load (markClean) must leave the STORED session reading clean too, or a reload (or the browser dropping
+// the tab) revives "unsaved changes" that were already saved. Rewrites only the stored dirty flag, never the board.
+let _wasDirty = false;
+onDirtyChange((d) => {
+    if (_wasDirty && !d) {
+        try {
+            const raw = localStorage.getItem('splineGenLastSession');
+            if (raw) { const sess = JSON.parse(raw); if (sess && sess.dirty) { sess.dirty = false; localStorage.setItem('splineGenLastSession', JSON.stringify(sess)); } }
+        } catch (e) { console.warn('session clean flag failed:', e); }
+    }
+    _wasDirty = d;
+});
 
 export function loadLastSession() {
     try {
