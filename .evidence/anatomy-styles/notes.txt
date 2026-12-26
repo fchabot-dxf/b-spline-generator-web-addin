@@ -1,0 +1,106 @@
+Gaunt byte-identity (gaunt-hash.mjs: gauntSides relief/du/dv for seeds 7,1234,90038,42,5 x symmetry x/none + 3 Gaunt heightmaps)
+origin/main ec61bc38: 67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023
+anatomy-styles:       67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023
+
+Plateaus (boards.py): share of the board within 0.01 in of its top / bottom; flat = |slope| < 0.002
+chest@none@1@7           top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@1@7          top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@back@1@7           top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@elder@1@7          top  0.04%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@none@1@1234        top  0.07%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@1@1234       top  0.04%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@back@1@1234        top  0.04%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@elder@1@1234       top  0.01%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+chest@none@1@90038       top  0.03%  bottom  0.12%  flat&top  0.00%  flat  0.01%
+chest@gaunt@1@90038      top  0.00%  bottom  0.16%  flat&top  0.00%  flat  0.00%
+chest@back@1@90038       top  0.01%  bottom  0.10%  flat&top  0.00%  flat  0.00%
+chest@elder@1@90038      top  0.01%  bottom  0.08%  flat&top  0.00%  flat  0.00%
+simplex@none@1@1234      top  0.02%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+simplex@gaunt@1@1234     top  0.02%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+simplex@back@1@1234      top  0.01%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+simplex@elder@1@1234     top  0.01%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@none@2@7@0.3       top  0.02%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@2@7@0.3      top  0.01%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@back@2@7@0.3       top  0.03%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+chest@elder@2@7@0.3      top  0.04%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+chest@none@2@1234@0.3    top  0.09%  bottom  0.01%  flat&top  0.00%  flat  0.00%
+chest@gaunt@2@1234@0.3   top  0.01%  bottom  0.03%  flat&top  0.00%  flat  0.00%
+chest@back@2@1234@0.3    top  0.03%  bottom  0.03%  flat&top  0.00%  flat  0.00%
+chest@elder@2@1234@0.3   top  0.01%  bottom  0.02%  flat&top  0.00%  flat  0.00%
+
+Body sliders (ANATOMY_CONTROLS) at their defaults, gaunt-hash.mjs <url> <style>:
+gaunt 67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023 (unchanged)
+back  7aeb6b1450bc63e5e92243b7f884dc9a4f1251030eb06018b56304db440fbc24 (unchanged)
+elder 9e0dc25a2346af0ac46fe4c7f2a77d71658d902508e3c3639540ab274f5556b1 (unchanged)
+
+controls-sheet.png: body/board correlation (board - plain board vs the body layer) and the board change RMS:
+simplex@gaunt@1234@default                   body/board corr +0.80  board change rms 0.084 in
+simplex@gaunt@1234@anatomyRibs=2.142857      body/board corr +0.80  board change rms 0.087 in
+simplex@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.80  board change rms 0.078 in
+simplex@gaunt@1234@anatomyAbdomen=3          body/board corr +0.80  board change rms 0.079 in
+simplex@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.81  board change rms 0.084 in
+simplex@gaunt@1234@anatomyRibAngle=-30       body/board corr +0.80  board change rms 0.083 in
+basalt@gaunt@1234@default                    body/board corr +0.72  board change rms 0.058 in
+basalt@gaunt@1234@anatomyRibs=2.142857       body/board corr +0.70  board change rms 0.057 in
+basalt@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.69  board change rms 0.059 in
+basalt@gaunt@1234@anatomyAbdomen=3           body/board corr +0.73  board change rms 0.056 in
+basalt@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.72  board change rms 0.057 in
+basalt@gaunt@1234@anatomyRibAngle=-30        body/board corr +0.72  board change rms 0.058 in
+sculptural@gaunt@1234@default                body/board corr +0.29  board change rms 0.156 in
+sculptural@gaunt@1234@anatomyRibs=2.142857   body/board corr +0.26  board change rms 0.153 in
+sculptural@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.31  board change rms 0.157 in
+sculptural@gaunt@1234@anatomyAbdomen=3       body/board corr +0.31  board change rms 0.160 in
+sculptural@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.29  board change rms 0.155 in
+sculptural@gaunt@1234@anatomyRibAngle=-30    body/board corr +0.29  board change rms 0.157 in
+simplex@back@1234@default                    body/board corr +0.77  board change rms 0.072 in
+simplex@back@1234@anatomyRibs=2.142857       body/board corr +0.78  board change rms 0.073 in
+
+Absolute body sliders (moved sliders scaled by the same seed's default body): default hashes
+gaunt 67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023
+back 7aeb6b1450bc63e5e92243b7f884dc9a4f1251030eb06018b56304db440fbc24
+elder 9e0dc25a2346af0ac46fe4c7f2a77d71658d902508e3c3639540ab274f5556b1
+relief moved per slider end, relative (before) vs absolute (now), Gaunt Smooth Hills seed 1234:
+Rib Prominence  2.14  relief moved: relative 0.0365  absolute 0.0420
+Soft Tissue     3.33  relief moved: relative 0.0611  absolute 0.0935
+Abdomen         3     relief moved: relative 0.0455  absolute 0.0638
+Skin Detail     3.33  relief moved: relative 0.0119  absolute 0.0120
+Rib Angle       -30   relief moved: relative 0.0291  absolute 0.0297
+board change per cell (controls-sheet.png):
+simplex@gaunt@1234@default                   body/board corr +0.80  vs plain rms 0.084 in  vs default rms 0.000 max 0.000 in
+simplex@gaunt@1234@anatomyRibs=2.142857      body/board corr +0.79  vs plain rms 0.087 in  vs default rms 0.014 max 0.077 in
+simplex@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.80  vs plain rms 0.082 in  vs default rms 0.028 max 0.181 in
+simplex@gaunt@1234@anatomyAbdomen=3          body/board corr +0.81  vs plain rms 0.089 in  vs default rms 0.017 max 0.070 in
+simplex@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.81  vs plain rms 0.084 in  vs default rms 0.006 max 0.075 in
+simplex@gaunt@1234@anatomyRibAngle=-30       body/board corr +0.80  vs plain rms 0.083 in  vs default rms 0.014 max 0.117 in
+basalt@gaunt@1234@default                    body/board corr +0.72  vs plain rms 0.058 in  vs default rms 0.000 max 0.000 in
+basalt@gaunt@1234@anatomyRibs=2.142857       body/board corr +0.69  vs plain rms 0.056 in  vs default rms 0.014 max 0.147 in
+basalt@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.72  vs plain rms 0.065 in  vs default rms 0.025 max 0.169 in
+basalt@gaunt@1234@anatomyAbdomen=3           body/board corr +0.78  vs plain rms 0.064 in  vs default rms 0.015 max 0.105 in
+basalt@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.72  vs plain rms 0.058 in  vs default rms 0.010 max 0.100 in
+basalt@gaunt@1234@anatomyRibAngle=-30        body/board corr +0.72  vs plain rms 0.058 in  vs default rms 0.015 max 0.130 in
+sculptural@gaunt@1234@default                body/board corr +0.29  vs plain rms 0.156 in  vs default rms 0.000 max 0.000 in
+sculptural@gaunt@1234@anatomyRibs=2.142857   body/board corr +0.25  vs plain rms 0.152 in  vs default rms 0.013 max 0.151 in
+sculptural@gaunt@1234@anatomySoftTissue=3.333333 body/board corr +0.32  vs plain rms 0.162 in  vs default rms 0.024 max 0.170 in
+sculptural@gaunt@1234@anatomyAbdomen=3       body/board corr +0.38  vs plain rms 0.162 in  vs default rms 0.016 max 0.073 in
+sculptural@gaunt@1234@anatomySkinDetail=3.333333 body/board corr +0.30  vs plain rms 0.156 in  vs default rms 0.007 max 0.091 in
+sculptural@gaunt@1234@anatomyRibAngle=-30    body/board corr +0.29  vs plain rms 0.157 in  vs default rms 0.021 max 0.234 in
+simplex@back@1234@default                    body/board corr +0.77  vs plain rms 0.072 in  vs default rms 0.000 max 0.000 in
+simplex@back@1234@anatomyRibs=2.142857       body/board corr +0.78  vs plain rms 0.074 in  vs default rms 0.014 max 0.092 in
+controls-sheet.png (1234, 3212)
+
+== 2026-12-25: More of it, blade B, Spine, offsets, the ANATOMY panel ==
+values are now the chest filter's own scale (Soft Tissue 0.12, Abdomen 0.10, Rib Prominence 0.14, Skin Detail 0.06; Rib Angle
+degrees; Spine 1; offsets 0, +-0.25 board heights, + = up). Past the default a slider pushes by gain x (value/default - 1):
+Soft Tissue 3.5, Abdomen 10, Rib Prominence 6, Skin Detail 12, Spine 4; Rib Angle and the offsets add (no gain).
+default hashes (gaunt-hash.mjs): gaunt 67be9cbb7b8d8d8daca7e79965c6c4157b50eea906dfb0733f57cd7ada8d6023 (unchanged)
+                                 back  e6d08752b724f504f455d7bf402ffc37547703e7af6d353e55a98c2b6027a972 (blade B; was 7aeb6b14...)
+                                 elder 9e0dc25a2346af0ac46fe4c7f2a77d71658d902508e3c3639540ab274f5556b1 (unchanged)
+board change at each end, Smooth Hills 1234 Amount 1, 7 x 10 in (controls-sheet.png; target ~0.06 in rms):
+  Gaunt: Soft Tissue 0.064, Abdomen 0.045 (saturates: gain 25 gives 0.047), Rib Prominence 0.066, Skin Detail 0.034 (gain 25:
+  0.052, but its creases cut 0.26 in deep), Rib Angle -30 0.014 (a moved pattern, not an amplitude); Back: Spine 3 0.051,
+  Rib Prominence 0.054, Soft Tissue 0.044.
+offsets (offsets-sheet.png): Gaunt Body +0.2 0.081, Chest -0.15 0.068, Belly +0.15 0.043; Back 0.057 / 0.059 / 0.033 in rms.
+  rib-band centroid: Body -0.15 -> +0.150 exactly; Chest -0.15 -> +0.142 / +0.129 (seeds 1234 / 7); Belly +0.15 moves the navel
+  band -0.142 / -0.174 and the ribs -0.063 / -0.068 (the bands' cosine ramps, 0.45 wide so opposed ends never fold: min slope 0.13).
+blade B wing (just inside the medial border vs 0.06 further in): B 0.053 / 0.081 / 0.080, the old A 0.026 / 0.041 / 0.042.
+panel shots: panel/ (panelshots.mjs; panel-report.json: labels per group, a real-pointer Chest Offset drag = one undo step, Undo).

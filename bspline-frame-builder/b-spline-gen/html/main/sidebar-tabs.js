@@ -23,7 +23,8 @@ export const SIDEBAR_TABS = Object.freeze([
   // panel-band = the FLATTEN BAND (Fred 2026-11-25): its own section, right after Terrain Texture (it flattens either)
   // panel-stl keeps its GLOBAL settings only: their layers are cards in the Features stack; the Brick panel's
   // body moved whole into the Brick card (main/layer-stack.js HOSTED), so that panel retired (Fred 2026-11-23)
-  Object.freeze({ id: 'surface', label: 'Surface', sections: Object.freeze(['panel-skeleton', 'panel-filter', 'panel-band', 'panel-sculpt-top', 'panel-stl']) }),
+  // panel-anatomy = ANATOMY (Fred 2026-12-25, main/anatomy-ui.js): its own section right after Terrain Texture (it shapes its map)
+  Object.freeze({ id: 'surface', label: 'Surface', sections: Object.freeze(['panel-skeleton', 'panel-filter', 'panel-anatomy', 'panel-band', 'panel-sculpt-top', 'panel-stl']) }),
   // the unified FEATURES STACK (Fred 2026-11-23, main/layer-stack.js): after Surface, before Sculpt bottom and Output. The
   // stack's section (panel-layers, moved here from Board) has no header: since the owner's mock of 2026-12-23 it is the 2D
   // editor's list (one frame of rows, STACK_VIEWS sidebar) with the selected row's card under it (styles/layout-app.css);

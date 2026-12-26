@@ -254,7 +254,7 @@ describe('a row\'s MENU: right-click, or a finger\'s hold -- every action of the
     expect(ev.defaultPrevented).toBe(true); // never the browser's own menu
     await waitFor(() => !!menu());
     expect(S.editorSelection()).toEqual({ key: 'layer:8', sub: null });
-    expect(menuLabels()).toEqual(['Rename…', 'Stamp into the surface (3D)', 'Its own colours', 'Add a layer', 'Lock', 'Delete']);
+    expect(menuLabels()).toEqual(['Rename…', 'Stamp into the surface (3D)', 'Its own colours', 'Add a layer', 'Lock', 'Download', 'Delete']); // Download: a feature row's own file (Fred 2026-12-25, main/download-menu.js FEATURE_DOWNLOADS)
     expect([...menu().querySelectorAll('.context-menu-row-icon')].every((n) => !!n.querySelector('svg'))).toBe(true);
     expect(S.rowMenuEntries('height:h1', 'b').map((m) => m.id)).toEqual(['rename', 'addLayer', 'down', 'delete']);
   });

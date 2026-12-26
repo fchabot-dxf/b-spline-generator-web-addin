@@ -701,7 +701,7 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     const board = await onBoard();
     const alpha = rowNamed(board, 'Alpha');
     expect(alpha.menu.map((m) => m.label.replace(/: (on|off)$/, ''))).toEqual(await appMenuLabels(alpha.id));
-    expect(alpha.menu.map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'addLayer', 'lock', 'delete']); // the row menu's own (EDITOR_TREE menu)
+    expect(alpha.menu.map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'addLayer', 'lock', 'download', 'delete']); // the row menu's own (EDITOR_TREE menu; Download: the feature's own file, main/download-menu.js FEATURE_DOWNLOADS)
     expect(alpha.menu.find((m) => m.id === 'stamp').label).toMatch(/: on$/);
     expect(board.value(LIST).rows[0]).toMatchObject({ label: FRAME_LABELS.wood, locked: true });
     expect(board.value(LIST).rows.map((r) => r.label)).toContain('Thicken');

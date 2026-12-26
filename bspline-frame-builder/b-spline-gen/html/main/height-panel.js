@@ -1341,12 +1341,13 @@ function saveBytes(bytes, fileName, type) {
 }
 /**
  * 'Export heightmap': the active patch's composite (every visible layer) as a 16-bit greyscale PNG named with its range
- * (name_0-0.5in.png). `png16`: the library loader (tests); `download` false: only return it. Resolves to
+ * (name_0-0.5in.png). `png16`: the library loader (tests); `download` false: only return it. `patchId`: that patch's instead
+ * of the active one (a Pixel feature row's Download, main/download-menu.js FEATURE_DOWNLOADS). Resolves to
  * { bytes, fileName, range } or null (the reason in the panel status).
  */
-export async function exportHeightmap({ png16 = null, download = true } = {}) {
+export async function exportHeightmap({ png16 = null, download = true, patchId = null } = {}) {
   dropHeightMove();
-  const rec = activeHeightLayer();
+  const rec = patchId != null ? find(patchId) : activeHeightLayer();
   if (!rec || !patchGrid(rec)) return null;
   let out = null;
   try {

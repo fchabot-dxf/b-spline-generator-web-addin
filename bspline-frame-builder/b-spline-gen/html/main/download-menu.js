@@ -19,3 +19,70 @@ export const DOWNLOAD_FORMATS = Object.freeze([
 /** A format's menu item id (the matrix and the tests tap these). */
 export const downloadItemId = (formatId) => `downloadFormat_${formatId}`;
 export const DOWNLOAD_MENU_ID = 'downloadFormatMenu';
+
+/**
+ * ONE FEATURE's own file (Fred 2026-12-25, "Can we save each feature image file independently" -- "Oui dans chaque
+ * feature"): a feature row's menu (both lists: main/layer-stack.js EDITOR_TREE menu, entry 'download') downloads that
+ * feature alone, by its type. Each entry REUSES the exporter the app already has; nothing is re-implemented here:
+ *   draw     Vector: the SVG download (editor/editor-io.js saveSvgDownload) of that feature's layers only (`layerIds`);
+ *   brick    Bricks: the same SVG download of the brick layers only, painted in the Colour look (`look: 'colour'`: each
+ *            brick its role colour, core/bricks/palette.js paletteOf; the grout its own colour; the brick face inset by its
+ *            element's paint edge) whatever look the board shows -- the brick 2D print;
+ *   lattice  Lattice: the same SVG download of its kind layers only (Rails, Ties, Nodes, a Shape Lattice's Contour), each
+ *            piece in the colour it is drawn in;
+ *   height   Pixel: the patch's 16-bit grey heightmap PNG (main/height-panel.js exportHeightmap, `patchId`; its own card).
+ * Not here: Mesh (STL) -- the app does not keep the imported file's bytes (only a decimated copy in the record and, this
+ * session only, the welded mesh), so there is no original to give back; a type absent here shows no Download entry.
+ *   ext / type  the file's extension and MIME type
+ *   stage       the loading card shown while it is written (core/loading-signal.js), null = the exporter shows its own
+ *   make(f)     resolves to the file's bytes (a string or a Uint8Array) or null (nothing to save); `f` = the feature as
+ *               main/layer-stack.js featureOfRow gives it: { type, key, name, layerIds, patchId }
+ */
+const featureSvg = (opts = {}) => async (f) => {
+  const ed = typeof window !== 'undefined' ? window.svgEditor : null;
+  return ed && typeof ed.saveSvgDownload === 'function' ? (await ed.saveSvgDownload({ ...opts, layerIds: f.layerIds })) || null : null;
+};
+const SVG_TYPE = 'image/svg+xml;charset=utf-8';
+export const FEATURE_DOWNLOADS = Object.freeze({
+  draw: Object.freeze({ ext: 'svg', type: SVG_TYPE, stage: 'featureDownload', make: featureSvg() }),
+  brick: Object.freeze({ ext: 'svg', type: SVG_TYPE, stage: 'featureDownload', make: featureSvg({ look: 'colour' }) }),
+  lattice: Object.freeze({ ext: 'svg', type: SVG_TYPE, stage: 'featureDownload', make: featureSvg() }),
+  height: Object.freeze({ ext: 'png', type: 'image/png', stage: null, async make(f) {
+    const hp = await import('./height-panel.js');
+    const out = await hp.exportHeightmap({ patchId: f.patchId, download: false });
+    return out ? out.bytes : null;
+  } }),
+});
+/** The menu entry's label. */
+export const FEATURE_DOWNLOAD_LABEL = 'Download';
+/** A name a file can hold: the characters a file name cannot (Windows' set) as '_', trimmed (core/stl-writer.js stlFileName's rule). */
+const fileSafe = (s) => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim();
+/** The file's name: '<board name> - <feature name>.<ext>' -- the board's project name (none: 'B-Spline', as the STL's), sanitised. */
+export function featureFileName(boardName, featureName, ext) {
+  const board = fileSafe(String(boardName || '').replace(/\.(json|stl)$/i, '')) || 'B-Spline';
+  return `${board} - ${fileSafe(featureName) || 'Feature'}.${ext}`;
+}
+/** Hand `bytes` to the browser as `fileName` (the page's FileSaver saveAs when loaded, else a link's download). */
+function saveFile(bytes, fileName, type) {
+  const blob = new Blob([bytes], { type });
+  if (typeof saveAs === 'function') { saveAs(blob, fileName); return; }
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+/** Download feature `f` (main/layer-stack.js featureOfRow) as its type's file (FEATURE_DOWNLOADS), behind its loading card.
+ *  `boardName` defaults to the open project's. Resolves to { fileName, bytes } or null (no entry for its type, nothing to save). */
+export async function downloadFeature(f, { boardName } = {}) {
+  const D = f && FEATURE_DOWNLOADS[f.type];
+  if (!D) return null;
+  let bytes = null;
+  const work = async () => { bytes = await D.make(f); };
+  if (D.stage) { const { withLoadingStage } = await import('../core/loading-signal.js'); await withLoadingStage(D.stage, work); } else await work();
+  if (bytes == null || bytes === '') return null;
+  const board = boardName !== undefined ? boardName : (await import('./cloud-project-manager.js')).currentProjectName();
+  const fileName = featureFileName(board, f.name, D.ext);
+  saveFile(bytes, fileName, D.type);
+  return { fileName, bytes };
+}

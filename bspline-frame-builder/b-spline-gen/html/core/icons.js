@@ -93,6 +93,7 @@ export const UI_ICONS = Object.freeze({
   'row-locked': L('lock'), // the row's lock toggle: locked
   'row-unlocked': L('lock-open'), // ... unlocked
   'row-check': L('check'), // the row menu's list style: the one in use
+  'row-download': L('download'), // a feature row's Download (Fred 2026-12-25: its own file, main/download-menu.js FEATURE_DOWNLOADS)
   // (the feature rows' icons are the owner's library pictures since 2026-12-24: main/feature-icons.js FEATURE_ICONS)
   'list-add-feature': L('plus'), // the layer list's title line + (Add feature; editor.css draws it as a mask of this file)
   'list-open': L('chevron-down'), // the layer list's title line: open (a tap folds it)

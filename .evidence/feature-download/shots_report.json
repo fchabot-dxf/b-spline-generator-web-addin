@@ -1,0 +1,72 @@
+{
+  "errors": [],
+  "board": "layer:0",
+  "pixel": "{\"name\":\"Pixel 1\",\"w\":7,\"h\":9}",
+  "sidebarRows": [
+    [
+      "height",
+      "Pixel 1"
+    ],
+    [
+      "brick",
+      "Bricks"
+    ],
+    [
+      "lattice",
+      "Lattice 1"
+    ],
+    [
+      "draw",
+      "Vector 1"
+    ]
+  ],
+  "menu_draw": [
+    "Stamp into the surface (3D)",
+    "Its own colours",
+    "Lock",
+    "Download"
+  ],
+  "downloadRowPx_draw": 44,
+  "menu_lattice": [
+    "Stamp into the surface (3D)",
+    "Its own colours",
+    "Lock",
+    "Download"
+  ],
+  "downloadRowPx_lattice": 44,
+  "menu_brick": [
+    "Download"
+  ],
+  "downloadRowPx_brick": 44,
+  "menu_height": [
+    "Stamp into the surface (3D)",
+    "Download"
+  ],
+  "downloadRowPx_height": 44,
+  "files": {
+    "draw": {
+      "name": "B-Spline - Vector 1.svg",
+      "type": "image/svg+xml;charset=utf-8",
+      "bytes": 452
+    },
+    "lattice": {
+      "name": "B-Spline - Lattice 1.svg",
+      "type": "image/svg+xml;charset=utf-8",
+      "bytes": 7437
+    },
+    "brick": {
+      "name": "B-Spline - Bricks.svg",
+      "type": "image/svg+xml;charset=utf-8",
+      "bytes": 31413
+    },
+    "height": {
+      "name": "B-Spline - Pixel 1.png",
+      "type": "image/png",
+      "bytes": 16648
+    }
+  },
+  "editorMenu": [
+    "Download",
+    "Delete"
+  ]
+}

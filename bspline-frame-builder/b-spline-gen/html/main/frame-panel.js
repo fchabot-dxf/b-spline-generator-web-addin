@@ -25,6 +25,7 @@ import { setFusionStatus } from '../core/fusion-bridge.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { setFrameProfileProvider, setFrameClearHandler, drawFrameProfile, frameFit, frameSolidSpec, setEditorFocus } from '../editor/editor-frame-profile.js';
 import { openEditorSession } from './stamp/svg-source.js';
+import { runStep } from './copy-diagnostics.js';
 import { setEditorTab as switchEditorTab, getEditorTab, EDITOR_TABS } from './editor-tabs.js';
 import { setHistoryRoute, updateHistoryButtons } from '../editor/editor-ui.js';
 import { AppState } from './app-state.js';
@@ -371,7 +372,10 @@ function _syncTemplateSelect(sel, templateId) {
  *  (main/view-mode-toggle.js) all go through here. */
 export function openEditorOn(tab) {
   // item 41: opening rebuilds the editor document (~1 s blocked at 900 px / CPU x4): its stage paints first
-  return withLoadingStageShownFirst('openEditor', () => { openEditorSession(); setEditorTab(tab || 'artwork'); });
+  return withLoadingStageShownFirst('openEditor', () => {
+    runStep('editor open', 'session', () => openEditorSession());
+    runStep('editor open', 'tab', () => setEditorTab(tab || 'artwork')); // a throw is named in the diagnostics (2026-12-25)
+  });
 }
 export const OPEN_EDITOR_BUTTONS = Object.freeze([
   { id: 'btnEditFrameShape', tab: 'frame' },

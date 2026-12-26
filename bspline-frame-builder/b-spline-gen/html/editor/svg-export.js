@@ -139,10 +139,17 @@ function _brickPath(n, inset, style, faceHeights, settings) {
   return `<path id="${_esc(`${owner}:${brickId}`)}" data-brick-id="${_esc(brickId)}" data-brick-set="${_esc(setId)}" d="${_pathD(face)}" ${paint}/>`;
 }
 
-/** Every group's markup for a download in `styleId` (SVG_BRICK_EXPORT), stacked per SVG_EXPORT_GROUPS. */
-export function svgDownloadGroups(editor, styleId = SVG_BRICK_EXPORT.default) {
+/** Every group's markup for a download in `styleId` (SVG_BRICK_EXPORT), stacked per SVG_EXPORT_GROUPS.
+ *  ONE FEATURE's file (Fred 2026-12-25, "Oui dans chaque feature": a feature row's Download, main/download-menu.js
+ *  FEATURE_DOWNLOADS): `layerIds` = only those layers' groups, no frame; `look` = the brick look the file paints in
+ *  (core/bricks/palette.js lookModeOf: 'colour' = each brick its role colour, whatever the board shows). Neither given:
+ *  the whole drawing, exactly as before. */
+export function svgDownloadGroups(editor, styleId = SVG_BRICK_EXPORT.default, { layerIds = null, look = null } = {}) {
   const style = SVG_BRICK_EXPORT.styles[styleId];
   if (!style || style.available === false) throw new Error(`SVG download style "${styleId}" is not available`);
+  const only = layerIds ? new Set(layerIds.map(String)) : null;
+  const settingsNow = editor._brickSettings || P.brickSettings;
+  const brickSettings = look ? { ...settingsNow, lookMode: look } : settingsNow;
   const elements = editor._sketchLayer ? brickElementsOf(editor) : [];
   const faceHeights = _faceHeights(editor);
   const layerOf = (e) => String(e.bricks[0].getAttribute('data-layer'));
@@ -154,7 +161,7 @@ export function svgDownloadGroups(editor, styleId = SVG_BRICK_EXPORT.default) {
     },
     bricks: (layer) => elements.filter((e) => layerOf(e) === String(layer.id)).map((e) => {
       const inset = e.grout ? Number(e.grout.getAttribute(GROUT_INSET_ATTR)) || 0 : 0;
-      return layerGroup(`bricks:${e.id}`, e.label, e.bricks.map((n) => _brickPath(n, inset, style, faceHeights, editor._brickSettings || P.brickSettings)).join(''));
+      return layerGroup(`bricks:${e.id}`, e.label, e.bricks.map((n) => _brickPath(n, inset, style, faceHeights, brickSettings)).join(''));
     }),
     grout: (layer) => elements.filter((e) => e.grout && layerOf(e) === String(layer.id)).map((e) => {
       const g = e.grout;
@@ -166,12 +173,12 @@ export function svgDownloadGroups(editor, styleId = SVG_BRICK_EXPORT.default) {
     }),
   };
   const out = [];
-  for (const kind of SVG_EXPORT_GROUPS.filter((k) => k.place === 'bottom')) {
+  for (const kind of SVG_EXPORT_GROUPS.filter((k) => k.place === 'bottom' && !only)) {
     if (kind.id === 'frame') { const f = _frameGroup(editor); if (f) out.push(layerGroup('frame', kind.label, f)); }
   }
   // the roster, bottom to top; an element on a layer the roster lacks goes on top (never dropped)
   const layers = [...(editor._layers || []), ...[...new Set(elements.map(layerOf))].filter((id) => !roster.includes(id)).map((id) => ({ id, name: `Layer ${id}` }))];
-  for (const layer of layers.filter(isExported)) { // a layer hidden by its eye is not in the download (editor/layers.js isExported)
+  for (const layer of layers.filter((l) => isExported(l) && (!only || only.has(String(l.id))))) { // a layer hidden by its eye is not in the download (editor/layers.js isExported)
     for (const kind of SVG_EXPORT_GROUPS.filter((k) => k.place === 'layer')) out.push(...groupFor[kind.id](layer));
   }
   return out.join('');

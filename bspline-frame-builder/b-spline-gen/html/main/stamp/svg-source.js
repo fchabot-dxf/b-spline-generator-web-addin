@@ -8,6 +8,7 @@ import { openingMode } from '../../editor/editor-ui.js';
 import { SvgEditorSnapshot, editorRestoreSvg, editorSessionFingerprint } from '../app-init.js';
 import { addLayer, setActiveLayer, setLayerVisible } from '../../editor/layers.js';
 import { withLoadingStageShownFirst } from '../../core/loading-signal.js';
+import { runStep } from '../copy-diagnostics.js';
 
 /**
  * Lightweight SVG validation: parses the upload and checks that the
@@ -40,7 +41,9 @@ export function openEditorSession() {
   modal.style.display = 'flex';
   // the layer stack (Fred 2026-11-23, a new file has no layers): the session's snapshot and its document no longer wait for
   // a "current layer" -- with none (a new project), Cancel kept the first stroke (measured). The snapshot is the DOCUMENT.
-  {
+  // 2026-12-25 (Fred's phone, an empty canvas on open): each step below that throws is named in Settings > Log for Claude
+  // and the open goes on, so whatever drew stays on screen (runStep: reports only)
+  runStep('editor open', 'snapshot', () => {
     // SE3a: snapshot the unified document BEFORE this session, not the
     // active editor layer's own fields (ctx.activeLayer() returns an
     // EDITOR layer here — id/name/tooling, no `.svg` — so capturing
@@ -51,23 +54,23 @@ export function openEditorSession() {
     SvgEditorSnapshot.brickSettings = P.brickSettings ? JSON.parse(JSON.stringify(P.brickSettings)) : null;
     SvgEditorSnapshot.frame = P.frame ? JSON.parse(JSON.stringify(P.frame)) : null; // audit B9: Cancel restores it
     SvgEditorSnapshot.fingerprint = editorSessionFingerprint(); // F35 item 25: [3D] closes unchanged sessions
-  }
-  if (window.svgEditor) {
+  });
+  if (window.svgEditor) runStep('editor open', 'document', () => {
     // Restore the unified editor document (P.editorSvg), NOT currentLayer.svg:
     // in the unified model ctx.activeLayer() returns an EDITOR layer with no
     // `.svg`, so the old code passed undefined and reopened blank (RO1).
     const targetSvg = editorRestoreSvg();
     const currentSvg = typeof window.svgEditor.save === 'function' ? window.svgEditor.save() : null;
     if (!currentSvg || currentSvg !== targetSvg || !window.svgEditor._undoStack?.length || window.svgEditor._mW !== P.widthIn || window.svgEditor._mH !== P.heightIn) {
-      window.svgEditor.open(targetSvg, P.widthIn, P.heightIn);
+      window.svgEditor.open(targetSvg, P.widthIn, P.heightIn, { deferTerrain: true }); // the drawing paints first (editor-io.js open)
     } else {
-      window.svgEditor.sync3DBackground?.();
+      window.svgEditor.sync3DBackground?.({ deferTerrain: true }); // the terrain a frame after the drawing (editor-io.js)
       window.svgEditor.fitView?.();
       window.svgEditor.updateHistoryButtons?.();
     }
-  }
+  });
   // workflow audit #1: open on the last working tool (or Select), never the Pen
-  if (window.svgEditor && typeof window.svgEditor.setMode === 'function') window.svgEditor.setMode(openingMode());
+  if (window.svgEditor && typeof window.svgEditor.setMode === 'function') runStep('editor open', 'tool', () => window.svgEditor.setMode(openingMode()));
 }
 
 export function initSvgSource(ctx, layerModule) {

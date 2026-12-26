@@ -56,6 +56,7 @@ export const LOADING_STAGES = {
   cloudSave: { group: 'waiting', label: 'saving to the cloud', surface: 'card' },
   stepExport: { group: 'computing', label: 'writing the files', surface: 'card' },
   stlBuild: { group: 'computing', label: 'building the STL', surface: 'card' }, // the STL download (main/export-flow.js exportStl)
+  featureDownload: { group: 'computing', label: 'writing the file', surface: 'card' }, // one feature's file (main/download-menu.js FEATURE_DOWNLOADS)
   // item 70: a Send from the Fusion palette -- the palette's own steps, then Fusion's (data/fusion-send-stages.js,
   // the add-in reports each as 'import_stage' {id}); all cards
   // Apply's first step: the editor's commit (the drawing saved, the session written) before the carve + build

@@ -60,11 +60,23 @@ export const PIXEL_CARD_RELIEF = {
   introducedBy: 'pixel-relief-fix',
 };
 
+// ---- EACH FEATURE ITS OWN FILE (Fred 2026-12-25, "Oui dans chaque feature"; main/download-menu.js FEATURE_DOWNLOADS): a REAL
+// right-click on a feature row, then a REAL tap on its menu's Download, saves that feature's file (the blob the page hands
+// saveAs, read back): named '<board> - <feature>.<ext>'; Vector / Lattice / Bricks an SVG of that feature only (Bricks
+// painted, never one flat grey), Pixel its 16-bit PNG. The main app's Features list (one row per type), then the editor's tree.
+export const FEATURE_DOWNLOAD = {
+  desktop: { width: 1400, height: 900 }, label: 'Download',
+  types: ['draw', 'lattice', 'brick', 'height'], typeNames: { draw: 'Vector', lattice: 'Lattice', brick: 'Bricks', height: 'Pixel' },
+  ext: { draw: 'svg', lattice: 'svg', brick: 'svg', height: 'png' },
+  lists: { sidebar: 'layerStackList', editor: 'editorLayerStackList' },
+  introducedBy: 'feature-download',
+};
+
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow;
 export function bind(ctx) { ({ sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow } = ctx); }
-export async function run() { await runBrickLayers(); await runVectorInnerLayers(); await runPixelCardRelief(); await runEditorTree(); }
+export async function run() { await runBrickLayers(); await runVectorInnerLayers(); await runPixelCardRelief(); await runEditorTree(); await runFeatureDownload(); }
 
 // ---------------------------------------------------------------- bricks on layers (BRICK_LAYERS above)
 // F35 item 22 slice 3 (37, fb-app bb9e664): Wall / Frame / Brush land on the ACTIVE layer beside art; a fresh board
@@ -727,4 +739,100 @@ async function runEditorTree() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
     await send('Emulation.setDeviceMetricsOverride', { ...T.desktop, deviceScaleFactor: 1, mobile: false });
   }
+}
+
+// ---------------------------------------------------------------- each feature its own file (FEATURE_DOWNLOAD above)
+// page side: every blob the page hands saveAs is kept (the download itself still goes to the real saveAs)
+const DL_CATCH = `(()=>{ if (!window.__fdCatch) { window.__fdCatch = []; const real = window.saveAs;
+  window.saveAs = (blob, name) => { window.__fdCatch.push({ blob, name }); try { if (real) real(blob, name); } catch (_) {} }; }
+  window.__fdCatch.length = 0; return 1; })()`;
+// page side: the last caught file, read as the type's file: an SVG's groups and brick fills, a PNG's signature + 16-bit IHDR
+const DL_READ = `(async()=>{ const c = (window.__fdCatch || []).slice(-1)[0]; if (!c) return JSON.stringify(null);
+  const { currentProjectName } = await import('./main/cloud-project-manager.js');
+  const buf = new Uint8Array(await c.blob.arrayBuffer()); const out = { name: c.name, size: buf.length, board: currentProjectName() || 'B-Spline' };
+  if (/\\.png$/.test(c.name)) { out.png = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47; out.depth = buf[24]; return JSON.stringify(out); }
+  const doc = new DOMParser().parseFromString(new TextDecoder().decode(buf), 'image/svg+xml'), root = doc.documentElement;
+  out.svg = root.tagName === 'svg' && !doc.querySelector('parsererror');
+  out.art = [...root.querySelectorAll('g[id^="art:"]')].map((g) => g.id); out.frame = !!root.querySelector('g#frame');
+  const fills = [...root.querySelectorAll('g[id^="bricks:"] path')].map((p) => (p.getAttribute('fill') || '').toLowerCase());
+  out.bricks = fills.length; out.greyBricks = fills.filter((f) => /^#([0-9a-f]{2})\\1\\1$/.test(f)).length; out.grout = root.querySelectorAll('g[id^="grout:"]').length;
+  return JSON.stringify(out); })()`;
+/** A REAL right-click on the `type` feature row of list `list`, then a REAL tap on its menu's Download: the file it saved. */
+async function downloadRow(list, type) {
+  const F = FEATURE_DOWNLOAD;
+  // the row's name where the pointer will press: scrolled to the MIDDLE of the sidebar (a 'nearest' scroll leaves a row above
+  // at the scroller's top edge, under the sticky section head) and SETTLED (the sidebar keeps its scroll for a moment after a
+  // pick, layer-stack.js holdCardRoom) -- re-read until the name is what the pointer hits there (realTap's rule)
+  const POS = `JSON.stringify((()=>{ const c=document.querySelector('#${list} > [data-stack-type="${type}"]'); const n=c && c.querySelector(':scope > .layer-card-head .layer-card-name');
+    if (!n) return null; n.scrollIntoView({ block: 'center' }); const r=n.getBoundingClientRect(); const x=r.left + r.width / 2, y=r.top + r.height / 2, h=document.elementFromPoint(x, y);
+    return { x, y, name: n.textContent.trim(), hit: !!h && (h === n || n.contains(h)), cover: h ? (h.id || String(h.className || h.tagName)) : 'nothing' }; })())`;
+  await sleep(1600); // past the last pick's scroll hold (CARD_HOLD_MS 1500)
+  let at = null;
+  for (let i = 0; i < 12; i++) { at = await jsJSON(POS); if (!at || at.hit) break; await sleep(250); }
+  if (!at) return { err: 'no row' };
+  if (!at.hit) return { err: `row name not under the pointer (covered by ${at.cover})`, row: at.name };
+  const n0 = await js('(window.__fdCatch || []).length');
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', buttons: 0 });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'right', buttons: 2, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'right', buttons: 0, clickCount: 1 });
+  let item = '';
+  for (let i = 0; i < 12 && !item; i++) {
+    await sleep(250);
+    item = await js(`(()=>{ const b=[...document.querySelectorAll('.context-menu-popover .context-menu-row')].find((r)=>(r.querySelector('.context-menu-row-label')?.textContent||'').trim()===${JSON.stringify(F.label)}); if (!b) return ''; b.id=b.id || '__fdDownload'; return b.id; })()`);
+  }
+  if (!item) { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); return { err: 'no Download in the menu', row: at.name }; }
+  const t = await realTap(item);
+  for (let i = 0; i < 60 && (await js('(window.__fdCatch || []).length')) <= n0; i++) await sleep(500);
+  const r = await jsJSON(DL_READ);
+  return { tap: t, row: at.name, file: (await js('(window.__fdCatch || []).length')) > n0 ? r : null };
+}
+/** The file is `type`'s: its name '<board> - <row name>.<ext>', and its content that feature's alone. */
+function fileOk(type, d) {
+  const f = d && d.file, F = FEATURE_DOWNLOAD;
+  if (!f || d.tap !== 'ok' || f.size <= 0) return false;
+  const safe = (s) => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim();
+  if (f.name !== `${safe(String(f.board).replace(/\.(json|stl)$/i, '')) || 'B-Spline'} - ${safe(d.row)}.${F.ext[type]}`) return false;
+  if (type === 'height') return f.png && f.depth === 16;
+  if (!f.svg || f.frame) return false;
+  if (type === 'brick') return f.bricks > 0 && f.greyBricks === 0 && f.art.length === 0;
+  if (type === 'lattice') return f.art.length >= 3 && f.bricks === 0;
+  return f.art.length >= 1 && f.bricks === 0; // a Vector
+}
+const dlSaid = (d) => (d.err ? `${d.err}${d.row ? ` (row ${d.row})` : ''}` : d.file ? `row '${d.row}', tap ${d.tap}: ${d.file.name} ${d.file.size} B${d.file.png != null ? `, PNG ${d.file.png} ${d.file.depth}-bit`
+  : `, art [${d.file.art.join(' ')}], bricks ${d.file.bricks} (grey ${d.file.greyBricks}), grout groups ${d.file.grout}, frame ${d.file.frame}`}` : `row '${d.row}', tap ${d.tap}: nothing saved`);
+async function runFeatureDownload() {
+  const F = FEATURE_DOWNLOAD;
+  const names = F.types.map((t) => `Feature Download, main Features list (real right-click + tap): ${F.typeNames[t]} saves '<board> - <feature>.${F.ext[t]}', that feature only`);
+  const edName = 'Feature Download, editor tree (real right-click + tap): every feature row saves its own file';
+  await send('Emulation.setDeviceMetricsOverride', { ...F.desktop, deviceScaleFactor: 1, mobile: false });
+  await reloadWithStorage({});
+  await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  for (const id of EDITOR_TREE_ROWS.latticeOpen) await go(id, 700);
+  await click(EDITOR_TREE_ROWS.latticeGenerate, 3500);
+  if (await editorOpen()) await apply();
+  await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
+  // the Pixel through the '+ Add feature' tile's own add (setup only: what is checked is the row menu's Download)
+  const a = await js(`import('./main/layer-stack.js').then(async (m) => (await m.pickAddType('height')) || 'none')`); const b = 'ok'; await sleep(4000);
+  // its paint layer painted (a soft blob) through the panel's own write: a heightmap with a range
+  const painted = await js(`(async()=>{ const H = await import('./main/height-panel.js'); const Ra = await import('./core/height/raster.js');
+    const rec = H.activeHeightLayer(); if (!rec) return 'no patch'; const l = rec.layers[0]; const cols = l.raster.cols, rows = l.raster.rows, d = new Float32Array(cols * rows);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const q = Math.hypot(x - cols / 2, y - rows / 2) / (Math.min(cols, rows) * 0.3); if (q < 1) d[y * cols + x] = 0.25 * (1 - q * q); }
+    H.selectPatchLayer(l.id); H.setPatchLayerField(l.id, 'raster', await Ra.encodeRaster(d, cols, rows)); return 'ok'; })()`);
+  await sleep(1500);
+  if (await editorOpen()) await apply();
+  await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
+  if (!(await exists(F.lists.sidebar))) { for (const n of [...names, edName]) checkRow('layers', n, false, '', F.introducedBy); return; }
+  await js(DL_CATCH);
+  for (const [i, t] of F.types.entries()) {
+    const d = await downloadRow(F.lists.sidebar, t);
+    checkRow('layers', names[i], fileOk(t, d), `${t === 'height' ? `Pixel added ${a}/${b}, painted ${painted}; ` : ''}${dlSaid(d)}`);
+  }
+  // the editor's tree: the same menu entry on every feature row
+  if (!(await editorOpen())) await click('viewMode_2d', 2500);
+  for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
+  await sleep(800);
+  const ed = [];
+  for (const t of F.types) ed.push([t, await downloadRow(F.lists.editor, t)]);
+  checkRow('layers', edName, ed.every(([t, d]) => fileOk(t, d)), ed.map(([t, d]) => `${F.typeNames[t]}: ${dlSaid(d)}${fileOk(t, d) ? '' : ' <- BAD'}`).join('; '));
+  if (await editorOpen()) await apply();
 }
