@@ -569,9 +569,11 @@ try {
 async function waitApp() { // after every navigate/reload: the one boot wait + retry (boot.mjs bootOrReload)
   return bootOrReload({ waitOnce: waitAppOnce, send, failedRequests, url: PALETTE_URL, log: console.log });
 }
-async function waitAppOnce() {
-  for (let i = 0; i < 90; i++) { await sleep(1000); if (await js(`!!document.getElementById('viewMode_2d') && !document.getElementById('app-splash-name')?.offsetParent`).catch(() => false)) break; }
+async function waitAppOnce(shouldStop = () => false) { // shouldStop: bootOrReload's early end (a retryable failed request landed)
+  const stopped = { booted: false, why: 'a request failed while booting (ended early, boot.mjs bootOrReload)' };
+  for (let i = 0; i < 90; i++) { if (shouldStop()) return stopped; await sleep(1000); if (await js(`!!document.getElementById('viewMode_2d') && !document.getElementById('app-splash-name')?.offsetParent`).catch(() => false)) break; }
   for (let i = 0; i < 180; i++) {
+    if (shouldStop()) return stopped;
     const done = await js(`import('./core/state.js').then((m) => (m.bootRestore ? m.bootRestore.complete : null), () => 'import-failed')`).catch(() => false);
     if (done === null) { await sleep(3000); return { booted: true, why: 'no boot signal in this build' }; }
     if (done === true) return { booted: true, why: 'bootRestore.complete' };

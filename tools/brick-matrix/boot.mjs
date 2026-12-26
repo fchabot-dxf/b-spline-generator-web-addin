@@ -32,15 +32,20 @@ export function bootRetry(failedRequests) {
  *  -> { booted, why, reloaded } (never throws: each caller decides what a dead page means). */
 export async function bootOrReload(page) {
   const { waitOnce, send, failedRequests, url, log = console.log } = page;
-  let boot = await waitOnce();
+  // the first wait ends EARLY (ASUS: a stalled boot cost ~3 min waiting out the full timeout): the moment a retryable boot
+  // error lands among the requests that failed SINCE THIS WAIT BEGAN (older entries are not this load's). The retry's own
+  // wait is never cut short: a stray failed asset must not fail a boot that would have completed.
+  const mark = failedRequests.length;
+  const early = () => bootRetry(failedRequests.slice(mark));
+  let boot = await waitOnce(() => early() !== null);
   let reloaded = null;
-  const retry = boot.booted ? null : bootRetry(failedRequests);
+  const retry = boot.booted ? null : bootRetry(failedRequests); // a wait that ran out its time judges every entry, as before
   if (retry) {
     log(`the app never booted (${failedRequests.slice(0, 3).join(', ')}) -- one ${retry}`);
     failedRequests.length = 0;
     await (retry === 'navigate' ? send('Page.navigate', { url }) : send('Page.reload', {}));
     reloaded = retry;
-    boot = await waitOnce();
+    boot = await waitOnce(() => false);
   }
   if (!boot.booted) log(`the app never booted (${boot.why}; failed requests: ${failedRequests.slice(0, 4).join(', ') || 'none'})${reloaded ? ` after one ${reloaded}` : ''}`);
   return { booted: boot.booted, why: boot.why, reloaded };
