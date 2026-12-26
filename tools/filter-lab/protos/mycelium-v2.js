@@ -342,10 +342,11 @@ function dotsAt(fp, X, Y) {
 
 /** A tube's cross-section: 0..1 rounded ridge of half width w at distance d, grooved by the fibres at offset s.
  *  (A tube under ~5 samples wide carries no fibres: they would be finer than the cutter.) */
+let _crest = 0.6;   // the tubes' crest: 0.6 = full (a broad top); lower = rounder (near the hub's cell cluster: no flat-topped strand)
 function tubeProfile(d, w, s, fibres, wobble) {
   const z = d / w;
   if (z >= 1) return 0;
-  const q = (1 - z * z) * (1 + 0.6 * z * z);   // rounded top, a finite slope at the foot (a vertical foot stair-steps on the grid)
+  const q = (1 - z * z) * (1 + _crest * z * z);   // rounded top, a finite slope at the foot (a vertical foot stair-steps on the grid)
   if (fibres <= 0 || w <= FIBRE_PERIOD * 0.6) return q;
   const g = 0.5 - 0.5 * Math.cos((s + wobble) * (2 * Math.PI / FIBRE_PERIOD));
   return q * (1 - 0.3 * fibres * g * smoothstep(0.95, 0.6, z) * smoothstep(FIBRE_PERIOD * 0.6, FIBRE_PERIOD * 1.3, w));
@@ -429,7 +430,7 @@ function hubCellTable(fp, R) {
  * out.clear / out.root = where the web, the comb, the finer vessels / the thick tubes give way: only where the base
  * is already as high as they are, so no ditch is left along the outline.
  */
-const HUB_KERN = 1.75, HUB_PLATEAU = 0.72, HUB_RELIEF = 0.5, HUB_DIP = 0.25, HUB_NECK = 0.5;
+const HUB_KERN = 1.75, HUB_PLATEAU = 0.72, HUB_RELIEF = 0.5, HUB_DIP = 0.25, HUB_NECK = 0.5, HUB_GAP = 0.3, HUB_CREST = -0.5, HUB_APART = 0.45;
 const HUB_CORE = 0.85, HUB_FLANK = 0.0235;  // the flank: from 0.85 cell radii outward, 5.6 samples wide under the tallest cells
 function hubCells(T, x, y, out, rim, rimVar, detail, stand) {
   const c = T.c, g = HG / (2 * T.reach);
@@ -497,7 +498,7 @@ export function hubClusterProbe(noiseFine, HX, HY, hubSize = 1, tubeWidth = 1, r
   hubClusterProbe.zmin = o.zmin; hubClusterProbe.cx = o.cx; hubClusterProbe.cy = o.cy; hubClusterProbe.ext = o.ext;
   return o.inside ? v : 0;
 }
-function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail, hubSize, HX, HY, rim) {
+function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail, hubSize, HX, HY, rim, foldX, foldY) {
   const r = Math.sqrt(PX * PX + PY * PY);
   const n = Math.max(1, Math.round(8 * amount));
   const T = radialTable(fp, n, open);
@@ -527,14 +528,43 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail
   // around the cluster the thick tubes NARROW (a neck: they reach it as separate strands with the web between them,
   // not merged into a flat collar beside it) and run a little lower, as the finer vessels do: the figure stands above them
   const near = stand * smoothstep(hubR * 2.6, hubR * 1.2, r);
-  const dip = 1 - HUB_DIP * near, neck = 1 - HUB_NECK * near;
+  const dip = 1 - HUB_DIP * near;
   out.dip = dip;
-  const taper = 1 - 0.32 * smoothstep(0.05, 0.9, r), wig = 0.11 * smoothstep(0, 0.2, r);
+  // (no flaring root: from 4.5 hub radii in, a tube narrows steadily to HUB_NECK of its width, which it keeps from 2
+  // radii in -- nowhere near the cluster is it wider than far from the hub. And no two tubes side by side as one band:
+  // within 3 radii a tube takes at most HUB_GAP of the gap to its nearest neighbour, so the web's floor shows between.)
+  const taper0 = 1 - 0.32 * smoothstep(0.05, 0.9, r), wig = 0.11 * smoothstep(0, 0.2, r);
+  const taper = taper0 - stand * smoothstep(hubR * 4.5, hubR * 2, r) * (taper0 - HUB_NECK);
+  const apart = stand * smoothstep(hubR * 3.6, hubR * 2.8, r);
+  // near the cluster the tubes' and vessels' crests are round (a broad top there reads as a flat shelf beside the figure)
+  _crest = 0.6 + (HUB_CREST - 0.6) * apart;
   fibres *= smoothstep(0.03, 0.065, r);   // (no fibres where the rays merge at the hub's middle: each ray's fibres would cut the next ray's)
   for (let i = 0; i < n; i++) {
     let da = th - T.base[i] - T.bend[i] * r;
     da -= 2 * Math.PI * Math.round(da / (2 * Math.PI));
-    const wi = Math.max(TUBE_MIN_W, W * T.wmul[i] * taper * neck);
+    let wi = W * T.wmul[i] * taper;
+    if (apart > 0) {
+      // the gap to the nearer neighbour at this radius (the rays are listed in angle order; under a fold, also this
+      // ray's own mirror image across each mirror line)
+      const ai = T.base[i] + T.bend[i] * r, ip = i + 1 < n ? i + 1 : 0, im = i > 0 ? i - 1 : n - 1;
+      // (and two tubes that run close together there are pushed apart to HUB_APART radians: side by side, with the
+      // web between them, they read as one flat band)
+      let gap = 2 * Math.PI, push = 0;
+      if (n > 1) {
+        let g = T.base[ip] + T.bend[ip] * r - ai; g -= 2 * Math.PI * Math.floor(g / (2 * Math.PI)); if (g < gap) gap = g;
+        if (g < HUB_APART) push -= HUB_APART - g;
+        g = ai - T.base[im] - T.bend[im] * r; g -= 2 * Math.PI * Math.floor(g / (2 * Math.PI)); if (g < gap) gap = g;
+        if (g < HUB_APART) push += HUB_APART - g;
+      }
+      if (!open) {
+        if (foldX) { let g = ai - Math.PI / 2; g -= Math.PI * Math.round(g / Math.PI); const ag = g < 0 ? -2 * g : 2 * g; if (ag < gap) gap = ag; if (ag < HUB_APART) push += (HUB_APART - ag) * g / (0.5 * ag + 0.03); }
+        if (foldY) { let g = ai; g -= Math.PI * Math.round(g / Math.PI); const ag = g < 0 ? -2 * g : 2 * g; if (ag < gap) gap = ag; if (ag < HUB_APART) push += (HUB_APART - ag) * g / (0.5 * ag + 0.03); }
+      }
+      da -= 0.5 * apart * push;
+      const lim = HUB_GAP * r * gap;
+      if (wi > lim) wi -= apart * (wi - lim);
+    }
+    if (wi < TUBE_MIN_W) wi = TUBE_MIN_W;
     // out of this tube's reach whatever its wiggle (wig radians): skip before the noise
     const ada = da < 0 ? -da : da;
     // (sin x >= 0.775 x up to 1.2 rad; past it the tube's ray is at least 0.93 r away. No cut by angle alone: at the
@@ -550,7 +580,8 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail
   let comb = 0;
   const reach = 0.42 + 0.08 * amount;
   if (r > hubR * 0.7 && r < reach) {
-    const fade = smoothstep(hubR * 0.7, hubR * 1.25, r) * smoothstep(reach, reach * 0.5, r);
+    // (with the cell cluster the comb starts further out: a comb ridge beside a tube at the figure's foot reads as one band)
+    const fade = smoothstep(hubR * (0.7 + 0.9 * stand), hubR * (1.25 + 1.35 * stand), r) * smoothstep(reach, reach * 0.5, r);
     const ca = PX / r, sa = PY / r;
     const wob = 2.4 * noise.noise2(ca * 2.2 + r * 7.0 + 3.3, sa * 2.2 + 9.1) + 0.7 * noise.noise2(ca * 5.5 + 1.7, sa * 5.5 + r * 15.0);
     // in tufts, not an even fan: some directions are combed, some are left to the web
@@ -559,7 +590,16 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail
     for (let b = 0; b < 3; b++) {
       const M = COMB_M[b], m = smoothstep(COMB_LO[b] * 0.85, COMB_LO[b] * 1.1, r) * smoothstep(COMB_HI[b] * 1.15, COMB_HI[b] * 0.9, r);
       if (m <= 0) continue;
-      const v = m * smoothstep(0.45, 0.95, Math.cos(M * th + wob * (M / 12)));
+      const a = M * th + wob * (M / 12), ca2 = Math.cos(a);
+      if (ca2 <= 0.45) continue;
+      let v = smoothstep(0.45, 0.95, ca2);
+      if (apart > 0) {
+        // (near the cluster a comb ridge is round-topped too, and slimmer: a parabola a quarter of the spacing wide,
+        // not the flat-topped step)
+        const ph = (a - 2 * Math.PI * Math.round(a / (2 * Math.PI))) / 0.8;
+        v += apart * ((ph < 1 && ph > -1 ? 1 - ph * ph : 0) - v);
+      }
+      v *= m;
       if (v > c) c = v;
     }
     comb = fade * c * tuft * (1 - clear);
@@ -706,8 +746,8 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
         if (fx) HX = (noiseRefs.rawU - 0.5 + (params.seedOffsetX || 0)) / zoom * aspect * k;
         if (fy) HY = (noiseRefs.rawV - 0.5 + (params.seedOffsetY || 0)) / zoom * k;
       }
-      tube = radialTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, !(fx || fy), _out, hubDetail, hubSize, HX, HY, hubRim); comb = _out.comb; hub = _out.hub; clear = _out.clear;
-    } else tube = meanderTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, fx, fy);
+      tube = radialTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, !(fx || fy), _out, hubDetail, hubSize, HX, HY, hubRim, fx, fy); comb = _out.comb; hub = _out.hub; clear = _out.clear;
+    } else { _crest = 0.6; tube = meanderTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, fx, fy); }
     // the vessel tree's finer orders, all over the board: medium vessels, then fine ones (the web is the last order)
     const wv = Math.sqrt(tubeWidth);
     setLayer(_v2, hashInt(fp ^ 0x2f6b1d), V2_FREQ, V2_COUNT * tubeAmount / OFF_WEIGHT, 0.9, V2_W * wv * V2_FREQ, noiseWarp, 0.5, 0.3);
