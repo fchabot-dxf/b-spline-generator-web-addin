@@ -739,9 +739,10 @@ export function updateP(key, value) {
         value = Math.max(10, Math.min(170, parseFloat(value) || 90));
     }
 
-    if (value === null && DEFAULT[key] === null && !stringParams.includes(key)) {
+    if (value === null && DEFAULT[key] === null) {
         // a number whose default is "not set" (null: e.g. the Flatten band's bandHeightIn = the board's fill floor) can be
-        // put back to not set (main/panel-reset.js) -- parseFloat(null) would store NaN
+        // put back to not set (main/panel-reset.js) -- parseFloat(null) would store NaN. A string param whose default is null
+        // (activeSculptLayer) too: String(null) = 'null' is truthy, so Sculpt could never be turned off (owner 2026-12-26)
         P[key] = null;
     } else if (stringParams.includes(key)) {
         P[key] = String(value);

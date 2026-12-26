@@ -12,6 +12,7 @@ import { scheduleUndoSnapshot } from '../core/history.js';
 import { attachSliderScrollGuard } from './slider-scroll-guard.js';
 import { attachFormulaFields } from './formula-fields.js';
 import { initDecalSettingsUI } from './decal-settings-ui.js';
+import { initSculptAutoOff } from './sculpt-auto-off.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 
 /** A sidebar param whose apply does heavy sync work in the gesture itself: its declared loading stage is on screen
@@ -100,15 +101,13 @@ export function bindControls(preview) {
   // Fred (option 3): Sculpt is only on while you are in its panel. It turns itself off when that panel is closed,
   // or when another page opens (the drawing editor, Settings, Projects).
   const sculptOff = () => { if (P.activeSculptLayer) { applyParam('activeSculptLayer', null); updateSculptToolButtons(); } };
-  const watch = (el, isGone, onlyLayer) => {
+  const watch = (el, isGone) => {
     if (!el || typeof MutationObserver === 'undefined') return;
-    new MutationObserver(() => { if (isGone(el) && (!onlyLayer || P.activeSculptLayer === onlyLayer)) sculptOff(); })
+    new MutationObserver(() => { if (isGone(el)) sculptOff(); })
       .observe(el, { attributes: true, attributeFilter: ['class', 'style', 'aria-hidden'] });
   };
-  const hiddenBody = (el) => el.classList.contains('hidden');
   const shown = (el) => el.style.display && el.style.display !== 'none';
-  watch(document.querySelector('.panel-sculpt-top > .panel-body'), hiddenBody, 'top');
-  watch(document.querySelector('.panel-sculpt-bot > .panel-body'), hiddenBody, 'bot');
+  initSculptAutoOff({ getActive: () => P.activeSculptLayer, off: sculptOff }); // the ONE rule: its panel no longer shown -> off
   for (const id of ['svgEditorModal', 'settings-panel-overlay', 'projectManagerModal']) watch(document.getElementById(id), shown);
   // Fred: Esc, or a quick tap on the empty background around the board (not a drag -- that still turns the view),
   // also turns Sculpt off

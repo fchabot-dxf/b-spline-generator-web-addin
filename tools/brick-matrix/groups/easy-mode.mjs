@@ -13,12 +13,17 @@
 //   4. desktop, a brick card (Bricks, Frame region; a board with no bricks gets them, as the brick groups do): its pickers
 //      start CLOSED as in Full (owner 2026-12-26, "all picker choices show by default"): no grid open when the sheet shows;
 //      a real tap on the Frame preset chip opens its grid in several columns inside the window; Escape closes it.
+//   5. (owner 2026-12-26, "Sculpt never gets deactivated") Easy, Shape tab, Sculpt Top chip: the Draw tool (a real tap) turns
+//      Sculpt on; closing the sheet (its X) turns it off (P.activeSculptLayer null); a one-finger touch drag on the 3D view
+//      then ORBITS (the camera turns) and sculpts nothing (the board's hash is unchanged).
+// Then the board and the viewport go back as found.
 export const EASY_PICKER_ROW = { region: 'frame', chip: 'brickFramePresetTrigger', minCols: 3 };
 export const EASY_MODE_ROW = {
   viewport: { width: 390, height: 844 }, restore: { width: 1400, height: 900 }, minPx: 28,
   easy: 'uiTierEasy', full: 'uiTierFull', tab: 'easyTab_surface', chip: 'easyChip_panel-filter',
   control: 'textureStrength', value: 2.5, hiddenControl: 'detailDensity',
   introducedBy: 'easy-mode',
+  sculpt: { tab: 'easyTab_shape', chip: 'easyChip_panel-sculpt-top', tool: 'btnToolTopDraw', close: 'easySheetClose', minOrbitDeg: 3, introducedBy: 'easy-mode' },
 };
 export const rows = [];
 export const runsLast = true; // it changes the viewport
@@ -109,6 +114,7 @@ async function runEasyMode() {
     'Easy at 390 px: the generated tabs and chips are >= 28 px targets; the Texture chip opens its sheet (easy row shown, full row hidden)',
     'Easy: a value typed in the sheet (Texture Strength 2.5) reaches the board and the 3D',
     'Full: the same control shows the same value; the switch changed nothing on the board',
+    'Easy: Sculpt Top on, then the sheet closed -> Sculpt is off and a one-finger drag orbits the 3D view without sculpting',
   ];
   if (!(await exists(T.easy))) { for (const n of names) checkRow('easy-mode', n, false, '', T.introducedBy); return; }
   if (await editorOpen()) await apply();
@@ -141,6 +147,7 @@ async function runEasyMode() {
     const full = await jsJSON(READ(T.control, T.hiddenControl));
     const ok3 = tF === 'ok' && full.tier === 'full' && full.viewShown === false && full.shown === true && Number(full.box) === T.value
       && full.value === T.value && full.hash === typed.hash;
+    await sculptRow(names[3]);
     checkRow('easy-mode', names[2], ok3, `tap ${tF}; tier ${full.tier}, box ${full.box}, P ${full.value}, shown ${full.shown}, Easy chrome shown ${full.viewShown}, board ${full.hash === typed.hash ? 'unchanged by the switch' : 'CHANGED'}`);
   } finally {
     await setValue(T.control, before.value, 'input'); await setValue(T.control, before.value, 'change');
@@ -150,4 +157,36 @@ async function runEasyMode() {
     await sleep(500);
   }
   await runPickersClosed(T);
+}
+
+const SCULPT_STATE = `(async()=>{ const { P } = await import('./core/state.js'); const keys = Object.keys(P).sort(); const s = JSON.stringify(keys.map((k) => [k, P[k]])); let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  const o = window.__preview?._orbit?._targetOrb; const c = window.__preview?._canvas?.getBoundingClientRect();
+  return JSON.stringify({ layer: P.activeSculptLayer ?? null, hash: h.toString(16), q: o ? [o.q.x, o.q.y, o.q.z, o.q.w] : null,
+    box: c ? { x0: c.left, y0: Math.max(c.top, 0), x1: c.right, y1: Math.min(c.bottom, innerHeight) } : null }); })()`;
+
+/** Easy -> Shape -> Sculpt Top chip -> Draw on -> the sheet's X -> Sculpt off; a touch drag orbits. (Touch: one finger, no awaited touchStart.) */
+async function sculptRow(name) {
+  const S = EASY_MODE_ROW.sculpt;
+  const touch = (type, pts) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id, radiusX: 4, radiusY: 4, force: 1 })) });
+  if (!(await exists(S.close)) && !(await exists(S.tab))) { checkRow('easy-mode', name, false, '', S.introducedBy); return; }
+  await realTap(EASY_MODE_ROW.easy); await sleep(600);
+  const tT = await realTap(S.tab); await sleep(400);
+  const tC = await realTap(S.chip); await sleep(500);
+  await js(`document.getElementById(${JSON.stringify(S.tool)})?.scrollIntoView({ block: 'center' }), 1`); await sleep(300); // clear of the sticky tabs
+  const tD = await realTap(S.tool); await sleep(400);
+  const on = await jsJSON(SCULPT_STATE);
+  const tX = await realTap(S.close); await sleep(700);
+  const off = await jsJSON(SCULPT_STATE);
+  let deg = 0;
+  if (off.box && off.q) {
+    const y = off.box.y1 - 40, x = (off.box.x0 + off.box.x1) / 2;
+    touch('touchStart', [[x - 50, y]]); // not awaited: an awaited touchStart can stall the page
+    for (let k = 1; k <= 10; k++) { await sleep(25); touch('touchMove', [[x - 50 + 10 * k, y - 3 * k]]); }
+    await sleep(25); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(800);
+  }
+  const after = await jsJSON(SCULPT_STATE);
+  if (off.q && after.q) deg = 2 * Math.acos(Math.min(1, Math.abs(off.q.reduce((s, v, i) => s + v * after.q[i], 0)))) * 180 / Math.PI;
+  const ok = [tT, tC, tD, tX].every((t) => t === 'ok') && on.layer === 'top' && off.layer === null && after.layer === null && deg >= S.minOrbitDeg && after.hash === off.hash;
+  checkRow('easy-mode', name, ok, `taps ${tT}/${tC}/${tD}/${tX}; Sculpt after Draw ${on.layer}, after the sheet closed ${off.layer}, after the drag ${after.layer}; drag orbit ${deg.toFixed(1)} deg (>= ${S.minOrbitDeg}), board ${after.hash === off.hash ? 'unchanged' : 'CHANGED'}`);
 }

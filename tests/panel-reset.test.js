@@ -234,12 +234,15 @@ describe('the writes a reset needs (core/state.js updateP, main/param-manager.js
   const saved = JSON.parse(JSON.stringify(P));
   afterEach(() => { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, JSON.parse(JSON.stringify(saved))); document.body.innerHTML = ''; });
 
-  it('a number whose default is unset (null) can be put back to unset; a string param is unchanged', () => {
+  it('a param whose default is unset (null) can be put back to unset -- the Sculpt layer too, not the truthy string null (owner 2026-12-26: Sculpt never turned off)', () => {
     updateP('bandHeightIn', 0.5);
     updateP('bandHeightIn', null);
     expect(P.bandHeightIn).toBeNull();
-    updateP('activeSculptLayer', null); // a string param keeps its own coercion
-    expect(P.activeSculptLayer).toBe('null');
+    updateP('activeSculptLayer', 'top');
+    updateP('activeSculptLayer', null);
+    expect(P.activeSculptLayer).toBeNull();
+    updateP('sculptTopMode', 7); // a string param with a value keeps its coercion
+    expect(P.sculptTopMode).toBe('7');
   });
 
   it('a Relief write by code marks its button (the Shape / Texture panels follow applyParam)', () => {
