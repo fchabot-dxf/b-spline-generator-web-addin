@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { normalizeFrameRecord, framePayload } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
-import { frameCutProfile, frameInnerProfile, frameMiters, frameSolidSpec, frameGenerateFailure } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
+import { frameCutProfile, frameInnerProfile, frameMiters, frameSolidSpec, frameGenerateFailure, frameCornersWithoutMitre } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { frameHandles, frameSeedGeometry, frameParamRanges } from '../bspline-frame-builder/b-spline-gen/html/editor/frame-handles.js';
 import { PRESETS, PARAM_ORDER, FRAME_ONLY_PARAM_KEYS, CARD_SUIT, CARD_SUIT_SEGMENT_COUNT } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-shape-lattice-generator.js';
 import { HANDLE_SEGMENT_INDEX, controlledSegments } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-shape-lattice-interaction.js';
@@ -217,5 +217,37 @@ describe('Templates 21 / 22: families suggest (never hide), the picker icon', ()
     expect(b).toMatch(/^<svg[^>]*viewBox="0 0 7 9"/);
     expect(a).not.toBe(b);
     expect(a).not.toBe(templateIconSvg(FRAME_DEFS, 'template_20'));
+  });
+});
+
+describe('T21 spade: A2\'s concave flanks and lobe size (advisor 2026-12-26)', () => {
+  it.each([[4, 6], [7, 9], [7, 10], [9, 12]])('%sx%s: the upper arc is concave, the lobe arc passes A2\'s widest point and is at least A2\'s lobe circle', (W, H) => {
+    const P = profile('template_21', W, H).primitives;
+    const hw = W / 2 - 0.25, hh = H / 2 - 0.25, hwe = Math.min(hw, CARD_SUIT.portraitMaxAspect * hh), cx = W / 2, cy = H / 2;
+    const up = P[0], lobe = P[1];
+    const sx = up.cx + up.rx * Math.cos(up.theta1 + up.dTheta);
+    expect(up.cx).toBeGreaterThan(sx); // concave: the centre lies outside, beyond the shoulder
+    const Wx = cx + CARD_SUIT.spadeLobeReach * hwe, Wy = cy + CARD_SUIT.spadeLobeY * hh;
+    expect(Math.hypot(Wx - lobe.cx, Wy - lobe.cy)).toBeCloseTo(lobe.rx, 9);
+    expect(lobe.rx).toBeGreaterThanOrEqual(CARD_SUIT.spadeLobeRadius * Math.min(hwe, CARD_SUIT.designAspect * hh) - 1e-9);
+  });
+});
+
+describe('T21 / T22: the "no true mitre" warning (detection only, advisor 2026-12-26)', () => {
+  const rec2 = (id, seeds, t) => normalizeFrameRecord({ templateId: id, seeds, params: { frame_thickness: t } });
+  it('the defaults never warn, even 0.75 in bars on 4x6', () => {
+    for (const [id] of SUITS) for (const [W, H] of [[4, 6], [5, 7], [7, 9], [7, 10], [9, 12]]) {
+      expect(frameCornersWithoutMitre(FRAME_DEFS, rec2(id, {}, 0.75), board(W, H)), `${id} ${W}x${H}`).toEqual([]);
+    }
+  });
+  it('a narrow spade neck under a thick bar: both neck corners flagged; the record and the drawn shape are untouched', () => {
+    const r = rec2('template_21', { footNeck: 0.3 }, 0.75);
+    expect(frameCornersWithoutMitre(FRAME_DEFS, r, board(7, 9))).toEqual([1, 4]);
+    expect(r.seeds).toEqual({ footNeck: 0.3 }); // nothing clamped
+    expect(frameCutProfile(FRAME_DEFS, r, board(7, 9)).defects).toEqual([]);
+  });
+  it('only the card-suit presets warn (Templates 14 / 16 measured firing on square / landscape boards: not changed here)', () => {
+    expect(frameCornersWithoutMitre(FRAME_DEFS, rec2('template_14', {}, 0.75), board(8, 8))).toEqual([]);
+    expect(frameCornersWithoutMitre(FRAME_DEFS, rec2('template_16', {}, 0.75), board(12, 8))).toEqual([]);
   });
 });

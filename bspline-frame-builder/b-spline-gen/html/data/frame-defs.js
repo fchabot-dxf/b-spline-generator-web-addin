@@ -71,7 +71,7 @@ export default {
     "rule": "2 * frame_thickness < min(widthIn, heightIn) - 2 * boundingboxoffset"
   },
   "frameDefsVersion": 1,
-  "sourceHash": "c71acd85f66ee1bca22c343f5ddd4b6d54ea47dcab73663b499241e4940bbc6a",
+  "sourceHash": "adf556790e476c730e4d11205f6fb55263af53a4f8f69343027a11446cb09f20",
   "templates": [
     {
       "features": [
@@ -18574,12 +18574,12 @@ export default {
                       "1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ],
                     [
-                      "0.332178968 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
-                      "0.588313760 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                      "0.293775165 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.651562096 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ],
                     [
-                      "0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
-                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                      "0.659584579 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.345580492 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ]
                   ],
                   "StartID": "upper_R:S",
@@ -18590,8 +18590,8 @@ export default {
                   "ID": "lobe_R",
                   "Points": [
                     [
-                      "0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
-                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                      "0.659584579 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.345580492 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ],
                     [
                       "0.908000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
@@ -18674,8 +18674,8 @@ export default {
                       "-0.061500000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ],
                     [
-                      "-0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
-                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                      "-0.659584579 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.345580492 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ]
                   ],
                   "StartID": "lobe_L:S",
@@ -18686,12 +18686,12 @@ export default {
                   "ID": "upper_L",
                   "Points": [
                     [
-                      "-0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
-                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                      "-0.659584579 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.345580492 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ],
                     [
-                      "-0.332178968 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
-                      "0.588313760 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                      "-0.293775165 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.651562096 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
                     ],
                     [
                       "-0.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",

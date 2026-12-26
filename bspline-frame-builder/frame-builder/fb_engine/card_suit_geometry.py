@@ -29,11 +29,15 @@ PORTRAIT_MAX_ASPECT = 0.85      # hw / hh up to which the outline fills the safe
 DESIGN_ASPECT = 228.0 / 325.0   # the approved mockups' own half-width / half-height (480 x 720 px canvas)
 
 # Spade (A2), fractions of the effective half width / the half height
-SPADE_TIP_DEG = 56.0            # the top point (A2: a cusp)
+SPADE_TIP_DEG = 56.0            # the top point (A2: a cusp; 56 deg = no short grain, advisor-confirmed 2026-12-26)
 SPADE_CREASE_DEG = -10.0        # the shoulder joint: an inside (reflex) crease of 10 deg -- a real angle to mitre
 SPADE_LOBE_REACH = 0.908        # the lobes' widest point, x hw (A2: 207 / 228 px)
 SPADE_LOBE_RADIUS = 0.491       # lobe radius, x min(hw, DESIGN_ASPECT x hh) (A2: 112 / 228 px)
 SPADE_LOBE_Y = 0.0615           # lobe centre below the middle, x hh (A2: (385 - 365) / 325 px)
+SPADE_FLANK_REACH = 205.0 / 228.0   # A2's flank (gen4.py): x = reach x hw x sin(t pi / 2)^pow,
+SPADE_FLANK_DROP = 345.0 / 325.0    #   y = -hh + drop x hh x t -- the shoulder S lies on it (advisor 2026-12-26:
+SPADE_FLANK_POW = 1.6               #   "concave flanks into the 56 deg tip, A2's lobe size")
+SPADE_FLANK_T_RANGE = (0.2, 0.97)   # where the shoulder is searched for on that flank
 SPADE_FOOT_NECK = 0.6           # the foot's top half width, x hw -- the "Neck width" handle. A2 drew 0.46 (105 / 228 px); 0.6
 #   keeps the neck MITRE buildable: at a reflex neck the lobe's inner edge (r - t) and the foot's (R + t) only meet while
 #   t <= (d - R + r) / 2, which at 0.46 was 0.49 in at 7x9 (below the 0.75 in default bar); at 0.6 it is >= 0.81 in on
@@ -112,9 +116,18 @@ def _foot(n_pt, b_pt):
     return via
 
 
+def spade_flank(t, hwe, hh):
+    """A2's own flank (gen4.py: x = 205 sin(t pi / 2)^1.6, y = 40 + 345 t, px), t in [0, 1] from the top point down
+    to the lobe's widest point -- concave from the top, then the convex bulge that makes A2's lobe."""
+    return (SPADE_FLANK_REACH * hwe * math.sin(math.pi * t / 2) ** SPADE_FLANK_POW, -hh + SPADE_FLANK_DROP * hh * t)
+
+
 def spade_outline(hw, hh, foot_neck=SPADE_FOOT_NECK):
     """The spade's right half: {'points': {T, S, W, N, B}, 'pieces': [(start, via, end) x 3]} (region-local, Y down;
-    the arcs in loop order: upper_R, lobe_R, foot_R)."""
+    the arcs in loop order: upper_R, lobe_R, foot_R).
+    upper_R: CONCAVE, from the top point T (built from its declared 56 deg angle) to the shoulder S on A2's own flank.
+    lobe_R: one CONVEX arc S -> W (A2's widest point) -> N (the neck, on A2's lobe circle): A2's flank bulge and lobe.
+    S is where the two meet at the declared inside crease (a real angle to mitre)."""
     hwe = effective_half_width(hw, hh)
     r_l = SPADE_LOBE_RADIUS * min(hwe, DESIGN_ASPECT * hh)
     c_l = (SPADE_LOBE_REACH * hwe - r_l, SPADE_LOBE_Y * hh)
@@ -122,20 +135,23 @@ def spade_outline(hw, hh, foot_neck=SPADE_FOOT_NECK):
     a = math.radians(SPADE_TIP_DEG / 2)
     d_tip = (math.sin(a), math.cos(a))
     w_pt = (c_l[0] + r_l, c_l[1])
+    dx = max(-0.95 * r_l, min(0.95 * r_l, foot_neck * hwe - c_l[0]))
+    n_pt = (c_l[0] + dx, c_l[1] + math.sqrt(r_l * r_l - dx * dx))
 
-    def at(phi):
-        s_pt = (c_l[0] + r_l * math.cos(phi), c_l[1] - r_l * math.sin(phi))
+    def at(t):
+        s_pt = spade_flank(t, hwe, hh)
         c_u, _, via = circle_through_with_tangent(t_pt, d_tip, s_pt)
+        c_lb, _ = circle_3pt(s_pt, w_pt, n_pt)
         upper_end = _travel_dir(c_u, t_pt, via, s_pt)
-        lobe_start = _travel_dir(c_l, s_pt, w_pt, s_pt)
+        lobe_start = _travel_dir(c_lb, s_pt, w_pt, s_pt)
         return s_pt, via, _signed_turn_deg(upper_end, lobe_start)
 
-    # the shoulder S: the point of the lobe where the upper arc meets it at the declared crease (bisection on its
-    # angle; no root -> the nearer end, a graceful fallback for an odd board)
-    lo, hi = math.radians(5), math.radians(85)
+    # the shoulder S: the point of A2's flank where the two arcs meet at the declared crease (bisection on the flank
+    # parameter; no root -> the nearer end, a graceful fallback for an odd board)
+    lo, hi = SPADE_FLANK_T_RANGE
     f_lo, f_hi = at(lo)[2] - SPADE_CREASE_DEG, at(hi)[2] - SPADE_CREASE_DEG
     if f_lo * f_hi > 0:
-        phi = lo if abs(f_lo) < abs(f_hi) else hi
+        t = lo if abs(f_lo) < abs(f_hi) else hi
     else:
         for _ in range(60):
             mid = (lo + hi) / 2
@@ -144,10 +160,8 @@ def spade_outline(hw, hh, foot_neck=SPADE_FOOT_NECK):
                 lo, f_lo = mid, f_mid
             else:
                 hi = mid
-        phi = (lo + hi) / 2
-    s_pt, v_upper, _ = at(phi)
-    dx = max(-0.95 * r_l, min(0.95 * r_l, foot_neck * hwe - c_l[0]))
-    n_pt = (c_l[0] + dx, c_l[1] + math.sqrt(r_l * r_l - dx * dx))
+        t = (lo + hi) / 2
+    s_pt, v_upper, _ = at(t)
     v_foot = _foot(n_pt, b_pt)
     return {"points": {"T": t_pt, "S": s_pt, "W": w_pt, "N": n_pt, "B": b_pt},
             "pieces": [(t_pt, v_upper, s_pt), (s_pt, w_pt, n_pt), (n_pt, v_foot, b_pt)]}

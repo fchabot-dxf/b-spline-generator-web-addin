@@ -13,7 +13,7 @@
  */
 import { generateSilhouette, outlineDefects, primitivesToPathD, primitiveToPathD, paramsFromShapeModel } from './editor-shape-lattice-generator.js';
 import { sampleOutline, pointInPolygon } from '../core/preview/frame-mesh.js';
-import { offsetOutlineInward } from './outline-offset.js';
+import { offsetOutlineInward, offsetCornersWithoutIntersection } from './outline-offset.js';
 import { insetWindowGeometry } from '../core/inset-window.js';
 import { shapeParamOverrides, frameHandles, clampToFrameRanges, FRAME_CLAMPED_PRESETS, frameParamRanges, linkedSeedPatch } from './frame-handles.js';
 import { frameColorFor } from '../core/color-utils.js';
@@ -193,6 +193,23 @@ export function frameCutProfile(defs, record, { widthIn, heightIn }) {
  * when the frame does not fit (the declared fit rule): the offset is then
  * undefined (Fusion's own flips outside the board, e.g. T1 5.51x1.97).
  */
+/** The presets whose sidebar warns when a corner has no true mitre (frameCornersWithoutMitre). Only T21 / T22 so far:
+ *  MEASURED 2026-12-26, the same check also fires on Templates 14 (8x8, 12x8) and 16 (12x8) at their defaults --
+ *  adding them is a separate call (their boards' warning line would change). */
+export const NO_MITRE_WARNING_PRESETS = Object.freeze(['spade', 'diamond']);
+
+/** T21/T22 (advisor 2026-12-26, detection only): the outline joints where, at the record's frame thickness, the
+ *  two bars' inner edges never meet -- no true mitre there (outline-offset.js offsetCornersWithoutIntersection).
+ *  [] with no frame, a broken outline, a board the frame does not fit, or a preset not in NO_MITRE_WARNING_PRESETS.
+ *  The sidebar's warning line reads it. */
+export function frameCornersWithoutMitre(defs, record, board) {
+  const tpl = defs.templates.find((t) => t.id === record.templateId);
+  if (!tpl || !NO_MITRE_WARNING_PRESETS.includes(tpl.silhouettePreset)) return [];
+  const prof = frameCutProfile(defs, record, board);
+  if (!prof || prof.defects.length || !prof.fit.ok) return [];
+  return offsetCornersWithoutIntersection(prof.primitives, _param(tpl, record, 'frame_thickness') ?? 0);
+}
+
 export function frameInnerProfile(defs, record, board) {
   const prof = frameCutProfile(defs, record, board);
   if (!prof || !prof.fit.ok) return null;

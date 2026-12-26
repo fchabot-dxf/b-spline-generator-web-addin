@@ -146,6 +146,35 @@ function _signedSweep(c, p0, p1, orig) {
   return d + k * TAU;
 }
 
+/**
+ * T21/T22 (advisor 2026-12-26, detection only -- no clamp): the corners whose two offset carriers never meet at
+ * thickness t -- a reflex corner of a convex arc thicker-barred than its geometry allows (the spade's neck on a narrow
+ * Neck width). There the joint below falls back to the nearest approach (an approximation: no true mitre, and Fusion's
+ * Offset builds that corner its own way). Returns the indices k of the joints prims[k] -> prims[k + 1]; tangent
+ * joints never count. Reads the same carriers; offsetOutlineInward's own output is untouched.
+ */
+export function offsetCornersWithoutIntersection(prims, t) {
+  if (Math.abs(t) < 1e-9 || !prims || prims.length < 2) return [];
+  const n = prims.length, inSign = _inwardSign(prims), out = [];
+  const carriers = prims.map((p) => _carrier(p, t, inSign));
+  for (let k = 0; k < n; k++) {
+    const pa = prims[k], pb = prims[(k + 1) % n], a = carriers[k], b = carriers[(k + 1) % n];
+    if (dot(_tangent(pa, 1), _tangent(pb, 0)) > 1 - 1e-9) continue;
+    if (a.kind === 'circle' && b.kind === 'circle') {
+      const d = len(sub(b.c, a.c));
+      if (d < 1e-12 || a.r <= 1e-9 || b.r <= 1e-9) continue;
+      const x = (d * d + a.r * a.r - b.r * b.r) / (2 * d);
+      if (a.r * a.r - x * x < -1e-12) out.push(k);
+    } else if (a.kind !== b.kind) {
+      const L = a.kind === 'line' ? a : b, C = a.kind === 'line' ? b : a;
+      if (C.r <= 1e-9) continue;
+      const f = sub(L.pt, C.c), B = dot(f, L.dir);
+      if (B * B - (dot(f, f) - C.r * C.r) < -1e-12) out.push(k);
+    }
+  }
+  return out;
+}
+
 export function offsetOutlineInward(prims, t) {
   if (Math.abs(t) < 1e-9) {
     return prims.map((p) => (p.type === 'L' ? { type: 'L', p0: { ...p.p0 }, p1: { ...p.p1 } } : { ...p }));

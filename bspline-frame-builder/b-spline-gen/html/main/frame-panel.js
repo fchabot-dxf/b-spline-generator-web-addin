@@ -32,7 +32,7 @@ import { AppState } from './app-state.js';
 import { deferToHold } from '../core/engine/scheduler.js';
 import { handleDragPatch, frameSeedGeometry, generateFrameSeeds, generateValidFrameSeeds, frameShapeControls, linkedSeedPatch } from '../editor/frame-handles.js';
 import { nextSeed } from '../editor/editor-lattice-pattern.js';
-import { frameCutProfile, frameGenerateIsValid, frameInnerProfile, frameMiters, miterStaysInsideWood, outlineHasUndercut, mitersCollide, blankWidthIn, formatBlankWidthIn, frameSeedSafeMax } from '../editor/editor-frame-profile.js';
+import { frameCutProfile, frameGenerateIsValid, frameInnerProfile, frameMiters, miterStaysInsideWood, outlineHasUndercut, mitersCollide, blankWidthIn, formatBlankWidthIn, frameSeedSafeMax, frameCornersWithoutMitre } from '../editor/editor-frame-profile.js';
 import { setHandleCursor, paramHandleCursorAxis } from '../editor/editor-transform-handles.js';
 import { hitTestArcGrip } from '../editor/editor-shape-lattice-interaction.js';
 import { inputProfileFor } from '../editor/editor-input.js';
@@ -556,9 +556,15 @@ export function syncFramePanel() {
     const fit = tpl ? frameFit(P.widthIn, P.heightIn, frameParam(FRAME_DEFS, rec, 'frame_thickness'),
       frameParam(FRAME_DEFS, rec, 'boundingboxoffset')) : { ok: true };
     // Bars Off: the fit rule is about the bars (2 x frame thickness) -- nothing to warn about without them
-    warn.style.display = fit.ok || !frameBarsOn(rec) ? 'none' : '';
-    warn.textContent = fit.ok ? '' : `Board too small for this frame: the safe zone is ${fit.safeZoneIn.toFixed(2)} in `
-      + `but the frame needs more than ${fit.requiredIn.toFixed(2)} in.`;
+    // T21/T22 (advisor 2026-12-26, detection only -- nothing clamped or moved): a corner whose two bars' inner edges
+    // never meet at this thickness has no true mitre (the spade's neck on a narrow Neck width)
+    const noMitre = tpl && fit.ok && frameBarsOn(rec)
+      ? frameCornersWithoutMitre(FRAME_DEFS, rec, { widthIn: P.widthIn, heightIn: P.heightIn }).length : 0;
+    warn.style.display = (fit.ok && !noMitre) || !frameBarsOn(rec) ? 'none' : '';
+    warn.textContent = !fit.ok ? `Board too small for this frame: the safe zone is ${fit.safeZoneIn.toFixed(2)} in `
+      + `but the frame needs more than ${fit.requiredIn.toFixed(2)} in.`
+      : noMitre ? `The bars are too thick for ${noMitre === 1 ? 'one corner' : `${noMitre} corners`}: no true mitre there `
+        + '(Fusion may build it differently). Widen the neck or use thinner bars.' : '';
   }
   // F31 item 2c (the advisor's own ruling): "one piece: needs a 1 1/16 in blank" -- one line per
   // currently-joined joint (deduped: a symmetric default shape's own mirrored pair always measures

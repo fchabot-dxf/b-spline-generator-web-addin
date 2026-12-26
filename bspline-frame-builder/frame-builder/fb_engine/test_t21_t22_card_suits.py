@@ -211,3 +211,21 @@ def test_landscape_falls_back_to_a_centred_portrait_copy():
         o = fn(hw, hh)
         assert o["points"]["B"] == pytest.approx((0.85 * hh, hh))
         assert G.corner_angles(o["pieces"])["base"] == pytest.approx(45.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("W,H", PORTRAIT)
+def test_spade_follows_a2_concave_flank_and_lobe(W, H):
+    """Advisor 2026-12-26 ("concave flanks sweeping into the 56 deg tip; A2's lobe size"): the shoulder S lies on A2's
+    own flank (gen4.py), the upper arc is concave (its centre outside the spade), and the one lobe arc runs through
+    A2's widest point W and is at least A2's lobe circle in size (it carries A2's flank bulge too)."""
+    hw, hh = W / 2 - 0.25, H / 2 - 0.25
+    o = G.spade_outline(hw, hh)
+    hwe = G.effective_half_width(hw, hh)
+    s = o["points"]["S"]
+    t = (s[1] + hh) / (G.SPADE_FLANK_DROP * hh)
+    assert s == pytest.approx(G.spade_flank(t, hwe, hh), abs=1e-12)
+    (cu, ru) = G.circle_3pt(*o["pieces"][0])
+    assert cu[0] > s[0]  # concave: the upper arc's centre is outside, beyond the shoulder
+    (cl, rl) = G.circle_3pt(*o["pieces"][1])
+    assert o["pieces"][1][1] == pytest.approx((G.SPADE_LOBE_REACH * hwe, G.SPADE_LOBE_Y * hh))
+    assert rl >= G.SPADE_LOBE_RADIUS * min(hwe, G.DESIGN_ASPECT * hh) - 1e-9

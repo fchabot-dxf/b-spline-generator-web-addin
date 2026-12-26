@@ -3131,7 +3131,7 @@ function _solveFlask(region, params, segmentsOverride, seed, strokeHalfWidth = 0
  * .evidence/frames/): the JS port of fb_engine/card_suit_geometry.py -- the SAME constants and steps (keep them in sync;
  * tests/frame-template-card-suits.test.js checks the app outline against the Fusion literal seeds that module writes).
  * Region-local, centred, Y DOWN, inches. Right half, clockwise from the top point T (the left half is its mirror):
- *   spade:   0 upper_R concave T -> S, 1 lobe_R convex S -> (W) -> N, 2 foot_R concave N -> B, 3 base
+ *   spade:   0 upper_R concave T -> S (S on A2's own flank), 1 lobe_R convex S -> (W) -> N, 2 foot_R concave N -> B, 3 base
  *   diamond: 0 upper_R concave T -> R, 1 lower_R concave R -> N,       2 foot_R concave N -> B, 3 base
  * Every joint a real angle (mitred). No short grain: the top point and each bottom corner are declared ANGLES (each
  * of those arcs is built from its tangent there), exact on every board; the spade's shoulder is a 10 deg inside crease.
@@ -3140,6 +3140,7 @@ function _solveFlask(region, params, segmentsOverride, seed, strokeHalfWidth = 0
 export const CARD_SUIT = Object.freeze({
   portraitMaxAspect: 0.85, designAspect: 228 / 325,
   spadeTipDeg: 56, spadeCreaseDeg: -10, spadeLobeReach: 0.908, spadeLobeRadius: 0.491, spadeLobeY: 0.0615, spadeFootNeck: 0.6,
+  spadeFlankReach: 205 / 228, spadeFlankDrop: 345 / 325, spadeFlankPow: 1.6, spadeFlankTRange: Object.freeze([0.2, 0.97]),
   diamondSideX: 0.956, diamondSideY: -0.2, diamondLowY: 0.477, diamondFootNeck: 0.35, diamondSidePinch: 0.55,
   diamondTipPinchK: 0.4, diamondLowerSagittaK: 0.1,
   baseCornerDeg: 45,
@@ -3189,26 +3190,28 @@ export function spadeConstruction(region, resolved) {
   const C = { x: K.spadeLobeReach * hwe - rL, y: K.spadeLobeY * hh };
   const T = { x: 0, y: -hh }, B = { x: hwe, y: hh }, W = { x: C.x + rL, y: C.y };
   const a = (K.spadeTipDeg / 2) * Math.PI / 180, dTip = { x: Math.sin(a), y: Math.cos(a) };
-  const at = (phi) => {
-    const S = { x: C.x + rL * Math.cos(phi), y: C.y - rL * Math.sin(phi) };
-    const up = _cs.tangentCircle(T, dTip, S);
-    return { S, via: up.via, turn: _cs.turnDeg(_cs.travel(up.c, T, up.via, S), _cs.travel(C, S, W, S)) };
+  const dx = Math.max(-0.95 * rL, Math.min(0.95 * rL, footNeck * hwe - C.x));
+  const N = { x: C.x + dx, y: C.y + Math.sqrt(rL * rL - dx * dx) };
+  // A2's own flank (gen4.py): the shoulder S lies on it; upper = concave T -> S, lobe = one convex arc S -> W -> N
+  const flank = (t) => ({ x: K.spadeFlankReach * hwe * Math.sin((Math.PI * t) / 2) ** K.spadeFlankPow, y: -hh + K.spadeFlankDrop * hh * t });
+  const at = (t) => {
+    const S = flank(t);
+    const up = _cs.tangentCircle(T, dTip, S), lobe = _cs.circle3(S, W, N);
+    return { S, via: up.via, turn: _cs.turnDeg(_cs.travel(up.c, T, up.via, S), _cs.travel(lobe.c, S, W, S)) };
   };
-  // the shoulder: the lobe point where the upper arc meets it at the declared crease (bisection; no root -> nearer end)
-  let lo = (5 * Math.PI) / 180, hi = (85 * Math.PI) / 180, phi;
+  // the shoulder: where the two arcs meet at the declared crease (bisection on the flank; no root -> nearer end)
+  let [lo, hi] = K.spadeFlankTRange, t;
   let fLo = at(lo).turn - K.spadeCreaseDeg;
   const fHi = at(hi).turn - K.spadeCreaseDeg;
-  if (fLo * fHi > 0) phi = Math.abs(fLo) < Math.abs(fHi) ? lo : hi;
+  if (fLo * fHi > 0) t = Math.abs(fLo) < Math.abs(fHi) ? lo : hi;
   else {
     for (let i = 0; i < 60; i++) {
       const mid = (lo + hi) / 2, fMid = at(mid).turn - K.spadeCreaseDeg;
       if ((fMid > 0) === (fLo > 0)) { lo = mid; fLo = fMid; } else hi = mid;
     }
-    phi = (lo + hi) / 2;
+    t = (lo + hi) / 2;
   }
-  const { S, via: vUpper } = at(phi);
-  const dx = Math.max(-0.95 * rL, Math.min(0.95 * rL, footNeck * hwe - C.x));
-  const N = { x: C.x + dx, y: C.y + Math.sqrt(rL * rL - dx * dx) };
+  const { S, via: vUpper } = at(t);
   return { hw, hh, hwe, T, S, W, N, B, footNeck, pieces: [[T, vUpper, S], [S, W, N], [N, _cs.foot(N, B), B]] };
 }
 
