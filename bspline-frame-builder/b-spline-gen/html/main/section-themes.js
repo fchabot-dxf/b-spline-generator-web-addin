@@ -46,7 +46,7 @@ export const SECTION_THEMES = Object.freeze({
 const lib = (name, emoji) => Object.freeze({ lib: name, emoji });
 export const SECTION_ICONS = Object.freeze({
   // skeleton = TERRAIN SHAPE's ⛰ since TERRAIN-FLAT (2026-11-22); filter = TERRAIN TEXTURE
-  stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🩻', brick: '🧱', stamp: '📐',
+  stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🌿', brick: '🧱', stamp: '📐',
   band: '🔳', 'sculpt-top': lib('sculpt-top', '🎨'), stl: '🗿', thicken: '⛓️', 'sculpt-bot': lib('sculpt-bottom', '🎨'), view: '👁️', export: '📩', resolution: '⚙️',
   lattice: '🕸️', height: '🎚️', // the layer stack's card kinds (the mockup's Height glyph)
 });

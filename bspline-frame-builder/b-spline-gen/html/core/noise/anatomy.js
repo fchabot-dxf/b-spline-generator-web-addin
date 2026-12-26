@@ -32,7 +32,7 @@ export const ANATOMY_TYPE_GROUPS = Object.freeze([
   Object.freeze({ id: 'body', label: 'Anatomy' }),
   Object.freeze({ id: 'plant', label: 'Plant' }),
 ]);
-/** The styles the Anatomy / Plant dropdown offers (its options, in order). A body: sides(params, noiseRefs, aspect, ctx) ->
+/** The styles the Motif panel's dropdown offers (its options, in order). A body: sides(params, noiseRefs, aspect, ctx) ->
  *  { R, L }: the relief (0..1) and the grain's warp (du, dv) over the half board (ax, yb), L for a board not mirrored.
  *  A plant: leaf, its core/noise/leaf-veins.js species (its relief is added on top of the map). */
 export const ANATOMY_TYPES = Object.freeze([

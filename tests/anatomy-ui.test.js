@@ -70,8 +70,8 @@ describe('the ANATOMY panel', () => {
     const surface = SIDEBAR_TABS.find((t) => t.id === 'surface').sections;
     expect(surface.indexOf('panel-anatomy')).toBe(surface.indexOf('panel-filter') + 1);
     expect(SECTION_THEMES.anatomy).toBeTruthy();
-    expect(SECTION_ICONS.anatomy).toBe('\u{1FA7B}');
-    expect(panel('panel-anatomy').querySelector(':scope > .panel-header').textContent).toContain('\u{1FA7B} ANATOMY / PLANT');
+    expect(SECTION_ICONS.anatomy).toBe('\u{1F33F}'); // the herb (Fred 2026-12-26: the panel is MOTIF)
+    expect(panel('panel-anatomy').querySelector(':scope > .panel-header').textContent).toContain('\u{1F33F} MOTIF');
     const sel = $('anatomy');
     expect(panel('panel-anatomy').contains(sel)).toBe(true);
     expect($('filterTweaksPanel').contains(sel)).toBe(false);

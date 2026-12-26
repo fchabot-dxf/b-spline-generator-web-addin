@@ -57,7 +57,7 @@ describe('saved boards keep their look', () => {
   });
 });
 
-describe('the Anatomy / Plant dropdown', () => {
+describe('the Motif dropdown', () => {
   it('None, then the bodies, then the five plants, each in its declared group', () => {
     expect(ANATOMY_TYPE_GROUPS.map((g) => g.id)).toEqual(['body', 'plant']);
     expect(ANATOMY_TYPES[0].id).toBe('none');

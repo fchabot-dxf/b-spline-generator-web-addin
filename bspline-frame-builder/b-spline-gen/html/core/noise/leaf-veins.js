@@ -1,6 +1,6 @@
 /**
  * PLANT STYLES (Fred 2026-12-25, "Érable, chêne: wow"; 2026-12-26: "into the same dropdown as Anatomy"): the leaf vein
- * engine behind the Anatomy / Plant dropdown's plant rows (core/noise/anatomy.js ANATOMY_TYPES group 'plant'). The look
+ * engine behind the Motif panel's dropdown plant rows (core/noise/anatomy.js ANATOMY_TYPES group 'plant'). The look
  * of his macro photos (.evidence/leaf): thick main vein(s), branching secondary veins, a network of polygon cells
  * (areoles) between them and a finer mesh inside each cell. Veins RAISED, added ON TOP of the filter's map (anatomy.js
  * withAnatomy): the filter's hills and grain stay, the veins sit on them.
@@ -87,7 +87,7 @@ export const PLANT_CONTROLS = Object.freeze([
 const VEIN_IDS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness', 'followHills', 'followAmount'];
 
 /**
- * The species (the Anatomy / Plant dropdown's plant rows, in this order). layout: one of LAYOUTS (below) with its recipe
+ * The species (the Motif dropdown's plant rows, in this order). layout: one of LAYOUTS (below) with its recipe
  * `at`; widths / heights per vein order (main, side, small) -- half-widths in board heights (they scale with the board,
  * never under MIN_HALF_IN); lines: per order the random turn per step (radians, at Randomness 0.5) and the pull back
  * toward the end (share of the heading error per step), the line-family shares and the 'courbe' start angle; midrib:
