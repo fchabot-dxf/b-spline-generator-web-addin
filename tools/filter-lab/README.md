@@ -93,6 +93,14 @@ Grid axes: `--all-modes`, `--all-frames`, `--vary`, `--vary2` fill columns then 
 3. Reload the page; it appears under "Prototypes" (mode key `proto:<id>`).
 4. Set `nominalRange` from the page's p0.5 / p99.5 readout over a few seeds and board sizes.
 
+## Filter Terrain design protos
+
+`protos/with-terrain.js` (`withTerrain(base, decl)`) wraps an app filter with a Shape and a Filter Terrain slider;
+`protos/terrain-decls.js` holds the declarations (modes `proto:terrStone`, `terrMycelium`, `terrMoon`, `terrEroded`,
+`terrDunes`, `terrReef`). Design note: `docs/design/FILTER-TERRAIN-DESIGN.md`. Bit-exactness and cost:
+
+    tools/heavy-run.sh 2 node tools/filter-lab/terrain-probe.mjs
+
 ## Graduate a proto into the app
 
 1. Copy the file to `bspline-frame-builder/b-spline-gen/html/core/noise/<id>.js`.
