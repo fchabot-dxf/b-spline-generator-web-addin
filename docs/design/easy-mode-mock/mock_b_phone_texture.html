@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1c1c1e;background:#f2f2f7}
+.top{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;background:#fff;border-bottom:1px solid #e5e5ea}
+.top .title{font-style:italic;font-weight:600;font-size:17px;margin-right:auto}
+.ibtn{width:40px;height:40px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center}
+.ibtn svg{width:20px;height:20px;stroke:#3a3a3c;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.primary{background:#1d5fe0;border-color:#1d5fe0}.ibtn.primary svg{stroke:#fff}
+.mode{display:flex;border:1px solid #c7c7cc;border-radius:8px;overflow:hidden;height:32px}
+.mode b{display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:600;background:#fff;color:#3a3a3c}
+.mode b.on{background:#0a84ff;color:#fff}
+.preview{position:relative;background:#fff;overflow:hidden}
+.preview img{width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.dims{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.9);border-radius:8px;padding:4px 10px;font:600 12px system-ui;color:#3a3a3c}
+.steps{display:flex;gap:6px;overflow:hidden;padding:10px 12px 6px}
+.step{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:#fff;border:1px solid #d1d1d6;font-size:13px;font-weight:600;color:#3a3a3c}
+.step .n{width:20px;height:20px;border-radius:50%;background:#e5e5ea;font-size:11px;display:flex;align-items:center;justify-content:center}
+.step.done .n{background:#34c759;color:#fff}
+.step.on{background:#0a84ff;border-color:#0a84ff;color:#fff}.step.on .n{background:#fff;color:#0a84ff}
+.sheet{background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.12);padding:6px 14px 0}
+.grab{width:40px;height:5px;border-radius:3px;background:#c7c7cc;margin:2px auto 8px}
+.sheet h2{margin:0;font-size:18px} .sheet .sub{font-size:12px;color:#6e6e73;margin:2px 0 10px}
+.tiles{display:grid;gap:8px}
+.tile{border:2px solid transparent;border-radius:10px;background:#f2f2f7;overflow:hidden;text-align:center;font-size:11px;font-weight:600;color:#3a3a3c;padding-bottom:4px}
+.tile img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.tile .ico{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:#faf7f2}.tile .ico svg{height:52px;width:auto}
+.tile.sel{border-color:#0a84ff;box-shadow:0 0 0 2px rgba(10,132,255,.25)}
+.tile span{display:block;padding:3px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.knob{margin:12px 0 0}
+.knob .lab{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.knob .chip{padding:0 7px;border-radius:9px;background:#e8f0fe;color:#0a5fc4;font-size:10px;font-weight:600}
+.knob .val{margin-left:auto;font-variant-numeric:tabular-nums}
+.track{position:relative;height:36px}
+.track .bar{position:absolute;left:0;right:0;top:16px;height:4px;border-radius:2px;background:#d1d1d6}
+.track .mid{position:absolute;left:50%;top:8px;width:2px;height:20px;background:#8e8e93}
+.track .th{position:absolute;top:6px;width:24px;height:24px;border-radius:50%;background:#0a84ff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.knob .ends{display:flex;justify-content:space-between;font-size:11px;color:#8e8e93;margin-top:-4px}
+.cta{display:flex;gap:8px;padding:12px 0 14px}
+.cta .go{flex:1;height:48px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:16px;font-weight:700}
+.cta .back{width:96px;height:48px;border:1px solid #d1d1d6;border-radius:12px;background:#fff;font-size:15px;font-weight:600;color:#3a3a3c}
+.full{font-size:12px;color:#0a5fc4;text-align:center;padding:0 0 10px}
+.caption{position:absolute;right:8px;top:60px;background:rgba(28,28,30,.78);color:#fff;font-size:11px;padding:3px 8px;border-radius:6px}
+/* desktop */
+.desk{display:grid;grid-template-columns:1fr 420px;height:748px}
+.desk .preview{height:748px}.desk .preview img{object-fit:contain;padding:30px}
+.side{background:#fff;border-left:1px solid #e5e5ea;padding:12px 16px;overflow:hidden}
+.acc{border:1px solid #e5e5ea;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.acc .h{display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;font-weight:700;font-size:14px}
+.acc .h .n{width:24px;height:24px;border-radius:50%;background:#e5e5ea;font-size:12px;display:flex;align-items:center;justify-content:center}
+.acc.done .h .n{background:#34c759;color:#fff}
+.acc .h .pick{margin-left:auto;font-weight:500;font-size:12px;color:#6e6e73;display:flex;align-items:center;gap:6px}
+.acc.on{border-color:#0a84ff}.acc.on .h{background:#eef5ff}.acc.on .h .n{background:#0a84ff;color:#fff}
+.acc .b{padding:4px 12px 12px}
+ body{width:390px;height:844px;overflow:hidden}</style></head><body><div class="top"><div class="ibtn"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><span class="title">Unsaved</span><div class="ibtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></div><div class="ibtn"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div><div class="mode"><b class="on">Easy</b><b>Full</b></div><div class="ibtn primary"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></div></div><div class="preview" style="height:282px"><img src="assets/preview_board.png"><div class="dims">7 x 9 in &middot; 1.5 in deep</div></div><div class="steps"><div class="step done"><span class="n">&#10003;</span>Size</div><div class="step done"><span class="n">&#10003;</span>Frame</div><div class="step on"><span class="n">3</span>Texture</div><div class="step "><span class="n">4</span>Hills</div><div class="step "><span class="n">5</span>Extras</div><div class="step "><span class="n">6</span>Save</div></div><div class="sheet"><div class="grab"></div><h2>Texture</h2><div class="sub">Pick a look. Tap again for a new seed.</div><div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile sel"><img src="assets/filter_simplex.png"><span>Smooth Hills</span></div><div class="tile"><img src="assets/filter_sculptural.png"><span>Ridged Armor</span></div><div class="tile"><img src="assets/filter_artifact.png"><span>Artifact</span></div><div class="tile"><img src="assets/filter_stone.png"><span>Stone</span></div><div class="tile"><img src="assets/filter_faceted.png"><span>Faceted Stone</span></div><div class="tile"><img src="assets/filter_sandstone.png"><span>Sandstone Waves</span></div></div><div class="knob"><div class="lab">Texture<span class="chip">relative</span><span class="val">100%</span></div><div class="track"><div class="bar"></div><div class=mid></div><div class="th" style="left:calc(50% - 12px)"></div></div><div class="ends"><span>softer</span><span>stronger</span></div></div><div class="cta"><button class="back">Back</button><button class="go">Next: Hills &rsaquo;</button></div></div></body></html>

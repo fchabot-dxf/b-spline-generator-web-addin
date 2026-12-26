@@ -1,0 +1,30 @@
+{
+  "phone": {
+    "panel-skeleton": {
+      "today": 15,
+      "easy": 6
+    },
+    "panel-filter": {
+      "today": 10,
+      "easy": 5
+    },
+    "panel-plant": {
+      "today": 13,
+      "easy": 3
+    }
+  },
+  "desktop": {
+    "panel-skeleton": {
+      "today": 15,
+      "easy": 6
+    },
+    "panel-filter": {
+      "today": 10,
+      "easy": 5
+    },
+    "panel-plant": {
+      "today": 13,
+      "easy": 3
+    }
+  }
+}
