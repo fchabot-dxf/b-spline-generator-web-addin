@@ -178,7 +178,6 @@ export function bindProjectManager(preview) {
   document.querySelectorAll('#btnOpenProjectManager')
     .forEach((el) => el.addEventListener('click', openModal));
   document.getElementById('btnNewProject')?.addEventListener('click', () => { newProject(); });
-  if (_API_URL) setTimeout(() => { _checkContinueBanner().catch(() => {}); }, 2500);
 
   // Navbar quick-save button: silent overwrite if a file is associated,
   // otherwise opens the modal and starts a Save As prompt.
@@ -301,6 +300,8 @@ function wireModalListeners() {
   // Delegated click/dblclick on the content area — handles tile, table row,
   // and any folder element (each carries data-path or data-name).
   _fmList?.addEventListener('click', (e) => {
+    const rb = e.target.closest('.pm-recent-btn');
+    if (rb) { _onRecentClick(rb); return; }
     const folder = e.target.closest('[data-folder-path]');
     if (folder) {
       // Single-click on folder = select it; double handler enters
@@ -355,9 +356,8 @@ function applyViewModeToToggle() {
 const _savedTime = (p) => (p && p.savedAt ? new Date(p.savedAt).getTime() || 0 : 0);
 const _newestFirst = (a, b) => (_savedTime(b) - _savedTime(a)) || a.name.localeCompare(b.name);
 
-// 2026-10-06 (the live worker: 500 "KV list() limit exceeded for the day"): ONE list fetch serves the boot banner
-// (_checkContinueBanner) and the Projects panel when both come within LIST_CACHE_TTL_MS (measured before: a page load
-// that opened the panel listed twice); a fetch already in flight is shared; any write clears it (_trackMutation), so
+// 2026-10-06 (the live worker: 500 "KV list() limit exceeded for the day"): ONE list fetch serves every opening of
+// the Projects panel within LIST_CACHE_TTL_MS (measured before: a page load that opened the panel listed twice); a fetch already in flight is shared; any write clears it (_trackMutation), so
 // the refresh after a save / delete / rename always reads the store fresh.
 export const LIST_CACHE_TTL_MS = 30000;
 let _listCache = null; // { at, promise }
@@ -581,14 +581,14 @@ function renderList() {
       ${isRoot ? uiIconHtml('inbox') : ''}
       <div>${isRoot ? 'No projects yet — tap Save to add one.' : 'This folder is empty.'}</div>
     </div>`;
-    return;
-  }
-
-  if (_viewMode === 'tiles') {
+  } else if (_viewMode === 'tiles') {
     renderTiles(folderArr, projects);
   } else {
     renderTable(folderArr, projects);
   }
+  _fmList.insertAdjacentHTML('afterbegin', _recentRowHtml()); // the newest save, first line (Fred 2026-12-26)
+  const rt = _fmList.querySelector('.pm-recent-text');
+  if (rt) notoEmojify(rt); // its 📱 / 💻 as a Noto picture
 }
 
 function renderTiles(folderArr, projects) {
@@ -939,58 +939,52 @@ export async function newProject() {
   return true;
 }
 
-// ─── "Continue from phone" (workflow audit #8, Fred: "8 continue from phone ok") ─────────────────────────────────
-// On opening the app (in Fusion, or on any device): the newest project saved in the last CONTINUE_WINDOW_MS that
-// THIS device has not seen (its own save / load, _knownSavedAt) is offered in a banner -- Load, and inside Fusion
-// Load & Send -- so the design just saved on the phone is one tap away on the PC. ✕ hides that save for good.
-const CONTINUE_WINDOW_MS = 24 * 3600 * 1000;
-const CONTINUE_DISMISSED_LS_KEY = 'bspline.pm.continueDismissed';
+// ─── "Continue from phone" (workflow audit #8; Fred 2026-12-26: no floating notice, the Projects modal's FIRST row) ──
+// The newest save in the list (any folder, any device) is a highlighted "Recent" row above the usual list: its name, a
+// device icon, "saved N min ago on <device>", Load and (inside Fusion) Load & Send. The rule, one for every case:
+//   newest save this device has not seen (its own save / load, _knownSavedAt)  -> "📱 saved N min ago on another device"
+//   newest save this device saved or loaded, and it is the open project        -> "open" tag, "saved N min ago"
+//   newest save this device saved or loaded, not open                          -> "saved N min ago on this device"
+const _agoText = (t) => {
+  const mins = Math.max(1, Math.round((Date.now() - t) / 60000));
+  if (mins < 60) return `${mins} min ago`;
+  return mins < 48 * 60 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} d ago`;
+};
 
-async function _checkContinueBanner() {
-  const data = await _fetchProjectList();
-  const now = Date.now();
-  let dismissed = '';
-  try { dismissed = localStorage.getItem(CONTINUE_DISMISSED_LS_KEY) || ''; } catch { /* none */ }
-  const newest = (data.items || [])
+/** The newest project of the list as { name, t, state: 'remote'|'open'|'here' }, or null (no list / no dated save). */
+function _recentProject() {
+  const newest = _projects
     .filter((p) => p && p.name && !String(p.name).startsWith('cam-profile::'))
     .map((p) => ({ name: p.name, t: _savedMs(p.savedAt) }))
-    .filter((p) => p.t && now - p.t < CONTINUE_WINDOW_MS)
+    .filter((p) => p.t)
     .sort((a, b) => b.t - a.t)[0];
-  if (!newest) return;
-  if (_knownSavedAt(newest.name) >= newest.t - 1000) return; // this device saved or loaded that version
-  if (dismissed === `${newest.name}@${newest.t}`) return;
-  _showContinueBanner(newest);
+  if (!newest) return null;
+  const state = _knownSavedAt(newest.name) < newest.t - 1000 ? 'remote' : (newest.name === _currentFile ? 'open' : 'here');
+  return { ...newest, state };
 }
 
-function _showContinueBanner({ name, t }) {
-  document.getElementById('continueBanner')?.remove();
-  const bar = document.createElement('div');
-  bar.id = 'continueBanner';
-  bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:9000;max-width:min(94vw,560px);'
-    + 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #c9d7f2;border-radius:8px;'
-    + 'box-shadow:0 4px 14px rgba(0,0,0,.18);padding:8px 10px;font-size:13px;';
-  const mins = Math.max(1, Math.round((Date.now() - t) / 60000));
-  const ago = mins < 60 ? `${mins} min ago` : `${Math.round(mins / 60)} h ago`;
-  bar.innerHTML = `<span style="flex:1;min-width:180px;">📱 <b></b> was saved ${ago} on another device.</span>`
-    + '<button type="button" data-a="load" class="cad-btn cad-btn-secondary" style="height:30px;">Load</button>'
-    + (isFusionMode ? '<button type="button" data-a="send" class="cad-btn cad-btn-primary" style="height:30px;">Load &amp; Send</button>' : '')
-    + '<button type="button" data-a="x" title="Hide" style="height:30px;border:none;background:none;font-size:16px;cursor:pointer;">✕</button>';
-  bar.querySelector('b').textContent = `"${name}"`;
-  notoEmojify(bar.firstElementChild); // its 📱 as a Noto picture
-  document.body.appendChild(bar);
-  bar.addEventListener('click', async (e) => {
-    const a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
-    if (!a) return;
-    if (a === 'x') {
-      try { localStorage.setItem(CONTINUE_DISMISSED_LS_KEY, `${name}@${t}`); } catch { /* storage off */ }
-      bar.remove();
-      return;
-    }
-    const ok = await _loadFrom(name);
-    if (!ok) return;
-    bar.remove();
-    if (a === 'send') setTimeout(() => document.getElementById('btnDownload')?.click(), 800); // the one Send
-  });
+function _recentRowHtml() {
+  const r = _recentProject();
+  if (!r) return '';
+  const where = r.state === 'remote' ? ' on another device' : (r.state === 'here' ? ' on this device' : '');
+  const icon = r.state === 'remote' ? '📱' : '💻';
+  return `<div class="pm-recent" data-recent="${escapeAttr(r.name)}">`
+    + `<span class="pm-recent-tag">Recent</span>`
+    + `<span class="pm-recent-text">${icon} <b>${escapeText(r.name.split('/').pop())}</b>`
+    + `${r.state === 'open' ? ' <span class="pm-recent-open">open</span>' : ''}`
+    + ` <span class="pm-recent-ago">saved ${_agoText(r.t)}${where}</span></span>`
+    + '<button type="button" class="pm-recent-btn" data-a="load">Load</button>'
+    + (isFusionMode ? '<button type="button" class="pm-recent-btn pm-recent-send" data-a="send">Load &amp; Send</button>' : '')
+    + '</div>';
+}
+
+/** A click on the Recent row's Load / Load & Send. */
+async function _onRecentClick(btn) {
+  const name = btn.closest('[data-recent]')?.dataset.recent;
+  const ok = await _loadFrom(name);
+  if (!ok) return;
+  if (btn.dataset.a === 'send') setTimeout(() => document.getElementById('btnDownload')?.click(), 800); // the one Send
+  setTimeout(closeModal, 400);
 }
 
 /** Quick Save from outside the modal (navbar button). Same Save behavior:
