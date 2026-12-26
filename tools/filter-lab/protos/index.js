@@ -2,8 +2,10 @@
 // core/noise mode shape: id, label, cMultiplier, nominalRange, tweaks, fn(su, sv, aspect, params, noiseRefs).
 import * as exampleRidges from './example-ridges.js';
 import * as facetedV2 from './faceted-v2.js';
+import * as facetedV3 from './faceted-v3.js';
 
 export const PROTOS = [
   exampleRidges,
   facetedV2,
+  facetedV3,
 ];
