@@ -322,7 +322,7 @@ function vesselAt(L, X, Y, fibres) {
     if (dv > 2.4 * we || dv < -2.4 * we) continue;
     const slope = (4 * bow * (1 - 2 * t) + wig * n2pi * Math.cos(a)) / len;
     const ends = (stub < 0 ? 1 : smoothstep(0, 0.12, t)) * (stub > 0 ? 1 : smoothstep(1, 0.88, t));
-    const h = tubeProfile(Math.abs(dv) / Math.sqrt(1 + slope * slope * ends) * inv, we * inv, dv * inv, fibres, 0) * (0.8 + 0.2 * E[k + 10]) * fade;
+    const h = tubeProfile(Math.abs(dv) / Math.sqrt(1 + slope * slope * ends) * inv, we * inv, dv * inv, fibres * ends, 0) * (0.8 + 0.2 * E[k + 10]) * fade;   // (no fibres at a joined end: its cap has none)
     if (h > best) best = h;
   }
   return best;
@@ -429,7 +429,7 @@ function hubCellTable(fp, R) {
  * out.clear / out.root = where the web, the comb, the finer vessels / the thick tubes give way: only where the base
  * is already as high as they are, so no ditch is left along the outline.
  */
-const HUB_KERN = 1.75, HUB_PLATEAU = 0.72, HUB_RELIEF = 0.5, HUB_DIP = 0.62;
+const HUB_KERN = 1.75, HUB_PLATEAU = 0.72, HUB_RELIEF = 0.5, HUB_DIP = 0.25, HUB_NECK = 0.5;
 const HUB_CORE = 0.85, HUB_FLANK = 0.0235;  // the flank: from 0.85 cell radii outward, 5.6 samples wide under the tallest cells
 function hubCells(T, x, y, out, rim, rimVar, detail, stand) {
   const c = T.c, g = HG / (2 * T.reach);
@@ -524,15 +524,17 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail
     root = 1 - stand * out.root;                              // the thick tubes run up its flank and blend into it
   }
   out.clear = clear;
-  // around the cluster the tubes (and the finer vessels) run lower, rising away from it: the figure stands above them
-  const dip = 1 - HUB_DIP * stand * smoothstep(hubR * 2.6, hubR * 1.2, r);
+  // around the cluster the thick tubes NARROW (a neck: they reach it as separate strands with the web between them,
+  // not merged into a flat collar beside it) and run a little lower, as the finer vessels do: the figure stands above them
+  const near = stand * smoothstep(hubR * 2.6, hubR * 1.2, r);
+  const dip = 1 - HUB_DIP * near, neck = 1 - HUB_NECK * near;
   out.dip = dip;
   const taper = 1 - 0.32 * smoothstep(0.05, 0.9, r), wig = 0.11 * smoothstep(0, 0.2, r);
   fibres *= smoothstep(0.03, 0.065, r);   // (no fibres where the rays merge at the hub's middle: each ray's fibres would cut the next ray's)
   for (let i = 0; i < n; i++) {
     let da = th - T.base[i] - T.bend[i] * r;
     da -= 2 * Math.PI * Math.round(da / (2 * Math.PI));
-    const wi = Math.max(TUBE_MIN_W, W * T.wmul[i] * taper);
+    const wi = Math.max(TUBE_MIN_W, W * T.wmul[i] * taper * neck);
     // out of this tube's reach whatever its wiggle (wig radians): skip before the noise
     const ada = da < 0 ? -da : da;
     // (sin x >= 0.775 x up to 1.2 rad; past it the tube's ray is at least 0.93 r away. No cut by angle alone: at the
