@@ -12,15 +12,21 @@
  * Layers:
  *   1. Web     -- a jittered cell grid, one site per cell, joined to its neighbours by bowed, wiggling filaments
  *                 (`webAt`): closed polygonal loops. Star Cells adds the star character: knots at the sites, long arms
- *                 to sites 2 cells away and loose ends that sink into the floor. Every cell keeps the list of ALL the
+ *                 to sites 2 cells away and loose ends that sink into the floor -- and opens the web (fewer, larger
+ *                 cells), so one slider goes from the dense vessel net (0) to the open star web (1). Every cell keeps the list of ALL the
  *                 filaments and knots that can reach it (built once per cell), so nothing is clipped at a cell edge
  *                 (checked against a brute-force 13 x 13 cell search: bit-identical).
  *   2. Tubes   -- the thick order. Tube Layout 0: long meandering lines (`meanderTubes`): one thick family and two
  *                 thinner families that cross it; a thinner tube runs between two thick tubes or stops at one (a
  *                 branch). Tube Layout 1: tubes radiating from one hub at the board centre (`radialTubes`), the web
- *                 combed radially around the hub. Fine fibres run along the thick tubes; the web runs over them.
+ *                 combed radially around the hub. The hub is a FIGURE (`hubFigure`, Hub Detail): a raised rim ring
+ *                 the vessels spring from, a cup with a rosette of leaf petals, a centre ring around a pit, and a ring
+ *                 of fine ribs between the vessels' roots (Hub Detail 0 = a plain dome under the web).
+ *                 Fine fibres run along the thick tubes; the web runs over them.
  *   3. Vessels -- the finer orders of the tree, all over the board in both layouts (`vesselAt`): the web's own net at
  *                 two coarser sizes, read as tubes (medium, then fine; Fine Vessels sets how many of the fine ones).
+ *                 The fine net has twice the medium net's cells and every second fine site IS a medium site, so
+ *                 fine vessels sprout from the medium vessels' junctions (elsewhere the orders still cross).
  *   4. Dots    -- one small low bump per fine cell (inside its own cell: nothing to clip).
  *
  * Symmetry: the tubes, the hub and the vessels are laid in the FOLDED coordinates (they mirror, the hub sits on the
@@ -46,10 +52,12 @@ export const tweaks = [
   { key: 'tubeAmount',      label: 'Tube Amount',       default: 1.0,  min: 0.0, max: 2.0, step: 0.05, desc: 'Thick tubes through the web (0 = web only)' },
   // a 0 / 1 switch (the filter tweaks are sliders today)
   { key: 'tubeLayout',      label: 'Tube Layout',       default: 1,    min: 0,   max: 1,   step: 1,    desc: '0 = long meandering vessels that branch and cross; 1 = vessels radiating from one hub at the board centre, out to every edge' },
+  { key: 'hubDetail',       label: 'Hub Detail',        default: 0.8,  min: 0.0, max: 1.0, step: 0.05, desc: 'The central hub as a figure: rim ring, rosette cup, centre ring, ribbing (0 = a plain dome). Tube Layout 1 only' },
+  { key: 'hubSize',         label: 'Hub Size',          default: 1.0,  min: 0.7, max: 1.6, step: 0.05, desc: 'Size of the central hub. Tube Layout 1 only' },
   { key: 'tubeWidth',       label: 'Tube Width',        default: 1.0,  min: 0.5, max: 2.0, step: 0.05, desc: 'Width of the thick tubes' },
   { key: 'fineVessels',     label: 'Fine Vessels',      default: 1.0,  min: 0.0, max: 1.5, step: 0.05, desc: 'The thin vessels branching between the thick tubes (0 = none)' },
   { key: 'tubeFibres',      label: 'Tube Fibres',       default: 0.5,  min: 0.0, max: 1.0, step: 0.05, desc: 'Fine fibres along the tubes' },
-  { key: 'starCells',       label: 'Star Cells',        default: 0.0,  min: 0.0, max: 1.0, step: 0.05, desc: 'Star cells in the web: knots with long arms and loose ends (0 = none: only closed capillary loops between the vessels)' },
+  { key: 'starCells',       label: 'Star Cells',        default: 0.0,  min: 0.0, max: 1.5, step: 0.05, desc: '0 = a dense net of closed capillary loops, no star cells; 1 = an open web of star cells (knots with long arms and loose ends)' },
   { key: 'dots',            label: 'Dots',              default: 0.5,  min: 0.0, max: 1.0, step: 0.05, desc: 'Small low dots in the gaps of the web' },
   { key: 'webFollowsSymmetry', label: 'Web Follows Symmetry', default: 0, min: 0, max: 1, step: 1, desc: 'Off: only the tubes and the hub mirror, the fine web does not. On: the web is mirrored too' },
 ];
@@ -84,7 +92,10 @@ const PATCHINESS = 0.5;         // how unevenly the filaments are spread (0 = ev
 const TUBE_W = 0.034;          // a thick tube's half width at Tube Width 1
 // the vessel tree's finer orders: cells per world unit, filaments per site, half width, height (of TUBE_H)
 const V2_FREQ = 3.2, V2_COUNT = 1.7, V2_W = 0.0135, V2_H = 0.85;
-const V3_FREQ = 6.5, V3_COUNT = 5.2, V3_W = 0.0085, V3_H = 0.7;
+const V3_FREQ = 6.4, V3_COUNT = 5.2, V3_W = 0.0085, V3_H = 0.7;
+const HUB_R = 0.08;             // the hub's radius at Hub Size 1, Tube Width 1 (19 samples)
+const HUB_MIN_W = 0.0085;      // the hub's rings: half width never under this (2.2 samples at half height)
+const RIB_PERIOD = 0.0235;     // the hub's ribbing: one rib every 5.6 samples at the rim
 const TUBE_MIN_W = 0.0054;     // no tube under 2 samples wide at half height (thin tubes at a small Tube Width)
 const FIBRE_PERIOD = 0.0185;   // tube fibres: one every 4.4 samples
 const DOT_CELL = 0.03, DOT_R = 0.0075; // dots: one per 7-sample cell, 3.6 samples across
@@ -103,11 +114,15 @@ function siteY(fp, cx, cy) { return cy + 0.15 + 0.7 * cellHash(fp, cx, cy, 12); 
  * Fills `e` (an array) with EDGE_STRIDE numbers at `at`: ax, ay, ux, uy, len, bow, wig, n2pi, t0, t1, amp, wmul, stub,
  * band (the half width of the band it stays in around its chord).
  */
+function laySX(w, cx, cy) { return w.parentFp !== null && !(cx & 1) && !(cy & 1) ? 2 * siteX(w.parentFp, cx >> 1, cy >> 1) : siteX(w.fp, cx, cy); }
+function laySY(w, cx, cy) { return w.parentFp !== null && !(cx & 1) && !(cy & 1) ? 2 * siteY(w.parentFp, cx >> 1, cy >> 1) : siteY(w.fp, cx, cy); }
 function edgeInto(w, cx, cy, oi, e, at) {
   const o = OFFS[oi], fp = w.fp;
   const bx = cx + o[0], by = cy + o[1];
-  const ax = siteX(fp, cx, cy), ay = siteY(fp, cx, cy);
-  const ex = siteX(fp, bx, by) - ax, ey = siteY(fp, bx, by) - ay;
+  // (a layer with a parent -- the fine vessels under the medium ones, at twice their cells -- puts every second site ON
+  // the parent's site, so its vessels sprout from the parent's junctions)
+  const ax = laySX(w, cx, cy), ay = laySY(w, cx, cy);
+  const ex = laySX(w, bx, by) - ax, ey = laySY(w, bx, by) - ay;
   // patches: the web is denser in places and sparser in others (a slow noise read at the filament's middle)
   const patch = 1 + w.patch * w.noise.noise2((ax + ex * 0.5) * 0.21 + 40.5, (ay + ey * 0.5) * 0.21 + 12.25);
   const salt = 100 + oi * 10;
@@ -125,7 +140,7 @@ function edgeInto(w, cx, cy, oi, e, at) {
   e[at + 7] = 2 * Math.PI * (cellHash(fp, cx, cy, salt + 3) < 0.5 ? 1 : 2) * (cellHash(fp, cx, cy, salt + 7) < 0.5 ? 1 : -1);
   e[at + 8] = t0; e[at + 9] = t1;
   e[at + 10] = 0.62 + 0.38 * cellHash(fp, cx, cy, salt + 4);                                 // height
-  e[at + 11] = 0.95 + 0.35 * cellHash(fp, cx, cy, salt + 8);                                 // width (0.95: 2.1 samples at mid-length)
+  e[at + 11] = 0.95 + 0.17 * cellHash(fp, cx, cy, salt + 8);                                 // width (0.95: 2.1 samples at mid-length)
   e[at + 12] = stub;
   e[at + 13] = Math.abs(e[at + 5]) + e[at + 6] + FIL_REACH * w.wcell * e[at + 11] * 1.3;   // its band's half width (bow + wiggle + ridge)
   return true;
@@ -162,46 +177,58 @@ function degreeOf(w, cx, cy) {
 }
 
 /**
- * A memo of "everything that can reach cell (ix, iy)": the filaments whose band (bow + wiggle + width) touches the
- * cell and the knots of the 3 x 3 cells around it. Pure cache (same inputs, same lists; no board state).
+ * A memo of "everything that can reach HALF-cell (hx, hy)" (a quarter of cell (ix, iy); the lists are about half as
+ * long as a whole cell's): the filaments whose band (bow + wiggle + width) touches it and the knots of the 3 x 3 cells
+ * around its cell. Pure cache (same inputs, same lists; no board state).
  */
-function cellContent(w, ix, iy) {
+function cellContent(w, hx, hy) {
   const _web = w;
-  if (w.mapKey !== w.key || w.map.size > 40000) { w.mapKey = w.key; w.map.clear(); w.org.clear(); }
-  const inRange = ix > -32000 && ix < 32000 && iy > -32000 && iy < 32000;
-  const key = (ix + 32768) * 65536 + (iy + 32768);
+  if (w.mapKey !== w.key || w.map.size > 120000) { w.mapKey = w.key; w.map.clear(); w.org.clear(); w.knotMap.clear(); w.last = null; }
+  if (w.last !== null && w.lastIx === hx && w.lastIy === hy) return w.last;   // the grid is read in rows: mostly the same one again
+  const ix = Math.floor(hx * 0.5), iy = Math.floor(hy * 0.5);
+  const inRange = hx > -32000 && hx < 32000 && hy > -32000 && hy < 32000;
+  const key = (hx + 32768) * 65536 + (hy + 32768);
   let c = inRange ? _web.map.get(key) : undefined;
-  if (c) return c;
+  if (c) { w.last = c; w.lastIx = hx; w.lastIy = hy; return c; }
   const edges = [];
   // a filament starts at most 2 cells left of / 2 above or below its other end, and bows at most ~0.75 cell sideways
-  for (let cy = iy - 3; cy <= iy + 3; cy++) for (let cx = ix - 3; cx <= ix + 1; cx++) {
+  // (a shared site sits up to 0.85 cell further right / down than a cell's own: one more column and row for such a layer)
+  const more = w.parentFp !== null ? 1 : 0;
+  for (let cy = iy - 3 - more; cy <= iy + 3; cy++) for (let cx = ix - 3 - more; cx <= ix + 1; cx++) {
     const oe = originEdges(w, cx, cy).e;
     for (let b = 0; b < oe.length; b += EDGE_STRIDE) {
-      // the cell (a disc of radius 0.7072 around its centre covers it) against the filament's band around its chord
-      const rx = ix + 0.5 - oe[b], ry = iy + 0.5 - oe[b + 1], len = oe[b + 4];
+      // the half-cell (a disc of radius 0.3536 around its centre covers it) against the filament's band around its chord
+      const rx = (hx + 0.5) * 0.5 - oe[b], ry = (hy + 0.5) * 0.5 - oe[b + 1], len = oe[b + 4];
       const along = Math.min(len, Math.max(0, rx * oe[b + 2] + ry * oe[b + 3]));
       const px = rx - along * oe[b + 2], py = ry - along * oe[b + 3];
-      const m = oe[b + 13] + 0.7072;
+      const m = oe[b + 13] + 0.3536;
       if (px * px + py * py > m * m) continue;
       for (let k = 0; k < EDGE_STRIDE; k++) edges.push(oe[b + k]);
     }
   }
-  const knots = [];
+  const kkey = (ix + 32768) * 65536 + (iy + 32768);
+  let knots = w.knotMap.get(kkey);
+  if (!knots) {
+  knots = [];
   if (!w.vessel && w.star > 0) for (let cy = iy - 1; cy <= iy + 1; cy++) for (let cx = ix - 1; cx <= ix + 1; cx++) {
     const deg = degreeOf(w, cx, cy);
     if (deg < 2) continue;                                   // a lone end is no star
     const r = Math.max(2.0 * w.wcell, (0.012 + 0.0011 * Math.min(deg, 9)) * w.freq) * (0.85 + 0.3 * cellHash(w.fp, cx, cy, 13));
     knots.push(siteX(w.fp, cx, cy), siteY(w.fp, cx, cy), r, (0.75 + 0.25 * Math.min(1, deg / 6)) * Math.min(1, w.star * 2));
   }
-  c = { edges: Float64Array.from(edges), knots: Float64Array.from(knots) };
+  knots = Float64Array.from(knots);
+  w.knotMap.set(kkey, knots);
+  }
+  c = { edges: Float64Array.from(edges), knots };
   if (inRange) _web.map.set(key, c);
+  w.last = c; w.lastIx = hx; w.lastIy = hy;
   return c;
 }
 
 /** WEB: the height (0..~KNOT_H) of the filaments and knots at world (X, Y). */
 export function webAt(w, X, Y) {
   const x = X * w.freq, y = Y * w.freq;
-  const c = cellContent(w, Math.floor(x), Math.floor(y));
+  const c = cellContent(w, Math.floor(x * 2), Math.floor(y * 2));
   const E = c.edges, wcell = w.wcell;
   let best = 0;
   for (let k = 0; k < E.length; k += EDGE_STRIDE) {
@@ -212,7 +239,7 @@ export function webAt(w, X, Y) {
     const t0 = E[k + 8], t1 = E[k + 9];
     if (t <= t0 || t >= t1) continue;
     const bow = E[k + 5], wig = E[k + 6], n2pi = E[k + 7];
-    let wd = wcell * E[k + 11] * (0.8 + 0.5 * (2 * t - 1) * (2 * t - 1));   // flared at the stars, thin at mid-length
+    let wd = wcell * E[k + 11] * (0.8 + 0.3 * (2 * t - 1) * (2 * t - 1));   // a little flared at its ends, thin at mid-length
     const stub = E[k + 12];
     // a stub sinks into the floor at its free end (its height fades; its width stays carvable, never a needle)
     let fade = 1;
@@ -247,7 +274,7 @@ export function webAt(w, X, Y) {
  */
 function vesselAt(L, X, Y, fibres) {
   const x = X * L.freq, y = Y * L.freq;
-  const E = cellContent(L, Math.floor(x), Math.floor(y)).edges, inv = 1 / L.freq;
+  const E = cellContent(L, Math.floor(x * 2), Math.floor(y * 2)).edges, inv = 1 / L.freq;
   let best = 0;
   for (let k = 0; k < E.length; k += EDGE_STRIDE) {
     const rx = x - E[k], ry = y - E[k + 1], ux = E[k + 2], uy = E[k + 3], len = E[k + 4];
@@ -323,16 +350,46 @@ function radialTable(fp, n, open) {
   }
   return _rad;
 }
-function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out) {
+/**
+ * The hub's FIGURE (0..1) at u = r / hubR: a raised rim ring (the vessels spring from it), inside it a cup with a
+ * rosette of n petals, and at the centre a small ring around a pit. rimW / ringW = the rings' half widths (of hubR),
+ * never under 2 samples at half height.
+ */
+function hubFigure(u, th, n, rimW, ringW) {
+  const u0 = 1 - rimW;
+  const x = (u - u0) / rimW;
+  const rim = x > -1 && x < 1 ? (1 - x * x) * (1 - x * x) : 0;
+  if (u >= u0) return rim;
+  const floor = 0.42 - 0.24 * smoothstep(0.2, 0.06, u);
+  // leaf-shaped petals: widest at mid-length, pointed at the centre ring and at the rim
+  const lo = 0.3, hi = u0 - 0.05;
+  const m = u > lo && u < hi ? Math.sin(Math.PI * (u - lo) / (hi - lo)) : 0;
+  const petal = m > 0 ? 0.26 * smoothstep(1 - 1.55 * m, 1.45 - 1.55 * m, Math.cos(n * th)) : 0;
+  const y = (u - 0.22) / ringW;
+  const ring = y > -1 && y < 1 ? 0.74 * (1 - y * y) * (1 - y * y) : 0;
+  return Math.max(rim, ring, floor + petal);
+}
+function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail, hubSize) {
   const r = Math.sqrt(PX * PX + PY * PY);
   const n = Math.max(1, Math.round(8 * amount));
   const T = radialTable(fp, n, open);
   const W = TUBE_W * width;
-  const hubR = W * (3.2 + 0.32 * n / 8) ;
-  let h = 0;
-  if (r < hubR) { const z = r / hubR; h = Math.pow(1 - z * z, 0.7); }
-  out.hub = h;
+  const hubR = HUB_R * hubSize * (0.75 + 0.25 * width);
   const th = Math.atan2(PY, PX);
+  let h = 0, clear = 0, root = 1;
+  out.hub = 0;
+  if (r < hubR) {
+    const u = r / hubR, dome = Math.pow(1 - u * u, 0.7);
+    out.hub = dome * (1 - detail);
+    h = dome * (1 - detail);
+    if (detail > 0) {
+      const minW = HUB_MIN_W / hubR;
+      h += detail * hubFigure(u, th, Math.min(12, Math.max(5, n)), Math.max(0.16, minW), Math.max(0.09, minW));
+      clear = detail * smoothstep(1.0, 0.94, u);              // the web, the comb and the finer vessels stay out of the figure
+      root = 1 - detail * smoothstep(0.96, 0.84, u);          // the vessels start at the rim
+    }
+  }
+  out.clear = clear;
   const taper = 1 - 0.32 * smoothstep(0.05, 0.9, r), wig = 0.11 * smoothstep(0, 0.2, r);
   for (let i = 0; i < n; i++) {
     let da = th - T.base[i] - T.bend[i] * r;
@@ -345,7 +402,7 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out) {
     if (da > 1.2 || da < -1.2) continue;
     const s = r * Math.sin(da);
     if (s > wi || s < -wi) continue;
-    const p = tubeProfile(Math.abs(s), wi, s, fibres, 0.006 * noise.noise2(r * 14 + i * 5.1, i * 2.3)) * T.hmul[i];
+    const p = tubeProfile(Math.abs(s), wi, s, fibres, 0.006 * noise.noise2(r * 14 + i * 5.1, i * 2.3)) * T.hmul[i] * root;
     if (p > h) h = p;
   }
   // the web combed radially around the hub: thin radial ridges, splitting in two further out (never under 2 samples wide)
@@ -364,7 +421,13 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out) {
       const v = m * smoothstep(0.45, 0.95, Math.cos(M * th + wob * (M / 12)));
       if (v > c) c = v;
     }
-    comb = fade * c * tuft;
+    comb = fade * c * tuft * (1 - clear);
+  }
+  // the figure's ribbing: an even ring of fine radial ribs just outside the rim, between the vessels' roots
+  if (detail > 0 && r > hubR && r < hubR * 1.8) {
+    const M = Math.max(8, Math.floor(2 * Math.PI * hubR / RIB_PERIOD));
+    const rib = detail * smoothstep(1.0, 1.06, r / hubR) * smoothstep(1.8, 1.3, r / hubR) * smoothstep(0.25, 0.9, Math.cos(M * th));
+    if (rib > comb) comb = rib;
   }
   out.comb = comb;
   return h;
@@ -456,11 +519,11 @@ function meanderTubes(noise, fp, PX, PY, amount, width, fibres, fx, fy) {
   return h;
 }
 
-const _out = { comb: 0, hub: 0 };
+const _out = { comb: 0, hub: 0, clear: 0 };
 let _wRun = 0;
 let _fpOf = null, _fp = 0;   // the seed's fingerprint, read once per noise object
 /** A net layer (the web, or one order of vessels): its settings + its own cell memo. */
-function makeLayer(vessel) { return { vessel, key: 0, mapKey: -1, map: new Map(), org: new Map(), fp: -1, p: 0, wav: 0, wcell: 0, freq: 0, noise: null, star: 1, patch: 0 }; }
+function makeLayer(vessel) { return { vessel, parentFp: null, lastIx: NaN, lastIy: NaN, last: null, key: 0, mapKey: -1, map: new Map(), org: new Map(), knotMap: new Map(), fp: -1, p: 0, wav: 0, wcell: 0, freq: 0, noise: null, star: 1, patch: 0 }; }
 function setLayer(L, fp, freq, p, wav, wcell, noise, star, patch) {
   if (L.fp === fp && L.freq === freq && L.p === p && L.wav === wav && L.wcell === wcell && L.noise === noise && L.star === star && L.patch === patch) return L;
   L.key = ++_wRun; L.fp = fp; L.freq = freq; L.p = p; L.wav = wav; L.wcell = wcell; L.noise = noise; L.star = star; L.patch = patch;
@@ -482,6 +545,7 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const dots = t.dots ?? 0.5;
   const fineVessels = t.fineVessels ?? 1.0;
   const starCells = t.starCells ?? 0.0;
+  const hubDetail = t.hubDetail ?? 0.8, hubSize = t.hubSize ?? 1.0;
   const webFollows = (t.webFollowsSymmetry ?? 0) >= 0.5;
   if (_fpOf !== noiseFine) { _fpOf = noiseFine; _fp = seedFingerprint(noiseFine); }
   const fp = _fp;
@@ -493,19 +557,21 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const k = scale / 3.7;
 
   // ── tubes: centred, folded world coordinates (the hub at the board centre / on the mirror line) ──
-  let tube = 0, comb = 0, hub = 0;
+  let tube = 0, comb = 0, hub = 0, clear = 0;
   if (tubeAmount > 0) {
     const cu = fx ? su * 0.5 : su - 0.5, cv = fy ? sv * 0.5 : sv - 0.5;
     const wamp = 0.02 * warpIntensity;
     const PX = (cu * aspect + noiseWarp.noise2(cu * 2.1 + 3.1, cv * 2.1 + 8.2) * wamp) * k;
     const PY = (cv + noiseWarp.noise2(cu * 2.1 + 15.2, cv * 2.1 + 1.4) * wamp) * k;
-    if (radial) { tube = radialTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, !(fx || fy), _out); comb = _out.comb; hub = _out.hub; }
+    if (radial) { tube = radialTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, !(fx || fy), _out, hubDetail, hubSize); comb = _out.comb; hub = _out.hub; clear = _out.clear; }
     else tube = meanderTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, fx, fy);
     // the vessel tree's finer orders, all over the board: medium vessels, then fine ones (the web is the last order)
     const wv = Math.sqrt(tubeWidth);
     setLayer(_v2, hashInt(fp ^ 0x2f6b1d), V2_FREQ, V2_COUNT * tubeAmount / OFF_WEIGHT, 0.9, V2_W * wv * V2_FREQ, noiseWarp, 0.5, 0.3);
     setLayer(_v3, hashInt(fp ^ 0x71c3a5), V3_FREQ, V3_COUNT * fineVessels * tubeAmount / OFF_WEIGHT, 0.9, V3_W * wv * V3_FREQ, noiseWarp, 0.5, 0.5);
-    const v2 = vesselAt(_v2, PX + 7.3, PY + 3.1, tubeFibres) * V2_H, v3 = vesselAt(_v3, PX + 2.9, PY + 8.7, 0) * V3_H;
+    _v3.parentFp = _v2.fp;   // (V3_FREQ = 2 V2_FREQ, same origin: every second fine site is a medium vessel's junction)
+    const keep = 1 - clear;
+    const v2 = keep > 0 ? vesselAt(_v2, PX + 7.3, PY + 3.1, tubeFibres) * V2_H * keep : 0, v3 = keep > 0 ? vesselAt(_v3, PX + 7.3, PY + 3.1, 0) * V3_H * keep : 0;
     if (v2 > tube) tube = v2;
     if (v3 > tube) tube = v3;
   }
@@ -518,16 +584,16 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     gv = 0.5 + (noiseRefs.rawV - 0.5 + (params.seedOffsetY || 0)) / zoom;
   }
   const X0 = gu * aspect * k, Y0 = gv * k;
-  const freq = CELLS_PER_UNIT * cellDensity;
+  const freq = CELLS_PER_UNIT * cellDensity * (1 - 0.2 * starCells);   // star cells come with a more open web
   // the whole web sways a little (a slow warp, so neighbouring filaments bend together)
   const sway = 0.012 * waviness * warpIntensity;
   const X = X0 + noiseWarp.noise2(X0 * 9 + 21.5, Y0 * 9 + 4.5) * sway;
   const Y = Y0 + noiseWarp.noise2(X0 * 9 + 7.25, Y0 * 9 + 33.5) * sway;
   const p = filamentCount / OFF_WEIGHT;
-  setLayer(_w, fp, freq, p, waviness, FIL_W * freq, noiseWarp, starCells, PATCHINESS);
-  let web = webAt(_w, X, Y);
+  setLayer(_w, fp, freq, p, waviness, FIL_W * freq, noiseWarp, starCells * 0.5, PATCHINESS);
+  let web = clear < 1 ? webAt(_w, X, Y) * (1 - clear) : 0;
   if (comb > 0) web = Math.max(web, comb * COMB_H);
-  if (dots > 0 && web < DOT_H) web = Math.max(web, dotsAt(fp, X0, Y0) * DOT_H * dots * 2);
+  if (dots > 0 && web < DOT_H && clear <= 0) web = Math.max(web, dotsAt(fp, X0, Y0) * DOT_H * dots * 2);
 
   // the filaments run over the tubes (lower there: the tube stays the highest ridge)
   return tube > 0 ? Math.max(web, tube * TUBE_H + web * WRAP * Math.min(1, tube * 3) * (1 - hub * (1 - HUB_WEB))) : web;
