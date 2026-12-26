@@ -11,7 +11,7 @@
  *   - RESET: the Edit Filter's Reset all also puts the five back to the filter's declared best and forgets its entry.
  *   - SAVED BOARDS: a load / undo never runs the switch; a board saved without P.filterShared loads bit for bit.
  * On the palette's own markup; applySnapshot's heavy siblings mocked as tests/panel-reset.test.js does; state.js,
- * history.js, ui-utils.js, param-manager.js, tweaks-ui.js, core/noise/index.js stay real. The `hetero` filter gets a
+ * history.js, ui-utils.js, param-manager.js, tweaks-ui.js, core/noise/index.js stay real. The `stone` filter gets a
  * STUB declaration here only (no real filter declares one yet).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -32,9 +32,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/main/app-init.js', () => ({
   announceBrickSettingsRestored: vi.fn(),
 }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (importOriginal) => ({ ...(await importOriginal()), renderLayersPanel: vi.fn() }));
-// the STUB declaration: hetero's best Fine Scale, Texture Strength and Relief (Detail Coverage / Empty Zone Detail undeclared)
+// the STUB declaration: stone's best Fine Scale, Texture Strength and Relief (Detail Coverage / Empty Zone Detail undeclared)
 const STUB = { scale: 5.5, textureStrength: 2, textureRelief: 'carved' };
-vi.mock('../bspline-frame-builder/b-spline-gen/html/core/noise/hetero.js', async (importOriginal) => ({ ...(await importOriginal()), shared: { scale: 5.5, textureStrength: 2, textureRelief: 'carved' } }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/noise/stone.js', async (importOriginal) => ({ ...(await importOriginal()), shared: { scale: 5.5, textureStrength: 2, textureRelief: 'carved' } }));
 
 import { applyParam } from '../bspline-frame-builder/b-spline-gen/html/main/param-manager.js';
 import { applySnapshot } from '../bspline-frame-builder/b-spline-gen/html/main/snapshot-manager.js';
@@ -111,10 +111,10 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
 
   it('DECLARE: NoiseShared reads each filter module\'s `shared`; filterSharedBest fills every undeclared key from DEFAULT', () => {
     expect(noise.FILTER_SHARED_KEYS).toEqual(FIVE);
-    expect(noise.NoiseShared.hetero).toEqual(STUB);
-    expect(noise.filterSharedBest('hetero', DEFAULT)).toEqual({ ...DEF5, ...STUB });
+    expect(noise.NoiseShared.stone).toEqual(STUB);
+    expect(noise.filterSharedBest('stone', DEFAULT)).toEqual({ ...DEF5, ...STUB });
     // no real filter declares any yet: every other filter's best is DEFAULT's five
-    for (const { id } of noise.NoiseList) if (id !== 'hetero') expect(noise.filterSharedBest(id, DEFAULT), id).toEqual(DEF5);
+    for (const { id } of noise.NoiseList) if (id !== 'stone') expect(noise.filterSharedBest(id, DEFAULT), id).toEqual(DEF5);
     expect(DEFAULT.filterShared).toEqual({});
   });
 
@@ -139,7 +139,7 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
 
   it('first visit to a filter that declares values: still the user\'s own values within the board (the declared best is for Reset / New project)', () => {
     setUser(USER);
-    pick('hetero');
+    pick('stone');
     expect(five()).toEqual(USER);
     expect(reliefPressed()).toBe('carved');
     expect(onScreen()).toEqual(shown(USER));
@@ -182,8 +182,8 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     setUser(USER);
     startHistoryAt('Loaded project');
     const before = globalHistoryLog.length;
-    expect(writeControl('noiseType', 'hetero', { final: true })).toBe(true);
-    expect(P.noiseType).toBe('hetero');
+    expect(writeControl('noiseType', 'stone', { final: true })).toBe(true);
+    expect(P.noiseType).toBe('stone');
     expect(P.filterShared).toEqual({ simplex: USER });
     expect(five()).toEqual(USER);
     await settle(450);
@@ -191,17 +191,17 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     applyParam('scale', 9);
     writeControl('noiseType', 'simplex', { final: true });
     expect(five()).toEqual(USER);
-    writeControl('noiseType', 'hetero', { final: true });
+    writeControl('noiseType', 'stone', { final: true });
     expect(five()).toEqual({ ...USER, scale: 9 });
   });
 
   it('RESET: the Edit Filter\'s Reset all puts the five on the filter\'s declared best and forgets its entry, in ONE undo step', async () => {
-    pick('hetero');
+    pick('stone');
     setUser({ scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
     pick('simplex');
-    pick('hetero'); // remembered
+    pick('stone'); // remembered
     expect(five()).toEqual({ ...DEF5, scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
-    expect(P.filterShared.hetero).toBeDefined();
+    expect(P.filterShared.stone).toBeDefined();
     const btn = $('filterTweaksReset');
     expect(btn.title).toMatch(/shared/i);
     expect(btn.textContent.trim()).toBe('Reset all'); // nothing new on screen but the title
@@ -212,13 +212,13 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     expect(five()).toEqual({ ...DEF5, ...STUB });
     expect(onScreen()).toEqual(shown({ ...DEF5, ...STUB }));
     expect(reliefPressed()).toBe('carved');
-    expect(P.filterShared.hetero).toBeUndefined();
+    expect(P.filterShared.stone).toBeUndefined();
     expect(P.filterShared.simplex).toBeDefined(); // another filter's memory stays
     await settle(450);
     expect(globalHistoryLog.length).toBe(before + 1);
     await undoOnce();
     expect(five()).toEqual({ ...DEF5, scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
-    expect(P.filterShared.hetero).toBeDefined();
+    expect(P.filterShared.stone).toBeDefined();
   });
 
   it('NEW PROJECT: the five start on the filter\'s declared best and the memory is empty (Fred: "reset to default in a new file")', async () => {
@@ -233,7 +233,7 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     expect(P.noiseType).toBe('eroded'); // the board settings stay; only the five and the memory start over
     expect(five()).toEqual(DEF5);
     expect(P.filterShared).toEqual({});
-    pick('hetero');
+    pick('stone');
     markClean();
     expect(await newProject()).toBe(true);
     expect(five()).toEqual({ ...DEF5, ...STUB });
