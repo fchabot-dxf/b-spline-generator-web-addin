@@ -184,6 +184,7 @@ export async function updateStampMasks(nx, nz) {
           { topMode: P.brickSettings && P.brickSettings.brickTopMode, // F35 item 18: Flat | Organic brick tops
             surfaceStyle: P.brickSettings && P.brickSettings.surfaceStyle, // F35 item 18 (2): Clean | Weathered
             surfaceWear: P.brickSettings && P.brickSettings.surfaceWear, // the Weathered Wear slider (0..1)
+            uniform: !!(P.brickSettings && P.brickSettings.uniformBricks === true), // brick frame redo: one kind, no random chips
             // the joint recess reaches the WIDEST element joint (per-element grout): every joint's gap is covered
             groutWidthIn: P.brickSettings ? Math.max(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k))) : undefined,
             // Fred 2026-10-11: each element's joint depth + Recessed | Flush (its override, else its pattern's default)

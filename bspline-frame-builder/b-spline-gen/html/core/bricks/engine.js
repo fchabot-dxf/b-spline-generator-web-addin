@@ -25,7 +25,7 @@ import { isPartCellId, CELL_PART } from './cell-parts.js';
 import { scaledSet, BRICK_PATTERNS } from './library.js';
 import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
-import { insideReliefOf, tagInsideRelief } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
+import { insideReliefOf, tagInsideRelief, shareRelief, raisesAny } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 
 /**
  * @param {object} input
@@ -73,6 +73,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'groutCut', // T86 item 10: [{ polyline, widthIn? }] -- grout joints cut through the laid pieces (grout-cut.js), after the lay
   'arch', // 2026-10-11: { spec } -- a blind arch conforming to the frame (arch-surround.js layArch): the wall is cleared off it and fills its opening
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
+  'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
 ]);
 
 const boxOf = (p) => [Math.min(...p.map((q) => q.x)), Math.min(...p.map((q) => q.y)), Math.max(...p.map((q) => q.x)), Math.max(...p.map((q) => q.y))];
@@ -167,8 +168,8 @@ export function generateBricks(input) {
   let wallBricks = insideRelief ? tagInsideRelief(cutWall, insideRelief) : cutWall;
   const frameSetUsed = (frame && frame.set) || set;
   // the bands' pieces drop under the floor of the layout that laid them (a Grey stone ring: fieldstone; piece-floor.js)
-  const surroundBricks = surround ? cutAll(surround.bricks, frameSetUsed, frameLaidBy(frameSetUsed, setBandPattern)) : null;
-  const archBricks = arch ? cutAll(arch.pieces, frameSetUsed) : null;
+  let surroundBricks = surround ? cutAll(surround.bricks, frameSetUsed, frameLaidBy(frameSetUsed, setBandPattern)) : null;
+  let archBricks = arch ? cutAll(arch.pieces, frameSetUsed) : null;
   // T86 item 16f (B1): the wall region's acute tips (>= TIP_FILL_MIN_DEG) the wall leaves bare are the band's -- the frame's
   // innermost row reaches into what the wall leaves uncovered (a joint off every wall brick; the wall itself is untouched)
   // the wall's smallest whole piece: a header when any of its patterns lays headers (library.js smallestFace), else a stretcher --
@@ -228,6 +229,17 @@ export function generateBricks(input) {
   if (frameLay && input.suppressFrame && input.frameSuppression > 0) {
     frameBricks = suppressBricks(frameBricks, { suppression: input.frameSuppression, topBias: input.topBias ?? 0.8, clumping: input.clumping ?? 0.3 },
       seed, scaledSet(frameLay.frameSet, scale).brickHeightIn);
+  }
+  // Brick frame redo (Fred 2026-12-26, "Share of Max Height", library.js RELIEF_SHARE): input.reliefShareOfIn = the board's
+  // Max Height on a board laid by the share rule -- every relief tag becomes its share of it, and a frame (bands + arch) or
+  // a window surround that raises anything sits that share lower, so its raised pieces stand at Max Height. Absent (a saved
+  // board, MIGRATIONS 'relief-share-legacy') = no call: RELIEF_LEVELS' inches as laid, byte-identical.
+  if (input.reliefShareOfIn > 0) {
+    const M = input.reliefShareOfIn, frameRaises = raisesAny([...frameBricks, ...(archBricks || [])]);
+    frameBricks = shareRelief(frameBricks, M, frameRaises);
+    if (archBricks) archBricks = shareRelief(archBricks, M, frameRaises);
+    if (surroundBricks) surroundBricks = shareRelief(surroundBricks, M, raisesAny(surroundBricks));
+    wallBricks = shareRelief(wallBricks, M, false);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

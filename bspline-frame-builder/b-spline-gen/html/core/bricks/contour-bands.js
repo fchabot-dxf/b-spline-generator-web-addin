@@ -1071,6 +1071,10 @@ export function bricksContourBands(primitives, bands, opts) {
   // innermost course row's pieces next to a tip are laid deeper into it (fillTips, below)
   const tipZones = closed && !opts.centered && Array.isArray(opts.tipZones) ? opts.tipZones.filter((z) => z && z.polygon && z.polygon.length >= 3) : [];
   const lastCourseBand = tipZones.length && !plannedBands[plannedBands.length - 1].isAreaBand ? plannedBands.length - 1 : -1;
+  // brick frame redo (Fred 2026-12-26, Corner size): a band declaring `quoinScale` (editor-brick-tool.js frameBandsOf) lays its
+  // corner stones that many times the laid stack's depth -- they follow the brick size and the bands; none = the 1.1 in unit
+  const stackDepth = plannedBands.reduce((sum, b) => sum + b.naturalWidth * b.rows, 0);
+  const blockInOf = (band) => (band && band.quoinScale > 0 ? band.quoinScale * stackDepth : null);
   // how far a piece may lengthen (it is clipped to the zone anyway): enough for a column that starts up the band's edge
   const tipReach = lastCourseBand >= 0 ? 2 * (Math.max(...tipZones.map((z) => z.depthIn)) + set.brickLengthIn) : 0;
   let tipRow = null;
@@ -1118,7 +1122,7 @@ export function bricksContourBands(primitives, bands, opts) {
       const forcedFStart = motifPlan ? motifPlan.forcedFStart : !sequence && staggerFrac > 0 && odd ? staggerFrac : undefined;
       if (opts.planOnly) continue; // T86 (seat E): the plan only -- the bands, the fit rule and the wall's inner path, no pieces
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
-        const { joints } = ribbonJoints(enriched, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, closed);
+        const { joints } = ribbonJoints(enriched, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, closed, null, blockInOf(band));
         cornerCuts += joints.filter((j) => j && (j.isButt || j.isBlock)).length;
         fanCorners += joints.filter((j) => j && j.q && j.kiteFan && j.kiteFan.length).length;
         continue;
@@ -1129,6 +1133,7 @@ export function bricksContourBands(primitives, bands, opts) {
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,
         rowSequence, forcedFStart, closed, row, closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends
         (opts.blockOff && opts.blockOff.get(ribbonKey)) || null, // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins)
+        blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
       );
       // frame motifs: each piece of a motif band carries its relief (band-motif.js tagMotifRow)
       // a motif-cut row drops a run piece under its own floor (band-motif.js motifFloorKeep: an end closer the mitre left a

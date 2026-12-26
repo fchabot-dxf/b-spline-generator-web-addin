@@ -38,7 +38,7 @@ describe('a saved board keeps the +1/8 in raise', () => {
       expect(s.reliefRule).toBe('absolute');
       const raised = r.frameBricks.filter((b) => b.relief === 'raised');
       expect(raised.length).toBeGreaterThan(5);
-      for (const b of raised) expect(Math.abs(b.heightOffset - 0.125)).toBeLessThanOrEqual(0.0147); // + the set's own jitter
+      for (const b of raised) expect(Math.abs(b.heightOffset - 0.125)).toBeLessThanOrEqual(0.015 + 1e-9); // + the set's own jitter (Grey brick: +-0.015)
     });
   }
 });

@@ -470,13 +470,30 @@ export const QUOIN_VARIANT_OF = Object.freeze([
   'soldier_stretcher', 'three_band', 'mixed_bands', 'recessed_panel',
   'craftsman_apron', 'double_soldier',
   'tudor_frieze', 'corbelled_cornice',
+  // Brick frame redo (Fred 2026-12-26, "Build it"): the picker's Quoin preset, 1 / 2 / 3 bands -- sized corners (below)
+  'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3',
 ]);
-const cornered = (bands, cornerStyle) => {
+/** Brick frame redo + Fred 2026-12-26 ("allow to change size of corner pieces"): a quoin variant's corner stone SIZE, as a
+ *  multiple of its band stack's depth (contour-bands.js: the outer corner stone is cornerScale x the laid stack deep, so it
+ *  follows the brick size and the bands). The user's Corner size (brickSettings.frameCornerSize) replaces it; the Frame
+ *  card's stepper runs over FRAME_CORNER_SIZE's range. A preset WITHOUT cornerScale (every quoin preset from before the
+ *  redo) keeps the White rocks unit, 1.1 in, whatever the brick size -- a saved board lays as before
+ *  (tests/frame-corner-size.test.js). On template_2 4x6 at 0.4-0.5 in that unit did not fit the 0.88 in neck sides, so only
+ *  the two bottom corners took one; 1.25 x the stack fits all four corners there with 1, 2 and 3 bands. Non-enumerable
+ *  like bestSize: every reader of the bands sees the list it always did. */
+export const FRAME_CORNER_SIZE = Object.freeze({ defaultScale: 1.25, min: 1, max: 4, step: 0.25 });
+const SIZED_QUOINS = Object.freeze(['plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3']);
+function withCornerScale(cornerScale, bands) {
+  return Object.defineProperty(bands, 'cornerScale', { value: cornerScale, enumerable: false });
+}
+const cornered = (bands, cornerStyle, cornerScale) => {
   const v = bands.map((b) => ({ ...b, cornerStyle }));
-  return bands.bestSize ? withBestSize(bands.bestSize, v) : v;
+  const sized = bands.bestSize ? withBestSize(bands.bestSize, v) : v;
+  return cornerScale ? withCornerScale(cornerScale, sized) : sized;
 };
 const withQuoinVariants = (presets) => Object.fromEntries(Object.entries(presets).flatMap(([id, bands]) =>
-  [[id, bands], ...(QUOIN_VARIANT_OF.includes(id) ? [[`${id}_quoin`, cornered(bands, 'block')]] : [])]));
+  [[id, bands], ...(QUOIN_VARIANT_OF.includes(id)
+    ? [[`${id}_quoin`, cornered(bands, 'block', SIZED_QUOINS.includes(id) ? FRAME_CORNER_SIZE.defaultScale : null)]] : [])]));
 
 export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   // F35 item 12 follow-up (Fred): the Frame band preset's own OFF switch -- an EMPTY band list,
@@ -692,7 +709,73 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
     { widthIn: 0.375, rows: 1, pattern: 'stretcher', motif: 'half_soldier_raised' },
     { widthIn: 0.2, rows: 1, pattern: 'stretcher', motif: 'third_course', bond: 1 / 6 },
   ]),
+  // Brick frame redo (Fred 2026-12-26, "Build it", BRICK-FRAME-SPEC.md section 5): the picker's Plain preset -- Bands 1 / 2 / 3
+  // x Style Stretcher / Soldier / Header (FRAME_PICKER below). Every band ONE declared course (`rows`), so the band count and
+  // depth never change with the brick size; every joint a mitre; best at 0.5 in (small boards: 4x6 reads at 0.4-0.5 in).
+  plain_stretcher_1: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
+  plain_stretcher_2: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
+  plain_stretcher_3: withBestSize(0.5, [
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+  ]),
+  plain_soldier_1: withBestSize(0.5, [{ widthIn: 0.75, rows: 1, pattern: 'soldier' }]),
+  plain_soldier_2: withBestSize(0.5, [{ widthIn: 0.75, rows: 1, pattern: 'soldier' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
+  plain_soldier_3: withBestSize(0.5, [
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.75, rows: 1, pattern: 'soldier' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+  ]),
+  plain_header_1: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'header' }]),
+  plain_header_2: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'header' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
+  plain_header_3: withBestSize(0.5, [
+    { widthIn: 0.2, rows: 1, pattern: 'header' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'header' },
+  ]),
 }));
+
+/**
+ * Brick frame redo (Fred 2026-12-26, "Build it": None + 5 presets, each with 2-3 options): the Brick frame PICKER, declared
+ * once. The card keeps ONE saved key, brickSettings.frameBandPreset (a FRAME_PRESETS id); the picker entry and the option
+ * shown are LOOKED UP from it (framePickOf), never stored. Each entry's `axes` generate its segmented option rows (main/
+ * brick-panel.js); each `options` row is one combination of axis values -> the FRAME_PRESETS id it lays. `start` = the
+ * option a pick of the entry lands on (an axis the current option shares, e.g. Bands, carries over). An id no option names
+ * is LEGACY: kept declared and laying exactly as before, hidden from the picker, shown as "Older preset" while a board uses it.
+ */
+const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
+export const FRAME_PICKER = Object.freeze([
+  Object.freeze({ id: 'none', label: 'None', axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset: 'none' })]) }),
+  Object.freeze({ id: 'plain', label: 'Plain', start: Object.freeze({ bands: 1, style: 'soldier' }),
+    axes: Object.freeze([BANDS_AXIS, Object.freeze({ key: 'style', label: 'Style', values: Object.freeze(['stretcher', 'soldier', 'header']), labels: Object.freeze(['Stretcher', 'Soldier', 'Header']) })]),
+    options: Object.freeze(['stretcher', 'soldier', 'header'].flatMap((style) => [1, 2, 3].map((bands) => Object.freeze({ bands, style, preset: `plain_${style}_${bands}` })))) }),
+  Object.freeze({ id: 'mixed', label: 'Mixed', start: Object.freeze({ look: 'apron' }),
+    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['apron', 'twin', 'english']), labels: Object.freeze(['Apron', 'Twin soldier', 'English']) })]),
+    options: Object.freeze([Object.freeze({ look: 'apron', preset: 'craftsman_apron' }), Object.freeze({ look: 'twin', preset: 'double_soldier' }), Object.freeze({ look: 'english', preset: 'english_frame' })]) }),
+  Object.freeze({ id: 'quoin', label: 'Quoin', start: Object.freeze({ bands: 1 }), axes: Object.freeze([BANDS_AXIS]),
+    options: Object.freeze([1, 2, 3].map((bands) => Object.freeze({ bands, preset: `plain_soldier_${bands}_quoin` }))) }),
+  // the only entry that raises bricks (by choice): the share-of-Max-Height rule, RELIEF_SHARE below
+  Object.freeze({ id: 'raised', label: 'Raised', start: Object.freeze({ look: 'dentil' }),
+    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['dentil', 'zigzag', 'diaper']), labels: Object.freeze(['Dentil', 'Zigzag', 'Diaper']) })]),
+    options: Object.freeze([Object.freeze({ look: 'dentil', preset: 'crenellated_battlement' }), Object.freeze({ look: 'zigzag', preset: 'zigzag_band' }), Object.freeze({ look: 'diaper', preset: 'diaper_lattice' })]) }),
+  // lays only where the arch fits (detection: the option says why where it cannot -- arch-surround.js archTooNarrow)
+  Object.freeze({ id: 'arch', label: 'Arch', start: Object.freeze({ look: 'keystone' }),
+    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['keystone']), labels: Object.freeze(['Keystone']) })]),
+    options: Object.freeze([Object.freeze({ look: 'keystone', preset: 'arch_keystone' })]) }),
+]);
+/** The picker entry + option a FRAME_PRESETS id is, or { entry: null, option: null, legacy: true } for an id no option names. */
+export function framePickOf(presetId) {
+  for (const entry of FRAME_PICKER) {
+    const option = entry.options.find((o) => o.preset === presetId);
+    if (option) return { entry, option, legacy: false };
+  }
+  return { entry: null, option: null, legacy: !!FRAME_PRESETS[presetId] };
+}
+/** The FRAME_PRESETS id a pick lands on: entry `entryId` with axis values `want` (each axis the entry has takes want's value
+ *  when one of its options has it, else the entry's `start`). */
+export function framePickPreset(entryId, want = {}) {
+  const entry = FRAME_PICKER.find((e) => e.id === entryId);
+  if (!entry) return null;
+  const pick = {};
+  for (const axis of entry.axes) pick[axis.key] = axis.values.includes(want[axis.key]) ? want[axis.key] : entry.start[axis.key];
+  const option = entry.options.find((o) => entry.axes.every((a) => o[a.key] === pick[a.key]))
+    || entry.options.find((o) => entry.axes.every((a) => o[a.key] === entry.start[a.key])) || entry.options[0];
+  return option.preset;
+}
 
 /** Frame motifs phase 1: each motif preset's RECOMMENDED brick size (in) -- the biggest that still shows its structure,
  *  read off the approved mockups (shots/advisor/frames/mock_ref1-3.png). */
@@ -709,6 +792,29 @@ export const FRAME_PRESET_SIZES = Object.freeze(Object.fromEntries(
 // reaches reliefIn + 1/8 = reliefMaxIn (the clamp keeps its crown at the cap); recessed -1/8 (Fred: "allow it, it's my
 // responsibility" -- a recessed top sits AT the ground, level with the joints; he declined the guard that kept it above).
 export const RELIEF_LEVELS = Object.freeze({ raised: 0.125, flush: 0, recessed: -0.125 });
+/** Brick frame redo (Fred 2026-12-26, "Share of Max Height"): on a board whose brickSettings.reliefRule is 'share' (a new
+ *  board, core/state.js DEFAULT) a relief level is a SHARE of the board's Max Height (reliefIn), never inches: a raised piece
+ *  stands AT Max Height and every other piece of a frame that raises anything sits RELIEF_SHARE x Max Height lower (raised
+ *  = Max Height, flush = (1 - share) x Max Height, recessed = (1 - 2 x share) -- at the ground for the declared 0.5), so a
+ *  raised brick never stands above Max Height (it was +1/8 in: 0.065 + 0.125 = 0.19 in on Pascal 4x6). A wall's
+ *  insideRelief takes the same share of Max Height, the wall itself not lowered. A board saved before has no reliefRule:
+ *  main/app-init.js MIGRATIONS 'relief-share-legacy' writes 'absolute', RELIEF_LEVELS as before (band-motif.js
+ *  shareRelief, applied once in engine.js generateBricks). */
+export const RELIEF_SHARE = 0.5;
+export const RELIEF_SHARE_LEVELS = Object.freeze({ raised: RELIEF_SHARE, flush: 0, recessed: -RELIEF_SHARE });
+export const RELIEF_RULES = Object.freeze(['absolute', 'share']);
+/** The relief rule a board's settings lay with: 'share' only when it says so; absent (a saved board) = 'absolute'. */
+export const reliefRuleOf = (settings) => (settings && settings.reliefRule === 'share' ? 'share' : 'absolute');
+/** Brick frame redo (Fred 2026-12-26, "one kind, one height"): a set laid with brickSettings.uniformBricks on -- every base
+ *  brick one kind and one height: no height jitter, no odd samples, no random chips (a copy; the declared set is frozen).
+ *  The crown, the edge and the photo detail stay: they are the same rule on every brick. Read by the ONE set resolution of
+ *  a lay (editor-brick-tool.js resolvedSetFor) and of the height mask (opts.uniform). */
+export function uniformSet(set) {
+  if (!set) return set;
+  // (the odd samples leave the pool too: a band piece picks from every sample, piece-plan.js pickSample, not at oddSampleRate)
+  const samples = Array.isArray(set.samples) && set.samples.some((x) => !x.odd) ? set.samples.filter((x) => !x.odd) : set.samples;
+  return { ...set, samples, heightJitterIn: 0, oddSampleRate: 0, heightProfile: { ...(set.heightProfile || {}), chipRate: 0 } };
+}
 /** A motif tile's cell characters (BAND_MOTIFS grid tiles). */
 export const RELIEF_CHARS = Object.freeze({ R: 'raised', '.': 'flush', S: 'recessed' });
 

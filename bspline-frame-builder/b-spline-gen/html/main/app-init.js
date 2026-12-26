@@ -859,6 +859,22 @@ export const MIGRATIONS = [
     apply: (p) => { p.brickSettings.lookMode = 'height'; },
   },
   {
+    id: 'brick-uniform-legacy',
+    // Brick frame redo (Fred 2026-12-26, "Build it": one brick kind, one height on NEW boards, core/state.js uniformBricks):
+    // a board saved before has no key (a load replaces brickSettings whole) and keeps today's height jitter, odd samples and
+    // random chips exactly (tests/brick-uniform-legacy-pin.test.js pins a Pascal-like board).
+    when: (p) => p.brickSettings && p.brickSettings.uniformBricks == null,
+    apply: (p) => { p.brickSettings.uniformBricks = false; },
+  },
+  {
+    id: 'relief-share-legacy',
+    // Brick frame redo (Fred 2026-12-26, "Share of Max Height", core/state.js reliefRule): a board saved before has no
+    // reliefRule and keeps the +1/8 in raise of its raised pieces (library.js RELIEF_LEVELS), byte-identical
+    // (tests/brick-raised-share.test.js pins a Pascal-like board on each Raised option).
+    when: (p) => p.brickSettings && p.brickSettings.reliefRule == null,
+    apply: (p) => { p.brickSettings.reliefRule = 'absolute'; },
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)

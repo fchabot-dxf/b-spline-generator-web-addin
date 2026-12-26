@@ -116,6 +116,14 @@ export const DEFAULT = {
       // colourByElement[kind][role] = the user's own colour, absent / null = the element's palette default.
       lookMode: 'colour',
       colourByElement: { wall: {}, frame: {}, brush: {} },
+      // Brick frame redo (Fred 2026-12-26, "one kind, one height"): a NEW board lays every base brick one kind and one height
+      // (no height jitter, no odd samples, no random chips -- core/bricks/library.js uniformSet); a saved board without the key
+      // keeps its look (main/app-init.js MIGRATIONS 'brick-uniform-legacy' writes false)
+      uniformBricks: true,
+      // Brick frame redo (Fred 2026-12-26, "Share of Max Height"): raised pieces stand at Max Height (reliefIn), the rest of
+      // their frame a share lower (library.js RELIEF_SHARE); a saved board keeps the +1/8 in raise (MIGRATIONS
+      // 'relief-share-legacy' writes 'absolute')
+      reliefRule: 'share',
       reliefIn: 0.125,
       invert: false,
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original
@@ -173,7 +181,15 @@ export const DEFAULT = {
       // F35 item 4: which core/bricks/library.js FRAME_PRESETS entry the
       // Frame tool bands with -- a key, not the bands array itself, so it
       // always tracks library.js's own current declaration.
-      frameBandPreset: 'single_soldier',
+      // Brick frame redo (Fred 2026-12-26): a new board starts on the picker's Plain, 1 band, Soldier. A board saved without
+      // the key still lays single_soldier (editor-brick-tool.js frameBandsOf's fallback)
+      frameBandPreset: 'plain_soldier_1',
+      // Brick frame redo: the Frame card's "Edit bands" courses, one entry per band INDEX (frameBandPatterns' convention) --
+      // a missing / 0 index = the band's own (editor-brick-tool.js frameBandRowsOf). A saved board without it: none
+      frameBandRows: [],
+      // Fred 2026-12-26 ("allow to change size of corner pieces"): the quoin corner stones' size, a multiple of the band
+      // stack's depth; null = the preset's own (library.js FRAME_CORNER_SIZE; every quoin preset from before: 1.1 in)
+      frameCornerSize: null,
       // item 33: the Frame element's corner (editor-brick-tool.js FRAME_CORNERS id); null = the preset's own
       frameCorner: null,
       // Fred 2026-10-10: a new board's inset-window surround follows the Frame's bands + corner (editor-brick-tool.js

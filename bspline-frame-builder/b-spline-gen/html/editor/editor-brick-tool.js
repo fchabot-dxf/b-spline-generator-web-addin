@@ -59,7 +59,7 @@ import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, EN
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -510,7 +510,9 @@ function boardPolygon(editor) {
  *  own `scale`, below, is how that reaches the engine) -- this is the
  *  UNSCALED base every `scale` multiplier is computed relative to. */
 export function resolvedSetFor(settings) {
-  const base = setForId(settings.setId);
+  // brick frame redo (Fred 2026-12-26, "one kind, one height"): uniformBricks lays every base brick with no jitter, no odd
+  // samples, no chips (library.js uniformSet); a saved board has it false (MIGRATIONS 'brick-uniform-legacy')
+  const base = settings.uniformBricks === true ? uniformSet(setForId(settings.setId)) : setForId(settings.setId);
   // the element's own joint (elementSettings) when given; else the set's declared one
   const widthIn = settings.grout && Number.isFinite(settings.grout.widthIn) ? settings.grout.widthIn : base.grout.widthIn;
   return { ...base, grout: { ...base.grout, widthIn } };
@@ -675,18 +677,36 @@ export function frameCornerOf(settings) {
 // routed quoin_corners on the arched family to a soldier_quoin arch with no bands; Fred chose the curved quoin there,
 // tests/frame-preset-saved-boards-pin.test.js). A wood-frame family only SUGGESTS presets (core/bricks/frame-families.js).
 export const frameArchOf = (settings) => (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).arch || null;
+/** Brick frame redo (Fred 2026-12-26): the Frame card's "Edit bands" courses -- `frameBandRows[i]`, a whole number of
+ *  courses for band i (absent / 0 = the band's own: its declared `rows`, else its widthIn snap), merged the way tileFactor is. */
+export const frameBandRowsOf = (settings, i) => {
+  const v = settings && Array.isArray(settings.frameBandRows) ? Number(settings.frameBandRows[i]) : NaN;
+  return Number.isInteger(v) && v > 0 ? v : null;
+};
+/** Fred 2026-12-26 ("allow to change size of corner pieces"): a quoin preset's corner stone size, a multiple of its band
+ *  stack's depth -- the user's frameCornerSize, else the preset's own declared cornerScale (library.js withCornerScale);
+ *  null = the White rocks unit (1.1 in), every quoin preset from before the redo with no Corner size set. */
+export function frameCornerScaleOf(settings) {
+  const v = settings && Number(settings.frameCornerSize);
+  if (Number.isFinite(v) && v > 0) return v;
+  return (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).cornerScale || null;
+}
 export function frameBandsOf(settings) {
   const base = FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier;
   const overrides = (settings && settings.frameBandPatterns) || [];
   const tileFactors = (settings && settings.frameBandTileFactor) || [];
   const meanders = (settings && settings.frameBandMeanderCurves) || [];
   const corner = settings && settings.frameCorner ? frameCornerOf(settings) : null;
+  const quoinScale = frameCornerScaleOf(settings);
   return base.map((band, i) => ({
     ...band,
     ...(overrides[i] ? { pattern: overrides[i] } : {}),
     ...(corner ? { cornerStyle: corner } : {}),
     ...(tileFactors[i] != null ? { tileFactor: tileFactors[i] } : {}),
     ...(meanders[i] != null ? { meanderCurves: meanders[i] } : {}),
+    ...(frameBandRowsOf(settings, i) ? { rows: frameBandRowsOf(settings, i) } : {}),
+    // the corner stones' size (contour-bands.js): only on a band that lays quoins, only when sized (else the 1.1 in unit)
+    ...(quoinScale && (corner || band.cornerStyle) === 'block' ? { quoinScale } : {}),
   }));
 }
 /** T86 item 16e: how a Frame element's corner FANS end at their centre -- the engine's own declaration (core/bricks
@@ -1556,6 +1576,9 @@ function _layInput(editor, settings, frameGeom) {
     clumping: settings.clumping,
     seed: settings.seed,
   };
+  // brick frame redo (Fred 2026-12-26, "Share of Max Height"): relief as a share of the board's Max Height -- sent only on
+  // a board laid by the share rule (a saved board reads 'absolute', MIGRATIONS 'relief-share-legacy': the lay byte-identical)
+  if (reliefRuleOf(settings) === 'share' && Number(settings.reliefIn) > 0) input.reliefShareOfIn = Number(settings.reliefIn);
   // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
   if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
   const surround = windowSurroundOf(settings);

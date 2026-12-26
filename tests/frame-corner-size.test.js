@@ -54,15 +54,16 @@ describe('the Quoin preset: corner stones sized to the bands (Corner size)', () 
   });
   it('changing Corner size changes the corner stones footprint (same count; bands, depth and outer edge kept)', () => {
     for (const board of BOARDS) {
+      // 1.5 x: a 0.75 in stone, which template_2's 0.88 in neck sides still take (a run must outlast the stone + a joint)
       const small = quoinsOf(settingsFor('plain_soldier_1_quoin', 0.5, { frameCornerSize: 1 }), board);
-      const big = quoinsOf(settingsFor('plain_soldier_1_quoin', 0.5, { frameCornerSize: 2 }), board);
-      expect(small.length).toBeGreaterThanOrEqual(2);
+      const big = quoinsOf(settingsFor('plain_soldier_1_quoin', 0.5, { frameCornerSize: 1.5 }), board);
+      expect(small.length).toBe(4);
       expect(big.length).toBe(small.length);
       const a = small.reduce((s, q) => s + area(q), 0), b = big.reduce((s, q) => s + area(q), 0);
-      expect(b / a).toBeGreaterThan(3); // twice the side: about 4x the footprint
-      // the band's own pieces keep their depth: the deepest non-quoin piece edge is where it was
+      expect(b / a).toBeCloseTo(2.25, 1); // 1.5 x the side: 2.25 x the footprint
+      // the band itself is as it was: the same bands laid, the wall's outline the band's inner edge either way
       const lay = (k) => layBoard(settingsFor('plain_soldier_1_quoin', 0.5, { frameCornerSize: k }), board);
-      const r1 = lay(1), r2 = lay(2);
+      const r1 = lay(1), r2 = lay(1.5);
       expect(r2.frameBricks.length).toBeGreaterThan(0);
       expect(JSON.stringify(r2.interiorOutline.length > 0)).toBe('true');
       expect(r1.frameBricks.map((p) => p.bandIndex).filter((v, i, s) => s.indexOf(v) === i)).toEqual(r2.frameBricks.map((p) => p.bandIndex).filter((v, i, s) => s.indexOf(v) === i));
