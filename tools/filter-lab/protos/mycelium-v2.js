@@ -19,9 +19,10 @@
  *   2. Tubes   -- the thick order. Tube Layout 0: long meandering lines (`meanderTubes`): one thick family and two
  *                 thinner families that cross it; a thinner tube runs between two thick tubes or stops at one (a
  *                 branch). Tube Layout 1: tubes radiating from one hub at the board centre (`radialTubes`), the web
- *                 combed radially around the hub. The hub is a FIGURE (`hubFigure`, Hub Detail): a raised rim ring
- *                 the vessels spring from, a cup with a rosette of leaf petals, a centre ring around a pit, and a ring
- *                 of fine ribs between the vessels' roots (Hub Detail 0 = a plain dome under the web).
+ *                 combed radially around the hub. The hub is a CELL CLUSTER (`hubCells`, Hub Detail): a clump of
+ *                 irregular domed cells, like a cell body under a microscope -- small and dense at the middle, larger
+ *                 at the edge, some pitted, their walls noisy, the outline lobed (the outer cells), the vessels
+ *                 rooting under it. No ring, no rotational symmetry (Hub Detail 0 = a plain dome under the web).
  *                 Fine fibres run along the thick tubes; the web runs over them.
  *   3. Vessels -- the finer orders of the tree, all over the board in both layouts (`vesselAt`): the web's own net at
  *                 two coarser sizes, read as tubes (medium, then fine; Fine Vessels sets how many of the fine ones).
@@ -29,14 +30,18 @@
  *                 fine vessels sprout from the medium vessels' junctions (elsewhere the orders still cross).
  *   4. Dots    -- one small low bump per fine cell (inside its own cell: nothing to clip).
  *
- * Symmetry: the tubes, the hub and the vessels are laid in the FOLDED coordinates (they mirror, the hub sits on the
- * mirror line); the web and the dots are laid on the UNFOLDED board (noiseRefs.rawU / rawV + the same pan / zoom as
+ * Symmetry: the tubes and the vessels are laid in the FOLDED coordinates (they mirror, the hub sits on the mirror
+ * line); the web, the dots and the hub's cells are laid on the UNFOLDED board (noiseRefs.rawU / rawV + the same pan / zoom as
  * terrain.js foldUV), so the fine web is not mirrored -- unless Web Follows Symmetry is on. (The Mars v2 `marsFissures`
  * precedent.)
  *
  * Carving: all widths are in world units (board heights at Scale 3.7), not cell units: at 40 samples / in on the
  * default 4 x 6 board a filament's ridge is >= 2 samples wide at half height whatever the Cell Density, and no tube,
  * comb ridge or dot is narrower.
+ *
+ * No jumps: the height is continuous everywhere (probed on a grid 4 to 8 x finer than the carving grid: a step that
+ * does not shrink with the grid spacing is a jump). A filament or a vessel is cut where its PROFILE ends, a joined end
+ * gets a round cap, a ray ends at the hub in a round cap, and the dots fade (not switch) under the hub.
  */
 export const id = 'myceliumV2';
 export const label = 'Mycelial Web v2';
@@ -52,7 +57,7 @@ export const tweaks = [
   { key: 'tubeAmount',      label: 'Tube Amount',       default: 1.0,  min: 0.0, max: 2.0, step: 0.05, desc: 'Thick tubes through the web (0 = web only)' },
   // a 0 / 1 switch (the filter tweaks are sliders today)
   { key: 'tubeLayout',      label: 'Tube Layout',       default: 1,    min: 0,   max: 1,   step: 1,    desc: '0 = long meandering vessels that branch and cross; 1 = vessels radiating from one hub at the board centre, out to every edge' },
-  { key: 'hubDetail',       label: 'Hub Detail',        default: 0.8,  min: 0.0, max: 1.0, step: 0.05, desc: 'The central hub as a figure: rim ring, rosette cup, centre ring, ribbing (0 = a plain dome). Tube Layout 1 only' },
+  { key: 'hubDetail',       label: 'Hub Detail',        default: 0.8,  min: 0.0, max: 1.0, step: 0.05, desc: 'The central hub as an irregular cluster of domed and pitted cells (0 = a plain dome). Tube Layout 1 only' },
   { key: 'hubSize',         label: 'Hub Size',          default: 1.0,  min: 0.7, max: 1.6, step: 0.05, desc: 'Size of the central hub. Tube Layout 1 only' },
   { key: 'tubeWidth',       label: 'Tube Width',        default: 1.0,  min: 0.5, max: 2.0, step: 0.05, desc: 'Width of the thick tubes' },
   { key: 'fineVessels',     label: 'Fine Vessels',      default: 1.0,  min: 0.0, max: 1.5, step: 0.05, desc: 'The thin vessels branching between the thick tubes (0 = none)' },
@@ -93,9 +98,8 @@ const TUBE_W = 0.034;          // a thick tube's half width at Tube Width 1
 // the vessel tree's finer orders: cells per world unit, filaments per site, half width, height (of TUBE_H)
 const V2_FREQ = 3.2, V2_COUNT = 1.7, V2_W = 0.0135, V2_H = 0.85;
 const V3_FREQ = 6.4, V3_COUNT = 5.2, V3_W = 0.0085, V3_H = 0.7;
-const HUB_R = 0.08;             // the hub's radius at Hub Size 1, Tube Width 1 (19 samples)
-const HUB_MIN_W = 0.0085;      // the hub's rings: half width never under this (2.2 samples at half height)
-const RIB_PERIOD = 0.0235;     // the hub's ribbing: one rib every 5.6 samples at the rim
+const HUB_R = 0.10;             // the hub's radius at Hub Size 1, Tube Width 1 (19 samples)
+const HUB_CELL_MIN = 0.0150, HUB_CELL_MAX = 0.0290; // the hub's cells: radius at the middle (3.6 samples) and at the edge (7 samples)
 const TUBE_MIN_W = 0.0054;     // no tube under 2 samples wide at half height (thin tubes at a small Tube Width)
 const FIBRE_PERIOD = 0.0185;   // tube fibres: one every 4.4 samples
 const DOT_CELL = 0.03, DOT_R = 0.0075; // dots: one per 7-sample cell, 3.6 samples across
@@ -229,7 +233,7 @@ function cellContent(w, hx, hy) {
 export function webAt(w, X, Y) {
   const x = X * w.freq, y = Y * w.freq;
   const c = cellContent(w, Math.floor(x * 2), Math.floor(y * 2));
-  const E = c.edges, wcell = w.wcell;
+  const E = c.edges, wcell = w.wcell, capMax = FIL_REACH * wcell * 1.24;   // (no cap reaches further past its end)
   let best = 0;
   for (let k = 0; k < E.length; k += EDGE_STRIDE) {
     const rx = x - E[k], ry = y - E[k + 1], ux = E[k + 2], uy = E[k + 3], len = E[k + 4];
@@ -237,10 +241,20 @@ export function webAt(w, X, Y) {
     if (s > band || s < -band) continue;
     const t = (rx * ux + ry * uy) / len;
     const t0 = E[k + 8], t1 = E[k + 9];
-    if (t <= t0 || t >= t1) continue;
+    const stub = E[k + 12];
+    if (t <= t0 || t >= t1) {
+      // past a joined end: a round cap with the filament's own profile (a square-cut end is a cliff wherever no other
+      // filament or knot covers it); past a stub's free end: nothing (it has sunk into the floor)
+      if ((t <= t0 ? stub < 0 || -t * len > capMax : stub > 0 || (t - 1) * len > capMax)) continue;
+      const ex = t <= t0 ? rx : rx - ux * len, ey = t <= t0 ? ry : ry - uy * len;
+      const Rc = FIL_REACH * wcell * E[k + 11] * 1.1, qc = 1 - (ex * ex + ey * ey) / (Rc * Rc);
+      if (qc <= 0) continue;
+      const hc = qc * qc * E[k + 10];
+      if (hc > best) best = hc;
+      continue;
+    }
     const bow = E[k + 5], wig = E[k + 6], n2pi = E[k + 7];
     let wd = wcell * E[k + 11] * (0.8 + 0.3 * (2 * t - 1) * (2 * t - 1));   // a little flared at its ends, thin at mid-length
-    const stub = E[k + 12];
     // a stub sinks into the floor at its free end (its height fades; its width stays carvable, never a needle)
     let fade = 1;
     if (stub !== 0) { fade = stub > 0 ? smoothstep(t1, t1 - 0.35, t) : smoothstep(t0, t0 + 0.35, t); wd *= 0.75 + 0.25 * fade; }
@@ -250,7 +264,9 @@ export function webAt(w, X, Y) {
     const dv = s - (4 * bow * t * (1 - t) + wig * Math.sin(a));
     if (dv > 2 * R || dv < -2 * R) continue;
     const slope = (4 * bow * (1 - 2 * t) + wig * n2pi * Math.cos(a)) / len;
-    const d2 = dv * dv / (1 + slope * slope);
+    // (the slant's share fades out at a joined end, so the filament meets its round cap level)
+    const ends = (stub < 0 ? 1 : smoothstep(0, 0.12, t)) * (stub > 0 ? 1 : smoothstep(1, 0.88, t));
+    const d2 = dv * dv / (1 + slope * slope * ends);
     const q = 1 - d2 / (R * R);
     if (q <= 0) continue;
     const h = q * q * E[k + 10] * fade;
@@ -274,7 +290,7 @@ export function webAt(w, X, Y) {
  */
 function vesselAt(L, X, Y, fibres) {
   const x = X * L.freq, y = Y * L.freq;
-  const E = cellContent(L, Math.floor(x * 2), Math.floor(y * 2)).edges, inv = 1 / L.freq;
+  const E = cellContent(L, Math.floor(x * 2), Math.floor(y * 2)).edges, inv = 1 / L.freq, minW = TUBE_MIN_W * L.freq, capMax = Math.max(minW, L.wcell * 1.13);
   let best = 0;
   for (let k = 0; k < E.length; k += EDGE_STRIDE) {
     const rx = x - E[k], ry = y - E[k + 1], ux = E[k + 2], uy = E[k + 3], len = E[k + 4];
@@ -286,20 +302,24 @@ function vesselAt(L, X, Y, fibres) {
     let wd = L.wcell * E[k + 11], fade = 1;
     if (t <= t0 || t >= t1) {
       // past a joined end: a round cap (vessels have no knot to hide a square-cut end); past a twig's free end: nothing
-      if (t <= t0 ? stub < 0 : stub > 0) continue;
+      if ((t <= t0 ? stub < 0 || -t * len > capMax : stub > 0 || (t - 1) * len > capMax)) continue;
       const ex = t <= t0 ? rx : rx - ux * len, ey = t <= t0 ? ry : ry - uy * len;
-      const dc = Math.sqrt(ex * ex + ey * ey);
-      if (dc >= wd) continue;
-      const hc = tubeProfile(dc * inv, Math.max(TUBE_MIN_W, wd * inv), 0, 0, 0) * (0.8 + 0.2 * E[k + 10]);
+      const dc = Math.sqrt(ex * ex + ey * ey), wc = Math.max(minW, wd);
+      if (dc >= wc) continue;
+      const hc = tubeProfile(dc * inv, wc * inv, 0, 0, 0) * (0.8 + 0.2 * E[k + 10]);
       if (hc > best) best = hc;
       continue;
     }
     if (stub !== 0) { fade = stub > 0 ? smoothstep(t1, t1 - 0.4, t) : smoothstep(t0, t0 + 0.4, t); wd *= 0.6 + 0.4 * fade; }
     const a = n2pi * t;
     const dv = s - (4 * bow * t * (1 - t) + wig * Math.sin(a));
-    if (dv > wd || dv < -wd) continue;
+    // (the tube is cut where its PROFILE ends, not at |dv| = its half width: on a slanted stretch the profile is still
+    // high there -- a cliff. The slant's share fades out at a joined end, so the tube meets its round cap level.)
+    const we = Math.max(minW, wd);
+    if (dv > 2.4 * we || dv < -2.4 * we) continue;
     const slope = (4 * bow * (1 - 2 * t) + wig * n2pi * Math.cos(a)) / len;
-    const h = tubeProfile(Math.abs(dv) / Math.sqrt(1 + slope * slope) * inv, Math.max(TUBE_MIN_W, wd * inv), dv * inv, fibres, 0) * (0.8 + 0.2 * E[k + 10]) * fade;
+    const ends = (stub < 0 ? 1 : smoothstep(0, 0.12, t)) * (stub > 0 ? 1 : smoothstep(1, 0.88, t));
+    const h = tubeProfile(Math.abs(dv) / Math.sqrt(1 + slope * slope * ends) * inv, we * inv, dv * inv, fibres, 0) * (0.8 + 0.2 * E[k + 10]) * fade;
     if (h > best) best = h;
   }
   return best;
@@ -351,25 +371,70 @@ function radialTable(fp, n, open) {
   return _rad;
 }
 /**
- * The hub's FIGURE (0..1) at u = r / hubR: a raised rim ring (the vessels spring from it), inside it a cup with a
- * rosette of n petals, and at the centre a small ring around a pit. rimW / ringW = the rings' half widths (of hubR),
- * never under 2 samples at half height.
+ * The hub's CELLS: a fixed list of round cells for this seed and hub radius (dart throwing from the seed's hashes; a
+ * list, not a grid, so nothing to clip). Small cells packed at the middle, larger ones toward a lobed outline (three
+ * sine lobes at random phases: no symmetry). Each cell: x, y, radius, height, pit (0 = domed, > 0 = pitted).
  */
-function hubFigure(u, th, n, rimW, ringW) {
-  const u0 = 1 - rimW;
-  const x = (u - u0) / rimW;
-  const rim = x > -1 && x < 1 ? (1 - x * x) * (1 - x * x) : 0;
-  if (u >= u0) return rim;
-  const floor = 0.42 - 0.24 * smoothstep(0.2, 0.06, u);
-  // leaf-shaped petals: widest at mid-length, pointed at the centre ring and at the rim
-  const lo = 0.3, hi = u0 - 0.05;
-  const m = u > lo && u < hi ? Math.sin(Math.PI * (u - lo) / (hi - lo)) : 0;
-  const petal = m > 0 ? 0.26 * smoothstep(1 - 1.55 * m, 1.45 - 1.55 * m, Math.cos(n * th)) : 0;
-  const y = (u - 0.22) / ringW;
-  const ring = y > -1 && y < 1 ? 0.74 * (1 - y * y) * (1 - y * y) : 0;
-  return Math.max(rim, ring, floor + petal);
+const HC = 5;
+const HG = 12;   // the cells are also sorted into an HG x HG grid of buckets over the cluster (each lists the cells that reach it)
+const _hc = { fp: -1, R: 0, n: 0, c: null, reach: 0, bucket: null };
+function hubCellTable(fp, R) {
+  if (_hc.fp === fp && _hc.R === R) return _hc;
+  const max = 160, c = new Float64Array(max * HC);
+  const p1 = cellHash(fp, 1, 7, 811) * 6.283, p2 = cellHash(fp, 2, 7, 811) * 6.283, p3 = cellHash(fp, 3, 7, 811) * 6.283;
+  let n = 0, reach = 0;
+  for (let a = 0; a < 900 && n < max; a++) {
+    const th = cellHash(fp, a, 1, 812) * 6.283, edge = 1 + 0.17 * Math.sin(2 * th + p1) + 0.12 * Math.sin(3 * th + p2) + 0.08 * Math.sin(5 * th + p3);
+    const u = Math.pow(cellHash(fp, a, 2, 812), 0.62) * edge;         // (denser toward the middle than an even spread)
+    const x = R * u * Math.cos(th), y = R * u * Math.sin(th);
+    const rad = (HUB_CELL_MIN + (HUB_CELL_MAX - HUB_CELL_MIN) * Math.min(1, u * u)) * (0.85 + 0.4 * cellHash(fp, a, 3, 812));
+    let ok = true;
+    for (let j = 0; j < n && ok; j++) { const dx = x - c[j * HC], dy = y - c[j * HC + 1], m = 0.6 * (rad + c[j * HC + 2]); ok = dx * dx + dy * dy > m * m; }
+    if (!ok) continue;
+    const o = n++ * HC;
+    c[o] = x; c[o + 1] = y; c[o + 2] = rad;
+    c[o + 3] = (0.72 + 0.28 * cellHash(fp, a, 4, 812)) * (1 - 0.22 * Math.min(1, u * u));   // lower toward the edge
+    c[o + 4] = rad > 0.019 && cellHash(fp, a, 5, 812) < 0.36 ? 0.5 + 0.35 * cellHash(fp, a, 6, 812) : 0;   // a pit needs a 4.5-sample cell
+    const far = Math.sqrt(x * x + y * y) + rad;
+    if (far > reach) reach = far;
+  }
+  const bucket = [], bw = 2 * reach / HG;
+  for (let by = 0; by < HG; by++) for (let bx = 0; bx < HG; bx++) {
+    const x0 = -reach + bx * bw, y0 = -reach + by * bw, list = [];
+    for (let j = 0; j < n; j++) {
+      const cx = c[j * HC], cy = c[j * HC + 1], rad = c[j * HC + 2];
+      const dx = cx < x0 ? x0 - cx : cx > x0 + bw ? cx - x0 - bw : 0, dy = cy < y0 ? y0 - cy : cy > y0 + bw ? cy - y0 - bw : 0;
+      if (dx * dx + dy * dy < rad * rad) list.push(j * HC);
+    }
+    bucket.push(Int32Array.from(list));
+  }
+  _hc.fp = fp; _hc.R = R; _hc.n = n; _hc.c = c; _hc.reach = reach; _hc.bucket = bucket;
+  return _hc;
 }
-function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail, hubSize) {
+/** The cell cluster's height (0..1) at (x, y) from the hub's centre; out.clear = 0..1 inside the cluster's outline. */
+function hubCells(T, x, y, out) {
+  const c = T.c, g = HG / (2 * T.reach);
+  const bx = Math.floor((x + T.reach) * g), by = Math.floor((y + T.reach) * g);
+  out.clear = 0; out.root = 0;
+  if (bx < 0 || by < 0 || bx >= HG || by >= HG) return 0;   // (past every cell)
+  const B = T.bucket[by * HG + bx];
+  let h = 0, inside = 0;
+  for (let i = 0; i < B.length; i++) {
+    const o = B[i];
+    const dx = x - c[o], dy = y - c[o + 1], rad = c[o + 2], z2 = (dx * dx + dy * dy) / (rad * rad);
+    if (z2 >= 1) continue;
+    let q = (1 - z2) * (1 + 0.6 * z2);                       // a dome with a finite slope at its foot
+    if (1 - z2 > inside) inside = 1 - z2;
+    const pit = c[o + 4];
+    if (pit > 0 && z2 < 0.36) { const e = 1 - z2 / 0.36; q -= pit * e * e; }   // a crater inside a raised wall
+    q *= c[o + 3];
+    if (q > h) h = q;
+  }
+  out.clear = smoothstep(0.0, 0.3, inside);
+  out.root = smoothstep(0.05, 0.4, inside);
+  return Math.max(h, 0.3 * out.clear);                      // the gaps between the cells: shallow, not down to the floor
+}
+function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail, hubSize, HX, HY) {
   const r = Math.sqrt(PX * PX + PY * PY);
   const n = Math.max(1, Math.round(8 * amount));
   const T = radialTable(fp, n, open);
@@ -379,28 +444,34 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail
   let h = 0, clear = 0, root = 1;
   out.hub = 0;
   if (r < hubR) {
-    const u = r / hubR, dome = Math.pow(1 - u * u, 0.7);
+    const dome = Math.pow(1 - r * r / (hubR * hubR), 0.7);
     out.hub = dome * (1 - detail);
     h = dome * (1 - detail);
-    if (detail > 0) {
-      const minW = HUB_MIN_W / hubR;
-      h += detail * hubFigure(u, th, Math.min(12, Math.max(5, n)), Math.max(0.16, minW), Math.max(0.09, minW));
-      clear = detail * smoothstep(1.0, 0.94, u);              // the web, the comb and the finer vessels stay out of the figure
-      root = 1 - detail * smoothstep(0.96, 0.84, u);          // the vessels start at the rim
+  }
+  if (detail > 0) {
+    // the cell cluster, in the hub's own (unmirrored) coordinates; its walls noisy: the sample strays ~1.5 samples
+    const C = hubCellTable(fp, hubR);
+    if (HX * HX + HY * HY < (C.reach + 0.008) * (C.reach + 0.008)) {
+      const jx = HX + 0.0055 * noise.noise2(HX * 46 + 3.7, HY * 46 + 11.3), jy = HY + 0.0055 * noise.noise2(HX * 46 + 27.1, HY * 46 + 5.9);
+      h += detail * hubCells(C, jx, jy, out);
+      clear = detail * out.clear;                             // the web, the comb and the finer vessels stay out of the cluster
+      root = 1 - detail * out.root;                           // the vessels run in under its lobed edge and end there
     }
   }
   out.clear = clear;
   const taper = 1 - 0.32 * smoothstep(0.05, 0.9, r), wig = 0.11 * smoothstep(0, 0.2, r);
+  fibres *= smoothstep(0.03, 0.065, r);   // (no fibres where the rays merge at the hub's middle: each ray's fibres would cut the next ray's)
   for (let i = 0; i < n; i++) {
     let da = th - T.base[i] - T.bend[i] * r;
     da -= 2 * Math.PI * Math.round(da / (2 * Math.PI));
     const wi = Math.max(TUBE_MIN_W, W * T.wmul[i] * taper);
     // out of this tube's reach whatever its wiggle (wig radians): skip before the noise
     const ada = da < 0 ? -da : da;
-    if (ada > 1.2 + wig || (ada - wig) * r * 0.78 > wi) continue;
+    // (sin x >= 0.775 x up to 1.2 rad; past it the tube's ray is at least 0.93 r away. No cut by angle alone: at the
+    // hub's middle every ray is in reach, and a ray ends there in a round cap -- behind its start the distance is r)
+    if (Math.min(ada - wig, 1.2) * r * 0.775 > wi) continue;
     da -= wig * noise.noise2(r * 3.2 + i * 7.31, i * 3.7 + 0.5);
-    if (da > 1.2 || da < -1.2) continue;
-    const s = r * Math.sin(da);
+    const s = Math.cos(da) > 0 ? r * Math.sin(da) : (da > 0 ? r : -r);
     if (s > wi || s < -wi) continue;
     const p = tubeProfile(Math.abs(s), wi, s, fibres, 0.006 * noise.noise2(r * 14 + i * 5.1, i * 2.3)) * T.hmul[i] * root;
     if (p > h) h = p;
@@ -422,12 +493,6 @@ function radialTubes(noise, fp, PX, PY, amount, width, fibres, open, out, detail
       if (v > c) c = v;
     }
     comb = fade * c * tuft * (1 - clear);
-  }
-  // the figure's ribbing: an even ring of fine radial ribs just outside the rim, between the vessels' roots
-  if (detail > 0 && r > hubR && r < hubR * 1.8) {
-    const M = Math.max(8, Math.floor(2 * Math.PI * hubR / RIB_PERIOD));
-    const rib = detail * smoothstep(1.0, 1.06, r / hubR) * smoothstep(1.8, 1.3, r / hubR) * smoothstep(0.25, 0.9, Math.cos(M * th));
-    if (rib > comb) comb = rib;
   }
   out.comb = comb;
   return h;
@@ -519,7 +584,7 @@ function meanderTubes(noise, fp, PX, PY, amount, width, fibres, fx, fy) {
   return h;
 }
 
-const _out = { comb: 0, hub: 0, clear: 0 };
+const _out = { comb: 0, hub: 0, clear: 0, root: 0 };
 let _wRun = 0;
 let _fpOf = null, _fp = 0;   // the seed's fingerprint, read once per noise object
 /** A net layer (the web, or one order of vessels): its settings + its own cell memo. */
@@ -563,8 +628,16 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     const wamp = 0.02 * warpIntensity;
     const PX = (cu * aspect + noiseWarp.noise2(cu * 2.1 + 3.1, cv * 2.1 + 8.2) * wamp) * k;
     const PY = (cv + noiseWarp.noise2(cu * 2.1 + 15.2, cv * 2.1 + 1.4) * wamp) * k;
-    if (radial) { tube = radialTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, !(fx || fy), _out, hubDetail, hubSize); comb = _out.comb; hub = _out.hub; clear = _out.clear; }
-    else tube = meanderTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, fx, fy);
+    if (radial) {
+      // the hub's cells are not mirrored: its own coordinates come from the unfolded board (as the web's, below)
+      let HX = PX, HY = PY;
+      if ((fx || fy) && typeof noiseRefs.rawU === 'number') {
+        const zoom = params.mapZoom || 1;
+        if (fx) HX = (noiseRefs.rawU - 0.5 + (params.seedOffsetX || 0)) / zoom * aspect * k;
+        if (fy) HY = (noiseRefs.rawV - 0.5 + (params.seedOffsetY || 0)) / zoom * k;
+      }
+      tube = radialTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, !(fx || fy), _out, hubDetail, hubSize, HX, HY); comb = _out.comb; hub = _out.hub; clear = _out.clear;
+    } else tube = meanderTubes(noiseFine, fp, PX, PY, tubeAmount, tubeWidth, tubeFibres, fx, fy);
     // the vessel tree's finer orders, all over the board: medium vessels, then fine ones (the web is the last order)
     const wv = Math.sqrt(tubeWidth);
     setLayer(_v2, hashInt(fp ^ 0x2f6b1d), V2_FREQ, V2_COUNT * tubeAmount / OFF_WEIGHT, 0.9, V2_W * wv * V2_FREQ, noiseWarp, 0.5, 0.3);
@@ -593,7 +666,7 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   setLayer(_w, fp, freq, p, waviness, FIL_W * freq, noiseWarp, starCells * 0.5, PATCHINESS);
   let web = clear < 1 ? webAt(_w, X, Y) * (1 - clear) : 0;
   if (comb > 0) web = Math.max(web, comb * COMB_H);
-  if (dots > 0 && web < DOT_H && clear <= 0) web = Math.max(web, dotsAt(fp, X0, Y0) * DOT_H * dots * 2);
+  if (dots > 0 && web < DOT_H && clear < 1) web = Math.max(web, dotsAt(fp, X0, Y0) * DOT_H * dots * 2 * (1 - clear));
 
   // the filaments run over the tubes (lower there: the tube stays the highest ridge)
   return tube > 0 ? Math.max(web, tube * TUBE_H + web * WRAP * Math.min(1, tube * 3) * (1 - hub * (1 - HUB_WEB))) : web;
