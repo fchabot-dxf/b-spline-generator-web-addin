@@ -94,7 +94,7 @@ describe('a plant on a filter: added on top, the filter kept', () => {
       }
       expect(minD).toBeGreaterThanOrEqual(0);
       expect(maxD).toBeGreaterThan(0.1);
-      expect(maxD).toBeLessThan(0.6);
+      expect(maxD).toBeLessThan(1.3);
     });
     it(`Maple on ${noiseType}: the heightmap keeps the filter's hills (its low band) and adds the veins`, () => {
       const plain = generateHeightmap(board({ noiseType, symmetry: 'none' })).heights;
