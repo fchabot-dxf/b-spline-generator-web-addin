@@ -49,6 +49,9 @@ const BLOB_BAND = 0.1;       // ... up to this |n1|; at or above it nothing chan
 
 // ── Mirror Detail + zoom gullies: declared constants ──
 const LOW_WAVES = 0.085;     // Mirror Detail: the big shape = the DEM blurred by 3 box passes of this share of a range wavelength (cells)
+const SEAM_SOFT = 0.1;       // Mirror Detail: no seam on the axis -- the unfolded DEM's massifs and the mirrored big shape fold
+                             // through softAbs over +-this (fold units: the half board = 1), not |x|, so neither has a crease
+                             // there (the axis slope break was 2.38x the interior median, 1.30x with this; seam.mjs)
 const UNFOLD_MAX_CELLS = 800; // the unfolded DEM keeps the folded one's cell size, up to this many cells a side
 const FEATURE_CELL = 0.0075; // one DEM feature cell, in board-height units at Map Zoom 1 = FEATURE_CELL / f0 (1/276 at the defaults)
 const RILL_CELLS = 210;      // rills come in when the board's height spans fewer feature cells than this (default view: 276)
@@ -64,6 +67,9 @@ const NB_DZ = [0, 0, -1, 1, -1, -1, 1, 1];
 const NB_DIST = [1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2];
 const NB_CONTOUR = [1, 1, 1, 1, 0.70710678, 0.70710678, 0.70710678, 0.70710678];
 const BUCKETS = 4096;
+
+/** |x| rounded over +-e (slope 0 at 0, no crease): the fold that has no seam. e = 0 -> exactly |x|. */
+const softAbs = (x, e) => (e > 0 ? Math.sqrt(x * x + e * e) - e : Math.abs(x));
 
 function hash01(ix, iz, salt) {
   let h = Math.imul(ix + 374761, 0x27d4eb2d) ^ Math.imul(iz + 668265, 0x165667b1) ^ salt;
@@ -166,10 +172,10 @@ function buildErosionDem(cfg, noiseRefs) {
 
   for (let cj = 0; cj < CH; cj++) {
     const sv = v0 + (v1 - v0) * (cj / (CH - 1));
-    const Z = foldV ? Math.abs(sv) : sv;
+    const Z = foldV ? softAbs(sv, unfold.soft) : sv;
     for (let ci = 0; ci < CW; ci++) {
       const su = u0 + (u1 - u0) * (ci / (CW - 1));
-      const X = (foldU ? Math.abs(su) : su) * aspect;
+      const X = (foldU ? softAbs(su, unfold.soft) : su) * aspect;
       const ck = cj * CW + ci;
 
       const rx = X * ca + Z * sa;
@@ -690,7 +696,7 @@ function getState(aspect, params, noiseRefs) {
     const vLo = fy ? (zv0 - my) * 2 : zv0, vHi = fy ? (zv1 - my) * 2 : zv1;
     const keyU = settings + `U${fx ? 1 : 0}${fy ? 1 : 0}|${uLo.toFixed(4)},${uHi.toFixed(4)},${vLo.toFixed(4)},${vHi.toFixed(4)}`;
     demU = cachedDem(keyU, () => buildErosionDem({ ...base, suLo: uLo, suHi: uHi, svLo: vLo, svHi: vHi,
-      unfold: { fx, fy, padU: dem.padU, padV: dem.padV, cellSize: dem.cellSize } }, noiseRefs));
+      unfold: { fx, fy, padU: dem.padU, padV: dem.padV, cellSize: dem.cellSize, soft: SEAM_SOFT } }, noiseRefs));
   }
 
   // zoom gullies: how many DEM feature cells the board's height spans (276 at the defaults)
@@ -716,10 +722,12 @@ function detailedSample(s, su, sv, noiseRefs) {
     const zu = 0.5 + (noiseRefs.rawU - 0.5 + s.ox) / s.zoom, zv = 0.5 + (noiseRefs.rawV - 0.5 + s.oy) / s.zoom;
     const uu = s.fx ? (zu - s.mx) * 2 : zu, vv = s.fy ? (zv - s.my) * 2 : zv;
     const U = s.demU, m = s.mirror;
-    const big = sampleGrid(F, lowOf(F), su, sv);
+    const lowF = lowOf(F), big = sampleGrid(F, lowF, su, sv);
+    const e = SEAM_SOFT * (1 - m); // (1 - m): Mirror Detail 1 stays the exact mirror
+    const bigS = e > 0 ? sampleGrid(F, lowF, s.fx ? softAbs(uu, e) : su, s.fy ? softAbs(vv, e) : sv) : big;
     const fineThere = sampleDem(U, uu, vv) - sampleGrid(U, lowOf(U), uu, vv);
     // (two unrelated detail fields blended: divided by their blend's RMS so a mid value is not softer than either end)
-    v = big + ((v - big) * m + fineThere * (1 - m)) * s.mirrorGain;
+    v = bigS + ((v - big) * m + fineThere * (1 - m)) * s.mirrorGain;
     if (s.rillW > 0) {
       if (m > 0) v += m * s.mirrorGain * rillAt(s, F, su, sv, nf);
       if (m < 1) v += (1 - m) * s.mirrorGain * rillAt(s, U, uu, vv, nf);
