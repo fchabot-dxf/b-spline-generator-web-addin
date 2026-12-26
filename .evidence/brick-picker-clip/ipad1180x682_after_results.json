@@ -1,0 +1,1496 @@
+{
+  "diag": "{\"cad\":[0,53,260,629],\"iw\":1180,\"ih\":682,\"dpr\":2,\"coarse\":true,\"sidebar\":[\"cad-sidebar sidebar-desktop\",0,53,260,629]}",
+  "results": [
+    {
+      "place": "ed-Wall",
+      "i": 0,
+      "id": "editorLayerStackAddBtn",
+      "wrap": "editorLayerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        1158,
+        123
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          1006,
+          139,
+          1176,
+          309
+        ],
+        "w": 170,
+        "h": 170,
+        "scrollH": 168,
+        "clientH": 168,
+        "cols": "max-content",
+        "V": [
+          0,
+          0,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": true,
+        "tiles": 6,
+        "scrolledOut": 0,
+        "hit": 6,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Wall_0_editorLayerStackAddBtn.png"
+    },
+    {
+      "place": "ed-Wall",
+      "i": 1,
+      "id": "brickPatternTrigger",
+      "wrap": "brickPatternTriggerWrap",
+      "title": "Wall pattern: Stretcher",
+      "chipAt": [
+        971,
+        571
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          819,
+          8,
+          1176,
+          551
+        ],
+        "w": 357,
+        "h": 543,
+        "scrollH": 617,
+        "clientH": 541,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          911,
+          461,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 25,
+        "scrolledOut": 2,
+        "hit": 25,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_wall_pattern",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              935,
+              502,
+              1141,
+              641
+            ]
+          },
+          {
+            "el": "editorBrickPanel",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              911,
+              461,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Wall_1_brickPatternTrigger.png"
+    },
+    {
+      "place": "ed-Wall",
+      "i": 2,
+      "id": "brickWallAccentTrigger",
+      "wrap": "brickWallAccentTriggerWrap",
+      "title": "Accent: None",
+      "chipAt": [
+        971,
+        571
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          834,
+          377,
+          1176,
+          551
+        ],
+        "w": 342,
+        "h": 174,
+        "scrollH": 172,
+        "clientH": 172,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          911,
+          461,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 7,
+        "scrolledOut": 0,
+        "hit": 7,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_wall_accent",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              935,
+              502,
+              1141,
+              637
+            ]
+          },
+          {
+            "el": "editorBrickPanel",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              911,
+              461,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Wall_2_brickWallAccentTrigger.png"
+    },
+    {
+      "place": "ed-Frame",
+      "i": 0,
+      "id": "editorLayerStackAddBtn",
+      "wrap": "editorLayerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        1158,
+        123
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          1006,
+          139,
+          1176,
+          309
+        ],
+        "w": 170,
+        "h": 170,
+        "scrollH": 168,
+        "clientH": 168,
+        "cols": "max-content",
+        "V": [
+          0,
+          0,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": true,
+        "tiles": 6,
+        "scrolledOut": 0,
+        "hit": 6,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Frame_0_editorLayerStackAddBtn.png"
+    },
+    {
+      "place": "ed-Frame",
+      "i": 1,
+      "id": "brickFramePresetTrigger",
+      "wrap": "brickFramePresetTriggerWrap",
+      "title": "Brick frame preset: None",
+      "chipAt": [
+        971,
+        571
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          819,
+          8,
+          1176,
+          551
+        ],
+        "w": 357,
+        "h": 543,
+        "scrollH": 1012,
+        "clientH": 541,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          911,
+          461,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 24,
+        "scrolledOut": 22,
+        "hit": 24,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_frame_bands",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              935,
+              462,
+              1141,
+              667
+            ]
+          },
+          {
+            "el": "editorBrickPanel",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              911,
+              461,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Frame_1_brickFramePresetTrigger.png"
+    },
+    {
+      "place": "ed-Strokes",
+      "i": 0,
+      "id": "",
+      "wrap": "",
+      "title": "Brush preset: 1-wide (Stretcher)",
+      "chipAt": [
+        772,
+        72
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          756,
+          88,
+          1098,
+          178
+        ],
+        "w": 342,
+        "h": 90,
+        "scrollH": 88,
+        "clientH": 88,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          99,
+          55,
+          830,
+          89
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 3,
+        "scrolledOut": 0,
+        "hit": 3,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "editorToolBarGroup",
+            "ov": "auto/hidden",
+            "cb": false,
+            "box": [
+              99,
+              55,
+              830,
+              89
+            ]
+          },
+          {
+            "el": "editorToolBarSettings",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              87,
+              48,
+              1180,
+              96
+            ]
+          },
+          {
+            "el": "editorToolbarTop",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              48,
+              1180,
+              97
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Strokes_0_chip.png"
+    },
+    {
+      "place": "ed-Strokes",
+      "i": 1,
+      "id": "editorLayerStackAddBtn",
+      "wrap": "editorLayerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        1158,
+        123
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          1006,
+          139,
+          1176,
+          309
+        ],
+        "w": 170,
+        "h": 170,
+        "scrollH": 168,
+        "clientH": 168,
+        "cols": "max-content",
+        "V": [
+          0,
+          0,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": true,
+        "tiles": 6,
+        "scrolledOut": 0,
+        "hit": 6,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Strokes_1_editorLayerStackAddBtn.png"
+    },
+    {
+      "place": "ed-Strokes",
+      "i": 2,
+      "id": "brickAccentTrigger_brush",
+      "wrap": "brickAccentTriggerWrap_brush",
+      "title": "Accent: None",
+      "chipAt": [
+        971,
+        571
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          834,
+          209,
+          1176,
+          551
+        ],
+        "w": 342,
+        "h": 342,
+        "scrollH": 340,
+        "clientH": 340,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          911,
+          461,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 15,
+        "scrolledOut": 0,
+        "hit": 15,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_brush_accent",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              935,
+              500,
+              1141,
+              643
+            ]
+          },
+          {
+            "el": "editorBrickPanel",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              911,
+              461,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Strokes_2_brickAccentTrigger_brush.png"
+    },
+    {
+      "place": "ed-Bricks",
+      "i": 0,
+      "id": "editorLayerStackAddBtn",
+      "wrap": "editorLayerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        1158,
+        123
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          1006,
+          139,
+          1176,
+          309
+        ],
+        "w": 170,
+        "h": 170,
+        "scrollH": 168,
+        "clientH": 168,
+        "cols": "max-content",
+        "V": [
+          0,
+          0,
+          1180,
+          682
+        ],
+        "inVp": true,
+        "inScroller": true,
+        "tiles": 6,
+        "scrolledOut": 0,
+        "hit": 6,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-modal-body",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              97,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-modal-window overhauled",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_ed-Bricks_0_editorLayerStackAddBtn.png"
+    },
+    {
+      "place": "main-Wall",
+      "i": 0,
+      "id": "layerStackAddBtn",
+      "wrap": "layerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        212,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          196,
+          383,
+          538,
+          557
+        ],
+        "w": 342,
+        "h": 174,
+        "scrollH": 172,
+        "clientH": 172,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 5,
+        "scrolledOut": 0,
+        "hit": 5,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Wall_0_layerStackAddBtn.png"
+    },
+    {
+      "place": "main-Wall",
+      "i": 1,
+      "id": "brickPatternTrigger",
+      "wrap": "brickPatternTriggerWrap",
+      "title": "Wall pattern: Stretcher",
+      "chipAt": [
+        59,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          39,
+          8,
+          396,
+          347
+        ],
+        "w": 357,
+        "h": 339,
+        "scrollH": 617,
+        "clientH": 337,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 16,
+        "scrolledOut": 11,
+        "hit": 16,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_wall_pattern",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              39,
+              347,
+              217,
+              415
+            ]
+          },
+          {
+            "el": "panel layer-card layer-card-detail layer",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              26,
+              258,
+              230,
+              1506
+            ]
+          },
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Wall_1_brickPatternTrigger.png"
+    },
+    {
+      "place": "main-Wall",
+      "i": 2,
+      "id": "brickWallAccentTrigger",
+      "wrap": "brickWallAccentTriggerWrap",
+      "title": "Accent: None",
+      "chipAt": [
+        59,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          39,
+          387,
+          381,
+          561
+        ],
+        "w": 342,
+        "h": 174,
+        "scrollH": 172,
+        "clientH": 172,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 7,
+        "scrolledOut": 0,
+        "hit": 7,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_wall_accent",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              39,
+              347,
+              217,
+              415
+            ]
+          },
+          {
+            "el": "panel layer-card layer-card-detail layer",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              26,
+              -176,
+              230,
+              1072
+            ]
+          },
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Wall_2_brickWallAccentTrigger.png"
+    },
+    {
+      "place": "main-Frame",
+      "i": 0,
+      "id": "layerStackAddBtn",
+      "wrap": "layerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        212,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          196,
+          383,
+          538,
+          557
+        ],
+        "w": 342,
+        "h": 174,
+        "scrollH": 172,
+        "clientH": 172,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 5,
+        "scrolledOut": 0,
+        "hit": 5,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Frame_0_layerStackAddBtn.png"
+    },
+    {
+      "place": "main-Frame",
+      "i": 1,
+      "id": "brickFramePresetTrigger",
+      "wrap": "brickFramePresetTriggerWrap",
+      "title": "Brick frame preset: None",
+      "chipAt": [
+        59,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          39,
+          8,
+          396,
+          347
+        ],
+        "w": 357,
+        "h": 339,
+        "scrollH": 1012,
+        "clientH": 337,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 16,
+        "scrolledOut": 30,
+        "hit": 16,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_frame_bands",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              39,
+              307,
+              217,
+              451
+            ]
+          },
+          {
+            "el": "panel layer-card layer-card-detail layer",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              26,
+              218,
+              230,
+              1572
+            ]
+          },
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Frame_1_brickFramePresetTrigger.png"
+    },
+    {
+      "place": "main-Strokes",
+      "i": 0,
+      "id": "layerStackAddBtn",
+      "wrap": "layerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        212,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          196,
+          383,
+          538,
+          557
+        ],
+        "w": 342,
+        "h": 174,
+        "scrollH": 172,
+        "clientH": 172,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 5,
+        "scrolledOut": 0,
+        "hit": 5,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Strokes_0_layerStackAddBtn.png"
+    },
+    {
+      "place": "main-Strokes",
+      "i": 1,
+      "id": "brickAccentTrigger_brush",
+      "wrap": "brickAccentTriggerWrap_brush",
+      "title": "Accent: None",
+      "chipAt": [
+        59,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          39,
+          8,
+          396,
+          347
+        ],
+        "w": 357,
+        "h": 339,
+        "scrollH": 340,
+        "clientH": 337,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 15,
+        "scrolledOut": 0,
+        "hit": 15,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "brickSec_brush_accent",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              39,
+              347,
+              217,
+              387
+            ]
+          },
+          {
+            "el": "panel layer-card layer-card-detail layer",
+            "ov": "clip/clip",
+            "cb": false,
+            "box": [
+              26,
+              -92,
+              230,
+              1066
+            ]
+          },
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Strokes_1_brickAccentTrigger_brush.png"
+    },
+    {
+      "place": "main-Bricks",
+      "i": 0,
+      "id": "layerStackAddBtn",
+      "wrap": "layerStackAdd",
+      "title": "＋ Add feature: ",
+      "chipAt": [
+        212,
+        367
+      ],
+      "atChip": "chip",
+      "grid": {
+        "rect": [
+          196,
+          383,
+          538,
+          557
+        ],
+        "w": 342,
+        "h": 174,
+        "scrollH": 172,
+        "clientH": 172,
+        "cols": "repeat(4, 80px)",
+        "V": [
+          0,
+          53,
+          260,
+          682
+        ],
+        "inVp": true,
+        "inScroller": false,
+        "tiles": 5,
+        "scrolledOut": 0,
+        "hit": 5,
+        "miss": [],
+        "popoverOpen": true,
+        "scrollers": [
+          {
+            "el": "cad-sidebar sidebar-desktop",
+            "ov": "auto/auto",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              260,
+              682
+            ]
+          },
+          {
+            "el": "cad-main-content app",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              53,
+              1180,
+              682
+            ]
+          },
+          {
+            "el": "cad-app-shell",
+            "ov": "hidden/hidden",
+            "cb": false,
+            "box": [
+              0,
+              0,
+              1180,
+              682
+            ]
+          }
+        ]
+      },
+      "openGrids": 1,
+      "clipped": false,
+      "shot": "D:\\APPS\\b-spline-generator-web-addin-wt\\fix-brick-picker-clip\\.evidence\\brick-picker-clip/ipad1180x682_after_main-Bricks_0_layerStackAddBtn.png"
+    }
+  ],
+  "errors": []
+}

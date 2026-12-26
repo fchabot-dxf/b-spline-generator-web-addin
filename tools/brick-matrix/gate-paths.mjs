@@ -32,6 +32,7 @@ export const BRICK_MATRIX_GATE_PATHS = [
   'bspline-frame-builder/b-spline-gen/html/main/esp-panel', // the ESP board link: its Canvas role replays strokes on the editor (groups/esp-canvas.mjs), its sidebar hide (groups/esp-sidebar.mjs)
   'bspline-frame-builder/b-spline-gen/html/main/easy-', // easy mode: its tier + view (groups/easy-mode.mjs)
   'bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js', // the tabs easy mode's view is generated from (groups/easy-mode.mjs)
+  'bspline-frame-builder/b-spline-gen/html/main/icon-select.js', // the one picker: every brick picker's grid in the window (groups/layout.mjs PICKER_FIT)
   'bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html',
   'bspline-frame-builder/styles/',
   'tools/brick-matrix/',
