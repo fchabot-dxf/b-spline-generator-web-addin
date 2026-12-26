@@ -41,6 +41,8 @@ export const LOADING_STAGES = {
   // HEIGHT-PAINTER slice 2: a heightmap file read (decode, resample, store) / written (16-bit PNG)
   heightImport: { group: 'computing', label: 'reading the heightmap', surface: 'card' },
   heightExport: { group: 'computing', label: 'writing the heightmap', surface: 'card' },
+  // the emoji burn (editor/editor-emoji-burn.js): the Noto picture fetched / the device's glyph drawn, then shapes or a patch
+  emojiBurn: { group: 'computing', label: 'burning in the emoji', surface: 'card' },
   // seat A's re-time 2026-10-09 (phone, CPU x4): the Art tab's Undo / Redo and a lattice Generate froze 0.56-0.9 s with
   // nothing on screen
   undo: { group: 'refreshing', label: 'undoing', surface: 'pill' },

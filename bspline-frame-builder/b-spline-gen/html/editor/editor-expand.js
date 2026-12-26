@@ -1,8 +1,11 @@
 /**
- * "Expand" turns a selected element into a filled outline path. Three
+ * "Expand" turns a selected element into a filled outline path. The
  * strategies are tried in order; the first one that handles the element
- * wins.
+ * wins. First: a text of emoji is BURNED IN as Vector (editor-emoji-burn.js,
+ * the remembered look) -- the font strategy has no emoji glyphs and the
+ * trace would take whatever emoji font this device has.
  */
+import { isEmojiText, burnEmojiText } from './editor-emoji-burn.js';
 import { expandText } from './editor-expand-text.js';
 import { expandShape } from './editor-expand-shape.js';
 import { expandTrace } from './editor-expand-trace.js';
@@ -37,6 +40,12 @@ export async function expandCurrent(editor, detail = 1.0, simplify = 15, accurac
     }
     const opts = { detail, simplify, accuracy, commit };
     _oLog('begin  selType=' + el.type + '  children=' + editor._sketchLayer.children().toArray().length);
+
+    if (commit && isEmojiText(el)) {
+        const r0 = await burnEmojiText(editor, el, { target: 'vector' });
+        _oLog('burnEmojiText returned ' + JSON.stringify({ ok: r0.ok, reason: r0.reason }));
+        return; // done, or the text left untouched with the reason shown: never a half-way glyph trace
+    }
 
     const r1 = await expandText(editor, el, opts);
     _oLog('expandText returned ' + r1 + '  children=' + editor._sketchLayer.children().toArray().length);

@@ -72,59 +72,9 @@ export async function expandTrace(editor, el, { commit = true } = {}) {
         const v = await Canvg.fromString(ctx, canvgText);
         await v.render();
 
-        const img = ctx.getImageData(0, 0, canvasW, canvasH).data;
-        const threshold = 127;
-        const mask = new Uint8Array(canvasW * canvasH);
-        let hasPixel = false;
+        const mask = alphaMask(ctx.getImageData(0, 0, canvasW, canvasH).data, canvasW, canvasH);
 
-        for (let y = 0; y < canvasH; y++) {
-            for (let x = 0; x < canvasW; x++) {
-                const alpha = img[(y * canvasW + x) * 4 + 3];
-                const idx = y * canvasW + x;
-                mask[idx] = alpha > threshold ? 1 : 0;
-                if (mask[idx]) hasPixel = true;
-            }
-        }
-
-        if (!hasPixel) {
-            console.warn("[EXPAND] No filled pixels detected in trace.");
-            return false;
-        }
-
-        const loops = extractLoops(mask, canvasW, canvasH, bbox, pad, wIn, hIn);
-        if (loops.length === 0) {
-            console.warn("[EXPAND] No contour loops extracted from trace.");
-            return false;
-        }
-
-        // Tuning constants kept verbatim from the pre-split version so
-        // visual output matches. The factors collapse with the hardcoded
-        // 1s but the Math.max floors (0.05, 0.1, 20) still bind on small
-        // tolerance values, so don't fold the multiplications away.
-        const density = 1.0;
-        const accuracyFinal = 1.0;
-        const simplifyFinal = 1.0;
-        const tol = getDynamicTolerance(editor, 1.0);
-        const simplifyLevel = Math.max(1, Math.min(500, simplifyFinal));
-        const simplifyFactor = Math.sqrt(simplifyLevel / 15);
-        const accuracyFactor = Math.max(0.5, Math.min(2.0, accuracyFinal));
-        const simpTol = Math.max(0.05, tol * 0.5 / density * simplifyFactor / accuracyFactor);
-        const cornerAngle = Math.max(20, 95 / density / accuracyFactor);
-        const fitTol = Math.max(0.1, tol * 2.0 / density * simplifyFactor / accuracyFactor);
-
-        let pathData = "";
-        for (const loop of loops) {
-            if (loop.length < 3) continue;
-            const pruned = ramerDouglasPeucker(loop, simpTol);
-            let cData = getHybridBezierPath(pruned, true, cornerAngle);
-            if (!cData) {
-                cData = fitCurve(editor, pruned, fitTol);
-            }
-            cData = cData.trim();
-            if (cData && !cData.endsWith('Z')) cData += ' Z';
-            if (cData) pathData += cData + " ";
-        }
-
+        const pathData = traceMaskPathD(editor, mask, canvasW, canvasH, { x: bbox.x - pad, y: bbox.y - pad, w: wIn, h: hIn });
         if (!pathData) return false;
 
         // Trace strategy can ingest either text or non-text sources via
@@ -139,6 +89,62 @@ export async function expandTrace(editor, el, { commit = true } = {}) {
     }
 }
 
+/** An RGBA picture's filled pixels: alpha above `threshold` (the trace's own rule) -> 1, else 0. */
+export function alphaMask(rgba, canvasW, canvasH, threshold = 127) {
+    const mask = new Uint8Array(canvasW * canvasH);
+    for (let i = 0; i < mask.length; i++) mask[i] = rgba[i * 4 + 3] > threshold ? 1 : 0;
+    return mask;
+}
+
+/**
+ * THE trace: a filled-pixel `mask` (canvasW x canvasH, 1 = filled) -> one path `d` (every boundary loop, RDP-simplified, then
+ * the hybrid bezier builder), in the model frame `frame` = { x, y, w, h } the canvas covers. Returns '' when nothing traced.
+ * expandTrace (above) feeds it a rendered element; the emoji burn's "as shown on this device" Vector feeds it the device's
+ * own glyph drawn on a canvas (editor/editor-emoji-burn.js) -- one tracer.
+ */
+export function traceMaskPathD(editor, mask, canvasW, canvasH, frame) {
+    let hasPixel = false;
+    for (let i = 0; i < mask.length && !hasPixel; i++) if (mask[i]) hasPixel = true;
+    if (!hasPixel) {
+        console.warn("[EXPAND] No filled pixels detected in trace.");
+        return '';
+    }
+    const loops = extractLoops(mask, canvasW, canvasH, frame);
+    if (loops.length === 0) {
+        console.warn("[EXPAND] No contour loops extracted from trace.");
+        return '';
+    }
+
+    // Tuning constants kept verbatim from the pre-split version so
+    // visual output matches. The factors collapse with the hardcoded
+    // 1s but the Math.max floors (0.05, 0.1, 20) still bind on small
+    // tolerance values, so don't fold the multiplications away.
+    const density = 1.0;
+    const accuracyFinal = 1.0;
+    const simplifyFinal = 1.0;
+    const tol = getDynamicTolerance(editor, 1.0);
+    const simplifyLevel = Math.max(1, Math.min(500, simplifyFinal));
+    const simplifyFactor = Math.sqrt(simplifyLevel / 15);
+    const accuracyFactor = Math.max(0.5, Math.min(2.0, accuracyFinal));
+    const simpTol = Math.max(0.05, tol * 0.5 / density * simplifyFactor / accuracyFactor);
+    const cornerAngle = Math.max(20, 95 / density / accuracyFactor);
+    const fitTol = Math.max(0.1, tol * 2.0 / density * simplifyFactor / accuracyFactor);
+
+    let pathData = "";
+    for (const loop of loops) {
+        if (loop.length < 3) continue;
+        const pruned = ramerDouglasPeucker(loop, simpTol);
+        let cData = getHybridBezierPath(pruned, true, cornerAngle);
+        if (!cData) {
+            cData = fitCurve(editor, pruned, fitTol);
+        }
+        cData = cData.trim();
+        if (cData && !cData.endsWith('Z')) cData += ' Z';
+        if (cData) pathData += cData + " ";
+    }
+    return pathData;
+}
+
 /**
  * Marching-squares-style boundary extraction. Walks the alpha mask and
  * for each filled pixel, emits unit segments along edges where the
@@ -146,9 +152,9 @@ export async function expandTrace(editor, el, { commit = true } = {}) {
  * loops.
  *
  * Returns a list of loops in user/model coords (mapped from canvas px
- * back through the bbox + viewBox + canvas-size relationship).
+ * back through the frame the canvas covers).
  */
-function extractLoops(mask, canvasW, canvasH, bbox, pad, wIn, hIn) {
+function extractLoops(mask, canvasW, canvasH, frame) {
     const segments = new Map();
     const key = (x, y) => `${x},${y}`;
     const addSegment = (ax, ay, bx, by) => {
@@ -209,8 +215,8 @@ function extractLoops(mask, canvasW, canvasH, bbox, pad, wIn, hIn) {
             const coords = loop.map(pt => {
                 const [gx, gy] = pt.split(',').map(Number);
                 return [
-                    (bbox.x - pad) + (gx / canvasW) * wIn,
-                    (bbox.y - pad) + (gy / canvasH) * hIn,
+                    frame.x + (gx / canvasW) * frame.w,
+                    frame.y + (gy / canvasH) * frame.h,
                 ];
             });
             loops.push(coords);

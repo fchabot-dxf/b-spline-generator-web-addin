@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 // Brick matrix group 'vector-draw': the Vector tab's Line and Pen with REAL pointer input (CDP mouse + keys), Fred
 // 2026-11-30 -- the click-by-click straight-line path moved from the Pen to the LINE tool, and the Pen's bare click
 // leaves a dot. Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 //   Line: 3 clicks + Enter = ONE 3-point path, one undo step, no dot / dashed segment left; 3 clicks + a double-click =
 //         the same; 2 clicks + Esc = nothing added; a drag = ONE <line> (unchanged).
 //   Pen:  a click = ONE filled circle of the stroke width; a drag = ONE freehand path (unchanged).
+//   Emoji burn (owner 2026-12-26, editor/editor-emoji-burn.js): a dove text, the canvas menu's Burn in as Vector > Noto = the
+//         Noto shapes, ONE undo step back to the text; Convert to Pixel > As shown on this device = one Pixel patch, ONE undo
+//         step. The Noto picture comes from tests/fixtures/noto (a fetch stand-in in the page): never the network.
 // Points are fractions of the editor canvas (its svg's box); each case starts from what the board holds and reads the
 // sketch's NEW children only.
 export const VECTOR_DRAW = {
@@ -17,6 +22,8 @@ export const VECTOR_DRAW = {
   introducedBy: 'line-click-path',
 };
 export const rows = [];
+/** The Noto dove the burn row's fetch stand-in serves (the test fixture: a real Noto file). */
+const DOVE_SVG = readFileSync(fileURLToPath(new URL('../../../tests/fixtures/noto/emoji_u1f54a.svg', import.meta.url)), 'utf8');
 
 let js, jsJSON, send, sleep, exists, editorOpen, apply, checkRow, pickLayerRow, realTap;
 export function bind(ctx) { ({ js, jsJSON, send, sleep, exists, editorOpen, apply, checkRow, pickLayerRow, realTap } = ctx); }
@@ -63,7 +70,9 @@ async function runVectorDraw() {
   const V = VECTOR_DRAW;
   const names = ['Line: 3 real clicks + Enter = one 3-point path, one undo step, no aids left', 'Line: 3 real clicks + a double-click = one 3-point path',
     'Line: 2 real clicks + Esc = nothing added', 'Line: a real drag = one <line> (unchanged)', 'Pen: a real click = one dot of the stroke width', 'Pen: a real drag = one freehand path (unchanged)',
-    'Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left'];
+    'Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left',
+    'Emoji burn: a dove text, menu Burn in as Vector > Noto = 10 Noto shapes, one undo step back to the text',
+    'Emoji burn: menu Convert to Pixel > As shown on this device = one Pixel patch at the text, one undo step back to the text'];
   const row = await pickLayerRow('draw', { wait: 900 });
   if (!(await exists(V.line)) || !(await js(`!!window.svgEditor?._drawPreviewLayer`))) { for (const n of names) checkRow('vector-draw', n, false, '', V.introducedBy); return; }
   // 1. Line: 3 clicks + Enter
@@ -132,5 +141,32 @@ async function runVectorDraw() {
   checkRow('vector-draw', names[6], t === 'ok' && sel === 'ok' && trace[0] > 0.05 && c0.r > 0 && c0.r * 2 >= V.minShapeIn - 1e-6 && c0.corners === 4,
     `circle r by step ${trace.map((x) => x.toFixed(5)).join(' -> ')}; final diameter ${(c0.r * 2).toFixed(6)} (min ${V.minShapeIn}); corner handles ${c0.corners}; selected ${c0.sel}; tool ${t}, select ${sel}`);
   await tool(V.select);
+  // 8-9. the emoji burn, through the canvas menu (its rows clicked), the Noto picture served by a fetch stand-in
+  const burn = await jsJSON(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); const ed=window.svgEditor;
+    const DOVE=${JSON.stringify(DOVE_SVG)}; const real=window.fetch; const urls=[];
+    window.fetch=async(input,init)=>{ const url=typeof input==='string'?input:input.url;
+      if(url.startsWith('https://fchabot-assets.pages.dev/noto-emoji/')){ urls.push(url); return url.endsWith('/emoji_u1f54a.svg')?new Response(DOVE,{status:200}):new Response('',{status:404}); }
+      return real(input,init); };
+    try {
+      const { commitEdit } = await import('./editor/editor-commit.js'); const M = await import('./editor/editor-context-menu.js'); const { P } = await import('./core/state.js');
+      const L = await import('./editor/layers.js'); L.ensureActiveLayer(ed);
+      const add = () => { const t=ed._sketchLayer.text('\u{1F54A}\uFE0F').font({ family: ed._fontFamily, size: 1.5, anchor: 'start' }).fill('#000000').attr({ 'data-layer': ed._activeLayer, x: P.widthIn*0.3, y: P.heightIn*0.4 }); commitEdit(ed); return t; };
+      const pick = async (t, entry, look) => { M.openContextMenu(ed,{editor:ed,kind:'text',el:t,selection:[t],point:null,cutIntent:null},40,40);
+        const row=[...document.querySelectorAll('.context-menu-row')].find((b)=>b.textContent.includes(entry)); if(!row) return 'no '+entry+' row'; row.click(); await W(200);
+        const pop=[...document.querySelectorAll('.context-menu-popover')].pop(); const lr=pop&&[...pop.querySelectorAll('.context-menu-row')].find((b)=>b.textContent.startsWith(look)); if(!lr) return 'no '+look+' row'; lr.click();
+        for(let i=0;i<40&&ed._sketchLayer.node.contains(t.node);i++) await W(150); await W(300); return 'ok'; };
+      const count = () => ({ texts: ed._sketchLayer.node.querySelectorAll('text').length, paths: ed._sketchLayer.node.querySelectorAll('path').length, undo: ed._undoStack.length, patches: (P.heightLayers||[]).length });
+      const t1 = add(); const v0 = count(); const vp = await pick(t1, 'Burn in as Vector', 'Noto'); const v1 = count(); ed.undo(); await W(400); const v2 = count();
+      const t2 = [...ed._sketchLayer.node.querySelectorAll('text')].pop(); const el2 = t2 ? SVG.adopt(t2) : null;
+      const pp = el2 ? await pick(el2, 'Convert to Pixel', 'As shown') : 'no text after undo'; const p1 = count(); ed.undo(); await W(400); const p2 = count();
+      ed.undo(); await W(300); // the row's own text out again
+      return JSON.stringify({ urls, vp, v0, v1, v2, pp, p1, p2, menuLeft: document.querySelectorAll('.context-menu-popover').length });
+    } finally { window.fetch = real; } })()`);
+  checkRow('vector-draw', names[7], burn && burn.vp === 'ok' && burn.urls.length === 1 && burn.urls[0].endsWith('/emoji_u1f54a.svg') && burn.v1.texts === burn.v0.texts - 1
+    && burn.v1.paths - burn.v0.paths === 10 && burn.v1.undo - burn.v0.undo === 1 && burn.v2.texts === burn.v0.texts && burn.v2.paths === burn.v0.paths,
+    burn ? `menu ${burn.vp}; fetched ${burn.urls.join(' ')}; texts ${burn.v0.texts} -> ${burn.v1.texts} -> undo ${burn.v2.texts}; paths +${burn.v1.paths - burn.v0.paths} -> undo ${burn.v2.paths - burn.v0.paths}; undo +${burn.v1.undo - burn.v0.undo}` : 'no result');
+  checkRow('vector-draw', names[8], burn && burn.pp === 'ok' && burn.p1.patches === burn.v0.patches + 1 && burn.p1.texts === burn.v0.texts - 1 && burn.p2.patches === burn.v0.patches
+    && burn.p2.texts === burn.v0.texts && burn.menuLeft === 0,
+    burn ? `menu ${burn.pp}; patches ${burn.v0.patches} -> ${burn.p1.patches} -> undo ${burn.p2.patches}; texts ${burn.p1.texts} -> undo ${burn.p2.texts}; menus left open ${burn.menuLeft}` : 'no result');
   if (await editorOpen()) await apply();
 }

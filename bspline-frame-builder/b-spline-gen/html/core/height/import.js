@@ -123,7 +123,15 @@ export async function decodeHeightmap(name, bytes, loaders = HEIGHTMAP_LOADERS) 
     return { width, height, values, bits: 32, kind };
   }
   const img = await loaders.image8(b);
-  return { width: img.width, height: img.height, values: greyOf(img.rgba, img.width * img.height, 4, 255), bits: 8, kind };
+  return { ...greyImage(img), kind };
+}
+
+/** An RGBA picture already in memory ({ width, height, rgba }, row 0 = the top: a canvas's getImageData) as the decoded
+ *  shape above ({ width, height, values, bits: 8 }): the same grey an 8-bit file gets (the mean of its colour channels / 255,
+ *  alpha ignored -- a caller that wants transparent = 0 paints its picture over black first, as the emoji burn does,
+ *  editor/editor-emoji-burn.js). */
+export function greyImage(img) {
+  return { width: img.width, height: img.height, values: greyOf(img.rgba, img.width * img.height, 4, 255), bits: 8 };
 }
 
 // ── resample onto a patch grid ──────────────────────────────────────────────────────────────────────────────────────
