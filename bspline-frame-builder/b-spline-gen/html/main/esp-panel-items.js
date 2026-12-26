@@ -219,8 +219,9 @@ export const CONTROL_WIDGETS = Object.freeze([
     widget: (el) => ({ type: 'select', picker: true, options: gridOptions(el).map((b, i) => { const o = optionOf(b, i); const svg = svgOf(b); return svg ? { ...o, thumb: svg } : o; }) }),
     read: (el) => { const i = gridOptions(el).findIndex(isOn); return i < 0 ? undefined : optionKey(gridOptions(el)[i], i); },
     write: (el, value) => { const bs = gridOptions(el); const b = bs.find((x, i) => optionKey(x, i) === String(value)); if (!b || b.disabled) return false; if (!isOn(b)) b.click(); return true; } }),
+  // a hidden option is not offered (a retired filter, core/noise/index.js populateNoiseDropdown) unless it is the current one
   Object.freeze({ kind: 'select', match: (el) => el.tagName === 'SELECT',
-    widget: (el) => ({ type: 'select', inline: true, options: [...el.options].map((o) => ({ id: o.value, label: clean(o.textContent) })) }) }),
+    widget: (el) => ({ type: 'select', inline: true, options: [...el.options].filter((o) => !o.hidden || o.selected).map((o) => ({ id: o.value, label: clean(o.textContent) })) }) }),
   // a colour input: the app's own colour palette (editor/editor-color.js VECTOR_COLORS, its picker's mosaic) as swatches
   Object.freeze({ kind: 'color', match: (el) => isInput(el, 'color'),
     widget: () => ({ type: 'select', picker: true, options: VECTOR_COLORS.flat().map((hex) => ({ id: hex, color: hex })) }),

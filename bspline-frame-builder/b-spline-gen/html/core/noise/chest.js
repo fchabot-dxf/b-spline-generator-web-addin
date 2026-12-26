@@ -57,6 +57,11 @@
  */
 export const id = 'chest';
 export const label = 'Anatomical';
+// RETIRED (Fred 2026-12-26, "Anatomical can remove, just make sure you learn from that one before"): no new board picks
+// it (core/noise/index.js RETIRED FILTERS); a board saved on it still renders, shows and edits as before. The Anatomy
+// panel's bodies (core/noise/anatomy.js) replace it; its lessons: shots/filter-retire-chest/chest-lessons.md. The
+// Anatomy <-> chest slider link (anatomy.js anatomyReadsChest) stays for those saved boards -- no new board reaches it.
+export const listed = false;
 export const cMultiplier = 1.8;
 // this filter's declared output span (NoiseMetadata nominalRange; the photo layer's "Filter shows through" read it until
 // the photo was removed, Fred 2026-11-23):

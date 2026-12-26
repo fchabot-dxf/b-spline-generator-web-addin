@@ -57,7 +57,8 @@ the CLI (`grid.mjs`):
 
       node tools/filter-lab/grid.mjs --plant leaf-maple --frame template_21 --set plantFollowFrame=1 --out out.png
 
-- `--all-modes`: one tile per app filter (every `NoiseList` entry, labelled), 6 to a row:
+- `--all-modes`: one tile per app filter (every `NoiseList` entry, labelled), 6 to a row. A retired filter
+  (`export const listed = false`, core/noise/index.js) is left out; `--mode <id>` still renders it (e.g. `--mode chest`):
 
       node tools/filter-lab/grid.mjs --plant leaf-maple --all-modes --out maple-all-modes.png
 

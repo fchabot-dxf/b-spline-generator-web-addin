@@ -88,12 +88,14 @@ describe('the body types and the filter list', () => {
     expect(anatomyOf({}).id).toBe('none');
     expect(anatomyOf({ anatomy: 'nope' }).id).toBe('none');
   });
-  it('the anatomy prototypes are not filters: no Accent / Lean / Muscle / Back / Gaunt entry; Anatomical (chest) stays', () => {
+  it('the anatomy prototypes are not filters: no Accent / Lean / Muscle / Back / Gaunt entry; Anatomical (chest) is retired, not gone', () => {
     const ids = NoiseList.map((m) => m.id);
     for (const gone of ['anat-accent', 'anat-lean', 'anat-muscle', 'anat-back', 'anat-gaunt']) expect(ids).not.toContain(gone);
     expect(ids.filter((id) => id.startsWith('anat'))).toEqual([]);
-    expect(ids).toContain('chest');
-    expect(ids.slice(ids.indexOf('chest'), ids.indexOf('chest') + 3)).toEqual(['chest', 'carved', 'faceted']);
+    // Fred 2026-12-26 ("Anatomical can remove"): no new pick (tests/noise-retired.test.js), a saved board still renders
+    expect(ids).not.toContain('chest');
+    expect(NoiseMetadata.chest).toBeTruthy();
+    expect(ids.slice(ids.indexOf('cracked'), ids.indexOf('cracked') + 3)).toEqual(['cracked', 'carved', 'faceted']);
   });
 });
 

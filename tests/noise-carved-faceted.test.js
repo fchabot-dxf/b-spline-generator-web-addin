@@ -25,9 +25,9 @@ const FILTERS = [
 ];
 
 describe('T79 item 1: registered in Biomechanical\'s old slot', () => {
-  it('both appear in the filter list right after Anatomical', () => {
+  it('both appear in the filter list right after Anatomical (retired 2026-12-26: so right after Cracked)', () => {
     const ids = NoiseList.map((m) => m.id);
-    const at = ids.indexOf('chest');
+    const at = ids.indexOf('cracked');
     expect(ids.slice(at + 1, at + 3)).toEqual(['carved', 'faceted']);
     expect(NoiseList.find((m) => m.id === 'carved').label).toBe('Hand-Carved');
     expect(NoiseList.find((m) => m.id === 'faceted').label).toBe('Faceted Stone');

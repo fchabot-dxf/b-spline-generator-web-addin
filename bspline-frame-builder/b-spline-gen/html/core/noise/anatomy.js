@@ -69,6 +69,8 @@ export const ANATOMY_CONTROLS = Object.freeze([
 /** On the chest filter the styles read the chest filter's own sliders (P.filterTweaks.chest[chestKey]) -- a NEW board's
  *  value only (core/state.js NEW_BOARD_ONLY_KEYS): a board saved before has no key, its styles never read the chest's
  *  sliders, and its heights stay bit for bit (main/app-init.js MIGRATIONS 'anatomy-chest-link-off'). */
+// The chest filter is RETIRED (Fred 2026-12-26; core/noise/index.js): no new board picks it, so only a board saved on it
+// reaches this link -- kept, unchanged, so those boards lay, show and edit as before.
 export const ANATOMY_CHEST_FILTER = 'chest'; // the Anatomical filter (core/noise/chest.js): its sliders are the chestKey rows
 export const anatomyReadsChest = (params) => params?.noiseType === ANATOMY_CHEST_FILTER && params?.anatomyChestLink === true;
 /** Whether a row applies to the board's style (a row with `styles` only to those). */
