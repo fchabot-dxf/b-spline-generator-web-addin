@@ -249,3 +249,48 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
     expect(B.edit2d).toBe(false);
   });
 });
+
+// Bricks UI review B2 (2026-12-26, live at 1400 and 390): Brick frame picked in the main app, then [2D] -- the editor
+// highlighted Wall (the drawing's SAVED active layer, which its open re-reads) on the last tab, the Vector one (its Stamp
+// drawer and tools). The [2D] door now opens on the main app's selected row: its tab, its layer, its region.
+describe('B2 (Main app -> Editor): [2D] opens the editor on the main app\'s selected row', () => {
+  it('Brick frame picked in the main app, then 2D: the editor on Brick frame, the Brick tab, the Frame region', async () => {
+    const { setViewMode } = await import('../bspline-frame-builder/b-spline-gen/html/main/view-mode-toggle.js');
+    const { getEditorTab } = await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
+    const modal = $('svgEditorModal');
+    modal.style.display = 'none';
+    window.svgEditor._sketchLayer.attr ||= () => window.svgEditor._sketchLayer; // the tabs' focus styling (not under test)
+    await selectSidebarRow('bricks', '4');
+    expect(window.svgEditor._activeLayer).toBe('4');
+    expect(getEditorTab()).not.toBe('brick'); // the editor's tab before: the app's start (the Vector one)
+    // the real open (editor/editor-io.js open) restores the drawing's persisted active layer -- the Wall's here
+    window.svgEditor.open = vi.fn(() => { window.svgEditor._activeLayer = '3'; });
+    try {
+      expect(setViewMode('2d')).toBe('open');
+      await vi.waitFor(() => expect(window.svgEditor.open).toHaveBeenCalled());
+      await vi.waitFor(() => expect([window.svgEditor._activeLayer, getEditorTab(), activeBrickRegion()?.id]).toEqual(['4', 'brick', 'frame']));
+    } finally {
+      modal.style.display = 'none';
+      delete window.svgEditor.open;
+    }
+  });
+  it('the phone: the editor shows Wall highlighted over another tab -- a tap on Wall\u2019s name switches to its panel (no rename)', async () => {
+    const { setEditorTab, getEditorTab } = await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
+    const { refreshEditorStack, editorSelection } = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    const modal = $('svgEditorModal');
+    modal.style.display = 'flex';
+    try {
+      selectBrickRegion('wall'); // the Wall row the selection (the review's phone state)
+      setEditorTab('artwork');
+      refreshEditorStack();
+      const name = await vi.waitFor(() => { const n = document.querySelector('#editorLayerStackList [data-ed-sub="3"] .ed-stack-sub-name'); expect(n).not.toBeNull(); return n; });
+      expect(editorSelection()).toEqual({ key: 'bricks', sub: '3' }); // Wall shows as the selection
+      name.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 }));
+      name.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5, clientY: 5, detail: 1 }));
+      await vi.waitFor(() => expect(getEditorTab()).toBe('brick'));
+      expect(document.querySelector('#editorLayerStackList input')).toBeNull(); // no rename box
+    } finally {
+      modal.style.display = 'none';
+    }
+  });
+});

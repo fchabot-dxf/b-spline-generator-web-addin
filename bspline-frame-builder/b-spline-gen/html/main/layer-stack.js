@@ -1334,6 +1334,16 @@ export async function openStackRowInEditor(key, sub = null) {
   if (!editorUp()) await openEditorTab(tab);
   return selectEditorRow(key, sub);
 }
+/** The viewport's [2D] (main/view-mode-toggle.js; bricks UI review B2, 2026-12-26: Brick frame picked in the main app, then
+ *  2D -- the editor highlighted Wall, the drawing's SAVED active layer, on the last tab, the Vector one): the editor opens on
+ *  the MAIN app's selected row, its tab and its layer, through openStackRowInEditor. null = no feature row to open on (no
+ *  stack on screen, the Thicken line, or only the default Wood frame row of an empty board): the caller's own tab. */
+export function openEditorOnSelection() {
+  if (!byId(STACK_VIEWS.sidebar.list)) return null;
+  const sel = sidebarSelection();
+  if (!sel.key || sel.key === THICKEN_LINE_KEY || (isFixedKey(sel.key) && _side.key !== sel.key)) return null;
+  return openStackRowInEditor(sel.key, sel.sub);
+}
 /** The row the user picked in the sidebar (a feature, a fixed row, the Thicken line), or null before any pick this
  *  session: the default selection (sidebarSelection) is shown but nobody chose it, so the ESP board's "a card newly
  *  opened" (esp-panel.js followCard) and its list's selected row start empty as before. */
@@ -1988,6 +1998,12 @@ function followBrickRegion(e) {
 function brickRowName(l) {
   if (l && l.brickKind === 'brush' && (!l.name || l.name === 'Brush')) return 'Strokes';
   return (l && l.name) || 'Bricks';
+}
+/** The editor tab a tree row shows (its type's stackTab; the Wood frame its own). */
+function editorRowTab(key) {
+  if (key === FRAME_ROW_KEY) return STACK_FIXED_ROWS[0].stackTab;
+  const item = treeItem(key);
+  return item ? FEATURE_TYPES[item.type].stackTab : null;
 }
 export async function selectEditorRow(key, sub = null) {
   let tab;
@@ -2675,7 +2691,9 @@ function initEditorStack() {
     if (!row) return;
     const key = row.dataset.edSelect, sub = row.dataset.edSub != null ? row.dataset.edSub : null;
     const sel = editorSelection();
-    const same = sel.key === key && String(sel.sub ?? '') === String(sub ?? '');
+    // the row is the selection AND its panel is the one shown (bricks UI review B2: on the phone the editor opened with Wall
+    // highlighted over the Vector tab -- a tap on Wall's name renamed it instead of switching the panel)
+    const same = sel.key === key && String(sel.sub ?? '') === String(sub ?? '') && !!_edMods.tabs && _edMods.tabs.getEditorTab() === editorRowTab(key);
     // a click on the SELECTED row's name renames it in place (owner 2026-12-23: "you see how to rename a file in other soft,
     // its a single click on the text that open the input"): the first click selects, the next one on its name renames
     if (same && e.target.closest(RENAME_TARGET) && isStillClick(e) && renameRowInPlace(key, sub)) return;
