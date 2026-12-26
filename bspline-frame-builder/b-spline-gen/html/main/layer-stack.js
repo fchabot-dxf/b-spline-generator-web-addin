@@ -270,6 +270,8 @@ const latticeChipColours = (owner) => {
  *   subRows(item)   its inner layers, top first: [{ id, name, icon }] (indented fold-open rows, in BOTH stacks; none = no fold)
  *   activeSub(item) the id of its ACTIVE inner layer (the app's own state, read: the sidebar marks that inner row and a
  *                   change opens the feature, openForSub), null = none, undefined = not known yet (its module not loaded)
+ *   cardEditsActiveSub  its feature row's sidebar card edits its ACTIVE inner layer (a Vector: HOSTED #stampLayerSettings):
+ *                   the viewport's [2D] opens the editor on that layer row, where the same settings are (openEditorOnSelection)
  */
 /** '+ Brick' on a board whose bricks already have every region (FEATURE_TYPES.brick.add): said, never a silent no-op. */
 export const BRICKS_ALREADY_THERE = 'Bricks are already on this board: Wall, Brick frame and Strokes are all in Features';
@@ -342,6 +344,7 @@ export const FEATURE_TYPES = Object.freeze({
       title: 'Stamp this feature into the surface (3D)' },
     rows: DRAW_ROWS,
     stackTab: 'artwork',
+    cardEditsActiveSub: true,
     // the row: its selected inner layer stays the drawing target (Pixel's pickHeightPatch keeps the patch's active layer);
     // an inner row: that layer (the old row's flash)
     pick: (item, sub) => { const ed = editor(); const id = sub != null ? sub : innerOf(item).id; if (ed) { setActiveLayer(ed, id); flashLayerGeometry(ed, id); } },
@@ -1367,7 +1370,9 @@ export function openEditorOnSelection() {
   if (!byId(STACK_VIEWS.sidebar.list)) return null;
   const sel = sidebarSelection();
   if (!sel.key || sel.key === THICKEN_LINE_KEY || (isFixedKey(sel.key) && _side.key !== sel.key)) return null;
-  return openStackRowInEditor(sel.key, sel.sub);
+  const item = sel.sub == null && !isFixedKey(sel.key) ? stackItems().find((i) => i.key === sel.key) : null;
+  const sub = item && FEATURE_TYPES[item.type].cardEditsActiveSub ? activeSubOf(item) ?? null : sel.sub;
+  return openStackRowInEditor(sel.key, sub);
 }
 /** The row the user picked in the sidebar (a feature, a fixed row, the Thicken line), or null before any pick this
  *  session: the default selection (sidebarSelection) is shown but nobody chose it, so the ESP board's "a card newly
