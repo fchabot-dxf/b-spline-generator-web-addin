@@ -291,6 +291,10 @@ def template_shape_model(template_id, frame, goldens_dir):
             # T20 TRAPEZOID: also a shape of its own: {"leftInsetOfHw": l, "rightInsetOfHw": r}
             from fb_engine.frame_shape_fit import provisional_trapezoid_model
             return provisional_trapezoid_model(prov["leftInsetOfHw"], prov["rightInsetOfHw"])
+        if "spadeFootNeckOfHw" in prov or "diamondFootNeckOfHw" in prov:
+            # T21 SPADE / T22 DIAMOND: a shape of their own: {"<suit>FootNeckOfHw": n} (the foot's top half width)
+            from fb_engine.frame_shape_fit import provisional_card_suit_model
+            return provisional_card_suit_model(prov.get("spadeFootNeckOfHw", prov.get("diamondFootNeckOfHw")))
         if "neckWidthOfHw" in prov:
             # T7 DIAMOND-TOP HOURGLASS: also a shape of its own: {"neckWidthOfHw": w,
             # "neckHeightOfHh": h, "bodyFlareOfHh": f}.

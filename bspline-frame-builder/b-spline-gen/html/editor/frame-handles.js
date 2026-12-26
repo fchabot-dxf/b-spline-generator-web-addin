@@ -136,6 +136,9 @@ export function frameParamRanges(tpl, region, resolved, t = _templateThickness(t
     // _trapezoidRange) -- Fred: "travel only, no clamp" (AGENTS.md: a frame-thickness rule here would be a new clamp,
     // the owner's call). A thick frame on a far-in pair can pinch the opening: the inner profile's own defects say
     // so (detection, not prevention). This branch only keeps the generic `else` below (Template 1's keys) off it.
+  } else if (tpl.silhouettePreset === 'spade' || tpl.silhouettePreset === 'diamond') {
+    // T21 SPADE / T22 DIAMOND: the Neck width travels its declared range (CARD_SUIT_RANGES) -- no frame-thickness
+    // clamp (a new clamp needs the owner's yes); a thick bar on a narrow neck shows in the inner profile's defects.
   } else if (tpl.silhouettePreset === 'diamondTopHourglass') {
     // T7 DIAMOND-TOP HOURGLASS: the opening rule at the neck (the silhouette's own narrowest point, by
     // construction) -- its inner edge (offset in by t on each side) must clear the minimum opening across the

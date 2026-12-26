@@ -50,7 +50,7 @@ import {
   feasibleParamRanges, hourglassConstruction, bottleConstruction, generateSilhouette, SHAPE_PARAM_KEYS,
   TOP_DIP_SEGMENT_COUNT, topDipMirrorIndex, tabTopConstruction, iShapeConstruction, taperAngleForTopCornerX,
   diamondTopHourglassConstruction, diamondTopHourglassPinchConstruction, archedFunnelConstruction,
-  sandTimerConstruction, flaskConstruction, trapezoidConstruction,
+  sandTimerConstruction, flaskConstruction, trapezoidConstruction, spadeConstruction, diamondConstruction,
 } from './editor-shape-lattice-generator.js';
 import { arcPointAtFraction, distToSegment, distToArc } from './editor-primitives.js'; // audit tidy-up: the one copy
 
@@ -167,6 +167,19 @@ export function computeParamHandles(preset, region, resolvedParams, keys = SHAPE
         key: 'rightInset', label: 'Right inset', axis: 'x', handleKind: 'position',
         anchor: { x: cx0 + g.narrowR.x, y: cy0 + g.narrowR.y },
         valueFromWorld: (pt) => within('rightInset', (cx0 + hw - pt.x) / hw),
+      },
+    ]));
+  }
+
+  if (preset === 'spade' || preset === 'diamond') {
+    // T21 SPADE / T22 DIAMOND (frame-only presets): one POSITION square on the right neck point N (where the foot
+    // starts); a horizontal drag sets the foot's top half width (both sides, mirrored).
+    const g = (preset === 'spade' ? spadeConstruction : diamondConstruction)(region, resolvedParams);
+    return withRange(pick([
+      {
+        key: 'footNeck', label: 'Neck width', axis: 'x', handleKind: 'position',
+        anchor: { x: cx0 + g.N.x, y: cy0 + g.N.y },
+        valueFromWorld: (pt) => within('footNeck', (pt.x - cx0) / g.hwe),
       },
     ]));
   }
@@ -899,6 +912,10 @@ export const HANDLE_SEGMENT_INDEX = {
   // T20 TRAPEZOID (4 pieces: 0 top, 1 side R, 2 bottom, 3 side L): each inset tilts its own side (TRAPEZOID_
   // SEGMENT_PAIRS below: no mirror -- the two ends are independent).
   trapezoid: { leftInset: 3, rightInset: 1 },
+  // T21 SPADE / T22 DIAMOND (7 pieces: 0..2 right arcs, 3 base, 4..6 their mirrors): the neck moves the foot
+  // (CARD_SUIT_SEGMENT_PAIRS below: the generic mirror formula assumes an even count).
+  spade: { footNeck: 2 },
+  diamond: { footNeck: 2 },
 };
 
 /** T8 DIPPED TOP + LEFT-ONLY WAVE: `controlledSegments`' own declared pairing (the shape has no bilateral
@@ -916,6 +933,10 @@ const I_SHAPE_SEGMENT_PAIRS = { stemWidth: [3, 9], flangeHeight: [2, 4, 8, 10] }
 /** T20 TRAPEZOID: `controlledSegments`' own declared pairing -- each inset moves its own side alone (the generic
  *  `mirrorSegmentIndex(i, 4)` would pair a side with a horizontal piece). */
 const TRAPEZOID_SEGMENT_PAIRS = { leftInset: [3], rightInset: [1] };
+
+/** T21 SPADE / T22 DIAMOND: `controlledSegments`' own declared pairing -- the neck point N ends the lobe / lower side
+ *  and starts the foot, on both sides (mirror pairs 1-5, 2-4 of the odd 7-piece loop). */
+const CARD_SUIT_SEGMENT_PAIRS = { footNeck: [1, 2, 4, 5] };
 
 /** T7 DIAMOND-TOP HOURGLASS: `controlledSegments`' own declared pairing -- the generic `mirrorSegmentIndex(i,9)`
  *  assumes a different starting point/direction than this outline's own clockwise-from-the-peak convention
@@ -1007,6 +1028,7 @@ export function controlledSegments(preset, key, n) {
   // T9 I SHAPE: a declared pairing too (4-fold symmetry, not the plain mirror formula below).
   if (preset === 'iShape') return I_SHAPE_SEGMENT_PAIRS[key] || [i];
   if (preset === 'trapezoid') return TRAPEZOID_SEGMENT_PAIRS[key] || [i]; // T20: each end on its own
+  if (preset === 'spade' || preset === 'diamond') return CARD_SUIT_SEGMENT_PAIRS[key] || [i]; // T21 / T22
   // T7 DIAMOND-TOP HOURGLASS: a declared pairing too -- the generic mirror formula below gives the wrong index
   // for this outline's own starting point (see DIAMOND_TOP_HOURGLASS_SEGMENT_PAIRS' own doc comment).
   if (preset === 'diamondTopHourglass') return DIAMOND_TOP_HOURGLASS_SEGMENT_PAIRS[key] || [i];

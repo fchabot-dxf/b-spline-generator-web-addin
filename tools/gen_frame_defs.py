@@ -35,6 +35,8 @@ def source_files():
         dirs[:] = sorted(d for d in dirs if d != "__pycache__")
         files += [os.path.join(root, n) for n in sorted(names) if n.endswith(".py")]
     files.append(os.path.join(FRAME_BUILDER, "fb_engine", "frame_shape_fit.py"))
+    # T21 / T22: the card-suit outline and phase table the two templates' phases are built from
+    files += [os.path.join(FRAME_BUILDER, "fb_engine", n) for n in ("card_suit_geometry.py", "card_suit_phases.py")]
     files += sorted(glob.glob(os.path.join(GOLDENS_DIR, "*.json")))
     return files
 

@@ -71,7 +71,7 @@ export default {
     "rule": "2 * frame_thickness < min(widthIn, heightIn) - 2 * boundingboxoffset"
   },
   "frameDefsVersion": 1,
-  "sourceHash": "40a2689a375e95f786430a4235fdaaed9e10fda70c9954e17e68375e9c59f360",
+  "sourceHash": "c71acd85f66ee1bca22c343f5ddd4b6d54ea47dcab73663b499241e4940bbc6a",
   "templates": [
     {
       "features": [
@@ -18130,6 +18130,1798 @@ export default {
                   "IsConstruction": false,
                   "Source": "proj_side_L:S",
                   "Target": "inner_proj_side_L:S"
+                }
+              ],
+              "Name": "Enclosure Miters",
+              "PhaseFile": "p03_04_encl_miters.py",
+              "PhaseID": "p03_04_encl_miters"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Center": [
+                    "0.001",
+                    "0.001"
+                  ],
+                  "ID": "surround_rect",
+                  "LineIDs": [
+                    "surround_top",
+                    "surround_right",
+                    "surround_bottom",
+                    "surround_left"
+                  ],
+                  "Size": [
+                    "widthIn * 1.25",
+                    "heightIn * 1.25"
+                  ],
+                  "Type": "RectangleCenter"
+                },
+                {
+                  "AllowNudge": true,
+                  "Targets": [
+                    "surround_rect:C",
+                    "ORIGIN"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Name": "Enclosure Surround Rectangle",
+              "PhaseFile": "p03_05_encl_surround_rect.py",
+              "PhaseID": "p03_05_encl_surround_rect"
+            }
+          ],
+          "Label": "Frame Enclosure",
+          "Name": "3_frame_enclosure",
+          "Parameters": [
+            {
+              "Category": "Frame Spec",
+              "Expose": true,
+              "Label": "Frame thickness",
+              "Max": 1.5,
+              "Min": 0.25,
+              "Name": "frame_thickness",
+              "Unit": "in",
+              "Val": 0.75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "features": [
+        {
+          "bodyNames": [
+            "frame_right_1",
+            "frame_right_2",
+            "frame_right_3",
+            "frame_bottom",
+            "frame_left_3",
+            "frame_left_2",
+            "frame_left_1"
+          ],
+          "extent": {
+            "offset": "0 in",
+            "toFace": "core.underside"
+          },
+          "id": "bars",
+          "op": "newBody",
+          "region": "outline-minus-inner",
+          "splitBy": "miters",
+          "start": "frame_height_offset",
+          "taper": "0 deg"
+        },
+        {
+          "extent": "cutThroughPanel",
+          "id": "trim",
+          "op": "cut",
+          "region": "surround-minus-outline",
+          "start": "0 in",
+          "taper": "0 deg"
+        }
+      ],
+      "handleMigrations": {},
+      "handles": [
+        {
+          "basis": "hw",
+          "binding": "seeded",
+          "generateRange": {
+            "max": 0.66,
+            "min": 0.54
+          },
+          "key": "footNeck",
+          "label": "Neck width"
+        }
+      ],
+      "hidden": false,
+      "id": "template_21",
+      "name": "Template 21 - Spade",
+      "params": [
+        {
+          "category": "Frame Spec",
+          "default": 7.0,
+          "label": "Width (Model)",
+          "max": 48.0,
+          "min": 1.0,
+          "name": "widthIn",
+          "owner": "board",
+          "readOnly": true,
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 9.0,
+          "label": "Height (Model)",
+          "max": 48.0,
+          "min": 1.0,
+          "name": "heightIn",
+          "owner": "board",
+          "readOnly": true,
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 0.25,
+          "expose": true,
+          "label": "BBox Border",
+          "min": 0.0,
+          "name": "boundingboxoffset",
+          "owner": "frame",
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 0.75,
+          "expose": true,
+          "label": "Frame thickness",
+          "max": 1.5,
+          "min": 0.25,
+          "name": "frame_thickness",
+          "owner": "frame",
+          "unit": "in"
+        }
+      ],
+      "prefix": "T21",
+      "regions": {
+        "bars": [
+          {
+            "curves": [
+              "proj_upper_R"
+            ],
+            "name": "frame_right_1"
+          },
+          {
+            "curves": [
+              "proj_lobe_R"
+            ],
+            "name": "frame_right_2"
+          },
+          {
+            "curves": [
+              "proj_foot_R"
+            ],
+            "name": "frame_right_3"
+          },
+          {
+            "curves": [
+              "proj_base"
+            ],
+            "name": "frame_bottom"
+          },
+          {
+            "curves": [
+              "proj_foot_L"
+            ],
+            "name": "frame_left_3"
+          },
+          {
+            "curves": [
+              "proj_lobe_L"
+            ],
+            "name": "frame_left_2"
+          },
+          {
+            "curves": [
+              "proj_upper_L"
+            ],
+            "name": "frame_left_1"
+          }
+        ],
+        "inner": [
+          "inner_proj_upper_R",
+          "inner_proj_lobe_R",
+          "inner_proj_foot_R",
+          "inner_proj_base",
+          "inner_proj_foot_L",
+          "inner_proj_lobe_L",
+          "inner_proj_upper_L"
+        ],
+        "miters": [
+          [
+            "proj_upper_R:S",
+            "inner_proj_upper_R:S"
+          ],
+          [
+            "proj_upper_R:E",
+            "inner_proj_upper_R:E"
+          ],
+          [
+            "proj_foot_R:S",
+            "inner_proj_foot_R:S"
+          ],
+          [
+            "proj_base:S",
+            "inner_proj_base:S"
+          ],
+          [
+            "proj_foot_L:S",
+            "inner_proj_foot_L:S"
+          ],
+          [
+            "proj_foot_L:E",
+            "inner_proj_foot_L:E"
+          ],
+          [
+            "proj_upper_L:S",
+            "inner_proj_upper_L:S"
+          ]
+        ],
+        "outline": [
+          "proj_upper_R",
+          "proj_lobe_R",
+          "proj_foot_R",
+          "proj_base",
+          "proj_foot_L",
+          "proj_lobe_L",
+          "proj_upper_L"
+        ],
+        "surround": "surround_rect"
+      },
+      "seedMap": [
+        {
+          "id": "upper_R",
+          "kind": "arc",
+          "prim": 0,
+          "reverse": false
+        },
+        {
+          "id": "lobe_R",
+          "kind": "arc",
+          "prim": 1,
+          "reverse": false
+        },
+        {
+          "id": "foot_R",
+          "kind": "arc",
+          "prim": 2,
+          "reverse": false
+        },
+        {
+          "id": "base",
+          "kind": "line",
+          "prim": 3,
+          "reverse": false
+        },
+        {
+          "id": "foot_L",
+          "kind": "arc",
+          "prim": 4,
+          "reverse": false
+        },
+        {
+          "id": "lobe_L",
+          "kind": "arc",
+          "prim": 5,
+          "reverse": false
+        },
+        {
+          "id": "upper_L",
+          "kind": "arc",
+          "prim": 6,
+          "reverse": false
+        }
+      ],
+      "shapeModel": {
+        "features": {
+          "footNeck": {
+            "hh": 0.0,
+            "hw": 0.6
+          }
+        },
+        "fit": {
+          "exactAtFittedSizes": false,
+          "excluded": [],
+          "fittedFrom": [],
+          "maxResidualIn": null,
+          "model": "feature = hw * features[f].hw + hh * features[f].hh (safe-zone half sizes, in)",
+          "residualsIn": {}
+        },
+        "provisional": {
+          "baseModel": null,
+          "footNeckOfHw": 0.6,
+          "reason": "no recorded Fusion goldens for this template yet (tools/repro/record_frame_parity.py)"
+        }
+      },
+      "silhouettePreset": "spade",
+      "sketches": [
+        {
+          "Blocks": [
+            {
+              "Constraints": [
+                {
+                  "Targets": [
+                    "BB_RECT:C",
+                    "ORIGIN"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Dimensions": [
+                {
+                  "Expression": "widthIn",
+                  "Name": "dim_width",
+                  "Target": "BB_top"
+                },
+                {
+                  "Expression": "heightIn",
+                  "Name": "dim_height",
+                  "Target": "BB_right"
+                }
+              ],
+              "Geometry": [
+                {
+                  "Center": [
+                    0.0,
+                    0.0
+                  ],
+                  "ID": "BB_RECT",
+                  "LineIDs": [
+                    "BB_top",
+                    "BB_right",
+                    "BB_bottom",
+                    "BB_left"
+                  ],
+                  "Size": [
+                    "widthIn",
+                    "heightIn"
+                  ],
+                  "Type": "Rectangle"
+                }
+              ],
+              "Name": "BB Layout",
+              "PhaseFile": "p01_01_bb_layout.py",
+              "PhaseID": "p01_01_bb_layout"
+            },
+            {
+              "Name": "Safe Zone Offset",
+              "PhaseFile": "p01_02_bb_offset.py",
+              "PhaseID": "p01_02_bb_offset",
+              "Steps": [
+                {
+                  "DistanceExpr": "boundingboxoffset",
+                  "SourceID": [
+                    "BB_top",
+                    "BB_right",
+                    "BB_bottom",
+                    "BB_left"
+                  ],
+                  "TargetIDs": [
+                    "offset_BB_top",
+                    "offset_BB_right",
+                    "offset_BB_bottom",
+                    "offset_BB_left"
+                  ],
+                  "Type": "Offset"
+                }
+              ]
+            }
+          ],
+          "Label": "Bounding Box",
+          "Name": "1_bounding_box",
+          "Parameters": [
+            {
+              "Category": "Frame Spec",
+              "Label": "Width (Model)",
+              "Max": 48.0,
+              "Min": 1.0,
+              "Name": "widthIn",
+              "ReadOnly": true,
+              "Unit": "in",
+              "Val": 7.0
+            },
+            {
+              "Category": "Frame Spec",
+              "Label": "Height (Model)",
+              "Max": 48.0,
+              "Min": 1.0,
+              "Name": "heightIn",
+              "ReadOnly": true,
+              "Unit": "in",
+              "Val": 9.0
+            },
+            {
+              "Category": "Frame Spec",
+              "Expose": true,
+              "Label": "BBox Border",
+              "Min": 0.0,
+              "Name": "boundingboxoffset",
+              "Unit": "in",
+              "Val": 0.25
+            }
+          ]
+        },
+        {
+          "Blocks": [
+            {
+              "Name": "Projections",
+              "PhaseFile": "p02_01_projs.py",
+              "PhaseID": "p02_01_projs",
+              "Projections": [
+                {
+                  "SourceID": "offset_BB_bottom",
+                  "SourceSketch": "1_bounding_box",
+                  "TargetID": "proj_off_BB_bottom"
+                }
+              ]
+            },
+            {
+              "BuildSequence": [
+                {
+                  "EndID": "upper_R:E",
+                  "ID": "upper_R",
+                  "Points": [
+                    [
+                      "0.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.332178968 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.588313760 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "upper_R:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "lobe_R:E",
+                  "ID": "lobe_R",
+                  "Points": [
+                    [
+                      "0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.908000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.061500000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.600000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.388279198 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "lobe_R:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "foot_R:E",
+                  "ID": "foot_R",
+                  "Points": [
+                    [
+                      "0.600000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.388279198 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.735099487 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.718956282 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "foot_R:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "base:E",
+                  "ID": "base",
+                  "Points": [
+                    [
+                      "1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "base:S",
+                  "Type": "Line"
+                },
+                {
+                  "EndID": "foot_L:E",
+                  "ID": "foot_L",
+                  "Points": [
+                    [
+                      "-1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.735099487 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.718956282 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.600000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.388279198 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "foot_L:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "lobe_L:E",
+                  "ID": "lobe_L",
+                  "Points": [
+                    [
+                      "-0.600000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.388279198 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.908000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.061500000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "lobe_L:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "upper_L:E",
+                  "ID": "upper_L",
+                  "Points": [
+                    [
+                      "-0.730508933 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.212512015 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.332178968 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.588313760 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "upper_L:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "Targets": [
+                    "upper_R:S",
+                    "upper_R:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "lobe_R:S",
+                    "lobe_R:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "foot_R:S",
+                    "foot_R:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "foot_L:S",
+                    "foot_L:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "lobe_L:S",
+                    "lobe_L:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "upper_L:S",
+                    "upper_L:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                }
+              ],
+              "Name": "Silhouette",
+              "PhaseFile": "p02_02_loop.py",
+              "PhaseID": "p02_02_loop"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Name": "tip_weld",
+                  "Targets": [
+                    "upper_L:E",
+                    "upper_R:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "J1_R_weld",
+                  "Targets": [
+                    "upper_R:E",
+                    "lobe_R:E"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "N_R_weld",
+                  "Targets": [
+                    "lobe_R:S",
+                    "foot_R:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "B_R_weld",
+                  "Targets": [
+                    "foot_R:E",
+                    "base:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "B_L_weld",
+                  "Targets": [
+                    "base:E",
+                    "foot_L:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "N_L_weld",
+                  "Targets": [
+                    "foot_L:E",
+                    "lobe_L:E"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "J1_L_weld",
+                  "Targets": [
+                    "lobe_L:S",
+                    "upper_L:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Targets": [
+                    "base:S",
+                    "proj_off_BB_bottom"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Name": "Welds",
+              "PhaseFile": "p02_03_welds.py",
+              "PhaseID": "p02_03_welds"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Targets": [
+                    "base"
+                  ],
+                  "Type": "Horizontal"
+                }
+              ],
+              "Name": "Orientation",
+              "PhaseFile": "p02_04_orientation.py",
+              "PhaseID": "p02_04_orientation"
+            }
+          ],
+          "Label": "Shape Outline",
+          "Name": "2_shape_outline",
+          "Parameters": []
+        },
+        {
+          "Blocks": [
+            {
+              "Name": "Enclosure Projections",
+              "PhaseFile": "p03_01_encl_projs.py",
+              "PhaseID": "p03_01_encl_projs",
+              "Projections": [
+                {
+                  "SourceID": "upper_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_upper_R"
+                },
+                {
+                  "SourceID": "lobe_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_lobe_R"
+                },
+                {
+                  "SourceID": "foot_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_foot_R"
+                },
+                {
+                  "SourceID": "base",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_base"
+                },
+                {
+                  "SourceID": "foot_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_foot_L"
+                },
+                {
+                  "SourceID": "lobe_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_lobe_L"
+                },
+                {
+                  "SourceID": "upper_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_upper_L"
+                }
+              ]
+            },
+            {
+              "Name": "Enclosure Offset",
+              "PhaseFile": "p03_02_encl_offset.py",
+              "PhaseID": "p03_02_encl_offset",
+              "Steps": [
+                {
+                  "DistanceExpr": "frame_thickness",
+                  "SourceID": [
+                    "proj_upper_R",
+                    "proj_lobe_R",
+                    "proj_foot_R",
+                    "proj_base",
+                    "proj_foot_L",
+                    "proj_lobe_L",
+                    "proj_upper_L"
+                  ],
+                  "TargetIDs": [
+                    "inner_proj_upper_R",
+                    "inner_proj_lobe_R",
+                    "inner_proj_foot_R",
+                    "inner_proj_base",
+                    "inner_proj_foot_L",
+                    "inner_proj_lobe_L",
+                    "inner_proj_upper_L"
+                  ],
+                  "Type": "Offset"
+                }
+              ]
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Corners": {
+                    "B_L": {
+                      "ArcID": "proj_foot_L",
+                      "Concave": true,
+                      "InnerID": "inner_proj_foot_L:S",
+                      "LineFarID": "proj_base:S",
+                      "LineNearID": "proj_base:E"
+                    },
+                    "B_R": {
+                      "ArcID": "proj_foot_R",
+                      "Concave": true,
+                      "InnerID": "inner_proj_base:S",
+                      "LineFarID": "proj_base:E",
+                      "LineNearID": "proj_base:S"
+                    }
+                  },
+                  "FrameThickness": "frame_thickness",
+                  "Tolerance": 0.2,
+                  "Type": "ResolveLineCircleCorner"
+                },
+                {
+                  "Corners": {
+                    "J1_L": {
+                      "Arc1ID": "proj_lobe_L",
+                      "Arc2ID": "proj_upper_L",
+                      "Concave1": false,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_upper_L:S",
+                      "OuterID": "proj_upper_L:S"
+                    },
+                    "J1_R": {
+                      "Arc1ID": "proj_upper_R",
+                      "Arc2ID": "proj_lobe_R",
+                      "Concave1": true,
+                      "Concave2": false,
+                      "InnerID": "inner_proj_upper_R:E",
+                      "OuterID": "proj_upper_R:E"
+                    },
+                    "N_L": {
+                      "Arc1ID": "proj_foot_L",
+                      "Arc2ID": "proj_lobe_L",
+                      "Concave1": true,
+                      "Concave2": false,
+                      "InnerID": "inner_proj_foot_L:E",
+                      "OuterID": "proj_foot_L:E"
+                    },
+                    "N_R": {
+                      "Arc1ID": "proj_lobe_R",
+                      "Arc2ID": "proj_foot_R",
+                      "Concave1": false,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_foot_R:S",
+                      "OuterID": "proj_foot_R:S"
+                    },
+                    "tip": {
+                      "Arc1ID": "proj_upper_L",
+                      "Arc2ID": "proj_upper_R",
+                      "Concave1": true,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_upper_R:S",
+                      "OuterID": "proj_upper_R:S"
+                    }
+                  },
+                  "FrameThickness": "frame_thickness",
+                  "Tolerance": 0.2,
+                  "Type": "ResolveCircleCircleCorner"
+                }
+              ],
+              "Name": "Inner Corner Resolve",
+              "PhaseFile": "p03_03_inner_corner_resolve.py",
+              "PhaseID": "p03_03_inner_corner_resolve"
+            },
+            {
+              "Miters": [
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_upper_R:S",
+                  "Target": "inner_proj_upper_R:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_upper_R:E",
+                  "Target": "inner_proj_upper_R:E"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_foot_R:S",
+                  "Target": "inner_proj_foot_R:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_base:S",
+                  "Target": "inner_proj_base:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_foot_L:S",
+                  "Target": "inner_proj_foot_L:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_foot_L:E",
+                  "Target": "inner_proj_foot_L:E"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_upper_L:S",
+                  "Target": "inner_proj_upper_L:S"
+                }
+              ],
+              "Name": "Enclosure Miters",
+              "PhaseFile": "p03_04_encl_miters.py",
+              "PhaseID": "p03_04_encl_miters"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Center": [
+                    "0.001",
+                    "0.001"
+                  ],
+                  "ID": "surround_rect",
+                  "LineIDs": [
+                    "surround_top",
+                    "surround_right",
+                    "surround_bottom",
+                    "surround_left"
+                  ],
+                  "Size": [
+                    "widthIn * 1.25",
+                    "heightIn * 1.25"
+                  ],
+                  "Type": "RectangleCenter"
+                },
+                {
+                  "AllowNudge": true,
+                  "Targets": [
+                    "surround_rect:C",
+                    "ORIGIN"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Name": "Enclosure Surround Rectangle",
+              "PhaseFile": "p03_05_encl_surround_rect.py",
+              "PhaseID": "p03_05_encl_surround_rect"
+            }
+          ],
+          "Label": "Frame Enclosure",
+          "Name": "3_frame_enclosure",
+          "Parameters": [
+            {
+              "Category": "Frame Spec",
+              "Expose": true,
+              "Label": "Frame thickness",
+              "Max": 1.5,
+              "Min": 0.25,
+              "Name": "frame_thickness",
+              "Unit": "in",
+              "Val": 0.75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "features": [
+        {
+          "bodyNames": [
+            "frame_right_1",
+            "frame_right_2",
+            "frame_right_3",
+            "frame_bottom",
+            "frame_left_3",
+            "frame_left_2",
+            "frame_left_1"
+          ],
+          "extent": {
+            "offset": "0 in",
+            "toFace": "core.underside"
+          },
+          "id": "bars",
+          "op": "newBody",
+          "region": "outline-minus-inner",
+          "splitBy": "miters",
+          "start": "frame_height_offset",
+          "taper": "0 deg"
+        },
+        {
+          "extent": "cutThroughPanel",
+          "id": "trim",
+          "op": "cut",
+          "region": "surround-minus-outline",
+          "start": "0 in",
+          "taper": "0 deg"
+        }
+      ],
+      "handleMigrations": {},
+      "handles": [
+        {
+          "basis": "hw",
+          "binding": "seeded",
+          "generateRange": {
+            "max": 0.44,
+            "min": 0.3
+          },
+          "key": "footNeck",
+          "label": "Neck width"
+        }
+      ],
+      "hidden": false,
+      "id": "template_22",
+      "name": "Template 22 - Diamond",
+      "params": [
+        {
+          "category": "Frame Spec",
+          "default": 7.0,
+          "label": "Width (Model)",
+          "max": 48.0,
+          "min": 1.0,
+          "name": "widthIn",
+          "owner": "board",
+          "readOnly": true,
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 9.0,
+          "label": "Height (Model)",
+          "max": 48.0,
+          "min": 1.0,
+          "name": "heightIn",
+          "owner": "board",
+          "readOnly": true,
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 0.25,
+          "expose": true,
+          "label": "BBox Border",
+          "min": 0.0,
+          "name": "boundingboxoffset",
+          "owner": "frame",
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 0.75,
+          "expose": true,
+          "label": "Frame thickness",
+          "max": 1.5,
+          "min": 0.25,
+          "name": "frame_thickness",
+          "owner": "frame",
+          "unit": "in"
+        }
+      ],
+      "prefix": "T22",
+      "regions": {
+        "bars": [
+          {
+            "curves": [
+              "proj_upper_R"
+            ],
+            "name": "frame_right_1"
+          },
+          {
+            "curves": [
+              "proj_lower_R"
+            ],
+            "name": "frame_right_2"
+          },
+          {
+            "curves": [
+              "proj_foot_R"
+            ],
+            "name": "frame_right_3"
+          },
+          {
+            "curves": [
+              "proj_base"
+            ],
+            "name": "frame_bottom"
+          },
+          {
+            "curves": [
+              "proj_foot_L"
+            ],
+            "name": "frame_left_3"
+          },
+          {
+            "curves": [
+              "proj_lower_L"
+            ],
+            "name": "frame_left_2"
+          },
+          {
+            "curves": [
+              "proj_upper_L"
+            ],
+            "name": "frame_left_1"
+          }
+        ],
+        "inner": [
+          "inner_proj_upper_R",
+          "inner_proj_lower_R",
+          "inner_proj_foot_R",
+          "inner_proj_base",
+          "inner_proj_foot_L",
+          "inner_proj_lower_L",
+          "inner_proj_upper_L"
+        ],
+        "miters": [
+          [
+            "proj_upper_R:S",
+            "inner_proj_upper_R:S"
+          ],
+          [
+            "proj_lower_R:S",
+            "inner_proj_lower_R:S"
+          ],
+          [
+            "proj_foot_R:S",
+            "inner_proj_foot_R:S"
+          ],
+          [
+            "proj_base:S",
+            "inner_proj_base:S"
+          ],
+          [
+            "proj_foot_L:S",
+            "inner_proj_foot_L:S"
+          ],
+          [
+            "proj_lower_L:S",
+            "inner_proj_lower_L:S"
+          ],
+          [
+            "proj_upper_L:S",
+            "inner_proj_upper_L:S"
+          ]
+        ],
+        "outline": [
+          "proj_upper_R",
+          "proj_lower_R",
+          "proj_foot_R",
+          "proj_base",
+          "proj_foot_L",
+          "proj_lower_L",
+          "proj_upper_L"
+        ],
+        "surround": "surround_rect"
+      },
+      "seedMap": [
+        {
+          "id": "upper_R",
+          "kind": "arc",
+          "prim": 0,
+          "reverse": false
+        },
+        {
+          "id": "lower_R",
+          "kind": "arc",
+          "prim": 1,
+          "reverse": false
+        },
+        {
+          "id": "foot_R",
+          "kind": "arc",
+          "prim": 2,
+          "reverse": false
+        },
+        {
+          "id": "base",
+          "kind": "line",
+          "prim": 3,
+          "reverse": false
+        },
+        {
+          "id": "foot_L",
+          "kind": "arc",
+          "prim": 4,
+          "reverse": false
+        },
+        {
+          "id": "lower_L",
+          "kind": "arc",
+          "prim": 5,
+          "reverse": false
+        },
+        {
+          "id": "upper_L",
+          "kind": "arc",
+          "prim": 6,
+          "reverse": false
+        }
+      ],
+      "shapeModel": {
+        "features": {
+          "footNeck": {
+            "hh": 0.0,
+            "hw": 0.35
+          }
+        },
+        "fit": {
+          "exactAtFittedSizes": false,
+          "excluded": [],
+          "fittedFrom": [],
+          "maxResidualIn": null,
+          "model": "feature = hw * features[f].hw + hh * features[f].hh (safe-zone half sizes, in)",
+          "residualsIn": {}
+        },
+        "provisional": {
+          "baseModel": null,
+          "footNeckOfHw": 0.35,
+          "reason": "no recorded Fusion goldens for this template yet (tools/repro/record_frame_parity.py)"
+        }
+      },
+      "silhouettePreset": "diamond",
+      "sketches": [
+        {
+          "Blocks": [
+            {
+              "Constraints": [
+                {
+                  "Targets": [
+                    "BB_RECT:C",
+                    "ORIGIN"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Dimensions": [
+                {
+                  "Expression": "widthIn",
+                  "Name": "dim_width",
+                  "Target": "BB_top"
+                },
+                {
+                  "Expression": "heightIn",
+                  "Name": "dim_height",
+                  "Target": "BB_right"
+                }
+              ],
+              "Geometry": [
+                {
+                  "Center": [
+                    0.0,
+                    0.0
+                  ],
+                  "ID": "BB_RECT",
+                  "LineIDs": [
+                    "BB_top",
+                    "BB_right",
+                    "BB_bottom",
+                    "BB_left"
+                  ],
+                  "Size": [
+                    "widthIn",
+                    "heightIn"
+                  ],
+                  "Type": "Rectangle"
+                }
+              ],
+              "Name": "BB Layout",
+              "PhaseFile": "p01_01_bb_layout.py",
+              "PhaseID": "p01_01_bb_layout"
+            },
+            {
+              "Name": "Safe Zone Offset",
+              "PhaseFile": "p01_02_bb_offset.py",
+              "PhaseID": "p01_02_bb_offset",
+              "Steps": [
+                {
+                  "DistanceExpr": "boundingboxoffset",
+                  "SourceID": [
+                    "BB_top",
+                    "BB_right",
+                    "BB_bottom",
+                    "BB_left"
+                  ],
+                  "TargetIDs": [
+                    "offset_BB_top",
+                    "offset_BB_right",
+                    "offset_BB_bottom",
+                    "offset_BB_left"
+                  ],
+                  "Type": "Offset"
+                }
+              ]
+            }
+          ],
+          "Label": "Bounding Box",
+          "Name": "1_bounding_box",
+          "Parameters": [
+            {
+              "Category": "Frame Spec",
+              "Label": "Width (Model)",
+              "Max": 48.0,
+              "Min": 1.0,
+              "Name": "widthIn",
+              "ReadOnly": true,
+              "Unit": "in",
+              "Val": 7.0
+            },
+            {
+              "Category": "Frame Spec",
+              "Label": "Height (Model)",
+              "Max": 48.0,
+              "Min": 1.0,
+              "Name": "heightIn",
+              "ReadOnly": true,
+              "Unit": "in",
+              "Val": 9.0
+            },
+            {
+              "Category": "Frame Spec",
+              "Expose": true,
+              "Label": "BBox Border",
+              "Min": 0.0,
+              "Name": "boundingboxoffset",
+              "Unit": "in",
+              "Val": 0.25
+            }
+          ]
+        },
+        {
+          "Blocks": [
+            {
+              "Name": "Projections",
+              "PhaseFile": "p02_01_projs.py",
+              "PhaseID": "p02_01_projs",
+              "Projections": [
+                {
+                  "SourceID": "offset_BB_bottom",
+                  "SourceSketch": "1_bounding_box",
+                  "TargetID": "proj_off_BB_bottom"
+                }
+              ]
+            },
+            {
+              "BuildSequence": [
+                {
+                  "EndID": "upper_R:E",
+                  "ID": "upper_R",
+                  "Points": [
+                    [
+                      "0.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.435304071 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.570163819 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.956000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.200000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "upper_R:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "lower_R:E",
+                  "ID": "lower_R",
+                  "Points": [
+                    [
+                      "0.956000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.200000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.638069801 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.036559980 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.350000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.156557549 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "lower_R:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "foot_R:E",
+                  "ID": "foot_R",
+                  "Points": [
+                    [
+                      "0.350000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.156557549 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.604900200 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.609869787 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "foot_R:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "base:E",
+                  "ID": "base",
+                  "Points": [
+                    [
+                      "1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "base:S",
+                  "Type": "Line"
+                },
+                {
+                  "EndID": "foot_L:E",
+                  "ID": "foot_L",
+                  "Points": [
+                    [
+                      "-1.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.604900200 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.609869787 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.350000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.156557549 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "foot_L:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "lower_L:E",
+                  "ID": "lower_L",
+                  "Points": [
+                    [
+                      "-0.350000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.156557549 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.638069801 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.036559980 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.956000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.200000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "lower_L:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "upper_L:E",
+                  "ID": "upper_L",
+                  "Points": [
+                    [
+                      "-0.956000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.200000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.435304071 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.570163819 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "upper_L:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "Targets": [
+                    "upper_R:S",
+                    "upper_R:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "lower_R:S",
+                    "lower_R:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "foot_R:S",
+                    "foot_R:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "foot_L:S",
+                    "foot_L:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "lower_L:S",
+                    "lower_L:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "upper_L:S",
+                    "upper_L:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                }
+              ],
+              "Name": "Silhouette",
+              "PhaseFile": "p02_02_loop.py",
+              "PhaseID": "p02_02_loop"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Name": "tip_weld",
+                  "Targets": [
+                    "upper_L:E",
+                    "upper_R:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "J1_R_weld",
+                  "Targets": [
+                    "upper_R:E",
+                    "lower_R:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "N_R_weld",
+                  "Targets": [
+                    "lower_R:E",
+                    "foot_R:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "B_R_weld",
+                  "Targets": [
+                    "foot_R:E",
+                    "base:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "B_L_weld",
+                  "Targets": [
+                    "base:E",
+                    "foot_L:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "N_L_weld",
+                  "Targets": [
+                    "foot_L:E",
+                    "lower_L:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "J1_L_weld",
+                  "Targets": [
+                    "lower_L:E",
+                    "upper_L:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Targets": [
+                    "base:S",
+                    "proj_off_BB_bottom"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Name": "Welds",
+              "PhaseFile": "p02_03_welds.py",
+              "PhaseID": "p02_03_welds"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Targets": [
+                    "base"
+                  ],
+                  "Type": "Horizontal"
+                }
+              ],
+              "Name": "Orientation",
+              "PhaseFile": "p02_04_orientation.py",
+              "PhaseID": "p02_04_orientation"
+            }
+          ],
+          "Label": "Shape Outline",
+          "Name": "2_shape_outline",
+          "Parameters": []
+        },
+        {
+          "Blocks": [
+            {
+              "Name": "Enclosure Projections",
+              "PhaseFile": "p03_01_encl_projs.py",
+              "PhaseID": "p03_01_encl_projs",
+              "Projections": [
+                {
+                  "SourceID": "upper_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_upper_R"
+                },
+                {
+                  "SourceID": "lower_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_lower_R"
+                },
+                {
+                  "SourceID": "foot_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_foot_R"
+                },
+                {
+                  "SourceID": "base",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_base"
+                },
+                {
+                  "SourceID": "foot_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_foot_L"
+                },
+                {
+                  "SourceID": "lower_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_lower_L"
+                },
+                {
+                  "SourceID": "upper_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_upper_L"
+                }
+              ]
+            },
+            {
+              "Name": "Enclosure Offset",
+              "PhaseFile": "p03_02_encl_offset.py",
+              "PhaseID": "p03_02_encl_offset",
+              "Steps": [
+                {
+                  "DistanceExpr": "frame_thickness",
+                  "SourceID": [
+                    "proj_upper_R",
+                    "proj_lower_R",
+                    "proj_foot_R",
+                    "proj_base",
+                    "proj_foot_L",
+                    "proj_lower_L",
+                    "proj_upper_L"
+                  ],
+                  "TargetIDs": [
+                    "inner_proj_upper_R",
+                    "inner_proj_lower_R",
+                    "inner_proj_foot_R",
+                    "inner_proj_base",
+                    "inner_proj_foot_L",
+                    "inner_proj_lower_L",
+                    "inner_proj_upper_L"
+                  ],
+                  "Type": "Offset"
+                }
+              ]
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Corners": {
+                    "B_L": {
+                      "ArcID": "proj_foot_L",
+                      "Concave": true,
+                      "InnerID": "inner_proj_foot_L:S",
+                      "LineFarID": "proj_base:S",
+                      "LineNearID": "proj_base:E"
+                    },
+                    "B_R": {
+                      "ArcID": "proj_foot_R",
+                      "Concave": true,
+                      "InnerID": "inner_proj_base:S",
+                      "LineFarID": "proj_base:E",
+                      "LineNearID": "proj_base:S"
+                    }
+                  },
+                  "FrameThickness": "frame_thickness",
+                  "Tolerance": 0.2,
+                  "Type": "ResolveLineCircleCorner"
+                },
+                {
+                  "Corners": {
+                    "J1_L": {
+                      "Arc1ID": "proj_lower_L",
+                      "Arc2ID": "proj_upper_L",
+                      "Concave1": true,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_upper_L:S",
+                      "OuterID": "proj_upper_L:S"
+                    },
+                    "J1_R": {
+                      "Arc1ID": "proj_upper_R",
+                      "Arc2ID": "proj_lower_R",
+                      "Concave1": true,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_lower_R:S",
+                      "OuterID": "proj_lower_R:S"
+                    },
+                    "N_L": {
+                      "Arc1ID": "proj_foot_L",
+                      "Arc2ID": "proj_lower_L",
+                      "Concave1": true,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_lower_L:S",
+                      "OuterID": "proj_lower_L:S"
+                    },
+                    "N_R": {
+                      "Arc1ID": "proj_lower_R",
+                      "Arc2ID": "proj_foot_R",
+                      "Concave1": true,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_foot_R:S",
+                      "OuterID": "proj_foot_R:S"
+                    },
+                    "tip": {
+                      "Arc1ID": "proj_upper_L",
+                      "Arc2ID": "proj_upper_R",
+                      "Concave1": true,
+                      "Concave2": true,
+                      "InnerID": "inner_proj_upper_R:S",
+                      "OuterID": "proj_upper_R:S"
+                    }
+                  },
+                  "FrameThickness": "frame_thickness",
+                  "Tolerance": 0.2,
+                  "Type": "ResolveCircleCircleCorner"
+                }
+              ],
+              "Name": "Inner Corner Resolve",
+              "PhaseFile": "p03_03_inner_corner_resolve.py",
+              "PhaseID": "p03_03_inner_corner_resolve"
+            },
+            {
+              "Miters": [
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_upper_R:S",
+                  "Target": "inner_proj_upper_R:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_lower_R:S",
+                  "Target": "inner_proj_lower_R:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_foot_R:S",
+                  "Target": "inner_proj_foot_R:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_base:S",
+                  "Target": "inner_proj_base:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_foot_L:S",
+                  "Target": "inner_proj_foot_L:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_lower_L:S",
+                  "Target": "inner_proj_lower_L:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_upper_L:S",
+                  "Target": "inner_proj_upper_L:S"
                 }
               ],
               "Name": "Enclosure Miters",

@@ -111,6 +111,10 @@ export const WOOD_FRAME_FAMILIES = Object.freeze({
       'template_8',
       'template_11',
       'template_14',
+      // T21 SPADE / T22 DIAMOND: a pointed top over curved sides and a flat base -- Templates 7 / 11's own pointed-
+      // apex class. Suggests only: every preset stays listed (Fred 2026-10-14).
+      'template_21',
+      'template_22',
     ]),
     segmentTypes: Object.freeze({
       top: 'peaked_or_dipped',

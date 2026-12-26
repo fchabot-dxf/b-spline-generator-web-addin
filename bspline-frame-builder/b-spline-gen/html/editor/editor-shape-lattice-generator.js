@@ -294,6 +294,22 @@ export const PRESETS = {
     params: { leftInset: 0.3, rightInset: 0.3, narrowSide: 1, insetLink: 1 }, // = TRAPEZOID_DEFAULT_INSET etc. (declared below; literal here)
     jitter: { leftInset: 0, rightInset: 0, narrowSide: 0, insetLink: 0 },
   },
+  // T21 SPADE / T22 DIAMOND (Fred 2026-12-26, approved silhouettes A2 / D2): FRAME-ONLY presets, the card suits on a fat
+  // foot. Contour only, 7 mitred pieces (spadeConstruction / diamondConstruction, ported from
+  // fb_engine/card_suit_geometry.py). One handle each: `footNeck`, the foot's top half width (fraction of hw). Plain
+  // defaults (DERIVED_PARAM_DEFAULTS), no jitter.
+  spade: {
+    label: 'Spade',
+    frameOnly: true,
+    params: { footNeck: 0.6 }, // = CARD_SUIT.spadeFootNeck (declared below; literal here)
+    jitter: { footNeck: 0 },
+  },
+  diamond: {
+    label: 'Diamond',
+    frameOnly: true,
+    params: { footNeck: 0.35 }, // = CARD_SUIT.diamondFootNeck
+    jitter: { footNeck: 0 },
+  },
 };
 
 /**
@@ -387,6 +403,9 @@ export const PARAM_ORDER = {
   // T20 TRAPEZOID (frame-only preset): the two insets (independent ranges: each 0..45% of the wide side, the
   // narrow side then always >= 10% of it), the Up/Down switch, the link -- template_data.py FRAME_HANDLES' order.
   trapezoid: ['leftInset', 'rightInset', 'narrowSide', 'insetLink'],
+  // T21 SPADE / T22 DIAMOND (frame-only presets): the one handle, template_data.py FRAME_HANDLES.
+  spade: ['footNeck'],
+  diamond: ['footNeck'],
 };
 const BASE_RANGES = {
   // F23/H11: cornerRadiusTop/cornerRadiusBottom used to have entries here too
@@ -531,6 +550,9 @@ export const DERIVED_PARAM_DEFAULTS = {
     narrowSide: () => 1,
     insetLink: () => 1,
   },
+  // T21 SPADE / T22 DIAMOND: the approved necks (A2 / D2), no seeded jitter.
+  spade: { footNeck: () => CARD_SUIT.spadeFootNeck },
+  diamond: { footNeck: () => CARD_SUIT.diamondFootNeck },
 };
 
 /** F12: the params the Shape Lattice panel offers (a slider and a handle each).
@@ -550,6 +572,8 @@ export const FRAME_ONLY_PARAM_KEYS = Object.freeze(['topInset', 'waistCenterYLef
   // positions 5..6 from the front and tests/frame-template-9.test.js T9's at -17..-15 from the end -- this spot moves
   // neither (membership is all this list means).
   'leftInset', 'rightInset', 'narrowSide', 'insetLink',
+  // T21 SPADE / T22 DIAMOND (frame-only presets), inserted here for the same reason as T20's keys above.
+  'footNeck',
   // T8 DIPPED TOP + LEFT-ONLY WAVE (frame-only preset; topDipWidth/topDipDepth already listed above are shared
   // with T5's identically-named keys, so only its OWN new keys are added here):
   'topDipPosition', 'waveHeight', 'waveReach', 'waveCornerRadius', 'waveRadius',
@@ -857,6 +881,11 @@ function _trapezoidRange(key) {
   return _range(lo, hi);
 }
 
+/** T21 SPADE / T22 DIAMOND: the declared travel (CARD_SUIT_RANGES), nothing narrowed (no frame-thickness clamp: the
+ *  owner's call -- a thick frame on a narrow neck shows in the inner profile's own defects, detection only). */
+const _spadeRange = (key) => _range(...CARD_SUIT_RANGES.spade[key]);
+const _diamondRange = (key) => _range(...CARD_SUIT_RANGES.diamond[key]);
+
 /**
  * T7 DIAMOND-TOP HOURGLASS: the silhouette's own ranges (fractions). FIRST CUT, DELIBERATELY CONSERVATIVE, not
  * yet visually verified (no browser/Fusion render from this seat) -- see LIVE_CHECK.md.
@@ -1055,6 +1084,8 @@ export function paramsFromShapeModel(preset, model, region) {
   // T20 TRAPEZOID (frame_shape_fit.py `trapezoid`): each narrow end's inset, in inches. Up/Down is no feature (a
   // switch: DERIVED_PARAM_DEFAULTS.trapezoid.narrowSide, Up, unless the record's seed says Down).
   if (preset === 'trapezoid') return { leftInset: f.leftInset / hw, rightInset: f.rightInset / hw };
+  // T21 SPADE / T22 DIAMOND (frame_shape_fit.py `_card_suit`): the foot's top half width, in inches.
+  if (preset === 'spade' || preset === 'diamond') return { footNeck: f.footNeck / hw };
   // T8 DIPPED TOP + LEFT-ONLY WAVE (frame_shape_fit.py `dipped_left_wave`): self-contained, like tabTop -- no
   // right pinch to share a depth-root pick with, so `waveDepth` (the extractor's own DIRECT measurement, not a
   // fitted approximation needing reconciling against the tangency equation the way T1's LEAST-SQUARES-fitted
@@ -1216,6 +1247,7 @@ function _optionalRange(preset, region, stroke, v) {
 export const MIN_ARC_RADIUS_IN = 0.125;
 function _arcFloorFrac(preset, key, region, stroke, v) {
   if (preset === 'tabTop' || preset === 'iShape' || preset === 'trapezoid') return -Infinity; // T6, T9, T20: no arcs
+  if (preset === 'spade' || preset === 'diamond') return -Infinity; // T21, T22: no handle sets an arc's radius
   const hw = region.w / 2;
   const convex = (MIN_ARC_RADIUS_IN + stroke) / hw, concave = Math.max(0, MIN_ARC_RADIUS_IN - stroke) / hw;
   if (preset === 'bottle') {
@@ -1298,7 +1330,9 @@ const _rangeFn = (preset) => (preset === 'bottle' ? _bottleRange : preset === 't
         : preset === 'archedFunnel' || preset === 'tulip' ? _archedTimerRange
           : preset === 'sandTimer' ? _sandTimerRange
             : preset === 'flask' ? _flaskRange
-              : preset === 'trapezoid' ? _trapezoidRange : _hourglassRange);
+              : preset === 'trapezoid' ? _trapezoidRange
+                : preset === 'spade' ? _spadeRange
+                  : preset === 'diamond' ? _diamondRange : _hourglassRange);
 
 /**
  * T84 item 3 (Templates 16/17, both share this range function -- every handle is independently
@@ -1700,6 +1734,9 @@ const SALT = {
   flask: { topWidth: 685, neckHeightFrac: 686, domeFullnessFrac: 687 },
   // T20 TRAPEZOID: every key is DERIVED (DERIVED_PARAM_DEFAULTS.trapezoid), so these are never drawn from either.
   trapezoid: { leftInset: 691, rightInset: 692, narrowSide: 693, insetLink: 694 },
+  // T21 SPADE / T22 DIAMOND: DERIVED too, never drawn from.
+  spade: { footNeck: 701 },
+  diamond: { footNeck: 702 },
 };
 
 /** Explicit param value wins; else default + a gentle seeded jitter,
@@ -3090,6 +3127,144 @@ function _solveFlask(region, params, segmentsOverride, seed, strokeHalfWidth = 0
 }
 
 /**
+ * T21 SPADE / T22 DIAMOND (Fred 2026-12-26; approved silhouettes A2 "Tige plus epaisse" / D2 "Carreau de carte",
+ * .evidence/frames/): the JS port of fb_engine/card_suit_geometry.py -- the SAME constants and steps (keep them in sync;
+ * tests/frame-template-card-suits.test.js checks the app outline against the Fusion literal seeds that module writes).
+ * Region-local, centred, Y DOWN, inches. Right half, clockwise from the top point T (the left half is its mirror):
+ *   spade:   0 upper_R concave T -> S, 1 lobe_R convex S -> (W) -> N, 2 foot_R concave N -> B, 3 base
+ *   diamond: 0 upper_R concave T -> R, 1 lower_R concave R -> N,       2 foot_R concave N -> B, 3 base
+ * Every joint a real angle (mitred). No short grain: the top point and each bottom corner are declared ANGLES (each
+ * of those arcs is built from its tangent there), exact on every board; the spade's shoulder is a 10 deg inside crease.
+ * A safe zone wider than PORTRAIT_MAX_ASPECT x its height gets a centred portrait copy (the graceful landscape fallback).
+ */
+export const CARD_SUIT = Object.freeze({
+  portraitMaxAspect: 0.85, designAspect: 228 / 325,
+  spadeTipDeg: 56, spadeCreaseDeg: -10, spadeLobeReach: 0.908, spadeLobeRadius: 0.491, spadeLobeY: 0.0615, spadeFootNeck: 0.6,
+  diamondSideX: 0.956, diamondSideY: -0.2, diamondLowY: 0.477, diamondFootNeck: 0.35, diamondSidePinch: 0.55,
+  diamondTipPinchK: 0.4, diamondLowerSagittaK: 0.1,
+  baseCornerDeg: 45,
+});
+export const CARD_SUIT_SEGMENT_COUNT = 7;
+// The declared travel of the one handle (fraction of hw): the neck stays on the lobe / the lower side.
+const CARD_SUIT_RANGES = { spade: { footNeck: [0.25, 0.7] }, diamond: { footNeck: [0.2, 0.6] } };
+
+const _cs = {
+  unit: (v) => { const n = Math.hypot(v.x, v.y); return { x: v.x / n, y: v.y / n }; },
+  cross: (a, b) => a.x * b.y - a.y * b.x,
+  circle3(a, b, c) {
+    const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    const a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
+    const x = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
+    const y = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+    return { c: { x, y }, r: Math.hypot(a.x - x, a.y - y) };
+  },
+  /** The circle through p with unit tangent d at p, through q -> { c, r, via } (via = the minor arc's midpoint). */
+  tangentCircle(p, d, q) {
+    const nx = -d.y, ny = d.x, wx = p.x - q.x, wy = p.y - q.y;
+    let den = 2 * (nx * wx + ny * wy);
+    if (Math.abs(den) < 1e-12) den = den >= 0 ? 1e-12 : -1e-12;
+    const rho = -(wx * wx + wy * wy) / den;
+    const c = { x: p.x + rho * nx, y: p.y + rho * ny }, r = Math.abs(rho);
+    const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, ml = Math.hypot(m.x - c.x, m.y - c.y);
+    return { c, r, via: { x: c.x + (r * (m.x - c.x)) / ml, y: c.y + (r * (m.y - c.y)) / ml } };
+  },
+  /** Travel direction at `at` along the circle centred `c`, travelled from `start` through `through`. */
+  travel(c, start, through, at) {
+    const s = _cs.cross({ x: start.x - c.x, y: start.y - c.y }, { x: through.x - c.x, y: through.y - c.y }) > 0 ? 1 : -1;
+    return _cs.unit({ x: -(at.y - c.y) * s, y: (at.x - c.x) * s });
+  },
+  turnDeg: (a, b) => (Math.atan2(_cs.cross(a, b), a.x * b.x + a.y * b.y) * 180) / Math.PI,
+  foot(n, b) {
+    const a = (CARD_SUIT.baseCornerDeg * Math.PI) / 180;
+    return _cs.tangentCircle(b, { x: -Math.cos(a), y: -Math.sin(a) }, n).via;
+  },
+};
+const _effectiveHalfWidth = (hw, hh) => Math.min(hw, CARD_SUIT.portraitMaxAspect * hh);
+
+/** T21 SPADE: `{ hw, hh, T, S, W, N, B, pieces: [[start, via, end] x 3] }` (the right half, region-local, Y down). */
+export function spadeConstruction(region, resolved) {
+  const K = CARD_SUIT, hw = region.w / 2, hh = region.h / 2, hwe = _effectiveHalfWidth(hw, hh);
+  const footNeck = resolved.footNeck ?? DERIVED_PARAM_DEFAULTS.spade.footNeck(resolved);
+  const rL = K.spadeLobeRadius * Math.min(hwe, K.designAspect * hh);
+  const C = { x: K.spadeLobeReach * hwe - rL, y: K.spadeLobeY * hh };
+  const T = { x: 0, y: -hh }, B = { x: hwe, y: hh }, W = { x: C.x + rL, y: C.y };
+  const a = (K.spadeTipDeg / 2) * Math.PI / 180, dTip = { x: Math.sin(a), y: Math.cos(a) };
+  const at = (phi) => {
+    const S = { x: C.x + rL * Math.cos(phi), y: C.y - rL * Math.sin(phi) };
+    const up = _cs.tangentCircle(T, dTip, S);
+    return { S, via: up.via, turn: _cs.turnDeg(_cs.travel(up.c, T, up.via, S), _cs.travel(C, S, W, S)) };
+  };
+  // the shoulder: the lobe point where the upper arc meets it at the declared crease (bisection; no root -> nearer end)
+  let lo = (5 * Math.PI) / 180, hi = (85 * Math.PI) / 180, phi;
+  let fLo = at(lo).turn - K.spadeCreaseDeg;
+  const fHi = at(hi).turn - K.spadeCreaseDeg;
+  if (fLo * fHi > 0) phi = Math.abs(fLo) < Math.abs(fHi) ? lo : hi;
+  else {
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2, fMid = at(mid).turn - K.spadeCreaseDeg;
+      if ((fMid > 0) === (fLo > 0)) { lo = mid; fLo = fMid; } else hi = mid;
+    }
+    phi = (lo + hi) / 2;
+  }
+  const { S, via: vUpper } = at(phi);
+  const dx = Math.max(-0.95 * rL, Math.min(0.95 * rL, footNeck * hwe - C.x));
+  const N = { x: C.x + dx, y: C.y + Math.sqrt(rL * rL - dx * dx) };
+  return { hw, hh, hwe, T, S, W, N, B, footNeck, pieces: [[T, vUpper, S], [S, W, N], [N, _cs.foot(N, B), B]] };
+}
+
+/** T22 DIAMOND: `{ hw, hh, T, R, N, B, pieces }` (the right half, region-local, Y down). */
+export function diamondConstruction(region, resolved) {
+  const K = CARD_SUIT, hw = region.w / 2, hh = region.h / 2, hwe = _effectiveHalfWidth(hw, hh);
+  const footNeck = resolved.footNeck ?? DERIVED_PARAM_DEFAULTS.diamond.footNeck(resolved);
+  const pinch = K.diamondSidePinch;
+  const T = { x: 0, y: -hh }, R = { x: K.diamondSideX * hwe, y: K.diamondSideY * hh }, low = { x: 0, y: K.diamondLowY * hh };
+  const B = { x: hwe, y: hh };
+  const a = Math.atan2(R.x, R.y - T.y) * (1 - K.diamondTipPinchK * pinch);
+  const vUpper = _cs.tangentCircle(T, { x: Math.sin(a), y: Math.cos(a) }, R).via;
+  // the lower side: the arc R -> (the hidden lower point), cut where the foot starts (x = the neck)
+  const m = { x: (R.x + low.x) / 2, y: (R.y + low.y) / 2 }, L = Math.hypot(low.x - R.x, low.y - R.y);
+  let nx = -(low.y - R.y) / L, ny = (low.x - R.x) / L;
+  if (nx * (0 - m.x) + ny * (0 - m.y) < 0) { nx = -nx; ny = -ny; }
+  const sag = K.diamondLowerSagittaK * pinch * L;
+  const { c, r } = _cs.circle3(R, { x: m.x + nx * sag, y: m.y + ny * sag }, low);
+  const x = footNeck * hwe, dy = Math.sqrt(Math.max(0, r * r - (x - c.x) ** 2));
+  const yChord = R.y + ((low.y - R.y) * (R.x - x)) / (R.x - low.x);
+  const N = [{ x, y: c.y + dy }, { x, y: c.y - dy }].reduce((best, p) => (Math.abs(p.y - yChord) < Math.abs(best.y - yChord) ? p : best));
+  const a0 = Math.atan2(R.y - c.y, R.x - c.x);
+  let a1 = Math.atan2(N.y - c.y, N.x - c.x);
+  if (Math.abs(a1 - a0) > Math.PI) a1 += 2 * Math.PI * (a0 > a1 ? 1 : -1);
+  const am = (a0 + a1) / 2, vLower = { x: c.x + r * Math.cos(am), y: c.y + r * Math.sin(am) };
+  return { hw, hh, hwe, T, R, N, B, footNeck, pieces: [[T, vUpper, R], [R, vLower, N], [N, _cs.foot(N, B), B]] };
+}
+
+/**
+ * T21 SPADE / T22 DIAMOND solver: 7 pieces (CARD_SUIT_SEGMENT_COUNT), clockwise from the top point (template_data.py
+ * FRAME_SEED_MAP `prim` order): 0..2 the right side's three arcs, 3 the base, 4..6 their mirrors. Each arc is the
+ * circle through its construction's three points (exactly what the Fusion literal / seeded Arc3Point builds).
+ * `strokeHalfWidth` (a Shape Lattice contour's inset; no frame caller passes one) solves in the region shrunk by it.
+ */
+function _solveCardSuit(preset, region, params, segmentsOverride, seed, strokeHalfWidth = 0) {
+  const resolvedAll = _resolveParams(preset, region, params, seed, strokeHalfWidth);
+  const s = strokeHalfWidth;
+  const reg = s ? { x: region.x + s, y: region.y + s, w: region.w - 2 * s, h: region.h - 2 * s } : region;
+  const cx0 = region.x + region.w / 2, cy0 = region.y + region.h / 2;
+  const g = (preset === 'spade' ? spadeConstruction : diamondConstruction)(reg, resolvedAll);
+  const P = (p) => ({ x: cx0 + p.x, y: cy0 + p.y }), M = (p) => ({ x: cx0 - p.x, y: cy0 + p.y });
+  const right = g.pieces.map(([a, v, b]) => [P(a), P(v), P(b)]);
+  const left = g.pieces.slice().reverse().map(([a, v, b]) => [M(b), M(v), M(a)]);
+  const arcs = [...right, null, ...left];
+  // piece i starts at keypoint i: T, J1_R, N_R, B_R (the base's start = foot_R's end), B_L, N_L, J1_L
+  const keypoints = [right[0][0], right[1][0], right[2][0], right[2][2], left[0][0], left[1][0], left[2][0]];
+  const fresh = arcs.map((pc) => {
+    if (!pc) return STRAIGHT_SEGMENT;
+    const { c, r } = _cs.circle3(pc[0], pc[1], pc[2]);
+    return _curveSegmentForKnownCenter(pc[0], pc[2], c, r, cx0);
+  });
+  const { segments, hasUserSegments } = _mergeSegments(fresh, segmentsOverride);
+  return { keypoints, segments, cx: cx0, params: { ...resolvedAll }, hasUserSegments, mirror: [6, 5, 4, 3, 2, 1, 0] };
+}
+
+/**
  * generateSilhouette's solver per preset (any other preset solves -- and resolves its params -- as the hourglass).
  * `frameOnlyWhenSet`: the solved params report a frame-only param (FRAME_ONLY_PARAM_KEYS) only when the caller set
  * it (T3 / F30 item 3: a Shape Lattice pattern's resolved params, what a handle seeds from and what the Fusion
@@ -3108,6 +3283,8 @@ const SILHOUETTE_SOLVERS = {
   sandTimer: { solve: _solveSandTimer }, // T84 item 5, T14 SAND TIMER (a frame-only preset)
   flask: { solve: _solveFlask }, // F31 item 2b, T15 FLASK (a frame-only preset)
   trapezoid: { solve: _solveTrapezoid }, // T20 TRAPEZOID (a frame-only preset)
+  spade: { solve: (...a) => _solveCardSuit('spade', ...a) }, // T21 SPADE (a frame-only preset)
+  diamond: { solve: (...a) => _solveCardSuit('diamond', ...a) }, // T22 DIAMOND (a frame-only preset)
 };
 
 function _reportedParams(solver, resolved, callerParams) {

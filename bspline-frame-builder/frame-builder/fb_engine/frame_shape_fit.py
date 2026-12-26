@@ -532,6 +532,22 @@ def _trapezoid(curves, hw, hh, tol=2e-3):
     return ok, {"leftInset": nl[0] + hw, "rightInset": hw - nr[0]}
 
 
+def _card_suit(curves, hw, hh, tol=2e-3):
+    """T21 SPADE / T22 DIAMOND (fb_engine/card_suit_geometry.py): the same 7-piece loop, clockwise from the top point
+    (upper_R, <lobe|lower>_R, foot_R, base, foot_L, ...). Feature: footNeck = the foot's top half width (foot_R's
+    own start, a concave arc so never CCW-swapped, fb_engine/card_suit_phases.py), read as the app's fraction of the
+    EFFECTIVE half width (the landscape fallback's narrower copy) times hw -- so paramsFromShapeModel's footNeck / hw
+    is the app's own param. Valid when the top point sits on the centreline at y = hh and the base at y = -hh,
+    symmetric. FIRST CUT, unverified against a real golden JSON (none recorded yet)."""
+    from fb_engine.card_suit_geometry import effective_half_width
+    upper_r, foot_r, base = curves["upper_R"], curves["foot_R"], curves["base"]
+    tip, neck = upper_r["start"], foot_r["start"]
+    ok = (abs(tip[0]) < tol and abs(tip[1] - hh) < tol
+          and abs(base["start"][1] + hh) < tol and abs(base["end"][1] + hh) < tol
+          and abs(base["start"][0] + base["end"][0]) < tol)
+    return ok, {"footNeck": neck[0] / effective_half_width(hw, hh) * hw}
+
+
 FEATURE_EXTRACTORS = {"hourglass": _hourglass, "bottle": _bottle, "hourglass_narrow_top": _hourglass_narrow_top,
                       "hourglass_offset_waist": _hourglass_offset_waist, "hourglass_dipped_top": _hourglass_dipped_top,
                       "hourglass_arched_top": _hourglass_arched_top,
@@ -541,7 +557,8 @@ FEATURE_EXTRACTORS = {"hourglass": _hourglass, "bottle": _bottle, "hourglass_nar
                       "diamond_top_hourglass": _diamond_top_hourglass,
                       "diamond_top_hourglass_pinch": _diamond_top_hourglass_pinch,
                       "arched_funnel": _arched_funnel, "tulip": _tulip,
-                      "sand_timer": _sand_timer, "flask": _flask, "trapezoid": _trapezoid}
+                      "sand_timer": _sand_timer, "flask": _flask, "trapezoid": _trapezoid,
+                      "spade": _card_suit, "diamond": _card_suit}
 
 
 def provisional_tab_top_model(half_width_of_hw, height_of_hh):
@@ -659,6 +676,28 @@ def provisional_trapezoid_model(left_inset_of_hw, right_inset_of_hw):
             "baseModel": None,
             "leftInsetOfHw": left_inset_of_hw,
             "rightInsetOfHw": right_inset_of_hw,
+        },
+    }
+
+
+def provisional_card_suit_model(foot_neck_of_hw):
+    """T21 SPADE / T22 DIAMOND, until their goldens are recorded live: a PROVISIONAL model (never none), like T20: no
+    base template to derive it from. `footNeck` = the foot's top half width, `foot_neck_of_hw` x hw (the approved
+    mockups: spade 0.46, diamond 0.35). Marked `provisional` so nothing mistakes it for a fit."""
+    return {
+        "features": {"footNeck": {"hw": foot_neck_of_hw, "hh": 0.0}},
+        "fit": {
+            "model": "feature = hw * features[f].hw + hh * features[f].hh (safe-zone half sizes, in)",
+            "fittedFrom": [],
+            "excluded": [],
+            "exactAtFittedSizes": False,
+            "residualsIn": {},
+            "maxResidualIn": None,
+        },
+        "provisional": {
+            "reason": "no recorded Fusion goldens for this template yet (tools/repro/record_frame_parity.py)",
+            "baseModel": None,
+            "footNeckOfHw": foot_neck_of_hw,
         },
     }
 
