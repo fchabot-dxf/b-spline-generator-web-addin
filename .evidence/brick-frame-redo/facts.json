@@ -1,0 +1,497 @@
+{
+  "facts": {
+    "boards": {
+      "t2-4x6": {
+        "none": {
+          "preset": "none",
+          "frameBricks": 0,
+          "bands": 0,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-1-stretcher": {
+          "preset": "plain_stretcher_1",
+          "frameBricks": 35,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-2-stretcher": {
+          "preset": "plain_stretcher_2",
+          "frameBricks": 69,
+          "bands": 2,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-3-stretcher": {
+          "preset": "plain_stretcher_3",
+          "frameBricks": 100,
+          "bands": 3,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_style_soldier"
+          ],
+          "cornerSize": null
+        },
+        "plain-1-soldier": {
+          "preset": "plain_soldier_1",
+          "frameBricks": 100,
+          "bands": 1,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": null
+        },
+        "plain-2-soldier": {
+          "preset": "plain_soldier_2",
+          "frameBricks": 127,
+          "bands": 2,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": null
+        },
+        "plain-3-soldier": {
+          "preset": "plain_soldier_3",
+          "frameBricks": 130,
+          "bands": 2,
+          "note": "Lays 2 of 3 bands here: the board is too narrow for all of them at this brick size.",
+          "unfit": [
+            "brickFrameOption_bands_3",
+            "brickFrameOption_style_soldier"
+          ],
+          "cornerSize": null
+        },
+        "plain-1-header": {
+          "preset": "plain_header_1",
+          "frameBricks": 105,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-2-header": {
+          "preset": "plain_header_2",
+          "frameBricks": 139,
+          "bands": 2,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-3-header": {
+          "preset": "plain_header_3",
+          "frameBricks": 231,
+          "bands": 3,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_style_soldier"
+          ],
+          "cornerSize": null
+        },
+        "mixed-apron": {
+          "preset": "craftsman_apron",
+          "frameBricks": 200,
+          "bands": 2,
+          "note": "Lays 2 of 3 bands here: the board is too narrow for all of them at this brick size.",
+          "unfit": [
+            "brickFrameOption_look_apron",
+            "brickFrameOption_look_twin"
+          ],
+          "cornerSize": null
+        },
+        "mixed-twin": {
+          "preset": "double_soldier",
+          "frameBricks": 179,
+          "bands": 2,
+          "note": "Lays 2 of 3 bands here: the board is too narrow for all of them at this brick size.",
+          "unfit": [
+            "brickFrameOption_look_apron",
+            "brickFrameOption_look_twin"
+          ],
+          "cornerSize": null
+        },
+        "mixed-english": {
+          "preset": "english_frame",
+          "frameBricks": 259,
+          "bands": 3,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_look_apron",
+            "brickFrameOption_look_twin"
+          ],
+          "cornerSize": null
+        },
+        "quoin-1": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 85,
+          "bands": 1,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": null
+        },
+        "quoin-2": {
+          "preset": "plain_soldier_2_quoin",
+          "frameBricks": 98,
+          "bands": 2,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": null
+        },
+        "quoin-3": {
+          "preset": "plain_soldier_3_quoin",
+          "frameBricks": 97,
+          "bands": 2,
+          "note": "Lays 2 of 3 bands here: the board is too narrow for all of them at this brick size.",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": null
+        },
+        "raised-dentil": {
+          "preset": "crenellated_battlement",
+          "frameBricks": 183,
+          "bands": 3,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_look_zigzag"
+          ],
+          "cornerSize": null
+        },
+        "raised-zigzag": {
+          "preset": "zigzag_band",
+          "frameBricks": 471,
+          "bands": 2,
+          "note": "Lays 2 of 3 bands here: the board is too narrow for all of them at this brick size.",
+          "unfit": [
+            "brickFrameOption_look_zigzag"
+          ],
+          "cornerSize": null
+        },
+        "raised-diaper": {
+          "preset": "diaper_lattice",
+          "frameBricks": 471,
+          "bands": 2,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_look_zigzag"
+          ],
+          "cornerSize": null
+        },
+        "arch-keystone": {
+          "preset": "arch_keystone",
+          "frameBricks": 0,
+          "bands": 0,
+          "note": "The arch does not fit inside this frame at this brick size (smaller bricks or a larger board).",
+          "unfit": [
+            "brickFrameOption_look_keystone"
+          ],
+          "cornerSize": null
+        }
+      },
+      "rect-7x9": {
+        "none": {
+          "preset": "none",
+          "frameBricks": 0,
+          "bands": 0,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-1-stretcher": {
+          "preset": "plain_stretcher_1",
+          "frameBricks": 60,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-2-stretcher": {
+          "preset": "plain_stretcher_2",
+          "frameBricks": 120,
+          "bands": 2,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-3-stretcher": {
+          "preset": "plain_stretcher_3",
+          "frameBricks": 176,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-1-soldier": {
+          "preset": "plain_soldier_1",
+          "frameBricks": 184,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-2-soldier": {
+          "preset": "plain_soldier_2",
+          "frameBricks": 236,
+          "bands": 2,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-3-soldier": {
+          "preset": "plain_soldier_3",
+          "frameBricks": 288,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-1-header": {
+          "preset": "plain_header_1",
+          "frameBricks": 192,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-2-header": {
+          "preset": "plain_header_2",
+          "frameBricks": 252,
+          "bands": 2,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "plain-3-header": {
+          "preset": "plain_header_3",
+          "frameBricks": 428,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "mixed-apron": {
+          "preset": "craftsman_apron",
+          "frameBricks": 472,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "mixed-twin": {
+          "preset": "double_soldier",
+          "frameBricks": 504,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "mixed-english": {
+          "preset": "english_frame",
+          "frameBricks": 484,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "quoin-1": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 166,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "quoin-2": {
+          "preset": "plain_soldier_2_quoin",
+          "frameBricks": 202,
+          "bands": 2,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "quoin-3": {
+          "preset": "plain_soldier_3_quoin",
+          "frameBricks": 236,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "raised-dentil": {
+          "preset": "crenellated_battlement",
+          "frameBricks": 356,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "raised-zigzag": {
+          "preset": "zigzag_band",
+          "frameBricks": 984,
+          "bands": 3,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "raised-diaper": {
+          "preset": "diaper_lattice",
+          "frameBricks": 1130,
+          "bands": 2,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        },
+        "arch-keystone": {
+          "preset": "arch_keystone",
+          "frameBricks": 357,
+          "bands": 4,
+          "note": "",
+          "unfit": [],
+          "cornerSize": null
+        }
+      }
+    },
+    "corner": {
+      "t2-4x6": {
+        "1": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 89,
+          "bands": 1,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": 1
+        },
+        "2": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 82,
+          "bands": 1,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": 2
+        },
+        "1.25": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 85,
+          "bands": 1,
+          "note": "",
+          "unfit": [
+            "brickFrameOption_bands_3"
+          ],
+          "cornerSize": 1.25
+        }
+      },
+      "rect-7x9": {
+        "1": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 172,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": 1
+        },
+        "2": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 148,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": 2
+        },
+        "1.25": {
+          "preset": "plain_soldier_1_quoin",
+          "frameBricks": 166,
+          "bands": 1,
+          "note": "",
+          "unfit": [],
+          "cornerSize": 1.25
+        }
+      }
+    },
+    "pascal": {
+      "before-absolute": {
+        "rule": "absolute",
+        "reliefIn": 0.065,
+        "frameBricks": 171,
+        "offsets": {
+          "0.0000": 131,
+          "0.1250": 40
+        },
+        "maxOffset": 0.125,
+        "heightsHash": "1sw5vq3",
+        "heightsHashAfterApply": "oiqcdj"
+      },
+      "after-share": {
+        "rule": "share",
+        "reliefIn": 0.065,
+        "frameBricks": 171,
+        "offsets": {
+          "-0.0325": 131,
+          "0.0000": 40
+        },
+        "maxOffset": 0,
+        "heightsHash": "oiqcdj",
+        "heightsHashAfterApply": "1vbljeb"
+      }
+    },
+    "card": {
+      "390-easy": {
+        "tier": "easy",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow"
+        ],
+        "small": []
+      },
+      "390-full": {
+        "tier": "full",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow",
+          "brickFrameBandPatternRow",
+          "brickFrameOffsetRow"
+        ],
+        "small": []
+      },
+      "1000-easy": {
+        "tier": "easy",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow"
+        ],
+        "small": []
+      },
+      "1000-full": {
+        "tier": "full",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow",
+          "brickFrameBandPatternRow",
+          "brickFrameOffsetRow"
+        ],
+        "small": []
+      }
+    }
+  },
+  "errors": []
+}

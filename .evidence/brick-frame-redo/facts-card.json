@@ -1,0 +1,54 @@
+{
+  "facts": {
+    "boards": {},
+    "corner": {},
+    "pascal": {},
+    "card": {
+      "390-easy": {
+        "tier": "easy",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow"
+        ],
+        "small": []
+      },
+      "390-full": {
+        "tier": "full",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow",
+          "brickFrameBandPatternRow",
+          "brickFrameOffsetRow"
+        ],
+        "small": []
+      },
+      "1000-easy": {
+        "tier": "easy",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow"
+        ],
+        "small": []
+      },
+      "1000-full": {
+        "tier": "full",
+        "inSidebar": true,
+        "shown": [
+          "brickFramePresetRow",
+          "brickFrameOptionsRow",
+          "brickFrameCornerSizeRow",
+          "brickFrameBandPatternRow",
+          "brickFrameOffsetRow"
+        ],
+        "small": []
+      }
+    }
+  },
+  "errors": []
+}
