@@ -220,3 +220,82 @@ describe('mountIconGrid: the picker over existing option buttons', () => {
     expect(document.getElementById('fName').textContent).toBe('Arch');
   });
 });
+
+// Fred's iPad bug (2026-12-26, Chrome = WebKit, portrait 820 px): the settings sheet under the 3D view is a SCROLLER and
+// WebKit clips a fixed grid to it. The frame shape grid opened above its chip by the WINDOW's room, so its top row sat
+// behind the 3D view, untappable. Measured on main (headless Chrome, 820x1041, chip at 656): the sheet's visible box
+// = 361..1041, the 6-row grid = 146..656 -- 215 px of it above the sheet. The grid now fits the scroller's visible box.
+describe('a picker inside a scrolling sheet keeps its grid inside the sheet\'s visible box', () => {
+  const SHEET = { left: 0, right: 820, top: 361, bottom: 1041 }; // the iPad's settings sheet, measured
+  const CHIP = { left: 42, right: 82, top: 656, bottom: 696 };    // the frame shape chip in Fred's shot
+  const GRID_H = 508, GRID_W = 342;                               // 23 tiles, 4 x 80 px columns, measured
+  let vh, vw;
+  beforeEach(() => { vh = window.innerHeight; vw = window.innerWidth; window.innerHeight = 1041; window.innerWidth = 820; });
+  afterEach(() => { window.innerHeight = vh; window.innerWidth = vw; document.body.innerHTML = ''; });
+  const rect = (o) => ({ ...o, width: o.right - o.left, height: o.bottom - o.top, x: o.left, y: o.top });
+  /** the sheet (overflow-y:auto, the iPad's measured box) holding a panel with the picker */
+  const sheet = (inner) => {
+    document.body.innerHTML = `<aside id="sheet" style="overflow-y:auto"><div class="panel">${inner}</div></aside>`;
+    const el = document.getElementById('sheet');
+    el.getBoundingClientRect = () => rect(SHEET);
+    return el;
+  };
+  /** the grid's box as the browser lays it: GRID_H tall, capped by its max-height, at its style top / left */
+  const layGrid = (grid) => {
+    grid.getBoundingClientRect = () => {
+      const h = Math.min(GRID_H, parseFloat(grid.style.maxHeight) || Infinity);
+      const top = parseFloat(grid.style.top) || 0, left = parseFloat(grid.style.left) || 0;
+      return rect({ left, right: left + GRID_W, top, bottom: top + h });
+    };
+  };
+  const expectInside = (grid) => {
+    const g = grid.getBoundingClientRect();
+    expect(g.top).toBeGreaterThanOrEqual(SHEET.top);
+    expect(g.bottom).toBeLessThanOrEqual(SHEET.bottom);
+    expect(g.left).toBeGreaterThanOrEqual(SHEET.left);
+    expect(g.right).toBeLessThanOrEqual(SHEET.right);
+  };
+
+  it('mountIconSelect (the frame shape picker): the grid stays inside the sheet, a long list scrolls inside it', () => {
+    sheet('<select id="tpl"><option value="a">A</option><option value="b">B</option></select>');
+    const wrap = mountIconSelect(document.getElementById('tpl'), { iconFor: () => '<svg></svg>', label: 'Frame template' });
+    const chip = wrap.querySelector('.icon-select-button'), grid = wrap.querySelector('.icon-select-grid');
+    chip.getBoundingClientRect = () => rect(CHIP);
+    layGrid(grid);
+    chip.click();
+    expectInside(grid);
+    expect(grid.style.overflowY).toBe('auto');
+  });
+  it('mountIconGrid: the same placement, inside the sheet', () => {
+    sheet('<div id="list"><button class="active" title="One">1</button><button title="Two">2</button></div>');
+    const grid = document.getElementById('list');
+    const wrap = mountIconGrid(grid, { label: 'Thing' });
+    const chip = wrap.querySelector('.icon-select-button');
+    chip.getBoundingClientRect = () => rect(CHIP);
+    layGrid(grid);
+    chip.click();
+    expectInside(grid);
+  });
+  it('a chip low in the sheet opens ABOVE it with the room measured from the sheet\'s top, not the window\'s', () => {
+    sheet('<select id="tpl"><option value="a">A</option></select>');
+    const wrap = mountIconSelect(document.getElementById('tpl'), { iconFor: () => '<svg></svg>', label: 'Frame template' });
+    const chip = wrap.querySelector('.icon-select-button'), grid = wrap.querySelector('.icon-select-grid');
+    chip.getBoundingClientRect = () => rect({ left: 42, right: 82, top: 900, bottom: 940 }); // room above in the sheet: 531
+    layGrid(grid);
+    chip.click();
+    expect(grid.style.maxHeight).toBe(`${900 - SHEET.top - 8}px`);
+    expect(grid.style.top).toBe(`${900 - GRID_H}px`);
+    expectInside(grid);
+  });
+  it('a non-scrolling overflow:hidden box (the sidebar\'s .cad-nested-input, turn 207) does not shrink the grid\'s room', () => {
+    document.body.innerHTML = '<div id="clip" style="overflow:hidden"><select id="tpl"><option value="a">A</option></select></div>';
+    document.getElementById('clip').getBoundingClientRect = () => rect({ left: 0, right: 820, top: 600, bottom: 700 });
+    const wrap = mountIconSelect(document.getElementById('tpl'), { iconFor: () => '<svg></svg>', label: 'X' });
+    const chip = wrap.querySelector('.icon-select-button'), grid = wrap.querySelector('.icon-select-grid');
+    chip.getBoundingClientRect = () => rect({ left: 42, right: 82, top: 100, bottom: 140 });
+    layGrid(grid);
+    chip.click();
+    expect(grid.style.top).toBe('140px');
+    expect(grid.style.maxHeight).toBe(`${1041 - 140 - 8}px`);
+  });
+});

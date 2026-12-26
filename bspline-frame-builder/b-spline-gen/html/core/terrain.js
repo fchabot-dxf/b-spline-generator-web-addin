@@ -7,7 +7,7 @@
 import { PerlinNoise } from './noise.js';
 import { NoiseModes, NoiseMetadata } from './noise/index.js';
 import { SeedTypes } from './seed/index.js';
-import { bandActive, bandWeightGrid, bandLevelIn, BAND_APPLIES_TO, BAND_APPLIES_DEFAULT } from './flatten-band.js';
+import { bandActive, bandWeightGrid, bandStrengthOf, bandLevelIn, BAND_APPLIES_TO, BAND_APPLIES_DEFAULT } from './flatten-band.js';
 import { textureReliefOf } from './texture-relief.js';
 import { withAnatomy } from './noise/anatomy.js';
 import { withPlant } from './noise/leaf-veins.js';
@@ -387,7 +387,13 @@ export function generateHeightmap(params, stampParams = null) {
   const { sample, carved, last, heightOf } = makePointHeight(params);
   // FLATTEN BAND (core/flatten-band.js): its weight per point (null = off / no point in reach = the loop below as before).
   // Applied here, after the fit and before stamps, layers, smoothing and Thicken -- like the terrain itself.
-  const band = bandActive(params) ? bandWeightGrid(params, nx, nz) : null;
+  let band = bandActive(params) ? bandWeightGrid(params, nx, nz) : null;
+  // Strength: the ONE place the weight is scaled (effective weight = weight * strength); 1 / absent leaves the memoised grid as is.
+  const bandStrength = bandStrengthOf(params);
+  if (band && bandStrength < 1) {
+    if (bandStrength > 0) { const s = new Float32Array(band.length); for (let k = 0; k < s.length; k++) s[k] = band[k] * bandStrength; band = s; }
+    else band = null;
+  }
   const bandParts = band ? (BAND_APPLIES_TO[params.bandAppliesTo] || BAND_APPLIES_TO[BAND_APPLIES_DEFAULT]) : null;
   const bandLevel = band ? bandLevelIn(params) : 0;
   const grainIn = (g) => { const gH = Math.max(0, g) * (carveZ || 0); return isNaN(gH) ? 0 : gH; }; // the flat grain, inches

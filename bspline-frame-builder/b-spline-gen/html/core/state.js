@@ -63,6 +63,12 @@ export const DEFAULT = {
     // Session-only — defaults live in each filter's `tweaks` schema and
     // are NOT seeded here. Empty object means "use schema defaults".
     filterTweaks: {},
+    // Per-filter memory of TERRAIN TEXTURE's five shared sliders (Fred 2026-12-26, "each filter dictates its slider
+    // settings"; core/noise/index.js FILTER_SHARED_KEYS): filterShared[filterId] = { textureStrength, textureRelief, scale,
+    // detailDensity, detailStrength } as the user left them on that filter. Written ONLY by a user pick of another filter /
+    // the Edit Filter's Reset all (core/noise/tweaks-ui.js switchFilterShared / resetFilterShared); no build reads it.
+    // {} = none remembered = a board saved before it (it loads as saved: a load never applies the memory).
+    filterShared: {},
     // Fred 2026-11-23 ("Remove photo"): the photo's keys (photoImageDataUrl, photoEdits, photoPatternId, photoLayer,
     // photoFilterAmount, photoMirrorMode, photoOrientation, photoEdge, filterTweaks.photo) are retired -- a saved board
     // keeps them in its data and nothing reads them (main/app-init.js MIGRATIONS 'photo-removed').
@@ -378,6 +384,7 @@ export const DEFAULT = {
     bandWidthIn: 0.5,
     bandInnerFeatherIn: 1,
     bandOuterFeatherIn: 0.25,
+    bandStrength: 1, // 0..1: how far the band pulls toward its flat (1 = fully, as before; absent on a saved board = 1)
     bandEnabled: false,
     // FB-APP S2 (F6): the persisted frame record (core/frame-record.js).
     // null = no frame (Fred, Q2); every read goes through normalizeFrameRecord.
@@ -502,6 +509,7 @@ export const SLIDER_PAIRS = {
     bandWidthIn: 'bandWidthInSlider',
     bandInnerFeatherIn: 'bandInnerFeatherInSlider',
     bandOuterFeatherIn: 'bandOuterFeatherInSlider',
+    bandStrength: 'bandStrengthSlider',
     extraThickenThin: 'extraThickenThinSlider',
     extraThickenThinFalloff: 'extraThickenThinFalloffSlider',
     thickenYellowOffset: 'thickenYellowOffsetSlider',

@@ -5,8 +5,8 @@
  * photo sampler's tweaks / rotation / cover scale). The OUTPUT must not move by one bit: GOLDEN holds the sha256 of
  * every filter's heightmap and of the photo filter under its tweaks, measured on the code BEFORE that change.
  * Fred 2026-11-23 ("Remove photo"): the photo sampler and its cases left with the photo; every filter's hash is
- * unchanged by that removal (the same GOLDEN values). Fred 2026-12-26: Anatomical / Pond Ripples / Terraced Basalt removed
- * (their cases with them); every other value unchanged.
+ * unchanged by that removal (the same GOLDEN values). Fred 2026-12-26: Anatomical / Pond Ripples / Terraced Basalt removed,
+ * then Fibrous Grain / Cracked Earth / Hand-Carved / Draped Silk (their cases with them); every other value unchanged.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -29,13 +29,10 @@ const CASES = () => [
 // measured on the code before the change (see the header); a missing entry fails, never passes
 const GOLDEN = {
   "filter artifact": "70fe1f456535c168",
-  "filter carved": "53ad29cdf6082183",
-  "filter cracked": "2976cc167366879d",
   "filter dunes": "92b681846b89ca0d",
   "filter eroded": "72afcb4ab86a16ff",
   "filter faceted": "8f878f5a69bca032",
   "filter glacier": "b5267d81486f3436",
-  "filter hetero": "263374b4f062c8a8",
   "filter magma": "06b6c36bbc687bf7",
   "filter mars": "0ae0ac7692aa2c99",
   "filter moon": "8740c466b0e6d591",
@@ -43,7 +40,6 @@ const GOLDEN = {
   "filter reef": "e02f8c696f1d2b70",
   "filter sandstone": "5d5e1b20fd38e4e2",
   "filter sculptural": "54aaa9b9448a2b61",
-  "filter silk": "4def270af44c12e3",
   "filter simplex": "7d7fe10f715212ce",
   "filter stone": "a934b30b512c4fa4",
   "filter venus": "cf0d5b8d4153cc3d",

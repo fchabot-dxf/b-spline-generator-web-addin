@@ -391,6 +391,14 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'band-strength-full',
+    // Fred 2026-12-26 (Flat Border > Strength): a board saved before it has no bandStrength; absent reads 1 = the band's full
+    // pull exactly as before (core/terrain.js scales the weight only below 1), so this entry writes nothing -- DECLARED so the
+    // default is on the record (tests/band-strength.test.js pins a band-on heightmap hash).
+    when: (p) => p.bandStrength === undefined,
+    apply: () => {},
+  },
+  {
     id: 'back-mode-shell',
     // Fred 2026-11-23 (the Thicken line's Back: Shell / Flat): a board saved before it has no backMode; absent reads 'shell'
     // = the offset shell exactly as before (core/engine/build-thicken-data.js), so this entry writes nothing -- DECLARED so
@@ -423,8 +431,8 @@ export const MIGRATIONS = [
   {
     id: 'removed-noise-type-to-next',
     // Fred 2026-12-26 ("Nothing is kept, just notice and use the next filter"): a board on a REMOVED filter
-    // (core/noise/index.js REMOVED_FILTERS: Anatomical, Pond Ripples, Terraced Basalt) loads on the filter that came next in
-    // the dropdown; the removed filter's tweaks are dropped, and a toast says so. Runs before the catch-all below.
+    // (core/noise/index.js REMOVED_FILTERS, one row each) loads on the next filter still in the app, in the old dropdown order;
+    // the removed filter's tweaks are dropped, and a toast says so. Runs before the catch-all below.
     when: (p) => typeof p.noiseType === 'string' && Object.prototype.hasOwnProperty.call(REMOVED_FILTERS, p.noiseType),
     apply: (p) => {
       const gone = REMOVED_FILTERS[p.noiseType];

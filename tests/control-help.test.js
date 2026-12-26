@@ -47,6 +47,7 @@ const PALETTE_INVENTORY = Object.freeze({
   bandWidthIn: 'Flat width (in)',
   bandInnerFeatherIn: 'Feather in (in)',
   bandOuterFeatherIn: 'Feather out (in)',
+  bandStrength: 'Strength',
   sculptTopHardness: 'Strength / Hardness',
   sculptBotHardness: 'Strength / Hardness',
   brickReliefHeight: 'Max Height (in)',

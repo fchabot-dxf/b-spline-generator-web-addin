@@ -153,6 +153,9 @@ document.addEventListener('DOMContentLoaded', () => {
             () => rebuild(preview, updateStampMasks, updatePreviewSculptMode),
             0,
         ),
+        // Reset all's outer-panel keys (the five shared sliders, Detail Respects Symmetry): written as a user edit is, with
+        // their panel's own sync (the Relief buttons); its onChange above is the one rebuild
+        applyParam: (k, v) => applyParam(k, v, { rebuild: false }),
     });
     renderTweaksPanel(noiseSelect?.value || 'simplex');
     if (noiseSelect) noiseSelect.addEventListener('change', (e) => renderTweaksPanel(e.target.value));

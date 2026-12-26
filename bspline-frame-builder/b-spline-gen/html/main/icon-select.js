@@ -138,19 +138,36 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
   return wrap;
 }
 
+/** The area a chip's fixed grid can be SEEN in: the viewport cut down to every scrolling ancestor's box (overflow auto /
+ *  scroll). Fred's iPad (2026-12-26, Chrome = WebKit, portrait): the settings sheet under the 3D view is such a scroller,
+ *  and WebKit clips a position:fixed grid to it -- the frame shape grid opened above its chip by the WINDOW's room, its
+ *  top row hidden behind the 3D view and untappable. Non-scrolling overflow:hidden boxes (the sidebar's .cad-nested-input,
+ *  turn 207) do not clip a fixed grid, so they do not count. */
+function _visibleBounds(el) {
+  const b = { left: 0, top: 0, right: window.innerWidth || 1024, bottom: window.innerHeight || 800 };
+  for (let e = el.parentElement; e && e !== document.documentElement; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (!/(auto|scroll|overlay)/.test(`${cs.overflowX} ${cs.overflowY} ${cs.overflow}`)) continue;
+    const r = e.getBoundingClientRect();
+    b.left = Math.max(b.left, r.left); b.top = Math.max(b.top, r.top);
+    b.right = Math.min(b.right, r.right); b.bottom = Math.min(b.bottom, r.bottom);
+  }
+  return b;
+}
+
 /** Shows a picker's grid under its chip: the declared tile size and column count (phone / desktop), kept inside the
- *  viewport; a long list (the wood frame's templates) scrolls inside the room below the chip. */
+ *  area it can be seen in (_visibleBounds); a long list (the wood frame's templates) scrolls inside the room beside the chip. */
 function _placeGrid(grid, button, tilePx, columns, menu = false) {
   const cols = typeof columns === 'number' ? columns : ((window.innerWidth || 1024) < PHONE_MAX_PX ? columns.phone : columns.desktop);
   grid.style.gridTemplateColumns = menu ? 'max-content' : `repeat(${cols}, ${tilePx}px)`;
   grid.style.display = 'grid';
+  grid.style.width = 'max-content'; // (a scrollbar's widening, below, is per open)
   const r = button.getBoundingClientRect();
-  const w = grid.getBoundingClientRect().width;
-  grid.style.left = `${Math.max(4, Math.min(r.left, (window.innerWidth || r.left + w) - w - 4))}px`;
+  const B = _visibleBounds(button);
   // a chip low in the window (the sidebar's '+ Add feature' under a long Surface tab, measured 2026-12-26: its grid ran
   // 84 px past a 900 px window and the Pixel tile could not be tapped) opens its grid ABOVE it when the grid does not fit
-  // below and the room above is larger; otherwise under it, as before
-  const vh = window.innerHeight || 800, below = vh - r.bottom - 8, above = r.top - 8;
+  // below and the room above is larger; otherwise under it, as before. The rooms are measured inside the visible area
+  const below = B.bottom - r.bottom - 8, above = r.top - B.top - 8;
   grid.style.maxHeight = '';
   const h = grid.getBoundingClientRect().height;
   if (h > below && above > below) {
@@ -160,7 +177,19 @@ function _placeGrid(grid, button, tilePx, columns, menu = false) {
     grid.style.top = `${r.bottom}px`;
     grid.style.maxHeight = `${Math.max(120, below)}px`;
   }
+  // up / down only: overflow-y auto alone computes overflow-x to auto too, and a mouse's classic scrollbar (Chrome adds
+  // its width to the max-content box a layout late) left a sideways scrollbar under the last row (measured, desktop
+  // 1400x900). An engine that keeps the bar inside the box gets the grid widened by what overflows; a touch screen's
+  // overlay scrollbar is 0 wide
   grid.style.overflowY = 'auto';
+  grid.style.overflowX = 'hidden';
+  const over = grid.scrollWidth - grid.clientWidth;
+  if (over > 0) grid.style.width = `${parseFloat(getComputedStyle(grid).width) + over}px`; // its used width, own box-sizing
+  // across: inside the visible area when the grid fits its width; a grid wider than a narrow side panel keeps the
+  // window's width (its fixed position lets it out of the panel, turn 207)
+  const w = grid.getBoundingClientRect().width;
+  const [minX, maxX] = w + 8 <= B.right - B.left ? [B.left + 4, B.right - w - 4] : [4, (window.innerWidth || r.left + w) - w - 4];
+  grid.style.left = `${Math.max(minX, Math.min(r.left, maxX))}px`;
 }
 
 /** Fred (the editor's Brick tabs on a phone): THE same picker over a container of EXISTING option buttons -- the Brick

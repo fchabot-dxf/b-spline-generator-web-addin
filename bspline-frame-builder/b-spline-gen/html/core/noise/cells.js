@@ -1,6 +1,7 @@
 /**
  * Shared jittered cell noise (Worley-style) for the cell-based filters
- * (T79: Hand-Carved, Faceted Stone, Pond Ripples). Promoted
+ * (T79: Faceted Stone; Hand-Carved and Pond Ripples used it until their
+ * removal, Fred 2026-12-26). Promoted
  * from Fred's approved prototypes' helper (proto-filters/_cells.js) so it
  * isn't duplicated.
  *

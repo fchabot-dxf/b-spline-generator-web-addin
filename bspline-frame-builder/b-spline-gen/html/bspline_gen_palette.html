@@ -1242,7 +1242,7 @@
             <div class="panel-header collapsed" onclick="togglePanel(this)">
               <span>⚙️ Edit Filter</span>
               <button type="button" class="filter-tweaks-reset" id="filterTweaksReset" data-reset-with-panel
-                  title="Reset all knobs to defaults">Reset all</button>
+                  title="Reset this filter's sliders, including the shared ones above (Texture Strength, Relief, Fine Scale, Detail Coverage, Empty Zone Detail), to the filter's own values">Reset all</button>
             </div>
             <div class="panel-body hidden">
               <div id="filterTweaksBody">
@@ -1309,6 +1309,15 @@
               <input type="range" id="bandHeightInSlider" class="cad-slider" min="0" max="1.5" step="0.01" value="0">
               <div class="cad-stepper" style="width:75px;">
                 <input type="number" id="bandHeightIn" value="0" step="0.01">
+              </div>
+            </div>
+
+            <!-- P.bandStrength (0..1): the band's pull toward its flat; 1 = fully flat (as before) -->
+            <label class="cad-label">Strength</label>
+            <div class="cad-slider-row" style="margin-bottom:12px;">
+              <input type="range" id="bandStrengthSlider" class="cad-slider" min="0" max="1" step="0.05" value="1">
+              <div class="cad-stepper" style="width:75px;">
+                <input type="number" id="bandStrength" value="1" step="0.05" min="0" max="1">
               </div>
             </div>
 
