@@ -403,8 +403,8 @@ export const MIGRATIONS = [
   {
     id: 'removed-noise-type-to-next',
     // Fred 2026-12-26 ("Nothing is kept, just notice and use the next filter"): a board on a REMOVED filter
-    // (core/noise/index.js REMOVED_FILTERS: Anatomical, Pond Ripples, Terraced Basalt) loads on the filter that came next in
-    // the dropdown; the removed filter's tweaks are dropped, and a toast says so. Runs before the catch-all below.
+    // (core/noise/index.js REMOVED_FILTERS, one row each) loads on the next filter still in the app, in the old dropdown order;
+    // the removed filter's tweaks are dropped, and a toast says so. Runs before the catch-all below.
     when: (p) => typeof p.noiseType === 'string' && Object.prototype.hasOwnProperty.call(REMOVED_FILTERS, p.noiseType),
     apply: (p) => {
       const gone = REMOVED_FILTERS[p.noiseType];
