@@ -17,6 +17,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.
 
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import '../bspline-frame-builder/b-spline-gen/html/main/app-init.js'; // installs the stockSizeChanged handler
+import { isDirty, markClean } from '../bspline-frame-builder/b-spline-gen/html/core/dirty.js';
+import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
+import { applyParam } from '../bspline-frame-builder/b-spline-gen/html/main/param-manager.js';
 import { drawFrameProfile } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 
 // the real editor's surface this path touches (VectorEditor: _draw, _mW/_mH, setModelMetrics, open, _notifyChange)
@@ -115,5 +118,28 @@ describe('the editor follows a board change', () => {
     expect(drawFrameProfile).toHaveBeenCalledWith(ed);
     expect(resized).toEqual([{ w: 4, h: 6, editorOpen: false }]);
     expect([P.widthIn, P.heightIn]).toEqual([4, 6]);
+  });
+
+  // rule 3 pin (advisor check, 2026-12-26; measured in the app: tools/repro/load_saved_board_probe.mjs -- a saved 4x6 board with no
+  // drawing loads with editorSvg '' and a clean flag, a saved 5x8 brick board byte-identical, carve hashes equal to the old code):
+  // LOADING writes P with no stockSizeChanged (loadLastSession; applyParam skips it while AppState.isInitializing), so the sync
+  // never runs and never commits on a load
+  it('a load (no stockSizeChanged): an absent-editorSvg 4x6 board keeps editorSvg unchanged and is not dirty', () => {
+    markClean();
+    const ed = window.svgEditor = editor(7, 9);
+    P.editorSvg = '';
+    P.widthIn = 4; P.heightIn = 6; // what loadLastSession does: P written, no event
+    vi.advanceTimersByTime(1000);
+    expect(ed.calls).toEqual([]);
+    expect(P.editorSvg).toBe('');
+    expect(isDirty()).toBe(false);
+    // while an applyParam during init (AppState.isInitializing) stays silent too
+    AppState.isInitializing = true;
+    const seen = vi.fn();
+    document.addEventListener('stockSizeChanged', seen);
+    applyParam('widthIn', 5, { rebuild: false });
+    document.removeEventListener('stockSizeChanged', seen);
+    AppState.isInitializing = false;
+    expect(seen).not.toHaveBeenCalled();
   });
 });
