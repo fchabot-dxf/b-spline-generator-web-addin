@@ -113,7 +113,7 @@ export const UI_ICONS = Object.freeze({
   'layer-locked': D('editor/layers.js _lockClosedSVG', ['lock', 'lock-keyhole', 'shield'], 'lock', 'filled body'),
   'layer-colour': D('editor/layers.js _paletteSVG (paletteIconSVG; its dots take four colours when on, styles/editor.css .pal-d1..4)',
     ['palette', 'paint-bucket', 'swatch-book'], 'keep', 'filled dots'),
-  'layer-stamp': D('editor/layers.js stampIconSVG', ['box', 'package', 'stamp'], 'box'),
+  'layer-stamp': D('editor/layers.js stampIconSVG', ['box', 'package', 'stamp'], 'stamp'),
   undo: D(`${RAIL} #editorUndo`, ['undo-2', 'undo', 'rotate-ccw'], 'undo-2', NO_CAPS),
   redo: D(`${RAIL} #editorRedo`, ['redo-2', 'redo', 'rotate-cw'], 'redo-2', NO_CAPS),
   'tool-lattice': D(`${RAIL} #toolLattice`, ['hash', 'grid-3x3', 'fence'], 'keep', NO_CAPS),

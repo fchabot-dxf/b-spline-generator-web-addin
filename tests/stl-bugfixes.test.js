@@ -124,9 +124,9 @@ describe('E4 the job-timeline lock survives a panel re-render', () => {
     addStlFromBuffer(binaryStl(pyramidSoup()), 'p.stl');
     syncStlPanel();
     const list = controls();
-    expect(list.some((e) => e.matches('[data-stl-enable]'))).toBe(true);
+    expect(list.some((e) => e.matches('[data-stl-enable]'))).toBe(false); // its Stamp is the row's icon toggle now (Fred 2026-12-26)
     // (the STL's sidebar ROW is outside the lock since 2026-12-24: picking a row is UI state; its card under the list is locked)
-    expect(list.some((e) => e.matches('#layerStackCardStamp'))).toBe(true);
+    expect(list.some((e) => e.matches('#layerStackCardStamp'))).toBe(false);
     expect(list.every((e) => e.disabled)).toBe(true);
     setSectionReadOnly('stl', false);
     expect(isStlLocked()).toBe(false);

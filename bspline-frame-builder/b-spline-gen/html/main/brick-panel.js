@@ -3642,7 +3642,7 @@ const LEGACY_FRAME_OFFSET = Object.freeze({ on: true, distance: 0 });
 /** Fred 2026-10-10 (item 66's removal reversed for the distance; his shot: the outer bricks spiky right at the board edge):
  *  the Frame section's "Offset from frame" -- the bands' distance in from the frame's outer edge, the input's range. It
  *  writes the key frameBandContour already reads (frameOffset), only when changed: a board that never sets it lays at 0. */
-export const FRAME_OFFSET_RANGE = Object.freeze({ min: 0, max: 1, step: 0.0625 });
+export const FRAME_OFFSET_RANGE = Object.freeze({ min: -0.5, max: 1, step: 0.0625 }); // Fred 2026-12-26: a negative starts the first band OUT past the edge
 export function setFrameOffset(distance, commit = 'generate') {
   const d = Number(distance);
   if (!Number.isFinite(d)) { syncFrameOffsetControl(); return; }

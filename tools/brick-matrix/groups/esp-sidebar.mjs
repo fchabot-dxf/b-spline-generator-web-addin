@@ -131,7 +131,7 @@ async function runEspSidebar() {
       const a = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_a_esp_off`);
       row('(a) ESP off: the sidebar and the view as the app lays them', boot.booted && !a.attr && a.sbShown && !a.esp && a.pageW <= a.innerW,
-        `booted ${boot.booted}; sidebar ${rect(a.sb)}, view ${rect(a.view)}, page ${a.pageW}/${a.innerW}`);
+        `booted ${boot.booted}${boot.booted ? "" : " (" + boot.why + ")"}${boot.reloaded ? " after one " + boot.reloaded : ""}; sidebar ${rect(a.sb)}, view ${rect(a.view)}, page ${a.pageW}/${a.innerW}`);
       if (onlyA) continue;
       if (!(await js(`import('./main/esp-panel-hide.js').then((m) => !!m.ESP_HIDE_IN_APP?.some((r) => r.page === 'sidebar'))`))) {
         checkRow('esp-sidebar', `ESP sidebar ${sz.name}: (b..g) the whole-sidebar switch`, false, '', E.introducedBy); continue;

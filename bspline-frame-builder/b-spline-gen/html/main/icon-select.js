@@ -122,7 +122,7 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
   host.insertAdjacentElement('afterend', wrap);
   let inline = false; // shown IN PLACE as tiles (setIconPickerInline: easy mode's sheet), not as the chip's pop-up
   const popupCss = grid.style.cssText;
-  const entry = { wrap, grid, close: () => { if (inline) return; grid.style.display = 'none'; _open.delete(entry); } };
+  const entry = { wrap, grid, close: () => { if (inline) return; _hideGrid(grid); _open.delete(entry); } };
   const close = entry.close;
   const build = () => {
     grid.innerHTML = '';
@@ -154,7 +154,7 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
   INLINE.set(wrap, (on) => {
     inline = !!on;
     wrap.classList.toggle('icon-select-inline', inline);
-    if (inline) { _open.delete(entry); showInline(); } else { grid.style.cssText = popupCss; build(); }
+    if (inline) { _open.delete(entry); _hideGrid(grid); showInline(); } else { _hideGrid(grid); grid.style.cssText = popupCss; build(); }
     return true;
   });
   button.addEventListener('click', () => (grid.style.display === 'none' ? open() : close()));
@@ -162,6 +162,29 @@ export function mountIconSelect(select, { iconFor, label = '', optionId = null, 
   if (optionId) build();
   refreshIconSelect(select);
   return wrap;
+}
+
+/** THE TOP LAYER (the Popover API: Chrome 114+, Safari / iPadOS 17+, Firefox 125+): an open grid is shown there, drawn above
+ *  the whole page, where no ancestor can clip it. Fred's iPad (2026-12-26, landscape 1180x682, Chrome = WebKit, the sidebar a
+ *  260 px scroller): every Brick card picker's grid (4 x 80 px tiles, 357 px wide) was cut at the sidebar's right edge --
+ *  WebKit clips a position:fixed grid to its scrolling ancestor, so the right-hand columns could not be seen or tapped.
+ *  The grid stays where it is in the page (its ids, its click handlers, the 'click outside' test, the CSS that styles it):
+ *  only its drawing moves. Returns whether it is shown there; without the API the grid stays a fixed box (_visibleBounds). */
+function _showOnTop(grid) {
+  if (typeof grid.showPopover !== 'function' || !grid.isConnected) return false;
+  try {
+    if (!grid.hasAttribute('popover')) grid.setAttribute('popover', 'manual'); // manual: the picker's own listeners close it
+    if (!_isOnTop(grid)) grid.showPopover();
+  } catch (_) { return false; }
+  // a popover's UA box is centred (inset 0, margin auto): the grid is placed by its own top / left
+  Object.assign(grid.style, { right: 'auto', bottom: 'auto', margin: '0' });
+  return true;
+}
+function _isOnTop(grid) { try { return grid.matches(':popover-open'); } catch (_) { return false; } }
+/** Closes a picker's grid: hidden, and out of the top layer. */
+function _hideGrid(grid) {
+  grid.style.display = 'none';
+  if (_isOnTop(grid)) { try { grid.hidePopover(); } catch (_) { /* already hidden */ } }
 }
 
 /** The area a chip's fixed grid can be SEEN in: the viewport cut down to every scrolling ancestor's box (overflow auto /
@@ -182,14 +205,16 @@ function _visibleBounds(el) {
 }
 
 /** Shows a picker's grid under its chip: the declared tile size and column count (phone / desktop), kept inside the
- *  area it can be seen in (_visibleBounds); a long list (the wood frame's templates) scrolls inside the room beside the chip. */
+ *  area it can be seen in -- the window when it is shown in the top layer (_showOnTop), else _visibleBounds; a long list
+ *  (the wood frame's templates) scrolls inside the room beside the chip. */
 function _placeGrid(grid, button, tilePx, columns, menu = false) {
   const cols = typeof columns === 'number' ? columns : ((window.innerWidth || 1024) < PHONE_MAX_PX ? columns.phone : columns.desktop);
   grid.style.gridTemplateColumns = menu ? 'max-content' : `repeat(${cols}, ${tilePx}px)`;
   grid.style.display = 'grid';
   grid.style.width = 'max-content'; // (a scrollbar's widening, below, is per open)
+  const onTop = _showOnTop(grid);
   const r = button.getBoundingClientRect();
-  const B = _visibleBounds(button);
+  const B = onTop ? { left: 0, top: 0, right: window.innerWidth || 1024, bottom: window.innerHeight || 800 } : _visibleBounds(button);
   // a chip low in the window (the sidebar's '+ Add feature' under a long Surface tab, measured 2026-12-26: its grid ran
   // 84 px past a 900 px window and the Pixel tile could not be tapped) opens its grid ABOVE it when the grid does not fit
   // below and the room above is larger; otherwise under it, as before. The rooms are measured inside the visible area
@@ -212,7 +237,7 @@ function _placeGrid(grid, button, tilePx, columns, menu = false) {
   const over = grid.scrollWidth - grid.clientWidth;
   if (over > 0) grid.style.width = `${parseFloat(getComputedStyle(grid).width) + over}px`; // its used width, own box-sizing
   // across: inside the visible area when the grid fits its width; a grid wider than a narrow side panel keeps the
-  // window's width (its fixed position lets it out of the panel, turn 207)
+  // window's width (its fixed position lets it out of the panel, turn 207; the top layer, of any panel)
   const w = grid.getBoundingClientRect().width;
   const [minX, maxX] = w + 8 <= B.right - B.left ? [B.left + 4, B.right - w - 4] : [4, (window.innerWidth || r.left + w) - w - 4];
   grid.style.left = `${Math.max(minX, Math.min(r.left, maxX))}px`;
@@ -292,7 +317,7 @@ export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, c
   if (menu) { grid.classList.add('icon-grid-menu'); grid.setAttribute('role', 'menu'); for (const o of opts()) o.setAttribute('role', 'menuitem'); }
   const isOpen = () => grid.style.display !== 'none';
   let hoverOpened = false, openT = 0, closeT = 0, inline = false;
-  const entry = { wrap, grid, close: () => { if (inline) return; clearTimeout(openT); clearTimeout(closeT); hoverOpened = false; grid.style.display = 'none'; _open.delete(entry); button.setAttribute('aria-expanded', 'false'); } };
+  const entry = { wrap, grid, close: () => { if (inline) return; clearTimeout(openT); clearTimeout(closeT); hoverOpened = false; _hideGrid(grid); _open.delete(entry); button.setAttribute('aria-expanded', 'false'); } };
   const open = () => {
     for (const o of opts()) o.style.outline = o.classList.contains('active') ? '2px solid #0078d4' : '';
     _placeGrid(grid, button, tilePx, menu ? 1 : columns, menu);
@@ -344,8 +369,8 @@ export function mountIconGrid(grid, { label = '', tilePx = PICKER_TILE.tilePx, c
     INLINE.set(wrap, (on) => {
       inline = !!on;
       wrap.classList.toggle('icon-select-inline', inline);
-      if (inline) { _open.delete(entry); grid.style.cssText = popupCss + _inlineGridCss(tilePx); refresh(); for (const o of opts()) o.style.outline = o.classList.contains('active') ? '2px solid #0078d4' : ''; }
-      else grid.style.cssText = popupCss;
+      if (inline) { _open.delete(entry); _hideGrid(grid); grid.style.cssText = popupCss + _inlineGridCss(tilePx); refresh(); for (const o of opts()) o.style.outline = o.classList.contains('active') ? '2px solid #0078d4' : ''; }
+      else { _hideGrid(grid); grid.style.cssText = popupCss; }
       return true;
     });
   }

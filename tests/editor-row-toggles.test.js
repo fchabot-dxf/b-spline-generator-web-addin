@@ -74,7 +74,7 @@ describe('the toggles are the ⋯ entries declared `row` (one table), shown in t
     // the sidebar's stack is unchanged: no lock, no bar there
     expect(document.querySelectorAll('#layerStackList [data-ed-tog], #layerStackList [data-ed-prop], #layerStackList [data-row-entry="lock"]').length).toBe(0);
   });
-  it('a Vector row: both, after its + Layer; a Lattice: both; a Pixel and a Mesh: Stamp only; Bricks, the Wood frame, a paint layer: none', async () => {
+  it('a Vector row: both, after its + Layer; a Lattice: both; a Pixel, a Mesh and the Bricks: Stamp only; the Wood frame, a paint layer: none', async () => {
     mount();
     await selectEditorRow('layer:0');
     expect(toggles()).toEqual(['stamp', 'colour']);
@@ -87,7 +87,7 @@ describe('the toggles are the ⋯ entries declared `row` (one table), shown in t
     await selectEditorRow('stl:s1');
     expect(toggles()).toEqual(['stamp']);
     await selectEditorRow('bricks');
-    expect(toggles()).toEqual([]);
+    expect(toggles()).toEqual(['stamp']); // the Bricks' Stamp: their layers' own carve (Fred 2026-12-26); no Colour
     await selectEditorRow('frame');
     expect(toggles()).toEqual([]);
     await selectEditorRow('height:h1', 'a');

@@ -381,7 +381,7 @@ async function runEspConnect() {
       await shot(`espcb_${sz.tag}_a_esp_off`);
       await headerShot(`espcb_${sz.tag}_a_esp_off_header`, a.nav);
       row('(a) ESP off: no connect button, the header as the app lays it', boot.booted && !a.conn && !a.link && a.pageW <= a.innerW,
-        `booted ${boot.booted}; header ${rect(a.nav)}; buttons ${Object.keys(a.btns).length}; name ${rect(a.name)}; page ${a.pageW}/${a.innerW}`);
+        `booted ${boot.booted}${boot.booted ? "" : " (" + boot.why + ")"}${boot.reloaded ? " after one " + boot.reloaded : ""}; header ${rect(a.nav)}; buttons ${Object.keys(a.btns).length}; name ${rect(a.name)}; page ${a.pageW}/${a.innerW}`);
       if (onlyA) continue;
       if (!(await js(`fetch('./main/esp-panel.js').then((r) => r.text()).then((t) => t.includes('ESP_HEADER_CONNECT'))`))) { // not imported: read
         checkRow('esp-connect', `ESP connect ${sz.name}: the header connect button`, false, '', E.introducedBy); continue;

@@ -18,6 +18,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (ori
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import * as S from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { stampIconSVG, paletteIconSVG } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
 import * as HP from '../bspline-frame-builder/b-spline-gen/html/main/height-panel.js';
 import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
@@ -153,15 +154,14 @@ describe('the settings in the card under the list: a feature tap selects it, a l
     lattice()[0].querySelector('.layer-card-name').click();
     $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click();
     await waitFor(() => window.svgEditor._activeLayer === '2');
-    expect($(`${S.STACK_VIEWS.sidebar.eyeId('layer:1', '2')}_stamp`)).toBeNull(); // no Stamp toggle on the row
-    const box = () => $('layerStackCardStamp');
-    expect(box().checked).toBe(true);
-    box().checked = false;
-    box().dispatchEvent(new Event('change', { bubbles: true }));
+    expect($('layerStackCardStamp')).toBeNull(); // no Stamp checkbox: the row's icon toggle replaced it (Fred 2026-12-26)
+    const box = () => $(`${S.STACK_VIEWS.sidebar.eyeId('layer:1', '2')}_stamp`);
+    expect(box().getAttribute('aria-pressed')).toBe('true');
+    box().click();
     await waitFor(() => window.svgEditor._layers.find((l) => l.id === '2').carve === false);
     expect(['1', '2', '7'].map((id) => window.svgEditor._layers.find((l) => l.id === id).carve)).toEqual([true, false, true]);
-    await waitFor(() => box().checked === false);
-    expect(box().checked).toBe(false);
+    await waitFor(() => box().getAttribute('aria-pressed') === 'false');
+    expect(box().getAttribute('aria-pressed')).toBe('false');
   });
 });
 
@@ -226,5 +226,44 @@ describe('every row has an eye, the Pixel row too (stored on the patch)', () => 
     const ids = [...document.querySelectorAll('[data-ed-eye]')].map((b) => b.id);
     expect(ids.length).toBeGreaterThan(8);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+// Fred 2026-12-26 ("in main it's better on every feature or layer"; "same icon as in editor"): the Stamp and Colour are ICON
+// toggles after the eye on the feature rows and the layer rows (STACK_VIEWS sidebar rowToggles); the card head's Stamp checkbox is gone
+describe('the sidebar rows carry Stamp and Colour icon toggles', () => {
+  const head = (key) => card(key).querySelector(':scope > .layer-card-head');
+  const togs = (n) => [...n.querySelectorAll('[data-row-entry]')].map((b) => b.dataset.rowEntry);
+  it('a Vector feature row and its layer rows show stamp + colour (the same svg as the editor), no Stamp checkbox in the card', async () => {
+    mount();
+    await ready();
+    expect(togs(head('layer:0'))).toEqual(['stamp', 'colour']);
+    card('layer:0').querySelector('.layer-card-name').click();
+    const sub = [...card('layer:0').querySelectorAll('.ed-stack-sub')].find((n) => n.querySelector('[data-row-entry]'));
+    expect(sub).toBeTruthy();
+    expect(togs(sub)).toEqual(['stamp', 'colour']);
+    const tmp = document.createElement('div'); // the editor's own icon functions drew them (same markup, as the DOM reads it back)
+    tmp.innerHTML = stampIconSVG(true);
+    expect(head('layer:0').querySelector('[data-row-entry="stamp"]').innerHTML).toBe(tmp.innerHTML);
+    tmp.innerHTML = paletteIconSVG(true);
+    expect(head('layer:0').querySelector('[data-row-entry="colour"]').innerHTML).toBe(tmp.innerHTML);
+    expect(head('layer:0').querySelector('[data-row-entry="stamp"] svg path[d^="M14 13V8.5"]')).toBeTruthy(); // a real stamp
+    expect(document.querySelector('#layerStackList input[type="checkbox"].layer-card-enable, #layerStackCard #layerStackCardStamp')).toBeNull();
+  });
+  it('tapping a layer row\'s Colour flips its showColor, Stamp flips its carve; the toggle shows it', async () => {
+    mount();
+    await ready();
+    const id = S.STACK_VIEWS.sidebar.eyeId('layer:1', '2');
+    lattice()[0].querySelector('.layer-card-name').click();
+    const lay = (i) => window.svgEditor._layers.find((l) => l.id === i);
+    $(`${id}_colour`).click();
+    await waitFor(() => lay('2').showColor === false);
+    expect(lay('2').showColor).toBe(false);
+    await waitFor(() => $(`${id}_colour`).getAttribute('aria-pressed') === 'false');
+    expect($(`${id}_colour`).querySelector('svg .ed-tog-strike')).toBeTruthy();
+    $(`${id}_stamp`).click();
+    await waitFor(() => lay('2').carve === false);
+    expect(lay('2').carve).toBe(false);
+    expect(lay('1').carve).toBe(true);
   });
 });

@@ -153,7 +153,7 @@ describe('the icon bar under the tree holds the selected row\'s actions (outside
     expect($('edPropsName')).toBeNull(); // owner 2026-12-23: "layer name doesnt need to be there"
     expect(entries()).toEqual(['addLayer', 'stamp', 'colour', 'delete']);
     await S.selectEditorRow('layer:0', '0');
-    expect(entries()).toEqual(['addLayer', 'up', 'delete']); // a layer row's move stays: layer rows do not drag
+    expect(entries()).toEqual(['addLayer', 'stamp', 'colour', 'up', 'delete']); // Stamp + Colour on every layer row too (Fred 2026-12-26) // a layer row's move stays: layer rows do not drag
     expect(document.querySelectorAll('#editorLayerStackList .ed-stack-more, #editorLayerStackList [data-ed-menu]').length).toBe(0);
     const bar = $('edPropsActions');
     S.refreshEditorStack();
