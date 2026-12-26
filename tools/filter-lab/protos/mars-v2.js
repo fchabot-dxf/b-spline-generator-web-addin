@@ -4,8 +4,8 @@
  * an app mode yet; core/noise/mars.js, moon.js and craterField.js are untouched (old boards keep their heights).
  *
  * What the reference shows, and the layer that models it (oldest -> youngest):
- *   1. Plains      -- wide, smooth, gently undulating ground as the BASE (no ridges), a few faint sinuous wrinkle
- *                     ridges and a fine dust grain (Plain Roughness).
+ *   1. Plains      -- wide, smooth, gently undulating ground as the BASE (no ridges) and a fine dust grain
+ *                     (Plain Roughness).
  *   2. Old craters -- eroded, flat-floored, with a raised, irregular, partly breached rim; they come in CLUSTERS (open
  *                     plain between the clusters) and neighbours MERGE into lobed basins (a smooth union of the craters'
  *                     signed distances: the rim between two overlapping craters is gone). `marsOldCraters`.
@@ -31,8 +31,8 @@ export const id = 'marsV2';
 export const label = 'Mars v2';
 export const cMultiplier = 3.0;
 // MEASURED in the lab (lab-core evaluate, 2026-12-26): default tweaks, seeds 1-8 + 42 x 4x6 / 7x9 / 9x12 boards, the mean
-// 0.5 / 99.5 percentiles (extremes over those boards: 0.18 / 0.74)
-export const nominalRange = [0.23, 0.71];
+// 0.5 / 99.5 percentiles (extremes over those boards: 0.18 / 0.72); re-measured after round 2
+export const nominalRange = [0.23, 0.70];
 
 export const tweaks = [
   { key: 'craterAmount',   label: 'Craters',         default: 1.0, min: 0.0, max: 2.0, step: 0.05, desc: 'Old flat-floored craters with raised rims (more = bigger merged clusters)' },
@@ -40,7 +40,9 @@ export const tweaks = [
   { key: 'smallCraters',   label: 'Small Craters',   default: 1.0, min: 0.0, max: 3.0, step: 0.05, desc: 'Scattered small fresh bowls' },
   { key: 'chaosKnobs',     label: 'Chaos Knobs',     default: 0.6, min: 0.0, max: 1.0, step: 0.05, desc: 'Knobs and small mesas around the craters' },
   { key: 'fissures',       label: 'Fissures',        default: 0.6, min: 0.0, max: 1.0, step: 0.05, desc: 'Long straight fault cracks (how many and how deep)' },
-  { key: 'plainRoughness', label: 'Plain Roughness', default: 0.4, min: 0.0, max: 1.0, step: 0.05, desc: 'Plain undulation, wrinkle ridges and dust grain' },
+  { key: 'plainRoughness', label: 'Plain Roughness', default: 0.4, min: 0.0, max: 1.0, step: 0.05, desc: 'Plain undulation and dust grain' },
+  // a 0 / 1 switch (the filter tweaks are sliders today; a 'toggle' row type like the Plant layer's would suit it)
+  { key: 'cracksFollowSymmetry', label: 'Cracks Follow Symmetry', default: 0, min: 0, max: 1, step: 1, desc: 'Off: a crack crosses the mirror line as one crack. On: the cracks are mirrored with the ground' },
 ];
 
 // ── hashing (a copy of craterField.js's, so placement is seeded the same way) ─────────────────────────────────────────
@@ -81,6 +83,24 @@ function clusterMask(fp, u, v) {
 const CLUSTER_PERIOD = 0.42;   // world units between the cluster mask's grid points
 
 /**
+ * A memo of "the sites in the cells around cell (ix, iy)": the placement hashes are the same for every sample of a
+ * cell, so they are computed once per cell and seed (a pure cache: same inputs, same list; it holds no board state).
+ * `make(cx, cy)` returns a site object or null; the list keeps the cells' order (cy, then cx, ascending).
+ */
+function makeCellCache() { return { a: NaN, b: NaN, c: NaN, map: new Map() }; }
+function sitesAround(cache, a, b, c, ix, iy, N, make) {
+  if (cache.a !== a || cache.b !== b || cache.c !== c || cache.map.size > 60000) { cache.a = a; cache.b = b; cache.c = c; cache.map.clear(); }
+  const inRange = ix > -32000 && ix < 32000 && iy > -32000 && iy < 32000;
+  const key = (ix + 32768) * 65536 + (iy + 32768);
+  let list = inRange ? cache.map.get(key) : undefined;
+  if (list) return list;
+  list = [];
+  for (let j = -N; j <= N; j++) for (let i = -N; i <= N; i++) { const s = make(ix + i, iy + j); if (s) list.push(s); }
+  if (inRange) cache.map.set(key, list);
+  return list;
+}
+
+/**
  * OLD CRATERS: eroded, flat-floored, lobed, clustered. Cells of size 1/freq (world units = board heights); an occupied
  * cell has a site and a radius; each crater's outline is wobbled by a noise on its angle (lobes). The craters' signed
  * distances d = dist - R(angle) are joined by a smooth minimum, so overlapping craters merge into one basin with no rim
@@ -89,50 +109,47 @@ const CLUSTER_PERIOD = 0.42;   // world units between the cluster mask's grid po
  * The rim's height varies along the outline and drops to nothing in places (breaches).
  * Returns { h, D, floor } -- D (+1e9 = no crater near) feeds the chaos zone; floor (0..1) = on a crater floor.
  */
+const _oldCache = makeCellCache();
 export function marsOldCraters(noise, fp, X, Y, freq, amount) {
   if (amount <= 0) return { h: 0, D: 1e9, floor: 0 };
   const x = X * freq, y = Y * freq;
-  const ix = Math.floor(x), iy = Math.floor(y);
-  const RMIN = 0.2, RMAX = 0.5, LOBE = 1.3, REACH = 0.6;   // radii (cells), outline overshoot, read-out past the rim
-  const N = Math.ceil(RMAX * LOBE + REACH - 0.15);          // neighbourhood covering the whole reach (no edge clip)
+  const RMIN = 0.2, RMAX = 0.5, LOBE = 1.34, REACH = 0.6, K = 0.12;   // radii (cells), outline overshoot, read-out past the rim, merge width
+  const N = Math.ceil(RMAX * LOBE + REACH - 0.15);                     // neighbourhood covering the whole reach (no edge clip)
   const mk = 1 / (freq * CLUSTER_PERIOD);
-  const FAR = RMAX * LOBE + REACH;
+  const sites = sitesAround(_oldCache, fp, freq, amount, Math.floor(x), Math.floor(y), N, (cx, cy) => {
+    const density = Math.min(0.95, amount * 0.6 * (0.08 + 1.5 * clusterMask(fp, (cx + 0.5) * mk, (cy + 0.5) * mk)));
+    if (cellHash(fp, cx, cy, 301) >= density) return null;
+    return { sx: cx + 0.15 + cellHash(fp, cx, cy, 302) * 0.7, sy: cy + 0.15 + cellHash(fp, cx, cy, 303) * 0.7,
+      R: RMIN + (RMAX - RMIN) * Math.pow(cellHash(fp, cx, cy, 304), 1.4), lo: cellHash(fp, cx, cy, 305) * 50 };
+  });
   let D = 1e9;
-  for (let j = -N; j <= N; j++) {
-    for (let i = -N; i <= N; i++) {
-      const cx = ix + i, cy = iy + j;
-      // skip a cell that is wholly out of reach (its nearest point is farther than the biggest crater can be read)
-      const gx = i > 0 ? cx - x : i < 0 ? x - cx - 1 : 0, gy = j > 0 ? cy - y : j < 0 ? y - cy - 1 : 0;
-      if (gx * gx + gy * gy > FAR * FAR) continue;
-      const roll = cellHash(fp, cx, cy, 301);
-      const density = Math.min(0.95, amount * 0.6 * (0.08 + 1.5 * clusterMask(fp, (cx + 0.5) * mk, (cy + 0.5) * mk)));
-      if (roll >= density) continue;
-      const sx = cx + 0.15 + cellHash(fp, cx, cy, 302) * 0.7;
-      const sy = cy + 0.15 + cellHash(fp, cx, cy, 303) * 0.7;
-      const R = RMIN + (RMAX - RMIN) * Math.pow(cellHash(fp, cx, cy, 304), 1.4);
-      const dx = x - sx, dy = y - sy;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist - R * LOBE > REACH) continue;
-      // lobes: a low-order noise around the crater (continuous in angle) + a finer second harmonic
-      const inv = dist > 1e-9 ? 1 / dist : 0;
-      const ca = dx * inv, sa = dy * inv;
-      const lo = cellHash(fp, cx, cy, 305) * 50;
-      const lobe = noise.noise2(ca * 0.9 + lo, sa * 0.9 + lo * 0.7) * 0.26
-                 + noise.noise2(ca * 2.4 + lo * 1.3, sa * 2.4 + lo) * 0.08;
-      const d = dist - R * (1 + lobe);
-      D = D > 1e8 ? d : smin(D, d, 0.12);
-    }
+  for (let n = 0; n < sites.length; n++) {
+    const s = sites[n];
+    const dx = x - s.sx, dy = y - s.sy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const dLow = dist - s.R * LOBE;                     // the nearest this crater's outline can be
+    if (dLow > REACH || dLow > D + K) continue;         // out of reach, or too far behind a nearer one to change the union
+    // lobes: a low-order noise around the crater (continuous in angle) + a finer second harmonic
+    const inv = dist > 1e-9 ? 1 / dist : 0;
+    const ca = dx * inv, sa = dy * inv, lo = s.lo;
+    const lobe = noise.noise2(ca * 0.9 + lo, sa * 0.9 + lo * 0.7) * 0.26
+               + noise.noise2(ca * 2.4 + lo * 1.3, sa * 2.4 + lo) * 0.08;
+    const d = dist - s.R * (1 + lobe);
+    D = D > 1e8 ? d : smin(D, d, K);
   }
   if (D > REACH) return { h: 0, D, floor: 0 };
-  // ragged outline: a fine noise on the distance itself
-  const Dr = D + noise.fbm(x * 2.6 + 11.3, y * 2.6 + 7.9, 2) * 0.03;
+  // ragged outline: a fine noise on the distance itself, only where the scarp and the crest are (it fades out by 0.3)
+  let Dr = D;
+  if (D > -0.14 && D < 0.3) Dr += noise.fbm(x * 2.6 + 11.3, y * 2.6 + 7.9, 2) * 0.03 * smoothstep(0.3, 0.2, D) * smoothstep(-0.14, -0.11, D);
   const floorT = smoothstep(-0.015, -0.075, Dr);
-  const floor = -0.075 * floorT;
-  // rim: a crest just outside the outline, steep inside, long outside; its height varies and breaches
-  const rimVar = Math.min(1.25, Math.max(0, 0.72 + 1.05 * noise.noise2(x * 1.9 + 21.7, y * 1.9 + 4.4)));
   const z = Dr - 0.03;
-  const rim = 0.15 * rimVar * (z < 0 ? gauss(z / 0.05) : 0.7 * gauss(z / 0.09) + 0.3 * gauss(z / 0.26));
-  return { h: floor + rim, D: Dr, floor: floorT };
+  if (z < -0.16) return { h: -0.075, D: Dr, floor: 1 };   // the flat floor: the crest is over 3 widths away (under 1e-5)
+  // rim: a crest just outside the outline, steep inside, long outside; its height varies and breaches
+  // (a smooth 0 .. 1.25 curve, not a hard clamp: the clamp's kink drew thin curved lines along the outer slope)
+  const rimVar = 1.25 * smoothstep(-0.2, 1.45, 0.72 + 1.05 * noise.noise2(x * 1.9 + 21.7, y * 1.9 + 4.4));
+  // (the long outer slope is brought to exactly 0 at REACH: cut off there, its last 0.0004 drew a faint arc on the plain)
+  const rim = 0.15 * rimVar * (z < 0 ? gauss(z / 0.05) : (0.7 * gauss(z / 0.09) + 0.3 * gauss(z / 0.26)) * smoothstep(REACH, REACH - 0.25, Dr));
+  return { h: -0.075 * floorT + rim, D: Dr, floor: floorT };
 }
 
 /**
@@ -141,28 +158,30 @@ export function marsOldCraters(noise, fp, X, Y, freq, amount) {
  * is dense where the zone is high and thins to lone knobs at its edge. Each knob is a flat-topped, steep-sided blob
  * with a noise-bent outline. Returns the tallest knob at the point (0..~1).
  */
+const _knobCaches = new Map();
 export function marsKnobs(noise, fp, X, Y, freq, zone, salt) {
   const x = X * freq, y = Y * freq;
-  const ix = Math.floor(x), iy = Math.floor(y);
-  const bend = 1 + 0.5 * noise.noise2(x * 2.3 + salt, y * 2.3 - salt);
-  let best = 0;
-  for (let j = -1; j <= 1; j++) {
-    for (let i = -1; i <= 1; i++) {
-      const cx = ix + i, cy = iy + j;
-      const here = smoothstep(0, 0.12, zone - cellHash(fp, cx, cy, salt));
-      if (here <= 0) continue;
-      const sx = cx + 0.2 + cellHash(fp, cx, cy, salt + 1) * 0.6;
-      const sy = cy + 0.2 + cellHash(fp, cx, cy, salt + 2) * 0.6;
-      const size = cellHash(fp, cx, cy, salt + 3);
-      const R = 0.14 + 0.3 * size * size;
-      // each knob has its own turn and stretch, and a part-square outline (blocky, not a round pimple)
-      const turn = cellHash(fp, cx, cy, salt + 4) * 3.14159, ct = Math.cos(turn), st = Math.sin(turn);
-      const dx = (x - sx) * ct + (y - sy) * st, dy = ((y - sy) * ct - (x - sx) * st) * (1 + 0.9 * cellHash(fp, cx, cy, salt + 5));
-      const r = (0.55 * Math.sqrt(dx * dx + dy * dy) + 0.5 * Math.max(Math.abs(dx), Math.abs(dy))) / R * bend;
-      if (r >= 1) continue;
-      const v = smoothstep(1, 0.62, r) * (0.4 + 0.6 * size) * here;
-      if (v > best) best = v;
-    }
+  let cache = _knobCaches.get(salt);
+  if (!cache) _knobCaches.set(salt, cache = makeCellCache());
+  const sites = sitesAround(cache, fp, freq, salt, Math.floor(x), Math.floor(y), 1, (cx, cy) => {
+    const size = cellHash(fp, cx, cy, salt + 3), turn = cellHash(fp, cx, cy, salt + 4) * 3.14159;
+    return { roll: cellHash(fp, cx, cy, salt), sx: cx + 0.2 + cellHash(fp, cx, cy, salt + 1) * 0.6, sy: cy + 0.2 + cellHash(fp, cx, cy, salt + 2) * 0.6,
+      size, R: 0.14 + 0.3 * size * size, ct: Math.cos(turn), st: Math.sin(turn), stretch: 1 + 0.9 * cellHash(fp, cx, cy, salt + 5) };
+  });
+  let best = 0, bend = 0;
+  for (let n = 0; n < sites.length; n++) {
+    const s = sites[n];
+    if (zone <= s.roll) continue;
+    // each knob has its own turn and stretch, and a part-square outline (blocky, not a round pimple)
+    const ex = x - s.sx, ey = y - s.sy;
+    const dx = ex * s.ct + ey * s.st, dy = (ey * s.ct - ex * s.st) * s.stretch;
+    const r0 = (0.55 * Math.sqrt(dx * dx + dy * dy) + 0.5 * Math.max(Math.abs(dx), Math.abs(dy))) / s.R;
+    if (r0 >= 2) continue;                                 // the outline's bend is 0.5 .. 1.5: beyond 2 it cannot reach
+    if (bend === 0) bend = 1 + 0.5 * noise.noise2(x * 2.3 + salt, y * 2.3 - salt);
+    const r = r0 * bend;
+    if (r >= 1) continue;
+    const v = smoothstep(1, 0.62, r) * (0.4 + 0.6 * s.size) * smoothstep(0, 0.12, zone - s.roll);
+    if (v > best) best = v;
   }
   return best;
 }
@@ -171,7 +190,7 @@ export function marsKnobs(noise, fp, X, Y, freq, zone, salt) {
  * FISSURES: one family of long, near-parallel fault troughs per board (the direction is seeded). Lines sit in strips of
  * width S across the family's normal; a strip holds a line with a probability that grows with `amount`, at a seeded
  * offset and a slight tilt, bent by a slow wobble and a fine jag. Along the line the trough opens, narrows and pinches
- * out (gaps), in short overlapping en-echelon segments. Profile: steep-walled, flat-bottomed, no shoulders.
+ * out (gaps), in short straight stretches joined by small side steps (en echelon). Profile: steep-walled, flat-bottomed, no shoulders.
  * Returns the cut depth (<= 0).
  */
 export function marsFissures(noise, fp, X, Y, amount) {
@@ -183,29 +202,29 @@ export function marsFissures(noise, fp, X, Y, amount) {
   const S = 0.36;
   const k0 = Math.floor(p / S);
   const depth = 0.12 + 0.12 * amount;
+  const SOFT = 0.007;                 // the wall's half run (world units; about 1.7 samples at 40 / in on a 6 in board): no stair steps
   let h = 0;
   for (let k = k0 - 1; k <= k0 + 1; k++) {
     if (cellHash(fp, k, 7, 601) >= 0.15 + 0.6 * amount) continue;
     const c = (k + 0.25 + 0.5 * cellHash(fp, k, 7, 602)) * S + (cellHash(fp, k, 7, 604) - 0.5) * 0.16 * q
-            + noise.noise2(q * 0.7 + k * 7.31, k * 3.7 + 0.5) * 0.035 + noise.noise2(q * 3.1 + k * 4.4, k * 2.9) * 0.008
-            + noise.noise2(q * 9 + k * 2.1, k * 5.9) * 0.003;
+            + noise.noise2(q * 0.7 + k * 7.31, k * 3.7 + 0.5) * 0.035 + noise.noise2(q * 3.1 + k * 4.4, k * 2.9) * 0.008;
     const d = p - c;
-    if (Math.abs(d) > 0.06) continue;
+    if (Math.abs(d) > 0.04) continue;
     const W0 = 0.007 + 0.004 * cellHash(fp, k, 7, 603);
-    // the trace is open most of its length and pinches out in gaps; it is made of two staggered sets of short
-    // segments, each a little to one side and tapered at its ends, so neighbours overlap en echelon
+    // the trace is open most of its length and pinches out in gaps; it runs in short straight stretches, each a
+    // little to one side of the last, joined by a narrower dog-leg (en echelon, but ONE trace: two overlapping
+    // traces left a sliver between them thinner than a sample, which drew stair steps)
     const open = smoothstep(-0.3, 0.0, noise.noise2(q * 0.9 + k * 11.1, k * 1.9 + 4.2));
     if (open <= 0) continue;
-    const wv = W0 * open * (0.85 + 0.5 * noise.noise2(q * 3.3 + k * 3.3, k * 8.7 + 1.1));
-    for (let set = 0; set < 2; set++) {
-      const seg = q * 3.2 + k * 13.7 + set * 0.5;
-      const si = Math.floor(seg), sf = seg - si;
-      const taper = smoothstep(0, 0.22, sf) * smoothstep(1, 0.78, sf);
-      const W = wv * taper;
-      if (W < 1e-4) continue;
-      const dd = Math.abs(d - (cellHash(fp, si, k * 2 + set, 610) - 0.5) * 0.014);
-      h = Math.min(h, -depth * Math.sqrt(open * taper) * smoothstep(W * 1.25, W * 0.3, dd));
-    }
+    const seg = q * 3.2 + k * 13.7;
+    const si = Math.floor(seg), sf = seg - si;
+    const jog = smoothstep(0.3, 0.7, sf);
+    const o0 = cellHash(fp, si, k, 610), o1 = cellHash(fp, si + 1, k, 610);
+    const dd = Math.abs(d - (o0 + (o1 - o0) * jog - 0.5) * 0.022);
+    const W = W0 * open * (0.85 + 0.5 * noise.noise2(q * 3.3 + k * 3.3, k * 8.7 + 1.1)) * (1 - 0.45 * jog * (1 - jog) * 4);
+    if (dd >= W + SOFT) continue;
+    // a thin stretch is also a shallow one (it fades out, never a deep one-sample sliver); soft walls W-SOFT .. W+SOFT
+    h = Math.min(h, -depth * Math.min(1, W / (W0 * 0.7)) * smoothstep(W + SOFT, Math.max(0, W - SOFT) * 0.5, dd));
   }
   return h;
 }
@@ -216,26 +235,25 @@ export function marsFissures(noise, fp, X, Y, amount) {
  * angle, a high jagged rim crest at r = 1, and a hummocky ejecta apron fading out to r = EJ.
  * Returns { h, cover } -- cover (0..1) = how much this crater replaces the older ground under it.
  */
+const _freshCache = makeCellCache();
 export function marsFreshCraters(noise, fp, X, Y, freq, amount) {
   const density = Math.min(0.95, 0.6 * amount);
   if (density <= 0) return { h: 0, cover: 0 };
   const x = X * freq, y = Y * freq;
-  const ix = Math.floor(x), iy = Math.floor(y);
   const RMIN = 0.17, RMAX = 0.25, EJ = 1.9;
-  const N = Math.ceil(RMAX * EJ - 0.15);
+  const N = Math.ceil(RMAX * EJ * 1.1 - 0.15);
+  const sites = sitesAround(_freshCache, fp, freq, density, Math.floor(x), Math.floor(y), N, (cx, cy) => {
+    if (cellHash(fp, cx, cy, 401) >= density) return null;
+    return { cx, cy, sx: cx + 0.15 + cellHash(fp, cx, cy, 402) * 0.7, sy: cy + 0.15 + cellHash(fp, cx, cy, 403) * 0.7,
+      R: RMIN + (RMAX - RMIN) * cellHash(fp, cx, cy, 404) };
+  });
   let br = 1e9, bdx = 0, bdy = 0, bcx = 0, bcy = 0;
-  for (let j = -N; j <= N; j++) {
-    for (let i = -N; i <= N; i++) {
-      const cx = ix + i, cy = iy + j;
-      if (cellHash(fp, cx, cy, 401) >= density) continue;
-      const sx = cx + 0.15 + cellHash(fp, cx, cy, 402) * 0.7;
-      const sy = cy + 0.15 + cellHash(fp, cx, cy, 403) * 0.7;
-      const R = RMIN + (RMAX - RMIN) * cellHash(fp, cx, cy, 404);
-      const dx = x - sx, dy = y - sy;
-      const r = Math.sqrt(dx * dx + dy * dy) / R;
-      if (r > EJ * 1.1 || r >= br) continue;
-      br = r; bdx = dx; bdy = dy; bcx = cx; bcy = cy;
-    }
+  for (let n = 0; n < sites.length; n++) {
+    const s = sites[n];
+    const dx = x - s.sx, dy = y - s.sy;
+    const r = Math.sqrt(dx * dx + dy * dy) / s.R;
+    if (r > EJ * 1.1 || r >= br) continue;
+    br = r; bdx = dx; bdy = dy; bcx = s.cx; bcy = s.cy;
   }
   if (br > 1e8) return { h: 0, cover: 0 };
   const dist = Math.sqrt(bdx * bdx + bdy * bdy);
@@ -253,7 +271,10 @@ export function marsFreshCraters(noise, fp, X, Y, freq, amount) {
     // slump scallops: the terrace edges move in and out with the angle (0 at the floor's edge and at the rim)
     const FLOOR_R = 0.42;
     const u = Math.max(0, (r - FLOOR_R) / (1 - FLOOR_R));
-    const scal = 0.2 * noise.noise2(ca * 1.7 + o * 1.3, sa * 1.7 + o) + 0.07 * noise.noise2(ca * 4.6 - o, sa * 4.6 + o * 0.4);
+    // (sines of the angle, not a noise read on a small circle: that one's few lattice cells drew straight facets,
+    // the bench read as a hexagon)
+    const a = Math.atan2(bdy, bdx);
+    const scal = 0.11 * Math.sin(2 * a + o) + 0.085 * Math.sin(3 * a + o * 1.7) + 0.06 * Math.sin(5 * a + o * 2.3) + 0.035 * Math.sin(8 * a + o * 3.1);
     const t = Math.min(1, Math.max(0, u + scal * Math.sin(Math.PI * u)));
     const s = t * 2, fl = Math.min(1, Math.floor(s)), fr = s - fl;
     const stair = (fl + 0.3 * fr + 0.7 * smoothstep(0.45, 1.0, fr)) / 2;    // bench (tilted) then riser, 2 terraces
@@ -268,6 +289,7 @@ export function marsFreshCraters(noise, fp, X, Y, freq, amount) {
 }
 
 /** SMALL CRATERS: crisp young bowls, two sizes (cells at freq and 2.3 x freq). Winner per layer, layers summed. */
+const _smallCaches = [makeCellCache(), makeCellCache()];
 export function marsSmallCraters(noise, fp, X, Y, freq, amount) {
   let total = 0;
   for (let l = 0; l < 2; l++) {
@@ -275,20 +297,19 @@ export function marsSmallCraters(noise, fp, X, Y, freq, amount) {
     const density = Math.min(0.95, 0.085 * amount);
     if (density <= 0) continue;
     const x = X * f, y = Y * f;
-    const ix = Math.floor(x), iy = Math.floor(y);
     const RMIN = 0.16, RMAX = 0.34, EJ = 1.5;
+    // reach RMAX * EJ = 0.51 < 0.85 cells: 3x3 covers it
+    const sites = sitesAround(_smallCaches[l], fp, f, density, Math.floor(x), Math.floor(y), 1, (cx, cy) => {
+      if (cellHash(fp, cx, cy, salt) >= density) return null;
+      return { sx: cx + 0.15 + cellHash(fp, cx, cy, salt + 1) * 0.7, sy: cy + 0.15 + cellHash(fp, cx, cy, salt + 2) * 0.7,
+        R: RMIN + (RMAX - RMIN) * Math.pow(cellHash(fp, cx, cy, salt + 3), 1.8) };
+    });
     let r = 1e9;
-    for (let j = -1; j <= 1; j++) {                   // reach RMAX * EJ = 0.51 < 0.85 cells: 3x3 covers it
-      for (let i = -1; i <= 1; i++) {
-        const cx = ix + i, cy = iy + j;
-        if (cellHash(fp, cx, cy, salt) >= density) continue;
-        const sx = cx + 0.15 + cellHash(fp, cx, cy, salt + 1) * 0.7;
-        const sy = cy + 0.15 + cellHash(fp, cx, cy, salt + 2) * 0.7;
-        const R = RMIN + (RMAX - RMIN) * Math.pow(cellHash(fp, cx, cy, salt + 3), 1.8);
-        const ddx = x - sx, ddy = y - sy;
-        const rr = Math.sqrt(ddx * ddx + ddy * ddy) / R;
-        if (rr < r) r = rr;
-      }
+    for (let n = 0; n < sites.length; n++) {
+      const s = sites[n];
+      const ddx = x - s.sx, ddy = y - s.sy;
+      const rr = Math.sqrt(ddx * ddx + ddy * ddy) / s.R;
+      if (rr < r) r = rr;
     }
     if (r > EJ) continue;
     const bowl = r < 1 ? -(1 - r * r) : 0;
@@ -308,46 +329,62 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const chaosKnobs     = t.chaosKnobs     ?? 0.6;
   const fissures       = t.fissures       ?? 0.6;
   const plainRoughness = t.plainRoughness ?? 0.4;
+  const cracksFollow   = (t.cracksFollowSymmetry ?? 0) >= 0.5;
   const fp = seedFingerprint(noiseFine);
+
+  // Symmetry: terrain.js folds su / sv as |z - axis| * 2, which squeezes a mirrored half 2x along the folded axis (a
+  // crater would be an ellipse). Undo the 2 here, so the craters stay round on a mirrored board.
+  const sym = params.symmetry;
+  const fx = sym === 'x' || sym === 'radial', fy = sym === 'y' || sym === 'radial';
+  const gu = fx ? su * 0.5 : su, gv = fy ? sv * 0.5 : sv;
 
   // world coordinates (board heights x scale / 3.7) with a gentle domain warp
   const k = scale / 3.7;
-  const wx = noiseWarp.fbm(su * 1.1, sv * 1.1, 2) * 0.05 * warpIntensity;
-  const wy = noiseWarp.fbm(su * 1.1 + 5.2, sv * 1.1 + 9.4, 2) * 0.05 * warpIntensity;
-  const X = (su * aspect + wx) * k;
-  const Y = (sv + wy) * k;
+  const wamp = 0.05 * warpIntensity;
+  const X = (gu * aspect + noiseWarp.fbm(gu * 1.1, gv * 1.1, 2) * wamp) * k;
+  const Y = (gv + noiseWarp.fbm(gu * 1.1 + 5.2, gv * 1.1 + 9.4, 2) * wamp) * k;
 
-  // ── 2. old craters first: their floors stay smooth (the plain's wrinkles and the chaos stop at the scarp) ──
+  // ── 2. old craters first: their floors stay smooth (the chaos stops at the scarp) ──
   const old = marsOldCraters(noiseFine, fp, X, Y, 4.2, craterAmount);
   const open = 1 - old.floor;
 
-  // ── 1. plains: gentle undulation + a few faint wrinkle ridges + dust ──
+  // ── 1. plains: gentle undulation + dust (no wrinkle ridges: their thin creases read as ghost lines on the open plain) ──
   const und = noiseWarp.fbm(X * 1.4 + 31.1, Y * 1.4 + 17.3, 2) * (0.02 + 0.07 * plainRoughness);
   let h = und + old.h;
-  if (plainRoughness > 0) {
-    const wr = 1 - Math.abs(noiseFine.fbm(X * 1.9 + noiseWarp.noise2(X * 1.5, Y * 1.5) * 0.4 + 71.0, Y * 1.9 + 43.0, 2));
-    h += wr * wr * wr * wr * wr * wr * wr * wr * wr * wr * wr * wr * 0.1 * plainRoughness * open;
-    h += noiseFine.fbm(X * 30 + 5.5, Y * 30 + 2.2, 2) * 0.014 * plainRoughness;
-  }
+  if (plainRoughness > 0) h += noiseFine.fbm(X * 30 + 5.5, Y * 30 + 2.2, 2) * 0.014 * plainRoughness;
 
   // ── 3. chaos: a raised rough apron around the old craters (and a few patches), with mesas and knobs on it ──
-  if (chaosKnobs > 0) {
-    const nearRim = old.D < 1e8 ? Math.exp(-Math.max(0, old.D - 0.05) / 0.3) * open : 0;
-    const patch = smoothstep(-0.05, 0.4, noiseWarp.fbm(X * 1.7 + 61.0, Y * 1.7 + 13.0, 2));
+  if (chaosKnobs > 0 && open > 0) {
+    // (brought to 0 by D = 0.6, the old craters' REACH: past it a crater is no longer read, and the zone's last 0.16
+    // stopped dead there -- a thin arc of apron on the open plain)
+    const nearRim = old.D < 0.6 ? Math.exp(-Math.max(0, old.D - 0.05) / 0.3) * smoothstep(0.6, 0.3, old.D) * open : 0;
     const cl = clusterMask(fp, X / CLUSTER_PERIOD, Y / CLUSTER_PERIOD);
-    const zone = Math.min(1, (nearRim * (0.5 + 0.9 * patch) + 0.35 * patch * cl) * chaosKnobs * 1.7);
-    if (zone > 0.02) {
-      const rough = noiseFine.fbm(X * 11 + 91.0, Y * 11 + 37.0, 2);
-      const mesa = marsKnobs(noiseFine, fp, X, Y, 13, zone, 701);
-      const knob = marsKnobs(noiseFine, fp, X, Y, 27, zone * 0.9, 721);
-      h += zone * (0.03 + 0.045 * rough) + Math.max(mesa * 0.09, knob * 0.065);
+    if (nearRim > 0.005 || cl > 0) {
+      const patch = smoothstep(-0.05, 0.4, noiseWarp.fbm(X * 1.7 + 61.0, Y * 1.7 + 13.0, 2));
+      const zone = Math.min(1, (nearRim * (0.5 + 0.9 * patch) + 0.35 * patch * cl) * chaosKnobs * 1.7);
+      // the apron starts from 0 at the zone's edge (zone^2-like), so its outline never shows as a line on the plain
+      const ap = smoothstep(0, 0.35, zone) * zone;
+      if (ap > 1e-4) h += ap * (0.03 + 0.045 * noiseFine.fbm(X * 11 + 91.0, Y * 11 + 37.0, 2));
+      if (zone > 0.01) h += Math.max(marsKnobs(noiseFine, fp, X, Y, 13, zone, 701) * 0.09, marsKnobs(noiseFine, fp, X, Y, 27, zone * 0.9, 721) * 0.065);
     }
   }
 
-  // ── 4. fissures (cut the plain, the chaos and the old craters) ──
+  // ── 4. fissures (cut the plain, the chaos and the old craters). By default they are laid on the UNFOLDED board
+  //    (terrain.js hands the board u, v in noiseRefs.rawU / rawV; the same pan + zoom as foldUV), so on a mirrored board a
+  //    crack crosses the mirror line as one straight crack; "Cracks Follow Symmetry" mirrors them with the ground ──
   if (fissures > 0) {
-    const cut = marsFissures(noiseFine, fp, X, Y, fissures);
-    if (cut < 0) h = Math.min(h, Math.min(h, und) + cut) ;
+    let FX = X, FY = Y;
+    if ((fx || fy) && !cracksFollow && typeof noiseRefs.rawU === 'number') {
+      const zoom = params.mapZoom || 1;
+      const zu = 0.5 + (noiseRefs.rawU - 0.5 + (params.seedOffsetX || 0)) / zoom;
+      const zv = 0.5 + (noiseRefs.rawV - 0.5 + (params.seedOffsetY || 0)) / zoom;
+      FX = (zu * aspect + noiseWarp.fbm(zu * 1.1, zv * 1.1, 2) * wamp) * k;
+      FY = (zv + noiseWarp.fbm(zu * 1.1 + 5.2, zv * 1.1 + 9.4, 2) * wamp) * k;
+    }
+    const cut = marsFissures(noiseFine, fp, FX, FY, fissures);
+    // the crack's floor is measured from the plain (a rim or a knob it crosses is cut through); the wall blends in
+    // with the cut's own soft edge (no sudden drop from a rim's top to the plain at the crack's lip)
+    if (cut < 0) h = Math.min(h, h + (Math.min(h, und) - h) * Math.min(1, cut / -0.06) + cut);
   }
 
   // ── 5. the fresh big crater: younger, it replaces the ground inside its rim ──
