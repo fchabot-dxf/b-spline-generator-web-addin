@@ -7,6 +7,7 @@
 import { createDrawerTree } from './drawer-tree.js';
 import { stampTarget, stampSummaryText } from '../core/stamp/target.js';
 import { STAMP_TARGET_CHANGED } from './stamp/summary.js';
+import { activeLayerHasStampSettings } from './layer-stack.js';
 
 export const drawBranchDomId = (id) => `drawBranch_${id}`;
 /** A tool branch arms an editor MODE (its tool button: `tool<Mode>`). */
@@ -18,7 +19,9 @@ export const DRAW_DRAWER_TREE = Object.freeze([
   // main/layer-stack.js EDITOR_TREE / PROPS_EXTRA)
   // DRAW-STAMP U (Fred 2026-11-22: edited in the editor, summarised in the sidebar): the SELECTED layer's stamp settings
   // (#drawStampBody: moved from the sidebar VECTOR STAMPING panel); its summary = the sidebar row's own line
-  Object.freeze({ id: 'stamp', title: 'Stamp', hosts: Object.freeze(['drawStampBody']),
+  // shown only while the selected layer's type takes these settings (layer-stack.js STAMP_SETTINGS_TYPES: not a brick layer --
+  // bricks UI review B3)
+  Object.freeze({ id: 'stamp', title: 'Stamp', hosts: Object.freeze(['drawStampBody']), showWhen: () => activeLayerHasStampSettings(),
     summary: () => { const t = stampTarget(); return t.layer ? stampSummaryText(t) : ''; } }),
 ]);
 // the first look: the selected layer's Stamp open (its settings: the tree's layer row selected shows them, EDITOR_PANEL_SCOPES)

@@ -441,7 +441,20 @@ export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'hei
  *    selfBlock(id)  that element itself (an STL control's own field wrapper, main/stl-panel.js renderControl stl_<id>Field) */
 const rowBlock = (id) => Object.freeze({ id, block: 'row' });
 const selfBlock = (id) => Object.freeze({ id, block: 'self' });
-const EDITOR_STAMP = (blocks) => ({ draw: blocks, lattice: blocks }); // Draw + Lattice share #stampLayerSettings
+/** The feature types whose LAYER settings are the Vector Stamp block (#stampLayerSettings: the editor's Draw tree Stamp branch,
+ *  main/draw-tree.js; a Draw card's hosted block; a Lattice card's Stamp group). Not 'brick' (bricks UI review B3, 2026-12-26:
+ *  on a brick layer the block wrote depth / profile the engine never reads -- a brick's height is the Bricks' own, _brickDepth,
+ *  core/engine/rebuild.js -- and its header showed them). */
+export const STAMP_SETTINGS_TYPES = Object.freeze(['draw', 'lattice']);
+const EDITOR_STAMP = (blocks) => Object.fromEntries(STAMP_SETTINGS_TYPES.map((t) => [t, blocks])); // Draw + Lattice share #stampLayerSettings
+/** The feature type (FEATURE_TYPES id) an editor layer belongs to -- stackItems' own rule. */
+export const editorLayerType = (layers, l) => (isBrickLayerRecord(l) ? 'brick' : isLatticeLayer(layers, l.id) ? 'lattice' : 'draw');
+/** The editor's selected layer takes the Stamp block's settings (its type is a STAMP_SETTINGS_TYPES one); no layer: yes. */
+export function activeLayerHasStampSettings() {
+  const ed = editor(), layers = edLayers();
+  const l = ed ? layers.find((x) => x && String(x.id) === String(getActiveLayer(ed))) : null;
+  return !l || STAMP_SETTINGS_TYPES.includes(editorLayerType(layers, l));
+}
 /** `tier` (EASY MODE, main/easy-mode.js; coordinator for Fred 2026-12-26): per feature type, the row's tier on that type's card
  *  ('full' = Full only; absent = shown in Easy too). The Bricks card shows Relief; its other rows are Full. */
 const BRICK_CARD_FULL = Object.freeze({ brick: 'full' });
@@ -556,7 +569,7 @@ export function stackItems() {
     // a Vector's INNER layers (core/stamp/order.js featureIdOf): ONE item, `layers` = its records bottom first; `ref` = the
     // record the feature is keyed by (a saved layer: itself -- the item is exactly what it was), else its bottom one
     if (had) { had.layers.push(l); if (String(l.id) === featureIdOf(l)) had.ref = l; continue; }
-    byKey.set(key, { key, type: isLatticeLayer(layers, l.id) ? 'lattice' : 'draw', ref: l, layers: [l] });
+    byKey.set(key, { key, type: editorLayerType(layers, l), ref: l, layers: [l] });
   }
   const bricks = layers.filter((l) => l && (isBrickLayerRecord(l) || hasBricks(l)));
   if (bricks.length) byKey.set(STACK_BRICKS_KEY, { key: STACK_BRICKS_KEY, type: 'brick', ref: bricks });
