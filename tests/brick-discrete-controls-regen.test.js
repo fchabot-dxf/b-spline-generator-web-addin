@@ -45,7 +45,7 @@ import {
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, elementSize, elementGroutProfile, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
-import { FRAME_NEEDS_A_FRAME } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { FRAME_NEEDS_A_FRAME, FRAME_OFFSET_RANGE } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { setFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { FRAME_PRESETS, EDGE_TAPER, brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js';
@@ -598,6 +598,15 @@ describe('F35 item 16 + 66: the band contour (the retired Offset-from-frame is a
     expect(runBricks.mock.calls.length - calls).toBe(1);
     expect(frameContourSilhouette.mock.calls.at(-1)[1]).toBe(0.25);
     expect(pending()).toBe(false);
+  });
+  it('Fred 2026-12-26: the distance may be negative (the bands start OUT past the frame edge): the range allows -0.5, the input offers it, -0.25 is stored and laid at', () => {
+    expect(FRAME_OFFSET_RANGE).toEqual({ min: -0.5, max: 1, step: 0.0625 });
+    fire('brickFrameOffsetDistance', -0.25, 'change');
+    expect($('brickFrameOffsetDistance').min).toBe('-0.5');
+    expect($('brickFrameOffsetDistance').max).toBe('1');
+    expect(P.brickSettings.frameOffset).toEqual({ on: true, distance: -0.25 });
+    expect(frameContourSilhouette.mock.calls.at(-1)[1]).toBe(-0.25);
+    expect($('brickFrameOffsetDistance').value).toBe('-0.25');
   });
   it('legacy read: a board saved with a distance keeps laying at it (byte-identical to before item 66)', () => {
     P.brickSettings.frameOffset = { on: true, distance: 0.3 };
