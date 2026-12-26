@@ -382,6 +382,9 @@ async function record(c, obs) {
 try {
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   if (!REAL_CLOUD) await send('Page.addScriptToEvaluateOnNewDocument', { source: CLOUD_STAND_IN.replace('__EDIT_PASSWORD__', EDIT_PASSWORD_TEST.password) });
+  // the matrix drives every control by id in FULL (easy mode, main/easy-mode.js: a device that never chose starts in Easy, where
+  // full-tier rows are hidden); groups/easy-mode.mjs switches to Easy itself
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__uiTierDefault = "full";' });
   await send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
   const paletteUrl = `http://127.0.0.1:${HTTP}/b-spline-gen/html/bspline_gen_palette.html${REAL_CLOUD ? '?realCloud=1' : ''}`;
   await send('Page.navigate', { url: paletteUrl });

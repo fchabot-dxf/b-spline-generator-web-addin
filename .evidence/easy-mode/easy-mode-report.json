@@ -1,0 +1,371 @@
+{
+  "errors": [],
+  "phone": {
+    "tier": "easy",
+    "frame": "template_1",
+    "frameSheet": {
+      "key": "panel-frame",
+      "labels": [
+        "Template",
+        "Bars",
+        "Frame thickness (in)",
+        "Wood"
+      ],
+      "more": "4 more settingsShow ▸"
+    },
+    "header": {
+      "headerH": 53,
+      "home": {
+        "left": 16,
+        "right": 44,
+        "w": 28
+      },
+      "title": {
+        "left": 50,
+        "right": 107,
+        "w": 57
+      },
+      "actions": {
+        "left": 140,
+        "right": 374,
+        "w": 234
+      },
+      "overflow": [],
+      "smallTargets": [],
+      "scrollW": 390,
+      "innerW": 390
+    },
+    "textureSheet": {
+      "key": "panel-filter",
+      "labels": [
+        "Flat (no texture)",
+        "Noise Type",
+        "Texture Strength",
+        "Relief",
+        "Fine Scale"
+      ],
+      "more": "5 more settingsShow ▸"
+    },
+    "panels": {
+      "panel-stock": {
+        "key": "panel-stock",
+        "labels": [
+          "Width (X)",
+          "Height (Y)",
+          "Carve Depth (Z)"
+        ],
+        "more": "1 more settingShow ▸"
+      },
+      "panel-frame": {
+        "key": "panel-frame",
+        "labels": [
+          "Template",
+          "Bars",
+          "Frame thickness (in)",
+          "Wood"
+        ],
+        "more": "4 more settingsShow ▸"
+      },
+      "panel-skeleton": {
+        "key": "panel-skeleton",
+        "labels": [
+          "Flat (no hills)",
+          "Surface height (in)",
+          "Region Scale",
+          "Peak Shape (round ↔ spiky)",
+          "Shape Symmetry"
+        ],
+        "more": "10 more settingsShow ▸"
+      },
+      "panel-band": {
+        "key": "panel-band",
+        "labels": [
+          "Flatten along the frame outline",
+          "Strength",
+          "Flat width (in)"
+        ],
+        "more": "4 more settingsShow ▸"
+      },
+      "panel-sculpt-top": {
+        "key": "panel-sculpt-top",
+        "labels": [
+          "Brush Size (in)",
+          "Strength / Hardness"
+        ],
+        "more": "3 more settingsShow ▸"
+      },
+      "panel-sculpt-bot": {
+        "key": "panel-sculpt-bot",
+        "labels": [
+          "Brush Size (in)",
+          "Strength / Hardness"
+        ],
+        "more": "3 more settingsShow ▸"
+      },
+      "panel-filter": {
+        "key": "panel-filter",
+        "labels": [
+          "Flat (no texture)",
+          "Noise Type",
+          "Texture Strength",
+          "Relief",
+          "Fine Scale"
+        ],
+        "more": "5 more settingsShow ▸"
+      },
+      "panel-anatomy": {
+        "key": "panel-anatomy",
+        "labels": [
+          "Style"
+        ],
+        "more": ""
+      },
+      "panel-plant": {
+        "key": "panel-plant",
+        "labels": [
+          "Style"
+        ],
+        "more": ""
+      },
+      "panel-layers": {
+        "key": "panel-layers",
+        "labels": [],
+        "more": "1 more settingShow ▸"
+      },
+      "panel-stl": {
+        "key": "panel-stl",
+        "labels": [
+          "Fit new Meshes to the carve depth"
+        ],
+        "more": ""
+      },
+      "panel-view": {
+        "key": "panel-view",
+        "labels": [
+          "Environment"
+        ],
+        "more": "4 more settingsShow ▸"
+      },
+      "panel-export": {
+        "key": "panel-export",
+        "labels": [
+          "STL Units"
+        ],
+        "more": "2 more settingsShow ▸"
+      },
+      "panel-resolution": {
+        "key": "panel-resolution",
+        "labels": [
+          "Display Resolution"
+        ],
+        "more": "2 more settingsShow ▸"
+      }
+    },
+    "headerFull": {
+      "headerH": 53,
+      "home": {
+        "left": 16,
+        "right": 44,
+        "w": 28
+      },
+      "title": {
+        "left": 50,
+        "right": 50,
+        "w": 0
+      },
+      "actions": {
+        "left": 60,
+        "right": 374,
+        "w": 314
+      },
+      "overflow": [],
+      "smallTargets": [],
+      "scrollW": 390,
+      "innerW": 390
+    }
+  },
+  "desktop": {
+    "tier": "easy",
+    "frame": "template_1",
+    "frameSheet": {
+      "key": "panel-frame",
+      "labels": [
+        "Template",
+        "Bars",
+        "Frame thickness (in)",
+        "Wood"
+      ],
+      "more": "4 more settingsShow ▸"
+    },
+    "header": {
+      "headerH": 36,
+      "home": {
+        "left": 16,
+        "right": 44,
+        "w": 28
+      },
+      "title": {
+        "left": 68,
+        "right": 125,
+        "w": 57
+      },
+      "actions": {
+        "left": 432,
+        "right": 1264,
+        "w": 832
+      },
+      "overflow": [],
+      "smallTargets": [],
+      "scrollW": 1280,
+      "innerW": 1280
+    },
+    "textureSheet": {
+      "key": "panel-filter",
+      "labels": [
+        "Flat (no texture)",
+        "Noise Type",
+        "Texture Strength",
+        "Relief",
+        "Fine Scale"
+      ],
+      "more": "5 more settingsShow ▸"
+    },
+    "panels": {
+      "panel-stock": {
+        "key": "panel-stock",
+        "labels": [
+          "Width (X)",
+          "Height (Y)",
+          "Carve Depth (Z)"
+        ],
+        "more": "1 more settingShow ▸"
+      },
+      "panel-frame": {
+        "key": "panel-frame",
+        "labels": [
+          "Template",
+          "Bars",
+          "Frame thickness (in)",
+          "Wood"
+        ],
+        "more": "4 more settingsShow ▸"
+      },
+      "panel-skeleton": {
+        "key": "panel-skeleton",
+        "labels": [
+          "Flat (no hills)",
+          "Surface height (in)",
+          "Region Scale",
+          "Peak Shape (round ↔ spiky)",
+          "Shape Symmetry"
+        ],
+        "more": "10 more settingsShow ▸"
+      },
+      "panel-band": {
+        "key": "panel-band",
+        "labels": [
+          "Flatten along the frame outline",
+          "Strength",
+          "Flat width (in)"
+        ],
+        "more": "4 more settingsShow ▸"
+      },
+      "panel-sculpt-top": {
+        "key": "panel-sculpt-top",
+        "labels": [
+          "Brush Size (in)",
+          "Strength / Hardness"
+        ],
+        "more": "3 more settingsShow ▸"
+      },
+      "panel-sculpt-bot": {
+        "key": "panel-sculpt-bot",
+        "labels": [
+          "Brush Size (in)",
+          "Strength / Hardness"
+        ],
+        "more": "3 more settingsShow ▸"
+      },
+      "panel-filter": {
+        "key": "panel-filter",
+        "labels": [
+          "Flat (no texture)",
+          "Noise Type",
+          "Texture Strength",
+          "Relief",
+          "Fine Scale"
+        ],
+        "more": "5 more settingsShow ▸"
+      },
+      "panel-anatomy": {
+        "key": "panel-anatomy",
+        "labels": [
+          "Style"
+        ],
+        "more": ""
+      },
+      "panel-plant": {
+        "key": "panel-plant",
+        "labels": [
+          "Style"
+        ],
+        "more": ""
+      },
+      "panel-layers": {
+        "key": "panel-layers",
+        "labels": [],
+        "more": "1 more settingShow ▸"
+      },
+      "panel-stl": {
+        "key": "panel-stl",
+        "labels": [
+          "Fit new Meshes to the carve depth"
+        ],
+        "more": ""
+      },
+      "panel-view": {
+        "key": "panel-view",
+        "labels": [
+          "Environment"
+        ],
+        "more": "4 more settingsShow ▸"
+      },
+      "panel-export": {
+        "key": "panel-export",
+        "labels": [
+          "STL Units"
+        ],
+        "more": "2 more settingsShow ▸"
+      },
+      "panel-resolution": {
+        "key": "panel-resolution",
+        "labels": [
+          "Display Resolution"
+        ],
+        "more": "2 more settingsShow ▸"
+      }
+    },
+    "headerFull": {
+      "headerH": 36,
+      "home": {
+        "left": 16,
+        "right": 44,
+        "w": 28
+      },
+      "title": {
+        "left": 68,
+        "right": 125,
+        "w": 57
+      },
+      "actions": {
+        "left": 432,
+        "right": 1264,
+        "w": 832
+      },
+      "overflow": [],
+      "smallTargets": [],
+      "scrollW": 1280,
+      "innerW": 1280
+    }
+  }
+}
