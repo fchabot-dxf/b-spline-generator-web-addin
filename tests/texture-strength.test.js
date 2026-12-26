@@ -57,7 +57,9 @@ describe("MIGRATIONS 'texture-strength' and saved boards", () => {
   const fnv = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let h = 0x811c9dc5; for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
   const saved = { ...P };
   afterEach(() => { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, saved); window.svgEditor = null; _forgetHeights(); });
-  const MAIN = { 'claude 14': { heights: '9c672c69', back: '6e8935d9' } }; // main eb918410, no textureStrength
+  // ('claude 14' is saved on Hand-Carved, removed Fred 2026-12-26 ("Nothing is kept"): it loads on Faceted Stone -- MIGRATIONS
+  // 'removed-noise-type-to-next' -- so its pin is the board on Faceted Stone, MEASURED on filter-retire-chest 549b118b, before the removal.)
+  const MAIN = { 'claude 14': { heights: 'f0e4cafb', back: 'e208568f' } }; // main eb918410, no textureStrength
 
   it('declared once and writes nothing', () => {
     expect(MIGRATIONS.filter((m) => m.id === 'texture-strength')).toHaveLength(1);

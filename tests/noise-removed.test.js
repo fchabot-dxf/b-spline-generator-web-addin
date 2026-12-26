@@ -1,20 +1,23 @@
 /**
  * Fred 2026-12-26 ("Old board don't keep it" -> "Nothing is kept, just notice and use the next filter"): Anatomical (chest),
- * Pond Ripples (ripples) and Terraced Basalt (basalt) are REMOVED -- their files, their modes, their tweaks. core/noise/index.js
- * REMOVED_FILTERS maps each to the filter that came next in the dropdown; a board that loads on one goes through ONE migration
- * (main/app-init.js MIGRATIONS 'removed-noise-type-to-next'): that filter, the removed tweaks dropped, a toast. The Anatomy
- * styles lost their link to the chest's sliders; on every other filter they lay bit for bit as before (the pins below,
- * MEASURED on the code before the removal, branch filter-retire-chest 1f91121a).
+ * Pond Ripples (ripples) and Terraced Basalt (basalt) are REMOVED -- their files, their modes, their tweaks; then Fibrous
+ * Grain (hetero), Cracked Earth (cracked), Hand-Carved (carved) and Draped Silk (silk). core/noise/index.js REMOVED_FILTERS
+ * maps each to the next filter in the old dropdown order (FILTER_ORDER_84821F95) that is still in the app -- derived, so a
+ * chain of removals (chest -> carved, gone too -> faceted) lands on a live filter; a board that loads on one goes through ONE
+ * migration (main/app-init.js MIGRATIONS 'removed-noise-type-to-next'): that filter, the removed tweaks dropped, a toast. The
+ * Anatomy styles lost their link to the chest's sliders; on every other filter they lay bit for bit as before (the pins
+ * below, MEASURED on the code before the removal: branch filter-retire-chest 1f91121a; the Faceted Stone boards, which
+ * replace the Hand-Carved ones, on 549b118b, before Hand-Carved went).
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createHash } from 'node:crypto';
-import { NoiseList, NoiseModes, NoiseLabels, NoiseTweaks, NoiseMetadata, REMOVED_FILTERS, populateNoiseDropdown } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { NoiseList, NoiseModes, NoiseLabels, NoiseTweaks, NoiseMetadata, REMOVED_FILTERS, FILTER_ORDER_84821F95, nextLiveFilter, populateNoiseDropdown } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { DEFAULT, NEW_BOARD_ONLY_KEYS } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { MIGRATIONS, runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 
 const sha = (a) => createHash('sha256').update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).digest('hex').slice(0, 16);
-const GONE = ['basalt', 'chest', 'ripples'];
+const GONE = ['basalt', 'carved', 'chest', 'cracked', 'hetero', 'ripples', 'silk'];
 // the dropdown order before the removal (core/noise/index.js _all at origin/main 84821f95)
 const OLD_ORDER = ['simplex', 'sculptural', 'hetero', 'basalt', 'artifact', 'stone', 'cracked', 'chest', 'carved', 'faceted',
   'ripples', 'sandstone', 'silk', 'eroded', 'magma', 'reef', 'glacier', 'mars', 'moon', 'venus', 'mycelium', 'dunes'];
@@ -34,17 +37,37 @@ describe('removed filters are gone', () => {
     populateNoiseDropdown(sel);
     expect([...sel.options].map((o) => o.value)).toEqual(NoiseList.map((m) => m.id));
   });
-  it('REMOVED_FILTERS: each removed id -> the filter that came next in the old dropdown, a filter that exists', () => {
+  it('REMOVED_FILTERS: each removed id -> the next filter in the old dropdown that is still in the app (chains included)', () => {
+    expect(FILTER_ORDER_84821F95).toEqual(OLD_ORDER);
+    expect(Object.isFrozen(FILTER_ORDER_84821F95)).toBe(true);
     expect(Object.keys(REMOVED_FILTERS).sort()).toEqual(GONE);
     expect(REMOVED_FILTERS).toEqual({
+      hetero: { label: 'Fibrous Grain', next: 'artifact' },
       basalt: { label: 'Terraced Basalt', next: 'artifact' },
-      chest: { label: 'Anatomical', next: 'carved' },
+      cracked: { label: 'Cracked Earth', next: 'faceted' },
+      chest: { label: 'Anatomical', next: 'faceted' }, // was carved, removed too: the chain goes on
+      carved: { label: 'Hand-Carved', next: 'faceted' },
       ripples: { label: 'Pond Ripples', next: 'sandstone' },
+      silk: { label: 'Draped Silk', next: 'eroded' },
     });
     for (const [id, r] of Object.entries(REMOVED_FILTERS)) {
-      expect(r.next, id).toBe(OLD_ORDER[OLD_ORDER.indexOf(id) + 1]);
+      // a live filter, never a removed one, and the FIRST live one after the removed id (nothing live skipped)
       expect(typeof NoiseModes[r.next], id).toBe('function');
+      expect(REMOVED_FILTERS[r.next], id).toBeUndefined();
+      const i = OLD_ORDER.indexOf(id), j = OLD_ORDER.indexOf(r.next);
+      expect(i, id).toBeGreaterThanOrEqual(0);
+      expect(j, id).toBeGreaterThan(i);
+      expect(OLD_ORDER.slice(i + 1, j).every((between) => GONE.includes(between)), id).toBe(true);
     }
+  });
+  it('derived, not hand-written: one more removal re-routes the chain (Faceted gone too -> Sandstone); the last id has no next', () => {
+    const live = (id) => typeof NoiseModes[id] === 'function';
+    for (const id of GONE) expect(nextLiveFilter(id, live), id).toBe(REMOVED_FILTERS[id].next);
+    const liveNoFaceted = (id) => live(id) && id !== 'faceted';
+    expect(['cracked', 'chest', 'carved'].map((id) => nextLiveFilter(id, liveNoFaceted))).toEqual(['sandstone', 'sandstone', 'sandstone']);
+    expect(nextLiveFilter('hetero', liveNoFaceted)).toBe('artifact');
+    expect(nextLiveFilter('dunes', live)).toBeUndefined(); // (a removed LAST filter has no next: an owner call, not a guess)
+    expect(nextLiveFilter('nope', live)).toBeUndefined();
   });
 });
 
@@ -67,7 +90,7 @@ describe('a board saved on a removed filter loads on the next one', () => {
     });
   }
   it('the removed link key (P.anatomyChestLink) is dropped from a saved board; no new board carries it', () => {
-    const p = { ...DEFAULT, noiseType: 'carved', anatomyChestLink: true };
+    const p = { ...DEFAULT, noiseType: 'faceted', anatomyChestLink: true };
     runMigrations(p);
     expect('anatomyChestLink' in p).toBe(false);
     expect('anatomyChestLink' in DEFAULT).toBe(false);
@@ -81,18 +104,18 @@ describe('the Anatomy styles on the remaining filters: bit for bit as before the
   for (const anatomy of ['gaunt', 'back', 'elder']) {
     boards.push([`${anatomy}, simplex 1234, Amount 1`, { anatomy, noiseType: 'simplex', seed: 1234, anatomyAmount: 1 }]);
     boards.push([`${anatomy}, eroded 7, Amount 0.6, not mirrored`, { anatomy, noiseType: 'eroded', seed: 7, anatomyAmount: 0.6, symmetry: 'none' }]);
-    boards.push([`${anatomy}, carved 90038, Amount 1, sliders moved`, { anatomy, noiseType: 'carved', seed: 90038, anatomyAmount: 1, ...MOVED }]);
+    boards.push([`${anatomy}, faceted 90038, Amount 1, sliders moved`, { anatomy, noiseType: 'faceted', seed: 90038, anatomyAmount: 1, ...MOVED }]);
   }
   const PIN = {
     'gaunt, simplex 1234, Amount 1': '72cd5150755330bc',
     'gaunt, eroded 7, Amount 0.6, not mirrored': '441b87a6da057490',
-    'gaunt, carved 90038, Amount 1, sliders moved': '2c95553cd9d5cb9f',
+    'gaunt, faceted 90038, Amount 1, sliders moved': '82e5dcbad7ec49a0',
     'back, simplex 1234, Amount 1': '779e8c2c0e11ad82',
     'back, eroded 7, Amount 0.6, not mirrored': '3999d0e5c492bb09',
-    'back, carved 90038, Amount 1, sliders moved': '919999dad64b78b1',
+    'back, faceted 90038, Amount 1, sliders moved': '07668e7ebc98984f',
     'elder, simplex 1234, Amount 1': 'ec6e7f44e9a33284',
     'elder, eroded 7, Amount 0.6, not mirrored': 'afd9178b7698922f',
-    'elder, carved 90038, Amount 1, sliders moved': 'f5438c004492574e',
+    'elder, faceted 90038, Amount 1, sliders moved': 'c8049b240135a1c2',
   };
   it('hashes', () => {
     const got = Object.fromEntries(boards.map(([n, o]) => [n, sha(generateHeightmap({ ...DEFAULT, widthIn: 7, heightIn: 10, nx: 70, nz: 100, terrainFit: 'legacy', ...o }).heights)]));
