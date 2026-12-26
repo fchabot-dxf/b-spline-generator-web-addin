@@ -803,7 +803,7 @@ const PICKER_SEEN = `JSON.stringify((() => { const g = [...document.querySelecto
     if (y < r.top || y > r.bottom || x < r.left || x > r.right) continue; const h = document.elementFromPoint(x, y); if (!h || !g.contains(h)) covered.push(t.id || t.title || '?'); }
   return { open: true, rect: [r.left, r.top, r.right, r.bottom].map(Math.round), top, inWin, inSeen, covered: covered.slice(0, 4) }; })())`;
 async function pickerTap(x, y, touch) {
-  if (touch) { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+  if (touch) await touchFrames({ send, sleep }, [[{ x, y }]]); // one tap, start + end unawaited (touch.mjs): a busy page can't stretch it into a hold
   else for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
 }
 /** Every picker chip under `rootExpr`, tapped open, measured, closed: one row for the place. */
