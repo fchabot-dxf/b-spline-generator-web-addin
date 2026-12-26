@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { brickLayInput, buildRibbonPrimitives, frameBandsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
+import { asSavedBeforeRedo } from './brick-legacy-board-helpers.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/index.js';
 import { rectToPrimitives } from '../bspline-frame-builder/b-spline-gen/html/core/inset-window.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
@@ -22,7 +23,7 @@ const SIZE_KEYS = ['brickLengthIn', 'sizeByElement', 'groutDepthByElement', 'gro
 
 /** A board as saved before the change: its settings with the one size + the board-wide joint depth / profile. */
 function legacyBoard(size, preset, setIds) {
-  const b = JSON.parse(JSON.stringify(P.brickSettings));
+  const b = asSavedBeforeRedo(JSON.parse(JSON.stringify(P.brickSettings))); // nor the frame redo's keys
   for (const k of SIZE_KEYS) delete b[k];
   Object.assign(b, { seed: 7, suppression: 0.3, pattern: 'stretcher', frameBandPreset: preset, frameBandPatterns: [], setIds,
     windowSurround: { preset: 'none' }, grout: { depthIn: 0.07, profile: 'flush' }, groutByElement: { wall: null, frame: 0.05, brush: null } });

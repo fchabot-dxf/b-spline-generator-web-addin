@@ -11,6 +11,11 @@ import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/ht
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
+/** Brick frame redo (2026-12-26): the core/state.js DEFAULT.brickSettings keys a board saved BEFORE the redo does not hold --
+ *  a pin that builds its "saved board" from today's DEFAULT drops them, so main/app-init.js MIGRATIONS ('brick-uniform-legacy',
+ *  'relief-share-legacy') write the legacy values exactly as on a real load. */
+export const PRE_REDO_ABSENT_KEYS = Object.freeze(['uniformBricks', 'reliefRule']);
+export function asSavedBeforeRedo(brickSettings) { for (const k of PRE_REDO_ABSENT_KEYS) delete brickSettings[k]; return brickSettings; }
 export const sha = (x) => createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 const r5 = (v) => +(+v || 0).toFixed(5);
 

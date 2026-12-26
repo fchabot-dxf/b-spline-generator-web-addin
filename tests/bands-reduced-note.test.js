@@ -41,7 +41,7 @@ const FIXTURE = `
     <div id="brickBrushProfileToggle"><button id="brickBtnProfileStripped" class="active"></button><button id="brickBtnProfileContinuous"></button></div>
     <div id="brickBrushOrientationToggle"><button id="brickBtnOrientationStretcher" class="active"></button><button id="brickBtnOrientationSoldier"></button></div>
   </div>
-  <div id="brickFramePresetList"></div>
+  <div id="brickFramePresetList"></div><div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
   <div id="brickBrushPresetList"></div>
   <div id="brickPatternList"></div><div id="brickRusticRow_wall" style="display:none;"><input type="range" id="brickRusticSlider_wall"><input id="brickRustic_wall"></div><div id="brickRusticRow_brush" style="display:none;"><input type="range" id="brickRusticSlider_brush"><input id="brickRustic_brush"></div>
   <div id="brickFrameBandsNoteRow"><div id="brickFrameBandsNote" data-brick-lay-notes="frame" style="display:none;"></div></div><div id="brickLayWarnings" data-brick-lay-warnings style="display:none;"></div><label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
@@ -93,7 +93,8 @@ const shown = (id) => $(id).style.display !== 'none';
 
 const NOTE_DROP = { requested: 3, kept: 2, steps: [{ band: 2, step: 'row' }, { band: 2, step: 'drop' }], gapIn: 0.1, limitIn: 2, requestedDepthIn: 3, depthIn: 1.9, fits: true };
 // a real change each time (re-picking the same preset re-lays nothing): away, then back to 3 bands
-const lay = (counts) => { runBricks.mockReturnValue(counts); $('brickFramePreset_soldier_stretcher').click(); $('brickFramePreset_three_band').click(); };
+// brick frame redo (2026-12-26): Plain's Bands option -- 1, then 3
+const lay = (counts) => { runBricks.mockReturnValue(counts); $('brickFramePreset_plain').click(); $('brickFrameOption_bands_1').click(); $('brickFrameOption_bands_3').click(); };
 
 describe('F35 item 35: the bands-reduced note', () => {
   beforeEach(() => { runBricks.mockReset(); });

@@ -40,7 +40,7 @@ const FIXTURE = `
     <div id="brickBrushProfileToggle"><button id="brickBtnProfileStripped" class="active"></button><button id="brickBtnProfileContinuous"></button></div>
     <div id="brickBrushOrientationToggle"><button id="brickBtnOrientationStretcher" class="active"></button><button id="brickBtnOrientationSoldier"></button></div>
   </div>
-  <div id="brickFramePresetList"></div>
+  <div id="brickFramePresetList"></div><div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
   <div id="brickBrushPresetList"></div>
   <div id="brickPatternList"></div><div id="brickBrushAccentRow"></div><div id="brickRusticRow_wall" style="display:none;"><input type="range" id="brickRusticSlider_wall"><input id="brickRustic_wall"></div><div id="brickRusticRow_brush" style="display:none;"><input type="range" id="brickRusticSlider_brush"><input id="brickRustic_brush"></div>
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
@@ -132,7 +132,7 @@ describe('per-element accents: the rows in the panel', () => {
   beforeEach(() => { P.brickSettings.frameBandAccents = []; P.brickSettings.brushAccent = { preset: 'none', levelIn: 0.0625, clicks: [] }; });
   it('every Frame band gets its own Accent row (presets + Click, no Custom); picking one sets THAT band only', () => {
     setup('frame');
-    $('brickFramePreset_three_band').click();
+    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands
     for (const i of [0, 1, 2]) expect($(`brickAccent_band${i}_checker`), `band ${i}`).toBeTruthy();
     expect(document.querySelectorAll('[id^=brickAccent_band0_][id$=custom]')).toHaveLength(0);
     $('brickAccent_band1_staircase').click();

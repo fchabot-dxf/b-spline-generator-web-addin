@@ -60,7 +60,7 @@ async function runFrameUi() {
   let st = await frameUiRead();
   const cornered = Object.keys(st.presetCorners).filter((k) => st.presetCorners[k] !== 'mitre');
   checkRow('frame-ui', 'Presets: no corner picker; the picker lists exactly None + 5 entries (the Quoin entry carries the corner stones)',
-    st.cornerButtons === 0 && cornered.length > 0 && st.chips.join() === st.picker.join() && cornered.some((k) => st.pickChip[k] === 'quoin'),
+    st.cornerButtons === 0 && cornered.length > 0 && [...st.chips].sort().join() === [...st.picker].sort().join() && cornered.some((k) => st.pickChip[k] === 'quoin'),
     `${st.cornerButtons} corner buttons, chips ${st.chips.join(',')} (picker ${st.picker.join(',')}), ${cornered.filter((k) => st.pickChip[k] === 'quoin').length} corner variants under Quoin, ${cornered.filter((k) => st.pickChip[k] === k).length} older`);
   // 2. each corner variant re-lays the frame at once and is the active chip; its corner is its own (no pick)
   for (const id of cornered) {

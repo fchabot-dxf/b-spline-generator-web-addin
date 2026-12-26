@@ -7,6 +7,7 @@ import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/a
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/index.js';
 import { rectToPrimitives } from '../bspline-frame-builder/b-spline-gen/html/core/inset-window.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { asSavedBeforeRedo } from './brick-legacy-board-helpers.js';
 
 const editor = { _mW: 7, _mH: 9 };
 /** The saved boards (their brick settings as a save holds them). */
@@ -17,7 +18,7 @@ export const REGION_PIN_BOARDS = Object.freeze({
   claude72None: { pattern: 'none', frameBandPreset: 'single_soldier' }, // the Wall off, only the frame laid
 });
 export function savedBoard(id) {
-  const b = JSON.parse(JSON.stringify(P.brickSettings));
+  const b = asSavedBeforeRedo(JSON.parse(JSON.stringify(P.brickSettings))); // a save from before the frame redo
   Object.assign(b, { seed: 7, suppression: 0.3, frameBandPatterns: [], setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 },
     windowSurround: { preset: 'none' } }, REGION_PIN_BOARDS[id]);
   const p = { brickSettings: b };

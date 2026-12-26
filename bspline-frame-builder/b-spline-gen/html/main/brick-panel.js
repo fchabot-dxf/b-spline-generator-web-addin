@@ -2344,17 +2344,32 @@ export function renderFramePresetList(container) {
     btn.addEventListener('click', onPick);
     container.appendChild(btn);
   };
-  for (const entry of FRAME_PICKER) {
+  const heading = (text, id) => {
+    const h = document.createElement('div');
+    h.id = id;
+    h.className = 'brick-preset-group';
+    h.textContent = text;
+    h.style.cssText = 'flex:1 0 100%; font-size:11px; font-weight:600; opacity:0.65; margin:2px 0 0;';
+    container.appendChild(h);
+  };
+  const entryFits = (entry) => entry.id !== 'none' && entry.options.some((o) => fitsOf.get(o.preset) === true); // null = no family: nothing suggested
+  // Fred 2026-10-14 ("suggest, don't hide"): the frame family's entries first under "Fits this frame", the rest under "Other
+  // presets" -- every entry listed; None (the off switch, no suggestion) leads
+  const fitting = FRAME_PICKER.filter(entryFits);
+  const ordered = [...FRAME_PICKER.filter((e) => e.id === 'none'), ...fitting, ...FRAME_PICKER.filter((e) => e.id !== 'none' && !fitting.includes(e))];
+  ordered.forEach((entry, i) => {
     const isActive = entry === activeEntry;
     // the tile: the board's own option on its entry, else the option a pick lands on
     const presetForIcon = isActive ? active : framePickPreset(entry.id, activeOption || {});
-    const fits = entry.id !== 'none' && entry.options.some((o) => fitsOf.get(o.preset) === true); // null = no family: nothing suggested
+    const fits = entryFits(entry);
+    if (fitting.length && fits && fitting[0] === entry) heading(FITS_FRAME_LABEL[0].toUpperCase() + FITS_FRAME_LABEL.slice(1), 'brickFramePresetGroup_fits');
+    if (fitting.length && !fits && entry.id !== 'none' && i > 0 && entryFits(ordered[i - 1])) heading('Other presets', 'brickFramePresetGroup_other');
     chip(entry.id, entry.label, presetForIcon, fits, isActive, () => {
       const id = framePickPreset(entry.id, (framePickOf(P.brickSettings.frameBandPreset).option) || {});
       if (id !== 'none') requestLay('frame'); // F35 item 63: a pick LAYS the frame
       setFrameBandPreset(id);
     });
-  }
+  });
   if (legacy) chip(active, `${FRAME_OLDER_LABEL}: ${FRAME_PRESET_LABELS[active] || active}`, active, false, true, () => { requestLay('frame'); setFrameBandPreset(active); });
   // Fred: one chip + its name, tap opens the grid (main/icon-select.js -- the one picker system); closed until tapped
   mountIconGrid(container, { label: `${FRAME_LABELS.brick} preset`, nameOf: () => framePresetChipName(),
@@ -2913,7 +2928,8 @@ function renderFrameBandPatternList(container) {
     if (i >= keptBands) return;
     const active = overrides[i] || band.pattern || 'stretcher';
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex; gap:6px; margin-bottom:4px; align-items:center;';
+    // flex-wrap (brick frame redo): the courses stepper drops under the pattern on a narrow card, never off its edge
+    row.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px; align-items:center;';
     const label = document.createElement('span');
     label.textContent = `Band ${i + 1}`;
     label.style.cssText = 'font-size:11px; font-weight:600; opacity:0.75; width:44px; flex:0 0 auto;';
