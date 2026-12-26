@@ -170,7 +170,7 @@ describe('each type: its declared exporter, that feature only', () => {
     mount();
     for (const list of ['layerStackList', 'editorLayerStackList']) {
       const c = await downloadFrom(list, 'layer:0');
-      expect(c.name).toBe('Oak_ 7x9 _ test - Lines.svg');
+      expect(c.name).toBe('Oak 7x9 test - Lines.svg');
       const root = await svgOf(c);
       expect(root.querySelector('#art-lines-1')).toBeTruthy();
       expect(root.querySelector('#art-lines-2')).toBeTruthy();
@@ -181,7 +181,7 @@ describe('each type: its declared exporter, that feature only', () => {
   it('Bricks: the SVG holds the bricks only, each in its role colour (not grey, the board in the Height look), the grout its colour', async () => {
     mount();
     const c = await downloadFrom('layerStackList', 'bricks');
-    expect(c.name).toBe('Oak_ 7x9 _ test - Bricks.svg');
+    expect(c.name).toBe('Oak 7x9 test - Bricks.svg');
     const root = await svgOf(c);
     const bricks = [...root.querySelectorAll('g[id^="bricks:"] path')];
     expect(bricks.length).toBeGreaterThan(10);
@@ -201,7 +201,7 @@ describe('each type: its declared exporter, that feature only', () => {
   it('Lattice: the SVG holds its Rails, Ties and Nodes in their kind colours, nothing else', async () => {
     mount();
     const c = await downloadFrom('editorLayerStackList', 'layer:1');
-    expect(c.name).toBe('Oak_ 7x9 _ test - Lattice 1.svg');
+    expect(c.name).toBe('Oak 7x9 test - Lattice 1.svg');
     const root = await svgOf(c);
     expect([...root.querySelectorAll('g[id^="art:"]')].map((g) => g.id)).toEqual(['art:1', 'art:2', 'art:7']);
     expect(root.querySelector('#lat-rail').getAttribute('stroke')).toBe('#c62828');
@@ -229,7 +229,7 @@ describe('Pixel: that patch\'s heightmap PNG (height-panel.js exportHeightmap)',
     const second = await newHeightPatch(); // flat, and now the active patch
     expect(activeHeightLayer().id).toBe(second.id);
     const out = await downloadFeature(S.featureOfRow({ key: `height:${first.id}`, type: 'height', ref: first }));
-    expect(out.fileName).toBe(`Oak_ 7x9 _ test - ${first.name}.png`);
+    expect(out.fileName).toBe(`Oak 7x9 test - ${first.name}.png`);
     expect(caught.map((c) => c.name)).toEqual([out.fileName]);
     expect(caught[0].blob.type).toBe('image/png');
     const png = decodePng16(out.bytes);
@@ -242,9 +242,9 @@ describe('Pixel: that patch\'s heightmap PNG (height-panel.js exportHeightmap)',
 });
 
 describe('the file name: <board name> - <feature name>.<ext>, sanitised', () => {
-  it('characters a file cannot hold become _, the .json of a project name drops, no board = B-Spline', () => {
+  it('characters a file cannot hold are dropped, the .json of a project name drops, no board = B-Spline', () => {
     expect(featureFileName('Oak 7x9.json', 'Lines', 'svg')).toBe('Oak 7x9 - Lines.svg');
-    expect(featureFileName('a/b\\c:d', 'x*y?"z<>|', 'png')).toBe('a_b_c_d - x_y_z_.png');
+    expect(featureFileName('a/b\\c:d', 'x*y?"z<>|', 'png')).toBe('abcd - xyz.png');
     expect(featureFileName(null, 'Bricks', 'svg')).toBe('B-Spline - Bricks.svg');
     expect(featureFileName('  ', '', 'svg')).toBe('B-Spline - Feature.svg');
   });

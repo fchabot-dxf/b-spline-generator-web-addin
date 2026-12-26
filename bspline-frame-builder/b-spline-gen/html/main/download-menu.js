@@ -2,7 +2,9 @@
  * The website's Download ▾ menu (Fred 2026-11-30: "I'd put all download options in the same button for the web app"):
  * the header's #btnDownload opens one menu of every file the board downloads, declared here. Each entry's action is the
  * one the app already has -- nothing is re-implemented here:
- *   step -- the export dialog (main/export-flow.js onGenerate: Clean / Stamped, surface / solid, SVG sketch), unchanged;
+ *   step / stepAll -- the STEP download with no dialog (main/export-flow.js downloadStep over STEP_VARIANTS): ONE file, the
+ *           stamped solid with a stamp else the clean solid; All files: every variant the board can make, named by project;
+ *   stepPick -- the export dialog (main/export-flow.js onGenerate: Clean / Stamped, surface / solid, SVG sketch);
  *   stl  -- the carved piece as one watertight STL (main/export-flow.js exportStl; Export Settings > STL Units);
  *   svg  -- the 2D drawing: every layer, the frame, the bricks one flat grey each (the editor's own Download SVG,
  *           editor/tools/action-tools.js downloadEditorSvg -- its button stays in the editor too).
@@ -11,8 +13,11 @@
  * the one Send (its own Send ▾ menu), so this menu is the website's only.
  * The menu itself is the header's one menu mechanism (main/header-controls.js bindHeaderMenu, the Send ▾ menu's).
  */
+import { downloadName, sanitizeFileName } from '../core/download-name.js';
 export const DOWNLOAD_FORMATS = Object.freeze([
-  Object.freeze({ id: 'step', label: 'STEP…', title: 'STEP files: pick the bodies in the export dialog' }),
+  Object.freeze({ id: 'step', label: 'STEP', title: 'One STEP file: the stamped solid when the board has a stamp, else the clean solid' }),
+  Object.freeze({ id: 'stepAll', label: 'All files', title: 'Every STEP file the board can make (clean / stamped, solid / surface) and the sketches' }),
+  Object.freeze({ id: 'stepPick', label: 'Choose STEP files…', title: 'Pick the bodies in the export dialog' }),
   Object.freeze({ id: 'stl', label: 'STL', title: 'The carved piece as one closed STL (top, back, walls; trimmed to the frame) at the Export resolution, in Export Settings’ STL units' }),
   Object.freeze({ id: 'svg', label: 'SVG (2D drawing)', title: 'The 2D drawing: every layer, the frame and the bricks' }),
 ]);
@@ -55,12 +60,10 @@ export const FEATURE_DOWNLOADS = Object.freeze({
 });
 /** The menu entry's label. */
 export const FEATURE_DOWNLOAD_LABEL = 'Download';
-/** A name a file can hold: the characters a file name cannot (Windows' set) as '_', trimmed (core/stl-writer.js stlFileName's rule). */
-const fileSafe = (s) => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim();
-/** The file's name: '<board name> - <feature name>.<ext>' -- the board's project name (none: 'B-Spline', as the STL's), sanitised. */
+/** The file's name: '<board name> - <feature name>.<ext>' (core/download-name.js; no project name: 'B-Spline - <feature>'). */
 export function featureFileName(boardName, featureName, ext) {
-  const board = fileSafe(String(boardName || '').replace(/\.(json|stl)$/i, '')) || 'B-Spline';
-  return `${board} - ${fileSafe(featureName) || 'Feature'}.${ext}`;
+  const feature = sanitizeFileName(featureName) || 'Feature';
+  return downloadName(feature, ext, boardName, `B-Spline - ${feature}.${ext}`);
 }
 /** Hand `bytes` to the browser as `fileName` (the page's FileSaver saveAs when loaded, else a link's download). */
 function saveFile(bytes, fileName, type) {

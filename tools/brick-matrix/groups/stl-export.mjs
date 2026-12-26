@@ -1,8 +1,8 @@
 // Brick matrix group 'stl-export': the website's Download ▾ menu (Fred 2026-11-30: "all download options in the same button",
 // main/download-menu.js) and its STL (main/export-flow.js exportStl) in the real app. Declared rows / constants for this group
 // live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
-//   0. desktop: a REAL tap on the header's Download ▾ opens ONE menu, STEP / STL / SVG in that order; STEP opens the export
-//      dialog it opened before (Export STEP inside); SVG saves the 2D drawing (an .svg the page hands saveAs);
+//   0. desktop: a REAL tap on the header's Download ▾ opens ONE menu, STEP / All files / Choose STEP files / STL / SVG; STEP saves ONE .step;
+//      Choose STEP files opens the export dialog (Export STEP inside); SVG saves the 2D drawing (an .svg the page hands saveAs);
 //   1. desktop: Download ▾ > STL (REAL taps) saves a .stl (the blob the page hands its saveAs, read back): named
 //      <project>.stl, size > 0, the binary STL parses (84 + 50 x count bytes), every edge shared by exactly two triangles in
 //      opposite directions, outward (signed volume > 0), its height = the 3D view's DRAWN board (the trimmed panel, its rim
@@ -11,8 +11,8 @@
 //   3. phone 390 x 844 (touch): the open menu's every entry is on screen and a >= minPx touch target; a REAL touch on STL
 //      saves the .stl.
 export const STL_EXPORT_ROWS = {
-  header: 'btnDownload', menu: 'downloadFormatMenu', formats: ['step', 'stl', 'svg'], button: 'downloadFormat_stl',
-  step: 'downloadFormat_step', svg: 'downloadFormat_svg', wizard: 'exportWizardModal', wizardExport: 'btnWizardExport',
+  header: 'btnDownload', menu: 'downloadFormatMenu', formats: ['step', 'stepAll', 'stepPick', 'stl', 'svg'], button: 'downloadFormat_stl',
+  step: 'downloadFormat_step', stepPick: 'downloadFormat_stepPick', svg: 'downloadFormat_svg', wizard: 'exportWizardModal', wizardExport: 'btnWizardExport',
   wizardCancel: 'btnWizardCancel', units: 'stlUnits',
   desktop: { width: 1366, height: 900 }, phone: { width: 390, height: 844 }, minPx: 28,
   tolIn: 0.005, introducedBy: 'stl-export', // tolIn: a trimmed back is read under each top point (the view draws its own points)
@@ -68,7 +68,7 @@ const MENU = (S) => `JSON.stringify((()=>{ const m=document.getElementById(${JSO
 async function runStlExport() {
   const S = STL_EXPORT_ROWS;
   const names = [
-    'Download ▾ (real tap, desktop): one menu STEP / STL / SVG; STEP opens the export dialog, SVG saves the drawing',
+    'Download ▾ (real tap, desktop): one menu STEP / All files / Choose STEP files / STL / SVG; STEP saves one .step, Choose opens the export dialog, SVG saves the drawing',
     'Download ▾ > STL (real taps, desktop): a .stl that parses, watertight, outward, the 3D view’s height in mm',
     'Download ▾ > STL with STL Units = inches: the same solid / 25.4',
     `Download ▾ on the phone (${S.phone.width} px, real touch): every entry on screen, >= ${S.minPx} px; STL saves the .stl`,
@@ -83,7 +83,12 @@ async function runStlExport() {
   await js(CATCH);
   const t0 = await realTap(S.header); await sleep(500);
   const m0 = await jsJSON(MENU(S));
-  const ts = await realTap(S.step); await sleep(800);
+  await js(CATCH);
+  const tstep = await realTap(S.step); await waitCaught(1, 60000); await sleep(1500);
+  const stepFiles = await jsJSON(`JSON.stringify((window.__stlCatch || []).map((c) => c.name))`);
+  await js(CATCH);
+  const t0c = await realTap(S.header); await sleep(400);
+  const ts = await realTap(S.stepPick); await sleep(800);
   const wiz = await js(`(()=>{ const w=document.getElementById(${JSON.stringify(S.wizard)}); return !!w && w.style.display === 'flex' && !!document.getElementById(${JSON.stringify(S.wizardExport)})?.offsetParent; })()`);
   await realTap(S.wizardCancel); await sleep(300);
   const t0b = await realTap(S.header); await sleep(400);
@@ -91,8 +96,8 @@ async function runStlExport() {
   await waitCaught(1, 20000);
   const svg = await jsJSON(READ_TEXT);
   const ok0 = t0 === 'ok' && m0.open && JSON.stringify(m0.items.map((i) => i.id)) === JSON.stringify(S.formats.map((f) => `downloadFormat_${f}`))
-    && ts === 'ok' && wiz === true && t0b === 'ok' && tv === 'ok' && !!svg && /\.svg$/.test(svg.name) && svg.svg && svg.size > 0;
-  checkRow('stl-export', names[0], ok0, `taps ${t0}/${ts}/${t0b}/${tv}; menu ${m0.open ? 'open' : 'CLOSED'} [${m0.items.map((i) => i.id).join(', ')}]; export dialog ${wiz ? 'open' : 'NOT OPEN'}; svg ${svg ? `${svg.name} ${svg.size} chars${svg.svg ? '' : ' NOT SVG'}` : 'nothing saved'}`);
+    && tstep === 'ok' && t0c === 'ok' && stepFiles.length === 1 && /\.step$/.test(stepFiles[0]) && ts === 'ok' && wiz === true && t0b === 'ok' && tv === 'ok' && !!svg && /\.svg$/.test(svg.name) && svg.svg && svg.size > 0;
+  checkRow('stl-export', names[0], ok0, `taps ${t0}/${ts}/${t0b}/${tv}; menu ${m0.open ? 'open' : 'CLOSED'} [${m0.items.map((i) => i.id).join(', ')}]; STEP saved ${stepFiles.length} file(s) ${stepFiles.join(' | ')}; export dialog ${wiz ? 'open' : 'NOT OPEN'}; svg ${svg ? `${svg.name} ${svg.size} chars${svg.svg ? '' : ' NOT SVG'}` : 'nothing saved'}`);
   // 1. desktop, mm
   await js(CATCH);
   await setValue(S.units, 'mm', 'change');

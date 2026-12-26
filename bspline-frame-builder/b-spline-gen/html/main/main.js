@@ -78,7 +78,7 @@ import { applyHeaderFace } from '../core/header-faces.js';
 import { hydrateUiIcons } from '../core/icons.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import {
-    onGenerate, onFusionApply, executeExport, exportStl, closeWizard,
+    onGenerate, downloadStep, onFusionApply, executeExport, exportStl, closeWizard,
 } from './export-flow.js';
 
 let preview = null;
@@ -213,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bindProjectManager(preview);
     bindHeaderAndSettings(preview, {
         onGenerate,
+        onDownloadStep: downloadStep,
         onFusionApply,
         onWizardExport: () => executeExport(preview),
         // the website's Download ▾ (main/download-menu.js): STL, and the editor's own Download SVG

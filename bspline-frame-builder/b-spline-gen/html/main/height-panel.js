@@ -44,6 +44,7 @@ import { attachControlHelp } from './control-help.js';
 import { mountIconGrid } from './icon-select.js';
 import { externalPressure } from '../core/height/pressure-source.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { downloadName } from '../core/download-name.js';
 
 /** The canvas view: the shaded picture's longest side in pixels (display only; the raster keeps its 100 px/in). */
 export const HEIGHT_VIEW = Object.freeze({
@@ -1360,7 +1361,11 @@ export async function exportHeightmap({ png16 = null, download = true, patchId =
     status(`Could not write the heightmap: ${e && e.message ? e.message : e}`, true);
     return null;
   }
-  if (download) saveBytes(out.bytes, out.fileName, 'image/png');
+  if (download) {
+    const project = (await import('./cloud-project-manager.js')).currentProjectName();
+    out.fileName = downloadName(out.fileName.replace(/\.png$/i, ''), 'png', project, out.fileName); // '<project> - <patch>_<range>.png'
+    saveBytes(out.bytes, out.fileName, 'image/png');
+  }
   status(`${out.fileName}: 16-bit grey, ${out.range.lo === 0 ? 'black = 0' : 'mid-grey = 0'}, ${out.range.lo} to ${out.range.hi} in.`);
   return out;
 }
