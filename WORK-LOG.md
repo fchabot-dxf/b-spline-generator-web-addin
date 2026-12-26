@@ -26530,3 +26530,24 @@ WORK-LOG wants the pointer.
 
 **Pushing tier: full** -- this branch only (`git diff --stat origin/main`): 11 files in the tileFactor commit, 1
 file (tests/bricks-tip-fill-fans.test.js) in this one, nothing toothed, nothing outside bricks/greek-key scope.
+
+### 2026-12-26: Send to Fusion pre-cut (bodiesPreCut) + the frame cut scoped to the Send's own bodies
+- WHY (Fred, shop PC, 4 x 6, stamp grid 369 x 551, Clean + Stamped): the frame step took 102 s of a 232 s Send; a second
+  Send's "CUT THROUGH (shell)" ran > 4.5 min at 46-49 GB (> 12 min at ~45 GB with his own 40 MB STEP in the design: the
+  automated participants cut it too). Decisions: "better to cut before"; "Just single it out" (only the Send's panels).
+- WEB: export-flow.js fusionSendParts -- a frame and a solid: both bases' STEPs cut to the frame (the download's own
+  cut, currentFrameSolidSpec) + frameSendPayload({ preCut: true }) -> `bodiesPreCut: true`. No frame / append / Thicken
+  off / no valid spec: uncut and no flag, byte for byte as before.
+- ADD-IN: fb_engine/frame_pre_cut.py (stamp on the frame component; the solid build drops TRIM_CUT + WINDOW_CUT plans;
+  sketches, bars, window bars built). fb_engine/cut_scope.py: an old-payload cut keeps isParticipantsAutomated when only
+  the Send's bodies are shown; another shown body -> explicit participants (the Send's own shown bodies), cut built from
+  the root in the frame's root context; a flat back's reach measured over the Send's own bodies.
+- CAM needs from the frame: the frame component ('frame' in its name) + its frame_* bar bodies (Frame setup by name),
+  the panel bodies (Stamped wins, surfaces pruned). No CAM op picks frame sketches or TRIM_CUT faces; the sketches stay
+  for Pull from Fusion (read_frame_shape) and the palette rebuild.
+- TESTS: fb_engine/test_frame_pre_cut.py 19 (10 fail on main's wiring); vitest step-frame-cut-flow + frame-send (7 fail
+  on main). Full vitest 685 files / 9397 passed; pytest bspline-frame-builder 1817 passed / 24 skipped, root 1854 / 24.
+- NOT MEASURED IN FUSION (owner using it): tools/repro/fusion_send_precut_check.py for the advisor. Open risks it checks:
+  the bars' to-face extent onto the TRIMMED Clean underside (edge on the face boundary when no lip; window bars on the
+  hole edge); explicit participants from the root; the hidden Clean panel + surfaces now arrive cut (the automated cut
+  skipped hidden bodies).
