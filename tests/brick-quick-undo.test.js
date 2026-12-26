@@ -146,6 +146,24 @@ describe('item 71: every sidebar quick Brick pick is one global step', () => {
     const step = globalHistoryLog[globalHistoryLog.length - 1];
     expect(step.label).toBe('Bricks: Set');
     expect(step.restore.editorSvg.before).toBe('<svg>laid</svg>');
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: Set']); // its re-lay's commit folds into it
+  });
+  // brick regions (Fred 2026-12-25; ASUS matrix undo group on 4ef827db): the Wall card in the MAIN app is the editor's Wall
+  // panel -- its pattern pick took no global step, so the main Undo took back the older step (the board's bricks gone)
+  it('a Wall card pattern pick in the main app: one global step keeping the drawing before it; inside the editor none', () => {
+    setup();
+    resetHistory();
+    P.editorSvg = '<svg>laid</svg>';
+    const chip = $('brickPattern_herringbone');
+    chip.disabled = false;
+    chip.click();
+    expect(P.brickSettings.pattern).toBe('herringbone');
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting']);
+    expect(globalHistoryLog.at(-1).restore.editorSvg.before).toBe('<svg>laid</svg>');
+    const modal = document.createElement('div'); modal.id = 'svgEditorModal'; modal.style.display = 'block'; document.body.appendChild(modal);
+    $('brickPattern_stretcher').click();
+    modal.remove();
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting']);
   });
 });
 

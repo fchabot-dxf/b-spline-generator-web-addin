@@ -293,6 +293,8 @@ const BRUSH = CANVAS.replace("'[data-brick]'", `'[data-brick="brush"]'`).replace
 // 3D: the live terrain heightmap (core/state.js lastResult.heights), quantised to 1e-5 in.
 const HEIGHTS = `(async()=>{ const m=await import('./core/state.js'); const h=m.lastResult?.heights; if(!h) return 'none';
   let x=2166136261; for (let i=0;i<h.length;i++){ x^=Math.round(h[i]*1e5); x=Math.imul(x,16777619);} return h.length+'#'+(x>>>0).toString(36); })()`;
+/** The frame every group's baseline lays (the pre-regions new-board frame: one Soldier band). */
+const BASELINE_FRAME_PRESET = 'brickFramePreset_single_soldier';
 const isPending = () => js(`!!document.getElementById('brickGenerate')?.classList.contains('pending')`);
 // a rebuild is async: wait until the heightmap hash is stable for 3 polls (and give a change 6s to appear).
 // MEASURED (advisor's band-rows gate, 182 rows): "Clumping 0.9 (Suppression 0.5)" read "3D unchanged" under the
@@ -411,7 +413,12 @@ try {
     console.log(`setup pin ${pin.brickSizes ? 'brickSizes=' + JSON.stringify(pin.brickSizes) : `${pin.set}=${pin.value}`}: ${r} (${pin.why})`); await sleep(1500);
   }
   await click('brickGenerate', 1800);
-  await openBrickTool('frame'); await click('brickGenerate', 1800);
+  await openBrickTool('frame');
+  // brick regions (Fred 2026-12-25): a new Brick feature starts with Frame = None (main/brick-panel.js NEW_BRICK_BOARD) -- the
+  // rows were measured on the old new-board frame, one Soldier band: the baseline picks it, so every group starts as before
+  // (ASUS on 4ef827db: the frame group's first row saw no 3D change, the select group found no frame brick)
+  if (await js(`import('./core/state.js').then((m) => m.P.brickSettings.frameBandPreset === 'none')`)) await click(BASELINE_FRAME_PRESET, 1800);
+  await click('brickGenerate', 1800);
   const baseline = await js(CANVAS);
   if (!/^[1-9]/.test(baseline)) throw new Error(`setup failed: no bricks laid at baseline (${baseline})`);
   await apply(); Z = await heightsSettled(null);

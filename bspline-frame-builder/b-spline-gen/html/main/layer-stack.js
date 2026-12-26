@@ -1819,7 +1819,10 @@ export const FEATURE_PANEL_REGIONS = Object.freeze({
     regionOf: (item, sub) => brickCardRegionOf(item, sub),
     ...brickCardRegionTable(),
     editorOnly: Object.freeze({}),
-    leads: Object.freeze({ strokes: Object.freeze(['brickElementLabel_brush']) }), // "All strokes" (main/brick-panel.js)
+    // "All strokes" (main/brick-panel.js); the lay notes ("no room for the wall", "Bands reduced": #brickLayWarnings) head the
+    // Wall / Frame cards -- in the brick panel body they were hidden for a region row (ASUS matrix, lay group, on 95c2de6f)
+    leads: Object.freeze({ strokes: Object.freeze(['brickElementLabel_brush']), wall: Object.freeze(['brickLayWarnings']),
+      frame: Object.freeze(['brickLayWarnings']) }),
     actions: Object.freeze([]),
     // the main app's row tells the brick panel which region it edits (main/brick-panel.js initBrickPanel listens)
     event: 'brickCardRegionChanged',

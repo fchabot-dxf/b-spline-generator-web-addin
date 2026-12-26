@@ -69,7 +69,17 @@ import { commitEdit } from './editor-commit.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { uiIconSvg } from '../core/icons.js';
 
-const LATTICE_OWNED_KINDS = new Set(['rails', 'ties', 'nodes', 'contour']);
+/** The kinds that live on their feature's own FIXED region layer -- never moved to another layer (Move to layer hidden):
+ *  the lattice's pieces (SE17: that layer IS its Fusion sketch), and since brick regions (Fred 2026-12-25: fixed Wall / Frame
+ *  / Strokes layers, the same as the lattice) a brick piece and a Brush stroke's spine. */
+const REGION_OWNED_KINDS = new Set(['rails', 'ties', 'nodes', 'contour', 'bricks', 'spine']);
+/** A brick-tool node's kind (its data-brick-* attributes, editor-brick-tool.js): a laid piece 'bricks', a stroke's spine 'spine'. */
+function _brickKindOf(el) {
+  const node = el && el.node;
+  if (!node || typeof node.getAttribute !== 'function') return null;
+  if (node.getAttribute('data-brick') === 'brush-spine') return 'spine';
+  return node.getAttribute('data-brick-gen') === '1' ? 'bricks' : null;
+}
 
 function _isContourSegment(el) {
   return !!(el && el.node && el.node.hasAttribute(CONTOUR_SEG_INDEX_ATTR));
@@ -79,7 +89,7 @@ function _isContourSegment(el) {
  *  own doc comment for the vocabulary. Exported for the test file. */
 export function targetKindOf(el) {
   if (!el) return 'empty';
-  return pieceKindOf(el) || (_isContourSegment(el) ? 'contour' : el.type);
+  return pieceKindOf(el) || _brickKindOf(el) || (_isContourSegment(el) ? 'contour' : el.type);
 }
 
 function _moveSelectionToLayer(editor, selection, layerId) {
@@ -118,7 +128,7 @@ export const CONTEXT_MENU_ITEMS = [
     id: 'cut',
     label: 'Cut here',
     icon: '✂',
-    appliesTo: (kind) => kind === 'line' || kind === 'rails' || kind === 'ties',
+    appliesTo: (kind) => kind === 'line' || kind === 'spine' || kind === 'rails' || kind === 'ties', // a spine: a line (Scissors' own cut)
     when: (target) => !!(target.cutIntent && target.cutIntent.action === 'cut'),
     run(editor, target) { cutAt(editor, target.cutIntent.el, target.cutIntent.at); },
   },
@@ -126,7 +136,7 @@ export const CONTEXT_MENU_ITEMS = [
     id: 'join',
     label: 'Join',
     icon: '🔗',
-    appliesTo: (kind) => kind === 'line' || kind === 'rails' || kind === 'ties',
+    appliesTo: (kind) => kind === 'line' || kind === 'spine' || kind === 'rails' || kind === 'ties', // a spine: a line (Scissors' own cut)
     when: (target) => !!(target.cutIntent && target.cutIntent.action === 'join'),
     run(editor, target) { join(editor, target.cutIntent.joint); },
   },
@@ -153,10 +163,10 @@ export const CONTEXT_MENU_ITEMS = [
     id: 'move-to-layer',
     label: 'Move to layer',
     icon: '⇄',
-    // Plain elements only — a lattice-owned piece lives on its own
+    // Plain elements only — a region-owned piece (REGION_OWNED_KINDS) lives on its own
     // kind-layer (SE17: that layer IS its Fusion sketch), so this entry is
     // HIDDEN for it via appliesTo, not shown-and-disabled.
-    appliesTo: (kind) => kind !== 'empty' && !LATTICE_OWNED_KINDS.has(kind),
+    appliesTo: (kind) => kind !== 'empty' && !REGION_OWNED_KINDS.has(kind),
     when: () => true,
     submenu(editor, target) {
       const items = (editor._layers || []).filter((layer) => !isUserLocked(layer)).map((layer) => ({ // a locked layer takes nothing

@@ -1668,6 +1668,14 @@ function _resetJointsOnSetChange() {
 
 /** The one entry point every brick-setting control calls after writing P.brickSettings. */
 export function commitBrickSetting(commit = 'generate', phase = 'onRelease', strokeValues = null) {
+  // brick regions (Fred 2026-12-25): the region cards put the editor's panels in the MAIN app -- there a released layout
+  // change is one global step, as the retired quick rows' picks were (item 71, core/history.js recordBoardStep: inside the
+  // editor, or inside a pick's own step, it records nothing more). ASUS matrix, undo group, on 4ef827db: a Wall card pattern
+  // pick took no step, so the main Undo took back the step before it.
+  if (phase === 'onRelease' && (commit === 'generate' || commit === 'auto')) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
+  return _commitBrickSetting(commit, phase, strokeValues);
+}
+function _commitBrickSetting(commit, phase, strokeValues) {
   if (phase === 'onRelease') for (const cancel of [..._pendingSettles]) cancel(); // item 68: this release is the commit
   _resetJointsOnSetChange();
   applyBrickPalette(P.brickSettings); // the Colour look's rules (paint only; '' in the Height look)

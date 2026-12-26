@@ -9,6 +9,7 @@ export const SELECT_ELEMENT = {
   selectMode: 'brickElementSelect',
   wallSelect: 'brickSubTool_wall_select', wallArea: 'brickSubTool_wall_area', // area is hidden until 'wallRegion'
   frameTool: 'region:frame',
+  frameLaid: 'brickFramePreset_single_soldier', // brick regions: a new Brick feature's Frame is None -- these bands are laid first
   frameLabel: { id: 'brickElementLabel_frame', text: `Editing: this ${FRAME_LABELS.brick}` }, // the one label table (Fred's rename)
   introducedBy: '2482482',
 };
@@ -34,7 +35,9 @@ async function runSelect() {
   await send('Page.reload', {}); await waitApp();
   await openEditorTab('row:brick');
   await click('region:wall', 800); await click('brickGenerate', 2000);
-  await click('region:frame', 800); await click('brickGenerate', 2000);
+  await click('region:frame', 800);
+  if (await js(`import('./core/state.js').then((m) => m.P.brickSettings.frameBandPreset === 'none')`)) await click(S.frameLaid, 1800);
+  await click('brickGenerate', 2000);
   if (!(await exists(S.wallSelect))) { checkRow('select', 'Wall tool -> element Select', false, '', S.introducedBy); return; }
   // 1. the Wall tool arms element Select; the Area sub-tool stays hidden until the engine offers 'wallRegion'
   await click(S.wallTool, 900);
