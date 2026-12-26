@@ -25,3 +25,36 @@ describe('brick matrix boot retry', () => {
     expect(BOOT_RENAVIGATE_ERRORS.filter((e) => BOOT_RELOAD_ERRORS.includes(e))).toEqual([]);
   });
 });
+
+import { bootOrReload } from '../tools/brick-matrix/boot.mjs';
+describe('bootOrReload (the one wait every reloading row uses)', () => {
+  const mk = (boots, failed = []) => {
+    const calls = [], logs = [], failedRequests = [...failed];
+    const queue = [...boots];
+    return { calls, logs, failedRequests, page: { waitOnce: async () => queue.shift(), send: async (m, p) => { calls.push(m); }, failedRequests, url: 'u', log: (l) => logs.push(l) } };
+  };
+  it('first wait fails on ERR_NO_BUFFER_SPACE, second boots -> one reload, booted, reload line logged', async () => {
+    const t = mk([{ booted: false, why: 'core/state.js failed to load' }, { booted: true, why: 'bootRestore.complete' }], ['core/state.js: net::ERR_NO_BUFFER_SPACE']);
+    const r = await bootOrReload(t.page);
+    expect(r).toEqual({ booted: true, why: 'bootRestore.complete', reloaded: 'reload' });
+    expect(t.calls).toEqual(['Page.reload']);
+    expect(t.logs).toEqual(['the app never booted (core/state.js: net::ERR_NO_BUFFER_SPACE) -- one reload']);
+  });
+  it('a booted page is not touched', async () => {
+    const t = mk([{ booted: true, why: 'x' }]);
+    expect((await bootOrReload(t.page)).reloaded).toBe(null);
+    expect(t.calls).toEqual([]);
+  });
+  it('still dead after the retry -> why is logged, booted false', async () => {
+    const t = mk([{ booted: false, why: 'w1' }, { booted: false, why: 'w2' }], ['core/state.js: net::ERR_NO_BUFFER_SPACE']);
+    const r = await bootOrReload(t.page);
+    expect(r.booted).toBe(false);
+    expect(t.logs[1]).toMatch(/never booted \(w2; failed requests: none\) after one reload/);
+  });
+  it('dead with no retryable failure -> no retry, why logged', async () => {
+    const t = mk([{ booted: false, why: 'never set' }]);
+    await bootOrReload(t.page);
+    expect(t.calls).toEqual([]);
+    expect(t.logs).toEqual(['the app never booted (never set; failed requests: none)']);
+  });
+});

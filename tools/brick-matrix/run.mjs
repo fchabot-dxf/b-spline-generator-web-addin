@@ -23,7 +23,8 @@ import { GROUPS, SEQUENTIAL_GROUPS, SPAWN_ORDER, GROUP_OF, RUNNER_ORDER, bindGro
 import { touchesBrickMatrix } from './gate-paths.mjs';
 import { portBusy, dropStaleProfiles } from './ports.mjs';
 import { registerRun, makeStop, readRuns, classifyOrphans, processTable } from './run-registry.mjs';
-import { bootRetry } from './boot.mjs';
+import { bootOrReload } from './boot.mjs';
+let PALETTE_URL = null; // set at first boot; bootOrReload re-navigates to it when the document itself was lost
 import { missingControlResult } from './introduced.mjs';
 import { guardHeavyRun, HEAVY_RUN_CHILD_ENV } from '../heavy-run-guard.mjs';
 import { takeCpuLock } from '../cpu-lock.mjs';
@@ -383,25 +384,16 @@ try {
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   if (!REAL_CLOUD) await send('Page.addScriptToEvaluateOnNewDocument', { source: CLOUD_STAND_IN.replace('__EDIT_PASSWORD__', EDIT_PASSWORD_TEST.password) });
   await send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
-  const paletteUrl = `http://127.0.0.1:${HTTP}/b-spline-gen/html/bspline_gen_palette.html${REAL_CLOUD ? '?realCloud=1' : ''}`;
+  const paletteUrl = PALETTE_URL = `http://127.0.0.1:${HTTP}/b-spline-gen/html/bspline_gen_palette.html${REAL_CLOUD ? '?realCloud=1' : ''}`;
   await send('Page.navigate', { url: paletteUrl });
   // item 74k (seat D, measured: "no bricks laid at baseline (none)" was a page whose app NEVER booted -- a refused module
   // request kills the module graph: no editor, the splash up; the old splash check timed out and the lay ran on a dead
   // page, retried blind): the baseline waits for the app's declared ready signal (waitApp: core/state.js
   // bootRestore.complete), then lays ONCE. A page that never boots is a named setup error.
-  let boot = await waitApp();
-  // the measured cases one retry cures (boot.mjs bootRetry): a module request lost to the machine's own network stack
-  // under load (BOOT_RELOAD_ERRORS -- ERR_NO_BUFFER_SPACE: the client ran out of socket buffers, which no server setting
-  // prevents) kills the page's module graph for good -> one reload; the palette DOCUMENT cancelled (ERR_ABORTED) leaves
-  // the page on about:blank, where a reload reloads about:blank -> one fresh navigate. Then the same declared wait; any
-  // other never-booted page is a named setup error.
-  const retry = boot.booted ? null : bootRetry(failedRequests);
-  if (retry) {
-    console.log(`the app never booted (${failedRequests.slice(0, 3).join(', ')}) -- one ${retry}`);
-    failedRequests.length = 0;
-    await (retry === 'navigate' ? send('Page.navigate', { url: paletteUrl }) : send('Page.reload', {}));
-    boot = await waitApp();
-  }
+  // the measured cases one retry cures (boot.mjs bootOrReload, the same wait every reloading row uses): a module request
+  // lost to the machine's own network stack (ERR_NO_BUFFER_SPACE ...) -> one reload; the palette DOCUMENT cancelled -> one
+  // fresh navigate. Any other never-booted page is a named setup error.
+  const boot = await waitApp();
   if (!boot.booted) throw new Error(`setup failed: the app never booted (${boot.why}; failed requests: ${failedRequests.slice(0, 4).join(', ') || 'none'})`);
   await openBrickTool('wall');
   for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
@@ -574,7 +566,10 @@ try {
 /** Wait for the page's app: { booted, why }. item 37 (seat E): the load's declared end is core/state.js
  *  bootRestore.complete (the boot build landed); a build without it keeps the old 3 s window. item 74k: it says so
  *  when the app never boots (a failed module request leaves no app at all), instead of returning as if it had. */
-async function waitApp() {
+async function waitApp() { // after every navigate/reload: the one boot wait + retry (boot.mjs bootOrReload)
+  return bootOrReload({ waitOnce: waitAppOnce, send, failedRequests, url: PALETTE_URL, log: console.log });
+}
+async function waitAppOnce() {
   for (let i = 0; i < 90; i++) { await sleep(1000); if (await js(`!!document.getElementById('viewMode_2d') && !document.getElementById('app-splash-name')?.offsetParent`).catch(() => false)) break; }
   for (let i = 0; i < 180; i++) {
     const done = await js(`import('./core/state.js').then((m) => (m.bootRestore ? m.bootRestore.complete : null), () => 'import-failed')`).catch(() => false);

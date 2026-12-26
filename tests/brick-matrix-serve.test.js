@@ -45,11 +45,12 @@ describe('item 74k: the matrix server takes a burst of requests', () => {
     const src = readFileSync('tools/brick-matrix/run.mjs', 'utf8');
     expect(src).toMatch(/spawn\('python', \[path\.join\(HERE, 'serve\.py'\)/);
     expect(src).not.toMatch(/'-m', 'http\.server'/);
-    expect(src).toMatch(/let boot = await waitApp\(\);/);
+    expect(src).toMatch(/const boot = await waitApp\(\);/);
     expect(src).toMatch(/if \(!boot\.booted\) throw new Error\(`setup failed: the app never booted/);
     // the measured boot retries are declared in boot.mjs (tests/brick-matrix-boot.test.js) and run.mjs takes them there
     expect(readFileSync('tools/brick-matrix/boot.mjs', 'utf8')).toMatch(/export const BOOT_RELOAD_ERRORS = \[[^\]]*'net::ERR_NO_BUFFER_SPACE'/);
-    expect(src).toMatch(/const retry = boot\.booted \? null : bootRetry\(failedRequests\);/);
-    expect(src).toMatch(/retry === 'navigate' \? send\('Page\.navigate', \{ url: paletteUrl \}\) : send\('Page\.reload', \{\}\)/);
+    expect(src).toMatch(/return bootOrReload\(\{ waitOnce: waitAppOnce/); // every reloading row goes through the one retry
+    expect(readFileSync('tools/brick-matrix/boot.mjs', 'utf8')).toMatch(/const retry = boot\.booted \? null : bootRetry\(failedRequests\);/);
+    expect(readFileSync('tools/brick-matrix/boot.mjs', 'utf8')).toMatch(/retry === 'navigate' \? send\('Page\.navigate', \{ url \}\) : send\('Page\.reload', \{\}\)/);
   });
 });
