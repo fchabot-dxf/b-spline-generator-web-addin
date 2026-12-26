@@ -2084,6 +2084,16 @@ export function layNewBrickBoard() {
   }));
 }
 export function requestLay(kind) { if (BRICK_KINDS.includes(kind)) _requestedKinds.add(kind); }
+/** Bricks UI review B4: '+ Brick' on a board that lost a region (its layer deleted in the editor; main/layer-stack.js
+ *  FEATURE_TYPES.brick.add makes the missing layers again): a returned Wall / Brick frame is laid with the board's CURRENT
+ *  settings (never NEW_BRICK_BOARD's -- the board keeps its own; a Frame with no usable outline lays nothing, as always).
+ *  The Strokes come back empty. One undo step. */
+export function relayBrickRegions(kinds) {
+  return withLoadingStageShownFirst('bricks', () => recordBoardStep('Add bricks', () => {
+    for (const k of kinds) requestLay(k);
+    commitBrickSetting('auto');
+  }));
+}
 
 function _kindsToLay(editor, frameGeom) {
   const present = [..._presentKinds(editor), ..._requestedKinds];

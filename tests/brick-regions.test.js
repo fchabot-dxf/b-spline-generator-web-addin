@@ -194,6 +194,32 @@ describe('point 4: + Brick makes the three regions', () => {
   });
 });
 
+// Bricks UI review B4 (2026-12-26, live): Wall deleted in the editor, then '+ Add feature' > Brick did nothing and said nothing --
+// add() returned the existing Bricks key. Now the missing region comes back, laid with the board's OWN settings.
+describe('B4: + Brick on a board that lost a region', () => {
+  it('Wall deleted: + Brick adds the Wall layer back and lays it with the board\u2019s settings (not a new board\u2019s)', async () => {
+    freshEditor(REGION_LAYERS().filter((l) => l.brickKind !== 'wall'));
+    P.brickSettings.pattern = 'herringbone';
+    expect(await FEATURE_TYPES.brick.add()).toBe('bricks');
+    expect(window.svgEditor._layers.map((l) => l.brickKind).sort()).toEqual(['brush', 'frame', 'wall']);
+    expect(runBricks).toHaveBeenCalled();
+    expect(runBricks.mock.calls.at(-1)[3].kinds).toContain('wall');
+    expect(P.brickSettings.pattern).toBe('herringbone'); // the board's own pattern, not NEW_BRICK_BOARD's Stretcher
+    freshEditor(REGION_LAYERS());
+    setWallPattern('stretcher', 'auto');
+  });
+  it('every region there: + Brick adds nothing and says so (never a silent no-op)', async () => {
+    const { showToast } = await import('../bspline-frame-builder/b-spline-gen/html/core/toast.js');
+    const { BRICKS_ALREADY_THERE } = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    freshEditor(REGION_LAYERS());
+    showToast.mockClear();
+    expect(await FEATURE_TYPES.brick.add()).toBe('bricks');
+    expect(window.svgEditor._layers).toHaveLength(3);
+    expect(runBricks).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith(BRICKS_ALREADY_THERE, 'info');
+  });
+});
+
 describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panels, folded', () => {
   const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]');
   const groups = () => [...card().querySelectorAll('.layer-card-group')];

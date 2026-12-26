@@ -66,6 +66,7 @@ import {
   openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
 } from './stl-panel.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
+import { showToast } from '../core/toast.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
 import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
 
@@ -270,6 +271,8 @@ const latticeChipColours = (owner) => {
  *   activeSub(item) the id of its ACTIVE inner layer (the app's own state, read: the sidebar marks that inner row and a
  *                   change opens the feature, openForSub), null = none, undefined = not known yet (its module not loaded)
  */
+/** '+ Brick' on a board whose bricks already have every region (FEATURE_TYPES.brick.add): said, never a silent no-op. */
+export const BRICKS_ALREADY_THERE = 'Bricks are already on this board: Wall, Brick frame and Strokes are all in Features';
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
     label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick', previews: 'layers',
@@ -305,15 +308,24 @@ export const FEATURE_TYPES = Object.freeze({
     subRows: (item) => item.ref.map((l) => ({ id: l.id, name: brickRowName(l), icon: '▪', chip: 'brick', layer: l })).reverse(),
     // brick regions (Fred 2026-12-25): '+ Brick' makes the three regions' layers (layers.js BRICK_KIND_LAYERS) -- the Wall
     // laid at once (Stretcher), the Frame there but off, the Strokes empty (main/brick-panel.js NEW_BRICK_BOARD). A board
-    // that already has bricks gets nothing new (a saved board is never added to)
+    // that already has bricks keeps its settings; bricks UI review B4 (2026-12-26: a region deleted in the editor could never
+    // come back, '+ Brick' did nothing and said nothing): the MISSING regions' layers come back, a returned Wall / Brick frame
+    // laid with the board's own settings (brick-panel.js relayBrickRegions, one undo step); nothing missing (or a board from
+    // before the regions, with no region layer): a message says the bricks are already there
     async add() {
       const ed = editor();
       if (!ed) return null;
+      const bp = await lazy.brickPanel();
       if (!stackItems().some((i) => i.type === 'brick')) {
-        const bp = await lazy.brickPanel();
         for (const r of BRICK_REGIONS) brickKindLayer(ed, r.layerKind);
         await bp.layNewBrickBoard();
+        return STACK_BRICKS_KEY;
       }
+      const has = (r) => edLayers().some((l) => l && l.brickKind === r.layerKind);
+      const missing = BRICK_REGIONS.some(has) ? BRICK_REGIONS.filter((r) => !has(r)) : [];
+      if (!missing.length) { showToast(BRICKS_ALREADY_THERE, 'info'); return STACK_BRICKS_KEY; }
+      for (const r of missing) brickKindLayer(ed, r.layerKind);
+      await bp.relayBrickRegions(missing.map((r) => r.layerKind));
       return STACK_BRICKS_KEY;
     },
   }),
@@ -1568,9 +1580,10 @@ const swallowDragClick = (e) => { if (_swallowClick) { _swallowClick = false; e.
 export async function addStackFeature(type) {
   const T = FEATURE_TYPES[type];
   if (!T) return null;
+  const before = new Set(stackItems().map((i) => i.key));
   const key = await T.add();
   if (!key) { refreshLayerStack(); return null; }
-  landAboveLine(key);
+  if (!before.has(key)) landAboveLine(key); // a feature already on the board (a Brick region added back) keeps its place
   return openLayerStackItem(key) ? key : null;
 }
 
