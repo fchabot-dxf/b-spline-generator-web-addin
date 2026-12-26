@@ -878,7 +878,7 @@ function fillBody(item, body) {
   const T = typeOf(item);
   const text = T.summary ? T.summary(item) : '';
   if (text) body.appendChild(el('div', { class: 'layer-card-summary', text }));
-  if (T.enabled && !T.enabled.get(item)) body.appendChild(el('div', { class: 'layer-card-note', text: 'Not stamped (its Stamp box is off).' }));
+  if (T.enabled && !T.enabled.get(item)) body.appendChild(el('div', { class: 'layer-card-note', text: 'Not stamped: its Stamp is off (the stamp icon on its row).' }));
   if (!item.fixed) fillRows(item, body);
 }
 
