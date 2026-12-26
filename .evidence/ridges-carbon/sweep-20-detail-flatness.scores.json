@@ -1,0 +1,110 @@
+{
+  "png": "sweep-20-detail-flatness.png",
+  "reference": "shots/filter-ridges-carbon/ref/fred-ridges-ref-4.jpg",
+  "greyscale": true,
+  "scorer": "dino_score.py",
+  "metric": "cosine (DINOv2-small, CLS + mean patch)",
+  "ranked": [
+    {
+      "rank": 1,
+      "label": "valleyFlatness=0.14  channelDetail=0.55",
+      "score": 0.719
+    },
+    {
+      "rank": 2,
+      "label": "valleyFlatness=0  channelDetail=0.8",
+      "score": 0.7125
+    },
+    {
+      "rank": 3,
+      "label": "valleyFlatness=0  channelDetail=0.55",
+      "score": 0.7108
+    },
+    {
+      "rank": 4,
+      "label": "valleyFlatness=0.14  channelDetail=0.8",
+      "score": 0.7097
+    },
+    {
+      "rank": 5,
+      "label": "valleyFlatness=0.14  channelDetail=1",
+      "score": 0.7079
+    },
+    {
+      "rank": 6,
+      "label": "valleyFlatness=0  channelDetail=1",
+      "score": 0.7069
+    },
+    {
+      "rank": 7,
+      "label": "valleyFlatness=0  channelDetail=0.25",
+      "score": 0.6867
+    },
+    {
+      "rank": 8,
+      "label": "valleyFlatness=0.45  channelDetail=1",
+      "score": 0.6741
+    },
+    {
+      "rank": 9,
+      "label": "valleyFlatness=0.14  channelDetail=0.25",
+      "score": 0.6728
+    },
+    {
+      "rank": 10,
+      "label": "valleyFlatness=0.45  channelDetail=0.8",
+      "score": 0.6405
+    },
+    {
+      "rank": 11,
+      "label": "valleyFlatness=0.45  channelDetail=0.25",
+      "score": 0.634
+    },
+    {
+      "rank": 12,
+      "label": "valleyFlatness=0.45  channelDetail=0.55",
+      "score": 0.6253
+    },
+    {
+      "rank": 13,
+      "label": "valleyFlatness=0.45  channelDetail=0",
+      "score": 0.6189
+    },
+    {
+      "rank": 14,
+      "label": "valleyFlatness=0.14  channelDetail=0",
+      "score": 0.6114
+    },
+    {
+      "rank": 15,
+      "label": "valleyFlatness=0.85  channelDetail=1",
+      "score": 0.6114
+    },
+    {
+      "rank": 16,
+      "label": "valleyFlatness=0.85  channelDetail=0.8",
+      "score": 0.6098
+    },
+    {
+      "rank": 17,
+      "label": "valleyFlatness=0.85  channelDetail=0.55",
+      "score": 0.5939
+    },
+    {
+      "rank": 18,
+      "label": "valleyFlatness=0  channelDetail=0",
+      "score": 0.5937
+    },
+    {
+      "rank": 19,
+      "label": "valleyFlatness=0.85  channelDetail=0.25",
+      "score": 0.5716
+    },
+    {
+      "rank": 20,
+      "label": "valleyFlatness=0.85  channelDetail=0",
+      "score": 0.532
+    }
+  ],
+  "unscored": []
+}
