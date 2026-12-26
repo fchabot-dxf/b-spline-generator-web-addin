@@ -23,3 +23,25 @@ export function bootRetry(failedRequests) {
   if (failedRequests.some((f) => lost(f, BOOT_RELOAD_ERRORS))) return 'reload';
   return null;
 }
+
+/** THE boot wait + retry, used by the first boot AND by every row that reloads/navigates the page (run.mjs waitApp).
+ *  Call it right AFTER issuing the Page.navigate / Page.reload. page = { waitOnce, send, failedRequests, url, log }.
+ *  Waits for the app; when it never booted and the failed requests are a measured transient (bootRetry), logs the same
+ *  line first boot always did ("the app never booted (...) -- one reload|navigate"), retries once, waits again. When it
+ *  still never booted, logs the reason so a report can grep "the app never booted".
+ *  -> { booted, why, reloaded } (never throws: each caller decides what a dead page means). */
+export async function bootOrReload(page) {
+  const { waitOnce, send, failedRequests, url, log = console.log } = page;
+  let boot = await waitOnce();
+  let reloaded = null;
+  const retry = boot.booted ? null : bootRetry(failedRequests);
+  if (retry) {
+    log(`the app never booted (${failedRequests.slice(0, 3).join(', ')}) -- one ${retry}`);
+    failedRequests.length = 0;
+    await (retry === 'navigate' ? send('Page.navigate', { url }) : send('Page.reload', {}));
+    reloaded = retry;
+    boot = await waitOnce();
+  }
+  if (!boot.booted) log(`the app never booted (${boot.why}; failed requests: ${failedRequests.slice(0, 4).join(', ') || 'none'})${reloaded ? ` after one ${reloaded}` : ''}`);
+  return { booted: boot.booted, why: boot.why, reloaded };
+}
