@@ -108,10 +108,18 @@ async function runPickersClosed(T) {
   checkRow('easy-mode', name, ok, shut.error ? `${shut.error} (taps ${tE}/${tF})` : `taps ${tE}/${tC}/${tF}; at first: open grids ${JSON.stringify(shut.open)}, chip shown ${shut.chip} (${shut.chipH} px); after the tap: ${JSON.stringify(g)} in ${opened.W}x${opened.H}; after Escape: ${after.grid ? 'STILL OPEN' : 'closed'}`);
 }
 
+// the top bar's buttons vs a category tab (computed): in Easy they carry the tab's border + radius, in Full they keep their own
+const BAR = `JSON.stringify((()=>{ const cs=(e)=>{ if(!e||!e.getClientRects().length) return null; const c=getComputedStyle(e); return { border: c.borderTopWidth+' '+c.borderTopStyle+' '+c.borderTopColor, radius: c.borderTopLeftRadius, h: Math.round(e.getBoundingClientRect().height) }; };
+  const nav=document.querySelector('header.cad-navbar'), r=nav.getBoundingClientRect(); const btns=[...nav.querySelectorAll('button')].filter((b)=>b.getClientRects().length);
+  const rows=new Set(btns.filter((b)=>{const x=b.getBoundingClientRect(); return x.top<r.top-0.5||x.bottom>r.bottom+0.5;}).map((b)=>b.id)); const out=btns.filter((b)=>{const x=b.getBoundingClientRect(); return x.right>window.innerWidth+0.5||x.left<-0.5;}).map((b)=>b.id);
+  return { tab: cs(document.querySelector('#easyTabs .easy-tab')), undo: cs(document.getElementById('btnGlobalUndo')), settings: cs(document.getElementById('settings-btn')), primary: cs(document.getElementById('btnDownload')),
+    navH: Math.round(r.height), tops: rows.size, out, small: btns.filter((b)=>{const x=b.getBoundingClientRect(); return x.width<28||x.height<28;}).map((b)=>b.id), scrollW: document.documentElement.scrollWidth, W: window.innerWidth }; })())`;
+
 async function runEasyMode() {
   const T = EASY_MODE_ROW;
   const names = [
     'Easy at 390 px: the generated tabs and chips are >= 28 px targets; the Texture chip opens its sheet (easy row shown, full row hidden)',
+    'Easy top bar: its buttons wear the category tab\'s card (same border + radius), >= 28 px, one row, nothing off screen; Full\'s bar is as it was',
     'Easy: a value typed in the sheet (Texture Strength 2.5) reaches the board and the 3D',
     'Full: the same control shows the same value; the switch changed nothing on the board',
     'Easy: Sculpt Top on, then the sheet closed -> Sculpt is off and a one-finger drag orbits the 3D view without sculpting',
@@ -123,6 +131,7 @@ async function runEasyMode() {
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await sleep(800);
   const before = await jsJSON(READ(T.control, T.hiddenControl));
+  const barFull = await jsJSON(BAR);
   try {
     const tE = await realTap(T.easy); await sleep(700);
     const tT = await realTap(T.tab); await sleep(500);
@@ -133,12 +142,19 @@ async function runEasyMode() {
       && easy.shown === true && easy.hiddenShown === false && small.length === 0 && easy.targets.length >= 8 && easy.hash === before.hash;
     checkRow('easy-mode', names[0], ok1, `taps ${tE}/${tT}/${tC}; tier ${easy.tier}, open ${easy.open}, ${T.control} shown ${easy.shown}, ${T.hiddenControl} shown ${easy.hiddenShown}, small targets ${JSON.stringify(small)}, board ${easy.hash === before.hash ? 'unchanged' : 'CHANGED'}`);
 
+    const barEasy = await jsJSON(BAR);
+    const same = (a, t) => a && t && a.border === t.border && a.radius === t.radius;
+    const okBar = same(barEasy.undo, barEasy.tab) && same(barEasy.settings, barEasy.tab) && same(barEasy.primary, { border: barEasy.primary && barEasy.primary.border, radius: barEasy.tab.radius })
+      && barEasy.small.length === 0 && barEasy.tops === 0 && barEasy.out.length === 0 && barEasy.scrollW <= barEasy.W
+      && !same(barFull.undo, barFull.tab || barEasy.tab) && barFull.undo.radius !== barEasy.tab.radius;
+    checkRow('easy-mode', names[1], okBar, `Easy: tab ${JSON.stringify(barEasy.tab)} undo ${JSON.stringify(barEasy.undo)} settings ${JSON.stringify(barEasy.settings)} primary ${JSON.stringify(barEasy.primary)}; buttons outside the bar ${barEasy.tops}, off-screen ${JSON.stringify(barEasy.out)}, small ${JSON.stringify(barEasy.small)}, scrollW ${barEasy.scrollW}/${barEasy.W}; Full undo ${JSON.stringify(barFull.undo)}`);
+
     const z0 = await heightsSettled(null, 30000, 20000);
     await setValue(T.control, T.value, 'input'); await setValue(T.control, T.value, 'change');
     const z1 = await heightsSettled(z0, 30000, 20000);
     const typed = await jsJSON(READ(T.control, T.hiddenControl));
     const ok2 = typed.value === T.value && typed.tier === 'easy' && z1 !== z0;
-    checkRow('easy-mode', names[1], ok2, `P.${T.control} ${typed.value}, 3D ${z1 !== z0 ? 'rebuilt' : 'UNCHANGED'}`);
+    checkRow('easy-mode', names[2], ok2, `P.${T.control} ${typed.value}, 3D ${z1 !== z0 ? 'rebuilt' : 'UNCHANGED'}`);
 
     const tF = await realTap(T.full); await sleep(800);
     // the control's branch + panel open in the full sidebar (the app's own reveal), then read it
@@ -147,8 +163,8 @@ async function runEasyMode() {
     const full = await jsJSON(READ(T.control, T.hiddenControl));
     const ok3 = tF === 'ok' && full.tier === 'full' && full.viewShown === false && full.shown === true && Number(full.box) === T.value
       && full.value === T.value && full.hash === typed.hash;
-    await sculptRow(names[3]);
-    checkRow('easy-mode', names[2], ok3, `tap ${tF}; tier ${full.tier}, box ${full.box}, P ${full.value}, shown ${full.shown}, Easy chrome shown ${full.viewShown}, board ${full.hash === typed.hash ? 'unchanged by the switch' : 'CHANGED'}`);
+    await sculptRow(names[4]);
+    checkRow('easy-mode', names[3], ok3, `tap ${tF}; tier ${full.tier}, box ${full.box}, P ${full.value}, shown ${full.shown}, Easy chrome shown ${full.viewShown}, board ${full.hash === typed.hash ? 'unchanged by the switch' : 'CHANGED'}`);
   } finally {
     await setValue(T.control, before.value, 'input'); await setValue(T.control, before.value, 'change');
     await js(`(async()=>{ const m = await import('./main/easy-mode.js'); m.setUiTier('full'); return 1; })()`);
