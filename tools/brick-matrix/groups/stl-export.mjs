@@ -1,3 +1,4 @@
+import { touchFrames } from '../touch.mjs';
 // Brick matrix group 'stl-export': the website's Download ▾ menu (Fred 2026-11-30: "all download options in the same button",
 // main/download-menu.js) and its STL (main/export-flow.js exportStl) in the real app. Declared rows / constants for this group
 // live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
@@ -49,10 +50,7 @@ const READ = `(async()=>{ const c = window.__stlCatch && window.__stlCatch[windo
 const READ_TEXT = `(async()=>{ const c = (window.__stlCatch || []).slice(-1)[0]; if (!c) return JSON.stringify(null); const t = await c.blob.text();
   return JSON.stringify({ name: c.name, size: t.length, svg: t.includes('<svg') && t.includes('</svg>') }); })()`;
 
-async function touchTap(x, y) {
-  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
+async function touchTap(x, y) { await touchFrames({ send, sleep }, [[{ x, y }]]); }
 async function waitCaught(n, ms = 60000) {
   for (let t = 0; t < ms; t += 500) { if ((await js('(window.__stlCatch || []).length')) >= n) return true; await sleep(500); }
   return false;
