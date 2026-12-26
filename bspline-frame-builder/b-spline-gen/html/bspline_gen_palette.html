@@ -3602,6 +3602,21 @@
     .pm-col-yes { color: #2a7; font-weight: 600; }
     .pm-col-no  { color: #aaa; }
 
+    /* The Recent row: the newest save, the list's first line (touch targets >= 28 px) */
+    .pm-recent {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin: 10px 14px 0; padding: 8px 10px; min-height: 44px;
+      background: #eef4ff; border: 1px solid #9db8ee; border-radius: 6px; font-size: 13px;
+    }
+    .pm-recent-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #fff; background: #3b6fd4; border-radius: 4px; padding: 2px 6px; }
+    .pm-recent-text { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+    .pm-recent-ago { color: #667; }
+    .pm-recent-open { font-size: 11px; font-weight: 700; color: #2a7; border: 1px solid #2a7; border-radius: 4px; padding: 0 4px; }
+    .pm-recent-btn { min-height: 32px; min-width: 56px; padding: 4px 12px; border: 1px solid #9db8ee; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+    .pm-recent-btn:hover { background: #dfe9fd; }
+    .pm-recent-send { background: #3b6fd4; border-color: #3b6fd4; color: #fff; }
+    .pm-recent-send:hover { background: #2f5cb5; }
+
     /* Empty state */
     .pm-empty {
       padding: 80px 20px; text-align: center;

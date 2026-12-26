@@ -1,7 +1,7 @@
 /**
  * 2026-10-06 (the live worker: 500 "KV list() limit exceeded for the day"): a page load lists the projects ONCE --
- * the boot banner (_checkContinueBanner, Fred's "continue from phone") and the Projects panel share one fetch within
- * LIST_CACHE_TTL_MS; a failed list is never reused; a fresh one after the TTL. MEASURED before: a page load that
+ * the page load itself lists nothing (the boot notice is gone, 2026-12-26: the Projects modal's Recent row reads the
+ * panel's list) and the Projects panel opening twice shares one fetch within LIST_CACHE_TTL_MS; a failed list is never reused; a fresh one after the TTL. MEASURED before: a page load that
  * opened the panel listed twice.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -27,11 +27,11 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); delete window.BSPLINE_PRESETS_API_URL; });
 
 describe('the project list: one fetch per page load', () => {
-  it('the boot banner and the panel share one list fetch', async () => {
+  it('boot lists nothing; the panel opening twice shares one list fetch', async () => {
     vi.setSystemTime(1_000_000);
     bindProjectManager({});
-    await vi.advanceTimersByTimeAsync(3000); // the banner's check (2.5 s after boot)
-    expect(lists).toBe(1);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(lists).toBe(0);
     await _fetchProjectList(); await _fetchProjectList(); // the panel opening, twice
     expect(lists).toBe(1);
   });
