@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe('the toggles are the ⋯ entries declared `row` (one table), shown in the Properties', () => {
-  it('stamp + colour + lock declare a row toggle; the tree rows carry the eye and the LOCK only (owner 2026-12-23: "the eye and the lock on each row"); stamp / colour sit in the bar', () => {
+  it('stamp + colour + lock declare a row toggle; the tree rows carry the eye, Stamp, Colour and Lock (owner 2026-12-26); stamp / colour also sit in the bar', () => {
     expect(EDITOR_ROW_MENU.filter((m) => m.row).map((m) => m.id)).toEqual(['stamp', 'colour', 'lock']);
     mount();
     const item = stackItems().find((i) => i.key === 'layer:0');
@@ -69,8 +69,7 @@ describe('the toggles are the ⋯ entries declared `row` (one table), shown in t
     expect(document.querySelectorAll('#editorLayerStackList [data-ed-tog], #editorLayerStackList [data-ed-menu]').length).toBe(0);
     const head = document.querySelector('#editorLayerStackList [data-stack-key="layer:0"] > .layer-card-head');
     expect(head.querySelector('[data-ed-eye]')).toBeTruthy();
-    expect([...head.querySelectorAll('[data-row-entry]')].map((b) => b.dataset.rowEntry)).toEqual(['lock']);
-    expect(document.querySelectorAll('#editorLayerStackList [data-row-entry="stamp"], #editorLayerStackList [data-row-entry="colour"]').length).toBe(0);
+    expect([...head.querySelectorAll('[data-row-entry]')].map((b) => b.dataset.rowEntry)).toEqual(['stamp', 'colour', 'lock']); // owner 2026-12-26: stamp + colour as row icon toggles too ("like stamp")
     // the sidebar's stack is unchanged: no lock, no bar there
     expect(document.querySelectorAll('#layerStackList [data-ed-tog], #layerStackList [data-ed-prop], #layerStackList [data-row-entry="lock"]').length).toBe(0);
   });
@@ -108,6 +107,26 @@ describe('the toggles are the ⋯ entries declared `row` (one table), shown in t
     expect(tog('colour').getAttribute('aria-pressed')).toBe('false');
     expect(tog('stamp').classList.contains('is-off')).toBe(true);
     expect(tog('stamp').querySelector('svg .ed-tog-strike')).toBeTruthy();
+  });
+});
+
+describe('the ROW toggles (editor tree line)', () => {
+  const rowTog = (key, id) => document.querySelector(`#editorLayerStackList [data-stack-key="${key}"] > .layer-card-head [data-row-entry="${id}"]`);
+  it('a Vector layer row: tapping its colour toggle flips showColor, stamp flips carve; no select; state follows', async () => {
+    mount();
+    await selectEditorRow('layer:5');
+    const before = editorSelection();
+    expect(rowTog('layer:0', 'colour').getAttribute('aria-pressed')).toBe('true');
+    rowTog('layer:0', 'colour').click();
+    await waitFor(() => layer('0').showColor === false); await settle();
+    expect(layer('0').showColor).toBe(false);
+    expect(rowTog('layer:0', 'colour').getAttribute('aria-pressed')).toBe('false');
+    expect(rowTog('layer:0', 'colour').querySelector('svg .ed-tog-strike')).toBeTruthy();
+    rowTog('layer:0', 'stamp').click();
+    await waitFor(() => layer('0').carve === false); await settle();
+    expect(layer('0').carve).toBe(false);
+    expect(rowTog('layer:0', 'stamp').classList.contains('is-off')).toBe(true);
+    expect(editorSelection()).toEqual(before);
   });
 });
 

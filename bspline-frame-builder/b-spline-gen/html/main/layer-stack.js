@@ -1589,7 +1589,7 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    eyeId(key, sub)  a row's eye button id (each view its own: both lists are in the page at once)
  *    memberToggles    the EDITOR_ROW_MENU `row` entries a GROUP's layer row shows beside its eye (none in either view now:
  *                     the sidebar's Stamp moved to its card head with the mock)
- *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye (the editor: Lock, owner 2026-12-23 "the eye and
+ *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye (the editor: Stamp, Colour, Lock; Lock owner 2026-12-23 "the eye and
  *                     the lock on each row"; the sidebar none)
  *    menuOmit         the EDITOR_TREE menu entries the view's row menu leaves out (the sidebar: rename / add-layer /
  *                     delete stay in the editor, owner's mock 2026-12-23)
@@ -1618,7 +1618,7 @@ export const STACK_VIEWS = Object.freeze({
     title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapFolds: true }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
-    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
+    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['stamp', 'colour', 'lock']), thumbs: true, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, card: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye',
     menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }), cardLook: null, rowTapFolds: true }),
 });
@@ -1689,7 +1689,7 @@ export const EDITOR_STACK_LAYOUTS = Object.freeze([
  * The row actions (EDITOR_ROW_MENU + PROPS_EXTRA: ONE table) are read THREE ways (owner 2026-12-23, "these should be 4 small
  * icon button ... layer name doesnt need to be there", then "half and half which would benefit from being in the line", then
  * "a right click or hold touch should show all of these too"):
- *   on the ROW   STACK_VIEWS editor rowToggles: the entries shown on every tree row beside its eye (Lock)
+ *   on the ROW   STACK_VIEWS editor rowToggles: the entries shown on every tree row beside its eye (Stamp, Colour, Lock)
  *   props        the icon bar under the tree (#editorLayerProps, OUTSIDE the list: a list refresh never wipes it), for the
  *                SELECTED row: one small icon-only button per entry in `order` that applies (no Name box: a click on the
  *                selected row's NAME renames it in place, file-manager style -- beginRowRename); the selected row's
@@ -2292,7 +2292,7 @@ function togButton(V, item, sub, name, m, s) {
 }
 /** A row's controls: its EYE (owner 2026-12-23, STACK_VIEWS controls 'eye'); on a group's layer row, the view's memberToggles
  *  (the sidebar: each kind layer's own Stamp box, which its own card's head had before the Lattice became one feature); then
- *  the view's rowToggles (the editor's Lock, owner 2026-12-23) -- a row whose kind has none keeps the toggle's room, so every
+ *  the view's rowToggles (the editor's Stamp, Colour and Lock) -- a row whose kind has none keeps the toggle's room, so every
  *  eye and every lock line up in their columns. */
 function rowControls(V, item, sub, name) {
   const out = [];
