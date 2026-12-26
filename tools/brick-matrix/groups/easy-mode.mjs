@@ -7,6 +7,9 @@
 //   2. a value changed in the sheet (Texture Strength, typed) reaches P and the 3D rebuilds;
 //   3. Full (a real tap): the same control, now in the full sidebar, shows the same value; the board is unchanged by the
 //      switch (P's hash before == after); the Easy chrome is hidden.
+//   0. desktop first (the matrix's own 1400 x 900; Fred 2026-12-26 "right side is good, editor and main and easy and full"):
+//      the sidebar's box ends at the window's right edge in Full and in Easy (switching never moves the panel), its handle
+//      on its left edge in Full, and the view cube sits on the far (left) side of the 2D/3D toggle.
 // Then the board and the viewport go back as found.
 export const EASY_MODE_ROW = {
   viewport: { width: 390, height: 844 }, restore: { width: 1400, height: 900 }, minPx: 28,
@@ -31,6 +34,26 @@ const READ = (control, hidden) => `(async()=>{ const { P } = await import('./cor
     shown: shown(${JSON.stringify(control)}), hiddenShown: shown(${JSON.stringify(hidden)}), viewShown: shown('easyTabs'), hash: h.toString(16),
     open: document.querySelector('.cad-sidebar .panel[data-easy-open]')?.className || null, targets }); })()`;
 
+const SIDE = `JSON.stringify((()=>{ const r=(s)=>{ const e=document.querySelector(s); if(!e||!e.getClientRects().length) return null; const b=e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width) }; };
+  return { tier: document.body.dataset.uiTier, W: window.innerWidth, main: r('.cad-main-content'), sidebar: r('.cad-main-content > .cad-sidebar'), resizer: r('.cad-main-content > .cad-resizer'),
+    viewport: r('.cad-main-content > .cad-viewport'), cube: r('#previewArea .view-cube'), home: r('#previewArea .view-home'), pill: r('#previewArea .view-mode-toggle') }; })())`;
+
+async function runDesktopSide(T) {
+  const name = 'desktop: the sidebar on the RIGHT in Full and in Easy (same right edge), its handle on its left edge; the view cube left of the 2D/3D toggle';
+  const full = await jsJSON(SIDE);
+  const tE = await realTap(T.easy); await sleep(800);
+  const easy = await jsJSON(SIDE);
+  const tF = await realTap(T.full); await sleep(800);
+  const back = await jsJSON(SIDE);
+  const near = (a, b) => a != null && b != null && Math.abs(a - b) <= 1;
+  const ok = tE === 'ok' && tF === 'ok' && full.tier === 'full' && easy.tier === 'easy' && back.tier === 'full'
+    && full.sidebar && easy.sidebar && near(full.sidebar.right, full.main.right) && near(easy.sidebar.right, full.main.right)
+    && full.resizer && near(full.resizer.right, full.sidebar.left) && full.viewport.right <= full.resizer.left + 1
+    && easy.viewport.right <= easy.sidebar.left + 1 && back.sidebar.left === full.sidebar.left && back.sidebar.w === full.sidebar.w
+    && full.cube && full.pill && full.cube.right <= full.pill.left && full.home && full.home.left < full.pill.left;
+  checkRow('easy-mode', name, ok, `taps ${tE}/${tF}; main right ${full.main && full.main.right}; Full sidebar ${JSON.stringify(full.sidebar)} handle ${JSON.stringify(full.resizer)} view ${JSON.stringify(full.viewport)}; Easy sheet ${JSON.stringify(easy.sidebar)} view ${JSON.stringify(easy.viewport)}; back ${JSON.stringify(back.sidebar)}; cube ${JSON.stringify(full.cube)} home ${JSON.stringify(full.home)} 2D/3D ${JSON.stringify(full.pill)}`);
+}
+
 async function runEasyMode() {
   const T = EASY_MODE_ROW;
   const names = [
@@ -40,6 +63,7 @@ async function runEasyMode() {
   ];
   if (!(await exists(T.easy))) { for (const n of names) checkRow('easy-mode', n, false, '', T.introducedBy); return; }
   if (await editorOpen()) await apply();
+  await runDesktopSide(T);
   await send('Emulation.setDeviceMetricsOverride', { width: T.viewport.width, height: T.viewport.height, deviceScaleFactor: 1, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await sleep(800);

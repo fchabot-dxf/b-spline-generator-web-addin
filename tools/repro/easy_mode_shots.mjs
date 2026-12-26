@@ -61,6 +61,8 @@ const TABS = `JSON.stringify([...document.querySelectorAll('#easyTabs .easy-tab'
     iconsShown: row ? [...row.children].filter(i=>{ const q=i.getBoundingClientRect(); return q.width>0 && q.right<=r.right+0.5; }).length : 0 }; }))`;
 const shotTabs = async (n) => { const b = JSON.parse(await ev(`JSON.stringify((()=>{ const r=document.getElementById('easyView').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 150) }; })())`));
   const r = await send('Page.captureScreenshot', { format: 'png', clip: { ...b, scale: 2 } }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')); console.log('shot', n); };
+const SIDE = `JSON.stringify((()=>{ const r=(s)=>{ const e=document.querySelector(s); if(!e||!e.getClientRects().length) return null; const b=e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+  return { W: innerWidth, sidebar: r('.cad-main-content > .cad-sidebar'), resizer: r('.cad-main-content > .cad-resizer'), viewport: r('.cad-main-content > .cad-viewport'), cube: r('#previewArea .view-cube'), home: r('#previewArea .view-home'), pill: r('#previewArea .view-mode-toggle'), hud: r('#canvasTotalHeights') }; })())`;
 const report = { errors };
 for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 800, false]]) {
   await load(w, h, mobile);
@@ -69,6 +71,7 @@ for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 
   await tier('easy');
   await openSection('panel-frame'); await sleep(600);
   report[tag].frameSheet = JSON.parse(await ev(VISIBLE));
+  report[tag].sideEasy = JSON.parse(await ev(SIDE));
   report[tag].header = JSON.parse(await ev(HEADER));
   await shot(`easy_${tag}_board-frame`);
   report[tag].tabs = JSON.parse(await ev(TABS));
@@ -83,7 +86,15 @@ for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 
   }
   await openSection('panel-filter'); await tier('full'); await sleep(800);
   report[tag].headerFull = JSON.parse(await ev(HEADER));
+  report[tag].sideFull = JSON.parse(await ev(SIDE));
   await shot(`full_${tag}`);
+  // the 2D editor open (its side column: on the right, as the main app's since Fred 2026-12-26)
+  if (!mobile) {
+    await ev(`(async()=>{ document.getElementById('viewMode_2d')?.click(); for (let i=0;i<30 && !window.svgEditor?._sketchLayer;i++) await new Promise(r=>setTimeout(r,1000)); await new Promise(r=>setTimeout(r,1500)); return 1; })()`);
+    report[tag].editor = JSON.parse(await ev(`JSON.stringify((()=>{ const r=(s)=>{ const e=document.querySelector(s); if(!e||!e.getClientRects().length) return null; const b=e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right) }; }; return { side: r('#editorDrawerContent'), W: innerWidth }; })())`));
+    await shot(`editor_${tag}`);
+    await ev(`(async()=>{ (document.getElementById('viewMode_3d_editor') || document.getElementById('viewMode_3d'))?.click(); await new Promise(r=>setTimeout(r,1500)); return 1; })()`);
+  }
 }
 writeFileSync(`${OUT}/easy-mode-report.json`, JSON.stringify(report, null, 2));
 ws.close(); stop();

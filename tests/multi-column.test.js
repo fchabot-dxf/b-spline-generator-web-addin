@@ -255,20 +255,23 @@ describe('the sidebar (initSidebarLayout)', () => {
     expect(width()).toBe(`${SIDEBAR_LAYOUT.defaultPx}px`);
     expect(cols()).toBeNull();
     const handle = document.getElementById('resizer');
-    pointer('pointerdown', handle, 260);
-    pointer('pointermove', window, 600); // 600 px: room for 2 columns
+    // the sidebar is on the RIGHT (Fred 2026-12-26): its handle is its left edge, at (window width - its width), and a drag
+    // LEFT widens it
+    const at = (w) => window.innerWidth - w;
+    pointer('pointerdown', handle, at(260));
+    pointer('pointermove', window, at(600)); // 600 px: room for 2 columns
     expect(width()).toBe('600px');
     expect(cols()).toBe('2');
-    pointer('pointermove', window, 1000); // 1000 px: 3 (4 need 1040)
+    pointer('pointermove', window, at(1000)); // 1000 px: 3 (4 need 1040)
     expect(cols()).toBe('3');
-    pointer('pointermove', window, 700);
-    pointer('pointerup', window, 700);
+    pointer('pointermove', window, at(700));
+    pointer('pointerup', window, at(700));
     expect(width()).toBe('780px'); // 700 is nearest 3 columns
     expect(cols()).toBe('3');
     expect(localStorage.getItem(SIDEBAR_LAYOUT.storageKey)).toBe('780'); // remembered per device, as the width always was
-    pointer('pointerdown', handle, 780);
-    pointer('pointermove', window, 300);
-    pointer('pointerup', window, 300);
+    pointer('pointerdown', handle, at(780));
+    pointer('pointermove', window, at(300));
+    pointer('pointerup', window, at(300));
     expect(width()).toBe('260px'); // folded back down to one
     expect(cols()).toBeNull();
   });

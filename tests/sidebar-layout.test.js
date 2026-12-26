@@ -36,6 +36,24 @@ describe('F35 item 26: the declaration', () => {
   it('the handle tells the drag (columns) and the tap', () => {
     expect(SIDEBAR_LAYOUT.handleTitle).toMatch(/Drag.*columns.*Click/);
   });
+  it('the side is the stylesheet\'s (one declaration, two readers): the 3D view, the handle, then the sidebar -- desktop and Easy alike', () => {
+    // the declaration sits on the grid itself (its var(--cad-sidebar-width) resolves there, so Easy's width reaches the track)
+    const rootAt = css.indexOf('.cad-main-content {\n    display: grid;');
+    const root = css.slice(rootAt, css.indexOf('\n}', rootAt));
+    const v = (n) => Number(new RegExp(`${n}: (\\d+);`).exec(root)?.[1]);
+    const order = [['viewport', v('--cad-viewport-column')], ['resizer', v('--cad-resizer-column')], ['sidebar', v('--cad-sidebar-column')]]
+      .sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    expect(order).toEqual(SIDEBAR_LAYOUT.side === 'right' ? ['viewport', 'resizer', 'sidebar'] : ['sidebar', 'resizer', 'viewport']);
+    expect(root).toMatch(/--cad-main-columns: minmax\(0, 1fr\) auto var\(--cad-sidebar-width\);/);
+    for (const [sel, n] of [['.cad-sidebar', 'sidebar'], ['.cad-resizer', 'resizer'], ['.cad-viewport', 'viewport']]) {
+      expect(css, sel).toMatch(new RegExp(`\\n\\${sel} \\{\\s*grid-column: var\\(--cad-${n}-column\\);`));
+    }
+    // Easy (main/easy-mode.js) keeps the same order: it changes only the width, never a column
+    const easy = css.slice(css.indexOf('EASY MODE'));
+    expect(easy).toContain('body[data-ui-tier="easy"] .cad-main-content { --cad-sidebar-width: var(--easy-sheet-w); }');
+    const desktopEasy = easy.slice(0, easy.indexOf('@media (max-width: 900px) and (orientation: portrait)'));
+    expect(desktopEasy).not.toMatch(/\.cad-main-content > \.cad-(sidebar|viewport) \{[^}]*grid-column/);
+  });
   it('the default is the CSS default (one number, two readers)', () => {
     expect(css).toContain(`--cad-sidebar-width: ${SIDEBAR_LAYOUT.defaultPx}px;`);
   });
@@ -87,6 +105,27 @@ describe('F35 item 26: initSidebarLayout', () => {
     expect(sidebar().classList.contains('sidebar-desktop')).toBe(true);
     expect(document.documentElement.style.getPropertyValue('--sidebar-cell-min')).toBe(`${SIDEBAR_LAYOUT.cellMinPx}px`);
     expect(document.getElementById('resizer').title).toBe(SIDEBAR_LAYOUT.handleTitle);
+  });
+  it('the sidebar is on the RIGHT (Fred 2026-12-26): its handle on its left edge, so a drag to the LEFT widens it, one column at a time', () => {
+    expect(SIDEBAR_LAYOUT.side).toBe('right');
+    stubMedia(false);
+    boxFollowsWidth();
+    initSidebarLayout();
+    expect(width()).toBe(`${SIDEBAR_LAYOUT.defaultPx}px`);
+    const press = (node, type, x) => node.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', button: 0, clientX: x, clientY: 300 }));
+    // (this block swallows window.dispatchEvent: the moves bubble up to the window's listeners from the page)
+    const h = document.getElementById('resizer');
+    press(h, 'pointerdown', 1135);
+    press(document.body, 'pointermove', 1000);
+    press(document.body, 'pointermove', 870);
+    press(document.body, 'pointerup', 870); // 265 px left: two columns
+    expect(width()).toBe(`${2 * SIDEBAR_COLUMN_PX}px`);
+    expect(localStorage.getItem(SIDEBAR_LAYOUT.storageKey)).toBe(String(2 * SIDEBAR_COLUMN_PX)); // the same saved width, as before
+    press(h, 'pointerdown', 870);
+    press(document.body, 'pointermove', 1000);
+    press(document.body, 'pointermove', 1135);
+    press(document.body, 'pointerup', 1135); // back right: one column
+    expect(width()).toBe(`${SIDEBAR_COLUMN_PX}px`);
   });
   it('a fresh viewer gets the default, one column (no CSS columns at all)', () => {
     stubMedia(false);
