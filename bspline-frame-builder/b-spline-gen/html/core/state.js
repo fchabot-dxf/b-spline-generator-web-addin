@@ -296,6 +296,7 @@ export const DEFAULT = {
     // species' own levels): a board saved before has no P.plant = None, its sliders never read (MIGRATIONS 'plant-none')
     plant: 'none',
     plantAmount: 0.6,
+    plantOffset: 0,
     plantMainVeinPos: 0,
     plantMainVeinAngle: 0,
     plantVeinHeight: 1,
@@ -474,6 +475,7 @@ export const SLIDER_PAIRS = {
     anatomyChestOffset: 'anatomyChestOffsetSlider',
     anatomyBellyOffset: 'anatomyBellyOffsetSlider',
     // the plant styles' sliders (core/noise/leaf-veins.js PLANT_CONTROLS; the two toggles are checkboxes: no pair)
+    plantOffset: 'plantOffsetSlider',
     plantMainVeinPos: 'plantMainVeinPosSlider',
     plantMainVeinAngle: 'plantMainVeinAngleSlider',
     plantVeinHeight: 'plantVeinHeightSlider',

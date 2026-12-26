@@ -57,7 +57,7 @@ export const ANATOMY_CONTROLS = Object.freeze([
   // the offsets (Fred 2026-12-25 "offset sliders for anatomic features" -> "Position"): the parts MOVE, up (+) or down (-),
   // in board heights, on top of the seed fit (anatomy-gaunt.js makeWarp, OFFSET_BANDS); vertical only -- the body is
   // mirrored on the centre line. Every style, every filter.
-  Object.freeze({ key: 'anatomyBodyOffset', id: 'bodyOffset', tier: 'full', label: 'Body Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
+  Object.freeze({ key: 'anatomyBodyOffset', id: 'bodyOffset', tier: 'easy', label: 'Body Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
     desc: 'Moves the whole body up (+) or down (-), in board heights' }),
   Object.freeze({ key: 'anatomyChestOffset', id: 'chestOffset', tier: 'full', label: 'Chest Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
     desc: 'Moves the rib cage (ribs, costal edge, breasts, shoulder blades) up (+) or down (-) on the body' }),

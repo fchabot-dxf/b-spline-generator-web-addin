@@ -96,7 +96,7 @@ describe('the PLANT panel', () => {
   it('None: no group; a plant shows its rows (Cells: no vein rows); Follow Hills Amount only while Follow Hills is ticked', () => {
     expect(PLANT_GROUPS.map((g) => shown(group(g.id)))).toEqual([false, false, false, false]);
     applyParam('plant', 'leaf-oak');
-    expect(visibleLabels()).toEqual(['Amount', 'Main Vein Position', 'Main Vein Angle', 'Vein Height', 'Vein Width', 'Vein Density', 'Randomness',
+    expect(visibleLabels()).toEqual(['Amount', 'Leaf Offset', 'Main Vein Position', 'Main Vein Angle', 'Vein Height', 'Vein Width', 'Vein Density', 'Randomness',
       'Cell Size', 'Cell Walls', 'Fine Mesh', 'Follow Frame', 'Follow Hills']);
     applyParam('plantFollowHills', true);
     expect(visibleLabels().slice(-3)).toEqual(['Follow Frame', 'Follow Hills', 'Follow Hills Amount']);
@@ -104,7 +104,7 @@ describe('the PLANT panel', () => {
     applyParam('plantFollowHills', false);
     expect(visibleLabels()).not.toContain('Follow Hills Amount');
     applyParam('plant', 'leaf-cells');
-    expect(visibleLabels()).toEqual(['Amount', 'Randomness', 'Cell Size', 'Cell Walls', 'Fine Mesh', 'Follow Frame']);
+    expect(visibleLabels()).toEqual(['Amount', 'Leaf Offset', 'Randomness', 'Cell Size', 'Cell Walls', 'Fine Mesh', 'Follow Frame']);
     // a body and a plant at once: both panels show their rows
     applyParam('anatomy', 'gaunt');
     expect(shown(document.querySelector('[data-anatomy-group="bones"]'))).toBe(true);
