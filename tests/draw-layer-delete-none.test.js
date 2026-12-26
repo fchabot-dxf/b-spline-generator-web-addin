@@ -162,7 +162,7 @@ describe('the Bricks row and a Brick part can be deleted (Fred 2026-11-27: brick
     expect(sub.ids.length).toBe(2);
     expect(ed._sketchLayer.node.querySelectorAll('[data-brick]').length).toBeGreaterThan(0);
     const items = rowMenuItems(sub);
-    expect(items.map((m) => m.id)).toEqual(['stamp', 'delete'] // the Bricks' Stamp joined the row menu (Fred 2026-12-26));
+    expect(items.map((m) => m.id)).toEqual(['stamp', 'delete']); // the Bricks' Stamp joined the row menu (Fred 2026-12-26)
     const steps = ed.pushState.mock.calls.length;
     await items[0].run(sub);
     expect(ed._layers.filter((l) => l.brickKind)).toEqual([]);
