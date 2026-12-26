@@ -20,6 +20,7 @@
  *            flattened too). Both = exactly the Flat height on the loop.
  * P keys (core/state.js; absent on every board saved before = the band off = the heights bit for bit as before):
  *   bandEnabled, bandAppliesTo ('shape' | 'texture' | 'both'), bandWidthIn, bandInnerFeatherIn, bandOuterFeatherIn,
+ *   bandStrength (0..1, absent = 1: the pull toward the flat, applied once in core/terrain.js as weight * strength),
  *   bandHeightIn (null = the board's fill floor -- the terrain's own lowest level -- until the user sets a value).
  */
 import { distToPrimitive, arcPointAtFraction } from '../editor/editor-primitives.js';
@@ -115,6 +116,13 @@ export function bandWeightAt(d, g) {
   const t = (a - g.half) / f;
   if (t >= 1) return 0;
   return 1 - t * t * (3 - 2 * t); // smoothstep, the Flat Border's own feather shape
+}
+
+/** The band's strength (0..1) from params: absent / not a number = 1 (every board saved before it). */
+export function bandStrengthOf(params) {
+  const v = params ? params.bandStrength : undefined;
+  if (v === undefined || v === null || v === '' || !Number.isFinite(Number(v))) return 1;
+  return Number(v);
 }
 
 const _gridMemo = []; // [{ key, w }], the last few grids (the preview, the editor backdrop, the Send grid)

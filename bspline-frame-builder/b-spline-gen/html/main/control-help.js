@@ -37,6 +37,7 @@ export const CONTROL_HELP = Object.freeze({
   bandHeightIn: 'The flat strip\'s height: inches up from the stock bottom (z 0), like Surface height.',
   bandWidthIn: 'The flat strip\'s full width, centred on the frame outline (half inside it, half outside).',
   bandInnerFeatherIn: 'Inside the outline: how far past the flat strip\'s edge it blends back into the terrain.',
+  bandStrength: 'How hard the border presses the surface toward its flat height: 1 = fully flat, lower lets some of the carving show through.',
   bandOuterFeatherIn: 'Outside the outline: how far past the flat strip\'s edge it blends back into the terrain.',
   // ── Sculpt ──
   sculptTopHardness: 'Height per pixel you drag (in), added to the top surface under the brush: drag up raises, down lowers.',

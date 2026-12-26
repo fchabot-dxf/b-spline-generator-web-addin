@@ -371,6 +371,14 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'band-strength-full',
+    // Fred 2026-12-26 (Flat Border > Strength): a board saved before it has no bandStrength; absent reads 1 = the band's full
+    // pull exactly as before (core/terrain.js scales the weight only below 1), so this entry writes nothing -- DECLARED so the
+    // default is on the record (tests/band-strength.test.js pins a band-on heightmap hash).
+    when: (p) => p.bandStrength === undefined,
+    apply: () => {},
+  },
+  {
     id: 'back-mode-shell',
     // Fred 2026-11-23 (the Thicken line's Back: Shell / Flat): a board saved before it has no backMode; absent reads 'shell'
     // = the offset shell exactly as before (core/engine/build-thicken-data.js), so this entry writes nothing -- DECLARED so
