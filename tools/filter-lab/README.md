@@ -20,7 +20,7 @@ From the repo root:
 
 then open `http://127.0.0.1:8765/tools/filter-lab/index.html`. Every setting is in the query string (Copy link).
 Drop a reference photo on the page (or `?ref=<url>`). Fill **Columns / Rows / Seeds** for a variant grid
-(`tendrilStrength=0.1,0.3,0.6`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view,
+(`tendrilStrength=0.1,0.3,0.6`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, coverage, emptyDetail (Detail Coverage / Empty Zone Detail), symmetry, view,
 mode, anatomy, plant, frame, any layer row; `mode=*` = every filter).
 **Export PNG** saves exactly the canvas on screen.
 

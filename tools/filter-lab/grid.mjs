@@ -8,7 +8,7 @@
 //
 // Options: --mode <id | proto:id> --vary key=a,b,c  --vary2 key=a,b  --seeds 1,2,3  --ref <file | url>  --size WxH
 //   --res <samples/in>  --view texture|hills  --sym none|x|y|radial  --exag <relief x>  --cell <px>
-//   --set key=value (repeatable: a GLOBALS key -- seed scale strength warp macroScale mapZoom -- or a tweak)
+//   --set key=value (repeatable: a GLOBALS key -- seed scale strength warp macroScale mapZoom coverage emptyDetail -- or a tweak)
 //   --page (save a screenshot of the whole page instead of the lab canvas)  --lock (take the shared CPU lock)
 //   --anatomy <id> / --plant <id> / --frame <template id>: the relief layers stacked on the filter (core/noise/anatomy.js,
 //   core/noise/leaf-veins.js; --set plantAmount=.. etc. for their rows, which --vary sweeps too)

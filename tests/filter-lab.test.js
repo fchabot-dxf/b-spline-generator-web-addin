@@ -221,3 +221,44 @@ describe('Filter Lab --score (the local DINOv2 scorer)', () => {
     expect(sc.missing).toEqual(['Z:/no/such/dino_score.py', 'Z:/no/python.exe']);
   });
 });
+
+describe('Filter Lab: Detail Coverage / Empty Zone Detail and the Honeycomb Rock proto', () => {
+  const HC = { ...lab.DEFAULT_STATE, mode: 'proto:honeycombRock', seed: 42, size: [4, 6], res: 20, tweaks: { poreGrain: 0, beddingLines: 0 } };
+  const pitShare = (r) => { let n = 0; for (const v of r.raw) if (v < 0.4) n++; return n / r.raw.length; };
+  it('coverage / emptyDetail are the board\'s detailDensity / detailStrength (lab keys, the URL and the CLI --set)', () => {
+    const P = lab.buildParams({ ...HC, coverage: 0.6, emptyDetail: 1 });
+    expect(P.detailDensity).toBe(0.6);
+    expect(P.detailStrength).toBe(1);
+    expect(lab.buildParams(HC).detailDensity).toBe(DEFAULT.detailDensity);
+    expect(lab.stateFromQuery('mode=proto:honeycombRock&coverage=0.6&emptyDetail=1').state.coverage).toBe(0.6);
+    expect(lab.withAxis(HC, 'coverage', 0.4).coverage).toBe(0.4);
+  });
+  it('Honeycomb Rock: Detail Coverage below 1 leaves smooth rock (the surface, 0.5); at 1 the pits fill the board', () => {
+    const full = lab.evaluate({ ...HC, coverage: 1 }), part = lab.evaluate({ ...HC, coverage: 0.5, emptyDetail: 1 });
+    expect(pitShare(full)).toBeGreaterThan(0.15);
+    expect(pitShare(part)).toBeLessThan(pitShare(full) * 0.6);
+    expect(pitShare(part)).toBeGreaterThan(0.01);
+    // full screen: pits in every quarter of the board (a value well under the surface)
+    const { nx, nz, raw } = full;
+    for (const [i0, j0] of [[0, 0], [nx >> 1, 0], [0, nz >> 1], [nx >> 1, nz >> 1]]) {
+      let deep = 0;
+      for (let j = j0; j < j0 + (nz >> 1); j++) for (let i = i0; i < i0 + (nx >> 1); i++) if (raw[j * nx + i] < 0.3) deep++;
+      expect(deep).toBeGreaterThan(20);
+    }
+  });
+  it('Honeycomb Rock on Mirror X: the pits are NOT mirrored (no pit is cut by the line) and the height is continuous across it', () => {
+    const r = lab.evaluate({ ...HC, coverage: 1, symmetry: 'x', res: 40 });
+    const { nx, nz, raw } = r, mid = (nx - 1) / 2;
+    expect(Number.isInteger(mid)).toBe(true);
+    let differ = 0, n = 0, step = 0;
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < mid; i++) { n++; if (Math.abs(raw[j * nx + i] - raw[j * nx + (nx - 1 - i)]) > 0.05) differ++; }
+      step = Math.max(step, Math.abs(raw[j * nx + mid + 1] - raw[j * nx + mid - 1]));
+    }
+    expect(differ / n).toBeGreaterThan(0.2);   // a mirrored field would give 0
+    let worst = 0; // the largest step between any two samples 2 apart, anywhere on the board
+    for (let j = 0; j < nz; j++) for (let i = 1; i < nx - 1; i++) worst = Math.max(worst, Math.abs(raw[j * nx + i + 1] - raw[j * nx + i - 1]));
+    expect(step).toBeLessThanOrEqual(worst);   // the line is no steeper than a pit wall elsewhere
+    expect(step).toBeLessThan(0.45);
+  });
+});

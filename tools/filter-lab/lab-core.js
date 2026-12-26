@@ -33,6 +33,9 @@ export const GLOBALS = {
   warp:       ['warpIntensity',   DEFAULT.warpIntensity,   0, 3, 0.05],
   macroScale: ['macroScale',      DEFAULT.macroScale,      0.1, 2, 0.05],
   mapZoom:    ['mapZoom',         DEFAULT.mapZoom,         0.25, 4, 0.05],
+  // TERRAIN TEXTURE's Detail Coverage / Empty Zone Detail (a filter with a smooth zone reads them: protos/honeycomb-rock.js)
+  coverage:    ['detailDensity',  DEFAULT.detailDensity,   0, 1, 0.05],
+  emptyDetail: ['detailStrength', DEFAULT.detailStrength,  0, 1, 0.05],
 };
 
 // ── the relief layers stacked on the filter (core/terrain.js makeTerrainSampler: filter -> Anatomy -> Plant) ──────────
