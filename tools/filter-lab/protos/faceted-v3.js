@@ -1,34 +1,41 @@
 /**
- * Faceted Stone v3 (Filter Lab prototype, 2026-12-26) -- a stone WALL relief built as EXPLICIT GEOMETRY, baked once
- * per board: flat angular stones of mixed sizes, a thin dark joint everywhere, and small CHINK STONES wedged into
- * most of the corners where three stones meet (one, two or three to a pocket).
+ * Faceted Stone v3 (Filter Lab prototype, 2026-12-26, round 2) -- a stone WALL relief built as EXPLICIT GEOMETRY,
+ * baked once per board: flat broken stones of mixed sizes and shapes (some long slabs), a thin dark joint, and small
+ * CHINK STONES (pebbles) wedged into most of the corners where three stones meet (one, two or three to a pocket).
  * Fred, after three rounds of the per-sample technique (protos/faceted-v2.js): "hard to do right... change the
- * technique then", "more small stones in most corners".
+ * technique then", "more small stones in most corners". Round 1 of this one: "Looks good but too regular,
+ * polygonal"; "Joint evenness can be a slider".
  *
  * How it is built (bake(), once per board + settings, kept like core/noise/leaf-veins.js keeps its vein field):
  *   1. SITES: Poisson-disc points with a radius each (Size Mix), thrown tile by tile. A tile's points depend only on
  *      the tile's own number and on its neighbour tiles of an earlier phase (4 phases, a 2 x 2 colouring), so the
  *      wall is one fixed drawing of the whole plane: panning / zooming the map or resizing the board shows another
- *      part of the SAME wall (the padding below is what makes that hold; checked: the polygons of a panned, a
- *      zoomed and a wider board are the same numbers where the boards overlap). Then LLOYD_STEPS relaxation steps.
- *   2. STONES: the cells of the POWER diagram of those points (weight = radius squared), as real convex polygons.
- *      Coursing stretches the layout sideways and pulls the points towards rows.
+ *      part of the SAME wall. Some darts are a SLAB: 2 to 4 points in a row, close together, that become ONE long
+ *      stone. No relaxation step now (LLOYD_STEPS = 0): the cells stay uneven.
+ *   2. STONES: the cells of the POWER diagram of those points (weight = radius squared). The cells of one slab are
+ *      one stone (no joint between them). Coursing stretches the layout sideways and pulls the points towards rows.
  *      Symmetry (Mirror X / Y / Radial): the POINTS are mirrored before the diagram is built, and the line itself is
- *      covered by a chain of points ON it, so the polygons are mirror images: the chain's stones straddle the line,
- *      whole, and no joint runs along it. A mirrored axis is measured in true board proportions (the stones are not
- *      squeezed to half width, as su alone would make them).
- *   3. CHINK POCKETS: at a meeting point of three stones (Chink Stones = the share of them), the corners are cut
- *      back by a straight line each: the pocket is the triangle between the three cuts. Mostly ONE stone (the
- *      biggest) gives up its corner and the other two lose little, so the stones stay angular. Two meeting points
- *      joined by a short edge share ONE four-sided pocket. A pocket is split into 1 to 3 small convex polygons (a
- *      little Voronoi of points inside it). A pocket whose chink would be too small to carve is not cut at all.
- *   4. JOINTS: every polygon (stone or chink) is inset by half the joint width with rounded corners (an exact polygon
- *      offset: shrink by joint/2 + radius, grow back by the radius). The corners open into small voids.
- *   5. RASTER: a height grid at 2x the board's sample density. Each polygon: a face of two tilted planes meeting in
- *      a crease (or a pillow, Face Dome), brought down to the joint floor (0) by a chamfer measured with the EXACT
- *      distance to that polygon's own rounded outline. fn() reads the grid with bilinear interpolation, so the
- *      height is continuous everywhere, and nothing is thinner than the board's mesh can draw: the joint is at
- *      least 1.6 samples wide, a chamfer at least 1.5, and a chink narrower than about 4.5 samples is not made.
+ *      covered by a chain of points ON it, so the stones are mirror images: the chain's stones straddle the line,
+ *      whole, and no joint runs along it.
+ *   3. BROKEN EDGES: every edge between two stones is ONE shared line, cut into short straight pieces and pushed
+ *      sideways by seeded noise at 3 scales (a bow, kinks, chips), nothing at its two ends. Both stones use the same
+ *      line, so the joint keeps its width and the two outlines follow each other. A stone can be a little concave.
+ *   4. CHINK POCKETS: at a meeting point of three stones (Chink Stones = the share of them), the corners are cut
+ *      back by a straight line each, from a point ON the broken edge to the next: the pocket between the cuts.
+ *      Mostly ONE stone (the biggest) gives up its corner. Two meeting points joined by a short edge share ONE
+ *      pocket. A pocket is split into 1 to 3 pieces; each becomes a PEBBLE: the piece, shrunk by half a joint,
+ *      its corners rounded off (corner cutting) and its outline pulled in unevenly (lumps). A pocket whose chink
+ *      would be too small to carve is not cut at all.
+ *   5. JOINTS: a stone's height falls to the joint floor at a set distance inside its own outline (half the joint).
+ *      JOINT EVENNESS below 1 varies that along each edge, the same for both stones: stretches of a joint nearly
+ *      close (the floor rises: a shallow hairline is left, never narrower than the board can carve); the joint
+ *      stays open, and a little wider, at the corners. (Scored on the 6 photos: closing helps, widening the
+ *      joint much does not, a wide flat floor reads as a mortar band; so the widening is slight.)
+ *   6. RASTER: a height grid at 2x the board's sample density. Each stone: a face of 1 to 3 tilted planes (or a
+ *      pillow, Face Dome), brought down to the joint by a chamfer measured with the EXACT distance to the stone's
+ *      own outline pieces. fn() reads the grid with bilinear interpolation, so the height is continuous everywhere,
+ *      and nothing is thinner than the board's mesh can draw: the joint is at least 1.6 samples wide, a chamfer at
+ *      least 1.5, and a chink narrower than about 4.5 samples is not made.
  *   The fine Grain is added per sample (not baked): moving the Grain slider does not re-bake.
  *
  * Graduating it: no import to change (it uses none).
@@ -36,15 +43,16 @@
 export const id = 'facetedV3';
 export const label = 'Faceted Stone v3';
 export const cMultiplier = 2.5;
-// MEASURED in the lab (tools/filter-lab, 2026-12-26): default tweaks, seeds 1-4 + 42, 4x6 and 7x9 boards, the 0.5 / 99.5
-// percentiles (0.000 / 0.943-0.955)
-export const nominalRange = [0.0, 0.95];
+// MEASURED in the lab (tools/filter-lab, 2026-12-26, round 2): default tweaks, seeds 1-4 + 42, 4x6 and 7x9 boards, the
+// 0.5 / 99.5 percentiles (0.000 / 0.966-1.011)
+export const nominalRange = [0.0, 0.99];
 
 export const tweaks = [
   { key: 'stoneSize',    label: 'Stone Size',    default: 1.0,  min: 0.5, max: 2.5,  step: 0.05, desc: 'Average size of the stones' },
   { key: 'sizeMix',      label: 'Size Mix',      default: 0.8,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Mix of big and small stones (0 = all about the same size)' },
   { key: 'coursing',     label: 'Coursing',      default: 0.0,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Lay the stones in rows, wider than tall (0 = random rubble)' },
   { key: 'jointWidth',   label: 'Joint Width',   default: 0.05, min: 0.0, max: 0.3,  step: 0.01, desc: 'Width of the dark joint between stones (never thinner than the board can carve)' },
+  { key: 'jointEven',    label: 'Joint Evenness', default: 0.5, min: 0.0, max: 1.0,  step: 0.05, desc: 'Is the joint the same width everywhere (1), or do stretches of it nearly close while it opens wider at the corners (0)' },
   { key: 'edgeChamfer',  label: 'Edge Chamfer',  default: 0.05, min: 0.0, max: 0.3,  step: 0.01, desc: 'Width of the slope from a stone\'s face down to the joint (0 = as crisp as the board can carve)' },
   { key: 'faceDome',     label: 'Face Dome',     default: 0.0,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Stone faces: 0 = flat and broken, 1 = domed' },
   { key: 'stoneVariety', label: 'Stone Variety', default: 0.5,  min: 0.0, max: 1.0,  step: 0.05, desc: 'How much each stone tilts and stands prouder or lower than its neighbours' },
@@ -60,23 +68,38 @@ const FILL = 1.5;          // darts tried per tile, as a share of the tile's are
 const TRIES = 20;          // places tried per dart
 const CHAIN = 0.97, CLEAR = 1.02; // on a mirror line: the chain's circles overlap a little; the others keep clear of the line
 const SEP = 0.9;           // two points keep SEP x (their radii added) apart
-const R_MIN = 0.55, R_SPAN = 1.1; // a stone's size at Size Mix 1: R_MIN .. R_MIN + R_SPAN times the mean (skewed small)
-const LLOYD_STEPS = 1, LLOYD_MOVE = 0.7;
+const R_MIN = 0.5, R_SPAN = 1.45; // a stone's size at Size Mix 1: R_MIN .. R_MIN + R_SPAN times the mean (skewed small)
+const SLAB0 = 0.1, SLAB1 = 0.22;  // the share of darts that are a slab: SLAB0 + SLAB1 x Size Mix
+const SLAB_R = [0.82, 0.7, 0.62]; // a slab's points (2, 3 or 4): their radius, as a share of the dart's
+const SLAB_GAP = 1.2;      // ... and how far apart they sit, in their own radii (close: the slab's sides stay nearly straight)
+const SLAB_TURN = 2.2;     // a slab lies within +- half of this of level (radians; less with Coursing)
+const LLOYD_STEPS = 0, LLOYD_MOVE = 0.45;
 const REACH = 4.5;         // a cell's first box and neighbour search, layout units
-const PAD_FINAL = 4;       // cells are built for points this far round the baked rectangle
+const PAD_FINAL = 5;       // cells are built for points this far round the baked rectangle
 const PAD_STEP = 3.5;      // one relaxation step spreads this far
 const PAD_TILES = 3;       // a tile's darts depend on tiles up to 3 away (the 4 phases)
 const ROW_STRETCH = 1.2;   // a fully coursed stone is 1 + this times wider than tall
 const ROW_PULL = 0.75;     // how far Coursing 1 pulls a point to its row
-const CORNER_R = 0.035;    // a stone's corner radius, layout units
-const CHINK_R = 0.025;     // a chink's, at least
-const CHINK_ROUND = 0.3;   // ... and at least this share of its own half-width (a pebble: no sharp tips)
+const CORNER = 0.05, CORNER_LEN = 0.12; // a stone's corner is cut off this far along each edge (layout units; at most this share of the edge)
+const ROUGH = 0.15, ROUGH_LEN = 0.25, ROUGH_R = 0.35; // a broken edge moves sideways by up to this (layout units; share of its length; of the smaller stone's radius)
+const ROUGH_F = [1.3, 4, 9], ROUGH_A = [0.5, 0.85, 0.35]; // its 3 scales (per layout unit) and their strengths
+const MIRROR_FLAT = 0.25, MIRROR_FADE = 0.5; // ... and none this near a mirror line, then growing to full over this much, layout units
+const ENV = 0.3;           // an edge reaches its full roughness this far from its ends, layout units
+const SEG = 0.11;          // the straight pieces of a broken edge, layout units
+const ROUND = 0.2;         // a pebble's corners are cut off this far along each side, twice
+const LUMP = 0.14;         // a pebble's outline is pulled in by up to this share
+const EVEN_F = 0.8;        // Joint Evenness: the closed stretches' noise, per layout unit
+const EVEN_OPEN = 0.3;     // ... a joint is open (never closed) within about this of its ends, layout units
+const EVEN_CORNER = 0.15, EVEN_WIDE = 0; // ... how much wider it gets at its ends / here and there (x the joint, at Evenness 0)
+const EVEN_LVL = 0.6;      // ... the floor of a closed stretch (a stone's face is about 0.8 to 0.95)
 const CHINK_TOP = 0.4;     // a chink's face = half a stone's own height + this (level with or a little below its neighbours)
 const CUT0 = 0.38, CUT1 = 0.3;  // how far a corner is cut back for a chink: CUT0 + CUT1 x Chink Stones, layout units
-const CUT_VARY = 0.5;      // ... times 1 +- half of this, edge by edge
+const WANT = 1.3;          // a corner asks for a chink this much more often than the Chink Stones share
+const CUT_VARY = 0.8;      // ... times 1 +- half of this, edge by edge
 const CUT_BIGGEST = 0.7;   // how often it is the biggest of the three stones that gives up its corner (else any)
 const CUT_OTHERS = 0.5;    // how far the edge between the other two is cut back, as a share
 const CUT_SHARE = 0.85;    // the pockets at an edge's two ends take no more than this share of it between them
+const CUT_SHARE_MIRROR = 0.5; // ... of an edge that crosses a mirror line (its middle stays whole, square to the line)
 const MERGE_LEN = 0.8;     // an edge shorter than this joins its two meeting points into one pocket
 const JOINT_SAMPLES = 0.8; // half the joint is never under this many samples
 const CHAMFER_SAMPLES = 1.5;
@@ -136,7 +159,7 @@ function erode(P, d) {
 // ── 1. the sites ────────────────────────────────────────────────────────────────────────────
 /** The darts of tiles i0..i1 x j0..j1 (layout units): { x, y, r, sid } of the accepted points. */
 function throwDarts(i0, i1, j0, j1, C) {
-  const X = [], Y = [], Rr = [], Sid = [];
+  const X = [], Y = [], Rr = [], Sid = [], Gid = [];
   const bw = (i1 - i0 + 1) * 3 + 2, bh = (j1 - j0 + 1) * 3 + 2, bs = TILE / 3, bx0 = i0 * TILE - bs, by0 = j0 * TILE - bs;
   const buckets = new Array(bw * bh);
   const rMax = 0.5 * (C.mix > 0 ? 1 + C.mix * (R_MIN + R_SPAN - 1) : 1);
@@ -150,9 +173,9 @@ function throwDarts(i0, i1, j0, j1, C) {
     }
     return true;
   };
-  const radius = (u) => 0.5 * (1 + C.mix * (R_MIN + R_SPAN * u * Math.sqrt(u) - 1));
-  const put = (x, y, r, sid) => {
-    const s = X.length; X.push(x); Y.push(y); Rr.push(r); Sid.push(sid);
+  const radius = (u) => 0.5 * (1 + C.mix * (R_MIN + R_SPAN * u * u - 1));
+  const put = (x, y, r, sid, gid) => {
+    const s = X.length; X.push(x); Y.push(y); Rr.push(r); Sid.push(sid); Gid.push(gid);
     const bi = Math.floor((y - by0) / bs) * bw + Math.floor((x - bx0) / bs);
     (buckets[bi] || (buckets[bi] = [])).push(s);
   };
@@ -166,7 +189,7 @@ function throwDarts(i0, i1, j0, j1, C) {
     for (let dir = 1; dir >= (both ? -1 : 1); dir -= 2) {
       let k = 0, v = both ? h01(hash(C.seed, salt, 3)) : 0;
       for (; dir * v < (dir > 0 ? hi : -lo); k += dir) {
-        if (v >= lo && v < hi && !(k === 0 && (dir < 0 || (!alongY && C.mx)))) put(alongY ? 0 : v, alongY ? v : 0, rOf(k), hash(k, C.seed, salt + 1));
+        if (v >= lo && v < hi && !(k === 0 && (dir < 0 || (!alongY && C.mx)))) put(alongY ? 0 : v, alongY ? v : 0, rOf(k), hash(k, C.seed, salt + 1), X.length);
         v += dir * CHAIN * (rOf(k) + rOf(k + dir));
       }
     }
@@ -178,32 +201,47 @@ function throwDarts(i0, i1, j0, j1, C) {
     const rnd = rng(hash(i, j, C.seed)), radii = [];
     for (let a = 0; a < FILL * TILE * TILE;) { const r = radius(rnd()); radii.push(r); a += 4 * r * r * 0.85; }
     radii.sort((p, q) => q - p);
+    const mxs = [0, 0, 0, 0], mys = [0, 0, 0, 0];
     for (let d = 0; d < radii.length; d++) {
-      const r = radii[d];
+      const r = radii[d], sid = hash(hash(i, j, C.seed), d, 7919);
+      // a SLAB: 2 to 4 points in a row, close together: their cells are one long stone
+      const us = rnd(), un = rnd(), ua = rnd();
+      const m = us < SLAB0 + SLAB1 * C.mix ? (un < 0.5 ? 2 : un < 0.85 ? 3 : 4) : 1;
+      const rm = m > 1 ? r * SLAB_R[m - 2] : r, ang = (ua - 0.5) * SLAB_TURN * (1 - 0.7 * C.course), dx = Math.cos(ang) * SLAB_GAP * rm, dy = Math.sin(ang) * SLAB_GAP * rm;
       for (let t = 0; t < TRIES; t++) {
         let x = (i + rnd()) * TILE, y = (j + rnd()) * TILE;
         if (C.course > 0) y += (Math.round(y) - y) * ROW_PULL * C.course; // rows on whole numbers (row 0 on the Mirror Y line)
-        // its whole circle stays on its own side of a mirror line
-        if (C.mx && x < CLEAR * r) x = CLEAR * r;
-        if (C.my && y < CLEAR * r) y = CLEAR * r;
-        if (!free(x, y, r)) continue;
-        put(x, y, r, hash(i, j, C.seed + 7919 * (d + 1)));
+        let ok = true, sx = 0, sy = 0;
+        for (let q = 0; q < m; q++) {
+          mxs[q] = x + (q - (m - 1) / 2) * dx; mys[q] = y + (q - (m - 1) / 2) * dy;
+          // its whole circle stays on its own side of a mirror line (a slab moves as one)
+          if (C.mx && CLEAR * rm - mxs[q] > sx) sx = CLEAR * rm - mxs[q];
+          if (C.my && CLEAR * rm - mys[q] > sy) sy = CLEAR * rm - mys[q];
+        }
+        for (let q = 0; q < m && ok; q++) {
+          mxs[q] += sx; mys[q] += sy;
+          // a slab stays inside its own tile (a tile's darts then still depend on the nearest tiles only)
+          if (m > 1 && (mxs[q] < i * TILE || mxs[q] >= (i + 1) * TILE || mys[q] < j * TILE || mys[q] >= (j + 1) * TILE)) ok = false;
+          else if (!free(mxs[q], mys[q], rm)) ok = false;
+        }
+        if (!ok) continue;
+        for (let q = 0, first = X.length; q < m; q++) put(mxs[q], mys[q], rm, q ? hash(sid, q, 77) : sid, first); // gid: the slab's first point (its number in this bake)
         break;
       }
     }
   }
-  return { x: X, y: Y, r: Rr, sid: Sid };
+  return { x: X, y: Y, r: Rr, sid: Sid, gid: Gid };
 }
 
 /** The points and their mirror images near the lines, with a neighbour grid. Originals keep their index. */
 function expand(S, C) {
-  const n = S.x.length, x = S.x.slice(), y = S.y.slice(), w = S.r.map((r) => r * r), sid = S.sid.slice();
+  const n = S.x.length, x = S.x.slice(), y = S.y.slice(), w = S.r.map((r) => r * r), sid = S.sid.slice(), gid = S.gid.slice();
   const pX = new Int32Array(n * 4).fill(-1), pY = new Int32Array(n * 4).fill(-1);
   if (C.mx || C.my) {
     for (let i = 0; i < n; i++) {
       const idx = [[i, -1], [-1, -1]]; // idx[rx][ry]
       const nearX = C.mx && S.x[i] < REACH + 1.5, nearY = C.my && S.y[i] < REACH + 1.5;
-      const add = (px, py) => { x.push(px); y.push(py); w.push(w[i]); sid.push(sid[i]); return x.length - 1; };
+      const add = (px, py) => { x.push(px); y.push(py); w.push(w[i]); sid.push(sid[i]); gid.push(-1 - i); return x.length - 1; };
       if (nearX) idx[1][0] = S.x[i] === 0 ? i : add(-S.x[i], S.y[i]);
       if (nearY) idx[0][1] = S.y[i] === 0 ? i : add(S.x[i], -S.y[i]);
       if (nearX && nearY) idx[1][1] = S.x[i] === 0 ? idx[0][1] : S.y[i] === 0 ? idx[1][0] : add(-S.x[i], -S.y[i]);
@@ -220,7 +258,7 @@ function expand(S, C) {
   const bw = Math.floor(x1 - x0) + 1, bh = Math.floor(y1 - y0) + 1, buckets = new Array(Math.max(1, bw * bh));
   for (let i = 0; i < x.length; i++) { const b = Math.floor(y[i] - y0) * bw + Math.floor(x[i] - x0); (buckets[b] || (buckets[b] = [])).push(i); }
   let wMax = 0; for (let i = 0; i < w.length; i++) if (w[i] > wMax) wMax = w[i];
-  return { n, x, y, w, sid, pX, pY, x0, y0, bw, bh, buckets, wMax };
+  return { n, x, y, w, sid, gid, pX, pY, x0, y0, bw, bh, buckets, wMax };
 }
 
 const _near = [], _nd = [];
@@ -255,6 +293,15 @@ function cellOf(i, E) {
 // ── the bake ────────────────────────────────────────────────────────────────────────────────
 const jKey = (a, b, c) => { if (a > b) { const t = a; a = b; b = t; } if (b > c) { const t = b; b = c; c = t; } if (a > b) { const t = a; a = b; b = t; } return a + ',' + b + ',' + c; };
 const eKey = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
+/** Value noise, 0..1, straight between its lattice points (so a line through it has kinks). */
+const vnoise = (x, y, salt, soft) => {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  let fx = x - ix, fy = y - iy;
+  if (soft) { fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); } // soft: no kinks (and flat across x = 0 / y = 0, a mirror line)
+  const a = h01(hash(ix, iy, salt)), b = h01(hash(ix + 1, iy, salt)), c = h01(hash(ix, iy + 1, salt)), d = h01(hash(ix + 1, iy + 1, salt));
+  const top = a + (b - a) * fx;
+  return top + (c + (d - c) * fx - top) * fy;
+};
 
 function bake(C) {
   const L = C.L, ux = L * C.sx, uy = L * C.sy; // layout -> world
@@ -269,10 +316,10 @@ function bake(C) {
     const pad = PAD_FINAL + REACH + (LLOYD_STEPS - 1 - step) * PAD_STEP, nx = S.x.slice(), ny = S.y.slice();
     for (let i = 0; i < E.n; i++) {
       if (!inside(i, pad)) continue;
+      if ((C.mx && S.x[i] === 0) || (C.my && S.y[i] === 0)) continue; // a mirror line's chain stays as it is
       const P = cellOf(i, E);
       if (!P) continue;
       const c = centroid(P);
-      if ((C.mx && S.x[i] === 0) || (C.my && S.y[i] === 0)) continue; // a mirror line's chain stays as it is
       nx[i] = S.x[i] + (c[0] - S.x[i]) * LLOYD_MOVE; ny[i] = S.y[i] + (c[1] - S.y[i]) * LLOYD_MOVE;
       if (C.mx && nx[i] < CLEAR * S.r[i]) nx[i] = CLEAR * S.r[i];
       if (C.my && ny[i] < CLEAR * S.r[i]) ny[i] = CLEAR * S.r[i];
@@ -289,7 +336,79 @@ function bake(C) {
     for (let k = 0; k < P.x.length; k++) { P.x[k] *= ux; P.y[k] *= uy; }
     cells[i] = P;
   }
-  // ── 3. meeting points, pockets, chinks ──
+  // ── 3. the edges: one shared, broken line each ──
+  const g = C.g, uneven = 1 - C.even;
+  const saltR = [hash(C.seed, 1301, 1), hash(C.seed, 1303, 2), hash(C.seed, 1307, 3)], saltE = hash(C.seed, 1319, 4), saltW = hash(C.seed, 1321, 5);
+  const Ed = new Map();
+  /** The record of cell i's edge from its corner k to the next. */
+  const edgeOf = (i, k) => {
+    const P = cells[i], lab = P.l[k], key = eKey(i, lab);
+    let e = Ed.get(key);
+    if (e) return e;
+    const kb = k + 1 === P.x.length ? 0 : k + 1, x0 = P.x[k], y0 = P.y[k], x1 = P.x[kb], y1 = P.y[kb], len = Math.hypot(x1 - x0, y1 - y0);
+    const internal = lab >= 0 && E.gid[lab] === E.gid[i];
+    let nx = len > 0 ? (y1 - y0) / len : 0, ny = len > 0 ? -(x1 - x0) / len : 0, amp = 0; // out of cell i
+    if (lab >= 0 && !internal) {
+      // the same side for both stones, and for the edge's mirror image: from the lower point id to the higher
+      if (E.sid[i] > E.sid[lab]) { nx = -nx; ny = -ny; }
+      amp = Math.min(ROUGH * L, ROUGH_LEN * len, ROUGH_R * L * Math.sqrt(Math.min(E.w[i], E.w[lab])));
+    }
+    e = { x0, y0, x1, y1, len, nx, ny, amp, internal, from: i, line: null };
+    Ed.set(key, e);
+    return e;
+  };
+  // mirrored: the noise is read at the mirror image, and there is none within MIRROR_FLAT of the line (more than
+  // one piece of an edge), so an edge crosses the line straight and square, its joint the plain width: no crease
+  const lineFade = (lx, ly) => (C.mx ? smooth((lx - MIRROR_FLAT) / MIRROR_FADE) : 1) * (C.my ? smooth((ly - MIRROR_FLAT) / MIRROR_FADE) : 1);
+  const _p = [0, 0];
+  /** The point of an edge's broken line, d along it from its first end (into _p). */
+  const pt = (e, d) => {
+    const t = e.len > 0 ? d / e.len : 0, bx = e.x0 + (e.x1 - e.x0) * t, by = e.y0 + (e.y1 - e.y0) * t;
+    _p[0] = bx; _p[1] = by;
+    if (!(e.amp > 0)) return _p;
+    const env = smooth(Math.min(d, e.len - d) / (ENV * L));
+    if (env <= 0) return _p;
+    let lx = bx / ux, ly = by / uy;
+    if (C.mx && lx < 0) lx = -lx;
+    if (C.my && ly < 0) ly = -ly;
+    const fade = lineFade(lx, ly);
+    if (fade <= 0) return _p;
+    let f = 0;
+    for (let o = 0; o < 3; o++) f += ROUGH_A[o] * (2 * vnoise(lx * ROUGH_F[o] + 3.7 * o, ly * ROUGH_F[o] + 1.3 * o, saltR[o]) - 1);
+    f *= e.amp * env * fade;
+    _p[0] = bx + e.nx * f; _p[1] = by + e.ny * f;
+    return _p;
+  };
+  /** The broken line of an edge between its two cuts (a from its first end, b from its last): points, the joint's
+   *  half-width at each (g) and how closed the joint is there (c, 0..1). Built once: both stones read the same. */
+  const lineOf = (e, a, b) => {
+    if (e.line) return e.line;
+    const x = [], y = [], gg = [], cc = [];
+    const add = (d) => {
+      const p = pt(e, d);
+      x.push(p[0]); y.push(p[1]);
+      if (e.internal || uneven <= 0) { gg.push(g); cc.push(0); return; }
+      const t = e.len > 0 ? d / e.len : 0;
+      let lx = (e.x0 + (e.x1 - e.x0) * t) / ux, ly = (e.y0 + (e.y1 - e.y0) * t) / uy;
+      if (C.mx && lx < 0) lx = -lx;
+      if (C.my && ly < 0) ly = -ly;
+      const de = Math.min(d - a, e.len - b - d), un = uneven * lineFade(lx, ly);
+      const c = smooth((de - 0.25 * EVEN_OPEN * L) / (EVEN_OPEN * L)) * smooth((vnoise(lx * EVEN_F, ly * EVEN_F, saltE, true) - (1 - 0.8 * un)) / 0.2) * Math.min(1, 2 * un);
+      const wide = un * (EVEN_CORNER * (1 - smooth(de / (1.3 * EVEN_OPEN * L))) + EVEN_WIDE * vnoise(lx * 1.7, ly * 1.7, saltW, true)) * (1 - c);
+      gg.push(Math.max(C.gmin, g * (1 - 0.8 * c)) + g * wide); cc.push(c);
+    };
+    const end = e.len - b;
+    add(a);
+    if (end > a && !e.internal) {
+      // the pieces' ends sit at set places of the whole edge (they do not move with the cuts)
+      const n = Math.max(1, Math.round(e.len / (SEG * L))), step = e.len / n;
+      for (let q = 1; q < n; q++) { const d = q * step; if (d > a + 0.3 * step && d < end - 0.3 * step) add(d); }
+    }
+    if (end > a) add(end);
+    e.line = { x, y, g: gg, c: cc };
+    return e.line;
+  };
+  // ── 4. meeting points, pockets, chinks ──
   const eps = 1e-9 * L, J = new Map();
   const canon = (ids, vx, vy) => { // a meeting point past a mirror line = its mirror image's
     let refl = 0;
@@ -297,7 +416,7 @@ function bake(C) {
     if (C.my && vy < -eps) { ids[0] = E.pY[ids[0]]; ids[1] = E.pY[ids[1]]; ids[2] = E.pY[ids[2]]; refl |= 2; }
     return ids[0] < 0 || ids[1] < 0 || ids[2] < 0 ? -1 : refl;
   };
-  if (C.chink > 0) for (let i = 0; i < E.n; i++) {
+  for (let i = 0; i < E.n; i++) {
     const P = cells[i];
     if (!P) continue;
     const n = P.x.length;
@@ -306,30 +425,37 @@ function bake(C) {
       if (la < 0 || lb < 0 || (C.mx && vx < -eps) || (C.my && vy < -eps)) continue;
       const key = jKey(i, la, lb);
       let j = J.get(key);
-      if (!j) { j = { key, x: vx, y: vy, ids: [i, la, lb], rays: new Map(), pocket: -1 }; J.set(key, j); }
-      const ray = (other, lab, k2, l2a, l2b) => {
-        const ek = eKey(i, lab);
+      if (!j) {
+        const ga = E.gid[i], gb = E.gid[la], gc = E.gid[lb];
+        j = { key, x: vx, y: vy, ids: [i, la, lb], rays: new Map(), pocket: -1, flat: ga === gb || ga === gc || gb === gc }; // flat: two of the three are one slab
+        J.set(key, j);
+      }
+      const ray = (ke, k2, l2a, l2b) => {
+        const lab = P.l[ke], ek = eKey(i, lab);
         if (j.rays.has(ek)) return;
-        const dx = P.x[k2] - vx, dy = P.y[k2] - vy, len = Math.hypot(dx, dy);
-        const there = l2a >= 0 && l2b >= 0 && !(C.mx && P.x[k2] < eps) && !(C.my && P.y[k2] < eps); // a plain meeting point at the far end
-        j.rays.set(ek, { ek, a: i, b: lab, ux: len > 0 ? dx / len : 0, uy: len > 0 ? dy / len : 0, len, far: there ? jKey(i, l2a, l2b) : null, t: 0 });
+        const e = edgeOf(i, ke);
+        const end = Math.abs(e.x0 - vx) + Math.abs(e.y0 - vy) <= Math.abs(e.x1 - vx) + Math.abs(e.y1 - vy) ? 0 : 1;
+        const mir = (C.mx && P.x[k2] < eps) || (C.my && P.y[k2] < eps); // the edge crosses a mirror line: its far end is this end's image
+        const there = l2a >= 0 && l2b >= 0 && !mir; // a plain meeting point at the far end
+        j.rays.set(ek, { ek, a: i, b: lab, e, end, len: e.len, far: there ? jKey(i, l2a, l2b) : null, mir, t: 0, d: 0, rho: j.flat ? 0 : Math.min(CORNER * L, CORNER_LEN * e.len) });
       };
-      ray(kp, lb, kp, lb, P.l[kp]);
-      ray(km, la, km, P.l[km === 0 ? n - 1 : km - 1], la);
+      ray(k, kp, lb, P.l[kp]);
+      ray(km, km, P.l[km === 0 ? n - 1 : km - 1], la);
     }
   }
-  const solids = [];
-  const g = C.g, minCore = Math.max(CHINK_MIN * C.s, CHINK_MIN_L * L);
+  const rayPt = (r, t) => { const p = pt(r.e, r.end === 0 ? t : r.e.len - t); return [p[0], p[1]]; };
+  const minCore = Math.max(CHINK_MIN * C.s, CHINK_MIN_L * L);
   const pockets = [];
   if (C.chink > 0) {
-    const cut = L * (CUT0 + CUT1 * C.chink), mergeLen = MERGE_LEN * L;
+    const cut = L * (CUT0 + CUT1 * C.chink), mergeLen = MERGE_LEN * L, nearPad = 2.5 * L;
+    const near = (j) => j.x > C.X0 - nearPad && j.x < C.X1 + nearPad && j.y > C.Y0 - nearPad && j.y < C.Y1 + nearPad;
     for (const j of J.values()) {
       // (no meeting point lies ON a mirror line: the line is inside the stones of its chain)
-      j.ok = j.rays.size === 3 && !(C.mx && Math.abs(j.x) <= eps) && !(C.my && Math.abs(j.y) <= eps);
+      j.ok = j.rays.size === 3 && !j.flat && !(C.mx && Math.abs(j.x) <= eps) && !(C.my && Math.abs(j.y) <= eps);
       if (!j.ok) continue;
       const s = [E.sid[j.ids[0]], E.sid[j.ids[1]], E.sid[j.ids[2]]].sort((p, q) => p - q);
       j.h = hash(s[0], s[1], hash(s[2], C.seed, 911));
-      j.want = h01(j.h) < C.chink;
+      j.want = h01(j.h) < C.chink * WANT; // (asked for at more corners than the share: some pockets come out too small to carve)
       j.short = null;
       // ONE of the three stones gives up its corner for the chink (mostly the biggest): the edge between the other
       // two is cut back little or not at all, so they keep their corners and the stones stay angular
@@ -341,8 +467,8 @@ function bake(C) {
       for (const r of j.rays.values()) {
         if (!j.short || r.len < j.short.len) j.short = r;
         const sa = E.sid[r.a], sb = E.sid[r.b], hr = hash(Math.min(sa, sb), Math.max(sa, sb), j.h);
-        // d: how far this meeting point would like to cut back along the edge
-        r.d = cut * (0.7 + 0.6 * h01(hash(j.h, 3, 5))) * (1 - CUT_VARY / 2 + CUT_VARY * h01(hr)) * (r.a !== big && r.b !== big ? keep : 1);
+        // d: how far this meeting point would like to cut back along the edge (pockets of very different sizes)
+        r.d = cut * (0.75 + 0.75 * h01(hash(j.h, 3, 5))) * (1 - CUT_VARY / 2 + CUT_VARY * h01(hr)) * (r.a !== big && r.b !== big ? keep : 1);
       }
     }
     // two meeting points joined by a short edge, the shortest at both: one shared pocket
@@ -362,7 +488,7 @@ function bake(C) {
       if (!j.ok) continue;
       for (const r of j.rays.values()) {
         const d = j.active ? r.d : 0, far = r.far ? J.get(r.far) : null, fr = far && far.ok ? far.rays.get(r.ek) : null;
-        const d2 = fr ? (far.active ? fr.d : 0) : d, room = CUT_SHARE * r.len;
+        const d2 = fr ? (far.active ? fr.d : 0) : d, room = (r.mir ? CUT_SHARE_MIRROR : CUT_SHARE) * r.len;
         r.t = d + d2 > room ? (d * room) / (d + d2) : d;
       }
     }
@@ -374,16 +500,18 @@ function bake(C) {
       if (!fits(P)) return [];
       const A = area(P), c = centroid(P), unit = 1.5 * (2 * (g + minCore + 0.8 * C.s)) ** 2; // about the smallest chink's area
       const u = h01(hash(h, 17, 29));
-      let n = A > 5 * unit && u < 0.6 ? 3 : A > 2.4 * unit && u < 0.85 ? 2 : 1;
+      let n = A > 4 * unit && u < 0.65 ? 3 : A > 2 * unit && u < 0.9 ? 2 : 1;
       // its long direction (the farthest pair of corners)
       let best = 0, ax = 1, ay = 0;
       for (let a = 0; a < P.x.length; a++) for (let b = a + 1; b < P.x.length; b++) { const dx = P.x[b] - P.x[a], dy = P.y[b] - P.y[a], d = dx * dx + dy * dy; if (d > best) { best = d; ax = dx; ay = dy; } }
       const len = Math.sqrt(best), ang = Math.atan2(ay, ax) + (h01(hash(h, 31, 37)) - 0.5) * 0.9;
+      // (the pieces are of unequal size: the middle of the split is off the pocket's centre)
+      const ox = c[0] + Math.cos(ang) * len * 0.12 * (h01(hash(h, 47, 53)) - 0.5), oy = c[1] + Math.sin(ang) * len * 0.12 * (h01(hash(h, 47, 53)) - 0.5);
       for (; n > 1; n--) {
         const seeds = [];
         for (let q = 0; q < n; q++) {
-          const a = n === 2 ? ang + q * Math.PI : ang + q * 2.0944 + 0.5, d = (n === 2 ? 0.22 : 0.2) * len * (0.8 + 0.4 * h01(hash(h, 41 + q, 43)));
-          seeds.push([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d]);
+          const a = n === 2 ? ang + q * Math.PI : ang + q * 2.0944 + 0.5, d = (n === 2 ? 0.22 : 0.2) * len * (0.7 + 0.6 * h01(hash(h, 41 + q, 43)));
+          seeds.push([ox + Math.cos(a) * d, oy + Math.sin(a) * d]);
         }
         const out = [];
         for (let q = 0; q < n; q++) {
@@ -413,140 +541,200 @@ function bake(C) {
       if (!j.ok || j.pocket >= 0 || j.done) continue;
       if (j.mate) {
         const o = j.mate;
+        if (!near(j) && !near(o)) continue;
         j.done = o.done = true;
         const pts = [];
-        for (const m of [j, o]) for (const r of m.rays.values()) if (r.ek !== j.short.ek) pts.push([m.x + r.ux * r.t, m.y + r.uy * r.t]);
+        for (const m of [j, o]) for (const r of m.rays.values()) if (r.ek !== j.short.ek) pts.push(rayPt(r, r.t));
         addPocket([j, o], pts, (j.x + o.x) / 2, (j.y + o.y) / 2, j.h ^ o.h);
         continue;
       }
-      if (!j.want) continue;
+      if (!j.want || !near(j)) continue;
       j.done = true;
       const pts = [];
-      for (const r of j.rays.values()) pts.push([j.x + r.ux * r.t, j.y + r.uy * r.t]);
+      for (const r of j.rays.values()) pts.push(rayPt(r, r.t));
       addPocket([j], pts, j.x, j.y, j.h);
     }
   }
-  // ── 4. the solids: every polygon inset by half the joint, corners rounded ──
-  const solid = (P, r, kind, h, cx, cy, tx, ty) => {
-    const A = area(P); let per = 0;
-    for (let k = 0, n = P.x.length; k < n; k++) { const kb = k + 1 === n ? 0 : k + 1; per += Math.hypot(P.x[kb] - P.x[k], P.y[kb] - P.y[k]); }
-    const inr = Math.max(0, (2 * A) / per - g); // about the solid's inradius
-    if (kind === 1) r = Math.max(r, CHINK_ROUND * inr); // a chink is a pebble: its sharp tips are rounded off
-    let Q = null, rr = r;
-    for (const tryR of [r, r / 2, 0]) { Q = erode(P, g + tryR); rr = tryR; if (Q) break; }
-    if (!Q) return;
-    solids.push({ Q, r: rr, kind, h, cx, cy, tx, ty, inr });
+  // ── 5. the solids: a stone = the outlines of its cells (a slab has several); a chink = one pebble outline ──
+  // an outline: points X, Y; G = the joint's half-width at each; Cc = how closed the joint is; B[k] = 1 when the
+  // piece from point k to the next is part of the stone's own outline (0: the seam inside a slab)
+  const solids = [], byGroup = new Map();
+  const touchPad = 0.6 * L;
+  const touches = (P) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let k = 0; k < P.x.length; k++) { if (P.x[k] < x0) x0 = P.x[k]; if (P.x[k] > x1) x1 = P.x[k]; if (P.y[k] < y0) y0 = P.y[k]; if (P.y[k] > y1) y1 = P.y[k]; }
+    return x1 > C.X0 - touchPad && x0 < C.X1 + touchPad && y1 > C.Y0 - touchPad && y0 < C.Y1 + touchPad;
   };
-  for (let i = 0; i < E.n; i++) {
-    let P = cells[i];
-    if (!P) continue;
-    const n = P.x.length;
-    if (pockets.length) {
-      // cut back the corners that belong to a pocket: a run of them is replaced by the cut line's two ends
-      const pid = new Array(n), tIn = new Array(n), tOut = new Array(n);
-      let any = false;
-      for (let k = 0; k < n; k++) {
-        const km = k === 0 ? n - 1 : k - 1, la = P.l[km], lb = P.l[k];
-        pid[k] = -1;
-        if (la < 0 || lb < 0) continue;
-        const ids = [i, la, lb], refl = canon(ids, P.x[k], P.y[k]);
-        if (refl < 0) continue;
-        const j = J.get(jKey(ids[0], ids[1], ids[2]));
-        if (!j || j.pocket < 0) continue;
-        const rIn = j.rays.get(eKey(ids[0], ids[1])), rOut = j.rays.get(eKey(ids[0], ids[2]));
-        if (!rIn || !rOut) continue;
-        pid[k] = j.pocket * 4 + refl; tIn[k] = rIn.t; tOut[k] = rOut.t; any = true;
-      }
-      if (any) {
-        let k0 = -1;
-        for (let k = 0; k < n; k++) if (pid[k] < 0 || pid[k] !== pid[k === 0 ? n - 1 : k - 1]) { k0 = k; break; }
-        if (k0 >= 0) {
-          const X = [], Y = [], Lb = [];
-          for (let c = 0; c < n;) {
-            const k = (k0 + c) % n;
-            if (pid[k] < 0) { X.push(P.x[k]); Y.push(P.y[k]); Lb.push(0); c++; continue; }
-            let m = 1;
-            while (c + m < n && pid[(k + m) % n] === pid[k]) m++;
-            const kl = (k + m - 1) % n, kprev = (k + n - 1) % n, knext = (kl + 1) % n;
-            let dx = P.x[kprev] - P.x[k], dy = P.y[kprev] - P.y[k], len = Math.hypot(dx, dy) || 1;
-            X.push(P.x[k] + (dx / len) * tIn[k]); Y.push(P.y[k] + (dy / len) * tIn[k]); Lb.push(0);
-            dx = P.x[knext] - P.x[kl]; dy = P.y[knext] - P.y[kl]; len = Math.hypot(dx, dy) || 1;
-            X.push(P.x[kl] + (dx / len) * tOut[kl]); Y.push(P.y[kl] + (dy / len) * tOut[kl]); Lb.push(0);
-            c += m;
-          }
-          P = { x: X, y: Y, l: Lb };
-        }
+  const loopOf = (i) => {
+    const P = cells[i], n = P.x.length, pid = new Array(n), tin = new Array(n), tout = new Array(n);
+    for (let k = 0; k < n; k++) {
+      const km = k === 0 ? n - 1 : k - 1, la = P.l[km], lb = P.l[k];
+      pid[k] = -1; tin[k] = 0; tout[k] = 0;
+      if (la < 0 || lb < 0) continue;
+      const ids = [i, la, lb], refl = canon(ids, P.x[k], P.y[k]);
+      if (refl < 0) continue;
+      const j = J.get(jKey(ids[0], ids[1], ids[2]));
+      if (!j) continue;
+      const rIn = j.rays.get(eKey(ids[0], ids[1])), rOut = j.rays.get(eKey(ids[0], ids[2]));
+      if (!rIn || !rOut) continue;
+      if (j.pocket >= 0) { pid[k] = j.pocket * 4 + refl; tin[k] = rIn.t; tout[k] = rOut.t; } // cut back for the pocket
+      else { tin[k] = rIn.rho; tout[k] = rOut.rho; }                                        // a small corner cut
+    }
+    const X = [], Y = [], G = [], Cc = [], B = [];
+    for (let k = 0; k < n; k++) {
+      const kb = k + 1 === n ? 0 : k + 1;
+      if (pid[k] >= 0 && pid[k] === pid[kb]) continue; // the short edge inside a shared pocket
+      const e = edgeOf(i, k), fwd = e.from === i;
+      const ln = lineOf(e, fwd ? tout[k] : tin[kb], fwd ? tin[kb] : tout[k]), m = ln.x.length;
+      for (let q = 0; q < m; q++) {
+        const o = fwd ? q : m - 1 - q;
+        X.push(ln.x[o]); Y.push(ln.y[o]); G.push(ln.g[o]); Cc.push(ln.c[o]);
+        B.push(q === m - 1 || !e.internal ? 1 : 0); // (after an edge's last point: the cut across the corner)
       }
     }
-    solid(P, CORNER_R * L, 0, hash(E.sid[i], C.seed, 211), E.x[i] * ux, E.y[i] * uy, !(C.mx && E.x[i] === 0), !(C.my && E.y[i] === 0));
+    return { X, Y, G, Cc, B };
+  };
+  const needed = new Set();
+  for (let i = 0; i < E.n; i++) if (cells[i] && touches(cells[i])) needed.add(E.gid[i]);
+  for (let i = 0; i < E.n; i++) {
+    const P = cells[i];
+    if (!P || !needed.has(E.gid[i])) continue;
+    let s = byGroup.get(E.gid[i]);
+    if (!s) {
+      s = { loops: [], kind: 0, h: hash(E.sid[E.gid[i]], C.seed, 211), cx: 0, cy: 0, tx: !(C.mx && E.x[i] === 0), ty: !(C.my && E.y[i] === 0), inr: 0, A: 0, per: 0, n: 0 };
+      byGroup.set(E.gid[i], s); solids.push(s);
+    }
+    s.cx += E.x[i] * ux; s.cy += E.y[i] * uy; s.n++; s.A += area(P);
+    for (let k = 0, n = P.x.length; k < n; k++) { const kb = k + 1 === n ? 0 : k + 1; if (!(P.l[k] >= 0 && E.gid[P.l[k]] === E.gid[i])) s.per += Math.hypot(P.x[kb] - P.x[k], P.y[kb] - P.y[k]); }
+    if (touches(P)) s.loops.push(loopOf(i));
   }
+  for (const s of solids) { s.cx /= s.n; s.cy /= s.n; s.inr = Math.max(0, (2 * s.A) / s.per - g); }
   for (const p of pockets) for (let q = 0; q < p.pieces.length; q++) {
-    const c = centroid(p.pieces[q]);
-    solid(p.pieces[q], CHINK_R * L, 1, hash(p.h, q, 419), c[0], c[1], true, true);
+    // a PEBBLE: the piece shrunk by half a joint, its corners cut off twice, its outline pulled in unevenly
+    let Q = erode(p.pieces[q], g);
+    if (!Q) continue;
+    const h = hash(p.h, q, 419), c = centroid(Q);
+    for (let it = 0; it < 2; it++) {
+      const X = [], Y = [], n = Q.x.length;
+      for (let k = 0; k < n; k++) { const kb = k + 1 === n ? 0 : k + 1; X.push((1 - ROUND) * Q.x[k] + ROUND * Q.x[kb], ROUND * Q.x[k] + (1 - ROUND) * Q.x[kb]); Y.push((1 - ROUND) * Q.y[k] + ROUND * Q.y[kb], ROUND * Q.y[k] + (1 - ROUND) * Q.y[kb]); }
+      Q = { x: X, y: Y, l: X };
+    }
+    const f1 = h01(hash(h, 1, 2)) * 6.2832, f2 = h01(hash(h, 3, 4)) * 6.2832, n = Q.x.length, G = new Array(n).fill(0), B = new Array(n).fill(1);
+    for (let k = 0; k < n; k++) {
+      const dx = Q.x[k] - c[0], dy = Q.y[k] - c[1], th = Math.atan2(dy, dx), f = 1 - LUMP * (0.5 + 0.3 * Math.sin(2 * th + f1) + 0.2 * Math.sin(3 * th + f2));
+      Q.x[k] = c[0] + dx * f; Q.y[k] = c[1] + dy * f;
+    }
+    let per = 0;
+    for (let k = 0; k < n; k++) { const kb = k + 1 === n ? 0 : k + 1; per += Math.hypot(Q.x[kb] - Q.x[k], Q.y[kb] - Q.y[k]); }
+    solids.push({ loops: [{ X: Q.x, Y: Q.y, G, Cc: G, B }], kind: 1, h, cx: c[0], cy: c[1], tx: true, ty: true, inr: (2 * area(Q)) / per });
   }
-  // ── 5. the raster ──
+  // ── 6. the raster ──
   const cs = C.cs, W = Math.max(2, Math.ceil((C.X1 - C.X0) / cs) + 1), H = Math.max(2, Math.ceil((C.Y1 - C.Y0) / cs) + 1);
   const hgt = new Float32Array(W * H), msk = new Float32Array(W * H);
+  const own = new Int32Array(W * H), dst = new Float32Array(W * H).fill(Infinity), lvl = new Float32Array(W * H);
   const dome = C.dome, variety = C.variety, tilt = (variety * TILT * (1 - 0.6 * dome)) / L, wall = 1 - 0.45 * dome;
-  const ENX = new Float64Array(64), ENY = new Float64Array(64), ENC = new Float64Array(64);
-  for (const s of solids) {
-    const Q = s.Q, n = Math.min(64, Q.x.length), r = s.r;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (let k = 0; k < n; k++) {
-      const kb = k + 1 === n ? 0 : k + 1, ex = Q.x[kb] - Q.x[k], ey = Q.y[kb] - Q.y[k], len = Math.hypot(ex, ey) || 1;
-      ENX[k] = ey / len; ENY[k] = -ex / len; ENC[k] = ENX[k] * Q.x[k] + ENY[k] * Q.y[k];
-      if (Q.x[k] < x0) x0 = Q.x[k]; if (Q.x[k] > x1) x1 = Q.x[k]; if (Q.y[k] < y0) y0 = Q.y[k]; if (Q.y[k] > y1) y1 = Q.y[k];
+  const band = C.cw + dome * DOME_REACH * L; // the chamfer reaches this far in from the joint, at most
+  // (a) whose cell is it: each outline filled, row by row (a grid point on a shared line goes to one stone only:
+  //     both read the same points, and a crossing is worked out from its lower end)
+  const xs = [];
+  for (let si = 0; si < solids.length; si++) {
+    const s = solids[si];
+    s.x0 = Infinity; s.y0 = Infinity; s.x1 = -Infinity; s.y1 = -Infinity;
+    for (const lp of s.loops) {
+      const X = lp.X, Y = lp.Y, n = X.length;
+      let y0 = Infinity, y1 = -Infinity;
+      for (let k = 0; k < n; k++) { if (Y[k] < y0) y0 = Y[k]; if (Y[k] > y1) y1 = Y[k]; if (X[k] < s.x0) s.x0 = X[k]; if (X[k] > s.x1) s.x1 = X[k]; }
+      if (y0 < s.y0) s.y0 = y0; if (y1 > s.y1) s.y1 = y1;
+      const j0 = Math.max(0, Math.ceil((y0 - C.Y0) / cs)), j1 = Math.min(H - 1, Math.floor((y1 - C.Y0) / cs));
+      for (let gj = j0; gj <= j1; gj++) {
+        const py = C.Y0 + gj * cs;
+        xs.length = 0;
+        for (let k = 0; k < n; k++) {
+          const kb = k + 1 === n ? 0 : k + 1;
+          let xa = X[k], ya = Y[k], xb = X[kb], yb = Y[kb];
+          if (ya === yb) continue;
+          if (ya > yb) { xa = X[kb]; ya = Y[kb]; xb = X[k]; yb = Y[k]; }
+          if (py >= ya && py < yb) xs.push(xa + ((py - ya) * (xb - xa)) / (yb - ya));
+        }
+        xs.sort((a, b) => a - b);
+        for (let q = 0; q + 1 < xs.length; q += 2) {
+          const i0 = Math.max(0, Math.ceil((xs[q] - C.X0) / cs)), i1 = Math.min(W - 1, Math.ceil((xs[q + 1] - C.X0) / cs) - 1);
+          for (let gi = i0, o = gj * W + i0; gi <= i1; gi++, o++) own[o] = si + 1;
+        }
+      }
     }
-    const i0 = Math.max(0, Math.ceil((x0 - r - C.X0) / cs)), i1 = Math.min(W - 1, Math.floor((x1 + r - C.X0) / cs));
-    const j0 = Math.max(0, Math.ceil((y0 - r - C.Y0) / cs)), j1 = Math.min(H - 1, Math.floor((y1 + r - C.Y0) / cs));
+  }
+  // (b) how far inside its stone's inset outline is each cell near it (dst), and the joint floor there (lvl)
+  for (let si = 0; si < solids.length; si++) {
+    const s = solids[si], id = si + 1;
+    for (const lp of s.loops) {
+      const X = lp.X, Y = lp.Y, G = lp.G, Cc = lp.Cc, B = lp.B, n = X.length;
+      for (let k = 0; k < n; k++) {
+        if (!B[k]) continue;
+        const kb = k + 1 === n ? 0 : k + 1, ax = X[k], ay = Y[k], ex = X[kb] - ax, ey = Y[kb] - ay, l2 = ex * ex + ey * ey;
+        if (l2 < 1e-24) continue;
+        const ga = G[k], dg = G[kb] - ga, ca = Cc[k], dc = Cc[kb] - ca, R = (dg > 0 ? ga + dg : ga) + band;
+        const i0 = Math.max(0, Math.ceil(((ex < 0 ? ax + ex : ax) - R - C.X0) / cs)), i1 = Math.min(W - 1, Math.floor(((ex > 0 ? ax + ex : ax) + R - C.X0) / cs));
+        const j0 = Math.max(0, Math.ceil(((ey < 0 ? ay + ey : ay) - R - C.Y0) / cs)), j1 = Math.min(H - 1, Math.floor(((ey > 0 ? ay + ey : ay) + R - C.Y0) / cs));
+        for (let gj = j0; gj <= j1; gj++) {
+          const fy = C.Y0 + gj * cs - ay;
+          for (let gi = i0, o = gj * W + i0; gi <= i1; gi++, o++) {
+            if (own[o] !== id) continue;
+            const fx = C.X0 + gi * cs - ax;
+            let t = (fx * ex + fy * ey) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+            const qx = fx - ex * t, qy = fy - ey * t, d = Math.sqrt(qx * qx + qy * qy) - (ga + dg * t);
+            if (d < dst[o]) { dst[o] = d; lvl[o] = (ca + dc * t) * EVEN_LVL; }
+          }
+        }
+      }
+    }
+  }
+  // (c) the heights
+  const PX = new Float64Array(3), PY = new Float64Array(3), PO = new Float64Array(3);
+  for (let si = 0; si < solids.length; si++) {
+    const s = solids[si], id = si + 1;
+    const i0 = Math.max(0, Math.ceil((s.x0 - C.X0) / cs)), i1 = Math.min(W - 1, Math.floor((s.x1 - C.X0) / cs));
+    const j0 = Math.max(0, Math.ceil((s.y0 - C.Y0) / cs)), j1 = Math.min(H - 1, Math.floor((s.y1 - C.Y0) / cs));
     if (i0 > i1 || j0 > j1) continue;
-    // the face: two tilted planes meeting in a crease, each stone a bit prouder or lower
-    const h2 = s.h, rise = (h2 & 0x3ff) / 1024, a1 = (((h2 >>> 10) & 0x3ff) / 1024) * 6.2832, a2 = a1 + 1.6 + ((h2 >>> 20) / 4096) * 3.0;
-    const c1x = s.tx ? Math.cos(a1) * tilt : 0, c1y = s.ty ? Math.sin(a1) * tilt : 0, c2x = s.tx ? Math.cos(a2) * tilt : 0, c2y = s.ty ? Math.sin(a2) * tilt : 0;
-    const base = 1 - variety * 0.3 * rise - 0.12 * variety, chink = s.kind === 1;
+    // the face: 1 to 3 tilted planes (the lowest counts: creases between them, off the middle), each stone a bit
+    // prouder or lower
+    const h2 = s.h, rise = (h2 & 0x3ff) / 1024, chink = s.kind === 1, uf = ((h2 >>> 10) & 0x3ff) / 1024;
+    const nf = chink ? 1 : uf < 0.3 ? 1 : uf < 0.8 ? 2 : 3, a0 = h01(hash(h2, 1, 7)) * 6.2832;
+    for (let q = 0; q < 3; q++) {
+      const a = a0 + q * (1.6 + 1.4 * h01(hash(h2, 3, q))), m = tilt * (0.55 + 0.6 * h01(hash(h2, 4, q)));
+      PX[q] = s.tx ? Math.cos(a) * m : 0; PY[q] = s.ty ? Math.sin(a) * m : 0;
+      PO[q] = q >= nf ? 1e9 : q === 0 ? 0 : variety * 0.07 * (h01(hash(h2, 5, q)) - 0.25);
+    }
+    const base = 1 - variety * 0.3 * rise - 0.12 * variety;
     // the chamfer: its set width, but never more than most of a small stone's own half-width
-    const cw = Math.min(C.cw, Math.max(1.2 * C.s, 0.7 * (s.inr || 0)));
+    const cw = Math.min(C.cw, Math.max(1.2 * C.s, 0.7 * (s.inr || 0))), cwTight = Math.min(cw, CHAMFER_SAMPLES * C.s) - cw;
     const crownW = cw + dome * DOME_REACH * L, bulgeR2 = 0.6 * L * L;
     for (let gj = j0; gj <= j1; gj++) {
-      const py = C.Y0 + gj * cs, row = gj * W;
-      for (let gi = i0; gi <= i1; gi++) {
-        const px = C.X0 + gi * cs;
-        let m = -Infinity;
-        for (let k = 0; k < n; k++) { const d = ENX[k] * px + ENY[k] * py - ENC[k]; if (d > m) m = d; }
-        if (m >= r) continue;
-        let e;
-        if (m <= 0) e = r - m; // inside the core: exact
-        else {
-          // in the rounded band: the exact distance to the core polygon
-          let d2 = Infinity;
-          for (let k = 0; k < n; k++) {
-            if (ENX[k] * px + ENY[k] * py - ENC[k] <= 0) continue;
-            const kb = k + 1 === n ? 0 : k + 1, ex = Q.x[kb] - Q.x[k], ey = Q.y[kb] - Q.y[k], fx = px - Q.x[k], fy = py - Q.y[k];
-            let t = (fx * ex + fy * ey) / (ex * ex + ey * ey || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
-            const qx = fx - ex * t, qy = fy - ey * t, q2 = qx * qx + qy * qy;
-            if (q2 < d2) d2 = q2;
-          }
-          if (d2 >= r * r) continue;
-          e = r - Math.sqrt(d2);
-        }
-        const rx = px - s.cx, ry = py - s.cy;
-        const p1 = rx * c1x + ry * c1y, p2 = rx * c2x + ry * c2y + 0.03 * variety;
-        let top = base + (p1 < p2 ? p1 : p2);
+      const ry = C.Y0 + gj * cs - s.cy;
+      for (let gi = i0, o = gj * W + i0; gi <= i1; gi++, o++) {
+        if (own[o] !== id) continue;
+        const e = dst[o], fl = lvl[o];
+        if (!(e > 0)) { hgt[o] = fl; continue; } // in the joint
+        const rx = C.X0 + gi * cs - s.cx;
+        let p = rx * PX[0] + ry * PY[0];
+        if (nf > 1) { const p1 = rx * PX[1] + ry * PY[1] + PO[1]; if (p1 < p) p = p1; if (nf > 2) { const p2 = rx * PX[2] + ry * PY[2] + PO[2]; if (p2 < p) p = p2; } }
+        let top = base + p;
         if (chink) top = top * 0.5 + CHINK_TOP; // level with or a little below its neighbours, and flatter
-        const ts = e / cw, shoulder = 0.75 * ease(ts) + 0.25 * smooth(ts);
+        // (along a nearly closed joint the chamfer is as narrow as the board can carve)
+        const ts = e / (cw + cwTight * (fl / EVEN_LVL)), shoulder = 0.75 * ease(ts) + 0.25 * smooth(ts);
         let prof = shoulder;
         if (dome > 0) {
           const bulge = 1 - Math.min(1, (rx * rx + ry * ry) / bulgeR2);
           prof = wall * shoulder + (1 - wall) * ease(e / crownW);
           top -= dome * 0.22 * (1 - bulge);
         }
-        hgt[row + gi] = top * prof; msk[row + gi] = prof;
+        hgt[o] = prof >= 1 ? top : fl + (top - fl) * prof; msk[o] = prof;
       }
     }
   }
   if (_stats.onBake) _stats.onBake(solids, C); // (lab probes only)
   let onBoard = 0, withChink = 0;
-  for (const j of J.values()) if (j.x > C.X0 && j.x < C.X1 && j.y > C.Y0 && j.y < C.Y1) { onBoard++; if (j.pocket >= 0) withChink++; }
+  for (const j of J.values()) if (!j.flat && j.x > C.X0 && j.x < C.X1 && j.y > C.Y0 && j.y < C.Y1) { onBoard++; if (j.pocket >= 0) withChink++; }
   return { X0: C.X0, Y0: C.Y0, inv: 1 / cs, W, H, hgt, msk, onBoard, withChink, solids: solids.length, pockets: pockets.length };
 }
 
@@ -580,7 +768,7 @@ function stateFor(params, aspect) {
     seed: Number.isFinite(params.seed) ? params.seed | 0 : 42, L, sx, sy: 1 / sx, mix: t.sizeMix ?? 0.8, course, mx: fx, my: fy,
     X0, X1, Y0, Y1, cs, s,
     g: Math.max((t.jointWidth ?? 0.05) * L * 0.5, JOINT_SAMPLES * s), cw: Math.max((t.edgeChamfer ?? 0.05) * L, CHAMFER_SAMPLES * s),
-    chink: t.chinkStones ?? 0.75, dome: t.faceDome ?? 0.0, variety: t.stoneVariety ?? 0.5,
+    gmin: JOINT_SAMPLES * s, even: t.jointEven ?? 0.5, chink: t.chinkStones ?? 0.75, dome: t.faceDome ?? 0.0, variety: t.stoneVariety ?? 0.5,
   };
   const key = JSON.stringify(C);
   let grid = null;
