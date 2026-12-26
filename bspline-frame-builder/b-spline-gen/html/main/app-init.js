@@ -306,6 +306,15 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'plant-controls-default',
+    // Fred 2026-12-26 (the Anatomy / Plant dropdown's plant styles, core/noise/leaf-veins.js PLANT_CONTROLS): a board saved
+    // before them has no plant style and no plantMainVeinPos .. plantFollowHills; they are read only while P.anatomy is a
+    // plant, so absent = the defaults changes nothing and this entry writes nothing -- DECLARED so the defaults are on the
+    // record (tests/anatomy.test.js pins the 'none' digests).
+    when: (p) => p.plantMainVeinPos === undefined,
+    apply: () => {},
+  },
+  {
     id: 'anatomy-chest-link-off',
     // Fred 2026-12-25 (one set of body sliders: on the chest filter the Anatomy styles read the chest's own Soft Tissue ..
     // Rib Angle): a NEW board's link (P.anatomyChestLink true). A board saved before has no key -- its loaders leave it

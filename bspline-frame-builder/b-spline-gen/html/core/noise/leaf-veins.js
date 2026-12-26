@@ -1,11 +1,14 @@
 /**
- * LEAF VEINS (Fred 2026-12-25, "Érable, chêne: wow"): a family of Noise Types, one per leaf species. The look of his
- * macro photos (.evidence/leaf): thick main vein(s), branching secondary veins, a network of polygon cells (areoles)
- * between them and a finer mesh inside each cell. Veins RAISED.
+ * PLANT STYLES (Fred 2026-12-25, "Érable, chêne: wow"; 2026-12-26: "into the same dropdown as Anatomy"): the leaf vein
+ * engine behind the Anatomy / Plant dropdown's plant rows (core/noise/anatomy.js ANATOMY_TYPES group 'plant'). The look
+ * of his macro photos (.evidence/leaf): thick main vein(s), branching secondary veins, a network of polygon cells
+ * (areoles) between them and a finer mesh inside each cell. Veins RAISED, added ON TOP of the filter's map (anatomy.js
+ * withAnatomy): the filter's hills and grain stay, the veins sit on them.
  *
  * DECLARED: every species is one row of LEAF_SPECIES (its layout recipe, how straight / broken / curved its veins
- * grow, its default tweaks); LEAF_MODES turns each row into a noise mode (id, label, cMultiplier, nominalRange, tweaks,
- * fn) and core/noise/index.js lists them after the existing filters. A new species = one new row.
+ * grow, its cell levels); anatomy.js lists each as a plant style. The sliders are PLANT_CONTROLS: plain P keys (one set
+ * for every species: the cell rows are multipliers of the species' own levels, so 1 = the species as designed), shown by
+ * main/anatomy-ui.js like the body rows. A new species = one new row.
  *
  * HOW A VEIN GROWS (Fred: "irregular but still straight overall"; the growth idea is ported from his T5 Palace plant
  * generator's KIND_PROFILES + seedMix, not imported): a vein has a fixed start and end. It walks there in small steps,
@@ -15,25 +18,33 @@
  * Vein Randomness scales the turns, the kinks, the spacing and the branch angles. Its width tapers along the vein
  * with a little noise. Everything is drawn from the board's seed (seedMix), so every device grows the same leaf.
  *
- * SPEED: the veins are built ONCE per (species, seed, tweaks, board shape, symmetry) into a raster (heights, max of
- * every vein's rounded cross-section) and the per-point fn reads it bilinearly; the cells (cells.js cellGap, Worley f2 - f1)
- * are computed per point. Never reads the grid size (terrain.js terrainFitRange's memo relies on it).
+ * SPEED: the veins are built ONCE per (species, seed, sliders, board shape, symmetry) into a raster (heights, max of
+ * every vein's rounded cross-section) and the per-point relief reads it bilinearly; the cells (cells.js cellGap, Worley
+ * f2 - f1) are computed per point. Never reads the grid size (terrain.js terrainFitRange's memo relies on it).
  *
  * SYMMETRY: core/terrain.js folds su / sv before calling a filter (su = |zu - mirror| * 2). A leaf is laid out with
  * its main vein at the board's centre, so the fold is undone here (x = 0.5 + su / 2): the main vein sits ON the
  * mirror line and the mirrored half is the leaf's own other half. On a mirrored board the main vein grows without
  * sideways wobble (its width still varies), so the two halves meet on it without a crease.
  *
- * FOLLOW FRAME (Fred 2026-12-25, "a filter that takes the frame's contour into account"): a species' Follow Frame checkbox
- * (off by default, so a board's look never changes with its frame unless asked). On, the frame's outline (params.leafOutline:
- * line / arc primitives in board inches, editor frame -- the same outline the Flatten Band follows, handed in by the
- * heightmap's callers through core/flatten-band-outline.js leafOutlineOf only while it is on) becomes the leaf's: the main
- * vein runs along the outline's long axis through its middle (Main Vein Position / Angle still move it), the veins taper
- * out before the contour, leaving a flat border strip where only the cells + fine mesh show (Fred 2026-12-26: "flat border
- * with the small detail showing" -- no marginal vein, no raised rim), and the cells shrink toward it.
+ * FOLLOW FRAME (Fred 2026-12-25, "a filter that takes the frame's contour into account"): off by default. On, the
+ * frame's outline (params.leafOutline: line / arc primitives in board inches, editor frame -- the same outline the
+ * Flatten Band follows, handed in by the heightmap's callers through core/flatten-band-outline.js leafOutlineOf only
+ * while it is on) becomes the leaf's: the main vein runs along the outline's long axis through its middle (Main Vein
+ * Position / Angle still move it), the veins taper out before the contour, leaving a flat border strip where only the
+ * cells + fine mesh show (Fred 2026-12-26: "flat border with the small detail showing" -- no marginal vein, no raised
+ * rim), and the cells shrink toward it.
+ *
+ * FOLLOW HILLS (Fred 2026-12-26, "it should follow the hill"): off by default; nothing on a Flat board. On, the vein
+ * layout reads the board's Macro field -- core/seed SeedTypes at the coordinates terrain.js's coarse pass reads, with
+ * the filter's own Macro multiplier (the anatomy-fit.js detectHills precedent; before the contrast curve, which is
+ * monotonic, so the same ridges): the main vein's line is picked along the highest ground and then walks the crest (on a
+ * mirrored board it stays on the mirror line), the side and small veins bend down the slopes like flow lines, and the
+ * cells fill in between.
  */
 import { cellGap } from './cells.js';
 import { outlineField } from '../flatten-band.js';
+import { SeedTypes } from '../seed/index.js';
 
 // ── seeded randomness ────────────────────────────────────────────────────────────────────────────────────────
 /** A well-mixed 32-bit number from an index and the seed: every bit depends on both (the T5 Palace seedMix idea). */
@@ -53,71 +64,58 @@ function mulberry32(a) {
   };
 }
 
-// ── the tweaks every species can show (a row lists the ones it uses; its defaults override `default`) ───────────────
-export const LEAF_TWEAKS = Object.freeze({
-  midribPos:    { key: 'midribPos',    label: 'Main Vein Position', default: 0,    min: -0.45, max: 0.45, step: 0.01, desc: 'Sideways shift of the main vein, a share of the board width (0 = centred)' },
-  midribAngle:  { key: 'midribAngle',  label: 'Main Vein Angle',    default: 0,    min: -45,   max: 45,   step: 1,    desc: 'Tilt of the main vein, degrees (0 = along the board)' },
-  veinHeight:   { key: 'veinHeight',   label: 'Vein Height',        default: 1,    min: 0,     max: 1.5,  step: 0.05, desc: 'How high the veins stand' },
-  veinWidth:    { key: 'veinWidth',    label: 'Vein Width',         default: 1,    min: 0.5,   max: 2,    step: 0.05, desc: 'Thickness of every vein' },
-  veinDensity:  { key: 'veinDensity',  label: 'Vein Density',       default: 1,    min: 0.5,   max: 2,    step: 0.05, desc: 'More / fewer side veins' },
-  randomness:   { key: 'randomness',   label: 'Vein Randomness',    default: 0.5,  min: 0,     max: 1,    step: 0.05, desc: 'Wobble along each vein, uneven gaps and branch angles (0 = regular)' },
-  cellSize:     { key: 'cellSize',     label: 'Cell Size',          default: 1,    min: 0.4,   max: 2.5,  step: 0.05, desc: 'Size of the polygon cells between the veins' },
-  cellStrength: { key: 'cellStrength', label: 'Cell Walls',         default: 0.4,  min: 0,     max: 1,    step: 0.05, desc: 'Height of the cell walls' },
-  meshStrength: { key: 'meshStrength', label: 'Fine Mesh',          default: 0.3,  min: 0,     max: 1,    step: 0.05, desc: 'The finer mesh inside each cell' },
-  followFrame:  { key: 'followFrame',  label: 'Follow Frame',       default: 0,    min: 0,     max: 1,    step: 1,    type: 'toggle', desc: 'On: the board\'s cut outline becomes the leaf\'s -- veins stop at it, cells shrink near it' },
-});
-const VEIN_KEYS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness'];
-const CELL_KEYS = ['cellSize', 'cellStrength', 'meshStrength'];
-const FRAME_KEYS = ['followFrame'];
+// ── the sliders (P keys; main/anatomy-ui.js draws them, core/state.js holds their defaults) ─────────────────────────
+// id: the engine's name for it; veins: only for a species with veins; mul: a multiplier of the species' own level
+// (LEAF_SPECIES `cells`); type 'toggle': a checkbox (P holds true / false)
+export const PLANT_CONTROLS = Object.freeze([
+  { key: 'plantMainVeinPos',   id: 'midribPos',    label: 'Main Vein Position', default: 0,   min: -0.45, max: 0.45, step: 0.01, veins: true, desc: 'Sideways shift of the main vein, a share of the board width (0 = centred)' },
+  { key: 'plantMainVeinAngle', id: 'midribAngle',  label: 'Main Vein Angle',    default: 0,   min: -45,   max: 45,   step: 1,    veins: true, desc: 'Tilt of the main vein, degrees (0 = along the board)' },
+  { key: 'plantVeinHeight',    id: 'veinHeight',   label: 'Vein Height',        default: 1,   min: 0,     max: 2,    step: 0.05, veins: true, desc: 'How high the veins stand' },
+  { key: 'plantVeinWidth',     id: 'veinWidth',    label: 'Vein Width',         default: 1,   min: 0.5,   max: 2,    step: 0.05, veins: true, desc: 'Thickness of every vein' },
+  { key: 'plantVeinDensity',   id: 'veinDensity',  label: 'Vein Density',       default: 1,   min: 0.5,   max: 2,    step: 0.05, veins: true, desc: 'More / fewer side veins' },
+  { key: 'plantRandomness',    id: 'randomness',   label: 'Randomness',         default: 0.5, min: 0,     max: 1,    step: 0.05, desc: 'Wobble along each vein, uneven gaps and branch angles, uneven cells (0 = regular)' },
+  { key: 'plantCellSize',      id: 'cellSize',     label: 'Cell Size',          default: 1,   min: 0.4,   max: 2.5,  step: 0.05, mul: true, desc: 'Size of the polygon cells (1 = the species\' own)' },
+  { key: 'plantCellWalls',     id: 'cellStrength', label: 'Cell Walls',         default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'Height of the cell walls (1 = the species\' own)' },
+  { key: 'plantFineMesh',      id: 'meshStrength', label: 'Fine Mesh',          default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'The finer mesh inside each cell (1 = the species\' own)' },
+  { key: 'plantFollowFrame',   id: 'followFrame',  label: 'Follow Frame',       default: false, type: 'toggle', desc: 'The board\'s cut outline becomes the leaf\'s: the veins stop before it, small cells near it' },
+  { key: 'plantFollowHills',   id: 'followHills',  label: 'Follow Hills',       default: false, type: 'toggle', veins: true, desc: 'The main vein runs along the crest of the hills, the side veins down their slopes (nothing when Flat)' },
+].map((r) => Object.freeze({ ...r, plant: true })));
+// the raster's inputs (the cells and Follow Frame are read per point)
+const VEIN_IDS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness', 'followHills'];
 
 /**
- * The species. layout: one of LAYOUTS (below) with its recipe `at`; widths / heights per vein order (main, side,
- * small) -- half-widths in board heights (they scale with the board, never under MIN_HALF_IN); lines: per order the random turn
- * per step (radians, at Randomness 0.5) and the pull back toward the end (share of the heading error per step), the
- * line-family shares and the 'courbe' start angle; midrib: true when the species has a main vein down its middle
- * (the tests check it sits at the centre); range: the mode's nominalRange, MEASURED 2026-12-25 like the other filters'
- * (default tweaks, 8 seeds x 7x9 / 9x12 / 12x9 boards, the 0.5 / 99.5 percentiles).
+ * The species (the Anatomy / Plant dropdown's plant rows, in this order). layout: one of LAYOUTS (below) with its recipe
+ * `at`; widths / heights per vein order (main, side, small) -- half-widths in board heights (they scale with the board,
+ * never under MIN_HALF_IN); lines: per order the random turn per step (radians, at Randomness 0.5) and the pull back
+ * toward the end (share of the heading error per step), the line-family shares and the 'courbe' start angle; midrib:
+ * true when the species has a main vein down its middle (the tests check it sits at the centre); cells: its cell
+ * levels (the Cell Size / Cell Walls / Fine Mesh sliders multiply them).
  */
 export const LEAF_SPECIES = [
-  { id: 'leaf-maple', label: 'Leaf: Maple', range: [0.065, 0.562], salt: 11, midrib: true, layout: 'palmate',
+  { id: 'leaf-maple', label: 'Maple', salt: 11, midrib: true, layout: 'palmate',
     at: { base: 0.13, petiole: 0.2, primaries: [[0, 1.0], [-36, 0.95], [36, 0.95], [-72, 0.75], [72, 0.75]], sideGap: 0.085, sideAngle: 50, sideLen: 0.2, small: 1 },
     widths: [0.013, 0.006, 0.0032], heights: [1, 0.7, 0.45],
     lines: { turn: [0.018, 0.05, 0.08], pull: [0.10, 0.12, 0.14], families: { droite: 0.45, cassee: 0.25, courbe: 0.30 }, bend: 0.2 },
-    defaults: { cellStrength: 0.3, meshStrength: 0.3 } },
-  { id: 'leaf-oak', label: 'Leaf: Oak', range: [0.065, 0.551], salt: 23, midrib: true, layout: 'pinnate',
+    cells: { cellSize: 1, cellStrength: 0.3, meshStrength: 0.3 } },
+  { id: 'leaf-oak', label: 'Oak', salt: 23, midrib: true, layout: 'pinnate',
     at: { gap: 0.15, angle: 57, angleTip: 42, reach: 1.15, alternate: 0.5, shortEvery: 0.4, small: 3, smallAngle: 55, smallLen: 0.075, links: 2 },
     widths: [0.014, 0.0065, 0.0032], heights: [1, 0.74, 0.5],
     lines: { turn: [0.02, 0.075, 0.09], pull: [0.10, 0.09, 0.14], families: { droite: 0.2, cassee: 0.35, courbe: 0.45 }, bend: 0.24 },
-    defaults: { cellStrength: 0.3, meshStrength: 0.3 } },
-  { id: 'leaf-beech', label: 'Leaf: Beech', range: [0.067, 0.483], salt: 37, midrib: true, layout: 'pinnate',
+    cells: { cellSize: 1, cellStrength: 0.3, meshStrength: 0.3 } },
+  { id: 'leaf-beech', label: 'Beech', salt: 37, midrib: true, layout: 'pinnate',
     at: { gap: 0.072, angle: 50, angleTip: 43, reach: 1.3, alternate: 0.2, shortEvery: 0, small: 0, smallAngle: 50, smallLen: 0.04, links: 4 },
     widths: [0.012, 0.0055, 0.0025], heights: [1, 0.72, 0.42],
     lines: { turn: [0.012, 0.025, 0.07], pull: [0.12, 0.16, 0.14], families: { droite: 0.8, cassee: 0.05, courbe: 0.15 }, bend: 0.1 },
-    defaults: { cellStrength: 0.35, meshStrength: 0.1, cellSize: 0.85 } },
-  { id: 'leaf-fig', label: 'Leaf: Fig', range: [0.069, 0.551], salt: 41, midrib: true, layout: 'pinnate',
+    cells: { cellSize: 0.85, cellStrength: 0.35, meshStrength: 0.1 } },
+  { id: 'leaf-fig', label: 'Fig', salt: 41, midrib: true, layout: 'pinnate',
     at: { gap: 0.23, angle: 63, angleTip: 50, reach: 1.3, alternate: 0.4, shortEvery: 0, small: 3, smallAngle: 58, smallLen: 0.11, links: 4 },
     widths: [0.02, 0.0105, 0.0045], heights: [1, 0.8, 0.55],
     lines: { turn: [0.015, 0.04, 0.09], pull: [0.10, 0.10, 0.12], families: { droite: 0.35, cassee: 0.25, courbe: 0.40 }, bend: 0.16 },
-    defaults: { cellStrength: 0.55, meshStrength: 0.45, cellSize: 1.1 } },
-  { id: 'leaf-ginkgo', label: 'Leaf: Ginkgo', range: [0.06, 0.494], salt: 53, midrib: false, layout: 'fork',
-    at: { base: -0.06, roots: 3, depth: 4, fan: 66, r0: 0.075, reach: 1.8 },
-    widths: [0.008, 0.0055, 0.0045], heights: [1, 0.85, 0.75],
-    lines: { turn: [0.015, 0.025, 0.03], pull: [0.12, 0.12, 0.12], families: { droite: 0.7, cassee: 0.1, courbe: 0.2 }, bend: 0.08 },
-    defaults: { cellStrength: 0, meshStrength: 0 } },
-  { id: 'leaf-fern', label: 'Leaf: Fern', range: [0.06, 0.512], salt: 67, midrib: true, layout: 'frond',
-    at: { gap: 0.1, angle: 62, angleTip: 44, lenBase: 1.0, lenTip: 0.14, pinnuleGap: 0.055, pinnuleAngle: 52, pinnuleLen: 0.34 },
-    widths: [0.012, 0.0055, 0.003], heights: [1, 0.78, 0.55],
-    lines: { turn: [0.012, 0.035, 0.06], pull: [0.12, 0.12, 0.16], families: { droite: 0.5, cassee: 0.15, courbe: 0.35 }, bend: 0.14 },
-    defaults: { cellStrength: 0, meshStrength: 0 } },
-  { id: 'leaf-bamboo', label: 'Leaf: Bamboo', range: [0.06, 0.447], salt: 79, midrib: true, layout: 'parallel',
-    at: { gap: 0.05, converge: 0.1, majorEvery: 3, links: 6 },
-    widths: [0.011, 0.006, 0.003], heights: [1, 0.7, 0.35],
-    lines: { turn: [0.006, 0.01, 0.04], pull: [0.14, 0.14, 0.2], families: { droite: 0.9, cassee: 0.05, courbe: 0.05 }, bend: 0.05 },
-    defaults: { cellStrength: 0, meshStrength: 0.25, cellSize: 0.8 } },
-  { id: 'leaf-cells', label: 'Leaf: Cells', range: [0.076, 0.417], salt: 97, midrib: false, layout: 'none', keys: ['randomness', ...CELL_KEYS, ...FRAME_KEYS],
+    cells: { cellSize: 1.1, cellStrength: 0.55, meshStrength: 0.45 } },
+  { id: 'leaf-cells', label: 'Cells', salt: 97, midrib: false, layout: 'none',
     at: {}, widths: [0, 0, 0], heights: [0, 0, 0],
     lines: { turn: [0, 0, 0], pull: [1, 1, 1], families: { droite: 1 }, bend: 0 },
-    defaults: { cellStrength: 0.9, meshStrength: 0.6 } },
+    cells: { cellSize: 1, cellStrength: 0.9, meshStrength: 0.6 } },
 ];
 
 // ── constants ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -133,7 +131,6 @@ const MESH_DIV = 2.5;         // the fine mesh: cells this many times smaller
 // Follow Frame (inches inside the outline): no veins in the border strip BORDER_IN wide (only the cells + fine mesh, flat);
 // the veins fade back in over the next EDGE_FADE_IN; the cells reach their full size CELL_EDGE_IN in (half size at the outline)
 const BORDER_IN = 0.4, EDGE_FADE_IN = 0.4, CELL_EDGE_IN = 1.0;
-const BASE = 0.06, GAIN = 0.6; // fn output = BASE + GAIN * relief (relief: veins 0..~1.5, cells 0..~0.6)
 
 // ── vein growth ─────────────────────────────────────────────────────────────────────────────────────────────────
 function pickFamily(fam, rnd) {
@@ -145,9 +142,11 @@ function pickFamily(fam, rnd) {
 }
 const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
-/** A vein from (ax, ay) to (bx, by), local frame, board heights: the points of its walk (lands exactly on b). */
-function walk(ax, ay, bx, by, order, ctx, straight = false) {
+/** A vein from (ax, ay) to (bx, by), local frame, board heights: the points of its walk (lands exactly on b).
+ *  flow (0..1, Follow Hills): the walk bends down the slope instead (flowWalk) and no longer lands on b. */
+function walk(ax, ay, bx, by, order, ctx, straight = false, flow = 0) {
   const { rnd, R, sp } = ctx;
+  if (flow > 0 && ctx.hillAt && !straight) return flowWalk(ax, ay, bx, by, order, ctx, flow);
   const L = Math.hypot(bx - ax, by - ay);
   const n = Math.max(3, Math.ceil(L / STEP));
   const pts = [ax, ay];
@@ -181,6 +180,61 @@ function walk(ax, ay, bx, by, order, ctx, straight = false) {
   return pts;
 }
 
+// Follow Hills: how hard a flowing vein turns downhill per step (at a typical slope), how far off its own heading it may
+// turn (radians); how far either side the main vein looks for the crest, how fast it slides there (per step), how far
+// off its line it may go (board heights)
+const FLOW_TURN = 0.25, FLOW_MAX_DEV = 1.0, CREST_LOOK = 0.25, CREST_SLOPE = 1.5 * STEP, CREST_MAX_OFF = 0.4;
+
+/** A walk that bends down the hills' slopes (side / small veins with Follow Hills): toward -grad of the Macro field,
+ *  never more than FLOW_MAX_DEV off its own heading; its start and length stay, its end goes where the slope takes it. */
+function flowWalk(ax, ay, bx, by, order, ctx, flow) {
+  const { rnd, R, sp } = ctx;
+  const L = Math.hypot(bx - ax, by - ay);
+  const n = Math.max(3, Math.ceil(L / STEP)), step = L / n;
+  const h0 = Math.atan2(by - ay, bx - ax);
+  const turn = sp.lines.turn[order] * R * 2 * 0.6;
+  let h = h0, x = ax, y = ay;
+  const pts = [ax, ay];
+  for (let i = 1; i <= n; i++) {
+    h += (rnd() * 2 - 1) * turn;
+    const g = ctx.hillAt(x, y), gm = Math.hypot(g.gx, g.gy);
+    if (gm > 1e-9) {
+      const dev = Math.max(-FLOW_MAX_DEV, Math.min(FLOW_MAX_DEV, wrapPi(Math.atan2(-g.gy, -g.gx) - h0)));
+      h += wrapPi(h0 + dev - h) * FLOW_TURN * flow * Math.min(1, gm / ctx.hillG);
+    }
+    h += wrapPi(h0 - h) * sp.lines.pull[order] * 0.15; // a little memory of its own direction
+    x += Math.cos(h) * step; y += Math.sin(h) * step;
+    pts.push(x, y);
+  }
+  return pts;
+}
+
+/** The main vein with Follow Hills: from a to b, sliding sideways onto the crest -- each step it looks CREST_LOOK either
+ *  side across its line for the highest ground and heads there, at most CREST_SLOPE sideways per step forward. */
+function crestWalk(ax, ay, bx, by, ctx) {
+  const L = Math.hypot(bx - ax, by - ay);
+  const n = Math.max(3, Math.ceil(L / STEP));
+  const px = -(by - ay) / L, py = (bx - ax) / L;
+  let off = 0, vel = 0;
+  const pts = [ax, ay];
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, qx = ax + (bx - ax) * t, qy = ay + (by - ay) * t;
+    let best = off, bv = -Infinity;
+    for (let k = -16; k <= 16; k++) {
+      const o = off + CREST_LOOK * k / 16, v = ctx.hillM(qx + px * o, qy + py * o) - 1e-6 * Math.abs(k); // ties: stay
+      if (v > bv) { bv = v; best = o; }
+    }
+    const want = Math.max(-CREST_SLOPE, Math.min(CREST_SLOPE, best - off));
+    vel = 0.6 * vel + 0.4 * (want + (ctx.rnd() * 2 - 1) * STEP * 0.15 * ctx.R);
+    off = Math.max(-CREST_MAX_OFF, Math.min(CREST_MAX_OFF, off + vel));
+    pts.push(qx + px * off, qy + py * off);
+  }
+  return pts;
+}
+/** The main vein's walk: on the crest with Follow Hills (never on a mirrored board: it stays on the mirror line). */
+const mainWalk = (ax, ay, bx, by, ctx) =>
+  ctx.hillAt && !ctx.straightMain ? crestWalk(ax, ay, bx, by, ctx) : walk(ax, ay, bx, by, 0, ctx, ctx.straightMain);
+
 /** Point + heading at a share t (0..1) of a walk's points. */
 function along(pts, t) {
   const n = pts.length / 2 - 1;
@@ -210,7 +264,7 @@ function smallVeins(ctx, pts, count, ang, len, order = 2) {
     const p = along(pts, t);
     const a = p.h + side * (ang + jit(ctx, 12)) * Math.PI / 180;
     const l = len * (1 + jit(ctx, 0.3));
-    vein(ctx, walk(p.x, p.y, p.x + Math.cos(a) * l, p.y + Math.sin(a) * l, order, ctx), order);
+    vein(ctx, walk(p.x, p.y, p.x + Math.cos(a) * l, p.y + Math.sin(a) * l, order, ctx, false, 0.6), order);
     side = -side;
   }
 }
@@ -237,7 +291,7 @@ export const LAYOUTS = {
       const a = Math.PI / 2 - (deg + (deg === 0 ? 0 : jit(ctx, 5))) * Math.PI / 180;
       const l = len * (1 + (deg === 0 ? 0 : jit(ctx, 0.08)));
       const bx = Math.cos(a) * l, by = at.base + Math.sin(a) * l;
-      const main = walk(0, at.base, bx, by, 0, ctx, deg === 0 && ctx.straightMain);
+      const main = deg === 0 ? mainWalk(0, at.base, bx, by, ctx) : walk(0, at.base, bx, by, 0, ctx, false, 0.5);
       vein(ctx, main, 0, deg === 0 ? 1 : 0.9, deg === 0 ? 1 : 0.9); // the middle one is the main vein: the highest
       // side veins: alternating, uneven spacing, shorter toward the vein's end
       const sp = at.sideGap / D / l;
@@ -246,7 +300,7 @@ export const LAYOUTS = {
         const p = along(main, t);
         const sa = p.h + side * (at.sideAngle + jit(ctx, 9)) * Math.PI / 180;
         const sl = at.sideLen * (1.15 - 0.7 * t) * (1 + jit(ctx, 0.25));
-        const s = walk(p.x, p.y, p.x + Math.cos(sa) * sl, p.y + Math.sin(sa) * sl, 1, ctx);
+        const s = walk(p.x, p.y, p.x + Math.cos(sa) * sl, p.y + Math.sin(sa) * sl, 1, ctx, false, 1);
         vein(ctx, s, 1);
         smallVeins(ctx, s, at.small, 50, sl * 0.4);
         side = -side;
@@ -257,7 +311,7 @@ export const LAYOUTS = {
    *  cross links between neighbouring side veins. */
   pinnate(ctx) {
     const { at, D, hw } = ctx;
-    const main = walk(0, -0.35, 0, 1.35, 0, ctx, ctx.straightMain);
+    const main = mainWalk(0, -0.35, 0, 1.35, ctx);
     vein(ctx, main, 0);
     const mainT = (ly) => (ly + 0.35) / 1.7;
     for (const side of [-1, 1]) {
@@ -271,89 +325,13 @@ export const LAYOUTS = {
         const short = at.shortEvery > 0 && i % 2 === 1 ? 1 - at.shortEvery : 1;
         const len = (hw + 0.3) * at.reach / Math.sin(ang) * short * (1 + jit(ctx, 0.12));
         const a = Math.PI / 2 - side * ang;
-        const s = walk(p.x, p.y, p.x + Math.cos(a) * len, p.y + Math.sin(a) * len, 1, ctx);
+        const s = walk(p.x, p.y, p.x + Math.cos(a) * len, p.y + Math.sin(a) * len, 1, ctx, false, 1);
         vein(ctx, s, 1);
         smallVeins(ctx, s, at.small, at.smallAngle, at.smallLen);
         if (prev && at.links > 0) links(ctx, prev, s, Math.round(at.links * len / 0.6) || 1);
         prev = s;
       }
     }
-  },
-  /** Repeated forks in a fan from the base (ginkgo). A few roots leave the base, each owning a slice of the fan; every
-   *  vein forks in two each time the distance from the base doubles, the two branches taking half its slice each. So
-   *  the veins stay evenly spaced as the fan widens and neighbours never cross. */
-  fork(ctx) {
-    const { at } = ctx;
-    const fan = at.fan * Math.PI / 180;
-    const polar = (r, th) => [Math.sin(th) * r, at.base + Math.cos(th) * r];
-    let tips = [];
-    const d0 = 2 * fan / at.roots;
-    for (let k = 0; k < at.roots; k++) {
-      const th = -fan + (k + 0.5) * d0 + jit(ctx, d0 * 0.1), r = at.r0 * (1 + jit(ctx, 0.15));
-      const [x, y] = polar(r, th);
-      vein(ctx, walk(0, at.base, x, y, 0, ctx), 0);
-      tips.push({ x, y, th, d: d0, r });
-    }
-    for (let level = 1; level <= at.depth; level++) {
-      const next = [];
-      const order = Math.min(2, level);
-      for (const t of tips) {
-        for (const s of [-1, 1]) {
-          const th = t.th + s * t.d / 4 + jit(ctx, t.d * 0.08);
-          const r = level === at.depth ? at.reach : t.r * 2 * (1 + jit(ctx, 0.15));
-          const [x, y] = polar(r, th);
-          vein(ctx, walk(t.x, t.y, x, y, order, ctx), order);
-          next.push({ x, y, th, d: t.d / 2, r });
-        }
-      }
-      tips = next;
-    }
-  },
-  /** A frond (fern): rachis, alternating pinnae shorter toward the top, pinnules along each pinna. */
-  frond(ctx) {
-    const { at, D, hw } = ctx;
-    const main = walk(0, -0.35, 0, 1.35, 0, ctx, ctx.straightMain);
-    vein(ctx, main, 0);
-    for (const side of [-1, 1]) {
-      let ly = -0.3 + (side > 0 ? 0.5 : 0) * at.gap / D;
-      while (ly < 1.3) {
-        const f = Math.max(0, Math.min(1, ly));
-        const p = along(main, (ly + 0.35) / 1.7);
-        const ang = (at.angle + (at.angleTip - at.angle) * f + jit(ctx, 6)) * Math.PI / 180;
-        const len = hw * (at.lenBase + (at.lenTip - at.lenBase) * f) / Math.sin(ang) * (1 + jit(ctx, 0.1));
-        const a = Math.PI / 2 - side * ang;
-        const pin = walk(p.x, p.y, p.x + Math.cos(a) * len, p.y + Math.sin(a) * len, 1, ctx);
-        vein(ctx, pin, 1);
-        // pinnules both sides, alternating, toward the pinna's tip
-        const n = Math.max(1, Math.round(len / (at.pinnuleGap / D)));
-        for (let k = 0; k < n; k++) {
-          const t = (k + 0.6 + jit(ctx, 0.2)) / (n + 0.5);
-          const q = along(pin, t);
-          const s = k % 2 ? 1 : -1;
-          const pa = q.h + s * (at.pinnuleAngle + jit(ctx, 8)) * Math.PI / 180;
-          // never past half way to the next pinna: neighbouring pinnae's pinnules do not cross
-          const pl = Math.min(len * at.pinnuleLen * (1 - 0.6 * t), 0.5 * at.gap / D) * (1 + jit(ctx, 0.2));
-          vein(ctx, walk(q.x, q.y, q.x + Math.cos(pa) * pl, q.y + Math.sin(pa) * pl, 2, ctx), 2);
-        }
-        ly += at.gap / D * (1 - 0.35 * f) * (1 + jit(ctx, 0.2));
-      }
-    }
-  },
-  /** Parallel veins along the leaf (bamboo / grass), a thicker one in the middle and every few, short cross links. */
-  parallel(ctx) {
-    const { at, D, hw } = ctx;
-    const xs = [0];
-    const sp = at.gap / D;
-    for (const side of [-1, 1]) for (let x = sp; x < hw * 1.9 + 0.35; x += sp * (1 + jit(ctx, 0.35))) xs.push(side * x);
-    xs.sort((a, b) => a - b);
-    const all = xs.map((x) => {
-      const centre = x === 0;
-      const major = !centre && Math.abs(Math.round(x / sp)) % at.majorEvery === 0;
-      const pts = walk(x, -0.35, x * (1 - at.converge), 1.35, centre ? 0 : 1, ctx, centre && ctx.straightMain);
-      vein(ctx, pts, centre ? 0 : major ? 1 : 2, centre ? 1 : major ? 1 : 1.3);
-      return pts;
-    });
-    for (let k = 0; k + 1 < all.length; k++) links(ctx, all[k], all[k + 1], Math.round(at.links * D * (1 + jit(ctx, 0.4))), 2);
   },
   none() {},
 };
@@ -403,7 +381,7 @@ function drawVein(ras, pts, w0, w1, h0, h1, wn, R) {
 
 /** The species' vein field over the board: { W, H, ppu, g } (g[y * W + x], y up from the board's bottom), or null. */
 export function buildVeinField(sp, opts) {
-  const { seed = 42, aspect = 7 / 9, heightIn = 9, tw, straightMain = false, axis = null } = opts;
+  const { seed = 42, aspect = 7 / 9, heightIn = 9, tw, straightMain = false, axis = null, hill = null, foldY = false } = opts;
   if (sp.layout === 'none') return null;
   const A = aspect;
   const ppu = Math.min(1000 / Math.max(A, 1), 170 * heightIn);
@@ -414,10 +392,23 @@ export function buildVeinField(sp, opts) {
     sp, at: sp.at, R, D: Math.max(0.25, tw.veinDensity), hw: A / 2, straightMain,
     rnd: mulberry32(seedMix(sp.salt, seed | 0)), veins: [],
   };
+  // local -> world (board heights): the main vein through (cx, cy), tilted by the angle (axis: Follow Frame's outline axis;
+  // else with Follow Hills the line along the highest ground)
+  const hg = hill ? hillGrid(hill, A) : null;
+  const base = axis || (hg && !straightMain ? crestLine(hg, A, foldY) : null);
+  const cx = A * ((base ? base.cx : 0.5) + tw.midribPos), cy = base ? base.cy : 0.5;
+  const th = tw.midribAngle * Math.PI / 180 + (base ? base.angle : 0), c = Math.cos(th), s = Math.sin(th);
+  if (hg) {
+    // the Macro field's gradient in the layout's local frame (lx across, ly along; ly 0.5 = cy)
+    ctx.hillG = hg.gMean;
+    ctx.hillM = (lx, ly) => sampleGrid(hg, hg.m, (cx + lx * c + (ly - 0.5) * s) / A, cy - lx * s + (ly - 0.5) * c);
+    ctx.hillAt = (lx, ly) => {
+      const X = cx + lx * c + (ly - 0.5) * s, Y = cy - lx * s + (ly - 0.5) * c;
+      const gX = sampleGrid(hg, hg.gx, X / A, Y), gY = sampleGrid(hg, hg.gy, X / A, Y);
+      return { gx: gX * c - gY * s, gy: gX * s + gY * c };
+    };
+  }
   LAYOUTS[sp.layout](ctx);
-  // local -> world (board heights): the main vein through (cx, cy), tilted by the angle (axis: Follow Frame's outline axis)
-  const cx = A * ((axis ? axis.cx : 0.5) + tw.midribPos), cy = axis ? axis.cy : 0.5;
-  const th = tw.midribAngle * Math.PI / 180 + (axis ? axis.angle : 0), c = Math.cos(th), s = Math.sin(th);
   const scaleW = tw.veinWidth; // the widths are board-relative (board heights), times Vein Width
   const minHalf = MIN_HALF_IN / heightIn; // board heights
   const wrnd = mulberry32(seedMix(sp.salt + 1000, seed | 0));
@@ -435,6 +426,53 @@ export function buildVeinField(sp, opts) {
     drawVein(ras, out, w0, w1, h0, h1, wn, R);
   }
   return ras;
+}
+
+// ── Follow Hills: the Macro field over the board ───────────────────────────────────────────────────────────────
+const HILL_N = 96; // grid cells across the board's longer side
+/** The Macro field (hill.M(board fraction x, y up)) on a grid over the board + its gradient per board height. */
+function hillGrid(hill, A) {
+  const GW = Math.max(8, Math.round(HILL_N * Math.min(1, A))), GH = Math.max(8, Math.round(HILL_N * Math.min(1, 1 / A)));
+  const W = GW + 1, H = GH + 1, m = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) m[j * W + i] = hill.M(i / GW, j / GH);
+  const gx = new Float32Array(W * H), gy = new Float32Array(W * H);
+  const dX = A / GW, dY = 1 / GH;
+  let sum = 0;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const i0 = Math.max(0, i - 1), i1 = Math.min(GW, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(GH, j + 1);
+    const a = (m[j * W + i1] - m[j * W + i0]) / ((i1 - i0) * dX), b = (m[j1 * W + i] - m[j0 * W + i]) / ((j1 - j0) * dY);
+    gx[j * W + i] = a; gy[j * W + i] = b; sum += Math.hypot(a, b);
+  }
+  return { W, H, m, gx, gy, gMean: Math.max(1e-6, sum / (W * H)) };
+}
+function sampleGrid(hg, f, x, y) {
+  x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
+  const fx = x * (hg.W - 1), fy = y * (hg.H - 1);
+  const i = Math.min(hg.W - 2, Math.floor(fx)), j = Math.min(hg.H - 2, Math.floor(fy)), rx = fx - i, ry = fy - j, k = j * hg.W + i;
+  return (f[k] * (1 - rx) + f[k + 1] * rx) * (1 - ry) + (f[k + hg.W] * (1 - rx) + f[k + hg.W + 1] * rx) * ry;
+}
+/** The main vein's line along the highest ground: the offset (share of the width) and tilt whose line through the
+ *  board's middle height has the highest mean Macro value (a slight pull to the centre breaks ties). foldY (mirror Y):
+ *  untilted -- a tilted line would mirror into a chevron. */
+function crestLine(hg, A, foldY) {
+  let best = null;
+  const maxDeg = foldY ? 0 : 45;
+  for (let deg = -maxDeg; deg <= maxDeg; deg += 5) {
+    const th = deg * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+    for (let k = -15; k <= 15; k++) {
+      const o = k * 0.02;
+      let sum = 0, n = 0;
+      for (let ly = -0.45; ly <= 0.4501; ly += 0.03) {
+        const X = A * (0.5 + o) + ly * s, Y = 0.5 + ly * c;
+        if (X < 0 || X > A) continue;
+        sum += sampleGrid(hg, hg.m, X / A, Y); n++;
+      }
+      if (n < 10) continue;
+      const score = sum / n - 0.03 * Math.abs(o) - 0.0005 * Math.abs(deg);
+      if (!best || score > best.score) best = { score, cx: 0.5 + o, cy: 0.5, angle: th };
+    }
+  }
+  return best;
 }
 
 function bilinear(ras, x, y) {
@@ -482,17 +520,40 @@ export function buildOutline(primitives, widthIn, heightIn, foldX) {
 const _byParams = new WeakMap();
 const _recent = []; // [{ key, st }], the last few boards (the fit range and the heightmap pass the same board twice)
 
+/** The board's plant sliders as the engine reads them (absent / not a number = the default; the cell rows times the
+ *  species' own levels). */
 function tweaksOf(sp, params) {
-  const t = params.tweaks ?? {};
   const out = {};
-  for (const k of [...VEIN_KEYS, ...CELL_KEYS, ...FRAME_KEYS]) {
-    const d = sp.defaults[k] ?? LEAF_TWEAKS[k].default;
-    out[k] = Number.isFinite(t[k]) ? t[k] : d;
+  for (const r of PLANT_CONTROLS) {
+    const raw = params?.[r.key];
+    if (r.type === 'toggle') { out[r.id] = raw === true || raw === 1 ? 1 : 0; continue; }
+    const v = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(r.max, Math.max(r.min, raw)) : r.default;
+    out[r.id] = r.mul ? v * sp.cells[r.id] : v;
   }
   return out;
 }
 
-function stateFor(sp, params, aspect) {
+/** Follow Hills' Macro sampler for this board (terrain.js's coarse pass, before its contrast curve), at board fraction
+ *  (x, y up) of the leaf's unfolded frame -- or null on a Flat board / with no coarse noise handed in. */
+function hillOf(params, noiseRefs, aspect, fx, fy, cMultiplier) {
+  if (params.shapeFlat === true || !noiseRefs || !noiseRefs.noiseCoarse) return null;
+  const ms = params.macroScale === undefined ? 0.35 : params.macroScale; // terrain.js makeTerrainSampler's default
+  const cFreq = (ms || 0.65) * cMultiplier;
+  const seedFn = SeedTypes[params.seedType || 'perlin'] || SeedTypes.perlin;
+  const refs = { noiseCoarse: noiseRefs.noiseCoarse };
+  const rot = ((params.seedRotation || 0) * Math.PI) / 180, rc = Math.cos(rot), rs = Math.sin(rot);
+  return {
+    key: [cFreq, params.seedType || 'perlin', params.seedRotation || 0],
+    M: (x, y) => {
+      const su = fx ? Math.abs(x - 0.5) * 2 : x, sv = fy ? Math.abs(y - 0.5) * 2 : y;
+      let cx = su * cFreq * aspect, cz = sv * cFreq;
+      if (rot !== 0) { const r = cx * rc - cz * rs; cz = cx * rs + cz * rc; cx = r; }
+      return seedFn(cx, cz, refs);
+    },
+  };
+}
+
+function stateFor(sp, params, aspect, noiseRefs, cMultiplier) {
   const hit = _byParams.get(params);
   if (hit && hit.aspect === aspect) return hit;
   const tw = tweaksOf(sp, params);
@@ -502,12 +563,13 @@ function stateFor(sp, params, aspect) {
   const widthIn = heightIn * aspect;
   const seed = Number.isFinite(params.seed) ? params.seed : 42;
   const outline = tw.followFrame >= 0.5 && Array.isArray(params.leafOutline) && params.leafOutline.length ? params.leafOutline : null;
-  const key = JSON.stringify([sp.id, seed, aspect, heightIn, fx, fy, VEIN_KEYS.map((k) => tw[k]), outline]);
+  const hill = tw.followHills >= 0.5 && sp.layout !== 'none' ? hillOf(params, noiseRefs, aspect, fx, fy, cMultiplier) : null;
+  const key = JSON.stringify([sp.id, seed, aspect, heightIn, fx, fy, VEIN_IDS.map((k) => tw[k]), outline, hill && hill.key]);
   let st = null;
   for (const r of _recent) if (r.key === key) st = r.st;
   if (!st) {
     const edge = outline ? buildOutline(outline, widthIn, heightIn, fx) : null;
-    st = { edge, ras: buildVeinField(sp, { seed, aspect, heightIn, tw, straightMain: fx, axis: edge && edge.axis }) };
+    st = { edge, ras: buildVeinField(sp, { seed, aspect, heightIn, tw, straightMain: fx, axis: edge && edge.axis, hill, foldY: fy }) };
     _recent.unshift({ key, st });
     if (_recent.length > 4) _recent.pop();
   }
@@ -540,51 +602,35 @@ function cellField(st, x, y, cs, noiseRefs) {
   return c;
 }
 
-/** The species' noise fn: veins from the raster, cells per point, max of the two. */
-function makeFn(sp) {
-  return (su, sv, aspect, params, noiseRefs) => {
-    const st = stateFor(sp, params, aspect);
-    const x = reflect(st.fx ? 0.5 + su * 0.5 : su);
-    const y = reflect(st.fy ? 0.5 + sv * 0.5 : sv);
-    let v = st.ras ? bilinear(st.ras, x, y) : 0;
-    let g = 1; // Follow Frame: 1 = full-size cells, 0 = half size (at the outline)
-    if (st.edge) {
-      // Follow Frame: the veins fade out before the outline (a flat border strip: cells + mesh only), smaller cells toward it
-      const inside = -bilinear(st.edge, x, y);
-      const f = Math.max(0, Math.min(1, (inside - BORDER_IN) / EDGE_FADE_IN));
-      v *= f * f * (3 - 2 * f);
-      g = Math.max(0, Math.min(1, inside / CELL_EDGE_IN));
-      g = g * g * (3 - 2 * g);
-    }
-    let c = 0;
-    if (st.cellK > 0 || st.meshK > 0) {
-      // near the outline: a cross-fade to a lattice of half-size cells (scaling one lattice's coordinates would shear it)
-      c = g >= 1 ? cellField(st, x, y, st.cs, noiseRefs)
-        : g <= 0 ? cellField(st, x, y, st.cs * 0.5, noiseRefs)
-          : g * cellField(st, x, y, st.cs, noiseRefs) + (1 - g) * cellField(st, x, y, st.cs * 0.5, noiseRefs);
-    }
-    return BASE + GAIN * (v > c ? v : c);
-  };
+/** A plant species' relief at the filter's (su, sv): veins from the raster, cells per point, the max of the two
+ *  (0 .. ~2; anatomy.js adds it on top of the filter's map). cMultiplier: the filter's Macro multiplier (Follow Hills). */
+export function plantRelief(sp, su, sv, aspect, params, noiseRefs, cMultiplier) {
+  const st = stateFor(sp, params, aspect, noiseRefs, cMultiplier);
+  const x = reflect(st.fx ? 0.5 + su * 0.5 : su);
+  const y = reflect(st.fy ? 0.5 + sv * 0.5 : sv);
+  let v = st.ras ? bilinear(st.ras, x, y) : 0;
+  let g = 1; // Follow Frame: 1 = full-size cells, 0 = half size (at the outline)
+  if (st.edge) {
+    // Follow Frame: the veins fade out before the outline (a flat border strip: cells + mesh only), smaller cells toward it
+    const inside = -bilinear(st.edge, x, y);
+    const f = Math.max(0, Math.min(1, (inside - BORDER_IN) / EDGE_FADE_IN));
+    v *= f * f * (3 - 2 * f);
+    g = Math.max(0, Math.min(1, inside / CELL_EDGE_IN));
+    g = g * g * (3 - 2 * g);
+  }
+  let c = 0;
+  if (st.cellK > 0 || st.meshK > 0) {
+    // near the outline: a cross-fade to a lattice of half-size cells (scaling one lattice's coordinates would shear it)
+    c = g >= 1 ? cellField(st, x, y, st.cs, noiseRefs)
+      : g <= 0 ? cellField(st, x, y, st.cs * 0.5, noiseRefs)
+        : g * cellField(st, x, y, st.cs, noiseRefs) + (1 - g) * cellField(st, x, y, st.cs * 0.5, noiseRefs);
+  }
+  return v > c ? v : c;
 }
 
-const _byId = Object.fromEntries(LEAF_SPECIES.map((sp) => [sp.id, sp]));
-/** True when board params `p` show a leaf species with Follow Frame on: its heightmap needs the frame's outline
+export const LEAF_BY_ID = Object.freeze(Object.fromEntries(LEAF_SPECIES.map((sp) => [sp.id, sp])));
+/** True when board params `p` show a plant style with Follow Frame on: its heightmap needs the frame's outline
  *  (core/flatten-band-outline.js leafOutlineOf). */
 export function followsFrame(p) {
-  if (!p || !_byId[p.noiseType]) return false;
-  const t = p.filterTweaks && p.filterTweaks[p.noiseType];
-  return !!t && Number(t.followFrame) >= 0.5;
+  return !!p && !!LEAF_BY_ID[p.anatomy] && (p.plantFollowFrame === true || p.plantFollowFrame === 1);
 }
-
-/** The noise modes, one per species, in LEAF_SPECIES order (core/noise/index.js lists them after the others). */
-export const LEAF_MODES = LEAF_SPECIES.map((sp) => {
-  const keys = sp.keys ?? [...VEIN_KEYS, ...CELL_KEYS, ...FRAME_KEYS];
-  return Object.freeze({
-    id: sp.id,
-    label: sp.label,
-    cMultiplier: 2.0,
-    nominalRange: sp.range,
-    tweaks: keys.map((k) => ({ ...LEAF_TWEAKS[k], default: sp.defaults[k] ?? LEAF_TWEAKS[k].default })),
-    fn: makeFn(sp),
-  });
-});

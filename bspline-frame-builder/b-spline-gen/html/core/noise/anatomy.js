@@ -13,22 +13,39 @@
  * body itself (ANATOMY_AMOUNT_MAX). The output stays between the
  * plain map and the body's version plus a grain smaller than its room: inside the filter's own range or 0..1, no clamp.
  * The body is on the BOARD (terrain.js hands the board u, v in noiseRefs.rawU / rawV); Map Zoom and the pan move the map.
+ *
+ * PLANT styles (Fred 2026-12-26: "the plants go in the same dropdown as Anatomy" -- one style at a time, bodies or
+ * plants): the dropdown's 'plant' group, one row per core/noise/leaf-veins.js LEAF_SPECIES. A leaf is fine detail, so it
+ * never replaces the low band the way a body does: its relief (veins + cells) is ADDED on top of the filter's map, at
+ * PLANT_GAIN x amount^AMOUNT_CURVE, so the filter's hills and grain stay and the veins sit crisp on them. Its sliders are
+ * the PLANT_CONTROLS rows (shown for the plant styles only; the body rows for the bodies only).
  */
 import { gauntSides } from './anatomy-gaunt.js';
 import { backSides } from './anatomy-back.js';
 import { elderSides } from './anatomy-elder.js';
 import { boxBlur, bilinear } from './anatomy-fit.js';
 import { tweaks as CHEST_TWEAKS } from './chest.js';
+import { LEAF_SPECIES, PLANT_CONTROLS, plantRelief } from './leaf-veins.js';
 
-/** The body types the Anatomy dropdown offers (its options, in order). sides(params, noiseRefs, aspect, ctx) ->
- *  { R, L }: the relief (0..1) and the grain's warp (du, dv) over the half board (ax, yb), L for a board not mirrored. */
+/** The dropdown's groups, in order (main/anatomy-ui.js: one optgroup each; a style with no group -- None -- above them). */
+export const ANATOMY_TYPE_GROUPS = Object.freeze([
+  Object.freeze({ id: 'body', label: 'Anatomy' }),
+  Object.freeze({ id: 'plant', label: 'Plant' }),
+]);
+/** The styles the Anatomy / Plant dropdown offers (its options, in order). A body: sides(params, noiseRefs, aspect, ctx) ->
+ *  { R, L }: the relief (0..1) and the grain's warp (du, dv) over the half board (ax, yb), L for a board not mirrored.
+ *  A plant: leaf, its core/noise/leaf-veins.js species (its relief is added on top of the map). */
 export const ANATOMY_TYPES = Object.freeze([
   Object.freeze({ id: 'none', label: 'None', sides: null }),
   // sides read at call time: the bodies import ANATOMY_CONTROLS from here (a module cycle), so nothing is read at load
-  Object.freeze({ id: 'gaunt', label: 'Gaunt', sides: (...a) => gauntSides(...a) }),
-  Object.freeze({ id: 'back', label: 'Back', sides: (...a) => backSides(...a) }),     // PROTOTYPE (Fred 2026-12-25): Gaunt from behind
-  Object.freeze({ id: 'elder', label: 'Old female', sides: (...a) => elderSides(...a) }), // PROTOTYPE (Fred 2026-12-25): old female chest, bony
+  Object.freeze({ id: 'gaunt', label: 'Gaunt', group: 'body', sides: (...a) => gauntSides(...a) }),
+  Object.freeze({ id: 'back', label: 'Back', group: 'body', sides: (...a) => backSides(...a) }),     // PROTOTYPE (Fred 2026-12-25): Gaunt from behind
+  Object.freeze({ id: 'elder', label: 'Old female', group: 'body', sides: (...a) => elderSides(...a) }), // PROTOTYPE (Fred 2026-12-25): old female chest, bony
+  ...LEAF_SPECIES.map((sp) => Object.freeze({ id: sp.id, label: sp.label, group: 'plant', sides: null, leaf: sp })),
 ]);
+const BODY_IDS = Object.freeze(ANATOMY_TYPES.filter((t) => t.group === 'body').map((t) => t.id));
+const PLANT_IDS = Object.freeze(ANATOMY_TYPES.filter((t) => t.leaf).map((t) => t.id));
+const VEINED_IDS = Object.freeze(ANATOMY_TYPES.filter((t) => t.leaf && t.leaf.layout !== 'none').map((t) => t.id));
 export const ANATOMY_DEFAULT = 'none';
 
 /** The body sliders for every Anatomy style (Fred 2026-12-25: the Anatomical filter's body sliders on every filter; "More of
@@ -46,25 +63,31 @@ export const ANATOMY_DEFAULT = 'none';
 const CHEST_SCHEMA = Object.fromEntries(CHEST_TWEAKS.map((t) => [t.key, t]));
 const fromChest = (row) => {
   const t = CHEST_SCHEMA[row.chestKey];
-  return Object.freeze({ label: t.label, default: t.default, min: t.min, max: t.max, step: t.step, desc: t.desc, ...row });
+  return { label: t.label, default: t.default, min: t.min, max: t.max, step: t.step, desc: t.desc, ...row };
 };
-export const ANATOMY_CONTROLS = Object.freeze([
+/** The body rows (below) apply to the bodies only (their own `styles` narrow it further), the plant rows to the plants
+ *  (a `veins` row: the species with veins). */
+const BODY_CONTROLS = [
   fromChest({ key: 'anatomySoftTissue', id: 'softTissue', chestKey: 'pectoralStrength', gain: 3.5 }),
   fromChest({ key: 'anatomyAbdomen', id: 'abdomen', chestKey: 'absStrength', gain: 10 }),
   fromChest({ key: 'anatomyRibs', id: 'ribs', chestKey: 'ribStrength', gain: 6 }),
   fromChest({ key: 'anatomySkinDetail', id: 'skinDetail', chestKey: 'skinDetail', gain: 12 }),
   fromChest({ key: 'anatomyRibAngle', id: 'ribAngle', chestKey: 'ribAngle', shape: true, desc: 'Rib angle in degrees, added to the seed\'s own (+ sweeps down, - sweeps up)' }),
-  Object.freeze({ key: 'anatomySpine', id: 'spine', label: 'Spine', default: 1, min: 0, max: 3, step: 0.05, gain: 4, styles: Object.freeze(['back']),
-    desc: 'The vertebrae and the groove between the back muscles' }),
+  { key: 'anatomySpine', id: 'spine', label: 'Spine', default: 1, min: 0, max: 3, step: 0.05, gain: 4, styles: Object.freeze(['back']),
+    desc: 'The vertebrae and the groove between the back muscles' },
   // the offsets (Fred 2026-12-25 "offset sliders for anatomic features" -> "Position"): the parts MOVE, up (+) or down (-),
   // in board heights, on top of the seed fit (anatomy-gaunt.js makeWarp, OFFSET_BANDS); vertical only -- the body is
   // mirrored on the centre line. Every style, every filter (no chestKey: the chest filter has none).
-  Object.freeze({ key: 'anatomyBodyOffset', id: 'bodyOffset', label: 'Body Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
-    desc: 'Moves the whole body up (+) or down (-), in board heights' }),
-  Object.freeze({ key: 'anatomyChestOffset', id: 'chestOffset', label: 'Chest Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
-    desc: 'Moves the rib cage (ribs, costal edge, breasts, shoulder blades) up (+) or down (-) on the body' }),
-  Object.freeze({ key: 'anatomyBellyOffset', id: 'bellyOffset', label: 'Belly Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
-    desc: 'Moves the belly (navel, hollow, creases; on Back the lumbar groove, dimples and hips) up (+) or down (-) on the body' }),
+  { key: 'anatomyBodyOffset', id: 'bodyOffset', label: 'Body Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
+    desc: 'Moves the whole body up (+) or down (-), in board heights' },
+  { key: 'anatomyChestOffset', id: 'chestOffset', label: 'Chest Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
+    desc: 'Moves the rib cage (ribs, costal edge, breasts, shoulder blades) up (+) or down (-) on the body' },
+  { key: 'anatomyBellyOffset', id: 'bellyOffset', label: 'Belly Offset', default: 0, min: -0.25, max: 0.25, step: 0.01, shape: true,
+    desc: 'Moves the belly (navel, hollow, creases; on Back the lumbar groove, dimples and hips) up (+) or down (-) on the body' },
+];
+export const ANATOMY_CONTROLS = Object.freeze([
+  ...BODY_CONTROLS.map((r) => Object.freeze({ styles: BODY_IDS, ...r })),
+  ...PLANT_CONTROLS.map((r) => Object.freeze({ ...r, styles: r.veins ? VEINED_IDS : PLANT_IDS })),
 ]);
 /** On the chest filter the styles read the chest filter's own sliders (P.filterTweaks.chest[chestKey]) -- a NEW board's
  *  value only (core/state.js NEW_BOARD_ONLY_KEYS): a board saved before has no key, its styles never read the chest's
@@ -81,9 +104,10 @@ export function controlValue(c, params) {
 /** The board's params with the body sliders at their defaults (the reference body the sliders are measured against), or
  *  null when they already are. */
 export function defaultControlParams(params) {
-  if (ANATOMY_CONTROLS.every((c) => controlValue(c, params) === c.default)) return null;
+  const body = ANATOMY_CONTROLS.filter((c) => !c.plant);
+  if (body.every((c) => controlValue(c, params) === c.default)) return null;
   const base = { ...params, anatomyChestLink: false };
-  for (const c of ANATOMY_CONTROLS) delete base[c.key];
+  for (const c of body) delete base[c.key];
   return base;
 }
 /** What the bodies apply, by id: { ribs, softTissue, abdomen, skinDetail, spine } multipliers (1 = today's body),
@@ -91,6 +115,7 @@ export function defaultControlParams(params) {
 export function anatomyControls(params) {
   const out = {};
   for (const c of ANATOMY_CONTROLS) {
+    if (c.plant) continue; // the plant rows: core/noise/leaf-veins.js reads them
     const v = controlValue(c, params);
     if (c.shape) { out[c.id] = v - c.default; continue; }
     const m = v / c.default;
@@ -111,6 +136,7 @@ const REPLACE = 0.8;               // how much of the low band the body takes ov
 const HIGH_MARGIN = 1.5;           // the room kept for the grain: this x its largest swing on the low-band grid
 const EXPAND = 2;                  // the body's band: the filter's span widened this much about its middle
 const LOW_NY = 160, LOW_BLUR = 4;  // the low band: a grid over the board, box-blurred twice by LOW_BLUR cells
+const PLANT_GAIN = 0.35;           // a plant's relief (veins ~1, cells ~0.3 at the defaults) on top of the map, at amount 1
 
 let lastBuild = null; // the same board asked again (terrainFitRange's sampler, then the heightmap's): one build
 
@@ -151,6 +177,13 @@ function buildKey(mp, aspect) {
 export function withAnatomy(modeFunc, params, ctx) {
   const type = anatomyOf(params);
   const amount = Math.min(ANATOMY_AMOUNT_MAX, Math.max(0, Number(params.anatomyAmount ?? ANATOMY_AMOUNT_DEFAULT)));
+  if (type.leaf && amount > 0) {
+    // a plant: its relief on top of the map, at the filter's own (su, sv) -- folded like the map, so a mirrored board
+    // stays exactly mirrored
+    const k = PLANT_GAIN * Math.pow(amount, AMOUNT_CURVE), sp = type.leaf;
+    return (su, sv, aspect, mp, noiseRefs) =>
+      modeFunc(su, sv, aspect, mp, noiseRefs) + k * plantRelief(sp, su, sv, aspect, mp, noiseRefs, ctx.cMultiplier);
+  }
   if (!type.sides || !(amount > 0)) return modeFunc;
   // 0..1: how far the low band moves to the body's version (amt) and how far the grain follows it; 1..2 (boost): the body's
   // version itself grows -- it takes over more of the low band and its push deepens through the smooth headroom curve

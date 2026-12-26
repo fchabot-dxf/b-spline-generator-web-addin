@@ -112,7 +112,6 @@ export function resetAllTweaks(filterId) {
  * Each control writes back to P.filterTweaks via writeOverride().
  */
 export function buildRow(filterId, schema) {
-  if (TWEAK_ROW_TYPES[schema.type]) return TWEAK_ROW_TYPES[schema.type](filterId, schema);
   const { key, label, default: def, min, max, step, desc } = schema;
   const cur = readOverride(filterId, key);
   const value = (typeof cur === 'number') ? cur : def;
@@ -207,59 +206,6 @@ export function buildRow(filterId, schema) {
 
   return wrap;
 }
-
-/** An ON / OFF tweak (schema type 'toggle', Fred 2026-12-25: Leaf veins' Follow Frame): [checkbox label ... reset], one
- *  line, the whole label a tap target. Stores 1 / 0 in the same P.filterTweaks slot a slider row would (so a saved value
- *  reads the same); unset = the schema default. */
-function buildToggleRow(filterId, schema) {
-  const { key, label, default: def, desc } = schema;
-  const cur = readOverride(filterId, key);
-  const on = (typeof cur === 'number' ? cur : def) >= 0.5;
-
-  const wrap = document.createElement('label');
-  wrap.className = 'tweak-row tweak-toggle';
-  wrap.dataset.tweakKey = key;
-  if (desc) wrap.title = desc;
-
-  const text = document.createElement('span');
-  text.className = 'ck-toggle';
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.checked = on;
-  text.appendChild(box);
-  text.appendChild(document.createTextNode(label));
-
-  const reset = document.createElement('button');
-  reset.type = 'button';
-  reset.className = 'tweak-reset';
-  reset.title = `Reset to default (${def >= 0.5 ? 'on' : 'off'})`;
-  reset.textContent = '↺';
-
-  const mark = (v) => wrap.classList.toggle('tweak-modified', (v >= 0.5) !== (def >= 0.5));
-  box.addEventListener('change', () => {
-    const v = box.checked ? 1 : 0;
-    writeOverride(filterId, key, v);
-    mark(v);
-    scheduleUndoSnapshot(`filterTweak:${filterId}:${key}`);
-  });
-  reset.addEventListener('click', (e) => {
-    e.preventDefault(); // inside the <label>: never also toggle the box
-    resetOneTweak(filterId, key);
-    box.checked = def >= 0.5;
-    wrap.classList.remove('tweak-modified');
-  });
-  if (typeof cur === 'number') mark(cur);
-
-  wrap.appendChild(text);
-  wrap.appendChild(reset);
-  return wrap;
-}
-
-/** The tweak row kinds besides the default slider row, by schema `type` (core/noise/index.js NoiseTweaks): one mechanism
- *  for any future kind -- a filter declares the type, this table draws it. */
-export const TWEAK_ROW_TYPES = Object.freeze({
-  toggle: buildToggleRow,
-});
 
 // F34 item 1 (Fred: "show the photo's effect params inside the Photo tab
 // too... reuse the same generic Edit Filter control rendering, not a

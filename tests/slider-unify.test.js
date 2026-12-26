@@ -70,7 +70,7 @@ describe('one slider: the Edit Filter tweak rows are the app\'s .cad-slider rows
     const amount = document.getElementById('anatomyAmountSlider');
     expect(amount.closest('[data-anatomy-group="strength"]')).not.toBeNull();
     const tweak = buildRow('simplex', NoiseTweaks.simplex[0]).querySelector('input[type=range]');
-    for (const ref of [amount, ...ANATOMY_CONTROLS.map((c) => document.getElementById(`${c.key}Slider`))]) {
+    for (const ref of [amount, ...ANATOMY_CONTROLS.filter((c) => c.type !== 'toggle').map((c) => document.getElementById(`${c.key}Slider`))]) {
       expect(tweak.className, ref.id).toBe(ref.className);
       expect(tweak.parentElement.className, ref.id).toBe(ref.parentElement.className);
       expect(tweak.nextElementSibling.className, ref.id).toBe(ref.nextElementSibling.className);

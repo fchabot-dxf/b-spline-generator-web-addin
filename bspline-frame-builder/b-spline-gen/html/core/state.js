@@ -283,6 +283,20 @@ export const DEFAULT = {
     anatomyChestOffset: 0,
     anatomyBellyOffset: 0,
     anatomyChestLink: true,
+    // the PLANT styles' sliders (Fred 2026-12-26, core/noise/leaf-veins.js PLANT_CONTROLS; the cell rows multiply the species'
+    // own levels): read only while P.anatomy is a plant -- a board saved before has no plant style, so absent = these
+    // defaults changes nothing (MIGRATIONS 'plant-controls-default')
+    plantMainVeinPos: 0,
+    plantMainVeinAngle: 0,
+    plantVeinHeight: 1,
+    plantVeinWidth: 1,
+    plantVeinDensity: 1,
+    plantRandomness: 0.5,
+    plantCellSize: 1,
+    plantCellWalls: 1,
+    plantFineMesh: 1,
+    plantFollowFrame: false,
+    plantFollowHills: false,
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
@@ -447,6 +461,16 @@ export const SLIDER_PAIRS = {
     anatomyBodyOffset: 'anatomyBodyOffsetSlider',
     anatomyChestOffset: 'anatomyChestOffsetSlider',
     anatomyBellyOffset: 'anatomyBellyOffsetSlider',
+    // the plant styles' sliders (core/noise/leaf-veins.js PLANT_CONTROLS; the two toggles are checkboxes: no pair)
+    plantMainVeinPos: 'plantMainVeinPosSlider',
+    plantMainVeinAngle: 'plantMainVeinAngleSlider',
+    plantVeinHeight: 'plantVeinHeightSlider',
+    plantVeinWidth: 'plantVeinWidthSlider',
+    plantVeinDensity: 'plantVeinDensitySlider',
+    plantRandomness: 'plantRandomnessSlider',
+    plantCellSize: 'plantCellSizeSlider',
+    plantCellWalls: 'plantCellWallsSlider',
+    plantFineMesh: 'plantFineMeshSlider',
     textureStrength: 'textureStrengthSlider',
     peakShape: 'peakShapeSlider',
     density: 'densitySlider',
@@ -678,7 +702,7 @@ export function updateP(key, value) {
         'detailDensityRespectSymmetry', 'smoothRespectSymmetry',
         'isolateSkeleton', 'shapeFlat', 'bandEnabled', 'clipToStockTop',
         'includeUnstampedSolid', 'thickenWireframe', 'flatShading', 'colourEdges', 'decalEnabled', 'adaptiveDisplay',
-        'sameAsDisplayResolution',
+        'sameAsDisplayResolution', 'plantFollowFrame', 'plantFollowHills',
     ];
 
     if (key === 'widthIn' || key === 'heightIn') {

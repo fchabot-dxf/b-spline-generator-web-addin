@@ -43,8 +43,6 @@ import * as moon       from './moon.js';
 import * as venus      from './venus.js';
 import * as mycelium   from './mycelium.js';
 import * as dunes      from './dunes.js';
-// LEAF VEINS (Fred 2026-12-25): one mode per species, generated from leaf-veins.js LEAF_SPECIES (a new species = one row)
-import { LEAF_MODES } from './leaf-veins.js';
 
 // Order here = dropdown order.
 const _all = [
@@ -52,7 +50,6 @@ const _all = [
   chest, carved, faceted, ripples, sandstone, silk, eroded,
   magma, reef, glacier,
   mars, moon, venus, mycelium, dunes,
-  ...LEAF_MODES, // Leaf: Maple, Oak, Beech, Fig, Ginkgo, Fern, Bamboo, Cells -- kept together, after the others
 ];
 
 export const NoiseModes    = Object.fromEntries(_all.map(m => [m.id, m.fn]));
@@ -60,8 +57,7 @@ export const NoiseMetadata = Object.fromEntries(_all.map(m => [m.id, { cMultipli
 export const NoiseLabels   = Object.fromEntries(_all.map(m => [m.id, m.label]));
 export const NoiseList     = _all.map(m => ({ id: m.id, label: m.label }));
 
-// Per-filter UI-tweak schemas: id → array of { key, label, default, min, max, step, desc?, type? }.
-// type: absent = a slider row; 'toggle' = an on / off checkbox row storing 1 / 0 (tweaks-ui.js TWEAK_ROW_TYPES).
+// Per-filter UI-tweak schemas: id → array of { key, label, default, min, max, step, desc? }.
 // Empty array if a filter exposes no tweaks. Used by the Edit-Filter panel.
 export const NoiseTweaks   = Object.fromEntries(_all.map(m => [m.id, m.tweaks ?? []]));
 

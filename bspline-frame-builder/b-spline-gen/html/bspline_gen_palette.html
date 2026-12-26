@@ -1234,11 +1234,12 @@
       </div>
 
       <!-- ANATOMY (Fred 2026-12-24 / 25, core/noise/anatomy.js, main/anatomy-ui.js): its own section after Terrain Texture. The
-           style (P.anatomy, a body shaped into any filter's map; options ANATOMY_TYPES), then its folding groups -- Strength,
-           Bones, Flesh, Position -- filled from main/anatomy-ui.js ANATOMY_GROUPS (shown while the style is not None; on the
-           Anatomical filter its own body sliders live here, shown whatever the style). -->
+           style (P.anatomy, a body shaped into any filter's map or -- 2026-12-26 -- a plant laid on top of it; options
+           ANATOMY_TYPES, grouped Anatomy / Plant), then its folding groups -- Strength, Bones, Flesh, Position for a body;
+           Veins, Cells, Follow for a plant -- filled from main/anatomy-ui.js ANATOMY_GROUPS (shown while one of their rows
+           applies; on the Anatomical filter its own body sliders live here, shown whatever the style). -->
       <div class="panel panel-anatomy">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">🩻 ANATOMY</div>
+        <div class="panel-header collapsed" onclick="togglePanel(this)">🩻 ANATOMY / PLANT</div>
         <div class="panel-body hidden" data-job-lock="filter">
           <label class="cad-label" for="anatomy">Style</label>
           <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">

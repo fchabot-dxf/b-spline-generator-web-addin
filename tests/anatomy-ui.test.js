@@ -43,7 +43,7 @@ const group = (id) => document.querySelector(`[data-anatomy-group="${id}"]`);
 const row = (key) => document.querySelector(`[data-anatomy-control="${key}"]`);
 const shown = (el) => { for (let e = el; e; e = e.parentElement) if (e.hidden) return false; return true; };
 // the slider rows a reader sees in the Anatomy panel, by label (the style's own and the chest filter's hosted ones)
-const visibleLabels = () => [...panel('panel-anatomy').querySelectorAll('.cad-label, .tweak-row > span')].filter((l) => shown(l) && l.closest('[data-anatomy-group]')).map((l) => l.textContent);
+const visibleLabels = () => [...panel('panel-anatomy').querySelectorAll('.cad-label, .tweak-row > span, .anatomy-toggle')].filter((l) => shown(l) && l.closest('[data-anatomy-group]')).map((l) => l.textContent);
 const CHEST_LABELS = ['Soft Tissue', 'Abdomen', 'Rib Prominence', 'Skin Detail', 'Rib Angle'];
 
 describe('the ANATOMY panel', () => {
@@ -71,7 +71,7 @@ describe('the ANATOMY panel', () => {
     expect(surface.indexOf('panel-anatomy')).toBe(surface.indexOf('panel-filter') + 1);
     expect(SECTION_THEMES.anatomy).toBeTruthy();
     expect(SECTION_ICONS.anatomy).toBe('\u{1FA7B}');
-    expect(panel('panel-anatomy').querySelector(':scope > .panel-header').textContent).toContain('\u{1FA7B} ANATOMY');
+    expect(panel('panel-anatomy').querySelector(':scope > .panel-header').textContent).toContain('\u{1FA7B} ANATOMY / PLANT');
     const sel = $('anatomy');
     expect(panel('panel-anatomy').contains(sel)).toBe(true);
     expect($('filterTweaksPanel').contains(sel)).toBe(false);
@@ -80,12 +80,12 @@ describe('the ANATOMY panel', () => {
 
   it('its groups, in order, are folding sub-sections of cad-slider pairs, one per row; each pair is a SLIDER_PAIRS entry', () => {
     expect([...panel('panel-anatomy').querySelectorAll('[data-anatomy-group]')].map((g) => [g.dataset.anatomyGroup, g.querySelector('.panel-header').textContent]))
-      .toEqual([['strength', 'Strength'], ['bones', 'Bones'], ['flesh', 'Flesh'], ['position', 'Position']]);
+      .toEqual([['strength', 'Strength'], ['bones', 'Bones'], ['flesh', 'Flesh'], ['position', 'Position'], ['veins', 'Veins'], ['cells', 'Cells'], ['follow', 'Follow']]);
     for (const g of ANATOMY_GROUPS) {
       expect(group(g.id).classList.contains('panel-sub')).toBe(true);
       expect(group(g.id).querySelector(':scope > .panel-header').getAttribute('onclick')).toBe('togglePanel(this)');
     }
-    for (const key of ['anatomyAmount', ...ANATOMY_CONTROLS.map((c) => c.key)]) {
+    for (const key of ['anatomyAmount', ...ANATOMY_CONTROLS.filter((c) => c.type !== 'toggle').map((c) => c.key)]) {
       const r = row(key);
       expect(r.querySelector('.cad-slider-row > input.cad-slider[type=range]').id, key).toBe(`${key}Slider`);
       expect(r.querySelector('.cad-slider-row > .cad-stepper > input[type=number]').id, key).toBe(key);
@@ -98,13 +98,37 @@ describe('the ANATOMY panel', () => {
 
   it('None: no group on a plain filter; Gaunt: every row but Spine; Back: Spine too', () => {
     applyParam('noiseType', 'simplex');
-    expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([false, false, false, false]);
+    expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([false, false, false, false, false, false, false]);
     applyParam('anatomy', 'gaunt');
-    expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([true, true, true, true]);
+    expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([true, true, true, true, false, false, false]);
     expect(visibleLabels()).toEqual(['Amount', 'Rib Prominence', 'Rib Angle', 'Soft Tissue', 'Abdomen', 'Skin Detail', 'Body Offset', 'Chest Offset', 'Belly Offset']);
     applyParam('anatomy', 'back');
     expect(visibleLabels()).toContain('Spine');
     expect(shown(row('anatomySpine'))).toBe(true);
+  });
+
+  it('the select: None, then an Anatomy group (the bodies) and a Plant group (Maple, Oak, Beech, Fig, Cells)', () => {
+    const sel = $('anatomy');
+    expect(sel.firstElementChild.tagName).toBe('OPTION');
+    expect(sel.firstElementChild.value).toBe('none');
+    expect([...sel.querySelectorAll('optgroup')].map((g) => [g.label, [...g.querySelectorAll('option')].map((o) => o.textContent)]))
+      .toEqual([['Anatomy', ['Gaunt', 'Back', 'Old female']], ['Plant', ['Maple', 'Oak', 'Beech', 'Fig', 'Cells']]]);
+  });
+
+  it('a plant shows only the plant rows (Veins, Cells, Follow; Cells: no vein rows); the toggles are checkboxes on P', () => {
+    applyParam('noiseType', 'simplex');
+    applyParam('anatomy', 'leaf-oak');
+    expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([true, false, false, false, true, true, true]);
+    expect(visibleLabels()).toEqual(['Amount', 'Main Vein Position', 'Main Vein Angle', 'Vein Height', 'Vein Width', 'Vein Density', 'Randomness',
+      'Cell Size', 'Cell Walls', 'Fine Mesh', 'Follow Frame', 'Follow Hills']);
+    applyParam('anatomy', 'leaf-cells');
+    expect(visibleLabels()).toEqual(['Amount', 'Randomness', 'Cell Size', 'Cell Walls', 'Fine Mesh', 'Follow Frame']);
+    for (const key of ['plantFollowFrame', 'plantFollowHills']) {
+      const box = row(key).querySelector('input[type=checkbox]');
+      expect(box.id).toBe(key);
+      expect(box.checked).toBe(false);
+      expect(row(key).querySelector('input[type=range]')).toBeNull();
+    }
   });
 
   it('the Anatomical filter: its 5 body sliders sit in Bones / Flesh (gone from the Edit Filter), shown even at None, never twice', () => {
