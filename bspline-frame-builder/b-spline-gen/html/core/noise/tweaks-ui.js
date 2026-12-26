@@ -118,7 +118,9 @@ export function resetAllTweaks(filterId) {
  * switchFilterShared(fromId, toId, apply) -- a USER pick of another filter (main/param-manager.js applyParam, the one
  * noiseType change path every control takes: the Edit Filter select, the ESP panel driving it): the five as they are now
  * are remembered under the filter left (P.filterShared[fromId], saved with the board), then the new filter's remembered
- * values are applied, else its declared best (filterSharedBest: its `shared`, DEFAULT for a key it leaves out). `apply`
+ * values are applied; a filter not visited yet in this board keeps the five as they are (Fred: "use my own value within
+ * a file"). Its declared best (filterSharedBest: its `shared`, DEFAULT for a key it leaves out) is applied by Reset all
+ * and by a New project (newSharedForBoard). `apply`
  * writes one key (the host's applyParam without a rebuild: the pick's own rebuild covers them, and its undo step).
  * A load / session restore / undo never calls it: they write P directly.
  *
@@ -132,7 +134,11 @@ const sharedNow = () => Object.fromEntries(FILTER_SHARED_KEYS.map((k) => [k, P[k
 
 export function switchFilterShared(fromId, toId, apply) {
   P.filterShared = { ...(P.filterShared || {}), [fromId]: sharedNow() };
-  const next = P.filterShared[toId] || filterSharedBest(toId, DEFAULT);
+  // Fred 2026-12-26 ("use my own value within a file, reset to default in a new file"): a filter not visited yet in
+  // this board keeps the user's values as they are; only one visited before gets its own remembered values back.
+  // The declared best is for Reset all and a New project (main/cloud-project-manager.js newProject).
+  const next = P.filterShared[toId];
+  if (!next) return;
   for (const k of FILTER_SHARED_KEYS) if (k in next) apply(k, next[k]);
 }
 
@@ -318,4 +324,13 @@ export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, o
       renderTweaksPanel(id);
     });
   }
+}
+
+/**
+ * A New project's five shared sliders and memory (Fred 2026-12-26, "reset to default in a new file"): the starting
+ * filter's declared best, and no remembered values. Written into the new board's snapshot by newProject.
+ */
+export function newSharedForBoard(snapP) {
+  Object.assign(snapP, filterSharedBest(snapP.noiseType, DEFAULT));
+  snapP.filterShared = {};
 }

@@ -4,8 +4,10 @@
  *   - DECLARE: a filter module may export `shared` (its best values for those keys), read through ONE mechanism in
  *     core/noise/index.js (NoiseShared / filterSharedBest); a key it does not declare reads core/state.js DEFAULT.
  *   - REMEMBER: a user pick of another filter stores the five under the filter left (P.filterShared, saved with the
- *     board), then applies the new filter's remembered values, else its declared best -- ONE undo step, one rebuild,
+ *     board), then applies the new filter's remembered values; a filter not visited yet in this board keeps the user's
+ *     values (Fred: "use my own value within a file, reset to default in a new file") -- ONE undo step, one rebuild,
  *     whichever control picked it (the Edit Filter select, the ESP panel's writeControl).
+ *   - NEW PROJECT: the five start on the filter's declared best and the memory is empty.
  *   - RESET: the Edit Filter's Reset all also puts the five back to the filter's declared best and forgets its entry.
  *   - SAVED BOARDS: a load / undo never runs the switch; a board saved without P.filterShared loads bit for bit.
  * On the palette's own markup; applySnapshot's heavy siblings mocked as tests/panel-reset.test.js does; state.js,
@@ -116,55 +118,64 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     expect(DEFAULT.filterShared).toEqual({});
   });
 
-  it('A -> B -> A: B starts on its best, A gets its user values back (P, the fields, the sliders, the Relief button)', () => {
+  it('A -> B -> A: B (not visited yet) keeps the user\'s values, A gets its own back (P, the fields, the sliders, the Relief button)', () => {
     expect(P.noiseType).toBe('simplex');
     setUser(USER);
     pick('eroded');
     expect(P.noiseType).toBe('eroded');
-    expect(five()).toEqual(DEF5);
-    expect(onScreen()).toEqual(shown(DEF5));
-    expect(reliefPressed()).toBe(DEFAULT.textureRelief);
+    expect(five()).toEqual(USER);
+    expect(onScreen()).toEqual(shown(USER));
+    expect(reliefPressed()).toBe('carved');
     expect(P.filterShared).toEqual({ simplex: USER });
-    applyParam('scale', 8); // B's own value
+    setUser({ scale: 8, textureRelief: 'raised' }); // B's own values
     pick('simplex');
     expect(five()).toEqual(USER);
     expect(onScreen()).toEqual(shown(USER));
     expect(reliefPressed()).toBe('carved');
     pick('eroded');
-    expect(five()).toEqual({ ...DEF5, scale: 8 });
+    expect(five()).toEqual({ ...USER, scale: 8, textureRelief: 'raised' });
+    expect(reliefPressed()).toBe('raised');
   });
 
-  it('first visit to a filter that declares values: its declared best (undeclared keys: DEFAULT)', () => {
+  it('first visit to a filter that declares values: still the user\'s own values within the board (the declared best is for Reset / New project)', () => {
     setUser(USER);
     pick('hetero');
-    expect(five()).toEqual({ ...DEF5, ...STUB });
+    expect(five()).toEqual(USER);
     expect(reliefPressed()).toBe('carved');
-    expect(onScreen()).toEqual(shown({ ...DEF5, ...STUB }));
+    expect(onScreen()).toEqual(shown(USER));
   });
 
   it('the pick is ONE rebuild (no extra per slider, no mask refresh)', () => {
     setUser(USER);
+    pick('eroded');
+    applyParam('scale', 8);
+    pick('simplex');
     vi.mocked(scheduleRebuild).mockClear();
     pick('eroded');
-    expect(five()).toEqual(DEF5); // the five did change with it
+    expect(five()).toEqual({ ...USER, scale: 8 }); // the five did change with it
     expect(scheduleRebuild).toHaveBeenCalledTimes(1);
     expect(refreshAllStampMasks).not.toHaveBeenCalled();
   });
 
   it('the pick is ONE undo step: one Undo puts the filter, the five and the memory back', async () => {
     setUser(USER);
+    pick('eroded');
+    applyParam('scale', 8);
+    pick('simplex');
+    await settle(450);
     startHistoryAt('Loaded project');
     const before = globalHistoryLog.length;
+    const memBefore = JSON.parse(JSON.stringify(P.filterShared));
     pick('eroded');
     await settle(450); // past the undo coalesce window
     expect(globalHistoryLog.length).toBe(before + 1);
-    expect(five()).toEqual(DEF5);
+    expect(five()).toEqual({ ...USER, scale: 8 });
     await undoOnce();
     expect(P.noiseType).toBe('simplex');
     expect($('noiseType').value).toBe('simplex');
     expect(five()).toEqual(USER);
     expect(onScreen()).toEqual(shown(USER));
-    expect(P.filterShared).toEqual({});
+    expect(P.filterShared).toEqual(memBefore);
   });
 
   it('the ESP panel\'s pick (writeControl on the same select) goes through the same switch', async () => {
@@ -174,11 +185,14 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     expect(writeControl('noiseType', 'hetero', { final: true })).toBe(true);
     expect(P.noiseType).toBe('hetero');
     expect(P.filterShared).toEqual({ simplex: USER });
-    expect(five()).toEqual({ ...DEF5, ...STUB });
+    expect(five()).toEqual(USER);
     await settle(450);
     expect(globalHistoryLog.length).toBe(before + 1);
+    applyParam('scale', 9);
     writeControl('noiseType', 'simplex', { final: true });
     expect(five()).toEqual(USER);
+    writeControl('noiseType', 'hetero', { final: true });
+    expect(five()).toEqual({ ...USER, scale: 9 });
   });
 
   it('RESET: the Edit Filter\'s Reset all puts the five on the filter\'s declared best and forgets its entry, in ONE undo step', async () => {
@@ -186,7 +200,7 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     setUser({ scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
     pick('simplex');
     pick('hetero'); // remembered
-    expect(five()).toEqual({ ...DEF5, ...STUB, scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
+    expect(five()).toEqual({ ...DEF5, scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
     expect(P.filterShared.hetero).toBeDefined();
     const btn = $('filterTweaksReset');
     expect(btn.title).toMatch(/shared/i);
@@ -203,8 +217,26 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     await settle(450);
     expect(globalHistoryLog.length).toBe(before + 1);
     await undoOnce();
-    expect(five()).toEqual({ ...DEF5, ...STUB, scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
+    expect(five()).toEqual({ ...DEF5, scale: 9, detailDensity: 0.3, textureRelief: 'raised' });
     expect(P.filterShared.hetero).toBeDefined();
+  });
+
+  it('NEW PROJECT: the five start on the filter\'s declared best and the memory is empty (Fred: "reset to default in a new file")', async () => {
+    const { newProject } = await import('../bspline-frame-builder/b-spline-gen/html/main/cloud-project-manager.js');
+    const { markClean } = await import('../bspline-frame-builder/b-spline-gen/html/core/dirty.js');
+    setUser(USER);
+    pick('eroded');
+    setUser({ scale: 8 });
+    expect(Object.keys(P.filterShared)).toEqual(['simplex']);
+    markClean(); // no unsaved-changes question (tests/send-targets.test.js does the same)
+    expect(await newProject()).toBe(true);
+    expect(P.noiseType).toBe('eroded'); // the board settings stay; only the five and the memory start over
+    expect(five()).toEqual(DEF5);
+    expect(P.filterShared).toEqual({});
+    pick('hetero');
+    markClean();
+    expect(await newProject()).toBe(true);
+    expect(five()).toEqual({ ...DEF5, ...STUB });
   });
 
   it('a pick of the filter already on changes nothing', () => {

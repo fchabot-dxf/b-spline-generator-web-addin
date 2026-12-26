@@ -26,6 +26,7 @@ import { withLoadingStage, beginLoadingSequence, whileAskingUser } from '../core
 import { renderPmToolbar, syncPmToolbar, PM_PLACES } from './pm-toolbar.js';
 import { uiIconHtml } from '../core/icons.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { newSharedForBoard } from '../core/noise/tweaks-ui.js';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 function getApiUrl() {
@@ -930,6 +931,7 @@ export async function newProject() {
   snapP.seed = Math.floor(Math.random() * 99999);
   for (const k of NEW_BOARD_ONLY_KEYS) snapP[k] = DEFAULT[k]; // a new board's own values (terrainFit 'fill'), even from a legacy board
   snapP.boardId = null; // Send targets: a new project gets its own board in Fusion
+  newSharedForBoard(snapP); // Fred 2026-12-26: a new file's five shared sliders start on the filter's best, no memory
   await applySnapshot({ P: snapP }, _preview, { source: 'load', historyLabel: 'New project' }); // no deltas in the snapshot: sculpt cleared
   setCurrentFile(null);
   markClean();
