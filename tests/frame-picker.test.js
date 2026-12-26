@@ -1,0 +1,178 @@
+/**
+ * Brick frame redo (Fred 2026-12-26, "Build it"; BRICK-FRAME-SPEC.md section 5): the Brick frame picker is None + 5 presets
+ * (library.js FRAME_PICKER), each with its options as segmented rows, all driven by the ONE saved key frameBandPreset.
+ * An id no option names (a preset from before) stays declared and lays as before; it shows as "Older preset" while a board
+ * uses it and is hidden otherwise. A new preset pick drops the bands' own style and courses (FRAME_PRESET_DROPS).
+ */
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, runBricks: vi.fn(() => ({ wallCount: 3, frameCount: 0 })), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn() };
+});
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
+
+import { FRAME_PICKER, FRAME_PRESETS, framePickOf, framePickPreset } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { frameBandsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { initBrickPanel, selectBrickRegion, setFrameBandPattern, FRAME_PRESET_DROPS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
+import { layBoard, layDigest } from './brick-legacy-board-helpers.js';
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+
+// every id that existed before the redo: the ones the T2 4x6 saved-board pin was taken on
+const BEFORE = [...new Set(Object.keys(JSON.parse(readFileSync('tests/fixtures/frame-preset-saved-boards.json', 'utf8')))
+  .filter((k) => k.startsWith('T2 4x6 ')).map((k) => k.split(' ')[2]))];
+
+describe('the picker table', () => {
+  it('is exactly None + 5 presets with their options', () => {
+    expect(FRAME_PICKER.map((e) => [e.id, e.label, e.axes.map((a) => `${a.label}: ${a.labels.join('/')}`).join(' x ')])).toEqual([
+      ['none', 'None', ''],
+      ['plain', 'Plain', 'Bands: 1/2/3 x Style: Stretcher/Soldier/Header'],
+      ['mixed', 'Mixed', 'Look: Apron/Twin soldier/English'],
+      ['quoin', 'Quoin', 'Bands: 1/2/3'],
+      ['raised', 'Raised', 'Look: Dentil/Zigzag/Diaper'],
+      ['arch', 'Arch', 'Look: Keystone'],
+    ]);
+    expect(Object.fromEntries(FRAME_PICKER.map((e) => [e.id, e.options.map((o) => o.preset)]))).toEqual({
+      none: ['none'],
+      plain: ['plain_stretcher_1', 'plain_stretcher_2', 'plain_stretcher_3', 'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3', 'plain_header_1', 'plain_header_2', 'plain_header_3'],
+      mixed: ['craftsman_apron', 'double_soldier', 'english_frame'],
+      quoin: ['plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin'],
+      raised: ['crenellated_battlement', 'zigzag_band', 'diaper_lattice'],
+      arch: ['arch_keystone'],
+    });
+  });
+  it('every option lays a declared preset: Plain bands are explicit, mitred courses; Quoin is them with corner stones', () => {
+    for (const e of FRAME_PICKER) for (const o of e.options) expect(FRAME_PRESETS[o.preset], o.preset).toBeTruthy();
+    for (const style of ['stretcher', 'soldier', 'header']) for (const n of [1, 2, 3]) {
+      const bands = FRAME_PRESETS[`plain_${style}_${n}`];
+      expect(bands.length).toBe(n);
+      expect(bands.every((b) => b.rows === 1 && !b.motif && !b.cornerStyle)).toBe(true);
+      expect(bands.bestSize).toBe(0.5);
+    }
+    for (const n of [1, 2, 3]) expect(FRAME_PRESETS[`plain_soldier_${n}_quoin`].every((b) => b.cornerStyle === 'block')).toBe(true);
+  });
+  it('every id from before the redo is an option or an older preset, and still declared', () => {
+    expect(BEFORE.length).toBeGreaterThan(40);
+    for (const id of BEFORE) {
+      const pick = framePickOf(id);
+      expect(!!pick.entry || pick.legacy, id).toBe(true);
+      expect(FRAME_PRESETS[id], id).toBeTruthy();
+    }
+    expect(framePickOf('single_soldier').legacy).toBe(true);
+    expect(framePickOf('crenellated_battlement').entry.id).toBe('raised');
+  });
+  it('a pick of an entry keeps a shared axis (Bands) and starts the rest on its declared start', () => {
+    expect(framePickPreset('quoin', { bands: 3, style: 'header' })).toBe('plain_soldier_3_quoin');
+    expect(framePickPreset('plain', { bands: 2 })).toBe('plain_soldier_2');
+    expect(framePickPreset('raised', { bands: 2 })).toBe('crenellated_battlement');
+  });
+  it('a board saved with no frameBandPreset still lays Soldier (single_soldier)', () => {
+    const s = { setIds: { wall: 1, frame: 1, brush: 1 }, sizeByElement: { wall: null, frame: 0.75, brush: null }, seed: 1, suppression: 0, clumping: 0, pattern: 'stretcher' };
+    expect(frameBandsOf(s)).toEqual(FRAME_PRESETS.single_soldier.map((b) => ({ ...b })));
+    expect(layDigest(layBoard(s))).toBe(layDigest(layBoard({ ...s, frameBandPreset: 'single_soldier' })));
+  });
+});
+
+const FIXTURE = `
+  <div class="sticky-actions"><button id="brickGenerate">Generate</button></div>
+  <button id="editorTabBrick">Brick</button><div id="editorToolbarBrick"></div><div id="brickToolHint"></div>
+  <div id="brickFramePresetRow"><div id="brickFramePresetList"></div></div>
+  <div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
+  <div id="brickFrameCornerSizeRow" style="display:none;"><input type="number" id="brickFrameCornerSize" min="1" max="4" step="0.25"></div>
+  <label id="brickFrameFanCentreLabel">Fan centre</label><div id="brickFrameFanCentreList"></div>
+  <label id="brickFrameBandPatternLabel">Edit bands</label><div id="brickFrameBandPatternList"></div>
+  <div id="brickBrushPresetList"></div><div id="brickPatternList"></div><div id="brickSetRow"></div><div id="brickSizePresetList"></div>
+  <input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75">
+  <input id="brickGroutWidth"><input id="brickGroutDepth"><div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
+  <input id="brickLevel_wall" value="0"><input id="brickLevel_frame" value="0">
+  <div id="brickAccentList"></div><input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
+  <input id="brickSuppressionSlider" type="range"><input id="brickSuppression"><input id="brickClumpingSlider" type="range"><input id="brickClumping">
+  <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
+`;
+const $ = (id) => document.getElementById(id);
+let root;
+function setup(preset, over = {}) {
+  root = document.createElement('div');
+  root.innerHTML = FIXTURE;
+  document.body.appendChild(root);
+  window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node: document.createElement('div') }, _undoStack: [] };
+  vi.stubGlobal('requestAnimationFrame', () => 1);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  Object.assign(P.brickSettings, { frameBandPreset: preset, frameBandPatterns: [], frameBandRows: [], frameCornerSize: null, frameCorner: null }, over);
+  initBrickPanel();
+  selectBrickRegion('frame');
+}
+afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
+const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
+
+describe('the Frame card', () => {
+  it('lists the 6 entries, the board’s own active, its options as segmented rows', () => {
+    setup('plain_soldier_2');
+    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch']);
+    expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);
+    expect($('brickFramePresetTriggerName').textContent).toBe('Plain');
+    expect([...document.querySelectorAll('#brickFrameOptionsList .relief-toggle')].map((g) => g.id)).toEqual(['brickFrameOptionGroup_bands', 'brickFrameOptionGroup_style']);
+    expect($('brickFrameOption_bands_2').classList.contains('active')).toBe(true);
+    expect($('brickFrameOption_style_soldier').classList.contains('active')).toBe(true);
+    $('brickFrameOption_style_header').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_header_2');
+    $('brickFrameOption_bands_3').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_header_3');
+    $('brickFramePreset_quoin').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_3_quoin');
+  });
+  it('an older preset shows as "Older preset: <name>" while the board uses it, and is gone once another is picked', () => {
+    setup('single_soldier');
+    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch', 'single_soldier']);
+    expect($('brickFramePreset_single_soldier').classList.contains('active')).toBe(true);
+    expect($('brickFramePresetTriggerName').textContent).toBe('Older preset: Soldier');
+    expect($('brickFrameOptionsRow').style.display).toBe('none');
+    expect(P.brickSettings.frameBandPreset).toBe('single_soldier'); // showing it never rewrites the board
+    $('brickFramePreset_raised').click();
+    expect(P.brickSettings.frameBandPreset).toBe('crenellated_battlement');
+    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch']);
+  });
+  it('a new preset pick drops the bands’ own style and courses (no "monk" carried to the next preset)', () => {
+    expect(FRAME_PRESET_DROPS.frameBandPatterns()).toEqual([]);
+    expect(FRAME_PRESET_DROPS.frameBandRows()).toEqual([]);
+    setup('crenellated_battlement');
+    setFrameBandPattern(0, 'monk');
+    P.brickSettings.frameBandRows = [2];
+    expect($('brickFramePresetTriggerName').textContent).toBe('Raised · custom');
+    $('brickFramePreset_mixed').click();
+    expect(P.brickSettings.frameBandPreset).toBe('craftsman_apron');
+    expect(P.brickSettings.frameBandPatterns).toEqual([]);
+    expect(P.brickSettings.frameBandRows).toEqual([]);
+  });
+  it('Edit bands: a band’s courses write frameBandRows and the chip reads "<preset> · custom"', () => {
+    setup('plain_stretcher_2');
+    const rows = $('brickFrameBandRows_1');
+    expect(rows.value).toBe('1');
+    rows.value = '3';
+    rows.dispatchEvent(new Event('change'));
+    expect(P.brickSettings.frameBandRows).toEqual([undefined, 3]);
+    expect(frameBandsOf(P.brickSettings)[1].rows).toBe(3);
+    expect($('brickFramePresetTriggerName').textContent).toBe('Plain · custom');
+  });
+  it('Corner size shows for the Quoin preset only, and writes frameCornerSize', () => {
+    setup('plain_soldier_1');
+    expect($('brickFrameCornerSizeRow').style.display).toBe('none');
+    $('brickFramePreset_quoin').click();
+    expect($('brickFrameCornerSizeRow').style.display).toBe('');
+    expect($('brickFrameCornerSize').value).toBe('1.25');
+    $('brickFrameCornerSize').value = '2';
+    $('brickFrameCornerSize').dispatchEvent(new Event('change'));
+    expect(P.brickSettings.frameCornerSize).toBe(2);
+    expect(frameBandsOf(P.brickSettings)[0].quoinScale).toBe(2);
+  });
+  it('Easy shows the preset, its options and the Corner size (with the Set and the brick size)', () => {
+    const bands = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bands');
+    expect(bands.easyRows).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow']);
+    const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+    for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameCornerSizeRow', 'brickFrameCornerSize']) expect(html).toContain(`id="${id}"`);
+  });
+});

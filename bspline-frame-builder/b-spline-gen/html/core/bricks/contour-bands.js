@@ -1013,6 +1013,12 @@ export function frameCornerEffect(primitives, bands, opts) {
 }
 /** T86 item 16e: whether this frame lays any corner FAN (a fan centre choice acts on it) -- the same joints-only plan as
  *  frameCornerEffect, with the bands' own corner. */
+/** Brick frame redo (Fred 2026-12-26, Edit bands): each band's planned course count on a closed frame at `opts.set` x
+ *  `opts.scale` -- its declared `rows`, else its widthIn snapped to whole courses (planBands), before the fit rule. */
+export function plannedBandRows(bands, opts) {
+  const set = scaledSet(opts.set, opts.scale);
+  return planBands(bands, set.brickLengthIn, set.brickHeightIn, set, true).map((p) => p.rows);
+}
 export function frameHasFan(primitives, bands, opts) {
   return bricksContourBands(primitives, bands, { ...opts, cornerCutsOnly: true }).fanCorners > 0;
 }

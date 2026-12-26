@@ -55,7 +55,8 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
-import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES } from '../core/bricks/index.js';
+import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows } from '../core/bricks/index.js';
+import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
@@ -1622,6 +1623,31 @@ export function frameCornerEffectFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const { frame, seed, scale, bandFit } = _layInput(editor, settings, frameGeom);
   return frameCornerEffect(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit });
+}
+
+/** Brick frame redo (Fred 2026-12-26: a preset's band count lays or the card says why; the arch lays or says why) --
+ *  DETECTION only: what frame preset `presetId` (with its own bands: no per-band edits) would lay on this board at these
+ *  settings, read from the same plan a lay builds (the fit rule's bandsReduced; the arch's own fit, arch-surround.js
+ *  layArch). { requested, kept, archFit } -- null with no frame contour. Nothing here changes a lay. */
+export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
+  if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length || !FRAME_PRESETS[presetId]) return null;
+  const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
+  const bands = frameBandsOf(s);
+  const { frame, seed, scale, bandFit } = _layInput(editor, s, { ...frameGeom, bands });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true });
+  const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
+  const arch = frameArchOf(s);
+  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
+  return out;
+}
+/** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
+ *  the count the band lays at the frame's own set and size (its declared rows, or its depth in whole courses). */
+export function frameBandRowsShown(settings, i) {
+  const own = frameBandRowsOf(settings, i);
+  if (own) return own;
+  const fs = elementSettings(settings || {}, 'frame');
+  const rows = plannedBandRows(frameBandsOf(settings), { set: resolvedSetFor(fs), scale: scaleFor(fs) });
+  return rows[i] || null;
 }
 
 /** T86 item 16e: whether the frame these settings lay has a corner FAN (a fan centre choice acts on it) -- core/bricks

@@ -27,9 +27,10 @@ export function stepperStep(input) {
   return num(STEPPER_STEPS[input.id]) || 1;
 }
 
-/** Wrap each number input in the [-] [input] [+] stepper (once). */
-export function attachNumberSteppers(doc = document) {
-  Array.from(doc.querySelectorAll('input[type="number"]')).forEach(input => {
+/** Wrap each number input in the [-] [input] [+] stepper (once). `root` (default: the whole document) = only the inputs
+ *  inside it -- a row a renderer builds later (the Brick frame's Edit-bands courses). */
+export function attachNumberSteppers(doc = document, root = doc) {
+  Array.from(root.querySelectorAll('input[type="number"]')).forEach(input => {
     if (!input.isConnected) return;
     if (input.classList.contains('no-stepper')) return;
     if (input.closest('label')?.classList.contains('no-stepper')) return;
