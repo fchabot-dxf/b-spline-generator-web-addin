@@ -373,6 +373,7 @@ export const DEFAULT = {
     bandWidthIn: 0.5,
     bandInnerFeatherIn: 1,
     bandOuterFeatherIn: 0.25,
+    bandStrength: 1, // 0..1: how far the band pulls toward its flat (1 = fully, as before; absent on a saved board = 1)
     bandEnabled: false,
     // FB-APP S2 (F6): the persisted frame record (core/frame-record.js).
     // null = no frame (Fred, Q2); every read goes through normalizeFrameRecord.
@@ -497,6 +498,7 @@ export const SLIDER_PAIRS = {
     bandWidthIn: 'bandWidthInSlider',
     bandInnerFeatherIn: 'bandInnerFeatherInSlider',
     bandOuterFeatherIn: 'bandOuterFeatherInSlider',
+    bandStrength: 'bandStrengthSlider',
     extraThickenThin: 'extraThickenThinSlider',
     extraThickenThinFalloff: 'extraThickenThinFalloffSlider',
     thickenYellowOffset: 'thickenYellowOffsetSlider',

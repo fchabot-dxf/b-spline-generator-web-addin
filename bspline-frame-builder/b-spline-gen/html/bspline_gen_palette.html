@@ -1291,6 +1291,15 @@
               </div>
             </div>
 
+            <!-- P.bandStrength (0..1): the band's pull toward its flat; 1 = fully flat (as before) -->
+            <label class="cad-label">Strength</label>
+            <div class="cad-slider-row" style="margin-bottom:12px;">
+              <input type="range" id="bandStrengthSlider" class="cad-slider" min="0" max="1" step="0.05" value="1">
+              <div class="cad-stepper" style="width:75px;">
+                <input type="number" id="bandStrength" value="1" step="0.05" min="0" max="1">
+              </div>
+            </div>
+
             <label class="cad-label">Flat width (in)</label>
             <div class="cad-slider-row" style="margin-bottom:12px;">
               <input type="range" id="bandWidthInSlider" class="cad-slider" min="0" max="4" step="0.05" value="0.5">
