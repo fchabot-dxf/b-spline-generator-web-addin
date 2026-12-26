@@ -54,9 +54,11 @@ export const BLIND_BUDGET = {
     // the sidebar's quick settings on a board WITH bricks (seat D 2026-10-09, feedback audit on seat A's loaded board:
     // a pick re-rendered the Brick panel before its stage could paint, 53-79 ms frozen with no card)
     // the Brick panel's body is the Brick card's now (main/layer-stack.js HOSTED): its card is opened first (pre), then stays open
-    { name: 'Sidebar quick: brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks'], act: { tap: 'brickQuick_set_4' } },
-    { name: 'Sidebar quick: grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_groutColor_none' } },
-    { name: 'Sidebar quick: brick colour Charcoal (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_brickColor_charcoal' } },
+    // brick regions (Fred 2026-12-25): the quick card is gone -- the board-wide Set, Brick colour and Grout colour are the Bricks
+    // row's General card, its 'Set & colours' group (folded at first: unfolded with a tap on its head, as a user does)
+    { name: 'Bricks card (General): brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'unfold:brick:general_board'], act: { tap: 'brickQuick_set_4' } },
+    { name: 'Bricks card (General): grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_groutColor_none' } },
+    { name: 'Bricks card (General): brick colour Charcoal (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_brickColor_charcoal' } },
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms
     // before the 'frame' card -- main/ui-bindings.js PARAM_STAGES
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },
@@ -137,6 +139,8 @@ async function tap(sel) { const c = await centreOf(sel); if (!c) return false; a
 // brick regions: 'region:<id>' picks a region by its layer row (a touch); 'set:<id>=<value>' types a field's value (the Brush's Raised level)
 const step = async (id) => (String(id).startsWith('row:') ? (await pickLayerRow(String(id).slice(4), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
   : String(id).startsWith('region:') ? (await pickRegion(String(id).slice(7), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
+  // 'unfold:<type>:<group>': a main-app card's folded group (main/layer-stack.js mirrorRegion) opened with a touch on its head; an open one is left
+  : String(id).startsWith('unfold:') ? (await js(`(()=>{ const h=document.querySelector('[data-card-group-toggle="${String(id).slice(7)}"]'); return h ? (h.getAttribute('aria-expanded')==='true' ? 'open' : 'folded') : 'missing'; })()`).then((st) => (st === 'folded' ? tap(`[data-card-group-toggle="${String(id).slice(7)}"]`) : st === 'open')))
   : String(id).startsWith('set:') ? (await js(`(()=>{ const [k, v]=${JSON.stringify(String(id).slice(4))}.split('='); const e=document.getElementById(k); if(!e) return false; e.value=v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return true; })()`))
   : tap('#' + id));
 async function strokeIn(fracs) {
