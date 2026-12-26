@@ -63,9 +63,9 @@ describe('the words on screen: Features / + Add feature for the MAIN rows', () =
     expect($('editorStlNote').textContent).toContain('(Features)');
     // the Thicken line's handle and a feature's Stamp box speak of features
     expect(document.querySelector('#layerStackList [data-stack-key="thicken"] .layer-card-handle').title).toContain('features below it');
-    // the Stamp box: the selected row's card head (rows carry the eye only)
-    document.querySelector('#layerStackList [data-stack-key="layer:0"] .layer-card-name').click();
-    expect($('layerStackCardStamp').getAttribute('aria-label')).toBe('Stamp this feature into the surface (3D)');
+    // the Stamp: an icon toggle on the row (Fred 2026-12-26; no Stamp checkbox in the card head any more)
+    expect(document.querySelector('#layerStackList [data-stack-key="layer:0"] > .layer-card-head [data-row-entry="stamp"]').getAttribute('aria-label')).toContain('Stamp into the surface (3D)');
+    expect($('layerStackCardStamp')).toBeNull();
   });
   // (a locked row's toast, "unlock it in Features": tests/layer-lock.test.js reads the real toast)
 });

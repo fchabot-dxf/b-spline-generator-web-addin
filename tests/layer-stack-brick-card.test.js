@@ -76,21 +76,18 @@ describe('the Brick card holds the old Brick panel\'s fields', () => {
 
 // brick polish item 6 (claude 72 audit: the Pixel / Vector card heads carry a Stamp box, the Bricks card's did not): the
 // bricks' Stamp is their layers' own carve switch (what the brick masks read) -- the same head control, the same code
-describe('item 6: the Bricks card head carries the Stamp box', () => {
-  it('shown checked while the brick layers stamp; unticked = every brick layer carve:false; ticked = back on', async () => {
+describe('item 6: the Bricks row carries the Stamp icon toggle (its card head has no checkbox: Fred 2026-12-26)', () => {
+  it('shown pressed while the brick layers stamp; tapped = every brick layer carve:false; tapped again = back on', async () => {
     openLayerStackItem('bricks');
-    const box = () => card()?.querySelector('#layerStackCardStamp');
-    expect(box()).toBeTruthy();
-    expect(box().closest('.layer-card-detail-head')).not.toBeNull();
-    expect(box().checked).toBe(true);
-    box().checked = false;
-    box().dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 0));
+    expect(card()?.querySelector('#layerStackCardStamp')).toBeNull();
+    const tog = () => document.querySelector('#layerStackList [data-stack-key="bricks"] > .layer-card-head [data-row-entry="stamp"]');
+    expect(tog()).toBeTruthy();
+    expect(document.querySelector('#layerStackList [data-stack-key="bricks"] > .layer-card-head [data-row-entry="colour"]')).toBeNull(); // no Colour on Bricks
+    expect(tog().getAttribute('aria-pressed')).toBe('true');
+    tog().click();
+    for (let i = 0; i < 40 && window.svgEditor._layers.some((l) => l.carve !== false); i++) await new Promise((r) => setTimeout(r, 10));
     expect(window.svgEditor._layers.map((l) => l.carve)).toEqual([false]);
-    expect(box().checked).toBe(false);
-    box().checked = true;
-    box().dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(window.svgEditor._layers.map((l) => l.carve)).toEqual([true]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(tog().getAttribute('aria-pressed')).toBe('false');
   });
 });
