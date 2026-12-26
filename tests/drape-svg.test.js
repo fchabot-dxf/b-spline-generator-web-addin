@@ -285,36 +285,26 @@ describe('nextPow2 (SE11e amend: power-of-two texture sizing for mipmaps)', () =
   });
 });
 
-// Fred 2026-12-26: "If I remove colour the canvas doesn't show it either, it should still show a correct outline" (the preview's drape)
-describe('buildDrapeSvg outline mode: a shown layer with colour off drapes as a thin neutral outline', () => {
-  const layers = [{ id: 'rails', visible: true, showColor: false }, { id: 'ties', visible: true, showColor: true }, { id: 'nodes', visible: false, showColor: false }];
+// Fred 2026-12-26: a colour-off layer draws NOTHING in the main app's drape (its outline lives in the editor, .layer-no-color); no outline mode
+describe('buildDrapeSvg: a colour-off layer draws nothing, Vector or Bricks, even when an outline is asked for', () => {
   const parse = (svg) => new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-  it('default (the Fusion decal): a colour-off layer is left out, as before', () => {
-    const root = parse(buildDrapeSvg(layers, SKETCH));
-    expect([...root.children].map((c) => c.getAttribute('data-layer'))).toEqual(['ties']);
+  const sketch = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 7 9">` +
+    `<rect data-layer="b1" x="1" y="1" width="2" height="1" stroke="#000000" fill="#aa5533"/>` +
+    `<line data-layer="v1" x1="0" y1="1" x2="6" y2="1" stroke="#c62828" fill="none"/>` +
+    `<line data-layer="c1" x1="1" y1="0" x2="1" y2="2" stroke="#f9c80e" fill="none"/></svg>`;
+  const layers = [
+    { id: 'b1', visible: true, showColor: false, holdsBricks: true },
+    { id: 'v1', visible: true, showColor: false },
+    { id: 'c1', visible: true, showColor: true },
+  ];
+  it('no halo / core elements: only the colour layer is kept, with or without the (retired) outline option', () => {
+    for (const opts of [{}, { outline: true }]) {
+      const root = parse(buildDrapeSvg(layers, sketch, opts));
+      expect([...root.children].map((c) => c.getAttribute('data-layer'))).toEqual(['c1']);
+      expect(root.querySelector('[stroke="#ffffff"]')).toBeNull();
+    }
   });
-  it('outline: the colour-off layer keeps its geometry as a white halo under a dark core, no fill; colour layers and hidden layers are as they were', () => {
-    const root = parse(buildDrapeSvg(layers, SKETCH, { outline: true }));
-    const kids = [...root.children];
-    expect(kids.map((c) => c.getAttribute('data-layer'))).toEqual(['rails', 'rails', 'ties']); // 'nodes' is hidden: nothing
-    const [halo, core, ties] = kids;
-    expect(core.getAttribute('x2')).toBe('6'); // the real geometry, twice
-    expect(halo.getAttribute('x2')).toBe('6');
-    expect([halo.getAttribute('fill'), core.getAttribute('fill')]).toEqual(['none', 'none']);
-    expect(halo.getAttribute('stroke')).toBe('#ffffff');
-    expect(core.getAttribute('stroke')).toBe('#262626');
-    expect(Number(halo.getAttribute('stroke-width'))).toBeCloseTo(9 / 100, 5); // 1/100 of the board's longer side
-    expect(Number(core.getAttribute('stroke-width'))).toBeLessThan(Number(halo.getAttribute('stroke-width')));
-    expect(ties.getAttribute('stroke')).toBe('#f9c80e'); // a colour layer: untouched
-  });
-  it('a text layer keeps its glyphs (fill none, thin stroke), never a filled blob', () => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 7 9"><text data-layer="t" x="1" y="2" font-size="3" fill="#000000"><tspan x="1">allo</tspan></text></svg>`;
-    const root = parse(buildDrapeSvg([{ id: 't', visible: true, showColor: false }], svg, { outline: true }));
-    const text = root.lastElementChild; // the core, drawn over its halo
-    expect(root.children).toHaveLength(2);
-    expect(text.textContent).toBe('allo');
-    expect(text.getAttribute('fill')).toBe('none');
-    expect(Number(text.getAttribute('stroke-width'))).toBeLessThan(0.1);
-    expect(buildDrapeSvg([{ id: 't', visible: true, showColor: false }], svg)).toBe(''); // without the option: nothing, as before
+  it('only colour-off layers: nothing at all', () => {
+    expect(buildDrapeSvg(layers.slice(0, 2), sketch, { outline: true })).toBe('');
   });
 });
