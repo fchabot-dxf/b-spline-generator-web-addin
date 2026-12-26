@@ -1,3 +1,4 @@
+import { touchFrames } from '../touch.mjs';
 // Brick matrix group 'layout': Generate fully visible at drawer PEEK height.
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 import { SIDEBAR_TABS } from '../../../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
@@ -581,9 +582,7 @@ async function runFoldedSwipe() {
 // ---------------------------------------------------------------- page zoom + the Expand tip (phone, touch)
 const touchPts = (pts) => pts.map(([x, y], id) => ({ x, y, id, radiusX: 4, radiusY: 4, force: 1 }));
 async function touchGesture(frames) {
-  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPts(frames[0]) });
-  for (const f of frames.slice(1)) { await sleep(25); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touchPts(f) }); }
-  await sleep(25); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(600);
+  await touchFrames({ send, sleep }, frames.map(touchPts), { stepMs: 25 }); await sleep(600);
 }
 const pinchAt = (x, y, half) => Array.from({ length: 11 }, (_, k) => { const d = half * (0.33 + 0.067 * k); return [[x - d, y], [x + d, y]]; });
 const VIEW_STATE = `JSON.stringify({ page: visualViewport.scale, vbW: window.svgEditor?._draw?.viewbox().width ?? 0, sketch: window.svgEditor?._sketchLayer?.node.querySelectorAll('path,line,polyline,polygon').length ?? 0 })`;
@@ -630,8 +629,7 @@ async function previewRows(vp) {
     `${cubeSize.got} px (VIEW_CUBE_PX.coarse ${cubeSize.want}), coarse pointer ${cubeSize.coarse}`);
   // and a tap on it still snaps the view (its centre: the front face)
   { const a = await jsJSON(ORBIT); const c = [(box.cube.x0 + box.cube.x1) / 2, (box.cube.y0 + box.cube.y1) / 2];
-    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPts([c]) }); await sleep(60);
-    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(1500);
+    await touchFrames({ send, sleep }, [touchPts([c])]); await sleep(1500);
     const b = await jsJSON(ORBIT); const moved = 2 * Math.acos(Math.min(1, Math.abs(a.q.reduce((s, v, i) => s + v * b.q[i], 0)))) * 180 / Math.PI;
     row('a tap on the view cube snaps the view', moved > 1, `${moved.toFixed(1)} deg`); }
   // a pinch whose SECOND finger starts on the view cube (the measured failure), the first on the preview left of it
