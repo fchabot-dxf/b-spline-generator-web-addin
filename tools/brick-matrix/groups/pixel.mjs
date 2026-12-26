@@ -11,11 +11,15 @@ export const PIXEL_STAMP_ROW = {
   minPixels: 300, // a 0.5 in star at 100 px / in: ~700 pixels
   introducedBy: 'pixel-stamp',
 };
+//   2. the TEXT tool (owner 2026-12-26, main/height-panel.js HEIGHT_TOOLS 'text'): arm it on the rail, click the canvas (real mouse) ->
+//      the focused input opens; type words + an emoji (CDP insertText), Enter -> exactly ONE new Pixel patch, no <text> element, ONE
+//      editor undo step.
+export const PIXEL_TEXT_ROW = { rail: '[data-height-tool="text"]', input: '#heightTextInput', typed: 'Hi \u{1F54A}', introducedBy: 'pixel-text-tool' };
 export const rows = [];
 
 let js, jsJSON, send, sleep, shot, checkRow, openEditorTab;
 export function bind(ctx) { ({ js, jsJSON, send, sleep, shot, checkRow, openEditorTab } = ctx); }
-export async function run() { await runStamp(); }
+export async function run() { await runStamp(); await runText(); }
 
 /** A real mouse press + release at the centre of the element matching `sel` (only when it is what the pointer hits). */
 async function tapSelector(sel) {
@@ -84,4 +88,28 @@ async function runStamp() {
   const ok = arm === 'ok' && chip === 'ok' && tile === 'ok' && picked === `${T.shape}/shapeStamp` && labelOk && !!before && !!after && after.shape === T.shape
     && after.changed >= T.minPixels && after.outside === 0 && after.undo === before.undo + 1;
   checkRow('pixel', name, ok, `arm ${arm}, chip ${chip}, tile ${tile}, picked ${picked}; label rail '${names.rail}', branch '${names.branch}', shown [${names.shown.join(' | ')}]; canvas ${pt.miss || 'ok'}; ${after ? `${after.changed} px changed, ${after.outside} outside the ${after.shape} footprint (worst ${after.maxOut.toFixed(3)} R), undo ${before.undo} -> ${after.undo}` : 'no read'}`);
+}
+
+const COUNTS = `(async()=>{ const H = await import('./main/height-panel.js'); const { P } = await import('./core/state.js'); await H.whenHeightIdle();
+  return JSON.stringify({ patches: (P.heightLayers || []).length, texts: window.svgEditor?._sketchLayer?.node.querySelectorAll('text').length ?? -1, undo: window.svgEditor?._undoStack?.length ?? -1 }); })()`;
+async function key(type, k, code, vk, text) { await send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...(text ? { text } : {}) }); }
+
+async function runText() {
+  const T = PIXEL_TEXT_ROW;
+  const name = 'Pixel Text tool (real pointer + keyboard): tap the board, type words + an emoji, Enter -> ONE Pixel patch, no text element, one undo step';
+  await openEditorTab('row:height');
+  await js(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); if (!document.querySelector('.height-patch-outline')) { document.getElementById('heightNew')?.click(); await W(1500); } return 1; })()`);
+  if (!(await js(`!!document.querySelector(${JSON.stringify(T.rail)})`))) { checkRow('pixel', name, false, '', T.introducedBy); return; }
+  const arm = await tapSelector(T.rail); await sleep(500);
+  const before = await jsJSON(COUNTS);
+  const pt = await canvasPoint();
+  if (!pt.miss) { await mouseAt(pt.x, pt.y); await sleep(600); }
+  const focused = await js(`(()=>{ const i=document.querySelector(${JSON.stringify(T.input)}); return !!i && document.activeElement===i; })()`);
+  await shot('pixel_text_input');
+  if (focused) { await send('Input.insertText', { text: T.typed }); await sleep(200); await key('rawKeyDown', 'Enter', 'Enter', 13); await key('char', 'Enter', 'Enter', 13, '\r'); await key('keyUp', 'Enter', 'Enter', 13); await sleep(1500); }
+  const after = await jsJSON(COUNTS);
+  const gone = await js(`!document.querySelector(${JSON.stringify(T.input)})`);
+  await shot('pixel_text_baked');
+  const ok = arm === 'ok' && !pt.miss && !!focused && gone && !!before && !!after && after.patches === before.patches + 1 && after.texts === before.texts && after.undo === before.undo + 1;
+  checkRow('pixel', name, ok, `arm ${arm}; canvas ${pt.miss || 'ok'}; input focused ${focused}, gone after Enter ${gone}; ${after ? `patches ${before && before.patches} -> ${after.patches}, text elements ${before && before.texts} -> ${after.texts}, undo ${before && before.undo} -> ${after.undo}` : 'no read'}`);
 }
