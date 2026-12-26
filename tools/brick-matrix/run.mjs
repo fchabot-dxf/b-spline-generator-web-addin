@@ -500,11 +500,16 @@ try {
     } else if (c.kind === 'brush') {
       const brushTool = c.tool || 'brush'; // e.g. 'raisedBrush' -- any stroke-drawing Brick tool
       await openBrickTool(brushTool);
-      const stroke = async () => { await click(`brickTool_${brushTool === 'raisedBrush' ? 'brush' : brushTool}`, 300); await drag([[0.3, 0.45], [0.5, 0.5], [0.7, 0.45]]); };
-      await stroke(); const a = await js(BRUSH); await key('z');
+      // a stroke's bake runs once its loading card is up (withLoadingStageShownFirst): wait for its undo step before reading
+      // it, and for the Undo to land, so the row never reads or undoes a stroke still baking (a Grout-cut stroke re-lays the wall)
+      const steps = () => js('window.svgEditor._undoStack.length');
+      const until = async (ok, ms = 10000) => { for (let t = 0; t < ms && !(await ok()); t += 200) await sleep(200); };
+      const stroke = async () => { await click(`brickTool_${brushTool === 'raisedBrush' ? 'brush' : brushTool}`, 300); const u0 = await steps(); await drag([[0.3, 0.45], [0.5, 0.5], [0.7, 0.45]]); await until(async () => (await steps()) > u0); return u0; };
+      const undo = async (u0) => { await key('z'); await until(async () => (await steps()) <= u0); };
+      const ua = await stroke(); const a = await js(BRUSH); await undo(ua);
       const p0 = await isPending();
       const result = await act(c.do); const p = (await isPending()) && !p0;
-      await stroke(); const b = await js(BRUSH); await key('z');
+      const ub = await stroke(); const b = await js(BRUSH); await undo(ub);
       await record(c, { result, pending: p, canvas: a !== b, threeD: null, hashes: { before: a, after: b } });
     } else if (c.kind === 'stripe') {
       // a fresh stroke, striped into 4 runs, then the style pick

@@ -247,6 +247,23 @@ describe('B9: undo and Cancel keep the bricks with their frame', () => {
     commitEdit(editor, { amend: top }); // `top` is no longer on top: never fold into a later step
     expect(editor.pushState).toHaveBeenCalledTimes(1);
   });
+  // brick regions (ASUS matrix brush group on 618f0795, MEASURED with the undo stack traced: a Grout-cut stroke's re-lay
+  // amended the stroke's step, then a second re-lay asked to amend editor._lastPushedState -- still the replaced object --
+  // and pushed a step of its own: one Undo left the stroke): an amended step is still the one just pushed
+  it('an amend keeps _lastPushedState on the corrected step (a later re-lay of the same gesture folds into it too)', () => {
+    const top = { svg: 'top' };
+    const editor = { _undoStack: [{ svg: 'a' }, top], _lastPushedState: top, _snapshotState: () => ({ svg: 'relaid' }), pushState: vi.fn() };
+    commitEdit(editor, { amend: top });
+    expect(editor._lastPushedState).toBe(editor._undoStack[1]);
+    commitEdit(editor, { amend: editor._lastPushedState });
+    expect(editor.pushState).not.toHaveBeenCalled();
+    expect(editor._undoStack).toHaveLength(2);
+    // a restored step (an undo set _lastPushedState null: never fold a refill into it) stays unmarked
+    const restored = { svg: 'restored' };
+    const ed2 = { _undoStack: [restored], _lastPushedState: null, _snapshotState: () => ({ svg: 'relaid' }), pushState: vi.fn() };
+    commitEdit(ed2, { amend: restored });
+    expect(ed2._lastPushedState).toBeNull();
+  });
 
   it("a FRAME UNDO's re-lay amends the step that was on top (no new editor step); a plain frame edit's pushes one", () => {
     setup('wall');
