@@ -297,6 +297,7 @@ export const DEFAULT = {
     plantFineMesh: 1,
     plantFollowFrame: false,
     plantFollowHills: false,
+    plantFollowHillsAmount: 0.5,
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
@@ -471,6 +472,7 @@ export const SLIDER_PAIRS = {
     plantCellSize: 'plantCellSizeSlider',
     plantCellWalls: 'plantCellWallsSlider',
     plantFineMesh: 'plantFineMeshSlider',
+    plantFollowHillsAmount: 'plantFollowHillsAmountSlider',
     textureStrength: 'textureStrengthSlider',
     peakShape: 'peakShapeSlider',
     density: 'densitySlider',

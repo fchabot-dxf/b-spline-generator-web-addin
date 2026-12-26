@@ -124,7 +124,7 @@ describe('HEIGHTS_INERT_KEYS: completeness, from the heights stage code', () => 
     expect(freed).toEqual(['anatomySoftTissue', 'anatomyAbdomen', 'anatomyRibs', 'anatomySkinDetail', 'anatomyRibAngle', 'anatomySpine',
       'anatomyBodyOffset', 'anatomyChestOffset', 'anatomyBellyOffset', 'plantMainVeinPos', 'plantMainVeinAngle', 'plantVeinHeight',
       'plantVeinWidth', 'plantVeinDensity', 'plantRandomness', 'plantCellSize', 'plantCellWalls', 'plantFineMesh',
-      'plantFollowHills', 'thickenEnabled', 'thickness', 'thickenDir', 'backMode']);
+      'plantFollowHills', 'plantFollowHillsAmount', 'thickenEnabled', 'thickness', 'thickenDir', 'backMode']);
   });
 });
 

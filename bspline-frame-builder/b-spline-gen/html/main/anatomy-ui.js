@@ -32,21 +32,23 @@ export const ANATOMY_GROUPS = Object.freeze([
   // the plant styles' groups (core/noise/leaf-veins.js PLANT_CONTROLS ids)
   Object.freeze({ id: 'veins', label: 'Veins', rows: Object.freeze(['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness']) }),
   Object.freeze({ id: 'cells', label: 'Cells', rows: Object.freeze(['cellSize', 'cellStrength', 'meshStrength']) }),
-  Object.freeze({ id: 'follow', label: 'Follow', rows: Object.freeze(['followFrame', 'followHills']) }),
+  Object.freeze({ id: 'follow', label: 'Follow', rows: Object.freeze(['followFrame', 'followHills', 'followAmount']) }),
 ]);
 
 const styleOn = (p) => anatomyOf(p).id !== 'none';
 const onChest = (p) => p.noiseType === ANATOMY_CHEST_FILTER;
-/** A style's row shows while the style is on and the row applies to it (its `styles`) -- not a chest row on the Anatomical
- *  filter, where that filter's own slider (hosted beside it) is the one set. */
-export const ANATOMY_ROW_SHOWS = (r, p) => styleOn(p) && controlApplies(r, p) && !(r.chestKey && onChest(p));
+const toggleOn = (p, key) => p[key] === true || p[key] === 1;
+/** A style's row shows while the style is on and the row applies to it (its `styles`) and its toggle (`when`) is on --
+ *  not a chest row on the Anatomical filter, where that filter's own slider (hosted beside it) is the one set. */
+export const ANATOMY_ROW_SHOWS = (r, p) => styleOn(p) && controlApplies(r, p) && !(r.chestKey && onChest(p))
+  && (!r.when || toggleOn(p, r.when));
 /** A group shows while one of its rows does (the Amount: while the style is on) -- or, on the Anatomical filter, when it
  *  hosts that filter's own sliders. */
 export const ANATOMY_GROUP_SHOWS = (g, p) =>
   g.rows.some((id) => (ROWS[id] === AMOUNT_ROW ? styleOn(p) : ANATOMY_ROW_SHOWS(ROWS[id], p)))
   || (onChest(p) && g.rows.some((id) => ROWS[id].chestKey));
 /** The P keys whose write re-syncs the panel. */
-export const ANATOMY_UI_KEYS = Object.freeze(['anatomy', 'noiseType']);
+export const ANATOMY_UI_KEYS = Object.freeze(['anatomy', 'noiseType', ...new Set(ANATOMY_CONTROLS.filter((r) => r.when).map((r) => r.when))]);
 
 export function populateAnatomySelect(doc = document) {
   const sel = doc.getElementById('anatomy');

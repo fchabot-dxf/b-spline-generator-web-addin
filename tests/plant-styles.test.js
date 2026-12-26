@@ -8,14 +8,16 @@
  *   - a plant on a filter: differs from the plain filter, never lowers it, keeps its hills; a mirrored board stays exact;
  *   - the main vein: centred by default, moved by Main Vein Position, tilted by Main Vein Angle; on the mirror line;
  *   - Follow Frame: the frame outline reaches the heightmap only while on; a flat border strip inside it;
- *   - Follow Hills: the main vein moves onto the crest of the board's Macro field; nothing on a Flat board.
+ *   - Follow Hills: bends the leaf, keeps its shape (each side vein tilted at most 25 deg x Amount); at Amount 1 the main
+ *     vein on the crest of the board's Macro field; nothing on a Flat board or at Amount 0;
+ *   - strength: the main vein at most 1.15 x a side vein.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
 import { NoiseList, NoiseModes, NoiseMetadata } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { SeedTypes } from '../bspline-frame-builder/b-spline-gen/html/core/seed/index.js';
-import { LEAF_SPECIES, PLANT_CONTROLS, plantRelief, followsFrame } from '../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
+import { LEAF_SPECIES, PLANT_CONTROLS, plantRelief, followsFrame, buildVeinField } from '../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
 import { ANATOMY_TYPES, ANATOMY_TYPE_GROUPS, ANATOMY_CONTROLS, controlApplies, withAnatomy } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { foldUV, generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { leafOutlineOf, leafOutlineDigest } from '../bspline-frame-builder/b-spline-gen/html/core/flatten-band-outline.js';
@@ -94,7 +96,7 @@ describe('a plant on a filter: added on top, the filter kept', () => {
       }
       expect(minD).toBeGreaterThanOrEqual(0);
       expect(maxD).toBeGreaterThan(0.1);
-      expect(maxD).toBeLessThan(1.3);
+      expect(maxD).toBeLessThan(0.5); // "less strong" (2026-12-26): it was ~0.6 at the first strength
     });
     it(`Maple on ${noiseType}: the heightmap keeps the filter's hills (its low band) and adds the veins`, () => {
       const plain = generateHeightmap(board({ noiseType, symmetry: 'none' })).heights;
@@ -198,14 +200,14 @@ describe('Follow Hills (the veins read the Macro field)', () => {
     for (let i = 1; i < N; i++) if (v[i] >= v[i - 1] && v[i] > v[i + 1]) out.push(0.03 + 0.94 * i / N);
     return out;
   };
-  it('on: the main vein climbs onto the crests -- higher ground than the centre line on every board, on a crest on most rows', () => {
+  it('on at Amount 1: the main vein climbs onto the crests -- higher ground than the centre line on every board, on a crest on most rows', () => {
     // (a crest that jumps across a saddle is followed at a limited slope, so not every row is on it)
     let onCrest = 0, rows = 0;
     for (const id of ['leaf-oak', 'leaf-beech']) for (const seed of [42, 7, 123]) {
       let gain = 0, moved = 0;
       for (let sv = 0.2; sv <= 0.801; sv += 0.05) {
         const crests = crestsAt(seed, sv);
-        const on = veinAt(id, sv, seed, { plantFollowHills: true }, 0.03, 0.97, cMul);
+        const on = veinAt(id, sv, seed, { plantFollowHills: true, plantFollowHillsAmount: 1 }, 0.03, 0.97, cMul);
         rows++;
         if (crests.some((c) => Math.abs(c - on) < 0.06)) onCrest++;
         gain += M(seed, on, sv) - M(seed, 0.5, sv);
@@ -221,5 +223,40 @@ describe('Follow Hills (the veins read the Macro field)', () => {
     const base = grid({});
     expect(grid({ plantFollowHills: true })).not.toEqual(base);
     expect(grid({ plantFollowHills: true, shapeFlat: true })).toEqual(base);
+    expect(grid({ plantFollowHills: true, plantFollowHillsAmount: 0 })).toEqual(base); // Amount 0: not bent at all
+  });
+  it("keeps the leaf's shape (2026-12-26: with it on the species was no longer recognisable): the same side veins in the same order, each tilted at most 25 deg x Amount", () => {
+    // the layout in its own frame (buildVeinField's veins), Follow Hills off vs on at the default Amount and at 1
+    const tw = (followAmount) => ({ midribPos: 0, midribAngle: 0, veinHeight: 1, veinWidth: 1, veinDensity: 1, randomness: 0.5, followAmount });
+    const chord = (v) => { const p = v.pts, n = p.length; return Math.atan2(p[n - 1] - p[1], p[n - 2] - p[0]); };
+    let tilted = 0;
+    for (const id of ['leaf-oak', 'leaf-beech', 'leaf-fig']) for (const seed of [42, 7, 123]) {
+      const hill = { key: [seed], M: (x, y) => M(seed, x, y) };
+      const lay = (o) => buildVeinField(SP[id], { seed, aspect: ASPECT, heightIn: 6, ...o }).veins;
+      const sides = (o) => lay(o).filter((v) => v.order === 1);
+      const off = sides({ tw: tw(0.5) });
+      for (const amount of [0.5, 1]) {
+        const on = sides({ tw: tw(amount), hill });
+        expect(on.length, `${id} seed ${seed}`).toBe(off.length);
+        on.forEach((v, k) => {
+          const d = Math.abs(Math.atan2(Math.sin(chord(v) - chord(off[k])), Math.cos(chord(v) - chord(off[k])))) * 180 / Math.PI;
+          expect(d, `${id} seed ${seed} amount ${amount} vein ${k}`).toBeLessThanOrEqual(25 * amount + 0.5);
+          if (d > 2) tilted++;
+        });
+      }
+    }
+    expect(tilted).toBeGreaterThan(20); // and they do bend
+  });
+});
+
+describe('strength (Fred 2026-12-26: "veins less strong", no tall main-vein ridge)', () => {
+  it('the main vein stands at most 1.15 x a side vein (still the highest), cells off', () => {
+    for (const id of MIDRIB) {
+      const r = refs(42), p = params(42, NO_CELLS);
+      let top = 0;
+      for (let j = 0; j <= 120; j++) for (let i = 0; i <= 80; i++) top = Math.max(top, plantRelief(SP[id], i / 80, j / 120, ASPECT, p, r, 1));
+      expect(top, id).toBeLessThanOrEqual(1.15 * SP[id].heights[1] + 1e-9);
+      expect(top, id).toBeGreaterThan(SP[id].heights[1] * 0.99);
+    }
   });
 });

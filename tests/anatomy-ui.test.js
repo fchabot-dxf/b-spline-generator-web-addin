@@ -121,6 +121,12 @@ describe('the ANATOMY panel', () => {
     expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([true, false, false, false, true, true, true]);
     expect(visibleLabels()).toEqual(['Amount', 'Main Vein Position', 'Main Vein Angle', 'Vein Height', 'Vein Width', 'Vein Density', 'Randomness',
       'Cell Size', 'Cell Walls', 'Fine Mesh', 'Follow Frame', 'Follow Hills']);
+    // Follow Hills Amount: only while Follow Hills is ticked (the checkbox's write re-syncs the panel)
+    applyParam('plantFollowHills', true);
+    expect(visibleLabels().slice(-3)).toEqual(['Follow Frame', 'Follow Hills', 'Follow Hills Amount']);
+    expect($('plantFollowHillsAmount').value).toBe('0.5');
+    applyParam('plantFollowHills', false);
+    expect(visibleLabels()).not.toContain('Follow Hills Amount');
     applyParam('anatomy', 'leaf-cells');
     expect(visibleLabels()).toEqual(['Amount', 'Randomness', 'Cell Size', 'Cell Walls', 'Fine Mesh', 'Follow Frame']);
     for (const key of ['plantFollowFrame', 'plantFollowHills']) {

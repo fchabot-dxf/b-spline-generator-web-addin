@@ -38,9 +38,10 @@
  * FOLLOW HILLS (Fred 2026-12-26, "it should follow the hill"): off by default; nothing on a Flat board. On, the vein
  * layout reads the board's Macro field -- core/seed SeedTypes at the coordinates terrain.js's coarse pass reads, with
  * the filter's own Macro multiplier (the anatomy-fit.js detectHills precedent; before the contrast curve, which is
- * monotonic, so the same ridges): the main vein's line is picked along the highest ground and then walks the crest (on a
- * mirrored board it stays on the mirror line), the side and small veins bend down the slopes like flow lines, and the
- * cells fill in between.
+ * monotonic, so the same ridges). It BENDS the leaf, never re-lays it (Fred 2026-12-26: "it must keep the leaf's shape"):
+ * the main vein shifts toward the crest and curves gently with it (on a mirrored board it stays on the mirror line), the
+ * side and small veins keep their species' spacing, order and line family and only tilt down the slope by a limited
+ * angle; Follow Hills Amount (0..1, shown while it is on) scales both -- 1 = the main vein on the crest.
  */
 import { cellGap } from './cells.js';
 import { outlineField } from '../flatten-band.js';
@@ -66,7 +67,7 @@ function mulberry32(a) {
 
 // ── the sliders (P keys; main/anatomy-ui.js draws them, core/state.js holds their defaults) ─────────────────────────
 // id: the engine's name for it; veins: only for a species with veins; mul: a multiplier of the species' own level
-// (LEAF_SPECIES `cells`); type 'toggle': a checkbox (P holds true / false)
+// (LEAF_SPECIES `cells`); type 'toggle': a checkbox (P holds true / false); when: shown only while that toggle is on
 export const PLANT_CONTROLS = Object.freeze([
   { key: 'plantMainVeinPos',   id: 'midribPos',    label: 'Main Vein Position', default: 0,   min: -0.45, max: 0.45, step: 0.01, veins: true, desc: 'Sideways shift of the main vein, a share of the board width (0 = centred)' },
   { key: 'plantMainVeinAngle', id: 'midribAngle',  label: 'Main Vein Angle',    default: 0,   min: -45,   max: 45,   step: 1,    veins: true, desc: 'Tilt of the main vein, degrees (0 = along the board)' },
@@ -78,10 +79,12 @@ export const PLANT_CONTROLS = Object.freeze([
   { key: 'plantCellWalls',     id: 'cellStrength', label: 'Cell Walls',         default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'Height of the cell walls (1 = the species\' own)' },
   { key: 'plantFineMesh',      id: 'meshStrength', label: 'Fine Mesh',          default: 1,   min: 0,     max: 3,    step: 0.05, mul: true, desc: 'The finer mesh inside each cell (1 = the species\' own)' },
   { key: 'plantFollowFrame',   id: 'followFrame',  label: 'Follow Frame',       default: false, type: 'toggle', desc: 'The board\'s cut outline becomes the leaf\'s: the veins stop before it, small cells near it' },
-  { key: 'plantFollowHills',   id: 'followHills',  label: 'Follow Hills',       default: false, type: 'toggle', veins: true, desc: 'The main vein runs along the crest of the hills, the side veins down their slopes (nothing when Flat)' },
+  { key: 'plantFollowHills',   id: 'followHills',  label: 'Follow Hills',       default: false, type: 'toggle', veins: true, desc: 'The leaf bends with the hills: the main vein moves toward their crest, the side veins tilt down their slopes (nothing when Flat)' },
+  // shown only while Follow Hills is on (`when`: the toggle's key)
+  { key: 'plantFollowHillsAmount', id: 'followAmount', label: 'Follow Hills Amount', default: 0.5, min: 0, max: 1, step: 0.05, veins: true, when: 'plantFollowHills', desc: 'How far the leaf bends with the hills (0 = not at all, 1 = the main vein on the crest, the side veins tilted the most)' },
 ].map((r) => Object.freeze({ ...r, plant: true })));
 // the raster's inputs (the cells and Follow Frame are read per point)
-const VEIN_IDS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness', 'followHills'];
+const VEIN_IDS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness', 'followHills', 'followAmount'];
 
 /**
  * The species (the Anatomy / Plant dropdown's plant rows, in this order). layout: one of LAYOUTS (below) with its recipe
@@ -125,6 +128,9 @@ export const LEAF_SPECIES = [
 const MIN_HALF_IN = 0.06;
 const MIN_MESH_HALF_IN = 0.04; // the fine mesh's walls
 const ORDER_FLOOR = [1.8, 1.15, 1]; // the floor per vein order (main, side, small): the main veins stay the thickest
+// a main vein stands at most this many times a side vein's height (Fred 2026-12-26: "veins less strong" -- the main vein
+// made a tall ridge in 3D on the hills); still the highest vein
+const MAIN_OVER_SIDE = 1.15;
 const STEP = 0.01;            // vein walk step, board heights
 const CELL_IN = 0.85;         // areole size at Cell Size 1, inches (Fine Scale 3.7)
 const MESH_DIV = 2.5;         // the fine mesh: cells this many times smaller
@@ -143,10 +149,16 @@ function pickFamily(fam, rnd) {
 const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
 /** A vein from (ax, ay) to (bx, by), local frame, board heights: the points of its walk (lands exactly on b).
- *  flow (0..1, Follow Hills): the walk bends down the slope instead (flowWalk) and no longer lands on b. */
+ *  flow (0..1, Follow Hills: this vein's share of the tilt): its end swings down the slope by a limited angle (tiltDown)
+ *  and it leaves in its own direction, arcing over to the new end -- the species' spacing, order and line family stay. */
 function walk(ax, ay, bx, by, order, ctx, straight = false, flow = 0) {
   const { rnd, R, sp } = ctx;
-  if (flow > 0 && ctx.hillAt && !straight) return flowWalk(ax, ay, bx, by, order, ctx, flow);
+  let bend = 0;
+  if (flow > 0 && ctx.hillAt && !straight) {
+    bend = tiltDown(ax, ay, bx, by, ctx, flow);
+    const c = Math.cos(bend), s = Math.sin(bend), dx = bx - ax, dy = by - ay;
+    bx = ax + dx * c - dy * s; by = ay + dx * s + dy * c;
+  }
   const L = Math.hypot(bx - ax, by - ay);
   const n = Math.max(3, Math.ceil(L / STEP));
   const pts = [ax, ay];
@@ -159,7 +171,7 @@ function walk(ax, ay, bx, by, order, ctx, straight = false, flow = 0) {
   const fam = order === 0 ? 'droite' : pickFamily(lines.families, rnd);
   const turn = lines.turn[order] * R * 2 * (fam === 'droite' ? 0.6 : 1);
   const pull = lines.pull[order];
-  let h = Math.atan2(by - ay, bx - ax);
+  let h = Math.atan2(by - ay, bx - ax) - bend; // a tilted vein leaves in its own direction
   if (fam === 'courbe') h += (rnd() < 0.5 ? -1 : 1) * lines.bend * (0.6 + 0.8 * rnd()) * (0.3 + 1.4 * R);
   const kinks = new Map();
   if (fam === 'cassee') {
@@ -180,43 +192,35 @@ function walk(ax, ay, bx, by, order, ctx, straight = false, flow = 0) {
   return pts;
 }
 
-// Follow Hills: how hard a flowing vein turns downhill per step (at a typical slope), how far off its own heading it may
-// turn (radians); how far either side the main vein looks for the crest, how fast it slides there (per step), how far
-// off its line it may go (board heights)
-const FLOW_TURN = 0.25, FLOW_MAX_DEV = 1.0, CREST_LOOK = 0.25, CREST_SLOPE = 1.5 * STEP, CREST_MAX_OFF = 0.4;
+// Follow Hills (Fred 2026-12-26: "it must keep the leaf's shape" -- a blend: the hills bend the leaf, never re-lay it):
+// a side vein's end swings down the slope by at most TILT_MAX (radians, at Follow Hills Amount 1); the main vein looks
+// CREST_LOOK either side across its line for the highest ground, slides there at most CREST_SLOPE sideways per step,
+// never more than CREST_MAX_OFF off its line (board heights), its path smoothed over CREST_SMOOTH steps either side
+// (a gentle curve, no wiggle); the Amount scales how far it goes (1 = on the crest)
+const CREST_MAX_DEG = 30; // the crest line's tilt at most (degrees, at Amount 1): the main vein stays straight-ish
+const TILT_MAX = 25 * Math.PI / 180, CREST_LOOK = 0.25, CREST_SLOPE = 1.2 * STEP, CREST_MAX_OFF = 0.4, CREST_SMOOTH = 12;
 
-/** A walk that bends down the hills' slopes (side / small veins with Follow Hills): toward -grad of the Macro field,
- *  never more than FLOW_MAX_DEV off its own heading; its start and length stay, its end goes where the slope takes it. */
-function flowWalk(ax, ay, bx, by, order, ctx, flow) {
-  const { rnd, R, sp } = ctx;
-  const L = Math.hypot(bx - ax, by - ay);
-  const n = Math.max(3, Math.ceil(L / STEP)), step = L / n;
-  const h0 = Math.atan2(by - ay, bx - ax);
-  const turn = sp.lines.turn[order] * R * 2 * 0.6;
-  let h = h0, x = ax, y = ay;
-  const pts = [ax, ay];
-  for (let i = 1; i <= n; i++) {
-    h += (rnd() * 2 - 1) * turn;
-    const g = ctx.hillAt(x, y), gm = Math.hypot(g.gx, g.gy);
-    if (gm > 1e-9) {
-      const dev = Math.max(-FLOW_MAX_DEV, Math.min(FLOW_MAX_DEV, wrapPi(Math.atan2(-g.gy, -g.gx) - h0)));
-      h += wrapPi(h0 + dev - h) * FLOW_TURN * flow * Math.min(1, gm / ctx.hillG);
-    }
-    h += wrapPi(h0 - h) * sp.lines.pull[order] * 0.15; // a little memory of its own direction
-    x += Math.cos(h) * step; y += Math.sin(h) * step;
-    pts.push(x, y);
-  }
-  return pts;
+/** How far a vein a -> b swings toward downhill (radians, signed): the slope's mean direction along its line, at most
+ *  TILT_MAX x the Amount x flow, less where the ground is flatter; none for a vein already running down (or straight up). */
+function tiltDown(ax, ay, bx, by, ctx, flow) {
+  let gx = 0, gy = 0;
+  for (let k = 1; k <= 4; k++) { const g = ctx.hillAt(ax + (bx - ax) * k / 4, ay + (by - ay) * k / 4); gx += g.gx / 4; gy += g.gy / 4; }
+  const gm = Math.hypot(gx, gy);
+  if (gm < 1e-9) return 0;
+  const want = wrapPi(Math.atan2(-gy, -gx) - Math.atan2(by - ay, bx - ax));
+  const t = TILT_MAX * Math.sin(want) * ctx.follow * flow * Math.min(1, gm / ctx.hillG);
+  return Math.abs(t) > Math.abs(want) ? want : t;
 }
 
-/** The main vein with Follow Hills: from a to b, sliding sideways onto the crest -- each step it looks CREST_LOOK either
- *  side across its line for the highest ground and heads there, at most CREST_SLOPE sideways per step forward. */
+/** The main vein with Follow Hills: from a to b, sliding sideways toward the crest -- each step it looks CREST_LOOK
+ *  either side across its line for the highest ground and heads there (at most CREST_SLOPE per step forward); the path
+ *  is then smoothed and scaled by the Amount squared (1 = on the crest; at the default 0.5 a gentle curve). */
 function crestWalk(ax, ay, bx, by, ctx) {
   const L = Math.hypot(bx - ax, by - ay);
   const n = Math.max(3, Math.ceil(L / STEP));
   const px = -(by - ay) / L, py = (bx - ax) / L;
   let off = 0, vel = 0;
-  const pts = [ax, ay];
+  const offs = new Float64Array(n + 1);
   for (let i = 1; i <= n; i++) {
     const t = i / n, qx = ax + (bx - ax) * t, qy = ay + (by - ay) * t;
     let best = off, bv = -Infinity;
@@ -225,9 +229,20 @@ function crestWalk(ax, ay, bx, by, ctx) {
       if (v > bv) { bv = v; best = o; }
     }
     const want = Math.max(-CREST_SLOPE, Math.min(CREST_SLOPE, best - off));
-    vel = 0.6 * vel + 0.4 * (want + (ctx.rnd() * 2 - 1) * STEP * 0.15 * ctx.R);
+    // its wobble draws as many numbers as walk() does for a main vein (n - 1), so every other vein of the leaf draws the
+    // same numbers as with Follow Hills off: the same veins, only bent
+    vel = 0.6 * vel + 0.4 * (want + (i < n ? (ctx.rnd() * 2 - 1) * STEP * 0.15 * ctx.R : 0));
     off = Math.max(-CREST_MAX_OFF, Math.min(CREST_MAX_OFF, off + vel));
-    pts.push(qx + px * off, qy + py * off);
+    offs[i] = off;
+  }
+  const pts = [ax, ay];
+  for (let i = 1; i <= n; i++) {
+    let sum = 0, cnt = 0;
+    for (let j = Math.max(0, i - CREST_SMOOTH); j <= Math.min(n, i + CREST_SMOOTH); j++) { sum += offs[j]; cnt++; }
+    // the curve grows with the Amount squared (the line itself shifts linearly, buildVeinField): straight-ish at the default
+    const o = (sum / cnt) * ctx.follow * ctx.follow * Math.min(1, i / CREST_SMOOTH); // it leaves from its own start
+    const t = i / n;
+    pts.push(ax + (bx - ax) * t + px * o, ay + (by - ay) * t + py * o);
   }
   return pts;
 }
@@ -269,8 +284,11 @@ function smallVeins(ctx, pts, count, ang, len, order = 2) {
   }
 }
 
-/** Thin cross links between two neighbouring veins (percurrent veins): `count` of them along the pair. */
-function links(ctx, a, b, count, order = 2) {
+/** Thin cross links between two neighbouring veins (percurrent veins): `count` of them along the pair. They draw from
+ *  their own random stream (ctx.links): how many numbers a link takes depends on its length, so with Follow Hills the
+ *  veins after it would otherwise come out different, not only bent. */
+function links(ctx0, a, b, count, order = 2) {
+  const ctx = ctx0.links;
   for (let k = 0; k < count; k++) {
     const t = (k + 0.5 + jit(ctx, 0.3)) / count * 0.85 + 0.08;
     const p = along(a, t);
@@ -392,10 +410,13 @@ export function buildVeinField(sp, opts) {
     sp, at: sp.at, R, D: Math.max(0.25, tw.veinDensity), hw: A / 2, straightMain,
     rnd: mulberry32(seedMix(sp.salt, seed | 0)), veins: [],
   };
+  ctx.links = Object.create(ctx, { rnd: { value: mulberry32(seedMix(sp.salt + 2000, seed | 0)) } }); // links(): its own stream
   // local -> world (board heights): the main vein through (cx, cy), tilted by the angle (axis: Follow Frame's outline axis;
-  // else with Follow Hills the line along the highest ground)
+  // else with Follow Hills the line toward the highest ground: the crest line's shift and tilt times the Amount)
   const hg = hill ? hillGrid(hill, A) : null;
-  const base = axis || (hg && !straightMain ? crestLine(hg, A, foldY) : null);
+  ctx.follow = hg ? Math.max(0, Math.min(1, tw.followAmount)) : 0;
+  const crest = !axis && hg && !straightMain ? crestLine(hg, A, foldY) : null;
+  const base = axis || (crest && { cx: 0.5 + (crest.cx - 0.5) * ctx.follow, cy: crest.cy, angle: crest.angle * ctx.follow });
   const cx = A * ((base ? base.cx : 0.5) + tw.midribPos), cy = base ? base.cy : 0.5;
   const th = tw.midribAngle * Math.PI / 180 + (base ? base.angle : 0), c = Math.cos(th), s = Math.sin(th);
   if (hg) {
@@ -421,10 +442,13 @@ export function buildVeinField(sp, opts) {
     const wBase = sp.widths[v.order] * v.w * scaleW;
     const floor = minHalf * ORDER_FLOOR[v.order];
     const w0 = Math.max(floor, wBase), w1 = Math.max(floor * 0.85, wBase * (v.order === 0 ? 0.75 : 0.45));
-    const h0 = sp.heights[v.order] * v.hm * tw.veinHeight, h1 = h0 * 0.8;
+    // a main vein keeps its height to its tip (capped, it would sink under the side veins leaving it); the others taper
+    const hs = v.order === 0 ? Math.min(sp.heights[0], MAIN_OVER_SIDE * sp.heights[1]) : sp.heights[v.order];
+    const h0 = hs * v.hm * tw.veinHeight, h1 = v.order === 0 ? h0 : h0 * 0.8;
     const wn = Array.from({ length: 7 }, () => wrnd() * 2 - 1);
     drawVein(ras, out, w0, w1, h0, h1, wn, R);
   }
+  ras.veins = ctx.veins; // the veins in the layout's own frame ({ pts, order }: the tests read their angles)
   return ras;
 }
 
@@ -456,7 +480,7 @@ function sampleGrid(hg, f, x, y) {
  *  untilted -- a tilted line would mirror into a chevron. */
 function crestLine(hg, A, foldY) {
   let best = null;
-  const maxDeg = foldY ? 0 : 45;
+  const maxDeg = foldY ? 0 : CREST_MAX_DEG;
   for (let deg = -maxDeg; deg <= maxDeg; deg += 5) {
     const th = deg * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
     for (let k = -15; k <= 15; k++) {
@@ -563,7 +587,7 @@ function stateFor(sp, params, aspect, noiseRefs, cMultiplier) {
   const widthIn = heightIn * aspect;
   const seed = Number.isFinite(params.seed) ? params.seed : 42;
   const outline = tw.followFrame >= 0.5 && Array.isArray(params.leafOutline) && params.leafOutline.length ? params.leafOutline : null;
-  const hill = tw.followHills >= 0.5 && sp.layout !== 'none' ? hillOf(params, noiseRefs, aspect, fx, fy, cMultiplier) : null;
+  const hill = tw.followHills >= 0.5 && tw.followAmount > 0 && sp.layout !== 'none' ? hillOf(params, noiseRefs, aspect, fx, fy, cMultiplier) : null;
   const key = JSON.stringify([sp.id, seed, aspect, heightIn, fx, fy, VEIN_IDS.map((k) => tw[k]), outline, hill && hill.key]);
   let st = null;
   for (const r of _recent) if (r.key === key) st = r.st;

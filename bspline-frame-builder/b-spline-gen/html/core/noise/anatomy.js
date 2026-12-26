@@ -136,7 +136,7 @@ const REPLACE = 0.8;               // how much of the low band the body takes ov
 const HIGH_MARGIN = 1.5;           // the room kept for the grain: this x its largest swing on the low-band grid
 const EXPAND = 2;                  // the body's band: the filter's span widened this much about its middle
 const LOW_NY = 160, LOW_BLUR = 4;  // the low band: a grid over the board, box-blurred twice by LOW_BLUR cells
-const PLANT_GAIN = 0.8;            // a plant's relief (veins ~1, cells ~0.3 at the defaults) on top of the map, at amount 1 (crisp on hills: MEASURED in the app 2026-12-26, 0.35 was lost in Smooth Hills' grain)
+const PLANT_GAIN = 0.5;            // a plant's relief (veins ~0.8, cells ~0.3 at the defaults) on top of the map, at amount 1 (MEASURED 2026-12-26: 0.35 was lost in Smooth Hills' grain; 0.8 made the veins tall ridges in 3D, Fred: "less strong")
 
 let lastBuild = null; // the same board asked again (terrainFitRange's sampler, then the heightmap's): one build
 
