@@ -2464,7 +2464,7 @@
    row (a finger past its hold, before it moves or lifts) is marked */
 .ed-stack-list { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ed-stack .layer-card-head.is-held, .ed-stack .ed-stack-sub.is-held { box-shadow: inset 0 0 0 2px #7aa7d8; }
-/* a row kind without the view's row toggle (STACK_VIEWS rowToggles: Stamp, Colour, Lock) keeps its room, so the columns line up */
+/* a row kind without the view's row toggle (STACK_VIEWS rowToggles: the Lock) keeps its room, so the columns line up */
 .ed-stack-tog-none { cursor: default; pointer-events: none; }
 /* a row's preview slot (layer-stack.js rowThumbnail): only the 'previews' list style shows it */
 .ed-stack-thumb { display: none; }

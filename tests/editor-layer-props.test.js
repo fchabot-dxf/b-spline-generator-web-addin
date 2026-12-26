@@ -209,7 +209,7 @@ describe('the LOCK on every row (owner: "the eye and the lock on each row")', ()
     const lock = (n) => n.querySelector('[data-row-entry="lock"]');
     const vec = head('layer:0');
     const ctl = [...vec.querySelectorAll('[data-ed-eye], [data-row-entry]')].map((b) => (b.dataset.edEye ? 'eye' : b.dataset.rowEntry));
-    expect(ctl).toEqual(['eye', 'stamp', 'colour', 'lock']);
+    expect(ctl).toEqual(['eye', 'lock']);
     expect(lock(vec).classList.contains('is-off')).toBe(true);
     expect(lock(vec).getAttribute('aria-pressed')).toBe('false');
     expect(lock(vec).getAttribute('aria-label')).toBe('Lock: Lines');
