@@ -11,6 +11,7 @@ from fb_engine import timeline_order
 from fb_engine.joined_miters import JOINED_MITERS_ATTR
 from fb_engine.frame_bars import bars_on_comp
 from fb_engine.back_mode import back_mode_on_comp
+from fb_engine.frame_pre_cut import pre_cut_on_comp
 from fb_engine.board_scope import board_params, fusion_expr  # Send targets S2b: the Fusion boundary
 
 # F14 (S6): the template a frame component was built from (stamped by
@@ -162,11 +163,16 @@ class SolidCoordinator:
                 self.log.log(f"BARS OFF: '{comp.name}': the trim cut only, no bar bodies")
             back_mode = back_mode_on_comp(comp)  # how the trim / window cut reaches past the panel (fb_engine/back_mode.py)
             self.log.log(f"BACK MODE: '{comp.name}': {back_mode}")
+            cut = not pre_cut_on_comp(comp)  # the Send's bodies arrived cut to the frame (fb_engine/frame_pre_cut.py)
+            if not cut:
+                self.log.log(f"PRE-CUT: '{comp.name}': the bodies arrived cut to the frame -- no trim / window cut")
+            scoped = self._cut_scope(comp, core_body) if cut else {"own": None, "participants": None}
             bodies = self.extrusion_engine.extrude_profiles(
                 comp, sketch, prefix, self.to_face, start_expr, self.offset_expr,
                 declared=self._declared_frame(comp),
                 cut_context=scope.cut_context(comp) if scope is not None else None,
-                bars=bars, back_mode=back_mode,
+                bars=bars, back_mode=back_mode, cut=cut,
+                participants=scoped["participants"], reach_bodies=scoped["own"],
             )
             self.log.log(f"Extrusion Phase: {time.time() - t_extrusion:.2f}s | created {len(bodies)} bar bodies")
             self.failures.extend(getattr(self.extrusion_engine, 'failed', None) or [])
@@ -204,6 +210,24 @@ class SolidCoordinator:
         except Exception as e:
             self.log.log(f"COORDINATOR CRASH:\n{traceback.format_exc()}", "ERROR")
             self.failures.append({"feature": "solid build", "error": f"crashed: {e}"})
+
+    def _cut_scope(self, comp, core_body):
+        """fb_engine/cut_scope.py plan_cut_scope: the frame's cuts touch ONLY the Send's own bodies (Fred 2026-12-26).
+        Unreadable = {own: None, participants: None}: the cut of before (automated), logged."""
+        from fb_engine.cut_scope import plan_cut_scope
+        try:
+            plan = plan_cut_scope(self.design, core_body, comp)
+        except Exception as e:
+            self.log.log(f"CUT SCOPE: not read ({e}) -- automated participants, as before", "WARNING")
+            return {"own": None, "participants": None}
+        if plan["own"] is None:
+            self.log.log("CUT SCOPE: no B-Spline Set above the core body -- automated participants, as before")
+        elif plan["participants"] is None:
+            self.log.log(f"CUT SCOPE: only this Send's {len(plan['own'])} body(ies) are shown -- automated participants")
+        else:
+            self.log.log(f"CUT SCOPE: {len(plan['foreign'])} other shown body(ies) {plan['foreign'][:6]} never cut -- "
+                         f"explicit participants: {len(plan['participants'])} of this Send's")
+        return plan
 
     def _joined_miters_of(self, comp):
         """F31 item 2c: the joined-joint ids stamped onto `comp` (frame_engine.run_sketch_only,
