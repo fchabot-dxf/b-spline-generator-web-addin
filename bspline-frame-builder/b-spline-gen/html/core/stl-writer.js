@@ -28,6 +28,7 @@
 import { buildHeightField } from './preview/terrain-mesh.js';
 import { trimPanelToSpec, panelSurface } from './preview/frame-mesh.js';
 import { COORD_SYSTEM } from './coords.js';
+import { downloadName } from './download-name.js';
 
 /** The declared STL units (P.stlUnits; absent = 'mm'): the factor from the app's inches. */
 export const STL_UNITS = Object.freeze({
@@ -346,6 +347,5 @@ export function parseBinaryStl(buffer) {
 
 /** The STL's file name: the project's name (none: 'B-Spline'), characters a file name cannot hold replaced, + '.stl'. */
 export function stlFileName(projectName) {
-  const base = String(projectName || '').replace(/\.(json|stl)$/i, '').replace(/[\\/:*?"<>|]+/g, '_').trim();
-  return `${base || 'B-Spline'}.stl`;
+  return downloadName('', 'stl', projectName, 'B-Spline.stl'); // core/download-name.js: the one file-name rule
 }

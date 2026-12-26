@@ -251,7 +251,7 @@ describe('trimmed to the frame (as the 3D view trims it), bars left out', () => 
 describe('file name', () => {
   it('the project name + .stl; none = B-Spline.stl', () => {
     expect(stlFileName('Fred board')).toBe('Fred board.stl');
-    expect(stlFileName('folder/x:y')).toBe('folder_x_y.stl');
+    expect(stlFileName('folder/x:y')).toBe('folderxy.stl');
     expect(stlFileName(null)).toBe('B-Spline.stl');
   });
 });

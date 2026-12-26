@@ -135,13 +135,13 @@ describe('the website\'s Download ▾ menu (Fred 2026-11-30: "all download optio
   };
   afterEach(() => { setIsFusionMode(false); document.body.innerHTML = ''; });
 
-  it('one menu: STEP, STL, SVG, each running its own existing action', () => {
+  it('one menu: STEP, All files, Choose STEP files, STL, SVG, each running its own existing action', () => {
     mount();
     const actions = { step: vi.fn(), stl: vi.fn(), svg: vi.fn() };
     bindDownloadMenu(actions);
     const menu = document.getElementById(DOWNLOAD_MENU_ID);
     expect([...menu.querySelectorAll('button')].map((b) => b.id)).toEqual(DOWNLOAD_FORMATS.map((f) => downloadItemId(f.id)));
-    expect(DOWNLOAD_FORMATS.map((f) => f.id)).toEqual(['step', 'stl', 'svg']);
+    expect(DOWNLOAD_FORMATS.map((f) => f.id)).toEqual(['step', 'stepAll', 'stepPick', 'stl', 'svg']);
     expect(menu.hidden).toBe(true);
     document.getElementById('btnDownload').click();
     expect(menu.hidden).toBe(false);
@@ -162,13 +162,19 @@ describe('the website\'s Download ▾ menu (Fred 2026-11-30: "all download optio
     expect(document.getElementById(DOWNLOAD_MENU_ID).hidden).toBe(true);
   });
 
-  it('the header binds STEP to the export dialog it opened before, and keeps the Fusion Send', async () => {
+  it('the header binds STEP / All files to the one-click download, Choose STEP files to the export dialog, and keeps the Fusion Send', async () => {
     mount();
     const { bindHeaderAndSettings } = await import('../bspline-frame-builder/b-spline-gen/html/main/header-controls.js');
-    const cb = { onGenerate: vi.fn(), onFusionApply: vi.fn(), onWizardExport: vi.fn(), onDownloadStl: vi.fn(), onDownloadSvg: vi.fn(), onWizardCancel: vi.fn() };
+    const cb = { onGenerate: vi.fn(), onFusionApply: vi.fn(), onWizardExport: vi.fn(), onDownloadStep: vi.fn(), onDownloadStl: vi.fn(), onDownloadSvg: vi.fn(), onWizardCancel: vi.fn() };
     bindHeaderAndSettings('pv', cb);
     document.getElementById('btnDownload').click();
     document.getElementById(downloadItemId('step')).click();
+    expect(cb.onDownloadStep).toHaveBeenCalledWith('pv', 'default');
+    document.getElementById('btnDownload').click();
+    document.getElementById(downloadItemId('stepAll')).click();
+    expect(cb.onDownloadStep).toHaveBeenCalledWith('pv', 'all');
+    document.getElementById('btnDownload').click();
+    document.getElementById(downloadItemId('stepPick')).click();
     expect(cb.onGenerate).toHaveBeenCalledWith('pv');
     document.getElementById('btnDownload').click();
     document.getElementById(downloadItemId('svg')).click();

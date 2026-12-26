@@ -30,11 +30,11 @@ import { bindGamepadSwitch } from './gamepad-switch.js';
 import { bindFullscreenButton } from './fullscreen-button.js';
 import { mountSettingsTabs } from './settings-tabs.js';
 
-export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStl, onDownloadSvg, onWizardCancel }) {
+export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStep, onDownloadStl, onDownloadSvg, onWizardCancel }) {
     // Fusion: the one Send. The website: the Download ▾ menu (STEP opens the export dialog, as this button did before)
     const btnDownload = document.getElementById('btnDownload');
     if (btnDownload) btnDownload.addEventListener('click', () => { if (isFusionMode) onFusionApply(preview); });
-    bindDownloadMenu({ step: () => onGenerate(preview), stl: onDownloadStl, svg: onDownloadSvg });
+    bindDownloadMenu({ step: () => onDownloadStep(preview, 'default'), stepAll: () => onDownloadStep(preview, 'all'), stepPick: () => onGenerate(preview), stl: onDownloadStl, svg: onDownloadSvg });
 
     bindSendTargetMenu(preview, onFusionApply);
 

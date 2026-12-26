@@ -182,8 +182,8 @@ describe('the website STEP dialog (onGenerate): Stamped offered and ticked for a
     mount();
     onGenerate(null);
     expect(box('wizStampedSurface').disabled).toBe(false);
-    expect(box('wizStampedSurface').checked).toBe(true);
-    expect(box('wizCleanSurface').checked).toBe(true);
+    expect(box('wizStampedSurface').checked).toBe(true); // the default file: no solid, so the first surface it can make
+    expect(box('wizCleanSurface').checked).toBe(false);
   }, 60000);
 
   it('terrain only: Stamped greyed, as before', async () => {
@@ -194,13 +194,16 @@ describe('the website STEP dialog (onGenerate): Stamped offered and ticked for a
     expect(box('wizStampedSurface').checked).toBe(false);
   }, 60000);
 
-  it('a synthetic result with relief and Thicken: both Stamped boxes ticked', () => {
+  it('a synthetic result with relief and Thicken: the dialog opens with the stamped solid ticked (All files: all four)', () => {
     P.thickenEnabled = true;
     setLastResult({ heights: Float32Array.from([0, 0.3]), cleanHeights: Float32Array.from([0, 0]), nx: 2, nz: 1, thickenData: { offsetPts: new Float32Array(6) } });
     mount();
     onGenerate(null);
-    expect(box('wizStampedSurface').checked).toBe(true);
-    expect(box('wizStampedSolid').checked).toBe(true);
+    expect(box('wizStampedSurface').disabled).toBe(false);
+    expect(box('wizStampedSolid').checked).toBe(true); // the one default file
+    expect(box('wizStampedSurface').checked).toBe(false);
     expect(box('wizStampedSolid').disabled).toBe(false);
+    onGenerate(null, { allFiles: true });
+    expect(['wizStampedSolid', 'wizCleanSolid', 'wizStampedSurface', 'wizCleanSurface'].map((id) => box(id).checked)).toEqual([true, true, true, true]);
   });
 });

@@ -21,6 +21,7 @@ import { mbText } from '../core/stl/libraries.js';
 import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
 import { sendTargetPayload } from './send-targets.js';
 import { currentProjectName } from './cloud-project-manager.js';
+import { downloadName } from '../core/download-name.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
 import { rebuild } from '../core/engine.js';
 import { generateThickenedStep } from '../core/stepWriter.js';
@@ -411,6 +412,39 @@ export function boardHasStampedRelief(result = lastResult) {
 
 // ── Wizard option assembly ───────────────────────────────────────────────
 
+/**
+ * The STEP download's variants, declared once (owner 2026-12-26: the download gives ONE file by default -- the stamped
+ * solid when the board has a stamp, else the clean solid -- and 'All files' gives every variant). One mechanism reads it
+ * (availableStepVariants / stepDownloadOptions; the wizard's boxes and the Download menu's STEP / All files):
+ *   key / label / fileLabel  the option key (readWizardOptions' shape), its stage label, the file-name kind
+ *   wiz       the wizard's checkbox id
+ *   needs     what the board must have: 'thicken' (a thickened solid), 'stamp' (stamped relief), any of both
+ *   default   true: may be THE default file; the default is the first available `default` variant in table order
+ *             (the table is ordered by preference), a board with no solid falls to the first available variant
+ */
+export const STEP_VARIANTS = Object.freeze([
+    Object.freeze({ key: 'stamped',     label: 'stampedSolid',   fileLabel: 'stamped-solid',   wiz: 'wizStampedSolid',   needs: Object.freeze(['thicken', 'stamp']), default: true }),
+    Object.freeze({ key: 'clean',       label: 'cleanSolid',     fileLabel: 'clean-solid',     wiz: 'wizCleanSolid',     needs: Object.freeze(['thicken']),          default: true }),
+    Object.freeze({ key: 'stampedSurf', label: 'stampedSurface', fileLabel: 'stamped-surface', wiz: 'wizStampedSurface', needs: Object.freeze(['stamp']),            default: false }),
+    Object.freeze({ key: 'cleanSurf',   label: 'cleanSurface',   fileLabel: 'clean-surface',   wiz: 'wizCleanSurface',   needs: Object.freeze([]),                   default: false }),
+]);
+/** The variants this board can make (`has` = { thicken, stamp }). */
+export function availableStepVariants(has) {
+    return STEP_VARIANTS.filter((v) => v.needs.every((n) => has[n]));
+}
+/** The export options of a STEP download: mode 'default' = the one preferred file, 'all' = every available variant. */
+export function stepDownloadOptions(mode, has, includeSVG = false) {
+    const avail = availableStepVariants(has);
+    const picked = mode === 'all' ? avail : [avail.find((v) => v.default) || avail[0]].filter(Boolean);
+    return { ...Object.fromEntries(STEP_VARIANTS.map((v) => [v.key, picked.includes(v)])), includeSVG };
+}
+/** The open board's { thicken, stamp } (what STEP_VARIANTS needs). */
+const boardHas = () => ({ thicken: !!(P.thickenEnabled && lastResult?.thickenData?.offsetPts), stamp: boardHasStampedRelief() });
+/** Download menu > STEP / All files: the download, no dialog ('all' also the stamp layers' sketches, as the dialog's default). */
+export function downloadStep(preview, mode) {
+    return executeExport(preview, stepDownloadOptions(mode, boardHas(), mode === 'all' && exportableStampLayers().length > 0));
+}
+
 /** Build the export options object from explicit booleans (Fusion direct path). */
 function defaultExportOptions(hasThicken, hasStamp, includeSVG) {
     return {
@@ -434,7 +468,7 @@ function readWizardOptions() {
     };
 }
 
-export function onGenerate(preview) {
+export function onGenerate(preview, { allFiles = false } = {}) {
     const modal = document.getElementById('exportWizardModal');
     if (!modal) return;
     modal.style.display = 'flex';
@@ -442,20 +476,18 @@ export function onGenerate(preview) {
     const hasStamp   = boardHasStampedRelief();
     const hasThicken = !!(P.thickenEnabled && lastResult?.thickenData?.offsetPts);
 
-    const check = (id, cond) => {
-        const cb = document.getElementById(id);
-        const opt = document.getElementById('wizOpt' + id.charAt(3).toUpperCase() + id.slice(4));
+    const has = { thicken: hasThicken, stamp: hasStamp };
+    const avail = availableStepVariants(has);
+    const dflt = stepDownloadOptions(allFiles ? 'all' : 'default', has);
+    for (const v of STEP_VARIANTS) { // the dialog opens with the default file ticked (All files: every one it can make)
+        const cb = document.getElementById(v.wiz);
+        const opt = document.getElementById('wizOpt' + v.wiz.charAt(3).toUpperCase() + v.wiz.slice(4));
         if (cb && opt) {
-            cb.disabled = !cond;
-            cb.checked = cond;
-            opt.classList.toggle('disabled', !cond);
+            cb.disabled = !avail.includes(v);
+            cb.checked = !!dflt[v.key];
+            opt.classList.toggle('disabled', !avail.includes(v));
         }
-    };
-
-    check('wizCleanSurface', true);
-    check('wizCleanSolid',   hasThicken);
-    check('wizStampedSurface', hasStamp);
-    check('wizStampedSolid',   hasThicken && hasStamp);
+    }
 
     const svgCb = document.getElementById('includeSVG');
     if (svgCb) {
@@ -600,12 +632,7 @@ export async function executeExport(preview, options = null, isAppend = false, f
                 options,
             };
 
-            const variants = [
-                { key: 'cleanSurf',   label: 'cleanSurface',   fileLabel: 'clean-surface',   opts: { cleanSurf: true } },
-                { key: 'clean',       label: 'cleanSolid',     fileLabel: 'clean-solid',     opts: { clean: true } },
-                { key: 'stampedSurf', label: 'stampedSurface', fileLabel: 'stamped-surface', opts: { stampedSurf: true } },
-                { key: 'stamped',     label: 'stampedSolid',   fileLabel: 'stamped-solid',   opts: { stamped: true } },
-            ];
+            const variants = STEP_VARIANTS.map((v) => ({ key: v.key, label: v.label, fileLabel: v.fileLabel, opts: { [v.key]: true } }));
             const selectedVariants = variants.filter(v => options[v.key]);
             const layersToExport   = options.includeSVG ? exportableStampLayers() : [];
 
@@ -651,15 +678,16 @@ export function fusionStepVariants({ shared, heights, offsetPts, unstamped, opti
  * byte). Fred (via a test node): "the downloaded stamped solid doesn't get the frame cuts... make the STEP match".
  * Pure of the DOM. Returns [{ name, text }].
  */
-export function stepDownloadTexts({ shared, heights, offsetPts, unstamped, selectedVariants, frameCut = null }) {
+export function stepDownloadTexts({ shared, heights, offsetPts, unstamped, selectedVariants, frameCut = null, projectName = currentProjectName() }) {
     const cut = frameCut ? { frameCut } : {};
     if (selectedVariants.length > 0) {
         return selectedVariants.map((variant) => ({
-            name: `B-Spline-${variant.fileLabel}.step`,
+            name: downloadName(variant.fileLabel, 'step', projectName, `B-Spline-${variant.fileLabel}.step`),
             text: generateThickenedStep(heights, offsetPts, { ...shared, options: { ...variant.opts }, ...cut }, unstamped),
         }));
     }
-    return [{ name: `B-Spline-${Date.now()}.step`, text: generateThickenedStep(heights, offsetPts, { ...shared, ...cut }, unstamped) }];
+    const stamp = Date.now();
+    return [{ name: downloadName(String(stamp), 'step', projectName, `B-Spline-${stamp}.step`), text: generateThickenedStep(heights, offsetPts, { ...shared, ...cut }, unstamped) }];
 }
 
 async function sendToFusion({ shared, heights, offsetPts, unstamped, options, layersToExport, isAppend, filename_hint, btn }) {
@@ -841,7 +869,7 @@ async function downloadFiles({ shared, heights, offsetPts, unstamped, selectedVa
             const { svg: fusionSvg } = await _fusionLayerSvg(editor, layersToExport[i]);
             const bakedSvg = await bakeSvgForCarving(fusionSvg, P.widthIn, P.heightIn, 96);
             exportFiles.push({
-                name: `B-Spline-artwork-layer-${i + 1}.svg`,
+                name: downloadName(`artwork-layer-${i + 1}`, 'svg', currentProjectName(), `B-Spline-artwork-layer-${i + 1}.svg`),
                 blob: new Blob([bakedSvg], { type: 'image/svg+xml' }),
             });
         }
@@ -851,7 +879,8 @@ async function downloadFiles({ shared, heights, offsetPts, unstamped, selectedVa
         const zip = new JSZip();
         exportFiles.forEach(file => zip.file(file.name, file.blob));
         const blob = await zip.generateAsync({ type: 'blob' });
-        saveAs(blob, `B-Spline-${Date.now()}_export.zip`);
+        const stamp = Date.now();
+        saveAs(blob, downloadName(`${stamp}_export`, 'zip', currentProjectName(), `B-Spline-${stamp}_export.zip`));
     } else {
         const file = exportFiles[0];
         saveAs(file.blob, file.name);

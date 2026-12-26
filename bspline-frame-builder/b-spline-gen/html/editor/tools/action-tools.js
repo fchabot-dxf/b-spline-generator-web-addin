@@ -4,6 +4,7 @@ import { endEditorSession } from '../editor-text-session.js';
 import { isUnexpandable, unexpand } from '../editor-expand-commit.js';
 import { confirmDialog } from '../../core/confirm-dialog.js';
 import { routedUndo, routedRedo } from '../editor-ui.js';
+import { downloadName } from '../../core/download-name.js';
 
 /** Download SVG: the editor's drawing as a file (the editor header's button, and the website's Download ▾ menu,
  *  main/download-menu.js). Resolves to the file name, or null when there is nothing to save. */
@@ -13,7 +14,8 @@ export async function downloadEditorSvg(editor) {
   const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
   const now = new Date();
   const timestamp = now.toISOString().replace(/[:T]/g, '-').replace(/\.\d+Z$/, '');
-  const name = `svg-editor-${timestamp}.svg`;
+  const project = (await import('../../main/cloud-project-manager.js')).currentProjectName();
+  const name = downloadName(`svg-editor-${timestamp}`, 'svg', project, `svg-editor-${timestamp}.svg`);
   if (typeof saveAs === 'function') {
     saveAs(blob, name);
   } else {
