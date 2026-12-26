@@ -2,22 +2,24 @@
  * Mountain Ridges (Filter Lab prototype: proto:ridgescarbon)
  *
  * Hydrological landscape-evolution filter (Braun-Willett implicit stream-power +
- * Barnes bucket Priority-Flood + Holmgren MFD-8 flow accumulation + Perron Péclet
- * critical-area channel initiation + talus angle-of-repose crests):
+ * Barnes bucket Priority-Flood + Holmgren MFD-8 flow accumulation + single-steepest
+ * thalweg incision + Perron Péclet critical-area initiation + talus arêtes):
  *
- *   1. Tectonic uplift field: directional, domain-warped massif uplift corridors
- *      with rock-erodibility micro-heterogeneity so drainage self-organizes at all
- *      angles without grid-axis bias.
- *   2. Priority-Flood + MFD-8 drainage network: O(N) radix-bucket flood guarantees
- *      globally connected river outlets with zero trapped lakes while multi-flow
- *      accumulation (slope^3.2) routes water smoothly across hillsides into sharp
- *      incised thalwegs that obey Playfair's Law at every Y-junction confluence.
- *   3. Implicit FastScape stream-power + talus angle-of-repose: downstream-to-upstream
- *      implicit incision carves hierarchical trunk valleys -> tributaries -> slope
- *      gullies -> badlands rills, while critical talus slopes meet back-to-back at
- *      sharp watershed arêtes.
- *   4. Glacial / alluvial valley-floor aggradation: grades from crisp V-shaped gorges
- *      to smooth glacier tongues and flat arid basins with clean piedmont breaks.
+ *   1. Tectonic massif corridors with headwater mountain passes: domain-warped
+ *      range corridors where longitudinal saddle uplift breaks closed noise loops
+ *      into realistic mountain passes (cols) draining in opposite directions into
+ *      downstream-widening trunk valleys — preventing both circular island moats
+ *      and abrupt dead-end valley slots.
+ *   2. Priority-Flood + MFD-8 flow accumulation: O(N) radix-bucket flood guarantees
+ *      globally connected drainage with zero trapped lakes, while multi-flow
+ *      accumulation (slope^3.5) routes hillside runoff off-axis without 45/90-deg
+ *      grid artifacts.
+ *   3. Single-receiver implicit FastScape + talus angle-of-repose: committing stream
+ *      incision to the steepest receiver forces tributaries to coalesce sharply into
+ *      accordant Y-junction valleys (Playfair's Law) across 3-4 Strahler orders,
+ *      while critical talus ceilings meet back-to-back at razor-sharp arêtes.
+ *   4. Glacial / alluvial valley-floor shaping: transitions from crisp V-gorges (0)
+ *      to smooth Alpine glacier tongues and flat arid basins with crisp piedmonts.
  */
 export const id = 'ridgescarbon';
 export const label = 'Mountain Ridges';
@@ -25,10 +27,10 @@ export const cMultiplier = 2.2;
 export const nominalRange = [0.04, 0.94];
 
 export const tweaks = [
-  { key: 'channelDetail',  label: 'Channel Detail',        default: 0.55, min: 0.00, max: 1.00, step: 0.05, desc: 'Coarse mountain spurs (0) to fine badlands feathering (1)' },
+  { key: 'channelDetail',  label: 'Channel Detail',        default: 0.58, min: 0.00, max: 1.00, step: 0.05, desc: 'Coarse mountain spurs (0) to fine badlands feathering (1)' },
   { key: 'ridgeSpacing',   label: 'Ridge Spacing',         default: 1.00, min: 0.40, max: 2.50, step: 0.05, desc: 'Distance between major mountain ridge spines' },
-  { key: 'crestSharpness', label: 'Crest Sharpness',       default: 2.20, min: 0.60, max: 4.00, step: 0.10, desc: 'Higher = razor-sharp knife-edge arêtes and spur crests' },
-  { key: 'valleyFlatness', label: 'Valley Floor Flatness', default: 0.30, min: 0.00, max: 1.00, step: 0.05, desc: '0 = V-shaped valleys, higher = smooth glacier tongues / flat basins' },
+  { key: 'crestSharpness', label: 'Crest Sharpness',       default: 2.25, min: 0.60, max: 4.00, step: 0.10, desc: 'Higher = razor-sharp knife-edge arêtes and spur crests' },
+  { key: 'valleyFlatness', label: 'Valley Floor Flatness', default: 0.18, min: 0.00, max: 1.00, step: 0.05, desc: '0 = V-shaped valleys, higher = smooth glacier tongues / flat basins' },
   { key: 'direction',      label: 'Direction',             default: -25,  min: -90,  max: 90,   step: 5,    desc: 'Dominant strike angle of the primary mountain ranges (degrees)' },
 ];
 
@@ -92,7 +94,6 @@ function buildErosionDem(cfg, noiseRefs) {
   } = cfg;
   const { noiseFine, noiseWarp, noiseCoarse } = noiseRefs;
 
-  // Pad around all 4 edges so interior ridges & trunk valleys cross board edges naturally without an edge moat
   const uSpanRaw = Math.max(0.25, suHi - suLo);
   const vSpanRaw = Math.max(0.25, svHi - svLo);
   const padU = 0.16 * uSpanRaw;
@@ -104,11 +105,10 @@ function buildErosionDem(cfg, noiseRefs) {
   const physH = v1 - v0;
   const maxSide = Math.max(physW, physH);
 
-  // Resolution scales slightly with channelDetail for crisp fine badlands feathering, capped for speed
-  const targetLong = Math.round(290 + 60 * channelDetail);
+  const targetLong = Math.round(320 + 65 * channelDetail);
   const cellSize = maxSide / targetLong;
-  const W = Math.max(48, Math.min(380, Math.round(physW / cellSize) + 1));
-  const H = Math.max(48, Math.min(380, Math.round(physH / cellSize) + 1));
+  const W = Math.max(56, Math.min(400, Math.round(physW / cellSize) + 1));
+  const H = Math.max(56, Math.min(400, Math.round(physH / cellSize) + 1));
   const N = W * H;
 
   const dx = physW / (W - 1);
@@ -118,16 +118,17 @@ function buildErosionDem(cfg, noiseRefs) {
 
   const ang = (directionDeg * Math.PI) / 180;
   const ca = Math.cos(ang), sa = Math.sin(ang);
-  const f0 = (scale * 0.52) / ridgeSpacing;
-  const warpAmt = 0.46 * warpIntensity;
+  const f0 = (scale * 0.48) / ridgeSpacing;
+  const warpAmt = 0.47 * warpIntensity;
   const salt = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
 
   const uplift = new Float32Array(N);
   const erod = new Float32Array(N);
   const h = new Float32Array(N);
+  const baseFloor = new Float32Array(N);
   const baseSink = new Uint8Array(N);
 
-  // 1. Tectonic massif uplift field + rock erodibility heterogeneity
+  // 1. Tectonic massif uplift field with smooth mountain-pass saddles & multi-scale erodibility
   for (let j = 0; j < H; j++) {
     const sv = v0 + (v1 - v0) * (j / (H - 1));
     const Z = sv;
@@ -143,36 +144,42 @@ function buildErosionDem(cfg, noiseRefs) {
       const wx = noiseWarp.fbm(rx * wf + 3.1, rz * wf + 7.4, 2, 2.0, 0.5) * warpAmt;
       const wz = noiseWarp.fbm(rx * wf + 11.7, rz * wf + 2.3, 2, 2.0, 0.5) * warpAmt;
 
-      // Slight strike elongation along the mountain range direction
       const ux = rx * f0 * 0.72 + wx;
       const uz = rz * f0 * 1.06 + wz;
 
-      // Primary tectonic range corridors: zero-crossings of n1 form connected trunk valley troughs
-      const n1 = noiseFine.fbm(ux, uz, 3, 2.0, 0.48);
-      const n2 = noiseFine.fbm(ux * 1.35 + 17.3, uz * 1.35 + 29.1, 2, 2.0, 0.5);
+      // 3-octave low-gain trunk field: organic sinuous valleys while keeping wide flanks for 3-4 Strahler orders
+      const n1 = noiseFine.fbm(ux, uz, 3, 2.0, 0.36);
+      const n2 = noiseFine.fbm(ux * 1.38 + 17.3, uz * 1.38 + 29.1, 2, 2.0, 0.5);
       const reg = (noiseCoarse.noise2(ux * 0.38 + 5.7, uz * 0.38 + 9.2) + 1) * 0.5;
 
       const trunkDist = Math.abs(n1);
-      // Broad vigorous uplift across mountain blocks, low in trunk valley troughs
-      const massif = Math.pow(trunkDist, 0.62) * (0.68 + 0.52 * ((n2 + 1) * 0.5)) * (0.76 + 0.36 * reg);
+      // Smooth longitudinal mountain-pass uplift along n1=0 wherever n2 > -0.24:
+      // breaks closed n1=0 loops into realistic headwater cols draining both ways, with NO abrupt step!
+      const passRamp = Math.max(0, (n2 + 0.24) / 1.24);
+      const passLift = 0.42 * passRamp * passRamp * Math.exp(-(trunkDist * trunkDist) / 0.05);
 
-      // Multi-scale rock hardness perturbation breaks planar symmetry so rills branch naturally
-      const rockFine = (noiseFine.noise2(X * f0 * 5.2 + 41.2, Z * f0 * 5.2 + 19.8) + 1) * 0.5;
+      const subBasin = 0.65 + 0.55 * ((n2 + 1) * 0.5);
+      const massif = (Math.pow(trunkDist, 0.62) * subBasin + passLift) * (0.76 + 0.36 * reg);
+
+      const rockCoarse = (noiseFine.noise2(X * f0 * 3.0 + 11.3, Z * f0 * 3.0 + 6.1) + 1) * 0.5;
+      const rockFine = (noiseFine.noise2(X * f0 * 6.8 + 41.2, Z * f0 * 6.8 + 19.8) + 1) * 0.5;
       const rockMicro = hash01(i, j, salt);
-      erod[k] = 0.72 + 0.52 * rockFine + (0.20 + 0.22 * channelDetail) * (rockMicro - 0.5);
+      erod[k] = 0.68 + 0.40 * rockCoarse + 0.32 * rockFine + (0.20 + 0.23 * channelDetail) * (rockMicro - 0.5);
 
-      uplift[k] = 0.04 + 0.96 * massif;
-      // Seed initial surface with gentle noisy topography so first drainage tree branches organically
-      h[k] = uplift[k] * (0.35 + 0.12 * rockFine + 0.04 * rockMicro);
+      uplift[k] = 0.03 + 0.97 * massif;
+      h[k] = uplift[k] * (0.35 + 0.12 * rockCoarse + 0.07 * rockFine + 0.04 * rockMicro);
 
-      // Lowest tectonic trough thalwegs + outer perimeter lows act as regional base-level river exits
+      // Only the downstream basin reaches (n2 < -0.24) and perimeter lows act as graded river exits
       const isBorder = (i === 0 || i === W - 1 || j === 0 || j === H - 1);
-      if (isBorder && trunkDist < 0.28) baseSink[k] = 1;
-      else if (trunkDist < 0.022 && (n2 < -0.15 || isBorder)) baseSink[k] = 1;
+      const grade = 0.006 + 0.028 * Math.max(0, (n2 + 0.85)) * (0.5 + 0.5 * reg);
+      baseFloor[k] = grade;
+      if ((isBorder && trunkDist < 0.28) || (trunkDist < 0.015 && n2 < -0.24)) {
+        baseSink[k] = 1;
+        h[k] = grade;
+      }
     }
   }
 
-  // Guarantee at least several boundary outlets even if n1 missed the border
   let sinkCount = 0;
   for (let k = 0; k < N; k++) sinkCount += baseSink[k];
   if (sinkCount < 12) {
@@ -180,7 +187,6 @@ function buildErosionDem(cfg, noiseRefs) {
     for (let j = 0; j < H; j += 4) { baseSink[j * W] = 1; baseSink[j * W + (W - 1)] = 1; }
   }
 
-  // Working buffers for O(N) Bucket Priority-Flood + MFD-8 + Implicit FastScape
   const head = new Int32Array(BUCKETS);
   const next = new Int32Array(N);
   const visited = new Uint8Array(N);
@@ -191,29 +197,26 @@ function buildErosionDem(cfg, noiseRefs) {
   const recDist = new Float32Array(N);
   const hTmp = new Float32Array(N);
 
-  // Physical erosion parameters mapped from sliders:
-  // Perron Péclet critical area Ac: large = bold Alpine spurs, tiny = fine badlands feathering
-  const refScale = (0.28 * ridgeSpacing / Math.max(0.5, scale * 0.52));
+  const refScale = (0.29 * ridgeSpacing) / Math.max(0.5, scale * 0.48);
   const refArea = refScale * refScale;
-  const Ac = refArea * (0.045 * Math.pow(1 - channelDetail, 2.4) + 0.00018);
-  const mExp = 0.44 + 0.06 * channelDetail;
-  const K = (1.55 + 0.85 * channelDetail) / Math.pow(refArea, mExp * 0.65);
+  const Ac = refArea * (0.034 * Math.pow(1 - channelDetail, 2.45) + 0.00008);
+  const mExp = 0.45 + 0.06 * channelDetail;
+  const K = (1.60 + 0.95 * channelDetail) / Math.pow(refArea, mExp * 0.65);
 
-  // Angle-of-repose talus slope ceiling & ridge-crest diffusion
-  const Smax = (1.65 + 1.45 * crestSharpness) * f0 * 0.42;
-  const diffAlpha = Math.max(0, (2.6 - crestSharpness) * 0.055) + (1 - channelDetail) * 0.025;
+  const Smax = (1.70 + 1.50 * crestSharpness) * f0 * 0.46;
+  const diffAlpha = Math.max(0, (2.50 - crestSharpness) * 0.055) + (1 - channelDetail) * 0.022;
 
-  const nIter = 12;
+  const nIter = 13;
   const dt = 0.24;
   const nbIdx = new Int32Array(8);
   const nbW = new Float64Array(8);
 
   for (let iter = 0; iter < nIter; iter++) {
-    // A. Tectonic uplift step
+    // A. Tectonic uplift
     let hMax = 1e-6;
     for (let k = 0; k < N; k++) {
       if (baseSink[k]) {
-        h[k] *= 0.25;
+        h[k] = baseFloor[k];
       } else {
         h[k] += dt * uplift[k];
       }
@@ -221,14 +224,14 @@ function buildErosionDem(cfg, noiseRefs) {
     }
     const invHMax = 1 / (hMax * 1.05 + 1e-6);
 
-    // B. O(N) Radix-Bucket Priority-Flood from regional base-level outlets
+    // B. O(N) Radix-Bucket Priority-Flood
     head.fill(-1);
     visited.fill(0);
     let minBucket = BUCKETS - 1;
 
     for (let k = 0; k < N; k++) {
       const isPerim = (k < W || k >= N - W || (k % W) === 0 || (k % W) === W - 1);
-      if (baseSink[k] || (isPerim && h[k] < hMax * 0.45)) {
+      if (baseSink[k] || (isPerim && h[k] < hMax * 0.44)) {
         visited[k] = 1;
         const b = Math.max(0, Math.min(BUCKETS - 1, (h[k] * invHMax * (BUCKETS - 1)) | 0));
         next[k] = head[b];
@@ -236,13 +239,12 @@ function buildErosionDem(cfg, noiseRefs) {
         if (b < minBucket) minBucket = b;
       }
     }
-    // Fallback if perimeter was all high
     if (minBucket === BUCKETS - 1 && head[minBucket] === -1) {
       visited[0] = 1; head[0] = 0; next[0] = -1; minBucket = 0;
     }
 
     let nStack = 0;
-    const breachEps = 1e-4 * hMax;
+    const breachEps = 8e-5 * hMax;
     for (let b = minBucket; b < BUCKETS; b++) {
       while (head[b] !== -1) {
         const k = head[b];
@@ -295,7 +297,6 @@ function buildErosionDem(cfg, noiseRefs) {
         const nj = j + NB_DZ[d];
         if (ni < 0 || ni >= W || nj < 0 || nj >= H) continue;
         const nb = nj * W + ni;
-        // Strict DAG ordering prevents any flat-area flow cycle
         if (orderOf[nb] >= ordK) continue;
 
         const dist = NB_DIST[d] * stepLen;
@@ -306,9 +307,8 @@ function buildErosionDem(cfg, noiseRefs) {
           bestRec = nb;
           bestD = dist;
         }
-        // Exponent 3.2: smooth off-axis routing on hillslopes, sharp concentration in channels
         const s2 = slope * slope;
-        const w = NB_CONTOUR[d] * s2 * slope * Math.sqrt(slope); // slope^3.5
+        const w = NB_CONTOUR[d] * s2 * slope * Math.sqrt(slope);
         nbIdx[count] = nb;
         nbW[count] = w;
         wSum += w;
@@ -326,7 +326,7 @@ function buildErosionDem(cfg, noiseRefs) {
       }
     }
 
-    // D. Downstream-to-Upstream Implicit Braun-Willett Stream-Power + Talus Ceiling
+    // D. Downstream-to-Upstream Single-Receiver Implicit Stream-Power + Talus Ceiling
     for (let s = 0; s < nStack; s++) {
       const k = stack[s];
       const r = receiver[k];
@@ -339,13 +339,12 @@ function buildErosionDem(cfg, noiseRefs) {
 
       let hk = (h[k] + factor * h[r]) / (1 + factor);
 
-      // Talus angle-of-repose clamp creates planar-to-concave mountain facets & knife-edge arêtes
       const cap = h[r] + Smax * dist;
-      if (hk > cap) hk = cap + (hk - cap) * 0.12;
+      if (hk > cap) hk = cap + (hk - cap) * 0.11;
       h[k] = hk;
     }
 
-    // E. Optional hillslope creep diffusion (rounds divides only when crestSharpness is low)
+    // E. Selective hillslope creep diffusion (rounds divides only when crestSharpness is low)
     if (diffAlpha > 1e-3 && iter < nIter - 1) {
       hTmp.set(h);
       for (let j = 1; j < H - 1; j++) {
@@ -354,7 +353,6 @@ function buildErosionDem(cfg, noiseRefs) {
           const k = row + i;
           if (baseSink[k]) continue;
           const lap = (hTmp[k - 1] + hTmp[k + 1] + hTmp[k - W] + hTmp[k + W]) * 0.25 - hTmp[k];
-          // Suppress diffusion on high-drainage channels so thalwegs stay crisp
           const chanKeep = Ac / (area[k] + Ac);
           h[k] = hTmp[k] + diffAlpha * chanKeep * lap;
         }
@@ -362,7 +360,7 @@ function buildErosionDem(cfg, noiseRefs) {
     }
   }
 
-  // 2. Normalize interior board percentiles so output spans consistent carved wood relief
+  // 2. Normalize interior board percentiles
   const i0 = Math.max(0, Math.round(((suLo - u0) / (u1 - u0)) * (W - 1)));
   const i1 = Math.min(W - 1, Math.round(((suHi - u0) / (u1 - u0)) * (W - 1)));
   const j0 = Math.max(0, Math.round(((svLo - v0) / (v1 - v0)) * (H - 1)));
@@ -377,19 +375,15 @@ function buildErosionDem(cfg, noiseRefs) {
   const pHi = sampleVals[Math.floor(sampleVals.length * 0.992)] ?? 1;
   const invSpan = 1 / Math.max(1e-5, pHi - pLo);
 
-  // Crest sharpness & valley-floor aggradation post-shaping on the DEM
-  const crestExp = Math.max(0.65, 1.22 - 0.14 * crestSharpness); // lower exp lifts flanks? No: >1 sharpens peaks vs valleys!
-  void crestExp;
   const sharpExp = 0.85 + 0.16 * crestSharpness;
 
   for (let k = 0; k < N; k++) {
     let v = Math.max(0, (h[k] - pLo) * invSpan);
-    // Soft roll-off above 1.05 so tallest horns keep definition without clipping
     v = v / (1 + 0.14 * Math.max(0, v - 0.85));
 
-    // Glacial / alluvial valley-floor flatness shaping (smooth U-tongues -> flat playas)
+    // Smooth C1 glacial / alluvial valley-floor shaping
     if (valleyFlatness > 0.01) {
-      const knee = 0.10 + 0.36 * valleyFlatness;
+      const knee = 0.07 + 0.36 * valleyFlatness;
       const p = 1 + 2.8 * valleyFlatness;
       if (v < knee) {
         const u = v / knee;
@@ -398,26 +392,26 @@ function buildErosionDem(cfg, noiseRefs) {
       } else {
         v -= knee * valleyFlatness * (1 - 1 / p);
       }
-      // Re-scale peak height back up after valley floor drop
       const maxDrop = knee * valleyFlatness * (1 - 1 / p);
       v /= Math.max(0.35, 1 - maxDrop);
     }
 
-    // Slight concave-up hillslope profile at high crestSharpness
     v = Math.pow(Math.max(0, v), sharpExp);
-    h[k] = 0.04 + 0.88 * Math.min(1.04, v);
+    hTmp[k] = 0.04 + 0.88 * Math.min(1.04, v);
   }
 
-  // Optional 1-pass sub-pixel anti-alias along diagonal cells (weight 0.08) so bilinear hillshade has zero pixel staircase
-  hTmp.set(h);
-  for (let j = 1; j < H - 1; j++) {
+  // Light 18% sub-pixel anti-alias
+  for (let j = 0; j < H; j++) {
     const row = j * W;
-    for (let i = 1; i < W - 1; i++) {
+    for (let i = 0; i < W; i++) {
       const k = row + i;
-      const avg = (hTmp[k - 1] + hTmp[k + 1] + hTmp[k - W] + hTmp[k + W]) * 0.15 +
-                  (hTmp[k - W - 1] + hTmp[k - W + 1] + hTmp[k + W - 1] + hTmp[k + W + 1]) * 0.05 +
-                  hTmp[k] * 0.20;
-      h[k] = hTmp[k] * 0.72 + avg * 0.28;
+      if (i === 0 || i === W - 1 || j === 0 || j === H - 1) {
+        h[k] = hTmp[k];
+        continue;
+      }
+      const avg = (hTmp[k - 1] + hTmp[k + 1] + hTmp[k - W] + hTmp[k + W]) * 0.18 +
+                  (hTmp[k - W - 1] + hTmp[k - W + 1] + hTmp[k + W - 1] + hTmp[k + W + 1]) * 0.07;
+      h[k] = hTmp[k] * 0.82 + avg * 0.18;
     }
   }
 
@@ -455,10 +449,10 @@ function getDem(aspect, params, noiseRefs) {
   const warpIntensity = Number.isFinite(params.warpIntensity) ? params.warpIntensity : 1.0;
   const seed = (params.seed ?? 42) | 0;
 
-  const channelDetail  = Math.max(0, Math.min(1, t.channelDetail  ?? 0.55));
+  const channelDetail  = Math.max(0, Math.min(1, t.channelDetail  ?? 0.58));
   const ridgeSpacing   = Math.max(0.25, t.ridgeSpacing ?? 1.00);
-  const crestSharpness = Math.max(0.4, t.crestSharpness ?? 2.20);
-  const valleyFlatness = Math.max(0, Math.min(1, t.valleyFlatness ?? 0.30));
+  const crestSharpness = Math.max(0.4, t.crestSharpness ?? 2.25);
+  const valleyFlatness = Math.max(0, Math.min(1, t.valleyFlatness ?? 0.18));
   const directionDeg   = t.direction ?? -25;
 
   const { suLo, suHi, svLo, svHi } = domainBoundsOf(params);
