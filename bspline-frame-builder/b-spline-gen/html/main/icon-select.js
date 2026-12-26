@@ -147,8 +147,19 @@ function _placeGrid(grid, button, tilePx, columns, menu = false) {
   const r = button.getBoundingClientRect();
   const w = grid.getBoundingClientRect().width;
   grid.style.left = `${Math.max(4, Math.min(r.left, (window.innerWidth || r.left + w) - w - 4))}px`;
-  grid.style.top = `${r.bottom}px`;
-  grid.style.maxHeight = `${Math.max(120, (window.innerHeight || 800) - r.bottom - 8)}px`;
+  // a chip low in the window (the sidebar's '+ Add feature' under a long Surface tab, measured 2026-12-26: its grid ran
+  // 84 px past a 900 px window and the Pixel tile could not be tapped) opens its grid ABOVE it when the grid does not fit
+  // below and the room above is larger; otherwise under it, as before
+  const vh = window.innerHeight || 800, below = vh - r.bottom - 8, above = r.top - 8;
+  grid.style.maxHeight = '';
+  const h = grid.getBoundingClientRect().height;
+  if (h > below && above > below) {
+    grid.style.maxHeight = `${above}px`;
+    grid.style.top = `${r.top - grid.getBoundingClientRect().height}px`; // its height now max-height-capped
+  } else {
+    grid.style.top = `${r.bottom}px`;
+    grid.style.maxHeight = `${Math.max(120, below)}px`;
+  }
   grid.style.overflowY = 'auto';
 }
 
