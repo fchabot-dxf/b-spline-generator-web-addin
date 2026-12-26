@@ -241,11 +241,11 @@ describe('(b) the adapter\'s set goes through the real control, with the events 
     $('bandEnabled').dispatchEvent(new Event('focusin', { bubbles: true }));
     await tick(60);
     expect(s.focus).toBe('panel-band');
-    expect(s.menu).toEqual({ level: 'section', branch: 'surface', key: 'panel-band' });
+    expect(s.menu).toEqual({ level: 'section', branch: 'shape', key: 'panel-band' });
     expect(secPage(board.lastLayout()).header).toBe(s.titleOf(panel('panel-band')));
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await tick(60);
-    expect(secPage(board.lastLayout()).header).toBe('Surface');
+    expect(secPage(board.lastLayout()).header).toBe('Shape');
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await tick(60);
     expect(s.menu.level).toBe('root');
@@ -1205,13 +1205,13 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
 
   it('home > branch > section > the title bar\'s Back x3: the section, its branch, the home -- and Back stops there', async () => {
     const { board, s } = await start();
-    board.event({ id: 'esp.menu.root', kind: 'select', row: 'surface' });
+    board.event({ id: 'esp.menu.root', kind: 'select', row: 'shape' });
     await settle();
-    expect(page(board).header).toBe('Surface');
+    expect(page(board).header).toBe('Shape');
     // Back is the title bar's plain chevron (esp32-lab 09b6265 Palette 0.33: the page's `back`, no label), not a row
     expect(page(board).back).toEqual({ id: 'esp.menu.back' });
     expect(flat(page(board).items).map((it) => it.id)).not.toContain('esp.menu.back');
-    expect(lastValue(board, 'esp.menu.sections').rows.map((r) => r.id)).toEqual(domSections('surface'));
+    expect(lastValue(board, 'esp.menu.sections').rows.map((r) => r.id)).toEqual(domSections('shape'));
     board.event({ id: 'esp.menu.sections', kind: 'select', row: 'panel-band' });
     await settle();
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
@@ -1223,7 +1223,7 @@ describe('the menu: the board\'s HOME is the root of one tree (Palette role, out
     expect($('bandEnabled').checked).toBe(readControl('bandEnabled'));
     board.event({ id: 'esp.menu.back', kind: 'tap' }); // the board's header tap (SPEC 0.33: {t:event, id, kind:tap})
     await settle();
-    expect(page(board).header).toBe('Surface');
+    expect(page(board).header).toBe('Shape');
     board.event({ id: 'esp.menu.back', kind: 'tap' });
     await settle();
     expect(page(board).header).toBe('Menu');

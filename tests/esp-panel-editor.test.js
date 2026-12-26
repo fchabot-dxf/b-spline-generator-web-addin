@@ -336,7 +336,7 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     s.connectWifi();
     await linked(s);
     await toSection(board, 'panel-band');
-    expect(s.menu).toEqual({ level: 'section', branch: 'surface', key: 'panel-band' });
+    expect(s.menu).toEqual({ level: 'section', branch: 'shape', key: 'panel-band' });
     openEditor();
     await pagesAre(board, [TOOLS, OPTIONS, LAYERS]);
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([TOOLS, OPTIONS, LAYERS]);
@@ -346,7 +346,7 @@ describe('the board follows the editor (ESP_PANEL_RULES), and leaves it for the 
     closeEditor();
     await pagesAre(board, [MENU]);
     expect(s.view).toBe('menu');
-    expect(s.menu).toEqual({ level: 'section', branch: 'surface', key: 'panel-band' });
+    expect(s.menu).toEqual({ level: 'section', branch: 'shape', key: 'panel-band' });
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]);
     expect(pageOf(board.lastLayout(), MENU).header).toBe(s.titleOf(document.querySelector('.cad-sidebar .panel.panel-band')));
     board.event({ id: 'esp.menu.back', kind: 'tap' });
@@ -1117,7 +1117,7 @@ describe('the WHOLE sidebar hides while the board can reach it (linked, Palette 
     touchBand();
     s.connectWifi(); await linked(s);
     await tick(CHANGE_WAIT);
-    expect(s.menu).toEqual({ level: 'section', branch: 'surface', key: 'panel-band' });
+    expect(s.menu).toEqual({ level: 'section', branch: 'shape', key: 'panel-band' });
   });
 });
 
