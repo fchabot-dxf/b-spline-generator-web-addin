@@ -1,101 +1,99 @@
-/**
- * T78 item 2 (FILTER REWORK) — moon.js: maria/highlands relief blended
- * with the shared craterField, sinuous rilles, and regolith dust. Also the
- * T78 MOON REFERENCE amendment's own explicit asks: a `mariaAmount` tweak
- * (0 = all highlands, far-side style), and item 6's "keep existing tweak
- * keys, new keys get defaults" + "relief comparable to Simplex" checks.
+﻿/**
+ * Moon Surface (core/noise/moon.js + crater-model.js), Fred approved 2026-12-26 ("Moon is amazing"): knobbly ground
+ * peppered with seam-free craters. Replaced the maria / rille Moon in place, so the old tests of that behaviour are gone.
+ * Pinned here: the tweak keys, continuity (no seam, no jump), no cell clip, determinism, tweak effects.
  */
 import { describe, it, expect } from 'vitest';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
 import * as moon from '../bspline-frame-builder/b-spline-gen/html/core/noise/moon.js';
-import * as simplex from '../bspline-frame-builder/b-spline-gen/html/core/noise/simplex.js';
+import { CRATER_CLASSES } from '../bspline-frame-builder/b-spline-gen/html/core/noise/crater-model.js';
+import { NoiseModes } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 
 const ASPECT = 7 / 9;
 const PARAMS = { scale: 3.7, octaves: 4, roughness: 0.5, warpIntensity: 1.0, tweaks: {} };
+const refs = (seed) => ({ noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9) });
+const at = (r, su, sv, tweaks = {}) => moon.fn(su, sv, ASPECT, { ...PARAMS, tweaks }, r);
 
-function sample(mod, seed, n, tweaks = {}) {
-  const noiseFine = new PerlinNoise(seed);
-  const noiseWarp = new PerlinNoise(seed ^ 0x9e3779b9);
-  const noiseRefs = { noiseFine, noiseWarp };
-  const params = { ...PARAMS, tweaks };
-  const values = [];
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      values.push(mod.fn(i / (n - 1), j / (n - 1), ASPECT, params, noiseRefs));
+function grid(seed, n, tweaks = {}) {
+  const r = refs(seed), out = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push(at(r, i / (n - 1), j / (n - 1), tweaks));
+  return out;
+}
+
+describe('moon.js: declared tweaks', () => {
+  it('is the registered mode and declares exactly craterDensity / smallCraters / roughness (all defaults 1)', () => {
+    expect(NoiseModes.moon).toBeDefined();
+    expect(moon.id).toBe('moon');
+    expect(moon.label).toBe('Moon Surface');
+    expect(moon.tweaks.map((t) => t.key)).toEqual(['craterDensity', 'smallCraters', 'roughness']);
+    for (const t of moon.tweaks) expect(t.default).toBe(1.0);
+  });
+
+  it('each tweak changes the output; an old board\'s retired keys are ignored', () => {
+    const base = grid(42, 40);
+    for (const [k, v] of [['craterDensity', 2], ['smallCraters', 0], ['roughness', 0]]) {
+      expect(grid(42, 40, { [k]: v }), k).not.toEqual(base);
     }
+    expect(grid(42, 40, { highlandHeight: 1, mariaAmount: 0, rilleAmount: 0.2, craterDepth: 0.7, rimSharpness: 0.3 })).toEqual(base);
+  });
+});
+
+describe('moon.js: continuity (no seam, no jump)', () => {
+  // max |df| / d along many lines; a seam or step makes it grow as the step d shrinks, a smooth field keeps it constant
+  function maxSlope(seed, d, tweaks) {
+    const r = refs(seed);
+    let worst = 0;
+    for (let line = 0; line < 6; line++) {
+      const fixed = 0.12 + line * 0.15;
+      for (let k = 0; k < 3000; k++) {
+        const s = 0.02 + (k / 3000) * 0.96;
+        worst = Math.max(worst, Math.abs(at(r, s + d, fixed, tweaks) - at(r, s, fixed, tweaks)) / d,
+          Math.abs(at(r, fixed, s + d, tweaks) - at(r, fixed, s, tweaks)) / d);
+      }
+    }
+    return worst;
   }
-  return values;
-}
-
-function meanStdDev(values) {
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
-  return { mean, stdDev: Math.sqrt(variance) };
-}
-
-describe('moon.js: item 6 -- existing tweak keys preserved, new key added with a default', () => {
-  it('still declares the 4 original tweak keys, unchanged defaults', () => {
-    const byKey = Object.fromEntries(moon.tweaks.map((t) => [t.key, t]));
-    expect(byKey.highlandHeight.default).toBe(0.45);
-    expect(byKey.craterDepth.default).toBe(0.32);
-    expect(byKey.rimSharpness.default).toBe(0.12);
-    expect(byKey.rilleAmount.default).toBe(0.06);
-  });
-
-  it('declares the new mariaAmount tweak (T78 MOON REFERENCE: "0 = all highlands, far-side style")', () => {
-    const byKey = Object.fromEntries(moon.tweaks.map((t) => [t.key, t]));
-    expect(byKey.mariaAmount).toBeDefined();
-    expect(byKey.mariaAmount.min).toBe(0);
-    expect(byKey.mariaAmount.max).toBe(1);
-  });
-
-  it('an old saved pattern with no mariaAmount key at all still runs and reads the declared default', () => {
-    const noiseFine = new PerlinNoise(1);
-    const noiseWarp = new PerlinNoise(1 ^ 0x9e3779b9);
-    const oldTweaks = { highlandHeight: 0.45, craterDepth: 0.32, rimSharpness: 0.12, rilleAmount: 0.06 };
-    expect(() => moon.fn(0.4, 0.5, ASPECT, { ...PARAMS, tweaks: oldTweaks }, { noiseFine, noiseWarp })).not.toThrow();
-  });
-});
-
-describe('moon.js: determinism', () => {
-  it('the same seed + params always produces the same output', () => {
-    const a = sample(moon, 42, 24);
-    const b = sample(moon, 42, 24);
-    expect(a).toEqual(b);
-  });
-});
-
-describe('moon.js: mariaAmount controls the highlands/maria mix', () => {
-  it('mariaAmount=0 leaves almost no low-relief "maria" area -- reliefMask stays high almost everywhere (far-side, all-highlands look)', () => {
-    // A DIRECT structural check: with mariaAmount=0, moon.fn's own internal
-    // maria mask should gate out almost everywhere, so craters keep close
-    // to FULL density everywhere -- verified indirectly via coverage: more
-    // non-baseline (non-mean) points than the default mariaAmount, since
-    // suppressed-density maria zones would otherwise read as flatter.
-    const far = sample(moon, 42, 64, { mariaAmount: 0 });
-    const near = sample(moon, 42, 64, { mariaAmount: 1 });
-    const farStats = meanStdDev(far);
-    const nearStats = meanStdDev(near);
-    // mariaAmount=1 floods MORE of the board into a low, near-flat maria
-    // floor, so its own overall variance should be LOWER than the
-    // all-highlands (mariaAmount=0) case.
-    expect(nearStats.stdDev).toBeLessThan(farStats.stdDev);
-  });
-});
-
-describe('moon.js: item 6 -- relief comparable to Simplex (measured std-dev)', () => {
-  it('moon\'s stdDev at the default tweaks is at least half of Simplex\'s, across several seeds (never a near-flat "shallow dents" filter)', () => {
-    for (const seed of [1, 42, 100]) {
-      const moonStats = meanStdDev(sample(moon, seed, 64));
-      const simplexStats = meanStdDev(sample(simplex, seed, 64));
-      expect(moonStats.stdDev, `seed ${seed}: moon stdDev ${moonStats.stdDev} vs simplex ${simplexStats.stdDev}`)
-        .toBeGreaterThan(simplexStats.stdDev * 0.5);
+  it('the largest slope stays the same as the step shrinks 8x (about 300 in the design report)', () => {
+    for (const seed of [42, 7]) {
+      const coarse = maxSlope(seed, 4e-4), fine = maxSlope(seed, 5e-5);
+      expect(fine, `seed ${seed}: ${coarse} -> ${fine}`).toBeLessThan(coarse * 1.5);
+      expect(fine, `seed ${seed}`).toBeLessThan(800);
     }
   });
+});
 
-  it('moon\'s raw output range spans well beyond a shallow-dent range (item 1\'s own measured "before" max range was ~0.37) -- a real regression guard against the original bug', () => {
-    const values = sample(moon, 42, 96);
-    const range = Math.max(...values) - Math.min(...values);
-    expect(range).toBeGreaterThan(0.5);
+describe('moon.js: no cell clip', () => {
+  it('a crater\'s apron is continuous across every crater-cell edge, for every size class', () => {
+    const gap = 2e-7;
+    let worst = 0;
+    for (const seed of [1, 2, 3, 5, 8, 13, 21, 42, 55, 89, 144, 233]) {
+      const r = refs(seed);
+      for (const C of CRATER_CLASSES) {
+        const cell = 1 / (3.7 * C.f * ASPECT);
+        for (let e = 1; e * cell < 1; e++) {
+          const su = e * cell;
+          for (let k = 0; k < 400; k++) {
+            const sv = 0.01 + k * 0.0024;
+            worst = Math.max(worst, Math.abs(at(r, su + gap, sv) - at(r, su - gap, sv)));
+          }
+        }
+      }
+    }
+    // a clipped apron steps by up to 0.08; the smooth field moves about 300 * 4e-7 = 1e-4
+    expect(worst).toBeLessThan(1e-3);
+  });
+});
+
+describe('moon.js: determinism and relief', () => {
+  it('the same seed gives the same output, another seed another', () => {
+    expect(grid(42, 24)).toEqual(grid(42, 24));
+    expect(grid(42, 24)).not.toEqual(grid(43, 24));
+  });
+  it('stays inside the declared range (never below 0) at default and at every tweak maxed', () => {
+    for (const tw of [{}, { craterDensity: 2, smallCraters: 2, roughness: 2 }]) {
+      const v = grid(5, 80, tw);
+      expect(Math.min(...v)).toBeGreaterThan(0);
+      expect(Math.max(...v)).toBeLessThan(1.1);
+    }
   });
 });

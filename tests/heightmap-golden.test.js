@@ -35,7 +35,7 @@ const GOLDEN = {
   "filter glacier": "b5267d81486f3436",
   "filter magma": "06b6c36bbc687bf7",
   "filter mars": "0ae0ac7692aa2c99",
-  "filter moon": "ded42d395b6b8c24",
+  "filter moon": "8740c466b0e6d591",
   "filter mycelium": "5ffdf06ea3d022c9",
   "filter reef": "e02f8c696f1d2b70",
   "filter sandstone": "5d5e1b20fd38e4e2",
