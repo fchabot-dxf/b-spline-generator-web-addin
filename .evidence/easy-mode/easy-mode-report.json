@@ -35,6 +35,53 @@
       "scrollW": 390,
       "innerW": 390
     },
+    "tabs": [
+      {
+        "tab": "board",
+        "w": 68,
+        "h": 44,
+        "icons": 2,
+        "rowW": 31,
+        "fits": true,
+        "iconsShown": 2
+      },
+      {
+        "tab": "shape",
+        "w": 68,
+        "h": 44,
+        "icons": 4,
+        "rowW": 62,
+        "fits": true,
+        "iconsShown": 4
+      },
+      {
+        "tab": "surface",
+        "w": 68,
+        "h": 44,
+        "icons": 3,
+        "rowW": 47,
+        "fits": true,
+        "iconsShown": 3
+      },
+      {
+        "tab": "layers",
+        "w": 68,
+        "h": 44,
+        "icons": 2,
+        "rowW": 31,
+        "fits": true,
+        "iconsShown": 2
+      },
+      {
+        "tab": "output",
+        "w": 68,
+        "h": 44,
+        "icons": 3,
+        "rowW": 48,
+        "fits": true,
+        "iconsShown": 3
+      }
+    ],
     "textureSheet": {
       "key": "panel-filter",
       "labels": [
@@ -170,13 +217,13 @@
       },
       "title": {
         "left": 50,
-        "right": 50,
-        "w": 0
+        "right": 107,
+        "w": 57
       },
       "actions": {
-        "left": 60,
+        "left": 140,
         "right": 374,
-        "w": 314
+        "w": 234
       },
       "overflow": [],
       "smallTargets": [],
@@ -219,6 +266,53 @@
       "scrollW": 1280,
       "innerW": 1280
     },
+    "tabs": [
+      {
+        "tab": "board",
+        "w": 74,
+        "h": 44,
+        "icons": 2,
+        "rowW": 31,
+        "fits": true,
+        "iconsShown": 2
+      },
+      {
+        "tab": "shape",
+        "w": 74,
+        "h": 44,
+        "icons": 4,
+        "rowW": 63,
+        "fits": true,
+        "iconsShown": 4
+      },
+      {
+        "tab": "surface",
+        "w": 74,
+        "h": 44,
+        "icons": 3,
+        "rowW": 47,
+        "fits": true,
+        "iconsShown": 3
+      },
+      {
+        "tab": "layers",
+        "w": 74,
+        "h": 44,
+        "icons": 2,
+        "rowW": 31,
+        "fits": true,
+        "iconsShown": 2
+      },
+      {
+        "tab": "output",
+        "w": 74,
+        "h": 44,
+        "icons": 3,
+        "rowW": 48,
+        "fits": true,
+        "iconsShown": 3
+      }
+    ],
     "textureSheet": {
       "key": "panel-filter",
       "labels": [

@@ -1437,12 +1437,12 @@ label.has-control-help > div { flex-basis: 100%; }
 .ui-tier-toggle > button { border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; padding: 0 10px; height: 28px; cursor: pointer; }
 .ui-tier-toggle > button[aria-pressed="true"] { background: var(--cad-accent-blue); color: #fff; }
 @media (pointer: coarse) { .ui-tier-toggle > button { min-height: var(--touch-target-min, 28px); min-width: 36px; } }
-/* the phone header (the same condition as its block above): the switch made compact; in Easy the header is the mock's --
-   Redo and Full screen leave it (Undo stays; both are back in Full) */
+/* the phone header (the same condition as its block above): the switch made compact; Redo and Full screen leave it in
+   both modes (Undo stays; the project name keeps its room -- coordinator 2026-12-26, Q1 A) */
 @media (pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .cad-navbar .cad-navbar-actions { gap: 4px !important; }
     .ui-tier-toggle > button { padding: 0 7px; font-size: 11px; }
-    body[data-ui-tier="easy"] .cad-navbar #btnGlobalRedo, body[data-ui-tier="easy"] .cad-navbar #btnFullscreen { display: none !important; }
+    .cad-navbar #btnGlobalRedo, .cad-navbar #btnFullscreen { display: none !important; }
 }
 
 #easyView, #easyMore { display: none; }
@@ -1471,9 +1471,12 @@ body[data-ui-tier="easy"] .cad-sidebar .panel:not([data-easy-all]) [data-tier="f
 .easy-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 2px; min-width: 0;
     border: 1px solid var(--cad-border-standard); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .easy-tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.easy-tab > small { font-size: 10px; font-weight: 400; opacity: 0.6; }
+.easy-tab > .easy-tab-icons { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 3px; max-width: 100%; overflow: hidden;
+    margin-top: 3px; font-size: 11px; line-height: 1; opacity: 0.75; }
+.easy-tab-icons > .easy-chip-icon { display: inline-flex; flex: 0 0 auto; font-size: 11px; }
+.easy-tab-icons > .easy-chip-icon :is(svg, img) { width: 13px; height: 13px; }
 .easy-tab[aria-selected="true"] { background: var(--cad-accent-blue); border-color: var(--cad-accent-blue); color: #fff; }
-.easy-tab[aria-selected="true"] > small { opacity: 0.85; }
+.easy-tab[aria-selected="true"] > small { opacity: 1; }
 .easy-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
 .easy-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 17px;
     border: 1.5px solid transparent; background: var(--easy-body); color: var(--easy-text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }

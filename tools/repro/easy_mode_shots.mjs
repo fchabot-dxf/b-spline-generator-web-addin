@@ -56,6 +56,11 @@ const HEADER = `JSON.stringify((()=>{ const h=document.querySelector('header.cad
   const small=[...document.querySelectorAll('#easyView button, #uiTierToggle button, #easyMore button')].filter(b=>b.getClientRects().length).map(b=>({id:b.id||b.className, h:Math.round(b.getBoundingClientRect().height), w:Math.round(b.getBoundingClientRect().width)})).filter(x=>x.h<28||x.w<28);
   const rect=(sel)=>{ const e=document.querySelector(sel); if(!e) return null; const b=e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width) }; };
   return { headerH: Math.round(r.height), home: rect('[data-fred-home-mount]'), title: rect('.cad-nav-titlebox'), actions: rect('.cad-navbar-actions'), overflow: over, smallTargets: small, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }; })())`;
+const TABS = `JSON.stringify([...document.querySelectorAll('#easyTabs .easy-tab')].map(b=>{ const r=b.getBoundingClientRect(), row=b.querySelector('.easy-tab-icons'), rr=row&&row.getBoundingClientRect();
+  return { tab:b.dataset.tab, w:Math.round(r.width), h:Math.round(r.height), icons: row ? row.children.length : 0, rowW: rr ? Math.round(row.scrollWidth) : 0, fits: !!row && row.scrollWidth <= row.clientWidth + 0.5 && rr.right <= r.right + 0.5,
+    iconsShown: row ? [...row.children].filter(i=>{ const q=i.getBoundingClientRect(); return q.width>0 && q.right<=r.right+0.5; }).length : 0 }; }))`;
+const shotTabs = async (n) => { const b = JSON.parse(await ev(`JSON.stringify((()=>{ const r=document.getElementById('easyView').getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width, height:Math.min(r.height, 150) }; })())`));
+  const r = await send('Page.captureScreenshot', { format: 'png', clip: { ...b, scale: 2 } }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')); console.log('shot', n); };
 const report = { errors };
 for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 800, false]]) {
   await load(w, h, mobile);
@@ -66,6 +71,8 @@ for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 
   report[tag].frameSheet = JSON.parse(await ev(VISIBLE));
   report[tag].header = JSON.parse(await ev(HEADER));
   await shot(`easy_${tag}_board-frame`);
+  report[tag].tabs = JSON.parse(await ev(TABS));
+  await shotTabs(`easy_${tag}_tabs`);
   await openSection('panel-filter'); await sleep(600);
   report[tag].textureSheet = JSON.parse(await ev(VISIBLE));
   await shot(`easy_${tag}_texture`);
