@@ -671,9 +671,20 @@ function rowIdFor(kind) { return js(`(()=>{ const kind=${JSON.stringify(kind)}; 
   const holds=(x) => act && (x.dataset.stackKey === 'layer:' + act || (x.dataset.stackMembers || '').split('|').includes('layer:' + act));
   const c=cards.find(holds) || cards[0];
   const b=c && c.querySelector(':scope > .layer-card-head [data-ed-select]'); return b ? b.id : ''; })()`); }
+/** A long-press menu (div.context-menu-popover) a slow touch left open is closed the way a user would: Escape (the menu's own
+ *  keydown dismiss, editor/editor-context-menu.js). One log line when it happened. Run before every row pick: the open menu
+ *  covers the tap point (measured on the phone rig: pressHold's 450 ms passed while a tap waited on a slow page). */
+async function closeContextMenu() {
+  if (!(await js(`!!document.querySelector('.context-menu-popover')`).catch(() => false))) return false;
+  console.log('a context menu was left open before a row pick -- closed with Escape');
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(250);
+  return true;
+}
 /** Select a layer kind's row in the editor stack with real input (see LAYER_ROWS). Returns 'ok' or what stopped it. */
 async function pickLayerRow(kind, { wait = 900, tapper = mouseTap } = {}) {
   if (!LAYER_ROWS[kind]) return `unknown layer row ${kind}`;
+  await closeContextMenu();
   if (!(await editorOpen())) await click('viewMode_2d', 2500);
   for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
   // a folded list (its title line only; folded by the user, owner 2026-12-23) opens with its chevron first
@@ -701,6 +712,7 @@ async function pickLayerRow(kind, { wait = 900, tapper = mouseTap } = {}) {
  *  Lattice's tree row) picked with real input: 'region:Rails'. The Lattice row itself is 'row:lattice'. Its tree row opens
  *  with its chevron first when folded. */
 async function pickRegionRow(name, { wait = 900, tapper = mouseTap } = {}) {
+  await closeContextMenu();
   const at = () => js(`(()=>{ const c=document.querySelector('#editorLayerStackList > [data-stack-type="lattice"]'); if (!c) return 'no Lattice row';
     const r=[...c.querySelectorAll('.ed-stack-sub')].find((x)=>((x.querySelector('.ed-stack-sub-name')||{}).textContent||'').trim()===${JSON.stringify(name)});
     if (!r) { if (!c.classList.contains('subs-open')) { const k=c.querySelector('[data-ed-caret]'); if (k) { k.id=k.id||'__mxLatticeCaret'; return 'caret:' + k.id; } } return 'no ${name} row'; }
@@ -736,6 +748,7 @@ async function pickRegion(region, { wait = 900, tapper = mouseTap } = {}) {
     const r = await js(`import('./main/brick-panel.js').then((m) => { m.selectBrickRegion(${JSON.stringify(region)}); return 'ok'; })`);
     await sleep(wait); return r0 === 'ok' ? r : r0;
   }
+  await closeContextMenu();
   let r = await realTap(id, tapper);
   if (r !== 'ok') { // the feature's layer rows folded: its caret opens them, then the row
     await js(`(()=>{ const c=document.querySelector('#editorLayerStackList [data-stack-key="bricks"] .ed-stack-caret, #editorLayerStackList [data-stack-key="bricks"] [data-ed-caret]'); if (c) c.click(); return 1; })()`); await sleep(400);

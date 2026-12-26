@@ -1,3 +1,4 @@
+import { touchSeq } from '../touch.mjs';
 import { blame, PROF_MARK } from '../blame.mjs';
 // Brick matrix group 'blind': no freeze without its card (Fred's rule: a loading signal before every long computation).
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
@@ -127,18 +128,16 @@ const RECORDERS = `(() => { if (window.__blindRec) return 1; window.__blindRec =
       tasks: tasks.map((e) => [Math.round(e.start - t0), Math.round(e.dur)]) }); };
   return 1; })()`;
 
-async function touch(points, stepMs = 30) {
-  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: points[0][0], y: points[0][1] }] });
-  for (const p of points.slice(1)) { await sleep(stepMs); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p[0], y: p[1] }] }); }
-  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
+const touch = (points, stepMs = 30, opts) => touchSeq({ send, sleep }, points, stepMs, opts); // a tap never waits on the page's reply (touch.mjs)
 const centreOf = (sel) => jsJSON(`JSON.stringify((() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null;
   e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return r.width && r.height ? [r.left + r.width / 2, r.top + r.height / 2] : null; })())`);
 async function tap(sel) { const c = await centreOf(sel); if (!c) return false; await touch([c]); return true; }
 // the editor layer stack (Fred 2026-11-24): a 'row:<kind>' step picks that layer's row in the stack with the same real touch
 // brick regions: 'region:<id>' picks a region by its layer row (a touch); 'set:<id>=<value>' types a field's value (the Brush's Raised level)
-const step = async (id) => (String(id).startsWith('row:') ? (await pickLayerRow(String(id).slice(4), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
-  : String(id).startsWith('region:') ? (await pickRegion(String(id).slice(7), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
+let lastPick = ''; // what the last row:/region: pick returned ('ok' or what stopped it), for the FAIL detail
+const picked = (r) => { lastPick = String(r); return r === 'ok'; };
+const step = async (id) => (lastPick = '', String(id).startsWith('row:') ? picked(await pickLayerRow(String(id).slice(4), { wait: 700, tapper: (x, y) => touch([[x, y]]) }))
+  : String(id).startsWith('region:') ? picked(await pickRegion(String(id).slice(7), { wait: 700, tapper: (x, y) => touch([[x, y]]) }))
   // 'unfold:<type>:<group>': a main-app card's folded group (main/layer-stack.js mirrorRegion) opened with a touch on its head; an open one is left
   : String(id).startsWith('unfold:') ? (await js(`(()=>{ const h=document.querySelector('[data-card-group-toggle="${String(id).slice(7)}"]'); return h ? (h.getAttribute('aria-expanded')==='true' ? 'open' : 'folded') : 'missing'; })()`).then((st) => (st === 'folded' ? tap(`[data-card-group-toggle="${String(id).slice(7)}"]`) : st === 'open')))
   : String(id).startsWith('set:') ? (await js(`(()=>{ const [k, v]=${JSON.stringify(String(id).slice(4))}.split('='); const e=document.getElementById(k); if(!e) return false; e.value=v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return true; })()`))
@@ -213,12 +212,13 @@ async function runBlindBudget() {
         await js(`(async () => { const m = document.getElementById('svgEditorModal'); if (!m || m.style.display === 'none') document.getElementById('viewMode_2d').click();
           for (let i = 0; i < 80 && !window.svgEditor?._draw; i++) await new Promise((r) => setTimeout(r, 250)); return 1; })()`);
         await sleep(2500); // the opening card (item 41) is off the tab strip before the tab is tapped
-        await step(row.open); await sleep(1500);
+        const opened = await step(row.open); await sleep(1500);
+        if (!opened) console.log(`blind ${name}: open step ${row.open} -> ${lastPick}`);
       }
-      let ready = true;
-      for (const id of row.pre || []) { if (!(await step(id))) { ready = false; break; } await sleep(700); }
+      let ready = true, failedStep = '';
+      for (const id of row.pre || []) { if (!(await step(id))) { ready = false; failedStep = `${id} -> ${lastPick}`; break; } await sleep(700); }
       await sleep(1200); // the setup's own work settles before the measured action
-      if (!ready) { checkRow('blind', name, false, `setup control missing (${(row.pre || []).join(', ')})`); continue; }
+      if (!ready) { checkRow('blind', name, false, `setup control missing (${(row.pre || []).join(', ')}): ${failedStep}`); continue; }
       await send('Emulation.setCPUThrottlingRate', { rate: B.cpu });
       let markT = null;
       const prof = !!PROFILE && PROFILE.test(row.name);
