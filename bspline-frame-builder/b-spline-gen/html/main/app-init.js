@@ -31,6 +31,7 @@ import { syncBackFlatUI } from './back-flat-ui.js';
 import { syncFlattenBandUI } from './flatten-band-ui.js';
 import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
+import { syncPlantUI } from './plant-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
 import { paletteCss, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
@@ -306,12 +307,12 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
-    id: 'plant-controls-default',
-    // Fred 2026-12-26 (the Anatomy / Plant dropdown's plant styles, core/noise/leaf-veins.js PLANT_CONTROLS): a board saved
-    // before them has no plant style and no plantMainVeinPos .. plantFollowHills; they are read only while P.anatomy is a
-    // plant, so absent = the defaults changes nothing and this entry writes nothing -- DECLARED so the defaults are on the
-    // record (tests/anatomy.test.js pins the 'none' digests).
-    when: (p) => p.plantMainVeinPos === undefined,
+    id: 'plant-none',
+    // Fred 2026-12-26 (the PLANT panel, core/noise/leaf-veins.js withPlant): a board saved before it has no P.plant; absent
+    // reads 'none' = the map's own fn, the heights exactly as before, and its sliders (plantAmount .. plantFollowHillsAmount)
+    // are never read -- so this entry writes nothing, DECLARED so the default is on the record (tests/plant-styles.test.js
+    // pins the 'none' digests).
+    when: (p) => p.plant === undefined,
     apply: () => {},
   },
   {
@@ -901,6 +902,7 @@ export async function initApp(preview, wireGlobalEvents) {
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons
   syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
+  syncPlantUI(); // the Plant panel: its rows while a plant is picked
   updateSpacingLabels(P.widthIn, P.heightIn);
   updateSpacingLabels(P.widthIn, P.heightIn, 'exportSpacing');
 

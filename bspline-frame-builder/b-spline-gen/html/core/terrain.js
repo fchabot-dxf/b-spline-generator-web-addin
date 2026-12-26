@@ -10,6 +10,7 @@ import { SeedTypes } from './seed/index.js';
 import { bandActive, bandWeightGrid, bandLevelIn, BAND_APPLIES_TO, BAND_APPLIES_DEFAULT } from './flatten-band.js';
 import { textureReliefOf } from './texture-relief.js';
 import { withAnatomy } from './noise/anatomy.js';
+import { withPlant } from './noise/leaf-veins.js';
 
 // The board -> sample mapping generateHeightmap uses (Map Zoom + Map Offset, then the Symmetry fold). Its constants are
 // cached on the params object (a heightmap passes the same one throughout).
@@ -144,12 +145,15 @@ function makeTerrainSampler(params) {
   // drag tick); the output is unchanged (tests/heightmap-golden.test.js).
   // ANATOMY (Fred 2026-12-24, core/noise/anatomy.js): a body type shaped into the filter's map; P.anatomy 'none' / absent
   // hands back the filter's own fn, so the heights are exactly as before
+  // PLANT (Fred 2026-12-26, core/noise/leaf-veins.js): a leaf laid on top, after the body; P.plant 'none' / absent hands
+  // back the same fn, so the heights are exactly as before
+  const cMultiplier = (NoiseMetadata[noiseType] || NoiseMetadata['simplex']).cMultiplier;
   const modeFunc = params.isolateSkeleton
       ? () => 0.5
-      : withAnatomy(NoiseModes[noiseType] || NoiseModes['simplex'], params, {
-          cMultiplier: (NoiseMetadata[noiseType] || NoiseMetadata['simplex']).cMultiplier,
+      : withPlant(withAnatomy(NoiseModes[noiseType] || NoiseModes['simplex'], params, {
+          cMultiplier,
           fold: (u, v, out) => foldUV(u, v, params, out),
-        });
+        }), params, { cMultiplier });
   const noiseRefs = { noiseFine, noiseWarp, noiseCoarse, rawU: 0, rawV: 0 };
   // TERRAIN-FLAT (Fred 2026-11-22, TERRAIN-FLAT-DESIGN.md): TERRAIN SHAPE's 'Flat (no hills)' (P.shapeFlat) drops the coarse
   // layer -- the board is a flat base at P.surfaceHeightIn (inches) with the TEXTURE on top, at the amplitude it has in

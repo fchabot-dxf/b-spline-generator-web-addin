@@ -283,9 +283,10 @@ export const DEFAULT = {
     anatomyChestOffset: 0,
     anatomyBellyOffset: 0,
     anatomyChestLink: true,
-    // the PLANT styles' sliders (Fred 2026-12-26, core/noise/leaf-veins.js PLANT_CONTROLS; the cell rows multiply the species'
-    // own levels): read only while P.anatomy is a plant -- a board saved before has no plant style, so absent = these
-    // defaults changes nothing (MIGRATIONS 'plant-controls-default')
+    // the PLANT panel (Fred 2026-12-26, core/noise/leaf-veins.js PLANT_TYPES / PLANT_CONTROLS; the cell rows multiply the
+    // species' own levels): a board saved before has no P.plant = None, its sliders never read (MIGRATIONS 'plant-none')
+    plant: 'none',
+    plantAmount: 0.6,
     plantMainVeinPos: 0,
     plantMainVeinAngle: 0,
     plantVeinHeight: 1,
@@ -472,6 +473,7 @@ export const SLIDER_PAIRS = {
     plantCellSize: 'plantCellSizeSlider',
     plantCellWalls: 'plantCellWallsSlider',
     plantFineMesh: 'plantFineMeshSlider',
+    plantAmount: 'plantAmountSlider',
     plantFollowHillsAmount: 'plantFollowHillsAmountSlider',
     textureStrength: 'textureStrengthSlider',
     peakShape: 'peakShapeSlider',
@@ -697,7 +699,7 @@ export function loadLastSession() {
 export function updateP(key, value) {
     if (typeof value === 'number' && isNaN(value)) return;
 
-    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'symmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
+    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'symmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
     const boolParams = [
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',

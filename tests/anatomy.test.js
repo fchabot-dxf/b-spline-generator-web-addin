@@ -83,8 +83,7 @@ describe('saved boards: absent anatomy = None = the heights before the setting',
 
 describe('the body types and the filter list', () => {
   it('ANATOMY_TYPES: None (no body), Gaunt, then the Back / Old female prototypes; an unknown id reads None', () => {
-    // (the plant styles after them: tests/plant-styles.test.js)
-    expect(ANATOMY_TYPES.filter((t) => t.group !== 'plant').map((t) => [t.id, t.label, t.sides !== null])).toEqual([['none', 'None', false], ['gaunt', 'Gaunt', true], ['back', 'Back', true], ['elder', 'Old female', true]]);
+    expect(ANATOMY_TYPES.map((t) => [t.id, t.label, t.sides !== null])).toEqual([['none', 'None', false], ['gaunt', 'Gaunt', true], ['back', 'Back', true], ['elder', 'Old female', true]]);
     expect(anatomyOf({ anatomy: 'gaunt' }).id).toBe('gaunt');
     expect(anatomyOf({}).id).toBe('none');
     expect(anatomyOf({ anatomy: 'nope' }).id).toBe('none');
@@ -286,8 +285,7 @@ describe('the body sliders (Fred 2026-12-25: the chest filter\'s sliders on ever
     { anatomy, noiseType: 'chest', seed: 90038, anatomyAmount: 1, filterTweaks: { chest: MOVED } },
   ];
   it('one row per slider; a chest row IS the chest filter\'s slider (its label, default, range, step), and DEFAULT holds each default', () => {
-    // (the plant rows after them: tests/plant-styles.test.js)
-    expect(ANATOMY_CONTROLS.filter((c) => !c.plant).map((c) => c.id)).toEqual(['softTissue', 'abdomen', 'ribs', 'skinDetail', 'ribAngle', 'spine', 'bodyOffset', 'chestOffset', 'bellyOffset']);
+    expect(ANATOMY_CONTROLS.map((c) => c.id)).toEqual(['softTissue', 'abdomen', 'ribs', 'skinDetail', 'ribAngle', 'spine', 'bodyOffset', 'chestOffset', 'bellyOffset']);
     for (const c of ANATOMY_CONTROLS) {
       expect(DEFAULT[c.key], c.key).toBe(c.default);
       if (!c.chestKey) continue;
@@ -323,7 +321,7 @@ describe('the body sliders (Fred 2026-12-25: the chest filter\'s sliders on ever
     // (at 200 x 286: 0.064 / 0.045 / 0.066 / 0.034 / 0.014); the code before (a multiplier, no gain): 0.026 / 0.016 / 0.017 ...
     const FLOOR = { softTissue: 0.035, abdomen: 0.021, ribs: 0.03, skinDetail: 0.015, ribAngle: 0.006 };
     for (const c of ANATOMY_CONTROLS) {
-      if (c.plant || c.id === 'spine' || c.id.endsWith('Offset')) continue;
+      if (c.id === 'spine' || c.id.endsWith('Offset')) continue;
       const d = rms(hm({ ...base, [c.key]: c.shape ? c.min : c.max }), h0);
       expect(d, c.id).toBeGreaterThan(FLOOR[c.id]);
     }

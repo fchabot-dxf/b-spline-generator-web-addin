@@ -298,10 +298,10 @@ aside {
     accent-color: var(--good);
 }
 
-/* a checkbox row in the Anatomy / Plant panel (main/anatomy-ui.js, a row of type 'toggle'): the whole label a tap
+/* a checkbox row of a table-built panel (main/control-groups.js, a row of type 'toggle'; the Plant panel): the whole label a tap
    target at least 28 px tall (phone first); a row (the global `label { flex-direction: column }` stacked the box over
    its text) */
-.anatomy-toggle {
+.control-toggle {
     flex-direction: row;
     min-height: 28px;
     margin-bottom: 6px;

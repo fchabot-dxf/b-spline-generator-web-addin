@@ -1,11 +1,12 @@
 /**
- * PLANT styles (Fred 2026-12-25 "Érable, chêne: wow"; 2026-12-26 "into the same dropdown as Anatomy", final pick
- * Maple, Oak, Beech, Fig, Cells): core/noise/leaf-veins.js LEAF_SPECIES listed in core/noise/anatomy.js ANATOMY_TYPES
- * after the bodies, their relief ADDED on top of any filter's map. Pinned here:
- *   - saved boards keep their look: anatomy absent / 'none' (and a body) give the same heights as origin/main 7f0b3ae1;
- *     the Noise Type list has no leaf entries;
- *   - the dropdown: None, the bodies, then the five plants, each in its declared group;
+ * PLANT (Fred 2026-12-25 "Érable, chêne: wow"; 2026-12-26: its own panel, stacking on an Anatomy body; final pick Maple,
+ * Oak, Beech, Fig, Cells): core/noise/leaf-veins.js PLANT_TYPES (P.plant), the relief ADDED on top of the map after the
+ * body (core/terrain.js: filter -> withAnatomy -> withPlant). Pinned here:
+ *   - saved boards keep their look: plant absent / 'none' gives the same heights as origin/main 7f0b3ae1 (with a body too);
+ *     the Noise Type list has no leaf entries; the Anatomy dropdown is None + the 3 bodies only;
+ *   - the Plant dropdown: None + the five plants; its rows apply per plant (Cells: no vein rows);
  *   - a plant on a filter: differs from the plain filter, never lowers it, keeps its hills; a mirrored board stays exact;
+ *   - a plant on a body: differs from both alone and keeps the body's big forms;
  *   - the main vein: centred by default, moved by Main Vein Position, tilted by Main Vein Angle; on the mirror line;
  *   - Follow Frame: the frame outline reaches the heightmap only while on; a flat border strip inside it;
  *   - Follow Hills: bends the leaf, keeps its shape (each side vein tilted at most 25 deg x Amount); at Amount 1 the main
@@ -17,8 +18,9 @@ import { createHash } from 'node:crypto';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
 import { NoiseList, NoiseModes, NoiseMetadata } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { SeedTypes } from '../bspline-frame-builder/b-spline-gen/html/core/seed/index.js';
-import { LEAF_SPECIES, PLANT_CONTROLS, plantRelief, followsFrame, buildVeinField } from '../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
-import { ANATOMY_TYPES, ANATOMY_TYPE_GROUPS, ANATOMY_CONTROLS, controlApplies, withAnatomy } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
+import { LEAF_SPECIES, PLANT_CONTROLS, PLANT_TYPES, plantOf, plantRowApplies, withPlant, plantRelief, followsFrame, buildVeinField } from '../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
+import { ANATOMY_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
+import { MIGRATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { foldUV, generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { leafOutlineOf, leafOutlineDigest } from '../bspline-frame-builder/b-spline-gen/html/core/flatten-band-outline.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
@@ -42,38 +44,63 @@ function veinAt(id, sv, seed = 42, extra = {}, lo = 0.2, hi = 0.8, cMul = 1) {
   return at.reduce((a, b) => a + b, 0) / at.length;
 }
 
+const blurCorr = (h1, h2) => { // the two maps blurred hard: their correlation (the big forms)
+  const blur = (h) => { const W = 41, H = 61, o = []; for (let j = 4; j < H - 4; j += 4) for (let i = 4; i < W - 4; i += 4) {
+    let s = 0; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) s += h[(j + b) * W + i + a]; o.push(s); } return o; };
+  const A = blur(h1), B = blur(h2), mean = (x) => x.reduce((s, v) => s + v, 0) / x.length, ma = mean(A), mb = mean(B);
+  let sab = 0, saa = 0, sbb = 0;
+  for (let k = 0; k < A.length; k++) { sab += (A[k] - ma) * (B[k] - mb); saa += (A[k] - ma) ** 2; sbb += (B[k] - mb) ** 2; }
+  return sab / Math.sqrt(saa * sbb);
+};
+const PIN = { none: '83421d4f8ffebd9b', noneStone: '8a723768c20995c3', gauntAbsent: 'e194bf8b0224bd1c' };
+const CASES = { none: { noiseType: 'simplex' }, noneStone: { noiseType: 'stone', symmetry: 'none', seed: 7 }, gauntAbsent: { noiseType: 'dunes', anatomy: 'gaunt' } };
+
 describe('saved boards keep their look', () => {
-  it("anatomy absent / None / a body: the heights of origin/main 7f0b3ae1 (sha256 of a 41 x 61 heightmap, no plant keys)", () => {
-    const PIN = { none: '83421d4f8ffebd9b', noneStone: '8a723768c20995c3', gauntAbsent: 'e194bf8b0224bd1c' };
-    const CASES = { none: { noiseType: 'simplex' }, noneStone: { noiseType: 'stone', symmetry: 'none', seed: 7 }, gauntAbsent: { noiseType: 'dunes', anatomy: 'gaunt' } };
+  it("plant absent (a board saved before): the heights of origin/main 7f0b3ae1, with a body too (sha256 of a 41 x 61 heightmap)", () => {
     for (const [name, o] of Object.entries(CASES)) {
       const p = board(o);
       for (const k of Object.keys(p)) if (k.startsWith('plant')) delete p[k];
       expect(hash(generateHeightmap(p).heights), name).toBe(PIN[name]);
     }
   });
+  it("plant 'none' (whatever its sliders): the same heights -- the plant code hands back the map's own fn", () => {
+    for (const [name, o] of Object.entries(CASES)) {
+      expect(hash(generateHeightmap(board({ ...o, plant: 'none', plantAmount: 1.7, plantVeinHeight: 2 })).heights), name).toBe(PIN[name]);
+    }
+    const f = () => 0;
+    expect(withPlant(f, { plant: 'none' }, { cMultiplier: 1 })).toBe(f);
+    expect(withPlant(f, { plant: 'leaf-oak', plantAmount: 0 }, { cMultiplier: 1 })).toBe(f);
+  });
+  it("an old board without P.plant loads as None (absent = None; MIGRATIONS 'plant-none' declared, writes nothing)", () => {
+    expect(plantOf({}).id).toBe('none');
+    expect(plantOf({ plant: 'gone' }).id).toBe('none');
+    const m = MIGRATIONS.find((x) => x.id === 'plant-none');
+    const old = { noiseType: 'simplex', anatomy: 'gaunt' };
+    expect(m.when(old)).toBe(true);
+    const after = { ...old }; m.apply(after);
+    expect(after).toEqual(old);
+    expect(DEFAULT.plant).toBe('none');
+  });
   it('the Noise Type list carries no plant (they never shipped there)', () => {
     expect(NoiseList.some((m) => m.id.startsWith('leaf-'))).toBe(false);
   });
 });
 
-describe('the Motif dropdown', () => {
-  it('None, then the bodies, then the five plants, each in its declared group', () => {
-    expect(ANATOMY_TYPE_GROUPS.map((g) => g.id)).toEqual(['body', 'plant']);
-    expect(ANATOMY_TYPES[0].id).toBe('none');
-    const groups = ANATOMY_TYPES.slice(1).map((t) => t.group);
-    expect(groups.lastIndexOf('body')).toBeLessThan(groups.indexOf('plant'));
-    expect(ANATOMY_TYPES.filter((t) => t.group === 'plant').map((t) => [t.id, t.label])).toEqual(PLANTS);
+describe('the dropdowns: Anatomy keeps its bodies, Plant has its own', () => {
+  it('Anatomy: None + the three bodies only (as on main)', () => {
+    expect(ANATOMY_TYPES.map((t) => t.id)).toEqual(['none', 'gaunt', 'back', 'elder']);
+  });
+  it('Plant: None, then the five plants', () => {
+    expect(PLANT_TYPES.map((t) => [t.id, t.label])).toEqual([['none', 'None'], ...PLANTS]);
     expect(LEAF_SPECIES.map((s) => [s.id, s.label])).toEqual(PLANTS);
   });
-  it('a plant shows only the plant rows, a body only the body rows (Cells: no vein rows)', () => {
-    const plantKeys = PLANT_CONTROLS.map((c) => c.key);
-    for (const [id] of PLANTS) for (const c of ANATOMY_CONTROLS) {
-      const want = plantKeys.includes(c.key) && (id !== 'leaf-cells' || !c.veins);
-      expect(controlApplies(c, { anatomy: id }), `${id} ${c.key}`).toBe(want);
+  it('the plant rows apply while a plant is picked (Cells: no vein rows; the Amount row of Follow Hills while it is ticked)', () => {
+    for (const c of PLANT_CONTROLS) {
+      expect(plantRowApplies(c, { plant: 'none' }), c.key).toBe(false);
+      expect(plantRowApplies(c, { plant: 'leaf-oak', plantFollowHills: true }), c.key).toBe(true);
+      expect(plantRowApplies(c, { plant: 'leaf-cells', plantFollowHills: true }), c.key).toBe(!c.veins);
     }
-    for (const id of ['gaunt', 'back', 'elder']) for (const c of ANATOMY_CONTROLS) if (plantKeys.includes(c.key)) expect(controlApplies(c, { anatomy: id })).toBe(false);
-    expect(controlApplies(ANATOMY_CONTROLS.find((c) => c.key === 'anatomyRibs'), { anatomy: 'leaf-oak' })).toBe(false);
+    expect(plantRowApplies(PLANT_CONTROLS.find((c) => c.key === 'plantFollowHillsAmount'), { plant: 'leaf-oak' })).toBe(false);
   });
   it('every plant row is a P key with its default; the toggles default off', () => {
     for (const c of PLANT_CONTROLS) expect(DEFAULT[c.key], c.key).toBe(c.default);
@@ -81,12 +108,25 @@ describe('the Motif dropdown', () => {
   });
 });
 
+describe('a plant on a body: stacked (filter -> body -> plant)', () => {
+  it('Gaunt + Maple differs from Gaunt alone and from Maple alone, and keeps the body\'s big forms', () => {
+    const o = { noiseType: 'simplex', symmetry: 'none' };
+    const body = generateHeightmap(board({ ...o, anatomy: 'gaunt' })).heights;
+    const leaf = generateHeightmap(board({ ...o, plant: 'leaf-maple' })).heights;
+    const both = generateHeightmap(board({ ...o, anatomy: 'gaunt', plant: 'leaf-maple' })).heights;
+    expect(hash(both)).not.toBe(hash(body));
+    expect(hash(both)).not.toBe(hash(leaf));
+    expect(blurCorr(body, both)).toBeGreaterThan(0.9);
+    expect(blurCorr(body, both)).toBeGreaterThan(blurCorr(leaf, both)); // closer to the body than to the leaf alone
+  });
+});
+
 describe('a plant on a filter: added on top, the filter kept', () => {
   const ctxOf = (noiseType, p) => ({ cMultiplier: NoiseMetadata[noiseType].cMultiplier, fold: (u, v, out) => foldUV(u, v, p, out) });
   for (const noiseType of ['stone', 'dunes']) {
     it(`Maple on ${noiseType}: differs from the plain filter, never lower, by at most its own relief`, () => {
-      const p = { ...params(42), noiseType, anatomy: 'leaf-maple', anatomyAmount: 0.6, tweaks: {} }, r = refs(42);
-      const f = withAnatomy(NoiseModes[noiseType], p, ctxOf(noiseType, p));
+      const p = { ...params(42), noiseType, plant: 'leaf-maple', plantAmount: 0.6, tweaks: {} }, r = refs(42);
+      const f = withPlant(NoiseModes[noiseType], p, ctxOf(noiseType, p));
       let maxD = 0, minD = Infinity;
       for (let j = 0; j < 30; j++) for (let i = 0; i < 20; i++) {
         const su = i / 19, sv = j / 29;
@@ -100,21 +140,14 @@ describe('a plant on a filter: added on top, the filter kept', () => {
     });
     it(`Maple on ${noiseType}: the heightmap keeps the filter's hills (its low band) and adds the veins`, () => {
       const plain = generateHeightmap(board({ noiseType, symmetry: 'none' })).heights;
-      const leaf = generateHeightmap(board({ noiseType, symmetry: 'none', anatomy: 'leaf-maple' })).heights;
+      const leaf = generateHeightmap(board({ noiseType, symmetry: 'none', plant: 'leaf-maple' })).heights;
       expect(hash(leaf)).not.toBe(hash(plain));
-      // the hills: the two maps blurred hard correlate strongly
-      const blur = (h) => { const W = 41, H = 61, o = []; for (let j = 4; j < H - 4; j += 4) for (let i = 4; i < W - 4; i += 4) {
-        let s = 0; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) s += h[(j + b) * W + i + a]; o.push(s); } return o; };
-      const A = blur(plain), B = blur(leaf), mean = (x) => x.reduce((s, v) => s + v, 0) / x.length;
-      const ma = mean(A), mb = mean(B);
-      let sab = 0, saa = 0, sbb = 0;
-      for (let k = 0; k < A.length; k++) { sab += (A[k] - ma) * (B[k] - mb); saa += (A[k] - ma) ** 2; sbb += (B[k] - mb) ** 2; }
-      expect(sab / Math.sqrt(saa * sbb)).toBeGreaterThan(0.9);
+      expect(blurCorr(plain, leaf)).toBeGreaterThan(0.9); // the hills: the two maps blurred hard correlate strongly
     });
   }
   it('mirror X stays exact (heightmap columns mirror), radial both ways', () => {
     for (const [sym, both] of [['x', false], ['radial', true]]) {
-      const h = generateHeightmap(board({ noiseType: 'simplex', symmetry: sym, anatomy: 'leaf-oak' })).heights, W = 41, H = 61;
+      const h = generateHeightmap(board({ noiseType: 'simplex', symmetry: sym, plant: 'leaf-oak' })).heights, W = 41, H = 61;
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
         expect(h[j * W + i]).toBeCloseTo(h[j * W + (W - 1 - i)], 12);
         if (both) expect(h[j * W + i]).toBeCloseTo(h[(H - 1 - j) * W + i], 12);
@@ -157,12 +190,12 @@ describe('the main vein: centred by default, adjustable', () => {
 });
 
 describe('Follow Frame (the frame outline becomes the leaf outline)', () => {
-  const fb = (o, frame = { templateId: 'template_1' }) => ({ anatomy: 'leaf-oak', widthIn: 4, heightIn: 6, seed: 42, frame, ...o });
+  const fb = (o, frame = { templateId: 'template_1' }) => ({ plant: 'leaf-oak', widthIn: 4, heightIn: 6, seed: 42, frame, ...o });
   it('off by default: no outline reaches the heightmap and the heights digest gets no term', () => {
     expect(followsFrame(fb({}))).toBe(false);
     expect(leafOutlineOf(fb({}))).toBe(undefined);
     expect(leafOutlineDigest(fb({}))).toBe('');
-    expect(leafOutlineOf(fb({ plantFollowFrame: true, anatomy: 'gaunt' }))).toBe(undefined); // only a plant reads it
+    expect(leafOutlineOf(fb({ plantFollowFrame: true, plant: 'none', anatomy: 'gaunt' }))).toBe(undefined); // only a plant reads it
   });
   it("on: the frame's outline (the board rectangle with no frame) reaches the heightmap", () => {
     expect(followsFrame(fb({ plantFollowFrame: true }))).toBe(true);

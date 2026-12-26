@@ -1,14 +1,14 @@
 /**
- * PLANT STYLES (Fred 2026-12-25, "Érable, chêne: wow"; 2026-12-26: "into the same dropdown as Anatomy"): the leaf vein
- * engine behind the Motif panel's dropdown plant rows (core/noise/anatomy.js ANATOMY_TYPES group 'plant'). The look
- * of his macro photos (.evidence/leaf): thick main vein(s), branching secondary veins, a network of polygon cells
- * (areoles) between them and a finer mesh inside each cell. Veins RAISED, added ON TOP of the filter's map (anatomy.js
- * withAnatomy): the filter's hills and grain stay, the veins sit on them.
+ * PLANT (Fred 2026-12-25, "Érable, chêne: wow"; 2026-12-26: its own PLANT panel, stacking on an Anatomy body): the leaf
+ * vein engine behind the Plant panel (main/plant-ui.js; P.plant, PLANT_TYPES). The look of his macro photos
+ * (.evidence/leaf): thick main vein(s), branching secondary veins, a network of polygon cells (areoles) between them and
+ * a finer mesh inside each cell. Veins RAISED, added ON TOP of the map (withPlant, core/terrain.js: filter -> Anatomy
+ * body -> plant): the filter's hills and grain and the body's forms stay, the veins sit on them.
  *
  * DECLARED: every species is one row of LEAF_SPECIES (its layout recipe, how straight / broken / curved its veins
- * grow, its cell levels); anatomy.js lists each as a plant style. The sliders are PLANT_CONTROLS: plain P keys (one set
+ * grow, its cell levels); PLANT_TYPES lists each after None. The sliders are PLANT_CONTROLS: plain P keys (one set
  * for every species: the cell rows are multipliers of the species' own levels, so 1 = the species as designed), shown by
- * main/anatomy-ui.js like the body rows. A new species = one new row.
+ * main/plant-ui.js with the Anatomy panel's row builder (main/control-groups.js). A new species = one new row.
  *
  * HOW A VEIN GROWS (Fred: "irregular but still straight overall"; the growth idea is ported from his T5 Palace plant
  * generator's KIND_PROFILES + seedMix, not imported): a vein has a fixed start and end. It walks there in small steps,
@@ -65,10 +65,11 @@ function mulberry32(a) {
   };
 }
 
-// ── the sliders (P keys; main/anatomy-ui.js draws them, core/state.js holds their defaults) ─────────────────────────
+// ── the sliders (P keys; main/plant-ui.js draws them, core/state.js holds their defaults) ───────────────────────────
 // id: the engine's name for it; veins: only for a species with veins; mul: a multiplier of the species' own level
 // (LEAF_SPECIES `cells`); type 'toggle': a checkbox (P holds true / false); when: shown only while that toggle is on
 export const PLANT_CONTROLS = Object.freeze([
+  { key: 'plantAmount',        id: 'amount',       label: 'Amount',             default: 0.6, min: 0,     max: 2,    step: 0.05, desc: 'How high the plant stands on the map (0 = not at all)' },
   { key: 'plantMainVeinPos',   id: 'midribPos',    label: 'Main Vein Position', default: 0,   min: -0.45, max: 0.45, step: 0.01, veins: true, desc: 'Sideways shift of the main vein, a share of the board width (0 = centred)' },
   { key: 'plantMainVeinAngle', id: 'midribAngle',  label: 'Main Vein Angle',    default: 0,   min: -45,   max: 45,   step: 1,    veins: true, desc: 'Tilt of the main vein, degrees (0 = along the board)' },
   { key: 'plantVeinHeight',    id: 'veinHeight',   label: 'Vein Height',        default: 1,   min: 0,     max: 2,    step: 0.05, veins: true, desc: 'How high the veins stand' },
@@ -87,7 +88,7 @@ export const PLANT_CONTROLS = Object.freeze([
 const VEIN_IDS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness', 'followHills', 'followAmount'];
 
 /**
- * The species (the Motif dropdown's plant rows, in this order). layout: one of LAYOUTS (below) with its recipe
+ * The species (the Plant panel's dropdown after None, in this order). layout: one of LAYOUTS (below) with its recipe
  * `at`; widths / heights per vein order (main, side, small) -- half-widths in board heights (they scale with the board,
  * never under MIN_HALF_IN); lines: per order the random turn per step (radians, at Randomness 0.5) and the pull back
  * toward the end (share of the heading error per step), the line-family shares and the 'courbe' start angle; midrib:
@@ -627,7 +628,7 @@ function cellField(st, x, y, cs, noiseRefs) {
 }
 
 /** A plant species' relief at the filter's (su, sv): veins from the raster, cells per point, the max of the two
- *  (0 .. ~2; anatomy.js adds it on top of the filter's map). cMultiplier: the filter's Macro multiplier (Follow Hills). */
+ *  (0 .. ~2; withPlant adds it on top of the map). cMultiplier: the filter's Macro multiplier (Follow Hills). */
 export function plantRelief(sp, su, sv, aspect, params, noiseRefs, cMultiplier) {
   const st = stateFor(sp, params, aspect, noiseRefs, cMultiplier);
   const x = reflect(st.fx ? 0.5 + su * 0.5 : su);
@@ -653,8 +654,40 @@ export function plantRelief(sp, su, sv, aspect, params, noiseRefs, cMultiplier) 
 }
 
 export const LEAF_BY_ID = Object.freeze(Object.fromEntries(LEAF_SPECIES.map((sp) => [sp.id, sp])));
-/** True when board params `p` show a plant style with Follow Frame on: its heightmap needs the frame's outline
+
+// ── the Plant panel's styles + the post-process ─────────────────────────────────────────────────────────────────
+/** The Plant dropdown's options, in order: None (the default; absent on every board saved before = None) + the species. */
+export const PLANT_TYPES = Object.freeze([
+  Object.freeze({ id: 'none', label: 'None', leaf: null }),
+  ...LEAF_SPECIES.map((sp) => Object.freeze({ id: sp.id, label: sp.label, leaf: sp })),
+]);
+/** The board's plant style (absent / unknown = None). */
+export const plantOf = (p) => PLANT_TYPES.find((t) => t.id === (p && p.plant)) || PLANT_TYPES[0];
+/** Whether a PLANT_CONTROLS row applies to the board: a plant is picked, a vein row only for a species with veins, a
+ *  `when` row only while its toggle is on. */
+export function plantRowApplies(r, p) {
+  const t = plantOf(p);
+  if (!t.leaf) return false;
+  if (r.veins && t.leaf.layout === 'none') return false;
+  return !r.when || p[r.when] === true || p[r.when] === 1;
+}
+
+const PLANT_GAIN = 0.5;   // the relief (veins ~0.8, cells ~0.3 at the defaults) on top of the map at Amount 1 (MEASURED 2026-12-26: 0.35 was lost in Smooth Hills' grain; 0.8 made the veins tall ridges in 3D, Fred: "less strong")
+const AMOUNT_CURVE = 0.6; // Amount -> effect: amount^this (the Anatomy Amount's curve: the middle of the slider already shows)
+
+/** The plant post-process: modeFunc (the filter, after the Anatomy body) + the plant's relief. None / Amount 0 hands back
+ *  modeFunc itself -- the heights exactly as without the plant code. ctx: { cMultiplier } (the filter's Macro multiplier:
+ *  Follow Hills reads the Macro field). */
+export function withPlant(modeFunc, params, ctx) {
+  const sp = plantOf(params).leaf;
+  const amount = typeof params.plantAmount === 'number' && Number.isFinite(params.plantAmount) ? Math.max(0, Math.min(2, params.plantAmount)) : 0.6;
+  if (!sp || amount <= 0) return modeFunc;
+  const k = PLANT_GAIN * Math.pow(amount, AMOUNT_CURVE);
+  return (su, sv, aspect, mp, noiseRefs) => modeFunc(su, sv, aspect, mp, noiseRefs) + k * plantRelief(sp, su, sv, aspect, mp, noiseRefs, ctx.cMultiplier);
+}
+
+/** True when board params `p` show a plant with Follow Frame on: its heightmap needs the frame's outline
  *  (core/flatten-band-outline.js leafOutlineOf). */
 export function followsFrame(p) {
-  return !!p && !!LEAF_BY_ID[p.anatomy] && (p.plantFollowFrame === true || p.plantFollowFrame === 1);
+  return !!p && !!plantOf(p).leaf && (p.plantFollowFrame === true || p.plantFollowFrame === 1);
 }

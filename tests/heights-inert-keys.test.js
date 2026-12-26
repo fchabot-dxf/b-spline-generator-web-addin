@@ -120,7 +120,7 @@ describe('HEIGHTS_INERT_KEYS: completeness, from the heights stage code', () => 
     // reused range ignores by name (k === 'thickness' ...: not a read -- the fill floor reaches the heights as its own input);
     // core/noise/anatomy.js ANATOMY_CONTROLS: the body sliders' keys are the table's `key` strings, read through it (heights
     // INPUTS: never inert -- tests/anatomy.test.js moves the heights with each); core/noise/leaf-veins.js PLANT_CONTROLS: the
-    // plant styles' sliders, the same way (tests/plant-styles.test.js)
+    // Plant panel's sliders, the same way (tests/plant-styles.test.js)
     expect(freed).toEqual(['anatomySoftTissue', 'anatomyAbdomen', 'anatomyRibs', 'anatomySkinDetail', 'anatomyRibAngle', 'anatomySpine',
       'anatomyBodyOffset', 'anatomyChestOffset', 'anatomyBellyOffset', 'plantMainVeinPos', 'plantMainVeinAngle', 'plantVeinHeight',
       'plantVeinWidth', 'plantVeinDensity', 'plantRandomness', 'plantCellSize', 'plantCellWalls', 'plantFineMesh',
