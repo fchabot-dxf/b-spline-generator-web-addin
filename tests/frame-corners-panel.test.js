@@ -45,7 +45,7 @@ const FIXTURE = `
     <div id="brickBrushProfileToggle"><button id="brickBtnProfileStripped" class="active"></button><button id="brickBtnProfileContinuous"></button></div>
     <div id="brickBrushOrientationToggle"><button id="brickBtnOrientationStretcher" class="active"></button><button id="brickBtnOrientationSoldier"></button></div>
   </div>
-  <div id="brickFramePresetList"></div><label id="brickFrameFanCentreLabel">Fan centre</label><div id="brickFrameFanCentreList"></div>
+  <div id="brickFramePresetList"></div><div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div><label id="brickFrameFanCentreLabel">Fan centre</label><div id="brickFrameFanCentreList"></div>
   <div id="brickBrushPresetList"></div>
   <div id="brickPatternList"></div><div id="brickRusticRow_wall" style="display:none;"><input type="range" id="brickRusticSlider_wall"><input id="brickRustic_wall"></div><div id="brickRusticRow_brush" style="display:none;"><input type="range" id="brickRusticSlider_brush"><input id="brickRustic_brush"></div>
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
@@ -105,22 +105,30 @@ describe('Fred 2026-10-11: a frame preset bundles its corner (the Corners row is
     old.remove();
     expect(readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8')).not.toMatch(/id="brickFrameCorner(Row|Label|List)"/);
   });
-  it('the corner variants are listed presets, named "<look> · <corner>"', () => {
+  // Brick frame redo (Fred 2026-12-26): the picker is None + 5 entries; the corner stones are the Quoin entry's options, and a
+  // pre-redo corner variant is listed only while the board uses it, as an older preset named "<look> · <corner>"
+  it('the corner variants: the Quoin entry\'s options; a pre-redo one is an older preset named "<look> · <corner>" while used', () => {
     setup('frame');
-    expect($('brickFramePreset_butt_frame').title).toBe('Soldier · butt');
-    expect($('brickFramePreset_quoin_corners').title).toBe('Soldier · quoin');
-    expect($('brickFramePreset_double_course').title).toBe('Soldier x2 · lapped');
-    expect($('brickFramePreset_three_band_quoin').title).toBe('Soldier / Stretcher / Soldier · quoin');
-    expect($('brickFramePreset_mixed_bands_quoin').title).toBe('Header / Flemish / Soldier · quoin');
-    expect($('brickFramePreset_soldier_stretcher_quoin').title).toBe('Soldier + Stretcher · quoin');
-    expect($('brickFramePreset_recessed_panel_quoin').title).toBe('Recessed panel · quoin');
+    $('brickFramePreset_quoin').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
+    expect($('brickFrameOption_bands_2').title).toBe('Quoin · 2 bands');
+    const older = { butt_frame: 'Soldier · butt', quoin_corners: 'Soldier · quoin', double_course: 'Soldier x2 · lapped',
+      three_band_quoin: 'Soldier / Stretcher / Soldier · quoin', mixed_bands_quoin: 'Header / Flemish / Soldier · quoin',
+      soldier_stretcher_quoin: 'Soldier + Stretcher · quoin', recessed_panel_quoin: 'Recessed panel · quoin' };
+    for (const [id, name] of Object.entries(older)) {
+      root.remove(); // one panel at a time (setup appends a fresh one)
+      P.brickSettings.frameBandPreset = id;
+      setup('frame');
+      expect($(`brickFramePreset_${id}`).title, id).toBe(`Older preset: ${name}`);
+      for (const other of Object.keys(older)) if (other !== id) expect($(`brickFramePreset_${other}`), other).toBeNull();
+    }
   });
   it('a board saved with an explicit corner: a preset pick drops it and re-lays at once (the preset’s own corner)', () => {
     P.brickSettings.frameCorner = 'block'; // the retired row's pick, still read (tests/frame-corner-legacy-pin.test.js)
     setup('frame');
     runBricks.mockClear();
-    $('brickFramePreset_mixed_bands_quoin').click();
-    expect(P.brickSettings.frameBandPreset).toBe('mixed_bands_quoin');
+    $('brickFramePreset_quoin').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
     expect(P.brickSettings.frameCorner).toBeNull();
     expect(runBricks).toHaveBeenCalled();
   });
@@ -135,15 +143,18 @@ describe('Fred 2026-10-11: a frame preset bundles its corner (the Corners row is
     expect(P.brickSettings.frameBandAccents[0]).toMatchObject({ preset: 'checker', levelIn: 0.015625 });
     $('brickFrameBandPattern_0_header').click();
     expect(P.brickSettings.frameBandAccents[0]).toMatchObject({ preset: 'checker', levelIn: 0.015625 });
-    $('brickFramePreset_three_band').click();
+    $('brickFramePreset_plain').click();
     expect(P.brickSettings.frameBandAccents).toEqual([]);
     expect($('brickAccent_band0_none').classList.contains('active')).toBe(true);
     expect($('brickAccentLevel_band0')).toBeNull();
   });
   it('audit N10: the preset buttons and every band’s pattern buttons carry their name as the tooltip', () => {
     setup('frame');
-    $('brickFramePreset_three_band').click();
-    expect($('brickFramePreset_three_band').title).toBe('Soldier / Stretcher / Soldier');
+    $('brickFramePreset_plain').click();
+    $('brickFrameOption_bands_3').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_3');
+    expect($('brickFramePreset_plain').title).toMatch(/^Plain/);
+    expect($('brickFrameOption_bands_3').title).toBe('Plain · 3 bands · Soldier');
     for (const i of [0, 1, 2]) expect($(`brickFrameBandPattern_${i}_header`).title, `band ${i}`).toBe('Header');
     // turn 261: a band row lists only what a band can lay -- the Wall-only patterns are absent, not greyed
     for (const id of ['herringbone', 'basketweave', 'chevron', 'square_grid', 'none']) expect($(`brickFrameBandPattern_0_${id}`), id).toBeNull();
@@ -170,7 +181,7 @@ describe('item 16e: the Fan centre row', () => {
     expect(P.brickSettings.frameFanCentre).toBe('stone');
     expect(activeFanCentre()).toEqual(['brickFrameFanCentre_stone']);
     expect(runBricks).toHaveBeenCalled();
-    $('brickFramePreset_three_band').click();
+    $('brickFramePreset_plain').click();
     expect(P.brickSettings.frameFanCentre).toBe('stone');
     expect(activeFanCentre()).toEqual(['brickFrameFanCentre_stone']);
   });
@@ -178,7 +189,7 @@ describe('item 16e: the Fan centre row', () => {
     setup('frame');
     $('brickFramePreset_none').click();
     expect(shown('brickFrameFanCentreList')).toBe(false);
-    $('brickFramePreset_single_soldier').click();
+    $('brickFramePreset_plain').click();
     expect(shown('brickFrameFanCentreList')).toBe(true);
     setFrameRock(true);
     expect(shown('brickFrameFanCentreList')).toBe(false);
@@ -201,10 +212,10 @@ describe('item 63: the sidebar Frame bands pick lays the frame', () => {
     setup('wall');
     addWall();
     runBricks.mockClear();
-    $('brickFramePreset_three_band').click();
-    expect(P.brickSettings.frameBandPreset).toBe('three_band');
+    $('brickFramePreset_plain').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1');
     expect(kindsOfLastLay()).toEqual(expect.arrayContaining(['wall', 'frame']));
-    $('brickFramePreset_single_soldier').click(); // the already-chosen preset lays it too
+    $('brickFramePreset_plain').click(); // the already-chosen entry lays it too
     expect(kindsOfLastLay()).toEqual(expect.arrayContaining(['wall', 'frame']));
     $('brickPattern_herringbone').click(); // any other re-lay: only what is on the canvas (the mock lays nothing)
     expect(kindsOfLastLay()).toEqual(['wall']);

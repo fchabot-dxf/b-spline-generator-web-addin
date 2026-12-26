@@ -91,20 +91,22 @@ describe('BRICK-DROPDOWNS: Wall accent, Frame preset, and Brush accent use singl
 
     expect(triggerWrap).not.toBeNull();
     expect(triggerBtn).not.toBeNull();
-    expect(triggerName.textContent).toBe('Soldier');
+    // Brick frame redo (2026-12-26): this board is on single_soldier, a pre-redo id -- its own chip, named as an older preset
+    expect(triggerName.textContent).toBe('Older preset: Soldier');
     expect(list.style.display).toBe('none');
 
     // Toggle open
     triggerBtn.click();
     expect(list.style.display).toBe('grid');
 
-    // Click three_band preset
-    const threeBandBtn = document.getElementById('brickFramePreset_three_band');
-    expect(threeBandBtn).not.toBeNull();
-    threeBandBtn.click();
+    // Click the Quoin entry: it lands on its start option (1 band); the older chip goes with the older preset
+    const quoinBtn = document.getElementById('brickFramePreset_quoin');
+    expect(quoinBtn).not.toBeNull();
+    quoinBtn.click();
 
-    expect(P.brickSettings.frameBandPreset).toBe('three_band');
-    expect(triggerName.textContent).toBe('Soldier / Stretcher / Soldier');
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
+    expect(triggerName.textContent).toBe('Quoin');
+    expect(document.getElementById('brickFramePreset_single_soldier')).toBeNull();
     expect(list.style.display).toBe('none');
   });
 

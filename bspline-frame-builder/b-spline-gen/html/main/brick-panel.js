@@ -2355,7 +2355,7 @@ export function renderFramePresetList(container) {
       setFrameBandPreset(id);
     });
   }
-  if (legacy) chip(active, `${FRAME_OLDER_LABEL}: ${FRAME_PRESET_LABELS[active] || active}`, active, false, true, () => setFrameBandPreset(active));
+  if (legacy) chip(active, `${FRAME_OLDER_LABEL}: ${FRAME_PRESET_LABELS[active] || active}`, active, false, true, () => { requestLay('frame'); setFrameBandPreset(active); });
   // Fred: one chip + its name, tap opens the grid (main/icon-select.js -- the one picker system); closed until tapped
   mountIconGrid(container, { label: `${FRAME_LABELS.brick} preset`, nameOf: () => framePresetChipName(),
     ids: { wrap: 'brickFramePresetTriggerWrap', chip: 'brickFramePresetTrigger', name: 'brickFramePresetTriggerName' } });
@@ -2413,8 +2413,11 @@ export function renderFrameOptions(container) {
       btn.id = `brickFrameOption_${axis.key}_${value}`;
       btn.textContent = axis.labels[k];
       btn.style.minHeight = '28px';
+      // audit N10: a button carries its name as the tooltip -- the frame this option lays (+ why it will not lay as declared)
+      const name = FRAME_PRESET_LABELS[id] || axis.labels[k];
+      btn.title = name;
       const reason = frameOptionReason(_optionFit(id));
-      if (reason) { btn.classList.add('unfit'); btn.style.opacity = '0.55'; btn.title = reason; btn.dataset.unfit = reason; if (option[axis.key] === value || axis.values.length === 1) reasons.add(reason); }
+      if (reason) { btn.classList.add('unfit'); btn.style.opacity = '0.55'; btn.title = `${name}: ${reason}`; btn.dataset.unfit = reason; if (option[axis.key] === value || axis.values.length === 1) reasons.add(reason); }
       btn.addEventListener('click', () => {
         if (id !== 'none') requestLay('frame');
         setFrameBandPreset(id);
