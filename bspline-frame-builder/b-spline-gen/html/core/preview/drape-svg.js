@@ -37,13 +37,13 @@ function elementColor(el) {
   return null;
 }
 
-/** The outline's line: a thin neutral stroke, ~1/400 of the board's longer side (model units; no vector-effect in a raster). */
-export const OUTLINE_STROKE = '#808080';
+/** The outline's line: a thin white stroke (reads over the dark and the light of the relief), ~1/150 of the board's longer side (model units; no vector-effect in a raster). */
+export const OUTLINE_STROKE = '#ffffff';
 function outlineWidth(root) {
   const vb = (root.getAttribute('viewBox') || '0 0 1 1').split(/[\s,]+/).map(Number);
-  return Math.max(vb[2] || 1, vb[3] || 1) / 400;
+  return Math.max(vb[2] || 1, vb[3] || 1) / 150;
 }
-/** A shape's true outline for a colour-off layer: the element as drawn (a text keeps its glyphs), no fill, the thin neutral stroke. */
+/** A shape's true outline for a colour-off layer: the element as drawn (a text keeps its glyphs), no fill, the thin white stroke (reads over the dark and the light of the relief). */
 function outlineOf(el, width) {
   const c = el.cloneNode(true);
   for (const n of [c, ...c.querySelectorAll('*')]) {

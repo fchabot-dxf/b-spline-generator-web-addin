@@ -300,8 +300,8 @@ describe('buildDrapeSvg outline mode: a shown layer with colour off drapes as a 
     const rails = kids[0], ties = kids[1];
     expect(rails.getAttribute('x2')).toBe('6'); // the real geometry
     expect(rails.getAttribute('fill')).toBe('none');
-    expect(rails.getAttribute('stroke')).toBe('#808080');
-    expect(Number(rails.getAttribute('stroke-width'))).toBeCloseTo(9 / 400, 5); // thin: 1/400 of the board's longer side
+    expect(rails.getAttribute('stroke')).toBe('#ffffff');
+    expect(Number(rails.getAttribute('stroke-width'))).toBeCloseTo(9 / 150, 5); // thin: 1/150 of the board's longer side
     expect(ties.getAttribute('stroke')).toBe('#f9c80e'); // a colour layer: untouched
   });
   it('a text layer keeps its glyphs (fill none, thin stroke), never a filled blob', () => {
@@ -310,7 +310,7 @@ describe('buildDrapeSvg outline mode: a shown layer with colour off drapes as a 
     const text = root.firstElementChild;
     expect(text.textContent).toBe('allo');
     expect(text.getAttribute('fill')).toBe('none');
-    expect(Number(text.getAttribute('stroke-width'))).toBeLessThan(0.05);
+    expect(Number(text.getAttribute('stroke-width'))).toBeLessThan(0.1);
     expect(buildDrapeSvg([{ id: 't', visible: true, showColor: false }], svg)).toBe(''); // without the option: nothing, as before
   });
 });

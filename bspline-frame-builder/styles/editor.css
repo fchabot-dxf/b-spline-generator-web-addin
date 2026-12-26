@@ -2102,9 +2102,10 @@
  changes: the element's own fill/stroke attrs stay, removing the class restores them. */
 #editorSVGContainer .layer-no-color, #editorSVGContainer .layer-no-color tspan {
     fill: none !important;
-    stroke: #888 !important;
-    stroke-width: 1.25px !important;
+    stroke: #6a6a6a !important;
+    stroke-width: 1.75px !important;
     vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 1px #ffffff); /* a thin light halo: the line reads over dark and light art alike */
 }
 
 /* SE12 T38: the outline preview's contrasting treatment (T37 review
