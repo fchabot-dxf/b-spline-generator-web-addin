@@ -42,7 +42,7 @@ export const ANATOMY_DEFAULT = 'none';
  *  default, so the default is today's body bit for bit); past the default, `gain` x that ("More of it": the end of a
  *  slider moves the board clearly), below it straight down to none at 0. */
 export const ANATOMY_CONTROLS = Object.freeze([
-  Object.freeze({ key: 'anatomySoftTissue', id: 'softTissue', tier: 'full', label: 'Soft Tissue', default: 0.12, min: 0, max: 0.4, step: 0.02, gain: 3.5,
+  Object.freeze({ key: 'anatomySoftTissue', id: 'softTissue', tier: 'easy', label: 'Soft Tissue', default: 0.12, min: 0, max: 0.4, step: 0.02, gain: 3.5,
     desc: 'Muscle bulk and how thick the skin drapes' }),
   Object.freeze({ key: 'anatomyAbdomen', id: 'abdomen', tier: 'full', label: 'Abdomen', default: 0.1, min: 0, max: 0.3, step: 0.01, gain: 10,
     desc: 'The belly hollow and the navel (Back: the lumbar groove and the dimples)' }),

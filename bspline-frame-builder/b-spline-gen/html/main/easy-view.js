@@ -182,8 +182,11 @@ function render() {
     b.type = 'button'; b.className = 'easy-tab'; b.id = `easyTab_${t.id}`; b.dataset.tab = t.id;
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', t.id === v.tab ? 'true' : 'false');
     const name = doc.createElement('span'); name.textContent = t.label;
-    const n = doc.createElement('small'); n.textContent = `${t.sections.length} panel${t.sections.length === 1 ? '' : 's'}`;
-    b.append(name, n);
+    // its panels' icons in one row under the name (Fred 2026-12-26), the same icon each chip shows (chipIcon, one source)
+    const icons = doc.createElement('small'); icons.className = 'easy-tab-icons'; icons.setAttribute('aria-hidden', 'true');
+    icons.append(...t.sections.map((k) => { const i = chipIcon(k, doc); i.dataset.section = k; return i; }));
+    b.title = t.sections.map((k) => sectionLabel(k, doc)).join(', ');
+    b.append(name, icons);
     b.addEventListener('click', () => openEasyTab(t.id));
     return b;
   }));

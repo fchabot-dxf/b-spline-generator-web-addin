@@ -4,14 +4,15 @@
  * SIDEBAR_TABS (main/easy-view.js). On the palette's own markup (its header + sidebar), with the table-built rows the app
  * builds (Anatomy, Plant, the Edit Filter tweaks).
  */
+import { ANATOMY_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
-import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { P, DEFAULT, saveLastSession } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { NoiseTweaks, NoiseList } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { bindTweaksUI, renderTweaksPanel } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
-import { populateAnatomySelect, ANATOMY_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
+import { populateAnatomySelect, ANATOMY_ROWS, ANATOMY_ROW_SHOWS } from '../bspline-frame-builder/b-spline-gen/html/main/anatomy-ui.js';
 import { populatePlantSelect, PLANT_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/plant-ui.js';
 import { SIDEBAR_TABS, branchSections, initSidebarTabs, sectionKey } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { mountIconSelect, setIconPickerInline } from '../bspline-frame-builder/b-spline-gen/html/main/icon-select.js';
@@ -109,7 +110,11 @@ describe('the tier inventory: every control has a declared tier', () => {
 
   it('Fred\'s first picks (2026-12-26): Anatomy and Plant show Style, Amount + 2 each in Easy; Terrain Shape and Texture keep their main rows', () => {
     const easyRows = (rows) => Object.values(rows).filter((r) => r.tier === 'easy').map((r) => r.key);
-    expect(easyRows(ANATOMY_ROWS).sort()).toEqual(['anatomyAmount', 'anatomyRibs', 'anatomySpine']);
+    expect(easyRows(ANATOMY_ROWS).sort()).toEqual(['anatomyAmount', 'anatomyRibs', 'anatomySoftTissue', 'anatomySpine']);
+    // every body style shows Style + at least 3 easy rows (4 in all); the front styles exactly 4 (Soft Tissue easy, 2026-12-26:
+    // Spine is Back only), Back 5 -- read through the app's own show rule
+    const shown = (id) => 1 + Object.values(ANATOMY_ROWS).filter((r) => r.tier === 'easy' && ANATOMY_ROW_SHOWS(r, { anatomy: id })).length;
+    for (const t of ANATOMY_TYPES.filter((t) => t.id !== 'none')) expect(shown(t.id), t.id).toBe(t.id === 'back' ? 5 : 4);
     expect(easyRows(PLANT_ROWS).sort()).toEqual(['plantAmount', 'plantCellWalls', 'plantVeinHeight']);
     const easy = Object.entries(EASY_TIER).filter(([, t]) => t === 'easy').map(([k]) => k);
     expect(easy).toEqual(expect.arrayContaining(['anatomy', 'plant', 'shapeFlat', 'surfaceHeightIn', 'macroScale', 'peakShape', 'symmetry',
@@ -138,9 +143,9 @@ describe('Easy hides exactly the full-tier rows', () => {
     const labelBefore = (id) => { let r = $(id).closest('.cad-slider-row'); return r.previousElementSibling; };
     expect(labelBefore('smoothRadius').getAttribute(TIER_ATTR)).toBe('full');
     expect(labelBefore('scale').getAttribute(TIER_ATTR)).toBeNull();
-    // a table row: Rib Prominence shows, Soft Tissue hides (their own `tier`)
+    // a table row: Rib Prominence shows, Abdomen hides (their own `tier`)
     expect($('anatomyRibs').closest(`[${TIER_ATTR}="full"]`)).toBeNull();
-    expect($('anatomySoftTissue').closest(`[${TIER_ATTR}="full"]`)).not.toBeNull();
+    expect($('anatomyAbdomen').closest(`[${TIER_ATTR}="full"]`)).not.toBeNull();
     // the ONE CSS rule hides them in Easy, never in Full, and not in a panel shown whole ("Show")
     expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.cad-sidebar \.panel:not\(\[data-easy-all\]\) \[data-tier="full"\] \{ display: none !important; \}/);
   });
@@ -181,6 +186,19 @@ describe('the mode: per device, writes nothing to the board', () => {
     // never in the board
     expect(Object.keys(P).filter((k) => /tier|easy/i.test(k))).toEqual([]);
     expect(Object.keys(DEFAULT).filter((k) => /tier|easy/i.test(k))).toEqual([]);
+  });
+
+  it('every device starts in Easy on its first load, a returning one too (its last session saved, no mode yet); then its own pick wins (Fred 2026-12-26)', () => {
+    const start = () => { _resetEasyModeForTests(); boot(); initEasyMode(); return document.body.dataset.uiTier; };
+    expect(start()).toBe('easy');                                         // fresh storage
+    localStorage.clear(); saveLastSession();
+    expect(localStorage.getItem('splineGenLastSession')).not.toBeNull(); // the app's own last-session key: a device that ran it
+    expect(localStorage.getItem(UI_TIER_STORAGE_KEY)).toBeNull();
+    expect(start()).toBe('easy');
+    localStorage.setItem(UI_TIER_STORAGE_KEY, 'full');                    // a saved Full wins, with or without the session
+    expect(start()).toBe('full');
+    localStorage.clear(); localStorage.setItem(UI_TIER_STORAGE_KEY, 'full');
+    expect(start()).toBe('full');
   });
 
   it('blocked storage: the default, and the switch still works for the session', () => {
@@ -239,6 +257,34 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
     $('uiTierFull').click();
     expect(document.querySelectorAll('.cad-sidebar .panel[data-easy-open]').length).toBe(0);
     expect(document.body.classList.contains('easy-sheet-open')).toBe(false);
+  });
+
+  it('under each tab name, one row of its panels\' icons: its SIDEBAR_TABS sections in order, the same icon its chip shows (Fred 2026-12-26)', () => {
+    boot();
+    initEasyMode();
+    initEasyView();
+    for (const t of SIDEBAR_TABS) {
+      const row = $(`easyTab_${t.id}`).querySelector('.easy-tab-icons');
+      expect(row, t.id).not.toBeNull();
+      const icons = [...row.children];
+      expect(icons.map((i) => i.dataset.section), t.id).toEqual(branchSections(t));
+      expect($(`easyTab_${t.id}`).textContent, t.id).not.toMatch(/panels?\b/);
+      $(`easyTab_${t.id}`).click();
+      for (const i of icons) {
+        const chipIcon = $(`easyChip_${i.dataset.section}`).querySelector('.easy-chip-icon');
+        // (an SVG's clip-path ids carry a per-copy counter, so ids stay unique: compare without it)
+        const same = (e) => e.innerHTML.replace(/-c\d+\b/g, '-c#');
+        expect(same(i), i.dataset.section).toBe(same(chipIcon));
+        expect(i.innerHTML.trim(), i.dataset.section).not.toBe('');
+      }
+    }
+  });
+
+  it('a phone header leaves Redo and Full screen out in both modes, so the project name keeps its room (coordinator 2026-12-26, Q1 A)', () => {
+    const phone = CSS.slice(CSS.indexOf('EASY MODE'));
+    const block = phone.slice(phone.indexOf('@media (pointer: coarse) and (max-width: 900px)'), phone.indexOf('\n}', phone.indexOf('@media (pointer: coarse) and (max-width: 900px)')));
+    expect(block).toMatch(/^\s*\.cad-navbar #btnGlobalRedo, \.cad-navbar #btnFullscreen \{ display: none !important; \}/m);
+    expect(block).not.toMatch(/data-ui-tier[^{]*#btnGlobalRedo/);
   });
 
   it('"Show" shows the panel\'s hidden rows in place (that panel only) and "Fewer" hides them again; the open tab persists per device', () => {
