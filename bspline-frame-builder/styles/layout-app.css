@@ -186,6 +186,13 @@ aside {
     grid-column: 1 / -1;
 }
 
+/* an on / off tweak (core/noise/tweaks-ui.js buildToggleRow): [checkbox label ... reset] on one line, the whole label a
+   tap target at least 28 px tall (phone first) */
+.tweak-row.tweak-toggle {
+    min-height: 28px;
+    cursor: pointer;
+}
+
 /* a PAIRED slider row (Offset X | Offset Y, the band feathers, the stamp offsets: slider + 46 px readout, two per line)
    keeps a 6 px gap, so the bigger handle (base.css --cad-slider-thumb) still has travel at the 260 px sidebar */
 .cad-paired-steppers .cad-slider-row {

@@ -188,7 +188,26 @@ describe('Follow Frame (the frame outline becomes the leaf outline)', () => {
     for (let k = 0; k < 50; k++) { const sv = 0.05 + 0.9 * k / 49; outside = Math.max(outside, f(0.02, sv, ASPECT, p, r)); outsideOff = Math.max(outsideOff, f(0.02, sv, ASPECT, off, r)); }
     expect(outside).toBeCloseTo(0.06, 6); // BASE: no vein
     expect(outsideOff).toBeGreaterThan(0.2); // with Follow Frame off, side veins run there
-    expect(f(0.5, 0.15, ASPECT, p, r)).toBeGreaterThan(0.5); // the main vein, inside
+    expect(f(0.5, 0.3, ASPECT, p, r)).toBeGreaterThan(0.5); // the main vein, inside (clear of the border strip + fade)
+  });
+  it('on: a flat border strip just inside the outline -- no marginal vein, no rim; only the cells + fine mesh show there', () => {
+    // Fred 2026-12-26: "border isn't nice, I'll just use a flat border with the small detail showing"
+    const b = board({ followFrame: 1, cellStrength: 0, meshStrength: 0 });
+    const bare = { ...params(42, b.filterTweaks['leaf-oak']), leafOutline: leafOutlineOf(b) };
+    const bd = board({ followFrame: 1 });
+    const detail = { ...params(42, bd.filterTweaks['leaf-oak']), leafOutline: leafOutlineOf(bd) };
+    const r = refs(42), f = NoiseModes['leaf-oak'];
+    // template_1's sides: the outline at 0.25" from the board's edge (su 0.0625 on this 4" board); the strip = the next 0.35"
+    let top = 0, lo = Infinity, hi = 0;
+    for (let i = 0; i < 12; i++) for (let k = 0; k < 40; k++) {
+      const su = (0.27 + 0.33 * i / 11) / 4, sv = 0.2 + 0.6 * k / 39;
+      for (const u of [su, 1 - su]) {
+        top = Math.max(top, f(u, sv, ASPECT, bare, r));
+        const d = f(u, sv, ASPECT, detail, r); lo = Math.min(lo, d); hi = Math.max(hi, d);
+      }
+    }
+    expect(top).toBeCloseTo(0.06, 6); // BASE everywhere in the strip: flat, no vein along the contour
+    expect(hi - lo).toBeGreaterThan(0.05); // the cells + mesh still show there
   });
   it('the heightmap with it on differs only when asked: params without leafOutline build as before', () => {
     const base = { widthIn: 4, heightIn: 6, seed: 42, nx: 21, nz: 31, noiseType: 'leaf-oak', filterTweaks: { 'leaf-oak': { followFrame: 1 } } };

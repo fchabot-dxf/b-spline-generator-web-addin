@@ -60,7 +60,8 @@ export const NoiseMetadata = Object.fromEntries(_all.map(m => [m.id, { cMultipli
 export const NoiseLabels   = Object.fromEntries(_all.map(m => [m.id, m.label]));
 export const NoiseList     = _all.map(m => ({ id: m.id, label: m.label }));
 
-// Per-filter UI-tweak schemas: id → array of { key, label, default, min, max, step, desc? }.
+// Per-filter UI-tweak schemas: id → array of { key, label, default, min, max, step, desc?, type? }.
+// type: absent = a slider row; 'toggle' = an on / off checkbox row storing 1 / 0 (tweaks-ui.js TWEAK_ROW_TYPES).
 // Empty array if a filter exposes no tweaks. Used by the Edit-Filter panel.
 export const NoiseTweaks   = Object.fromEntries(_all.map(m => [m.id, m.tweaks ?? []]));
 

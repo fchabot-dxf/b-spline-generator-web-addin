@@ -24,12 +24,13 @@
  * mirror line and the mirrored half is the leaf's own other half. On a mirrored board the main vein grows without
  * sideways wobble (its width still varies), so the two halves meet on it without a crease.
  *
- * FOLLOW FRAME (Fred 2026-12-25, "a filter that takes the frame's contour into account"): a species' Follow Frame tweak
+ * FOLLOW FRAME (Fred 2026-12-25, "a filter that takes the frame's contour into account"): a species' Follow Frame checkbox
  * (off by default, so a board's look never changes with its frame unless asked). On, the frame's outline (params.leafOutline:
  * line / arc primitives in board inches, editor frame -- the same outline the Flatten Band follows, handed in by the
  * heightmap's callers through core/flatten-band-outline.js leafOutlineOf only while it is on) becomes the leaf's: the main
  * vein runs along the outline's long axis through its middle (Main Vein Position / Angle still move it), the veins taper
- * out at the contour, a thin marginal vein runs just inside it, and the cells shrink toward it.
+ * out before the contour, leaving a flat border strip where only the cells + fine mesh show (Fred 2026-12-26: "flat border
+ * with the small detail showing" -- no marginal vein, no raised rim), and the cells shrink toward it.
  */
 import { cellGap } from './cells.js';
 import { outlineField } from '../flatten-band.js';
@@ -63,7 +64,7 @@ export const LEAF_TWEAKS = Object.freeze({
   cellSize:     { key: 'cellSize',     label: 'Cell Size',          default: 1,    min: 0.4,   max: 2.5,  step: 0.05, desc: 'Size of the polygon cells between the veins' },
   cellStrength: { key: 'cellStrength', label: 'Cell Walls',         default: 0.4,  min: 0,     max: 1,    step: 0.05, desc: 'Height of the cell walls' },
   meshStrength: { key: 'meshStrength', label: 'Fine Mesh',          default: 0.3,  min: 0,     max: 1,    step: 0.05, desc: 'The finer mesh inside each cell' },
-  followFrame:  { key: 'followFrame',  label: 'Follow Frame',       default: 0,    min: 0,     max: 1,    step: 1,    desc: '1 = the board\'s cut outline becomes the leaf\'s: veins stop at it, cells shrink near it (0 = off)' },
+  followFrame:  { key: 'followFrame',  label: 'Follow Frame',       default: 0,    min: 0,     max: 1,    step: 1,    type: 'toggle', desc: 'On: the board\'s cut outline becomes the leaf\'s -- veins stop at it, cells shrink near it' },
 });
 const VEIN_KEYS = ['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness'];
 const CELL_KEYS = ['cellSize', 'cellStrength', 'meshStrength'];
@@ -129,9 +130,9 @@ const ORDER_FLOOR = [1.8, 1.15, 1]; // the floor per vein order (main, side, sma
 const STEP = 0.01;            // vein walk step, board heights
 const CELL_IN = 0.85;         // areole size at Cell Size 1, inches (Fine Scale 3.7)
 const MESH_DIV = 2.5;         // the fine mesh: cells this many times smaller
-// Follow Frame: the veins fade out over this much inside the outline (inches); the marginal vein runs this far inside it;
-// the cells reach their full size this far inside it (half size at the outline)
-const EDGE_FADE_IN = 0.3, MARGIN_IN = 0.16, CELL_EDGE_IN = 1.0;
+// Follow Frame (inches inside the outline): no veins in the border strip BORDER_IN wide (only the cells + fine mesh, flat);
+// the veins fade back in over the next EDGE_FADE_IN; the cells reach their full size CELL_EDGE_IN in (half size at the outline)
+const BORDER_IN = 0.4, EDGE_FADE_IN = 0.4, CELL_EDGE_IN = 1.0;
 const BASE = 0.06, GAIN = 0.6; // fn output = BASE + GAIN * relief (relief: veins 0..~1.5, cells 0..~0.6)
 
 // ── vein growth ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -512,8 +513,7 @@ function stateFor(sp, params, aspect) {
   }
   const fineScale = Number(params.scale) > 0 ? Number(params.scale) : 3.7;
   const cs = CELL_IN * tw.cellSize * (3.7 / fineScale);
-  const full = { ...st, aspect, fx, fy, widthIn, heightIn, cs, marginH: sp.layout === 'none' ? 0 : 0.55 * tw.veinHeight,
-    marginW: Math.max(MIN_HALF_IN, 0.004 * heightIn * tw.veinWidth), cellK: tw.cellStrength, meshK: tw.meshStrength, R: tw.randomness,
+  const full = { ...st, aspect, fx, fy, widthIn, heightIn, cs, cellK: tw.cellStrength, meshK: tw.meshStrength, R: tw.randomness,
     salt: sp.salt * 7 + (seed % 9973), warp: (Number.isFinite(params.warpIntensity) ? params.warpIntensity : 1) };
   _byParams.set(params, full);
   return full;
@@ -549,12 +549,10 @@ function makeFn(sp) {
     let v = st.ras ? bilinear(st.ras, x, y) : 0;
     let g = 1; // Follow Frame: 1 = full-size cells, 0 = half size (at the outline)
     if (st.edge) {
-      // Follow Frame: the veins fade out at the outline, a marginal vein just inside it, smaller cells toward it
+      // Follow Frame: the veins fade out before the outline (a flat border strip: cells + mesh only), smaller cells toward it
       const inside = -bilinear(st.edge, x, y);
-      const f = Math.max(0, Math.min(1, inside / EDGE_FADE_IN));
+      const f = Math.max(0, Math.min(1, (inside - BORDER_IN) / EDGE_FADE_IN));
       v *= f * f * (3 - 2 * f);
-      const q = Math.abs(inside - MARGIN_IN) / st.marginW;
-      if (q < 1 && st.marginH > 0) { const m = st.marginH * profile(q); if (m > v) v = m; }
       g = Math.max(0, Math.min(1, inside / CELL_EDGE_IN));
       g = g * g * (3 - 2 * g);
     }
