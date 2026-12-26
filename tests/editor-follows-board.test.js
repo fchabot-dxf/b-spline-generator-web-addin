@@ -89,13 +89,31 @@ describe('the editor follows a board change', () => {
     expect(resized).toEqual([{ w: 9, h: 12, editorOpen: false }]);
   });
 
-  it('nothing to do when the editor already has the board; a closed editor with no drawing stays as it is', () => {
+  it('nothing to do when the editor already has the board (a loaded board whose editor size matches is untouched)', () => {
     const ed = window.svgEditor = editor(9, 12);
     boardChange(9, 12);
     expect(ed.calls).toEqual([]);
-    const ed2 = window.svgEditor = editor();
-    P.editorSvg = '';
+    const ed2 = window.svgEditor = editor(9, 12);
+    P.editorSvg = '<svg/>';
     boardChange(9, 12);
     expect(ed2.calls).toEqual([]);
+    expect([P.widthIn, P.heightIn]).toEqual([9, 12]); // the board is never resized by the sync
+  });
+
+  // 2026-12-26 (measured): a FRESH board resized from the sidebar, the editor never opened (no P.editorSvg), kept the editor at
+  // the old size; '+ Brick' then laid on the old outline
+  it('closed editor with NO drawing (fresh board, never opened): follows the board too, in place, no reload', () => {
+    const ed = window.svgEditor = editor(7, 9);
+    P.editorSvg = '';
+    const resized = [];
+    document.addEventListener('editorBoardResized', (e) => resized.push(e.detail), { once: true });
+    boardChange(4, 6);
+    expect([ed._mW, ed._mH]).toEqual([4, 6]);
+    expect(ed.setModelMetrics).toHaveBeenCalledWith(4, 6);
+    expect(ed.open).not.toHaveBeenCalled(); // nothing to reload
+    expect(ed.fitView).not.toHaveBeenCalled(); // hidden view
+    expect(drawFrameProfile).toHaveBeenCalledWith(ed);
+    expect(resized).toEqual([{ w: 4, h: 6, editorOpen: false }]);
+    expect([P.widthIn, P.heightIn]).toEqual([4, 6]);
   });
 });

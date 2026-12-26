@@ -1063,27 +1063,30 @@ const _editorModalOpen = () => {
   const modal = document.getElementById('svgEditorModal');
   return !!(modal && modal.style.display && modal.style.display !== 'none');
 };
-/** The resync will change the editor: it is drawn, on another board, and open or holding a drawing. One test for both
+/** The resync will change the editor: it is drawn and on another board (2026-12-26: whether or not it was ever opened or
+ *  holds a drawing -- a fresh board resized from the sidebar kept the editor at 7 x 9, and '+ Brick' laid on that
+ *  outline; measured). One test for both
  *  the resync and the hold below. 2026-10-10 (MEASURED, phone rig, CPU 1): a global undo dispatches stockSizeChanged on
  *  EVERY undo, and the hold opened for each one -- an undo of Offset X built 428 ms after the tap, waiting out the 350 ms
  *  debounce of a resync that had nothing to do. */
 function _resyncWillChange() {
   const ed = window.svgEditor;
-  if (!ed || !ed._draw || (ed._mW === P.widthIn && ed._mH === P.heightIn)) return false;
-  return _editorModalOpen() || !!P.editorSvg;
+  return !!ed && !!ed._draw && !(ed._mW === P.widthIn && ed._mH === P.heightIn);
 }
 function _resyncEditorToStockNow() {
   if (!_resyncWillChange()) return;
   const ed = window.svgEditor;
   const editorOpen = _editorModalOpen();
-  if (editorOpen) {
+  if (editorOpen || !P.editorSvg) {
+    // (closed with no drawing: nothing to reload -- the same in-place metrics, no fit of a hidden view)
     // the WHOLE new board in view, as a fresh open shows it -- unless the user had zoomed / panned on purpose: their
     // view stays. The fit runs AFTER the frame profile is redrawn (a framed board fits its frame's region).
     const wasFitted = isFittedView(ed);
     const userView = ed._view ? { ...ed._view } : null;
     ed.setModelMetrics(P.widthIn, P.heightIn);
     drawFrameProfile(ed);
-    if (wasFitted || !userView) ed.fitView();
+    if (!editorOpen) { /* hidden: the next open fits the view */ }
+    else if (wasFitted || !userView) ed.fitView();
     else { ed._view = userView; applyView(ed); }
   } else {
     ed.open(editorRestoreSvg(), P.widthIn, P.heightIn);
