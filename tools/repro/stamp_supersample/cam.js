@@ -23,8 +23,6 @@
   const pos = new T.Vector3(0, 0, o._orb.r).applyQuaternion(o._orb.q);
   p._camera.position.addVectors(o._orb.target, pos); p._camera.quaternion.copy(o._orb.q);
   if (typeof p.updateFrustum === 'function') p.updateFrustum(); else if (typeof o.updateFrustum === 'function') o.updateFrustum();
-  // the "saved on another device" notice: hidden for the shot (never clicked)
-  for (const d of [...document.querySelectorAll('body *')].filter((e) => /on another device/.test(e.textContent || '') && e.querySelector('button'))) { if (![...d.querySelectorAll('*')].some((k) => k !== d && /on another device/.test(k.textContent || '') && k.querySelector('button'))) d.style.visibility = 'hidden'; }
   p._needsRender = true; await W(1500);
   const rc = p._canvas.getBoundingClientRect();
   // optional: the TRUE drawn edge (board inches) projected through this camera, as a thin red overlay line
