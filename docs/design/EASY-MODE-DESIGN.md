@@ -4,23 +4,30 @@ Status: DESIGN ONLY (2026-12-26). No app code was changed. The mockups are displ
 the page, or plain HTML mock pages. Branch `easy-mode-design`.
 
 What Fred decided while this was written (applied below):
-1. Most panels stay. The complex ones get simpler by HIDING settings: one declared tier per control. That is the base and the
-   first slice.
+1. Most panels stay. The complex ones get simpler by HIDING settings: one declared tier per control. That is the base.
 2. Combined knobs are a second layer, and they are RELATIVE: a knob scales its members from where they are now. Nothing jumps,
    a board's own mix is kept, and it works on any board. Opening a board changes nothing.
-3. Compare the layouts: A) the same sidebar with simplified panels, B) a distinct simplified UI, C) a mix.
+3. Layout B (the distinct simplified view) is the pick, IF it maintains itself: generated from the declared tables, no
+   hand-kept step list. Not a wizard: "it can just be a menu". Keep B's look (big preview, bottom sheet, big tiles, one knob).
+4. Every panel keeps its own tab. The categories are the sidebar's branches, and Surface splits into **Shape** and
+   **Texture**, in the full sidebar too. Mesh settings is a feature (Features). Sculpt Bottom moves next to Sculpt Top.
+5. Sculpt Top and Bottom become one **Sculpt** panel; the face is picked where you aim. The brush ring shows the face by
+   colour plus the face icon, no text.
 
 ---
 
 ## 1. Recommendation
 
-- **Build layout A, hide-only, first.** Add one `tier` declaration per control. Easy mode hides the `advanced` tier, with an
-  Easy | Full switch and a per-panel "N more settings ▸ Show" line. Values are never rewritten. This is by far the cheapest
-  layout.
-- **Second slice: two relative knobs**, Texture and Smoothness, from one declared `EASY_KNOBS` table. Then add Body, Leaf and
-  Border width.
-- **Layout B (a distinct view with big tiles and steps) comes later, if at all.** One piece of it is cheap and useful in both
-  layouts: a picture picker for Noise Type (`mountIconSelect` with filter thumbnails).
+- **Slice 0, the category split (0.5-1 day):** Surface becomes Shape (Terrain Shape, Flat Border, Sculpt) and Texture
+  (Terrain Texture, Anatomy, Plant); Mesh settings moves to Features, after the layer list. It is one edit of
+  `SIDEBAR_TABS` and helps the full app on its own (section 6.1).
+- **Slice 1, the tier (2-3 days):** one declared `tier` per control, hide-only, with an Easy | Full switch and an inventory
+  test that fails on any control with no tier (section 4).
+- **Then layout B, generated (5-9 seat-days):** the 5 category tabs on top, one chip per panel, and the real panel body
+  hosted in a bottom sheet (desktop: a right column). It reads `SIDEBAR_TABS`, the tier and `EASY_KNOBS`, so a new panel or
+  control shows up in easy mode with no easy-mode edit. The relative knobs (section 5) ride in it.
+- **The Sculpt merge is its own small slice (1-2 days):** one panel, the face picked per stroke where you aim, the ring
+  coloured and marked with the face icon (section 7).
 
 ---
 
@@ -28,7 +35,7 @@ What Fred decided while this was written (applied below):
 
 Measured in the real app (headless, fresh board, all branches and sections and sub-folds open,
 `tools/repro/easy_mode_inventory.mjs` -> `.evidence/easy-mode-design/inventory.json`). A "setting" is one thing the user sets.
-A slider and its number box count as 1, and the stepper's - / + are not counted. 14 sections sit in 4 branches
+A slider and its number box count as 1, and the stepper's - / + are not counted. 14 sections sit in 4 branches today
 (`main/sidebar-tabs.js:21-35`). With everything open, the phone sidebar is **8284 px** tall.
 
 | Rank | Section (declared in) | Settings today | Jargon | A first board needs it? |
@@ -176,7 +183,7 @@ at its range end stops while the others move; switching mode leaves a hashed P u
 
 ---
 
-## 6. Layout options
+## 6. Layout options (A was the cheapest; Fred picked B, generated)
 
 ### A. Same sidebar, simplified panels (tier + knobs)
 What the beginner sees: today's app with an Easy | Full switch above Generate New Seed, and shorter panels. Each panel ends
@@ -195,76 +202,236 @@ Cost: **low.** Hide-only takes about 1-2 seat-days: the tier table, one stamping
 line, the detection dot, the inventory test. Knobs add about 1-2 days: one mechanism, `EASY_KNOBS`, undo coalescing, tests.
 Upkeep: one tier entry per new control, enforced by the test. **This is the cheapest layout with hide-only.**
 
-### B. A distinct simplified view (same state, same tables)
-What the beginner sees: a bigger preview, a row of step chips (Size, Frame, Texture, Hills, Extras, Save), and, on phone, a
-bottom sheet with picture tiles (filter thumbnails, frame-template icons from `editor/frame-template-icon.js`), one or two
-knobs, and one primary action ("Next ›"). On desktop the steps are cards on the right.
+### B. A distinct simplified view, generated from the tables (the pick)
+What the beginner sees: a big preview; on top, **5 category tabs** (Board, Shape, Texture, Features, Output) in the
+categories' declared colours; under them a row of **panel chips**, one per panel of that category; under that, a **bottom
+sheet** with the open panel in easy tier: picture tiles for pickers and one relative knob where declared. It is a menu, not a
+wizard: no Next / Back, any tab in any order. The Easy | Full switch sits in the header. On desktop the preview takes the
+left and the tabs, chips and the sheet are a right column.
 
-- `.evidence/easy-mode-design/B_phone.png`. Main app: Easy layout B, phone 390x844 (Frame step, Texture step).
+- `.evidence/easy-mode-design/B_phone.png`. Main app: Easy layout B, phone 390x844 (Board > Wood frame; Texture > Terrain
+  Texture). The 5 tabs fit at 390 px.
 - `.evidence/easy-mode-design/B_desktop.png`. Main app: Easy layout B, desktop 1280x800.
 
-How it stays one app:
-- The steps are a declared `EASY_STEPS` table (step -> its sections / control ids / knobs).
-- The sheet HOSTS the real control rows, the way the Features card hosts parked panel bodies today (`main/layer-stack.js:495`
-  HOSTED). One control can sit in two places with no duplicate.
-- Pickers use `mountIconGrid` / `PICKER_TILE`.
-- Frame families only mark or order the fitting templates (AGENTS.md section 5).
-- Switching is instant (the host moves the rows back).
+#### B.1 What is generated, from what
+| On screen | Read from (already declared) | Easy-mode table needed? |
+|---|---|---|
+| Category tabs: label, colour, icon, order | `SIDEBAR_TABS` branches (`main/sidebar-tabs.js:21-35`), `SECTION_THEMES` / `SECTION_ICONS` (`main/section-themes.js`) | no |
+| Panel chips: label, icon, order | each branch's `sections` (`branchSections`, `main/sidebar-tabs.js:41`) | no |
+| Sheet content | the REAL panel body, hosted (moved, not copied) like the Features card hosts parked bodies (`main/layer-stack.js` HOSTED) | no |
+| Which rows show | the tier (section 4) | no (the tier is shared with A) |
+| Knobs | `EASY_KNOBS` (section 5) | it is the knob table itself |
+| Pickers as big tiles | any control already built with `mountIconSelect` / `mountIconGrid` renders at `PICKER_TILE` size | no |
+| Noise Type tiles | a new picture picker on `#noiseType` (today a plain select, `main/main.js:141`), thumbnails generated (B.3) | no |
 
-Cost: **high**, about 1.5-3 weeks. It needs:
-- a new shell (steps, sheet, desktop cards);
-- a filter-thumbnail pipeline, like `gen_brick_icons` (regenerated when a filter changes);
-- phone audits (28 px targets, the loading card);
-- a matrix group for the easy view.
+One optional table, `EASY_PANEL_OVERRIDES` (section key -> { hidden?, order?, label? }), for the rare panel that should read
+differently in easy mode. It starts empty. The Features chip opens the layer list as today (its cards already host their
+panels).
 
-Upkeep: every new feature needs a step placement and maybe a thumbnail, and every UI change is checked in two layouts.
+#### B.2 What happens when someone adds something (no easy-mode edit)
+| Added | Shows in easy mode as | Who decides |
+|---|---|---|
+| A new panel in `SIDEBAR_TABS` | a chip in its category | the branch it is declared in |
+| A new control | shown, until its tier says otherwise | the inventory test forces the tier at add time |
+| A new row-table control (anatomy, plant, tweaks, STL, feature cards) | same, through the row's `tier` field | same test |
+| A new filter | a tile, once its thumbnail is generated | the freshness test fails until it is |
+| A new category | a tab | `SIDEBAR_TABS` |
+
+#### B.3 Tests that keep it automatic
+- **Tier inventory:** every control in the palette and the row tables has an explicit tier (section 4.1).
+- **Generation:** the tabs equal `SIDEBAR_TABS` minus overrides, in order; every section key is reachable as a chip.
+- **Thumbnail freshness:** a filter-thumbnail manifest hashed from each filter's declared defaults, regenerated by a tool
+  (the `gen_brick_icons` / brick-icons-fresh pattern). A new or changed filter fails the test until regenerated.
+- **No writes:** switching Easy <-> Full and opening any chip leaves a hashed `P` identical.
+- **Hosting round trip:** every hosted body returns to its sidebar home on switching back (ids still unique in the page).
+- **Matrix:** one small `easy` group (390 px): open each tab and chip, check 28 px targets, check the loading card on a long
+  rebuild.
+
+#### B.4 Slices, cost, risk
+| Slice | What | Seat-days |
+|---|---|---|
+| 0 | category split (section 6.1) | 0.5-1 |
+| 1 | tier + switch + inventory test (section 4) | 2-3 |
+| 2 | B shell on phone: tabs, chips, sheet hosting, overrides table, generation tests | 3-5 |
+| 2b | Noise Type picture picker + thumbnail tool + freshness test (also useful in Full) | 1-2 |
+| 3 | relative knobs (section 5) | 2-3 |
+| 4 | B on desktop (right column; same generation) | 1-2 |
+
+B itself (2 + 2b + 4) is about **5-9 seat-days**, down from 1.5-3 weeks for the earlier step-based B: the step list, its
+upkeep and the Next / Back flow are gone. Risks: hosting moves real nodes (listeners stay on them, but code that looks
+panels up by parent must not assume the sidebar; the hosting test covers it); the ESP board root menu reads the branches and
+must fit 5 rows (not checked).
 
 ### C. Mix: B on phone, A on desktop
-Cost: roughly B plus A. The phone shell is the expensive part, and it adds the most QA (two layouts on two form factors). It
-only pays off if the phone is where beginners start.
+With B generated, C costs B minus slice 4, plus A's "N more settings" line on desktop. It is only worth it if the desktop
+should look exactly like today in Easy. Since B's desktop column is cheap now (slice 4), B on both is simpler to test.
 
-**Cheapest with hide-only: A.** B's picture picker for Noise Type can be added to A on its own, without B's shell.
+### 6.1 Categories: Surface splits into Shape and Texture (both views)
+
+| Branch id | Label | Panels, in order |
+|---|---|---|
+| `board` | Board | Stock, Wood frame |
+| `shape` (new) | Shape | Terrain Shape, Flat Border, Sculpt (Top + Bottom, section 7; until then Sculpt Top then Sculpt Bottom) |
+| `surface` (kept) | **Texture** | Terrain Texture, Anatomy, Plant |
+| `layers` | Features | the layer list, then Mesh settings |
+| `output` | Output | View, Export, Resolution |
+
+- **Mesh settings -> Features** (Fred: "isn't it a feature?"): it holds the global settings of the Mesh layers, whose cards
+  already sit in the Features list (`main/sidebar-tabs.js:24`).
+- **Sculpt Bottom -> Shape, right after Sculpt Top.** Its current place is only reasoning in the comment ("Sculpt bottom (the
+  back) follows it as it followed Thicken", `main/sidebar-tabs.js:32`). No code depends on it: the Back = Flat greying
+  (`main/back-flat-ui.js`, row `sculptBottom`) finds its row by data attribute, wherever the panel is.
+- **The `surface` id is kept and relabelled Texture**, so a device's saved open set, `SIDEBAR_TAB_ALIASES` (`decor` ->
+  `surface`), `SIDEBAR_UNLISTED_TAB` and `sidebarTab_surface` in the matrix keep working. Only `shape` is new.
+- **A device's saved open set** has no `shape` yet: one declared field on the new branch, `splitFrom: 'surface'`, read by
+  `initialOpenBranches`, opens Shape when Surface was open. `SIDEBAR_DEFAULT_OPEN` becomes `['board','shape','surface','layers']`.
+  This is device UI state, not the board: saved boards are untouched.
+
+Readers of the branch ids (to update or check):
+| Reader | What changes |
+|---|---|
+| `main/sidebar-tabs.js` | the table, `splitFrom`, default open |
+| `main/esp-panel-menu.js:139,146`, `main/esp-panel.js:776` | automatic (reads the branches); check the root menu fits 5 rows |
+| `main/gamepad-input.js:100` | automatic |
+| `main/job-timeline-open.js:20` | none (opens by section key) |
+| `main/sidebar-layout.js` (multi-column) | check the column split with 5 branches |
+| `tools/brick-matrix/groups/layout.mjs:127` | automatic |
+| `tools/brick-matrix/groups/blind.mjs:42,45` | the smoothing row's branch becomes `shape` |
+| `tools/brick-matrix/groups/texture-relief.mjs:39,98,105` | none (`surface` is still Texture) |
+| `tools/brick-matrix/groups/clip-stock-top.mjs:10` | none (`board`) |
+| `tests/sidebar-tabs.test.js` (~30 refs), `tests/esp-panel.test.js:67,1326`, `tests/esp-panel-editor.test.js:54` | expected section lists |
+| older `tools/repro` probes | historic; not updated |
 
 ---
 
-## 7. Smallest useful first slice
+## 7. Sculpt: one panel, the face picked where you aim
 
-1. Add the `EASY_TIER` table plus `tier` fields for Terrain Shape, Terrain Texture and Plant (the three most complex panels),
-   and the inventory test (it fails on a control with no tier).
-2. Add the Easy | Full switch, stored per device.
-3. Add the "N more settings ▸ Show" line, plus the detection-only "• N changed".
-4. Add a P-hash pin test: switching mode leaves the board's settings identical.
+### 7.1 What the code does today (verified)
+- **Sculpt Top moves the back too.** The top sculpt (`preDelta`) is added to the top heights at rebuild
+  (`core/engine/rebuild.js:339-340`; the stroke fast path at `:301-302`). The back is the Thicken offset of those heights
+  unless Back is locked (`backHeights`) or a Mesh layer feeds it (`backFrom`) (`core/engine/build-thicken-data.js:27-28,78`).
+  So with Thickness on and Back = Shell, a top stroke moves the underside as well.
+- **Sculpt Bottom moves the back only.** `postDelta` is added only to the offset points
+  (`core/engine/build-thicken-data.js:188`). With Back = Flat it does nothing, and the panel is greyed by `main/back-flat-ui.js`.
+- **The brush has no real mesh hit.** `_raycast` (`core/preview/sculpt-controller.js:293-313`) intersects a horizontal plane
+  at the last hit height, maps it to a grid cell and reads the top height. The face comes from `P.activeSculptLayer`, set by
+  the panel's tool buttons (`main/ui-bindings.js:91-92`). The Bottom hover overlay uses the offset z (`:476-478`).
+- **The two panels match one to one:** Draw / Smooth / Noise / Inflate, Erase, Brush Size, Strength (Hardness), Noise Scale,
+  Respect symmetry, Undo / Redo / Clear. Only their defaults differ (radius 2.0 vs 1.0, strength 0.03 vs 0.008,
+  `core/state.js:348-359`), plus the Top job lock (`data-job-lock="sculptTop"`) and the Bottom Back = Flat greying.
 
-Then the other panels' tiers, then the Texture and Smoothness knobs.
+### 7.2 The merged panel
+- One **Sculpt** section in Shape. Its header icon and colour are Sculpt Top's.
+- A **Face** switch at the top: **[Top · back follows | Back only]**, and one line under it that states the asymmetry:
+  - Top: "shapes the board. While Thickness is on (Back = Shell) the back follows the top, so the underside moves too."
+  - Back only: "shapes the underside, the top stays. Needs Thickness on, Back = Shell (Features › Thicken)."
+- **One declared face table** binds each shown control to its two stored params:
+  `SCULPT_FACE_BINDINGS = { radius: { top: 'sculptTopRadius', bot: 'sculptBotRadius' }, strength: {...}, mode: {...}, ... }`.
+  The rows show the selected face's values. **The stored params stay separate**, so saved boards, the rebuild digest
+  (`core/engine/rebuild.js:64-66,119`) and the job timeline are unchanged, and no migration is needed. Each face keeps its
+  own defaults (0.03 vs 0.008) and its own undo / clear.
+- **The face switch writes `P.activeSculptLayer`**, which is already left out of saved boards
+  (`main/snapshot-manager.js:72,77`).
+- **Job lock per face:** the `sculptTop` step (`core/job-timeline.js:61`, `readOnly: 'section'`) must lock only the Top face,
+  not the whole merged section. That is a small change to how the lock reads the section (lock by face, through the binding
+  table).
+- **Back = Flat** greys only the Back face (the `sculptBottom` row moves to the face switch's Back side).
+- **Is one panel more confusing than two?** No, if the switch says "back follows": today's two panels hide the asymmetry
+  just as well (nothing says Top moves the back). The merge puts the rule where the user chooses.
+- How the user sees that a top stroke moved the back: orbit below. The view from below shows the back shell inside the frame
+  (`docs/design/easy-mode-mock/assets/view_below.png`).
+
+Mocks (real app, rows moved in the page, display only, `tools/repro/easy_mode_mock_sculpt.mjs`):
+- `.evidence/easy-mode-design/S_phone_sculpt.png`. Main app: phone 390 px, today's two panels vs merged (Top) vs merged (Back
+  only).
+- `.evidence/easy-mode-design/S_desktop_sculpt.png`. Main app: desktop sidebar column, the same three.
+
+### 7.3 How the face is picked
+| Option | How | For | Against |
+|---|---|---|---|
+| A. Manual | the Face switch only | simplest; same as today | users must remember to switch before turning the board |
+| B. Camera follows | the face flips when the camera goes below the board | no switch to touch | the state changes on a mere orbit, and a stroke near the edge-on angle can go to the wrong face |
+| **C. Aim on the model** (recommended) | at pointerdown, the ray's direction picks the face: looking down (dir.z < 0) paints Top, looking up paints Back. **Locked for the whole stroke.** Side-on (|dir.z| small) or in 2D falls back to the switch | you paint what you see; no hidden state change | needs the switch as fallback; a real mesh hit would be better later |
+
+C fits the code: `_raycast` already builds the ray (`raycaster.ray.direction`), so the face is a sign test at stroke start;
+the Bottom overlay path already exists. The switch shows the face the next stroke will paint and follows the last stroke.
+
+### 7.4 The brush ring shows the face (colour + icon, no text)
+- The ring takes the face's declared stripe colour (`SECTION_THEMES` 'sculpt-top' hue 320, 'sculpt-bot' hue 295,
+  `main/section-themes.js:26,29`, through the theme's stripe rule), and a small face icon at its edge: the same glyphs as
+  the panel headers (`lib('sculpt-top')`, `lib('sculpt-bottom')`, `main/section-themes.js:51`). The Face switch wears the
+  same colours and icons.
+- **Measured on the real renders** (WCAG contrast, the two stripe colours vs pixels of `view_above.png` / `view_below.png`):
+  2.1-2.7:1 on dark wood, 2.9-3.4:1 on light wood, about **1.2:1 on mid-tones**; Top vs Back is **1.02:1** (same lightness,
+  only 25° of hue apart). So: a **white halo** around the ring (white vs either colour is 4.4:1), and **the icon carries the
+  face**, not the colour.
+- `.evidence/easy-mode-design/S_ring.png`. Main app: 3D view from above (Top ring + Sculpt Top icon) and from below (Back
+  ring + Sculpt Bottom icon), with the switch in the same colours.
+
+Cost: about **1-2 seat-days** (the binding table, the face switch, the per-face lock, option C, the ring + icon, tests:
+the face table covers every control of both old panels; a stroke from below writes `postDelta` only; switching face
+writes nothing).
+
+Readers of the two panel ids and the sculpt params (to update or check): `bspline_gen_palette.html` (the two panels),
+`main/sidebar-tabs.js`, `main/section-themes.js`, `main/ui-bindings.js:91-126`, `main/param-manager.js:61-64,110`,
+`main/global-events.js:90-91` (clear top / bottom), `main/back-flat-ui.js:21`, `main/control-help.js` (Hardness help, both),
+`main/formula-fields.js`, `core/job-timeline.js:61`, `core/sculpt-interaction.js`, `core/state.js`; tests: back-flat-ui,
+control-help, editor-icons-build, feature-icons, formula-fields-f15, formula, labels-units, layer-stack, panel-reset,
+rebuild-input-digest, sidebar-tabs, snapshot-manager, ui-icons. No brick-matrix group refers to them.
 
 ---
 
-## 8. Questions for Fred (A/B)
+## 8. Slices, in order
 
-1. Where does the Easy | Full switch live: **A)** on top of the sidebar above Generate (always visible, one extra row on
-   phone), or **B)** in Settings > General?
-2. A fresh device (a new visitor) starts in: **A)** Easy, or **B)** Full (Easy is opt-in)? Existing devices stay as they are.
-3. Each simplified panel's "N more settings ▸ Show": **A)** keep it (shows that panel's hidden rows), or **B)** no, only the
-   global switch?
-4. Layout: **A)** the same sidebar, simplified (cheapest), or **B)** a distinct simplified view (or C: B on phone only)?
+| # | Slice | Seat-days | Ships alone? |
+|---|---|---|---|
+| 0 | Category split: Shape / Texture, Mesh -> Features, Sculpt Bottom next to Top (6.1) | 0.5-1 | yes, full app |
+| 0b | One Sculpt panel, face per stroke (option C), ring colour + icon (7) | 1-2 | yes, full app |
+| 1 | Tier + Easy \| Full switch + inventory test + P-hash pin (4) | 2-3 | yes (easy = the sidebar, trimmed) |
+| 2 | B shell on phone, generated (B.1-B.3) | 3-5 | yes |
+| 2b | Noise Type picture picker + thumbnails + freshness test | 1-2 | yes, full app too |
+| 3 | Relative knobs, `EASY_KNOBS` (5) | 2-3 | yes |
+| 4 | B on desktop | 1-2 | yes |
+
+Total about 11-18 seat-days. Every slice writes no board setting on switch or open; the ones that move panels change device
+UI state only.
 
 ---
 
-## 9. Not verified
+## 9. Questions for Fred (A/B)
+
+1. A fresh device (a new visitor) starts in: **A)** Easy, or **B)** Full (Easy is opt-in)? Existing devices keep what they
+   have. (If "Easy" earlier answered this, it is A.)
+2. Picking the sculpt face: **A)** the switch only, **B)** the camera decides, or **C)** where you aim, per stroke, the switch
+   as fallback (recommended)?
+3. Sculpt: **A)** one panel with the face switch (recommended), or **B)** keep two panels (still both in Shape)?
+4. The Back ring: **A)** the declared sculpt-bot colour + its icon + a white halo (as mocked; the colours alone are too
+   close), or **B)** also a dashed ring for Back, so it reads without the icon?
+
+---
+
+## 10. Not verified
 
 - The knob formulas were not run against the engine (there is no app code). The members' slider ranges come from the markup
   and the declared rows.
 - The counts were measured on Smooth Hills (2 Edit Filter tweaks; other filters have up to 4), Maple (Plant) and the first
   Anatomy style.
 - The "1 changed" dot in the Texture mock is illustrative: a fresh board has no hidden setting changed.
-- The layout-B thumbnails are filter-lab renders (texture only, 4x6 in, seed 42), not app boards.
+- The layout-B thumbnails are filter-lab renders (texture only, 4x6 in, seed 42), not app boards. The B mock's colours
+  approximate the theme tokens from the declared hues.
+- The ring contrast was measured on two renders of one board (one terrain, one wood colour), not on every wood.
+- The ring in `S_ring.png` is drawn over a real render, not by the app; option C was not prototyped.
+- The ESP board root menu with 5 branches, and `main/sidebar-layout.js`'s multi-column split with 5, were not checked.
 - The comparable-tools notes are from general knowledge, not checked in this session.
 - No vitest was run: there is no code change, only design and mock tooling.
 
-## 10. Files
+## 11. Files
 - `tools/repro/easy_mode_inventory.mjs`: the inventory and the today shots.
 - `tools/repro/easy_mode_mock_a.mjs`: the layout A mocks in the real app (display only), and the frame icons.
-- `docs/design/easy-mode-mock/build_mock_b.py`: the layout B mock pages; `composite.py` builds the captioned composites.
+- `tools/repro/easy_mode_mock_sculpt.mjs`: the Sculpt panel mocks in the real app (display only).
+- `tools/repro/easy_mode_board_views.mjs`: the 3D views from above and below (`docs/design/easy-mode-mock/assets/view_*.png`).
+- `docs/design/easy-mode-mock/build_mock_b.py`: the layout B mock pages; `build_mock_ring.py`: the brush-ring mock (icons
+  inlined from `vendor/icon-backup.js`, no .svg files); `composite.py` builds the captioned composites.
 - `.evidence/easy-mode-design/*.png`, `inventory.json`, `mock-a-report.json`.
   - These sit in `.evidence/`, not `shots/`: `shots/` is gitignored (`.gitignore:108`), and `.evidence/` is where the repo
     keeps tracked evidence.

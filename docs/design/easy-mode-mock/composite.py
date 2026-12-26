@@ -44,8 +44,21 @@ captioned(op(A, 'A_phone_window_easy.png'), 'Main app: Easy (layout A), phone 39
 captioned(op(A, 'A_desktop_window_easy.png'), 'Main app: Easy (layout A), desktop 1280x800', 'same sidebar, the advanced tier hidden, a relative Smoothness knob mid-drag').save(os.path.join(OUT, 'A_desktop_window.png'))
 captioned(op(REF, 'today_phone-390x844_first-look.png'), 'Main app: today, phone 390x844').save(os.path.join(OUT, 'today_phone.png'))
 captioned(op(REF, 'today_desktop-1280x800_first-look.png'), 'Main app: today, desktop 1280x800').save(os.path.join(OUT, 'today_desktop.png'))
-pt = captioned(op(B, 'mock_b_phone_frame.png'), 'Step 2: Frame', 'tiles = frame-template icons')
-px = captioned(op(B, 'mock_b_phone_texture.png'), 'Step 3: Texture', 'tiles = the filters, one relative knob')
-row([pt, px], 'Main app: Easy layout B (a distinct simplified view), phone 390x844, bottom sheet').save(os.path.join(OUT, 'B_phone.png'))
-captioned(op(B, 'mock_b_desktop.png'), 'Main app: Easy layout B, desktop 1280x800', 'big preview, steps as cards on the right, one primary action').save(os.path.join(OUT, 'B_desktop.png'))
+pt = captioned(op(B, 'mock_b_phone_frame.png'), 'Board > Wood frame', 'tiles = the frame-template icons')
+px = captioned(op(B, 'mock_b_phone_texture.png'), 'Texture > Terrain Texture', 'tiles = the filters, one relative knob')
+row([pt, px], 'Main app: Easy layout B, phone 390x844 (categories, panel chips, bottom sheet)').save(os.path.join(OUT, 'B_phone.png'))
+captioned(op(B, 'mock_b_desktop.png'), 'Main app: Easy layout B, desktop 1280x800', 'big preview; category tabs, panel chips and the open panel on the right').save(os.path.join(OUT, 'B_desktop.png'))
 print('ok')
+
+# the merged SCULPT panel (tools/repro/easy_mode_mock_sculpt.mjs) and the brush-ring mock (build_mock_ring.py), when present
+S = os.path.join(os.path.dirname(A), 's')
+if os.path.exists(os.path.join(S, 'S_phone_today.png')):
+    for tag, label in (('phone', 'phone 390 px'), ('desktop', 'desktop sidebar column')):
+        t = captioned(op(S, f'S_{tag}_today.png'), 'Today: two panels', 'Sculpt Top (Surface) ... Sculpt Bottom (Features)')
+        m1 = captioned(op(S, f'S_{tag}_merged_top.png'), 'Merged: face Top', 'the back follows the top')
+        m2 = captioned(op(S, f'S_{tag}_merged_bot.png'), 'Merged: face Back only', 'the underside only')
+        row([t, m1, m2], f'Main app: one SCULPT panel (in Shape), {label}: today vs merged').save(os.path.join(OUT, f'S_{tag}_sculpt.png'))
+if os.path.exists(os.path.join(B, 'mock_ring.png')):
+    captioned(op(B, 'mock_ring.png'), 'Main app: 3D view, the brush ring shows the face it will paint (colour + the face icon)',
+              'declared hues sculpt-top 320 / sculpt-bot 295 (too close: see the doc); the Top / Back switch wears the same colours and icons').save(os.path.join(OUT, 'S_ring.png'))
+print('ok sculpt')
