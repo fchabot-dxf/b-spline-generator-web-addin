@@ -122,7 +122,7 @@ describe('HEIGHTS_INERT_KEYS: completeness, from the heights stage code', () => 
     // INPUTS: never inert -- tests/anatomy.test.js moves the heights with each); core/noise/leaf-veins.js PLANT_CONTROLS: the
     // Plant panel's sliders, the same way (tests/plant-styles.test.js)
     expect(freed).toEqual(['anatomySoftTissue', 'anatomyAbdomen', 'anatomyRibs', 'anatomySkinDetail', 'anatomyRibAngle', 'anatomySpine',
-      'anatomyBodyOffset', 'anatomyChestOffset', 'anatomyBellyOffset', 'plantMainVeinPos', 'plantMainVeinAngle', 'plantVeinHeight',
+      'anatomyBodyOffset', 'anatomyChestOffset', 'anatomyBellyOffset', 'plantOffset', 'plantMainVeinPos', 'plantMainVeinAngle', 'plantVeinHeight',
       'plantVeinWidth', 'plantVeinDensity', 'plantRandomness', 'plantCellSize', 'plantCellWalls', 'plantFineMesh',
       'plantFollowHills', 'plantFollowHillsAmount', 'thickenEnabled', 'thickness', 'thickenDir', 'backMode']);
   });

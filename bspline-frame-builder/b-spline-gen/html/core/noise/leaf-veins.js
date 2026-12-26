@@ -72,6 +72,7 @@ function mulberry32(a) {
 // (LEAF_SPECIES `cells`); type 'toggle': a checkbox (P holds true / false); when: shown only while that toggle is on
 export const PLANT_CONTROLS = Object.freeze([
   { key: 'plantAmount',        id: 'amount', tier: 'easy',       label: 'Amount',             default: 0.6, min: 0,     max: 2,    step: 0.05, desc: 'How high the plant stands on the map (0 = not at all)' },
+  { key: 'plantOffset',        id: 'offset', tier: 'easy',       label: 'Leaf Offset',        default: 0,   min: -0.25, max: 0.25, step: 0.01, desc: 'Moves the whole leaf up (+) or down (-), in board heights' },
   { key: 'plantMainVeinPos',   id: 'midribPos', tier: 'full',    label: 'Main Vein Position', default: 0,   min: -0.45, max: 0.45, step: 0.01, veins: true, desc: 'Sideways shift of the main vein, a share of the board width (0 = centred)' },
   { key: 'plantMainVeinAngle', id: 'midribAngle', tier: 'full',  label: 'Main Vein Angle',    default: 0,   min: -45,   max: 45,   step: 1,    veins: true, desc: 'Tilt of the main vein, degrees (0 = along the board)' },
   { key: 'plantVeinHeight',    id: 'veinHeight', tier: 'easy',   label: 'Vein Height',        default: 1,   min: 0,     max: 2,    step: 0.05, veins: true, desc: 'How high the veins stand' },
@@ -606,7 +607,7 @@ function stateFor(sp, params, aspect, noiseRefs, cMultiplier) {
   }
   const fineScale = Number(params.scale) > 0 ? Number(params.scale) : 3.7;
   const cs = CELL_IN * tw.cellSize * (3.7 / fineScale);
-  const full = { ...st, aspect, fx, fy, widthIn, heightIn, cs, cellK: tw.cellStrength, meshK: tw.meshStrength, R: tw.randomness,
+  const full = { ...st, aspect, fx, fy, offset: tw.offset, widthIn, heightIn, cs, cellK: tw.cellStrength, meshK: tw.meshStrength, R: tw.randomness,
     salt: sp.salt * 7 + (seed % 9973), warp: (Number.isFinite(params.warpIntensity) ? params.warpIntensity : 1) };
   _byParams.set(params, full);
   return full;
@@ -638,7 +639,8 @@ function cellField(st, x, y, cs, noiseRefs) {
 export function plantRelief(sp, su, sv, aspect, params, noiseRefs, cMultiplier) {
   const st = stateFor(sp, params, aspect, noiseRefs, cMultiplier);
   const x = reflect(st.fx ? 0.5 + su * 0.5 : su);
-  const y = reflect(st.fy ? 0.5 + sv * 0.5 : sv);
+  // Leaf Offset (+ = up, board heights): the whole pattern is sampled `offset` lower, after the texture's fold is undone
+  const y = reflect((st.fy ? 0.5 + sv * 0.5 : sv) - st.offset);
   let v = st.ras ? bilinear(st.ras, x, y) : 0;
   let g = 1; // Follow Frame: 1 = full-size cells, 0 = half size (at the outline)
   if (st.edge) {

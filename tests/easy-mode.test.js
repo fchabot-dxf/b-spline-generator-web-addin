@@ -110,12 +110,14 @@ describe('the tier inventory: every control has a declared tier', () => {
 
   it('Fred\'s first picks (2026-12-26): Anatomy and Plant show Style, Amount + 2 each in Easy; Terrain Shape and Texture keep their main rows', () => {
     const easyRows = (rows) => Object.values(rows).filter((r) => r.tier === 'easy').map((r) => r.key);
-    expect(easyRows(ANATOMY_ROWS).sort()).toEqual(['anatomyAmount', 'anatomyRibs', 'anatomySoftTissue', 'anatomySpine']);
+    expect(easyRows(ANATOMY_ROWS).sort()).toEqual(['anatomyAmount', 'anatomyBodyOffset', 'anatomyRibs', 'anatomySoftTissue', 'anatomySpine']);
     // every body style shows Style + at least 3 easy rows (4 in all); the front styles exactly 4 (Soft Tissue easy, 2026-12-26:
     // Spine is Back only), Back 5 -- read through the app's own show rule
     const shown = (id) => 1 + Object.values(ANATOMY_ROWS).filter((r) => r.tier === 'easy' && ANATOMY_ROW_SHOWS(r, { anatomy: id })).length;
-    for (const t of ANATOMY_TYPES.filter((t) => t.id !== 'none')) expect(shown(t.id), t.id).toBe(t.id === 'back' ? 5 : 4);
-    expect(easyRows(PLANT_ROWS).sort()).toEqual(['plantAmount', 'plantCellWalls', 'plantVeinHeight']);
+    for (const t of ANATOMY_TYPES.filter((t) => t.id !== 'none')) expect(shown(t.id), t.id).toBe(t.id === 'back' ? 6 : 5);
+    expect(easyRows(PLANT_ROWS).sort()).toEqual(['plantAmount', 'plantCellWalls', 'plantOffset', 'plantVeinHeight']);
+    // Fred 2026-12-26 "a vertical offset to the plant filter, and anatomical": both Offsets are easy rows
+    expect(ANATOMY_ROWS.bodyOffset.tier).toBe('easy');
     const easy = Object.entries(EASY_TIER).filter(([, t]) => t === 'easy').map(([k]) => k);
     expect(easy).toEqual(expect.arrayContaining(['anatomy', 'plant', 'shapeFlat', 'surfaceHeightIn', 'macroScale', 'peakShape', 'symmetry',
       'isolateSkeleton', 'noiseType', 'textureStrength', 'textureReliefGroup', 'scale', 'widthIn', 'heightIn', 'carveZ', 'frameTemplate']));

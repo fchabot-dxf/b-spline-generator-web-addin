@@ -293,3 +293,40 @@ describe('strength (Fred 2026-12-26: "veins less strong", no tall main-vein ridg
     }
   });
 });
+
+describe('Leaf Offset (Fred 2026-12-26 "a vertical offset to the plant filter"): + moves the whole leaf up, in board heights', () => {
+  const heights = (o) => generateHeightmap(board({ noiseType: 'simplex', shapeFlat: true, symmetry: 'none', plant: 'leaf-oak', plantAmount: 1, ...o })).heights;
+  const W = 41, H = 61;
+  // the plant's own addition: the board with the plant minus the same board with None
+  const rows = (h) => { const n = heights({ plant: 'none' }); return Array.from({ length: H }, (_, j) => Array.from(h.slice(j * W, (j + 1) * W), (v, i) => v - n[j * W + i])); };
+  it('is a declared easy row: default 0, +-0.25, step 0.01, in DEFAULT', () => {
+    const r = PLANT_CONTROLS.find((c) => c.key === 'plantOffset');
+    expect([r.id, r.label, r.tier, r.default, r.min, r.max, r.step]).toEqual(['offset', 'Leaf Offset', 'easy', 0, -0.25, 0.25, 0.01]);
+    expect(DEFAULT.plantOffset).toBe(0);
+  });
+  it('moves the pattern: relief at (sv) with +0.15 equals relief at (sv - 0.15) with 0, veins and cells alike', () => {
+    const r = refs(42), p0 = params(42, { symmetry: 'none' }), p1 = params(42, { symmetry: 'none', plantOffset: 0.15 });
+    for (const sv of [0.3, 0.5, 0.7]) for (const su of [0.2, 0.5, 0.8]) {
+      expect(plantRelief(SP['leaf-oak'], su, sv, ASPECT, p1, r, 1)).toBeCloseTo(plantRelief(SP['leaf-oak'], su, sv - 0.15, ASPECT, p0, r, 1), 9);
+    }
+  });
+  it('the heightmap shifts by about offset x H rows (+ = toward the top row), both ways', () => {
+    const base = rows(heights({}));
+    for (const off of [0.15, -0.15]) {
+      const m = rows(heights({ plantOffset: off })), want = Math.round(off * (H - 1));
+      let best = 0, bestE = Infinity;
+      for (let s = -15; s <= 15; s++) {
+        let e = 0; for (let j = 16; j < H - 16; j++) for (let i = 0; i < W; i++) e += (m[j][i] - base[j - s][i]) ** 2;
+        if (e < bestE) { bestE = e; best = s; }
+      }
+      expect(Math.abs(best - want), `offset ${off}: best shift ${best}`).toBeLessThanOrEqual(1);
+    }
+  });
+  it('0 = a board saved before: the same heights with the key absent, 0, or the default (a plant-on pin)', () => {
+    const p = board({ noiseType: 'simplex', plant: 'leaf-oak' }); delete p.plantOffset;
+    const a = hash(generateHeightmap(p).heights);
+    expect(hash(generateHeightmap(board({ noiseType: 'simplex', plant: 'leaf-oak', plantOffset: 0 })).heights)).toBe(a);
+    expect(a).toBe('5183e43736702340');
+    expect(hash(heights({ plantOffset: 0.1 }))).not.toBe(hash(heights({})));
+  });
+});

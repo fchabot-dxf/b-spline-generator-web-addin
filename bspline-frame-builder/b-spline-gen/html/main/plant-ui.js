@@ -15,7 +15,7 @@ import { buildControlGroups, syncControlGroups } from './control-groups.js';
 export const PLANT_ROWS = Object.freeze(Object.fromEntries(PLANT_CONTROLS.map((r) => [r.id, r])));
 /** The panel's groups, in order, each a folding sub-section of the rows it names (PLANT_CONTROLS ids). */
 export const PLANT_GROUPS = Object.freeze([
-  Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount']) }),
+  Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount', 'offset']) }),
   Object.freeze({ id: 'veins', label: 'Veins', rows: Object.freeze(['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness']) }),
   Object.freeze({ id: 'cells', label: 'Cells', rows: Object.freeze(['cellSize', 'cellStrength', 'meshStrength']) }),
   Object.freeze({ id: 'follow', label: 'Follow', rows: Object.freeze(['followFrame', 'followHills', 'followAmount']) }),
