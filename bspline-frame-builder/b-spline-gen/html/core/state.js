@@ -229,7 +229,12 @@ export const DEFAULT = {
     // scales the whole fine texture. 1 = today's output exactly (the default; a board saved before it has no key and reads 1);
     // 0 = the same board as 'Flat (no texture)'.
     textureStrength: 1,
+    // detailDensityRespectSymmetry: RETIRED into textureSymmetry (Fred 2026-12-26) -- the Detail Coverage mask follows the
+    // texture's fold; the checkbox shows only on a board saved with it off (main/texture-symmetry-ui.js), which keeps it.
     detailDensityRespectSymmetry: true,
+    // TERRAIN TEXTURE > Symmetry (Fred 2026-12-26, core/fold.js TEXTURE_SYMMETRY): the texture's own fold, apart from the
+    // shape's P.symmetry. 'shape' = the same as the shape's (the default; absent on every board saved before reads it).
+    textureSymmetry: 'shape',
     smoothRespectSymmetry: true,
     // Skeleton seed-character — shape the coarse Perlin field that drives the
     // skeleton. peakShape replaces the old hard-coded applyContrast(2.2):
@@ -697,7 +702,7 @@ export function loadLastSession() {
 export function updateP(key, value) {
     if (typeof value === 'number' && isNaN(value)) return;
 
-    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'symmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
+    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'symmetry', 'textureSymmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
     const boolParams = [
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',

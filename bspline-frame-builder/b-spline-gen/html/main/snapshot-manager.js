@@ -19,6 +19,7 @@ import { syncBackFlatUI } from './back-flat-ui.js';
 import { syncFlattenBandUI } from './flatten-band-ui.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
 import { syncPlantUI } from './plant-ui.js';
+import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
 import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { requestPullAvailability } from './pull-availability.js';
 
@@ -120,6 +121,7 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons (the restore wrote P without events)
   syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row (the restore wrote P without events)
   syncPlantUI(); // the Plant panel's rows (the restore wrote P without events)
+  syncTextureSymmetryUI({ boardLoaded: true }); // the symmetry-free rows; the retiring Detail Respects Symmetry row (shown on a board using it)
 
   // T45: 'load' also replaces the LIVE editor's own document — P.editorSvg
   // was already overwritten above (part of the P-restore loop), but

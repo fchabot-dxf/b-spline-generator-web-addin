@@ -1075,7 +1075,9 @@
             </div>
           </div>
 
-          <label class="cad-label">Symmetry</label>
+          <!-- the SHAPE's symmetry (P.symmetry): the hills, the smoothing, sculpt and the editor mirror by it. TERRAIN TEXTURE has
+               its own (P.textureSymmetry, 'Same as shape' by default: core/fold.js) -->
+          <label class="cad-label">Shape Symmetry</label>
           <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
             <select id="symmetry" style="width:100%; border:none; background:transparent; font-size:11px;">
               <option value="none">None</option>
@@ -1211,10 +1213,29 @@
             </div>
           </div>
 
-          <label class="cad-label" style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-            <input type="checkbox" id="detailDensityRespectSymmetry" checked>
-            <span>Detail Respects Symmetry</span>
-          </label>
+          <!-- Texture Symmetry (P.textureSymmetry, Fred 2026-12-26, core/fold.js TEXTURE_SYMMETRY -- the options in its order): the
+               grain's own fold, apart from TERRAIN SHAPE's. 'Same as shape' (the default; every board saved before) folds it by
+               the Shape Symmetry; the mirror lines are the shape's (its Offset X / Y) -->
+          <label class="cad-label">Texture Symmetry</label>
+          <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
+            <select id="textureSymmetry" style="width:100%; border:none; background:transparent; font-size:11px;">
+              <option value="shape" selected>Same as shape</option>
+              <option value="none">None</option>
+              <option value="x">Mirror X</option>
+              <option value="y">Mirror Y</option>
+              <option value="radial">Mirror X &amp; Y</option>
+            </select>
+          </div>
+
+          <!-- Detail Respects Symmetry (P.detailDensityRespectSymmetry), RETIRED into Texture Symmetry (Fred 2026-12-26): the
+               Detail Coverage mask follows the texture's fold. Shown only on a board saved with it OFF (decided when the board
+               loads, main/texture-symmetry-ui.js RESPECT_SYMMETRY_RETIREMENT), which keeps building exactly as before -->
+          <div data-legacy-row="detailRespectsSymmetry" hidden>
+            <label class="cad-label" style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+              <input type="checkbox" id="detailDensityRespectSymmetry" checked>
+              <span>Detail Respects Symmetry (old)</span>
+            </label>
+          </div>
 
           <!-- Edit-Filter sub-panel: per-filter slider knobs from tweaks schema. -->
           <div class="panel-sub panel-filter-tweaks" id="filterTweaksPanel">

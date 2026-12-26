@@ -12,11 +12,12 @@ import { syncFlattenBandUI, BAND_UI_KEYS } from './flatten-band-ui.js';
 import { syncShapeFlatUI, SHAPE_FLAT_UI_KEYS } from './terrain-shape-flat.js';
 import { syncAnatomyUI, ANATOMY_UI_KEYS } from './anatomy-ui.js';
 import { syncPlantUI, PLANT_UI_KEYS } from './plant-ui.js';
+import { syncTextureSymmetryUI, TEXTURE_SYMMETRY_UI_KEYS } from './texture-symmetry-ui.js';
 
 const immediateRebuildParams = [
   'widthIn', 'heightIn', 'spacing', 'seed', 'noiseType',
   'seedType', 'seedOffsetX', 'seedOffsetY', 'seedRotation',
-  'symmetry', 'symOffsetX', 'symOffsetY', 'carveZ', 'clipToStockTop', 'scale', 'macroScale', 'mapZoom', 'warpIntensity',
+  'symmetry', 'textureSymmetry', 'symOffsetX', 'symOffsetY', 'carveZ', 'clipToStockTop', 'scale', 'macroScale', 'mapZoom', 'warpIntensity',
   'peakShape', 'density', 'clustering',
   'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn',
   'edgeMarginIn', 'stampDepth', 'stampBlur', 'stampSmoothingRadius',
@@ -126,6 +127,7 @@ export function applyParam(key, value, { rebuild: wantRebuild = true } = {}) {
   if (SHAPE_FLAT_UI_KEYS.includes(key)) syncShapeFlatUI(); // Flat (no hills)'s greyed rows, the surface height's travel, the Relief buttons
   if (ANATOMY_UI_KEYS.includes(key)) syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
   if (PLANT_UI_KEYS.includes(key)) syncPlantUI(); // the Plant panel: its rows while a plant is picked, Follow Hills' Amount
+  if (TEXTURE_SYMMETRY_UI_KEYS.includes(key)) syncTextureSymmetryUI(); // Edit Filter's symmetry-free rows while the texture folds
 
   if (key === 'thickenWireframe') {
     scheduleRebuild(() => rebuild(AppState.preview, updateStampMasks, updatePreviewSculptMode), 0);

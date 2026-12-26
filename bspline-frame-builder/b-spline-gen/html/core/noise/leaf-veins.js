@@ -22,10 +22,11 @@
  * every vein's rounded cross-section) and the per-point relief reads it bilinearly; the cells (cells.js cellGap, Worley
  * f2 - f1) are computed per point. Never reads the grid size (terrain.js terrainFitRange's memo relies on it).
  *
- * SYMMETRY: core/terrain.js folds su / sv before calling a filter (su = |zu - mirror| * 2). A leaf is laid out with
- * its main vein at the board's centre, so the fold is undone here (x = 0.5 + su / 2): the main vein sits ON the
- * mirror line and the mirrored half is the leaf's own other half. On a mirrored board the main vein grows without
- * sideways wobble (its width still varies), so the two halves meet on it without a crease.
+ * SYMMETRY: core/terrain.js folds su / sv before calling a filter (su = |zu - mirror| * 2) -- by the TEXTURE's symmetry
+ * (core/fold.js textureSymmetryOf; Follow Hills' Macro field by the SHAPE's). A leaf is laid out with its main vein at
+ * the board's centre, so the fold is undone here (x = 0.5 + su / 2): the main vein sits ON the mirror line and the
+ * mirrored half is the leaf's own other half. On a mirrored board the main vein grows without sideways wobble (its
+ * width still varies), so the two halves meet on it without a crease.
  *
  * FOLLOW FRAME (Fred 2026-12-25, "a filter that takes the frame's contour into account"): off by default. On, the
  * frame's outline (params.leafOutline: line / arc primitives in board inches, editor frame -- the same outline the
@@ -46,6 +47,7 @@
 import { cellGap } from './cells.js';
 import { outlineField } from '../flatten-band.js';
 import { SeedTypes } from '../seed/index.js';
+import { textureSymmetryOf } from '../fold.js';
 
 // ── seeded randomness ────────────────────────────────────────────────────────────────────────────────────────
 /** A well-mixed 32-bit number from an index and the seed: every bit depends on both (the T5 Palace seedMix idea). */
@@ -560,7 +562,10 @@ function tweaksOf(sp, params) {
 
 /** Follow Hills' Macro sampler for this board (terrain.js's coarse pass, before its contrast curve), at board fraction
  *  (x, y up) of the leaf's unfolded frame -- or null on a Flat board / with no coarse noise handed in. */
-function hillOf(params, noiseRefs, aspect, fx, fy, cMultiplier) {
+function hillOf(params, noiseRefs, aspect, cMultiplier) {
+  // the Macro field is the SHAPE's: folded by P.symmetry (TEXTURE SYMMETRY, Fred 2026-12-26 -- the leaf itself folds by the
+  // texture's, stateFor below; the same flags on a board whose texture is 'Same as shape')
+  const sym = params.symmetry, fx = sym === 'x' || sym === 'radial', fy = sym === 'y' || sym === 'radial';
   if (params.shapeFlat === true || !noiseRefs || !noiseRefs.noiseCoarse) return null;
   const ms = params.macroScale === undefined ? 0.35 : params.macroScale; // terrain.js makeTerrainSampler's default
   const cFreq = (ms || 0.65) * cMultiplier;
@@ -568,7 +573,7 @@ function hillOf(params, noiseRefs, aspect, fx, fy, cMultiplier) {
   const refs = { noiseCoarse: noiseRefs.noiseCoarse };
   const rot = ((params.seedRotation || 0) * Math.PI) / 180, rc = Math.cos(rot), rs = Math.sin(rot);
   return {
-    key: [cFreq, params.seedType || 'perlin', params.seedRotation || 0],
+    key: [cFreq, params.seedType || 'perlin', params.seedRotation || 0, fx, fy],
     M: (x, y) => {
       const su = fx ? Math.abs(x - 0.5) * 2 : x, sv = fy ? Math.abs(y - 0.5) * 2 : y;
       let cx = su * cFreq * aspect, cz = sv * cFreq;
@@ -582,13 +587,14 @@ function stateFor(sp, params, aspect, noiseRefs, cMultiplier) {
   const hit = _byParams.get(params);
   if (hit && hit.aspect === aspect) return hit;
   const tw = tweaksOf(sp, params);
-  const sym = params.symmetry;
+  // the leaf is laid in the TEXTURE's fold (it undoes the su / sv fold terrain.js hands the filter: core/fold.js)
+  const sym = textureSymmetryOf(params);
   const fx = sym === 'x' || sym === 'radial', fy = sym === 'y' || sym === 'radial';
   const heightIn = Number(params.heightIn) > 0 ? Number(params.heightIn) : 9;
   const widthIn = heightIn * aspect;
   const seed = Number.isFinite(params.seed) ? params.seed : 42;
   const outline = tw.followFrame >= 0.5 && Array.isArray(params.leafOutline) && params.leafOutline.length ? params.leafOutline : null;
-  const hill = tw.followHills >= 0.5 && tw.followAmount > 0 && sp.layout !== 'none' ? hillOf(params, noiseRefs, aspect, fx, fy, cMultiplier) : null;
+  const hill = tw.followHills >= 0.5 && tw.followAmount > 0 && sp.layout !== 'none' ? hillOf(params, noiseRefs, aspect, cMultiplier) : null;
   const key = JSON.stringify([sp.id, seed, aspect, heightIn, fx, fy, VEIN_IDS.map((k) => tw[k]), outline, hill && hill.key]);
   let st = null;
   for (const r of _recent) if (r.key === key) st = r.st;

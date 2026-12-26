@@ -107,7 +107,8 @@ describe('(a) a sidebar section -> board items, generated from its real controls
     expect(by.macroScale).toMatchObject({ type: 'slider', label: 'Region Scale', min: 0.05, max: 2, step: 0.05 });
     expect(items.some((it) => it.id === 'peakShapeSlider' || it.id === 'macroSlider')).toBe(false); // the pair is one item
     expect(by.shapeFlat).toMatchObject({ type: 'toggle', bind: 'shapeFlat', label: 'Flat (no hills)' });
-    expect(by.symmetry).toMatchObject({ type: 'select', label: 'Symmetry' });
+    // labelled apart from TERRAIN TEXTURE's own 'Texture Symmetry' (Fred 2026-12-26, core/fold.js)
+    expect(by.symmetry).toMatchObject({ type: 'select', label: 'Shape Symmetry' });
     expect(by.symmetry.options).toEqual([
       { id: 'none', label: 'None' }, { id: 'x', label: 'Mirror X' }, { id: 'y', label: 'Mirror Y' }, { id: 'radial', label: 'Mirror X & Y (quadrant)' },
     ]);

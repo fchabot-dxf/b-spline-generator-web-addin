@@ -4,6 +4,20 @@
  * Renders a per-filter slider list driven by the active mode's `tweaks`
  * schema (declared inside each module under core/noise/<mode>.js).
  *
+ * ENTRY TYPES (one schema entry = one row):
+ *   (no type)        a slider row: { key, label, default, min, max, step, desc } -- a number, read by the mode fn as
+ *                    `params.tweaks?.<key> ?? <default>`.
+ *   'symmetryFree'   a checkbox row: { type: 'symmetryFree', key, label, default, desc } -- a feature of the filter that
+ *                    IGNORES the texture's Symmetry fold (TERRAIN TEXTURE > Texture Symmetry, core/fold.js; Fred 2026-12-26:
+ *                    "allow checkbox for crack overrides and such"), e.g. { type: 'symmetryFree', key: 'cracksFree',
+ *                    label: 'Cracks ignore symmetry', default: <today's behaviour> }. Shown only while the texture fold is
+ *                    on (core/fold.js textureFoldActive; main/texture-symmetry-ui.js re-syncs it on a symmetry write).
+ *                    The filter reads it with core/fold.js symmetryFree(params, entry) -- false whenever the texture is
+ *                    not folded -- and, where it is free, draws the feature at core/fold.js unfoldedUV(params, noiseRefs)
+ *                    (the board's own point from noiseRefs.rawU / rawV, zoomed and panned like su / sv, never folded).
+ *                    `default` must reproduce the filter's output before the row existed (a hash pin per filter).
+ *                    A filter declares one only for a feature it really unmirrors; none is declared on main yet.
+ *
  * Values are session-only — they live in `P.filterTweaks[filterId][key]`.
  * Defaults are NOT seeded into state; the engine and each mode fn read
  * `params.tweaks?.<key> ?? <default>`, so an empty store reproduces the
@@ -25,6 +39,7 @@ import { NoiseTweaks } from './index.js';
 import { P, DEFAULT, saveLastSession, scheduleSessionSave, updateP } from '../state.js';
 import { syncUItoParam } from '../ui-utils.js';
 import { scheduleUndoSnapshot } from '../history.js';
+import { textureFoldActive } from '../fold.js';
 
 // Top-level FILTER-panel knobs that live OUTSIDE the per-filter tweaks schema
 // (their controls are hardcoded HTML in the outer .panel-body, not in the
@@ -35,8 +50,12 @@ const OUTER_FILTER_KEYS = [
   'detailDensity',
   'detailStrength',
   'textureStrength',
+  'textureSymmetry',
   'detailDensityRespectSymmetry',
 ];
+
+/** The entry type of a 'symmetryFree' row (the header above). */
+export const SYMMETRY_FREE = 'symmetryFree';
 
 // Module-private references resolved by bindTweaksUI().
 let _panelEl       = null;
@@ -111,6 +130,7 @@ export function resetAllTweaks(filterId) {
  * Each control writes back to P.filterTweaks via writeOverride().
  */
 export function buildRow(filterId, schema) {
+  if (schema.type === SYMMETRY_FREE) return buildSymmetryFreeRow(filterId, schema);
   const { key, label, default: def, min, max, step, desc } = schema;
   const cur = readOverride(filterId, key);
   const value = (typeof cur === 'number') ? cur : def;
@@ -203,6 +223,29 @@ export function buildRow(filterId, schema) {
   wrap.appendChild(reset); // after the label span: [label ... reset] / [slider stepper]
   wrap.appendChild(sliderRow);
 
+  return wrap;
+}
+
+/** A 'symmetryFree' entry's row: a checkbox with its label -- the look of the sidebar's other checkbox rows
+ *  (main/control-groups.js toggleRow: label.ck-toggle.control-toggle) -- hidden while the texture is not folded. Its value is
+ *  a boolean in P.filterTweaks like any row's; a click is one undo step (setTweak). */
+function buildSymmetryFreeRow(filterId, schema) {
+  const { key, label, default: def, desc } = schema;
+  const cur = readOverride(filterId, key);
+  const wrap = document.createElement('div');
+  wrap.className = 'tweak-row-check';
+  wrap.dataset.tweakKey = key;
+  wrap.dataset.tweakType = SYMMETRY_FREE;
+  wrap.hidden = !textureFoldActive(P);
+  if (desc) wrap.title = desc;
+  const lab = document.createElement('label');
+  lab.className = 'ck-toggle control-toggle';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = typeof cur === 'boolean' ? cur : !!def;
+  box.addEventListener('change', () => setTweak(filterId, key, box.checked));
+  lab.append(box, document.createTextNode(label));
+  wrap.appendChild(lab);
   return wrap;
 }
 

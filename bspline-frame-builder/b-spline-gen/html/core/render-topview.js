@@ -10,6 +10,7 @@ import { bandOutlineOf, leafOutlineOf } from './flatten-band-outline.js';
 import { clipToStockTop } from './clip-stock-top.js';
 import { COORD_SYSTEM } from './coords.js';
 import { withLoadingStage } from './loading-signal.js';
+import { surfaceSymmetryOf } from './fold.js';
 
 /**
  * Add the low-res sculpt deltas to a high-res heightmap, bilinear -- the old per-pixel bilinearSample, byte-identical (same
@@ -226,7 +227,8 @@ function _paintTopView(heightsLow, nxLow, nzLow) {
     clipToStockTop(heights, P); // Flatten above the stock top: the backdrop's own heights take the 3D's cutoff (core/clip-stock-top.js)
 
     const imgData = ctx.createImageData(nx, nz);
-    imgData.data.set(computeTopViewPixels(heights, nx, nz, P.symmetry));
+    // the seam-aware shading only on an axis the whole surface mirrors (both the shape's and the texture's fold: core/fold.js)
+    imgData.data.set(computeTopViewPixels(heights, nx, nz, surfaceSymmetryOf(P)));
 
     ctx.putImageData(imgData, 0, 0);
 

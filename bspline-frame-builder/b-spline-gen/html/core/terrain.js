@@ -12,29 +12,10 @@ import { textureReliefOf } from './texture-relief.js';
 import { withAnatomy } from './noise/anatomy.js';
 import { withPlant } from './noise/leaf-veins.js';
 
-// The board -> sample mapping generateHeightmap uses (Map Zoom + Map Offset, then the Symmetry fold). Its constants are
-// cached on the params object (a heightmap passes the same one throughout).
-let _fold = null;
-export function foldSpecOf(params) {
-  if (_fold && _fold.params === params) return _fold;
-  const { mapZoom = 1, seedOffsetX = 0, seedOffsetY = 0, symmetry = 'none', symOffsetX = 0, symOffsetY = 0 } = params;
-  _fold = { params, mapZoom, seedOffsetX, seedOffsetY, mx: 0.5 + symOffsetX, my: 0.5 + symOffsetY,
-    fx: symmetry === 'x' || symmetry === 'radial', fy: symmetry === 'y' || symmetry === 'radial' };
-  return _fold;
-}
-/** Board fraction (u, v) -> { zu, zv } (zoomed + panned) and { su, sv } (folded by Symmetry): what the filters sample.
- *  `out` is filled and returned (the heightmap loop reuses one; omitted, a new object). */
-export function foldUV(u, v, params, out = {}) {
-  const f = foldSpecOf(params);
-  // H17 items 1-3: zoom about the board centre, the pan added BEFORE the zoom divide (see generateHeightmap's loop)
-  const zu = 0.5 + (u - 0.5 + f.seedOffsetX) / f.mapZoom;
-  const zv = 0.5 + (v - 0.5 + f.seedOffsetY) / f.mapZoom;
-  out.zu = zu; out.zv = zv;
-  // the mirror axis shifted by symOffsetX/Y; the fold scaled by 2 keeps the noise frequency of the un-offset case
-  out.su = f.fx ? Math.abs(zu - f.mx) * 2 : zu;
-  out.sv = f.fy ? Math.abs(zv - f.my) * 2 : zv;
-  return out;
-}
+// The board -> sample mapping generateHeightmap uses (Map Zoom + Map Offset, then the Symmetry fold): core/fold.js, ONE
+// foldUV for both sides -- the SHAPE's fold (P.symmetry) and the TEXTURE's (P.textureSymmetry; 'shape' / absent = the shape's).
+import { foldSpecOf, foldUV, textureSymmetryOf } from './fold.js';
+export { foldSpecOf, foldUV, textureSymmetryOf };
 /** TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): P.terrainFit 'fill' (a NEW board's default) fits the generated terrain
  *  (shape + texture, before stamps, layers, sculpt and Thicken) so its lowest point is 0 and its highest carveZ. The range is
  *  measured on ONE reference sampling of the terrain -- `intervals` steps across the board on each axis, whatever grid is
@@ -148,11 +129,21 @@ function makeTerrainSampler(params) {
   // PLANT (Fred 2026-12-26, core/noise/leaf-veins.js): a leaf laid on top, after the body; P.plant 'none' / absent hands
   // back the same fn, so the heights are exactly as before
   const cMultiplier = (NoiseMetadata[noiseType] || NoiseMetadata['simplex']).cMultiplier;
+  // TEXTURE SYMMETRY (Fred 2026-12-26, core/fold.js): the texture side -- Pass 1, its Detail Coverage mask, the Anatomy body's
+  // reads of the map, the Plant -- folds by P.textureSymmetry; the shape side (Pass 2, the Macro hills Anatomy / Plant
+  // follow) by P.symmetry. When both fold alike ('shape', absent on every board saved before) the texture reuses the
+  // shape's fold: one foldUV per point, the heights exactly as before. The texture's fold is cached on modeParams (what a
+  // filter's own core/fold.js unfoldedUV call is handed), so the two folds never take each other's cache slot.
+  const shapeSpec = foldSpecOf(params), texSpec = foldSpecOf(modeParams, 'texture');
+  const texSame = texSpec.fx === shapeSpec.fx && texSpec.fy === shapeSpec.fy;
+  const shapeFold = (u, v, out) => foldUV(u, v, params, out);
+  const textureFold = texSame ? shapeFold : (u, v, out) => foldUV(u, v, modeParams, out, 'texture');
   const modeFunc = params.isolateSkeleton
       ? () => 0.5
       : withPlant(withAnatomy(NoiseModes[noiseType] || NoiseModes['simplex'], params, {
           cMultiplier,
-          fold: (u, v, out) => foldUV(u, v, params, out),
+          fold: shapeFold,
+          textureFold,
         }), params, { cMultiplier });
   const noiseRefs = { noiseFine, noiseWarp, noiseCoarse, rawU: 0, rawV: 0 };
   // TERRAIN-FLAT (Fred 2026-11-22, TERRAIN-FLAT-DESIGN.md): TERRAIN SHAPE's 'Flat (no hills)' (P.shapeFlat) drops the coarse
@@ -168,6 +159,7 @@ function makeTerrainSampler(params) {
   const LOW = 0.22, PEAK_BASE = 0.58, PEAK_RNG = 0.42; // the valley / peak shares of the fine value (Pass 2 below)
 
   const folded = { zu: 0, zv: 0, su: 0, sv: 0 }; // foldUV's output, one object for the whole heightmap
+  const texFolded = texSame ? folded : { zu: 0, zv: 0, su: 0, sv: 0 }; // the texture's fold (the same object when alike)
   // FLATTEN BAND (core/flatten-band.js): `last.flatGrain` = the 'Flat (no hills)' grain g at the last sampled point, written
   // when the caller asks (`wantGrain`) -- the band's flat is that formula at the band's own height
   const last = { flatGrain: 0 };
@@ -201,15 +193,18 @@ function makeTerrainSampler(params) {
         // Mirror axis can be shifted by symOffsetX/Y. Default 0 = mirror
         // through center (legacy behavior). The fold output is scaled by 2
         // so the noise frequency stays consistent with the un-offset case.
-        // Both steps are foldUV (above).
+        // Both steps are foldUV (core/fold.js). su / sv: the SHAPE's fold (Pass 2); tsu / tsv: the TEXTURE's (Pass 1 and its
+        // mask) -- the very same values when both fold alike.
         foldUV(u, v, params, folded);
         const zu = folded.zu, zv = folded.zv, su = folded.su, sv = folded.sv;
+        if (!texSame) foldUV(u, v, modeParams, texFolded, 'texture');
+        const tsu = texFolded.su, tsv = texFolded.sv;
 
         // ── Pass 1: Fine Detail (Strategy Pattern; modeFunc / noiseRefs above the loop) ──
         noiseRefs.rawU = u; noiseRefs.rawV = v;
         // Fred 2026-11-23 ("Remove photo"): the photo layer is gone; a saved board's leftover photo keys (photoLayer, ...)
         // are not read -- it builds as it did with its photo off (main/app-init.js MIGRATIONS 'photo-removed')
-        let fine = modeFunc(su, sv, aspect, modeParams, noiseRefs);
+        let fine = modeFunc(tsu, tsv, aspect, modeParams, noiseRefs);
 
         // ── Detail Modulation (Spatial Density) ──
         //   detailDensity   (0..1) spatial mask: 1 = full detail everywhere,
@@ -220,15 +215,18 @@ function makeTerrainSampler(params) {
         //                          empty zones, 1 = empty zones get full detail
         //                          (effectively cancels the mask).
         //   detailDensityRespectSymmetry — when ON, the spatial mask uses the
-        //                          symmetry-folded coords (mask is mirrored).
+        //                          TEXTURE's folded coords (mask is mirrored like the grain).
+        //                          RETIRED into TERRAIN TEXTURE > Symmetry (Fred 2026-12-26): its row shows
+        //                          only on a board saved with it OFF (main/texture-symmetry-ui.js
+        //                          RESPECT_SYMMETRY_RETIREMENT), which keeps its unfolded mask.
         //                          Only visible when detailDensity < 1.
         let detailIntensity = 1.0;
         if (params.detailDensity < 0.99) {
             // Use folded coords (msu=su, msv=sv) when respecting symmetry,
             // otherwise zoomed-but-unfolded zu,zv so the mask breaks symmetry
             // intentionally (still zoomed -- it's part of the drawing).
-            const msu = params.detailDensityRespectSymmetry ? su : zu;
-            const msv = params.detailDensityRespectSymmetry ? sv : zv;
+            const msu = params.detailDensityRespectSymmetry ? tsu : zu;
+            const msv = params.detailDensityRespectSymmetry ? tsv : zv;
             const modFreq = 2.5;
             let mVal = (noiseCoarse.fbm(msu * modFreq, msv * modFreq, 2) * 1.5 + 1) * 0.5;
             mVal = Math.max(0, Math.min(1, mVal));

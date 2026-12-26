@@ -140,7 +140,10 @@ function buildKey(mp, aspect) {
 }
 
 /** The filter's fn with the board's anatomy shaped in -- or the fn itself (anatomy None / absent, or amount 0).
- *  ctx = { cMultiplier: the filter's Macro multiplier, fold: (u, v, out) -> out.su / out.sv, terrain.js's foldUV }. */
+ *  ctx = { cMultiplier: the filter's Macro multiplier, fold: (u, v, out) -> out.su / out.sv, terrain.js's foldUV (the
+ *  SHAPE's fold), textureFold: the same for the TEXTURE's fold (core/fold.js; absent = fold) }.
+ *  TEXTURE SYMMETRY (Fred 2026-12-26): the body follows the Macro hills, so it is found and laid by the SHAPE's symmetry
+ *  (detectHills, the R / L sides); the filter's map it reshapes is read where Pass 1 reads it, through the TEXTURE's fold. */
 export function withAnatomy(modeFunc, params, ctx) {
   const type = anatomyOf(params);
   const amount = Math.min(ANATOMY_AMOUNT_MAX, Math.max(0, Number(params.anatomyAmount ?? ANATOMY_AMOUNT_DEFAULT)));
@@ -150,7 +153,8 @@ export function withAnatomy(modeFunc, params, ctx) {
   // 1 - (1 - |d|)^boost (still < 1, so the output stays inside its band: no clamp); the move itself never passes 1
   const amt = Math.pow(Math.min(1, amount), AMOUNT_CURVE), follow = Math.pow(amount, AMOUNT_CURVE);
   const boost = Math.max(1, amount), replace = REPLACE + (1 - REPLACE) * (boost - 1) / (ANATOMY_AMOUNT_MAX - 1);
-  const folded = params.symmetry === 'x' || params.symmetry === 'radial';
+  const folded = params.symmetry === 'x' || params.symmetry === 'radial'; // the SHAPE's (the body follows the hills)
+  const tfold = ctx.textureFold || ctx.fold;
   const fo = {};
   let st = null;
   return (su, sv, aspect, mp, noiseRefs) => {
@@ -160,7 +164,7 @@ export function withAnatomy(modeFunc, params, ctx) {
       if (key !== null && lastBuild && lastBuild.key === key) st = lastBuild.st;
       else {
         st = { ...type.sides(params, noiseRefs, aspect, { cMultiplier: ctx.cMultiplier, fold: ctx.fold, folded }),
-          low: lowBand(modeFunc, mp, noiseRefs, aspect, ctx.fold) };
+          low: lowBand(modeFunc, mp, noiseRefs, aspect, tfold) };
         if (key !== null) lastBuild = { key, st };
       }
     }
@@ -170,7 +174,7 @@ export function withAnatomy(modeFunc, params, ctx) {
     // the grain follows the body: the map is read a little way along the body's gradient
     const dax = follow * bilinear(g.du, g.W, g.H, ax, yb), dyb = follow * bilinear(g.dv, g.W, g.H, ax, yb);
     const wu = u - (right ? 0.5 : -0.5) * dax, wv = v + dyb;
-    ctx.fold(wu, wv, fo); noiseRefs.rawU = wu; noiseRefs.rawV = wv;
+    tfold(wu, wv, fo); noiseRefs.rawU = wu; noiseRefs.rawV = wv;
     const map = modeFunc(fo.su, fo.sv, aspect, mp, noiseRefs);
     noiseRefs.rawU = u; noiseRefs.rawV = v;
     const L = st.low, low = bilinear(L.g, L.W, L.H, wu, wv), high = map - low;

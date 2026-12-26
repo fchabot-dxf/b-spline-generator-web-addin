@@ -1,0 +1,98 @@
+{
+  "errors": [],
+  "boards": {
+    "stone_shapeX_texShape": {
+      "widthIn": 4,
+      "heightIn": 6,
+      "noiseType": "stone",
+      "symmetry": "x",
+      "textureSymmetry": "shape",
+      "seed": 31337,
+      "nx": 81,
+      "nz": 121,
+      "mirrorGapShown": 0,
+      "mirrorGapTerrain": null,
+      "editorLayers": 0
+    },
+    "stone_shapeX_texNone": {
+      "widthIn": 4,
+      "heightIn": 6,
+      "noiseType": "stone",
+      "symmetry": "x",
+      "textureSymmetry": "none",
+      "seed": 31337,
+      "nx": 81,
+      "nz": 121,
+      "mirrorGapShown": 0.14341,
+      "mirrorGapTerrain": null,
+      "editorLayers": 0
+    },
+    "stone_shapeNone_texX": {
+      "widthIn": 4,
+      "heightIn": 6,
+      "noiseType": "stone",
+      "symmetry": "none",
+      "textureSymmetry": "x",
+      "seed": 31337,
+      "nx": 81,
+      "nz": 121,
+      "mirrorGapShown": 0.35402,
+      "mirrorGapTerrain": null,
+      "editorLayers": 0
+    },
+    "mars_shapeX_texShape": {
+      "widthIn": 4,
+      "heightIn": 6,
+      "noiseType": "mars",
+      "symmetry": "x",
+      "textureSymmetry": "shape",
+      "seed": 31337,
+      "nx": 81,
+      "nz": 121,
+      "mirrorGapShown": 0,
+      "mirrorGapTerrain": null,
+      "editorLayers": 0
+    },
+    "mars_shapeX_texNone": {
+      "widthIn": 4,
+      "heightIn": 6,
+      "noiseType": "mars",
+      "symmetry": "x",
+      "textureSymmetry": "none",
+      "seed": 31337,
+      "nx": 81,
+      "nz": 121,
+      "mirrorGapShown": 0.15937,
+      "mirrorGapTerrain": null,
+      "editorLayers": 0
+    }
+  },
+  "phone-390_texture-symmetry-row": {
+    "select": [
+      312,
+      42
+    ],
+    "box": [
+      322,
+      44
+    ],
+    "value": "none",
+    "label": "Texture Symmetry",
+    "coarse": true,
+    "legacyRowShown": false
+  },
+  "phone-390_shape-symmetry-row": {
+    "select": [
+      312,
+      42
+    ],
+    "box": [
+      322,
+      44
+    ],
+    "value": "x",
+    "label": "Shape Symmetry",
+    "coarse": true,
+    "legacyRowShown": false
+  }
+}

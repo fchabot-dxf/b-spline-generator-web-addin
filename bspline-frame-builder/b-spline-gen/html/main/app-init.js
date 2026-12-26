@@ -32,6 +32,7 @@ import { syncFlattenBandUI } from './flatten-band-ui.js';
 import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
 import { syncPlantUI } from './plant-ui.js';
+import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
 import { paletteCss, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
@@ -313,6 +314,25 @@ export const MIGRATIONS = [
     // are never read -- so this entry writes nothing, DECLARED so the default is on the record (tests/plant-styles.test.js
     // pins the 'none' digests).
     when: (p) => p.plant === undefined,
+    apply: () => {},
+  },
+  {
+    id: 'texture-symmetry-shape',
+    // Fred 2026-12-26 (TERRAIN TEXTURE > Symmetry, core/fold.js TEXTURE_SYMMETRY: "both texture and shape panels have their
+    // own symmetry settings"): a board saved before it has no P.textureSymmetry; absent reads 'shape' = the texture folds
+    // by the shape's P.symmetry exactly as before, so this entry writes nothing -- DECLARED so the default is on the record
+    // (tests/texture-symmetry.test.js pins saved boards' digests, Mirror X and Mirror X & Y).
+    when: (p) => p.textureSymmetry === undefined,
+    apply: () => {},
+  },
+  {
+    id: 'detail-respects-symmetry-retired',
+    // Fred 2026-12-26 ("some texture setting then becomes redundant"): TERRAIN TEXTURE's 'Detail Respects Symmetry'
+    // (P.detailDensityRespectSymmetry) retires into the texture's Symmetry -- the Detail Coverage mask follows the
+    // texture's fold. A board saved with it OFF keeps its unfolded mask and its checkbox (main/texture-symmetry-ui.js
+    // RESPECT_SYMMETRY_RETIREMENT shows the row on it, decided at load); nothing is rewritten, so this entry writes nothing
+    // (tests/texture-symmetry.test.js pins such a board's digest).
+    when: (p) => p.detailDensityRespectSymmetry === false,
     apply: () => {},
   },
   {
@@ -914,6 +934,7 @@ export async function initApp(preview, wireGlobalEvents) {
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons
   syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
   syncPlantUI(); // the Plant panel: its rows while a plant is picked
+  syncTextureSymmetryUI({ boardLoaded: true }); // Texture Symmetry: the symmetry-free rows; the retiring Detail Respects Symmetry row
   updateSpacingLabels(P.widthIn, P.heightIn);
   updateSpacingLabels(P.widthIn, P.heightIn, 'exportSpacing');
 
