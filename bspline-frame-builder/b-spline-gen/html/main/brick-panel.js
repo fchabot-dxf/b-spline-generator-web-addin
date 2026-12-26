@@ -193,7 +193,9 @@ export function activeBrickRegion() {
 export function selectBrickRegion(id, { arm = false } = {}) {
   const region = BRICK_REGIONS.find((r) => r.id === id) || null;
   const now = activeBrickRegion();
-  if (region && now && now.id === region.id) return;
+  // the region's row tapped again (`arm`) drops a picked element, as the retired Wall / Frame tool buttons did (selectTool):
+  // the next Area stroke starts a NEW area (a phone has no Esc; advisor's gate 1225i, matrix group areas)
+  if (region && now && now.id === region.id) { if (arm && _selectedElement) selectBrickElement(null); return; }
   // the Bricks row: General; `arm` (a row tap): a tap on a brick picks its region from then on (nothing else armed)
   if (!region) { if (_activeTool !== null || arm) selectTool(null); if (arm) openBrickBranch(BRICK_GENERAL_TAB.id); return; }
   selectTool(region.tab);

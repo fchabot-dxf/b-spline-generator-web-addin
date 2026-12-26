@@ -136,6 +136,21 @@ describe('slice 2: the Area sub-tool', () => {
     expect(wallAreaRecords(ed()).map((r) => r.id)).toEqual([a, b]);
     expect(wallAreaRecords(ed())[0].strokes[0].widthIn).toBe(1);
   });
+  // brick regions (advisor's gate 1225i, matrix group areas: the second area never landed): the Wall tool button that dropped
+  // the painted area's selection is the Wall ROW now -- a tap on it (arm) while Wall is up drops it too, so the next stroke
+  // starts a new area (a phone has no Esc); the region's follow (no arm) keeps the selection
+  it('brick regions: a tap on the Wall row while Wall is up drops the painted area -- the next stroke is a NEW area', () => {
+    engineOpts.extra = ['wallRegion'];
+    setup();
+    $('brickSubTool_wall_area').click();
+    const a = paintWallArea(pts(1));
+    selectBrickRegion('wall'); // a follow / a repeat pick without a tap: nothing changes
+    expect(ed()._brickWallAreaId).toBe(a);
+    selectBrickRegion('wall', { arm: true }); // the Wall row tapped
+    expect(ed()._brickWallAreaId).toBe(null);
+    const b = paintWallArea(pts(5));
+    expect(wallAreaRecords(ed()).map((r) => r.id)).toEqual([a, b]);
+  });
   it('Select on an area brings ITS settings into the section', () => {
     engineOpts.extra = ['wallRegion'];
     setup();

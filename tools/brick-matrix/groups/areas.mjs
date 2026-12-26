@@ -20,8 +20,8 @@ export const WALL_AREAS = {
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
-let ROOT, sleep, send, js, jsJSON, click, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, record, checkRow, wallCount, openEditorTab, reloadWithStorage, key, go;
-export function bind(ctx) { ({ ROOT, sleep, send, js, jsJSON, click, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, record, checkRow, wallCount, openEditorTab, reloadWithStorage, key, go } = ctx); }
+let ROOT, sleep, send, js, jsJSON, click, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, record, checkRow, wallCount, openEditorTab, reloadWithStorage, key, go, realTap;
+export function bind(ctx) { ({ ROOT, sleep, send, js, jsJSON, click, CANVAS, heightsSettled, canvasSettled, editorOpen, apply, record, checkRow, wallCount, openEditorTab, reloadWithStorage, key, go, realTap } = ctx); }
 export async function run() { await runWallAreas(); }
 
 // F35 item 22 slice 2 (37, fb-app 58be3ed) on T86 18b/18c: the Area brush paints wall areas of COMPLETE bricks,
@@ -56,6 +56,15 @@ async function overlapPairs(a, b, tol) {
   return pairs;
 }
 
+/** A real tap on the editor's Wall row (the Bricks feature's Wall layer row), even with Wall already the region. */
+async function tapWallRow() {
+  const id = await js(`(()=>{ const l=(window.svgEditor?._layers||[]).find((x)=>x && x.brickKind==='wall'); if(!l) return '';
+    const e=[...document.querySelectorAll('[id^="edStackRow_bricks__"]')].find((x)=>x.id.endsWith('__' + String(l.id).replace(/[^A-Za-z0-9_-]/g, '_'))); return e ? e.id : ''; })()`);
+  const r = id ? await realTap(id) : 'no Wall row';
+  await sleep(700);
+  return r;
+}
+
 async function runWallAreas() {
   const A = WALL_AREAS;
   await reloadWithStorage({});
@@ -69,7 +78,9 @@ async function runWallAreas() {
   if (!(await js(`import('./editor/editor-brick-tool.js').then((m) => !!m.brickWallAreaHandler)`))) { checkRow('areas', 'Area paints a wall of whole bricks', false, '', A.introducedBy); return; }
   const wall0 = await wallCount(), canvas0 = await js(CANVAS);
   const paint = async (pattern, width, stroke) => {
-    await click('region:wall', 700); // a tool pick clears the element selection: the next stroke starts a NEW area
+    // brick regions: the Wall row is the retired Wall tool button -- tapped again while Wall is up, it drops the painted
+    // area's selection, so the next stroke starts a NEW area ('region:wall' alone is a no-op once Wall is the region)
+    await click('region:wall', 700); await tapWallRow();
     await click(pattern, 1500); await click(A.areaTool, 700); await click(width, 500);
     await dragIn(stroke);
     return jsJSON(areasState());
