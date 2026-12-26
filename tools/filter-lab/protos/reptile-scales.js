@@ -7,7 +7,9 @@
  *  0. THE FOLDS are a BRANCHING hierarchy of creases (see "the folds" below): endless big folds along Fold Direction,
  *     branches that leave a big fold at an angle and taper out, wrinkles that leave a branch the same way. Each level
  *     is narrower, shallower and shorter than the one it leaves, and meets it as a Y. A crease has a raised roll on one
- *     side (broad, added to the whole skin) and a pit on its line (Crease Depth). The pit is carved into the JOINTS
+ *     side and a pit on its line (Crease Depth). The ROLLS are the filter's own TERRAIN (`terrain.land` below: the broad
+ *     body undulation, scaled by the app's Filter Terrain slider, 1 = the full folds); `fn` is the texture alone: flat
+ *     skin with the creases. Both read the same fold layout, so a crease is in the trough of its roll at every amount. The pit is carved into the JOINTS
  *     point by point, but a scale takes only the mean pit under its own footprint and sinks by that as one piece: a
  *     crease lowers the scales it crosses and deepens the joints between them, and never cuts a groove across a dome.
  *  1. THE SKIN is bent first: q = p + fold push + warp (skinPoint). The fold push moves the scale centres TOWARD each
@@ -149,7 +151,7 @@ function ctxOf(params, noiseRefs, aspect) {
     foldAmount, fs, P: K.foldSpacing * fs, branching: t.foldBranching ?? 0.6,
     // Crease Depth: the pit along a crease line, from a faint wide dip (0) to a deep narrow cut (1); 0.5 = K.foldPit, exp(-2 d^2)
     pit: K.foldPit * (0.2 + 1.6 * creaseDepth), pitK: 2 * Math.pow(3, 2 * creaseDepth - 1), cfd: Math.cos(fd), sfd: Math.sin(fd), push: K.foldPush * foldAmount / fc, band: K.foldBand / fc, rollW: K.foldRoll / fc,
-    brs: new Map(), prim: [], fcells: new Map(), fLastKey: NaN, fLast: null, pr: { f: 0, fp: 0 },
+    brs: new Map(), prim: [], landX: NaN, landY: NaN, land: 0, raw: { X: 0, Y: 0 }, fcells: new Map(), fLastKey: NaN, fLast: null, pr: { f: 0, fp: 0 },
     warp: (params.warpIntensity ?? 0) * 0.1,
     bins: new Map(), nodes: new Map(), lastKey: NaN, lastList: null, maxReachR: 0, nSites: 0,
     out: { px: 0, py: 0, up: 0, down: 0, shrink: 0, cv: 0, nx: 1, ny: 0, m: 0 }, skin: { qx: 0, qy: 0, foldH: 0, down: 0 },
@@ -571,7 +573,8 @@ function skinPoint(c, X, Y, o) {
     if (c.fy) py *= sstep(Math.abs(Y - c.my * scale) / 0.25);
     qx += px; qy += py;
     down = c.foldAmount * fo.m * fo.down;
-    foldH = c.foldAmount * fo.m * K.foldRollH * fo.up - down;
+    foldH = -down;
+    c.landX = X; c.landY = Y; c.land = c.foldAmount * fo.m * K.foldRollH * fo.up; // the roll here: terrain.land's value
   }
   if (c.warp > 0) {
     const nw = c.noiseWarp;
@@ -585,17 +588,36 @@ function skinPoint(c, X, Y, o) {
 export const probeStat = (params, noiseRefs, aspect) => { const c = ctxOf(params, noiseRefs, aspect); return { maxReachR: c.maxReachR, sites: c.nSites, g: c.g, rMax: c.rMax }; };
 export const probeSkin = (X, Y, aspect, params, noiseRefs) => { const o = skinPoint(ctxOf(params, noiseRefs, aspect), X, Y, {}); return [o.qx, o.qy, o.foldH]; };
 
-export const fn = (su, sv, aspect, params, noiseRefs) => {
-  const c = ctxOf(params, noiseRefs, aspect);
-  const scale = params.scale;
-  // ── the raw (unfolded) pattern point: under Symmetry the tiling is laid on the unfolded board ──
+// the raw (unfolded) pattern point: under Symmetry the tiling and the folds are laid on the unfolded board
+function rawPoint(c, su, sv, aspect, params, noiseRefs, o) {
   let zu = su, zv = sv;
   if ((c.fx || c.fy) && typeof noiseRefs.rawU === 'number') {
     const zoom = params.mapZoom || 1;
     zu = 0.5 + (noiseRefs.rawU - 0.5 + (params.seedOffsetX || 0)) / zoom;
     zv = 0.5 + (noiseRefs.rawV - 0.5 + (params.seedOffsetY || 0)) / zoom;
   }
-  const X = zu * aspect * scale, Y = zv * scale;
+  o.X = zu * aspect * params.scale; o.Y = zv * params.scale;
+  return o;
+}
+
+/** FILTER TERRAIN (design: docs/design/FILTER-TERRAIN-DESIGN.md on branch filter-terrain-design): the skin's broad body
+ *  undulation -- the rolls of the folds -- as a signed offset in the filter's value units. The app adds
+ *  filterTerrain x land to fn before the valley / peak split; default 1 = the full folds, 0 = flat skin with the creases
+ *  only. Same context and same fold layout as fn (a call right after fn at the same point reuses its value). */
+function land(su, sv, aspect, params, noiseRefs) {
+  const c = ctxOf(params, noiseRefs, aspect);
+  if (!(c.foldAmount > 0)) return 0;
+  const p = rawPoint(c, su, sv, aspect, params, noiseRefs, c.raw);
+  if (p.X === c.landX && p.Y === c.landY) return c.land;
+  const fo = foldsAt(c, p.X, p.Y, c.out);
+  return c.foldAmount * fo.m * K.foldRollH * fo.up;
+}
+export const terrain = Object.freeze({ kind: 'own', default: 1, land });
+
+export const fn = (su, sv, aspect, params, noiseRefs) => {
+  const c = ctxOf(params, noiseRefs, aspect);
+  const scale = params.scale;
+  const X = rawPoint(c, su, sv, aspect, params, noiseRefs, c.raw).X, Y = c.raw.Y;
 
   // ── 1. the skin: folds (mirrored big shape) push the lattice toward the creases; the app's Warp bends the rows ──
   const sk = skinPoint(c, X, Y, c.skin);
