@@ -699,6 +699,9 @@ async function pickRegionRow(name, { wait = 900, tapper = mouseTap } = {}) {
     if (!r) { if (!c.classList.contains('subs-open')) { const k=c.querySelector('[data-ed-caret]'); if (k) { k.id=k.id||'__mxLatticeCaret'; return 'caret:' + k.id; } } return 'no ${name} row'; }
     const b=r.querySelector('[data-ed-select]'); if (!b) return 'no ${name} row'; b.id=b.id||'__mxRegion_${name}'; return 'row:' + b.id; })()`);
   let t = await at();
+  // a row whose layer a rebuild is still making (the Contour row right after Boundary: Shape -- its rebuild runs behind the
+  // loading card): waited for, up to ~8 s, as a user waits for the row to show
+  for (let i = 0; i < 20 && /^no /.test(String(t)); i++) { await sleep(400); t = await at(); }
   if (String(t).startsWith('caret:')) { await realTap(t.slice(6), tapper); await sleep(400); t = await at(); }
   if (!String(t).startsWith('row:')) return t;
   const r = await realTap(t.slice(4), tapper); await sleep(wait);
