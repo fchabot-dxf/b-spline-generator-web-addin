@@ -14,8 +14,9 @@
  *     cells around the sample, enough for every edge that can reach it (see SEARCH below): no joint ever stops at a
  *     lattice-cell border;
  *   - corners are rounded by combining the distances to all edge lines within the corner radius;
+ *   - the edges can wobble a little (Edge Wobble: broken, not sawn);
  *   - a stone's face is a crisp shoulder at the joint, then either flat-broken (a plateau made of two tilted planes
- *     that meet in a crease) or a dome, each stone standing a bit prouder or lower than its neighbours;
+ *     that meet in a crease) or a dome (a pillow), each stone standing a bit prouder or lower than its neighbours;
  *   - optional pebbles in the joints, and a fine grain on the faces;
  *   - the mirror lines (Symmetry Mirror X / Mirror Y / Radial: su = 0 / sv = 0) are built in, not blended: the point
  *     set itself is symmetric about them (the point of the lattice cell on a line sits ON the line, the points
@@ -31,24 +32,25 @@ export const id = 'facetedV2';
 export const label = 'Faceted Stone v2';
 export const cMultiplier = 2.5;
 // MEASURED in the lab (tools/filter-lab, 2026-12-26): default tweaks, seeds 1-4 + 42, 4x6 and 7x9 boards, the 0.5 / 99.5 percentiles
-export const nominalRange = [0.0, 0.95]; // p0.5 0 (the joint floor), p99.5 0.935 .. 0.951
+export const nominalRange = [0.0, 0.95]; // p0.5 0 (the joint floor), p99.5 0.936 .. 0.952
 
 const LATTICE = 3.0;      // lattice cells per filter unit at Stone Size 1 (about 3x the stones of 'faceted')
 const ROW_STRETCH = 0.35; // a fully coursed stone is this much wider than tall
 const WEIGHT_MAX = 1.0;   // power weight span at Size Mix 1, in lattice cells squared
 const SHOULDER = 0.10;    // width of the crisp shoulder at the joint, in lattice cells
-const DOME_REACH = 0.42;  // how far in a full dome keeps rising, in lattice cells
+const DOME_REACH = 0.2;   // how far in from the joint a full dome's edge keeps rounding, in lattice cells
 
 export const tweaks = [
   { key: 'stoneSize',    label: 'Stone Size',     default: 1.0,  min: 0.4, max: 2.5,  step: 0.05, desc: 'Average size of the stones' },
   { key: 'sizeMix',      label: 'Size Mix',       default: 0.6,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Mix of big and small stones (0 = all about the same size)' },
   { key: 'coursing',     label: 'Coursing',       default: 0.4,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Lay the stones in rows (0 = random rubble, 1 = level courses)' },
-  { key: 'jointWidth',   label: 'Joint Width',    default: 0.10, min: 0.04, max: 0.4, step: 0.01, desc: 'Width of the joints between the stones' },
-  { key: 'faceDome',     label: 'Face Dome',      default: 0.3,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Stone faces: 0 = flat and broken, 1 = domed' },
-  { key: 'cornerRound',  label: 'Corner Rounding', default: 0.12, min: 0.0, max: 0.4, step: 0.01, desc: 'Rounds the corners of the stones (0 = sharp)' },
+  { key: 'jointWidth',   label: 'Joint Width',    default: 0.06, min: 0.04, max: 0.4, step: 0.01, desc: 'Width of the joints between the stones' },
+  { key: 'faceDome',     label: 'Face Dome',      default: 0.15, min: 0.0, max: 1.0,  step: 0.05, desc: 'Stone faces: 0 = flat and broken, 1 = domed' },
+  { key: 'cornerRound',  label: 'Corner Rounding', default: 0.2,  min: 0.0, max: 0.4, step: 0.01, desc: 'Rounds the corners of the stones (0 = sharp)' },
   { key: 'stoneVariety', label: 'Stone Variety',  default: 0.5,  min: 0.0, max: 1.0,  step: 0.05, desc: 'How much each stone tilts and stands prouder or lower than its neighbours' },
   { key: 'jointChips',   label: 'Joint Chips',    default: 0.0,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Small pebbles packed in the joints (best with wide joints)' },
-  { key: 'grain',        label: 'Grain',          default: 0.25, min: 0.0, max: 1.0,  step: 0.05, desc: 'Fine speckle on the stone faces' },
+  { key: 'edgeWobble',   label: 'Edge Wobble',    default: 0.6,  min: 0.0, max: 1.0,  step: 0.05, desc: 'How irregular the broken edges are (0 = ruler straight)' },
+  { key: 'grain',        label: 'Grain',          default: 0.4,  min: 0.0, max: 1.0,  step: 0.05, desc: 'Fine speckle on the stone faces' },
 ];
 
 // integer hash of a lattice cell (no Math.sin): 32 bits, cut into fields by the callers
@@ -81,12 +83,13 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const stoneSize = t.stoneSize ?? 1.0;
   const sizeMix = t.sizeMix ?? 0.6;
   const coursing = t.coursing ?? 0.4;
-  const jointHalf = (t.jointWidth ?? 0.10) * 0.5;
-  const dome = t.faceDome ?? 0.3;
-  const round = t.cornerRound ?? 0.12;
+  const jointHalf = (t.jointWidth ?? 0.06) * 0.5;
+  const dome = t.faceDome ?? 0.15;
+  const round = t.cornerRound ?? 0.2;
   const variety = t.stoneVariety ?? 0.5;
   const chips = t.jointChips ?? 0.0;
-  const grain = t.grain ?? 0.25;
+  const grain = t.grain ?? 0.4;
+  const edgeWobble = t.edgeWobble ?? 0.6;
   const salt = Number.isFinite(params.seed) ? params.seed : 42;
   const ax = 1 + ROW_STRETCH * coursing;           // lattice cell width (height = 1)
   const jitY = 0.9 * (1 - 0.8 * coursing);         // courses keep their points near the row's middle
@@ -141,7 +144,8 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     if (d < dMin) dMin = d;
     if (d < round) acc += (round - d) * (round - d);
   }
-  const d = dMin >= round ? dMin : round - Math.sqrt(acc);
+  let d = dMin >= round ? dMin : round - Math.sqrt(acc);
+  if (edgeWobble > 0) d += noiseFine.noise2(x * 3.1 + 11, y * 3.1 + 5) * 0.035 * edgeWobble; // the broken edges are not ruler straight
   const e = d - jointHalf; // > 0 on a stone, <= 0 in a joint
 
   if (e <= 0) {
@@ -165,9 +169,12 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const p2 = (rx * Math.cos(a2) * tx + ry * Math.sin(a2) * ty) * tilt + 0.03 * variety;
   const top = 1 - variety * 0.3 * rise - 0.12 * variety + Math.min(p1, p2); // two planes meeting in a crease
   const shoulder = smooth(e / SHOULDER);
+  // dome = a pillow: the edge rounds over a short reach and the whole face bulges round its middle. (Round 2 of the
+  // scored design loop: a crown that kept rising with the distance from the edge drew pyramids, not domes.)
   const crown = ease(e / (SHOULDER + dome * DOME_REACH));
-  const wall = 1 - 0.5 * dome; // a domed stone still keeps a crisp shoulder: half its height
-  let hgt = top * (wall * shoulder + (1 - wall) * crown);
+  const bulge = 1 - Math.min(1, (rx * rx + ry * ry) / 0.6);
+  const wall = 1 - 0.45 * dome; // a domed stone still keeps a crisp shoulder
+  let hgt = (top - dome * 0.22 * (1 - bulge)) * (wall * shoulder + (1 - wall) * crown);
   if (grain > 0) hgt += grain * shoulder * (noiseFine.fbm(x * 9, y * 9, 2) * 0.035 + noiseFine.noise2(x * 23 + 3, y * 23 + 7) * 0.02);
   return hgt;
 };
