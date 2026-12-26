@@ -1,3 +1,4 @@
+import { touchFrames } from '../touch.mjs';
 // Brick matrix group 'layers': bricks on layers.
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 
@@ -474,11 +475,9 @@ async function runBrickLayers() {
   // 15. ... and a finger: a quick swipe on the row never drags (the list scrolls); a long-press (ROW_DRAG.holdMs) then a move does
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
   const holdMs = await js(`import('./main/layer-stack.js').then((m) => m.ROW_DRAG.holdMs)`);
+  // one unawaited sequence (touch.mjs): a swipe's length must not depend on the page's reply time; the long-press is the explicit holdMs
   const touchDrag = async (p, holdFor) => {
-    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
-    await sleep(holdFor);
-    for (let k = 1; k <= 8; k++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x, y: p.y + (p.toY - p.y) * k / 8 }] }); await sleep(30); }
-    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await touchFrames({ send, sleep }, Array.from({ length: 9 }, (_, k) => [{ x: p.x, y: p.y + (p.toY - p.y) * k / 8 }]), { stepMs: 30, holdMs: holdFor });
     await sleep(1500);
   };
   const seq0 = await seqNow();
@@ -704,9 +703,7 @@ async function runEditorTree() {
     const dragSplit = async (dy) => {
       const at = await jsJSON(`JSON.stringify((()=>{ const e=document.getElementById(${JSON.stringify(T.split)}); if (!e || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const r=e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())`);
       if (!at) return 'MISSING';
-      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
-      for (let i = 1; i <= 12; i++) { await sleep(25); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + dy * i / 12 }] }); }
-      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(600);
+      await touchFrames({ send, sleep }, Array.from({ length: 13 }, (_, i) => [{ x: at.x, y: at.y + dy * i / 12 }]), { stepMs: 25 }); await sleep(600);
       return 'ok';
     };
     const d0 = await jsJSON(PHONE);

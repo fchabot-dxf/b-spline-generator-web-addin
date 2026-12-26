@@ -43,6 +43,12 @@ export const SIDEBAR_COLUMNS = Object.freeze({
 });
 
 export const SIDEBAR_LAYOUT = Object.freeze({
+  // the side of the 3D view the sidebar sits on wherever the two are side by side (desktop, a phone held sideways; a
+  // portrait phone stacks them): Fred 2026-12-26 "right side is good, editor and main and easy and full" -- every side panel
+  // on the right, the editor's too. = styles/layout-app.css :root --cad-main-columns / --cad-sidebar-column; the handle is
+  // on the sidebar's inner edge (sidebarDragWidth: dragging toward the 3D view widens it); main/canvas-corners.js keeps the
+  // view cube on the far side
+  side: 'right',
   defaultPx: SIDEBAR_COLUMN_PX, // one column; = styles/layout-app.css :root --cad-sidebar-width
   minPx: 200,
   maxPx: SIDEBAR_COLUMNS.maxColumns * SIDEBAR_COLUMN_PX, // the widest: every column
@@ -66,10 +72,30 @@ export const EDITOR_SIDE_LAYOUT = Object.freeze({
   storageKey: 'bspline.editor.sideWidthPx',
 });
 
+/** DECLARED: the Easy sheet's width (main/easy-mode.js, desktop): the same handle drags it, the same way (dragging LEFT
+ *  widens it), but it keeps its own remembered width -- Full's sidebar width is untouched (coordinator 2026-12-26). The
+ *  minimum keeps the five tabs and their icon rows whole (main/easy-view.js: 4 icons need 62 px of a tab). */
+export const EASY_SHEET_LAYOUT = Object.freeze({
+  defaultPx: 440, // = styles/layout-app.css :root --easy-sheet-w
+  minPx: 380,
+  maxPx: SIDEBAR_LAYOUT.maxPx,
+  keepViewportPx: SIDEBAR_LAYOUT.keepViewportPx,
+  cssVar: '--easy-sheet-w',
+  storageKey: 'bspline.main.easySheetWidthPx',
+});
+
 /** Pure: the hard bounds at viewport width `vw`. */
 export function sidebarBounds(vw, L = SIDEBAR_LAYOUT) {
   const max = Math.max(L.minPx, Math.min(L.maxPx, vw - L.keepViewportPx));
   return { min: L.minPx, max };
+}
+
+/** Pure: the sidebar's width while its handle is dragged -- the handle on its inner edge, so dragging toward the 3D view
+ *  widens it (side 'right': dragging LEFT widens; 'left': dragging right). Both side-by-side splitters read it
+ *  (this file's desktop drag, main/mobile-resizer.js's phone-held-sideways drag). */
+export function sidebarDragWidth(clientX, drag, side = SIDEBAR_LAYOUT.side) {
+  const dx = clientX - drag.startCoord;
+  return drag.startSize + (side === 'right' ? -dx : dx);
 }
 
 let _columns = null;
@@ -85,6 +111,8 @@ export function initSidebarLayout() {
   const mqlMobile = window.matchMedia(MOBILE_QUERY);
   const mqlLandscapePhone = window.matchMedia(LANDSCAPE_PHONE_QUERY);
   const desktop = () => !mqlMobile.matches && !mqlLandscapePhone.matches;
+  // the device's mode (main/easy-mode.js writes it on <body>): in Easy the handle drags the Easy sheet, in Full the sidebar
+  const easy = () => document.body?.dataset.uiTier === 'easy';
   const sections = sidebar.querySelector('.cad-sidebar-sections');
   const setDesktop = () => {
     sidebar.classList.toggle('sidebar-desktop', desktop());
@@ -96,8 +124,8 @@ export function initSidebarLayout() {
   const splitter = makeSplitter(root, {
     handle: resizer,
     axis: 'width',
-    enabled: desktop,
-    computeRawSize: (clientX, drag) => drag.startSize + (clientX - drag.startCoord),
+    enabled: () => desktop() && !easy(),
+    computeRawSize: (clientX, drag) => sidebarDragWidth(clientX, drag),
     applySize: (px) => root.style.setProperty('--cad-sidebar-width', `${px}px`),
     // the width this splitter set (not the box: with the 3D view out of the layout the box is the whole width)
     readSize: () => parseFloat(root.style.getPropertyValue('--cad-sidebar-width')) || sidebar.getBoundingClientRect().width,
@@ -112,6 +140,30 @@ export function initSidebarLayout() {
     onDragEnd: () => { resizer.classList.remove('resizing'); document.body.style.cursor = ''; },
     onApply: () => { if (_columns) _columns.refresh(); window.dispatchEvent(new Event('resize')); },
   });
+  // the Easy sheet: the same handle, its own width (EASY_SHEET_LAYOUT); a tap goes back to its default
+  const E = EASY_SHEET_LAYOUT;
+  const easySplitter = makeSplitter(root, {
+    handle: resizer,
+    axis: 'width',
+    enabled: () => desktop() && easy(),
+    computeRawSize: (clientX, drag) => sidebarDragWidth(clientX, drag),
+    applySize: (px) => root.style.setProperty(E.cssVar, `${px}px`),
+    readSize: () => parseFloat(root.style.getPropertyValue(E.cssVar)) || E.defaultPx,
+    snaps: () => [{ name: 'default', px: E.defaultPx }],
+    initialSnapName: 'default',
+    min: () => sidebarBounds(window.innerWidth, E).min,
+    max: () => sidebarBounds(window.innerWidth, E).max,
+    storageKey: E.storageKey,
+    storage: 'local',
+    onDragStart: () => { resizer.classList.add('resizing'); document.body.style.cursor = 'col-resize'; },
+    onDragEnd: () => { resizer.classList.remove('resizing'); document.body.style.cursor = ''; },
+    onApply: () => { if (_columns) _columns.refresh(); window.dispatchEvent(new Event('resize')); },
+  });
+  // switching mode: the one now in charge puts its remembered width back
+  if (typeof MutationObserver === 'function' && document.body) {
+    new MutationObserver(() => { if (!desktop()) return; if (easy()) easySplitter.reapply(); else splitter.reapply(); })
+      .observe(document.body, { attributes: true, attributeFilter: ['data-ui-tier'] });
+  }
   // the count reads the sidebar's own box: the dragged width, or the whole width when the 3D view is out of the layout
   // the room: the sidebar's height under the pinned seed bar (where the sections start, scrolled to the top), its bottom padding off
   const roomOf = () => {
@@ -123,7 +175,7 @@ export function initSidebarLayout() {
   // viewer's own width again (the landscape splitter removes --cad-sidebar-width when it lets go)
   const onModeChange = () => {
     setDesktop();
-    if (desktop()) splitter.reapply();
+    if (desktop()) { splitter.reapply(); if (easy()) easySplitter.reapply(); }
     if (_columns) _columns.refresh(true);
   };
   mqlMobile.addEventListener('change', onModeChange);

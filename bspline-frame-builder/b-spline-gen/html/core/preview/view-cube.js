@@ -13,6 +13,7 @@ class ViewCube {
     // Renderer — expanded canvas to leave room for axis indicators around the cube
     this._size = viewCubePx(); // VIEW_CUBE_PX above
     this._canvas = document.createElement('canvas');
+    this._canvas.className = 'view-cube'; // placed by main/canvas-corners.js CANVAS_CORNERS (this pin is until then)
     Object.assign(this._canvas.style, {
       position: 'absolute', top: '10px', right: '10px',
       width: this._size + 'px', height: this._size + 'px', pointerEvents: 'auto',

@@ -219,7 +219,10 @@ describe('the main drag edge is a finger\'s target on a coarse pointer (Fred 202
     const side = blocks.map((b) => (b.query === '(pointer: coarse)' ? decl(b.body, '.cad-resizer::before') : null)).find(Boolean);
     expect(side).toBeTruthy();
     expect(side).toMatch(/width:\s*var\(--touch-target-min, 28px\)/);
-    expect(side).toMatch(/left:\s*0/); // from the edge rightwards over the view: never over the sidebar's scrollbar
+    // from the edge over the view, never over the sidebar's scrollbar: the sidebar is on the RIGHT (Fred 2026-12-26), so the
+    // hit box grows LEFTWARDS from the handle's right edge
+    expect(side).toMatch(/right:\s*0/);
+    expect(side).not.toMatch(/(^|[;\s])left:\s*0/);
     expect(side).toMatch(/background:\s*transparent/);
     const stacked = blocks.find((b) => /pointer: coarse/.test(b.query) && /max-width: 900px/.test(b.query) && b.body.includes('.cad-resizer::before'));
     expect(stacked).toBeTruthy();

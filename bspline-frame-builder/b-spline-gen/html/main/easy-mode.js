@@ -10,6 +10,10 @@
  *   - a hand-written palette control: EASY_TIER below, keyed by the control's id (a slider's number box id; a Raised / Carved
  *     group's id). An id of a CONTAINER (a panel area the app fills at run time: the Features list, the Edit Filter fold, the
  *     Mesh settings body) gives every control inside it that tier, unless a row inside declares its own.
+ *   - a brick card's rows (coordinator for Fred 2026-12-26): main/brick-tab-sections.js BRICK_TAB_SECTIONS (a section's
+ *     `tier` + its `easyRows`, stamped on the section / its rows by _build) and main/layer-stack.js FEATURE_CARD_ROWS (a
+ *     row's `tier` per feature type, stamped on the card row); a card group takes its section's tier (layer-stack.js
+ *     mirrorRegion), so a section with nothing easy folds away whole;
  *   - undeclared reads as 'easy' (shown): a new control can never vanish from Easy.
  *
  * THE MECHANISM (one): stampTiers marks each full-tier control's ROW -- the highest wrapper around it that holds no control of
@@ -60,8 +64,10 @@ export const EASY_TIER = Object.freeze({
   filterTweaksPanel: 'full',
   // ── Texture > Anatomy / Plant (their rows: the `tier` of each table row) ──
   anatomy: 'easy', plant: 'easy',
-  // ── Features: the layer list, its cards and the bodies they host -- as today (a card row's own tier is a later slice) ──
+  // ── Features: the layer list, its cards and the bodies they host (a brick card's own rows: their tables, see above) ──
   layerStackPane: 'easy', layerStackPark: 'easy', btnMainLayersPullFusion: 'full',
+  // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear is Full
+  brickSurfaceWear: 'full',
   // ── Features > Mesh settings: as today ──
   stlLayerBody: 'easy',
   // ── Output > View ──
@@ -92,6 +98,9 @@ export function controlKey(el) {
   if (pick) return pick.dataset.for;
   const tw = el.closest('[data-tweak-key]');
   if (tw) return `tweak:${tw.dataset.tweakKey}`;
+  // a card row's slider and number box (main/layer-stack.js cardRow) are one setting, the key its help '?' names
+  const cr = el.closest('[data-card-row]');
+  if (cr) return `card:${cr.dataset.cardRow}`;
   if (el.type === 'range' && el.id) return SLIDER_TWIN[el.id] || (el.id.endsWith('Slider') ? el.id.slice(0, -6) : el.id);
   if (el.id) return el.id;
   // an anonymous part (a number box's - / + from main/ui-bindings.js attachNumberSteppers): the one named field of its
@@ -104,6 +113,9 @@ export function controlKey(el) {
   return null;
 }
 
+/** The tier a BUILDER declared on an element (its table's row, stamped), not stampTiers' own mark; null = none. */
+export const builderTier = (el) => (el && el.hasAttribute && el.hasAttribute(TIER_ATTR) && !el.hasAttribute(AUTO_ATTR) ? el.getAttribute(TIER_ATTR) : null);
+
 /** The DECLARED tier of a control (or of an element named in EASY_TIER) inside `root`: its key's entry, else the nearest
  *  wrapper that declares one (a builder's row, an EASY_TIER container). null = undeclared. */
 export function declaredTier(el, root = null, table = EASY_TIER) {
@@ -111,7 +123,7 @@ export function declaredTier(el, root = null, table = EASY_TIER) {
   if (key && table[key]) return table[key];
   if (el.id && table[el.id]) return table[el.id];
   for (let a = el; a && a !== root; a = a.parentElement) {
-    if (a.hasAttribute && a.hasAttribute(TIER_ATTR) && !a.hasAttribute(AUTO_ATTR)) return a.getAttribute(TIER_ATTR);
+    if (builderTier(a)) return builderTier(a);
     if (a !== el && a.id && table[a.id]) return table[a.id];
   }
   return null;
@@ -124,11 +136,13 @@ export function sectionPanels(doc = document) {
   return [...doc.querySelectorAll('.cad-sidebar .panel:not(.panel-sub)')].filter((p) => !p.parentElement.closest('.panel'));
 }
 export const panelRoot = (panel) => panel.querySelector(':scope > .panel-body') || panel;
-/** A section's controls (the sub-folds' own header buttons belong to their fold: not counted apart). */
+/** A fold's own header: a sub-fold's, a card group's (main/layer-stack.js mirrorRegion) -- part of its fold, not a setting. */
+const FOLD_HEAD = '.panel-header, .layer-card-group-head';
+/** A section's controls (the folds' own header buttons belong to their fold: not counted apart). */
 export function panelControls(panel) {
   const root = panelRoot(panel);
   return [...root.querySelectorAll(CONTROL_SELECTOR)]
-    .filter((c) => !c.closest('.panel-header') && !(c.parentElement && c.parentElement.closest('.relief-toggle')));
+    .filter((c) => !c.closest(FOLD_HEAD) && !(c.parentElement && c.parentElement.closest('.relief-toggle')));
 }
 
 function stamp(node) {

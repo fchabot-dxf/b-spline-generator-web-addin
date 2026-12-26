@@ -881,6 +881,7 @@ export class TerrainPreview {
 
     const btn = document.createElement('button');
     this._homeBtn = btn;
+    btn.className = 'view-home'; // placed by main/canvas-corners.js CANVAS_CORNERS, under the view cube (this pin is until then)
     btn.title = HOME_BUTTON_TITLE; // item 51: each press goes to the next declared home view
     btn.innerHTML = `
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

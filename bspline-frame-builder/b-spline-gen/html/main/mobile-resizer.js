@@ -18,6 +18,7 @@ import { makeSplitter } from '../editor/splitter.js';
 // than a second copy of the same shape here.
 import { LANDSCAPE_SNAP_STATES, landscapeWidthPx } from '../editor/editor-drawer.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
+import { sidebarDragWidth } from './sidebar-layout.js';
 
 const STORAGE_KEY = 'bspline.main.previewHeightPx';
 const MOBILE_BREAKPOINT = MOBILE_QUERY; // audit tidy-up: editor/breakpoints.js (styles/layout-app.css uses the same number)
@@ -99,7 +100,7 @@ export function initMobilePreviewResizer() {
     axis: 'width',
     enabled: () => mqlLandscapePhone.matches,
     initialSnapName: 'canvasMax',
-    computeRawSize: (clientX, drag) => drag.startSize + (clientX - drag.startCoord),
+    computeRawSize: (clientX, drag) => sidebarDragWidth(clientX, drag), // the sidebar's declared side (SIDEBAR_LAYOUT.side)
     // --cad-sidebar-width, not this splitter's own inline style — the
     // sidebar's actual width comes from that CSS var (layout-app.css),
     // read back the same way for readSize.

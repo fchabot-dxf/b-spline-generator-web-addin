@@ -13,6 +13,46 @@
       ],
       "more": "4 more settingsShow ▸"
     },
+    "sideEasy": {
+      "W": 390,
+      "sidebar": {
+        "left": 0,
+        "right": 390,
+        "top": 340,
+        "bottom": 844
+      },
+      "resizer": null,
+      "viewport": {
+        "left": 0,
+        "right": 390,
+        "top": 53,
+        "bottom": 340
+      },
+      "cube": {
+        "left": 284,
+        "right": 380,
+        "top": 63,
+        "bottom": 159
+      },
+      "home": {
+        "left": 348,
+        "right": 380,
+        "top": 165,
+        "bottom": 197
+      },
+      "pill": {
+        "left": 10,
+        "right": 93,
+        "top": 63,
+        "bottom": 93
+      },
+      "hud": {
+        "left": 10,
+        "right": 73,
+        "top": 99,
+        "bottom": 114
+      }
+    },
     "header": {
       "headerH": 53,
       "home": {
@@ -208,6 +248,217 @@
         "more": "2 more settingsShow ▸"
       }
     },
+    "brickCards": {
+      "bricks": {
+        "row": "bricks",
+        "easy": {
+          "groups": [
+            "Set & colours · every element",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Set & colours · every element",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "10 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Strength (%)",
+            "Z offset (in)",
+            "Soften edges (in)",
+            "Ground under it (%)",
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "Showing 10 more settingsFewer ▴"
+        }
+      },
+      "wall": {
+        "row": "0",
+        "easy": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "19 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 27,
+            "top": 8,
+            "right": 285,
+            "bottom": 593,
+            "cols": 3
+          },
+          "W": 390,
+          "H": 844
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
+        },
+        "shown": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 19 more settingsFewer ▴"
+        }
+      },
+      "frame": {
+        "row": "1",
+        "easy": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "17 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 27,
+            "top": 8,
+            "right": 285,
+            "bottom": 633,
+            "cols": 3
+          },
+          "W": 390,
+          "H": 844
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 390,
+          "H": 844
+        },
+        "shown": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Offset from frame (in)",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 17 more settingsFewer ▴"
+        }
+      },
+      "strokes": {
+        "row": "2",
+        "easy": {
+          "groups": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "14 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "Showing 14 more settingsFewer ▴"
+        }
+      }
+    },
     "headerFull": {
       "headerH": 53,
       "home": {
@@ -229,6 +480,51 @@
       "smallTargets": [],
       "scrollW": 390,
       "innerW": 390
+    },
+    "sideFull": {
+      "W": 390,
+      "sidebar": {
+        "left": 0,
+        "right": 390,
+        "top": 302,
+        "bottom": 844
+      },
+      "resizer": {
+        "left": 0,
+        "right": 390,
+        "top": 290,
+        "bottom": 302
+      },
+      "viewport": {
+        "left": 0,
+        "right": 390,
+        "top": 53,
+        "bottom": 290
+      },
+      "cube": {
+        "left": 284,
+        "right": 380,
+        "top": 63,
+        "bottom": 159
+      },
+      "home": {
+        "left": 348,
+        "right": 380,
+        "top": 165,
+        "bottom": 197
+      },
+      "pill": {
+        "left": 10,
+        "right": 93,
+        "top": 63,
+        "bottom": 93
+      },
+      "hud": {
+        "left": 10,
+        "right": 73,
+        "top": 99,
+        "bottom": 114
+      }
     }
   },
   "desktop": {
@@ -244,6 +540,51 @@
       ],
       "more": "4 more settingsShow ▸"
     },
+    "sideEasy": {
+      "W": 1000,
+      "sidebar": {
+        "left": 560,
+        "right": 1000,
+        "top": 36,
+        "bottom": 800
+      },
+      "resizer": {
+        "left": 550,
+        "right": 560,
+        "top": 36,
+        "bottom": 800
+      },
+      "viewport": {
+        "left": 0,
+        "right": 550,
+        "top": 36,
+        "bottom": 800
+      },
+      "cube": {
+        "left": 10,
+        "right": 170,
+        "top": 46,
+        "bottom": 206
+      },
+      "home": {
+        "left": 10,
+        "right": 42,
+        "top": 212,
+        "bottom": 244
+      },
+      "pill": {
+        "left": 457,
+        "right": 540,
+        "top": 46,
+        "bottom": 75
+      },
+      "hud": {
+        "left": 477,
+        "right": 540,
+        "top": 81,
+        "bottom": 96
+      }
+    },
     "header": {
       "headerH": 36,
       "home": {
@@ -257,19 +598,19 @@
         "w": 57
       },
       "actions": {
-        "left": 432,
-        "right": 1264,
-        "w": 832
+        "left": 153,
+        "right": 984,
+        "w": 831
       },
       "overflow": [],
       "smallTargets": [],
-      "scrollW": 1280,
-      "innerW": 1280
+      "scrollW": 1000,
+      "innerW": 1000
     },
     "tabs": [
       {
         "tab": "board",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 2,
         "rowW": 31,
@@ -278,7 +619,7 @@
       },
       {
         "tab": "shape",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 4,
         "rowW": 63,
@@ -287,7 +628,7 @@
       },
       {
         "tab": "surface",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 3,
         "rowW": 47,
@@ -296,7 +637,7 @@
       },
       {
         "tab": "layers",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 2,
         "rowW": 31,
@@ -305,7 +646,7 @@
       },
       {
         "tab": "output",
-        "w": 74,
+        "w": 77,
         "h": 44,
         "icons": 3,
         "rowW": 48,
@@ -439,6 +780,217 @@
         "more": "2 more settingsShow ▸"
       }
     },
+    "brickCards": {
+      "bricks": {
+        "row": "bricks",
+        "easy": {
+          "groups": [
+            "Set & colours · every element",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Set & colours · every element",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "10 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Strength (%)",
+            "Z offset (in)",
+            "Soften edges (in)",
+            "Ground under it (%)",
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "Showing 10 more settingsFewer ▴"
+        }
+      },
+      "wall": {
+        "row": "0",
+        "easy": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "19 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 588,
+            "top": 8,
+            "right": 945,
+            "bottom": 448,
+            "cols": 4
+          },
+          "W": 1000,
+          "H": 800
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
+        },
+        "shown": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 19 more settingsFewer ▴"
+        }
+      },
+      "frame": {
+        "row": "1",
+        "easy": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "17 more settingsShow ▸"
+        },
+        "closed": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
+        },
+        "open": {
+          "openGrids": 1,
+          "chip": true,
+          "grid": {
+            "left": 588,
+            "top": 8,
+            "right": 945,
+            "bottom": 448,
+            "cols": 4
+          },
+          "W": 1000,
+          "H": 800
+        },
+        "afterEscape": {
+          "openGrids": 0,
+          "chip": true,
+          "grid": null,
+          "W": 1000,
+          "H": 800
+        },
+        "shown": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Offset from frame (in)",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 17 more settingsFewer ▴"
+        }
+      },
+      "strokes": {
+        "row": "2",
+        "easy": {
+          "groups": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "14 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "Showing 14 more settingsFewer ▴"
+        }
+      }
+    },
     "headerFull": {
       "headerH": 36,
       "home": {
@@ -452,14 +1004,66 @@
         "w": 57
       },
       "actions": {
-        "left": 432,
-        "right": 1264,
-        "w": 832
+        "left": 153,
+        "right": 984,
+        "w": 831
       },
       "overflow": [],
       "smallTargets": [],
-      "scrollW": 1280,
-      "innerW": 1280
+      "scrollW": 1000,
+      "innerW": 1000
+    },
+    "sideFull": {
+      "W": 1000,
+      "sidebar": {
+        "left": 740,
+        "right": 1000,
+        "top": 36,
+        "bottom": 800
+      },
+      "resizer": {
+        "left": 730,
+        "right": 740,
+        "top": 36,
+        "bottom": 800
+      },
+      "viewport": {
+        "left": 0,
+        "right": 730,
+        "top": 36,
+        "bottom": 800
+      },
+      "cube": {
+        "left": 10,
+        "right": 170,
+        "top": 46,
+        "bottom": 206
+      },
+      "home": {
+        "left": 10,
+        "right": 42,
+        "top": 212,
+        "bottom": 244
+      },
+      "pill": {
+        "left": 637,
+        "right": 720,
+        "top": 46,
+        "bottom": 75
+      },
+      "hud": {
+        "left": 657,
+        "right": 720,
+        "top": 81,
+        "bottom": 96
+      }
+    },
+    "editor": {
+      "side": {
+        "left": 730,
+        "right": 1000
+      },
+      "W": 1000
     }
   }
 }

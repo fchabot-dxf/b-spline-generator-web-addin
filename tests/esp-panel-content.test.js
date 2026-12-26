@@ -429,7 +429,7 @@ describe('the 3D preview mode: the 3D on the board only (owner 2026-12-21)', () 
     expect(css).toContain(`${sel}>.cad-viewport,${sel}>.cad-resizer{display:none !important}`);
     // the sidebar alone: the whole height and the WHOLE width (owner 2026-12-21: on a computer its sections flow into as
     // many columns as fit, main/multi-column.js; this replaced a centred column capped at 760 px)
-    expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;border-right:none !important}`);
+    expect(css).toContain(`${sel}>.cad-sidebar{grid-column:1 !important;grid-row:1 !important;width:100% !important;border-right:none !important;border-left:none !important}`);
     expect(css).not.toMatch(/max-width|justify-self/);
     expect(preview.fitToBoard).not.toHaveBeenCalled(); // the on-screen view's camera is left as the user left it
     // the piece goes to the board's model widget (no picture), and again after a geometry change while the view is out

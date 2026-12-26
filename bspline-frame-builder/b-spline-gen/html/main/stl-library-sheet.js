@@ -77,8 +77,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
   // ── the window ──
   const title = multi ? LIBRARY_SHEET_LABEL : libs[0].label;
   const overlay = el('div', { class: 'cad-modal-overlay stl-lib-overlay', id: 'stlLibraryOverlay', style: 'display:flex;' });
-  const win = el('div', { class: 'cad-modal-window stl-lib-window', role: 'dialog', 'aria-label': title,
-    style: 'width:100vw; height:100vh; max-width:none; max-height:none; border-radius:0;' });
+  const win = el('div', { class: 'cad-modal-window stl-lib-window', role: 'dialog', 'aria-label': title });   // sized by .stl-lib-window (layout-app.css): the visible viewport
   const closeBtn = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary stl-lib-close', 'aria-label': 'Close', title: 'Close', text: '✕',
     style: 'min-width:32px; min-height:32px;' });
   const header = el('div', { class: 'cad-modal-header stl-lib-header' }, [el('span', { text: title }), closeBtn]);

@@ -1,0 +1,8 @@
+{
+  "facts": {
+    "0": "{\"frameBricksOnCanvas\":88,\"frameOffset\":{\"on\":true,\"distance\":0}}",
+    "-0.125": "{\"frameBricksOnCanvas\":94,\"frameOffset\":{\"on\":true,\"distance\":-0.125}}",
+    "-0.25": "{\"frameBricksOnCanvas\":92,\"frameOffset\":{\"on\":true,\"distance\":-0.25}}"
+  },
+  "errors": []
+}
