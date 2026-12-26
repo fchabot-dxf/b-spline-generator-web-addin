@@ -40,7 +40,7 @@ const GOLDEN = {
   "filter hetero": "263374b4f062c8a8",
   "filter magma": "06b6c36bbc687bf7",
   "filter mars": "0ae0ac7692aa2c99",
-  "filter moon": "ded42d395b6b8c24",
+  "filter moon": "8740c466b0e6d591",
   "filter mycelium": "5ffdf06ea3d022c9",
   "filter reef": "e02f8c696f1d2b70",
   "filter ripples": "430a0a4fd995652e",

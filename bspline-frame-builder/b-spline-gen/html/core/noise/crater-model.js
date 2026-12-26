@@ -1,11 +1,9 @@
 /**
- * Crater model v2 (Filter Lab prototype helper, NOT a mode -- protos/index.js does not list it). A self-contained
- * candidate to replace core/noise/craterField.js, kept apart from any one filter so Moon and Mars can share ONE crater
- * model at integration: it knows nothing about the Moon (no ground texture, no output range) -- the caller passes its
- * own ground value in and maps the result to its own filter range. core/noise/craterField.js is untouched (old Moon /
- * Mars boards must not change).
+ * Crater model (a helper, NOT a mode: not registered in index.js). Used by moon.js. It knows nothing about the
+ * Moon (no ground texture, no output range): the caller passes its own ground value in and maps the result to its own
+ * filter range. core/noise/craterField.js (still used by mars.js) is a separate, older model.
  *
- * What was wrong in craterField.js (measured 2026-12-26 in tools/filter-lab, moon, mariaAmount 0, 4x6 in, 40 samples/in):
+ * Why not craterField.js (measured 2026-12-26 in tools/filter-lab, moon, mariaAmount 0, 4x6 in, 40 samples/in):
  *  1. THE STRAIGHT SEAM (seed 42, between the two big craters, board x 2.15 in, y 1.0 - 2.0 in from the front) is the
  *     WINNER-TAKE-ALL switch, not the cell clip. craterLayer keeps only the crater with the smallest dist / radius, so
  *     where two craters' ejecta aprons overlap the height switches from one apron to the other along the line where
@@ -20,7 +18,7 @@
  *     are mostly negative inside craters (26.8% of the board below 0), which the flat-board view cuts off at the
  *     surface (height = max(0, value)): every floor, peak and terrace is sliced flat.
  *
- * v2, by construction:
+ * By construction:
  *  - no winner: every crater within reach is applied, oldest first, as a smooth OVERPRINT. A crater's interior fades
  *    out (erases) what is under it -- older craters of its size class, the rims / peaks of larger ones, the caller's
  *    ground texture -- and lays its own bowl, rim and apron. Every term is a continuous function of position that
@@ -189,7 +187,7 @@ function nearOf(st, li, ix, iy, density, N) {
  * @param o.classDensity optional array: one more density multiplier per class (e.g. thin out the largest)
  * @returns the height: 0 = untouched ground level, negative in bowls, positive on rims; `ground` is included.
  */
-export function craterModelV2(noiseFine, su, sv, aspect, scale, ground, o = {}) {
+export function craterModel(noiseFine, su, sv, aspect, scale, ground, o = {}) {
   const dens = o.density ?? 1, depthK = o.depth ?? 1, rimK = o.rim ?? 1, irr = Math.max(0, o.irregular ?? 1);
   const wob = S.wobble * (o.rimNoise ?? 0), classDensity = o.classDensity;
   const st = stateOf(noiseFine);
