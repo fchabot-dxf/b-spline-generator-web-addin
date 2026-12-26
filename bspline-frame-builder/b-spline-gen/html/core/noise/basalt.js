@@ -4,6 +4,9 @@
  */
 export const id = 'basalt';
 export const label = 'Terraced Basalt';
+// RETIRED (Fred 2026-12-26, "Terraced basalt can be removed"; Worn Rock / Cracked Rock come in as new filters): no new board
+// picks it (core/noise/index.js RETIRED FILTERS); a board saved on it still renders, shows and edits as before.
+export const listed = false;
 export const cMultiplier = 3.7;
 // this filter's declared output span (NoiseMetadata nominalRange; the photo layer's "Filter shows through" read it until
 // the photo was removed, Fred 2026-11-23):

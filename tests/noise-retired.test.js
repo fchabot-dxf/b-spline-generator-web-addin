@@ -3,7 +3,7 @@
  * declares `export const listed = false` (core/noise/index.js RETIRED FILTERS). No new board can pick it: it is out of
  * NoiseList (the picker's offer, the Filter Lab's --all-modes, the ESP board's select). A board saved on it still loads,
  * SHOWS its filter's name in the picker, and lays bit for bit as before (the pins below, measured on origin/main 84821f95).
- * Retired so far: chest (Anatomical), ripples (Pond Ripples).
+ * Retired so far: chest (Anatomical), ripples (Pond Ripples), basalt (Terraced Basalt).
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -27,9 +27,9 @@ const select = () => { document.body.innerHTML = '<select id="noiseType" data-de
 describe('a retired filter is no new choice', () => {
   it('chest declares itself retired; NoiseList (the picker\'s offer) leaves it out', () => {
     expect(chest.listed).toBe(false);
-    expect(NoiseRetired).toEqual(['chest', 'ripples']);
+    expect(NoiseRetired).toEqual(['basalt', 'chest', 'ripples']);
     expect(NoiseList.map((m) => m.id)).not.toContain('chest');
-    expect(NoiseList.length).toBe(Object.keys(NoiseModes).length - 2);
+    expect(NoiseList.length).toBe(Object.keys(NoiseModes).length - 3);
   });
   it('the filter <select> never offers it (its option hidden + disabled); every listed filter still is, in order', () => {
     const s = select();
