@@ -147,7 +147,7 @@ describe('Easy hides exactly the full-tier rows', () => {
     expect($('anatomyRibs').closest(`[${TIER_ATTR}="full"]`)).toBeNull();
     expect($('anatomyAbdomen').closest(`[${TIER_ATTR}="full"]`)).not.toBeNull();
     // the ONE CSS rule hides them in Easy, never in Full, and not in a panel shown whole ("Show")
-    expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.cad-sidebar \.panel:not\(\[data-easy-all\]\) \[data-tier="full"\] \{ display: none !important; \}/);
+    expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.cad-sidebar \.panel \[data-tier="full"\]:not\(\[data-easy-all\] \*\) \{ display: none !important; \}/);
   });
 
   it('"N more settings" counts the panel\'s hidden settings once each; "N changed" counts those off their default (detection only)', () => {

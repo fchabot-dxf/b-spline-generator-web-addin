@@ -1472,7 +1472,9 @@ body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open] > .panel-body.hidd
 /* the palette's own sub-folds (togglePanel): open, their fold line hidden, while the panel is simplified */
 body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open]:not([data-easy-all]) .panel-sub > .panel-header[onclick^="togglePanel"] { display: none; }
 body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open]:not([data-easy-all]) .panel-sub:has(> .panel-header[onclick^="togglePanel"]) > .panel-body.hidden { display: block !important; }
-body[data-ui-tier="easy"] .cad-sidebar .panel:not([data-easy-all]) [data-tier="full"] { display: none !important; }
+/* (inside any panel; "Show" on the SECTION reveals them all -- also inside the folds that are panels themselves, a brick card's
+   sections: the rule once read the nearest .panel, and those rows stayed hidden after Show) */
+body[data-ui-tier="easy"] .cad-sidebar .panel [data-tier="full"]:not([data-easy-all] *) { display: none !important; }
 
 /* the tabs, chips, actions and title line (#easyView) */
 .easy-tabs { display: grid; grid-template-columns: repeat(var(--easy-tab-count, 5), minmax(0, 1fr)); gap: 6px; }

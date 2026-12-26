@@ -248,6 +248,163 @@
         "more": "2 more settingsShow ▸"
       }
     },
+    "brickCards": {
+      "bricks": {
+        "row": "bricks",
+        "easy": {
+          "groups": [
+            "Set & colours · every element",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Set & colours · every element",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "10 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Strength (%)",
+            "Z offset (in)",
+            "Soften edges (in)",
+            "Ground under it (%)",
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "Showing 10 more settingsFewer ▴"
+        }
+      },
+      "wall": {
+        "row": "0",
+        "easy": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "26 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 26 more settingsFewer ▴"
+        }
+      },
+      "frame": {
+        "row": "1",
+        "easy": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "17 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Offset from frame (in)",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 17 more settingsFewer ▴"
+        }
+      },
+      "strokes": {
+        "row": "2",
+        "easy": {
+          "groups": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "29 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "Showing 29 more settingsFewer ▴"
+        }
+      }
+    },
     "headerFull": {
       "headerH": 53,
       "home": {
@@ -337,10 +494,15 @@
         "top": 36,
         "bottom": 800
       },
-      "resizer": null,
+      "resizer": {
+        "left": 830,
+        "right": 840,
+        "top": 36,
+        "bottom": 800
+      },
       "viewport": {
         "left": 0,
-        "right": 840,
+        "right": 830,
         "top": 36,
         "bottom": 800
       },
@@ -357,14 +519,14 @@
         "bottom": 244
       },
       "pill": {
-        "left": 747,
-        "right": 830,
+        "left": 737,
+        "right": 820,
         "top": 46,
         "bottom": 75
       },
       "hud": {
-        "left": 767,
-        "right": 830,
+        "left": 757,
+        "right": 820,
         "top": 81,
         "bottom": 96
       }
@@ -562,6 +724,163 @@
           "Display Resolution"
         ],
         "more": "2 more settingsShow ▸"
+      }
+    },
+    "brickCards": {
+      "bricks": {
+        "row": "bricks",
+        "easy": {
+          "groups": [
+            "Set & colours · every element",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Set & colours · every element",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "10 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness"
+          ],
+          "rows": [
+            "Relief",
+            "Strength (%)",
+            "Z offset (in)",
+            "Soften edges (in)",
+            "Ground under it (%)",
+            "Look · every element",
+            "Set & colours · every element",
+            "Crumble",
+            "Randomness",
+            "3D",
+            "Brick top",
+            "Surface",
+            "Max Height (in)"
+          ],
+          "more": "Showing 10 more settingsFewer ▴"
+        }
+      },
+      "wall": {
+        "row": "0",
+        "easy": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "26 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Pattern",
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 26 more settingsFewer ▴"
+        }
+      },
+      "frame": {
+        "row": "1",
+        "easy": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Bricks",
+            "Size & joint"
+          ],
+          "more": "17 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Bands",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bands",
+            "Brick frame preset",
+            "Offset from frame (in)",
+            "Bricks",
+            "Colour",
+            "Height",
+            "Frame crumble",
+            "Size & joint",
+            "Brick size (in)",
+            "Joint width (in)",
+            "Joint depth (in)"
+          ],
+          "more": "Showing 17 more settingsFewer ▴"
+        }
+      },
+      "strokes": {
+        "row": "2",
+        "easy": {
+          "groups": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "29 more settingsShow ▸"
+        },
+        "shown": {
+          "groups": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "rows": [
+            "Bricks",
+            "Colour",
+            "Accent relief",
+            "Height",
+            "Size & joint"
+          ],
+          "more": "Showing 29 more settingsFewer ▴"
+        }
       }
     },
     "headerFull": {

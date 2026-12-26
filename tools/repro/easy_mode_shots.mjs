@@ -63,6 +63,23 @@ const shotTabs = async (n) => { const b = JSON.parse(await ev(`JSON.stringify(((
   const r = await send('Page.captureScreenshot', { format: 'png', clip: { ...b, scale: 2 } }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')); console.log('shot', n); };
 const SIDE = `JSON.stringify((()=>{ const r=(s)=>{ const e=document.querySelector(s); if(!e||!e.getClientRects().length) return null; const b=e.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
   return { W: innerWidth, sidebar: r('.cad-main-content > .cad-sidebar'), resizer: r('.cad-main-content > .cad-resizer'), viewport: r('.cad-main-content > .cad-viewport'), cube: r('#previewArea .view-cube'), home: r('#previewArea .view-home'), pill: r('#previewArea .view-mode-toggle'), hud: r('#canvasTotalHeights') }; })())`;
+// the brick cards in Easy (coordinator 2026-12-26: each card shows its declared rows; "N more settings - Show" the rest)
+const BRICK_REGION = (kind) => ev(`(async()=>{ const m = await import('/b-spline-gen/html/main/sidebar-tabs.js'); await m.revealSidebarSection('panel-layers');
+  const s = await import('/b-spline-gen/html/main/layer-stack.js'); if (!s.stackItems().some((i) => i.type === 'brick')) await s.addStackFeature('brick');
+  const l = ${JSON.stringify(kind)} ? (window.svgEditor?._layers || []).find((x) => x && x.brickKind === ${JSON.stringify(kind)}) : null;
+  await s.selectSidebarRow('bricks', l ? l.id : null); (${V}).openEasySection('panel-layers'); await new Promise(r=>setTimeout(r,1500)); return l ? l.id : 'bricks'; })()`);
+const CARD = `JSON.stringify((()=>{ const card=document.getElementById('layerStackCard'); if(!card) return null; const vis=(e)=>e.getClientRects().length>0 && getComputedStyle(e).visibility!=='hidden';
+  const groups=[...card.querySelectorAll('[data-card-group]')].filter(vis).map(g=>g.querySelector('.layer-card-group-title')?.textContent);
+  const rows=[...card.querySelectorAll('label.cad-label, .layer-card-group-title, .brick-sec-title-label')].filter(vis).map(l=>l.textContent.trim().replace(/\\s+/g,' ').slice(0,40)).filter(Boolean);
+  return { groups, rows, more: document.getElementById('easyMore')?.textContent.trim() || null }; })())`;
+const shotCard = async (n) => {
+  // every group shown unfolded (a fresh device folds all but Pattern / Bands), the card's top, then its end with the foot
+  for (let k = 0; k < 12; k++) if (!(await ev(`(()=>{ const b=[...document.querySelectorAll('#layerStackCard [data-card-group-toggle][aria-expanded="false"]')].find((x)=>x.getClientRects().length); if(!b) return 0; b.click(); return 1; })()`))) break; else await sleep(350);
+  await ev(`(()=>{ const card=document.getElementById('layerStackCard'); let sc=card.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement; window.__sc=sc||document.scrollingElement;
+    const v=document.getElementById('easyView').getBoundingClientRect(); window.__sc.scrollTop += card.getBoundingClientRect().top - v.bottom - 8; return 1; })()`);
+  await sleep(400); await shot(`${n}_1`);
+  if (await ev(`(()=>{ const sc=window.__sc, t=sc.scrollTop; sc.scrollTop = sc.scrollHeight; return sc.scrollTop !== t; })()`)) { await sleep(400); await shot(`${n}_2`); }
+};
 const report = { errors };
 for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 800, false]]) {
   await load(w, h, mobile);
@@ -83,6 +100,17 @@ for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 
   for (const k of JSON.parse(await ev(`(async()=>JSON.stringify((${V}).easyTabs(document).flatMap(t=>t.sections)))()`))) {
     await openSection(k); await sleep(250);
     report[tag].panels[k] = JSON.parse(await ev(VISIBLE));
+  }
+  report[tag].brickCards = {};
+  for (const [name, kind] of [['bricks', null], ['wall', 'wall'], ['frame', 'frame'], ['strokes', 'brush']]) {
+    report[tag].brickCards[name] = { row: await BRICK_REGION(kind) };
+    report[tag].brickCards[name].easy = JSON.parse(await ev(CARD));
+    if (name === 'wall' || name === 'frame') await shotCard(`easy_${tag}_card-${name}`);
+    // "Show": the rest of the card (Full's rows) in the sheet, then back
+    await ev(`(async()=>{ document.getElementById('easyMoreShow')?.click(); await new Promise(r=>setTimeout(r,600)); return 1; })()`);
+    report[tag].brickCards[name].shown = JSON.parse(await ev(CARD));
+    if (name === 'frame') await shotCard(`easy_${tag}_card-${name}-show`);
+    await ev(`(async()=>{ document.getElementById('easyMoreShow')?.click(); await new Promise(r=>setTimeout(r,400)); return 1; })()`);
   }
   await openSection('panel-filter'); await tier('full'); await sleep(800);
   report[tag].headerFull = JSON.parse(await ev(HEADER));
