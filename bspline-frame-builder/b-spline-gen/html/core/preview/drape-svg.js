@@ -37,22 +37,27 @@ function elementColor(el) {
   return null;
 }
 
-/** The outline's line: a thin white stroke (reads over the dark and the light of the relief), ~1/150 of the board's longer side (model units; no vector-effect in a raster). */
-export const OUTLINE_STROKE = '#ffffff';
+/** The outline's line, two-tone so it reads over any relief (the editor's outline-preview halo idea): a white halo ~1/100 of the board's
+ *  longer side under a dark core ~0.45 of that (model units; a raster has no vector-effect). */
+export const OUTLINE_HALO = '#ffffff';
+export const OUTLINE_CORE = '#262626';
 function outlineWidth(root) {
   const vb = (root.getAttribute('viewBox') || '0 0 1 1').split(/[\s,]+/).map(Number);
-  return Math.max(vb[2] || 1, vb[3] || 1) / 150;
+  return Math.max(vb[2] || 1, vb[3] || 1) / 100;
 }
-/** A shape's true outline for a colour-off layer: the element as drawn (a text keeps its glyphs), no fill, the thin white stroke (reads over the dark and the light of the relief). */
+/** A shape's true outline for a colour-off layer: the element as drawn (a text keeps its glyphs), no fill, drawn twice: halo, then core. */
 function outlineOf(el, width) {
-  const c = el.cloneNode(true);
-  for (const n of [c, ...c.querySelectorAll('*')]) {
-    n.setAttribute('fill', 'none');
-    n.setAttribute('stroke', OUTLINE_STROKE);
-    n.setAttribute('stroke-width', String(width));
-    n.removeAttribute('style'); n.removeAttribute('class'); // the palette's / the editor's own colour rules do not reach it
-  }
-  return c;
+  const draw = (stroke, w) => {
+    const c = el.cloneNode(true);
+    for (const n of [c, ...c.querySelectorAll('*')]) {
+      n.setAttribute('fill', 'none');
+      n.setAttribute('stroke', stroke);
+      n.setAttribute('stroke-width', String(w));
+      n.removeAttribute('style'); n.removeAttribute('class'); // the palette's / the editor's own colour rules do not reach it
+    }
+    return c;
+  };
+  return [draw(OUTLINE_HALO, width), draw(OUTLINE_CORE, width * 0.45)];
 }
 
 /**
@@ -86,7 +91,7 @@ export function buildDrapeSvg(editorLayers, sketchSvg, { css = '', outline = fal
   for (const ch of Array.from(root.children)) {
     const lid = ch.getAttribute('data-layer');
     if (lid == null) continue;
-    if (outlineIds.has(String(lid))) { kept.push(outlineOf(ch, outlineWidth(root))); continue; }
+    if (outlineIds.has(String(lid))) { kept.push(...outlineOf(ch, outlineWidth(root))); continue; }
     if (!qualifyingIds.has(String(lid))) continue;
     const color = elementColor(ch);
     if (!color) continue;

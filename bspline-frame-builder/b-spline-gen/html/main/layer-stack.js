@@ -2042,7 +2042,8 @@ export const EDITOR_ROW_EYE = Object.freeze({
 const check = (on) => (on ? '☑' : '☐');
 const enabledOf = (s) => ((s.kind === 'patch' ? heightRec(s.id) : stlRecOf(s.id)) || {}).enabled !== false;
 const ownLayer = (s) => s.kind === 'layer' || s.kind === 'inner'; // a layer row's own switches: a lone Vector layer, a Vector's inner layer (Fred 2026-12-26: Stamp + Colour on every layer row)
-const stampOn = (s) => (ownLayer(s) ? (edLayer(s.id) || {}).carve !== false : multi(s) ? someOf(s, (l) => l.carve !== false) : enabledOf(s));
+const stampMany = (s) => multi(s) || s.kind === 'bricks'; // the Stamp of several layers at once: a Vector / Lattice, the Bricks (their layers' own carve)
+const stampOn = (s) => (ownLayer(s) ? (edLayer(s.id) || {}).carve !== false : stampMany(s) ? someOf(s, (l) => l.carve !== false) : enabledOf(s));
 const colourOn = (s) => (multi(s) ? someOf(s, (l) => l.showColor !== false) : (edLayer(s.id) || {}).showColor !== false);
 const allLocked = (s) => (multi(s) ? s.ids.every((id) => isUserLocked(edLayer(id))) : isUserLocked(edLayer(s.id)));
 /** A Vector's inner layer can move one place `dir` within its feature (Pixel's canMovePaint). */
@@ -2066,11 +2067,11 @@ export const EDITOR_ROW_MENU = Object.freeze([
   // menu (a `row` toggle draws its own svg); `icon` stays the board's / the old ⋯ menu's text glyph
   Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎', uiIcon: () => 'row-rename',
     run: (s, row) => beginRowRename(row, s), ask: Object.freeze({ label: (s) => (s.kind === 'inner' || s.kind === 'paint' ? 'Layer name' : 'Feature name'), now: rowName, set: renameRow }) }),
-  Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'inner', 'vector', 'lattice', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
+  Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'inner', 'vector', 'lattice', 'bricks', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
     icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
     async run(s) {
       if (ownLayer(s)) setLayerCarve(editor(), s.id, (edLayer(s.id) || {}).carve === false);
-      else if (multi(s)) writeAll(s, 'carve', !stampOn(s));
+      else if (stampMany(s)) writeAll(s, 'carve', !stampOn(s));
       else if (s.kind === 'patch') (await heightMod()).setHeightEnabled(s.id, !enabledOf(s));
       else setStlEnabled(s.id, !enabledOf(s));
     } }),
