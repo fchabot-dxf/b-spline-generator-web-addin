@@ -25,7 +25,12 @@ export function commitEdit(editor, opts = {}) {
   syncLayerZOrder(editor); // before the snapshot: the step stores the drawing in its proper order
   const stack = Array.isArray(editor._undoStack) ? editor._undoStack : null;
   if (opts.amend && stack && stack[stack.length - 1] === opts.amend && typeof editor._snapshotState === 'function') {
-    stack[stack.length - 1] = editor._snapshotState();
+    // brick regions (ASUS matrix on 618f0795, measured): the corrected step is still the one just pushed -- a later re-lay of
+    // the same gesture amends _lastPushedState, so it follows the new snapshot (editor.js's bakeBrickTransforms fold-in does
+    // the same); a restored step (_lastPushedState null after an undo) stays unmarked
+    const fresh = editor._snapshotState();
+    if (editor._lastPushedState === opts.amend) editor._lastPushedState = fresh;
+    stack[stack.length - 1] = fresh;
   } else if (typeof editor.pushState === 'function') editor.pushState();
   if (typeof editor._notifyChange === 'function') editor._notifyChange('commit');
   else if (editor._onChange) editor._onChange();

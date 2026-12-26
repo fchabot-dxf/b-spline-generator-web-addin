@@ -365,9 +365,11 @@ function _nextLayerId(editor) {
  *  FEATURE_TYPES draw.label); a saved layer keeps the name it has (only a new one is named here). */
 export const NEW_LAYER_TYPE_NAME = 'Vector';
 /** Pure: '<type> N' with N one past the highest '<type> N' already in `layers` (never reuses a number on screen). */
-export function typedLayerName(layers, type = NEW_LAYER_TYPE_NAME) {
+export function typedLayerName(layers, type = NEW_LAYER_TYPE_NAME, taken = 0) {
+  // `taken`: numbers already shown under that type though no layer is named so (item 12, Fred 2026-12-25: a generated Lattice
+  // is named by its count in the tree, its layers are Rails / Ties / ...): the name goes one past those too
   const re = new RegExp(`^${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (\\d+)$`);
-  const top = (Array.isArray(layers) ? layers : []).reduce((m, l) => { const k = re.exec((l && l.name) || ''); return k ? Math.max(m, Number(k[1])) : m; }, 0);
+  const top = (Array.isArray(layers) ? layers : []).reduce((m, l) => { const k = re.exec((l && l.name) || ''); return k ? Math.max(m, Number(k[1])) : m; }, Math.max(0, Number(taken) || 0));
   return `${type} ${top + 1}`;
 }
 
@@ -1126,7 +1128,7 @@ export function isLatticeLayer(layers, layerId) {
 export const BRICK_KIND_LAYERS = Object.freeze({
   wall: Object.freeze({ name: 'Wall', tint: '#c0503a' }),
   frame: Object.freeze({ name: FRAME_LABELS.brick, tint: '#8a6a44' }),
-  brush: Object.freeze({ name: 'Brush', tint: '#d9963a' }),
+  brush: Object.freeze({ name: 'Strokes', tint: '#d9963a' }), // brick regions (Fred 2026-12-25): the Strokes region; a saved 'Brush' name reads as Strokes too
 });
 export const BRICK_KIND_LAYER_OF = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
 /** The kind's own layer (created, unselected, inside the caller's one undo step, when it does not exist yet), or null

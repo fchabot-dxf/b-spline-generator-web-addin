@@ -24,10 +24,10 @@ describe('DRAWER_SNAP_STATES / TOOL_PANELS (declared tables)', () => {
     expect(DRAWER_SNAP_STATES).toEqual(['peek', 'half', 'full']);
   });
 
-  it('declares the Lattice and Shape Lattice (T58) tool panels, and nothing for a mode with no options panel', () => {
+  it('declares no Lattice tool panel (Fred 2026-12-25: the one Lattice panel follows the tab and its region, never a mode), and nothing for a mode with no options panel', () => {
     // the Art tabs: no tab labels -- the drawer's tool | panel tab pair is retired (the settings mount under Layers)
-    expect(TOOL_PANELS.lattice).toEqual({ panelId: 'editorLatticePanel' });
-    expect(TOOL_PANELS.shapeLattice).toEqual({ panelId: 'editorShapeLatticePanel' });
+    expect(TOOL_PANELS.lattice).toBeUndefined();
+    expect(TOOL_PANELS.shapeLattice).toBeUndefined();
     expect(TOOL_PANELS.select).toBeUndefined();
     expect(TOOL_PANELS.draw).toBeUndefined();
   });

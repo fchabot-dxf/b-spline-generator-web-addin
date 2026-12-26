@@ -17,7 +17,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
-import { initBrickPanel, brickToolBarKey } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, brickToolBarKey, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { SHARED_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { initEditorToolBar, openToolBarMore, toolBarHostIds } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
@@ -41,15 +41,15 @@ beforeAll(() => {
 
 describe('the Brick rows', () => {
   it('Wall: its sub-tools + Click bricks; Heights: + the Heights row; Area: + the width chips and Clear areas', () => {
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(brickToolBarKey()).toBe('wall');
     expect(inBar('brickSubTools_wall')).toBe(true);
-    expect(inBar('brickAccentClick')).toBe(true);
+    expect(inBar('brickSubTool_wall_pick')).toBe(true); // brick regions (Fred 2026-12-25): Pick bricks is a Wall sub-tool (no more Click bricks button)
+    expect($('brickAccentClick')).toBeNull();
     expect(inPanel('brickSubTools_wall')).toBe(false);
     $('brickSubTool_wall_heights').click();
     expect(brickToolBarKey()).toBe('wall.heights');
     expect(inBar('brickHeightPickRow_wall')).toBe(true);
-    expect(inBar('brickAccentClick')).toBe(false);
     $('brickSubTool_wall_area')?.click();
     if ($('brickSubTool_wall_area') && $('brickSubTool_wall_area').style.display !== 'none') {
       expect(brickToolBarKey()).toBe('wall.area');
@@ -59,7 +59,7 @@ describe('the Brick rows', () => {
     for (const id of ['brickWallPatternRow', 'brickWallAccentRow', 'brickLevelRow_wall']) expect(inPanel(id), id).toBe(true);
   });
   it('Frame: its sub-tools; Blocks: + the Blocks row; Heights: + its own Heights row', () => {
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect(inBar('brickSubTools_frame')).toBe(true);
     $('brickSubTool_frame_blocks').click();
     expect(brickToolBarKey()).toBe('frame.blocks');
@@ -81,9 +81,12 @@ describe('the Brick rows', () => {
     $('brickBtnProfileStripped').click();
     expect(P.brickSettings.profile).toBe('bricks');
   });
-  it('Raised brush: Mode + Level on the bar', () => {
-    $('brickTool_raisedBrush').click();
-    for (const id of ['brickSubTools_raisedBrush', 'brickRaisedModeRow', 'brickRaisedLevelRow']) expect(inBar(id), id).toBe(true);
+  it('Raised brush merged into the Brush: its Level + Mode are the Brush\'s Height section (panel), no tool of its own', () => {
+    // brick regions (Fred 2026-12-25): the Raised brush is gone as a tool; Raised level 0 = a plain stroke
+    expect($('brickTool_raisedBrush')).toBeNull();
+    $('brickTool_brush').click();
+    for (const id of ['brickRaisedModeRow', 'brickRaisedLevelRow']) { expect(inPanel(id), id).toBe(true); expect(inBar(id), id).toBe(false); }
+    expect($('brickSec_brush_height').contains($('brickRaisedLevelRow'))).toBe(true);
   });
   it('Stripe: the Brush\'s sub-tools + the stripe settings; the brick styles (thumbnails, too big) in its panel section', () => {
     $('brickTool_brush').click();
@@ -93,19 +96,17 @@ describe('the Brick rows', () => {
     expect(openToolBarMore().contains($('stripeThree'))).toBe(true);
     expect($('brickStripeSection').contains($('stripeBrickStyles'))).toBe(true);
   });
-  it('the Grid (the brushes\' drawing aid) shows with Brush / Raised only, not with Wall / Frame', () => {
-    $('brickTool_wall').click();
+  it('the Grid (the brush\'s drawing aid) shows with the Brush only, not with Wall / Frame', () => {
+    selectBrickRegion('wall');
     expect($('editorGridGroup').style.display).toBe('none');
     $('brickTool_brush').click();
     expect($('editorGridGroup').style.display).toBe('flex');
-    $('brickTool_raisedBrush').click();
-    expect($('editorGridGroup').style.display).toBe('flex');
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect($('editorGridGroup').style.display).toBe('none');
   });
   it('a section with no control on screen hides (Window surround while the frame has no inset window)', async () => {
     const { syncBrickSectionVisibility, sectionDomId } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js');
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     const rows = $('brickSurroundRows');
     rows.style.display = 'none'; // what brick-panel does without an inset window: only the hint is left
     syncBrickSectionVisibility();

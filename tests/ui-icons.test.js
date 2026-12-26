@@ -93,10 +93,12 @@ describe('Fred\'s last icon picks (2026-12-20 / 21)', () => {
   it('each decided icon resolves to the decided file; folder_off is gone', async () => {
     const { UI_ICONS } = await loadIcons();
     expect({
-      texture: UI_ICONS.texture?.lucide, blur_on: UI_ICONS.blur_on?.lucide, 'tool-shape-lattice': UI_ICONS['tool-shape-lattice']?.lucide,
-      'tool-select': UI_ICONS['tool-select']?.lucide, 'lattice-select': UI_ICONS['lattice-select']?.lucide, 'tool-node': UI_ICONS['tool-node']?.lucide,
-    }).toEqual({ texture: 'hatch', blur_on: 'droplet', 'tool-shape-lattice': 'hourglass', 'tool-select': 'mouse-pointer',
-      'lattice-select': 'mouse-pointer', 'tool-node': 'mouse-pointer-2-filled' });
+      texture: UI_ICONS.texture?.lucide, blur_on: UI_ICONS.blur_on?.lucide,
+      'tool-select': UI_ICONS['tool-select']?.lucide, 'tool-node': UI_ICONS['tool-node']?.lucide,
+    }).toEqual({ texture: 'hatch', blur_on: 'droplet', 'tool-select': 'mouse-pointer', 'tool-node': 'mouse-pointer-2-filled' });
+    // (the Shape Lattice tool and the lattice Select kind retired with Fred's Lattice regions, 2026-12-25)
+    expect(UI_ICONS['tool-shape-lattice']).toBeUndefined();
+    expect(UI_ICONS['lattice-select']).toBeUndefined();
     expect('folder_off' in UI_ICONS).toBe(false);
     for (const n of ['tool-expand', 'brick-wall', 'style-fill', 'style-stroke', 'style-both']) expect(UI_ICONS[n].recommend, n).toBe('keep');
   });
@@ -110,7 +112,7 @@ describe('Fred\'s last icon picks (2026-12-20 / 21)', () => {
     expect(f).toMatch(/<path [^>]*fill="currentColor"/);
   });
 
-  it('the rail buttons and the lattice Select kind draw through UI_ICONS (no hand-built svg)', async () => {
+  it('the rail buttons and the lattice region\'s draw action draw through UI_ICONS (no hand-built svg)', async () => {
     const { hydrateUiIcons } = await loadIcons();
     const html = readFileSync(path.join(HTML_DIR, 'bspline_gen_palette.html'), 'utf8');
     document.body.innerHTML = html.slice(html.indexOf('<body'), html.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -119,11 +121,11 @@ describe('Fred\'s last icon picks (2026-12-20 / 21)', () => {
     expect(cls('toolSelect')).toContain('lucide-mouse-pointer');
     expect(cls('toolSelect')).not.toContain('pointer-2');
     expect(cls('toolNode')).toContain('lucide-mouse-pointer-2-filled');
-    expect(cls('toolShapeLattice')).toContain('lucide-hourglass');
     expect(document.querySelector('#toolNode svg path').getAttribute('fill')).toBe('currentColor');
     const col = readFileSync(path.join(HTML_DIR, 'editor/lattice-side-column.js'), 'utf8');
-    expect(col).toMatch(/LATTICE_KIND_UI_ICONS = Object\.freeze\(\{ select: 'lattice-select'/); // the kind row: one UI_ICONS name per kind
-    expect(col).toContain('uiIconHtml(LATTICE_KIND_UI_ICONS[kind]');
+    // the selected region's draw action (Rails / Ties / Nodes): one UI_ICONS name per region (LATTICE_REGION_TOOLS)
+    expect(col).toMatch(/rails: Object\.freeze\(\{ drawKind: 'rail', label: 'Draw a rail', [^}]*icon: 'lattice-rail' \}\)/);
+    expect(col).toContain('uiIconHtml(draw.icon');
   });
 
   it('the Projects empty folder shows text only (no icon); the root empty state keeps its inbox', () => {

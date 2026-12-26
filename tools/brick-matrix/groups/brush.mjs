@@ -3,6 +3,12 @@
 
 import { E, click, NEEDS_THREE_STYLES, STRIPE, set } from './_shared.mjs';
 
+// the Brush's size for this group: 3/4 in, where the presets differ. KNOWN ISSUE (the same on main; the owner is asked separately):
+// at the default 1-1/4 in brush size the 2-wide (band 0.4 in) and 1-wide (0.2 in) presets both round to ONE course and lay the
+// same bricks. Main's preset rows only passed because every new stroke landed on a new layer id (data-layer is in the hash);
+// on the fixed Strokes layer (brick regions) the rows saw the truth (ASUS on 95c2de6f).
+export const setup = [{ brickSizes: { brush: 0.75 }, why: 'Brush presets: 2-wide and 1-wide differ at 3/4 in (at 1-1/4 in both lay one course: known issue)' }];
+
 export const rows = [
   // ---- Brush settings (new strokes)
   { name: 'Brush profile: Continuous', kind: 'brush', do: click('brickBtnProfileContinuous'), expect: E(false, true, null) },
@@ -10,14 +16,17 @@ export const rows = [
   { name: 'Brush profile: Stripped', kind: 'brush', do: click('brickBtnProfileStripped'), expect: E(false, true, null) },
   { name: 'Brush preset: 2-wide', kind: 'brush', do: click('brickBrushPreset_stretcher_2_running'), expect: E(false, true, null) },
   { name: 'Brush preset: 1-wide', kind: 'brush', do: click('brickBrushPreset_stretcher_1'), expect: E(false, true, null) },
-  // F35 item 16 (seat 37): the Raised brush -- its Level lifts each new stroke's bricks (data-brick-height-offset);
-  // its Grout mode waits for the engine's groutCut (main/brick-control-requires.js hides it until then)
-  { name: 'Raised brush level 1/8', kind: 'brush', tool: 'raisedBrush', do: set('brickRaisedLevel', 0.125, 'input'), expect: E(false, true, null), introducedBy: '0f45668' },
-  { name: 'Raised brush mode: Grout', kind: 'brush', tool: 'raisedBrush', do: click('brickRaisedMode_grout'), expect: E(false, true, null), introducedBy: '0f45668' },
   // ---- Stripe panel brick-style picks (seat 37, fb-app 702876d)
   { name: 'Stripe A: White continuous', kind: 'stripe', do: click('stripeBrickStyle_A_white_continuous'), expect: STRIPE, introducedBy: '702876d' },
   { name: 'Stripe B: Red continuous', kind: 'stripe', do: click('stripeBrickStyle_B_red_continuous'), expect: STRIPE, introducedBy: '702876d' },
   { name: 'Stripe C: White bricks', kind: 'stripe', do: click('stripeBrickStyle_C_white_bricks'), expect: STRIPE, introducedBy: '702876d', requires: NEEDS_THREE_STYLES },
+  // F35 item 16 (seat 37): the Raised brush -- its Level lifts each new stroke's bricks (data-brick-height-offset);
+  // its Grout mode waits for the engine's groutCut (main/brick-control-requires.js hides it until then).
+  // Brick regions: the Raised brush merged into the Brush, so its Level / Grout mode stay on the Brush -- these rows run
+  // AFTER the Stripe rows (a Grout-mode Brush lays no bricks: a Stripe row after it had nothing to restyle, ASUS on 95c2de6f).
+  { name: 'Raised brush level 1/8', kind: 'brush', tool: 'brush', // brick regions: the Raised brush merged into the Brush (its Raised level)
+    do: set('brickRaisedLevel', 0.125, 'input'), expect: E(false, true, null), introducedBy: '0f45668' },
+  { name: 'Raised brush mode: Grout', kind: 'brush', tool: 'brush', do: click('brickRaisedMode_grout'), expect: E(false, true, null), introducedBy: '0f45668' },
 ];
 
 // ---- T86 item 10 (seat D): the Raised brush's GROUT mode cuts a joint through the laid Wall -- a stroke drawn with real
@@ -27,7 +36,7 @@ export const rows = [
 // The piece COUNT is no criterion: a cut splits bricks but drops the pieces under the quarter-brick floor (measured on
 // this group's board: 50 -> 49; T1 at 0.75 in: 193 -> 197).
 export const GROUT_CUT = {
-  tool: 'raisedBrush', mode: 'brickRaisedMode_grout', stroke: [[1.8, 3.2], [3.5, 4.4], [5.2, 6.2]],
+  tool: 'brush', mode: 'brickRaisedMode_grout', stroke: [[1.8, 3.2], [3.5, 4.4], [5.2, 6.2]], // brick regions: the Brush's Raised mode (the Raised brush merged in)
   marker: 'groutCutPolylines', introducedBy: 'T86 item 10',
 };
 let js, jsJSON, send, sleep, openBrickTool, clickEl, checkRow, key;

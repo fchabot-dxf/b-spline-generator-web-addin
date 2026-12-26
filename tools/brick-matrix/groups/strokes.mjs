@@ -5,7 +5,7 @@
 // the Grey stone frame ring (Set 5) and its raised stroke across the waist -- measured before the fix: 3-5 stroke bricks
 // over frame stones, up to 0.37 in2 (sampled overlap, `grid` in).
 export const STROKE_CLEAR = {
-  template: 'template_1', frameSet: 5, raisedTool: 'brickTool_raisedBrush',
+  template: 'template_1', frameSet: 5, raisedTool: 'brickTool_brush', raisedLevel: 0.0625, // brick regions: the Raised brush is the Brush at Raised 1/16 in (its old default)
   stroke: [[1.4, 4.5], [2.5, 4.2], [3.5, 4.5], [4.5, 4.8], [5.6, 4.5]], grid: 0.004, maxOverlapSqIn: 2e-4,
   introducedBy: 'item 60',
 };
@@ -38,18 +38,21 @@ async function runStrokesClear() {
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 0; s.value=${JSON.stringify(K.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
   if (!(await exists(K.raisedTool))) { checkRow('strokes', 'Raised stroke keeps clear of the frame', false, '', K.introducedBy); return; }
   // the Grey stone frame, laid
-  await js(`import('./core/state.js').then((S)=>{ S.P.brickSettings.setIds={ ...S.P.brickSettings.setIds, frame: ${K.frameSet} }; S.P.brickSettings.frameBandPatterns=[]; document.getElementById('brickTool_frame').click(); return 1; })`);
+  await js(`import('./core/state.js').then((S)=>{ S.P.brickSettings.setIds={ ...S.P.brickSettings.setIds, frame: ${K.frameSet} }; S.P.brickSettings.frameBandPatterns=[]; import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('frame')); return 1; })`);
   await sleep(500);
   await js(`(document.getElementById('brickGenerate').click(), 1)`);
   await piecesSettled('frame');
   // the raised stroke across it
   await js(`(document.getElementById(${JSON.stringify(K.raisedTool)}).click(), 1)`);
   await sleep(500);
+  await js(`(()=>{ const e=document.getElementById('brickRaisedLevel'); e.value=${JSON.stringify(String(K.raisedLevel))}; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return 1; })()`);
+  await sleep(300);
   await js(`import('./editor/editor-brick-tool.js').then((T)=>{ const ed=window.svgEditor, K=${JSON.stringify(K)};
     T.brickBrushHandler.start(ed, { x: K.stroke[0][0], y: K.stroke[0][1] });
     for (const [x, y] of K.stroke.slice(1)) T.brickBrushHandler.update(ed, { x, y });
     T.brickBrushHandler.finish(ed); return 1; })`);
   await piecesSettled('brush');
+  await js(`(()=>{ const e=document.getElementById('brickRaisedLevel'); e.value='0'; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return 1; })()`); // the next strokes plain again
   const r = await jsJSON(`(async()=>{ const K=${JSON.stringify(K)}; const { pointInPolygon }=await import('./core/bricks/index.js'); const ed=window.svgEditor;
     const box=(n)=>{ const p=n.getAttribute('points').trim().split(/\\s+/).map((s)=>{ const [x,y]=s.split(',').map(Number); return {x,y}; });
       return { p, x0:Math.min(...p.map((q)=>q.x)), x1:Math.max(...p.map((q)=>q.x)), y0:Math.min(...p.map((q)=>q.y)), y1:Math.max(...p.map((q)=>q.y)) }; };
@@ -94,7 +97,7 @@ async function frameFor(k) {
   const n = await js(`document.querySelectorAll('[data-brick-gen="1"][data-brick="frame"]').length`);
   if (!k.frame && n === 0) return;
   if (k.frame) await js(`import('./core/state.js').then((S)=>{ S.P.brickSettings.setIds={ ...S.P.brickSettings.setIds, frame: ${FRAME_CASE.setId} }; S.P.brickSettings.frameBandPatterns=[]; return 1; })`);
-  await js(`(document.getElementById('brickTool_frame').click(), 1)`); await sleep(400);
+  await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('frame')), 1)`); await sleep(400);
   await js(`(document.getElementById(${JSON.stringify(k.frame ? FRAME_CASE.preset : 'brickFramePreset_none')}).click(), 1)`); await sleep(1500);
   if (k.frame) { await js(`(document.getElementById('brickGenerate').click(), 1)`); await piecesSettled('frame'); }
 }
@@ -149,7 +152,7 @@ async function runBrushCrossings() {
 // plain stretch of the same strokes. Bare = board farther than bareJoints joints from every piece, sampled every grid in,
 // in a win-in square round the junction vs round a plain point; the band case first (on STROKE_CLEAR's frame).
 export const WALL_AROUND = {
-  tool: 'brickTool_brush', wallTool: 'brickTool_wall', introducedBy: 'T86 item 5 (pick 3)', grid: 0.02, win: 1.4, bareJoints: 1.5, slackSqIn: 0.01,
+  tool: 'brickTool_brush', wallTool: 'region:wall', introducedBy: 'T86 item 5 (pick 3)', grid: 0.02, win: 1.4, bareJoints: 1.5, slackSqIn: 0.01,
   cases: [
     { name: 'band', strokes: [[[0, 1.5], [0, 'top']]], junction: [0, 'band'], plain: [0, 1.5], frame: true },
     { name: 'T', strokes: [[[-2.5, 0], [2.5, 0]], [[0, -2.2], [0, 0]]], junction: [0, 0], plain: [0, -1.4] },
@@ -160,7 +163,7 @@ export const WALL_AROUND = {
 async function runWallAroundCrossings() {
   const C = WALL_AROUND;
   await openEditorTab('row:brick');
-  if (!(await exists(C.tool)) || !(await exists(C.wallTool))) { checkRow('strokes', 'Wall round cut strokes', false, '', C.introducedBy); return; }
+  if (!(await exists(C.tool))) { checkRow('strokes', 'Wall round cut strokes', false, '', C.introducedBy); return; }
   for (const k of C.cases) {
     await js(CLEAR_STROKES);
     await frameFor(k);
@@ -172,7 +175,7 @@ async function runWallAroundCrossings() {
       await piecesSettled('brush');
     }
     // the wall laid again, round the strokes as they now are
-    await js(`(document.getElementById(${JSON.stringify(C.wallTool)}).click(), 1)`); await sleep(400);
+    await js(`import('./main/brick-panel.js').then((m)=>(m.selectBrickRegion('wall'), 1))`); await sleep(400); // brick regions: the Wall region
     await js(`(document.getElementById('brickGenerate').click(), 1)`);
     await piecesSettled('wall');
     const r = await jsJSON(`(async()=>{ const C=${JSON.stringify(C)}, k=${JSON.stringify(k)}; const T=await import('./editor/editor-brick-tool.js'); const { P }=await import('./core/state.js');
@@ -210,9 +213,9 @@ export const STONE_CUTS = {
   cases: [
     { name: 'brush X on the fieldstone wall', tool: 'brickTool_brush', strokes: [[[2.0, 2.7], [5.0, 2.7]], [[3.5, 1.7], [3.5, 3.7]]], junction: [3.5, 2.7], plain: [4.6, 6.6] },
     { name: 'brush T on the fieldstone wall', tool: 'brickTool_brush', strokes: [[[2.0, 2.7], [5.0, 2.7]], [[3.5, 1.7], [3.5, 2.7]]], junction: [3.5, 2.7], plain: [4.6, 6.6] },
-    { name: 'grout cut across the fieldstone wall', tool: 'brickTool_raisedBrush', mode: 'grout', strokes: [[[1.6, 6.6], [5.4, 6.6]]], junction: [3.5, 6.6], plain: [3.5, 2.4] },
+    { name: 'grout cut across the fieldstone wall', tool: 'brickTool_brush', mode: 'grout', strokes: [[[1.6, 6.6], [5.4, 6.6]]], junction: [3.5, 6.6], plain: [3.5, 2.4] },
     { name: 'brush stroke into the stone ring', tool: 'brickTool_brush', strokes: [[[3.5, 2.7], [3.5, 0.15]]], junction: [3.5, 1.3], plain: [4.6, 6.6] },
-    { name: 'grout cut across the stone ring', tool: 'brickTool_raisedBrush', mode: 'grout', strokes: [[[3.5, 6.4], [3.5, 8.95]]], junction: [3.5, 8.2], plain: [4.6, 2.6] },
+    { name: 'grout cut across the stone ring', tool: 'brickTool_brush', mode: 'grout', strokes: [[[3.5, 6.4], [3.5, 8.95]]], junction: [3.5, 8.2], plain: [4.6, 2.6] },
   ],
 };
 async function runStoneCuts() {
@@ -227,10 +230,10 @@ async function runStoneCuts() {
     await js(CLEAR_STROKES);
     // the stone ring + the fieldstone wall, laid fresh
     await js(`import('./core/state.js').then((S)=>{ S.P.brickSettings.setIds={ ...S.P.brickSettings.setIds, frame: ${C.ringSet} }; S.P.brickSettings.frameBandPatterns=[]; return 1; })`);
-    await js(`(document.getElementById('brickTool_frame').click(), 1)`); await sleep(400);
+    await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('frame')), 1)`); await sleep(400);
     await js(`(document.getElementById('brickFramePreset_single_soldier').click(), 1)`); await sleep(1500);
     await js(`(document.getElementById('brickGenerate').click(), 1)`); await piecesSettled('frame');
-    await js(`(document.getElementById('brickTool_wall').click(), 1)`); await sleep(400);
+    await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('wall')), 1)`); await sleep(400);
     await js(`(document.getElementById(${JSON.stringify(C.wallPattern)}).click(), 1)`); await sleep(1500);
     await js(`(document.getElementById(${JSON.stringify(k.tool)}).click(), 1)`); await sleep(400);
     if (k.mode) { await js(`(document.getElementById('brickRaisedMode_${k.mode}').click(), 1)`); await sleep(400); }
@@ -241,9 +244,9 @@ async function runStoneCuts() {
     }
     if (k.mode) { await js(`(document.getElementById('brickRaisedMode_bricks').click(), 1)`); await sleep(300); }
     // the wall (and the frame) laid again with the strokes / cuts in place
-    await js(`(document.getElementById('brickTool_wall').click(), 1)`); await sleep(400);
+    await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('wall')), 1)`); await sleep(400);
     await js(`(document.getElementById('brickGenerate').click(), 1)`); await piecesSettled('wall');
-    await js(`(document.getElementById('brickTool_frame').click(), 1)`); await sleep(400);
+    await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('frame')), 1)`); await sleep(400);
     await js(`(document.getElementById('brickGenerate').click(), 1)`); await piecesSettled('frame');
     const r = await jsJSON(`(async()=>{ const C=${JSON.stringify(C)}, k=${JSON.stringify(k)}; const T=await import('./editor/editor-brick-tool.js'); const { P }=await import('./core/state.js');
       const { polygonIntersection, signedArea, pointInPolygon }=await import('./core/bricks/geometry.js');

@@ -168,14 +168,17 @@ describe('rails-lock: tapping the badge toggles lock, and nothing else', () => {
   it('a tap NEAR but outside the badge radius falls through to the normal piece hit-test instead', () => {
     const pattern = { ...basePattern, rails: { ...basePattern.rails, custom: [{ id: 'rail7', at: 0.4, locked: true }] } };
     const editor = makeMockEditor(pattern);
-    addRail(editor, 0.5, 4, 8, 4, 'rail7');
+    const rail = addRail(editor, 0.5, 4, 8, 4, 'rail7');
     updateHandles(editor);
 
     // grab the rail's own body, well clear of the badge near x=0.3
     h().start(editor, { x: 4, y: 4 }, { x: 4, y: 4 });
 
     expect(pattern.rails.custom[0].locked).toBe(true); // the badge was never hit -- unchanged
-    expect(editor._selectedElements.length).toBeGreaterThan(0); // the normal hit-test DID run
+    // the normal hit-test DID run: the rail is grabbed (Fred 2026-12-25, Lattice regions: the # tool's Select sub-mode
+    // is gone -- the lattice mode is the region's draw action, which grabs a piece without selecting it, as its Add
+    // modes always did; selecting a piece is the Select tool's job now)
+    expect(editor._latticeMove && editor._latticeMove.el).toBe(rail);
   });
 
   it('the toggle re-renders the badge immediately -- its own fill flips locked vs unlocked', () => {

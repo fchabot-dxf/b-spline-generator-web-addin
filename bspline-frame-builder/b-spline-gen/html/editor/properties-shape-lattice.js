@@ -1,5 +1,7 @@
 /**
- * properties-shape-lattice.js — T58 (SE14 Slice 3): wires the Shape
+ * properties-shape-lattice.js — THE LATTICE PANEL (Fred 2026-12-25: one Lattice feature, its regions Rails / Ties / Nodes /
+ * Contour; the box Lattice panel and properties-lattice.js merged in here -- see initShapeLatticeProperties and
+ * LATTICE_BOUNDARY_KINDS below). Before that, T58 (SE14 Slice 3): wires the Shape
  * Lattice tool's own panel (bspline_gen_palette.html's
  * #editorShapeLatticePanel, shown only while the shapeLattice tool is
  * active — editor-ui.js's TOOLBAR_GROUPS) to the ACTIVE layer's own
@@ -82,20 +84,6 @@ const BOUNDARY_END_RULES = [
     { value: 'loose', label: 'Loose', title: 'Ends at the nearest full grid cell inside the boundary -- only applies with the contour off' },
 ];
 
-// SE14 §2's own flat-array ordering (generator's own solver doc comments,
-// editor-shape-lattice-generator.js) — a small, declared per-preset label
-// table so the Segments <select> reads as "R shoulder" rather than a bare
-// index; purely cosmetic, never read back by the generator itself.
-const SEGMENT_LABELS = {
-  hourglass: [
-    'R horn (top)', 'R shoulder', 'R waist', 'R hip', 'R horn (bottom)', 'Bottom edge',
-    'L horn (bottom)', 'L hip', 'L waist', 'L shoulder', 'L horn (top)', 'Top edge',
-  ],
-  bottle: [
-    'R horn (top)', 'R neck', 'R hip', 'R horn (bottom)', 'Bottom edge',
-    'L horn (bottom)', 'L hip', 'L neck', 'L horn (top)', 'Top edge',
-  ],
-};
 
 // Which param sliders belong to which preset — the generator's own declared
 // SHAPE_PARAM_KEYS (F12: incl. the waist radius, the top/bottom corners, the
@@ -898,17 +886,80 @@ export function openSegmentStyleBar(editor, index, screenX, screenY) {
     return bar;
 }
 
-/** Item 74i (Fred: grey + explain; seat D measured: with "Offset from frame" on, the Size / Shape / Segments blocks are
- *  inert and dim -- F21 -- but nothing said why, and an inert control shows no tooltip): the line shown under the toggle
- *  while it is on. */
-export const SHAPE_FOLLOWS_FRAME_NOTE = 'The shape follows the frame while Offset from frame is on';
+/** THE ONE LATTICE (Fred 2026-12-25, "Lattice = regions, not tools"): what a lattice fills -- its stored boundary, the
+ *  Contour region's first choice. Declared once: the panel's buttons, the kind a lattice IS (latticeBoundaryKind) and the
+ *  one Regenerate (regenerateLattice) all read this table.
+ *    board  the whole board or its Area (no outline): `pattern.extent` absent -- the box Lattice of before
+ *    shape  a drawn shape (Hourglass, Bottle) with its outline: extent 'boundary', the contour not following the frame
+ *    frame  the wood frame's opening with its outline: extent 'boundary', `contour.fromFrame.on` */
+export const LATTICE_BOUNDARY_KINDS = Object.freeze([
+    Object.freeze({ id: 'board', button: 'shapeLatticeKindBoard' }),
+    Object.freeze({ id: 'shape', button: 'shapeLatticeKindShape' }),
+    Object.freeze({ id: 'frame', button: 'shapeLatticeKindFrame' }),
+]);
+/** The kind lattice `p` IS (LATTICE_BOUNDARY_KINDS id) -- read from what it stores, never from an armed tool. */
+export function latticeBoundaryKind(p) {
+    if (!p || !p.extent || p.extent.mode !== 'boundary') return 'board';
+    return contourFromFrameOf(p).on ? 'frame' : 'shape';
+}
+
+/** Plain names for the contour's segments (item 8: picked by tapping, the panel names the tapped one), in the
+ *  generator's own segment order (editor-shape-lattice-generator.js). */
+export const SEGMENT_NAMES = Object.freeze({
+    hourglass: Object.freeze(['Right top horn', 'Right shoulder', 'Right waist', 'Right hip', 'Right bottom horn', 'Bottom edge',
+        'Left bottom horn', 'Left hip', 'Left waist', 'Left shoulder', 'Left top horn', 'Top edge']),
+    bottle: Object.freeze(['Right top horn', 'Right neck', 'Right hip', 'Right bottom horn', 'Bottom edge',
+        'Left bottom horn', 'Left hip', 'Left neck', 'Left top horn', 'Top edge']),
+});
+/** The tapped segment's name ('Segment 3' when the preset has no name for it). */
+export const segmentName = (preset, index) => (SEGMENT_NAMES[preset] && SEGMENT_NAMES[preset][index]) || `Segment ${index + 1}`;
+/** The panel's line while no segment is picked. */
+export const SEGMENT_PICK_HINT = 'Tap a segment of the outline on the board to style it.';
+
+/** A canvas tap picked contour segment `index` (editor-interaction.js _pressContourSegment): the Outline group names it. */
+export function noteSegmentPicked(editor, index) {
+    editor._shapeSegmentPick = Number.isInteger(index) ? index : null;
+    _dispatchShapeChanged(editor);
+}
+
+/** Item 1 / item 3: the panel's own regenerate, once its init ran (a host without the panel uses the pattern alone). */
+let _panelRegenerate = null;
+
+/** THE ONE REGENERATE (item 3): rebuilds the kind the lattice IS (latticeBoundaryKind), never "whichever tool is armed" --
+ *  a Shape / Frame lattice stays inside its outline, a Board one fills its area. `reroll`: a new random variation (the
+ *  button); off: the same seed (a setting changed). Behind its loading card. */
+export function regenerateLattice(editor, { reroll = true, fromPanel = true } = {}) {
+    return withLoadingStageShownFirst('latticeGenerate', async () => {
+        // `fromPanel` false: the pattern as it is (a new lattice from + Add: the panel may still show another one's fields)
+        if (fromPanel && _panelRegenerate && _panelRegenerate.editor === editor) return _panelRegenerate.run({ reroll });
+        const p = currentPattern(editor);
+        if (reroll) p.seed = nextSeed();
+        return _generateKind(editor, p);
+    });
+}
+
+/** The kind's own build, from a pattern whose fields are already written: Board drops any outline it had (its pieces too:
+ *  every element of its old contour, on whichever layer), then fills the area; Shape / Frame redraw the outline from the
+ *  pattern and fill inside it. */
+async function _generateKind(editor, p) {
+    if (latticeBoundaryKind(p) === 'board') {
+        if (p.boundary && p.boundary.shapeId) _findBoundaryElements(editor, p.boundary.shapeId).forEach((ch) => ch.remove());
+        delete p.extent;
+        delete p.boundary;
+        delete p.shape;
+        await generatePattern(editor, p);
+    } else {
+        regenerateSilhouette(editor, p);
+        await generatePattern(editor, p);
+    }
+    _dispatchShapeChanged(editor);
+}
 
 export function initShapeLatticeProperties(editor) {
-    const toolBtn = el('toolShapeLattice');
     const generateBtn = el('shapeLatticeGenerate');
     if (!generateBtn) return; // panel not present in this host — no-op, matches other properties-*.js modules' own guard shape
 
-    // ── Shape section ───────────────────────────────────────────────
+    // ── Shape (the Contour region's preset + sliders) ───────────────
     const presetHourglassEl = el('shapePresetHourglass');
     const presetBottleEl = el('shapePresetBottle');
     const shapeSeedEl = el('shapeSeed');
@@ -917,9 +968,12 @@ export function initShapeLatticeProperties(editor) {
     for (const keys of Object.values(PARAM_ROWS)) {
         for (const key of keys) PARAM_INPUTS[key] = el(`shapeParam-${key}`);
     }
+    // item 9: each slider shows its value
+    const showParamValue = (key) => { const o = el(`shapeParamVal-${key}`), i = PARAM_INPUTS[key]; if (o && i) o.textContent = Number(i.value).toFixed(2); };
 
-    // ── Segments section ────────────────────────────────────────────
-    const segmentIndexEl = el('shapeSegmentIndex');
+    // ── the tapped segment (item 8) ─────────────────────────────────
+    const segmentNameEl = el('shapeSegmentName');
+    const segmentControlsEl = el('shapeSegmentControls');
     // item 74j: one button per declared choice (`shapeSegStyle<Label>`), in the declared order -- the markup's own
     // buttons are reused, a missing one (Auto) is made next to them
     const segStyleEls = {};
@@ -940,18 +994,12 @@ export function initShapeLatticeProperties(editor) {
     const segDirOutEl = el('shapeSegDirOut');
     const segDirInEl = el('shapeSegDirIn');
     const segBulgeEl = el('shapeSegBulge');
+    const segBulgeValEl = el('shapeSegBulgeVal');
 
-    // T75 (LAT-SIZE): the declared Size (width, height) — immediate
-    // effect, same "blank = auto" convention as shapeLatticeContourWidth.
     const sizeWidthEl = el('shapeLatticeSizeWidth');
     const sizeHeightEl = el('shapeLatticeSizeHeight');
 
-    // ── Fill section (box Lattice's own controls, reused verbatim under
-    //    shapeLattice*-prefixed ids — T58's own "Fill = the box Lattice's
-    //    controls, reused, not retyped"). ──────────────────────────────
-    // RAIL-SPACING R7: same restructure as properties-lattice.js's own
-    // identical block — the old grid-step Spacing select + Every/Offset +
-    // seeded count-range fields are REMOVED from the UI.
+    // ── Rails / Ties / Nodes / Look ─────────────────────────────────
     const railsAnchorStartEl = el('shapeLatticeRailsAnchorStart');
     const railsAnchorCenterEl = el('shapeLatticeRailsAnchorCenter');
     const railsAnchorEndEl = el('shapeLatticeRailsAnchorEnd');
@@ -969,7 +1017,8 @@ export function initShapeLatticeProperties(editor) {
     const tiesDensityEl = el('shapeLatticeTiesDensity');
     const tiesSpanMinEl = el('shapeLatticeTiesSpanMin');
     const tiesSpanMaxEl = el('shapeLatticeTiesSpanMax');
-    const tiesAnchorEl = el('shapeLatticeTiesAnchor');
+    const tiesAnchorFreeEl = el('shapeLatticeTiesAnchorFree');
+    const tiesAnchorRailsEl = el('shapeLatticeTiesAnchorRails');
     const tiesRailSnapRowsEl = el('shapeLatticeTiesRailSnapRows');
     const tiesOneEndedEl = el('shapeLatticeTiesOneEnded');
     const tiesMinSpacingEl = el('shapeLatticeTiesMinSpacing');
@@ -985,66 +1034,32 @@ export function initShapeLatticeProperties(editor) {
     const widthRailsEl = el('shapeLatticeWidthRails');
     const widthTiesEl = el('shapeLatticeWidthTies');
     const widthNodesEl = el('shapeLatticeWidthNodes');
-    // T58 ADD-ON (Fred: "I normally want ties and rails to be the same
-    // width"): same shared shape properties-lattice.js's own panel has.
     const widthLinkedEl = el('shapeLatticeWidthLinked');
     const widthLinkToggleEl = el('shapeLatticeWidthLinkToggle');
     const widthUnlinkedFieldsEl = el('shapeLatticeWidthUnlinkedFields');
     const widthLinkedRowEl = el('shapeLatticeWidthLinkedRow');
     const fillSeedEl = el('shapeLatticeSeed');
 
-    // ── Boundary / Ending / Contour (moved here from the box Lattice
-    //    panel — no Board/Shape toggle: this tool is ALWAYS boundary
-    //    mode). T74 AMEND 1 (Fred: "if draw boundary is off I shouldn't
-    //    see it at all"): the old separate "show contour" checkbox
-    //    (SE14c) and the Border section's own "draw boundary" checkbox
-    //    were two independent on/off switches for what reads as ONE
-    //    thing; merged into the ONE `shapeLatticeContourShow` checkbox +
-    //    `shapeLatticeContourWidth` width field below (colour stays the
-    //    Colors row's own `shapeLatticeColorContour` swatch, never
-    //    duplicated here). The separate Border section's own enabled/
-    //    color/color-auto controls are RETIRED along with it. T74 AMEND 4:
-    //    `shapeLatticeBoundaryStatus` ("Shape linked"/"No shape picked",
-    //    a Pick-shape-era readout SE14d already made dead — it could only
-    //    ever say one thing once Generate had run) is retired too. ──────
+    // ── Contour: the boundary kind, the area, the frame distance, the outline ──
+    const kindEls = Object.fromEntries(LATTICE_BOUNDARY_KINDS.map((k) => [k.id, el(k.button)]));
     const endRuleEl = el('shapeLatticeEndRule');
-    // T75 item 4: the "Rail ends" row's own wrapping container — hidden
-    // while the contour is shown (T74 AMEND 4's own audit found the whole
-    // row is a no-op then; T73 AMEND 3 forces 'on-boundary' unconditionally
-    // whenever the contour is shown, regardless of this control's value).
     const endRuleRowEl = el('shapeLatticeEndRuleRow');
-    // T72 (SE14c): show/hide the contour's own drawn segments (rails/ties
-    // still clip/fit to it either way) — unlike most of this section,
-    // wired for an IMMEDIATE effect (below), not deferred to Generate,
-    // since toggling it changes nothing about the fill geometry itself.
     const contourShowEl = el('shapeLatticeContourShow');
     const contourWidthEl = el('shapeLatticeContourWidth');
-    // F21: Offset from frame (+ Distance, a formula field); the Shape / Segments blocks go inert while it is on
-    const fromFrameEl = el('shapeLatticeContourFromFrame');
     const fromFrameDistanceEl = el('shapeLatticeContourFromFrameDistance');
+    const fromFrameRowEl = el('shapeLatticeFromFrameRow');
     const fromFrameHintEl = el('shapeLatticeContourFromFrameHint');
-    const followsFrameNoteEl = el('shapeLatticeFollowsFrameNote');
-    if (followsFrameNoteEl) followsFrameNoteEl.textContent = SHAPE_FOLLOWS_FRAME_NOTE;
     const shapeBlockEl = el('shapeLatticeShapeBlock');
     const segmentsBlockEl = el('shapeLatticeSegmentsBlock');
-    const boundaryFieldsEl = el('shapeLatticeBoundaryFields'); // the Boundary size only sizes the PRESET shape
+    const boundaryFieldsEl = el('shapeLatticeBoundaryFields'); // the Area: Board / Shape
+    const outlineSectionEl = el('shapeSec_outline'); // Shape / Frame only
 
-    // RAIL-SPACING R7 (ruling 4, "one grid"): the old grid-step Spacing
-    // select this block used to populate is removed from the markup —
-    // see properties-lattice.js's own identically-worded comment.
-
-    /** Anchor's own button LABELS swap Top/Center/Bottom <-> Left/Center/
-     *  Right with orientation — same helper shape as properties-
-     *  lattice.js's own `_updateAnchorLabels`. */
     function _updateAnchorLabels(orientation) {
         if (railsAnchorStartEl) railsAnchorStartEl.textContent = orientation === 'vertical' ? 'Left' : 'Top';
         if (railsAnchorEndEl) railsAnchorEndEl.textContent = orientation === 'vertical' ? 'Right' : 'Bottom';
     }
 
-    // UI1: `endRuleEl` is now the segmented GROUP div, not a <select> —
-    // "its value" is whichever child button carries .active (get/set
-    // helpers right below double as this control's own get/set, same
-    // role .value used to play).
+    // UI1: `endRuleEl` is the segmented GROUP div -- "its value" is whichever child button carries .active
     function getEndRule() {
         return endRuleEl?.querySelector('.editor-fillmode-btn.active')?.dataset.value
             ?? PATTERN_DEFAULTS.boundary.endRule;
@@ -1062,16 +1077,8 @@ export function initShapeLatticeProperties(editor) {
             btn.dataset.value = value;
             btn.textContent = label;
             btn.title = title;
-            // T81 item 2 (Fred screenshot: 4 options clipped at the 236px
-            // panel width -- "Boundary" the widest): 2 per row (CSS wraps
-            // #shapeLatticeEndRule, editor.css) rather than shrinking every
-            // one of the app's other segmented-group controls to fit.
-            btn.style.flex = '1 1 45%';
-            // Same passive-until-Generate behavior the old <select> had
-            // (no 'change' listener at all — readFieldsIntoPattern below
-            // reads whichever is .active only when Generate/Regenerate
-            // actually runs) — a visual restyle, not a new live-update.
-            on(btn, 'click', () => setEndRule(value));
+            btn.style.flex = '1 1 45%'; // T81 item 2: 2 per row (editor.css wraps #shapeLatticeEndRule)
+            on(btn, 'click', () => { setEndRule(value); applyChange(); });
             endRuleEl.appendChild(btn);
         }
     }
@@ -1081,9 +1088,10 @@ export function initShapeLatticeProperties(editor) {
         generateBtn.textContent = p.id ? 'Regenerate' : 'Generate';
     }
 
-    // RAIL-SPACING R7: the rails mode toggle (Count/Every) + its own two
-    // field groups are gone — see properties-lattice.js's own identical
-    // comment.
+    const _setGroup = (els, value) => { for (const [v, b] of Object.entries(els)) if (b) b.classList.toggle('active', v === value); };
+    const _groupValue = (els, fallback) => Object.keys(els).find((v) => els[v] && els[v].classList.contains('active')) || fallback;
+    const tiesAnchorEls = { free: tiesAnchorFreeEl, rails: tiesAnchorRailsEl };
+
     function _showTiesMode(mode) {
         if (tiesModeCountEl) tiesModeCountEl.classList.toggle('active', mode !== 'density');
         if (tiesModeDensityEl) tiesModeDensityEl.classList.toggle('active', mode === 'density');
@@ -1094,15 +1102,14 @@ export function initShapeLatticeProperties(editor) {
         if (tiesSpanModeCellsEl) tiesSpanModeCellsEl.classList.toggle('active', mode !== 'rails');
         if (tiesSpanModeRailsEl) tiesSpanModeRailsEl.classList.toggle('active', mode === 'rails');
     }
-    // T58 ADD-ON: same shape properties-lattice.js's own panel has.
     function _showWidthLinkMode(linked) {
-        if (widthLinkToggleEl) widthLinkToggleEl.classList.toggle('active', linked);
+        if (widthLinkToggleEl) {
+            widthLinkToggleEl.classList.toggle('active', linked);
+            widthLinkToggleEl.setAttribute('aria-pressed', String(linked));
+        }
         if (widthUnlinkedFieldsEl) widthUnlinkedFieldsEl.style.display = linked ? 'none' : 'flex';
         if (widthLinkedRowEl) widthLinkedRowEl.style.display = linked ? 'flex' : 'none';
     }
-    // T75 item 4: derived purely from the Contour checkbox's own state,
-    // never a second stored flag (see shapeLatticeEndRuleRow's own HTML
-    // comment for why).
     function _showEndRuleRow(contourShown) {
         if (endRuleRowEl) endRuleRowEl.style.display = contourShown ? 'none' : 'flex';
     }
@@ -1114,73 +1121,51 @@ export function initShapeLatticeProperties(editor) {
             }
         }
     }
+    /** The Contour region shows what its kind uses: Board its Area, Shape its Area + shape + outline, Frame its distance +
+     *  outline. Frame needs a wood frame (disabled + why, without one). */
+    function _showKind(kind) {
+        _setGroup(kindEls, kind);
+        const framed = hasFrame(frameContext(editor));
+        if (kindEls.frame) kindEls.frame.disabled = !framed && kind !== 'frame';
+        if (fromFrameHintEl) fromFrameHintEl.style.display = framed ? 'none' : 'block';
+        if (boundaryFieldsEl) boundaryFieldsEl.style.display = kind === 'frame' ? 'none' : 'flex';
+        if (fromFrameRowEl) fromFrameRowEl.style.display = kind === 'frame' ? 'flex' : 'none';
+        if (shapeBlockEl) shapeBlockEl.style.display = kind === 'shape' ? 'flex' : 'none';
+        if (segmentsBlockEl) segmentsBlockEl.style.display = kind === 'shape' ? 'flex' : 'none';
+        if (outlineSectionEl) outlineSectionEl.hidden = kind === 'board';
+    }
 
-    /** Reflect `shape.segments[index]`'s own style/dir/bulge onto the
-     *  per-segment controls — called on a list selection AND right after
-     *  a regenerate (the selected index's own values may have shifted). */
-    function _syncSegmentFields(shape, index) {
+    /** Item 8: the tapped segment (editor._shapeSegmentPick) by name, its style on the buttons; none = how to pick one. */
+    function _syncSegmentFields(p) {
+        const shape = p.shape || PATTERN_DEFAULTS.shape;
+        const index = Number.isInteger(editor._shapeSegmentPick) ? editor._shapeSegmentPick : null;
+        if (segmentNameEl) segmentNameEl.textContent = index == null ? SEGMENT_PICK_HINT : segmentName(shape.preset, index);
+        if (segmentControlsEl) segmentControlsEl.style.display = index == null ? 'none' : 'flex';
+        if (index == null) return;
         const seg = (shape.segments && shape.segments[index]) || { style: AUTO_SEGMENT_STYLE, bulge: 0, dir: 'out' };
-        const style = _segmentChoiceAt(editor, currentPattern(editor), shape, index); // item 74j: Auto unless pinned
+        const style = _segmentChoiceAt(editor, p, shape, index); // item 74j: Auto unless pinned
         for (const [id, b] of Object.entries(segStyleEls)) b.classList.toggle('active', id === style);
         if (segCurveFieldsEl) segCurveFieldsEl.style.display = style === 'curve' ? 'flex' : 'none';
         const dir = seg.dir || 'out';
         if (segDirOutEl) segDirOutEl.classList.toggle('active', dir !== 'in');
         if (segDirInEl) segDirInEl.classList.toggle('active', dir === 'in');
         if (segBulgeEl) segBulgeEl.value = seg.bulge != null ? seg.bulge : 0.5;
+        if (segBulgeValEl && segBulgeEl) segBulgeValEl.textContent = Number(segBulgeEl.value).toFixed(2);
     }
 
-    /** Repopulate the Segments <select> from the CURRENT (or
-     *  soon-to-be-generated) segment list, keeping the previously
-     *  selected index when it's still in range (switching a param
-     *  shouldn't silently jump the picker back to segment 0). */
-    function _refreshSegmentList(p) {
-        if (!segmentIndexEl) return;
-        const shape = currentShape(p);
-        const segs = _effectiveSegments(editor, shape, p);
-        const labels = SEGMENT_LABELS[shape.preset] || [];
-        const prevIndex = parseInt(segmentIndexEl.value, 10);
-        segmentIndexEl.innerHTML = '';
-        segs.forEach((seg, i) => {
-            const opt = document.createElement('option');
-            opt.value = String(i);
-            opt.textContent = labels[i] ? `${i}: ${labels[i]}` : `Segment ${i}`;
-            segmentIndexEl.appendChild(opt);
-        });
-        const validIndex = Number.isInteger(prevIndex) && prevIndex >= 0 && prevIndex < segs.length ? prevIndex : 0;
-        segmentIndexEl.value = String(validIndex);
-        _syncSegmentFields(shape, validIndex);
-    }
-
-    /** Shape-section edits (preset, reroll, a param, a segment's own
-     *  style) are an IMMEDIATE re-projection — same "settings that change
-     *  the shape itself take effect right away" contract Orientation
-     *  already has in properties-lattice.js — because the Fill is
-     *  entirely DERIVED from this boundary; leaving a stale fill against
-     *  a just-changed silhouette would look broken, not just deferred.
-     *  Thin wrapper over the MODULE-LEVEL `regenerateSilhouetteAndFill`
-     *  (T59: lifted out so a canvas param-handle drag's own release can
-     *  call the SAME function — see that function's own doc comment) —
-     *  this panel's own extra step is just its local UI sync. */
-    async function _regenerateSilhouetteAndFill() {
-        // regenerateSilhouetteAndFill's own SHAPE_CHANGED_EVENT dispatch
-        // (synchronous) already triggers this SAME panel's own
-        // syncFieldsFromPattern via the listener registered below — no
-        // separate local sync call needed here.
-        await regenerateSilhouetteAndFill(editor);
-    }
-
+    /** Reflect the lattice's pattern onto every control -- read only (the shape shown for a Board lattice is the preset's
+     *  defaults, never written onto it). */
     function syncFieldsFromPattern() {
         const p = currentPattern(editor);
-        const shape = currentShape(p);
+        const kind = latticeBoundaryKind(p);
+        const shape = p.shape || PATTERN_DEFAULTS.shape;
 
         if (presetHourglassEl) presetHourglassEl.classList.toggle('active', shape.preset !== 'bottle');
         if (presetBottleEl) presetBottleEl.classList.toggle('active', shape.preset === 'bottle');
         _showPresetParams(shape.preset);
         if (shapeSeedEl) shapeSeedEl.value = shape.seed ?? PATTERN_DEFAULTS.shape.seed;
-        // SIL-RESOLVE (F5): each slider's min/max follow the generator's
-        // DECLARED feasible range for this board (conditional on the other
-        // params), and it shows the RESOLVED value, so the slider has no dead
-        // zone and what it shows is exactly what is drawn.
+        // SIL-RESOLVE (F5): each slider's min/max follow the generator's declared feasible range for this board, and it
+        // shows the RESOLVED value (what is drawn)
         const preset = shape.preset === 'bottle' ? 'bottle' : 'hourglass';
         const region = _shapeContourRegion(editor);
         const cw = p.contour?.width != null ? p.contour.width
@@ -1195,11 +1180,10 @@ export function initShapeLatticeProperties(editor) {
             }
             const presetDefault = PRESETS[shape.preset]?.params?.[key];
             inputEl.value = resolved?.[key] ?? shape.params?.[key] ?? presetDefault ?? inputEl.value;
+            showParamValue(key);
         }
-        _refreshSegmentList(p);
+        _syncSegmentFields(p);
 
-        // T75 (LAT-SIZE): blank means auto (null), matching how
-        // shapeLatticeContourWidth's own field already reads/writes.
         const size = { ...PATTERN_DEFAULTS.size, ...p.size };
         if (sizeWidthEl) sizeWidthEl.value = size.width == null ? '' : size.width;
         if (sizeHeightEl) sizeHeightEl.value = size.height == null ? '' : size.height;
@@ -1207,14 +1191,13 @@ export function initShapeLatticeProperties(editor) {
         if (orientHorizontalEl) orientHorizontalEl.classList.toggle('active', orientation !== 'vertical');
         if (orientVerticalEl) orientVerticalEl.classList.toggle('active', orientation === 'vertical');
         _updateAnchorLabels(orientation);
-        // RAIL-SPACING R7: anchor/spacing/spacingCount — same fallback
-        // shape as properties-lattice.js's own identical block.
         const railsAnchor = p.rails?.anchor ?? PATTERN_DEFAULTS.rails.anchor;
         if (railsAnchorStartEl) railsAnchorStartEl.classList.toggle('active', railsAnchor === 'start');
         if (railsAnchorCenterEl) railsAnchorCenterEl.classList.toggle('active', railsAnchor !== 'start' && railsAnchor !== 'end');
         if (railsAnchorEndEl) railsAnchorEndEl.classList.toggle('active', railsAnchor === 'end');
         if (railsSpacingEl) railsSpacingEl.value = p.rails?.spacing ?? PATTERN_DEFAULTS.rails.spacing;
         if (railsSpacingCountEl) railsSpacingCountEl.value = p.rails?.spacingCount == null ? '' : p.rails.spacingCount;
+        // T56: a saved `ties` object from before `mode` existed reads as the OLD implicit mode, not the new default
         const tiesMode = p.ties ? (p.ties.mode || 'density') : PATTERN_DEFAULTS.ties.mode;
         _showTiesMode(tiesMode);
         _showTieSpanMode(p.ties?.span?.mode || PATTERN_DEFAULTS.ties.span.mode);
@@ -1224,12 +1207,9 @@ export function initShapeLatticeProperties(editor) {
         if (tiesDensityEl) tiesDensityEl.value = p.ties?.density ?? PATTERN_DEFAULTS.ties.density;
         if (tiesSpanMinEl) tiesSpanMinEl.value = p.ties?.spanMin ?? PATTERN_DEFAULTS.ties.spanMin;
         if (tiesSpanMaxEl) tiesSpanMaxEl.value = p.ties?.spanMax ?? PATTERN_DEFAULTS.ties.spanMax;
-        if (tiesAnchorEl) tiesAnchorEl.value = p.ties?.anchor ?? PATTERN_DEFAULTS.ties.anchor;
+        _setGroup(tiesAnchorEls, p.ties?.anchor ?? PATTERN_DEFAULTS.ties.anchor);
         if (tiesRailSnapRowsEl) tiesRailSnapRowsEl.value = p.ties?.railSnapRows ?? PATTERN_DEFAULTS.ties.railSnapRows;
         if (tiesOneEndedEl) tiesOneEndedEl.value = p.ties?.oneEnded ?? PATTERN_DEFAULTS.ties.oneEnded;
-        // T77 (TIE-GAP): a saved pattern with no `minSpacing` key reads
-        // the declared default (0.5in) — same "absent key = default"
-        // convention every other field here follows.
         if (tiesMinSpacingEl) tiesMinSpacingEl.value = p.ties?.minSpacing ?? PATTERN_DEFAULTS.ties.minSpacing;
         if (nodesEndsEl) nodesEndsEl.checked = p.nodes?.ends ?? PATTERN_DEFAULTS.nodes.ends;
         if (nodesCrossingsEl) nodesCrossingsEl.checked = p.nodes?.crossings ?? PATTERN_DEFAULTS.nodes.crossings;
@@ -1246,8 +1226,7 @@ export function initShapeLatticeProperties(editor) {
         if (widthTiesEl) widthTiesEl.value = widths.ties;
         if (widthLinkedEl) widthLinkedEl.value = widths.rails;
         if (widthNodesEl) widthNodesEl.value = widths.nodeDiameter;
-        // T58 ADD-ON: same migration-aware inference properties-lattice.js's
-        // own panel uses (see that file's own comment on this exact point).
+        // T58 ADD-ON: a saved pattern from before the link existed infers it from equal widths ("no silent change")
         const widthLinked = 'linkRailsTies' in rawWidths ? rawWidths.linkRailsTies : widths.rails === widths.ties;
         _showWidthLinkMode(widthLinked);
 
@@ -1257,32 +1236,25 @@ export function initShapeLatticeProperties(editor) {
         if (contourShowEl) contourShowEl.checked = contour.show !== false;
         if (contourWidthEl) contourWidthEl.value = contour.width == null ? '' : contour.width;
         _showEndRuleRow(contour.show !== false);
-        _syncFromFrame(p);
+        const ff = contourFromFrameOf(p);
+        if (fromFrameDistanceEl) fromFrameDistanceEl.value = ff.distance;
+        _showKind(kind);
 
         syncGenerateLabel();
     }
 
-    /** The Fill/Boundary/Ending/Contour half of the pattern, read from the
-     *  panel into `p` — the SAME shape properties-lattice.js's own
-     *  readFieldsIntoPattern has, minus Board/Shape (this tool is ALWAYS
-     *  boundary mode — `p.extent`/`p.boundary.endRule`/`p.contour.width`
-     *  are ALWAYS written here, unlike box Lattice's own version, which
-     *  now leaves them untouched). `p.shape.*` is NOT read here — the Shape
-     *  section writes it immediately, on its own field changes (see
-     *  `_regenerateSilhouetteAndFill` above), not deferred to Generate. */
+    /** Every control into the lattice's pattern (mutated in place), for the kind it IS: the fill fields for every kind;
+     *  Shape / Frame also their boundary's rail ends and the outline width. Board writes none of the outline's (a Board
+     *  lattice regenerated keeps exactly the fields the box Lattice's own Generate wrote). */
     function readFieldsIntoPattern() {
         const p = currentPattern(editor);
+        const kind = latticeBoundaryKind(p);
         p.orientation = orientVerticalEl?.classList.contains('active') ? 'vertical' : 'horizontal';
-        // RAIL-SPACING R7 (ruling 4, "one grid"): p.spacing (grid step)
-        // deliberately left UNTOUCHED — see properties-lattice.js's own
-        // identically-worded comment.
+        // RAIL-SPACING R7 (ruling 4, "one grid"): p.spacing (grid step) deliberately left untouched
         const tiesMode = tiesModeDensityEl?.classList.contains('active') ? 'density' : 'count';
         const tieSpanMode = tiesSpanModeRailsEl?.classList.contains('active') ? 'rails' : 'cells';
         const tiesCountMin = tiesCountMinEl ? (parseInt(tiesCountMinEl.value, 10) || 1) : (p.ties?.count?.[0] ?? PATTERN_DEFAULTS.ties.count[0]);
         const tiesCountMax = tiesCountMaxEl ? (parseInt(tiesCountMaxEl.value, 10) || tiesCountMin) : (p.ties?.count?.[1] ?? PATTERN_DEFAULTS.ties.count[1]);
-        // RAIL-SPACING R7: this panel's own Generate always writes
-        // rails.mode:'spacing' now — see properties-lattice.js's own
-        // identical block for the full reasoning.
         const railsAnchor = railsAnchorStartEl?.classList.contains('active') ? 'start'
             : railsAnchorEndEl?.classList.contains('active') ? 'end' : 'center';
         const railsSpacingCount = railsSpacingCountEl && railsSpacingCountEl.value !== ''
@@ -1304,12 +1276,10 @@ export function initShapeLatticeProperties(editor) {
             density: tiesDensityEl ? parseFloat(tiesDensityEl.value) : (p.ties?.density ?? PATTERN_DEFAULTS.ties.density),
             spanMin: tiesSpanMinEl ? (parseInt(tiesSpanMinEl.value, 10) || 1) : (p.ties?.spanMin ?? PATTERN_DEFAULTS.ties.spanMin),
             spanMax: tiesSpanMaxEl ? (parseInt(tiesSpanMaxEl.value, 10) || 1) : (p.ties?.spanMax ?? PATTERN_DEFAULTS.ties.spanMax),
-            anchor: tiesAnchorEl ? tiesAnchorEl.value : (p.ties?.anchor ?? PATTERN_DEFAULTS.ties.anchor),
+            anchor: tiesAnchorFreeEl ? _groupValue(tiesAnchorEls, PATTERN_DEFAULTS.ties.anchor) : (p.ties?.anchor ?? PATTERN_DEFAULTS.ties.anchor),
             railSnapRows: tiesRailSnapRowsEl ? (parseInt(tiesRailSnapRowsEl.value, 10) || 0) : (p.ties?.railSnapRows ?? PATTERN_DEFAULTS.ties.railSnapRows),
             oneEnded: tiesOneEndedEl ? (parseInt(tiesOneEndedEl.value, 10) || 0) : (p.ties?.oneEnded ?? PATTERN_DEFAULTS.ties.oneEnded),
-            // T77 (TIE-GAP): a real-inch decimal value, so parseFloat (not
-            // parseInt). 0 is also a genuinely valid minSpacing (no minimum
-            // at all), so a typed "0" is preserved as-is, not coerced up.
+            // T77 (TIE-GAP): real inches; 0 is a valid minimum (none)
             minSpacing: tiesMinSpacingEl ? (parseFloat(tiesMinSpacingEl.value) || 0) : (p.ties?.minSpacing ?? PATTERN_DEFAULTS.ties.minSpacing),
         };
         p.nodes = {
@@ -1318,8 +1288,6 @@ export function initShapeLatticeProperties(editor) {
             railEnds: nodesRailEndsEl ? !!nodesRailEndsEl.checked : (p.nodes?.railEnds ?? PATTERN_DEFAULTS.nodes.railEnds),
         };
         if (fillSeedEl) p.seed = parseInt(fillSeedEl.value, 10) || 0;
-        // T58 ADD-ON: same "the toggle IS the source of truth" shape
-        // properties-lattice.js's own panel uses.
         const widthLinked = widthLinkToggleEl ? widthLinkToggleEl.classList.contains('active') : (p.widths?.linkRailsTies ?? true);
         const railsValue = widthLinked
             ? (widthLinkedEl ? (parseFloat(widthLinkedEl.value) || PATTERN_DEFAULTS.widths.rails) : (p.widths?.rails ?? PATTERN_DEFAULTS.widths.rails))
@@ -1333,26 +1301,42 @@ export function initShapeLatticeProperties(editor) {
             nodeDiameter: widthNodesEl ? (parseFloat(widthNodesEl.value) || PATTERN_DEFAULTS.widths.nodeDiameter) : (p.widths?.nodeDiameter ?? PATTERN_DEFAULTS.widths.nodeDiameter),
             linkRailsTies: widthLinked,
         };
-        // T58: this tool is ALWAYS boundary mode — no Board/Shape toggle.
-        p.extent = { mode: 'boundary' };
-        p.boundary = {
-            ...PATTERN_DEFAULTS.boundary,
-            ...p.boundary,
-            endRule: endRuleEl ? getEndRule() : (p.boundary?.endRule ?? PATTERN_DEFAULTS.boundary.endRule),
-        };
-        // T74 AMEND 1: the ONE contour width (replaces the retired
-        // `boundary.border.width`) — `contourShowEl`'s own immediate-effect
-        // handler (below) already writes `p.contour.show` directly, so it
-        // is read back here rather than re-derived, matching every other
-        // field in this function that preserves an already-written value
-        // when its own element is absent.
-        p.contour = {
-            ...PATTERN_DEFAULTS.contour,
-            ...p.contour,
-            width: contourWidthEl && contourWidthEl.value !== '' ? parseFloat(contourWidthEl.value) : null,
-        };
+        if (kind !== 'board') {
+            p.extent = { mode: 'boundary' };
+            p.boundary = {
+                ...PATTERN_DEFAULTS.boundary,
+                ...p.boundary,
+                endRule: endRuleEl ? getEndRule() : (p.boundary?.endRule ?? PATTERN_DEFAULTS.boundary.endRule),
+            };
+            p.contour = {
+                ...PATTERN_DEFAULTS.contour,
+                ...p.contour,
+                width: contourWidthEl && contourWidthEl.value !== '' ? parseFloat(contourWidthEl.value) : null,
+            };
+        }
         return p;
     }
+
+    /** The panel's regenerate: the controls into the pattern, then the kind's own build. */
+    async function run({ reroll = true } = {}) {
+        if (reroll && fillSeedEl) fillSeedEl.value = nextSeed();
+        const p = readFieldsIntoPattern();
+        await _generateKind(editor, p);
+        syncGenerateLabel();
+    }
+    _panelRegenerate = { editor, run };
+
+    /** ITEM 4, the one apply model: a change writes to the lattice and rebuilds it at once, with the SAME seed, behind the
+     *  loading card -- one undo step (generatePattern's). Nothing waits for a button; Regenerate is a new variation.
+     *  `mutate(p)` writes what the controls do not carry (the boundary kind, the area). */
+    async function applyChange(mutate) {
+        const p = currentPattern(editor);
+        if (mutate) mutate(p);
+        // every change rebuilds the lattice with its own seed (main's Size / Orientation rule, now every field's): one undo
+        // step, never a value waiting for a "next Generate"
+        await regenerateLattice(editor, { reroll: false });
+    }
+    const liveOn = (node, type = 'change') => { if (node) on(node, type, () => applyChange()); };
 
     function wireColorSwatch(btnEl, kind) {
         if (!btnEl) return;
@@ -1376,9 +1360,6 @@ export function initShapeLatticeProperties(editor) {
             rewidthOwnedKind(editor, getActiveLayer(editor), kind, value);
         });
     }
-
-    // T58 ADD-ON: same shape properties-lattice.js's own panel has (see
-    // that file's own doc comments for the "one undo step" rationale).
     function wireLinkedWidthStepper() {
         if (!widthLinkedEl) return;
         on(widthLinkedEl, 'change', () => {
@@ -1402,212 +1383,132 @@ export function initShapeLatticeProperties(editor) {
                 rewidthOwnedKinds(editor, getActiveLayer(editor), [['rails', value], ['ties', value]]);
             } else {
                 p.widths = { ...PATTERN_DEFAULTS.widths, ...p.widths, linkRailsTies: false };
+                commitEdit(editor); // the link is the lattice's: one undo step
             }
         });
     }
 
-    // ── Shape section wiring ────────────────────────────────────────
+    // ── the boundary kind (Contour) ─────────────────────────────────
+    /** Pick what the lattice fills: written to the pattern, then rebuilt (applyChange). Shape keeps a preset it had;
+     *  Frame follows the frame's outer edge at the Distance; Board drops the outline (its build removes it). */
+    function setKind(kind) {
+        if (!kindEls[kind] || kindEls[kind].disabled) return;
+        applyChange((p) => {
+            if (kind === 'board') { delete p.extent; return; }
+            const ff = contourFromFrameOf(p);
+            p.extent = { mode: 'boundary' };
+            currentShape(p);
+            const d = parseFloat(fromFrameDistanceEl && fromFrameDistanceEl.value);
+            p.contour = { ...PATTERN_DEFAULTS.contour, ...(p.contour || {}), fromFrame: {
+                ...CONTOUR_FROM_FRAME_DEFAULTS, ...ff, on: kind === 'frame', distanceRef: 'outer',
+                distance: Number.isFinite(d) ? d : ff.distance, userSet: true } };
+        });
+    }
+    for (const k of LATTICE_BOUNDARY_KINDS) if (kindEls[k.id]) on(kindEls[k.id], 'click', () => setKind(k.id));
+    // a frame chosen / removed: Frame's enabled state + hint follow (read-only lookup)
+    onFrameProfileDrawn(() => { const l = resolvePatternLayer(editor, getActiveLayer(editor)); _showKind(latticeBoundaryKind(l && l.pattern)); });
+
+    // ── Shape (live: the outline and its fill follow at once) ───────
+    const shapeChange = (mutate) => withLoadingStageShownFirst('latticeGenerate', async () => {
+        const p = currentPattern(editor);
+        mutate(p, currentShape(p));
+        await regenerateSilhouetteAndFill(editor);
+    });
     function _selectPreset(preset) {
         if (presetHourglassEl) presetHourglassEl.classList.toggle('active', preset !== 'bottle');
         if (presetBottleEl) presetBottleEl.classList.toggle('active', preset === 'bottle');
         _showPresetParams(preset);
-        const p = currentPattern(editor);
-        const shape = currentShape(p);
-        shape.preset = preset;
-        // A different preset has a different segment COUNT/topology — an
-        // override sized for the OLD preset would just be discarded by
-        // generateSilhouette anyway (length mismatch), but clearing it
-        // here keeps shape.segments honest rather than holding a stale,
-        // now-unusable array around.
-        shape.segments = null;
-        _regenerateSilhouetteAndFill();
+        editor._shapeSegmentPick = null; // another preset: other segments
+        // a different preset has a different segment count: an override sized for the old one is dropped
+        shapeChange((p, shape) => { shape.preset = preset; shape.segments = null; });
     }
     if (presetHourglassEl) on(presetHourglassEl, 'click', () => _selectPreset('hourglass'));
     if (presetBottleEl) on(presetBottleEl, 'click', () => _selectPreset('bottle'));
-
-    if (rerollEl) {
-        on(rerollEl, 'click', () => {
-            const p = currentPattern(editor);
-            const shape = currentShape(p);
-            shape.seed = nextSeed();
-            if (shapeSeedEl) shapeSeedEl.value = shape.seed;
-            _regenerateSilhouetteAndFill();
-        });
-    }
-    if (shapeSeedEl) {
-        on(shapeSeedEl, 'change', () => {
-            const p = currentPattern(editor);
-            currentShape(p).seed = parseInt(shapeSeedEl.value, 10) || 0;
-            _regenerateSilhouetteAndFill();
-        });
-    }
+    if (rerollEl) on(rerollEl, 'click', () => shapeChange((p, shape) => { shape.seed = nextSeed(); if (shapeSeedEl) shapeSeedEl.value = shape.seed; }));
+    if (shapeSeedEl) on(shapeSeedEl, 'change', () => shapeChange((p, shape) => { shape.seed = parseInt(shapeSeedEl.value, 10) || 0; }));
     for (const [key, inputEl] of Object.entries(PARAM_INPUTS)) {
         if (!inputEl) continue;
-        on(inputEl, 'change', () => {
-            const p = currentPattern(editor);
-            const shape = currentShape(p);
-            shape.params = { ...shape.params, [key]: parseFloat(inputEl.value) };
-            _regenerateSilhouetteAndFill();
-        });
+        on(inputEl, 'input', () => showParamValue(key));
+        on(inputEl, 'change', () => shapeChange((p, shape) => { shape.params = { ...shape.params, [key]: parseFloat(inputEl.value) }; }));
     }
 
-    // ── Segments section wiring ─────────────────────────────────────
-    function _curSegmentIndex() {
-        return parseInt(segmentIndexEl?.value, 10) || 0;
-    }
-    /** A curve/kink needs a nonzero bulge to be visibly anything but a
-     *  straight line — reuses the currently-shown value if it's already
-     *  meaningful, else a sane starting magnitude. */
-    function _curBulgeOrDefault() {
-        const v = parseFloat(segBulgeEl?.value);
-        return v > 0 ? v : 0.5;
-    }
-    /** T59: thin wrapper over the module-level `writeSegmentStyle` (the
-     *  SAME function the canvas tap-a-segment popup calls) — this panel's
-     *  own local UI resync happens for free, via the `SHAPE_CHANGED_EVENT`
-     *  listener below (`syncFieldsFromPattern`), not a direct call here. */
+    // ── the tapped segment ──────────────────────────────────────────
+    const _curBulgeOrDefault = () => { const v = parseFloat(segBulgeEl?.value); return v > 0 ? v : 0.5; };
     function _writeSegment(patch) {
-        writeSegmentStyle(editor, _curSegmentIndex(), patch);
-    }
-    if (segmentIndexEl) {
-        on(segmentIndexEl, 'change', () => {
-            const p = currentPattern(editor);
-            _syncSegmentFields(currentShape(p), _curSegmentIndex());
-        });
+        const index = editor._shapeSegmentPick;
+        if (!Number.isInteger(index)) return;
+        writeSegmentStyle(editor, index, patch); // (main's own call: one silhouette rebuild, no card)
     }
     for (const [id, b] of Object.entries(segStyleEls)) on(b, 'click', () => _writeSegment(segmentStylePatch(id, { bulge: _curBulgeOrDefault() })));
     if (segDirOutEl) on(segDirOutEl, 'click', () => _writeSegment({ dir: 'out' }));
     if (segDirInEl) on(segDirInEl, 'click', () => _writeSegment({ dir: 'in' }));
-    if (segBulgeEl) on(segBulgeEl, 'change', () => _writeSegment({ bulge: parseFloat(segBulgeEl.value) || 0 }));
+    if (segBulgeEl) {
+        on(segBulgeEl, 'input', () => { if (segBulgeValEl) segBulgeValEl.textContent = Number(segBulgeEl.value).toFixed(2); });
+        on(segBulgeEl, 'change', () => _writeSegment({ bulge: parseFloat(segBulgeEl.value) || 0 }));
+    }
 
-    // ── Fill section wiring (same shape as properties-lattice.js) ──
-    async function selectOrientation(value) {
+    // ── the fill settings: every one live (item 4) ──────────────────
+    const pick = (setter) => (value) => { setter(value); applyChange(); };
+    const selectOrientation = pick((value) => {
         if (orientHorizontalEl) orientHorizontalEl.classList.toggle('active', value === 'horizontal');
         if (orientVerticalEl) orientVerticalEl.classList.toggle('active', value === 'vertical');
         _updateAnchorLabels(value);
-        const p = readFieldsIntoPattern();
-        await generatePattern(editor, p);
-        syncGenerateLabel();
-    }
+    });
     if (orientHorizontalEl) on(orientHorizontalEl, 'click', () => selectOrientation('horizontal'));
     if (orientVerticalEl) on(orientVerticalEl, 'click', () => selectOrientation('vertical'));
-
-    // RAIL-SPACING R7: Anchor — deferred to Generate, same as properties-
-    // lattice.js's own identical block.
-    const _setRailsAnchor = (value) => {
+    const setRailsAnchor = pick((value) => {
         if (railsAnchorStartEl) railsAnchorStartEl.classList.toggle('active', value === 'start');
         if (railsAnchorCenterEl) railsAnchorCenterEl.classList.toggle('active', value === 'center');
         if (railsAnchorEndEl) railsAnchorEndEl.classList.toggle('active', value === 'end');
-    };
-    if (railsAnchorStartEl) on(railsAnchorStartEl, 'click', () => _setRailsAnchor('start'));
-    if (railsAnchorCenterEl) on(railsAnchorCenterEl, 'click', () => _setRailsAnchor('center'));
-    if (railsAnchorEndEl) on(railsAnchorEndEl, 'click', () => _setRailsAnchor('end'));
-    if (tiesModeCountEl) on(tiesModeCountEl, 'click', () => _showTiesMode('count'));
-    if (tiesModeDensityEl) on(tiesModeDensityEl, 'click', () => _showTiesMode('density'));
-    if (tiesSpanModeCellsEl) on(tiesSpanModeCellsEl, 'click', () => _showTieSpanMode('cells'));
-    if (tiesSpanModeRailsEl) on(tiesSpanModeRailsEl, 'click', () => _showTieSpanMode('rails'));
+    });
+    if (railsAnchorStartEl) on(railsAnchorStartEl, 'click', () => setRailsAnchor('start'));
+    if (railsAnchorCenterEl) on(railsAnchorCenterEl, 'click', () => setRailsAnchor('center'));
+    if (railsAnchorEndEl) on(railsAnchorEndEl, 'click', () => setRailsAnchor('end'));
+    const setTiesMode = pick(_showTiesMode);
+    if (tiesModeCountEl) on(tiesModeCountEl, 'click', () => setTiesMode('count'));
+    if (tiesModeDensityEl) on(tiesModeDensityEl, 'click', () => setTiesMode('density'));
+    const setTieSpanMode = pick(_showTieSpanMode);
+    if (tiesSpanModeCellsEl) on(tiesSpanModeCellsEl, 'click', () => setTieSpanMode('cells'));
+    if (tiesSpanModeRailsEl) on(tiesSpanModeRailsEl, 'click', () => setTieSpanMode('rails'));
+    const setTiesAnchor = pick((v) => _setGroup(tiesAnchorEls, v));
+    for (const [v, b] of Object.entries(tiesAnchorEls)) if (b) on(b, 'click', () => setTiesAnchor(v));
+    for (const node of [railsSpacingEl, railsSpacingCountEl, tiesCountMinEl, tiesCountMaxEl, tiesDensityEl, tiesSpanMinEl, tiesSpanMaxEl,
+        tiesRailSnapRowsEl, tiesOneEndedEl, tiesMinSpacingEl, nodesEndsEl, nodesCrossingsEl, nodesRailEndsEl]) liveOn(node);
+    // the Area (Board / Shape): blank = auto
+    const sizeOf = (inputEl) => (inputEl.value !== '' ? parseFloat(inputEl.value) : null);
+    if (sizeWidthEl) on(sizeWidthEl, 'change', () => applyChange((p) => { p.size = { ...PATTERN_DEFAULTS.size, ...p.size, width: sizeOf(sizeWidthEl) }; }));
+    if (sizeHeightEl) on(sizeHeightEl, 'change', () => applyChange((p) => { p.size = { ...PATTERN_DEFAULTS.size, ...p.size, height: sizeOf(sizeHeightEl) }; }));
+    // the Frame distance (F26: less than 0 = outside the frame's outer edge, a valid value)
+    if (fromFrameDistanceEl) on(fromFrameDistanceEl, 'change', () => applyChange((p) => {
+        const d = parseFloat(fromFrameDistanceEl.value), ff = contourFromFrameOf(p);
+        p.contour = { ...PATTERN_DEFAULTS.contour, ...p.contour, fromFrame: { ...CONTOUR_FROM_FRAME_DEFAULTS, ...ff, distanceRef: 'outer',
+            distance: Number.isFinite(d) ? d : CONTOUR_FROM_FRAME_DEFAULTS.distance, userSet: true } };
+    }));
 
-    // T72 (SE14c): an IMMEDIATE write+redraw, unlike the deferred-to-
-    // Generate fields above — the contour is still computed/clipped
-    // against exactly the same either way (regenerateSilhouetteAndFill
-    // reruns the SAME fill), only its own drawn visibility changes, so
-    // there's no reason to make the user press Generate to see it.
+    // ── the outline's look: restyled in place (its stripes and colours kept), one undo step ──
     if (contourShowEl) {
-        on(contourShowEl, 'change', async () => {
+        on(contourShowEl, 'change', () => {
             const p = currentPattern(editor);
-            // T74 AMEND 1: spread the EXISTING contour object rather than
-            // replacing it outright — `width` and `segmentColors` must
-            // survive a plain checkbox toggle, not just `show`.
             p.contour = { ...PATTERN_DEFAULTS.contour, ...p.contour, show: !!contourShowEl.checked };
-            _showEndRuleRow(contourShowEl.checked); // T75 item 4: immediate, matches this checkbox's own other effects
-            restyleContourAndCommit(editor, p); // audit batch 2: keeps stripes/colours; refills only if the fill depends on it
+            _showEndRuleRow(contourShowEl.checked);
+            restyleContourAndCommit(editor, p);
         });
-    }
-    // T74 AMEND 1: same IMMEDIATE write+redraw as the show checkbox above
-    // — the width field replaces the retired Border section's own width
-    // field, which had the same immediate-effect behavior.
-    // F21: immediate write+redraw, same convention as the show checkbox / width field
-    // F26: negative distance (outward of the frame's outer edge) is a valid value now, not a typo to reject.
-    async function _writeFromFrame() {
-        const p = currentPattern(editor);
-        const d = parseFloat(fromFrameDistanceEl && fromFrameDistanceEl.value);
-        p.contour = { ...PATTERN_DEFAULTS.contour, ...p.contour, fromFrame: {
-            on: !!(fromFrameEl && fromFrameEl.checked),
-            distance: Number.isFinite(d) ? d : CONTOUR_FROM_FRAME_DEFAULTS.distance, distanceRef: 'outer',
-            userSet: true } }; // the panel's choice -- never overridden by the offset-from-frame default
-        _syncFromFrame(p);
-        await regenerateSilhouetteAndFill(editor);
-    }
-    if (fromFrameEl) on(fromFrameEl, 'change', _writeFromFrame);
-    // a frame chosen / removed while this panel is open: the toggle's enabled state + hint follow (read-only lookup)
-    onFrameProfileDrawn(() => { const l = resolvePatternLayer(editor, getActiveLayer(editor)); _syncFromFrame((l && l.pattern) || {}); });
-    if (fromFrameDistanceEl) on(fromFrameDistanceEl, 'change', _writeFromFrame);
-    /** F21: the toggle needs a frame (disabled + hint without one); while it is on the frame drives the shape,
-     *  so the preset / sliders / segment styles are inert (and paramHandleRecords draws no handles). */
-    function _syncFromFrame(p) {
-        const ff = contourFromFrameOf(p);
-        const framed = hasFrame(frameContext(editor));
-        if (fromFrameEl) { fromFrameEl.checked = ff.on; fromFrameEl.disabled = !framed && !ff.on; }
-        if (fromFrameDistanceEl) { fromFrameDistanceEl.value = ff.distance; fromFrameDistanceEl.disabled = !ff.on; }
-        if (fromFrameHintEl) fromFrameHintEl.style.display = framed ? 'none' : 'block';
-        if (followsFrameNoteEl) followsFrameNoteEl.style.display = ff.on ? 'block' : 'none'; // item 74i: the blocks below go inert
-        for (const b of [shapeBlockEl, segmentsBlockEl, boundaryFieldsEl]) {
-            if (!b) continue;
-            b.inert = ff.on;
-            b.style.opacity = ff.on ? '0.45' : '';
-        }
     }
     if (contourWidthEl) {
-        on(contourWidthEl, 'change', async () => {
+        on(contourWidthEl, 'change', () => {
             const p = currentPattern(editor);
-            p.contour = {
-                ...PATTERN_DEFAULTS.contour,
-                ...p.contour,
-                width: contourWidthEl.value !== '' ? parseFloat(contourWidthEl.value) : null,
-            };
-            restyleContourAndCommit(editor, p); // audit batch 2: the refill follows through the commit (width changes the clip)
+            p.contour = { ...PATTERN_DEFAULTS.contour, ...p.contour, width: contourWidthEl.value !== '' ? parseFloat(contourWidthEl.value) : null };
+            restyleContourAndCommit(editor, p);
         });
     }
-    // T81 item 3 (Fred: "add a randomize segment color button").
     const randomizeColorsEl = el('shapeLatticeRandomizeSegmentColors');
-    if (randomizeColorsEl) {
-        on(randomizeColorsEl, 'click', () => randomizeSegmentColors(editor));
-    }
-    // T75 (LAT-SIZE): same IMMEDIATE write+redraw convention as the
-    // Contour width field above — blank clears back to auto (board minus
-    // the existing margin, unchanged default), an explicit value
-    // regenerates the contour + fill at that declared size right away.
-    if (sizeWidthEl) {
-        on(sizeWidthEl, 'change', async () => {
-            const p = currentPattern(editor);
-            p.size = { ...PATTERN_DEFAULTS.size, ...p.size, width: sizeWidthEl.value !== '' ? parseFloat(sizeWidthEl.value) : null };
-            await regenerateSilhouetteAndFill(editor);
-        });
-    }
-    if (sizeHeightEl) {
-        on(sizeHeightEl, 'change', async () => {
-            const p = currentPattern(editor);
-            p.size = { ...PATTERN_DEFAULTS.size, ...p.size, height: sizeHeightEl.value !== '' ? parseFloat(sizeHeightEl.value) : null };
-            await regenerateSilhouetteAndFill(editor);
-        });
-    }
+    if (randomizeColorsEl) on(randomizeColorsEl, 'click', () => randomizeSegmentColors(editor));
 
     syncFieldsFromPattern();
-    if (toolBtn) on(toolBtn, 'click', syncFieldsFromPattern);
     initAnchorGrey(editor, 'shapeLattice'); // item 74h
 
-    on(generateBtn, 'click', () => withLoadingStageShownFirst('latticeGenerate', async () => {
-        if (fillSeedEl) fillSeedEl.value = nextSeed();
-        const p = readFieldsIntoPattern();
-        // Defensive/idempotent: make sure the linked silhouette matches
-        // the CURRENT Shape state before filling — a no-op re-render when
-        // nothing shape-related changed since the last edit (each Shape
-        // field already regenerates immediately on its own, above).
-        regenerateSilhouette(editor, p);
-        await generatePattern(editor, p);
-        syncGenerateLabel();
-        _refreshSegmentList(p);
-    }));
+    // Regenerate: a new random variation of the kind the lattice IS
+    on(generateBtn, 'click', () => regenerateLattice(editor, { reroll: true }));
 
     wireColorSwatch(colorRailsEl, 'rails');
     wireColorSwatch(colorTiesEl, 'ties');
@@ -1619,8 +1520,7 @@ export function initShapeLatticeProperties(editor) {
     wireLinkedWidthStepper();
     wireWidthLinkToggle();
 
-    // Fred: recoloured / striped / cut rails and contour segments are protected from Generate -- this puts them
-    // all back to plain, in one undo step
+    // Reset hand edits (Fred): recoloured / striped / cut rails and outline pieces back to plain, in one undo step
     on(el('shapeLatticeUnprotectAll'), 'click', () => {
         const p = currentPattern(editor);
         const rails = unprotectRails(editor, getActiveLayer(editor));
@@ -1628,36 +1528,24 @@ export function initShapeLatticeProperties(editor) {
         if (rails || contour) commitEdit(editor);
     });
 
+    // another lattice / an undo / a load: the panel shows THAT lattice (its tapped segment belongs to the old one)
+    let _shownPattern = null;
     document.addEventListener('editorLayersChanged', (e) => {
-        if (e.detail && e.detail.editor === editor) syncFieldsFromPattern();
+        if (!e.detail || e.detail.editor !== editor) return;
+        const l = resolvePatternLayer(editor, getActiveLayer(editor));
+        if ((l && l.pattern) !== _shownPattern) { editor._shapeSegmentPick = null; _shownPattern = l && l.pattern; }
+        syncFieldsFromPattern();
     });
-    // T59: a canvas-driven write (a param-handle drag release, a tap-a-
-    // segment popup pick) calls the SAME module-level regenerate/write
-    // functions this panel's own fields do, then dispatches this event —
-    // re-syncing here (rather than the canvas code reaching back into
-    // THIS panel's own closures) keeps the Segments dropdown / Shape
-    // sliders in sync with zero coupling in the other direction. Fires
-    // for this panel's OWN writes too (regenerateSilhouetteAndFill has no
-    // way to know who called it) — a harmless redundant re-sync, same
-    // idempotent shape `editorLayersChanged` above already tolerates.
+    // T59: a canvas-driven write (a handle drag, a segment tap) dispatches this: the panel re-reads
     document.addEventListener(SHAPE_CHANGED_EVENT, (e) => {
         if (e.detail && e.detail.editor === editor) syncFieldsFromPattern();
     });
 
-    // UI5 items 1/3/4: shared with properties-lattice.js — see
-    // lattice-piece-panel.js's own header comment.
+    // UI5 items 1/3/4: the selected piece's colour / width override (lattice-piece-panel.js)
     const shapeLatticeScopeThunk = () => latticeScope(editor, currentPattern);
     mountSelectedPiecePanel(editor, el('editorShapeLatticePanelBody'), shapeLatticeScopeThunk);
 
-    // R5: same shared scope as the box Lattice panel (lattice-formula-fields.js)
-    // — this panel's own `currentPattern` (exported above) is the live
-    // accessor. `contourWidthEl` (this panel only, no box-Lattice
-    // equivalent) uses the base scope as-is: its own current value has a
-    // nullable "auto" default with no single obvious fallback number to
-    // expose as a name, so it wasn't worth declaring one just for this
-    // one cosmetic field — see WORK-LOG-reg-addin.md's R5 entry. Excluded:
-    // `tiesDensityEl` (`#shapeLatticeTiesDensity` is `type="range"`, same
-    // reason as the box Lattice panel).
+    // R5: every numeric field formula-capable over ONE shared scope (lattice-formula-fields.js)
     attachLatticeFormulaFields([
         sizeWidthEl, sizeHeightEl, railsSpacingEl, railsSpacingCountEl,
         tiesCountMinEl, tiesCountMaxEl, tiesSpanMinEl, tiesSpanMaxEl, tiesRailSnapRowsEl,

@@ -54,9 +54,9 @@ const {
   bindContextMenu,
 } = await import('../bspline-frame-builder/b-spline-gen/html/editor/editor-context-menu.js');
 
-function fakeEl({ type = 'line', kind = null, contour = false } = {}) {
+function fakeEl({ type = 'line', kind = null, contour = false, attrs = {} } = {}) {
   pieceKindOf.mockImplementation((el) => (el === wrapper ? kind : null));
-  const node = { hasAttribute: (attr) => contour && attr === 'data-contour-seg', getAttribute: () => null };
+  const node = { hasAttribute: (attr) => contour && attr === 'data-contour-seg', getAttribute: (a) => (a in attrs ? attrs[a] : null) };
   const wrapper = { type, node };
   return wrapper;
 }
@@ -154,6 +154,30 @@ describe('registry filtering — contour segment', () => {
   it('never offers Cut/Join — those apply to lines only', () => {
     const ids = matchingItems(t()).map((i) => i.id);
     expect(ids).not.toEqual(expect.arrayContaining(['cut', 'join']));
+  });
+});
+
+describe('brick regions: a brick piece / a stroke spine stays on its fixed region layer (as a lattice piece does)', () => {
+  // Fred 2026-12-25: fixed Wall / Frame / Strokes layers (ASUS matrix, layers group, on 95c2de6f: a wall could still be moved)
+  const wallPiece = () => fakeEl({ type: 'polygon', attrs: { 'data-brick': 'wall', 'data-brick-gen': '1' } });
+  const strokePiece = () => fakeEl({ type: 'polygon', attrs: { 'data-brick': 'brush', 'data-brick-gen': '1' } });
+  const spine = () => fakeEl({ type: 'line', attrs: { 'data-brick': 'brush-spine' } });
+  it('Move to layer is hidden for a wall / frame / stroke piece and a spine; Colour, Duplicate, Delete stay', () => {
+    for (const el of [wallPiece(), strokePiece(), spine()]) {
+      const ids = matchingItems(target({ kind: targetKindOf(el), el, selection: [el] })).map((i) => i.id);
+      expect(ids).not.toContain('move-to-layer');
+      expect(ids).toEqual(expect.arrayContaining(['colour', 'duplicate', 'delete']));
+    }
+  });
+  it('a spine is still cut like a line (Cut here, when the cut intent says so)', () => {
+    const el = spine();
+    const ids = matchingItems(target({ kind: targetKindOf(el), el, selection: [el], cutIntent: { action: 'cut', el: {}, at: { x: 0, y: 0 } } })).map((i) => i.id);
+    expect(ids).toContain('cut');
+  });
+  it('a plain polygon / line still offers Move to layer', () => {
+    for (const el of [fakeEl({ type: 'polygon' }), fakeEl({ type: 'line' })]) {
+      expect(matchingItems(target({ kind: targetKindOf(el), el, selection: [el] })).map((i) => i.id)).toContain('move-to-layer');
+    }
   });
 });
 

@@ -22,7 +22,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, BRICK_SUB_TOOLS, blocksState, BLOCK_SKIP_REASONS, blocksSkippedText } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, BRICK_SUB_TOOLS, blocksState, BLOCK_SKIP_REASONS, blocksSkippedText, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, blocksRefusal, BRICK_RECORD_KINDS, frameBlockAt } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js';
 
@@ -82,8 +82,8 @@ function setup() {
   P.brickSettings.frameBandPatterns = [];
   P.brickSettings.frameBlocks = [];
   initBrickPanel();
-  $('brickTool_wall').click(); $('brickGenerate').click();
-  $('brickTool_frame').click(); $('brickGenerate').click();
+  selectBrickRegion('wall'); $('brickGenerate').click();
+  selectBrickRegion('frame'); $('brickGenerate').click();
   runBricks.mockClear(); showToast.mockClear(); blocksRefusal.mockClear();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); P.brickSettings.frameBlocks = []; });

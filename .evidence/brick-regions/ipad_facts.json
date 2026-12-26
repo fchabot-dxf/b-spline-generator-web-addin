@@ -1,0 +1,232 @@
+{
+  "facts": {
+    "afterAdd": {
+      "rows": [
+        "edStackRow_bricks:Bricks",
+        "edStackRow_bricks__2:Strokes",
+        "edStackRow_bricks__1:Brick frame",
+        "edStackRow_bricks__0:Wall"
+      ],
+      "tools": [
+        "brickTool_brush",
+        "brickTool_scissors"
+      ],
+      "wallBricks": 140,
+      "frameBricks": 0,
+      "pattern": "stretcher",
+      "bands": "none",
+      "secs": [
+        "brickSec_general_look",
+        "brickSec_general_board",
+        "brickSec_general_crumble",
+        "brickSec_general_random"
+      ]
+    },
+    "ed_wall": {
+      "label": [
+        "Settings for the next wall"
+      ],
+      "hdr": [
+        "rgb(244, 229, 215)|4px",
+        "rgb(244, 218, 215)|4px",
+        "rgb(244, 227, 215)|4px"
+      ],
+      "secs": [
+        "brickSec_wall_pattern",
+        "brickSec_wall_bricks",
+        "brickSec_wall_colour",
+        "brickSec_wall_accent",
+        "brickSec_wall_height",
+        "brickSec_wall_joint"
+      ],
+      "bar": [
+        "brickSubTool_wall_select",
+        "brickSubTool_wall_area",
+        "brickSubTool_wall_heights",
+        "brickSubTool_wall_pick"
+      ],
+      "tools": [
+        "brickTool_brush",
+        "brickTool_scissors"
+      ]
+    },
+    "ed_frame": {
+      "label": [
+        "Settings for the next brick frame"
+      ],
+      "hdr": [
+        "rgb(244, 229, 215)|4px",
+        "rgb(244, 218, 215)|4px",
+        "rgb(244, 227, 215)|4px"
+      ],
+      "secs": [
+        "brickSec_frame_bands",
+        "brickSec_frame_bricks",
+        "brickSec_frame_colour",
+        "brickSec_frame_height",
+        "brickSec_frame_crumble",
+        "brickSec_frame_joint"
+      ],
+      "bar": [
+        "brickSubTool_frame_select",
+        "brickSubTool_frame_heights",
+        "brickSubTool_frame_blocks"
+      ],
+      "tools": [
+        "brickTool_brush",
+        "brickTool_scissors"
+      ]
+    },
+    "ed_strokes": {
+      "label": [
+        "All strokes"
+      ],
+      "hdr": [
+        "rgb(244, 218, 215)|4px",
+        "rgb(244, 227, 215)|4px",
+        "rgb(244, 215, 230)|4px"
+      ],
+      "secs": [
+        "brickSec_brush_bricks",
+        "brickSec_brush_colour",
+        "brickSec_brush_accent",
+        "brickSec_brush_height",
+        "brickSec_brush_joint"
+      ],
+      "bar": [
+        "brickSubTool_brush_draw",
+        "brickSubTool_brush_select",
+        "brickSubTool_brush_stripe",
+        "brickBtnProfileStripped",
+        "brickBtnProfileContinuous",
+        "brickBtnOrientationStretcher",
+        "brickBtnOrientationSoldier",
+        "1-wide (Stretcher)",
+        "⋯"
+      ],
+      "tools": [
+        "brickTool_brush",
+        "brickTool_scissors"
+      ]
+    },
+    "ed_bricks": {
+      "label": [],
+      "hdr": [
+        "rgb(215, 244, 230)|4px",
+        "rgb(244, 227, 215)|4px",
+        "rgb(239, 244, 215)|4px"
+      ],
+      "secs": [
+        "brickSec_general_look",
+        "brickSec_general_board",
+        "brickSec_general_crumble",
+        "brickSec_general_random"
+      ],
+      "bar": [],
+      "tools": [
+        "brickTool_brush",
+        "brickTool_scissors"
+      ]
+    },
+    "main_wall": {
+      "card": "Wall· BricksStampPatternPattern\n              Wall pattern\n              Stretch",
+      "groups": [
+        "wall_pattern:open",
+        "wall_bricks:folded",
+        "wall_colour:folded",
+        "wall_accent:folded",
+        "wall_height:folded",
+        "wall_joint:folded"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
+      ],
+      "secHdrShown": 0,
+      "lead": [],
+      "rows": [
+        "Strokes:true",
+        "Brick frame:true",
+        "Wall:true"
+      ]
+    },
+    "main_frame": {
+      "card": "Brick frame· BricksStampBandsBands\n              Brick frame preset\n            ",
+      "groups": [
+        "frame_bands:open",
+        "frame_bricks:folded",
+        "frame_colour:folded",
+        "frame_height:folded",
+        "frame_crumble:folded",
+        "frame_joint:folded"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
+      ],
+      "secHdrShown": 0,
+      "lead": [],
+      "rows": [
+        "Strokes:true",
+        "Brick frame:true",
+        "Wall:true"
+      ]
+    },
+    "main_strokes": {
+      "card": "Strokes· BricksStampAll strokesBricksBricks\n            \n            Red brickWh",
+      "groups": [
+        "brush_bricks:folded",
+        "brush_colour:folded",
+        "brush_accent:folded",
+        "brush_height:folded",
+        "brush_joint:folded"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
+      ],
+      "secHdrShown": 0,
+      "lead": [
+        "All strokes"
+      ],
+      "rows": [
+        "Strokes:true",
+        "Brick frame:true",
+        "Wall:true"
+      ]
+    },
+    "main_bricks": {
+      "card": "BricksStampWall · Brick frame · Strokes — Raised 0.125 inReliefRaisedCarvedStren",
+      "groups": [
+        "general_look:folded",
+        "general_board:folded",
+        "general_crumble:folded",
+        "general_random:folded"
+      ],
+      "door": false,
+      "tools": [],
+      "hdr": [
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px",
+        "rgba(0, 0, 0, 0)|0px"
+      ],
+      "secHdrShown": 0,
+      "lead": [],
+      "rows": [
+        "Strokes:true",
+        "Brick frame:true",
+        "Wall:true"
+      ]
+    }
+  },
+  "errors": []
+}

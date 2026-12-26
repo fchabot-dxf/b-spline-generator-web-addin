@@ -136,21 +136,11 @@ describe('items 7 + 8: the Brush bar', () => {
 
 describe('items 9 + 10: the accent rows', () => {
   const restore = () => document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
-  it('item 9: "Pick bricks" (not "Click bricks"), shown only while the Wall\'s Accent relief is Custom', () => {
-    const pick = $('brickAccentClick');
+  it('item 9: "Pick bricks" (not "Click bricks") is a Wall sub-tool now, no button in the Accent section (brick regions, Fred 2026-12-25)', () => {
+    const pick = $('brickSubTool_wall_pick');
     expect(pick.textContent.trim()).toBe('Pick bricks');
-    P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] };
-    restore();
-    expect(shown(pick)).toBe(false); // Accent None: nothing to pick
-    P.brickSettings.accent = { preset: 'custom', levelIn: 0.0625, clicks: [] };
-    restore();
-    expect(shown(pick)).toBe(true); // Custom (picked bricks)
-    P.brickSettings.accent = { preset: 'tile', levelIn: 0.0625, clicks: [], tile: { rows: 2, cols: 2, cells: [[0, 1], [1, 0]], unit: 1, base: 'stretcher' } };
-    restore();
-    expect(shown(pick)).toBe(true); // Custom (the builder's tile)
-    P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] };
-    restore();
-    expect(shown(pick)).toBe(false);
+    expect($('brickSubTools_wall').contains(pick)).toBe(true);
+    expect($('brickAccentClick')).toBeNull(); // the old Accent-section button is deleted
   });
   it('item 10: the Brush\'s Accent row = the Pattern row\'s picker: a drawn None tile + its name, no bare "Click" / "None None"', () => {
     P.brickSettings.brushAccent = { preset: 'none', levelIn: 0.0625, clicks: [] };
@@ -171,19 +161,19 @@ describe('items 9 + 10: the accent rows', () => {
 // Fred 2026-12-25, verbatim: "These fields are redundant, keep one with steppers"
 describe('item 11: Brick size is ONE stepper (no dropdown, no slider) in the editor and the sidebar card', () => {
   const controls = (el) => [...el.querySelectorAll('input, select')].map((c) => (c.tagName === 'SELECT' ? 'select' : c.type));
-  it('editor Size & joint: only the number box (the stepper wraps it); sidebar quick row: only the number box', () => {
+  it('Size & joint: only the number box (the stepper wraps it); the sidebar quick Size row is gone (brick regions, Fred 2026-12-25: the Wall / Frame panel holds it)', () => {
     expect(controls($('brickSizeBlock'))).toEqual(['number']);
     expect($('brickSize').closest('.cad-stepper')).not.toBeNull();
-    expect(controls($('brickQuickRow_size'))).toEqual(['number']);
+    expect($('brickQuickRow_size')).toBeNull();
     expect($('brickSizeSelect')).toBeNull();
     expect($('brickSizeSlider')).toBeNull();
     expect($('brickQuickSelect_size')).toBeNull();
     // the stepper's range / step, unchanged
-    for (const id of ['brickSize', 'brickQuickSize']) expect([$(id).min, $(id).max, $(id).step], id).toEqual(['0.375', '8', '0.025']);
+    expect([$('brickSize').min, $('brickSize').max, $('brickSize').step]).toEqual(['0.375', '8', '0.025']);
   });
 });
 
-describe('item 12: the Set rows and the quick Wall-pattern tooltip', () => {
+describe('item 12: the Set rows and the Wall-pattern chip tooltip', () => {
   it('"Red brick" / "Grey brick" in sentence case, in the app\'s segmented toggle (editor Set row + sidebar quick Set)', () => {
     const labels = (root) => [...root.querySelectorAll('button')].map((b) => b.textContent.trim());
     expect(labels($('brickSetRow'))).toContain('Red brick');
@@ -196,19 +186,19 @@ describe('item 12: the Set rows and the quick Wall-pattern tooltip', () => {
     expect(quick).not.toBeNull();
     for (const b of quick.querySelectorAll('button')) expect(b.className).toMatch(/\brelief-toggle-btn\b/);
   });
-  it('the sidebar quick Wall-pattern chip\'s tooltip follows the real value after the greying lifts (no stale "Stretcher")', () => {
-    const chip = () => $('brickQuickRow_pattern').querySelector('.icon-select-button');
-    const savedSvg = P.editorSvg;
-    P.editorSvg = '';
+  it('the Wall panel\'s pattern chip tooltip follows the real value (no stale "Stretcher"; the quick pattern row moved here, brick regions 2026-12-25)', async () => {
+    const settle = () => new Promise((r) => setTimeout(r, 0)); // the picker refreshes from a MutationObserver
+    const chip = () => $('brickPatternTrigger'); // the Wall panel's pattern chip (mountIconGrid ids)
     setWallPattern('stretcher');
-    document.dispatchEvent(new CustomEvent('brickSettingsRestored')); // no bricks laid: the quick rows are greyed (the reason as tooltip)
-    expect(chip().disabled).toBe(true);
-    setWallPattern('none'); // the chip now names None
-    P.editorSvg = '<g data-brick="wall" data-brick-gen="1"></g>'; // bricks laid: the greying lifts
     document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
-    expect(chip().disabled).toBe(false);
-    expect(chip().title).toBe('Wall pattern: None');
-    P.editorSvg = savedSvg;
+    await settle();
+    expect(chip().title).toBe('Wall pattern: Stretcher');
+    setWallPattern('herringbone'); // the chip now names Herringbone
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    await settle();
+    // (a loaded machine runs an earlier test's settle timers late: wait for the picker to settle, then read it)
+    await vi.waitFor(() => expect(chip().title).toMatch(/^Wall pattern: Herringbone/i), { timeout: 3000 });
+    expect(chip().title).not.toContain('Stretcher');
     setWallPattern('stretcher');
   });
 });

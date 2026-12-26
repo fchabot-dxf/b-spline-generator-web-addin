@@ -5,7 +5,7 @@
 // minus the base terrain), wall interior only. Flush fills a joint to the bricks' face; Recessed sinks it below the ground.
 // Measured on T1 7x9 at the fix (a972287): Flush joint median 0.101 vs brick median 0.113 in; before it, 0.000.
 export const GROUT_JOINTS = {
-  template: 'template_1', wallTool: 'brickTool_wall',
+  template: 'template_1', wallTool: 'region:wall',
   profiles: [
     { button: 'brickBtnGroutFlush', name: 'Flush fills the joints to the brick face', jointOverBrickAtLeast: 0.75 },
     { button: 'brickBtnGroutRecessed', name: 'Recessed sinks the joints below the ground', jointBelow: 0 },
@@ -22,7 +22,7 @@ export const GROUT_JOINTS = {
 // defect (the edge copy off, 74n's mutation): 0.05-0.16 vs 0.72-0.81 = at most 0.21. The old "within 0.15" bar sat in the
 // scene's own noise; half the interior's share fails the teeth (<= 0.21) and passes the worst healthy run (0.74) with room.
 export const EDGE_BAND = {
-  template: 'template_1', wallTool: 'brickTool_wall', pattern: 'brickPattern_basketweave', sizes: [0.75, 1, 1.25],
+  template: 'template_1', wallTool: 'region:wall', pattern: 'brickPattern_basketweave', sizes: [0.75, 1, 1.25],
   bandIn: 0.025, interiorFromIn: 0.1, minShareOfInterior: 0.5, marker: 'panelTrimOutline', introducedBy: 'item74n',
 };
 

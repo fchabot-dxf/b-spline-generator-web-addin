@@ -33,7 +33,7 @@ function mountPage() {
   const drawer = HTML.slice(HTML.indexOf('<div id="editorMobileDrawer">'), HTML.indexOf('<!-- Symbol Keyboard (Docked) -->'));
   document.body.innerHTML = `<div id="svgEditorModal" style="display:none"></div>${side}<div>${drawer}</div>`;
   window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
-  window.svgEditor = { _layers: [{ id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90 }], _activeLayer: '0', pushState: vi.fn(), _notifyChange: vi.fn() };
+  window.svgEditor = { _layers: [{ id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90 }], _activeLayer: '0', pushState: vi.fn(), _notifyChange: vi.fn(), setMode: vi.fn() };
   P.stlLayers = []; P.heightLayers = []; P.layerOrder = null;
   initSidebarTabs(document);
   initLayerStack();
@@ -82,7 +82,7 @@ function mountStacks() {
     { id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90 },
     { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' },
     { id: '4', name: 'Brick frame', visible: true, carve: true, depth: 0.125, brickKind: 'frame' },
-  ], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
+  ], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), setMode: vi.fn() };
   P.stlLayers = []; P.layerOrder = null;
   P.heightLayers = [{ id: 'h1', name: 'Pixel 1', layers: [paint('a', 'Paint 1'), paint('b', 'Paint 2')] }];
   initLayerStack();
@@ -267,7 +267,7 @@ describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields 
     document.body.innerHTML = BODY;
     $('svgEditorModal').style.display = 'block'; // the editor up
     window.svgEditor = { _layers: [{ id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'flat', angle: 90, suppression: 0.15, edgeFilletRadius: 0 },
-      { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' }], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
+      { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' }], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), setMode: vi.fn() };
     P.stlLayers = []; P.layerOrder = null;
     P.heightLayers = [{ id: 'h1', name: 'Pixel 1', layers: [paint('a', 'Paint 1')] }];
     const hp = await import('../bspline-frame-builder/b-spline-gen/html/main/height-panel.js');

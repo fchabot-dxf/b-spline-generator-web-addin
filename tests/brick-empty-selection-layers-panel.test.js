@@ -11,7 +11,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
   return { ...actual, runBricks: vi.fn(), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn() };
 });
 
-import { initBrickPanel, deselectTool } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, deselectTool, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 
 const FIXTURE = `
@@ -78,7 +78,7 @@ describe('item 40, after the editor layer stack: the Brick tab shows its own pan
 
   it('a tool picked, and Escape: the panel stays (no swap either way), nothing moves into its slot', () => {
     setEditorTab('brick');
-    $('brickTool_wall').click();
+    selectBrickRegion('wall');
     expect(shown('editorBrickPanel')).toBe(true);
     deselectTool();
     expect(shown('editorBrickPanel')).toBe(true);

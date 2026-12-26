@@ -29,8 +29,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import {
-  initBrickPanel, generateBricks, setWallPattern, BRICK_LAY_WARNINGS,
-} from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  initBrickPanel, generateBricks, setWallPattern, BRICK_LAY_WARNINGS, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { commitEdit } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js';
 import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js';
@@ -63,7 +62,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div><div id="brickLayWarnings" data-brick-lay-warnings style="display:none;"></div><div id="brickEditorLayWarnings" data-brick-lay-warnings style="display:none;"></div>
+  <div id="brickBoardLookRow"></div><div id="brickLayWarnings" data-brick-lay-warnings style="display:none;"></div><div id="brickEditorLayWarnings" data-brick-lay-warnings style="display:none;"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -118,7 +117,7 @@ function setup(tool) {
   P.brickSettings.frameBandPatterns = [];
   P.brickSettings.setIds = { wall: 1, frame: 1, brush: 1, raisedBrush: 1 };
   initBrickPanel();
-  $(`brickTool_${tool}`).click();
+  (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click());
   if (tool === 'wall' || tool === 'frame') $('brickGenerate').click();
   vi.clearAllMocks();
 }
@@ -156,7 +155,7 @@ describe('B1: a lay that leaves ZERO wall bricks says so', () => {
   });
 
   it('the squeezed-out wall is still the board wall: the next lay brings it back (fewer bands -> bricks again)', () => {
-    $('brickTool_frame').click(); generateBricks(); // a wall AND a frame on the board
+    selectBrickRegion('frame'); generateBricks(); // a wall AND a frame on the board
     counts = { wallCount: 0, frameCount: 30 };
     generateBricks(); // the 3-band moment: nothing of the wall left on the canvas
     const canvas = window.svgEditor._sketchLayer.node;
@@ -178,7 +177,7 @@ describe('B1: a lay that leaves ZERO wall bricks says so', () => {
 
   it('the sidebar QUICK buttons show it too (same lay, same declaration)', () => {
     counts = { wallCount: 0, frameCount: 30 };
-    const quick = [...document.querySelectorAll('#brickQuickSettings button')].find((b) => !b.classList.contains('active') && !b.disabled);
+    const quick = [...document.querySelectorAll('#brickBoardLookRow button')].find((b) => !b.classList.contains('active') && !b.disabled);
     expect(quick).toBeTruthy();
     quick.click();
     expect(runBricks).toHaveBeenCalled();
@@ -191,7 +190,7 @@ describe('B7: no stale "Press Generate" wording (item 27 lays at once)', () => {
   it('the Wall / Frame hints say a change lays it and Generate re-lays', () => {
     setup('wall');
     expect($('brickToolHint').textContent).toMatch(/Change a setting to lay it; Generate re-lays/);
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect($('brickToolHint').textContent).toMatch(/Change a setting to lay them; Generate re-lays/);
     expect($('brickToolHint').textContent).not.toMatch(/Press Generate/);
   });
@@ -247,6 +246,23 @@ describe('B9: undo and Cancel keep the bricks with their frame', () => {
     expect(editor.pushState).not.toHaveBeenCalled();
     commitEdit(editor, { amend: top }); // `top` is no longer on top: never fold into a later step
     expect(editor.pushState).toHaveBeenCalledTimes(1);
+  });
+  // brick regions (ASUS matrix brush group on 618f0795, MEASURED with the undo stack traced: a Grout-cut stroke's re-lay
+  // amended the stroke's step, then a second re-lay asked to amend editor._lastPushedState -- still the replaced object --
+  // and pushed a step of its own: one Undo left the stroke): an amended step is still the one just pushed
+  it('an amend keeps _lastPushedState on the corrected step (a later re-lay of the same gesture folds into it too)', () => {
+    const top = { svg: 'top' };
+    const editor = { _undoStack: [{ svg: 'a' }, top], _lastPushedState: top, _snapshotState: () => ({ svg: 'relaid' }), pushState: vi.fn() };
+    commitEdit(editor, { amend: top });
+    expect(editor._lastPushedState).toBe(editor._undoStack[1]);
+    commitEdit(editor, { amend: editor._lastPushedState });
+    expect(editor.pushState).not.toHaveBeenCalled();
+    expect(editor._undoStack).toHaveLength(2);
+    // a restored step (an undo set _lastPushedState null: never fold a refill into it) stays unmarked
+    const restored = { svg: 'restored' };
+    const ed2 = { _undoStack: [restored], _lastPushedState: null, _snapshotState: () => ({ svg: 'relaid' }), pushState: vi.fn() };
+    commitEdit(ed2, { amend: restored });
+    expect(ed2._lastPushedState).toBeNull();
   });
 
   it("a FRAME UNDO's re-lay amends the step that was on top (no new editor step); a plain frame edit's pushes one", () => {

@@ -23,7 +23,7 @@ import { getModeHandler } from '../bspline-frame-builder/b-spline-gen/html/edito
 import { select, selectAdd, updateSelectionHighlight } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-ui.js';
 import { LATTICE_DEFAULTS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-lattice.js';
 
-function makeMockEditor() {
+function makeEditor() {
   let elements = [];
   function makeElement(type, initial) {
     const store = { ...initial };
@@ -113,9 +113,12 @@ const liveTies = (editor) => editor._sketchLayer.children().toArray().filter((e)
 
 beforeEach(() => { document.body.innerHTML = ''; });
 
-for (const [label, mode] of [['rect Lattice', 'lattice'], ['Shape Lattice', 'shapeLattice']]) {
+// (Fred 2026-12-25, Lattice regions: the # tool's Select sub-mode retired -- a board Lattice's pieces are grabbed by the
+// bar's Select, which takes the lattice's own structure-aware grab while a lattice region is up: _latticeSelectGrab)
+for (const [label, mode] of [['rect Lattice', 'select'], ['Shape Lattice', 'shapeLattice']]) {
   describe(`T81 item 5 (${label}): the selection halo tracks a moved tie, live and after release`, () => {
     const h = () => getModeHandler(mode);
+    const makeMockEditor = () => Object.assign(makeEditor(), mode === 'select' ? { _currentMode: 'select', _latticeRegion: 'lattice' } : {});
 
     it('grabbing the tie selects it and draws a halo at its ORIGINAL position', () => {
       const editor = makeMockEditor();

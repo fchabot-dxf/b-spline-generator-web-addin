@@ -12,8 +12,8 @@ export const LAY_WARNING = {
   // band is now NARROWED to fill the web -- still no wall, so the warning still shows, beside the band-fit note
   tooManySize: 1.5, // inches, typed in the size stepper (brickSize; Fred 2026-12-25: the dropdown retired)
   fitsSize: 0.75, // inches (was the retired dropdown's 'quarter3': the number box took it as no value, so row 2 stayed at 1-1/2)
-  tooMany: 'brickQuick_frameBands_three_band',
-  fits: 'brickQuick_frameBands_single_soldier',
+  tooMany: 'brickFramePreset_three_band', // brick regions: the main app's Frame card (the quick Frame bands row retired)
+  fits: 'brickFramePreset_single_soldier',
   notes: { sidebar: 'brickLayWarnings', editor: 'brickEditorLayWarnings' },
   text: 'no room for the wall', // a stable part of "The frame bands cover the whole board -- no room for the wall: ..."
   introducedBy: 'dd5a59c',
@@ -23,10 +23,10 @@ export const LAY_WARNING = {
 // T18 before the fix: wall laid, quick Soldier -> 0 frame bricks, 3D unchanged); under template None (item 66: the board
 // rectangle) the row stays live and the pick lays the bands along the board edge.
 export const QUICK_FRAME_LAYS = {
-  template: 'template_18', pick: 'brickQuick_frameBands_single_soldier', row: 'brickQuickRow_frameBands',
-  noTemplatePick: 'brickQuick_frameBands_double_course', introducedBy: 'item 63',
+  template: 'template_18', pick: 'brickFramePreset_single_soldier', row: 'brickFramePresetList', // brick regions: the main app's
+  noTemplatePick: 'brickFramePreset_double_course', introducedBy: 'item 63', card: 'sidebar:frame', // Frame card (quick row retired)
   // A1 (3D-panel audit): a stack that only partly fits says so in the SIDEBAR too (T18 7x9: 1 of 3 laid, measured)
-  reducedPick: 'brickQuick_frameBands_three_band', sidebarNote: 'brickLayWarnings', reducedText: 'Bands reduced to fit the board:',
+  reducedPick: 'brickFramePreset_three_band', sidebarNote: 'brickLayWarnings', reducedText: 'Bands reduced to fit the board:',
 };
 
 // ---- bands reduced to fit (T86 item 28 engine `bandsReduced`; F35 item 35 note, seat 37 fb-app 21a1ffd): on T1 7x9
@@ -44,7 +44,7 @@ export const BANDS_NOTE = {
 // Wall only: x 1.00-6.00 (the Soldier band depth kept clear). `tol` = within a joint.
 export const WALL_NO_FRAME = {
   cases: [{ template: 'template_18', heightIn: 10 }, { template: '', heightIn: 9 }],
-  wallTool: 'brickTool_wall', generate: 'brickGenerate', tol: 0.1,
+  wallTool: 'region:wall', generate: 'brickGenerate', tol: 0.1,
   marker: "import('./editor/editor-brick-tool.js').then((m) => !!m.frameGeomForLay)",
 };
 
@@ -54,7 +54,7 @@ export const WALL_NO_FRAME = {
 // points away from the stroke are unchanged, and the stroke itself cuts. It FAILS (not skips) on a build without the fix.
 export const CARVE_UNDER_FLAT = {
   stroke: { a: { x: 1.6, y: 2.2 }, b: { x: 5.4, y: 6.8 }, widthIn: 0.35 }, farMarginIn: 0.15,
-  wallTool: 'brickTool_wall', generate: 'brickGenerate', minNearChangedShare: 0.9,
+  wallTool: 'region:wall', generate: 'brickGenerate', minNearChangedShare: 0.9,
   introducedBy: 'F35 item 44',
 };
 
@@ -64,7 +64,7 @@ export const CARVE_UNDER_FLAT = {
 // pieces lighter; the repaint (the 'brick-height-greys' performance measure) stays inside `repaintBudgetMs`.
 export const GREY_BY_HEIGHT = {
   // accent: Checkerboard, a Stretcher wall's own preset (0b04ee2: a pattern offers its own; Course bands is not one)
-  template: 'template_1', accent: 'brickAccent_checker', wallTool: 'brickTool_wall', frameTool: 'brickTool_frame', generate: 'brickGenerate',
+  template: 'template_1', accent: 'brickAccent_checker', wallTool: 'region:wall', frameTool: 'region:frame', generate: 'brickGenerate',
   // Fred 2026-10-15: a NEW board opens in the Colour look -- the download is checked in it first, then in Height grey
   // (General's 2D look switch, the real control) for the greys below
   heightLook: 'brickLook_height',
@@ -79,7 +79,7 @@ let sleep, send, js, jsJSON, click, setValue, exists, heightsSettled, editorOpen
 // the new size; then a Wall and the quick Set: the stroke takes the set. FAILS (not skips) without the fix.
 export const STROKES_FOLLOW = {
   stroke: [[1.2, 4.5], [5.8, 4.5]], sizeIn: 0.75,
-  quickSet: 'brickQuick_set_4', setId: 4, wallTool: 'brickTool_wall', generate: 'brickGenerate',
+  quickSet: 'brickQuick_set_4', setId: 4, wallTool: 'region:wall', generate: 'brickGenerate',
 };
 
 export function bind(ctx) { ({ sleep, send, js, jsJSON, click, setValue, exists, heightsSettled, editorOpen, apply, rows, waitApp, checkRow, wallCount, openEditorTab, reloadWithStorage } = ctx); }
@@ -148,17 +148,19 @@ async function runLayWarnings() {
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 0; s.value=${JSON.stringify(W.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
   await apply(); await heightsSettled(null);
   await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => { if (s.stackItems().some((i) => i.type === 'brick')) s.openLayerStackItem('bricks'); else await s.addStackFeature('brick'); return 1; })`);
+  await click('sidebar:frame', 900); // brick regions: the Frame card holds the bands
   if (!(await exists(W.tooMany))) { checkRow('lay', `${W.template}: too many bands -> no wall + notes`, false, '', W.introducedBy); return; }
   const size = async (id) => { // the Brick frame's size (the bands fit by it; per element since 2026-10-11), then the sidebar
-    await openEditorTab('row:brick'); await click('brickTool_frame', 900); await setValue('brickSize', id, 'change'); await sleep(2500);
+    await openEditorTab('row:brick'); await click('region:frame', 900); await setValue('brickSize', id, 'change'); await sleep(2500);
     await apply(); await heightsSettled(null);
     await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => { if (s.stackItems().some((i) => i.type === 'brick')) s.openLayerStackItem('bricks'); else await s.addStackFeature('brick'); return 1; })`);
+    await click('sidebar:frame', 900); // brick regions: the Frame card holds the bands
   };
   // 1. bands that cover the board: no wall, both notes say so
   await size(W.tooManySize);
   await click(W.tooMany, 2500);
   const side1 = await noteState(W.notes.sidebar);
-  await openEditorTab('row:brick'); await click('brickTool_wall', 900); // the Brick panel (and its note) shows once a tool is picked
+  await openEditorTab('row:brick'); await click('region:wall', 900); // the Brick panel (and its note) shows once a tool is picked
   const walls1 = await wallCount(), ed1 = await noteState(W.notes.editor);
   const ok1 = walls1 === 0 && side1.shown && ed1.shown && side1.text.includes(W.text) && ed1.text.includes(W.text);
   checkRow('lay', `${W.template}: too many bands -> no wall + notes`, ok1, `wall ${walls1}, sidebar note ${side1.shown ? 'shown' : 'hidden'}, editor note ${ed1.shown ? 'shown' : 'hidden'}${side1.text.includes(W.text) ? '' : ' (text differs: ' + side1.text.slice(0, 60) + ')'}`);
@@ -167,7 +169,7 @@ async function runLayWarnings() {
   await size(W.fitsSize);
   await click(W.fits, 2500);
   const side2 = await noteState(W.notes.sidebar);
-  await openEditorTab('row:brick'); await click('brickTool_wall', 900);
+  await openEditorTab('row:brick'); await click('region:wall', 900);
   const walls2 = await wallCount(), ed2 = await noteState(W.notes.editor);
   checkRow('lay', `${W.template}: bands fit again -> wall back, notes hidden`, walls2 > 0 && !side2.shown && !ed2.shown,
     `wall ${walls2}, sidebar note ${side2.shown ? 'shown' : 'hidden'}, editor note ${ed2.shown ? 'shown' : 'hidden'}`);
@@ -181,10 +183,11 @@ async function runQuickFrameLays() {
   const frames = () => js(`window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="frame"]').length`);
   await reloadWithStorage({}); // the defaults: a Soldier preset that is not laid until the Frame tool lays it
   await openEditorTab('row:brick'); await setTemplate(Q.template);
-  await click('brickTool_wall', 800); await click('brickGenerate', 2500);
+  await click('region:wall', 800); await click('brickGenerate', 2500);
   await apply(); const z0 = await heightsSettled(null);
   const f0 = await frames();
   // a bug fix: an older build has the pick (it did nothing), so it runs and FAILS there -- only a build without it skips
+  await click(Q.card, 900);
   if (!(await exists(Q.pick))) { checkRow('lay', 'Sidebar Frame bands lays the frame (no Frame on the board)', false, '', Q.introducedBy); return; }
   await click(Q.pick, 2500); const z1 = await heightsSettled(z0);
   const f1 = await frames();
@@ -194,6 +197,7 @@ async function runQuickFrameLays() {
   checkRow('lay', 'Sidebar shows the band-fit note (a stack that only partly fits)', note.shown && note.text.startsWith(Q.reducedText), `sidebar note ${note.shown ? `"${note.text}"` : 'HIDDEN'}`);
   // template None = the board rectangle (item 66): the row stays live, a pick lays the bands along the board edge
   await openEditorTab('row:brick'); await setTemplate(''); await apply(); const z2 = await heightsSettled(z1);
+  await click(Q.card, 900);
   const g = await jsJSON(`JSON.stringify((()=>{ const b=[...document.querySelectorAll('#${Q.row} button')]; return { n: b.length, off: b.filter((x)=>x.disabled).length }; })())`);
   await click(Q.noTemplatePick, 2500); const z3 = await heightsSettled(z2);
   const f3 = await frames();
@@ -206,8 +210,8 @@ async function runBandsNote() {
   await openEditorTab('row:frame');
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 0; s.value=${JSON.stringify(W.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
   await openEditorTab('row:brick');
-  await click('brickTool_wall', 800); await click('brickGenerate', 2000);
-  await click('brickTool_frame', 900); await click('brickGenerate', 2000);
+  await click('region:wall', 800); await click('brickGenerate', 2000);
+  await click('region:frame', 900); await click('brickGenerate', 2000);
   if (!(await exists(W.note))) { checkRow('lay', `${W.template}: 3-band reduced to fit -> note, wall kept, the unlaid bands hidden`, false, '', W.introducedBy); return; }
   const read = () => jsJSON(`JSON.stringify({ note: (()=>{ const e=document.getElementById(${JSON.stringify(W.note)}); return e && e.offsetParent!==null ? e.textContent.trim() : null; })(),
     unlaid: document.querySelectorAll(${JSON.stringify(W.unlaid)}).length,

@@ -102,8 +102,8 @@ export const BRICK_SECTION_THEMES = Object.freeze({
  *  card and takes no tint: its BRICK_SECTION_THEMES sections are the cards. */
 export const EDITOR_CARD_THEMES = Object.freeze({
   drawDrawerTree: Object.freeze({ theme: 'stamp', tool: 0, shades: Object.freeze({ stamp: 3 }) }), // (Layers retired: the editor layer stack; General: the context bar)
-  latticeDrawerTree: Object.freeze({ theme: 'lattice', tool: 0, shades: Object.freeze({ boundary: 0, rails: 1, ties: 2, nodes: 3, look: 4 }) }),
-  shapeLatticeDrawerTree: Object.freeze({ theme: 'lattice', tool: 0, shades: Object.freeze({ boundary: 0, contour: 1, rails: 1, ties: 2, nodes: 3, look: 4 }) }),
+  // the ONE Lattice panel's tree (Fred 2026-12-25 regions; the Shape Lattice panel's tree merged into it): the Shape tree's shades
+  latticeDrawerTree: Object.freeze({ theme: 'lattice', tool: 0, shades: Object.freeze({ lattice: 0, contour: 0, outline: 1, rails: 1, ties: 2, nodes: 3, look: 4 }) }),
   brickDrawerTree: Object.freeze({ theme: 'brick', tool: 0, shades: Object.freeze({}) }), // (its Layers card retired: the editor layer stack)
   heightDrawerTree: Object.freeze({ theme: 'height', tool: 0, shades: Object.freeze({ patch: 1, view: 2, stamp: 3, place: 2, file: 3 }) }),
 });

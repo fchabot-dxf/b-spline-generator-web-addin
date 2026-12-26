@@ -28,7 +28,7 @@ import { worldPoint } from './editor-coords.js';
 // on this SAME state variable, handled directly in latticeHandler,
 // editor-interaction.js), so it's set here rather than added to that
 // table.
-export const LATTICE_DEFAULTS = { autoNodes: true, drawKind: 'select' };
+export const LATTICE_DEFAULTS = { autoNodes: true, drawKind: 'rail' }; // the region picks it (Fred 2026-12-25: no Select sub-mode)
 
 /**
  * SE7k: the three explicit kinds the Lattice tool can draw, declared once

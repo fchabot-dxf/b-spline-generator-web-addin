@@ -46,7 +46,7 @@ const FIXTURE = `
   <div id="brickGroutWidthRow"><label id="brickGroutWidthLabel">Joint width (in)</label><input id="brickGroutWidth"></div>
   <div id="brickGroutDepthRow"><button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <label id="brickGroutDepthLabel">Joint depth (in)</label><input id="brickGroutDepth"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
 `;
@@ -112,12 +112,12 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
   const [bestId, bestBands] = declared[0];
 
   // (Fred 2026-12-25: the size dropdowns retired -- the size is one stepper; its box carries the default mark)
-  it('a new board: every element at its pattern\u2019s default; both size boxes show and mark it; no ↺', () => {
+  it('a new board: every element at its pattern\u2019s default; the size box shows and marks it; no ↺', () => {
     setup();
     expect(elementSize(P.brickSettings, 'wall')).toBe(1.25);
     expect($('brickSize').value).toBe('1.25');
     expect($('brickSize').title).toBe(PATTERN_DEFAULT_MARK.title);
-    expect(marked()).toEqual(['brickQuickSize', 'brickSize']); // editor (Wall) + sidebar (Wall)
+    expect(marked()).toEqual(['brickSize']); // brick regions (Fred 2026-12-25): the one size box (the quick Size row moved to the Wall panel)
     for (const r of ELEMENT_LOOK_RESETS) {
       expect($(r.id).className, r.id).toBe('tweak-reset'); // the tweak rows' own ↺ icon, its tooltip
       expect($(r.id).title).toBe(LOOK_RESET_TITLE);
@@ -162,20 +162,20 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
     expect(elementGroutDepth(P.brickSettings, 'wall')).toBe(BRICK_PATTERN_DEFAULTS.groutDepthIn);
   });
 
-  it('the sidebar quick Size row sets the WALL\u2019s size (Fred 2026-10-11)', () => {
+  it('the Wall panel\u2019s Size box sets the WALL\u2019s size (Fred 2026-10-11; the quick Size row moved here, brick regions 2026-12-25)', () => {
     setup();
-    typeSize('brickQuickSize', 1.5);
+    typeSize('brickSize', 1.5);
     expect(P.brickSettings.sizeByElement).toEqual({ wall: 1.5, frame: null, brush: null });
   });
 
   it('a TYPED size equal to the default is marked too; any other typed size is not (Fred 2026-10-14)', () => {
     setup();
-    const type = (v) => { $('brickQuickSize').value = String(v); $('brickQuickSize').dispatchEvent(new Event('change')); };
+    const type = (v) => { $('brickSize').value = String(v); $('brickSize').dispatchEvent(new Event('change')); };
     type(1.3);
     expect(P.brickSettings.sizeByElement.wall).toBe(1.3);
     expect(marked()).toEqual([]);
     type(1.25);
-    expect(marked()).toEqual(['brickQuickSize', 'brickSize']);
+    expect(marked()).toEqual(['brickSize']);
   });
 
   it('the retired Best-size hint and [Use it] are gone', () => {

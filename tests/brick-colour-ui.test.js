@@ -22,7 +22,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setElementColour, setLookMode } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setElementColour, setLookMode, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { groutPaintOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { paletteOf, BRICK_SET_COLOURS, ROLE_DEFAULT_COLOURS, PALETTE_STYLE_ID, BRICK_PALETTE_CHANGED } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/palette.js';
@@ -48,7 +48,7 @@ const FIXTURE = `
   <div id="brickColourRow"></div>
   <div id="brickGroutPaintRow"><span id="brickGroutPaintLabel"></span><span id="brickGroutPaintScope"></span><button id="brickGroutColorSwatch"></button>
   <button id="brickGroutColorNone"></button><input id="brickGroutEdge"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
 `;
@@ -104,7 +104,7 @@ describe('the panel', () => {
   it('each element’s Colour section lists its roles in its palette’s colours (the Greek key’s green / white)', () => {
     setup();
     expect(swatches()).toEqual(['field', 'accent']); // the Wall (the default tool)
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect(swatches()).toEqual(['field', 'motif', 'accent', 'stone']);
     expect($('brickColour_motif').title).toContain('#3f8f72');
     expect($('brickColour_field').title).toContain('#f2efe6');
@@ -112,7 +112,7 @@ describe('the panel', () => {
 
   it('a colour of the user’s own: that element only, with a ↺ back to the default', () => {
     setup();
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect($('brickColourReset_motif')).toBeNull();
     setElementColour('frame', 'motif', '#112233');
     expect(paletteOf(P.brickSettings, 'frame').motif).toBe('#112233');
@@ -127,7 +127,7 @@ describe('the panel', () => {
   it('the grout colour is the active element’s own; an untouched element reads the board-wide one', () => {
     setup();
     expect(groutPaintOf(P.brickSettings, 'frame').color).toBe('#cfc6b4'); // the old global: the fallback
-    $('brickTool_frame').click();
+    selectBrickRegion('frame');
     expect($('brickGroutPaintScope').textContent).toContain('Brick frame');
     expect($('brickGroutPaintLabel').textContent).toBe('Grout'); // not "Colour" under the Colour header (advisor 2026-10-15)
   });

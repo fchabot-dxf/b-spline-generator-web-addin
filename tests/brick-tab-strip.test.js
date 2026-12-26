@@ -20,10 +20,12 @@ const $ = (id) => doc.getElementById(id);
 
 describe('item 43: the Brick tab strip', () => {
   // phase 4: the strip is the TOOL row; General is a branch of the drawer tree (its header keeps brickTab_general)
-  it('declared tools: Wall, Frame, Brush, Raised, Scissors -- no General, no Stripe tab; each keeps its tool button id', () => {
-    expect(brickTabs().map((t) => t.label)).toEqual(['Wall', FRAME_LABELS.brick, 'Brush', 'Raised', 'Scissors']);
+  it('declared tools: Brush, Scissors only (Wall / Frame are regions) -- no General, no Stripe tab; each keeps its tool button id', () => {
+    // brick regions (Fred 2026-12-25): Wall / Frame are regions (layer rows), not tool buttons; the Raised brush merged into Brush
+    expect(brickTabs().map((t) => t.label)).toEqual(['Brush', 'Scissors']);
     expect(brickTabs().some((t) => t.id === BRICK_GENERAL_TAB.id)).toBe(false);
-    expect(brickTabs().find((t) => t.id === 'wall').buttonId).toBe('brickTool_wall');
+    expect(brickTabs().find((t) => t.id === 'brush').buttonId).toBe('brickTool_brush');
+    for (const gone of ['wall', 'frame', 'raisedBrush']) expect(brickTabs().some((t) => t.id === gone), gone).toBe(false);
     expect(brickTabs().some((t) => t.id === 'stripe')).toBe(false);
     expect(BRICK_SUB_TOOLS.stripe).toMatchObject({ tool: 'stripe' });
   });

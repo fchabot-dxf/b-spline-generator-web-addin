@@ -23,7 +23,7 @@ const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_p
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
 const $ = (id) => document.getElementById(id);
-const FIELDS = ['brickQuickSettings', 'brickLayWarnings', 'brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic',
+const FIELDS = ['brickBoardLookRow', 'brickLayWarnings', 'brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic',
   'brickBtnTopFlat', 'brickSurfaceStyleToggle', 'brickSurfaceWear', 'brickReliefHeight', 'brickReliefHeightSlider'];
 const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]'); // the selected row's card, under the list
 let saved;
@@ -51,11 +51,11 @@ describe('the Brick card holds the old Brick panel\'s fields', () => {
     expect(document.querySelector('.panel.panel-brick')).toBeNull();
     expect($('layerStackPark').contains($('brickPanelBody'))).toBe(true);
   });
-  it('open: the summary, the editor door, then every field, each id once', () => {
+  it('open: the summary, no editor door, then every field, each id once', () => {
     openLayerStackItem('bricks');
     expect(card().querySelector('.layer-card-summary')).not.toBeNull();
-    expect(card().querySelectorAll('.layer-card-door')).toHaveLength(1); // ONE button opens the Brick tab (Brick editor retired)
-    expect($('layerCardDoor_bricks').textContent).toBe(SIDEBAR_CARD.edit2d); // "Edit in 2D" (the owner's mock 2026-12-23)
+    expect(card().querySelectorAll('.layer-card-door')).toHaveLength(0); // brick regions (Fred 2026-12-25): no "Edit in 2D" door on the Bricks row
+    expect($('layerCardDoor_bricks')).toBeNull();
     expect($('btnEditBricks')).toBeNull();
     for (const id of FIELDS) {
       expect(document.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);

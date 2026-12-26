@@ -27,7 +27,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, paintWallArea, clearAllWallAreas, selectBrickElement, setWallAreaWidth, setWallPattern, WALL_AREA_WIDTHS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, paintWallArea, clearAllWallAreas, selectBrickElement, setWallAreaWidth, setWallPattern, WALL_AREA_WIDTHS, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, wallAreaRecords } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { MIGRATION } from '../tools/brick-matrix/controls.mjs';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS }); // the declared heavy-test timeout: timed out at 5 s under the fleet's load (turns 261-265)
@@ -54,7 +54,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -88,7 +88,7 @@ function setup(tool = 'wall') {
   P.brickSettings.wallAreaWidthIn = 1;
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
-  $(`brickTool_${tool}`).click();
+  (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click());
   vi.clearAllMocks();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); engineOpts.extra = []; });
@@ -135,6 +135,21 @@ describe('slice 2: the Area sub-tool', () => {
     expect(b).not.toBe(a);
     expect(wallAreaRecords(ed()).map((r) => r.id)).toEqual([a, b]);
     expect(wallAreaRecords(ed())[0].strokes[0].widthIn).toBe(1);
+  });
+  // brick regions (advisor's gate 1225i, matrix group areas: the second area never landed): the Wall tool button that dropped
+  // the painted area's selection is the Wall ROW now -- a tap on it (arm) while Wall is up drops it too, so the next stroke
+  // starts a new area (a phone has no Esc); the region's follow (no arm) keeps the selection
+  it('brick regions: a tap on the Wall row while Wall is up drops the painted area -- the next stroke is a NEW area', () => {
+    engineOpts.extra = ['wallRegion'];
+    setup();
+    $('brickSubTool_wall_area').click();
+    const a = paintWallArea(pts(1));
+    selectBrickRegion('wall'); // a follow / a repeat pick without a tap: nothing changes
+    expect(ed()._brickWallAreaId).toBe(a);
+    selectBrickRegion('wall', { arm: true }); // the Wall row tapped
+    expect(ed()._brickWallAreaId).toBe(null);
+    const b = paintWallArea(pts(5));
+    expect(wallAreaRecords(ed()).map((r) => r.id)).toEqual([a, b]);
   });
   it('Select on an area brings ITS settings into the section', () => {
     engineOpts.extra = ['wallRegion'];

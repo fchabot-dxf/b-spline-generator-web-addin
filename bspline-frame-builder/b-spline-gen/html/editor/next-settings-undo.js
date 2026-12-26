@@ -27,14 +27,9 @@ export const EDITOR_NEXT_SETTINGS = Object.freeze([
   { prop: '_fontSize', box: 'editorFontSize', triggers: ['editorFontSize', 'editorFontSizeMinus', 'editorFontSizePlus'] },
 ]);
 
-const latticeNext = (pre) => ({
-  values: ['RailsSpacing', 'RailsSpacingCount', 'TiesCountMin', 'TiesCountMax', 'TiesOneEnded', 'TiesDensity', 'TiesSpanMin',
-    'TiesSpanMax', 'TiesAnchor', 'TiesRailSnapRows', 'TiesMinSpacing'].map((k) => pre + k),
-  checks: ['NodesEnds', 'NodesCrossings', 'NodesRailEnds'].map((k) => pre + k),
-  groups: [['RailsAnchorStart', 'RailsAnchorCenter', 'RailsAnchorEnd'], ['TiesModeCount', 'TiesModeDensity'],
-    ['TiesSpanModeCells', 'TiesSpanModeRails']].map((g) => g.map((k) => pre + k)),
-});
-export const PANEL_NEXT_SETTINGS = Object.freeze([latticeNext('lattice'), latticeNext('shapeLattice')]);
+// The Lattice panel's settings are no NEXT-element settings any more (Fred 2026-12-25, item 4): every change writes to the
+// lattice itself (layer.pattern, in the undo entry's layers) and rebuilds it -- its Undo is the layers'. No panel field here.
+export const PANEL_NEXT_SETTINGS = Object.freeze([]);
 
 const isButton = (node) => node && node.tagName === 'BUTTON';
 

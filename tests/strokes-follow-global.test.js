@@ -38,8 +38,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setInvert, setSeed, generateBricks,
-  setBrickTopMode, setSurfaceStyle, setStripeStyle, setRaisedMode,
-} from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  setBrickTopMode, setSurfaceStyle, setStripeStyle, setRaisedMode, selectBrickRegion, selectBrickElement, restyleSelectedStroke, commitBrickSetting } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
@@ -72,7 +71,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -128,7 +127,7 @@ function setup(tool) {
   P.brickSettings.setIds = { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }; // item 23: per element
   P.brickSettings.invert = false;
   initBrickPanel();
-  $(`brickTool_${tool}`).click(); // audit C2: selecting the tool only shows its settings...
+  (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click()); // audit C2: selecting the tool only shows its settings...
   if (tool === 'wall' || tool === 'frame') $('brickGenerate').click(); // ...Generate lays it and records what was laid
   vi.clearAllMocks();
 }
@@ -171,14 +170,44 @@ describe('A6: the strokes follow the global size, and the quick Set', () => {
     expect(snapOf(s).brickLengthIn).toBe(0.75);
     expect(commitEdit).toHaveBeenCalledTimes(1);
   });
-  it('the quick Set (apply to all) reaches the strokes; the Brush tool\'s own Set row does not', () => {
-    setup('wall'); // a Wall on the board: the quick rows are live (on main they grey on a stroke-only board until brush-grout)
-    const s = spineIn(window.svgEditor._sketchLayer.node, 's1', { setId: 1, brickLengthIn: P.brickSettings.brickLengthIn });
-    $('brickTool_brush').click();
-    $('brickSet_4').click(); // the Brush element's own set: the NEXT strokes
-    expect(P.brickSettings.setIds.brush).toBe(4);
-    expect(snapOf(s).setId).toBe(1);
-    $('brickQuick_set_4').click(); // every element
-    expect(snapOf(s).setId).toBe(4);
+  it('brick regions: the Strokes row is "All strokes" -- its own Set row reaches EVERY drawn stroke (the quick Set\'s path)', () => {
+    setup('wall');
+    const node = window.svgEditor._sketchLayer.node;
+    const a = spineIn(node, 's1', { setId: 1, brickLengthIn: P.brickSettings.brickLengthIn });
+    const b = spineIn(node, 's2', { setId: 1, brickLengthIn: P.brickSettings.brickLengthIn });
+    selectBrickRegion('strokes');
+    $('brickSet_4').click(); // the Strokes panel's Set row
+    expect(P.brickSettings.setIds.brush).toBe(4); // the next strokes too
+    expect([snapOf(a).setId, snapOf(b).setId]).toEqual([4, 4]);
+    $('brickQuick_set_1').click(); // the board-wide quick Set still reaches them
+    expect([snapOf(a).setId, snapOf(b).setId]).toEqual([1, 1]);
+  });
+  it('brick regions: the Raised MODE (Grout cut) is what the NEXT stroke does -- All strokes never turns the drawn strokes into cuts', () => {
+    // (ASUS matrix brush group on 618f0795: picking Grout cut on the Strokes row rewrote every drawn brick stroke as a grout cut)
+    setup('wall');
+    const node = window.svgEditor._sketchLayer.node;
+    const a = spineIn(node, 's1', { setId: 1, brickLengthIn: P.brickSettings.brickLengthIn });
+    selectBrickRegion('strokes');
+    P.brickSettings.brushLevelIn = 0.125; commitBrickSetting('settings'); // the Raised level does reach every stroke (All strokes)
+    expect(snapOf(a).levelIn).toBe(0.125);
+    setRaisedMode('grout');
+    expect(P.brickSettings.brushRaisedMode).toBe('grout'); // the next stroke cuts
+    expect(snapOf(a).strokeMode).not.toBe('grout'); // the drawn stroke stays bricks
+    setRaisedMode('bricks');
+    P.brickSettings.brushLevelIn = 0; commitBrickSetting('settings');
+  });
+  it('brick regions (editor): one stroke picked on the board -- the same Set row edits only THAT stroke', async () => {
+    setup('wall');
+    const node = window.svgEditor._sketchLayer.node;
+    const a = spineIn(node, 's1', { setId: 1, brickLengthIn: P.brickSettings.brickLengthIn });
+    const b = spineIn(node, 's2', { setId: 1, brickLengthIn: P.brickSettings.brickLengthIn });
+    selectBrickRegion('strokes');
+    selectBrickElement({ id: 's1', kind: 'brush' });
+    $('brickSet_4').click();
+    restyleSelectedStroke(); // the settle timer's own call (STROKE_RESTYLE_SETTLE_MS)
+    expect(snapOf(a).setId).toBe(4);
+    expect(snapOf(b).setId).toBe(1); // the other stroke is untouched
+    selectBrickElement(null); // back to All strokes: the panel shows the All-strokes set again, not the stroke's
+    expect(P.brickSettings.setIds.brush).toBe(1);
   });
 });

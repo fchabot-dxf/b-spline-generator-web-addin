@@ -44,19 +44,21 @@ export const BLIND_BUDGET = {
     // drag + its debounce, ~0.85 s past t0 -- a settle counting quiet from t0 ended the row before it (seat D, MEASURED)
     { name: 'Surface: smoothing slider drag', sidebar: 'surface', act: { drag: 'smoothRadiusSlider', values: [2, 3, 4, 5] } },
     // the layer stack: a fresh board has no Brick layer, so its tools (the Brick card's body) are not in the page until one is added
-    { name: 'Wall Generate, the first lay', sidebar: 'layers', preSidebar: ['layerStackAddBtn', 'layerStackAdd_brick'], open: 'row:brick', pre: ['brickTool_wall'], act: { tap: 'brickGenerate' }, fixedBy: '200ad4c' },
+    { name: 'Wall Generate, the first lay', sidebar: 'layers', preSidebar: ['layerStackAddBtn', 'layerStackAdd_brick'], open: 'row:brick', pre: ['region:wall'], act: { tap: 'brickGenerate' }, fixedBy: '200ad4c' },
     { name: 'Brush stroke', pre: ['brickTool_brush'], act: { stroke: [[0.22, 0.45], [0.78, 0.5]] }, fixedBy: '12718cf' },
-    { name: 'Raised brush stroke', pre: ['brickTool_raisedBrush', 'brickRaisedMode_bricks'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' },
+    { name: 'Raised brush stroke', pre: ['brickTool_brush', 'brickRaisedMode_bricks', 'set:brickRaisedLevel=0.0625'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' }, // brick regions: the Brush at Raised 1/16 in (the Raised brush merged in)
     { name: 'Grout cut stroke', pre: ['brickRaisedMode_grout'], act: { stroke: [[0.3, 0.2], [0.7, 0.75]] }, post: ['brickRaisedMode_bricks'], fixedBy: '12718cf' },
-    { name: 'Area brush stroke', pre: ['brickTool_wall', 'brickSubTool_wall_area', 'brickWallAreaWidth_2'], act: { stroke: [[0.3, 0.3], [0.62, 0.38]] } },
+    { name: 'Area brush stroke', pre: ['region:wall', 'brickSubTool_wall_area', 'brickWallAreaWidth_2'], act: { stroke: [[0.3, 0.3], [0.62, 0.38]] } },
     { name: 'Frame tab Generate', pre: ['row:frame'], act: { tap: 'editorFrameGenerate' } },
     // (the Photo tab's four rows and Surface > Photo's two left with the photo, Fred 2026-11-23)
     // the sidebar's quick settings on a board WITH bricks (seat D 2026-10-09, feedback audit on seat A's loaded board:
     // a pick re-rendered the Brick panel before its stage could paint, 53-79 ms frozen with no card)
     // the Brick panel's body is the Brick card's now (main/layer-stack.js HOSTED): its card is opened first (pre), then stays open
-    { name: 'Sidebar quick: brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks'], act: { tap: 'brickQuick_set_4' } },
-    { name: 'Sidebar quick: grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_groutColor_none' } },
-    { name: 'Sidebar quick: brick colour Charcoal (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_brickColor_charcoal' } },
+    // brick regions (Fred 2026-12-25): the quick card is gone -- the board-wide Set, Brick colour and Grout colour are the Bricks
+    // row's General card, its 'Set & colours' group (folded at first: unfolded with a tap on its head, as a user does)
+    { name: 'Bricks card (General): brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'unfold:brick:general_board'], act: { tap: 'brickQuick_set_4' } },
+    { name: 'Bricks card (General): grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_groutColor_none' } },
+    { name: 'Bricks card (General): brick colour Charcoal (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_brickColor_charcoal' } },
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms
     // before the 'frame' card -- main/ui-bindings.js PARAM_STAGES
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },
@@ -68,11 +70,13 @@ export const BLIND_BUDGET = {
     // the last one's board: a Generate, its Undo, the Redo, a Shape Generate, its Undo
     // redesign phase 2: the lattices are the top-level Lattice tab's (a real tap reaches its own Art tabs, not Draw's);
     // the editor tree (owner 2026-12-23): the Lattice tab shows no Art-tab strip -- its tool row holds both lattice tools
-    { name: 'Art: Lattice Generate', open: 'row:draw', pre: ['row:lattice', 'toolLattice'], act: { tap: 'latticeGenerate' } },
-    { name: 'Art: Undo after a Generate', act: { tap: 'editorUndo' } },
+    // Lattice regions (Fred 2026-12-25): ONE Lattice panel, ONE Regenerate, no tool to arm -- the Lattice row (+ Add makes and
+    // generates one when the board has none) shows it; its Boundary (Board / Shape / Frame) rebuilds at once
+    { name: 'Art: Lattice Regenerate', open: 'row:draw', pre: ['row:lattice'], act: { tap: 'shapeLatticeGenerate' } },
+    { name: 'Art: Undo after a Regenerate', act: { tap: 'editorUndo' } },
     { name: 'Art: Redo', act: { tap: 'editorRedo' } },
-    { name: 'Art: Shape Generate', pre: ['row:lattice', 'toolShapeLattice'], act: { tap: 'shapeLatticeGenerate' } },
-    { name: 'Art: Undo after a Shape Generate', act: { tap: 'editorUndo' } },
+    { name: 'Art: Lattice Boundary Shape (rebuilds)', pre: ['row:lattice'], act: { tap: 'shapeLatticeKindShape' } },
+    { name: 'Art: Undo after the Boundary change', act: { tap: 'editorUndo' } },
     // seat D 2026-10-09 (Fred's projects: 3D after a Generate ~120 ms blind): the phone's 3D toggle = Apply; its first
     // step 'saving the drawing' is on screen before the commit
     { name: '3D (Apply) after the edits', act: { tap: 'viewMode_3d_editor' } },
@@ -81,8 +85,8 @@ export const BLIND_BUDGET = {
 export const sequential = true; // index.mjs: --parallel runs it alone, after the parallel groups
 export const runsLast = true; // it reloads the page
 
-let sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow;
-export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow } = ctx); }
+let sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion;
+export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion } = ctx); }
 export async function run() { await runBlindBudget(); }
 
 /** Pure: the calibration's words for a FAIL's detail -- never a verdict. `medianMs` = this moment's workload median. */
@@ -132,7 +136,13 @@ const centreOf = (sel) => jsJSON(`JSON.stringify((() => { const e = document.que
   e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return r.width && r.height ? [r.left + r.width / 2, r.top + r.height / 2] : null; })())`);
 async function tap(sel) { const c = await centreOf(sel); if (!c) return false; await touch([c]); return true; }
 // the editor layer stack (Fred 2026-11-24): a 'row:<kind>' step picks that layer's row in the stack with the same real touch
-const step = async (id) => (String(id).startsWith('row:') ? (await pickLayerRow(String(id).slice(4), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok' : tap('#' + id));
+// brick regions: 'region:<id>' picks a region by its layer row (a touch); 'set:<id>=<value>' types a field's value (the Brush's Raised level)
+const step = async (id) => (String(id).startsWith('row:') ? (await pickLayerRow(String(id).slice(4), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
+  : String(id).startsWith('region:') ? (await pickRegion(String(id).slice(7), { wait: 700, tapper: (x, y) => touch([[x, y]]) })) === 'ok'
+  // 'unfold:<type>:<group>': a main-app card's folded group (main/layer-stack.js mirrorRegion) opened with a touch on its head; an open one is left
+  : String(id).startsWith('unfold:') ? (await js(`(()=>{ const h=document.querySelector('[data-card-group-toggle="${String(id).slice(7)}"]'); return h ? (h.getAttribute('aria-expanded')==='true' ? 'open' : 'folded') : 'missing'; })()`).then((st) => (st === 'folded' ? tap(`[data-card-group-toggle="${String(id).slice(7)}"]`) : st === 'open')))
+  : String(id).startsWith('set:') ? (await js(`(()=>{ const [k, v]=${JSON.stringify(String(id).slice(4))}.split('='); const e=document.getElementById(k); if(!e) return false; e.value=v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return true; })()`))
+  : tap('#' + id));
 async function strokeIn(fracs) {
   const pts = await jsJSON(`JSON.stringify((() => { const ed = window.svgEditor, m = ed._sketchLayer.node.getScreenCTM(); const P = ${JSON.stringify(fracs)}.map(([fx, fy]) => [ed._mW * fx, ed._mH * fy]);
     const out = []; for (let i = 1; i < P.length; i++) for (let k = i === 1 ? 0 : 1; k <= 12; k++) { const x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k / 12, y = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k / 12; out.push([m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]); }

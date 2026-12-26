@@ -60,8 +60,6 @@ export const UI_ICONS = Object.freeze({
   texture: L('hatch'), // Sculpt: Noise (a custom icon file: based on lucide slash)
   'tool-select': L('mouse-pointer'), // rail #toolSelect: the classic arrow, outline
   'tool-node': L('mouse-pointer-2-filled'), // rail #toolNode: the triangle pointer, filled (a custom file: based on lucide mouse-pointer-2)
-  'tool-shape-lattice': L('hourglass'), // rail #toolShapeLattice
-  'lattice-select': L('mouse-pointer'), // lattice side column: the Select kind (the same arrow as the rail's Select)
 
   // ---- the 2D editor icon audit 2 (owner 2026-12-24, .evidence/editor-icon-audit-2: the decided rows) ----
   'tool-stripe': LIB('stripe-tool'), // rail #toolStripe (Vector + Lattice): a slanted line, runs alternating thick / thin
@@ -78,6 +76,7 @@ export const UI_ICONS = Object.freeze({
   'lattice-rail': LIB('lattice-rails'), // the Lattice tools' add row + its options popover: the layer list's Rails chip (LAYER_CHIPS)
   'lattice-tie': LIB('lattice-ties'), // ... the Ties chip
   'lattice-node': LIB('lattice-nodes'), // ... the Nodes chip
+  'lattice-contour': L('circle'), // ... the Contour chip (Fred 2026-12-25: every lattice row its kind's icon; drawn in the lattice's contour colour)
   'thicken-line': L('unfold-vertical'), // the layer lists' Thicken line row (main/layer-stack.js thickenLine; was the ⛓️ emoji)
 
   // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----

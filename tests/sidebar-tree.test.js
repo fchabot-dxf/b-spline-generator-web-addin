@@ -112,7 +112,7 @@ describe('a generated Lattice is ONE feature row in the sidebar, its kind layers
 // since 2026-12-24 the settings are ONE card under the list (#layerStackCard): the selected row's
 const below = () => $('layerStackCard').querySelector('[data-card-key]');
 describe('the settings in the card under the list: a feature tap selects it, a layer row selects that layer', () => {
-  it('the Lattice row selected shows its card (summary, Edit in 2D); a kind row makes that layer active and the card edits it', async () => {
+  it('the Lattice row selected shows its card (summary; no Edit in 2D, it mirrors the region panels); a kind row makes that layer active and the card edits it', async () => {
     mount();
     await ready();
     lattice()[0].querySelector('.layer-card-name').click();
@@ -120,7 +120,7 @@ describe('the settings in the card under the list: a feature tap selects it, a l
     expect(open.classList.contains('is-selected')).toBe(true);
     expect(open.querySelector('.layer-card-name').getAttribute('aria-pressed')).toBe('true');
     expect(below().dataset.cardKey).toBe('layer:1');
-    expect(below().querySelector('.layer-card-door').textContent).toBe(S.SIDEBAR_CARD.edit2d);
+    expect(below().querySelector('.layer-card-door')).toBeNull(); // Fred 2026-12-25: a Lattice card has no "Edit in 2D"
     expect(window.svgEditor._activeLayer).toBe('1');
     $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click();
     await waitFor(() => window.svgEditor._activeLayer === '2');

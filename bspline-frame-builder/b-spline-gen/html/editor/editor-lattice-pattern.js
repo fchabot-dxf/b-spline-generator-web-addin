@@ -30,7 +30,6 @@ import { OVERRIDE_COLOR_ATTR, applyColorOverride } from './editor-piece-override
 import { latticeChains, JOINT_TOL, minPieceLength } from './editor-lattice-chains.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
 import { lcgPoints } from '../core/terrain.js';
-import { setEditorStatusHint } from './editor-ui.js';
 // T48 (SE13 Slice 2): the pure boundary-cutting engine (T47) — computePattern's
 // 'boundary' extent branch calls insideSpans directly (no re-derivation of
 // L/A/C crossing math here); primitivesBBox is _resolveExtent's own
@@ -2499,20 +2498,18 @@ let _boundaryRefillInProgress = false;
  */
 export function tieShortfallText(shortfall) {
   if (!shortfall) return null;
-  return `Ties: only ${shortfall.placed} fit (Count asks for at least ${shortfall.min}). `
-    + 'Lower the minimum, the min spacing or the one-ended count, or widen the shape.';
+  // item 10 (Fred 2026-12-25, plain words): an inline note under the Ties settings, not a log line in the status bar
+  return `Only ${shortfall.placed} ties fit (you asked for at least ${shortfall.min}). `
+    + 'Ask for fewer, allow less space between ties or fewer with one free end, or make the shape wider.';
 }
-let _lastTieHint = null;
+/** The Ties group's inline note (#shapeLatticeTiesNote): the last Generate's shortfall, else hidden. */
+export const TIE_NOTE_ID = 'shapeLatticeTiesNote';
 function _showTieShortfall(shortfall) {
   const text = tieShortfallText(shortfall);
-  const hintEl = typeof document !== 'undefined' ? document.getElementById('editorStatusHint') : null;
-  if (text) {
-    setEditorStatusHint(text);
-    _lastTieHint = text;
-  } else if (_lastTieHint && hintEl && hintEl.textContent === _lastTieHint) {
-    setEditorStatusHint(null);
-    _lastTieHint = null;
-  }
+  const note = typeof document !== 'undefined' ? document.getElementById(TIE_NOTE_ID) : null;
+  if (!note) return;
+  note.textContent = text || '';
+  note.style.display = text ? '' : 'none';
 }
 
 /** The rail extent's row range in the canonical (rails-horizontal) frame computePattern works in. */
@@ -2626,7 +2623,8 @@ export async function generatePattern(editor, PATTERN, { amendUndo = false } = {
   // separately by regenerateSilhouette — the function that actually draws
   // it). Ensured before anything below (occupancy/clear-before-redraw)
   // resolves per kind-layer.
-  const kindLayerIds = _ensureKindLayers(editor, PATTERN, getActiveLayer(editor), ['rails', 'ties', 'nodes']);
+  const activeBefore = getActiveLayer(editor); // (a region row's layer stays the active one: see the setActiveLayer below)
+  const kindLayerIds = _ensureKindLayers(editor, PATTERN, activeBefore, ['rails', 'ties', 'nodes']);
 
   // SE7g AMEND: emitSegment/emitNode (editor-lattice.js) paint from
   // editor._color — the general drawing-tool color, shared with the
@@ -2801,7 +2799,13 @@ export async function generatePattern(editor, PATTERN, { amendUndo = false } = {
   // "generated layers were never the active one, so pieces were
   // unclickable" bug, on top of (not instead of) `editor-interaction.js`'s
   // own click-to-activate-that-layer behavior for every OTHER kind-layer.
-  setActiveLayer(editor, kindLayerIds.rails);
+  // Lattice regions (Fred 2026-12-25, "panels follow the row"): every setting change rebuilds the lattice, so a rebuild started
+  // on one of THIS lattice's own layers (its Ties / Nodes / Contour row selected) keeps that layer active -- landing on Rails
+  // bounced the editor to the Rails row after each Ties / Nodes / Contour edit. Any other start lands on Rails, as before.
+  const ownIds = Object.values(PATTERN.layers || {}).filter((v) => v != null).map(String);
+  const keep = activeBefore != null && ownIds.includes(String(activeBefore))
+    && (editor._layers || []).some((l) => l && String(l.id) === String(activeBefore));
+  setActiveLayer(editor, keep ? activeBefore : kindLayerIds.rails);
 
   // T74 AMEND 1 (Fred: "if draw boundary is off I shouldn't see it at
   // all"): the separate "Border" clone piece (T49 SE13 §7) — a SECOND,

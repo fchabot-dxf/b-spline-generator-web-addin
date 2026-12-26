@@ -32,7 +32,7 @@ export const PERSIST_BOARD = {
     { name: 'Frame preset: 3-band', active: 'brickFramePreset_three_band' },
     { name: 'Surface: Weathered', active: 'brickSurfaceStyle_weathered' },
     { name: 'Max Height 0.2', value: ['brickReliefHeight', 0.2] },
-    { name: 'Quick pattern: Fieldstone', active: 'brickQuick_pattern_fieldstone' },
+    // brick regions: 'Quick pattern: Fieldstone' retired -- the quick pattern row moved into the Wall card (the row above)
   ],
   bricks: [
     { name: 'Wall bricks painted', kind: 'wall' },
@@ -47,7 +47,7 @@ export const PERSIST_BOARD = {
 // pieces carry a NEW seed (data-brick-seed); Apply + reopen keeps that new lay (pieces + seed). Not the count: the
 // persistence board's wall is Fieldstone, whose stone count follows the seed.
 export const GENERATE_AFTER_RESTORE = {
-  tool: 'brickTool_wall', generate: 'brickGenerate', kind: 'wall', seedAttr: 'data-brick-seed',
+  tool: 'region:wall', generate: 'brickGenerate', kind: 'wall', seedAttr: 'data-brick-seed',
   marker: "import('./main/brick-panel.js').then((m) => !!m.generateNow)",
 };
 
@@ -59,7 +59,7 @@ export const WINDOWED_LOAD = {
   name: 'A 9x12 project with an inset window loads into a fresh 7x9 page: every brick back',
   project: 'brick-matrix-window-load', board: { widthIn: 9, heightIn: 12 }, fresh: '7x9',
   insetWindow: { enabled: true, cx: 0, cy: 3.6, w: 2, h: 2.6 },
-  lay: ['brickTool_wall', 'brickTool_frame'], generate: 'brickGenerate',
+  lay: ['region:wall', 'region:frame'], generate: 'brickGenerate',
 };
 
 // ---- a board SIZE change gives the same 3D SCENE as a full rebuild of that board (2026-10-10, seat A; advisor). A size
@@ -74,7 +74,7 @@ export const WINDOWED_LOAD = {
 // re-adds its meshes at the end of the scene, the same content in another order).
 export const SIZE_NUDGE_SCENE = {
   name: 'A board width nudge on a laid board: the same 3D scene as the app recomputing it, and as a reload of it',
-  field: 'widthIn', stepIn: 0.25, wallTool: 'brickTool_wall', frameTool: 'brickTool_frame', generate: 'brickGenerate',
+  field: 'widthIn', stepIn: 0.25, wallTool: 'region:wall', frameTool: 'region:frame', generate: 'brickGenerate',
 };
 // page side: the scene hash (no regex in here -- a backslash in this template literal would have to be doubled)
 const SCENE_HASH = `(async () => {
@@ -132,7 +132,7 @@ let sleep, send, js, jsJSON, shot, click, act, exists, CANVAS, heightsSettled, c
 // app's declared restore end (waitApp: core/state.js bootRestore), the live read on the app's own built state.
 export const FRESH_VS_RESTORED = {
   name: 'Item 37: a fresh first lay and its reload give the same 3D heights',
-  wallTool: 'brickTool_wall', frameTool: 'brickTool_frame', generate: 'brickGenerate',
+  wallTool: 'region:wall', frameTool: 'region:frame', generate: 'brickGenerate',
 };
 
 export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, click, act, exists, CANVAS, heightsSettled, canvasSettled, editorOpen, openBrickTool, apply, rows, verdict, waitApp, openBrickTab, checkRow, openEditorTab, reloadWithStorage, drag } = ctx); }
@@ -145,13 +145,13 @@ export const runsLast = true;
 async function runPatternParamPersist() {
   const W = PATTERN_PARAM_PERSIST, name = 'Persist (reload): pattern chip Octagon L';
   await reloadWithStorage({});
-  await openEditorTab('row:brick'); await click('brickTool_wall', 800);
+  await openEditorTab('row:brick'); await click('region:wall', 800);
   if (!(await exists(W.pattern))) { checkRow('persistence', name, false, '', W.introducedBy); return; }
   await click(W.pattern, 2000); await click(W.chip, 2000);
   const before = await js(`!!document.getElementById(${JSON.stringify(W.chip)})?.classList.contains('active')`);
   await apply(); await heightsSettled(null); await sleep(1500);
   await send('Page.reload', {}); await waitApp();
-  await openEditorTab('row:brick'); await click('brickTool_wall', 800);
+  await openEditorTab('row:brick'); await click('region:wall', 800);
   const st = await jsJSON(`JSON.stringify({ chip: !!document.getElementById(${JSON.stringify(W.chip)})?.classList.contains('active'), pattern: !!document.getElementById(${JSON.stringify(W.pattern)})?.classList.contains('active') })`);
   checkRow('persistence', name, before && st.chip && st.pattern, `chip active before ${before}; after reload: pattern ${st.pattern ? 'active' : 'NOT active'}, chip ${st.chip ? 'active' : 'NOT active'}`);
   if (await editorOpen()) await apply();
@@ -237,7 +237,7 @@ async function checkPersisted(phase) {
       surfaceStyle: s.surfaceStyle, reliefIn: s.reliefIn, elementLevelIn: s.elementLevelIn }); })()`);
   console.log(`state after ${phase}: ${st}`);
   for (const p of PERSIST_BOARD.panel) {
-    if (p.tool) await click(`brickTool_${p.tool}`, 600); // an element's own field shows that element's value
+    if (p.tool) await openBrickTool(p.tool); // an element's own field shows that element's value (brick regions: Wall / Frame = their region)
     const shown = p.active
       ? await js(`!!document.getElementById(${JSON.stringify(p.active)})?.classList.contains('active')`)
       : await js(`(()=>{ const e=document.getElementById(${JSON.stringify(p.value[0])}); return !!e && Math.abs(Number(e.value) - ${p.value[1]}) < 1e-6; })()`);

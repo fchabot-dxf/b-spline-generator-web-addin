@@ -28,7 +28,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
-import { WALL_AREA_HINT } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { WALL_AREA_HINT, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { initBrickPanel, setFrameRock } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, FRAME_FAN_CENTRES } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
@@ -58,7 +58,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -87,7 +87,7 @@ function setup(tool = 'wall') {
   P.brickSettings.rusticByElement = { wall: 0, brush: 0 };
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
-  $(`brickTool_${tool}`).click();
+  (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click());
   vi.clearAllMocks();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); engineOpts.extra = []; });
@@ -201,12 +201,12 @@ describe('item 63: the sidebar Frame bands pick lays the frame', () => {
     setup('wall');
     addWall();
     runBricks.mockClear();
-    $('brickQuick_frameBands_three_band').click();
+    $('brickFramePreset_three_band').click();
     expect(P.brickSettings.frameBandPreset).toBe('three_band');
     expect(kindsOfLastLay()).toEqual(expect.arrayContaining(['wall', 'frame']));
-    $('brickQuick_frameBands_single_soldier').click(); // the already-chosen preset lays it too
+    $('brickFramePreset_single_soldier').click(); // the already-chosen preset lays it too
     expect(kindsOfLastLay()).toEqual(expect.arrayContaining(['wall', 'frame']));
-    $('brickQuick_pattern_herringbone').click(); // any other re-lay: only what is on the canvas (the mock lays nothing)
+    $('brickPattern_herringbone').click(); // any other re-lay: only what is on the canvas (the mock lays nothing)
     expect(kindsOfLastLay()).toEqual(['wall']);
   });
   // item 66: no template = the board rectangle -- MEASURED live, the frame provider still returns a context there
@@ -216,9 +216,9 @@ describe('item 63: the sidebar Frame bands pick lays the frame', () => {
     frameContourSilhouette.mockReturnValue({ error: 'noFrame' });
     setup('wall');
     addWall();
-    expect($('brickQuick_frameBands_single_soldier').disabled).toBe(false);
+    expect($('brickFramePreset_single_soldier').disabled).toBe(false);
     runBricks.mockClear();
-    $('brickQuick_frameBands_single_soldier').click();
+    $('brickFramePreset_single_soldier').click();
     expect(kindsOfLastLay()).toEqual(expect.arrayContaining(['wall', 'frame']));
     frameContext.mockReturnValue({});
     frameContourSilhouette.mockReturnValue({ primitives: [] });
@@ -228,12 +228,12 @@ describe('item 63: the sidebar Frame bands pick lays the frame', () => {
     frameContourSilhouette.mockReturnValue({ error: 'frameInvalid' });
     setup('wall');
     addWall();
-    const btn = $('brickQuick_frameBands_single_soldier');
+    const btn = $('brickFramePreset_single_soldier');
     expect(btn.disabled).toBe(true);
     expect(btn.title).toBe(FRAME_NEEDS_A_FRAME);
     frameContourSilhouette.mockReturnValue({ primitives: [] });
     document.dispatchEvent(new Event('editorCommit'));
-    expect($('brickQuick_frameBands_single_soldier').disabled).toBe(false);
+    expect($('brickFramePreset_single_soldier').disabled).toBe(false);
     frameContext.mockReturnValue({});
   });
 });

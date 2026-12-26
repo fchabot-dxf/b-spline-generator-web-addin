@@ -28,7 +28,7 @@ describe('declared: Draw and Lattice', () => {
   it('every Art tab belongs to exactly one top tab', () => {
     for (const t of ART_TABS) expect(EDITOR_TABS.filter((e) => (e.artTabs || []).includes(t.id)).length, t.id).toBe(1);
     expect(topTabOfArtTab('lattice')).toBe('lattice');
-    expect(topTabOfArtTab('shape')).toBe('lattice');
+    expect(topTabOfArtTab('shape')).toBe(null); // no Shape tab: the Contour region replaced the Shape Lattice tool (Fred 2026-12-25)
     expect(topTabOfArtTab('edit')).toBe('artwork');
   });
 });
@@ -62,13 +62,14 @@ describe('the tabs in the page', () => {
 
   // phase 4: the Draw drawer is a collapse tree (main/draw-tree.js) -- its tab shows no strip; owner 2026-12-23 (the editor
   // TREE: its selection picks the panels): the Lattice tab shows none either -- its tool row holds both of its tools
-  it('no art tab shows a strip (Draw: its drawer is a tree; Lattice: its tool row holds Lattice + Shape Lattice)', () => {
+  it('no art tab shows a strip (Draw: its drawer is a tree; Lattice: its tool row holds the region\'s draw action, no Shape Lattice tool)', () => {
     const shown = () => ART_TABS.filter((t) => document.getElementById(`artTab_${t.id}`).style.display !== 'none').map((t) => t.id);
     expect(shown()).toEqual([]);
     setEditorTab('lattice');
     expect(shown()).toEqual([]);
     expect(activeArtTab()).toBe('lattice'); // the Lattice tab's declared default
-    for (const id of ['toolLattice', 'toolShapeLattice']) expect(document.getElementById(id).style.display, id).toBe('');
+    expect(document.getElementById('toolLattice').style.display).toBe('');
+    expect(document.getElementById('toolShapeLattice')).toBeNull();
   });
 
   it('the alias: artTab_lattice picked from Draw switches to the Lattice tab, then shows its tools', () => {

@@ -35,7 +35,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 
 const FIXTURE = `
   <div class="sticky-actions"><button id="brickGenerate">Generate</button></div>
@@ -59,7 +59,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickQuickSettings"></div>
+  <div id="brickBoardLookRow"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -88,7 +88,7 @@ function setup(tool = 'wall') {
   P.brickSettings.rusticByElement = { wall: 0, brush: 0 };
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
-  $(`brickTool_${tool}`).click();
+  (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click());
   vi.clearAllMocks();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); engineOpts.extra = []; });
@@ -135,16 +135,35 @@ describe('item 71: recordBoardStep -- a sidebar board change is one global step 
 describe('item 71: every sidebar quick Brick pick is one global step', () => {
   afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 
-  it('a quick pattern pick: one step named after its row, keeping the drawing before it', () => {
+  // brick regions (Fred 2026-12-25): the quick Wall pattern row moved into the Wall panel; the quick Set row is the pick left
+  it('a quick Set pick: one step named after its row, keeping the drawing before it', () => {
     setup();
     resetHistory();
     P.editorSvg = '<svg>laid</svg>';
-    $('brickQuick_pattern_herringbone').disabled = false; // the fixture board has no laid bricks (BRICK_CONTROL_REQUIRES greys it); the gating is not under test
-    $('brickQuick_pattern_herringbone').click();
-    expect(P.brickSettings.pattern).toBe('herringbone');
+    const chip = $('brickQuick_set_7');
+    chip.disabled = false; // the fixture board has no laid bricks (BRICK_CONTROL_REQUIRES greys it); the gating is not under test
+    chip.click();
     const step = globalHistoryLog[globalHistoryLog.length - 1];
-    expect(step.label).toBe('Bricks: Wall pattern');
+    expect(step.label).toBe('Bricks: Set');
     expect(step.restore.editorSvg.before).toBe('<svg>laid</svg>');
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: Set']); // its re-lay's commit folds into it
+  });
+  // brick regions (Fred 2026-12-25; ASUS matrix undo group on 4ef827db): the Wall card in the MAIN app is the editor's Wall
+  // panel -- its pattern pick took no global step, so the main Undo took back the older step (the board's bricks gone)
+  it('a Wall card pattern pick in the main app: one global step keeping the drawing before it; inside the editor none', () => {
+    setup();
+    resetHistory();
+    P.editorSvg = '<svg>laid</svg>';
+    const chip = $('brickPattern_herringbone');
+    chip.disabled = false;
+    chip.click();
+    expect(P.brickSettings.pattern).toBe('herringbone');
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting']);
+    expect(globalHistoryLog.at(-1).restore.editorSvg.before).toBe('<svg>laid</svg>');
+    const modal = document.createElement('div'); modal.id = 'svgEditorModal'; modal.style.display = 'block'; document.body.appendChild(modal);
+    $('brickPattern_stretcher').click();
+    modal.remove();
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting']);
   });
 });
 
@@ -159,7 +178,7 @@ describe('the sidebar quick settings render their declared icons', () => {
     const grout = BRICK_QUICK_SETTINGS.find((r) => r.id === 'groutColor');
     expect(typeof grout.iconFor).toBe('function');
     const iconRows = BRICK_QUICK_SETTINGS.filter((r) => typeof r.iconFor === 'function');
-    expect(iconRows.map((r) => r.id)).toEqual(expect.arrayContaining(['pattern', 'frameBands', 'groutColor']));
+    expect(iconRows.map((r) => r.id)).toEqual(expect.arrayContaining(['brickColor', 'groutColor'])); // brick regions (Fred 2026-12-25): the pattern / frame bands rows moved to their panels
     for (const row of iconRows) {
       const chips = [...document.querySelectorAll(`[id^="brickQuick_${row.id}_"]`)];
       expect(chips.length, row.id).toBe(row.choices().length);

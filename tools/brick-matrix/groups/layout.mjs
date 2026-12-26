@@ -59,12 +59,15 @@ export const PANEL_FIT = {
   viewports: [{ name: 'desktop 1366x900', width: 1366, height: 900 }, { name: 'narrow 900x900', width: 900, height: 900 }],
   sections: [
     // (the 'Photo crop' section, this table's first row, left with the photo, Fred 2026-11-23)
-    // item 74e: the "Applies on the next Generate" line over each lattice panel's next-Generate group
-    { name: 'Lattice next-Generate hint', open: ['row:draw', 'artTab_lattice', 'toolLattice'], ids: ['latticeNextGenerateHint'] },
-    { name: 'Shape Lattice next-Generate hint', open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], ids: ['shapeLatticeNextGenerateHint'] },
-    // item 74j: the four segment-style choices fit their row (measured: "Kink" was clipped at 1366)
-    { name: 'Shape segment styles', open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], ids: ['shapeSegStyleAuto', 'shapeSegStyleStraight', 'shapeSegStyleCurve', 'shapeSegStyleKink'],
-      unfold: ['shapeLatticeSegmentsBlock'] }, // folded by default when narrow: opened by its label, as a user does
+    // (item 74e's "Applies on the next Generate" lines retired with the Lattice regions, Fred 2026-12-25: every choice rebuilds)
+    // Lattice regions: the Lattice row's Boundary choices fit their row
+    { name: 'Lattice Boundary choices', open: ['row:draw', 'row:lattice'], ids: ['shapeLatticeKindBoard', 'shapeLatticeKindShape', 'shapeLatticeKindFrame'] },
+    // item 74j: the four segment-style choices fit their row (measured: "Kink" was clipped at 1366) -- the Contour row of a
+    // Shape lattice (its Boundary set to Shape first)
+    // item 8 (Fred: a segment is picked by TAPPING it): the style choices show once a segment is picked -- segment 0 picked
+    // as a tap on it does (properties-shape-lattice.js noteSegmentPicked); this row checks the fit, not the tap
+    { name: 'Shape segment styles', open: ['row:draw', 'row:lattice', 'shapeLatticeKindShape', 'region:Contour'], ids: ['shapeSegStyleAuto', 'shapeSegStyleStraight', 'shapeSegStyleCurve', 'shapeSegStyleKink'],
+      pickSegment: 0, unfold: ['shapeLatticeSegmentsBlock'] }, // folded by default when narrow: opened by its label, as a user does
   ],
 };
 
@@ -74,16 +77,21 @@ export const PANEL_FIT = {
 export const ANCHOR_GREY = {
   why: 'Same rails as the current anchor at this spacing', liveSpacing: 0.75,
   panels: [
-    { name: 'Lattice', open: ['row:draw', 'artTab_lattice', 'toolLattice'], generate: 'latticeGenerate', prefix: 'lattice', greyAt1: ['Start', 'End'] },
-    { name: 'Shape Lattice', open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: [] },
+    // Lattice regions (Fred 2026-12-25): ONE panel; a Board lattice (what + Add makes) then the same lattice as a Shape one,
+    // each on its Rails row
+    { name: 'Lattice (Board)', open: ['row:draw', 'row:lattice', 'shapeLatticeKindBoard', 'region:Rails'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: ['Start', 'End'] },
+    // (the Shape lattice made by the Boundary switch on T1: Start / End greyed at 1 in too -- observed 2026-12-25; the fact is the
+    // rail plan's on the span its own Generate stored; main's separate Shape Lattice tool, with its own shape, greyed none)
+    { name: 'Lattice (Shape)', open: ['row:lattice', 'shapeLatticeKindShape', 'region:Rails'], generate: 'shapeLatticeGenerate', prefix: 'shapeLattice', greyAt1: ['Start', 'End'] },
   ],
 };
 
-// ---- item 74i: with the Shape Lattice's "Offset from frame" on, the Size / Shape / Segments blocks are inert (F21) and a
-// declared line says why. Driven with REAL pointer input (advisor: a scripted click bypasses inert -- 74g's false finding).
+// ---- item 74i, re-declared for the Lattice regions (Fred 2026-12-25): the retired "Offset from frame" toggle is the Boundary's
+// Frame choice now. A REAL click on Frame: the frame-distance row shows, the Shape / Segments blocks hide, the lattice is a
+// Frame one, ONE undo step; a real click on Shape: the Shape block back, the distance row gone.
 export const FOLLOWS_FRAME = {
-  open: ['row:draw', 'artTab_shape', 'toolShapeLattice'], toggle: 'shapeLatticeContourFromFrame', note: 'shapeLatticeFollowsFrameNote',
-  text: 'The shape follows the frame while Offset from frame is on', blocks: ['shapeLatticeShapeBlock', 'shapeLatticeSegmentsBlock'], probe: 'shapeSegStyleCurve',
+  open: ['row:draw', 'row:lattice'], frame: 'shapeLatticeKindFrame', shape: 'shapeLatticeKindShape', distance: 'shapeLatticeFromFrameRow',
+  blocks: ['shapeLatticeShapeBlock', 'shapeLatticeSegmentsBlock'],
 };
 
 // ---- Brick-tab v2 (Fred, 2026-10-07: "sections are unique"; "organise the params into actual sections"): per viewport x
@@ -96,7 +104,7 @@ export const BRICK_SECTIONS_LAYOUT = {
     { name: 'narrow 900x900', width: 900, height: 900, mobile: false },
     { name: 'phone 390x844', width: 390, height: 844, mobile: true },
   ],
-  tabs: ['brickTab_general', 'brickTool_wall', 'brickTool_frame', 'brickTool_brush', 'brickTool_raisedBrush'],
+  tabs: ['brickTab_general', 'region:wall', 'region:frame', 'brickTool_brush'], // brick regions: Wall / Frame are regions, the Raised brush merged into the Brush
   // phase 4: the drawer tree's branch headers (main/brick-tab-sections.js BRICK_DRAWER_TREE) are tree controls, not settings
   outside: '#editorToolbarBrick, #brickLayersSlot, .sticky-actions, [id^="brickSubTools_"], #brickWallAreaRow, #brickEditorLayWarnings, .drawer-branch-head',
 };
@@ -117,8 +125,8 @@ export const TOUCH_TARGETS = {
   viewports: [{ name: 'phone 390x844', width: 390, height: 844 }, { name: 'narrow phone 360x780', width: 360, height: 780 }],
   minPx: 28,
   sidebarTabs: SIDEBAR_TABS.map((t) => t.id), // the sidebar tree's branches, read from the app's own declaration
-  brickTabs: ['brickTab_general', 'brickTool_wall', 'brickTool_frame', 'brickTool_brush', 'brickTool_raisedBrush', 'brickTool_scissors'],
-  artTabs: ['general', 'draw', 'lattice', 'shape', 'text', 'edit'],
+  brickTabs: ['brickTab_general', 'region:wall', 'region:frame', 'brickTool_brush', 'brickTool_scissors'], // brick regions: as `tabs`
+  artTabs: ['general', 'draw', 'lattice', 'text', 'edit'], // main/art-tabs.js ART_TABS (no Shape tab: Lattice regions, Fred 2026-12-25)
   skip: 'input[type="range"], #editorColor, input[type="hidden"], input[type="color"]',
 };
 
@@ -191,12 +199,12 @@ export async function run() { await runLayout(); await runPanelFit(); await runA
 // (the Brick panel itself stays hidden until a tool is picked, so readiness is the editor + the active tab;
 // the per-tool settle below then requires Generate to have a real box)
 function brickTabReady() { return js(`import('./main/editor-tabs.js').then((m) => !!window.svgEditor?._sketchLayer && m.getEditorTab() === 'brick')`); } // the Bricks row picked
-function LAYOUT_PROBE(tool) { return `JSON.stringify((()=>{ const g=document.getElementById(${JSON.stringify(PEEK_LAYOUT.element)}); const d=document.getElementById('editorMobileDrawer');
+function LAYOUT_PROBE(tool) { return `import('./main/brick-panel.js').then((M)=>JSON.stringify((()=>{ const g=document.getElementById(${JSON.stringify(PEEK_LAYOUT.element)}); const d=document.getElementById('editorMobileDrawer');
   const b=g ? g.getBoundingClientRect() : { top: 0, bottom: 0, height: 0 };
   return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), innerW: innerWidth, innerH: innerHeight,
     drawerLayout: !!d && getComputedStyle(d).position === 'fixed', dragging: !!d && d.classList.contains('is-dragging'), peek: !!d && d.classList.contains('is-peek'),
-    toolActive: !!document.getElementById(${JSON.stringify('brickTool_' + tool)})?.classList.contains('active'),
-    shownPx: Math.round(Math.max(0, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0))) }; })())`; }
+    toolActive: (M.activeBrickRegion() || {}).id === ${JSON.stringify(tool)} || !!document.getElementById(${JSON.stringify('brickTool_' + tool)})?.classList.contains('active'), // brick regions: Wall / Frame = a region
+    shownPx: Math.round(Math.max(0, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0))) }; })()))`; }
 async function settledLayout(tool, drawer = true) {
   const SETTLE_SAMPLES = 4, SETTLE_POLL_MS = 300, SETTLE_MAX_MS = 20000;
   let last = null, same = 0, r = null;
@@ -221,7 +229,7 @@ async function runLayout() {
       await openBrickTab(); ready = await brickTabReady();
     }
     for (const tool of PEEK_LAYOUT.tools) {
-      for (let i = 0; i < 3 && !(await js(`!!document.getElementById(${JSON.stringify('brickTool_' + tool)})?.classList.contains('active')`)); i++) await click(`brickTool_${tool}`, 1000);
+      for (let i = 0; i < 3 && !(await jsJSON(LAYOUT_PROBE(tool))).toolActive; i++) await click(`region:${tool}`, 1000); // brick regions: Wall / Frame by their layer rows
       const { r, settled } = await settledLayout(tool, vp.drawer);
       const ok = settled && r.top >= 0 && r.bottom <= r.innerH + 0.5;
       const name = `${vp.drawer ? 'Peek' : 'Column'} ${vp.name}: ${tool} Generate fully shown`;
@@ -246,6 +254,7 @@ async function runPanelFit() {
     await send('Page.reload', {}); await waitApp(); await openBrickTab();
     for (const sec of PANEL_FIT.sections) {
       for (const id of sec.open) await go(id, 900);
+      if (sec.pickSegment != null) { await js(`import('./editor/properties-shape-lattice.js').then((m) => { m.noteSegmentPicked(window.svgEditor, ${sec.pickSegment}); return 1; })`); await sleep(600); }
       for (const id of sec.unfold || []) await js(`(()=>{ const b=document.getElementById(${JSON.stringify(id)}); const body=b && b.firstElementChild && b.firstElementChild.nextElementSibling; if (body && body.offsetParent === null) b.firstElementChild.click(); return 1; })()`);
       if (sec.unfold) await sleep(600);
       const r = await jsJSON(PANEL_FIT_PROBE(sec.ids));
@@ -289,19 +298,20 @@ async function runFollowsFrame() {
   const realClick = async (id) => {
     const r = await jsJSON(`JSON.stringify((()=>{ const e=document.getElementById(${JSON.stringify(id)}); e.scrollIntoView({block:'center'}); const b=e.getBoundingClientRect(); return { x: b.left + b.width/2, y: b.top + b.height/2 }; })())`);
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', buttons: 1, clickCount: 1 });
-    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(900);
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(2500);
   };
-  const state = () => jsJSON(`JSON.stringify((()=>{ const n=document.getElementById(${JSON.stringify(F.note)}); return { on: document.getElementById(${JSON.stringify(F.toggle)}).checked,
-    shown: !!n && n.offsetParent !== null, text: n ? n.textContent : '', inert: ${JSON.stringify(F.blocks)}.map((id)=>!!document.getElementById(id)?.inert),
-    probeActive: document.getElementById(${JSON.stringify(F.probe)}).classList.contains('active'), steps: window.svgEditor._undoStack.length }; })())`);
+  const shown = `(e)=>!!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'`;
+  const state = () => jsJSON(`JSON.stringify((()=>{ const vis=${shown}; const ed=window.svgEditor; const o=ed._layers.find((l)=>l.pattern && l.pattern.layers); const p=o && o.pattern;
+    return { kind: p ? (p.extent && p.extent.mode === 'boundary' ? (((p.contour||{}).fromFrame||{}).on ? 'frame' : 'shape') : 'board') : null,
+      distance: vis(document.getElementById(${JSON.stringify(F.distance)})), blocks: ${JSON.stringify(F.blocks)}.map((id)=>vis(document.getElementById(id))), steps: ed._undoStack.length }; })())`);
   const s0 = await state();
-  await realClick(F.probe); const s1 = await state();
-  checkRow('layout', 'Follows frame: while Offset from frame is on, the line says why and the blocks ignore a real click',
-    s0.on && s0.shown && s0.text === F.text && s0.inert.every(Boolean) && !s1.probeActive && s1.steps === s0.steps,
-    `on ${s0.on}, line ${s0.shown ? 'shown' : 'HIDDEN'} "${s0.text}", inert ${s0.inert}, real click on ${F.probe}: ${s1.probeActive ? 'TOOK' : 'ignored'}, steps +${s1.steps - s0.steps}`);
-  await realClick(F.toggle); const s2 = await state();
-  checkRow('layout', 'Follows frame: Offset from frame off -- the line hides, the blocks are live',
-    !s2.on && !s2.shown && s2.inert.every((x) => !x), `on ${s2.on}, line ${s2.shown ? 'SHOWN' : 'hidden'}, inert ${s2.inert}`);
+  await realClick(F.frame); const s1 = await state();
+  checkRow('layout', 'Boundary Frame (was Offset from frame): the distance row shows, Shape / Segments hide, one undo step',
+    s1.kind === 'frame' && s1.distance && s1.blocks.every((x) => !x) && s1.steps === s0.steps + 1,
+    `${s0.kind} -> ${s1.kind}, distance ${s1.distance ? 'shown' : 'HIDDEN'}, blocks ${s1.blocks}, steps +${s1.steps - s0.steps}`);
+  await realClick(F.shape); const s2 = await state();
+  checkRow('layout', 'Boundary Shape: the Shape block back, the distance row gone',
+    s2.kind === 'shape' && !s2.distance && s2.blocks[0], `${s2.kind}, distance ${s2.distance ? 'SHOWN' : 'hidden'}, blocks ${s2.blocks}`);
 }
 
 // ---------------------------------------------------------------- Brick-tab v2 sections
@@ -319,7 +329,8 @@ const BRICK_SECTIONS_PROBE = (outside) => `JSON.stringify((()=>{
   return { titles, stray, spill, dupes };
 })())`;
 // a title tap TOGGLES its branch now: a probe that means "open X" taps only a branch that is not open (tool buttons: a plain click)
-const clickOpen = (elId, wait) => js(`(async()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; const b=e.closest('.drawer-branch, .sidebar-branch'); if(!(b && b.classList.contains('open') && /^(sidebarTab|brickTab)_/.test(${JSON.stringify(elId)}))) e.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
+const clickOpen = (elId, wait) => (String(elId).startsWith('region:') ? click(elId, wait) : clickOpenEl(elId, wait)); // brick regions: a region by its layer row
+const clickOpenEl = (elId, wait) => js(`(async()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return 'MISSING'; if(e.disabled) return 'DISABLED'; const b=e.closest('.drawer-branch, .sidebar-branch'); if(!(b && b.classList.contains('open') && /^(sidebarTab|brickTab)_/.test(${JSON.stringify(elId)}))) e.click(); await new Promise(r=>setTimeout(r,${wait})); return 'ok'; })()`);
 async function runBrickSections() {
   const L = BRICK_SECTIONS_LAYOUT;
   for (const vp of L.viewports) {
@@ -331,7 +342,7 @@ async function runBrickSections() {
       const r = await jsJSON(BRICK_SECTIONS_PROBE(L.outside));
       const unique = r.dupes.length === 0;
       const ok = r.titles.length > 0 && unique && r.stray.length === 0 && r.spill.length === 0;
-      checkRow('layout', `Brick sections ${vp.name}: ${tab.replace(/^brick(Tab|Tool)_/, '')} -- unique titles, every control in a section, none past the edge`, ok,
+      checkRow('layout', `Brick sections ${vp.name}: ${tab.replace(/^brick(Tab|Tool)_/, '').replace(/^region:/, '')} -- unique titles, every control in a section, none past the edge`, ok,
         `titles: ${r.titles.join(' / ')}${r.stray.length ? `; outside a section: ${r.stray.join(', ')}` : ''}${r.spill.length ? `; past the edge: ${r.spill.join(', ')}` : ''}`);
       if (!ok) await shot(`FAIL_bricksections_${vp.width}_${tab}`);
     }
@@ -424,7 +435,7 @@ async function runTouchTargets() {
       await touchRow(vp, `sidebar ${t}`, opened, SIDEBAR_ROOT);
     }
     await openBrickTab();
-    for (const id of T.brickTabs) await touchRow(vp, id.replace(/^brick(Tab|Tool)_/, 'Brick '), (await clickOpen(id, 900)) === 'ok', EDITOR_ROOT);
+    for (const id of T.brickTabs) await touchRow(vp, id.replace(/^brick(Tab|Tool)_/, 'Brick ').replace(/^region:/, 'Brick '), (await clickOpen(id, 900)) === 'ok', EDITOR_ROOT);
     for (const t of T.artTabs) {
       const opened = (await go('row:draw', 600)) === 'ok' && (await click(`artTab_${t}`, 900)) === 'ok';
       await touchRow(vp, `Art ${t}`, opened, EDITOR_ROOT);

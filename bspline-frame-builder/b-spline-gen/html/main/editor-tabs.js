@@ -49,8 +49,11 @@ export const EDITOR_TABS = [
     drawerTree: 'drawDrawerTree' },
   { id: 'lattice', feature: 'lattice', label: 'Lattice', buttonId: 'editorTabLattice', panelId: 'editorLayersPanel',
     modes: ['select', 'lattice', 'shapeLattice', 'cut', 'erase', 'stripe'],
-    artTabs: ['lattice', 'shape'], artDefault: 'lattice',
-    tools: [...SHARED_ART_TOOLS, 'toolLattice', 'toolShapeLattice'] },
+    artTabs: ['lattice'], artDefault: 'lattice',
+    // Fred 2026-12-25 (regions, not tools): no Shape Lattice tool; toolLattice is the selected region's draw action
+    // (Draw a rail / a tie / a node: editor/lattice-side-column.js LATTICE_REGION_TOOLS), shown only while that region is
+    // selected; the Contour region's handles come with its row (the 'shapeLattice' mode)
+    tools: [...SHARED_ART_TOOLS, 'toolLattice'] },
   // F35 item 43: no left rail -- the Brick tools are a tab strip (#editorToolbarBrick), in the top bar since owner 2026-12-23
   { id: 'brick', feature: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel',
     modes: ['select', 'brickBrush', 'cut', 'stripe', 'brickAccentClick', 'brickElementSelect', 'brickWallArea', 'brickHeightPick', 'brickBlocks'],

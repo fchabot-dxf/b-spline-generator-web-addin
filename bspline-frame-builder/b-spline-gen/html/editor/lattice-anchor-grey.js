@@ -36,6 +36,13 @@ export function syncAnchorGrey(editor, prefix) {
     b.disabled = !!same[a];
     b.title = same[a] ? SAME_RAILS_WHY : b.dataset.ownTitle;
   }
+  // item 11 (Fred 2026-12-25): the reason shown INLINE under the row (a tooltip is no use on a finger)
+  const why = el(prefix + 'RailsAnchorWhy');
+  if (why) {
+    const greyed = RAIL_ANCHORS.filter((a) => same[a] && btn[a]).map((a) => btn[a].textContent.trim());
+    why.textContent = greyed.length ? `${greyed.join(' and ')}: ${SAME_RAILS_WHY.toLowerCase()}.` : '';
+    why.style.display = greyed.length ? '' : 'none';
+  }
 }
 
 /** Keep one panel's row in step: its own anchor / spacing / count edits, every commit (a Generate stores a new span),

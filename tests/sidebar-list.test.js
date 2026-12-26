@@ -43,7 +43,7 @@ function mkEditor() {
     { id: '7', name: 'Nodes', visible: true, carve: true, depth: 0.15, profile: 'vbit', angle: 90, patternOwner: '1' },
     { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' },
   ];
-  return { _layers: layers, _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), _onChange: vi.fn(), open: vi.fn() };
+  return { _layers: layers, _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), _onChange: vi.fn(), setMode: vi.fn(), open: vi.fn() };
 }
 const pixel = () => ({ id: 'h1', name: 'Pixel 1', enabled: true, layers: [
   { id: 'a', name: 'Paint 1', kind: 'paint', visible: true, opacity: 1, blend: 'normal', raster: { cols: 1, rows: 1 } },
@@ -116,7 +116,7 @@ describe('the sidebar list IS the editor\'s list (one builder, one stylesheet)',
 });
 
 describe('a tap selects; the selected row\'s card sits UNDER the list frame', () => {
-  it('a layer row tapped: ONE card after the list frame (never inside it), headed "<layer> · <feature>", its settings, "Edit in 2D"', async () => {
+  it('a layer row tapped: ONE card after the list frame (never inside it), headed "<layer> · <feature>", its settings (a Lattice has no "Edit in 2D": its card mirrors the region panels)', async () => {
     mount();
     $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click(); // Ties, in the Lattice
     await settle();
@@ -126,7 +126,8 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
     expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
     expect(below().querySelector('.layer-card-detail-parent').textContent).toBe('· Lattice 1');
     expect(below().querySelectorAll('[data-card-row-wrap]').length).toBeGreaterThan(0); // its setting rows
-    expect(below().querySelector('.layer-card-edit2d').textContent).toBe(S.SIDEBAR_CARD.edit2d);
+    // Fred 2026-12-25 (lattice = regions): no "Edit in 2D" door on a Lattice card -- everything is in the card
+    expect(below().querySelector('.layer-card-edit2d')).toBeNull();
     // under the frame, not in it: the list holds rows only
     // Fred 2026-12-25 (main sidebar): the card hangs from the list frame -- in its pane, right after the list, never in it
     expect($('layerStackList').contains(below())).toBe(false);
@@ -142,14 +143,15 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
   });
   it('"Edit in 2D" opens the editor on that row\'s tab with that layer selected', async () => {
     mount();
-    $(S.STACK_VIEWS.sidebar.rowId('layer:1', '2')).click();
+    $(S.STACK_VIEWS.sidebar.rowId('layer:0', '6')).click(); // Layer 2, in the Vector (a Lattice card has no door)
     await settle();
+    expect(below().querySelector('.layer-card-edit2d').textContent).toBe(S.SIDEBAR_CARD.edit2d);
     below().querySelector('.layer-card-edit2d').click();
     await vi.waitFor(() => expect($('svgEditorModal').style.display).toBe('flex'));
     await settle();
-    expect(getEditorTab()).toBe('lattice');
-    expect(S.editorSelection()).toEqual({ key: 'layer:1', sub: '2' });
-    expect(window.svgEditor._activeLayer).toBe('2');
+    expect(getEditorTab()).toBe('artwork');
+    expect(S.editorSelection()).toEqual({ key: 'layer:0', sub: '6' });
+    expect(window.svgEditor._activeLayer).toBe('6');
   });
   it('showing, picking every row and layer row, folding the card: nothing stored changes (a saved board lays as before)', async () => {
     mount();
@@ -206,7 +208,10 @@ describe('the Thicken line: the same striped row, still dragged across the featu
     const h = side(S.THICKEN_LINE_KEY).querySelector('.layer-card-handle');
     const pe = (type, y) => h.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0, clientX: 5, clientY: y }));
     pe('pointerdown', at * 40 + 10); pe('pointermove', (at + 1) * 40 + 30); pe('pointerup', (at + 1) * 40 + 30);
-    await settle(6);
+    // the drop is async (applyStackDrop awaits the moved feature's own setPlacement -- a lazy module import, slower under
+    // load): the order is the same every run, only WHEN it lands varies -- wait for the editor's list to show it, not a tick count
+    const edKeys = () => rows('editorLayerStackList').map((c) => c.dataset.stackKey || c.dataset.stackFixed);
+    await vi.waitFor(() => expect(edKeys().indexOf(next)).toBeLessThan(edKeys().indexOf(S.THICKEN_LINE_KEY)), { timeout: 5000 });
     const keys = list().map((c) => c.dataset.stackKey || c.dataset.stackFixed);
     expect(keys.indexOf(next)).toBeLessThan(keys.indexOf(S.THICKEN_LINE_KEY)); // the feature is now above the line
     expect(S.stackSequence($('layerStackList'))).toEqual(S.stackSequence($('editorLayerStackList'))); // both lists agree

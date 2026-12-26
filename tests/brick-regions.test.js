@@ -1,0 +1,251 @@
+/**
+ * Brick regions (Fred 2026-12-25, "bricks aren't about tools, they're regions"): a brick feature has three regions -- Wall,
+ * Frame, Strokes -- and SELECTING one (its Layers row, or a tap on one of its bricks) shows that region's panels. Tools are
+ * actions only; Raised is a Brush setting; + Brick makes the three regions; the main app's attached card mirrors the
+ * editor's panels for the selected row (main/layer-stack.js FEATURE_PANEL_REGIONS / mirrorRegion: ONE mechanism, the Lattice's too). The REAL palette body (no scripts), the
+ * REAL brick panel and layer stack; only the engine's canvas draw is mocked.
+ */
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, runBricks: vi.fn(() => ({ wallCount: 3, frameCount: 0 })), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn(), buildRibbonPrimitives: vi.fn(() => []) };
+});
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js', async (importOriginal) => ({ ...(await importOriginal()), frameContext: vi.fn(() => ({})) }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js', async (importOriginal) => ({ ...(await importOriginal()), frameContourSilhouette: vi.fn(() => ({ primitives: [] })) }));
+// + Brick's layers: the real editor's addLayer needs svg.js -- this one appends to the board's roster, as it does
+const layerSpy = vi.hoisted(() => ({ next: 10 }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, addLayer: vi.fn((ed, opts) => { const l = { id: String(layerSpy.next++), visible: true, carve: true, depth: 0.125, ...opts }; ed._layers.push(l); return l; }) };
+});
+
+import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { initBrickPanel, selectBrickRegion, selectBrickElement, activeBrickRegion, brushRaisedOverrides, setWallPattern,
+  NEW_BRICK_BOARD } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { initLayerStack, _resetLayerStackForTests, selectSidebarRow, FEATURE_TYPES, FEATURE_PANEL_REGIONS } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
+import { savedBoard, REGION_PIN_BOARDS } from './brick-regions-boards.js';
+
+const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
+  .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
+const $ = (id) => document.getElementById(id);
+const shown = (id) => !!$(id) && $(id).style.display !== 'none' && !$(id).hidden;
+const NS = 'http://www.w3.org/2000/svg';
+const sketch = () => window.svgEditor._sketchLayer.node;
+/** A laid brick of `kind` owned by record `owner` (what brickElementAt hit-tests), on the board's canvas. */
+function brickAt(kind, owner, pts) {
+  const el = document.createElementNS(NS, 'polygon');
+  Object.entries({ 'data-brick-gen': '1', 'data-brick': kind, 'data-brick-owner': owner, points: pts }).forEach(([k, v]) => el.setAttribute(k, v));
+  sketch().appendChild(el);
+  return el;
+}
+function spine(id, snap) {
+  const el = document.createElementNS(NS, 'line');
+  Object.entries({ x1: 1, y1: 1, x2: 3, y2: 1, 'data-brick': 'brush-spine', 'data-brick-element': id, 'data-layer': '3', 'data-brick-settings': JSON.stringify(snap) })
+    .forEach(([k, v]) => el.setAttribute(k, String(v)));
+  sketch().appendChild(el);
+  return el;
+}
+const modes = [];
+let saved;
+function freshEditor(layers) {
+  const svg = document.createElementNS(NS, 'svg');
+  window.svgEditor = { setMode: (m) => modes.push(m), _layers: layers, _activeLayer: layers[0] ? layers[0].id : null,
+    _sketchLayer: { node: svg, children: () => Object.assign([], { toArray: () => [] }) }, _undoStack: [], pushState: vi.fn(), _notifyChange: vi.fn() };
+}
+const REGION_LAYERS = () => [{ id: '3', name: 'Wall', brickKind: 'wall', visible: true, carve: true, depth: 0.125 },
+  { id: '4', name: 'Brick frame', brickKind: 'frame', visible: true, carve: true, depth: 0.125 },
+  { id: '5', name: 'Strokes', brickKind: 'brush', visible: true, carve: true, depth: 0.125 }];
+
+beforeAll(() => {
+  saved = JSON.parse(JSON.stringify(P.brickSettings));
+  document.body.innerHTML = BODY;
+  freshEditor(REGION_LAYERS());
+  vi.stubGlobal('requestAnimationFrame', () => 1);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  initBrickPanel();
+  _resetLayerStackForTests();
+  initLayerStack();
+});
+afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); });
+beforeEach(() => { selectBrickRegion(null); runBricks.mockClear(); modes.length = 0; });
+
+describe('point 1 (Editor): selecting a region shows THAT region\'s panels', () => {
+  it('Wall / Frame / Strokes rows: one region\'s sections at a time; the Bricks row: General', () => {
+    selectBrickRegion('wall');
+    expect([shown('brickWallSection'), shown('brickFrameSection'), shown('brickBrushSection')]).toEqual([true, false, false]);
+    selectBrickRegion('frame');
+    expect([shown('brickWallSection'), shown('brickFrameSection'), shown('brickBrushSection')]).toEqual([false, true, false]);
+    selectBrickRegion('strokes');
+    expect([shown('brickWallSection'), shown('brickFrameSection'), shown('brickBrushSection')]).toEqual([false, false, true]);
+    expect($('brickElementLabel_brush').textContent).toBe('All strokes');
+    selectBrickRegion(null, { arm: true });
+    expect([shown('brickWallSection'), shown('brickFrameSection'), shown('brickBrushSection')]).toEqual([false, false, false]);
+    expect(activeBrickRegion()).toBeNull();
+    expect(runBricks).not.toHaveBeenCalled(); // a selection never lays
+  });
+  it('a tap on a Frame brick (Bricks row selected, nothing armed) selects the Frame region -- the layer stack hears it', () => {
+    brickAt('frame', 'frame-full', '0,0 2,0 2,1 0,1');
+    const heard = [];
+    const on = (e) => heard.push(e.detail.region);
+    document.addEventListener('brickRegionChanged', on);
+    selectBrickRegion(null, { arm: true });
+    expect(modes.at(-1)).toBe('brickElementSelect');
+    window.svgEditor._brickElementSelect({ x: 1, y: 0.5 });
+    document.removeEventListener('brickRegionChanged', on);
+    expect(activeBrickRegion().id).toBe('frame');
+    expect(shown('brickFrameSection')).toBe(true);
+    expect(heard).toContain('frame');
+  });
+});
+
+describe('point 2 (Editor): the tool bar holds actions only', () => {
+  it('Brush + Scissors are the tools; no Wall / Frame / Raised brush tool button', () => {
+    const tools = [...document.querySelectorAll('[id^="brickTool_"]')].map((b) => b.id).sort();
+    expect(tools).toEqual(['brickTool_brush', 'brickTool_scissors']);
+  });
+  it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks; the Frame\'s: Select, Heights, Blocks', () => {
+    const labels = (tool) => [...document.querySelectorAll(`[id^="brickSubTool_${tool}_"]`)].map((b) => b.textContent.trim());
+    expect(labels('wall')).toEqual(['Select', 'Area', 'Heights', 'Pick bricks']);
+    expect(labels('frame')).toEqual(['Select', 'Heights', 'Blocks']);
+  });
+  it('Pick bricks needs the canvas, so it is a Wall tool -- no longer a button in the Accent panel', () => {
+    expect($('brickAccentClick')).toBeNull();
+    selectBrickRegion('wall');
+    $('brickSubTool_wall_pick').click();
+    expect(modes.at(-1)).toBe('brickAccentClick');
+  });
+});
+
+describe('point 3: Raised is a Brush setting (0 = a plain stroke)', () => {
+  it('a plain Brush stroke freezes no raised fields; Raised > 0 freezes levelIn + strokeMode as the old Raised brush did', () => {
+    expect(brushRaisedOverrides({})).toEqual({});
+    expect(brushRaisedOverrides({ brushLevelIn: 0 })).toEqual({});
+    expect(brushRaisedOverrides({ brushLevelIn: 0.0625 })).toEqual({ levelIn: 0.0625, strokeMode: 'bricks' });
+    expect(brushRaisedOverrides({ brushLevelIn: 0.0625, brushRaisedMode: 'grout' })).toEqual({ levelIn: 0.0625, strokeMode: 'grout' });
+  });
+  it('a saved Raised-brush stroke, tapped: the Brush edits it, its Raised level shown -- and picking it rewrites nothing', () => {
+    const snap = { setId: 1, brickLengthIn: 0.75, levelIn: 0.125, strokeMode: 'bricks' };
+    const s = spine('r1', snap);
+    const before = s.getAttribute('data-brick-settings');
+    selectBrickRegion('strokes');
+    selectBrickElement({ id: 'r1', kind: 'raisedBrush' });
+    expect(activeBrickRegion().id).toBe('strokes');
+    expect($('brickRaisedLevel').value).toBe('0.125');
+    expect($('brickElementLabel_brush').textContent).toMatch(/^Editing: this /);
+    selectBrickElement(null);
+    expect($('brickRaisedLevel').value).toBe('0'); // All strokes again: plain
+    expect(s.getAttribute('data-brick-settings')).toBe(before);
+    s.remove();
+  });
+});
+
+describe('point 1 / All strokes: loading never rewrites the strokes', () => {
+  it('a restored board on the Strokes row: every stroke keeps its own snapshot', () => {
+    const a = spine('s1', { setId: 4, brickLengthIn: 1.25, profile: 'continuous' });
+    const b = spine('s2', { setId: 1, brickLengthIn: 0.75, levelIn: 0.0625, strokeMode: 'bricks' });
+    const before = [a, b].map((s) => s.getAttribute('data-brick-settings'));
+    selectBrickRegion('strokes');
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    selectBrickRegion('wall');
+    selectBrickRegion('strokes');
+    expect([a, b].map((s) => s.getAttribute('data-brick-settings'))).toEqual(before);
+    a.remove(); b.remove();
+  });
+});
+
+describe('saved boards: picking every region leaves the settings (and so the lay) as saved', () => {
+  // (the same settings lay the same bricks: the pinned digests, tests/brick-regions-saved-boards-pin.test.js)
+  it('Wall / Frame / claude-72 None boards: P.brickSettings exactly as saved after every region is picked', () => {
+    for (const id of Object.keys(REGION_PIN_BOARDS)) {
+      P.brickSettings = savedBoard(id);
+      const before = JSON.stringify(P.brickSettings);
+      document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+      for (const r of ['wall', 'frame', 'strokes', null, 'wall']) selectBrickRegion(r, { arm: r == null });
+      expect(JSON.stringify(P.brickSettings), id).toBe(before);
+    }
+    P.brickSettings = JSON.parse(JSON.stringify(saved));
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+  });
+});
+
+describe('point 4: + Brick makes the three regions', () => {
+  it('on a board with no bricks: Wall, Frame and Strokes layers; the Wall laid (Stretcher), the Frame off (None)', async () => {
+    freshEditor([{ id: '1', name: 'Layer 1', visible: true }]);
+    P.brickSettings.pattern = 'herringbone';
+    P.brickSettings.frameBandPreset = 'single_soldier';
+    await FEATURE_TYPES.brick.add();
+    expect(window.svgEditor._layers.map((l) => l.brickKind).filter(Boolean).sort()).toEqual(['brush', 'frame', 'wall']);
+    expect([P.brickSettings.pattern, P.brickSettings.frameBandPreset]).toEqual([NEW_BRICK_BOARD.pattern, NEW_BRICK_BOARD.frameBandPreset]);
+    expect(NEW_BRICK_BOARD).toEqual({ pattern: 'stretcher', frameBandPreset: 'none' });
+    expect(runBricks).toHaveBeenCalled();
+    expect(runBricks.mock.calls.at(-1)[3].kinds).toContain('wall');
+    expect(runBricks.mock.calls.at(-1)[3].kinds).not.toContain('frame');
+    freshEditor(REGION_LAYERS());
+    setWallPattern('stretcher', 'auto');
+  });
+});
+
+describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panels, folded', () => {
+  const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]');
+  const groups = () => [...card().querySelectorAll('.layer-card-group')];
+  const titles = () => groups().map((g) => g.querySelector('.layer-card-group-title').textContent);
+  const openOnes = () => groups().filter((g) => !g.classList.contains('is-folded')).map((g) => g.dataset.cardGroup);
+  it('the Wall row: ONE card holding the Wall sections as folding groups (same titles, same order) -- Pattern open, the others folded; no door', async () => {
+    await selectSidebarRow('bricks', '3');
+    expect(card()).not.toBeNull();
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.wall.sections.map((s) => s.title));
+    expect(groups().every((g) => g.querySelector(':scope > .layer-card-group-body > .brick-sec[data-brick-tab="wall"]'))).toBe(true);
+    expect(openOnes()).toEqual(['wall_pattern']);
+    expect(card().querySelectorAll('.layer-card-door')).toHaveLength(0);
+    expect(card().querySelector('[data-brick-tab="frame"]')).toBeNull();
+  });
+  it('the Frame row: the Frame sections, Bands open; Strokes: "All strokes" + its sections; the Bricks row: General', async () => {
+    await selectSidebarRow('bricks', '4');
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.frame.sections.map((s) => s.title));
+    expect(openOnes()).toEqual(['frame_bands']);
+    expect(card().querySelector('[data-brick-tab="wall"]')).toBeNull();
+    await selectSidebarRow('bricks', '5');
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.brush.sections.map((s) => s.title));
+    await vi.waitFor(() => expect(card().contains($('brickElementLabel_brush')) && $('brickElementLabel_brush').textContent).toBe('All strokes'));
+    await selectSidebarRow('bricks', null);
+    expect(titles()).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
+    expect(openOnes()).toEqual([]);
+    expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
+    expect(card().contains($('brickBoardLookRow'))).toBe(true);
+  });
+  it('the lay notes ("no room for the wall", "Bands reduced") show in the Wall and Frame cards, above the groups; the Strokes card has none', async () => {
+    // (matrix lay group, ASUS on 95c2de6f: the note stayed in the hidden brick panel body, so the Frame card never said it)
+    for (const sub of ['3', '4']) {
+      await selectSidebarRow('bricks', sub);
+      expect(card().contains($('brickLayWarnings')), sub).toBe(true);
+      expect(card().firstElementChild.id === 'brickLayWarnings' || card().querySelector('.layer-card-group').compareDocumentPosition($('brickLayWarnings')) & Node.DOCUMENT_POSITION_PRECEDING, sub).toBeTruthy();
+    }
+    await selectSidebarRow('bricks', '5');
+    expect(card().contains($('brickLayWarnings'))).toBe(false);
+  });
+  it('a group head folds / unfolds it (UI state only)', async () => {
+    await selectSidebarRow('bricks', '3');
+    card().querySelector('[data-card-group-toggle="brick:wall_pattern"]').click();
+    await vi.waitFor(() => expect(openOnes()).toEqual([]));
+    card().querySelector('[data-card-group-toggle="brick:wall_pattern"]').click();
+    await vi.waitFor(() => expect(openOnes()).toEqual(['wall_pattern']));
+  });
+  it('declared once, generic: Bricks and Lattice are two entries of the same table, read by the same mirror', () => {
+    const B = FEATURE_PANEL_REGIONS.brick, L = FEATURE_PANEL_REGIONS.lattice;
+    expect(Object.keys(B.regions)).toEqual(['wall', 'frame', 'strokes', 'bricks']);
+    for (const R of [B, L]) {
+      expect(typeof R.regionOf).toBe('function');
+      for (const ids of Object.values(R.regions)) for (const g of ids) expect(typeof R.groups[g].content).toBe('string');
+    }
+    expect(B.edit2d).toBe(false);
+  });
+});
