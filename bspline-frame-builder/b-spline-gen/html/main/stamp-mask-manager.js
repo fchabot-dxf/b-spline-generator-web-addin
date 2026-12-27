@@ -18,6 +18,7 @@ import { placementOf } from '../core/stamp/placement.js';
 import { brickPassFieldsOf } from '../core/stamp/pass-fields.js';
 import { softenBody } from '../core/stamp/soften.js';
 import { heightModelOf, wallSitsOf } from '../core/bricks/library.js';
+import { noteLayerFootprint, dropLayerFootprint, keepLayerFootprints, announceFootprints } from '../core/stamp/footprint-store.js';
 
 // Monotonic counter incremented on every refresh. Each in-flight
 // rasterize captures the value at start; if it doesn't match at finish,
@@ -157,12 +158,12 @@ export async function updateStampMasks(nx, nz) {
       if (!layer) return;
       // carvesNow(layer): its Stamp switch AND not hidden by its eye (owner 2026-12-24, editor/layers.js isExported) --
       // the same gate as core/engine/rebuild.js's stamp passes
-      if (!carvesNow(layer)) return;
+      if (!carvesNow(layer)) { dropLayerFootprint(layer.id); return; } // the selection outline's copy: carves nothing now
       // F35 item 22 slice 3: a layer's ART (getLayerSvg leaves the brick-tool nodes out) and its BRICKS, each
       // its own mask -- combined per layer by the compositor (rebuild.js: the art pass, then the brick pass)
       const svg = getLayerSvg(editor, layer.id);
       const bricks = layerHasBrickPieces(editor, layer.id);
-      if (!svg && !bricks) { emptyIdxs.push(idx); return; }   // nothing on this layer yet — skip
+      if (!svg && !bricks) { emptyIdxs.push(idx); dropLayerFootprint(layer.id); return; }   // nothing on this layer yet — skip
       work.push({ idx, layer, svg, bricks });
     });
   }
@@ -172,8 +173,9 @@ export async function updateStampMasks(nx, nz) {
   // keeps rendering whatever it was stamping before, forever — the mask
   // was rasterized from content that no longer exists.
   clearEmptyLayerMasks(editorLayers, emptyIdxs);
+  if (editorLayers) keepLayerFootprints(editorLayers.filter(Boolean).map((l) => l.id)); // a removed layer's copy goes
 
-  if (work.length === 0) return myGeneration === _refreshGeneration;
+  if (work.length === 0) { announceFootprints(); return myGeneration === _refreshGeneration; }
 
   const promises = work.map(async ({ layer, svg, bricks }) => {
     // Resolve tooling: editor wins, then the matching legacy P.stampLayers
@@ -238,6 +240,7 @@ export async function updateStampMasks(nx, nz) {
     }
     layer._mask = result;
     layer._brickMask = brickResult;
+    noteLayerFootprint(layer.id, nx, nz, [result, brickResult]); // the selection outline's own copy (core/stamp/footprint-store.js)
     layer._brickDepth = bDepth;
     layer._brickPlacement = placementOf(P.brickSettings && P.brickSettings.placement); // Fred 2026-11-23: Before / After thicken
     // Fred 2026-11-27: the bricks' Strength / Z offset (core/stamp/pass-fields.js), read with their depth; none stored = no field
@@ -249,6 +252,7 @@ export async function updateStampMasks(nx, nz) {
   // Fred 2026-10-08 (grey by height): the 2D bricks repaint from the fresh masks -- on a mask update only (every
   // caller of this function: a refresh, a rebuild), never per paint
   if (latest) paintBrickHeightGreys();
+  if (latest) announceFootprints();
   return latest;
 }
 

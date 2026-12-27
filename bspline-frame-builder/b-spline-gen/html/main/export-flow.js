@@ -24,6 +24,8 @@ import { currentProjectName } from './cloud-project-manager.js';
 import { downloadName } from '../core/download-name.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
 import { rebuild } from '../core/engine.js';
+// the idle signal from its own module: tests that stand in for core/engine.js's rebuild keep theirs (nothing to wait on there)
+import { whenRebuildIdle } from '../core/engine/rebuild.js';
 import { generateThickenedStep } from '../core/stepWriter.js';
 import { clipsToStockTop, clipToStockTop } from '../core/clip-stock-top.js';
 import { withLoadingStage, beginLoadingSequence, holdLoadingStage } from '../core/loading-signal.js';
@@ -581,6 +583,11 @@ export function onFusionApply(preview, { sendTarget = undefined } = {}) {
  *  the swap. A no-op (straight to `fn`) when `sameAsDisplayResolution`, which is every existing
  *  board's own default -- behaviour is then byte-identical to before this split existed. */
 export async function withExportResolution(preview, fn) {
+    // The board as BUILT (brick-matrix stl-export, 2026-12-27): a control changed just before the tap (there: a stamp-mask
+    // refresh) leaves a rebuild on its timer or running. Read then, the export took the board from before the change, or --
+    // before rebuild.js published heights + back as one -- the new heights with no Thicken back (a flat back at 0, ~2.5x
+    // the volume). Wait for it (core/engine/rebuild.js whenRebuildIdle; at once when nothing is building), then read.
+    await whenRebuildIdle();
     if (P.sameAsDisplayResolution) return fn();
 
     const savedSpacing = P.spacing;
@@ -591,6 +598,7 @@ export async function withExportResolution(preview, fn) {
     P.spacing = P.exportSpacing;
     await updateStampMasks(exportGrid.nx, exportGrid.nz);
     await rebuild(null, updateStampMasks, updatePreviewSculptMode);
+    await whenRebuildIdle(); // a build queued behind that one (rebuild.js pendingRebuild) finishes before the read too
 
     try {
         return await fn();

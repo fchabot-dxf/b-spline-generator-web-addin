@@ -1,0 +1,82 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/pte-failfirst2
+
+ ❯ tests/height-text-tool.test.js (11 tests | 1 failed) 4535ms
+     ✓ a Text row of HEIGHT_TOOLS wears the Lucide "type" icon, and the rail shows it (no second table)  317ms
+     ✓ its options are the context bar's own row: size and rotation, declared with the other tools' controls  320ms
+     ✓ a dove emoji: one new patch at the tap, no <text>, drawn with this device's font; Undo removes the patch  449ms
+     × the text's visual centre sits on the tap point and turns about it (counter-clockwise, the Text rotation) 295ms
+     ✓ typing in the tool's real input and Enter does the same: ONE patch, the input gone, no text  451ms
+     ✓ a touch tap's ghost mouse events steal the focus at once: the input takes it back (no commit); a real tap away later commits  1018ms
+     ✓ Escape drops the typing: nothing is added 260ms
+     ✓ an empty input adds nothing 231ms
+     ✓ an emoji Vector text stays a <text> (no auto-burn) with its markup unchanged, even after Pixel text is placed  353ms
+     ✓ the right-click burn is still the only way to turn a Vector emoji into Pixel (it still works)  364ms
+     ✓ loading a board (its patches, its emoji text) and merely arming / leaving the Text tool changes nothing  475ms
+ ❯ tests/pixel-text-edit.test.js (9 tests | 2 failed) 5383ms
+     ✓ a baked text layer keeps its source: words, font, size, turn, its anchor, its glyph box, scale 1, the patch it made  603ms
+     ✓ resized 3x, the new bake's edges stay sharp: the 10-90 % edge rise under 0.02 in and under half the old 100 px/in bake's  602ms
+     ✓ a huge text gets a lower density (its grid under PIXEL_TEXT_SHARP.maxPx), never under 100 px/in  763ms
+     × a finger tap: the input box is centred on the aim point (the touch marker, 40 px above the finger) and the baked words' centre lands there 282ms
+     × moved, turned and resized 3x since the bake: Edit text + Enter keeps the layer id, the anchor where it now is and the 3x 760ms
+     ✓ a double-tap on the text with the Text tool opens it prefilled; Enter re-bakes it; Escape leaves it as it was  1106ms
+     ✓ in a patch holding other layers too, the re-bake keeps the patch's grid (their pixels never move)  574ms
+     ✓ a new text layer and its Pixel row offer Edit text in both menus (editor, sidebar); its run opens the input  413ms
+     ✓ a text layer baked before (no words stored) offers no Edit text, and it is left exactly as it was 276ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/height-text-tool.test.js > placing text bakes ONE Pixel patch (no text element), ONE undo step > the 
+text's visual centre sits on the tap point and turns about it (counter-clockwise, the Text rotation)
+AssertionError: expected 2.25390625 to be close to 2, received difference is 0.25390625, but expected 5e-7
+ ❯ tests/height-text-tool.test.js:135:29
+    133|     const flat = P.heightLayers[P.heightLayers.length - 1];
+    134|     expect(flat.position.x).toBeCloseTo(1, 6);
+    135|     expect(flat.position.y).toBeCloseTo(2, 6);
+       |                             ^
+    136|     expect(flat.rotation).toBe(0);
+    137|     await placeHeightText('A', [1, 2], { sizeIn: 1, rotation: 90 });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > where a tap puts the text (owner 2026-12-27, iPad: it landed ~0.8 in above the 
+tap) > a finger tap: the input box is centred on the aim point (the touch marker, 40 px above the finger) and the 
+baked words' centre lands there
+AssertionError: expected 617 to be close to 600, received difference is 17, but expected 5e-7
+ ❯ tests/pixel-text-edit.test.js:163:33
+    161|     const box = { left: parseFloat(input.style.left), top: parseFloat(…
+    162|     expect(box.left + box.w / 2).toBeCloseTo(aimClient.x, 6);
+    163|     expect(box.top + box.h / 2).toBeCloseTo(aimClient.y, 6); // not at…
+       |                                 ^
+    164|     expect(input.style.textAlign).toBe('center'); // the typed words c…
+    165|     input.value = 'Hi';
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > Edit text re-bakes the SAME layer, the user's placement kept, ONE undo step > 
+moved, turned and resized 3x since the bake: Edit text + Enter keeps the layer id, the anchor where it now is and the 
+3x
+AssertionError: expected 1.4999999999999998 to be close to 1.7249999999999999, received difference is 
+0.2250000000000001, but expected 5e-7
+ ❯ tests/pixel-text-edit.test.js:204:28
+    202|     expect(now[0]).toBeCloseTo(want[0], 6);
+    203|     expect(now[1]).toBeCloseTo(want[1], 6);
+    204|     expect(rec.position.x).toBeCloseTo(want[0], 6); // the same anchor…
+       |                            ^
+    205|     expect(rec.position.y).toBeCloseTo(want[1], 6);
+    206|     expect(rec.sizeIn.w).toBeGreaterThan(1.5 * oldW); // four letters,…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 17 passed (20)
+   Start at  11:37:46
+   Duration  11.31s (transform 7.58s, setup 189ms, import 9.28s, tests 9.92s, environment 1000ms)
+

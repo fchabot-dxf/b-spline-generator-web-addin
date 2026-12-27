@@ -1580,6 +1580,12 @@ input[type="number"]:disabled {
     cursor: not-allowed;
 }
 
+/* a number box's - / + at the end of its range (main/stepper-steps.js): same grey as a disabled button */
+.cad-stepper button.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 /* workflow audit #9: a disabled button (the `disabled` attribute -- Send frame on a phone) looked active */
 .cad-btn.disabled,
 .cad-btn:disabled,

@@ -1,0 +1,164 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/pixel-move
+
+ ❯ tests/height-move.test.js (26 tests | 7 failed) 4798ms
+     ✓ liftPiece: the hole is the layer x (1 - mask) (a hard mask leaves 0); the piece keeps the values; its box 11ms
+     ✓ placePiece: normal blend over the hole at the offset; a 0 pixel of the piece is transparent; off the grid = lost 15ms
+     ✓ shiftMask: moved by whole pixels; what leaves the grid is lost, what comes in is 0 15ms
+     ✓ is a declared tool with its rail button 133ms
+     ✓ a drag lifts the selection; it floats after the release (nothing stored); Enter drops it: ONE step, the selection follows 275ms
+     ✓ Esc cancels: everything back, no step; arrows nudge 1 px, Shift 10 px; a tool switch drops 233ms
+     × no selection, a LAYER row picked: the drag moves the whole layer; pixels pushed off the patch are lost on the drop (and the note says so) 203ms
+     × the FEATURE row picked, no selection: the drag moves the whole patch (position), not its pixels; ONE step on the release 111ms
+     × the FEATURE row picked: an imported heightmap patch moves by the dragged amount; ONE undo puts it back 107ms
+     × the FEATURE row: a click (no travel) writes nothing; a cancelled drag (a pinch) puts the patch back 95ms
+     × a LAYER row picked: an image layer's pixels move (its u16 encoding kept, the patch stays put); ONE undo restores them 108ms
+     × a Mid-grey = 0 image layer: the place it leaves is mid-grey (no change), not black 1145ms
+     × an image layer WITH a selection: its selected pixels move; Select never shows the paint tools' note 106ms
+     ✓ Alt+drag on a selection moves the marquee only: no pixel changes, no step 157ms
+     ✓ the Drop / Cancel buttons (touch): Cancel puts it back, Drop stores it; each at least 28 px tall 232ms
+     ✓ the editor's Apply drops a floating piece (it is stored), its Cancel throws it away 185ms
+     ✓ a drop is undone by ONE editor undo step (the raster before the lift comes back) 182ms
+     ✓ a brush stroke while floating is impossible without leaving the tool: switching to the brush drops first 177ms
+       ✓ the Marquee is ONE tool with a Rectangle / Ellipse shape; old selectRect / selectEllipse ids open on it 92ms
+       ✓ the shape setting switches what a drag makes (rect <-> ellipse) and the rail icon follows it 109ms
+       ✓ inside: the pixels float and Enter stores ONE step; outside: a new selection, the pixels untouched 246ms
+       ✓ Esc after an inside drag restores the layer exactly; one undo step undoes an Enter 280ms
+       ✓ a click inside lifts nothing; a click outside deselects; with a piece floating it is committed first, then deselected 234ms
+       ✓ Shift / Alt outside never deselect on a click; Shift (add) and Alt (subtract) inside select instead of moving 116ms
+       ✓ the Lasso and a touch drag move too; the Wand: a drag inside moves, a click still picks 121ms
+       ✓ the canvas shows a move cursor over the selection with a selection tool 107ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > no selection, a LAYER row picked: the drag moves the 
+whole layer; pixels pushed off the patch are lost on the drop (and the note says so)
+AssertionError: expected '' to match /cut off \(10000 px\)\. Undo brings it…/
+
+- Expected:
+/cut off \(10000 px\)\. Undo brings it back/
+
++ Received:
+""
+
+ ❯ tests/height-move.test.js:148:26
+    146|     key('Enter');
+    147|     await vi.waitFor(() => expect(heightMoveState().pending).toBe(0));
+    148|     expect(statusText()).toMatch(/cut off \(10000 px\)\. Undo brings i…
+       |                          ^
+    149|     await drag({ x: 1.5, y: 1 }, { x: 1, y: 1 }); // back -50 px
+    150|     key('Enter');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > the FEATURE row picked, no selection: the drag moves 
+the whole patch (position), not its pixels; ONE step on the release
+TypeError: setHeightRowScope is not a function
+ ❯ tests/height-move.test.js:167:5
+    165|     await newHeightPatch();
+    166|     await fillHeight({ heightIn: 0.1 });
+    167|     setHeightRowScope(() => 'feature');
+       |     ^
+    168|     const h0 = activeHeightLayer().raster.h, steps = ed._undoStack.len…
+    169|     setHeightTool('move');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > the FEATURE row picked: an imported heightmap patch 
+moves by the dragged amount; ONE undo puts it back
+TypeError: setHeightRowScope is not a function
+ ❯ tests/height-move.test.js:185:5
+    183|     ed.pushState = function () { this._undoStack.push(takeUndoParts())…
+    184|     await addImagePatch('disc', disc(), { position: { x: -0.25, y: 0.1…
+    185|     setHeightRowScope(() => 'feature');
+       |     ^
+    186|     const rec0 = activeHeightLayer(), before = ed._undoStack.length;
+    187|     expect(patchLayers(rec0)[0].kind).toBe('image');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > the FEATURE row: a click (no travel) writes nothing; a 
+cancelled drag (a pinch) puts the patch back
+TypeError: setHeightRowScope is not a function
+ ❯ tests/height-move.test.js:202:5
+    200|   it('the FEATURE row: a click (no travel) writes nothing; a cancelled…
+    201|     await addImagePatch('disc', disc(), { position: { x: 0, y: 0 }, ro…
+    202|     setHeightRowScope(() => 'feature');
+       |     ^
+    203|     const steps = ed._undoStack.length;
+    204|     setHeightTool('move');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > a LAYER row picked: an image layer's pixels move (its 
+u16 encoding kept, the patch stays put); ONE undo restores them
+AssertionError: expected { tool: 'move', floating: false, …(4) } to match object { floating: true, dc: 10, dr: 5 }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "dc": 10,
+-   "dr": 5,
+-   "floating": true,
++   "dc": 0,
++   "dr": 0,
++   "floating": false,
+  }
+
+ ❯ tests/height-move.test.js:223:31
+    221|     setHeightTool('move');
+    222|     await drag({ x: 1, y: 1 }, { x: 1.1, y: 0.95 }); // +10 px right, …
+    223|     expect(heightMoveState()).toMatchObject({ floating: true, dc: 10, …
+       |                               ^
+    224|     key('Enter');
+    225|     await vi.waitFor(() => expect(patchLayers(activeHeightLayer())[0].…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > a Mid-grey = 0 image layer: the place it leaves is 
+mid-grey (no change), not black
+AssertionError: expected '112e4kosd05' not to be '112e4kosd05' // Object.is equality
+ ❯ tests/height-move.test.js:246:85
+    244|     await drag({ x: 1, y: 1 }, { x: 1.3, y: 1 }); // +30 px
+    245|     key('Enter');
+    246|     await vi.waitFor(() => expect(patchLayers(activeHeightLayer())[0].…
+       |                                                                                     ^
+    247|     const d = decodedRaster(patchLayers(activeHeightLayer())[0].raster…
+    248|     expect(d[50 * 100 + 5]).toBeCloseTo(0.5, 4);   // came in from the…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > an image layer WITH a selection: its selected pixels 
+move; Select never shows the paint tools' note
+AssertionError: expected 'An image layer keeps its grey values:…' not to match /paint layer above/i
+
+- Expected:
+/paint layer above/i
+
++ Received:
+"An image layer keeps its grey values: add a paint layer above it to paint."
+
+ ❯ tests/height-move.test.js:259:30
+    257|     selectHeightRect([-0.25, -0.25], [0.25, 0.25]);
+    258|     setHeightTool('move');
+    259|     expect(statusText()).not.toMatch(/paint layer above/i); // the too…
+       |                              ^
+    260|     await drag({ x: 1, y: 1 }, { x: 1.3, y: 1 });
+    261|     expect(heightMoveState()).toMatchObject({ floating: true, dc: 30 }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 19 passed (26)
+   Start at  10:49:23
+   Duration  7.09s (transform 1.47s, setup 46ms, import 1.88s, tests 4.80s, environment 260ms)
+

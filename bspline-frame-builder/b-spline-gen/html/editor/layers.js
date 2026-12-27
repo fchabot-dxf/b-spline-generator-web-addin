@@ -626,6 +626,34 @@ export function removeInnerLayer(editor, id) {
   commitEdit(editor);
   return true;
 }
+/** 'Move to new feature' (Fred 2026-12-27; main/layer-stack.js EDITOR_ROW_MENU 'toFeature'): inner layer `id` leaves its
+ *  Vector for a NEW one-layer Vector -- the SAME record (its art, its place in the roster, its own stamp settings and the
+ *  feature's FEATURE_LEVEL_FIELDS it already carries), so every pass stays what it was. It is its own feature (no
+ *  featureId), named its inner layer's name, and becomes the active layer. When it was the feature's head (the record the
+ *  feature is keyed by), the next record keys the rest and takes the feature's name. Never the feature's last layer, never a
+ *  locked one. `commit` false: the caller commits (with the stack order it writes: one undo step). Returns the old / rest /
+ *  new feature keys and `bottom` (it was the feature's bottom record), or null. */
+export function splitInnerLayer(editor, id, { commit = true } = {}) {
+  if (!editor || !Array.isArray(editor._layers)) return null;
+  const l = editor._layers.find((x) => x && String(x.id) === String(id));
+  const group = featureLayersOf(editor._layers, l);
+  if (group.length < 2) return null;
+  if (isUserLocked(l)) { toastLayerLocked(l); return null; }
+  const from = featureIdOf(l), featureName = featureNameOf(editor._layers, l);
+  const rest = group.filter((x) => x !== l);
+  if (String(l.id) === from) {
+    const head = rest[0];
+    delete head.featureId;
+    head.name = featureName;
+    for (const x of rest.slice(1)) x.featureId = String(head.id);
+  }
+  delete l.featureId;
+  l.name = innerLayerName(l);
+  setActiveLayer(editor, l.id);
+  renderLayersPanel(editor);
+  if (commit) commitEdit(editor);
+  return { from: `layer:${from}`, rest: `layer:${featureIdOf(rest[0])}`, made: `layer:${l.id}`, bottom: group[0] === l };
+}
 /** Rename an inner layer (its row's ⋯ Rename): its `layerName`. ONE undo step (renameLayer's route). */
 export function renameInnerLayer(editor, id, newName) {
   if (!editor || !Array.isArray(editor._layers)) return;
