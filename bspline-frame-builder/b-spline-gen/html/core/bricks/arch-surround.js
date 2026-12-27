@@ -76,8 +76,7 @@ function polyParam(M) {
   /** The polyline from arclength a to b (forward, wrapping), its vertices included. Ends that coincide (nearest clamps
    *  both to one corner) give an EMPTY piece, never the whole loop (geometry.js loopSpan). */
   const sub = (a, b) => {
-    const len = loopSpan(a, b, per), pts = [at(a).p];
-    a = wrap(a);
+    a = wrap(a); const len = loopSpan(a, b, per), pts = [at(a).p];
     for (let k = 0; k < M.length; k++) { const d = wrap(cum[k] - a); if (d > PARAM_TIE_IN && d < len - PARAM_TIE_IN) pts.push({ d, p: M[k] }); }
     const inner = pts.slice(1).sort((x, y) => x.d - y.d).map((x) => x.p);
     return [pts[0], ...inner, at(a + len).p];
