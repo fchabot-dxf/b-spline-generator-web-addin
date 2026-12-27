@@ -122,8 +122,10 @@ export const DEFAULT = {
       uniformBricks: true,
       // Brick frame redo (Fred 2026-12-26, "Share of Max Height"): raised pieces stand at Max Height (reliefIn), the rest of
       // their frame a share lower (library.js RELIEF_SHARE); a saved board keeps the +1/8 in raise (MIGRATIONS
-      // 'relief-share-legacy' writes 'absolute')
-      reliefRule: 'share',
+      // 'relief-share-legacy' writes 'absolute'). brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its
+      // neighbour"): a NEW board lays by 'ratio' (raised / flush / recessed at 100 / 80 / 64% of Max Height, library.js
+      // RELIEF_NEIGHBOUR_RATIO); a board saved on 'share' holds the key and keeps it (a load replaces brickSettings whole)
+      reliefRule: 'ratio',
       reliefIn: 0.125,
       invert: false,
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original

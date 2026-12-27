@@ -7,7 +7,7 @@
  * The pieces themselves are laid by primitive-ribbon.js exactly as any band's are (mitres, fans, notches, the yield); a band
  * without a motif never reaches this file, so every other lay is unchanged.
  */
-import { BAND_MOTIFS, RELIEF_LEVELS, RELIEF_CHARS, RELIEF_SHARE, RELIEF_SHARE_LEVELS } from './library.js';
+import { BAND_MOTIFS, RELIEF_LEVELS, RELIEF_CHARS, RELIEF_SHARE, RELIEF_SHARE_LEVELS, RELIEF_STEPS, reliefRatioShare } from './library.js';
 import { MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
 import { signedArea } from './geometry.js';
 
@@ -231,6 +231,21 @@ export function shareRelief(pieces, maxIn, lowerBase = false) {
     if (!tag && !base) return b;
     const own = (b.heightOffset || 0) - (tag ? RELIEF_LEVELS[tag] : 0); // the piece's own offset (jitter), its lift taken off
     return { ...b, heightOffset: own + (tag ? RELIEF_SHARE_LEVELS[tag] * maxIn : 0) + base };
+  });
+}
+/** brick-relief-ratio (Fred 2026-12-27; library.js RELIEF_NEIGHBOUR_RATIO): the laid pieces of ONE element under the ratio
+ *  rule -- each piece's absolute RELIEF_LEVELS lift (if tagged) is replaced by its level's top, RELIEF_STEPS ratio steps below
+ *  `maxIn`: with `raises` (an element that raises anything) raised at Max Height, flush / untagged one step down, recessed
+ *  two; without, every step one fewer (plain at Max Height, recessed one step down). New piece objects; a piece whose
+ *  height does not move is returned as it was. */
+export function ratioRelief(pieces, maxIn, raises = false) {
+  const shift = raises ? 0 : 1;
+  return pieces.map((b) => {
+    const tag = b.relief && RELIEF_LEVELS[b.relief] !== undefined ? b.relief : null;
+    const steps = RELIEF_STEPS[tag || 'flush'] - shift;
+    if (!tag && steps <= 0) return b;
+    const own = (b.heightOffset || 0) - (tag ? RELIEF_LEVELS[tag] : 0); // the piece's own offset (jitter), its lift taken off
+    return { ...b, heightOffset: own + (reliefRatioShare(steps) - 1) * maxIn };
   });
 }
 /** Whether a laid element raises anything (a piece tagged raised). */
