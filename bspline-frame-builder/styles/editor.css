@@ -2095,12 +2095,20 @@
    disclosed gap: an element with its color set via an INLINE style
    attribute rather than a presentation attribute wouldn't be caught by
    the fill guard — not a shape this app's own drawing code produces. */
-/* Colour off = the element's TRUE OUTLINE, display only (Fred 2026-12-26: a text turned into a flat grey blob). The old rule
- forced stroke #999 at the element's OWN stroke width (a text has none: the default 1 unit, huge next to size-3 glyphs) and
- filled every filled shape #999. Now: no fill, a thin neutral line of constant SCREEN width (non-scaling-stroke, as the
- outline-preview halo), so a text shows its glyph outlines, a shape its real edge, a line its centre line. Nothing stored
- changes: the element's own fill/stroke attrs stay, removing the class restores them. */
-#editorSVGContainer .layer-no-color, #editorSVGContainer .layer-no-color tspan {
+/* Colour off = ONE neutral look, display only. A text shows its TRUE OUTLINE (Fred 2026-12-26: a text turned into a flat grey
+ blob: it has no stroke width of its own, so it keeps the thin screen-width line). Any other element keeps what it carves
+ with (Fred 2026-12-27: "strokes should still show their thickness and fill ... they simply don't have color"): its OWN
+ stroke width (never overridden here) in a neutral dark, and its fill (when it has one) in a neutral grey at partial
+ opacity so the relief stays readable. Nothing stored changes: the element's own fill/stroke attrs stay, removing the
+ class restores them. */
+#editorSVGContainer .layer-no-color[stroke]:not([stroke="none"]):not(text):not(tspan) {
+    stroke: #333333 !important;
+}
+#editorSVGContainer .layer-no-color:not([fill="none"]):not(text):not(tspan):not(g):not(image) {
+    fill: #808080 !important;
+    fill-opacity: 0.45 !important;
+}
+#editorSVGContainer text.layer-no-color, #editorSVGContainer text.layer-no-color tspan {
     fill: none !important;
     stroke: #262626 !important; /* a dark core ... */
     stroke-width: 1.75px !important;
