@@ -28,6 +28,8 @@ from send_targets import (send_target_of, board_of, locked_of, is_locked, find_b
                           new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of)
 from fb_engine.board_scope import (BoardScope, BOARD_ATTR, tagged_board_components,  # noqa: E402
                                    BoardNamer, lattice_layer_prefix, naming)
+# 2026-12-27 (Fred): each Mesh's outline as its own sketch in the Stamped component (fb_engine/mesh_outlines.py)
+from fb_engine.mesh_outlines import mesh_outline_rows, is_mesh_outline_sketch, closed_loop_count  # noqa: E402
 # 2026-11-30 (Fred: "what is the error?"): a failed Send's message to the palette, and Copy log inside Fusion
 from send_errors import DIRECT_MODELING_MSG, is_direct_design, is_not_parametric_error, send_failure_message  # noqa: E402
 import log_copy  # noqa: E402
@@ -2941,6 +2943,8 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 _send_stage('fusionBricks')
                 _send_timed('Bricks sketch', self._apply_bricks_sketch, current_import_group, stamp_data, params, orientation)
                 _send_timed('Brick outline sketches', self._apply_brick_outline_sketches, current_import_group, stamp_data, params, orientation)
+                # 2026-12-27 (Fred): the Mesh outlines (CAM machining boundaries) -- same independence from stamp.enabled
+                _send_timed('Mesh outline sketches', self._apply_mesh_outline_sketches, current_import_group, stamp_data, params, orientation)
 
             # ── Finalise ─────────────────────────────────────────────────────────
             _send_stage('fusionCleanup', is_preview)
@@ -3282,6 +3286,53 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 PaletteHTMLEventHandler._apply_brick_svg_sketch(self, current_import_group, row, name, 'OUTLINES', params, orientation)
         except Exception as e:
             _log(f'[OUTLINES] apply FAILED (Send unaffected): {e}')
+
+    def _apply_mesh_outline_sketches(self, current_import_group, stamp_data, params, orientation='z-up'):
+        """2026-12-27 (Fred, approved: "send each Mesh's outline to Fusion so CAM can run a fine finishing pass on just that
+        area"): `stamp_data['meshOutlines']` = [{id, name, svg}] (export-flow.js fusionMeshOutlines; fb_engine/mesh_outlines.py
+        reads it). Each row -> ONE sketch "Mesh outline · <name>" in the Stamped component, imported through the brick
+        outline sketches' own path (_apply_brick_svg_sketch, carve: the artwork plane above the Stamped top), its closed
+        loops the profiles Fred picks as a CAM machining boundary. No CAM operation is made. Field absent (an append, no
+        Mesh, an older palette) = NO instruction: nothing is touched, exactly as before. A list replaces every older
+        "Mesh outline · ..." sketch in the Stamped component first (a removed / renamed Mesh leaves none behind).
+        Returns [{name, loops, profiles}] (profiles None when Fusion's count can't be read); a sketch with fewer profiles
+        than its SVG's closed loops is logged with WARNING (detection only). MUST NEVER RAISE."""
+        report = []
+        try:
+            rows = mesh_outline_rows(stamp_data)
+            if rows is None:
+                return report  # no instruction -- leave everything alone
+            carved = _find_stamped_component(current_import_group)
+            if carved is None:
+                _log(f'[MESH OUTLINES] {len(rows)} outline(s) sent but no Stamped component in this Send -- skipped')
+                return report
+            stale = 0
+            for sk in list(getattr(carved, 'sketches', None) or []):
+                if is_mesh_outline_sketch(getattr(sk, 'name', None)):
+                    sk.deleteMe()
+                    stale += 1
+            if stale:
+                _log(f'[MESH OUTLINES] removed {stale} earlier Mesh outline sketch(es)')
+            for name, svg in rows:
+                PaletteHTMLEventHandler._apply_brick_svg_sketch(
+                    self, current_import_group, {'enabled': True, 'carve': True, 'svg': svg}, name, 'MESH OUTLINES', params, orientation)
+                loops = closed_loop_count(svg)
+                sketch = next((sk for sk in (getattr(carved, 'sketches', None) or []) if getattr(sk, 'name', None) == name), None)
+                profiles = None
+                try:
+                    profiles = int(sketch.profiles.count) if sketch is not None else None
+                except Exception:
+                    profiles = None
+                report.append({'name': name, 'loops': loops, 'profiles': profiles})
+                if sketch is None:
+                    _log(f'[MESH OUTLINES] WARNING "{name}" was not created (see the line above)')
+                elif profiles is not None and profiles < loops:
+                    _log(f'[MESH OUTLINES] WARNING "{name}": {profiles} profile(s) for {loops} closed loop(s) -- check it before picking it as a boundary')
+                else:
+                    _log(f'[MESH OUTLINES] "{name}": {loops} closed loop(s), {profiles if profiles is not None else "?"} profile(s)')
+        except Exception as e:
+            _log(f'[MESH OUTLINES] apply FAILED (Send unaffected): {e}')
+        return report
 
     def _apply_brick_svg_sketch(self, current_import_group, bricks_data, sketch_name, tag, params, orientation='z-up'):
         """F35 item 11 (Fred: "SEND BRICKS WITH THE B-SPLINE... no lock button, no line-by-line API
