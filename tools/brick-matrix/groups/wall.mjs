@@ -69,6 +69,8 @@ export const rows = [
   { name: 'Brick size stepper 1.0', kind: 'editor', tool: 'wall', do: set('brickSize', 1), expect: LAYOUT },
   { name: 'Brick size 2.0', kind: 'editor', tool: 'wall', do: set('brickSize', 2), expect: LAYOUT },
   { name: 'Brick size 3/4', kind: 'editor', tool: 'wall', do: set('brickSize', 0.75), expect: LAYOUT },
+  // Fred 2026-12-27: joint width 0 is allowed -- the bricks touch, no grout (it froze the page: tip-fill.js's scan stepped J / 4)
+  { name: 'Joint width 0: the bricks touch', kind: 'editor', tool: 'wall', do: set('brickGroutWidth', 0, 'input'), expect: LAYOUT },
   { name: 'Grout width 0.08', kind: 'editor', tool: 'wall', do: set('brickGroutWidth', 0.08, 'input'), expect: LAYOUT },
   // F35 item 55 (seat E): the grout PAINT -- the canvas changes (the grout node's d / fill), the 3D heights must NOT (paint only)
   { name: 'Grout edge 0.03 (paint only)', kind: 'editor', tool: 'wall', do: set('brickGroutEdge', 0.03), expect: { ...E(false, true, false), ...AT_ONCE }, introducedBy: '3a10b65' },

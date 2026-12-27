@@ -1003,6 +1003,19 @@ export function brickSetById(id) {
   return BRICK_SETS.find((s) => s.id === id) || null;
 }
 
+/** Fred 2026-12-27 (joint width 0 is allowed: the bricks touch, no grout). A rule MEASURED IN JOINTS -- a scan step, a
+ *  corner's arm, a pocket cap (tip-fill.js, layouts/fieldstone.js) -- reads this yardstick, never the joint itself: a
+ *  joint > 0 is its own yardstick (every lay with a joint byte-identical); a zero joint reads the set's own declared
+ *  joint, else NO_JOINT_YARDSTICK_SHARE of the brick's height. A step of joint / 4 = 0 never advanced (the page froze). */
+export const NO_JOINT_YARDSTICK_SHARE = 0.17; // Set 1's declared joint over its brick height (0.034 / 0.2)
+export function jointYardstickIn(set) {
+  const J = set && set.grout && set.grout.widthIn;
+  if (J > 0) return J;
+  const declared = set && brickSetById(set.id), dJ = declared && declared.grout && declared.grout.widthIn;
+  if (dJ > 0) return dJ;
+  return NO_JOINT_YARDSTICK_SHARE * ((set && (set.brickHeightIn || set.brickLengthIn)) || 1);
+}
+
 /** Fred 2026-10-11 (EDGE TAPER: "the current ones seem particularly tapered, fine, but I want to control it"): the
  *  per-element override of a set's heightProfile.edgeRadiusIn (the shoulder's reach), 0 = a sharp edge up to
  *  `maxFactor` x the widest set default. Untouched = the element's set's own (P.brickSettings.edgeByElement null). */
