@@ -47,8 +47,8 @@ export const BLIND_BUDGET = {
     // the layer stack: a fresh board has no Brick layer, so its tools (the Brick card's body) are not in the page until one is added
     { name: 'Wall Generate, the first lay', sidebar: 'layers', preSidebar: ['layerStackAddBtn', 'layerStackAdd_brick'], open: 'row:brick', pre: ['region:wall'], act: { tap: 'brickGenerate' }, fixedBy: '200ad4c' },
     { name: 'Brush stroke', pre: ['brickTool_brush'], act: { stroke: [[0.22, 0.45], [0.78, 0.5]] }, fixedBy: '12718cf' },
-    { name: 'Raised brush stroke', pre: ['brickTool_brush', 'brickRaisedMode_bricks', 'set:brickRaisedLevel=0.0625'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' }, // brick regions: the Brush at Raised 1/16 in (the Raised brush merged in)
-    { name: 'Grout cut stroke', pre: ['brickRaisedMode_grout'], act: { stroke: [[0.3, 0.2], [0.7, 0.75]] }, post: ['brickRaisedMode_bricks'], fixedBy: '12718cf' },
+    { name: 'Raised brush stroke', pre: ['brickTool_brush', 'set:brickRaisedLevel=0.0625'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' }, // brick regions: the Brush at Raised 1/16 in (the Raised brush merged in)
+    { name: 'Grout cut stroke', pre: ['brickTool_groutCut'], act: { stroke: [[0.3, 0.2], [0.7, 0.75]] }, post: ['brickTool_brush'], fixedBy: '12718cf' }, // Fred 2026-12-27: its own tool
     { name: 'Area brush stroke', pre: ['region:wall', 'brickSubTool_wall_area', 'brickWallAreaWidth_2'], act: { stroke: [[0.3, 0.3], [0.62, 0.38]] } },
     { name: 'Frame tab Generate', pre: ['row:frame'], act: { tap: 'editorFrameGenerate' } },
     // (the Photo tab's four rows and Surface > Photo's two left with the photo, Fred 2026-11-23)

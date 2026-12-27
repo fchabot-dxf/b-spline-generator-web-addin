@@ -63,6 +63,18 @@ export const FILL_FRACTIONS = Object.freeze([1, 3 / 4, 1 / 2, 1 / 4]);
  *  28, advisor): layouts/bond.js (a course's leftover top strip), layouts/fieldstone.js (the smallest stone),
  *  fill-shape.js (a wall piece cut by a brush stroke) and contour-bands.js (a band piece cut to the board) read it. */
 export const MIN_PIECE_FRACTION = 0.25;
+/** Fred 2026-12-27 ("Draw should cut bricks"; "it removes bricks part"): a FINE cut -- a Draw stroke's footprint through
+ *  the wall, a grout cut through any brick, on a stroke drawn from now on (editor-brick-tool.js STROKE_LAY) -- keeps each
+ *  cut brick's pieces down to this fraction of a brick face (the layout's own floor x FINE_CUT_FRACTION / MIN_PIECE_FRACTION;
+ *  piece-floor.js fineCutAreaOf): only a fleck under it drops into the joint. Geometry cleanup, not a user rule. MEASURED on
+ *  the old quarter floor: a 2-course stroke over a stretcher wall dropped every wall piece it left under a quarter brick,
+ *  read as whole bricks taken out round the stroke. */
+export const FINE_CUT_FRACTION = 0.05;
+/** Fred 2026-12-27 ("make arced bricks, or small pieces"): a stroke of lay 2 drops only a FLECK of its own -- a piece under
+ *  this fraction of a brick face, where a straight run meets an arc (MEASURED: 0.0008 sq in at 3/4 in bricks). Its own floor,
+ *  lower than FINE_CUT_FRACTION: the inner course of a tight arc lays whole wedge bricks of ~4% of a face (MEASURED 0.0051 ..
+ *  0.0063 sq in on Fred's S at 3/4 in, 2 courses) -- the fine floor dropped them, leaving holes in that course. */
+export const STROKE_FLECK_FRACTION = 0.01;
 
 /** T86-27 correction (seat C 02, advisor ruling, 2026-10-05): where a TILE's row 0 sits on the wall, for EVERY tile
  *  input of the bond layout -- customBond's courses and accentCuts' rows (layouts/bond.js tileRowOf). 'bottom' = the

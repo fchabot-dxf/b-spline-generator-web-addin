@@ -1,7 +1,7 @@
-// Brick matrix group 'brush': the Brush / Raised brush settings and the Stripe panel picks.
+// Brick matrix group 'brush': the Brick stroke (Brush) settings and the Grout cut tool.
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 
-import { E, click, NEEDS_THREE_STYLES, STRIPE, set } from './_shared.mjs';
+import { E, click, set } from './_shared.mjs';
 
 // the Brush's size for this group: 3/4 in, where the presets differ. KNOWN ISSUE (the same on main; the owner is asked separately):
 // at the default 1-1/4 in brush size the 2-wide (band 0.4 in) and 1-wide (0.2 in) presets both round to ONE course and lay the
@@ -16,17 +16,13 @@ export const rows = [
   { name: 'Brush profile: Stripped', kind: 'brush', do: click('brickBtnProfileStripped'), expect: E(false, true, null) },
   { name: 'Brush preset: 2-wide', kind: 'brush', do: click('brickBrushPreset_stretcher_2_running'), expect: E(false, true, null) },
   { name: 'Brush preset: 1-wide', kind: 'brush', do: click('brickBrushPreset_stretcher_1'), expect: E(false, true, null) },
-  // ---- Stripe panel brick-style picks (seat 37, fb-app 702876d)
-  { name: 'Stripe A: White continuous', kind: 'stripe', do: click('stripeBrickStyle_A_white_continuous'), expect: STRIPE, introducedBy: '702876d' },
-  { name: 'Stripe B: Red continuous', kind: 'stripe', do: click('stripeBrickStyle_B_red_continuous'), expect: STRIPE, introducedBy: '702876d' },
-  { name: 'Stripe C: White bricks', kind: 'stripe', do: click('stripeBrickStyle_C_white_bricks'), expect: STRIPE, introducedBy: '702876d', requires: NEEDS_THREE_STYLES },
+  // (the Stripe panel's brick-style rows left with the Brick Stripe tool -- Fred 2026-12-27, "Stripe is stupid")
   // F35 item 16 (seat 37): the Raised brush -- its Level lifts each new stroke's bricks (data-brick-height-offset);
   // its Grout mode waits for the engine's groutCut (main/brick-control-requires.js hides it until then).
-  // Brick regions: the Raised brush merged into the Brush, so its Level / Grout mode stay on the Brush -- these rows run
-  // AFTER the Stripe rows (a Grout-mode Brush lays no bricks: a Stripe row after it had nothing to restyle, ASUS on 95c2de6f).
+  // Brick regions: the Raised brush merged into the Brush (its Level); Fred 2026-12-27: its Grout mode is the Grout cut TOOL.
   { name: 'Raised brush level 1/8', kind: 'brush', tool: 'brush', // brick regions: the Raised brush merged into the Brush (its Raised level)
     do: set('brickRaisedLevel', 0.125, 'input'), expect: E(false, true, null), introducedBy: '0f45668' },
-  { name: 'Raised brush mode: Grout', kind: 'brush', tool: 'brush', do: click('brickRaisedMode_grout'), expect: E(false, true, null), introducedBy: '0f45668' },
+  { name: 'Grout cut tool', kind: 'brush', tool: 'groutCut', do: click('brickTool_groutCut'), expect: E(false, true, null), introducedBy: '0f45668' },
 ];
 
 // ---- T86 item 10 (seat D): the Raised brush's GROUT mode cuts a joint through the laid Wall -- a stroke drawn with real
@@ -36,7 +32,7 @@ export const rows = [
 // The piece COUNT is no criterion: a cut splits bricks but drops the pieces under the quarter-brick floor (measured on
 // this group's board: 50 -> 49; T1 at 0.75 in: 193 -> 197).
 export const GROUT_CUT = {
-  tool: 'brush', mode: 'brickRaisedMode_grout', stroke: [[1.8, 3.2], [3.5, 4.4], [5.2, 6.2]], // brick regions: the Brush's Raised mode (the Raised brush merged in)
+  tool: 'groutCut', stroke: [[1.8, 3.2], [3.5, 4.4], [5.2, 6.2]], // Fred 2026-12-27: the Grout cut is its own tool
   marker: 'groutCutPolylines', introducedBy: 'T86 item 10',
 };
 let js, jsJSON, send, sleep, openBrickTool, clickEl, checkRow, key;
@@ -66,18 +62,17 @@ async function boardDrag(pts) {
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: z.x, y: z.y, button: 'left', buttons: 0, clickCount: 1 });
 }
 async function runGroutCut() {
-  const G = GROUT_CUT, name = 'Raised brush Grout cut: a joint through the Wall, one undo step';
+  const G = GROUT_CUT, name = 'Grout cut tool: a joint through the Wall, one undo step';
   if (!(await js(`import('./editor/editor-brick-tool.js').then((m) => typeof m.${G.marker} === 'function', () => false)`))) {
     checkRow('brush', name, false, '', G.introducedBy); return;
   }
   await openBrickTool(G.tool);
-  await clickEl(G.mode, 600);
   const before = await jsJSON(COUNTS([]));
   await boardDrag(G.stroke); await sleep(3500);
   const after = await jsJSON(COUNTS()); // the recorded cut line
   await key('z'); await sleep(3500);
   const undone = await jsJSON(COUNTS(after.line)); // the same line, on the board as it was
-  await clickEl('brickRaisedMode_bricks', 400); // leave the brush as the group found it
+  await openBrickTool('brush'); // leave the brush as the group found it
   const ok = after.samples > 0 && after.over === 0 && undone.over > 0 && after.undo === before.undo + 1 && undone.wall === before.wall;
   checkRow('brush', name, ok, `recorded stroke samples under a wall piece: ${after.over}/${after.samples} after the cut, ${undone.over} after Undo; wall pieces ${before.wall} -> ${after.wall} -> ${undone.wall}; undo steps +${after.undo - before.undo}`);
 }
@@ -87,8 +82,7 @@ async function runGroutCut() {
 // piece; Undo of the later stroke puts the uncut pieces back (a).
 export const GROUT_CUT_BRUSH = { brushStroke: [[1.6, 5.0], [5.4, 5.2]], cut: [[3.3, 4.3], [3.6, 5.9]], introducedBy: 'T86 item 10 (brush)' };
 async function drawWith(tool, grout, pts) {
-  await openBrickTool(tool);
-  if (tool === GROUT_CUT.tool) await clickEl(grout ? GROUT_CUT.mode : 'brickRaisedMode_bricks', 500);
+  await openBrickTool(grout ? GROUT_CUT.tool : tool);
   await boardDrag(pts); await sleep(3500);
 }
 async function runBrushCut() {
@@ -111,7 +105,7 @@ async function runBrushCut() {
   await drawWith('brush', false, B.brushStroke);
   const b = await jsJSON(COUNTS(null, 'brush'));
   await key('z'); await sleep(3000); await key('z'); await sleep(3000);
-  await clickEl('brickRaisedMode_bricks', 400);
+  await openBrickTool('brush');
   checkRow('brush', nameB, b.samples > 0 && b.wall > 0 && b.over === 0,
     `recorded cut samples under a Brush piece: ${b.over}/${b.samples} (brush pieces ${b.wall})`);
 }

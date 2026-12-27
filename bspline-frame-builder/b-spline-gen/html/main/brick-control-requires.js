@@ -57,8 +57,8 @@ export const BRICK_CONTROL_REQUIRES = [
     why: 'Pattern rotation is laid by the engine (seat B, T86 item 29) -- hidden until it reads rotationDeg' },
   { controls: ['brickFrameBandsNoteRow'], requires: { engineOption: 'bandFit' }, hides: true,
     why: 'The band-fit note comes from the engine\'s fit rule (seat B, T86 item 28) -- hidden until it exists' },
-  { controls: ['brickRaisedMode_grout'], requires: { engineOption: 'groutCut' }, hides: true,
-    why: 'Grout mode cuts joints with the engine\'s bricksGroutCut (seat B, T86 item 10) -- hidden until it exists' },
+  { controls: ['brickTool_groutCut'], requires: { engineOption: 'groutCut' }, hides: true,
+    why: 'The Grout cut tool cuts joints with the engine\'s bricksGroutCut (seat B, T86 item 10) -- hidden until it exists' },
   // (brick regions, Fred 2026-12-25: the quick card's board-wide rows are General's #brickBoardLookRow now)
   { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickBoardLookRow', 'brickSurfaceStyleToggle'], requires: { fact: 'bricksLaid' },
     why: 'No bricks on this board yet -- lay a Wall, a Frame or a Brush stroke in the editor\'s Brick tab first' },

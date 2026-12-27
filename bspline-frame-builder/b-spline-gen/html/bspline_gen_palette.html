@@ -2889,6 +2889,14 @@
                 <!-- Populated at runtime by main/brick-panel.js's declared BRUSH_PRESET_LIST. -->
               </div>
               </div>
+
+              <!-- Fred 2026-12-27 ("have a 'number of stripes'"): the parallel courses the next stroke lays
+                   (editor/editor-brick-tool.js BRUSH_STRIPES; chips rendered by main/brick-panel.js renderBrushStripesRow) -->
+              <div id="brickBrushStripesRow">
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-ui-label="strokeStripes">Stripes</span></label>
+              <div class="relief-toggle" id="brickBrushStripesToggle" style="margin-bottom:12px;"></div>
+              <span id="brickBrushStripesNote" class="brick-inline-note" role="note" style="display:none; font-size:11px; opacity:0.7; margin:-8px 0 12px;"></span>
+              </div>
             </div>
 
             <!-- F35 item 16 follow-up (Fred, live use: "shows every section at once, can't tell
@@ -2966,21 +2974,16 @@
             </div>
 
             <!-- F35 item 16 follow-up: shown only while Frame is the active tool (syncFrameSection). -->
-            <!-- brick regions (Fred 2026-12-25): the Raised brush merged into the Brush -- its Level (0 = a plain stroke) and
-                 mode (main/brick-panel.js BRUSH_RAISED, RAISED_BRUSH_MODES) are the Brush's, in its Height section -->
+            <!-- brick regions (Fred 2026-12-25): the Raised brush merged into the Brush -- its Lift (0 = a plain stroke) is the
+                 Brush's (main/brick-panel.js BRUSH_RAISED), on the Brick stroke tool's bar (Fred 2026-12-27: its mode is the
+                 Grout cut TOOL now) -->
             <div id="brickRaisedLevelRow">
             <label class="cad-label"><span data-ui-label="strokeLift">Lift (in, proud of the other bricks · 0 = a plain stroke)</span></label>
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickRaisedLevel" value="0" min="-0.25" max="0.25" step="0.015625"></div>
             </div>
-            <div id="brickRaisedModeRow">
-            <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-ui-label="strokeLiftMode">Lift mode</span></label>
-            <div class="relief-toggle" id="brickRaisedModeToggle" style="margin-bottom:12px;"></div>
-            </div>
 
             <!-- turn 195: the Stripe tool's own section -- main/editor-tabs.js (modeHosts) moves the stripe
                  settings (#editorStripePanelBody) in here while the Brick tab is active: one panel, not two -->
-            <div id="brickStripeSection" style="display:none;"><div id="brickSubTools_stripe" style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;"></div></div>
-
             <div id="brickFrameSection">
               <!-- F35 item 22: this element tool's sub-tools (main/brick-panel.js BRICK_SUB_TOOLS) + what the section edits -->
               <div id="brickSubTools_frame" style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap;"></div>

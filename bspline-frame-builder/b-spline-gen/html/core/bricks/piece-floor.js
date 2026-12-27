@@ -11,7 +11,7 @@
  * coursed-rubble set) lays its ring with its bandLayout, fieldstone (contour-bands.js setBandPattern), and a brush stroke
  * lays courses whatever the set (LAID_BY_COURSES). MEASURED: a grout cut across the Grey stone ring left a 5-joint hole.
  */
-import { MIN_PIECE_FRACTION } from './library.js';
+import { MIN_PIECE_FRACTION, FINE_CUT_FRACTION, STROKE_FLECK_FRACTION } from './library.js';
 import { fieldstoneMinPieceArea } from './layouts/fieldstone.js';
 
 /** layout -> the floor (sq in) for a SCALED set of that layout; a layout not listed uses the one-brick floor */
@@ -20,5 +20,9 @@ export const PIECE_FLOOR_BY_LAYOUT = Object.freeze({ fieldstone: fieldstoneMinPi
 export const LAID_BY_COURSES = 'courses';
 /** the floor for pieces of a SCALED set laid by `laidBy` (a layout name; default the set's own layout) */
 export const minPieceAreaOf = (set, laidBy = set.layout) => (PIECE_FLOOR_BY_LAYOUT[laidBy] || ((s) => MIN_PIECE_FRACTION * s.brickLengthIn * s.brickHeightIn))(set);
+/** a FINE cut's floor (library.js FINE_CUT_FRACTION): the same layout floor, scaled from a quarter of a piece to its share */
+export const fineCutAreaOf = (set, laidBy = set.layout) => minPieceAreaOf(set, laidBy) * (FINE_CUT_FRACTION / MIN_PIECE_FRACTION);
+/** A lay-2 stroke's own fleck floor (library.js STROKE_FLECK_FRACTION of the same face). */
+export const strokeFleckAreaOf = (set, laidBy = set.layout) => minPieceAreaOf(set, laidBy) * (STROKE_FLECK_FRACTION / MIN_PIECE_FRACTION);
 /** the layout a FRAME's (or a window surround's) closed bands lay with a set: its band pattern, else courses */
 export const frameLaidBy = (set, bandPatternOf) => bandPatternOf(set, true) || LAID_BY_COURSES;

@@ -73,7 +73,6 @@ export const EDITOR_SECTION_THEMES = Object.freeze({
   editorLayersPanel: { theme: 'stamp', part: 'panel' },
   // Brick-tab v2 (Fred, 2026-10-07): the Wall / Frame / Brush / Raised settings now sit in their own KIND sections
   // (BRICK_SECTION_THEMES below), so the whole-tool tints and the shared 'Brick' header are gone; Stripe has none.
-  brickStripeSection: { theme: 'brick', shade: 4 },
 });
 
 /** Fred (2026-10-07, Brick-tab v2: "color coded"): the Brick editor's section KINDS (main/brick-tab-sections.js) --

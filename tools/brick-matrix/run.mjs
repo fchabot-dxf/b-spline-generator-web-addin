@@ -438,7 +438,6 @@ try {
 
   for (const c of CONTROLS) {
     if (c.introducedBy) {
-      if (c.kind === 'stripe') { await openBrickTool('brush'); await click('brickSubTool_brush_stripe', 600); } // item 43: Brush > Stripe
       if (!(await exists(targetId(c.do)))) {
         const m = missingControlResult(c.introducedBy, ROOT); // a control REMOVED since its commit fails (introduced.mjs)
         rows.push({ name: c.name, kind: c.kind, result: m.result, verdict: { pending: 'n/a', canvas: 'n/a', threeD: 'n/a' } });
@@ -453,7 +452,7 @@ try {
     if (!rule && c.requires) rule = { met: await requirementMet(c.requires), why: c.requires.why, requires: c.requires, source: 'matrix' };
     if (rule && !rule.met) {
       if (c.kind === 'editor' || c.kind === 'editor3d') await openBrickTool(c.tool);
-      else if (c.kind === 'brush' || c.kind === 'stripe') await openBrickTool('brush');
+      else if (c.kind === 'brush') await openBrickTool('brush');
       else if (await editorOpen()) { await apply(); Z = await heightsSettled(Z); }
       if (c.kind === 'sidebar') await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => { if (s.stackItems().some((i) => i.type === 'brick')) s.openLayerStackItem('bricks'); else await s.addStackFeature('brick'); return 1; })`);
       if (c.kind === 'sidebar' && c.region) await click(`sidebar:${c.region}`, 900); // brick regions: the region's card
@@ -522,19 +521,6 @@ try {
       const p0 = await isPending();
       const result = await act(c.do); const p = (await isPending()) && !p0;
       const ub = await stroke(); const b = await js(BRUSH); await undo(ub);
-      await record(c, { result, pending: p, canvas: a !== b, threeD: null, hashes: { before: a, after: b } });
-    } else if (c.kind === 'stripe') {
-      // a fresh stroke, striped into 4 runs, then the style pick
-      await openBrickTool('brush');
-      await click('brickTool_brush', 300); await drag([[1.5 / 7, 0.5], [5.5 / 7, 0.5]]);
-      await click('brickSubTool_brush_stripe', 600); // item 43: Stripe is a Brush sub-tool (no tab of its own)
-      await js(`(async()=>{ const m=await import('./editor/editor-stripe-tool.js'); const ed=window.svgEditor;
-        const spine=[...ed._sketchLayer.children()].reverse().find((el)=>el.attr('data-brick')==='brush-spine');
-        m.stripeAt(ed, spine, { ...m.stripeSettings(ed), drive: 'count', count: 4 }); await new Promise(r=>setTimeout(r,1200)); return 1; })()`);
-      const a = await js(BRUSH);
-      const p0 = await isPending();
-      const result = await act(c.do); await sleep(800);
-      const p = (await isPending()) && !p0; const b = await js(BRUSH);
       await record(c, { result, pending: p, canvas: a !== b, threeD: null, hashes: { before: a, after: b } });
     } else if (c.kind === 'opens') {
       // a sidebar button that opens the editor on a declared tab: open?, on that tab? -- then close it again

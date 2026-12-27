@@ -29,7 +29,7 @@ import { assignSamples } from './samples.js';
 import { pointInPolygon, polygonIntersection, polygonDifference, polygonCentroid, signedArea, offsetPathInward, inwardSignFor, clipToHalfPlane } from './geometry.js';
 import { PIECE_CATALOGUE, enabledPieces, scaledSet, BRICK_PATTERNS, RUSTIC } from './library.js';
 import { WALL_REGION_PICK } from './region.js';
-import { minPieceAreaOf } from './piece-floor.js';
+import { minPieceAreaOf, fineCutAreaOf } from './piece-floor.js';
 import { appendPartCells, takeCellParts, isPartCellId } from './cell-parts.js';
 import { hashedRandom } from './rng.js';
 
@@ -101,11 +101,13 @@ function recutCells(cells, set, cut) {
   const out = [];
   const gone = new Set();
   for (const cell of cells) {
-    const pieces = cut(cell.polygon);
-    if (!pieces) { out.push(cell); continue; }
+    const res = cut(cell.polygon);
+    if (!res) { out.push(cell); continue; }
+    // a cut may name its own floor ({ pieces, minArea }: a FINE exclusion keeps pieces down to fineCutAreaOf)
+    const pieces = Array.isArray(res) ? res : res.pieces, floor = Array.isArray(res) ? minArea : res.minArea;
     gone.add(cell);
     for (const polygon of pieces) {
-      if (Math.abs(signedArea(polygon)) < minArea) continue;
+      if (Math.abs(signedArea(polygon)) < floor) continue;
       const c = polygonCentroid(polygon);
       out.push({ ...cell, id: nextId++, polygon, cx: c.x, cy: c.y, neighbors: {} });
     }
@@ -128,7 +130,7 @@ function exclusionHoles(exclusions, set) {
   const J = set.grout.widthIn;
   return exclusions.filter((e) => e && e.polygon && e.polygon.length >= 3).map((e) => {
     const grown = offsetPathInward(e.polygon, J, -inwardSignFor(e.polygon));
-    return { polygon: grown, box: bboxOf(grown), drop: e.drop === true };
+    return { polygon: grown, box: bboxOf(grown), drop: e.drop === true, fine: e.fine === true };
   });
 }
 /** The 18c test: does this brick touch one of the drop holes (overlap above DROP_TOUCH_SQIN)? */
@@ -164,11 +166,14 @@ function cutPieces(polygon, box, cuts, joint) {
 function cutExclusions(cells, exclusions, set) {
   const holes = exclusionHoles(exclusions, set);
   const drops = holes.filter((h) => h.drop), cuts = holes.filter((h) => !h.drop);
+  const fineFloor = fineCutAreaOf(set);
   return recutCells(cells, set, (polygon) => {
     const box = bboxOf(polygon);
     if (touchesDrop(polygon, box, drops)) return [];
     const pieces = cutPieces(polygon, box, cuts, set.grout.widthIn);
-    return pieces.length === 1 && pieces[0] === polygon ? null : pieces;
+    if (pieces.length === 1 && pieces[0] === polygon) return null;
+    // Fred 2026-12-27: a cell a FINE exclusion (a new Draw stroke's footprint) reaches keeps its pieces down to the fine floor
+    return cuts.some((h) => h.fine && boxesOverlap(box, h.box)) ? { pieces, minArea: fineFloor } : pieces;
   });
 }
 
