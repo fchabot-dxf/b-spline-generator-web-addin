@@ -1,0 +1,25 @@
+{
+  "facts": {
+    "B5a_main_chevrons": [
+      {
+        "list": "layerStackList",
+        "w": 28,
+        "h": 35,
+        "hitLeft": true,
+        "hitRight": true,
+        "chipLeft": 28
+      }
+    ],
+    "B5a_editor_chevrons": [
+      {
+        "list": "layerStackList",
+        "w": 28,
+        "h": 35,
+        "hitLeft": "[object SVGAnimatedString]",
+        "hitRight": "[object SVGAnimatedString]",
+        "chipLeft": 28
+      }
+    ]
+  },
+  "errors": []
+}

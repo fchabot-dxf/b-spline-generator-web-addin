@@ -1,0 +1,43 @@
+{
+  "facts": {
+    "B8": [
+      [
+        "easy",
+        "{\"tier\":\"false/\",\"open\":false,\"aria\":\"false\",\"rows\":0}"
+      ],
+      [
+        "easy unfolded",
+        "{\"tier\":\"false/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ],
+      [
+        "full",
+        "{\"tier\":\"true/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ],
+      [
+        "easy",
+        "{\"tier\":\"false/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ],
+      [
+        "easy unfolded",
+        "{\"tier\":\"false/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ],
+      [
+        "full",
+        "{\"tier\":\"true/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ],
+      [
+        "easy",
+        "{\"tier\":\"false/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ],
+      [
+        "easy unfolded",
+        "{\"tier\":\"false/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ],
+      [
+        "full",
+        "{\"tier\":\"true/\",\"open\":true,\"aria\":\"true\",\"rows\":3}"
+      ]
+    ]
+  },
+  "errors": []
+}
