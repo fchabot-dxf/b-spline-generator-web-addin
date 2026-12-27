@@ -124,7 +124,9 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
     expect($('layerStackCard').querySelectorAll('[data-card-key]')).toHaveLength(1);
     expect(below().dataset.cardKey).toBe('layer:1');
     expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
-    expect(below().querySelector('.layer-card-detail-parent').textContent).toBe('· Lattice 1');
+    // (the layer-card redesign 2026-12-26: "Feature · Lattice" on top, "Layer · Ties" below)
+    expect(below().querySelector('.layer-card-feature .layer-card-feature-name').textContent).toBe('Lattice');
+    expect(below().querySelector('.layer-card-layer .layer-card-detail-name').textContent).toBe('Ties');
     expect(below().querySelectorAll('[data-card-row-wrap]').length).toBeGreaterThan(0); // its setting rows
     // Fred 2026-12-25 (lattice = regions): no "Edit in 2D" door on a Lattice card -- everything is in the card
     expect(below().querySelector('.layer-card-edit2d')).toBeNull();
@@ -160,8 +162,8 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
     const picks = [...$('layerStackList').querySelectorAll('[data-ed-select], [data-stack-line]')].map((b) => b.id);
     expect(picks.length).toBeGreaterThan(8);
     for (const id of picks) { $(id)?.click(); await settle(); expect(below(), id).toBeTruthy(); }
-    $('layerStackCardHead').click(); // fold
-    expect(below().classList.contains('collapsed')).toBe(true);
+    $('layerStackCardHead').click(); // fold (the card's first section: the Thicken card's own, a feature's feature block)
+    expect($('layerStackCardHead').closest('.panel').classList.contains('collapsed')).toBe(true);
     $('layerStackCardHead').click();
     window.svgEditor._activeLayer = '0'; // the pick moved it (UI state, never saved): back as it was for the compare
     expect(JSON.stringify([window.svgEditor._layers, P.heightLayers, P.stlLayers, P.layerOrder])).toBe(before);

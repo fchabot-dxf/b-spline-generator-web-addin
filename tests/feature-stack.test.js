@@ -135,7 +135,7 @@ describe('ONE card for both stacks: chevron, icon, name (no handle: the head dra
     expect(subNames(side('bricks'))).toEqual(['Brick frame', 'Wall']);
     expect(side('bricks').classList.contains('is-selected')).toBe(true);
     const below = $('layerStackCard').querySelector('[data-card-key="bricks"]');
-    expect(below.querySelector(':scope > .layer-card-body').childElementCount).toBeGreaterThan(0);
+    expect(below.querySelector(':scope > .layer-card-feature > .layer-card-body').childElementCount).toBeGreaterThan(0); // its feature block
     expect($('layerStackList').querySelector('.layer-card-body')).toBeNull();
     expect(subNames(ed('bricks'))).toEqual(['Brick frame', 'Wall']);
   });

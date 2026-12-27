@@ -1266,6 +1266,31 @@ label.has-control-help > div { flex-basis: 100%; }
 .layer-card-detail-stamp { flex: 0 0 auto; margin-left: auto; display: inline-flex; flex-direction: row; align-items: center; gap: 5px; min-height: 28px; white-space: nowrap; font-weight: 600; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .layer-card-detail-stamp .layer-card-enable { flex: 0 0 auto; width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; }
 .layer-card-detail.collapsed > .panel-body { display: none; }
+/* FEATURE-WIDE vs LAYER (Fred 2026-12-26, the layer-card redesign, mock_v2 left column; main/layer-stack.js CARD_SCOPES): a
+   feature's card is two sections inside the attached frame. The FEATURE block is plain and neutral like a main sidebar
+   section with no tint (a grey head "Feature · Bricks" + a grey "applies to all brick layers", a white body); the LAYER
+   section ("Layer · Wall") is tinted WHOLE in the layer's own colour (section-themes.js themeColorEl: the same tokens as a
+   themed section, a stripe down its left). Each head folds its own body (the sidebar sections' fold); the chevron is the
+   panel head's own (base.css .panel-header::before). */
+.cad-sidebar .layer-stack-card > .layer-card-split.panel { display: flex; flex-direction: column; overflow: visible; }
+.cad-sidebar .layer-card-split > .layer-card-section.panel { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; overflow: visible; }
+.cad-sidebar .layer-card-split > .layer-card-feature > .panel-header,
+.cad-sidebar .layer-card-split > .layer-card-feature > .panel-header:hover {
+    background: #f3f4f6; color: #222; border-left: 0; border-bottom: 1px solid var(--ls-hair, #ececec); text-transform: none; letter-spacing: 0; filter: none; }
+.cad-sidebar .layer-card-split > .layer-card-feature > .panel-body { background: #fff; border-left: 0; }
+.cad-sidebar .layer-card-split > .layer-card-layer.section-themed { margin-left: 0; border-top: 1px solid var(--ls-frame-line, #c8c8c8); }
+.cad-sidebar .layer-card-split > .layer-card-layer.section-themed > .panel-header,
+.cad-sidebar .layer-card-split > .layer-card-layer.section-themed > .panel-body { border-left-width: var(--section-stripe-w-card, 6px); }
+.cad-sidebar .layer-card-split > .layer-card-layer.section-themed > .panel-header { text-transform: none; letter-spacing: 0; }
+.cad-sidebar .layer-card-split:last-child > .layer-card-section:last-child { border-radius: 0 0 var(--ls-radius, 6px) var(--ls-radius, 6px); }
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { font-size: 13px; }
+.layer-card-section-kind { flex: 0 0 auto; font-weight: 400; opacity: 0.75; }
+.layer-card-feature-name, .layer-card-section-head .layer-card-detail-name { flex: 0 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the grey "applies to ..." sits right of the title; a narrow sidebar (the desktop column, ~220 px) wraps it to its own line
+   rather than cutting the title */
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { flex-wrap: wrap; row-gap: 0; }
+.layer-card-section-sub { flex: 1 0 auto; max-width: 100%; text-align: right; font-size: 11px; font-weight: 400; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layer-card-section-head .layer-card-detail-stamp { margin-left: auto; }
 .layer-card-body { gap: 6px; }
 .layer-card-summary { font-size: 12px; }
 .layer-card-note { font-size: 11px; opacity: 0.7; }

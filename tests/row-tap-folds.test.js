@@ -1,9 +1,10 @@
 /**
- * A tap on a row that HAS layer rows selects it AND flips its fold, as a file explorer's folder (Fred 2026-12-25, phone,
- * the main sidebar's Bricks > Brush / Wall / Frame and Bloom > Layer 1: "Clicking a feature or layer should expand, not
- * only clicking the chevron"). The chevron's own toggleSubs does it (STACK_VIEWS rowTapFolds, both views: they share the
- * row builder, stackCard). The eye (and every other button on the row) keeps its own action; a layer row only selects.
- * Real shapes: the real palette markup, an editor roster as the app keeps it, a Pixel with two paint layers.
+ * THE EDITOR's list: a tap on a row that HAS layer rows selects it AND flips its fold, as a file explorer's folder (Fred
+ * 2026-12-25: "Clicking a feature or layer should expand, not only clicking the chevron"; STACK_VIEWS rowTapFolds).
+ * THE MAIN SIDEBAR (Fred 2026-12-26, the layer-card redesign, which reverses the 12-25 rule there): ONLY the chevron folds;
+ * a tap on a feature's row SELECTS it and shows its feature-wide settings. The eye (and every other button on the row) keeps
+ * its own action; a layer row only selects. Real shapes: the real palette markup, an editor roster as the app keeps it, a
+ * Pixel with two paint layers.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -61,14 +62,22 @@ const ed = (key) => row('editorLayerStackList', key);
 const caretOf = (r) => r.querySelector(':scope > .layer-card-head > [data-ed-caret]');
 const open = (r) => caretOf(r).getAttribute('aria-expanded') === 'true';
 
-describe('a row with layer rows: a tap on it selects AND folds / unfolds it (the chevron\'s own toggle)', () => {
-  it('the main sidebar: the row body flips the fold and selects; again folds it; the eye and a layer row leave the fold alone', async () => {
+describe('the main sidebar: ONLY the chevron folds; a tap on a feature row selects it (Fred 2026-12-26, the layer-card redesign)', () => {
+  it('the row body selects and shows the feature-wide block -- it never folds; the chevron folds / unfolds; the eye and a layer row leave the fold alone', async () => {
     mount();
     expect(open(side('height:h1'))).toBe(false);
-    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the row's name (its body)
+    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the row's name (its body): selected, still folded
+    await settle();
+    expect(side('height:h1').classList.contains('is-selected')).toBe(true);
+    expect(open(side('height:h1'))).toBe(false);
+    expect($('layerStackCard').querySelector('.layer-card-feature')).not.toBeNull(); // its feature-wide block shows
+    expect($('layerStackCard').querySelector('.layer-card-layer')).toBeNull(); // and nothing else
+    side('height:h1').querySelector(':scope > .layer-card-head .layer-card-icon').click(); // anywhere else on the head: the same
+    await settle();
+    expect(open(side('height:h1'))).toBe(false);
+    caretOf(side('height:h1')).click(); // the chevron: unfolded
     await settle();
     expect(open(side('height:h1'))).toBe(true);
-    expect(side('height:h1').classList.contains('is-selected')).toBe(true);
     expect(side('height:h1').querySelectorAll('.ed-stack-sub')).toHaveLength(2);
     side('height:h1').querySelector(':scope > .layer-card-head > [data-ed-eye]').click(); // the eye: its own write only
     await settle();
@@ -76,15 +85,17 @@ describe('a row with layer rows: a tap on it selects AND folds / unfolds it (the
     side('height:h1').querySelector('.ed-stack-sub .ed-stack-sub-pick').click(); // a layer row: it only selects
     await settle();
     expect(open(side('height:h1'))).toBe(true);
-    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the row again: folded
+    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the row again: selected, still open
+    await settle();
+    expect(open(side('height:h1'))).toBe(true);
+    caretOf(side('height:h1')).click(); // the chevron again: folded
     await settle();
     expect(open(side('height:h1'))).toBe(false);
-    expect(side('height:h1').classList.contains('is-selected')).toBe(true);
-    // a row with no layer rows (the Wood frame) just selects: nothing else folds
-    $(S.STACK_VIEWS.sidebar.rowId('frame')).click();
-    await settle();
-    expect(open(side('height:h1'))).toBe(false);
+    expect(S.STACK_VIEWS.sidebar.rowTapFolds).toBe(false); // declared per view
   });
+});
+
+describe('the editor\'s list: a tap on a row with layer rows selects AND folds / unfolds it (the chevron\'s own toggle)', () => {
   it('the editor\'s Layers list (the same rows): the row body flips the fold and selects; the eye does not', async () => {
     mount();
     const drawn = () => { S.refreshEditorStack(); return open(ed('height:h1')); }; // the list as drawn now
@@ -97,6 +108,6 @@ describe('a row with layer rows: a tap on it selects AND folds / unfolds it (the
     expect(drawn()).toBe(!was);
     ed('height:h1').querySelector(':scope > .layer-card-head .ed-stack-caret-none, :scope > .layer-card-head .layer-card-icon').click(); // the row again, off its name
     await vi.waitFor(() => expect(drawn()).toBe(was), { timeout: 5000 });
-    expect(S.STACK_VIEWS.editor.rowTapFolds && S.STACK_VIEWS.sidebar.rowTapFolds).toBe(true); // declared per view
+    expect(S.STACK_VIEWS.editor.rowTapFolds).toBe(true); // declared per view (the main sidebar's is false: chevron only)
   });
 });

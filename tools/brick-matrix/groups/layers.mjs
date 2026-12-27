@@ -375,7 +375,7 @@ async function runBrickLayers() {
   if (await editorOpen()) await apply();
   // 12. the sidebar (owner 2026-12-24: the sidebar takes the 2D editor's list, the approved mock 2026-12-23): the Wood frame
   // row first (no drag handle, a gap under it); a REAL tap on each row SELECTS it -- the one card under the list shows that
-  // row (never a card inside a row) and the list itself does not move (every row's top up to the tapped one the same before / after, 0 px: the tap also unfolds a row with layer rows since 2026-12-25); a row
+  // row (never a card inside a row) and the list itself does not move (every row's top up to the tapped one the same before / after, 0 px; since 2026-12-26 only the chevron folds in the sidebar); a row
   // with layer rows (the Bricks, a Vector, a generated Lattice) has a real chevron: a tap unfolds its layer rows (the Lucide
   // chevron down, read as ▾; aria-expanded true), a second folds them (right, ▸; 2026-12-24 feature-icons); nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
@@ -399,8 +399,8 @@ async function runBrickLayers() {
     const before = await side();
     const tS = r0.name ? await realTap(r0.name) : 'no name'; await sleep(600);
     const a = await side(), ra = a.rows.find((x) => x.key === r0.key) || {};
-    // the list does not move: every row's top up to the tapped one the same (Fred 2026-12-25, STACK_VIEWS rowTapFolds: a
-    // tap on a row with layer rows unfolds it too, so the rows UNDER it move down by its own layer rows -- by design)
+    // the list does not move: every row's top up to the tapped one the same (Fred 2026-12-26, STACK_VIEWS.sidebar
+    // rowTapFolds false: only the chevron folds in the sidebar; a row tap only selects)
     const upTo = Math.max(0, before.keys.indexOf(r0.key));
     const shift = Math.max(0, ...before.tops.slice(0, upTo + 1).map((t, i) => Math.abs((a.tops[i] ?? t) - t)));
     const picked = tS === 'ok' && ra.selected && a.card === r0.key && !a.cardInList && shift === 0;

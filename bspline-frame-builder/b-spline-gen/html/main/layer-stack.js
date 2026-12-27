@@ -43,13 +43,13 @@ import { inputProfileFor } from '../editor/editor-input.js';
 import { strengthPercent, writeStrength, STAMP_STRENGTH } from '../core/stamp/strength.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
 import { patchLayers } from '../core/height/compose.js';
-import { FRAME_LABELS } from '../core/frame-labels.js';
+import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { EDITOR_MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { STACK_UNFOLDED_EVENT } from '../editor/editor-drawer.js';
 import { makeSplitter } from '../editor/splitter.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
-import { themeSectionEl, SECTION_ICONS } from './section-themes.js';
+import { themeSectionEl, themeColorEl, SECTION_ICONS } from './section-themes.js';
 import { BRICK_REGIONS, brickCardRegionTable, brickCardRegionOf } from './brick-tab-sections.js';
 import { mountIconGrid } from './icon-select.js';
 import { TIER_ATTR, builderTier } from './easy-mode.js';
@@ -446,6 +446,39 @@ export const FEATURE_TYPES = Object.freeze({
 });
 /** '+ Add feature's tiles, in Fred's order (no Photo: deferred). */
 export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'height', 'stl']);
+/**
+ * FEATURE-WIDE vs LAYER (Fred 2026-12-26, the layer-card redesign; mock_v2 left column): the sidebar card under the list is
+ * TWO sections -- the FEATURE block, plain and neutral like a main sidebar section ("Feature · Bricks", a grey "applies to all
+ * brick layers"), then, while one of its layer rows is selected, the LAYER section tinted in that layer's own colour
+ * ("Layer · Wall"). A feature row selected shows the feature block alone. Per type:
+ *   feature     the feature block's title word (the feature type's name)
+ *   all         its grey subtitle: what a feature-wide setting reaches
+ *   layerRows(item)   the FEATURE_CARD_ROWS ids that edit the SELECTED layer (EDITOR_LAYER_ROWS' innerOf / featRef routes):
+ *               they show in the layer section only (with the HOSTED blocks declared section 'layer'); every other row is
+ *               feature-wide. None declared: all feature-wide
+ *   oneLayer(item)    the feature row stands for its ONE layer (a one-layer Vector -- every saved board's --, a lone Lattice
+ *               layer): its feature row's card keeps that layer's rows and blocks too, as before (they reach all its layers)
+ *   tint(item, sub)   the layer section's colour (a brick region's BRICK_KIND_LAYERS tint, a lattice kind's pattern colour);
+ *               null = the feature type's own theme hue
+ * DISPLAY ONLY: every row writes through its type's own path as before (a several-layer Vector's Relief stays its selected
+ * inner layer's, Fred 2026-11-30).
+ */
+const DRAW_LAYER_ROWS = Object.freeze(['relief', 'soften', 'surface', 'ground']);
+const ALL_ROWS = () => FEATURE_CARD_ROWS.map((r) => r.id);
+export const CARD_SCOPES = Object.freeze({
+  brick: Object.freeze({ feature: 'Bricks', all: 'applies to all brick layers',
+    tint: (item, sub) => { const l = (item.ref || []).find((x) => String(x.id) === String(sub)); return l ? (BRICK_KIND_LAYERS[brickKindOf({ layer: l })] || {}).tint || null : null; } }),
+  draw: Object.freeze({ feature: 'Vector', all: 'applies to all its layers', layerRows: () => DRAW_LAYER_ROWS, oneLayer: (item) => recordsOf(item).length === 1 }),
+  // a generated Lattice (a tree group): every row edits its SELECTED kind layer (featRef / featIds) -- the layer section's
+  lattice: Object.freeze({ feature: 'Lattice', all: 'applies to the whole lattice', layerRows: (item) => (item.group ? ALL_ROWS() : []), oneLayer: (item) => recordsOf(item).length === 1,
+    tint: (item, sub) => { const k = latticeKindOf(item.ref, sub); return k ? ({ ...PATTERN_DEFAULTS.colors, ...(item.ref.pattern && item.ref.pattern.colors) })[k] || null : null; } }),
+  height: Object.freeze({ feature: 'Pixel', all: 'applies to all its paint layers' }),
+  stl: Object.freeze({ feature: 'Mesh', all: 'applies to the whole mesh' }),
+});
+/** The FEATURE_CARD_ROWS ids of `item` that edit its selected layer (CARD_SCOPES layerRows). */
+const layerRowsOf = (item) => { const C = CARD_SCOPES[item.type]; return C && C.layerRows ? C.layerRows(item) : []; };
+/** Its feature row's card shows its layer's rows / blocks too (CARD_SCOPES oneLayer). */
+const featureIsOneLayer = (item) => { const C = CARD_SCOPES[item.type]; return !!(C && C.oneLayer && C.oneLayer(item)); };
 /** The open card's SETTING ROWS (Fred 2026-11-27: "can some show at least a general strength override, 0-100%?"), declared
  *  once and rendered by ONE row component (cardRow) for every type that declares the row's id in FEATURE_TYPES (its get / set).
  *  A row shows only while its layer carves 3D (cardCarves: the type's Stamp box on; a type without one -- the Bricks --
@@ -473,6 +506,9 @@ export function activeLayerHasStampSettings() {
 /** `tier` (EASY MODE, main/easy-mode.js; coordinator for Fred 2026-12-26): per feature type, the row's tier on that type's card
  *  ('full' = Full only; absent = shown in Easy too). The Bricks card shows Relief; its other rows are Full. */
 const BRICK_CARD_FULL = Object.freeze({ brick: 'full' });
+/** `byType` (Fred 2026-12-26, the Bricks vocabulary: core/frame-labels.js UI_LABELS): per feature type, the row's own words
+ *  -- { label, unit } (unit null: the label already says it, "Overall %"); absent = `label` + `unit`. Labels only. */
+const BRICK_WORDS = (label, unit) => Object.freeze({ brick: Object.freeze({ label, ...(unit === null ? { unit: null } : {}) }) });
 /**
  * `supersedes` (advisor 2026-11-27, Fred rejects duplicated controls): per type, the controls of that type's HOSTED block
  * (HOSTED below: #stampLayerSettings, #brickPanelBody, the STL panel's #stlActive) that edit the SAME field as this row.
@@ -483,23 +519,29 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
     help: 'Raised: the layer stands up from the surface under it. Carved: it is cut down into that surface.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), brick: [rowBlock('brickReliefToggle')], stl: [selfBlock('stl_raiseField')] }) }),
-  Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: BRICK_CARD_FULL,
+  Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: BRICK_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickOverall, null),
     help: 'Multiplies the layer\'s own height: 100 % = as set, 0 % = no relief. The Z offset is not scaled.' }),
-  Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in', tier: BRICK_CARD_FULL,
+  Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in', tier: BRICK_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickLift),
     help: 'Shifts the layer up from where it would sit, over its own area (down when Carved); not scaled by Strength.',
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
-  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: BRICK_CARD_FULL,
+  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: BRICK_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline),
     help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
   // Vector only (its type's rows declares it): the two stops of Ground under it, as the bricks' Brick top toggle (Organic | Flat)
   Object.freeze({ id: 'surface', label: 'Surface', kind: 'choice', options: Object.freeze([['organic', 'Organic'], ['flat', 'Flat']]),
     help: 'Organic: the filter\'s texture shows through under the artwork. Flat: the terrain under it is smoothed, so its top stays clean but still follows the big hills.',
     supersedes: Object.freeze({ draw: Object.freeze([rowBlock('stampSurfaceToggle')]) }) }),
-  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: Object.freeze({ brick: 'full', draw: 'full' }),
+  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: Object.freeze({ brick: 'full', draw: 'full' }), byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
     help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
     // tier draw:'full' -- a Vector: the Surface toggle above is the easy form; this stays as fine tuning (Full only)
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),
 ]);
+/** A card row's label on a type's card: its `byType` words, else its own -- a slider's with its unit, "Height (in)". */
+export function cardRowLabel(row, type) {
+  const w = (row.byType && row.byType[type]) || {};
+  const label = w.label || row.label, unit = 'unit' in w ? w.unit : row.unit;
+  return row.kind === 'choice' || !unit ? label : `${label} (${unit})`;
+}
 /** The attribute a superseded block carries while hidden (styles/layout-app.css: display none). */
 export const SUPERSEDED_ATTR = 'data-card-superseded';
 /** A declared block's elements: its row + the label before it, or the element itself (none when not in the page). */
@@ -540,6 +582,9 @@ export const cardCarves = (item) => { const T = FEATURE_TYPES[item.type]; return
  *    hosts    the card types (FEATURE_TYPES ids) / stack keys that show it;  none = its own panel moves it in (the STL settings:
  *             main/stl-panel.js syncStlPanel hosts #stlActive in the open STL card; the stack only parks it on a re-render)
  *    editorHome  its park IS its place in the 2D editor (the Draw tab's Stamp branch): while the editor is open it stays there
+ *    section  which part of a feature's card holds it (CARD_SCOPES): 'feature' = the feature block (any row of the feature),
+ *             'layer' = the layer section (only while one of its layer rows is selected)
+ *    after    the card row (FEATURE_CARD_ROWS id) it follows in its section (none: after the section's rows and groups)
  *  A Height patch card hosts none: a patch has no sidebar fields (they are all in the editor's Height tab). */
 export const HOSTED = Object.freeze([
   Object.freeze({ content: 'stlActive', park: 'stlLayerBody', hide: true }),
@@ -548,11 +593,12 @@ export const HOSTED = Object.freeze([
   // Smoothing, Smooth the terrain, Edge fillet, Fillet sharpness, metrics: DRAW-STAMP U's moved controls): an open Draw /
   // Lattice card IS the selected layer (opening it makes it active), so they edit that layer
   // (a Lattice's: its card's "Stamp" group, FEATURE_PANEL_REGIONS -- moved and put back by that one mirror)
-  Object.freeze({ content: 'stampLayerSettings', park: 'drawStampBody', hosts: Object.freeze(['draw']), editorHome: true }),
-  Object.freeze({ content: 'stampBlueprint', park: 'layerStackPark', hosts: Object.freeze(['draw']) }), // fills the whole layer
-  // the old Brick panel's body (its 3D settings, the lay notes): the Bricks row's, under General (brick regions, Fred 2026-12-25:
-  // a region row's card mirrors that region's editor panels instead -- FEATURE_PANEL_REGIONS.brick)
-  Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), when: (spec) => spec.sub == null }),
+  // (the layer-card redesign 2026-12-26: a Vector's stamp settings are its selected inner LAYER's -- the layer section)
+  Object.freeze({ content: 'stampLayerSettings', park: 'drawStampBody', hosts: Object.freeze(['draw']), editorHome: true, section: 'layer' }),
+  Object.freeze({ content: 'stampBlueprint', park: 'layerStackPark', hosts: Object.freeze(['draw']), section: 'layer' }), // fills the whole layer
+  // the old Brick panel's body (its 3D settings: Height, Top, Surface, Wear): feature-wide -- the Bricks' feature block on every
+  // brick row (the layer-card redesign 2026-12-26: the review's look block, right under Relief)
+  Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), section: 'feature', after: 'relief' }),
 ]);
 
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
@@ -754,13 +800,18 @@ const _groupFolded = new Set();
 const groupIsFolded = (type, g, G) => _groupFolded.has(`${type}:${g}`) !== !!G.folded;
 /** The main app's mirror of a region (FEATURE_PANEL_REGIONS, Fred 2026-12-25: the same panels as the editor, folded in the
  *  one card, NO panel colours -- plain neutral groups): each group a fold header + the editor's own block, then the actions. */
-function mirrorRegion(body, spec) {
-  const R = FEATURE_PANEL_REGIONS[spec.type], region = featureRegionOf(spec.item, spec.sub);
+/** The editor blocks (group contents) region `region` of type `type` shows (FEATURE_PANEL_REGIONS). */
+const regionContents = (type, region) => { const R = FEATURE_PANEL_REGIONS[type]; return R && region && R.regions[region] ? R.regions[region].map((g) => R.groups[g].content) : []; };
+/** `region`'s groups mirrored into `body` (the layer-card redesign: the feature block takes the feature row's region, the layer
+ *  section its layer row's); `skip` = group contents shown elsewhere in the card (one block, one place: the layer's own wins);
+ *  `actions` = the region's actions follow (the feature block's: Regenerate acts on the whole feature). */
+function mirrorRegion(body, spec, region = featureRegionOf(spec.item, spec.sub), { skip = [], actions = true } = {}) {
+  const R = FEATURE_PANEL_REGIONS[spec.type];
   if (!R || !region || editorUp()) return;
   for (const id of (R.leads && R.leads[region]) || []) { const a = byId(id); if (a) mirrorMove(a, body); } // the region's lead line
   for (const g of R.regions[region]) {
     const G = R.groups[g], c = byId(G.content);
-    if (!c) continue;
+    if (!c || skip.includes(G.content)) continue;
     const folded = groupIsFolded(spec.type, g, G);
     // a group takes its content's declared Easy-mode tier (a brick section with nothing easy: head + body fold away whole)
     const tier = builderTier(c);
@@ -775,6 +826,7 @@ function mirrorRegion(body, spec) {
     mirrorMove(c, gbody);
     c.hidden = false;
   }
+  if (!actions) return;
   const acts = el('div', { class: 'layer-card-actions' });
   for (const id of R.actions || []) { const a = byId(id); if (a) mirrorMove(a, acts); }
   if (acts.childElementCount) body.appendChild(acts);
@@ -924,13 +976,13 @@ function paintHiddenNames(root) {
   }
 }
 
-/** The card's body: the summary, the not-stamped note, its setting rows (FEATURE_CARD_ROWS). */
-function fillBody(item, body) {
+/** The card's body (a feature's: its FEATURE block): the summary, the not-stamped note, its feature-wide setting rows. */
+function fillBody(item, body, scope = 'feature') {
   const T = typeOf(item);
   const text = T.summary ? T.summary(item) : '';
   if (text) body.appendChild(el('div', { class: 'layer-card-summary', text }));
   if (T.enabled && !T.enabled.get(item)) body.appendChild(el('div', { class: 'layer-card-note', text: 'Not stamped: its Stamp is off (the stamp icon on its row).' }));
-  if (!item.fixed) fillRows(item, body);
+  if (!item.fixed) fillRows(item, body, scope);
 }
 
 /** The item as the board holds it NOW. A card stays on screen while only its values sync (refreshLayerStack: same
@@ -940,11 +992,12 @@ function fillBody(item, body) {
  *  'raised'). The card's handlers resolve it by key at event time. */
 const liveItem = (item) => viewItems(STACK_VIEWS.sidebar).find((i) => i.key === item.key) || item; // its row now (a Lattice: its group)
 
-/** The card's FEATURE_CARD_ROWS its type declares, while the feature carves 3D. */
-function fillRows(item, body) {
+/** The card's FEATURE_CARD_ROWS its type declares, while the feature carves 3D: `scope` 'feature' = the feature-wide ones,
+ *  'layer' = those that edit the selected layer (CARD_SCOPES layerRows). */
+function fillRows(item, body, scope = 'feature') {
   if (!cardCarves(item)) return;
-  const T = FEATURE_TYPES[item.type];
-  for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id]) body.appendChild(cardRow(item, row));
+  const T = FEATURE_TYPES[item.type], own = scope === 'all' ? null : layerRowsOf(item);
+  for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id] && (!own || own.includes(row.id) === (scope === 'layer'))) body.appendChild(cardRow(item, row));
 }
 /** A card row's ids: layerCardRow_<row>_<key> (the slider) / layerCardRowNum_<row>_<key> (its number box), ':' as '_'. */
 export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === 'number' ? 'RowNum' : 'Row'}_${rowId}_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -955,16 +1008,16 @@ function cardRow(item, row) {
   const v = String(spec.get(item));
   const tier = row.tier && row.tier[item.type] ? { [TIER_ATTR]: row.tier[item.type] } : {}; // its declared Easy-mode tier
   if (row.kind === 'choice') {
-    const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': row.label },
+    const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': cardRowLabel(row, item.type) },
       row.options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
     for (const b of wrap.querySelectorAll('[data-card-choice]')) {
       b.addEventListener('click', () => { const it = liveItem(item); if (String(spec.get(it)) !== b.dataset.cardChoice) spec.set(it, b.dataset.cardChoice); });
     }
-    const lab = el('label', { class: 'cad-label', text: row.label });
+    const lab = el('label', { class: 'cad-label', text: cardRowLabel(row, item.type) });
     attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
     return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...tier }, [lab, wrap]);
   }
-  const label = `${row.label} (${row.unit})`;
+  const label = cardRowLabel(row, item.type);
   const s = el('input', { type: 'range', class: 'cad-slider', id: cardRowId(row.id, item.key), min: String(row.min), max: String(row.max), step: String(row.step),
     'aria-label': label, 'data-card-row': row.id });
   const n = el('input', { type: 'number', id: cardRowId(row.id, item.key, 'number'), min: String(row.min), max: String(row.max), step: String(row.step),
@@ -1061,71 +1114,133 @@ function cardSpec(sel, rows) {
   const stamp = rowStamp ? null : own ? { kind: 'entry', title: own.label(s) } : T.enabled ? { kind: 'feature', title: T.enabled.title } : null;
   // (Fred 2026-12-25: "no tools and no 'Edit in editor' links in the main app": a type whose card mirrors its panels, edit2d false)
   const R = FEATURE_PANEL_REGIONS[item.type];
+  const C = CARD_SCOPES[item.type];
   return { key: item.key, sub: sub ? String(sub.id) : null, item, theme: T.theme, name: sub ? sub.name : T.name(item), parent: sub ? T.name(item) : null, stamp,
-    door: !!T.editorTab && !(R && R.edit2d === false), type: item.type, region: featureRegionOf(item, sub ? String(sub.id) : null) };
+    door: !!T.editorTab && !(R && R.edit2d === false), type: item.type, region: featureRegionOf(item, sub ? String(sub.id) : null),
+    tint: sub && C && C.tint ? C.tint(item, sub.id) : null };
 }
 const stampNow = (spec) => {
   if (!spec || !spec.stamp) return null;
   if (spec.stamp.kind === 'entry') { const s = rowSubject(spec.item, spec.sub); return !!stampOn(s); }
   return !!FEATURE_TYPES[spec.type].enabled.get(spec.item);
 };
-let _cardFolded = false; // the card's body folded by a tap on its head (UI state, the session)
+let _cardFolded = false; // the card's (a feature's: its feature block's) body folded by a tap on its head (UI state, the session)
+let _layerFolded = false; // a feature card's LAYER section folded by a tap on its head (UI state, the session)
 let _cardSig = null;     // what the card on screen shows (unchanged: its values sync in place, nothing moves)
 /** The card's signature: a change rebuilds it (its rows, its hosted blocks); the same = its values re-read in place. */
 const cardSigOf = (spec) => JSON.stringify(spec ? [spec.key, spec.sub, spec.type, spec.name, spec.parent, stampNow(spec), spec.item && !spec.item.fixed ? cardCarves(spec.item) : null,
-  _cardFolded, editorUp(), spec.region || null, [..._groupFolded].sort()] : null);
+  _cardFolded, _layerFolded, editorUp(), spec.region || null, spec.tint || null, [..._groupFolded].sort()] : null);
+/** The card's "Edit in 2D" door (the editor opened on that row: openStackRowInEditor). */
+function cardDoor(spec) {
+  const b = el('button', { type: 'button', class: 'layer-card-door layer-card-edit2d', id: cardDoorId(spec.key), 'data-stack-door': spec.key, ...(spec.sub != null ? { 'data-stack-door-sub': spec.sub } : {}),
+    title: `Open the 2D editor on ${spec.name}` });
+  b.innerHTML = uiIconSvg(SIDEBAR_CARD.editIcon);
+  b.appendChild(el('span', { text: SIDEBAR_CARD.edit2d }));
+  return b;
+}
+/** The card head's Stamp box (cardSpec stamp; a Mesh's carries main/stl-panel.js's data-stl-enable). */
+const cardStampBox = (spec) => el('label', { class: 'layer-card-detail-stamp', title: spec.stamp.title }, [
+  el('input', { type: 'checkbox', class: 'layer-card-enable', id: 'layerStackCardStamp', 'aria-label': spec.stamp.title, ...(spec.type === 'stl' ? { 'data-stl-enable': spec.item.ref.id } : {}) }),
+  el('span', { text: 'Stamp' })]);
+/** The HOSTED blocks of the card's type / key for `section` ('feature' | 'layer'), in their declared order: one with `after`
+ *  right after that card row, the others appended (moved in, parked back on the next rebuild). */
+function hostBlocks(spec, body, section, { placed }) {
+  for (const h of HOSTED) {
+    if (!h.hosts || !(h.hosts.includes(spec.key) || (spec.type && h.hosts.includes(spec.type)))) continue;
+    if ((section !== 'all' && (h.section || 'feature') !== section) || !!h.after !== placed) continue;
+    if (h.editorHome && editorUp()) continue; // the editor shows it now
+    if (h.when && !h.when(spec)) continue;
+    const c = byId(h.content);
+    if (!c) continue;
+    const row = h.after ? body.querySelector(`:scope > [data-card-row-wrap="${h.after}"]`) : null;
+    if (row) row.after(c); else body.appendChild(c);
+    c.hidden = false;
+  }
+}
+/** A section of a feature's card (CARD_SCOPES): a .panel with its head (`kind` · `name`, an optional grey `sub` line, the
+ *  Stamp box) and its body; `folded` = its body folded (a tap on its head: the main sidebar sections' fold). */
+function cardSection({ cls, headId, kind, name, nameCls, sub = null, stamp = null, folded, spec }) {
+  const sec = el('div', { class: `panel layer-card-section ${cls}${folded ? ' collapsed' : ''}` });
+  const head = el('div', { class: 'panel-header layer-card-detail-head layer-card-section-head', role: 'button', tabindex: '0', 'aria-expanded': String(!folded), id: headId,
+    title: folded ? 'Show the settings' : 'Fold the settings' }, [
+    el('span', { class: 'layer-card-section-kind', text: `${kind} ·` }),
+    el('span', { class: nameCls, text: name }),
+    sub ? el('span', { class: 'layer-card-section-sub', text: sub }) : null,
+    stamp ? cardStampBox(spec) : null,
+  ]);
+  // a space between the words (the flex gap draws it; a whitespace-only text node takes no room in a flex head): the head's
+  // text reads "Feature · Bricks applies to all brick layers" to a screen reader / a copy
+  for (const s of [...head.children].slice(1)) s.before(document.createTextNode(' '));
+  const box = head.querySelector('.layer-card-enable');
+  if (box) box.checked = !!stampNow(spec);
+  const body = el('div', { class: 'panel-body layer-card-body' });
+  sec.append(head, body);
+  return { sec, head, body };
+}
 function buildSidebarCard(V, spec) {
   const host = byId(V.card);
   if (!host) return;
   parkHosted();
   host.replaceChildren();
   if (!spec) return;
-  const stl = spec.type === 'stl';
-  const card = el('div', { class: `panel layer-card layer-card-detail${(V.cardLook || []).map((c) => ` ${c}`).join('')}${_cardFolded ? ' collapsed' : ''}${stl ? ' stl-card' : ''}`, 'data-card-key': spec.key,
-    ...(spec.type ? { 'data-stack-type': spec.type } : {}), ...(stl ? { 'data-stl-card': spec.item.ref.id, 'data-job-lock': 'stl' } : {}) });
+  if (!spec.item || spec.item.fixed) { buildPlainCard(V, spec, host); return; }
+  // A FEATURE's card (the layer-card redesign, Fred 2026-12-26; CARD_SCOPES): the plain FEATURE block, then -- a layer row
+  // selected -- the LAYER section in that layer's colour
+  const stl = spec.type === 'stl', C = CARD_SCOPES[spec.type] || { feature: FEATURE_TYPES[spec.type].label, all: '' };
+  const card = el('div', { class: `panel layer-card layer-card-detail layer-card-split${(V.cardLook || []).map((c) => ` ${c}`).join('')}`, 'data-card-key': spec.key,
+    'data-stack-type': spec.type });
+  const F = cardSection({ cls: 'layer-card-feature', headId: 'layerStackCardHead', kind: UI_LABELS.featureScope, name: C.feature, nameCls: 'layer-card-feature-name', sub: C.all,
+    stamp: spec.stamp && spec.stamp.kind === 'feature' ? spec.stamp : null, folded: _cardFolded, spec });
+  // a Mesh: main/stl-panel.js's hooks on its feature block (data-stl-card, .stl-card-body: it moves #stlActive in; its fold)
+  if (stl) { F.sec.classList.add('stl-card'); F.sec.setAttribute('data-stl-card', spec.item.ref.id); F.sec.setAttribute('data-job-lock', 'stl'); F.body.classList.add('stl-card-body'); }
+  card.appendChild(F.sec);
+  const layerRegion = spec.sub != null ? spec.region : null;
+  let L = null;
+  if (spec.sub != null) {
+    L = cardSection({ cls: 'layer-card-layer', headId: 'layerStackCardLayerHead', kind: UI_LABELS.layerScope, name: spec.name, nameCls: 'layer-card-detail-name',
+      stamp: spec.stamp && spec.stamp.kind === 'entry' ? spec.stamp : null, folded: _layerFolded, spec });
+    if (!(spec.tint && themeColorEl(L.sec, spec.tint))) themeSectionEl(L.sec, spec.theme); // its own colour, else its feature's
+    card.appendChild(L.sec);
+  }
+  host.appendChild(card);
+  // the feature block: summary, note, feature-wide rows, its hosted blocks, the feature row's region groups (less the ones the
+  // layer section shows: one block, one place), its actions
+  // (a feature row of a one-layer feature, CARD_SCOPES oneLayer: its layer's rows and blocks too -- they reach all its layers)
+  const fscope = !L && featureIsOneLayer(spec.item) ? 'all' : 'feature';
+  if (stl) fillRows(spec.item, F.body); // the STL panel's own settings (#stlActive) follow, moved in by syncStlPanel
+  else fillBody(spec.item, F.body, fscope);
+  hostBlocks(spec, F.body, fscope, { placed: true });
+  mirrorRegion(F.body, spec, featureRegionOf(spec.item, null), { skip: regionContents(spec.type, layerRegion) });
+  hostBlocks(spec, F.body, fscope, { placed: false });
+  if (L) {
+    fillRows(spec.item, L.body, 'layer');
+    hostBlocks(spec, L.body, 'layer', { placed: true });
+    mirrorRegion(L.body, spec, layerRegion, { actions: false });
+    hostBlocks(spec, L.body, 'layer', { placed: false });
+  }
+  if (spec.door) (L || F).body.appendChild(cardDoor(spec)); // (a Mesh has no 2D view: no door; its card holds its settings)
+  notoEmojify(card.querySelector('.layer-card-section-head'));
+}
+/** The Thicken line's / a fixed row's (the Wood frame) card: one section as before -- its head names the row, its body
+ *  holds its hosted settings, then "Edit in 2D". */
+function buildPlainCard(V, spec, host) {
+  const card = el('div', { class: `panel layer-card layer-card-detail${(V.cardLook || []).map((c) => ` ${c}`).join('')}${_cardFolded ? ' collapsed' : ''}`, 'data-card-key': spec.key });
   themeSectionEl(card, spec.theme);
   const head = el('div', { class: 'panel-header layer-card-detail-head', role: 'button', tabindex: '0', 'aria-expanded': String(!_cardFolded), id: 'layerStackCardHead',
-    title: _cardFolded ? 'Show the settings' : 'Fold the settings' }, [
-    el('span', { class: 'layer-card-detail-name', text: spec.name }),
-    spec.parent ? el('span', { class: 'layer-card-detail-parent', text: `· ${spec.parent}` }) : null,
-    spec.stamp ? el('label', { class: 'layer-card-detail-stamp', title: spec.stamp.title }, [
-      el('input', { type: 'checkbox', class: 'layer-card-enable', id: 'layerStackCardStamp', 'aria-label': spec.stamp.title, ...(stl ? { 'data-stl-enable': spec.item.ref.id } : {}) }),
-      el('span', { text: 'Stamp' })]) : null,
-  ]);
-  const box = head.querySelector('.layer-card-enable');
-  if (box) box.checked = !!stampNow(spec);
-  const body = el('div', { class: `panel-body layer-card-body${stl ? ' stl-card-body' : ''}`, ...(spec.key === THICKEN_LINE_KEY ? { id: 'layerStackThickenBody' } : {}) });
-  // a `bareLayers` type's LAYER row card is its region's panels alone (the feature row keeps the summary + its rows)
-  const R = FEATURE_PANEL_REGIONS[spec.type];
-  if (spec.item && !stl && !(spec.sub != null && R && R.bareLayers)) fillBody(spec.item, body);
-  else if (stl) fillRows(spec.item, body); // the STL panel's own settings (#stlActive) follow, moved in by syncStlPanel
+    title: _cardFolded ? 'Show the settings' : 'Fold the settings' }, [el('span', { class: 'layer-card-detail-name', text: spec.name })]);
+  const body = el('div', { class: 'panel-body layer-card-body', ...(spec.key === THICKEN_LINE_KEY ? { id: 'layerStackThickenBody' } : {}) });
+  if (spec.item) fillBody(spec.item, body);
   card.append(head, body);
   host.appendChild(card);
-  // a feature with regions: its region's panels, folding groups (FEATURE_PANEL_REGIONS) -- first, the hosted blocks below them
-  if (spec.item && !spec.item.fixed) mirrorRegion(body, spec);
-  // the HOSTED blocks of its type / key, in their declared order (moved in, parked back on the next rebuild)
-  for (const h of HOSTED) {
-    if (!h.hosts || !(h.hosts.includes(spec.key) || (spec.type && h.hosts.includes(spec.type)))) continue;
-    if (h.editorHome && editorUp()) continue; // the editor shows it now
-    if (h.when && !h.when(spec)) continue;
-    const c = byId(h.content);
-    if (c) { body.appendChild(c); c.hidden = false; }
-  }
-  if (spec.door) {
-    const b = el('button', { type: 'button', class: 'layer-card-door layer-card-edit2d', id: cardDoorId(spec.key), 'data-stack-door': spec.key, ...(spec.sub != null ? { 'data-stack-door-sub': spec.sub } : {}),
-      title: `Open the 2D editor on ${spec.name}` });
-    b.innerHTML = uiIconSvg(SIDEBAR_CARD.editIcon);
-    b.appendChild(el('span', { text: SIDEBAR_CARD.edit2d }));
-    // (a Mesh has no 2D view: no door; its card holds its settings)
-    body.appendChild(b);
-  }
+  hostBlocks(spec, body, 'feature', { placed: false });
+  if (spec.door) body.appendChild(cardDoor(spec));
   notoEmojify(head);
 }
 /** The card on screen re-reads its values (same row, same state): the summary, the Stamp box, the setting rows. */
 function syncSidebarCard(V, spec) {
   const host = byId(V.card), card = host && host.firstElementChild;
   if (!card || !spec || !spec.item || spec.item.fixed) return;
-  const line = card.querySelector(':scope > .layer-card-body > .layer-card-summary');
+  const line = card.querySelector('.layer-card-feature > .layer-card-body > .layer-card-summary');
   if (line && FEATURE_TYPES[spec.type].summary) line.textContent = FEATURE_TYPES[spec.type].summary(spec.item);
   const box = card.querySelector('#layerStackCardStamp');
   if (box && document.activeElement !== box) box.checked = !!stampNow(spec);
@@ -1382,9 +1497,10 @@ export function openStackKey() {
   if (!byId(STACK_VIEWS.sidebar.list)) return _side.key;
   return sidebarSelection().key;
 }
-/** The card's head tapped: its body folds / unfolds (a Mesh: its panel's open card follows, syncStlOpen). */
-function toggleCardFold() {
-  _cardFolded = !_cardFolded;
+/** The card's head tapped: its body folds / unfolds (a Mesh: its panel's open card follows, syncStlOpen); a feature card's
+ *  LAYER section head (`layer`): that section's. */
+function toggleCardFold(layer = false) {
+  if (layer) _layerFolded = !_layerFolded; else _cardFolded = !_cardFolded;
   refreshLayerStack();
 }
 /** The card's Stamp box: the row's own 3D switch (cardSpec stamp), written through its own path, then the list re-reads. */
@@ -1672,7 +1788,9 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    rowTapFolds      a tap on a row that HAS layer rows (a feature's head: anywhere but its eye, toggles, handle or
  *                     chevron, which keep their own action) selects it AND flips its fold, as a file explorer's folder --
  *                     the chevron's own toggleSubs (Fred 2026-12-25: "Clicking a feature or layer should expand, not only
- *                     clicking the chevron"). Both views; a layer row has no layer rows: it only selects
+ *                     clicking the chevron"). The EDITOR's list only: the main sidebar's ONLY fold is the chevron (Fred
+ *                     2026-12-26, the layer-card redesign: a tap on a feature's row SELECTS it and shows its feature-wide
+ *                     settings, every feature type). A layer row has no layer rows: it only selects
  *    title            the list's own title word on its head line: { id, shown }. The editor shows "Layers"; the sidebar
  *                     shows none -- its FEATURES branch heading sits right above and names it (Fred 2026-12-25, "Tighten
  *                     the space here": "FEATURES" then "Features 1" read twice); its head line keeps the count and the + */
@@ -1683,7 +1801,7 @@ export const STACK_VIEWS = Object.freeze({
     eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: Object.freeze(['stamp', 'colour']), thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
     enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer', 'delete']), listStyle: 'compact', unfoldMark: false,
-    title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapFolds: true }),
+    title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapFolds: false }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
     eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
@@ -1846,7 +1964,7 @@ export const NEW_LATTICE_STAMPED = true;
  *   stamp                 the region's Stamp group: the whole feature on the feature row, else "Same as <feature> / Own
  *                         setting" (core/stamp/target.js latticeStampTarget; the editor carries the scope: ed._latticeStampScope)
  *   optional:  stampScope(region) (a type whose Stamp follows its region) · leads: region -> block ids shown above the groups
- *              · bareLayers: a layer row's card is its panels alone
+ *  The main app's card (CARD_SCOPES): the feature block mirrors the FEATURE row's region, the layer section its layer row's
  */
 const regionWord = (r) => r[0].toUpperCase() + r.slice(1);
 export const FEATURE_PANEL_REGIONS = Object.freeze({
@@ -1884,14 +2002,14 @@ export const FEATURE_PANEL_REGIONS = Object.freeze({
   // region's groups are its BRICK_TAB_SECTIONS sections (main/brick-tab-sections.js brickCardRegionTable: same fields, same
   // order); the editor shows them by its own region pick (main/brick-panel.js selectBrickRegion: no editorBranch here)
   brick: Object.freeze({
-    tab: 'brick', prefix: 'brickSec_', edit2d: false, bareLayers: true,
+    tab: 'brick', prefix: 'brickSec_', edit2d: false,
     regionOf: (item, sub) => brickCardRegionOf(item, sub),
     ...brickCardRegionTable(),
     editorOnly: Object.freeze({}),
-    // "All strokes" (main/brick-panel.js); the lay notes ("no room for the wall", "Bands reduced": #brickLayWarnings) head the
-    // Wall / Frame cards -- in the brick panel body they were hidden for a region row (ASUS matrix, lay group, on 95c2de6f)
-    leads: Object.freeze({ strokes: Object.freeze(['brickElementLabel_brush']), wall: Object.freeze(['brickLayWarnings']),
-      frame: Object.freeze(['brickLayWarnings']) }),
+    // the lay notes ("no room for the wall", "Bands reduced": #brickLayWarnings) head the Wall / Frame cards -- in the brick
+    // panel body they were hidden for a region row (ASUS matrix, lay group, on 95c2de6f). (The Strokes card's "All strokes"
+    // line, brickElementLabel_brush, is the editor's only: the review dropped it from the card, 2026-12-26.)
+    leads: Object.freeze({ wall: Object.freeze(['brickLayWarnings']), frame: Object.freeze(['brickLayWarnings']) }),
     actions: Object.freeze([]),
     // the main app's row tells the brick panel which region it edits (main/brick-panel.js initBrickPanel listens)
     event: 'brickCardRegionChanged',
@@ -2838,10 +2956,11 @@ export function initLayerStack(hooks = {}) {
       const fold = e.target.closest('[data-card-group-toggle]'); // a region group's fold (FEATURE_PANEL_REGIONS mirror)
       if (fold) { const k = fold.dataset.cardGroupToggle; if (_groupFolded.has(k)) _groupFolded.delete(k); else _groupFolded.add(k); refreshLayerStack(); return; }
       if (e.target.closest('.layer-card-detail-stamp')) return; // its box: 'change' below
-      if (e.target.closest('.layer-card-detail-head')) toggleCardFold();
+      const head = e.target.closest('.layer-card-detail-head');
+      if (head) toggleCardFold(head.id === 'layerStackCardLayerHead');
     });
     cardEl.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('layer-card-detail-head')) { e.preventDefault(); toggleCardFold(); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('layer-card-detail-head')) { e.preventDefault(); toggleCardFold(e.target.id === 'layerStackCardLayerHead'); }
     });
     cardEl.addEventListener('change', (e) => { if (e.target.id === 'layerStackCardStamp') setCardStamp(e.target.checked); });
   }
@@ -2880,7 +2999,7 @@ let _sidePress = null; // the last press on the sidebar's list: its pointer type
 
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
-  _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
+  _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _layerFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
   _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();

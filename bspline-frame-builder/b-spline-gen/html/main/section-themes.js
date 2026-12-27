@@ -120,13 +120,24 @@ const SHADE_STEP = { light: -1.2, dark: 1.2 };
  *  (an editor card's step, EDITOR_CARD_THEMES) replaces the editor section's own shade. */
 export function themeTokens(id, mode = 'light', shadeOverride = null) {
   const editor = EDITOR_SECTION_THEMES[id];
-  const theme = SECTION_THEMES[editor ? editor.theme : id] || BRICK_SECTION_THEMES[id];
+  const theme = SECTION_THEMES[editor ? editor.theme : id] || BRICK_SECTION_THEMES[id] || (id && typeof id === 'object' && Number.isFinite(id.hue) ? id : null);
   if (!theme) return null;
   const shade = shadeOverride != null ? shadeOverride : (editor && editor.shade) || 0;
   const rules = THEME_RULES[mode] || THEME_RULES.light;
   const hsl = ({ s, l }, dl = 0) => `hsl(${theme.hue} ${s}% ${Math.max(0, Math.min(100, l + dl))}%)`;
   const dl = shade * SHADE_STEP[mode];
   return { body: hsl(rules.body, dl), header: hsl(rules.header, dl * 2), stripe: hsl(rules.stripe), text: hsl(rules.text) };
+}
+/** Pure: the hue (0..359) of a '#rgb' / '#rrggbb' colour, or null (a colour this does not read). */
+export function hueOfColor(color) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || '').trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (!d) return 0;
+  const hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return Math.round((hue * 60 + 360) % 360);
 }
 
 const TOKENS = ['body', 'header', 'stripe', 'text'];
@@ -160,6 +171,17 @@ export function applySectionThemes(doc = typeof document !== 'undefined' ? docum
 export function themeSectionEl(el, id) {
   if (!el || !SECTION_THEMES[id]) return false;
   _writeTokens(el, id);
+  el.classList.add('section-themed');
+  return true;
+}
+
+/** The Features card's LAYER section (main/layer-stack.js buildSidebarCard, the layer-card redesign 2026-12-26): tinted in
+ *  that layer's OWN colour (a brick region's tint, a lattice kind's colour) -- the same THEME_RULES derivation and the same
+ *  `section-themed` look as a sidebar section, from the colour's hue. A colour this does not read: false (nothing written). */
+export function themeColorEl(el, color) {
+  const hue = hueOfColor(color);
+  if (!el || hue == null) return false;
+  _writeTokens(el, { hue });
   el.classList.add('section-themed');
   return true;
 }

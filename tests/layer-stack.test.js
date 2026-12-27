@@ -197,7 +197,9 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     $('layerCardSub_layer_1__2').click(); // its Ties layer row: that layer active and selected, the card names it
     expect(window.svgEditor._activeLayer).toBe('2');
     expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
-    expect(below().querySelector('.layer-card-detail-parent').textContent).toBe('· Lattice 1');
+    // (the layer-card redesign 2026-12-26: the plain "Feature · Lattice" block on top, the tinted "Layer · Ties" section below)
+    expect(below().querySelector('.layer-card-feature .layer-card-feature-name').textContent).toBe('Lattice');
+    expect(below().querySelector('.layer-card-layer .layer-card-detail-name').textContent).toBe('Ties');
     // a Lattice's card holds its region's panels itself (Fred 2026-12-25, FEATURE_PANEL_REGIONS edit2d false): no door
     expect(below().querySelector('.layer-card-door')).toBeNull();
     card('layer:0').querySelector('.layer-card-name').click();

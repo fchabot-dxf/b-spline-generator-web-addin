@@ -222,7 +222,10 @@ describe('B4: + Brick on a board that lost a region', () => {
 
 describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panels, folded', () => {
   const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]');
-  const groups = () => [...card().querySelectorAll('.layer-card-group')];
+  // (the layer-card redesign 2026-12-26: a region row's card = the Bricks' FEATURE block on top, then its LAYER section -- the
+  // region's groups are the layer section's; the Bricks row's card is the feature block alone)
+  const sect = () => card().querySelector('.layer-card-layer') || card().querySelector('.layer-card-feature');
+  const groups = () => [...sect().querySelectorAll('.layer-card-group')];
   const titles = () => groups().map((g) => g.querySelector('.layer-card-group-title').textContent);
   const openOnes = () => groups().filter((g) => !g.classList.contains('is-folded')).map((g) => g.dataset.cardGroup);
   it('the Wall row: ONE card holding the Wall sections as folding groups (same titles, same order) -- Pattern open, the others folded; no door', async () => {
@@ -233,6 +236,11 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
     expect(openOnes()).toEqual(['wall_pattern']);
     expect(card().querySelectorAll('.layer-card-door')).toHaveLength(0);
     expect(card().querySelector('[data-brick-tab="frame"]')).toBeNull();
+    // the feature-wide block on top: General's groups (Set & colours, Crumble, Randomness) and the Bricks' 3D rows
+    const feat = card().querySelector('.layer-card-feature');
+    expect([...feat.querySelectorAll('.layer-card-group-title')].map((t) => t.textContent)).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
+    expect(feat.contains($('brickReliefHeight'))).toBe(true);
+    expect(feat.compareDocumentPosition(card().querySelector('.layer-card-layer')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it('the Frame row: the Frame sections, Bands open; Strokes: "All strokes" + its sections; the Bricks row: General', async () => {
     await selectSidebarRow('bricks', '4');
@@ -241,7 +249,7 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
     expect(card().querySelector('[data-brick-tab="wall"]')).toBeNull();
     await selectSidebarRow('bricks', '5');
     expect(titles()).toEqual(BRICK_TAB_SECTIONS.brush.sections.map((s) => s.title));
-    await vi.waitFor(() => expect(card().contains($('brickElementLabel_brush')) && $('brickElementLabel_brush').textContent).toBe('All strokes'));
+    expect(card().contains($('brickElementLabel_brush'))).toBe(false); // the review (2026-12-26): no "All strokes" orphan line in the card
     await selectSidebarRow('bricks', null);
     expect(titles()).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
     expect(openOnes()).toEqual([]);
@@ -253,10 +261,10 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
     for (const sub of ['3', '4']) {
       await selectSidebarRow('bricks', sub);
       expect(card().contains($('brickLayWarnings')), sub).toBe(true);
-      expect(card().firstElementChild.id === 'brickLayWarnings' || card().querySelector('.layer-card-group').compareDocumentPosition($('brickLayWarnings')) & Node.DOCUMENT_POSITION_PRECEDING, sub).toBeTruthy();
+      expect(sect().querySelector('.layer-card-body').firstElementChild.id === 'brickLayWarnings' || sect().querySelector('.layer-card-group').compareDocumentPosition($('brickLayWarnings')) & Node.DOCUMENT_POSITION_PRECEDING, sub).toBeTruthy();
     }
     await selectSidebarRow('bricks', '5');
-    expect(card().contains($('brickLayWarnings'))).toBe(false);
+    expect(sect().contains($('brickLayWarnings'))).toBe(false); // (its layer section: none of its own)
   });
   it('a group head folds / unfolds it (UI state only)', async () => {
     await selectSidebarRow('bricks', '3');
