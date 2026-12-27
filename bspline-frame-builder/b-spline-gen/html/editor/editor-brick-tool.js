@@ -55,11 +55,12 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
-import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES } from '../core/bricks/index.js';
+import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows } from '../core/bricks/index.js';
+import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -510,7 +511,9 @@ function boardPolygon(editor) {
  *  own `scale`, below, is how that reaches the engine) -- this is the
  *  UNSCALED base every `scale` multiplier is computed relative to. */
 export function resolvedSetFor(settings) {
-  const base = setForId(settings.setId);
+  // brick frame redo (Fred 2026-12-26, "one kind, one height"): uniformBricks lays every base brick with no jitter, no odd
+  // samples, no chips (library.js uniformSet); a saved board has it false (MIGRATIONS 'brick-uniform-legacy')
+  const base = settings.uniformBricks === true ? uniformSet(setForId(settings.setId)) : setForId(settings.setId);
   // the element's own joint (elementSettings) when given; else the set's declared one
   const widthIn = settings.grout && Number.isFinite(settings.grout.widthIn) ? settings.grout.widthIn : base.grout.widthIn;
   return { ...base, grout: { ...base.grout, widthIn } };
@@ -675,18 +678,36 @@ export function frameCornerOf(settings) {
 // routed quoin_corners on the arched family to a soldier_quoin arch with no bands; Fred chose the curved quoin there,
 // tests/frame-preset-saved-boards-pin.test.js). A wood-frame family only SUGGESTS presets (core/bricks/frame-families.js).
 export const frameArchOf = (settings) => (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).arch || null;
+/** Brick frame redo (Fred 2026-12-26): the Frame card's "Edit bands" courses -- `frameBandRows[i]`, a whole number of
+ *  courses for band i (absent / 0 = the band's own: its declared `rows`, else its widthIn snap), merged the way tileFactor is. */
+export const frameBandRowsOf = (settings, i) => {
+  const v = settings && Array.isArray(settings.frameBandRows) ? Number(settings.frameBandRows[i]) : NaN;
+  return Number.isInteger(v) && v > 0 ? v : null;
+};
+/** Fred 2026-12-26 ("allow to change size of corner pieces"): a quoin preset's corner stone size, a multiple of its band
+ *  stack's depth -- the user's frameCornerSize, else the preset's own declared cornerScale (library.js withCornerScale);
+ *  null = the White rocks unit (1.1 in), every quoin preset from before the redo with no Corner size set. */
+export function frameCornerScaleOf(settings) {
+  const v = settings && Number(settings.frameCornerSize);
+  if (Number.isFinite(v) && v > 0) return v;
+  return (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).cornerScale || null;
+}
 export function frameBandsOf(settings) {
   const base = FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier;
   const overrides = (settings && settings.frameBandPatterns) || [];
   const tileFactors = (settings && settings.frameBandTileFactor) || [];
   const meanders = (settings && settings.frameBandMeanderCurves) || [];
   const corner = settings && settings.frameCorner ? frameCornerOf(settings) : null;
+  const quoinScale = frameCornerScaleOf(settings);
   return base.map((band, i) => ({
     ...band,
     ...(overrides[i] ? { pattern: overrides[i] } : {}),
     ...(corner ? { cornerStyle: corner } : {}),
     ...(tileFactors[i] != null ? { tileFactor: tileFactors[i] } : {}),
     ...(meanders[i] != null ? { meanderCurves: meanders[i] } : {}),
+    ...(frameBandRowsOf(settings, i) ? { rows: frameBandRowsOf(settings, i) } : {}),
+    // the corner stones' size (contour-bands.js): only on a band that lays quoins, only when sized (else the 1.1 in unit)
+    ...(quoinScale && (corner || band.cornerStyle) === 'block' ? { quoinScale } : {}),
   }));
 }
 /** T86 item 16e: how a Frame element's corner FANS end at their centre -- the engine's own declaration (core/bricks
@@ -1556,6 +1577,9 @@ function _layInput(editor, settings, frameGeom) {
     clumping: settings.clumping,
     seed: settings.seed,
   };
+  // brick frame redo (Fred 2026-12-26, "Share of Max Height"): relief as a share of the board's Max Height -- sent only on
+  // a board laid by the share rule (a saved board reads 'absolute', MIGRATIONS 'relief-share-legacy': the lay byte-identical)
+  if (reliefRuleOf(settings) === 'share' && Number(settings.reliefIn) > 0) input.reliefShareOfIn = Number(settings.reliefIn);
   // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
   if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
   const surround = windowSurroundOf(settings);
@@ -1599,6 +1623,31 @@ export function frameCornerEffectFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const { frame, seed, scale, bandFit } = _layInput(editor, settings, frameGeom);
   return frameCornerEffect(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit });
+}
+
+/** Brick frame redo (Fred 2026-12-26: a preset's band count lays or the card says why; the arch lays or says why) --
+ *  DETECTION only: what frame preset `presetId` (with its own bands: no per-band edits) would lay on this board at these
+ *  settings, read from the same plan a lay builds (the fit rule's bandsReduced; the arch's own fit, arch-surround.js
+ *  layArch). { requested, kept, archFit } -- null with no frame contour. Nothing here changes a lay. */
+export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
+  if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length || !FRAME_PRESETS[presetId]) return null;
+  const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
+  const bands = frameBandsOf(s);
+  const { frame, seed, scale, bandFit } = _layInput(editor, s, { ...frameGeom, bands });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true });
+  const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
+  const arch = frameArchOf(s);
+  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
+  return out;
+}
+/** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
+ *  the count the band lays at the frame's own set and size (its declared rows, or its depth in whole courses). */
+export function frameBandRowsShown(settings, i) {
+  const own = frameBandRowsOf(settings, i);
+  if (own) return own;
+  const fs = elementSettings(settings || {}, 'frame');
+  const rows = plannedBandRows(frameBandsOf(settings), { set: resolvedSetFor(fs), scale: scaleFor(fs) });
+  return rows[i] || null;
 }
 
 /** T86 item 16e: whether the frame these settings lay has a corner FAN (a fan centre choice acts on it) -- core/bricks

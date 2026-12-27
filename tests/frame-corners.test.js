@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import {
   FRAME_CORNERS, frameCornerOf, frameBandsOf, frameCornerBricks, frameCornerIconSvg, framePresetIconSvg,
 } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
-import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS, FRAME_PICKER } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 
 describe('item 33: the corner styles', () => {
@@ -36,10 +36,12 @@ describe('item 33: the corner styles', () => {
 });
 
 describe('item 33 (audit N10): the band-preset icons', () => {
-  it('every listed preset has an engine-drawn icon of its band stack, all different; None is a struck tile', () => {
-    const listed = Object.keys(FRAME_PRESETS).filter((id) => id !== 'none'); // every preset is listed (2026-10-11: no folded variants)
+  // brick frame redo (2026-12-26): the picker lists its options (library.js FRAME_PICKER); a pre-redo preset is listed only while
+  // a board uses it -- some share an option's look (single_soldier and Plain 1 Soldier band), so the all-different rule is the options'
+  it('every preset has an engine-drawn icon of its band stack; the picker\'s options all differ; None is a struck tile', () => {
+    for (const id of Object.keys(FRAME_PRESETS).filter((k) => k !== 'none')) expect(framePresetIconSvg(id, 26), id).toMatch(/<polygon /);
+    const listed = FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset)).filter((id) => id !== 'none');
     const icons = listed.map((id) => framePresetIconSvg(id, 26));
-    for (const [i, svg] of icons.entries()) expect(svg, listed[i]).toMatch(/<polygon /);
     expect(new Set(icons).size).toBe(listed.length);
     expect(framePresetIconSvg('none', 26)).toMatch(/<line /);
   });

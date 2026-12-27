@@ -112,7 +112,7 @@ describe('in the panel', () => {
     expect($('brickFrameFanCentreList').style.display).toBe('none');
     syncBrickSectionVisibility();
     expect(shellShown('frame', 'fanCentre')).toBe(false);
-    $('brickFramePreset_single_soldier').click();
+    $('brickFramePreset_plain').click(); // brick frame redo: Plain (1 Soldier band)
     syncBrickSectionVisibility();
     expect(shellShown('frame', 'fanCentre')).toBe(true);
   });

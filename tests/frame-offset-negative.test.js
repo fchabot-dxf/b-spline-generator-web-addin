@@ -13,12 +13,16 @@ import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/
 import { pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { tess } from './bare-ground.js';
+import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
+import { asSavedBeforeRedo } from './brick-legacy-board-helpers.js';
 
 const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
 const W = 7, H = 9, editor = { _mW: W, _mH: H };
 const sil = (tpl, d) => frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: tpl }), board: { widthIn: W, heightIn: H } }, d, 0);
 function lay(tpl, d) {
-  const s = JSON.parse(JSON.stringify(P.brickSettings)); s.frameBandPreset = 'single_soldier'; s.seed = 7;
+  let s = JSON.parse(JSON.stringify(P.brickSettings)); s.frameBandPreset = 'single_soldier'; s.seed = 7;
+  // a board saved before the frame redo: no uniformBricks / reliefRule, the load's MIGRATIONS write them
+  const p = { brickSettings: asSavedBeforeRedo(s) }; runMigrations(p); s = p.brickSettings;
   const geom = { primitives: buildRibbonPrimitives(sil(tpl, d).primitives), bands: frameBandsOf(s) };
   return generateBricks(brickLayInput(editor, s, geom));
 }

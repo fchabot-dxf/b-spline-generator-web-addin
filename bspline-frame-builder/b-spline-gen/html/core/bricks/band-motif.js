@@ -7,7 +7,7 @@
  * The pieces themselves are laid by primitive-ribbon.js exactly as any band's are (mitres, fans, notches, the yield); a band
  * without a motif never reaches this file, so every other lay is unchanged.
  */
-import { BAND_MOTIFS, RELIEF_LEVELS, RELIEF_CHARS } from './library.js';
+import { BAND_MOTIFS, RELIEF_LEVELS, RELIEF_CHARS, RELIEF_SHARE, RELIEF_SHARE_LEVELS } from './library.js';
 import { MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
 import { signedArea } from './geometry.js';
 
@@ -218,3 +218,20 @@ export function tagInsideRelief(bricks, relief) {
   const level = RELIEF_LEVELS[relief] || 0;
   return bricks.map((b) => ({ ...b, relief, heightOffset: (b.heightOffset || 0) + level }));
 }
+
+/** Brick frame redo (Fred 2026-12-26, "Share of Max Height"; library.js RELIEF_SHARE): the laid pieces of ONE element under
+ *  the share rule -- each relief-tagged piece's absolute RELIEF_LEVELS lift is replaced by its RELIEF_SHARE_LEVELS share of
+ *  `maxIn` (the board's Max Height), and with `lowerBase` (a frame that raises anything) every piece sits RELIEF_SHARE x
+ *  maxIn lower, so a raised piece ends exactly where an untagged one stood. New piece objects; an untagged piece of an
+ *  element that raises nothing is returned as it was. */
+export function shareRelief(pieces, maxIn, lowerBase = false) {
+  const base = lowerBase ? -RELIEF_SHARE * maxIn : 0;
+  return pieces.map((b) => {
+    const tag = b.relief && RELIEF_LEVELS[b.relief] !== undefined ? b.relief : null;
+    if (!tag && !base) return b;
+    const own = (b.heightOffset || 0) - (tag ? RELIEF_LEVELS[tag] : 0); // the piece's own offset (jitter), its lift taken off
+    return { ...b, heightOffset: own + (tag ? RELIEF_SHARE_LEVELS[tag] * maxIn : 0) + base };
+  });
+}
+/** Whether a laid element raises anything (a piece tagged raised). */
+export const raisesAny = (pieces) => pieces.some((b) => b.relief === 'raised');

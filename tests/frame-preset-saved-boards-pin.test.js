@@ -60,3 +60,31 @@ describe('a saved frame board re-lays exactly as before the wood-frame family co
     for (const k of Object.keys(got)) expect(got[k], k).toBe(pinned[k]);
   });
 });
+
+// Brick frame redo (Fred 2026-12-26, "Build it"): the SMALL board the redo's picker is drawn on -- template_2 at 4x6, every
+// preset that existed before the redo at 0.4 and 0.5 in (Pascal's frame size and the new presets' best size). Pinned on the
+// code before the redo (PIN_SMALL=1); the redo adds presets and options and must not move one of these.
+const SMALL = { W: 4, H: 6, templateId: 'template_2', sizes: [0.4, 0.5], label: 'T2 4x6' };
+function digestSmall(preset, L) {
+  const ed = { ...editor, _mW: SMALL.W, _mH: SMALL.H };
+  const primitives = buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: SMALL.templateId }), board: { widthIn: SMALL.W, heightIn: SMALL.H } }, 0, 0).primitives);
+  const saved = { brickSettings: { frameBandPreset: preset, brickLengthIn: L, seed: 1, suppression: 0, clumping: 0, pattern: 'running_bond' } };
+  runMigrations(saved);
+  const settings = saved.brickSettings;
+  const r = generateBricks(brickLayInput(ed, settings, { primitives, bands: frameBandsOf(settings), templateId: SMALL.templateId }));
+  const frame = [...r.frameBricks, ...(r.archBricks || [])].map((b) => b.polygon.map((p) => [+p.x.toFixed(5), +p.y.toFixed(5)]));
+  return `${frame.length}/${r.bricks.length}:${sha(frame)}:${sha(r.bricks.map((b) => b.polygon.map((p) => [+p.x.toFixed(5), +p.y.toFixed(5)])))}`;
+}
+describe('a saved frame board on the small template_2 4x6 re-lays exactly as before the frame redo', () => {
+  it('every preset that existed before the redo, at 0.4 and 0.5 in', () => {
+    let pinned = {};
+    try { pinned = JSON.parse(readFileSync(PINNED, 'utf8')); } catch (_) { /* first pin */ }
+    const got = {};
+    const own = (k) => k.startsWith(`${SMALL.label} `);
+    const presets = process.env.PIN_SMALL === '1' ? Object.keys(FRAME_PRESETS) : [...new Set(Object.keys(pinned).filter(own).map((k) => k.slice(SMALL.label.length + 1).split(' ')[0]))];
+    for (const preset of presets) for (const L of SMALL.sizes) got[`${SMALL.label} ${preset} ${L}`] = digestSmall(preset, L);
+    if (process.env.PIN_SMALL === '1') { writeFileSync(PINNED, JSON.stringify({ ...pinned, ...got }, null, 1) + '\n'); pinned = { ...pinned, ...got }; }
+    expect(Object.keys(got).length).toBeGreaterThan(80);
+    for (const k of Object.keys(got)) expect(got[k], k).toBe(pinned[k]);
+  });
+});

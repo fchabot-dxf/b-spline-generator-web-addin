@@ -71,6 +71,7 @@ describe("migration 'brick-set-per-element'", () => {
     // 'frame-blocks' gives it no mid-course blocks)
     const none = { wall: null, frame: null, brush: null };
     expect(b).toEqual({ setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, pattern: 'stack', groutByElement: none, windowSurround: { preset: 'none' },
-      sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, grout: {}, groutDepthByElement: none, groutProfileByElement: none, lookMode: 'height', heights: [], frameBlocks: [] });
+      sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, grout: {}, groutDepthByElement: none, groutProfileByElement: none, lookMode: 'height', heights: [], frameBlocks: [],
+      uniformBricks: false, reliefRule: 'absolute' }); // brick frame redo: 'brick-uniform-legacy', 'relief-share-legacy'
   });
 });

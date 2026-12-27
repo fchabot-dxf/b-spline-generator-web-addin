@@ -10,6 +10,10 @@
  * - Family 1: Straight top/bottom, Hourglass & Narrow Neck sides (Templates 1, 2, 3, 4, 12, 13).
  */
 
+/** Brick frame redo (Fred 2026-12-26): the picker's Plain presets (library.js FRAME_PICKER) are plain mitred courses -- they
+ *  conform to every family (each family lists them first; their Quoin variants follow by the _quoin rule below). */
+const PLAIN_FRAME_IDS = Object.freeze(['stretcher', 'soldier', 'header'].flatMap((style) => [1, 2, 3].map((n) => `plain_${style}_${n}`)));
+
 export const WOOD_FRAME_FAMILIES = Object.freeze({
   family_1_hourglass_neck: Object.freeze({
     id: 'family_1_hourglass_neck',
@@ -31,7 +35,7 @@ export const WOOD_FRAME_FAMILIES = Object.freeze({
       corners: 'square_90',
       sides: 'hourglass_or_neck',
     }),
-    conformingPresetIds: Object.freeze([
+    conformingPresetIds: Object.freeze([ ...PLAIN_FRAME_IDS,
       'none',
       'single_soldier',
       'soldier_stretcher',
@@ -76,7 +80,7 @@ export const WOOD_FRAME_FAMILIES = Object.freeze({
       corners: 'arch_shoulders_and_square_base',
       sides: 'flank_or_hourglass',
     }),
-    conformingPresetIds: Object.freeze([
+    conformingPresetIds: Object.freeze([ ...PLAIN_FRAME_IDS,
       'none',
       'arch_keystone',
       'quoin_corners',
@@ -122,7 +126,7 @@ export const WOOD_FRAME_FAMILIES = Object.freeze({
       corners: 'ridge_apex_and_eaves',
       sides: 'hourglass_or_flank',
     }),
-    conformingPresetIds: Object.freeze([
+    conformingPresetIds: Object.freeze([ ...PLAIN_FRAME_IDS,
       'none',
       'single_soldier',
       'soldier_stretcher',
@@ -160,7 +164,7 @@ export const WOOD_FRAME_FAMILIES = Object.freeze({
       corners: 'stepped_90_and_reflex',
       sides: 'flank_or_waist',
     }),
-    conformingPresetIds: Object.freeze([
+    conformingPresetIds: Object.freeze([ ...PLAIN_FRAME_IDS,
       'none',
       'single_soldier',
       'soldier_stretcher',
@@ -199,7 +203,7 @@ export const WOOD_FRAME_FAMILIES = Object.freeze({
       corners: 'curved_shoulders_and_square_base',
       sides: 'bottle_or_tulip_curves',
     }),
-    conformingPresetIds: Object.freeze([
+    conformingPresetIds: Object.freeze([ ...PLAIN_FRAME_IDS,
       'none',
       'single_soldier',
       'soldier_stretcher',

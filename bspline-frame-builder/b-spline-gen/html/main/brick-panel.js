@@ -36,6 +36,7 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
+  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown,
 } from '../editor/editor-brick-tool.js';
 import { isUserLocked, toastLayerLocked } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
@@ -54,7 +55,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -66,6 +67,7 @@ import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
 import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
+import { attachNumberSteppers } from './stepper-steps.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 
 /** The declared tool list (Fred's own UI lock: "a declared tool list
@@ -2039,6 +2041,7 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
     && brickLaySignature(editor) === generateBefore) showToast(GENERATE_SAME_NOTE, 'info');
   // F35 item 35: a frame lay's band-fit note decides which band rows are greyed (only a frame lay changes it)
   if (counts && (kinds || BRICK_KINDS).includes('frame')) {
+    renderFrameOptions(document.getElementById('brickFrameOptionsList')); // brick frame redo: each option's fit on this board
     const next = counts.bandsReduced || null;
     if (JSON.stringify(next) !== JSON.stringify(_bandsReduced)) {
       _bandsReduced = next;
@@ -2303,13 +2306,44 @@ export function deselectTool() {
   if (editor && typeof editor.setMode === 'function') setEditorMode(editor, 'select');
 }
 
+/** Brick frame redo (Fred 2026-12-26, "Build it"): the picker is library.js FRAME_PICKER -- None + 5 presets, one chip each
+ *  (`brickFramePreset_<entry id>`), the entry LOOKED UP from the one saved key (frameBandPreset, framePickOf). A board on an
+ *  id no option names (a preset from before the redo) gets one more chip, "Older preset: <name>" with its own tile
+ *  (`brickFramePreset_<its id>`), shown only while it is the board's -- it lays exactly as before; every other old id is
+ *  hidden. The frame's family SUGGESTS (an entry fits when any of its options does), never hides. A pick of an entry lands
+ *  on its option nearest the current one (framePickPreset: a shared axis such as Bands carries over). */
+const FRAME_OLDER_LABEL = 'Older preset';
+/** The chip name of the board's preset: its entry ("Plain"), "<entry> · custom" once its bands are edited (Edit bands:
+ *  a band's own style or courses -- derived, never saved), an older preset's "Older preset: <its name>". */
+export function framePresetChipName(settings = P.brickSettings) {
+  const id = settings && settings.frameBandPreset;
+  const { entry, legacy } = framePickOf(id);
+  if (!entry) return legacy ? `${FRAME_OLDER_LABEL}: ${FRAME_PRESET_LABELS[id] || id}` : '';
+  const edited = (settings.frameBandPatterns || []).some(Boolean) || (settings.frameBandRows || []).some((v) => Number(v) > 0);
+  return edited && !isRockFrame(settings) ? `${entry.label} · custom` : entry.label;
+}
 export function renderFramePresetList(container) {
   if (!container) return;
   container.innerHTML = '';
-
   const tplId = P.frame && P.frame.templateId;
-  // Fred 2026-10-14 ("suggest, don't hide"): EVERY preset, the frame's family's first under "Fits this frame"
-  const presets = framePresetsForTemplate(tplId, FRAME_PRESET_LIST);
+  const active = P.brickSettings.frameBandPreset;
+  const { entry: activeEntry, option: activeOption, legacy } = framePickOf(active);
+  // Fred 2026-10-14 ("suggest, don't hide"): an entry fits the frame's family when any of its options does
+  const fitsOf = new Map(framePresetsForTemplate(tplId, FRAME_PRESET_LIST).map((p) => [p.id, p.fits]));
+  const chip = (id, label, presetForIcon, fits, isActive, onPick) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cad-btn brick-accent-icon' + (fits ? ' fits-frame' : '') + (isActive ? ' active' : '');
+    btn.id = `brickFramePreset_${id}`;
+    btn.dataset.name = label;
+    const title = fits ? `${label} · ${FITS_FRAME_LABEL}` : label;
+    btn.title = title;
+    btn.setAttribute('aria-label', title);
+    btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
+    btn.innerHTML = framePresetIconSvg(presetForIcon, 30) || label;
+    btn.addEventListener('click', onPick);
+    container.appendChild(btn);
+  };
   const heading = (text, id) => {
     const h = document.createElement('div');
     h.id = id;
@@ -2318,28 +2352,124 @@ export function renderFramePresetList(container) {
     h.style.cssText = 'flex:1 0 100%; font-size:11px; font-weight:600; opacity:0.65; margin:2px 0 0;';
     container.appendChild(h);
   };
-  if (presets.some((p) => p.fits)) heading(FITS_FRAME_LABEL[0].toUpperCase() + FITS_FRAME_LABEL.slice(1), 'brickFramePresetGroup_fits');
-
-  presets.forEach((preset, i) => {
-    if (i > 0 && presets[i - 1].fits && !preset.fits) heading('Other presets', 'brickFramePresetGroup_other');
-    const label = preset.fits ? `${preset.label} · ${FITS_FRAME_LABEL}` : preset.label;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    // item 33 (audit N10): the band stack as an icon, the name as the tooltip; E 2026-10-14: fits-frame marks the frame family's presets
-    btn.className = 'cad-btn brick-accent-icon' + (preset.fits ? ' fits-frame' : '') + (preset.id === P.brickSettings.frameBandPreset ? ' active' : '');
-    btn.id = `brickFramePreset_${preset.id}`;
-    btn.dataset.name = preset.label; // the chip's name: the preset alone (the tooltip adds "fits this frame")
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-    btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
-    btn.innerHTML = framePresetIconSvg(preset.id, 30) || preset.label;
-    // F35 item 63 (the quick Frame bands row's rule, kept now that the panel's chips are the only pick): a pick LAYS the frame
-    btn.addEventListener('click', () => { if (preset.id !== 'none') requestLay('frame'); setFrameBandPreset(preset.id); });
-    container.appendChild(btn);
+  const entryFits = (entry) => entry.id !== 'none' && entry.options.some((o) => fitsOf.get(o.preset) === true); // null = no family: nothing suggested
+  // Fred 2026-10-14 ("suggest, don't hide"): the frame family's entries first under "Fits this frame", the rest under "Other
+  // presets" -- every entry listed; None (the off switch, no suggestion) leads
+  const fitting = FRAME_PICKER.filter(entryFits);
+  const ordered = [...FRAME_PICKER.filter((e) => e.id === 'none'), ...fitting, ...FRAME_PICKER.filter((e) => e.id !== 'none' && !fitting.includes(e))];
+  ordered.forEach((entry, i) => {
+    const isActive = entry === activeEntry;
+    // the tile: the board's own option on its entry, else the option a pick lands on
+    const presetForIcon = isActive ? active : framePickPreset(entry.id, activeOption || {});
+    const fits = entryFits(entry);
+    if (fitting.length && fits && fitting[0] === entry) heading(FITS_FRAME_LABEL[0].toUpperCase() + FITS_FRAME_LABEL.slice(1), 'brickFramePresetGroup_fits');
+    if (fitting.length && !fits && entry.id !== 'none' && i > 0 && entryFits(ordered[i - 1])) heading('Other presets', 'brickFramePresetGroup_other');
+    chip(entry.id, entry.label, presetForIcon, fits, isActive, () => {
+      const id = framePickPreset(entry.id, (framePickOf(P.brickSettings.frameBandPreset).option) || {});
+      if (id !== 'none') requestLay('frame'); // F35 item 63: a pick LAYS the frame
+      setFrameBandPreset(id);
+    });
   });
-  // Fred: one chip + its name, tap opens the grid (main/icon-select.js -- the one picker system); E's headings span its rows
-  mountIconGrid(container, { label: `${FRAME_LABELS.brick} preset`, nameOf: (o) => o.dataset.name,
+  if (legacy) chip(active, `${FRAME_OLDER_LABEL}: ${FRAME_PRESET_LABELS[active] || active}`, active, false, true, () => { requestLay('frame'); setFrameBandPreset(active); });
+  // Fred: one chip + its name, tap opens the grid (main/icon-select.js -- the one picker system); closed until tapped
+  mountIconGrid(container, { label: `${FRAME_LABELS.brick} preset`, nameOf: () => framePresetChipName(),
     ids: { wrap: 'brickFramePresetTriggerWrap', chip: 'brickFramePresetTrigger', name: 'brickFramePresetTriggerName' } });
+  renderFrameOptions(document.getElementById('brickFrameOptionsList'));
+}
+
+/** The board's frame geometry for a detection read (the options' fit), or null before the editor exists. */
+function _frameGeomNow() {
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  try { return editor ? { editor, geom: resolveFrameGeom(editor) } : null; } catch (_) { return null; }
+}
+/** Detection only (Fred: a preset's band count lays or the card says why; the arch lays or says why): what option preset
+ *  `id` lays on THIS board -- null when there is no frame to read. Nothing is clamped or disabled for real: a pick of an
+ *  option that does not fit still lays what fits (the Frame note says the same after the lay). */
+function _optionFit(id) {
+  const now = _frameGeomNow();
+  if (!now || !now.geom) return null;
+  try { return frameOptionFitFor(now.editor, P.brickSettings, now.geom, id); } catch (_) { return null; }
+}
+export const FRAME_ARCH_UNFIT_NOTE = 'The arch does not fit inside this frame at this brick size (smaller bricks or a larger board).';
+/** The reason an option will not lay as declared here, or '' (it lays). */
+export function frameOptionReason(fit) {
+  if (!fit) return '';
+  if (fit.archFit === 'archTooNarrow') return FRAME_ARCH_UNFIT_NOTE;
+  if (fit.kept < fit.requested) return `Lays ${fit.kept} of ${fit.requested} bands here: the board is too narrow for all of them at this brick size.`;
+  return '';
+}
+/** The active entry's OPTIONS, one segmented row per declared axis (library.js FRAME_PICKER axes; the app's .relief-toggle,
+ *  as the Set and Grout rows), each button `brickFrameOption_<axis>_<value>`. A button whose option would not lay as
+ *  declared on this board is marked (class unfit, its reason as the tooltip and in the note under the rows) -- detection
+ *  only, it stays pickable. Re-rendered on a preset pick, a new frame and a frame lay (the fit follows the board). */
+export function renderFrameOptions(container) {
+  if (!container) return;
+  container.innerHTML = '';
+  const { entry, option } = framePickOf(P.brickSettings.frameBandPreset);
+  const row = document.getElementById('brickFrameOptionsRow');
+  const show = !!(entry && entry.axes.length);
+  if (row) row.style.display = show ? '' : 'none';
+  if (!show) return;
+  const reasons = new Set();
+  for (const axis of entry.axes) {
+    const label = document.createElement('label');
+    label.className = 'cad-label';
+    label.textContent = axis.label;
+    label.style.cssText = 'font-weight:600; opacity:0.75; margin-bottom:4px;';
+    const group = document.createElement('div');
+    group.className = 'relief-toggle';
+    group.id = `brickFrameOptionGroup_${axis.key}`;
+    group.style.marginBottom = '8px';
+    axis.values.forEach((value, k) => {
+      const id = framePickPreset(entry.id, { ...option, [axis.key]: value });
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'relief-toggle-btn' + (option[axis.key] === value ? ' active' : '');
+      btn.id = `brickFrameOption_${axis.key}_${value}`;
+      btn.textContent = axis.labels[k];
+      btn.style.minHeight = '28px';
+      // audit N10: a button carries its name as the tooltip -- the frame this option lays (+ why it will not lay as declared)
+      const name = FRAME_PRESET_LABELS[id] || axis.labels[k];
+      btn.title = name;
+      const reason = frameOptionReason(_optionFit(id));
+      if (reason) { btn.classList.add('unfit'); btn.style.opacity = '0.55'; btn.title = `${name}: ${reason}`; btn.dataset.unfit = reason; if (option[axis.key] === value || axis.values.length === 1) reasons.add(reason); }
+      btn.addEventListener('click', () => {
+        if (id !== 'none') requestLay('frame');
+        setFrameBandPreset(id);
+      });
+      group.appendChild(btn);
+    });
+    container.append(label, group);
+  }
+  const note = document.createElement('div');
+  note.id = 'brickFrameOptionsNote';
+  note.style.cssText = 'font-size:11px; background:#fff4e5; border-radius:4px; padding:6px 8px; margin-bottom:8px;';
+  note.textContent = [...reasons].join(' ');
+  note.style.display = reasons.size ? '' : 'none';
+  container.appendChild(note);
+}
+
+/** Fred 2026-12-26 ("allow to change size of corner pieces"): the Quoin preset's Corner size -- a multiple of the band
+ *  stack's depth (brickSettings.frameCornerSize; editor-brick-tool.js frameCornerScaleOf). Shown while the preset lays
+ *  corner stones; empty (its placeholder says so) on a quoin preset from before the redo with no size set -- those keep
+ *  their 1.1 in stones. The stepper's range is library.js FRAME_CORNER_SIZE (a corner whose run is shorter than its stone
+ *  takes the mitre, as ever -- the engine's own per-corner fallback, not a clamp). */
+export function setFrameCornerSize(value, commit = 'generate') {
+  const v = Number(value);
+  P.brickSettings.frameCornerSize = Number.isFinite(v) && v > 0 ? v : null;
+  syncFrameCornerSize();
+  commitBrickSetting(commit);
+}
+function syncFrameCornerSize() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameCornerSizeRow') : null;
+  if (!row) return;
+  const quoins = frameBandsOf(P.brickSettings).some((b) => b.cornerStyle === 'block');
+  row.style.display = quoins ? '' : 'none';
+  const input = document.getElementById('brickFrameCornerSize');
+  if (!input || document.activeElement === input) return;
+  const v = frameCornerScaleOf(P.brickSettings);
+  input.value = v ? String(v) : '';
+  input.placeholder = v ? '' : 'older: 1.1 in';
 }
 
 /** F35 item 23: the frame's rock state -- every band of the current preset fieldstone (rock), or back to the
@@ -2363,6 +2493,7 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
   if (!P.brickSettings.frameBandPatterns) P.brickSettings.frameBandPatterns = [];
   P.brickSettings.frameBandPatterns[i] = patternId;
   syncFrameBandPatternButtons();
+  syncFramePresetButtons(); // brick frame redo: the chip's name reads '<preset> - custom'
   syncFrameFanCentreRow();
   syncSetPicker();
   commitBrickSetting(commit);
@@ -2372,7 +2503,9 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
  *  the corner pick (the preset starts on its OWN corner) and, F35 item 58 follow-up, the per-band accents (and
  *  with them their levels) -- they are stored by band NUMBER, so an old pick would land on the new preset's band.
  *  A pattern change on one band keeps that band's accent (setFrameBandPattern does not read this). */
-export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [] });
+// Brick frame redo (Fred 2026-12-26): + the bands' own style and courses (Edit bands) -- a "monk" on band 1 no longer lands on
+// whatever preset is picked next (BRICK-FRAME-SPEC.md 4.8). A new pick only: a loaded board keeps every value it saved.
+export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [] });
 
 export function setFrameBandPreset(presetId, commit = 'generate') {
   const wasRock = isRockFrame(P.brickSettings);
@@ -2390,9 +2523,18 @@ export function setFrameBandPreset(presetId, commit = 'generate') {
 }
 
 export function syncFramePresetButtons() {
-  for (const preset of FRAME_PRESET_LIST) {
-    document.getElementById(`brickFramePreset_${preset.id}`)?.classList.toggle('active', preset.id === P.brickSettings.frameBandPreset);
+  // the picker's chips are its entries (+ an older preset's own): a preset change re-renders them and the options
+  const container = typeof document !== 'undefined' ? document.getElementById('brickFramePresetList') : null;
+  const want = framePickOf(P.brickSettings.frameBandPreset);
+  const chipId = want.entry ? want.entry.id : P.brickSettings.frameBandPreset;
+  if (container && (!document.getElementById(`brickFramePreset_${chipId}`) || container.dataset.preset !== P.brickSettings.frameBandPreset)) {
+    container.dataset.preset = P.brickSettings.frameBandPreset;
+    renderFramePresetList(container);
+  } else if (container) {
+    for (const b of container.querySelectorAll('[id^="brickFramePreset_"]')) b.classList.toggle('active', b.id === `brickFramePreset_${chipId}`);
+    if (isIconGrid(container)) mountIconGrid(container); // a mounted grid refreshes its chip: the name follows an edit (custom)
   }
+  syncFrameCornerSize();
   syncFrameFanCentreRow();
   syncQuickSettings();
 }
@@ -2786,7 +2928,8 @@ function renderFrameBandPatternList(container) {
     if (i >= keptBands) return;
     const active = overrides[i] || band.pattern || 'stretcher';
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex; gap:6px; margin-bottom:4px; align-items:center;';
+    // flex-wrap (brick frame redo): the courses stepper drops under the pattern on a narrow card, never off its edge
+    row.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px; align-items:center;';
     const label = document.createElement('span');
     label.textContent = `Band ${i + 1}`;
     label.style.cssText = 'font-size:11px; font-weight:600; opacity:0.75; width:44px; flex:0 0 auto;';
@@ -2823,10 +2966,37 @@ function renderFrameBandPatternList(container) {
       const trigger = wrap.querySelector('.icon-select-button');
       if (trigger) trigger.classList.add('active');
     }
+    // Brick frame redo (Fred 2026-12-26, Edit bands): the band's COURSES (brickSettings.frameBandRows[i]) -- a whole
+    // number, its own laid count until changed (editor-brick-tool.js frameBandRowsShown). An area band (fieldstone) has none.
+    if (!(BRICK_PATTERNS[active] && BRICK_PATTERNS[active].bandCapable)) {
+      const rows = document.createElement('input');
+      rows.type = 'number'; rows.id = `brickFrameBandRows_${i}`; rows.min = '1'; rows.step = '1';
+      rows.title = `Band ${i + 1}: courses`; rows.setAttribute('aria-label', `Band ${i + 1} courses`);
+      rows.value = String(frameBandRowsShown(P.brickSettings, i) || 1);
+      rows.style.cssText = 'width:44px; min-height:28px;';
+      rows.addEventListener('change', () => setFrameBandRows(i, rows.value));
+      const box = document.createElement('div');
+      box.className = 'cad-stepper';
+      box.style.cssText = 'flex:0 0 auto; width:96px;';
+      box.appendChild(rows);
+      row.appendChild(box);
+    }
 
     container.appendChild(row);
     renderAccentRowFor(container, { kind: 'frameBand', band: i }, 16); // per-band accent (advisor)
   });
+  if (typeof document !== 'undefined') attachNumberSteppers(document, container); // the courses' [-] [+] (main/stepper-steps.js, the one stepper)
+}
+
+/** Brick frame redo (Fred 2026-12-26, Edit bands): band `i`'s courses -- a whole number >= 1 written to frameBandRows[i]
+ *  (the chip then reads "<preset> · custom"); a new preset pick drops them (FRAME_PRESET_DROPS). One re-lay, one undo step. */
+export function setFrameBandRows(i, value, commit = 'generate') {
+  const v = Math.round(Number(value));
+  if (!(v >= 1)) { syncFrameBandPatternButtons(); return; }
+  if (!Array.isArray(P.brickSettings.frameBandRows)) P.brickSettings.frameBandRows = [];
+  P.brickSettings.frameBandRows[i] = v;
+  syncFramePresetButtons();
+  commitBrickSetting(commit);
 }
 
 /** What a Frame BAND can lay: a course pattern (a run of bricks along the band) or an entry declaring `bandCapable`
@@ -3439,7 +3609,13 @@ const FRAME_PRESET_LABELS = {
   short_alternating: 'Short bricks · alternating',
   half_soldier_course: 'Half-brick soldiers',
 };
-for (const id of QUOIN_VARIANT_OF) FRAME_PRESET_LABELS[`${id}_quoin`] = `${FRAME_PRESET_LABELS[id] || id} · quoin`;
+// brick frame redo (Fred 2026-12-26): a picker option's own name, read off its entry and axes (library.js FRAME_PICKER) --
+// "Plain · 2 bands · Soldier", "Quoin · 3 bands"; an option on an older id keeps that id's name above
+const _optionWord = (axis, v) => (axis.key === 'bands' ? `${v} band${v > 1 ? 's' : ''}` : axis.labels[axis.values.indexOf(v)]);
+for (const entry of FRAME_PICKER) for (const o of entry.options) {
+  if (!FRAME_PRESET_LABELS[o.preset]) FRAME_PRESET_LABELS[o.preset] = [entry.label, ...entry.axes.map((a) => _optionWord(a, o[a.key]))].join(' · ');
+}
+for (const id of QUOIN_VARIANT_OF) if (!FRAME_PRESET_LABELS[`${id}_quoin`]) FRAME_PRESET_LABELS[`${id}_quoin`] = `${FRAME_PRESET_LABELS[id] || id} · quoin`;
 const FRAME_PRESET_LIST = Object.keys(FRAME_PRESETS).map((id) => ({ id, label: FRAME_PRESET_LABELS[id] || id }));
 
 /** F35 item 18 (3), the sidebar's QUICK settings (#brickQuickSettings, main sidebar 🧱 BRICK): a few
@@ -3797,6 +3973,7 @@ export function initBrickPanel() {
   renderToolList(document.getElementById('editorToolbarBrick'));
   syncToolButtons();
   renderFramePresetList(document.getElementById('brickFramePresetList'));
+  document.getElementById('brickFrameCornerSize')?.addEventListener('change', (e) => setFrameCornerSize(e.target.value)); // Fred 2026-12-26
   renderFrameFanCentreList(document.getElementById('brickFrameFanCentreList')); // T86 item 16e
   document.getElementById('brickFrameOffsetDistance')?.addEventListener('change', (e) => setFrameOffset(e.target.value));
   syncFrameOffsetControl();

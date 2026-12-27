@@ -26,7 +26,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setFrameBandPreset, setBrickSize, PATTERN_DEFAULT_MARK, ELEMENT_LOOK_RESETS, LOOK_RESET_TITLE } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setFrameBandPreset, setBrickSize, PATTERN_DEFAULT_MARK, ELEMENT_LOOK_RESETS, LOOK_RESET_TITLE, BRICK_SIZE_FIELD } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { frameBandsOf, elementSize, elementGroutDepth, elementGroutProfile } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 
@@ -77,16 +77,24 @@ const resetShown = (id) => !!$(id) && $(id).style.display !== 'none';
 const declared = Object.entries(FRAME_PRESETS).filter(([, b]) => b.bestSize != null);
 
 describe('the declared bestSize field', () => {
-  it('every declared bestSize is one of the Size chips', () => {
+  // the Size chips retired 2026-12-25 (one stepper, main/brick-panel.js BRICK_SIZE_FIELD): a bestSize is a size that field takes --
+  // the old chips' values, or (brick frame redo, Fred 2026-12-26: Plain / Quoin best at 0.5 in) one on the field's step
+  it('every declared bestSize is one the size field takes (in its range, on its step)', () => {
     expect(declared.length).toBeGreaterThan(0);
-    for (const [id, bands] of declared) expect([0.375, 0.75, 1, 1.25, 1.5, 3, 8], id).toContain(bands.bestSize);
+    for (const [id, bands] of declared) {
+      expect(bands.bestSize, id).toBeGreaterThanOrEqual(BRICK_SIZE_FIELD.minIn);
+      expect(bands.bestSize, id).toBeLessThanOrEqual(BRICK_SIZE_FIELD.maxIn);
+      const steps = (bands.bestSize - BRICK_SIZE_FIELD.minIn) / BRICK_SIZE_FIELD.stepIn;
+      expect(Math.abs(steps - Math.round(steps)), id).toBeLessThan(1e-6);
+    }
   });
   it('the band lists are unchanged: same keys, same JSON, the field never reaches frameBandsOf or a lay', () => {
     for (const [id, bands] of declared) {
       expect(Object.keys(bands), id).toEqual(bands.map((_, i) => String(i)));
       const plain = bands.map((b) => ({ ...b }));
       expect(JSON.stringify(bands), id).toBe(JSON.stringify(plain));
-      expect(frameBandsOf({ frameBandPreset: id })).toEqual(plain);
+      // (a Quoin preset's block bands carry their corner size, quoinScale -- tests/frame-corner-size.test.js -- never bestSize)
+      expect(frameBandsOf({ frameBandPreset: id }).map(({ quoinScale, ...b }) => b)).toEqual(plain);
       const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
       const prims = square.map((p, i) => ({ type: 'line', p0: p, p1: square[(i + 1) % 4] }));
       const a = bricksContourBands(prims, bands, { set: BRICK_SETS[0], seed: 3 });

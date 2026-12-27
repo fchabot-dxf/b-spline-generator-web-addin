@@ -33,7 +33,7 @@ const $ = (id) => document.getElementById(id);
 const EASY_ROWS = Object.freeze({
   general: ['brickBoardLookRow', 'brickSeedRow'],
   wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock'],
-  frame: ['brickFramePresetRow', 'brickSharedSet', 'brickSizeBlock'],
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickSharedSet', 'brickSizeBlock'], // + the redo's options, corner size
   brush: ['brickSharedSet', 'brickSizeBlock', 'brickRaisedLevelRow'],
 });
 

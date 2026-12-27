@@ -47,7 +47,7 @@ import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/ht
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { FRAME_NEEDS_A_FRAME, FRAME_OFFSET_RANGE } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { setFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
-import { FRAME_PRESETS, EDGE_TAPER, brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS, FRAME_PICKER, EDGE_TAPER, brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js';
 import { deselectTool, BRICK_GENERAL_TAB } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
@@ -62,7 +62,7 @@ const FIXTURE = `
     <div id="brickBrushProfileToggle"><button id="brickBtnProfileStripped" class="active"></button><button id="brickBtnProfileContinuous"></button></div>
     <div id="brickBrushOrientationToggle"><button id="brickBtnOrientationStretcher" class="active"></button><button id="brickBtnOrientationSoldier"></button></div>
   </div>
-  <div id="brickFramePresetList"></div>
+  <div id="brickFramePresetList"></div><div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
   <div id="brickBrushPresetList"></div>
   <div id="brickPatternList"></div>
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
@@ -99,7 +99,7 @@ const firstInactive = (sel) => [...document.querySelectorAll(sel)].find((b) => !
 const pending = () => $('brickGenerate').classList.contains('pending');
 
 let root;
-function setup(tool) {
+function setup(tool, { keepPreset = false } = {}) {
   root = document.createElement('div');
   root.innerHTML = FIXTURE;
   document.body.appendChild(root);
@@ -127,7 +127,7 @@ function setup(tool) {
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   P.brickSettings.pattern = 'stretcher';
-  P.brickSettings.frameBandPreset = 'single_soldier';
+  if (!keepPreset) P.brickSettings.frameBandPreset = 'single_soldier'; // (keepPreset: a board saved on another preset)
   P.brickSettings.frameBandPatterns = [];
   P.brickSettings.setIds = { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }; // item 23: per element
   P.brickSettings.invert = false;
@@ -222,8 +222,8 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
 describe('Editor Brick tab (Frame tool)', () => {
   beforeEach(() => setup('frame'));
   it('a Frame band preset button', () => {
-    $('brickFramePreset_soldier_stretcher').click();
-    expectReLaidAtOnce((c) => expect(c[2].bands.length).toBe(2));
+    $('brickFramePreset_plain').click(); // brick frame redo: a picker entry (Plain, 1 Soldier band) from the board's older preset
+    expectReLaidAtOnce((c) => expect(c[2].bands.length).toBe(1));
   });
   it('a per-band pattern button', () => { firstInactive('#brickFrameBandPatternList button[id^=brickFrameBandPattern_]') /* the options, not the picker's chip */.click(); expectReLaidAtOnce(); });
 });
@@ -413,10 +413,10 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
     expect(pending()).toBe(false);
     expect($('brickPattern_herringbone').classList.contains('active')).toBe(true);
     runBricks.mockClear();
-    $('brickFramePreset_three_band').click();
+    $('brickFramePreset_plain').click();
     expect(runBricks).toHaveBeenCalledTimes(1);
     expect(pending()).toBe(false);
-    expect($('brickFramePreset_three_band').classList.contains('active')).toBe(true);
+    expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);
   });
   it('an editor change (re-laid at once, item 27) lays once', () => {
     $('brickPattern_flemish').click();
@@ -527,7 +527,7 @@ describe('audit K2: the Band patterns heading follows the preset', () => {
     $('brickFramePreset_none').click();
     expect($('brickFrameBandPatternLabel').style.display).toBe('none');
     expect($('brickFrameBandPatternList').children.length).toBe(0);
-    $('brickFramePreset_three_band').click();
+    $('brickFramePreset_plain').click();
     expect($('brickFrameBandPatternLabel').style.display).toBe('');
   });
 });
@@ -1194,20 +1194,20 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
   // a band row always lists every band pattern, so a rock frame can go back to bricks
   it('Frame: Fieldstone is offered (bandCapable); picking it on one band makes EVERY band fieldstone, and every row STILL lists every band pattern', () => {
     setup('frame');
-    $('brickFramePreset_three_band').click(); // setup() resets to the 1-band preset
+    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands (setup() resets to the 1-band preset)
     expect($('brickFrameBandPattern_0_fieldstone').disabled).toBe(false);
     expect(bandIds()).toContain('brickFrameBandPattern_0_soldier');
     const full = bandIds().length;
     $('brickFrameBandPattern_1_fieldstone').click();
-    expect(P.brickSettings.frameBandPatterns).toEqual(FRAME_PRESETS.three_band.map(() => 'fieldstone'));
+    expect(P.brickSettings.frameBandPatterns).toEqual(FRAME_PRESETS.plain_soldier_3.map(() => 'fieldstone'));
     expect(bandIds()).toHaveLength(full);
-    for (let i = 0; i < FRAME_PRESETS.three_band.length; i++) expect(bandIds()).toContain(`brickFrameBandPattern_${i}_soldier`);
+    for (let i = 0; i < FRAME_PRESETS.plain_soldier_3.length; i++) expect(bandIds()).toContain(`brickFrameBandPattern_${i}_soldier`);
     expect(runBricks).toHaveBeenCalled();
   });
 
   it('item 46: Fieldstone, then Soldier on band 1 -> band 1 soldier, the frame is bricks again (its own set), rows still full', () => {
     setup('frame');
-    $('brickFramePreset_three_band').click();
+    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands
     const full = bandIds().length;
     $('brickFrameBandPattern_0_fieldstone').click();
     expect(elementSetId(P.brickSettings, 'frame')).not.toBe(elementSetId({ ...P.brickSettings, frameBandPatterns: [] }, 'frame')); // rock: the derived rock set
@@ -1222,10 +1222,11 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
 
   it('a rock frame stays rock across a preset change (every band of the new preset fieldstone)', () => {
     setup('frame');
-    $('brickFramePreset_three_band').click();
+    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands
     $('brickFrameBandPattern_0_fieldstone').click();
-    $('brickFramePreset_single_soldier').click();
-    expect(P.brickSettings.frameBandPatterns).toEqual(FRAME_PRESETS.single_soldier.map(() => 'fieldstone'));
+    $('brickFrameOption_bands_1').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1');
+    expect(P.brickSettings.frameBandPatterns).toEqual(FRAME_PRESETS.plain_soldier_1.map(() => 'fieldstone'));
   });
 
   it('per element: the Set row with the Frame tool turns ONLY the frame back to bricks; the rock wall stays rock', () => {
@@ -1277,7 +1278,9 @@ describe('Generate: the control-requires sync runs under the bricks card, never 
   let frames;
   const butt = () => $('brickFramePreset_butt_frame'); // the corner rule's control: the preset whose corner is butt (2026-10-11)
   beforeEach(() => {
-    setup('frame');
+    // brick frame redo (2026-12-26): a pre-redo corner preset is listed only while a board uses it -- a board saved on butt_frame
+    P.brickSettings.frameBandPreset = 'butt_frame';
+    setup('frame', { keepPreset: true });
     root.insertAdjacentHTML('beforeend', '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>');
     frames = [];
     vi.stubGlobal('requestAnimationFrame', (cb) => { frames.push(cb); return frames.length; });
@@ -1335,7 +1338,7 @@ describe('Generate: the control-requires sync runs under the bricks card, never 
 // 2026-10-11 (a preset bundles its corner): the corner grey moved onto the preset chips -- on a frame with NO bands (None)
 // every style "cut nothing" over zero bands and greyed every corner chip (MEASURED, matrix frame-ui): the chips that lead
 // INTO a quoin / butt / lapped frame were dead. They are judged on a plain frame then (CORNER_FACT_BANDS_WHEN_NONE).
-describe('the corner-variant preset chips stay live on a frame with no bands', async () => {
+describe('the corner-stone entry (Quoin) stays live on a frame with no bands', async () => {
   const { setPaintScheduler, resetLoadingSignal } = await import('../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js');
   beforeEach(() => {
     setup('frame');
@@ -1344,12 +1347,13 @@ describe('the corner-variant preset chips stay live on a frame with no bands', a
     frameCornerEffectFor.mockImplementation((ed, s, geom) => ((geom && geom.bands && geom.bands.length) ? { butt: true, block: true, lapped: true } : { butt: false, block: false, lapped: false }));
   });
   afterEach(() => { frameCornerEffectFor.mockReset(); });
-  it('None: Soldier · quoin / · butt / Soldier x2 · lapped live after the sync; picking one lays its frame', () => {
+  // brick frame redo (2026-12-26): the corner variants are the Quoin entry's options (the pre-redo ones listed only while used)
+  it('None: the Quoin entry is live after the sync; picking it lays its frame', () => {
     $('brickFramePreset_none').click();
     $('brickGenerate').click();
-    for (const id of ['quoin_corners', 'butt_frame', 'double_course']) expect($(`brickFramePreset_${id}`).disabled, id).toBe(false);
-    $('brickFramePreset_quoin_corners').click();
-    expect(P.brickSettings.frameBandPreset).toBe('quoin_corners');
+    expect($('brickFramePreset_quoin').disabled).toBe(false);
+    $('brickFramePreset_quoin').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
   });
 });
 
@@ -1394,29 +1398,38 @@ describe('Fred 2026-10-14 ("suggest, don\'t hide"): a wood-frame family orders t
     setFrameRecord({ templateId: 'template_7', params: {} }); // Family 3 (gables): quoin_corners is not one of its presets
     expect(P.brickSettings.frameBandPreset).toBe('quoin_corners');
   });
-  it('the preset popover lists EVERY preset: the family\'s first, marked "fits this frame", then the rest', () => {
+  // brick frame redo (2026-12-26): the picker's entries are None + 5 (+ the board's older preset); none is hidden by a family
+  it('the preset popover lists EVERY entry: None, then the family\'s, marked "fits this frame", then the rest', () => {
     setFrameRecord({ templateId: 'template_10', params: {} }); // Family 2 (arched)
     const list = $('brickFramePresetList');
     renderFramePresetList(list);
     const ids = [...list.querySelectorAll('button[id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
-    expect([...ids].sort()).toEqual(Object.keys(FRAME_PRESETS).sort());
-    for (const id of ['dentil_corbel', 'recessed_panel', 'diaper_lattice', 'chicago_dentil', 'butt_frame']) expect(ids, id).toContain(id);
+    expect([...ids].sort()).toEqual([...FRAME_PICKER.map((e) => e.id), P.brickSettings.frameBandPreset].sort()); // + the older chip
     const fits = ids.filter((id) => $(`brickFramePreset_${id}`).classList.contains('fits-frame'));
-    expect(fits).toContain('arch_keystone');
-    expect(fits).not.toContain('butt_frame');
-    expect(ids.slice(0, fits.length)).toEqual(fits); // the family's first
-    expect($('brickFramePreset_arch_keystone').title).toMatch(/fits this frame/);
+    expect(fits).toContain('arch'); // every entry has a fitting option on the arched family -- one group, no "Other presets"
+    expect(ids[0]).toBe('none');
+    expect(ids.slice(1, 1 + fits.length)).toEqual(fits); // the family's first, after the off switch
+    expect($('brickFramePreset_arch').title).toMatch(/fits this frame/);
     expect($('brickFramePresetGroup_fits')).not.toBeNull();
+    // the gables family: the Arch has no fitting option -- listed after the family's entries, under "Other presets"
+    setFrameRecord({ templateId: 'template_7', params: {} }); // Family 3 (gables)
+    renderFramePresetList(list);
+    const ids7 = [...list.querySelectorAll('button[id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
+    const fits7 = ids7.filter((id) => $(`brickFramePreset_${id}`).classList.contains('fits-frame'));
+    expect([...ids7].sort()).toEqual([...ids].sort());
+    expect(fits7).not.toContain('arch');
+    expect(fits7.length).toBeGreaterThan(0);
+    expect(ids7.slice(1, 1 + fits7.length)).toEqual(fits7);
     expect($('brickFramePresetGroup_other')).not.toBeNull();
   });  it('inside the picker (main/icon-select.js): the headings span the grid, the chip names the preset alone', () => {
-    setFrameRecord({ templateId: 'template_10', params: {} }); // Family 2 (arched)
+    setFrameRecord({ templateId: 'template_7', params: {} }); // Family 3 (gables): both headings (the Arch fits no gable)
     P.brickSettings.frameBandPreset = 'arch_keystone';
     const list = $('brickFramePresetList');
     renderFramePresetList(list);
     expect(list.closest('.icon-grid-picker')).not.toBeNull();
     for (const id of ['brickFramePresetGroup_fits', 'brickFramePresetGroup_other']) expect($(id).style.gridColumn, id).toBe('1 / -1');
     const name = $('brickFramePresetTriggerName').textContent;
-    expect(name).toBe($('brickFramePreset_arch_keystone').dataset.name);
+    expect(name).toBe($('brickFramePreset_arch').dataset.name);
     expect(name).not.toMatch(/fits this frame/); // the tooltip says it; the chip names the preset
   });
 });

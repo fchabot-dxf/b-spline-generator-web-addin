@@ -19,6 +19,7 @@
  * current regardless of which tool drew what.
  */
 import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon } from '../core/bricks/index.js';
+import { uniformSet } from '../core/bricks/library.js';
 import { preloadSetDetail, sampleDetailAtFor } from './editor-brick-surface.js';
 import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR } from './editor-brick-tool.js';
 import { accentedBrickIndices, accentedRunIndices, clampAccentLevel, ACCENT_MARK_ATTR } from './brick-accents.js';
@@ -171,7 +172,11 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   let brickCount = 0;
   const faces = {};
   const built = groups.map((g) => {
-    const librarySet = brickSetById(g.setId) || brickSetById(1);
+    // brick frame redo (Fred 2026-12-26, "one kind, one height"): opts.uniform (brickSettings.uniformBricks) carves no
+    // random chips -- the lay's own set resolution (resolvedSetFor) took the jitter and odd samples off already. Weathered,
+    // a style that declares its own chips (profileScale.chipRate), keeps the set's: it is the user's own worn look.
+    const declared = brickSetById(g.setId) || brickSetById(1);
+    const librarySet = opts.uniform && !(style && style.profileScale && style.profileScale.chipRate) ? uniformSet(declared) : declared;
     const ownSet = g.edgeIn === null ? librarySet
       : { ...librarySet, heightProfile: { ...(librarySet.heightProfile || {}), edgeRadiusIn: g.edgeIn } }; // EDGE TAPER
     const set = styledSet(g.relief ? { ...ownSet, reliefIn: g.relief } : ownSet, style);

@@ -473,7 +473,7 @@ export const QUOIN_BLOCK_IN = QUOIN_SET.brickLengthIn;
  * uses, for the exact same reason: an id assigned here could collide with one the main loop hands
  * out later).
  */
-function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1) {
+function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, blockIn = null) {
   const tPrev = tangentAt(primitives[prevIdx], o);
   const tCur = tangentAt(primitives[curIdx], o);
   const dot = Math.abs(tPrev.x * tCur.x + tPrev.y * tCur.y);
@@ -484,7 +484,9 @@ function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1) {
   // Convex = the next run turns toward the inside: tCur along the previous line's inward normal.
   const convex = tCur.x * primitives[prevIdx].nx + tCur.y * primitives[prevIdx].ny > 0;
   if (dot > BUTT_SQUARE_MAX_DOT || !convex) return null; // the mitre
-  const blockSize = QUOIN_SET.brickLengthIn;
+  // brick frame redo (Fred 2026-12-26, Corner size): a sized quoin preset passes its own block (contour-bands.js quoinScale x
+  // the stack depth); null = the White rocks unit, every quoin from before
+  const blockSize = blockIn > 0 ? blockIn : QUOIN_SET.brickLengthIn;
   const prevPrim = primitives[prevIdx], curPrim = primitives[curIdx];
   // 21b: each run must be longer than the block plus a joint, or its cut lands past its own end and its pieces
   // lie under the block (T5 quoin 0.75 in: a 0.139 sq in overlap at each bottom corner, the bottom line shorter
@@ -546,7 +548,7 @@ const CURVE_QUOIN_ARC = Object.freeze({ stepIn: 0.1, maxSteps: 16, areaOfSquare:
  * becomes its L). null -- the mitre -- outside CURVE_QUOIN_TURN_DEG, at a concave corner, when either run is shorter
  * than the block and a joint, or when the inner line misses the inner arc.
  */
-function buildCurveBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, d0 = 0) {
+function buildCurveBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, d0 = 0, blockIn = null) {
   const prevPrim = primitives[prevIdx], curPrim = primitives[curIdx];
   const line = prevPrim.type === 'line' ? prevPrim : curPrim, arc = line === prevPrim ? curPrim : prevPrim;
   if (line.type !== 'line' || arc.type !== 'arc') return null;
@@ -557,7 +559,7 @@ function buildCurveBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, 
   // convex: the run after the corner turns toward the inside (as buildBlockJoint), read against the side's normal
   const convex = line === prevPrim ? tCur.x * n.x + tCur.y * n.y > 0 : -(tPrev.x * n.x + tPrev.y * n.y) > 0;
   if (!convex) return null;
-  const s = QUOIN_SET.brickLengthIn, J = nominalJoint;
+  const s = blockIn > 0 ? blockIn : QUOIN_SET.brickLengthIn, J = nominalJoint; // (blockIn: buildBlockJoint's)
   const c = { x: arc.cx, y: arc.cy }, rO = Math.hypot(o.x - c.x, o.y - c.y), thO = Math.atan2(o.y - c.y, o.x - c.x);
   const lineLen = Math.hypot(line.p1.x - line.p0.x, line.p1.y - line.p0.y), arcLen = Math.abs(arc.theta2 - arc.theta1) * rO;
   if (Math.min(lineLen, arcLen) < s + J + MIN_LINE_RUN_IN) return null;
@@ -1139,7 +1141,7 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
  *  carries `isButt`, a block's `isBlock`; a mitre, a fan or no joint at all carries neither. `blockOff` (a Set of corner
  *  indices, the corner before primitive `curIdx`): a 'block' row lays those corners as the mitre (contour-bands.js: an
  *  inner band's L that cannot fit, seat E 2026-10-10); absent = every corner as before. */
-export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, blockOff = null) {
+export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, blockOff = null, blockIn = null) {
   const n = primitives.length;
   const liveIndices = [];
   for (let i = 0; i < n; i++) if (primitiveLiveAtDepth(primitives, i, d1, closed)) liveIndices.push(i);
@@ -1215,13 +1217,13 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
     }
     if (cornerStyle === 'block' && droppedIdx === null && !(blockOff && blockOff.has(curIdx))
         && primitives[prevIdx].type === 'line' && primitives[curIdx].type === 'line') {
-      const block = buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1);
+      const block = buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, blockIn);
       if (block) return block;
     }
     // seat E 2026-10-11: a straight side meeting an arc at a kink takes the CURVED block (buildCurveBlockJoint)
     if (cornerStyle === 'block' && droppedIdx === null && !(blockOff && blockOff.has(curIdx))
         && primitives[prevIdx].type !== primitives[curIdx].type) {
-      const block = buildCurveBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, d0);
+      const block = buildCurveBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, d0, blockIn);
       if (block) return block;
     }
     // the SAME joint, approached by its own two DIFFERENT primitives, must keep OPPOSITE sides of
@@ -1289,8 +1291,8 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
  * @param {Set<number>} [blockOff] — 'block' corners laid as the mitre (ribbonJoints)
  * @returns {{ pieces: Array, nextId: number }}
  */
-export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null) {
-  const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff);
+export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null) {
+  const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn);
   if (liveIndices.length === 0) return { pieces: [], nextId: startId };
   const m = liveIndices.length;
 

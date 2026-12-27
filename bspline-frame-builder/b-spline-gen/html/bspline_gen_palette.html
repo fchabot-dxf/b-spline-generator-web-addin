@@ -2991,8 +2991,17 @@
               <div id="brickFramePresetRow">
               <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-frame-label="brick">Brick frame</span> preset</label>
               <div id="brickFramePresetList" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
-                <!-- Populated at runtime by main/brick-panel.js's declared FRAME_PRESET_LIST. -->
+                <!-- Populated at runtime by main/brick-panel.js renderFramePresetList: library.js FRAME_PICKER (None + 5 presets). -->
               </div>
+              </div>
+              <!-- Brick frame redo (Fred 2026-12-26): the picked preset's OPTIONS, one segmented row per axis (library.js FRAME_PICKER axes;
+                   main/brick-panel.js renderFrameOptions); an option that would not lay as declared here says why under them -->
+              <div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
+              <!-- Fred 2026-12-26 ("allow to change size of corner pieces"): the Quoin preset's corner stones, a multiple of the band
+                   stack's depth (main/brick-panel.js setFrameCornerSize; range library.js FRAME_CORNER_SIZE) -->
+              <div id="brickFrameCornerSizeRow" style="display:none;">
+              <label for="brickFrameCornerSize" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Corner size (x band depth)</label>
+              <input type="number" id="brickFrameCornerSize" min="1" max="4" step="0.25" title="How big the corner stones are: a multiple of the bands' depth (1 = flush with the bands)" style="width:100%; min-height:28px; margin-bottom:12px;">
               </div>
 
               <!-- item 33's Corners row is retired (Fred 2026-10-11: a frame preset bundles its corner) -->
@@ -3010,7 +3019,7 @@
               <!-- F35 item 35: the Frame's band-fit note (main/brick-panel.js BRICK_LAY_WARNINGS where 'frame') -->
               <div id="brickFrameBandsNoteRow"><div id="brickFrameBandsNote" data-brick-lay-notes="frame" style="display:none; font-size:11px; background:#eef4ff; border-radius:4px; padding:6px 8px; margin-bottom:8px;"></div></div>
               <div id="brickFrameBandPatternRow">
-              <label id="brickFrameBandPatternLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Band patterns</label>
+              <label id="brickFrameBandPatternLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Edit bands</label>
               <div id="brickFrameBandPatternList" style="margin-bottom:12px;">
                 <!-- Populated at runtime by main/brick-panel.js's declared renderFrameBandPatternList. -->
               </div>
