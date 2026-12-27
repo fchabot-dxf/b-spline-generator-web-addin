@@ -11,8 +11,8 @@ export const STROKE_CLEAR = {
 };
 
 // ---- the runner. Its page / CDP helpers are run.mjs's own, bound once by groups/index.mjs bindGroups(ctx).
-let js, jsJSON, exists, editorOpen, apply, checkRow, openEditorTab, sleep;
-export function bind(ctx) { ({ js, jsJSON, exists, editorOpen, apply, checkRow, openEditorTab, sleep } = ctx); }
+let js, jsJSON, exists, editorOpen, apply, checkRow, openEditorTab, sleep, click;
+export function bind(ctx) { ({ js, jsJSON, exists, editorOpen, apply, checkRow, openEditorTab, sleep, click } = ctx); }
 export async function run() { await runStrokesClear(); await runWallAroundCrossings(); await runBrushCrossings(); await runStoneCuts(); }
 
 // Load-proofing (seat D, 2026-10-07: the gate's parallel run got "DevTools Runtime.evaluate got no reply in 60s" here,
@@ -98,7 +98,9 @@ async function frameFor(k) {
   if (!k.frame && n === 0) return;
   if (k.frame) await js(`import('./core/state.js').then((S)=>{ S.P.brickSettings.setIds={ ...S.P.brickSettings.setIds, frame: ${FRAME_CASE.setId} }; S.P.brickSettings.frameBandPatterns=[]; return 1; })`);
   await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('frame')), 1)`); await sleep(400);
-  await js(`(document.getElementById(${JSON.stringify(k.frame ? FRAME_CASE.preset : 'brickFramePreset_none')}).click(), 1)`); await sleep(1500);
+  // through run.mjs click(): a preset the frame redo (2026-12-26) no longer shows as a chip is reached by its picker entry +
+  // options (pickFramePreset); a bare getElementById().click() on the retired chip laid no frame at all
+  await click(k.frame ? FRAME_CASE.preset : 'brickFramePreset_none', 1500);
   if (k.frame) { await js(`(document.getElementById('brickGenerate').click(), 1)`); await piecesSettled('frame'); }
 }
 const CLEAR_STROKES = `import('./editor/editor-brick-tool.js').then((T)=>{ const ed=window.svgEditor;
@@ -231,7 +233,7 @@ async function runStoneCuts() {
     // the stone ring + the fieldstone wall, laid fresh
     await js(`import('./core/state.js').then((S)=>{ S.P.brickSettings.setIds={ ...S.P.brickSettings.setIds, frame: ${C.ringSet} }; S.P.brickSettings.frameBandPatterns=[]; return 1; })`);
     await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('frame')), 1)`); await sleep(400);
-    await js(`(document.getElementById('brickFramePreset_single_soldier').click(), 1)`); await sleep(1500);
+    await click('brickFramePreset_single_soldier', 1500); // run.mjs click(): reaches the retired chip's preset (see frameFor)
     await js(`(document.getElementById('brickGenerate').click(), 1)`); await piecesSettled('frame');
     await js(`(import('./main/brick-panel.js').then((m)=>m.selectBrickRegion('wall')), 1)`); await sleep(400);
     await js(`(document.getElementById(${JSON.stringify(C.wallPattern)}).click(), 1)`); await sleep(1500);

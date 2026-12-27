@@ -141,6 +141,11 @@ async function runCarveUnderFlat() {
   if (await editorOpen()) await apply();
 }
 
+// a frame preset the frame redo (2026-12-26) no longer shows as its own chip is still declared and reachable through run.mjs
+// click() (pickFramePreset): 'present' = the chip exists OR core/bricks/library.js FRAME_PRESETS declares the id
+const presetReachable = async (id) => (await exists(id)) || (String(id).startsWith('brickFramePreset_')
+  && !!(await js(`import('./core/bricks/library.js').then((L) => !!L.FRAME_PRESETS[${JSON.stringify(String(id).slice('brickFramePreset_'.length))}])`)));
+
 async function runLayWarnings() {
   const W = LAY_WARNING;
   await send('Page.reload', {}); await waitApp();
@@ -149,7 +154,7 @@ async function runLayWarnings() {
   await apply(); await heightsSettled(null);
   await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => { if (s.stackItems().some((i) => i.type === 'brick')) s.openLayerStackItem('bricks'); else await s.addStackFeature('brick'); return 1; })`);
   await click('sidebar:frame', 900); // brick regions: the Frame card holds the bands
-  if (!(await exists(W.tooMany))) { checkRow('lay', `${W.template}: too many bands -> no wall + notes`, false, '', W.introducedBy); return; }
+  if (!(await presetReachable(W.tooMany))) { checkRow('lay', `${W.template}: too many bands -> no wall + notes`, false, '', W.introducedBy); return; }
   const size = async (id) => { // the Brick frame's size (the bands fit by it; per element since 2026-10-11), then the sidebar
     await openEditorTab('row:brick'); await click('region:frame', 900); await setValue('brickSize', id, 'change'); await sleep(2500);
     await apply(); await heightsSettled(null);
@@ -188,7 +193,7 @@ async function runQuickFrameLays() {
   const f0 = await frames();
   // a bug fix: an older build has the pick (it did nothing), so it runs and FAILS there -- only a build without it skips
   await click(Q.card, 900);
-  if (!(await exists(Q.pick))) { checkRow('lay', 'Sidebar Frame bands lays the frame (no Frame on the board)', false, '', Q.introducedBy); return; }
+  if (!(await presetReachable(Q.pick))) { checkRow('lay', 'Sidebar Frame bands lays the frame (no Frame on the board)', false, '', Q.introducedBy); return; }
   await click(Q.pick, 2500); const z1 = await heightsSettled(z0);
   const f1 = await frames();
   checkRow('lay', 'Sidebar Frame bands lays the frame (no Frame on the board)', f0 === 0 && f1 > 0 && z1 !== z0, `frame bricks ${f0} -> ${f1}, 3D ${z1 !== z0 ? 'changed' : 'UNCHANGED'}`);
