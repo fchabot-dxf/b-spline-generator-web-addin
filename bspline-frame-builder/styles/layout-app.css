@@ -1618,7 +1618,7 @@ body[data-ui-tier="easy"] .cad-main-content { --cad-sidebar-width: var(--easy-sh
 .stl-sandbox-tool { flex: 1 1 0; min-width: 56px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; padding: 4px 2px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: 11px; font-weight: 600; color: #3b4652; cursor: pointer; }
 .stl-sandbox-tool.on { background: #e5f1fb; border-color: var(--cad-accent-blue, #0078d4); color: var(--cad-accent-blue, #0078d4); }
 body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !important; }
-@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+@media (pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     .stl-sandbox { background: #fff; }
     .stl-sandbox-panel { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
     .stl-sandbox-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
