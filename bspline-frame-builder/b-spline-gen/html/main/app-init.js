@@ -367,12 +367,12 @@ export const MIGRATIONS = [
   {
     id: 'texture-over-cover',
     // Fred 2026-12-27 ("Anatomical and plant also cover the features, can it be a choice"; core/noise/texture-over.js): the
-    // Anatomy / Plant panels' "Over features below" (P.anatomyOver / P.plantOver). A board saved before has neither; absent
-    // reads 'cover' = the texture runs over the features too, the heights exactly as before (no second terrain is built) --
-    // so this entry writes nothing, DECLARED so the default is on the record (tests/texture-cover-choice.test.js pins a
-    // saved board with Anatomy + Plant + a Vector + bricks against the build before the choice).
+    // Anatomy / Plant panels' "Over features below" (P.anatomyOver / P.plantOver). A NEW board starts on 'intersect' (Fred: new
+    // boards on it; core/state.js NEW_BOARD_ONLY_KEYS); a board saved before has neither -- its loaders leave them absent --
+    // and keeps 'cover' = the texture runs over the features too, the heights exactly as before (tests/texture-cover-choice.test.js
+    // pins a saved board with Anatomy + Plant + a Vector + bricks against the build before the choice).
     when: (p) => p.anatomyOver === undefined || p.plantOver === undefined,
-    apply: () => {},
+    apply: (p) => { if (p.anatomyOver === undefined) p.anatomyOver = 'cover'; if (p.plantOver === undefined) p.plantOver = 'cover'; },
   },
   {
     id: 'texture-symmetry-shape',

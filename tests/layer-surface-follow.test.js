@@ -212,3 +212,25 @@ describe('the fields: made on a NEW layer, saved, undone, declared', () => {
 });
 
 const SAVED = { vectorOrganic: '24391c130740275d', vectorFlat: '5227fc0783f354c3', pixel: '67a8b3057143b946' }; // origin/texture-cover-choice 3870cd27
+
+// TEXTURE INTERSECT (texture-cover-choice, owner 2026-12-27: Anatomy / Plant "Over features below" = Intersect): the features
+// are stamped on the CLEAN surface (no Anatomy) and then meet the textured one (raised: max). A layer's Organic <-> Flat +
+// Texture works on the surface it is stamped on, so with a relief taller than the texture it shows exactly as on Cover.
+describe('with Anatomy on Intersect (core/engine/texture-intersect.js)', () => {
+  const ANAT = () => Object.assign(P, { anatomy: 'gaunt' });
+  it('100 % Flat still lays ONE level top; Texture 0 % the same clean shape as on Cover', async () => {
+    ANAT();
+    const flat = (over) => { if (over) P.anatomyOver = over; else delete P.anatomyOver; return build([vector('L', rect, 0.5, { surfaceFlat: 1, surfaceTexture: 0 })]); };
+    const hc = await flat('cover'), hi = await flat('intersect');
+    const ks = inside();
+    expect(std(ks.map((k) => hi[k]))).toBeLessThan(0.001); // still exactly flat
+    for (const k of ks) expect(hi[k]).toBeCloseTo(hc[k], 4); // the same plane: the shape has every texture off on both
+    const shaped = (over) => { P.anatomyOver = over; return build([vector('L', rect, 0.5, { surfaceFlat: 0, surfaceTexture: 0 })]); };
+    const sc = await shaped('cover'), si = await shaped('intersect');
+    for (const k of ks) expect(si[k]).toBeCloseTo(sc[k], 4);
+    // and Intersect really is on: at Texture 100 % the Anatomy rides the layer on Cover, not on Intersect
+    const full = (over) => { P.anatomyOver = over; return build([vector('L', rect, 0.5, { surfaceFlat: 0, surfaceTexture: 1 })]); };
+    const fc = await full('cover'), fi = await full('intersect');
+    expect(Math.max(...ks.map((k) => Math.abs(fc[k] - fi[k])))).toBeGreaterThan(0.001);
+  });
+});
