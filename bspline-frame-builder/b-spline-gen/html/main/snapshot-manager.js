@@ -17,6 +17,7 @@ import { setFrameRecord } from '../core/frame-record.js';
 import { updateSculptToolButtons } from './param-manager.js';
 import { syncBackFlatUI } from './back-flat-ui.js';
 import { syncFlattenBandUI } from './flatten-band-ui.js';
+import { syncBoardScaleUI } from './board-scale.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
 import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
@@ -118,6 +119,7 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   syncUItoParam('noiseType', P.noiseType);
   syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label (the restore wrote P without events)
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
+  syncBoardScaleUI(); // STOCK DIMENSIONS' "When the size changes" shows the restored choice
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons (the restore wrote P without events)
   syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row (the restore wrote P without events)
   syncPlantUI(); // the Plant panel's rows (the restore wrote P without events)

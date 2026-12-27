@@ -1084,6 +1084,11 @@ function _resyncEditorToStock() {
   _resyncHoldClose = null;
   try { _resyncEditorToStockNow(); } finally { if (close) close(); } // every exit closes the stage
 }
+/** Board size "Scale to fit" (main/board-scale.js): the editor follows the scaled drawing NOW, not after the debounce --
+ *  the scale's own frame write re-lays the bricks 350 ms later (main/brick-panel.js frameRecordChanged), and a later key
+ *  (Enter, the blur) restarts the debounce, so that re-lay ran on the editor's OLD drawing and saved it over the scaled
+ *  one (measured 2026-12-27). The pending debounced run then finds nothing left to change and closes its stage. */
+export function resyncEditorToBoardNow() { _resyncEditorToStockNow(); }
 const _editorModalOpen = () => {
   const modal = document.getElementById('svgEditorModal');
   return !!(modal && modal.style.display && modal.style.display !== 'none');

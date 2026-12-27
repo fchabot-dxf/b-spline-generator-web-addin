@@ -40,6 +40,7 @@ import { populateNoiseDropdown } from '../core/noise/index.js';
 import { bindTweaksUI, renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { bindShapeFlat } from './terrain-shape-flat.js';
 import { bindFlattenBand } from './flatten-band-ui.js';
+import { bindBoardScale } from './board-scale.js';
 import { scheduleUndoSnapshot as _bandUndoStep } from '../core/history.js';
 import { initBrickPanel } from './brick-panel.js';
 import { AppState } from './app-state.js';
@@ -210,6 +211,8 @@ document.addEventListener('DOMContentLoaded', () => {
     bindShapeFlat(document, { applyParam, snapshot: _bandUndoStep });
     // Surface > FLATTEN BAND: its Applies-to buttons, the Flat height's travel, the frame it follows, the Flat Border's row
     bindFlattenBand({ applyParam, snapshot: _bandUndoStep, scheduleHeights: () => scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0) });
+    // STOCK DIMENSIONS' "When the size changes": Keep sizes | Scale to fit (a pick = one undo step, the same scheduler)
+    bindBoardScale({ snapshot: _bandUndoStep });
     // Fred 2026-12-23: each sidebar section's header Reset (its settings back to their defaults, one undo step), once its
     // controls exist and are bound (the STL panel's own are rendered above)
     mountPanelResets();
