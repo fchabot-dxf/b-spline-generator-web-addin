@@ -1365,6 +1365,7 @@ function syncStlOpen(spec) {
 export function refreshLayerStack() {
   const listEl = byId('layerStackList');
   if (!listEl) return;
+  noteSelectionShown(); // the selection outline follows (main/selection-outline.js: it coalesces to one frame)
   if (_drag) { _dirty = true; return; }
   if (_rendering) { _dirty = true; return; }
   _rendering = true;
@@ -2275,6 +2276,52 @@ const heightRec = (id) => (Array.isArray(P.heightLayers) ? P.heightLayers : []).
 const paintLayer = (s) => patchLayers(heightRec(s.patch)).find((l) => String(l.id) === s.id) || null;
 const stlRecOf = (id) => (Array.isArray(P.stlLayers) ? P.stlLayers : []).find((r) => r && r.id === id) || null;
 const heightMod = () => lazy.heightPanel();
+
+// ── the SELECTION OUTLINE (owner 2026-12-27, "A: blue outline" in the 2D editor AND the 3D; main/selection-outline.js
+// draws it). What a selected row COVERS, per subject kind (rowSubject): ONE table both views read -- never a per-view copy.
+//   source 'layers'  editor layers: 2D their own shapes (the sketch's data-layer nodes), 3D their carve footprint (the
+//                    stamp masks' copy, core/stamp/footprint-store.js); closeGaps: a brick region's mortar joints are closed
+//                    in 2D so a region outlines as ONE shape
+//   source 'pixels'  Pixel paint layers: their NON-ZERO pixels (0 = transparent), placed by the patch's own mapping
+//   source 'mesh'    an STL: 3D its carve footprint (the pass's covered points); no 2D view yet
+// `hidden` per part: its eye is off (2D dashed; 3D nothing -- it carves nothing). Display only: nothing is stored.
+const brickIds = (ids) => ids.some((id) => isBrickLayerRecord(edLayer(id) || {}));
+const outlineLayers = (ids) => ids.map((id) => ({ id: String(id), hidden: (edLayer(id) || {}).visible === false }));
+const outlinePixels = (rec, only = null) => (rec ? patchLayers(rec).filter((l) => only == null || String(l.id) === String(only))
+  .map((l) => ({ rec, layer: l, hidden: rec.visible === false || rec.enabled === false || l.visible === false })) : []);
+export const SELECTION_FOOTPRINT = Object.freeze({
+  inner: Object.freeze({ source: 'layers', ids: (s) => [s.id] }), // a Vector's inner layer
+  layer: Object.freeze({ source: 'layers', ids: (s) => [s.id] }), // a one-layer Vector / Lattice, a Lattice kind, a brick region
+  vector: Object.freeze({ source: 'layers', ids: (s) => s.ids }), // a several-layer Vector: every inner layer together
+  lattice: Object.freeze({ source: 'layers', ids: (s) => s.ids }), // the tree's Lattice group: every kind layer together
+  bricks: Object.freeze({ source: 'layers', ids: (s) => s.ids }), // all the bricks: every region together
+  patch: Object.freeze({ source: 'pixels', pixels: (s) => outlinePixels(heightRec(s.id)) }), // a Pixel: all its paint layers
+  paint: Object.freeze({ source: 'pixels', pixels: (s) => outlinePixels(heightRec(s.patch), s.id) }), // one paint layer
+  stl: Object.freeze({ source: 'mesh', rec: (s) => stlRecOf(s.id) }), // a Mesh
+});
+/** What row (key, sub) covers, through SELECTION_FOOTPRINT: { kind, layers: [{ id, hidden }], closeGaps, pixels: [{ rec,
+ *  layer, hidden }], stl: its record or null }, or null (no row, the Wood frame, the Thicken line: nothing to outline). */
+export function selectionFootprint(key, sub = null) {
+  if (!key || key === THICKEN_LINE_KEY || isFixedKey(key)) return null;
+  const item = treeItem(key) || sidebarRowOf(key, editorTreeItems());
+  const s = item ? rowSubject(item, sub) : null;
+  const F = s && SELECTION_FOOTPRINT[s.kind];
+  if (!F) return null;
+  const ids = F.ids ? F.ids(s).map(String) : [];
+  return { kind: s.kind, layers: outlineLayers(ids), closeGaps: brickIds(ids), pixels: F.pixels ? F.pixels(s) : [], stl: F.rec ? F.rec(s) : null };
+}
+/** The selection the outline shows: the editor list's row while the editor is up, else the sidebar's row once the user
+ *  picked one (sidebarSelection's default -- the top feature nobody chose -- is no selection: no outline). */
+export function outlineSelection() {
+  if (editorUp() && byId(STACK_VIEWS.editor.list)) { const s = editorSelection(); return s.key ? s : null; }
+  if (!byId(STACK_VIEWS.sidebar.list)) return null;
+  const s = sidebarSelection();
+  return _side.key && s.key ? s : null;
+}
+const _selListeners = new Set();
+/** fn() whenever either list redrew (a pick, a load, an undo, an edit): the outline re-reads outlineSelection. */
+export function onStackSelectionShown(fn) { _selListeners.add(fn); return () => _selListeners.delete(fn); }
+const noteSelectionShown = () => { for (const fn of [..._selListeners]) { try { fn(); } catch (e) { console.error(e); } } };
 /** The eye per subject kind: shown / hidden -- on the canvas, in the 3D and in every output (owner 2026-12-24, "Hidden layers
  *  shouldn't be carved": editor/layers.js isExported). A kind without one has no eye
  *  (a height patch: its paint layers have theirs; an STL: no 2D view yet). */
@@ -2819,6 +2866,7 @@ function setEditorFolded(on) {
  *  safe), then its path row and its Properties (both outside the list), and the panel scope (EDITOR_PANEL_SCOPES). */
 export function refreshEditorStack() {
   const listEl = byId(STACK_VIEWS.editor.list), pane = byId(STACK_VIEWS.editor.pane);
+  if (listEl) noteSelectionShown(); // the selection outline follows (main/selection-outline.js)
   if (!listEl || _drag || _edRenaming) return;
   const V = STACK_VIEWS.editor;
   const items = viewItems(V);

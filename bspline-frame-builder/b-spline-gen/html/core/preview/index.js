@@ -21,6 +21,8 @@
  *   setOnGeometry(fn)        — fn() after each geometry change (update(), refreshFrame()): the board's mesh again;
  *                              also after a drape change (setDrapeTexture): the board's piece colour (boardColour),
  *                              and on a 0.67 board its per-face colours
+ *   addGeometryListener(fn)  — fn() after each geometry change too (the selection outline); returns an unsubscribe
+ *   setSelectionOutline(o)   — the selected row's footprint field drawn on the surface (selection-outline.js); null = none
  *   animateTo(theta,phi)     — orbit to a specific heading (ViewCube)
  *   setGroundGridVisible(v)  — toggle the reference grid
  *   buildDrapeTexture(svg,w,h) — SE11: rasterize a drape SVG string (see
@@ -98,12 +100,45 @@ import {
   TERRAIN_BASE_COLOUR,
 } from './terrain-mesh.js';
 import { sampleDrapeUV } from './drape-svg.js';
+import { OUTLINE_3D, bandIndex, bandGeometry, disposeBandGeometry, outlineMaterial, outlineTexture } from './selection-outline.js';
 
 /** A geometry change of preview `p` (update(), refreshFrame()): its count goes up and its hook hears it (the ESP board's
  *  piece, setOnGeometry). A function, so a stand-in `this` (the tests' update.call) needs no method of its own. */
 export function noteGeometryChange(p) {
   p._geometryRev = (p._geometryRev || 0) + 1;
   p._onGeometry?.();
+  for (const fn of p._geometryListeners || []) fn(); // addGeometryListener (the selection outline re-reads its footprint)
+}
+
+/** The selection outline's overlay meshes off the scene (functions of `p`, as noteGeometryChange: a stand-in `this` with
+ *  none of the outline's fields is a no-op). Only the band wrapper's OWN index is freed (selection-outline.js). */
+function clearSelectionOutline(p) {
+  for (const m of p._selOutlineMeshes || []) { p._scene.remove(m); if (m.userData.ownIndex) disposeBandGeometry(m.geometry); }
+  p._selOutlineMeshes = [];
+  if (p._selOutlineMat) { p._selOutlineMat.dispose(); p._selOutlineMat = null; }
+}
+/** The overlay against p's CURRENT terrain: the top cap's band triangles (a wrapper sharing the terrain's position / uv)
+ *  and the frame rim (its own geometry, shared), one material. A field made on another grid waits for the next one. */
+function rebuildSelectionOutline(p) {
+  clearSelectionOutline(p);
+  const o = p._selOutline;
+  if (!o || !o.any || !p._mesh || o.nx !== p._lastNx || o.nz !== p._lastNz) return;
+  const THREE = p._THREE;
+  if (!o.texture) o.texture = outlineTexture(THREE, o.bytes, o.nx, o.nz);
+  const mat = p._selOutlineMat = outlineMaterial(THREE, o.texture, { ...o, W: p._lastWidth, H: p._lastHeight });
+  const add = (geometry, ownIndex) => {
+    const m = new THREE.Mesh(geometry, mat);
+    m.renderOrder = OUTLINE_3D.renderOrder; m.name = 'selection-outline'; m.userData.ownIndex = ownIndex;
+    m.visible = p._mesh.visible; m.frustumCulled = false;
+    p._scene.add(m); p._selOutlineMeshes.push(m);
+  };
+  const base = p._mesh.geometry;
+  if (base && base.index && base.attributes && base.attributes.uv) {
+    const band = bandIndex(base.index.array, o.bytes, o.nx, o.nz);
+    if (band.length) add(bandGeometry(THREE, base, band), true);
+  }
+  const rim = p._frameRimMesh && p._frameRimMesh.geometry;
+  if (rim && rim.attributes && rim.attributes.uv) add(rim, false);
 }
 
 export class TerrainPreview {
@@ -142,6 +177,12 @@ export class TerrainPreview {
     this._frameProvider = null;
     this._frameMeshes = [];
     this._frameRimDrapeMesh = null; // H23 item 67: the rim's own drape overlay, see _applyFrame
+    this._frameRimMesh = null; // the trimmed panel's rim strip (_applyFrame): the selection outline draws on it too
+    // SELECTION OUTLINE (owner 2026-12-27, core/preview/selection-outline.js): the selected row's footprint field and the
+    // overlay meshes that show it (rebuilt against each new terrain / frame, like the drape). Display only.
+    this._selOutline = null;
+    this._selOutlineMeshes = [];
+    this._selOutlineMat = null;
     // ESP panel (main/esp-panel.js): fn() runs after each geometry change (the end of update(), refreshFrame()): the
     // board's own 3D piece (boardMesh) is sent again. null -- the default, the panel off -- costs one check a change.
     this._onGeometry = null;
@@ -612,6 +653,7 @@ export class TerrainPreview {
     // hide it in lockstep, or it'd render as colour floating in space
     // once the surface it's drawn on top of disappears.
     if (this._drapeMesh) this._drapeMesh.visible = !visible;
+    for (const m of this._selOutlineMeshes || []) m.visible = !visible; // the selection outline too
     if (this._curves)    this._curves.visible    =  visible;
     this._needsRender = true;
   }
@@ -663,6 +705,16 @@ export class TerrainPreview {
     this._needsRender = true;
   }
 
+  /** SELECTION OUTLINE (owner 2026-12-27): the selected row's footprint as a signed distance field (selection-outline.js
+   *  outlineField: { bytes, rangeIn, any } + { nx, nz, colour }), or null = none. Drawn on the terrain's top and the frame
+   *  rim until replaced; a field made on another grid waits (hidden) for the next one. Never in a snapshot, never exported. */
+  setSelectionOutline(o) {
+    if (this._selOutline && this._selOutline.texture) this._selOutline.texture.dispose();
+    this._selOutline = o && o.bytes ? { ...o, texture: null } : null;
+    rebuildSelectionOutline(this);
+    this._needsRender = true;
+  }
+
   /** STL-RELIEF gizmo: { commit(id, {x?, y?, z?, rotZ?}), pick(id), isLocked(), activeId() } from main/ (main/stl-panel.js). */
   setStlGizmoHandlers(handlers) { this._stlGizmo.setHandlers(handlers); this._needsRender = true; }
 
@@ -670,7 +722,7 @@ export class TerrainPreview {
   getSnapshot(width = 400, height = 300) {
     const renderer = this._renderer;
     // a thumbnail / export view never shows the placement ghost, its meet line or the gizmo (only the visible ones come back)
-    const overlays = [...(this._stlGhosts || []), ...(this._stlMeetLines || []), ...(this._stlGizmo?.sceneObjects() || [])].filter((o) => o.visible);
+    const overlays = [...(this._stlGhosts || []), ...(this._stlMeetLines || []), ...(this._stlGizmo?.sceneObjects() || []), ...(this._selOutlineMeshes || [])].filter((o) => o.visible);
     for (const m of overlays) m.visible = false;
     const oldW = this._canvas.width;
     const oldH = this._canvas.height;
@@ -700,6 +752,8 @@ export class TerrainPreview {
     if (this._drapeMesh) { this._scene.remove(this._drapeMesh); this._drapeMesh.material.dispose(); }
     if (this._frameRimDrapeMesh) { this._scene.remove(this._frameRimDrapeMesh); this._frameRimDrapeMesh.material.dispose(); }
     if (this._drapeTexture) this._drapeTexture.dispose();
+    clearSelectionOutline(this);
+    if (this._selOutline && this._selOutline.texture) this._selOutline.texture.dispose();
     this._renderer.dispose();
     if (this._viewCube) this._viewCube.dispose();
     if (this._homeBtn)  this._homeBtn.remove();
@@ -709,6 +763,8 @@ export class TerrainPreview {
 
   /** ESP panel: `fn()` after each geometry change (null: none). */
   setOnGeometry(fn) { this._onGeometry = fn || null; }
+  /** fn() after each geometry change too, beside the ESP board's one slot (main/selection-outline.js). Returns an unsubscribe. */
+  addGeometryListener(fn) { (this._geometryListeners ||= new Set()).add(fn); return () => this._geometryListeners.delete(fn); }
   /** The geometry's change count (each update() and refreshFrame()). */
   get geometryRev() { return this._geometryRev; }
   /** The ESP board's 3D piece: the drawn terrain (its trimmed index) and the frame's meshes (board-mesh.js
@@ -778,6 +834,8 @@ export class TerrainPreview {
   }
 
   _applyFrame() {
+    clearSelectionOutline(this); // it may draw on the rim about to go
+    this._frameRimMesh = null;
     this._clearFrameMeshes();
     if (this._frameRimDrapeMesh) {
       this._scene.remove(this._frameRimDrapeMesh);
@@ -807,15 +865,19 @@ export class TerrainPreview {
       // overlay (not pushed into _frameMeshes, whose own cleanup disposes
       // each mesh's geometry -- this one SHARES the rim's geometry, same
       // "never dispose a shared geometry" discipline as _rebuildDrapeMesh).
+      if (m.name === 'frame-panel-rim') this._frameRimMesh = m;
       if (m.name === 'frame-panel-rim' && this._drapeTexture) {
         const rimMat = this._drapeOverlayMaterial(m.material);
         this._frameRimDrapeMesh = new this._THREE.Mesh(m.geometry, rimMat);
         this._scene.add(this._frameRimDrapeMesh);
       }
     }
+    rebuildSelectionOutline(this); // the selection outline follows the new terrain / trim
   }
 
   _dispose() {
+    clearSelectionOutline(this); // before the terrain it shares buffers with goes (only its own index is freed)
+    this._frameRimMesh = null;
     this._clearFrameMeshes();
     // H23 item 67: shares the rim mesh's own geometry (just disposed by
     // _clearFrameMeshes above, since the rim IS one of _frameMeshes) --
