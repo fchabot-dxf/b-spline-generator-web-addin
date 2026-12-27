@@ -1,7 +1,9 @@
 // Easy layer trim (owner 2026-12-27): the main app's Features card in Easy and Full -- a copy of layer_card_redesign_shots.mjs
 // that, in Easy, clips from the sheet's title band to its foot (the blocks' Easy look and their own "N more settings" feet), adds
 // Board > Stock Dimensions in Easy (the reference look) and records, per block, the settings Easy shows and its foot.
-// Usage: node tools/repro/easy_layer_trim_shots.mjs <outdir> <http port> <cdp port> <W> <H> <tag>
+// Usage: node tools/repro/easy_layer_trim_shots.mjs <outdir> <http port> <cdp port> <W> <H> <tag> [changed] [targets,...]
+// 'changed': two HIDDEN brick settings moved off their default first (Soften edges 0.05 on the Bricks card, the Wall's Level
+// typed 0.0625 through its own box) -- the card blocks' feet should say "N changed". [targets]: only those shots (and Easy only).
 // Needs tools/brick-matrix/serve.py serving bspline-frame-builder/ on <http port>. A fresh board (storage cleared, Math.random
 // seeded): Bricks, a two-layer Vector and a Lattice added from the editor's '+', back to 3D, then each selection's card.
 // Facts per shot (the sections, their heads, the touch sizes of the chevrons) -> <tag>_facts.json.
@@ -11,6 +13,7 @@ import path from 'node:path';
 import os from 'node:os';
 const OUT = path.resolve(process.argv[2]), HP = process.argv[3] || '8996', CDP = Number(process.argv[4] || 9596);
 const W = Number(process.argv[5] || 390), H = Number(process.argv[6] || 844), TAG = process.argv[7] || `${W}`;
+const CHANGED = process.argv[8] === 'changed', ONLY = process.argv[9] ? process.argv[9].split(',') : null;
 const URL = `http://127.0.0.1:${HP}/b-spline-gen/html/bspline_gen_palette.html`;
 const PROFILE = path.join(os.tmpdir(), `easy-layer-trim-chrome-${CDP}`);
 mkdirSync(OUT, { recursive: true }); mkdirSync(PROFILE, { recursive: true });
@@ -62,9 +65,12 @@ const TARGETS = [
   ['bricks', bricks], ['wall', bricks && sub('bricks', 'Wall')], ['frame', bricks && sub('bricks', 'Brick frame')], ['strokes', bricks && sub('bricks', 'Strokes')],
   ['vector', vec], ['vector-layer', vecSub], ['lattice', lat], ['lattice-region', latSub],
 ];
-for (const t of ['easy', 'full']) {
+if (CHANGED) console.log('changed', await ev(`(async()=>{ const S=${ST}; S.P.brickSettings.softness = 0.05;
+  const e=document.getElementById('brickLevel_wall'); if (e) { e.value='0.0625'; e.dispatchEvent(new Event('change', { bubbles: true })); }
+  await new Promise(r=>setTimeout(r,1500)); return JSON.stringify({ softness: S.P.brickSettings.softness, level: S.P.brickSettings.elementLevelIn }); })()`));
+for (const t of ONLY ? ['easy'] : ['easy', 'full']) {
   console.log('tier', await tier(t));
-  if (t === 'easy') { // the reference: Board > Stock Dimensions in Easy (the sheet's band, its striped body, its foot)
+  if (t === 'easy' && !ONLY) { // the reference: Board > Stock Dimensions in Easy (the sheet's band, its striped body, its foot)
     const sc = await ev(`(async()=>{ const V=await import('/b-spline-gen/html/main/easy-view.js'); V.openEasySection('panel-stock'); await new Promise(r=>setTimeout(r,800));
       const a=document.getElementById('easySheetHead'), m=document.getElementById('easyMore'); window.__shotUndo=[];
       for (let n=a.parentElement; n && n!==document.documentElement; n=n.parentElement) { window.__shotUndo.push([n, n.style.cssText]); n.style.setProperty('height','auto','important'); n.style.setProperty('max-height','none','important'); n.style.setProperty('overflow','visible','important'); }
@@ -76,6 +82,7 @@ for (const t of ['easy', 'full']) {
     await ev(`(async()=>{ for (const [n, css] of (window.__shotUndo || []).reverse()) n.style.cssText = css; window.__shotUndo = []; await new Promise(r=>setTimeout(r,300)); return 1; })()`);
   }
   for (const [name, r] of TARGETS) {
+    if (ONLY && !ONLY.includes(name)) continue;
     if (!r) { console.log('MISSING target', name); facts[`${t}_${name}`] = 'missing'; continue; }
     const f = await ev(`(async()=>{ const S=${LS};
       ${t === 'easy' ? `const V=await import('/b-spline-gen/html/main/easy-view.js'); V.openEasySection('panel-layers'); await new Promise(r=>setTimeout(r,500));` : ''}
