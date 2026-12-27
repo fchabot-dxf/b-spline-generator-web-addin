@@ -10,7 +10,7 @@
  */
 import { scheduleUndoSnapshot } from '../../core/history.js';
 import { stampTarget } from '../../core/stamp/target.js';
-import { surfaceFollowView, surfaceFollowWrite, TEXTURE_NEEDS_FOLLOW, TEXTURE_INERT_WHY } from '../../core/stamp/pass-fields.js';
+import { surfaceFollowView, surfaceFollowWrite, surfaceFollowStored, TEXTURE_NEEDS_FOLLOW, TEXTURE_INERT_WHY } from '../../core/stamp/pass-fields.js';
 import { requirementMet, greyWithWhy } from '../brick-control-requires.js';
 
 /** The two pairs: the view's key and the number / slider ids. */
@@ -18,6 +18,9 @@ const PAIRS = Object.freeze([
   Object.freeze({ key: 'flatPct', num: 'stampSurfaceFlat', sld: 'stampSurfaceFlatSlider' }),
   Object.freeze({ key: 'texturePct', num: 'stampSurfaceTexture', sld: 'stampSurfaceTextureSlider', requires: TEXTURE_NEEDS_FOLLOW, requiresOf: 'stampSurfaceFlat' }),
 ]);
+/** The Stamp block's rows a layer WITH the fields no longer reads (seating review 2026-12-27): hidden on it, shown on a saved
+ *  layer without them (its suppression still smooths with that radius). */
+export const HIDDEN_WITH_FIELDS = Object.freeze(['stampSmoothingRadiusRow']);
 
 export function initSurfaceFollow(ctx) {
   const byId = (id) => document.getElementById(id);
@@ -30,6 +33,7 @@ export function initSurfaceFollow(ctx) {
   };
   const paint = (layer) => {
     const v = surfaceFollowView(layer || null);
+    for (const id of HIDDEN_WITH_FIELDS) { const e = byId(id); if (e) e.hidden = surfaceFollowStored(layer || null); }
     for (const p of PAIRS) {
       const num = byId(p.num), sld = byId(p.sld);
       if (num && document.activeElement !== num) num.value = String(v[p.key]);

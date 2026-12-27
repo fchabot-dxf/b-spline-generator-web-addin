@@ -25,10 +25,10 @@ import { sendFusionMeshPreview } from '../fusion-bridge.js';
 import { updateEditorTopView } from '../render-topview.js';
 import { withLoadingStage } from '../loading-signal.js';
 
-import { applyStampLayers, featureFootprint, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
+import { applyStampLayers, featureFootprint, seatReport, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
 import { aroundOff, bareTerrainParams, shapeOnlyOff } from '../noise/texture-over.js';
 import { strengthOf } from '../stamp/strength.js';
-import { zOffsetOf, coverOf, surfaceFollowOf } from '../stamp/pass-fields.js';
+import { zOffsetOf, coverOf, surfaceFollowOf, setSeatReport } from '../stamp/pass-fields.js';
 import { placementOf } from '../stamp/placement.js';
 import { orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../stamp/order.js';
 import { stlPasses } from '../stl/layer.js';
@@ -149,7 +149,7 @@ function _copyBuilt(b) {
     const c = (a) => { if (!ArrayBuffer.isView(a)) return a; if (!seen.has(a)) seen.set(a, a.slice()); return seen.get(a); };
     const generated = {};
     for (const [k, v] of Object.entries(b.generated)) generated[k] = c(v);
-    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, heightStock: b.heightStock };
+    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, heightStock: b.heightStock, seats: b.seats };
 }
 function buildHeightsReusing(nx, nz) {
     const digest = heightsInputDigest(nx, nz);
@@ -200,10 +200,11 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         _lastBuiltDigest = null; // a build that throws leaves no digest: the next one runs
         await withLoadingStage('rebuild', async () => {
             await yieldToMain();
-            const { heights, cleanHeights, baseHeights, generated, backBase, stlStock, heightStock } = buildHeightsReusing(nx, nz);
+            const { heights, cleanHeights, baseHeights, generated, backBase, stlStock, heightStock, seats } = buildHeightsReusing(nx, nz);
             setLastResult({ ...generated, heights, cleanHeights, baseHeights, nx, nz });
             setStlStockReport(stlStock); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
             setHeightStockReport(heightStock); // HEIGHT-PAINTER slice 5: each height patch and the whole board (main/height-panel.js)
+            setSeatReport(seats); // the 100 % Flat layers' tops against the ground under them (the card's Z offset line)
 
             await yieldToMain();
             // job-timeline step 3 slice 2: Back LOCKED + the Settings switch ON -- the frozen underside, resampled
@@ -383,8 +384,11 @@ function buildHeights(nx, nz) {
     const stlStock = stlStockReport(passes, heights, P.carveZ);
     // HEIGHT-PAINTER slice 5 (Fred 2026-11-23): the same check per height patch (its footprint) and over the whole board
     const heightStock = { patches: stockReport(passes, heights, P.carveZ, 'height'), board: { ...stockOvershoot(heights, null, P.carveZ), carveZ: P.carveZ } };
+    // FLAT EMBOSS READOUT (seating review 2026-12-27): each 100 % Flat layer's top against the highest terrain under it (the
+    // card's Z offset line; detection only). No such layer: an empty report, one pass over nothing.
+    const seats = seatReport(passes, heights, cleanHeights, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
 
-    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, heightStock };
+    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, heightStock, seats };
 }
 
 /** TEXTURE below 100 % (core/stamp/pass-fields.js surfaceFollowOf): `{ shape }` = the terrain's SHAPE under the sculpt (the

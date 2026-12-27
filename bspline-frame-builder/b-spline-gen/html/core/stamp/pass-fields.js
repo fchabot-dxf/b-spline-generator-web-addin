@@ -84,3 +84,42 @@ export function surfaceFollowWrite(rec, change) {
  *  rule form (main/brick-control-requires.js requirementMet) on the Organic <-> Flat control's value. */
 export const TEXTURE_NEEDS_FOLLOW = Object.freeze({ satisfied: Object.freeze({ lt: 100 }) });
 export const TEXTURE_INERT_WHY = 'At 100 % Flat the layer sits on a plane: there is no texture under it to follow. Lower Organic ↔ Flat first.';
+/** "Over features below" does nothing at 100 % Flat either (the plane replaces whatever is under the layer, Cover or Add):
+ *  greyed there by the same rule (seating review, coordinator for Fred 2026-12-27). */
+export const OVER_INERT_WHY = 'At 100 % Flat the layer sits on its own plane: the features below never show through it, Cover or Add. Lower Organic ↔ Flat first.';
+
+/**
+ * SITS ON THE BOARD (seating review, coordinator for Fred 2026-12-27): the Easy card's three one-tap chips. They only SET the
+ * two sliders (surfaceFollowWrite: both fields, one step) -- `set` is the change a tap makes (Flat emboss leaves Texture as it
+ * is: inert at 100 % Flat); `is` reads the chip lit from the sliders' view (a mix in between lights none). `hint` is the line
+ * under the chips while that one is lit.
+ */
+export const SEAT_CHIPS = Object.freeze([
+  Object.freeze({ id: 'flat', label: 'Flat emboss', set: Object.freeze({ flatPct: 100 }), is: (v) => v.flatPct === 100,
+    hint: 'One level plane: a clean flat top.' }),
+  Object.freeze({ id: 'smooth', label: 'Smooth', set: Object.freeze({ flatPct: 0, texturePct: 0 }), is: (v) => v.flatPct === 0 && v.texturePct === 0,
+    hint: 'Follows the hills, not the grain (new layers start here).' }),
+  Object.freeze({ id: 'textured', label: 'Textured', set: Object.freeze({ flatPct: 0, texturePct: 100 }), is: (v) => v.flatPct === 0 && v.texturePct === 100,
+    hint: 'Follows the hills and the grain: it integrates.' }),
+]);
+/** The chip lit for a layer / record ('' = none: its sliders sit in between, or a saved layer's nearest setting is a mix). */
+export const seatChipOf = (rec) => { const v = surfaceFollowView(rec); const c = SEAT_CHIPS.find((x) => x.is(v)); return c ? c.id : ''; };
+/** The fields a tap on chip `id` writes (both: surfaceFollowWrite), or null for an unknown id. */
+export const seatChipWrite = (rec, id) => { const c = SEAT_CHIPS.find((x) => x.id === id); return c ? surfaceFollowWrite(rec, c.set) : null; };
+
+/**
+ * FLAT EMBOSS READOUT (seating review, owner 2026-12-27: Flat at Z offset 0 = the AVERAGE ground under the layer; DETECTION
+ * ONLY, no clamp): the last build's report per pass at 100 % Flat -- { groundMax, top } in inches over the points the layer
+ * fully paints (core/engine/apply-stamp-layers.js seatReport; set by core/engine/rebuild.js after the heights are final).
+ * The card reads it (main/layer-stack.js zOffset note: "Top is X in below the highest ground under it" + Raise to clear,
+ * which only writes the Z offset when tapped). Keyed by pass id: a Vector / Lattice layer's id, a Pixel's 'height:<id>'.
+ */
+let _seatReport = {};
+export const SEAT_REPORT_EVENT = 'surfaceSeatChanged';
+export function setSeatReport(report) {
+  _seatReport = report || {};
+  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(SEAT_REPORT_EVENT));
+}
+export const getSeatReport = () => _seatReport;
+/** How far the flat top sits below the highest ground under it (inches, > 0), from a pass's report; 0 = it clears it. */
+export const seatShortfall = (r) => (r && Number.isFinite(r.groundMax) && Number.isFinite(r.top) && r.groundMax - r.top > 5e-4 ? r.groundMax - r.top : 0);

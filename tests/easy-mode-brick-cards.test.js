@@ -113,8 +113,13 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     openLayerStackItem('bricks');
     const tierOfRow = (id) => tierOf(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`));
     expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full']);
-    openLayerStackItem('layer:0'); // a Vector card keeps four; its Ground slider is Full (owner 2026-12-26: the Surface toggle is the easy form)
-    expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'easy', 'easy', 'easy', 'full']);
+    // a one-layer Vector card (seating review, coordinator for Fred 2026-12-27): Relief, Sits on the board, Z offset in Easy; the
+    // two sliders behind the chips and Soften edges Full; no Strength (it duplicated the Height: only a several-layer Vector's
+    // Overall %) and no Ground (Organic <-> Flat + Texture replaced it)
+    openLayerStackItem('layer:0');
+    expect(['relief', 'seat', 'zOffset', 'soften', 'follow', 'texture'].map(tierOfRow)).toEqual(['easy', 'easy', 'easy', 'full', 'full', 'full']);
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="strength"]')).toBeNull();
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="ground"]')).toBeNull();
   });
 
   it('a card group takes its section\'s tier (head and all); "N more settings" counts settings, never a fold head, once each', () => {

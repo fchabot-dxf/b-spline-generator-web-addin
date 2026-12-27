@@ -1306,7 +1306,11 @@ label.has-control-help > div { flex-basis: 100%; }
 .layer-card-row input[type="range"].cad-slider { height: 28px; } /* base.css draws the track centred at any height */
 .layer-card-row .cad-stepper { flex: 0 0 66px; width: 66px; }
 .layer-card-row input[type="number"] { min-height: 28px; box-sizing: border-box; }
-.layer-card-row.is-inert .cad-label { opacity: 0.55; } /* a row greyed by its declared `requires` (main/layer-stack.js syncRowRequires): the label dims with its slider */
+.layer-card-row.is-inert .cad-label { opacity: 0.55; }
+/* a card row's note line (main/layer-stack.js paintRowNote): the seat chips' hint, the Z offset line + its Flat readout */
+.layer-card-row-note { margin: 4px 0 10px; font-size: 11px; color: #555; line-height: 1.4; }
+.layer-card-row-note.is-warn span { color: #9a5b00; }
+.layer-card-note-action { display: inline-flex; align-items: center; margin-left: 6px; min-height: var(--touch-target-min, 24px); padding: 0 10px; font-size: 12px; } /* a row greyed by its declared `requires` (main/layer-stack.js syncRowRequires): the label dims with its slider */
 /* a hosted control the card's rows supersede (main/layer-stack.js syncSuperseded): one control per field in the card */
 [data-card-superseded] { display: none !important; }
 .layer-hosted-body { display: flex; flex-direction: column; gap: 6px; }

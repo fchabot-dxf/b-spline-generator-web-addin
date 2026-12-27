@@ -68,11 +68,12 @@ describe('the card rows', () => {
     }
     for (const t of ['draw', 'lattice', 'height']) expect(Object.keys(FEATURE_TYPES[t].rows), t).not.toContain('ground');
   });
-  it('tiers: both sliders are Easy (together they are the layer\'s look)', () => {
+  it('tiers: the two sliders are Full -- the Easy card has the Sits on the board chips that set them (seating review 2026-12-27)', () => {
     for (const key of ['layer:0', 'layer:1', 'height:h1']) {
       openLayerStackItem(key);
-      expect(tierOf(wrap(key, 'follow')), key).toBe('easy');
-      expect(tierOf(wrap(key, 'texture')), key).toBe('easy');
+      expect(tierOf(wrap(key, 'follow')), key).toBe('full');
+      expect(tierOf(wrap(key, 'texture')), key).toBe('full');
+      expect(tierOf(wrap(key, 'seat')), key).toBe('easy');
     }
   });
   it('a saved layer reads as its nearest setting -- Organic: 0 % / Texture 100 %; the old Flat: 0 % / 0 %; 0.15: 85 % -- and nothing is written', () => {

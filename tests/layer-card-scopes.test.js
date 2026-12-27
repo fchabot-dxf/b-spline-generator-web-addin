@@ -122,7 +122,7 @@ describe('a layer row: the same feature block on top, then the layer section in 
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
     expect(rowsIn(feat)).toEqual(['strength', 'zOffset', 'over']);
     expect(headText(lay)).toBe('Layer · Layer 2');
-    expect(rowsIn(lay)).toEqual(['relief', 'soften', 'follow', 'texture']); // Fred 2026-12-27: Organic <-> Flat + Texture
+    expect(rowsIn(lay)).toEqual(['relief', 'seat', 'follow', 'texture', 'soften']); // Fred 2026-12-27: Sits on the board, Organic <-> Flat + Texture
     expect(lay.contains($('stampLayerSettings'))).toBe(true);
     expect(window.svgEditor._activeLayer).toBe('6'); // the rows edit that layer (its type's own pick)
   });

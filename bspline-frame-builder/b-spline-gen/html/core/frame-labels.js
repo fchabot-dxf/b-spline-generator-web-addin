@@ -45,6 +45,7 @@ export const UI_LABELS = Object.freeze({
   overFeaturesBelow: 'Over features below',
   surfaceFollow: 'Organic ↔ Flat',
   surfaceTexture: 'Texture',
+  surfaceSeat: 'Sits on the board', // the Easy chips that set the two sliders (seating review 2026-12-27)
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

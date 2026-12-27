@@ -107,6 +107,28 @@ try {
     const r = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y, width: 820, height: 520, scale: 1 } });
     writeFileSync(path.join(OUT, `${name}.png`), Buffer.from(r.result.data, 'base64')); console.log('shot', path.join(OUT, `${name}.png`));
   }
+  // SEATING REVIEW (2026-12-27): the phone card at 390 px -- Easy (Sits on the board chips, Z offset's line) at Smooth and at Flat
+  // emboss (the build's readout + Raise to clear when the flat top sits under the highest ground), then Full at Flat, and the
+  // Pixel's Easy card; the seat report each time
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  for (const [tag, flat, texture, tier, key] of [['easy-smooth', 0, 0, 'easy', `layer:${VEC.vec}`], ['easy-flat', 1, 0, 'easy', `layer:${VEC.vec}`],
+    ['full-flat', 1, 0, 'full', `layer:${VEC.vec}`], ['pixel-easy-flat', 1, 0, 'easy', `height:${VEC.pix}`]]) {
+    await set(flat, texture); await settled();
+    const info = JSON.parse(await ev(`(async()=>{ const W = (ms) => new Promise((r) => setTimeout(r, ms)); const S = await import('./main/layer-stack.js'); const t = await import('./main/sidebar-tabs.js');
+      const F = await import('./core/stamp/pass-fields.js');
+      document.getElementById(${JSON.stringify(tier === 'easy' ? 'uiTierEasy' : 'uiTierFull')})?.click(); await W(400);
+      if (${JSON.stringify(tier)} === 'easy') { document.getElementById('easyTab_layers')?.click(); await W(400); document.getElementById('easyChip_panel-layers')?.click(); await W(400); }
+      else { try { t.revealSidebarSection('layers'); } catch (_) {} }
+      S.openLayerStackItem(${JSON.stringify(key)}); await W(900);
+      const row = document.querySelector('#layerStackCard [data-card-row-wrap="seat"]'); row?.scrollIntoView({ block: 'start' }); let sc = row ? row.parentElement : null; while (sc && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; if (sc) sc.scrollTop -= 150; await W(500);
+      const rows = [...document.querySelectorAll('#layerStackCard [data-card-row-wrap]')].filter((r) => r.offsetParent).map((r) => r.dataset.cardRowWrap);
+      const z = document.querySelector('#layerStackCard [data-card-row-wrap="zOffset"] [data-card-row-note]');
+      const btn = z && z.querySelector('button'); const chips = [...document.querySelectorAll('#layerStackCard [data-card-row-wrap="seat"] [data-card-choice]')].map((b) => [b.dataset.cardChoice, b.getBoundingClientRect().height, b.classList.contains('active')]);
+      return JSON.stringify({ rows, zNote: z ? z.textContent : null, button: btn ? [btn.textContent, btn.getBoundingClientRect().height] : null, chips, report: F.getSeatReport() }); })()`));
+    console.log(tag, JSON.stringify(info));
+    results[tag] = info;
+    await shot(`${tag}-390.png`);
+  }
   writeFileSync(path.join(OUT, 'probe.json'), JSON.stringify(results, null, 1));
   console.log('exceptions', JSON.stringify(errors));
 } finally { stop(); }

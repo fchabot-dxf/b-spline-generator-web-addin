@@ -45,6 +45,9 @@ import { mountIconGrid } from './icon-select.js';
 import { externalPressure } from '../core/height/pressure-source.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { downloadName } from '../core/download-name.js';
+import { SEAT_CHIPS, seatChipOf, seatChipWrite, surfaceFollowView, surfaceFollowWrite, surfaceFollowStored, TEXTURE_INERT_WHY, OVER_INERT_WHY } from '../core/stamp/pass-fields.js'; // the seat rows (seating review 2026-12-27)
+import { greyWithWhy } from './brick-control-requires.js';
+import { UI_LABELS } from '../core/frame-labels.js';
 
 /** The canvas view: the shaded picture's longest side in pixels (display only; the raster keeps its 100 px/in). */
 export const HEIGHT_VIEW = Object.freeze({
@@ -156,8 +159,23 @@ export const HEIGHT_CONTROLS = Object.freeze([
   { id: 'sizeH', group: 'patch', target: 'patch', kind: 'slider', path: ['sizeIn', 'h'], label: 'Height (in)', step: 0.05, range: (p) => [0.1, 2 * p.heightIn] },
   { id: 'raise', group: 'stamp', target: 'patch', kind: 'choice', path: ['raise'], label: 'Relief',
     options: [[true, 'Raised', 'The painted heights stand out of the surface'], [false, 'Carved', 'The painted heights are cut into the surface']] },
+  // SITS ON THE BOARD + ORGANIC <-> FLAT + TEXTURE (seating review, coordinator for Fred 2026-12-27): the sidebar card's seat
+  // rows in the editor's Pixel Stamp branch too -- the same declarations (core/stamp/pass-fields.js SEAT_CHIPS /
+  // surfaceFollowView / surfaceFollowWrite). A control's `read(src)` / `write(rec, v)` (this table's derived-value form):
+  // the value shown is read from the record, a write sets the fields it returns (both sliders' fields, one step).
+  // `inertWhen(src)`: greyed with that sentence while it returns one (the card rows' `requires`, Texture / Over at 100 % Flat).
+  { id: 'seat', group: 'stamp', target: 'patch', kind: 'choice', path: ['seat'], label: UI_LABELS.surfaceSeat,
+    options: SEAT_CHIPS.map((c) => [c.id, c.label, c.hint]), read: (src) => seatChipOf(src), write: (rec, v) => seatChipWrite(rec, v) },
+  { id: 'surfaceFlat', group: 'stamp', target: 'patch', kind: 'slider', path: ['surfaceFlat'], label: `${UI_LABELS.surfaceFollow} (%)`, step: 1, range: () => [0, 100],
+    read: (src) => surfaceFollowView(src).flatPct, write: (rec, v) => surfaceFollowWrite(rec, { flatPct: v }),
+    help: '0 % follows the surface under it; 100 % = a level plane at that surface\'s average height, plus its height and Z offset.' },
+  { id: 'surfaceTexture', group: 'stamp', target: 'patch', kind: 'slider', path: ['surfaceTexture'], label: `${UI_LABELS.surfaceTexture} (%)`, step: 1, range: () => [0, 100],
+    read: (src) => surfaceFollowView(src).texturePct, write: (rec, v) => surfaceFollowWrite(rec, { texturePct: v }),
+    inertWhen: (src) => (surfaceFollowView(src).flatPct >= 100 ? TEXTURE_INERT_WHY : null),
+    help: '0 % follows only the terrain\'s shape; 100 % follows its texture too (filter grain, Anatomy / Plant).' },
   // Cover (Fred 2026-12-27): a NEW patch's (core/height/layer.js HEIGHT_NEW_FIELDS); a saved one keeps its own, absent = Add
   { id: 'blend', group: 'stamp', target: 'patch', kind: 'choice', path: ['blend'], label: 'Over features below',
+    inertWhen: (src) => (surfaceFollowStored(src) && surfaceFollowView(src).flatPct >= 100 ? OVER_INERT_WHY : null),
     options: [['cover', 'Cover', 'Hides the features under it where it is painted; still follows the terrain'],
       ['add', 'Add', 'The painted height is added to the surface'], ['max', 'Max', 'Only what stands above the surface shows; nothing is dug']] },
   { id: 'zOffset', group: 'stamp', target: 'patch', kind: 'slider', path: ['zOffset'], label: 'Z offset (in)', step: 0.005, range: () => [-1, 1],
@@ -403,7 +421,7 @@ const groupDom = (g) => `heightGroup_${g}`;
 /** A control's value as short text: a choice's option name, a slider's number, a check's label when on; '' when unset / hidden. */
 function controlText(id, label = '') {
   const c = allControls().find((x) => x.id === id);
-  const rec = activeHeightLayer(), src = c ? controlSource(c, rec) : null, v = src ? getPath(src, c.path) : undefined;
+  const rec = activeHeightLayer(), src = c ? controlSource(c, rec) : null, v = src ? valueOfControl(c, src) : undefined;
   if (v === undefined || (c.showWhen && !c.showWhen(_brush, rec ? placed(rec) : null, panelCtx()))) return '';
   if (c.kind === 'choice') return String((c.options.find(([k]) => k === v) || [])[1] ?? '');
   if (c.kind === 'check') return v ? (label || c.label) : '';
@@ -1653,6 +1671,15 @@ export function setHeightField(controlId, value, { commit = true, id = null } = 
     syncHeightOverlay();
     return true;
   }
+  if (c.write) { // a derived control (the seat rows): the fields it returns, one step
+    const f = c.write(rec, v);
+    if (!f) return false;
+    updateRecord(rec.id, (r) => ({ ...r, ...f }));
+    if (commit) commitStep(c.id);
+    syncHeightPanel();
+    syncHeightOverlay();
+    return true;
+  }
   if (c.path[0] === 'sizeIn' && !rec.sizeIn) updateRecord(rec.id, (r) => ({ ...r, sizeIn: placed(r).sizeIn }));
   updateRecord(rec.id, (r) => withPath(r, c.path, v));
   if (commit) commitStep(c.id);
@@ -2140,7 +2167,7 @@ function syncBarItem(w) {
   const id = w.getAttribute('data-height-control-bar'), widget = w.getAttribute('data-height-bar-widget');
   if (id) {
     const rec = activeHeightLayer(), n = rec ? placed(rec) : null, ctx = panelCtx();
-    const c = allControls().find((x) => x.id === id), src = controlSource(c, rec), v = src ? getPath(src, c.path) : undefined;
+    const c = allControls().find((x) => x.id === id), src = controlSource(c, rec), v = src ? valueOfControl(c, src) : undefined;
     const hide = !!c.showWhen && !c.showWhen(_brush, n, ctx);
     w.style.display = hide ? 'none' : 'flex';
     const x = w.querySelector('[data-height-bar]');
@@ -2178,6 +2205,8 @@ const panelGroups = () => {
 /** What a showWhen reads. */
 const panelCtx = () => { const rec = activeHeightLayer(); return { tool: _tool, brush: _brush, patch: rec ? placed(rec) : null, layer: rec ? layerOf(rec) : null, tools: _tools }; };
 /** A control's source object (its target's state) for the active patch. */
+/** A control's value from its source: its declared `read` (a derived value, the seat rows), else the field at its path. */
+const valueOfControl = (c, src) => (c.read ? c.read(src) : getPath(src, c.path));
 function controlSource(c, rec) {
   if (c.target === 'brush') return _brush;
   if (_tools[c.target]) return _tools[c.target];
@@ -2331,7 +2360,12 @@ export function syncHeightPanel() {
   const ctx = panelCtx();
   for (const c of allControls()) {
     const src = controlSource(c, rec);
-    const v = src ? getPath(src, c.path) : undefined;
+    const v = src ? valueOfControl(c, src) : undefined;
+    if (c.inertWhen && typeof document !== 'undefined') { // greyed with its sentence while inert (the card rows' requires)
+      const why = src ? c.inertWhen(src) : null;
+      const els = c.kind === 'choice' ? [...document.querySelectorAll(`[data-height-choice^="${c.id}:"]`)] : [byId(`height_${c.id}Slider`), byId(`height_${c.id}`)];
+      for (const x of els) if (x) greyWithWhy(x, !!why, why);
+    }
     if (c.kind === 'slider') {
       const [min, max] = c.range(P);
       for (const id of [`height_${c.id}Slider`, `height_${c.id}`]) { const x = byId(id); if (x) { x.min = String(min); x.max = String(max); if (v !== undefined) x.value = String(v); x.disabled = !src; } }

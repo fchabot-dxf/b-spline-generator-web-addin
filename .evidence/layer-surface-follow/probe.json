@@ -118,5 +118,154 @@
     1
    ]
   }
+ },
+ "easy-smooth": {
+  "rows": [
+   "relief",
+   "seat",
+   "zOffset"
+  ],
+  "zNote": "Lifts the whole layer evenly off the ground (0 = sitting on it).",
+  "button": null,
+  "chips": [
+   [
+    "flat",
+    27,
+    false
+   ],
+   [
+    "smooth",
+    27,
+    true
+   ],
+   [
+    "textured",
+    27,
+    false
+   ]
+  ],
+  "report": {}
+ },
+ "easy-flat": {
+  "rows": [
+   "relief",
+   "seat",
+   "zOffset"
+  ],
+  "zNote": "Moves the flat top: the average ground under it + Height + Z offset. Top is 0.2 in below the highest ground under it.Raise to clear (+0.2)",
+  "button": [
+   "Raise to clear (+0.2)",
+   24
+  ],
+  "chips": [
+   [
+    "flat",
+    27,
+    true
+   ],
+   [
+    "smooth",
+    27,
+    false
+   ],
+   [
+    "textured",
+    27,
+    false
+   ]
+  ],
+  "report": {
+   "0": {
+    "groundMax": 1.4139045476913452,
+    "top": 1.2140904664993286
+   },
+   "height:hpmy68qnlk0": {
+    "groundMax": 1.1506990194320679,
+    "top": 0.7719159126281738
+   }
+  }
+ },
+ "full-flat": {
+  "rows": [
+   "relief",
+   "seat",
+   "follow",
+   "texture",
+   "zOffset",
+   "soften",
+   "over"
+  ],
+  "zNote": "Moves the flat top: the average ground under it + Height + Z offset. Top is 0.2 in below the highest ground under it.Raise to clear (+0.2)",
+  "button": [
+   "Raise to clear (+0.2)",
+   24
+  ],
+  "chips": [
+   [
+    "flat",
+    27,
+    true
+   ],
+   [
+    "smooth",
+    27,
+    false
+   ],
+   [
+    "textured",
+    27,
+    false
+   ]
+  ],
+  "report": {
+   "0": {
+    "groundMax": 1.4139045476913452,
+    "top": 1.2140904664993286
+   },
+   "height:hpmy68qnlk0": {
+    "groundMax": 1.1506990194320679,
+    "top": 0.7719159126281738
+   }
+  }
+ },
+ "pixel-easy-flat": {
+  "rows": [
+   "relief",
+   "strength",
+   "seat",
+   "zOffset"
+  ],
+  "zNote": "Moves the flat top: the average ground under it + Height + Z offset. Top is 0.379 in below the highest ground under it.Raise to clear (+0.379)",
+  "button": [
+   "Raise to clear (+0.379)",
+   24
+  ],
+  "chips": [
+   [
+    "flat",
+    27,
+    true
+   ],
+   [
+    "smooth",
+    27,
+    false
+   ],
+   [
+    "textured",
+    27,
+    false
+   ]
+  ],
+  "report": {
+   "0": {
+    "groundMax": 1.4139045476913452,
+    "top": 1.2140904664993286
+   },
+   "height:hpmy68qnlk0": {
+    "groundMax": 1.1506990194320679,
+    "top": 0.7719159126281738
+   }
+  }
  }
 }

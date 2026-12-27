@@ -182,17 +182,19 @@ describe('the card rows in each type\'s open card', () => {
   afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
   it('declared once, in order; every type declares all five; each open card shows the five rows in that order', () => {
-    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'follow', 'texture', 'over', 'ground']);
-    // Fred 2026-12-27: a Vector / Lattice / Pixel has Organic <-> Flat + Texture (they replaced its Surface toggle and Ground under
-    // it); the Bricks and a Mesh keep Ground under it
-    const FOLLOWS = ['relief', 'strength', 'zOffset', 'soften', 'follow', 'texture', 'over'];
+    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over', 'ground']);
+    // Fred 2026-12-27: a Vector / Lattice / Pixel has Sits on the board + Organic <-> Flat + Texture (they replaced its Surface
+    // toggle and Ground under it); the Bricks and a Mesh keep Ground under it
+    const FOLLOWS = ['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over']; // the mocks' order: Layer, Sits on the board, Z offset, Edge, Over
     const GROUND = ['relief', 'strength', 'zOffset', 'soften', 'over', 'ground'];
     const OWN = { draw: FOLLOWS, lattice: FOLLOWS, height: FOLLOWS, brick: GROUND, stl: GROUND };
     for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['brick', 'bricks'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
       const own = OWN[type];
       expect(Object.keys(FEATURE_TYPES[type].rows).sort(), type).toEqual([...own].sort());
       openLayerStackItem(key);
-      expect([...card(key).querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap), type).toEqual(own);
+      // a one-layer Vector shows no Strength (seating review 2026-12-27: it duplicated the Height; a several-layer one's Overall %)
+      const shown = type === 'draw' ? own.filter((id) => id !== 'strength') : own;
+      expect([...card(key).querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap), type).toEqual(shown);
     }
   });
   it('Raised / Carved: Draw flips the sign of its depth; Bricks the Brick panel\'s setInvert; Height and STL their raise', async () => {

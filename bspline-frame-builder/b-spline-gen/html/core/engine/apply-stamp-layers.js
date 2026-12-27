@@ -144,6 +144,35 @@ export function featureFootprint(passes, nx, nz, cellIn) {
 }
 
 /**
+ * FLAT EMBOSS READOUT (seating review, owner 2026-12-27; core/stamp/pass-fields.js setSeatReport): per pass at 100 % Flat
+ * (surfaceFlat >= 1), over the points it FULLY paints (weight 1, the rule Cover hides by): groundMax = the highest `ground`
+ * (the terrain under it, before any feature) and top = the highest of the FINAL `heights` there (its flat top). Detection only:
+ * nothing is changed. -> { [pass id]: { groundMax, top } } (a pass painting no full point: absent).
+ */
+export function seatReport(passes, heights, ground, nx, nz, cellIn) {
+  const n = nx * nz, out = {};
+  if (!heights || !ground || heights.length !== n || ground.length !== n) return out;
+  for (const layer of passes || []) {
+    if (!layer || !layer.enabled || !layer.svg || !layer.mask || !followsSurface(layer) || !(layer.surfaceFlat >= 1)) continue;
+    const m = layer.mask;
+    const body = ArrayBuffer.isView(m) ? m : m.body;
+    const fillet = ArrayBuffer.isView(m) ? null : m.fillet;
+    const isStamped = ArrayBuffer.isView(m) ? null : m.isStamped;
+    if (!body || body.length !== n || (fillet && fillet.length !== n)) continue;
+    const coverage = ArrayBuffer.isView(m) ? null : coverageOf(layer, m, isStamped, nx, nz, cellIn);
+    let groundMax = -Infinity, top = -Infinity;
+    for (let k = 0; k < n; k++) {
+      const w = coverage ? coverage[k] : paintedAt(isStamped ? isStamped[k] : body[k] > 1e-6, body[k], fillet ? fillet[k] : 0);
+      if (!(w >= 0.999)) continue;
+      if (ground[k] > groundMax) groundMax = ground[k];
+      if (heights[k] > top) top = heights[k];
+    }
+    if (top > -Infinity) out[layer.id] = { groundMax, top };
+  }
+  return out;
+}
+
+/**
  * `defaults` also takes, for a stamp split in two calls (rebuild.js: the 'afterBack' passes stamped after the others):
  *   reference  the terrain the suppression smooths (default: `cleanHeights`) -- the second call passes the FIRST call's clean
  *              terrain, so a late layer's suppression reads the same terrain it would have in one call;

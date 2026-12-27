@@ -57,6 +57,7 @@ describe('an open card shows ONE control per field', () => {
       zOffset: { stl: ['stl_posZField'] },
       soften: { draw: ['stampEdgeFilletRadius'], lattice: ['stampEdgeFilletRadius'], stl: ['stl_softnessField'] },
       // Fred 2026-12-27: Organic <-> Flat + Texture replaced the Surface toggle and Ground under it on a Vector / Lattice
+      seat: {},
       follow: { draw: ['stampSurfaceFlat'], lattice: ['stampSurfaceFlat'] },
       texture: { draw: ['stampSurfaceTexture'], lattice: ['stampSurfaceTexture'] },
       ground: {},
@@ -67,7 +68,7 @@ describe('an open card shows ONE control per field', () => {
     it(`${key}: the hosted controls for the same fields are hidden in the open card (their labels too); the others still show`, () => {
       openLayerStackItem(key);
       const c = card(key);
-      expect(c.querySelectorAll('[data-card-row-wrap]').length).toBe(key === 'layer:0' ? 7 : 6); // a Vector: Organic <-> Flat + Texture, no Ground; every type: Over features below
+      expect(c.querySelectorAll('[data-card-row-wrap]').length).toBe(key === 'layer:0' ? 7 : 6); // a one-layer Vector: Sits on the board + Organic <-> Flat + Texture, no Ground, no Strength; every type: Over features below
       for (const id of ids) {
         expect(c.contains($(id)), `${id} hosted in the card`).toBe(true);
         expect(shown($(id)), `${id} hidden`).toBe(false);
