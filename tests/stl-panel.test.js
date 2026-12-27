@@ -93,7 +93,7 @@ describe('importing', () => {
     const hooks = setup();
     const rec = addStlFromBuffer(binaryStl(pyramidSoup()), 'my pyramid.stl');
     expect(P.stlLayers).toHaveLength(1);
-    expect(rec).toMatchObject({ name: 'my pyramid', blend: 'max', raise: true, placement: 'withSurface', origTris: 6, storedTris: 6, enabled: true });
+    expect(rec).toMatchObject({ name: 'my pyramid', blend: 'cover', raise: true, placement: 'withSurface', origTris: 6, storedTris: 6, enabled: true });
     expect(rec.position).toEqual({ x: 0, y: 0, z: 0 });
     expect(rec.mesh.v).toBe(1);
     // fitted: the longest side (10 mesh units) is half the SHORTER board side (7 in)
@@ -162,7 +162,7 @@ describe('the controls write the active record, only when the user moves them', 
   it('Max / Add and Raised / Carved are segmented choices; the buttons show the current one', () => {
     setup();
     addStlFromBuffer(binaryStl(pyramidSoup()), 'p.stl');
-    expect(document.querySelector('[data-stl-choice="blend:max"]').classList.contains('active')).toBe(true);
+    expect(document.querySelector('[data-stl-choice="blend:cover"]').classList.contains('active')).toBe(true); // a NEW Mesh: Cover
     document.querySelector('[data-stl-choice="blend:add"]').click();
     expect(activeStlLayer().blend).toBe('add');
     expect(document.querySelector('[data-stl-choice="blend:add"]').classList.contains('active')).toBe(true);
@@ -260,7 +260,7 @@ describe('a loaded board is never rewritten (AGENTS.md rule 3)', () => {
     expect(_collectStampPasses().length).toBe(0);
     const passes = _collectStampPasses(15, 19);
     expect(passes).toHaveLength(1);
-    expect(passes[0]).toMatchObject({ kind: 'stl', blend: 'max' });
+    expect(passes[0]).toMatchObject({ kind: 'stl', blend: 'cover', cover: true }); // a NEW Mesh is on Cover (Fred 2026-12-27)
     expect(Math.max(...passes[0].mask.body)).toBeGreaterThan(0.9);
   });
 });

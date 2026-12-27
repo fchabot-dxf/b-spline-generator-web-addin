@@ -151,7 +151,7 @@ describe('end to end through the real rebuild: afterBack leaves the back as the 
   it('afterBack: the offset points equal the STL-off board\'s, the heights carry the STL; withSurface: the back moves', async () => {
     Object.assign(P, { widthIn: 5, heightIn: 6, spacing: 0.1, thickenEnabled: true, jobTimeline: null });
     const { record } = createStlLayer({ soup: pyramidSoup(), name: 'pyr', board: { widthIn: 5, heightIn: 6 } }); // 2.5 in wide, 1 in tall
-    expect(record).toMatchObject({ raise: true, blend: 'max', placement: 'withSurface' });
+    expect(record).toMatchObject({ raise: true, blend: 'cover', placement: 'withSurface' }); // a NEW Mesh is on Cover (Fred 2026-12-27)
     const off = await build({ ...record, enabled: false });
     const after = await build({ ...record, placement: 'afterBack' });
     const withS = await build(record);

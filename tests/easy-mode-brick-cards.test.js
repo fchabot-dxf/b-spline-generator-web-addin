@@ -123,9 +123,10 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     expect(look.getAttribute('data-tier')).toBe('full');
     expect(tierOf(look.querySelector('.layer-card-group-head'))).toBe('full');
     expect(tierOf(board.querySelector('.layer-card-group-head'))).toBe('easy');
-    // the four Full card rows (a slider, its number box and its help '?' are ONE setting) + Look's control
+    // the five Full card rows (a slider, its number box and its help '?' are ONE setting; a choice row's buttons and its '?'
+    // too: Over features below, Fred 2026-12-27) + Look's control
     const { count, keys } = hiddenSettings(document.querySelector('.panel-layers'));
-    expect(keys.sort()).toEqual(['card:ground', 'card:soften', 'card:strength', 'card:zOffset', 'lookMode']);
-    expect(count).toBe(5);
+    expect(keys.sort()).toEqual(['card:ground', 'card:over', 'card:soften', 'card:strength', 'card:zOffset', 'lookMode']);
+    expect(count).toBe(6);
   });
 });

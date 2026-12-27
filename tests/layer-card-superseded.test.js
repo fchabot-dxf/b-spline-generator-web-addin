@@ -45,7 +45,7 @@ afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k
 const SUPERSEDED = {
   'layer:0': ['stampReliefToggle', 'stampSurfaceToggle', 'stampTextureSuppression', 'stampEdgeFilletRadius'],
   bricks: ['brickReliefToggle'],
-  'stl:s1': ['stl_raiseField', 'stl_posZField', 'stl_softnessField'],
+  'stl:s1': ['stl_raiseField', 'stl_posZField', 'stl_softnessField', 'stl_blendField'], // + Over features below (the Mesh's Blend)
 };
 
 describe('an open card shows ONE control per field', () => {
@@ -58,13 +58,14 @@ describe('an open card shows ONE control per field', () => {
       soften: { draw: ['stampEdgeFilletRadius'], lattice: ['stampEdgeFilletRadius'], stl: ['stl_softnessField'] },
       surface: { draw: ['stampSurfaceToggle'] },
       ground: { draw: ['stampTextureSuppression'], lattice: ['stampTextureSuppression'] },
+      over: { stl: ['stl_blendField'] }, // Fred 2026-12-27: the Mesh panel's Blend is its "Over features below"
     });
   });
   for (const [key, ids] of Object.entries(SUPERSEDED)) {
     it(`${key}: the hosted controls for the same fields are hidden in the open card (their labels too); the others still show`, () => {
       openLayerStackItem(key);
       const c = card(key);
-      expect(c.querySelectorAll('[data-card-row-wrap]').length).toBe(key === 'layer:0' ? 6 : 5); // a Vector also has Surface (Organic | Flat)
+      expect(c.querySelectorAll('[data-card-row-wrap]').length).toBe(key === 'layer:0' ? 7 : 6); // a Vector also has Surface (Organic | Flat); every type: Over features below
       for (const id of ids) {
         expect(c.contains($(id)), `${id} hosted in the card`).toBe(true);
         expect(shown($(id)), `${id} hidden`).toBe(false);

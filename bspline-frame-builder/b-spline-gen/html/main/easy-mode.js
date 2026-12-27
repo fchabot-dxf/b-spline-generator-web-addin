@@ -92,6 +92,9 @@ export function controlKey(el) {
   if (!el || !el.closest) return null;
   // a help '?' (main/control-help.js) belongs to the control it explains (its key = that control's id)
   if (el.hasAttribute && el.hasAttribute('data-control-help')) return el.getAttribute('data-control-help');
+  // a card row's choice (main/layer-stack.js cardRow, e.g. "Over features below") is one setting with its help '?' (card:<row>)
+  const crw = el.closest('[data-card-row-wrap]');
+  if (crw && el.closest('.relief-toggle')) return `card:${crw.dataset.cardRowWrap}`;
   const grp = el.closest('.relief-toggle, [role="group"][id]');
   if (grp && grp.id) return grp.id;
   const pick = el.closest('.icon-select[data-for]');
