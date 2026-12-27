@@ -25,7 +25,7 @@ import { isPartCellId, CELL_PART } from './cell-parts.js';
 import { scaledSet, BRICK_PATTERNS } from './library.js';
 import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
-import { insideReliefOf, tagInsideRelief, shareRelief, raisesAny } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
+import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 
 /**
  * @param {object} input
@@ -74,6 +74,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'arch', // 2026-10-11: { spec } -- a blind arch conforming to the frame (arch-surround.js layArch): the wall is cleared off it and fills its opening
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
   'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
+  'reliefRatioOfIn', // brick-relief-ratio (Fred 2026-12-27): the board's Max Height -- relief in 1.25x steps below it (library.js RELIEF_NEIGHBOUR_RATIO); absent = the other rules
 ]);
 
 const boxOf = (p) => [Math.min(...p.map((q) => q.x)), Math.min(...p.map((q) => q.y)), Math.max(...p.map((q) => q.x)), Math.max(...p.map((q) => q.y))];
@@ -240,6 +241,16 @@ export function generateBricks(input) {
     if (archBricks) archBricks = shareRelief(archBricks, M, frameRaises);
     if (surroundBricks) surroundBricks = shareRelief(surroundBricks, M, raisesAny(surroundBricks));
     wallBricks = shareRelief(wallBricks, M, false);
+  }
+  // brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its neighbour", library.js RELIEF_NEIGHBOUR_RATIO):
+  // input.reliefRatioOfIn = the board's Max Height on a board laid by the ratio rule (a new board) -- each element's relief
+  // levels one ratio step apart below it. Absent (a board saved on 'share' / 'absolute') = no call, laid as before.
+  if (input.reliefRatioOfIn > 0 && !(input.reliefShareOfIn > 0)) {
+    const M = input.reliefRatioOfIn, frameRaises = raisesAny([...frameBricks, ...(archBricks || [])]);
+    frameBricks = ratioRelief(frameBricks, M, frameRaises);
+    if (archBricks) archBricks = ratioRelief(archBricks, M, frameRaises);
+    if (surroundBricks) surroundBricks = ratioRelief(surroundBricks, M, raisesAny(surroundBricks));
+    wallBricks = ratioRelief(wallBricks, M, false);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

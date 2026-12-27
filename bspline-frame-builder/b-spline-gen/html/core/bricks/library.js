@@ -748,7 +748,7 @@ export const FRAME_PICKER = Object.freeze([
     options: Object.freeze([Object.freeze({ look: 'apron', preset: 'craftsman_apron' }), Object.freeze({ look: 'twin', preset: 'double_soldier' }), Object.freeze({ look: 'english', preset: 'english_frame' })]) }),
   Object.freeze({ id: 'quoin', label: 'Quoin', start: Object.freeze({ bands: 1 }), axes: Object.freeze([BANDS_AXIS]),
     options: Object.freeze([1, 2, 3].map((bands) => Object.freeze({ bands, preset: `plain_soldier_${bands}_quoin` }))) }),
-  // the only entry that raises bricks (by choice): the share-of-Max-Height rule, RELIEF_SHARE below
+  // the only entry that raises bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
   Object.freeze({ id: 'raised', label: 'Raised', start: Object.freeze({ look: 'dentil' }),
     axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['dentil', 'zigzag', 'diaper']), labels: Object.freeze(['Dentil', 'Zigzag', 'Diaper']) })]),
     options: Object.freeze([Object.freeze({ look: 'dentil', preset: 'crenellated_battlement' }), Object.freeze({ look: 'zigzag', preset: 'zigzag_band' }), Object.freeze({ look: 'diaper', preset: 'diaper_lattice' })]) }),
@@ -792,8 +792,8 @@ export const FRAME_PRESET_SIZES = Object.freeze(Object.fromEntries(
 // reaches reliefIn + 1/8 = reliefMaxIn (the clamp keeps its crown at the cap); recessed -1/8 (Fred: "allow it, it's my
 // responsibility" -- a recessed top sits AT the ground, level with the joints; he declined the guard that kept it above).
 export const RELIEF_LEVELS = Object.freeze({ raised: 0.125, flush: 0, recessed: -0.125 });
-/** Brick frame redo (Fred 2026-12-26, "Share of Max Height"): on a board whose brickSettings.reliefRule is 'share' (a new
- *  board, core/state.js DEFAULT) a relief level is a SHARE of the board's Max Height (reliefIn), never inches: a raised piece
+/** Brick frame redo (Fred 2026-12-26, "Share of Max Height"): on a board whose brickSettings.reliefRule is 'share' (new
+ *  boards 2026-12-26 .. 2026-12-27; since then 'ratio', below) a relief level is a SHARE of the board's Max Height (reliefIn), never inches: a raised piece
  *  stands AT Max Height and every other piece of a frame that raises anything sits RELIEF_SHARE x Max Height lower (raised
  *  = Max Height, flush = (1 - share) x Max Height, recessed = (1 - 2 x share) -- at the ground for the declared 0.5), so a
  *  raised brick never stands above Max Height (it was +1/8 in: 0.065 + 0.125 = 0.19 in on Pascal 4x6). A wall's
@@ -802,9 +802,21 @@ export const RELIEF_LEVELS = Object.freeze({ raised: 0.125, flush: 0, recessed: 
  *  shareRelief, applied once in engine.js generateBricks). */
 export const RELIEF_SHARE = 0.5;
 export const RELIEF_SHARE_LEVELS = Object.freeze({ raised: RELIEF_SHARE, flush: 0, recessed: -RELIEF_SHARE });
-export const RELIEF_RULES = Object.freeze(['absolute', 'share']);
-/** The relief rule a board's settings lay with: 'share' only when it says so; absent (a saved board) = 'absolute'. */
-export const reliefRuleOf = (settings) => (settings && settings.reliefRule === 'share' ? 'share' : 'absolute');
+/** brick-relief-ratio (Fred 2026-12-27, on Claude 64: "a band shouldn't be higher than 1.25x its direct neighbour"): on a
+ *  board whose brickSettings.reliefRule is 'ratio' (a new board, core/state.js DEFAULT) the relief levels are STEPS of one
+ *  ratio below Max Height: a frame that raises anything stands its raised pieces at Max Height, its flush (untagged) pieces
+ *  one step lower and its recessed ones two (100% / 80% / 64% of Max Height); a frame that raises nothing keeps its plain
+ *  pieces at Max Height and its recessed ones one step down (a wall's insideRelief too, the wall itself not lowered).
+ *  Neighbouring levels are never more than the ratio apart. A board saved on 'share' / 'absolute' keeps its rule (a load
+ *  replaces brickSettings whole; absent = 'absolute', MIGRATIONS 'relief-share-legacy'). band-motif.js ratioRelief applies it,
+ *  once, in engine.js generateBricks. */
+export const RELIEF_NEIGHBOUR_RATIO = 1.25;
+export const RELIEF_STEPS = Object.freeze({ raised: 0, flush: 1, recessed: 2 });
+/** A relief level's top as a share of Max Height, RELIEF_STEPS[level] ratio steps down (raised 1, flush 0.8, recessed 0.64). */
+export const reliefRatioShare = (steps) => RELIEF_NEIGHBOUR_RATIO ** -Math.max(0, steps);
+export const RELIEF_RULES = Object.freeze(['absolute', 'share', 'ratio']);
+/** The relief rule a board's settings lay with: 'share' / 'ratio' only when it says so; absent (a saved board) = 'absolute'. */
+export const reliefRuleOf = (settings) => (settings && (settings.reliefRule === 'share' || settings.reliefRule === 'ratio') ? settings.reliefRule : 'absolute');
 /** Brick frame redo (Fred 2026-12-26, "one kind, one height"): a set laid with brickSettings.uniformBricks on -- every base
  *  brick one kind and one height: no height jitter, no odd samples, no random chips (a copy; the declared set is frozen).
  *  The crown, the edge and the photo detail stay: they are the same rule on every brick. Read by the ONE set resolution of

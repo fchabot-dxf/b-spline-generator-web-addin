@@ -1580,6 +1580,7 @@ function _layInput(editor, settings, frameGeom) {
   // brick frame redo (Fred 2026-12-26, "Share of Max Height"): relief as a share of the board's Max Height -- sent only on
   // a board laid by the share rule (a saved board reads 'absolute', MIGRATIONS 'relief-share-legacy': the lay byte-identical)
   if (reliefRuleOf(settings) === 'share' && Number(settings.reliefIn) > 0) input.reliefShareOfIn = Number(settings.reliefIn);
+  if (reliefRuleOf(settings) === 'ratio' && Number(settings.reliefIn) > 0) input.reliefRatioOfIn = Number(settings.reliefIn); // brick-relief-ratio
   // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
   if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
   const surround = windowSurroundOf(settings);

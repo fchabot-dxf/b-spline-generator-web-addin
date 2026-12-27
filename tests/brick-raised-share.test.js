@@ -2,7 +2,7 @@
  * Brick frame redo (Fred 2026-12-26: "Share of Max Height"): a RAISED piece (a band motif's, the arch's hood / keystone)
  * stands at the board's Max Height (brickSettings.reliefIn) and the rest of that frame sits RELIEF_SHARE (library.js) of
  * Max Height lower -- raised bricks never stand above Max Height. Before, raised was +1/8 in absolute: 0.065 + 0.125 = 0.19
- * in on Pascal 4x6, about 3x his Max Height. brickSettings.reliefRule (core/state.js DEFAULT 'share'); a SAVED board has
+ * in on Pascal 4x6, about 3x his Max Height. brickSettings.reliefRule (core/state.js DEFAULT 'share', since brick-relief-ratio 'ratio'); a SAVED board has
  * no key: main/app-init.js MIGRATIONS 'relief-share-legacy' writes 'absolute', the +1/8 in lift as before (pinned here on
  * a Pascal-like board, tests/fixtures/brick-raised-legacy.json, PIN=1 re-pins -- taken on the code before the redo).
  */
@@ -10,7 +10,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
-import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { brickFaceHeight } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { pascalLike, layBoard, layDigest } from './brick-legacy-board-helpers.js';
@@ -26,8 +25,14 @@ const check = (key, value) => {
 };
 const MAX = 0.065;
 const migrated = (over) => { const p = { brickSettings: pascalLike(over) }; runMigrations(p); return p.brickSettings; };
-// a NEW board with Pascal's frame: DEFAULT's new-board keys (one kind, the share rule) over his settings
-const fresh = (over) => ({ ...pascalLike(over), uniformBricks: DEFAULT.brickSettings.uniformBricks, reliefRule: DEFAULT.brickSettings.reliefRule });
+// a board laid on the SHARE rule (new boards 2026-12-26 .. the 1.25x rule, brick-relief-ratio): one kind, reliefRule 'share'
+// stored -- a load keeps it (a load replaces brickSettings whole), so it lays as the share rule always did
+const fresh = (over) => ({ ...pascalLike(over), uniformBricks: true, reliefRule: 'share' });
+// a Claude-64-like board (synthetic, never his file): template_10 at 10x14, the Rowlock arch + keystone on Set 1 at 1.325 in,
+// Max Height 0.12 in, no wall pattern
+const C64_BOARD = { templateId: 'template_10', W: 10, H: 14 };
+const c64Like = (over) => pascalLike({ frameBandPreset: 'arch_keystone', frameBandPatterns: [], pattern: 'none', reliefIn: 0.12,
+  setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: 0.75, frame: 1.325, brush: 0.75 }, ...over });
 
 describe('a saved board keeps the +1/8 in raise', () => {
   for (const [preset, over] of [['crenellated_battlement', {}], ['zigzag_band', { frameBandPatterns: [] }], ['diaper_lattice', { frameBandPatterns: [] }]]) {
@@ -43,7 +48,22 @@ describe('a saved board keeps the +1/8 in raise', () => {
   }
 });
 
-describe('a new board: raised = Max Height, the rest of the frame RELIEF_SHARE lower', () => {
+// brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its neighbour"): new boards moved to the 'ratio' rule; a
+// board saved on 'share' (or 'absolute') keeps its lay byte-identical -- pinned on the code before the change
+describe('a board saved on the share rule keeps its lay (pins taken before the 1.25x rule)', () => {
+  for (const [preset, over] of [['crenellated_battlement', {}], ['recessed_panel', { frameBandPatterns: [] }], ['dentil_cornice', { frameBandPatterns: [] }],
+    ['soldier_string', { frameBandPatterns: [] }], ['zigzag_band', { frameBandPatterns: [] }]]) {
+    it(`${preset} (share): byte-identical`, () => check(`${preset} T2 4x6 share`, layDigest(layBoard(fresh({ frameBandPreset: preset, ...over })))));
+  }
+  it('Claude-64-like arch_keystone (share): byte-identical', () => check('arch_keystone T10 10x14 share', layDigest(layBoard({ ...c64Like(), uniformBricks: true, reliefRule: 'share' }, C64_BOARD))));
+  it('Claude-64-like arch_keystone (absolute, as saved): byte-identical', () => {
+    const s = migrated(c64Like({ uniformBricks: false }));
+    expect(s.reliefRule).toBe('absolute');
+    check('arch_keystone T10 10x14 absolute', layDigest(layBoard(s, C64_BOARD)));
+  });
+});
+
+describe('a share-rule board: raised = Max Height, the rest of the frame RELIEF_SHARE lower', () => {
   it('Pascal-like Crenellated battlement: raised at 0, the other frame pieces at -0.5 x Max Height, the wall untouched', () => {
     const r = layBoard(fresh());
     const raised = r.frameBricks.filter((b) => b.relief === 'raised'), rest = r.frameBricks.filter((b) => b.relief !== 'raised');
