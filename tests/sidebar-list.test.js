@@ -5,7 +5,7 @@
  *  - the same row markup and classes as the editor's list, feature rows AND layer rows, an eye on every row;
  *  - a tap SELECTS a row; the selected row's settings are ONE card UNDER the list frame (#layerStackCard), never in a row;
  *  - the card's "Edit in 2D" opens the editor on that row / layer;
- *  - rename / add a layer / delete stay in the editor (the row menu is the editor's, less those);
+ *  - rename / add a layer stay in the editor (the row menu is the editor's, less those two; Delete is in both);
  *  - the Thicken line is the same striped row and still drags;
  *  - nothing stored changes by showing or picking (a saved board lays and carves as before).
  * Real shapes: the palette's own sidebar + editor drawer markup (initSidebarTabs + initLayerStack, as the app wires them), an
@@ -171,7 +171,7 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
   });
 });
 
-describe('rename / add a layer / delete stay in the editor', () => {
+describe('rename / add a layer stay in the editor (Delete is in both menus)', () => {
   it('no rename box, trash or add-layer control in the sidebar; its row menu is the editor\'s, less those three', async () => {
     mount();
     for (const c of $('layerStackList').querySelectorAll('[data-ed-caret][aria-expanded="false"]')) c.click();
@@ -180,13 +180,14 @@ describe('rename / add a layer / delete stay in the editor', () => {
     expect(document.querySelectorAll('.cad-sidebar .layer-card-del, .cad-sidebar .ed-stack-rename, .cad-sidebar [data-stack-del], .cad-sidebar #editorLayerProps')).toHaveLength(0);
     const ids = (V) => S.rowMenuEntries('layer:0', null, V).map((m) => m.id);
     expect(ids(S.STACK_VIEWS.editor)).toEqual(expect.arrayContaining(['rename', 'addLayer', 'delete']));
-    expect(ids(S.STACK_VIEWS.sidebar)).toEqual(ids(S.STACK_VIEWS.editor).filter((id) => !['rename', 'addLayer', 'delete'].includes(id)));
+    expect(ids(S.STACK_VIEWS.sidebar)).toEqual(ids(S.STACK_VIEWS.editor).filter((id) => !['rename', 'addLayer'].includes(id)));
     // the real menu: a right-click on a sidebar row draws the editor's popover with those entries only
     side('layer:0').querySelector('.layer-card-name').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }));
     await vi.waitFor(() => expect(document.querySelector('.context-menu-popover')).toBeTruthy());
     const labels = [...document.querySelectorAll('.context-menu-popover .context-menu-row-label')].map((n) => n.textContent);
     expect(labels.length).toBe(ids(S.STACK_VIEWS.sidebar).length);
-    expect(labels.join('|')).not.toMatch(/Rename|Add layer|Delete/);
+    expect(labels.join('|')).not.toMatch(/Rename|Add layer/);
+    expect(labels).toContain('Delete'); // owner 2026-12-27: features can't be deleted in Easy
   });
 });
 
