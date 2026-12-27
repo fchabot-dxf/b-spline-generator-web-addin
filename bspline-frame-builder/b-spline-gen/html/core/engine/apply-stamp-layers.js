@@ -68,42 +68,6 @@ export const RECORD_PASS_KINDS = Object.freeze([STAMP_PASS_KIND.stl, STAMP_PASS_
  *  'afterBack' split. Fred 2026-11-23: every kind now (a vector layer's art and the bricks joined the STL and height patches). */
 export const PLACEMENT_PASS_KINDS = Object.freeze([STAMP_PASS_KIND.art, STAMP_PASS_KIND.bricks, STAMP_PASS_KIND.stl, STAMP_PASS_KIND.height]);
 
-/** WHAT A PASS PAINTS, weighted 0..1 -- the ONE rule COVER hides by (applyStampLayers below) and a texture on Around stops by
- *  (featureFootprint): the pass's coverage array when it has one -- a Pixel / Mesh softened footprint (mask.coverage), the
- *  bricks' stamped points with their joints closed (core/stamp/soften.js closeFootprint, `cellIn` = the grid spacing in
- *  inches) -- else null, and each point is paintedAt its stamped flag / body / fillet. */
-function coverageOf(layer, m, isStamped, nx, nz, cellIn) {
-  if (m.coverage && m.coverage.length === nx * nz) return m.coverage;
-  return layer.kind === STAMP_PASS_KIND.bricks && isStamped ? closeFootprint(isStamped, nx, nz, cellIn) : null;
-}
-const paintedAt = (stamped, bodyVal, filletVal) => (stamped || bodyVal > 1e-6 || filletVal > 1e-6 ? 1 : 0);
-
-/**
- * TEXTURE AROUND (core/noise/texture-over.js): every feature's footprint over the grid -- the max over the passes of what each
- * PAINTS (coverageOf / paintedAt above, the area its Cover would hide), 0..1 -- or null when no pass paints a point. The
- * passes as applyStampLayers takes them (the same skips); `cellIn` = the grid spacing in inches (the bricks' joints).
- */
-export function featureFootprint(passes, nx, nz, cellIn) {
-  const n = nx * nz;
-  let out = null;
-  for (const layer of passes || []) {
-    if (!layer || !layer.enabled || !layer.svg || !layer.mask) continue;
-    const m = layer.mask;
-    const body = ArrayBuffer.isView(m) ? m : m.body;
-    const fillet = ArrayBuffer.isView(m) ? null : m.fillet;
-    const isStamped = ArrayBuffer.isView(m) ? null : m.isStamped;
-    if (!body || body.length !== n || (fillet && fillet.length !== n)) continue;
-    const coverage = ArrayBuffer.isView(m) ? null : coverageOf(layer, m, isStamped, nx, nz, cellIn);
-    for (let k = 0; k < n; k++) {
-      const w = coverage ? coverage[k] : paintedAt(isStamped ? isStamped[k] : body[k] > 1e-6, body[k], fillet ? fillet[k] : 0);
-      if (!(w > 0)) continue;
-      if (!out) out = new Float32Array(n);
-      if (w > out[k]) out[k] = w;
-    }
-  }
-  return out;
-}
-
 /**
  * `defaults` also takes, for a stamp split in two calls (rebuild.js: the 'afterBack' passes stamped after the others):
  *   reference  the terrain the suppression smooths (default: `cleanHeights`) -- the second call passes the FIRST call's clean
@@ -196,7 +160,8 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     //   FLAT brick's plane is fitted to the terrain, not to what is below.
     // A pass without it stamps exactly as before.
     const covers = layer.cover === true;
-    const coverage = covers ? coverageOf(layer, m, isStamped, nx, nz, layer.coverCellIn) : null;
+    const coverage = covers && m.coverage && m.coverage.length === nx * nz ? m.coverage
+      : covers && layer.kind === STAMP_PASS_KIND.bricks && isStamped ? closeFootprint(isStamped, nx, nz, layer.coverCellIn) : null;
     const base = flatTop && covers ? reference : flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights;
     const planeZ = flatTop ? flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx) : null;
     const isArt = layer.kind !== STAMP_PASS_KIND.bricks;
@@ -227,7 +192,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
         continue;
       }
       const stamped   = isStamped ? isStamped[k] : (bodyVal > 1e-6);
-      const cover = !covers ? 0 : coverage ? coverage[k] : paintedAt(stamped, bodyVal, filletVal);
+      const cover = !covers ? 0 : coverage ? coverage[k] : (stamped || bodyVal > 1e-6 || filletVal > 1e-6 ? 1 : 0);
       if (!stamped && bodyVal < 1e-6 && filletVal < 1e-6 && !(cover > 0)) continue;
 
       const before = stampedHeights[k];

@@ -17,7 +17,7 @@ import { textureOverRow } from '../core/noise/texture-over.js';
 /** The Amount, as a row like the others (0..ANATOMY_AMOUNT_MAX: Fred 2026-12-24 "0 to 2x"). */
 const AMOUNT_ROW = Object.freeze({ key: 'anatomyAmount', id: 'amount', tier: 'easy', label: 'Amount', default: ANATOMY_AMOUNT_DEFAULT, min: 0,
   max: ANATOMY_AMOUNT_MAX, step: 0.05, desc: 'How far the filter\'s map takes the body; past 1 the body itself grows' });
-/** "Over features below" (Fred 2026-12-27, core/noise/texture-over.js): Cover (the body runs over the features too) / Around. */
+/** "Over features below" (Fred 2026-12-27, core/noise/texture-over.js): Cover (the body runs over the features too) / Intersect. */
 const OVER_ROW = textureOverRow('anatomyOver');
 /** Every row the panel builds, by id (its Amount + ANATOMY_CONTROLS + its Over row): each declares its easy-mode `tier` (main/easy-mode.js). */
 export const ANATOMY_ROWS = Object.freeze(Object.fromEntries([AMOUNT_ROW, ...ANATOMY_CONTROLS, OVER_ROW].map((r) => [r.id, r])));

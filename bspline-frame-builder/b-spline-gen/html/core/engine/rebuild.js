@@ -25,8 +25,9 @@ import { sendFusionMeshPreview } from '../fusion-bridge.js';
 import { updateEditorTopView } from '../render-topview.js';
 import { withLoadingStage } from '../loading-signal.js';
 
-import { applyStampLayers, featureFootprint, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
-import { aroundOff } from '../noise/texture-over.js';
+import { applyStampLayers, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
+import { intersectOff } from '../noise/texture-over.js';
+import { intersectTexture } from './texture-intersect.js';
 import { strengthOf } from '../stamp/strength.js';
 import { zOffsetOf, coverOf } from '../stamp/pass-fields.js';
 import { placementOf } from '../stamp/placement.js';
@@ -335,7 +336,7 @@ function handleStrokeFastPath(preview, nx, nz) {
 
 function buildHeights(nx, nz) {
     const tParams = terrainParams(nx, nz);
-    const off = aroundOff(P); // TEXTURE AROUND: the textures whose features stand clean (null: none = exactly as before)
+    const off = intersectOff(P); // TEXTURE INTERSECT: the textures the features meet instead of riding (null: none = exactly as before)
     const grain = off ? {} : null;
     const generated = generateHeightmap(tParams, { mask: null }, grain);
 
@@ -346,16 +347,14 @@ function buildHeights(nx, nz) {
 
     // Step 3 unification: build the pass list from editor layers.
     const passes = _collectStampPasses(nx, nz);
-    // TEXTURE AROUND (Fred 2026-12-27, core/noise/texture-over.js; the Anatomy / Plant panels' "Over features below"): under
-    // every feature's footprint the terrain is the one WITHOUT those textures -- the same terrain fit (fitFrom) and Carved grain
-    // minimum, so only their relief goes -- blended by the footprint's weight; the features are then stamped on it as usual
-    // (a Cover layer's terrain, the suppression's, a Flat brick's plane: all this one). Around off / no feature: nothing runs.
-    if (off) {
-        const foot = featureFootprint(passes, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
-        if (foot) {
-            const bare = generateHeightmap({ ...tParams, ...off, fitFrom: tParams, ...(Number.isFinite(grain.grainMin) ? { grainMinIn: grain.grainMin } : {}) }, { mask: null }).heights;
-            for (let k = 0; k < nx * nz; k++) if (foot[k] > 0) cleanHeights[k] -= foot[k] * (generated.heights[k] - bare[k]);
-        }
+    // TEXTURE INTERSECT (owner 2026-12-27, core/noise/texture-over.js; the Anatomy / Plant panels' "Over features below"): the
+    // features are built on the CLEAN surface -- the terrain without those textures, the same terrain fit (fitFrom) and Carved
+    // grain minimum -- then met with the textured one (core/engine/texture-intersect.js: raised max, carved min, off the
+    // features the textured surface). Cover / no feature: nothing runs, the features ride the textured terrain as before.
+    let stampBase = cleanHeights;
+    if (off && passes.length) {
+        stampBase = generateHeightmap({ ...tParams, ...off, fitFrom: tParams, ...(Number.isFinite(grain.grainMin) ? { grainMinIn: grain.grainMin } : {}) }, { mask: null }).heights;
+        if (preDelta) for (let k = 0; k < nx * nz; k++) stampBase[k] += preDelta[k];
     }
     // Placement 'afterBack' ("After thicken", core/stamp/placement.js): those passes are stamped LAST, on the top only; the back
     // is thickened from the heights without them (backBase -> buildThickenData backFrom). STL and height patches first; a
@@ -369,8 +368,13 @@ function buildHeights(nx, nz) {
         stampEdgeFilletRadius: P.stampEdgeFilletRadius,
     };
     const artDelta = late.length ? new Float32Array(nx * nz) : null;
-    const surfaceHeights = applyStampLayers(cleanHeights, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
-    const heights = late.length ? applyStampLayers(surfaceHeights, late, nx, nz, { ...defaults, reference: cleanHeights, artDelta }) : surfaceHeights;
+    let surfaceHeights = applyStampLayers(stampBase, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
+    let heights = late.length ? applyStampLayers(surfaceHeights, late, nx, nz, { ...defaults, reference: stampBase, artDelta }) : surfaceHeights;
+    if (stampBase !== cleanHeights) { // TEXTURE INTERSECT: the features (on the clean surface) meet the textured surface
+        const dx = P.widthIn / Math.max(1, nx - 1), dy = P.heightIn / Math.max(1, nz - 1);
+        const met = (S) => intersectTexture(cleanHeights, stampBase, S, nx, nz, dx, dy);
+        if (late.length) { surfaceHeights = met(surfaceHeights); heights = met(heights); } else heights = surfaceHeights = met(surfaceHeights);
+    }
     const backBase = late.length ? surfaceHeights : null;
     // FLATTEN ABOVE THE STOCK TOP (Fred 2026-11-30, core/clip-stock-top.js): the final heights -- every stamp / layer pass done --
     // clipped at Carve Depth before anything reads them: the thicken + the back (backBase), the stock reports below, the

@@ -313,9 +313,10 @@ export const DEFAULT = {
     anatomyChestOffset: 0,
     anatomyBellyOffset: 0,
     // its "Over features below" (Fred 2026-12-27, core/noise/texture-over.js): 'cover' = the body runs over the features too,
-    // 'around' = the features stand clean of it. A NEW board's value only (NEW_BOARD_ONLY_KEYS below; Fred 2026-12-27: new
-    // boards on Around): a board saved before has no key and keeps 'cover' (MIGRATIONS 'texture-over-cover' writes it)
-    anatomyOver: 'around',
+    // 'intersect' = the features keep their clean shape and meet it where they cross. A NEW board's value only
+    // (NEW_BOARD_ONLY_KEYS below; Fred 2026-12-27: new boards on it): a board saved before has no key and keeps 'cover'
+    // (MIGRATIONS 'texture-over-cover' writes it)
+    anatomyOver: 'intersect',
     // the PLANT panel (Fred 2026-12-26, core/noise/leaf-veins.js PLANT_TYPES / PLANT_CONTROLS; the cell rows multiply the
     // species' own levels): a board saved before has no P.plant = None, its sliders never read (MIGRATIONS 'plant-none')
     plant: 'none',
@@ -333,7 +334,7 @@ export const DEFAULT = {
     plantFollowFrame: false,
     plantFollowHills: false,
     plantFollowHillsAmount: 0.5,
-    plantOver: 'around', // its "Over features below" (core/noise/texture-over.js): a NEW board's 'around'; saved: 'cover' (as anatomyOver)
+    plantOver: 'intersect', // its "Over features below" (core/noise/texture-over.js): a NEW board's 'intersect'; saved: 'cover' (as anatomyOver)
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
@@ -461,7 +462,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver']); // + the textures' Over (Fred 2026-12-27: new boards on Around)
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect)
 
 export let P = { ...DEFAULT };
 

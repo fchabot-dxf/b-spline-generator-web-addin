@@ -1,7 +1,7 @@
 // TEXTURE "Over features below" (Fred 2026-12-27, core/noise/texture-over.js): headless Chrome (hidden) at 820 x 1180, a fresh
-// board (hills, seeded Math.random) with a Vector disc and '+ Add feature > Bricks' painted as one wall area, then Anatomy (Gaunt), then Plant (Maple),
-// each shot in 3D on Cover, then on Around, through the panel's own buttons. Prints the heights on the Vector, on the bricks and
-// off every feature for each.
+// board (hills, seeded Math.random) with one raised V-bit stroke (a Vector band, 90-degree V-bit, 0.25 in), then Anatomy (Gaunt),
+// then Plant (Maple), each shot in a 3D close-up on Cover, then on Intersect, through the panel's own buttons. Prints the heights
+// on the stroke's flat top, on its slope and off it, with the clean and textured surfaces there, for each.
 //   node tools/repro/texture_cover_choice_shots.mjs <outDir> [httpPort=9793] [cdpPort=9794]
 // Starts its own tools/brick-matrix/serve.py and Chrome; stops only those two PIDs. workers.dev is blocked.
 import { spawn } from 'node:child_process';
@@ -49,36 +49,29 @@ try {
     if (!shown()) document.getElementById('viewMode_2d')?.click(); for (let i=0;i<80 && !(shown() && window.svgEditor?._sketchLayer);i++) await W(250); await W(1200);
     tabs.setEditorTab('artwork'); const ed = window.svgEditor; const BW = ed._mW || st.P.widthIn, BH = ed._mH || st.P.heightIn;`;
   const APPLY = `document.getElementById('editorApply')?.click(); for (let i=0;i<80 && shown();i++) await W(250); await W(1500);`;
-  // the Vector: a 0.3 in flat disc on the board's upper left (editor y runs down)
-  console.log('vector', await ev(`(async()=>{ ${EDITOR}
-    const v = L.addLayer(ed, { skipUndo: true, name: 'Sign' }); Object.assign(v, { depth: 0.3, profile: 'flat', suppression: 0, layerName: 'Sign' });
-    ed._sketchLayer.circle(BW * 0.42).move(BW * 0.06, BH * 0.08).attr({ 'data-layer': v.id, fill: '#b5651d', stroke: '#b5651d', 'stroke-width': 0.02 });
+  // the stroke: a raised V-bit band (90 degrees, 0.25 in) across the board's middle, turned 30 degrees
+  console.log('stroke', await ev(`(async()=>{ ${EDITOR}
+    const v = L.addLayer(ed, { skipUndo: true, name: 'Stroke' }); Object.assign(v, { depth: 0.25, profile: 'vbit', angle: 90, suppression: 0, edgeFilletRadius: 0, layerName: 'Stroke' });
+    ed._sketchLayer.ellipse(BW * 0.62, BW * 0.16).center(BW / 2, BH / 2).rotate(-30).attr({ 'data-layer': v.id, fill: '#b5651d', stroke: '#b5651d', 'stroke-width': 0.02 });
     L.setActiveLayer(ed, v.id); C.commitEdit(ed); ${APPLY}
-    return JSON.stringify({ sign: v.id, cover: v.cover, BW, BH }); })()`));
+    return JSON.stringify({ stroke: v.id, cover: v.cover, profile: v.profile, BW, BH }); })()`));
   await settled();
-  // the Bricks: '+ Add feature > Bricks' in the editor's stack (lays the Wall)
-  console.log('bricks', await ev(`(async()=>{ ${EDITOR}
-    document.getElementById('editorLayerStackAddBtn')?.click(); await W(600); document.getElementById('editorLayerStackAdd_brick')?.click(); await W(6000);
-    // a painted wall AREA on the lower right (2 in wide strokes), not the whole frame: the texture shows between the features
-    const BP = await import('./main/brick-panel.js'); BP.setWallAreaWidth(2);
-    BP.paintWallArea([{ x: BW * 0.55, y: BH * 0.58 }, { x: BW * 0.75, y: BH * 0.72 }]); await W(5000);
-    ${APPLY} const { P: PP } = await import('./core/state.js'); return JSON.stringify({ cover: PP.brickSettings && PP.brickSettings.cover, layers: ed._layers.map((l) => l.name) }); })()`));
-  await settled();
-  // where the features are (from the build's own passes): a point on the Vector, one on a brick, one off every feature
+  // where the stroke is (from the build's own pass): a point on its flat top, one on its slope, one well off it
   const PTS = await ev(`(async()=>{ const { P, lastResult: r } = await import('./core/state.js'); const R = await import('./core/engine/rebuild.js');
     const passes = R._collectStampPasses(r.nx, r.nz); const xy = (k) => [ -P.widthIn / 2 + (k % r.nx) * P.widthIn / (r.nx - 1), -P.heightIn / 2 + Math.floor(k / r.nx) * P.heightIn / (r.nz - 1) ];
-    const A = await import('./core/engine/apply-stamp-layers.js');
-    const art = passes.find((p) => p.kind === 'art'), br = passes.find((p) => p.kind === 'bricks');
-    const any = A.featureFootprint(passes, r.nx, r.nz, P.widthIn / (r.nx - 1)) || new Float32Array(r.nx * r.nz); // what Around keeps clean
-    const mid = (m) => { const ks = []; for (let k = 0; k < m.length; k++) if (m[k] > 0.99) ks.push(k); return ks.length ? xy(ks[Math.floor(ks.length / 2)]) : null; };
-    const brOnly = br ? Float32Array.from(br.mask.body, (v, k) => (v > 0.99 && !(art && art.mask.body[k] > 1e-6) ? 1 : 0)) : null;
-    let off = null; for (let k = 0; k < any.length && !off; k++) { const [x, y] = xy(k); if (!(any[k] > 0) && Math.abs(x) < P.widthIn * 0.2 && Math.abs(y) < P.heightIn * 0.2) off = [x, y]; }
-    return JSON.stringify({ vector: art ? mid(art.mask.body) : null, brick: brOnly ? mid(brOnly) : null, off, kinds: passes.map((p) => p.kind) }); })()`);
+    const art = passes.find((p) => p.kind === 'art'); const body = art.mask.body || art.mask;
+    const pick = (f) => { const ks = []; for (let k = 0; k < body.length; k++) if (f(body[k], k)) ks.push(k); return ks.length ? xy(ks[Math.floor(ks.length / 2)]) : null; };
+    const on = []; for (let k = 0; k < body.length; k++) if (body[k] > 1e-6) on.push(xy(k));
+    const far = (k) => { const [x, y] = xy(k); return Math.abs(x) < P.widthIn * 0.3 && Math.abs(y) < P.heightIn * 0.3 && on.every(([a, b]) => Math.hypot(a - x, b - y) > 0.8); };
+    return JSON.stringify({ top: pick((v) => v > 0.999), slope: pick((v) => v > 0.25 && v < 0.6), off: pick((v, k) => !(v > 0) && far(k)), kinds: passes.map((p) => p.kind) }); })()`);
   console.log('points', PTS);
   const pts = JSON.parse(PTS);
+  // the heights there, with the textured surface (T = the terrain the build used, its cleanHeights) and the stroke's relief
   const probe = (tag) => ev(`(async()=>{ const { P, lastResult: r } = await import('./core/state.js'); if (!r || !r.heights) return 'no build';
-    const at = (p) => { if (!p) return null; const [x, y] = p; const i = Math.round((x + P.widthIn / 2) / P.widthIn * (r.nx - 1)), j = Math.round((y + P.heightIn / 2) / P.heightIn * (r.nz - 1)); return +r.heights[j * r.nx + i].toFixed(4); };
-    const p = ${JSON.stringify(pts)}; return JSON.stringify({ vector: at(p.vector), brick: at(p.brick), off: at(p.off), anatomyOver: P.anatomyOver, plantOver: P.plantOver }); })()`).then((v) => console.log(tag, 'heights', v));
+    const idx = (p) => { const [x, y] = p; const i = Math.round((x + P.widthIn / 2) / P.widthIn * (r.nx - 1)), j = Math.round((y + P.heightIn / 2) / P.heightIn * (r.nz - 1)); return j * r.nx + i; };
+    const p = ${JSON.stringify(pts)}; const o = { anatomyOver: P.anatomyOver, plantOver: P.plantOver };
+    for (const n of ['top', 'slope', 'off']) if (p[n]) { const k = idx(p[n]); o[n] = { h: +r.heights[k].toFixed(4), textured: r.cleanHeights ? +r.cleanHeights[k].toFixed(4) : null }; }
+    return JSON.stringify(o); })()`).then((v) => console.log(tag, 'heights', v));
   // the Texture tab, its panel open, then the style picked through its own select
   const pick = (sel, value) => ev(`(async()=>{ const W = (ms) => new Promise((r) => setTimeout(r, ms)); const s = document.getElementById('${sel}'); s.value = '${value}'; s.dispatchEvent(new Event('change', { bubbles: true })); s.dispatchEvent(new Event('input', { bubbles: true })); await W(800); return s.value; })()`);
   const openPanel = (cls, key) => ev(`(async()=>{ const W = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -87,9 +80,9 @@ try {
     const row = document.querySelector('.cad-sidebar .panel.${cls} [data-param$="Over"]'); row?.scrollIntoView({ block: 'center' }); await W(300);
     return row ? JSON.stringify({ shown: row.offsetParent !== null, h: row.getBoundingClientRect().height, btn: row.querySelector('button').getBoundingClientRect().height }) : 'no row'; })()`);
   const choose = (key, v) => ev(`(async()=>{ const b = document.querySelector('[data-param="${key}"] button[data-value="${v}"]'); if (!b) return 'no button'; b.click(); await new Promise((r) => setTimeout(r, 800)); const { P } = await import('./core/state.js'); return P['${key}']; })()`);
-  // the camera: a close oblique on the two features (the Vector upper left, the wall area lower right)
+  // the camera: a close oblique on the stroke (the board's middle)
   const frame = () => ev(`(async()=>{ const p = window.__preview, o = p._orbit, T = p._THREE;
-    o._targetOrb.q.setFromEuler(new T.Euler(0.85, 0, 0.5, 'ZXY')); o._targetOrb.r = 8.5; o._targetOrb.target.set(-0.3, 0.4, 0.6);
+    o._targetOrb.q.setFromEuler(new T.Euler(1.05, 0, 0.35, 'ZXY')); o._targetOrb.r = 3.0; o._targetOrb.target.set(0, 0, 0.5);
     o._orb.q.copy(o._targetOrb.q); o._orb.r = o._targetOrb.r; o._orb.target.copy(o._targetOrb.target);
     p._camera.position.addVectors(o._orb.target, new T.Vector3(0, 0, o._orb.r).applyQuaternion(o._orb.q)); p._camera.quaternion.copy(o._orb.q);
     if (typeof p.updateFrustum === 'function') p.updateFrustum(); else if (typeof o.updateFrustum === 'function') o.updateFrustum();
@@ -97,7 +90,7 @@ try {
   for (const T of [{ tag: 'anatomy', sel: 'anatomy', value: 'gaunt', panel: 'panel-anatomy', key: 'anatomyOver' }, { tag: 'plant', sel: 'plant', value: 'leaf-maple', panel: 'panel-plant', key: 'plantOver' }]) {
     console.log(T.tag, 'pick', await pick(T.sel, T.value)); await settled();
     console.log(T.tag, 'panel', await openPanel(T.panel, T.panel));
-    for (const v of ['cover', 'around']) { console.log(T.tag, v, await choose(T.key, v)); await settled(); await probe(`${T.tag}-${v}`); await frame(); await shot(`${T.tag}-${v}-3d.png`); }
+    for (const v of ['cover', 'intersect']) { console.log(T.tag, v, await choose(T.key, v)); await settled(); await probe(`${T.tag}-${v}`); await frame(); await shot(`${T.tag}-${v}-3d.png`); }
     // the panel's row itself (the sidebar scrolled to it)
     const rect = JSON.parse(await ev(`JSON.stringify(document.querySelector('.cad-sidebar .panel.${T.panel}').getBoundingClientRect())`));
     const r = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: Math.max(0, rect.y), width: 820, height: Math.min(560, 1180 - Math.max(0, rect.y)), scale: 1 } });

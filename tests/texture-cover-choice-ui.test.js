@@ -1,8 +1,8 @@
 /**
  * The Anatomy and Plant panels' "Over features below" row (Fred 2026-12-27; core/noise/texture-over.js): the cross-type row's
- * label (core/frame-labels.js UI_LABELS.overFeaturesBelow, also main/layer-stack.js FEATURE_CARD_ROWS 'over'), Cover / Around,
+ * label (core/frame-labels.js UI_LABELS.overFeaturesBelow, also main/layer-stack.js FEATURE_CARD_ROWS 'over'), Cover / Intersect,
  * the sidebar's segmented buttons (main/control-groups.js type 'choice'), shown while the texture is picked, Full tier; a pick
- * writes P.anatomyOver / P.plantOver; the section's Reset puts it back; a new board starts on Around, an absent key (a saved
+ * writes P.anatomyOver / P.plantOver; the section's Reset puts it back; a new board starts on Intersect, an absent key (a saved
  * board) reads Cover (MIGRATIONS 'texture-over-cover' writes it). On the palette's own markup with the real sidebar tree; mocks as tests/plant-panel.test.js.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -67,7 +67,7 @@ describe('the Anatomy and Plant panels: "Over features below"', () => {
   });
 
   for (const T of PANELS) {
-    it(`${T.name}: the row is in the panel's Strength group with the cross-type label, Cover / Around buttons >= 28 px, Full tier`, () => {
+    it(`${T.name}: the row is in the panel's Strength group with the cross-type label, Cover / Intersect buttons >= 28 px, Full tier`, () => {
       Object.assign(P, T.pick); delete P[T.key]; sync();
       const row = document.querySelector(T.row);
       expect(row, 'row').toBeTruthy();
@@ -81,7 +81,7 @@ describe('the Anatomy and Plant panels: "Over features below"', () => {
       expect(group.style.height).toBe('28px');
       expect(group.style.boxSizing).toBe('content-box');
       const btns = [...group.querySelectorAll('button')];
-      expect(btns.map((b) => [b.dataset.value, b.textContent])).toEqual([['cover', 'Cover'], ['around', 'Around']]);
+      expect(btns.map((b) => [b.dataset.value, b.textContent])).toEqual([['cover', 'Cover'], ['intersect', 'Intersect']]);
       expect(btns.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']); // absent = Cover
       expect(shown(row)).toBe(true);
       Object.assign(P, T.none); sync();
@@ -94,13 +94,13 @@ describe('the Anatomy and Plant panels: "Over features below"', () => {
       btn('cover').click();
       expect(P[T.key]).toBeUndefined(); // already the board's: nothing written, no undo step
       expect(snapshot).not.toHaveBeenCalled();
-      btn('around').click();
-      expect(P[T.key]).toBe('around');
+      btn('intersect').click();
+      expect(P[T.key]).toBe('intersect');
       expect(snapshot).toHaveBeenCalledTimes(1);
-      expect(btn('around').classList.contains('active')).toBe(true);
+      expect(btn('intersect').classList.contains('active')).toBe(true);
       expect(btn('cover').getAttribute('aria-pressed')).toBe('false');
       expect(panelResetKeys(panel(T.panel))).toContain(T.key);
-      expect(DEFAULT[T.key]).toBe('around'); // a NEW board's (a saved one's absent key reads Cover: MIGRATIONS 'texture-over-cover')
+      expect(DEFAULT[T.key]).toBe('intersect'); // a NEW board's (a saved one's absent key reads Cover: MIGRATIONS 'texture-over-cover')
     });
   }
 });
