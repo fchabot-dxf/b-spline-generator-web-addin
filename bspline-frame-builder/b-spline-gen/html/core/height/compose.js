@@ -82,6 +82,41 @@ export function layeredRecord(rec) {
   return { ...rest, layers: patchLayers(rec) };
 }
 
+/**
+ * The Pixel TEXT tool's words on the image layer it baked (owner 2026-12-27, "save a copy to edit the text" -> "Keep words,
+ * re-editable"): `layer.textSource`, these fields, read through textSourceOf. ABSENT on every layer baked before (and on every
+ * other layer): such a layer has no source -- no Edit text -- and reads exactly as before (AGENTS.md rule 3).
+ *   words     the typed text (one line)            family / weight  the canvas font it was drawn in
+ *   sizeIn    the Text tool's size (in, one em)    rotation         the Text tool's turn (degrees ccw) when it was baked
+ *   at        { x, y } the anchor (the tap point), board inches from the centre, +Y up
+ *   box       { x, y, w, h } the drawn glyphs' box in text inches from the anchor (y down), before `scale`
+ *   scale     { x, y } the glyphs' scale on the board (1 when baked; a re-bake keeps the user's resize here)
+ *   frame     { position, rotation, sizeIn } the patch's placement when it was (re)baked: the patch moved / turned / resized
+ *             since then is the user's own edit, carried into the next re-bake
+ */
+export const PIXEL_TEXT_SOURCE_FIELDS = Object.freeze(['words', 'family', 'weight', 'sizeIn', 'rotation', 'at', 'box', 'scale', 'frame']);
+const finite = (...v) => v.every(Number.isFinite);
+/** The layer's text source (a fresh object, every field present), or null: no words, or a field missing / not a number. */
+export function textSourceOf(layer) {
+  const t = layer && layer.textSource;
+  if (!t || typeof t.words !== 'string' || !t.words.trim()) return null;
+  const { at, box, scale, frame } = t;
+  if (!at || !box || !frame || !frame.position || !frame.sizeIn || !finite(t.sizeIn, at.x, at.y, box.x, box.y, box.w, box.h, frame.position.x, frame.position.y, frame.sizeIn.w, frame.sizeIn.h)) return null;
+  if (!(box.w > 0 && box.h > 0 && frame.sizeIn.w > 0 && frame.sizeIn.h > 0 && t.sizeIn > 0)) return null;
+  const sc = scale && finite(scale.x, scale.y) && scale.x > 0 && scale.y > 0 ? scale : { x: 1, y: 1 };
+  return {
+    words: t.words, family: String(t.family || ''), weight: String(t.weight || 'normal'), sizeIn: t.sizeIn, rotation: Number.isFinite(t.rotation) ? t.rotation : 0,
+    at: { x: at.x, y: at.y }, box: { x: box.x, y: box.y, w: box.w, h: box.h }, scale: { x: sc.x, y: sc.y },
+    frame: { position: { x: frame.position.x, y: frame.position.y }, rotation: Number.isFinite(frame.rotation) ? frame.rotation : 0, sizeIn: { w: frame.sizeIn.w, h: frame.sizeIn.h } },
+  };
+}
+/** The top layer of patch `rec` that holds a text source (its id), or null. */
+export function textLayerOfPatch(rec) {
+  const ls = patchLayers(rec);
+  for (let i = ls.length - 1; i >= 0; i--) if (textSourceOf(ls[i])) return ls[i];
+  return null;
+}
+
 /** An image layer's grey `v` (0..1) as a height in inches through `mapping` (the live mapping; never stored). */
 export function mapImageValue(v, mapping) {
   const m = mapping || IMAGE_MAPPING_DEFAULTS;

@@ -244,7 +244,7 @@ describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls
     P.heightLayers = [rec];
     expect(rowMenuItems({ kind: 'paint', patch: 'h', id: 'b' }).map((m) => m.id)).toEqual(['rename', 'down', 'delete']);
     expect(rowMenuItems({ kind: 'patch', id: 'h' }).map((m) => m.id)).toEqual(['rename', 'stamp', 'delete']);
-    expect(EDITOR_ROW_MENU.map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'up', 'down', 'delete']);
+    expect(EDITOR_ROW_MENU.map((m) => m.id)).toEqual(['rename', 'editText', 'stamp', 'colour', 'lock', 'up', 'down', 'delete']); // editText: a Pixel Text's words only (tests/pixel-text-edit.test.js)
   });
   it('the Properties (no ⋯ on a row): a pick runs the app\'s mutator (lock, carve); the ⋯ entries still open as a popover elsewhere', async () => {
     mount();
