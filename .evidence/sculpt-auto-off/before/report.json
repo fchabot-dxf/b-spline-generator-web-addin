@@ -1,0 +1,254 @@
+[
+  {
+    "viewport": "820x1180",
+    "tier": "easy",
+    "scenario": "fold-panel",
+    "wasOn": true,
+    "tapped": false,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "easy",
+    "scenario": "switch-tab",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "easy",
+    "scenario": "open-editor",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "easy",
+    "scenario": "tap-beside-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "easy",
+    "scenario": "outside-setting",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "easy",
+    "scenario": "inside-tool-button",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "easy",
+    "scenario": "stroke-on-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "full",
+    "scenario": "fold-panel",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "full",
+    "scenario": "switch-tab",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "full",
+    "scenario": "open-editor",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "full",
+    "scenario": "tap-beside-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "full",
+    "scenario": "outside-setting",
+    "wasOn": true,
+    "tapped": false,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "full",
+    "scenario": "inside-tool-button",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "820x1180",
+    "tier": "full",
+    "scenario": "stroke-on-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "easy",
+    "scenario": "fold-panel",
+    "wasOn": true,
+    "tapped": false,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "390x844",
+    "tier": "easy",
+    "scenario": "switch-tab",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "easy",
+    "scenario": "open-editor",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "easy",
+    "scenario": "tap-beside-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "easy",
+    "scenario": "outside-setting",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "390x844",
+    "tier": "easy",
+    "scenario": "inside-tool-button",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "easy",
+    "scenario": "stroke-on-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "full",
+    "scenario": "fold-panel",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "full",
+    "scenario": "switch-tab",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "390x844",
+    "tier": "full",
+    "scenario": "open-editor",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "full",
+    "scenario": "tap-beside-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": null,
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "full",
+    "scenario": "outside-setting",
+    "wasOn": true,
+    "tapped": false,
+    "activeAfter": "top",
+    "toolBtnActive": true
+  },
+  {
+    "viewport": "390x844",
+    "tier": "full",
+    "scenario": "inside-tool-button",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  },
+  {
+    "viewport": "390x844",
+    "tier": "full",
+    "scenario": "stroke-on-board",
+    "wasOn": true,
+    "tapped": true,
+    "activeAfter": "top",
+    "toolBtnActive": false
+  }
+]
