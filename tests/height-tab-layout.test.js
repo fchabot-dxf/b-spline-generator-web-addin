@@ -113,7 +113,7 @@ describe('the Height panel is a collapse tree', () => {
     expect(sum('brush')).toBe('Size 0.5 · Raise');
     expect(sum('patch')).toMatch(/1 layer$/);
     expect(sum('view')).toBe('Lit');
-    expect(sum('stamp')).toBe('Raised · Add');
+    expect(sum('stamp')).toBe('Raised · Cover'); // a NEW patch is on Cover (Fred 2026-12-27, core/height/layer.js HEIGHT_NEW_FIELDS)
     setHeightTool('gradient');
     expect(sum('gradient')).toMatch(/^Start .* · End /); // its branch: the Gradient curve picker (its other settings: the context bar)
   });
