@@ -1621,6 +1621,40 @@ export function moveLayerToNewPatch(id, layerId) {
   syncHeightOverlay();
   return made;
 }
+/** Detection only (Fred 2026-12-27, via the advisor: "ship it with a detection-only notice, no guard"): would moving layer
+ *  `layerId` out of patch `id` (moveLayerToNewPatch) change the carve? Inside one patch the layers combine by their blend
+ *  and the patch's Z offset / ground / Max apply once to the result; as two patches they stack. So: does its painted footprint
+ *  meet another shown layer's -- within the 1-pixel reach of the board's bilinear sampling, plus the patch's edge softness?
+ *  Never blocks anything. Resolves to true / false (a hidden layer, or no other shown layer: false). */
+export async function patchLayerOverlaps(id, layerId) {
+  const rec = find(id), g = patchGrid(rec), ls = patchLayers(rec);
+  const me = ls.find((l) => l.id === layerId);
+  const others = ls.filter((l) => l.id !== layerId && l.visible && l.raster);
+  if (!g || !me || !me.visible || !me.raster || !others.length) return false;
+  const datas = await Promise.all([me, ...others].map((l) => ensureRasterDecoded(l.raster)));
+  const { cols, rows } = g, n = cols * rows;
+  const hit = (l, d) => { const h = layerHeights(l, d); return (k) => h[k] !== 0 && Number.isFinite(h[k]); };
+  const r = 1 + Math.ceil((rec.softness > 0 ? rec.softness : 0) * (rec.pxPerIn || HEIGHT_PX_PER_IN));
+  // the others' painted pixels, grown by r (a separable box max: rows, then columns)
+  const own = new Uint8Array(n);
+  others.forEach((l, i) => { const on = hit(l, datas[i + 1]); for (let k = 0; k < n; k++) if (!own[k] && on(k)) own[k] = 1; });
+  const grow = (src, len, count, at) => {
+    const out = new Uint8Array(n);
+    for (let a = 0; a < count; a++) {
+      let run = 0;
+      for (let b = -r; b < len + r; b++) {
+        if (b + r < len && src[at(a, b + r)]) run++;
+        if (b - r - 1 >= 0 && src[at(a, b - r - 1)]) run--;
+        if (b >= 0 && b < len && run > 0) out[at(a, b)] = 1;
+      }
+    }
+    return out;
+  };
+  const near = grow(grow(own, cols, rows, (a, b) => a * cols + b), rows, cols, (a, b) => b * cols + a);
+  const mine = hit(me, datas[0]);
+  for (let k = 0; k < n; k++) if (near[k] && mine(k)) return true;
+  return false;
+}
 /** The layer the tools edit. */
 export function selectPatchLayer(layerId) {
   dropHeightMove();

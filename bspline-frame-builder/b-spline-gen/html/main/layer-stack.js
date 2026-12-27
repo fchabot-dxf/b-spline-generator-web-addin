@@ -33,7 +33,7 @@ import { placementOf } from '../core/stamp/placement.js';
 import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf, orderAfterSplit } from '../core/stamp/order.js';
 import { stampSummaryText, layerStampTarget, latticeStampGroup, stampFollowsLattice, setLatticeStampOwn } from '../core/stamp/target.js';
 import {
-  isLatticeLayer, latticeOwnerLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
+  isLatticeLayer, latticeOwnerLayer, isCarved, carvesNow, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
   syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, stampIconSVG, paletteIconSVG,
   innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer, splitInnerLayer, BRICK_KIND_LAYERS,
@@ -2311,10 +2311,13 @@ export const EDITOR_ROW_MENU = Object.freeze([
 async function moveToNewFeature(s) {
   if (s.kind === 'paint') {
     const hp = await heightMod();
+    const changes = await hp.patchLayerOverlaps(s.patch, s.id); // read before: the layer's neighbours in its patch
     const made = recordBoardStep('Move to new feature', () => hp.moveLayerToNewPatch(s.patch, s.id));
+    if (made && changes) showToast(MOVED_OVERLAP_NOTICE, 'info');
     return made ? `height:${made.id}` : null;
   }
   const ed = editor();
+  const changes = splitChangesCarve(s.id);
   let reordered = false;
   const k = recordBoardStep('Move to new feature', () => {
     const out = ed && splitInnerLayer(ed, s.id, { commit: false });
@@ -2325,7 +2328,30 @@ async function moveToNewFeature(s) {
     return out;
   });
   if (k && reordered) _hooks.onChange(); // a written stack order rebuilds (applyStackDrop's rule)
+  if (k && changes) showToast(MOVED_OVERLAP_NOTICE, 'info');
   return k ? k.made : null;
+}
+/** 'Move to new feature' never blocks; when the move changes the carve where the layer met others of its feature, it says so
+ *  (the advisor 2026-12-27: "ship it with a detection-only notice, no guard"). */
+export const MOVED_OVERLAP_NOTICE = 'Moved. It overlapped other layers in its feature, so the carve changes slightly where they met. Undo to put it back.';
+/** Detection only: would splitting Vector inner layer `id` off change the carve? Each inner layer is its own pass, so only
+ *  the stamp ORDER can change: with a written stack order whose feature is listed, a layer that is not the feature's bottom
+ *  one is stamped after the feature's later records instead of before them (orderAfterSplit) -- and that matters only where
+ *  their stamped points meet (a pass touches its own points only). The default order: the roster's, untouched. */
+function splitChangesCarve(id) {
+  const l = edLayer(id);
+  if (!l || !Array.isArray(P.layerOrder) || !P.layerOrder.includes(editorLayerKey(l))) return false;
+  const group = featureLayersOf(edLayers(), l), i = group.indexOf(l);
+  if (i <= 0) return false;
+  const points = (x) => {
+    if (!carvesNow(x)) return null;
+    const ms = [x._mask, x._brickMask].filter(Boolean).map((m) => (ArrayBuffer.isView(m) ? { body: m } : m)).filter((m) => m.body);
+    return ms.length ? (k) => ms.some((m) => m.body[k] > 1e-6 || (m.fillet && m.fillet[k] > 1e-6) || (m.isStamped && m.isStamped[k])) : null;
+  };
+  const mine = points(l);
+  if (!mine) return false;
+  const n = Math.max(0, ...[l._mask, l._brickMask].filter(Boolean).map((m) => (ArrayBuffer.isView(m) ? m : m.body || []).length));
+  return group.slice(i + 1).some((x) => { const theirs = points(x); if (!theirs) return false; for (let k = 0; k < n; k++) if (mine(k) && theirs(k)) return true; return false; });
 }
 /** The moved layer's new feature: the selected row of both lists, as a feature row (its layer is already the active one). */
 function selectMovedFeature(key) {

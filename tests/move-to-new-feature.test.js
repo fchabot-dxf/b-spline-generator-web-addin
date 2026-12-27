@@ -23,6 +23,10 @@ import { initHeightPanel, _resetHeightPanelForTests, activeHeightLayer, activePa
 import * as S from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', async (orig) => ({ ...(await orig()), showToast: vi.fn() }));
+import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js';
+/** The detection-only notice shown (the advisor 2026-12-27: the move never blocks; a carve change is said). */
+const noticed = () => showToast.mock.calls.some(([t]) => t === S.MOVED_OVERLAP_NOTICE);
 
 const DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddGrid"></div><div id="layerStackList"></div><div id="layerStackCard"></div><span id="layerStackSummary"></span>'
   + '<div id="heightPanelBody"></div><div id="editorToolbarHeight"></div>'
@@ -111,7 +115,7 @@ async function moveFromMenu(key, sub, V = S.STACK_VIEWS.editor) {
 const roster = (ed) => JSON.stringify(ed._layers.map(({ _mask, ...l }) => l));
 const patches = () => JSON.stringify(P.heightLayers.map((r) => ({ ...r, raster: r.raster && r.raster.h, layers: r.layers && r.layers.map((l) => ({ ...l, raster: l.raster.h })) })));
 
-beforeEach(() => { _resetRasterCacheForTests(); _resetHeightCachesForTests(); _resetCompositeCacheForTests(); });
+beforeEach(() => { showToast.mockClear(); _resetRasterCacheForTests(); _resetHeightCachesForTests(); _resetCompositeCacheForTests(); });
 afterEach(() => {
   for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; }
   window.svgEditor = null;
@@ -163,6 +167,7 @@ describe('a Vector layer moved to its own feature', () => {
     expect(String(getActiveLayer(ed))).toBe('11');
     expect(S.editorSelection()).toEqual({ key: 'layer:11', sub: null });
     expect(heightsHash()).toBe(h0);
+    expect(noticed(), 'exact: no notice').toBe(false);
   });
   it('the feature head leaves: the next layer keys the rest and keeps the feature name; heights unchanged (a written stack order too)', async () => {
     const ed = await mount({ order: ['layer:0', 'layer:10', 'layer:1', 'bricks'] });
@@ -184,6 +189,7 @@ describe('a Vector layer moved to its own feature', () => {
     await moveFromMenu('layer:10', '12', S.STACK_VIEWS.sidebar);
     expect(P.layerOrder).toEqual(['layer:0', 'layer:10', 'layer:12', 'layer:1', 'bricks']);
     expect(heightsHash()).toBe(h0);
+    expect(noticed(), 'exact: no notice').toBe(false);
   });
   it('ONE editor undo step; one Undo gives the roster and the stack order back exactly', async () => {
     const ed = await mount({ order: ['layer:0', 'layer:10', 'layer:1', 'bricks'] });
@@ -224,6 +230,7 @@ describe('a Pixel layer (an imported heightmap) moved to its own Pixel feature',
     expect(activePatchLayer().id).toBe('im');
     await decodeHeightLayers(P.heightLayers);
     expect(heightsHash()).toBe(h0);
+    expect(noticed(), 'apart from the other layers: no notice').toBe(false);
   });
   it('the bottom layer with a written stack order: right before the patch (still composited first)', async () => {
     await mount({ heights: true, order: ['layer:0', 'layer:10', 'layer:1', 'bricks', 'height:hp1', 'height:hp2'] });
@@ -256,5 +263,41 @@ describe('a Pixel layer (an imported heightmap) moved to its own Pixel feature',
     expect(globalHistoryLog[step].label).toBe('Move to new feature');
     expect(prev.P.heightLayers.map((r) => r.id)).toEqual(JSON.parse(before).map((r) => r.id));
     expect(globalHistoryLog[step].P.heightLayers).toHaveLength(3);
+  });
+});
+
+describe('the carve changes where the layer met others: the move still runs, and a notice says so', () => {
+  it('a Vector middle layer with a written stack order, its art over the layer above it: moved, heights differ, the notice', async () => {
+    const ed = await mount({ order: ['layer:0', 'layer:10', 'layer:1', 'bricks'] });
+    const h0 = heightsHash();
+    await moveFromMenu('layer:10', '11');
+    expect(ed._layers.find((x) => x.id === '11').featureId).toBeUndefined(); // never blocked
+    expect(heightsHash()).not.toBe(h0);
+    expect(noticed()).toBe(true);
+  });
+  it('the same layer when its art does not meet the layer above it: no notice, heights unchanged', async () => {
+    const ed = await mount({ order: ['layer:0', 'layer:10', 'layer:1', 'bricks'] });
+    ed._layers.find((x) => x.id === '12')._mask = disc(36, 5, 3);
+    const h0 = heightsHash();
+    await moveFromMenu('layer:10', '11');
+    expect(heightsHash()).toBe(h0);
+    expect(noticed()).toBe(false);
+  });
+  it('a Pixel image layer over a painted one (normal blend): moved, heights differ, the notice', async () => {
+    await mount({ heights: true });
+    const cols = 200, rows = 200, paint = new Float32Array(cols * rows), img = new Float32Array(cols * rows);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (Math.hypot(c - 90, r - 100) < 50) paint[r * cols + c] = 0.1; if (Math.hypot(c - 120, r - 100) < 50) img[r * cols + c] = 0.5; }
+    P.heightLayers = [{ ...normaliseHeightLayer({}), id: 'hp9', name: 'Height 9', sizeIn: { w: 2, h: 2 }, layers: [
+      { id: 'pa', name: 'Layer 1', kind: 'paint', visible: true, opacity: 1, blend: 'normal', raster: await encodeRaster(paint, cols, rows) },
+      { id: 'im', name: 'dome.png', kind: 'image', visible: true, opacity: 1, blend: 'normal', raster: await encodeRaster(img, cols, rows), mapping: { zero: 'black', whiteIn: 0.3, darkIn: 0.25 } },
+    ] }];
+    await decodeHeightLayers(P.heightLayers);
+    S.refreshEditorStack();
+    const h0 = heightsHash();
+    await moveFromMenu('height:hp9', 'im');
+    expect(P.heightLayers).toHaveLength(2); // never blocked
+    await decodeHeightLayers(P.heightLayers);
+    expect(heightsHash()).not.toBe(h0);
+    expect(noticed()).toBe(true);
   });
 });
