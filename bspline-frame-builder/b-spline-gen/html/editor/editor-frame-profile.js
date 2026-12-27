@@ -564,7 +564,9 @@ function _drawFrameProfile(editor) {
   const prof = spec ? frameCutProfile(spec.defs, spec.record, { widthIn: editor._mW, heightIn: editor._mH }) : null;
   editor._frameProfile = prof && !prof.defects.length ? prof : null;
   _clipGrid(editor, editor._frameProfile);
+  editor._frameOutlinePaths = []; // the frame outline guide's paths (editor-guides.js); empty with no frame
   if (!prof || prof.defects.length) return prof;
+  editor._frameOutlinePaths.push(prof.pathD);
   const W = editor._mW, H = editor._mH;
   // Everything outside the profile is cut away: board rect minus the outline (even-odd) -- in its own
   // group, full strength in BOTH tabs (FRAME_CUTAWAY_GROUP_ID).
@@ -586,6 +588,7 @@ function _drawFrameProfile(editor) {
     const wood = frameColorFor(spec.record.appearance, spec.defs.appearance?.previewColors?.[spec.record.appearance] || '#d9c9a3');
     g.path(`${prof.pathD} ${innerD}`).fill({ color: wood, opacity: 0.45 }).attr('fill-rule', 'evenodd').addClass('frame-band');
     g.path(innerD).fill('none').stroke({ color: FRAME_OUTLINE_COLOR, width: 0.025 }).addClass('frame-inner-edge');
+    editor._frameOutlinePaths.push(innerD);
     for (const m of frameMiters(prof.primitives, inner.primitives)) {
       g.path(`M${m.outer.x} ${m.outer.y} L${m.inner.x} ${m.inner.y}`).fill('none')
         .stroke({ color: FRAME_OUTLINE_COLOR, width: 0.025 }).addClass('frame-miter');
@@ -609,6 +612,7 @@ function _drawFrameProfile(editor) {
     g.path(`${rectD(win.outer)} ${rectD(win.inner)}`).fill({ color: wood, opacity: 0.45 })
       .attr('fill-rule', 'evenodd').addClass('inset-window-band');
     g.path(rectD(win.inner)).fill('none').stroke({ color: FRAME_OUTLINE_COLOR, width: 0.025 }).addClass('inset-window-inner-edge');
+    editor._frameOutlinePaths.push(rectD(win.outer));
     cut.path(rectD(win.hole)).fill({ color: '#1f2933', opacity: 0.6 }).addClass('inset-window-cutaway');
     g.path(rectD(win.outer)).fill('none').stroke({ color: FRAME_OUTLINE_COLOR, width: 0.04 }).addClass('inset-window-outer-edge');
     // Fred: no visible marker at the window's own 4 drag corners (main/frame-panel.js's own

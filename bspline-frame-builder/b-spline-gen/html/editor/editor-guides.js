@@ -25,6 +25,7 @@ import { GUIDE_ROLE, latticeBoundaryGuide } from './editor-lattice-boundary.js';
 import { boardRegion } from './editor-shape-lattice-interaction.js';
 import { _ownedOnLayer } from './editor-lattice-pattern.js';
 import { isShown } from './layers.js';
+import { onFrameProfileDrawn } from './editor-frame-profile.js';
 
 export const GUIDE_LAYER_ID = 'guide-layer';
 /** The DOM mark of a drawn guide (tests and DOM readers key off this). */
@@ -58,22 +59,50 @@ function _guideLayer(editor) {
   if (editor._guideLayer) return editor._guideLayer;
   if (!editor._draw || !editor._sketchLayer) return null;
   const g = editor._draw.group().id(GUIDE_LAYER_ID).attr('pointer-events', 'none');
-  editor._sketchLayer.after(g);
+  // Above every content layer: the sketch layer AND the Pixel patches group (main/height-panel.js puts it right after
+  // the sketch layer), so the guide goes just before the transient preview layers, not straight after the sketch layer.
+  const before = editor._outlinePreviewLayer;
+  if (before && typeof before.before === 'function') before.before(g);
+  else editor._sketchLayer.after(g);
   editor._guideLayer = g;
   return g;
 }
 
-/** Redraw every guide from scratch (cheap: a handful of rects). */
+/** The wood frame's outline as a guide (Fred 2026-12-27: "I need to see the frame shape all the time"). The paths are
+ *  the SAME ones the frame profile draws (editor-frame-profile.js stores them in `editor._frameOutlinePaths`: the cut
+ *  outline, the inner edge, the inset window), so a template or board-size change moves it through drawFrameProfile. */
+export const FRAME_OUTLINE_ROLE = 'frame-outline';
+/** The look: a dark line over a thin light halo, constant on screen at any zoom (editor.css `.frame-outline-guide-*`). */
+export const FRAME_OUTLINE_CLASSES = Object.freeze({ halo: 'frame-outline-guide-halo', line: 'frame-outline-guide-line' });
+
+function _drawRectGuide(g, guide) {
+  const { x, y, w, h } = guide.rect;
+  if (!(w > 0 && h > 0)) return;
+  g.rect(w, h).move(x, y).fill('none').stroke(GUIDE_STROKE)
+    .attr({ [GUIDE_ATTR]: GUIDE_ROLE, 'data-guide': guide.id, 'data-guide-layer': guide.layerId });
+}
+
+function _drawFrameOutlineGuide(g, guide) {
+  for (const d of guide.paths) {
+    g.path(d).addClass(FRAME_OUTLINE_CLASSES.halo).attr({ [GUIDE_ATTR]: FRAME_OUTLINE_ROLE });
+    g.path(d).addClass(FRAME_OUTLINE_CLASSES.line).attr({ [GUIDE_ATTR]: FRAME_OUTLINE_ROLE });
+  }
+}
+
+/** One draw function per guide role (declared; a new guide is one more entry). */
+const GUIDE_DRAW = { [GUIDE_ROLE]: _drawRectGuide, [FRAME_OUTLINE_ROLE]: _drawFrameOutlineGuide };
+
+/** Redraw every guide from scratch (cheap: a handful of shapes). */
 export function refreshGuides(editor) {
   const g = editor && _guideLayer(editor);
   if (!g) return;
   g.clear();
-  for (const guide of editorGuides(editor)) {
-    if (guide.role !== GUIDE_ROLE) continue;
-    const { x, y, w, h } = guide.rect;
-    if (!(w > 0 && h > 0)) continue;
-    g.rect(w, h).move(x, y).fill('none').stroke(GUIDE_STROKE)
-      .attr({ [GUIDE_ATTR]: GUIDE_ROLE, 'data-guide': guide.id, 'data-guide-layer': guide.layerId });
+  const paths = Array.isArray(editor._frameOutlinePaths) ? editor._frameOutlinePaths.filter(Boolean) : [];
+  const all = editorGuides(editor);
+  if (paths.length) all.push({ id: 'frame-outline', role: FRAME_OUTLINE_ROLE, paths });
+  for (const guide of all) {
+    const draw = GUIDE_DRAW[guide.role];
+    if (draw) draw(g, guide);
   }
 }
 
@@ -86,3 +115,6 @@ export function installGuides(editor) {
     if (!e.detail || e.detail.editor === editor) refreshGuides(editor);
   });
 }
+
+/** The frame outline follows every frame (re)draw (template, handle, thickness, board size): the frame profile's own hook. */
+onFrameProfileDrawn(refreshGuides);
