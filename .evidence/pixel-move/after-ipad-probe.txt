@@ -1,0 +1,70 @@
+chrome pid 41116
+open: {"tab":"height","mode":"heightBrush"}
+
+== paint
+  make: ok
+  picked layer row at [ 642, 282 ] hit ed-stack-rename height:hpmy61a6kv0/base editorSelection: {"key":"height:hpmy61a6kv0","sub":"base"} pressed: layer:0/-,height:hpmy61a6kv0/base
+  -- layer row
+  before: {"id":"hpmy61a6kv0","pos":{"x":0,"y":0},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[347.5,449.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":3} enc f16-deflate-b64
+shot .evidence\pixel-move\after\ipad_paint_layer_before.png
+  mid-drag (held): {"id":"hpmy61a6kv0","pos":{"x":0,"y":0},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[347.5,449.5],"move":{"tool":"move","floating":true,"dc":50,"dr":-25,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":3}
+shot .evidence\pixel-move\after\ipad_paint_layer_held.png
+  after drop: {"id":"hpmy61a6kv0","pos":{"x":0,"y":0},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[397.5,424.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":4} enc f16-deflate-b64
+shot .evidence\pixel-move\after\ipad_paint_layer_after.png
+  after undo: ok {"id":"hpmy61a6kv0","pos":{"x":0,"y":0},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[347.5,449.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":3}
+  picked feature row at [ 664, 248 ] hit layer-card-title height:hpmy61a6kv0/- editorSelection: {"key":"height:hpmy61a6kv0","sub":null} pressed: layer:0/-,height:hpmy61a6kv0/-
+  -- feature row
+  before: {"id":"hpmy61a6kv0","pos":{"x":0,"y":0},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[397.5,424.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":4} enc f16-deflate-b64
+shot .evidence\pixel-move\after\ipad_paint_feature_before.png
+  mid-drag (held): {"id":"hpmy61a6kv0","pos":{"x":0,"y":0},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[397.5,424.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":{"id":"hpmy61a6kv0","dx":0.5,"dy":-0.25}},"status":"","statusVisible":false,"undo":4}
+shot .evidence\pixel-move\after\ipad_paint_feature_held.png
+  after drop: {"id":"hpmy61a6kv0","pos":{"x":0.5,"y":-0.25},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[397.5,424.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":5} enc f16-deflate-b64
+shot .evidence\pixel-move\after\ipad_paint_feature_after.png
+  after undo: ok {"id":"hpmy61a6kv0","pos":{"x":0,"y":0},"size":{"w":7,"h":9},"kind":"paint","grid":[700,900],"centroid":[397.5,424.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":4}
+
+== import
+  make: ok
+  (layer row folded: the feature row first opens it)
+  picked feature row at [ 664, 248 ] hit layer-card-name ed-stack-name height:hpmy61aiq51/- editorSelection: {"key":"height:hpmy61aiq51","sub":null} pressed: layer:0/-,height:hpmy61aiq51/-
+  picked layer row at [ 642, 262 ] hit ed-stack-sub-name height:hpmy61aiq51/hlmy61aiq40 editorSelection: {"key":"height:hpmy61aiq51","sub":"hlmy61aiq40"} pressed: layer:0/-,height:hpmy61aiq51/hlmy61aiq40
+  -- layer row
+  before: {"id":"hpmy61aiq51","pos":{"x":0,"y":0},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[349.5,349.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"disc.png: 200 x 200 px, 8-bit. Paint over it on a paint layer above.","statusVisible":true,"undo":6} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_import_layer_before.png
+  mid-drag (held): {"id":"hpmy61aiq51","pos":{"x":0,"y":0},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[349.5,349.5],"move":{"tool":"move","floating":true,"dc":50,"dr":-25,"marquee":false,"pending":0,"patchDrag":null},"status":"disc.png: 200 x 200 px, 8-bit. Paint over it on a paint layer above.","statusVisible":true,"undo":6}
+shot .evidence\pixel-move\after\ipad_import_layer_held.png
+  after drop: {"id":"hpmy61aiq51","pos":{"x":0,"y":0},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[399.5,324.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":7} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_import_layer_after.png
+  after undo: ok {"id":"hpmy61aiq51","pos":{"x":0,"y":0},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[349.5,349.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":6}
+  picked feature row at [ 664, 248 ] hit layer-card-name ed-stack-name height:hpmy61aiq51/- editorSelection: {"key":"height:hpmy61aiq51","sub":null} pressed: layer:0/-,height:hpmy61aiq51/-
+  -- feature row
+  before: {"id":"hpmy61aiq51","pos":{"x":0,"y":0},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[399.5,324.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":7} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_import_feature_before.png
+  mid-drag (held): {"id":"hpmy61aiq51","pos":{"x":0,"y":0},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[399.5,324.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":{"id":"hpmy61aiq51","dx":0.5,"dy":-0.25}},"status":"","statusVisible":false,"undo":7}
+shot .evidence\pixel-move\after\ipad_import_feature_held.png
+  after drop: {"id":"hpmy61aiq51","pos":{"x":0.5,"y":-0.25},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[399.5,324.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":8} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_import_feature_after.png
+  after undo: ok {"id":"hpmy61aiq51","pos":{"x":0,"y":0},"size":{"w":7.000000000000001,"h":7.000000000000001},"kind":"image","grid":[700,700],"centroid":[399.5,324.5],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":7}
+
+== text
+  make: ok
+  (layer row folded: the feature row first opens it)
+  picked feature row at [ 664, 248 ] hit layer-card-name ed-stack-name height:hpmy61avvq2/- editorSelection: {"key":"height:hpmy61avvq2","sub":null} pressed: layer:0/-,height:hpmy61avvq2/-
+  picked layer row at [ 642, 262 ] hit ed-stack-sub-name height:hpmy61avvq2/hlmy61avvq1 editorSelection: {"key":"height:hpmy61avvq2","sub":"hlmy61avvq1"} pressed: layer:0/-,height:hpmy61avvq2/hlmy61avvq1
+  -- layer row
+  before: {"id":"hpmy61avvq2","pos":{"x":0.005859375,"y":2.359375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[39.9,35.4],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":9} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_text_layer_before.png
+  mid-drag (held): {"id":"hpmy61avvq2","pos":{"x":0.005859375,"y":2.359375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[39.9,35.4],"move":{"tool":"move","floating":true,"dc":50,"dr":-25,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":9}
+shot .evidence\pixel-move\after\ipad_text_layer_held.png
+  after drop: {"id":"hpmy61avvq2","pos":{"x":0.005859375,"y":2.359375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[59.2,20.3],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"Part of the layer went past the patch edge and was cut off (1789 px). Undo brings it back.","statusVisible":true,"undo":10} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_text_layer_after.png
+  after undo: ok {"id":"hpmy61avvq2","pos":{"x":0.005859375,"y":2.359375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[39.9,35.4],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":9}
+  picked feature row at [ 664, 248 ] hit layer-card-name ed-stack-name height:hpmy61avvq2/- editorSelection: {"key":"height:hpmy61avvq2","sub":null} pressed: layer:0/-,height:hpmy61avvq2/-
+  -- feature row
+  before: {"id":"hpmy61avvq2","pos":{"x":0.005859375,"y":2.359375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[59.2,20.3],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":10} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_text_feature_before.png
+  mid-drag (held): {"id":"hpmy61avvq2","pos":{"x":0.005859375,"y":2.359375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[59.2,20.3],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":{"id":"hpmy61avvq2","dx":0.5,"dy":-0.25}},"status":"","statusVisible":false,"undo":10}
+shot .evidence\pixel-move\after\ipad_text_feature_held.png
+  after drop: {"id":"hpmy61avvq2","pos":{"x":0.505859375,"y":2.109375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[59.2,20.3],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":11} enc u16-deflate-b64
+shot .evidence\pixel-move\after\ipad_text_feature_after.png
+  after undo: ok {"id":"hpmy61avvq2","pos":{"x":0.005859375,"y":2.359375},"size":{"w":0.80859375,"h":0.7265625},"kind":"image","grid":[81,73],"centroid":[59.2,20.3],"move":{"tool":"move","floating":false,"dc":0,"dr":0,"marquee":false,"pending":0,"patchDrag":null},"status":"","statusVisible":false,"undo":10}
+shot .evidence\pixel-move\after\ipad_3d_end.png

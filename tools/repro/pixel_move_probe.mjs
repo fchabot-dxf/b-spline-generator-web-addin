@@ -66,15 +66,17 @@ const facts = () => ev(`(async()=>{const H=${HPm}; const C=await import('/b-spli
 
 // the board point [X, Y] (inches from the centre, +Y up) on screen
 const screenOf = async (X, Y) => JSON.parse(await ev(`(async()=>{const { P } = ${ST}; const m = window.svgEditor._sketchLayer.node.getScreenCTM(); const x = X0 => X0 + P.widthIn/2; const px = ${X} + P.widthIn/2, py = P.heightIn/2 - ${Y}; return JSON.stringify([m.a*px + m.c*py + m.e, m.b*px + m.d*py + m.f]);})()`));
-const drag = async ([x0, y0], [x1, y1], steps = 10) => {
+const drag = async ([x0, y0], [x1, y1], steps = 10, held = null) => {
   if (touch) {
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
     for (let i = 1; i <= steps; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps }] }); await sleep(30); }
+    if (held) await held();
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } else {
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0, y: y0 });
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button: 'left', clickCount: 1 });
     for (let i = 1; i <= steps; i++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps, button: 'left', buttons: 1 }); await sleep(30); }
+    if (held) await held();
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y: y1, button: 'left', clickCount: 1 });
   }
   await sleep(400);
@@ -93,20 +95,40 @@ const armSelect = async () => {
 };
 const drop = async () => { await ev(`(async()=>{const H=${HPm}; await H.dropHeightMove(); await H.whenHeightIdle();})()`); await sleep(400); };
 
+// a REAL tap on the editor tree's row for the active patch: its feature row ('feature') or its active layer row ('layer')
+const pickRow = async (which, tries = 2) => {
+  const q = await ev(`(async()=>{const H=${HPm}; const rec=H.activeHeightLayer(), l=H.activePatchLayer(); const key='height:'+rec.id;
+    const b = [...document.querySelectorAll('[data-ed-select]')].find((x)=>x.getClientRects().length && x.dataset.edSelect===key && ('${which}'==='layer' ? x.dataset.edSub===String(l.id) : x.dataset.edSub==null));
+    if(!b) return 'null'; b.scrollIntoView({block:'center'}); await new Promise(r=>setTimeout(r,300)); const r=b.getBoundingClientRect(); return JSON.stringify([r.left+Math.min(40,r.width/2), r.top+r.height/2]);})()`);
+  const xy = JSON.parse(q);
+  if (!xy) {
+    if (which === 'layer' && tries > 1) { console.log('  (layer row folded: the feature row first opens it)'); await pickRow('feature', 1); return pickRow('layer', 1); }
+    console.log('  (no tree row for', which, ')'); return;
+  }
+  await tap(xy[0], xy[1]); await sleep(600);
+  console.log('  picked', which, 'row at', xy.map(Math.round), 'hit', await ev(`(()=>{const e=document.elementFromPoint(${xy[0]},${xy[1]}); return e ? (e.className||e.tagName)+' ' + (e.closest('[data-ed-select]')?.dataset.edSelect||'') + '/' + (e.closest('[data-ed-select]')?.dataset.edSub??'-') : 'none';})()`),
+    'editorSelection:', await ev(`(async()=>JSON.stringify((await import('/b-spline-gen/html/main/layer-stack.js')).editorSelection()))()`),
+    'pressed:', await ev(`(()=>[...document.querySelectorAll('[data-ed-select][aria-pressed="true"]')].map(b=>b.dataset.edSelect+'/'+(b.dataset.edSub??'-')).join(','))()`));
+};
+const encOf = () => ev(`(async()=>(${HPm}).activePatchLayer().raster.enc)()`);
+
 async function scenario(name, make, at) {
   console.log(`\n== ${name}`);
   console.log('  make:', await ev(`(async()=>{${W} const H=${HPm}; ${make}; await H.whenHeightIdle(); await W(600); return 'ok';})()`));
-  await armSelect();
-  const before = await facts(); console.log('  before:', before);
-  await shot(`${name}_before`);
-  const a = await screenOf(at[0], at[1]); const b = await screenOf(at[0] + 1, at[1]); // drag 1 in to the right
-  console.log('  drag px', a.map(Math.round), '->', b.map(Math.round));
-  await drag(a, b);
-  const during = await facts(); console.log('  after drag:', during);
-  await shot(`${name}_dragged`);
-  await drop();
-  const after = await facts(); console.log('  after drop:', after);
-  return { before: JSON.parse(before), after: JSON.parse(after) };
+  for (const which of ['layer', 'feature']) {
+    await pickRow(which);
+    await armSelect();
+    const tag = `${name}_${which}`;
+    console.log(`  -- ${which} row`); console.log('  before:', await facts(), 'enc', await encOf());
+    await shot(`${tag}_before`);
+    const a = await screenOf(at[0], at[1]); const b = await screenOf(at[0] + 0.5, at[1] - 0.25); // drag 0.5 in right, 0.25 in down
+    await drag(a, b, 10, async () => { console.log('  mid-drag (held):', await facts()); await shot(`${tag}_held`); });
+    await drop();
+    console.log('  after drop:', await facts(), 'enc', await encOf());
+    await shot(`${tag}_after`);
+    console.log('  after undo:', await ev(`(async()=>{window.svgEditor.undo(); await new Promise(r=>setTimeout(r,800)); return 'ok';})()`), await facts());
+    await ev(`(async()=>{window.svgEditor.redo(); await new Promise(r=>setTimeout(r,800));})()`); // keep the move for the 3D shot
+  }
 }
 
 // 1. a paint layer: a new board-size patch, one stroke at the centre
@@ -117,5 +139,8 @@ await scenario('import', `const cv=document.createElement('canvas'); cv.width=20
 // 3. a Pixel Text bake at the centre
 await scenario('text', `const PT=await import('/b-spline-gen/html/editor/editor-pixel-text.js'); await PT.bakePixelText('Hi', [0, 2], { sizeIn: 1 })`, [0, 2]);
 
+// the 3D view after the moves (Apply the editor first: its 3D waits for the editor to close)
+await ev(`(async()=>{document.getElementById('viewMode_3d_editor').click();})()`); await sleep(4000); await settle(); await sleep(3000); await settle();
+await shot('3d_end');
 ws.close(); chrome.kill(); await sleep(300);
 process.exit(0);

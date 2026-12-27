@@ -176,7 +176,7 @@ export const EDITOR_TOOL_BAR = Object.freeze({
     // (the grey system, greyZero, is the PATCH's setting -- the panel's grey palette section, not the bar: advisor audit 2026-11-27)
     eyedropper: row({ control: 'sampleFrom' }, { widget: 'greyChip', label: 'Picked' }),
     // the Select tool (id 'move', marquee-move)
-    move: row({ widget: 'moveActions', hint: 'Drag to move the selection (none: the whole layer)' }, SEL_BTN.all, SEL_BTN.invert, SEL_BTN.clear,
+    move: row({ widget: 'moveActions', hint: 'Drag to move the selection, else the picked layer (feature row: the whole patch)' }, SEL_BTN.all, SEL_BTN.invert, SEL_BTN.clear,
       more(SEL.combine, SEL.feather, SEL_BTN.feather, SEL_BTN.fromShape)),
     gradient: row({ control: 'gradStartIn', step: 0.01 }, { control: 'gradEndIn', step: 0.01 }, { control: 'gradType' }, { control: 'gradMode' },
       { control: 'gradOpacity', step: 0.05 }), // its Curve picker (visual) and the custom curve: the side panel's

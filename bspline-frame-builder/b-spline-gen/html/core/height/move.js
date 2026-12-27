@@ -63,3 +63,21 @@ export function shiftMask(mask, cols, rows, dc, dr) {
   }
   return out;
 }
+
+/** How many pixels of lifted piece `f` placed at (dc, dr) land OFF the grid (lost on a drop): its non-transparent ones only
+ *  (a 0 pixel or a 0 alpha carries nothing). Detection for the move's note; it changes nothing. */
+export function offGridCount(f, dc, dr) {
+  const { cols, rows, piece, alpha, box } = f;
+  if (!box || (!dc && !dr)) return 0;
+  let n = 0;
+  for (let r = box.r0; r <= box.r1; r++) {
+    const offR = r + dr < 0 || r + dr >= rows;
+    for (let c = box.c0; c <= box.c1; c++) {
+      if (!offR && c + dc >= 0 && c + dc < cols) continue;
+      const k = r * cols + c, v = piece[k];
+      if (v === 0 || !Number.isFinite(v) || (alpha && !(alpha[k] > 0))) continue;
+      n++;
+    }
+  }
+  return n;
+}
