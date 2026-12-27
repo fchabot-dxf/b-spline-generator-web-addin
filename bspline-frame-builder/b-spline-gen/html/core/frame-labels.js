@@ -25,6 +25,8 @@ export const FRAME_LABELS = Object.freeze({
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   brickBoardSection / brickSeedSection   General's two Bricks sections (main/brick-tab-sections.js; advisor 2026-12-27):
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
+ *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
+ *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -41,6 +43,11 @@ export const UI_LABELS = Object.freeze({
   strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
   strokeStripes: 'Stripes',
   featureScope: 'Feature',
+  // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's Bottom edge row and its two choices
+  frameBottomEdge: 'Bottom edge',
+  frameBottomEdgeOn: 'On',
+  frameBottomEdgeOff: 'Off · portal',
+  frameSills: 'Sills',
   layerScope: 'Layer',
   brickBoardSection: 'Set & colours · all layers',
   brickSeedSection: 'Seed',

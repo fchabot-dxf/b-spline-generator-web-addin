@@ -3005,6 +3005,21 @@
               <label for="brickFrameCornerSize" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Corner size (x band depth)</label>
               <input type="number" id="brickFrameCornerSize" min="1" max="4" step="0.25" title="How big the corner stones are: a multiple of the bands' depth (1 = flush with the bands)" style="width:100%; min-height:28px; margin-bottom:12px;">
               </div>
+              <!-- Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the bands' bottom run on / off (main/brick-panel.js
+                   setFrameBottomEdge; brickSettings.frameBottomEdge). Off = the side bands run down to the board's bottom edge -->
+              <div id="brickFrameBottomEdgeRow" style="display:none;">
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-ui-label="frameBottomEdge">Bottom edge</span></label>
+              <div class="relief-toggle" id="brickFrameBottomEdgeToggle" style="margin-bottom:12px;">
+                <button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on" style="min-height:28px;" title="The bands run all the way round the frame"><span data-ui-label="frameBottomEdgeOn">On</span></button>
+                <button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off" style="min-height:28px;" title="No bands along the bottom: the sides run down to the board's edge (a portal)"><span data-ui-label="frameBottomEdgeOff">Off · portal</span></button>
+              </div>
+              <!-- Fred 2026-12-27 ("Add sills as checkbox to portal"): shown while the bottom edge is off (main/brick-panel.js setFrameSills) -->
+              <div id="brickFrameSillsRow" style="display:none;">
+              <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:6px; min-height:28px; margin-bottom:12px;" title="Each side of the portal ends on a sill block at the bottom edge">
+                <input type="checkbox" id="brickFrameSills" style="width:auto; margin:0; min-width:20px; min-height:20px;"> <span data-ui-label="frameSills">Sills</span>
+              </label>
+              </div>
+              </div>
 
               <!-- item 33's Corners row is retired (Fred 2026-10-11: a frame preset bundles its corner) -->
               <!-- T86 item 16e: how the corner fans end (main/brick-panel.js renderFrameFanCentreList, FRAME_FAN_CENTRES) -->

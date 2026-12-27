@@ -769,6 +769,13 @@ export function frameCornerScaleOf(settings) {
   if (Number.isFinite(v) && v > 0) return v;
   return (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).cornerScale || null;
 }
+/** Fred 2026-12-27 ("remove bottom edge of frame for a portal look", Brick frame only): whether the Brick frame lays its
+ *  bottom edge -- brickSettings.frameBottomEdge; absent (every board saved before) / true = on, the closed ring as ever.
+ *  Off = the band ring open at the board's bottom edge (core/bricks/contour-bands.js opts.openBottom). */
+export const frameBottomEdgeOf = (settings) => !(settings && settings.frameBottomEdge === false);
+/** Fred 2026-12-27 ("Add sills as checkbox to portal"): the portal's sides end on a sill block (brickSettings.frameSills;
+ *  absent = none). Read only while the bottom edge is off (frameBottomEdgeOf). */
+export const frameSillsOf = (settings) => !!(settings && settings.frameSills === true);
 export function frameBandsOf(settings) {
   const base = FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier;
   const overrides = (settings && settings.frameBandPatterns) || [];
@@ -1709,6 +1716,11 @@ function _layInput(editor, settings, frameGeom) {
   // the engine applies ONE `scale` (the Wall's) to the frame's set too -- so the frame's set goes in pre-scaled
   // by its own scale over the Wall's (the engine's own scaledSet): its bricks / stones keep the global size
   if (frameGeom) input.frame = { ...frameGeom, set: scaledSet(resolvedSetFor(frameSettings), scaleFor(frameSettings) / input.scale) };
+  // Fred 2026-12-27 (portal look): the Brick frame's Bottom edge off -- sent only then (on / absent = the lay byte-identical)
+  if (frameGeom && !frameGeom.noFrameElement && !frameBottomEdgeOf(settings)) {
+    input.frame.openBottom = true;
+    if (frameSillsOf(settings)) input.frame.sills = true; // + a sill block at the foot of each side (sent only when on)
+  }
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none
   if (frameGeom && !frameGeom.noFrameElement && Array.isArray(settings.frameBlocks) && settings.frameBlocks.length) input.frame.blocks = settings.frameBlocks;
@@ -1740,7 +1752,7 @@ export const brickLayInput = (editor, settings, frameGeom) => _layInput(editor, 
 export function frameCornerEffectFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const { frame, seed, scale, bandFit } = _layInput(editor, settings, frameGeom);
-  return frameCornerEffect(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit });
+  return frameCornerEffect(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit, ...(frame.openBottom ? { openBottom: true } : {}) });
 }
 
 /** Brick frame redo (Fred 2026-12-26: a preset's band count lays or the card says why; the arch lays or says why) --
@@ -1752,10 +1764,10 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
   const bands = frameBandsOf(s);
   const { frame, seed, scale, bandFit } = _layInput(editor, s, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
   const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
   const arch = frameArchOf(s);
-  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
+  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
   return out;
 }
 /** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
@@ -1773,7 +1785,7 @@ export function frameBandRowsShown(settings, i) {
 export function frameHasFanFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const { frame, seed, scale, bandFit } = _layInput(editor, settings, frameGeom);
-  return frameHasFan(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit });
+  return frameHasFan(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit, ...(frame.openBottom ? { openBottom: true } : {}) });
 }
 
 /** F35 item 22 slice 2: the settings a painted area is laid with -- the SELECTED area (editor._brickWallAreaId,
