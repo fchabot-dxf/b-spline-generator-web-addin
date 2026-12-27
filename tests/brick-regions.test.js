@@ -222,11 +222,12 @@ describe('B4: + Brick on a board that lost a region', () => {
 
 // Fred 2026-12-27 (live, iPad Chrome, Editor): "Bricks can't add strokes" -- Strokes deleted, the bar's Add layer under the
 // Layers list stayed greyed ("Bricks takes no layers") on the Bricks row and on its region rows, and no row menu offered it
-// (probe: tools/repro/bricks_add_strokes_probe.mjs). Owner: "I want it to". One Strokes layer per Bricks (brickKindLayer).
-describe('Editor: a Bricks feature adds its Strokes layer back from Add layer', () => {
+// (probe: tools/repro/bricks_add_strokes_probe.mjs). Owner: "I want it to", then "Several" Strokes layers per Bricks.
+describe('Editor: a Bricks feature adds Strokes layers from Add layer (several)', () => {
   afterEach(() => freshEditor(REGION_LAYERS())); // the next describes' board, even when a check here fails
   const bar = () => $('edProps_addLayer');
   const kinds = () => window.svgEditor._layers.map((l) => l.brickKind).filter(Boolean).sort();
+  const strokesLayers = () => window.svgEditor._layers.filter((l) => l.brickKind === 'brush');
   const editorUp = async (fn) => {
     const { refreshEditorStack } = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
     const { setEditorTab, getEditorTab } = await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
@@ -245,29 +246,66 @@ describe('Editor: a Bricks feature adds its Strokes layer back from Add layer', 
       expect(bar().title).toBe('Add a Strokes layer to Bricks');
       bar().click();
       await vi.waitFor(() => expect(kinds()).toEqual(['brush', 'frame', 'wall']));
-      const strokes = window.svgEditor._layers.find((l) => l.brickKind === 'brush');
+      const strokes = strokesLayers()[0];
       expect(strokes.name).toBe('Strokes');
       await vi.waitFor(() => expect(S.editorSelection()).toEqual({ key: 'bricks', sub: strokes.id }));
       expect(activeBrickRegion()?.id).toBe('strokes');
       expect(runBricks.mock.calls.every((c) => !(c[3].kinds || []).includes('brush'))).toBe(true); // the strokes come back empty
-      // now every region it may add is there: greyed, saying why
-      await S.selectEditorRow('bricks');
-      await vi.waitFor(() => expect(bar().disabled).toBe(true));
-      expect(bar().title).toBe('Bricks already has its Strokes layer');
     });
   });
-  it('a region row\u2019s menu (hold / right-click) offers it too; the Wall alone deleted offers no layer (the Wall comes back laid, through + Brick)', async () => {
+  it('"Several": with Strokes there, Add layer stays live and adds "Strokes 2", then "Strokes 3" -- each selected, the Wall / Frame never doubled', async () => {
     const S = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
-    freshEditor(REGION_LAYERS().filter((l) => l.brickKind !== 'brush'));
+    freshEditor(REGION_LAYERS());
     await editorUp(async () => {
-      expect(S.rowMenuEntries('bricks', '3')).toContainEqual({ id: 'addLayer', label: 'Add a Strokes layer' });
-      expect(S.rowMenuEntries('bricks')).toContainEqual({ id: 'addLayer', label: 'Add a Strokes layer' });
+      await S.selectEditorRow('bricks', '3'); // the Wall row
+      await vi.waitFor(() => expect(bar()?.disabled).toBe(false));
+      expect(bar().title).toBe('Add a Strokes layer to Bricks');
+      bar().click();
+      await vi.waitFor(() => expect(strokesLayers().map((l) => l.name)).toEqual(['Strokes', 'Strokes 2']));
+      const second = strokesLayers()[1];
+      await vi.waitFor(() => expect(S.editorSelection()).toEqual({ key: 'bricks', sub: second.id }));
+      expect(activeBrickRegion()?.id).toBe('strokes');
+      expect(S.rowMenuEntries('bricks', second.id)).toContainEqual({ id: 'addLayer', label: 'Add a Strokes layer' });
+      bar().click();
+      await vi.waitFor(() => expect(strokesLayers().map((l) => l.name)).toEqual(['Strokes', 'Strokes 2', 'Strokes 3']));
+      expect(kinds().filter((k) => k !== 'brush')).toEqual(['frame', 'wall']);
     });
-    freshEditor(REGION_LAYERS().filter((l) => l.brickKind !== 'wall'));
+  });
+  it('a new stroke lands on the SELECTED Strokes layer (else the first); a tap on a stroke lights ITS layer\u2019s row', async () => {
+    const S = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    const { brickKindLayer } = await import('../bspline-frame-builder/b-spline-gen/html/editor/layers.js');
+    freshEditor([...REGION_LAYERS(), { id: '6', name: 'Strokes 2', brickKind: 'brush', visible: true, carve: true, depth: 0.125 }]);
+    const ed = window.svgEditor;
+    ed._activeLayer = '6';
+    expect(brickKindLayer(ed, 'brush').id).toBe('6'); // the bake's layer (editor-brick-tool.js _bakeBrushStroke)
+    expect(brickKindLayer(ed, 'raisedBrush').id).toBe('6');
+    ed._activeLayer = '3'; // the Wall row selected: the first Strokes layer
+    expect(brickKindLayer(ed, 'brush').id).toBe('5');
+    expect(brickKindLayer(ed, 'wall').id).toBe('3');
+    expect(ed._layers).toHaveLength(4); // never a new one while the kind has a layer
     await editorUp(async () => {
-      expect(S.rowMenuEntries('bricks').map((m) => m.id)).not.toContain('addLayer');
-      expect(S.rowMenuEntries('bricks', '5').map((m) => m.id)).not.toContain('addLayer');
+      await S.selectEditorRow('bricks', '5');
+      const sp = spine('s6', { setId: 1, brickLengthIn: 0.75 });
+      sp.setAttribute('data-layer', '6'); // a stroke drawn on Strokes 2
+      selectBrickElement({ id: 's6', kind: 'brush' });
+      await vi.waitFor(() => expect(S.editorSelection()).toEqual({ key: 'bricks', sub: '6' }));
+      expect(ed._activeLayer).toBe('6');
+      // the Strokes 2 row picked, then a region switch elsewhere and back: Strokes 2 stays the selection
+      await S.selectEditorRow('bricks', '6');
+      selectBrickRegion('wall');
+      await vi.waitFor(() => expect(S.editorSelection()).toEqual({ key: 'bricks', sub: '3' }));
+      sp.remove();
     });
+  });
+  it('saved board with ONE Strokes layer (pin): opens and draws as before -- no layer added or renamed, a new stroke on that layer whatever row is selected', async () => {
+    const { brickKindLayer } = await import('../bspline-frame-builder/b-spline-gen/html/editor/layers.js');
+    const S = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    const saved = [{ id: '1', name: 'Lines', visible: true, carve: true, depth: 0.25 }, ...REGION_LAYERS().map((l) => (l.brickKind === 'brush' ? { ...l, name: 'Brush' } : l))];
+    freshEditor(JSON.parse(JSON.stringify(saved)));
+    const ed = window.svgEditor;
+    await editorUp(async () => { for (const sub of ['3', '4', '5', null]) await S.selectEditorRow('bricks', sub); });
+    for (const active of ['1', '3', '4', '5']) { ed._activeLayer = active; expect(brickKindLayer(ed, 'brush').id, active).toBe('5'); }
+    expect(ed._layers.map(({ id, name, brickKind }) => ({ id, name, brickKind }))).toEqual(saved.map(({ id, name, brickKind }) => ({ id, name, brickKind })));
   });
 });
 

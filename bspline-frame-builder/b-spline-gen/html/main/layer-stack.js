@@ -33,7 +33,7 @@ import { placementOf } from '../core/stamp/placement.js';
 import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf } from '../core/stamp/order.js';
 import { stampSummaryText, layerStampTarget, latticeStampGroup, stampFollowsLattice, setLatticeStampOwn } from '../core/stamp/target.js';
 import {
-  isLatticeLayer, latticeOwnerLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
+  isLatticeLayer, latticeOwnerLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, newBrickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
   syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, stampIconSVG, paletteIconSVG,
   innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer, BRICK_KIND_LAYERS,
@@ -277,18 +277,20 @@ const latticeChipColours = (owner) => {
 export const BRICKS_ALREADY_THERE = 'Bricks are already on this board: Wall, Brick frame and Strokes are all in Features';
 /** The board has brick region `r`'s layer (BRICK_REGIONS; found by its kind, editor/layers.js brickKindLayer's rule). */
 const hasBrickRegion = (r) => edLayers().some((l) => l && l.brickKind === r.layerKind);
-/** Brick regions whose layers are gone, made again (layers.js brickKindLayer) -- a returned Wall / Brick frame laid with the
- *  board's OWN settings, the Strokes empty (brick-panel.js relayBrickRegions, one undo step): bricks UI review B4's route,
- *  read by '+ Brick' (FEATURE_TYPES.brick.add) and the Bricks rows' Add layer (PROPS_EXTRA addLayer). Returns their layers. */
+/** A new layer for each brick region given (layers.js newBrickKindLayer: a gone region's back under its own name, another
+ *  Strokes numbered "Strokes 2") -- a returned Wall / Brick frame laid with the board's OWN settings, a Strokes empty
+ *  (brick-panel.js relayBrickRegions, one undo step): bricks UI review B4's route, read by '+ Brick' (FEATURE_TYPES.brick.add,
+ *  the gone regions) and the Bricks rows' Add layer (PROPS_EXTRA addLayer). Returns the new layers. */
 async function addBrickRegions(regions) {
   const ed = editor();
   if (!ed || !regions.length) return [];
-  const made = regions.map((r) => brickKindLayer(ed, r.layerKind));
+  const made = regions.map((r) => newBrickKindLayer(ed, r.layerKind));
   await (await lazy.brickPanel()).relayBrickRegions(regions.map((r) => r.layerKind));
   return made;
 }
-/** The regions the Bricks rows' Add layer offers now: those declared `layerAdd` (BRICK_REGIONS) the board has no layer for. */
-const brickLayersToAdd = () => BRICK_REGIONS.filter((r) => r.layerAdd && !hasBrickRegion(r));
+/** The regions the Bricks rows' Add layer offers now (BRICK_REGIONS `layerAdd`): a 'many' one always (Strokes: Fred
+ *  2026-12-27, "Several"), a `true` one while the board has no layer for it. */
+const brickLayersToAdd = () => BRICK_REGIONS.filter((r) => r.layerAdd === 'many' || (r.layerAdd && !hasBrickRegion(r)));
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
     label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick', previews: 'layers',
@@ -2150,7 +2152,11 @@ function followBrickRegion(e) {
   const kind = e && e.detail ? e.detail.layerKind : null;
   const ed = editor();
   if (!ed) return;
-  const l = kind ? edLayers().find((x) => x && x.brickKind === kind) : null;
+  // the region's layer: the tapped stroke's own (detail.layerId), else the active one when it is the region's (a Strokes 2 row
+  // picked), else the region's first (Fred 2026-12-27: several Strokes layers per Bricks)
+  const mine = kind ? edLayers().filter((x) => x && x.brickKind === kind) : [];
+  const own = (id) => (id != null ? mine.find((x) => String(x.id) === String(id)) : null);
+  const l = own(e.detail.layerId) || own(getActiveLayer(ed)) || mine[0] || null;
   if (l) { if (String(getActiveLayer(ed)) !== String(l.id)) setActiveLayer(ed, l.id); _edScope = 'layer'; } else if (!kind) _edScope = 'feature';
   refreshEditorStack();
   if (byId('layerStackList')) refreshLayerStack();

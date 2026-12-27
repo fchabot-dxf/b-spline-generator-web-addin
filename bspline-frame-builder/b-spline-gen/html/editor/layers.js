@@ -1132,13 +1132,23 @@ export const BRICK_KIND_LAYERS = Object.freeze({
 });
 export const BRICK_KIND_LAYER_OF = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
 /** The kind's own layer (created, unselected, inside the caller's one undo step, when it does not exist yet), or null
- *  for a kind with none. */
+ *  for a kind with none. A kind may hold SEVERAL layers (Fred 2026-12-27, "Several" Strokes layers per Bricks): the
+ *  ACTIVE layer when it is one of the kind's (its row selected: a new stroke lands there), else the kind's first. */
 export function brickKindLayer(editor, kind) {
+  const key = BRICK_KIND_LAYER_OF[kind];
+  if (!editor || !key || !BRICK_KIND_LAYERS[key]) return null;
+  const mine = (editor._layers || []).filter((l) => l.brickKind === key);
+  const active = mine.find((l) => editor._activeLayer != null && String(l.id) === String(editor._activeLayer));
+  return active || mine[0] || newBrickKindLayer(editor, kind);
+}
+/** A NEW layer of the kind (unselected, inside the caller's one undo step): the kind's name for its first ("Strokes"),
+ *  then numbered one past the kind's layers already there ("Strokes 2", typedLayerName). null for a kind with none. */
+export function newBrickKindLayer(editor, kind) {
   const key = BRICK_KIND_LAYER_OF[kind];
   const decl = key && BRICK_KIND_LAYERS[key];
   if (!editor || !decl) return null;
-  const found = (editor._layers || []).find((l) => l.brickKind === key);
-  return found || addLayer(editor, { name: decl.name, brickKind: key, skipUndo: true });
+  const n = (editor._layers || []).filter((l) => l.brickKind === key).length;
+  return addLayer(editor, { name: n ? typedLayerName(editor._layers, decl.name, n) : decl.name, brickKind: key, skipUndo: true });
 }
 /** The LEGACY brick layer (a board from before slice 3 has one, flagged `holdsBricks`), or null. Since slice 3 new
  *  elements go on the active layer; this is read only by the pre-item-22 record migration. */
