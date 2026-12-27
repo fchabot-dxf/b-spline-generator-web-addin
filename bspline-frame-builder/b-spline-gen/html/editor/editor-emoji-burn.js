@@ -189,11 +189,11 @@ export async function emojiArt(el, look, deps = EMOJI_BURN_DEPS) {
 // ── the browser painters (the device's glyph, a Noto picture) ───────────────────────────────────────────────────────
 /** The device's own glyphs on a canvas: `text` in `family` at `px` px, aligned like the text (anchor / hanging), white
  *  where the font has no colour of its own. { width, height, rgba, box: { x, y, w, h } in the text's units, from its anchor }. */
-export async function paintDeviceGlyphs({ text, family, fontSize, anchor, hanging, px }) {
+export async function paintDeviceGlyphs({ text, family, fontSize, anchor, hanging, px, weight = null }) {
   const c = document.createElement('canvas');
   let ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('no canvas to draw the emoji on');
-  const font = `${px}px ${family}`;
+  const font = `${weight && weight !== 'normal' ? `${weight} ` : ''}${px}px ${family}`; // `weight`: the Pixel Text's (absent / normal = the font as before)
   const align = anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left';
   const setUp = () => { ctx.font = font; ctx.textAlign = align; ctx.textBaseline = hanging ? 'hanging' : 'alphabetic'; ctx.fillStyle = '#ffffff'; };
   setUp();

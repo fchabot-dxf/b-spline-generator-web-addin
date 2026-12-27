@@ -23,6 +23,7 @@ import { _isTypingTarget } from '../editor/dom.js';
 import { newHeightLayer, newHeightId, normaliseHeightLayer, boardToPatchPixel, sampleRaster, HEIGHT_PX_PER_IN } from '../core/height/layer.js';
 import {
   PATCH_LAYER_BLENDS, BASE_LAYER_ID, IMAGE_MAPPING_DEFAULTS, layerHeights, mapImageValue, heightToGrey, isLayered, patchLayers, patchGrid, layeredRecord, patchComposite, compositeKey, ensurePatchDecoded, patchRasters, normaliseMapping,
+  textSourceOf, textLayerOfPatch,
 } from '../core/height/compose.js';
 import { shadeRaster, shadeSize, HEIGHT_LOOKS } from '../core/height/shade.js';
 import { rectMask, ellipseMask, lassoMask, featherMask, invertMask, maskOutline, maskFromSvg, maskAny, SELECTION_COMBINE, combineMasks, wandMask, boardHeightsOnPatch, profileFeatherMask } from '../core/height/selection.js';
@@ -220,7 +221,7 @@ export const HEIGHT_TOOLS = Object.freeze([
   // owner 2026-12-26 ("keep vector editable and bake pixel"): the TEXT tool -- tap the board, type words or emoji in a real
   // input, Enter / tap away: they are drawn in this device's own font straight into a NEW Pixel patch (editor/editor-pixel-text.js,
   // the emoji burn's 'As shown on this device' path). Baked: pixels, not editable text; one undo step per placed text
-  Object.freeze({ id: 'text', icon: 'T', uiIcon: 'height-text', label: 'Text', title: 'Tap the board, type text or an emoji, press Enter: it is drawn in this device\'s font into a new Pixel patch (not editable afterwards; Undo removes it)', leads: [] }),
+  Object.freeze({ id: 'text', icon: 'T', uiIcon: 'height-text', label: 'Text', title: 'Tap the board, type text or an emoji, press Enter: it is drawn in this device\'s font into a new Pixel patch (double-tap it, or its row\'s Edit text, to change the words; Undo removes it)', leads: [] }),
 ]);
 /** Each precision tool's settings at the start of a session (UI state; HEIGHT_TOOL_CONTROLS targets them by key). */
 export const TOOL_DEFAULTS = Object.freeze({
@@ -646,7 +647,11 @@ export function stampHeight([X, Y], over = {}, brush = {}) {
 // (editor/editor-pixel-text.js) -- ONE undo step. Escape drops it. Never touches a Vector text.
 let _textTap = null;  // { pt, cx, cy } between the press and the release
 const TEXT_FOCUS_GRACE_MS = 400; // see openTextBox
-let _textBox = null;  // { input, at: [X, Y] board inches, +Y up } the open input
+let _textBox = null;  // { input, at: [X, Y] board inches, +Y up, edit } the open input (`edit`: Edit text's { patchId, layerId, words, sizeIn, rotation })
+let _lastTextTap = null; // { ms, cx, cy, pt } the Text tool's last tap (a second one close by, soon after, on a text = Edit text)
+/** A double-tap with the Text tool (owner 2026-12-27, "Keep words, re-editable"): the second tap within `ms`, `px` CSS px of the first. */
+const TEXT_DOUBLE_TAP = Object.freeze({ ms: 450, px: 24 });
+const TEXT_BOX_H = 34; // the input's height (CSS px, >= 28 for a finger)
 /** Words and / or emoji at board point `at` = [X, Y] (inches from the centre, +Y up) as a NEW Pixel patch, at the Text tool's
  *  size and rotation (`over` = size / rotation for this one only): the same bake the input's commit runs. Resolves { ok, patch }
  *  once it is stored. (Tests, probes.) */
@@ -655,25 +660,119 @@ export async function placeHeightText(text, at, over = {}, deps = undefined) {
   const { bakePixelText, PIXEL_TEXT_DEPS } = await import('../editor/editor-pixel-text.js');
   return bakePixelText(text, at, { ..._tools.text, ...over }, deps || { ...PIXEL_TEXT_DEPS, heightPanel: async () => ({ addImagePatch }) });
 }
-/** Close the open text input; `bake`: place what was typed first (Enter / blur), else drop it (Escape / a reset). */
+/** Layer `layerId` of patch `patchId` (a Pixel Text's, holding its words) re-baked with `text` at the Text tool's size / turn
+ *  (`over` = for this one only): INTO THE SAME LAYER, the patch's move / turn / resize kept, ONE undo step -- what the input's
+ *  commit runs in Edit text. Resolves { ok, patch }. (Tests, probes.) */
+export async function rebakeHeightText(patchId, layerId, text, over = {}, deps = undefined) {
+  dropHeightMove();
+  const { rebakePixelText, PIXEL_TEXT_DEPS } = await import('../editor/editor-pixel-text.js');
+  return rebakePixelText(find(patchId), layerId, text, { ..._tools.text, ...over }, deps || { ...PIXEL_TEXT_DEPS, heightPanel: async () => ({ replaceTextLayer }) });
+}
+/** Close the open text input; `bake`: place what was typed first (Enter / blur), else drop it (Escape / a reset). An Edit text
+ *  input re-bakes its layer only when the words, size or turn changed (Escape or an emptied input: the layer is unchanged). */
 function closeTextBox(bake) {
   const box = _textBox;
   if (!box) return _chain;
   _textBox = null;
   const text = box.input.value;
   box.input.remove();
+  if (box.edit) {
+    const e = box.edit, t = text.replace(/[\r\n]+/g, ' ').trim();
+    const changed = t !== e.words || _tools.text.sizeIn !== e.sizeIn || _tools.text.rotation !== e.rotation;
+    if (!(bake && t && changed)) return _chain;
+    // on the chain: whenHeightIdle (and a stroke after it) waits for the re-bake
+    _chain = _chain.then(() => rebakeHeightText(e.patchId, e.layerId, t)).catch((err) => status(`Could not bake the text: ${err && err.message ? err.message : err}`, true));
+    return _chain;
+  }
   return bake && text.trim() ? placeHeightText(text, box.at) : _chain;
 }
-function openTextBox(tap) {
+/** The patch with a Pixel Text layer under editor point `pt` (the top one shown): { patchId, layerId }, or null. */
+function textLayerAt(pt) {
+  const [X, Y] = toBoard(pt), all = list();
+  for (let i = all.length - 1; i >= 0; i--) {
+    const rec = all[i];
+    if (!rec || rec.visible === false || !patchGrid(rec)) continue;
+    const l = textLayerOfPatch(rec);
+    if (l && boardToPatchPixel(rec, X, Y, board()).inside) return { patchId: rec.id, layerId: l.id };
+  }
+  return null;
+}
+/** The Text tool's tap `t` is the second of a double-tap. */
+function isDoubleTap(prev, t) {
+  if (!prev || Date.now() - prev.ms > TEXT_DOUBLE_TAP.ms) return false;
+  if ([prev.cx, prev.cy, t.cx, t.cy].every(Number.isFinite)) return Math.hypot(t.cx - prev.cx, t.cy - prev.cy) <= TEXT_DOUBLE_TAP.px;
+  return Math.hypot(t.pt.x - prev.pt.x, t.pt.y - prev.pt.y) <= TEXT_DOUBLE_TAP.px * cssPx();
+}
+/** The Text tool's release: a double-tap on a Pixel Text opens Edit text on it; any other tap opens a new input there. */
+function textTapEnd(t) {
+  const prev = _lastTextTap;
+  _lastTextTap = { ms: Date.now(), cx: t.cx, cy: t.cy, pt: t.pt };
+  const hit = isDoubleTap(prev, t) ? textLayerAt(t.pt) : null;
+  if (hit) {
+    _lastTextTap = null;
+    closeTextBox(false); // the first tap's empty input
+    return editHeightText(hit.patchId, hit.layerId, { clientX: t.cx, clientY: t.cy });
+  }
+  openTextBox(t);
+  return _chain;
+}
+/** An editor point's client (CSS px) position on the canvas, or null (no canvas on screen). */
+function clientOf(pt) {
+  const ctm = _g && _g.isConnected !== false && _g.getScreenCTM && _g.getScreenCTM();
+  return ctm && ctm.a ? { cx: ctm.a * pt.x + ctm.c * pt.y + ctm.e, cy: ctm.b * pt.x + ctm.d * pt.y + ctm.f } : null;
+}
+/**
+ * 'Edit text' (owner 2026-12-27, "Keep words, re-editable"): the Text tool's input reopened on layer `layerId` of patch
+ * `patchId` (absent: its top text layer), prefilled with its words, the Text tool's size / turn set to the bake's. In the editor:
+ * the Pixel tab, the Text tool, the input over the words where they now are; elsewhere (the main sidebar's row menu) the input
+ * opens at `at` (an element: under it; { clientX, clientY }). Enter re-bakes the SAME layer (rebakeHeightText); Escape leaves it.
+ * Resolves true when the input opened, false when the layer holds no words (a Pixel Text baked before this: detection only).
+ */
+export async function editHeightText(patchId, layerId = null, at = null) {
+  const rec = find(patchId);
+  const layer = rec ? (layerId != null ? patchLayers(rec).find((l) => l.id === layerId) : textLayerOfPatch(rec)) : null;
+  const src = textSourceOf(layer);
+  if (!src) return false;
+  await closeTextBox(true);
+  await _chain;
+  const { textPlacementNow } = await import('../editor/editor-pixel-text.js');
+  const now = find(patchId);
+  if (!now || !textSourceOf(patchLayers(now).find((l) => l.id === layer.id))) return false;
+  dropHeightMove();
+  const ed = editor(), inEditor = !!ed && typeof document !== 'undefined' && editorShown();
+  if (inEditor && getEditorTab() !== 'height') setEditorTab('height');
+  _active = patchId;
+  _activeLayer.set(patchId, layer.id);
+  _tools.text = { ..._tools.text, sizeIn: src.sizeIn, rotation: src.rotation };
+  if (inEditor) setHeightTool('text');
+  const [X, Y] = textPlacementNow(now, src).at, pt = { x: X + P.widthIn / 2, y: P.heightIn / 2 - Y };
+  let spot = inEditor ? clientOf(pt) : null;
+  if (!spot && at && typeof at.getBoundingClientRect === 'function') { const r = at.getBoundingClientRect(); spot = { cx: r.left + r.width / 2, cy: r.bottom + 44 }; }
+  if (!spot && at && Number.isFinite(at.clientX)) spot = { cx: at.clientX, cy: at.clientY };
+  if (!spot && typeof window !== 'undefined') spot = { cx: (window.innerWidth || 390) / 2, cy: (window.innerHeight || 600) / 3 };
+  openTextBox({ pt, atClient: spot }, { value: src.words, edit: { patchId, layerId: layer.id, words: src.words, sizeIn: src.sizeIn, rotation: src.rotation } });
+  syncHeightPanel();
+  syncHeightOverlay();
+  selectionChanged();
+  return true;
+}
+function openTextBox(tap, { value = '', edit = null } = {}) {
   closeTextBox(true);
   if (typeof document === 'undefined') return;
   const input = el('input', { type: 'text', id: 'heightTextInput', class: 'height-text-input', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-    placeholder: 'Type text or an emoji, Enter', 'aria-label': 'Text to bake into Pixel' });
+    placeholder: 'Type text or an emoji, Enter', 'aria-label': edit ? 'Edit the Pixel text' : 'Text to bake into Pixel' });
+  if (value) input.value = value;
   // 16 px stops iOS zooming the page on focus; >= 28 px high for a finger
+  // the box is CENTRED on the point the words will be centred on (editor-pixel-text.js: the glyphs' centre at the anchor):
+  // the tool's aim point -- a finger's is the touch marker, 40 px above it (editor-grid.js applyTouchMarkerOffset), so the
+  // finger's own clientX / clientY only stand in when the canvas can't say where the aim point is on screen (owner
+  // 2026-12-27: the text landed ~0.8 in above the tap on the iPad -- the box sat at the finger, the bake at the marker)
   const vw = (typeof window !== 'undefined' && window.innerWidth) || 390, w = Math.min(240, vw - 16);
-  const left = Math.max(8, Math.min((Number.isFinite(tap.cx) ? tap.cx : 8) - w / 2, vw - w - 8)), top = Math.max(8, (Number.isFinite(tap.cy) ? tap.cy : 8) - 40);
-  input.style.cssText = `position:fixed; z-index:9999; left:${left}px; top:${top}px; width:${w}px; min-height:34px; font-size:16px; padding:2px 8px; box-sizing:border-box; border:2px solid ${HEIGHT_VIEW.outline}; border-radius:6px; background:#fff; color:#111;`;
-  _textBox = { input, at: toBoard(tap.pt) };
+  const spot = tap.atClient || clientOf(tap.pt) || { cx: tap.cx, cy: tap.cy };
+  const cx = Number.isFinite(spot.cx) ? spot.cx : 8 + w / 2, cy = Number.isFinite(spot.cy) ? spot.cy : 8 + TEXT_BOX_H / 2;
+  const left = Math.max(8, Math.min(cx - w / 2, vw - w - 8)), top = Math.max(8, cy - TEXT_BOX_H / 2);
+  input.style.cssText = `position:fixed; z-index:9999; left:${left}px; top:${top}px; width:${w}px; height:${TEXT_BOX_H}px; min-height:34px; font-size:16px; padding:2px 8px; box-sizing:border-box; text-align:center; border:2px solid ${HEIGHT_VIEW.outline}; border-radius:6px; background:#fff; color:#111;`;
+  _textBox = { input, at: toBoard(tap.pt), edit };
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); closeTextBox(true); } else if (e.key === 'Escape') { e.preventDefault(); closeTextBox(false); }
     e.stopPropagation(); // typing is not a canvas shortcut (the editor's single-key tools)
@@ -689,6 +788,7 @@ function openTextBox(tap) {
   });
   document.body.appendChild(input);
   input.focus();
+  if (value && typeof input.setSelectionRange === 'function') input.setSelectionRange(value.length, value.length);
 }
 /** The pointer's travel direction on the board (degrees, +Y up), once it has gone a little way: the followStroke cursor. */
 function trackDir(pt) {
@@ -791,7 +891,7 @@ const GESTURES = {
   // the Text (owner 2026-12-26): a tap opens the input at the press point; the bake runs on its commit (openTextBox)
   text: { start: (pt, e) => { closeTextBox(true); _textTap = { pt, cx: e && e.clientX, cy: e && e.clientY }; return true; },
     move: () => {},
-    end: () => { const t = _textTap; _textTap = null; if (t) openTextBox(t); return _chain; },
+    end: () => { const t = _textTap; _textTap = null; return t ? textTapEnd(t) : _chain; },
     cancel: () => { _textTap = null; } },
   // slice 4: the wand picks on release (a tap), at the press point, with the press's Shift / Alt
   eyedropper: { start: (pt) => { _eyeTap = pt; return true; }, move: () => {}, end: () => { const p = _eyeTap; _eyeTap = null; if (p) eyedropAt(p); return _chain; }, cancel: () => { _eyeTap = null; } },
@@ -1522,8 +1622,8 @@ export async function importHeightmap(file, { asNewPatch = _tools.file.asNewPatc
   return made.layer;
 }
 
-/** A patch size's pixel grid at 100 px/in (newHeightLayer's rule). */
-const gridOfSize = (sizeIn) => ({ cols: Math.max(1, Math.round(sizeIn.w * HEIGHT_PX_PER_IN)), rows: Math.max(1, Math.round(sizeIn.h * HEIGHT_PX_PER_IN)) });
+/** A patch size's pixel grid at 100 px/in (newHeightLayer's rule), or at `pxPerIn` (the Pixel Text's sharp bake). */
+const gridOfSize = (sizeIn, pxPerIn = HEIGHT_PX_PER_IN) => ({ cols: Math.max(1, Math.round(sizeIn.w * pxPerIn)), rows: Math.max(1, Math.round(sizeIn.h * pxPerIn)) });
 /** THE image -> Pixel step: a decoded picture (core/height/import.js's shape: { width, height, values grey 0..1, row 0 = the
  *  top, bits }) as an IMAGE layer on a cols x rows grid. Its mapping: an exported file's name's (name_0-0.5in.png), else the
  *  declared default (IMAGE_MAPPING_DEFAULTS: black = 0, white = 0.25 in). */
@@ -1551,17 +1651,48 @@ function addImagePatchRecord(rec, layer, what) {
  * board inches from the centre, +Y up; rotation: degrees counter-clockwise; sizeIn: { w, h } } -- the emoji burn's 'Convert
  * to Pixel' (editor/editor-emoji-burn.js), through the same image layer an imported file makes. `beforeCommit()` runs just
  * before the ONE step is pushed: the burn removes its text there, so one undo puts the text back and drops the patch.
- * Resolves to the new record.
+ * `pxPerIn`: the grid's density (absent = 100 px/in, as before); `textSource`: the Pixel Text's words, kept on the layer
+ * (core/height/compose.js PIXEL_TEXT_SOURCE_FIELDS; absent = none, as before). Resolves to the new record.
  */
-export async function addImagePatch(name, img, place, { beforeCommit = null, what = 'emoji' } = {}) {
+export async function addImagePatch(name, img, place, { beforeCommit = null, what = 'emoji', pxPerIn = HEIGHT_PX_PER_IN, textSource = null } = {}) {
   dropHeightMove();
   const sizeIn = { w: place.sizeIn.w, h: place.sizeIn.h };
-  const { cols, rows } = gridOfSize(sizeIn);
+  const { cols, rows } = gridOfSize(sizeIn, pxPerIn);
   const layer = await imageLayerFrom(name, img, cols, rows);
-  const rec = imagePatchRecord(name, layer, sizeIn, place);
+  if (textSource) layer.textSource = textSource;
+  const rec = { ...imagePatchRecord(name, layer, sizeIn, place), pxPerIn }; // the density it was made at (layer.js HEIGHT_LAYER_DEFAULTS)
   if (beforeCommit) beforeCommit();
   addImagePatchRecord(rec, layer, what);
   return rec;
+}
+/**
+ * The Pixel Text's re-bake (editor/editor-pixel-text.js rebakePixelText): layer `layerId` of patch `patchId` gets the grey
+ * `values` (cols x rows, raster rows bottom first) as its new raster and `textSource` as its words -- the SAME layer (id,
+ * mapping, blend, opacity kept). `place` = { position, rotation, sizeIn }: the patch refitted to the new words (a patch of
+ * that one layer), null = the patch's grid and placement kept. `names` = { patch, layer }: a new name each, null = kept.
+ * ONE step. Resolves to the new record, or null (the patch / layer is gone, or the grid would not fit its other layers).
+ */
+export async function replaceTextLayer(patchId, layerId, { values, cols, rows, place = null, textSource, names = {} }) {
+  dropHeightMove();
+  const raster = await encodeRaster(values, cols, rows, RASTER_ENC_U16);
+  const rec = find(patchId);
+  if (!rec || !patchLayers(rec).some((l) => l.id === layerId)) return null;
+  const g = patchGrid(rec);
+  if (!place && g && (g.cols !== cols || g.rows !== rows)) return null; // every layer of a patch has its grid
+  if (place && patchLayers(rec).length > 1) return null;
+  updateRecord(patchId, (r) => {
+    const next = withLayer(r, layerId, (l) => ({ ...l, raster, textSource, ...(names.layer ? { name: names.layer } : {}) }));
+    return {
+      ...next, ...(names.patch ? { name: names.patch } : {}),
+      ...(place ? { position: { x: place.position.x, y: place.position.y }, rotation: place.rotation, sizeIn: { w: place.sizeIn.w, h: place.sizeIn.h }, pxPerIn: cols / place.sizeIn.w } : {}),
+    };
+  });
+  _active = patchId;
+  _activeLayer.set(patchId, layerId);
+  commitStep('text');
+  syncHeightPanel();
+  syncHeightOverlay();
+  return find(patchId);
 }
 
 // ── heightmap export (slice 2; core/height/export.js): the composite as a 16-bit grey PNG ─────────────────────────────
@@ -2611,7 +2742,7 @@ export function syncHeightTab() {
 /** Test / host hook. */
 export function _resetHeightPanelForTests() {
   if (_boxRO.ro) _boxRO.ro.disconnect(); _boxRO.el = null; _boxRO.ro = null;
-  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _patchDrag = null; _rowScope = () => 'layer'; _stampTap = null; _textTap = null; closeTextBox(false); _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
+  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _patchDrag = null; _rowScope = () => 'layer'; _stampTap = null; _textTap = null; _lastTextTap = null; closeTextBox(false); _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
   _hooks = { onChange: () => {} };
   if (_g) _g.remove();
   _g = null; _images.clear(); _live.id = null; _live.canvas = null; _live.frame = 0;

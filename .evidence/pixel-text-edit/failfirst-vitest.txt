@@ -1,0 +1,138 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/pte-failfirst
+
+ ❯ tests/pixel-text-edit.test.js (8 tests | 8 failed) 3318ms
+     × a baked text layer keeps its source: words, font, size, turn, its anchor, its glyph box, scale 1, the patch it made 467ms
+     × resized 3x, the new bake's edges stay sharp: under a fifth of an old (100 px/in) bake's edge width less than half 522ms
+     × a huge text gets a lower density (its grid under PIXEL_TEXT_SHARP.maxPx), never under 100 px/in 574ms
+     × moved, turned and resized 3x since the bake: Edit text + Enter keeps the layer id, the anchor where it now is and the 3x 409ms
+     × a double-tap on the text with the Text tool opens it prefilled; Enter re-bakes it; Escape leaves it as it was 386ms
+     × in a patch holding other layers too, the re-bake keeps the patch's grid (their pixels never move) 419ms
+     × a new text layer and its Pixel row offer Edit text in both menus (editor, sidebar); its run opens the input 263ms
+     × a text layer baked before (no words stored) offers no Edit text, and it is left exactly as it was 276ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/pixel-text-edit.test.js > the bake keeps the words and is sharp > a baked text layer keeps its source: 
+words, font, size, turn, its anchor, its glyph box, scale 1, the patch it made
+TypeError: Cannot convert undefined or null to object
+ ❯ tests/pixel-text-edit.test.js:119:19
+    117|     expect(r.ok).toBe(true);
+    118|     const rec = last(), src = textLayer(rec).textSource;
+    119|     expect(Object.keys(src).sort()).toEqual([...PIXEL_TEXT_SOURCE_FIEL…
+       |                   ^
+    120|     expect(src).toMatchObject({ words: 'AB', weight: 'normal', sizeIn:…
+    121|     expect(src.family).toMatch(/Arial/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > the bake keeps the words and is sharp > resized 3x, the new bake's edges stay 
+sharp: under a fifth of an old (100 px/in) bake's edge width less than half
+AssertionError: expected 0.04749999999999477 to be less than 0.02
+ ❯ tests/pixel-text-edit.test.js:136:20
+    134|     const wSharp = await edgeWidthIn(sharp), wOld = await edgeWidthIn(…
+    135|     expect(wOld).toBeGreaterThan(0.02);
+    136|     expect(wSharp).toBeLessThan(0.02);
+       |                    ^
+    137|     expect(wSharp).toBeLessThan(wOld / 2);
+    138|     const g = patchGrid(sharp);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > the bake keeps the words and is sharp > a huge text gets a lower density (its 
+grid under PIXEL_TEXT_SHARP.maxPx), never under 100 px/in
+TypeError: Cannot read properties of undefined (reading 'maxPx')
+ ❯ tests/pixel-text-edit.test.js:144:66
+    142|     await placeHeightText('WWWWWWWWWWWW', [0, 0], { sizeIn: 4 });
+    143|     const g = patchGrid(last());
+    144|     expect(g.cols * g.rows).toBeLessThanOrEqual(PIXEL_TEXT_SHARP.maxPx…
+       |                                                                  ^
+    145|     expect(g.cols / last().sizeIn.w).toBeGreaterThanOrEqual(HEIGHT_PX_…
+    146|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > Edit text re-bakes the SAME layer, the user's placement kept, ONE undo step > 
+moved, turned and resized 3x since the bake: Edit text + Enter keeps the layer id, the anchor where it now is and the 
+3x
+TypeError: editHeightText is not a function
+ ❯ tests/pixel-text-edit.test.js:160:18
+    158|     const want = [moved.position.x + lx * Math.cos(a) - ly * Math.sin(…
+    159|     const steps = ed._undoStack.length, before = P.heightLayers, oldW …
+    160|     expect(await editHeightText(id, layerId)).toBe(true);
+       |                  ^
+    161|     const input = document.getElementById('heightTextInput');
+    162|     expect(input.value).toBe('AB'); // prefilled
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > Edit text re-bakes the SAME layer, the user's placement kept, ONE undo step > a 
+double-tap on the text with the Text tool opens it prefilled; Enter re-bakes it; Escape leaves it as it was
+AssertionError: expected '' to be 'Hi' // Object.is equality
+
+- Expected
++ Received
+
+- Hi
+
+ ❯ tests/pixel-text-edit.test.js:194:25
+    192|     await settle();
+    193|     let input = document.getElementById('heightTextInput');
+    194|     expect(input.value).toBe('Hi');
+       |                         ^
+    195|     const before = P.heightLayers, steps = ed._undoStack.length;
+    196|     input.value = 'Hello';
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > Edit text re-bakes the SAME layer, the user's placement kept, ONE undo step > 
+in a patch holding other layers too, the re-bake keeps the patch's grid (their pixels never move)
+TypeError: rebakeHeightText is not a function
+ ❯ tests/pixel-text-edit.test.js:219:21
+    217|     await settle();
+    218|     const g = patchGrid(last()), place = { position: last().position, …
+    219|     const r = await rebakeHeightText(id, layerId, 'A');
+       |                     ^
+    220|     expect(r.ok).toBe(true);
+    221|     const rec = last(), l = rec.layers.find((x) => x.id === layerId);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > the row menu: Edit text only on a layer that holds words > a new text layer and 
+its Pixel row offer Edit text in both menus (editor, sidebar); its run opens the input
+AssertionError: expected [ 'rename', 'stamp', 'colour', …(6) ] to include 'editText'
+ ❯ tests/pixel-text-edit.test.js:234:36
+    232|     await placeHeightText('AB', [0, 0]);
+    233|     const rec = last(), l = textLayer(rec);
+    234|     expect(EDITOR_TREE.menu.order).toContain('editText');
+       |                                    ^
+    235|     expect(menuOrderOf(STACK_VIEWS.editor)).toContain('editText');
+    236|     expect(menuOrderOf(STACK_VIEWS.sidebar)).toContain('editText');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/pixel-text-edit.test.js > the row menu: Edit text only on a layer that holds words > a text layer baked 
+before (no words stored) offers no Edit text, and it is left exactly as it was
+TypeError: editHeightText is not a function
+ ❯ tests/pixel-text-edit.test.js:251:18
+    249|     expect(rowMenuItems({ kind: 'paint', patch: rec.id, id: String(pla…
+    250|     expect(rowMenuItems({ kind: 'patch', id: rec.id }).map((m) => m.id…
+    251|     expect(await editHeightText(rec.id)).toBe(false);
+       |                  ^
+    252|     expect((await rebakeHeightText(rec.id, plain.id, 'X')).ok).toBe(fa…
+    253|     expect(document.getElementById('heightTextInput')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed (8)
+   Start at  11:08:33
+   Duration  9.78s (transform 4.69s, setup 103ms, import 5.52s, tests 3.32s, environment 584ms)
+
