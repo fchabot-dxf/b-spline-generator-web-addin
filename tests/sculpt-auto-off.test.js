@@ -116,4 +116,40 @@ describe('Sculpt turns off whenever its panel is no longer shown', () => {
     await tick();
     expect(on()).toBe(null);
   });
+  describe('a press on a control outside the Sculpt panel turns it off (Fred 2026-12-27)', () => {
+    const press = (el) => el.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    const addCanvas = () => { const a = document.createElement('div'); a.id = 'previewArea'; a.innerHTML = '<canvas id="previewCanvas"></canvas>'; document.body.appendChild(a); return a.firstChild; };
+
+    it('another sidebar panel header, the top bar and the 2D/3D toggle turn it off', async () => {
+      for (const sel of ['.panel-sculpt-bot > .panel-header', '.cad-navbar button', '.cad-sidebar .sidebar-branch-head']) {
+        await boot();
+        const el = document.querySelector(sel);
+        expect(el, sel).toBeTruthy();
+        press(el);
+        expect(on(), sel).toBe(null);
+      }
+    });
+
+    it('the pressed control still gets its normal click (not swallowed)', async () => {
+      const el = document.querySelector('.cad-navbar button');
+      const click = vi.fn(); el.addEventListener('click', click);
+      press(el); el.click();
+      expect(on()).toBe(null);
+      expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('a Sculpt tool button, the panel body and the 3D canvas keep it on', () => {
+      const cv = addCanvas();
+      for (const el of [$('btnToolTopSmooth'), document.querySelector('.panel-sculpt-top > .panel-body'), cv]) {
+        press(el);
+        expect(on()).toBe('top');
+      }
+    });
+
+    it('turning it off also clears the tool button highlight', () => {
+      expect($('btnToolTopDraw').classList.contains('active')).toBe(true);
+      press(document.querySelector('.cad-navbar button'));
+      expect($('btnToolTopDraw').classList.contains('active')).toBe(false);
+    });
+  });
 });
