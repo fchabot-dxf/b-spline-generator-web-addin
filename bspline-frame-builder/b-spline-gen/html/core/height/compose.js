@@ -88,8 +88,8 @@ export function layeredRecord(rec) {
  * other layer): such a layer has no source -- no Edit text -- and reads exactly as before (AGENTS.md rule 3).
  *   words     the typed text (one line)            family / weight  the canvas font it was drawn in
  *   sizeIn    the Text tool's size (in, one em)    rotation         the Text tool's turn (degrees ccw) when it was baked
- *   at        { x, y } the anchor (the tap point), board inches from the centre, +Y up
- *   box       { x, y, w, h } the drawn glyphs' box in text inches from the anchor (y down), before `scale`
+ *   at        { x, y } the anchor = the glyphs' visual centre (the tap's aim point), board inches from the centre, +Y up
+ *   box       { x, y, w, h } the drawn glyphs' box in text inches (x, y from the font's baseline middle, y down), before `scale`
  *   scale     { x, y } the glyphs' scale on the board (1 when baked; a re-bake keeps the user's resize here)
  *   frame     { position, rotation, sizeIn } the patch's placement when it was (re)baked: the patch moved / turned / resized
  *             since then is the user's own edit, carried into the next re-bake

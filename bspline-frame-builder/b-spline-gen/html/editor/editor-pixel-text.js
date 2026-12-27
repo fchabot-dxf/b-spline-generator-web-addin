@@ -43,16 +43,17 @@ export function pixelTextDensity(sizeIn) {
 }
 
 const turn = (deg) => { const a = (deg * Math.PI) / 180; return [Math.cos(a), Math.sin(a)]; };
-/** A glyph box's patch placement: the box `box` (text inches from the anchor, y down) scaled `S` = { x, y }, its anchor at
- *  board point A = [X, Y] (+Y up), turned `rotation` degrees counter-clockwise ABOUT the anchor. */
+/** THE anchor rule (owner 2026-12-27, "match what the user sees in the input box"): the drawn glyphs' VISUAL CENTRE (their
+ *  box's centre) sits on the anchor -- the tap's aim point, where the input box was centred while typing (height-panel.js
+ *  openTextBox). The bake and every re-bake place through it. `box` (text inches, y down) scaled `S` = { x, y }, anchor at
+ *  board point A = [X, Y] (+Y up), turned `rotation` degrees counter-clockwise about it. (Was: the baseline's middle on the
+ *  anchor, the patch ~0.2 in above it for 0.6 in text -- and on touch the anchor was the marker 40 px above the finger
+ *  while the box sat at the finger: ~0.8 in off on the iPad.) */
 function placeFromAnchor(box, [X, Y], rotation, S) {
-  const ux = S.x * (box.x + box.w / 2), uy = -S.y * (box.y + box.h / 2); // the box centre from the anchor, +Y up
-  const [cs, sn] = turn(rotation);
-  return { position: { x: X + ux * cs - uy * sn, y: Y + ux * sn + uy * cs }, rotation: rotation || 0, sizeIn: { w: S.x * box.w, h: S.y * box.h } };
+  return { position: { x: X, y: Y }, rotation: rotation || 0, sizeIn: { w: S.x * box.w, h: S.y * box.h } };
 }
-/** A drawn glyph's box (text units = inches, from its anchor, y down) as a Pixel patch's placement when the anchor sits at
- *  board point [X, Y] (inches from the centre, +Y up) and the patch is turned `rotation` degrees counter-clockwise ABOUT the
- *  anchor (the tap point stays where it was tapped). */
+/** A drawn glyph's box (text units = inches, y down) as a Pixel patch's placement, its visual centre on board point [X, Y]
+ *  (inches from the centre, +Y up), turned `rotation` degrees counter-clockwise about it. */
 export function pixelTextPlacement(box, at, rotation = 0) {
   return placeFromAnchor(box, at, rotation, { x: 1, y: 1 });
 }
@@ -124,8 +125,8 @@ function laidIntoGrid(img, box, local, S, size, cols, rows) {
   const W = Math.max(1, Math.round(box.w * S.x * dx)), H = Math.max(1, Math.round(box.h * S.y * dy));
   const small = resampleToGrid(img.values, img.width, img.height, W, H); // raster order: row 0 = the box's bottom
   const out = new Float32Array(cols * rows);
-  // the box's bottom-left corner in patch pixels (column, raster row)
-  const left = (local.x + S.x * box.x + size.w / 2) * dx, bottom = (local.y - S.y * (box.y + box.h) + size.h / 2) * dy;
+  // the box's bottom-left corner in patch pixels (column, raster row): its centre on the anchor (placeFromAnchor's rule)
+  const left = (local.x - (S.x * box.w) / 2 + size.w / 2) * dx, bottom = (local.y - (S.y * box.h) / 2 + size.h / 2) * dy;
   const kx = W / (box.w * S.x * dx), ky = H / (box.h * S.y * dy);
   const at = (q, r) => (q >= 0 && r >= 0 && q < W && r < H ? small[r * W + q] : 0);
   for (let r = 0; r < rows; r++) {

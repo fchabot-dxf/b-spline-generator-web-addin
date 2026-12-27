@@ -6,15 +6,23 @@
  },
  "typing": {
   "value": "Hello",
-  "focused": true
+  "focused": true,
+  "boxCentre": [
+   338.5,
+   485.578125
+  ]
  },
+ "finger": [
+  338.5142828716436,
+  525.5857282194461
+ ],
  "baked": [
   {
-   "id": "hpmy61q1dn0",
+   "id": "hpmy62pahm0",
    "name": "Hello",
    "pos": {
-    "x": 0.9158203033591745,
-    "y": 2.3777387485311787
+    "x": 0.8999999908591745,
+    "y": 2.1668012485311787
    },
    "rot": 0,
    "size": {
@@ -25,13 +33,22 @@
     393,
     134
    ],
-   "layerId": "hlmy61q1dm0",
+   "layerId": "hlmy62pahm0",
    "words": "Hello"
   }
  ],
+ "bakedCentreClient": {
+  "x": 338.5142822265625,
+  "y": 485.5857548602215,
+  "pxPerIn": 70.57142774981781
+ },
+ "offsetPx": [
+  0.0142822265625,
+  0.007629860221527451
+ ],
  "resized": [
   {
-   "id": "hpmy61q1dn0",
+   "id": "hpmy62pahm0",
    "name": "Hello",
    "pos": {
     "x": 0,
@@ -46,11 +63,11 @@
     393,
     134
    ],
-   "layerId": "hlmy61q1dm0",
+   "layerId": "hlmy62pahm0",
    "words": "Hello"
   },
   {
-   "id": "hpmy61q2nt1",
+   "id": "hpmy62pbr81",
    "name": "Hello",
    "pos": {
     "x": 0,
@@ -65,7 +82,7 @@
     131,
     45
    ],
-   "layerId": "hlmy61q2nt1",
+   "layerId": "hlmy62pbr81",
    "words": null
   }
  ],
@@ -73,11 +90,11 @@
  "editFromMenu": "Hello",
  "rebaked": [
   {
-   "id": "hpmy61q1dn0",
+   "id": "hpmy62pahm0",
    "name": "Fred!",
    "pos": {
-    "x": -0.044127604166666945,
-    "y": 1.2005208333333335
+    "x": 0,
+    "y": 1.2
    },
    "rot": 0,
    "size": {
@@ -88,11 +105,11 @@
     1182,
     402
    ],
-   "layerId": "hlmy61q1dm0",
+   "layerId": "hlmy62pahm0",
    "words": "Fred!"
   },
   {
-   "id": "hpmy61q2nt1",
+   "id": "hpmy62pbr81",
    "name": "Hello",
    "pos": {
     "x": 0,
@@ -107,18 +124,18 @@
     131,
     45
    ],
-   "layerId": "hlmy61q2nt1",
+   "layerId": "hlmy62pbr81",
    "words": null
   }
  ],
  "doubleTap": "Fred!",
  "afterEscape": [
   {
-   "id": "hpmy61q1dn0",
+   "id": "hpmy62pahm0",
    "name": "Fred!",
    "pos": {
-    "x": -0.044127604166666945,
-    "y": 1.2005208333333335
+    "x": 0,
+    "y": 1.2
    },
    "rot": 0,
    "size": {
@@ -129,11 +146,11 @@
     1182,
     402
    ],
-   "layerId": "hlmy61q1dm0",
+   "layerId": "hlmy62pahm0",
    "words": "Fred!"
   },
   {
-   "id": "hpmy61q2nt1",
+   "id": "hpmy62pbr81",
    "name": "Hello",
    "pos": {
     "x": 0,
@@ -148,7 +165,7 @@
     131,
     45
    ],
-   "layerId": "hlmy61q2nt1",
+   "layerId": "hlmy62pbr81",
    "words": null
   }
  ],

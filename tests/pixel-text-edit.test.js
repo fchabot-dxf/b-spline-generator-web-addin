@@ -146,6 +146,32 @@ describe('the bake keeps the words and is sharp', () => {
   });
 });
 
+describe('where a tap puts the text (owner 2026-12-27, iPad: it landed ~0.8 in above the tap)', () => {
+  it('a finger tap: the input box is centred on the aim point (the touch marker, 40 px above the finger) and the baked words\' centre lands there', async () => {
+    setEditorTab('height');
+    setHeightTool('text');
+    const g = document.getElementById('heightPatches');
+    expect(g).not.toBeNull();
+    g.getScreenCTM = () => ({ a: 70, b: 0, c: 0, d: 70, e: 28, f: 320 }); // 70 CSS px per inch, the board's corner at (28, 320)
+    // the editor hands the tool the AIM point (editor-interaction.js handleStart: applyTouchMarkerOffset) and the finger's client
+    const aim = at(0.5, 0.5), aimClient = { x: 70 * aim.x + 28, y: 70 * aim.y + 320 };
+    heightBrushHandler.start(ed, aim, { pointerType: 'touch', clientX: aimClient.x, clientY: aimClient.y + 40 });
+    await heightBrushHandler.finish(ed);
+    const input = document.getElementById('heightTextInput');
+    const box = { left: parseFloat(input.style.left), top: parseFloat(input.style.top), w: parseFloat(input.style.width), h: parseFloat(input.style.height || input.style.minHeight) };
+    expect(box.left + box.w / 2).toBeCloseTo(aimClient.x, 6);
+    expect(box.top + box.h / 2).toBeCloseTo(aimClient.y, 6); // not at the finger (40 px lower)
+    expect(input.style.textAlign).toBe('center'); // the typed words centred in it, as they bake
+    input.value = 'Hi';
+    enter(input);
+    await settle();
+    const rec = last();
+    expect(rec.position.x).toBeCloseTo(0.5, 6); // the glyphs' visual centre on the aim point, both ways
+    expect(rec.position.y).toBeCloseTo(0.5, 6);
+    expect(textSourceOf(textLayer(rec)).at).toEqual({ x: 0.5, y: 0.5 });
+  });
+});
+
 describe('Edit text re-bakes the SAME layer, the user\'s placement kept, ONE undo step', () => {
   it('moved, turned and resized 3x since the bake: Edit text + Enter keeps the layer id, the anchor where it now is and the 3x', async () => {
     await placeHeightText('AB', [1, 2], { sizeIn: 0.6 });
@@ -175,6 +201,8 @@ describe('Edit text re-bakes the SAME layer, the user\'s placement kept, ONE und
     const now = textPlacementNow(rec, src).at;
     expect(now[0]).toBeCloseTo(want[0], 6);
     expect(now[1]).toBeCloseTo(want[1], 6);
+    expect(rec.position.x).toBeCloseTo(want[0], 6); // the same anchor rule as the bake: the new words' centre on it
+    expect(rec.position.y).toBeCloseTo(want[1], 6);
     expect(rec.sizeIn.w).toBeGreaterThan(1.5 * oldW); // four letters, still 3x
     expect(rec.name).toBe('ABCD'); // a name that said the old words follows
     expect(ed._undoStack.length).toBe(steps + 1);

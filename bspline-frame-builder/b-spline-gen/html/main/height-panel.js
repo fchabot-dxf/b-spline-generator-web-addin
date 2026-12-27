@@ -648,6 +648,7 @@ let _textBox = null;  // { input, at: [X, Y] board inches, +Y up, edit } the ope
 let _lastTextTap = null; // { ms, cx, cy, pt } the Text tool's last tap (a second one close by, soon after, on a text = Edit text)
 /** A double-tap with the Text tool (owner 2026-12-27, "Keep words, re-editable"): the second tap within `ms`, `px` CSS px of the first. */
 const TEXT_DOUBLE_TAP = Object.freeze({ ms: 450, px: 24 });
+const TEXT_BOX_H = 34; // the input's height (CSS px, >= 28 for a finger)
 /** Words and / or emoji at board point `at` = [X, Y] (inches from the centre, +Y up) as a NEW Pixel patch, at the Text tool's
  *  size and rotation (`over` = size / rotation for this one only): the same bake the input's commit runs. Resolves { ok, patch }
  *  once it is stored. (Tests, probes.) */
@@ -746,7 +747,7 @@ export async function editHeightText(patchId, layerId = null, at = null) {
   if (!spot && at && typeof at.getBoundingClientRect === 'function') { const r = at.getBoundingClientRect(); spot = { cx: r.left + r.width / 2, cy: r.bottom + 44 }; }
   if (!spot && at && Number.isFinite(at.clientX)) spot = { cx: at.clientX, cy: at.clientY };
   if (!spot && typeof window !== 'undefined') spot = { cx: (window.innerWidth || 390) / 2, cy: (window.innerHeight || 600) / 3 };
-  openTextBox({ pt, ...(spot || {}) }, { value: src.words, edit: { patchId, layerId: layer.id, words: src.words, sizeIn: src.sizeIn, rotation: src.rotation } });
+  openTextBox({ pt, atClient: spot }, { value: src.words, edit: { patchId, layerId: layer.id, words: src.words, sizeIn: src.sizeIn, rotation: src.rotation } });
   syncHeightPanel();
   syncHeightOverlay();
   selectionChanged();
@@ -759,9 +760,15 @@ function openTextBox(tap, { value = '', edit = null } = {}) {
     placeholder: 'Type text or an emoji, Enter', 'aria-label': edit ? 'Edit the Pixel text' : 'Text to bake into Pixel' });
   if (value) input.value = value;
   // 16 px stops iOS zooming the page on focus; >= 28 px high for a finger
+  // the box is CENTRED on the point the words will be centred on (editor-pixel-text.js: the glyphs' centre at the anchor):
+  // the tool's aim point -- a finger's is the touch marker, 40 px above it (editor-grid.js applyTouchMarkerOffset), so the
+  // finger's own clientX / clientY only stand in when the canvas can't say where the aim point is on screen (owner
+  // 2026-12-27: the text landed ~0.8 in above the tap on the iPad -- the box sat at the finger, the bake at the marker)
   const vw = (typeof window !== 'undefined' && window.innerWidth) || 390, w = Math.min(240, vw - 16);
-  const left = Math.max(8, Math.min((Number.isFinite(tap.cx) ? tap.cx : 8) - w / 2, vw - w - 8)), top = Math.max(8, (Number.isFinite(tap.cy) ? tap.cy : 8) - 40);
-  input.style.cssText = `position:fixed; z-index:9999; left:${left}px; top:${top}px; width:${w}px; min-height:34px; font-size:16px; padding:2px 8px; box-sizing:border-box; border:2px solid ${HEIGHT_VIEW.outline}; border-radius:6px; background:#fff; color:#111;`;
+  const spot = tap.atClient || clientOf(tap.pt) || { cx: tap.cx, cy: tap.cy };
+  const cx = Number.isFinite(spot.cx) ? spot.cx : 8 + w / 2, cy = Number.isFinite(spot.cy) ? spot.cy : 8 + TEXT_BOX_H / 2;
+  const left = Math.max(8, Math.min(cx - w / 2, vw - w - 8)), top = Math.max(8, cy - TEXT_BOX_H / 2);
+  input.style.cssText = `position:fixed; z-index:9999; left:${left}px; top:${top}px; width:${w}px; height:${TEXT_BOX_H}px; min-height:34px; font-size:16px; padding:2px 8px; box-sizing:border-box; text-align:center; border:2px solid ${HEIGHT_VIEW.outline}; border-radius:6px; background:#fff; color:#111;`;
   _textBox = { input, at: toBoard(tap.pt), edit };
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); closeTextBox(true); } else if (e.key === 'Escape') { e.preventDefault(); closeTextBox(false); }

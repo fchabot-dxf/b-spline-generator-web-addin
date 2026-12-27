@@ -60,11 +60,16 @@ const p1 = await client(0.9, 1.6);
 facts.view = p1;
 await tap(p1.x, p1.y); await sleep(700);
 await send('Input.insertText', { text: 'Hello' }); await sleep(300);
-facts.typing = await ev(`(()=>{ const i=document.getElementById('heightTextInput'); return i ? { value: i.value, focused: document.activeElement===i } : null; })()`);
+facts.typing = await ev(`(()=>{ const i=document.getElementById('heightTextInput'); if(!i) return null; const r=i.getBoundingClientRect(); return { value: i.value, focused: document.activeElement===i, boxCentre: [r.left + r.width / 2, r.top + r.height / 2] }; })()`);
+facts.finger = [p1.x, p1.y];
 await shot('1_typed');
 // 2. bake: Enter
 await key('Enter', 13); await sleep(1500);
 let st = await state(); facts.baked = st;
+// where the baked words' centre is on screen vs where the input box was centred (the tap's aim point)
+facts.bakedCentreClient = await client(st[0].pos.x, st[0].pos.y);
+facts.offsetPx = facts.typing && facts.bakedCentreClient ? [facts.bakedCentreClient.x - facts.typing.boxCentre[0], facts.bakedCentreClient.y - facts.typing.boxCentre[1]] : null;
+console.log('box centre', JSON.stringify(facts.typing), 'baked centre', JSON.stringify(facts.bakedCentreClient), 'offset px', JSON.stringify(facts.offsetPx));
 await shot('2_baked');
 // the old bake beside it (the 100 px/in grid this change replaces: addImagePatch without its density), for the comparison
 console.log('old', await ev(`(async()=>{ const H=${HPm}; const T=await import('/b-spline-gen/html/editor/editor-pixel-text.js');
