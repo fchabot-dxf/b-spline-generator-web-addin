@@ -1,7 +1,8 @@
 /**
  * main/view-mode-toggle.js -- F35 item 25 (Fred: "in the viewport have a 2D 3D toggle that enters and exits editor
  * mode"). A two-state pill [2D | 3D]:
- *   2D -- open the editor on the LAST-USED tab (the editor tab last switched to; the Brick section's button
+ *   2D -- open the editor on the main app's SELECTED row (its tab + layer, layer-stack.js openEditorOnSelection); none
+ *         selected: the LAST-USED tab (the editor tab last switched to; the Brick section's button
  *         leaves Brick, for example);
  *   3D -- leave the editor the APPLY way (the real Apply button: keep the work, build the 3D, its loading
  *         signal); when nothing changed since it opened (app-init.js editorSessionFingerprint), just close.
@@ -14,9 +15,10 @@ import { isEditorOpen } from '../core/history.js';
 import { SvgEditorSnapshot, editorSessionFingerprint, closeEditorUnchanged } from './app-init.js';
 import { openEditorOn } from './frame-panel.js';
 import { getEditorTab } from './editor-tabs.js';
+import { openEditorOnSelection } from './layer-stack.js';
 
 export const VIEW_MODES = Object.freeze([
-  { id: '2d', label: '2D', title: 'The 2D editor (opens on the tab you used last)' },
+  { id: '2d', label: '2D', title: 'The 2D editor (opens on the layer selected here)' },
   { id: '3d', label: '3D', title: 'The 3D view (keeps your edits, like Apply)' },
 ]);
 /** Where a pill sits inside its host: 'overlay' floats over a canvas (pinned top-left; main/canvas-corners.js stacks it with
@@ -40,7 +42,8 @@ export function currentViewMode() { return isEditorOpen() ? '2d' : '3d'; }
 export function setViewMode(mode) {
   if (mode === currentViewMode()) return 'none';
   if (mode === '2d') {
-    openEditorOn(_lastTab || getEditorTab() || 'artwork');
+    // the main app's selected row (its tab + layer) first; no feature row selected: the last-used tab
+    if (!openEditorOnSelection()) openEditorOn(_lastTab || getEditorTab() || 'artwork');
     return 'open';
   }
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;

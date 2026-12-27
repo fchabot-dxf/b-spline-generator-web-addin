@@ -66,6 +66,7 @@ import {
   openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
 } from './stl-panel.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
+import { showToast } from '../core/toast.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
 import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
 
@@ -269,7 +270,11 @@ const latticeChipColours = (owner) => {
  *   subRows(item)   its inner layers, top first: [{ id, name, icon }] (indented fold-open rows, in BOTH stacks; none = no fold)
  *   activeSub(item) the id of its ACTIVE inner layer (the app's own state, read: the sidebar marks that inner row and a
  *                   change opens the feature, openForSub), null = none, undefined = not known yet (its module not loaded)
+ *   cardEditsActiveSub  its feature row's sidebar card edits its ACTIVE inner layer (a Vector: HOSTED #stampLayerSettings):
+ *                   the viewport's [2D] opens the editor on that layer row, where the same settings are (openEditorOnSelection)
  */
+/** '+ Brick' on a board whose bricks already have every region (FEATURE_TYPES.brick.add): said, never a silent no-op. */
+export const BRICKS_ALREADY_THERE = 'Bricks are already on this board: Wall, Brick frame and Strokes are all in Features';
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
     label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick', previews: 'layers',
@@ -305,15 +310,24 @@ export const FEATURE_TYPES = Object.freeze({
     subRows: (item) => item.ref.map((l) => ({ id: l.id, name: brickRowName(l), icon: '▪', chip: 'brick', layer: l })).reverse(),
     // brick regions (Fred 2026-12-25): '+ Brick' makes the three regions' layers (layers.js BRICK_KIND_LAYERS) -- the Wall
     // laid at once (Stretcher), the Frame there but off, the Strokes empty (main/brick-panel.js NEW_BRICK_BOARD). A board
-    // that already has bricks gets nothing new (a saved board is never added to)
+    // that already has bricks keeps its settings; bricks UI review B4 (2026-12-26: a region deleted in the editor could never
+    // come back, '+ Brick' did nothing and said nothing): the MISSING regions' layers come back, a returned Wall / Brick frame
+    // laid with the board's own settings (brick-panel.js relayBrickRegions, one undo step); nothing missing (or a board from
+    // before the regions, with no region layer): a message says the bricks are already there
     async add() {
       const ed = editor();
       if (!ed) return null;
+      const bp = await lazy.brickPanel();
       if (!stackItems().some((i) => i.type === 'brick')) {
-        const bp = await lazy.brickPanel();
         for (const r of BRICK_REGIONS) brickKindLayer(ed, r.layerKind);
         await bp.layNewBrickBoard();
+        return STACK_BRICKS_KEY;
       }
+      const has = (r) => edLayers().some((l) => l && l.brickKind === r.layerKind);
+      const missing = BRICK_REGIONS.some(has) ? BRICK_REGIONS.filter((r) => !has(r)) : [];
+      if (!missing.length) { showToast(BRICKS_ALREADY_THERE, 'info'); return STACK_BRICKS_KEY; }
+      for (const r of missing) brickKindLayer(ed, r.layerKind);
+      await bp.relayBrickRegions(missing.map((r) => r.layerKind));
       return STACK_BRICKS_KEY;
     },
   }),
@@ -330,6 +344,7 @@ export const FEATURE_TYPES = Object.freeze({
       title: 'Stamp this feature into the surface (3D)' },
     rows: DRAW_ROWS,
     stackTab: 'artwork',
+    cardEditsActiveSub: true,
     // the row: its selected inner layer stays the drawing target (Pixel's pickHeightPatch keeps the patch's active layer);
     // an inner row: that layer (the old row's flash)
     pick: (item, sub) => { const ed = editor(); const id = sub != null ? sub : innerOf(item).id; if (ed) { setActiveLayer(ed, id); flashLayerGeometry(ed, id); } },
@@ -441,7 +456,20 @@ export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'hei
  *    selfBlock(id)  that element itself (an STL control's own field wrapper, main/stl-panel.js renderControl stl_<id>Field) */
 const rowBlock = (id) => Object.freeze({ id, block: 'row' });
 const selfBlock = (id) => Object.freeze({ id, block: 'self' });
-const EDITOR_STAMP = (blocks) => ({ draw: blocks, lattice: blocks }); // Draw + Lattice share #stampLayerSettings
+/** The feature types whose LAYER settings are the Vector Stamp block (#stampLayerSettings: the editor's Draw tree Stamp branch,
+ *  main/draw-tree.js; a Draw card's hosted block; a Lattice card's Stamp group). Not 'brick' (bricks UI review B3, 2026-12-26:
+ *  on a brick layer the block wrote depth / profile the engine never reads -- a brick's height is the Bricks' own, _brickDepth,
+ *  core/engine/rebuild.js -- and its header showed them). */
+export const STAMP_SETTINGS_TYPES = Object.freeze(['draw', 'lattice']);
+const EDITOR_STAMP = (blocks) => Object.fromEntries(STAMP_SETTINGS_TYPES.map((t) => [t, blocks])); // Draw + Lattice share #stampLayerSettings
+/** The feature type (FEATURE_TYPES id) an editor layer belongs to -- stackItems' own rule. */
+export const editorLayerType = (layers, l) => (isBrickLayerRecord(l) ? 'brick' : isLatticeLayer(layers, l.id) ? 'lattice' : 'draw');
+/** The editor's selected layer takes the Stamp block's settings (its type is a STAMP_SETTINGS_TYPES one); no layer: yes. */
+export function activeLayerHasStampSettings() {
+  const ed = editor(), layers = edLayers();
+  const l = ed ? layers.find((x) => x && String(x.id) === String(getActiveLayer(ed))) : null;
+  return !l || STAMP_SETTINGS_TYPES.includes(editorLayerType(layers, l));
+}
 /** `tier` (EASY MODE, main/easy-mode.js; coordinator for Fred 2026-12-26): per feature type, the row's tier on that type's card
  *  ('full' = Full only; absent = shown in Easy too). The Bricks card shows Relief; its other rows are Full. */
 const BRICK_CARD_FULL = Object.freeze({ brick: 'full' });
@@ -556,7 +584,7 @@ export function stackItems() {
     // a Vector's INNER layers (core/stamp/order.js featureIdOf): ONE item, `layers` = its records bottom first; `ref` = the
     // record the feature is keyed by (a saved layer: itself -- the item is exactly what it was), else its bottom one
     if (had) { had.layers.push(l); if (String(l.id) === featureIdOf(l)) had.ref = l; continue; }
-    byKey.set(key, { key, type: isLatticeLayer(layers, l.id) ? 'lattice' : 'draw', ref: l, layers: [l] });
+    byKey.set(key, { key, type: editorLayerType(layers, l), ref: l, layers: [l] });
   }
   const bricks = layers.filter((l) => l && (isBrickLayerRecord(l) || hasBricks(l)));
   if (bricks.length) byKey.set(STACK_BRICKS_KEY, { key: STACK_BRICKS_KEY, type: 'brick', ref: bricks });
@@ -1334,6 +1362,18 @@ export async function openStackRowInEditor(key, sub = null) {
   if (!editorUp()) await openEditorTab(tab);
   return selectEditorRow(key, sub);
 }
+/** The viewport's [2D] (main/view-mode-toggle.js; bricks UI review B2, 2026-12-26: Brick frame picked in the main app, then
+ *  2D -- the editor highlighted Wall, the drawing's SAVED active layer, on the last tab, the Vector one): the editor opens on
+ *  the MAIN app's selected row, its tab and its layer, through openStackRowInEditor. null = no feature row to open on (no
+ *  stack on screen, the Thicken line, or only the default Wood frame row of an empty board): the caller's own tab. */
+export function openEditorOnSelection() {
+  if (!byId(STACK_VIEWS.sidebar.list)) return null;
+  const sel = sidebarSelection();
+  if (!sel.key || sel.key === THICKEN_LINE_KEY || (isFixedKey(sel.key) && _side.key !== sel.key)) return null;
+  const item = sel.sub == null && !isFixedKey(sel.key) ? stackItems().find((i) => i.key === sel.key) : null;
+  const sub = item && FEATURE_TYPES[item.type].cardEditsActiveSub ? activeSubOf(item) ?? null : sel.sub;
+  return openStackRowInEditor(sel.key, sub);
+}
 /** The row the user picked in the sidebar (a feature, a fixed row, the Thicken line), or null before any pick this
  *  session: the default selection (sidebarSelection) is shown but nobody chose it, so the ESP board's "a card newly
  *  opened" (esp-panel.js followCard) and its list's selected row start empty as before. */
@@ -1545,9 +1585,10 @@ const swallowDragClick = (e) => { if (_swallowClick) { _swallowClick = false; e.
 export async function addStackFeature(type) {
   const T = FEATURE_TYPES[type];
   if (!T) return null;
+  const before = new Set(stackItems().map((i) => i.key));
   const key = await T.add();
   if (!key) { refreshLayerStack(); return null; }
-  landAboveLine(key);
+  if (!before.has(key)) landAboveLine(key); // a feature already on the board (a Brick region added back) keeps its place
   return openLayerStackItem(key) ? key : null;
 }
 
@@ -1988,6 +2029,12 @@ function followBrickRegion(e) {
 function brickRowName(l) {
   if (l && l.brickKind === 'brush' && (!l.name || l.name === 'Brush')) return 'Strokes';
   return (l && l.name) || 'Bricks';
+}
+/** The editor tab a tree row shows (its type's stackTab; the Wood frame its own). */
+function editorRowTab(key) {
+  if (key === FRAME_ROW_KEY) return STACK_FIXED_ROWS[0].stackTab;
+  const item = treeItem(key);
+  return item ? FEATURE_TYPES[item.type].stackTab : null;
 }
 export async function selectEditorRow(key, sub = null) {
   let tab;
@@ -2675,7 +2722,9 @@ function initEditorStack() {
     if (!row) return;
     const key = row.dataset.edSelect, sub = row.dataset.edSub != null ? row.dataset.edSub : null;
     const sel = editorSelection();
-    const same = sel.key === key && String(sel.sub ?? '') === String(sub ?? '');
+    // the row is the selection AND its panel is the one shown (bricks UI review B2: on the phone the editor opened with Wall
+    // highlighted over the Vector tab -- a tap on Wall's name renamed it instead of switching the panel)
+    const same = sel.key === key && String(sel.sub ?? '') === String(sub ?? '') && !!_edMods.tabs && _edMods.tabs.getEditorTab() === editorRowTab(key);
     // a click on the SELECTED row's name renames it in place (owner 2026-12-23: "you see how to rename a file in other soft,
     // its a single click on the text that open the input"): the first click selects, the next one on its name renames
     if (same && e.target.closest(RENAME_TARGET) && isStillClick(e) && renameRowInPlace(key, sub)) return;

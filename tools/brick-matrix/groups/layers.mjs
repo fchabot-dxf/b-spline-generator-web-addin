@@ -73,11 +73,19 @@ export const FEATURE_DOWNLOAD = {
   introducedBy: 'feature-download',
 };
 
+// ---- bricks UI review B2 (2026-12-26, live at 1400 and 390): Brick frame picked in the MAIN app, then the viewport's [2D] --
+// the editor highlighted Wall on the Vector tab (its Stamp drawer + Vector tools). Now the editor opens on the main app's row:
+// its layer active, its tab, its brick region; the Vector Stamp branch not shown (B3: never a brick layer's).
+export const MAIN_PICK_OPENS_EDITOR = {
+  pick: 'sidebar:frame', door: 'viewMode_2d', kind: 'frame', tab: 'brick', region: 'frame', stampBranch: 'drawBranch_stamp',
+  introducedBy: 'fix-brick-layer-bugs',
+};
+
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow;
 export function bind(ctx) { ({ sleep, send, js, jsJSON, click, exists, heightsSettled, editorOpen, apply, rows, record, waitApp, seedClearBoard, checkRow, openEditorTab, reloadWithStorage, key, drag, go, realTap, pickLayerRow } = ctx); }
-export async function run() { await runBrickLayers(); await runVectorInnerLayers(); await runPixelCardRelief(); await runEditorTree(); await runFeatureDownload(); }
+export async function run() { await runBrickLayers(); await runVectorInnerLayers(); await runPixelCardRelief(); await runEditorTree(); await runFeatureDownload(); await runMainPickOpensEditor(); }
 
 // ---------------------------------------------------------------- bricks on layers (BRICK_LAYERS above)
 // F35 item 22 slice 3 (37, fb-app bb9e664): Wall / Frame / Brush land on the ACTIVE layer beside art; a fresh board
@@ -831,5 +839,24 @@ async function runFeatureDownload() {
   const ed = [];
   for (const t of F.types) ed.push([t, await downloadRow(F.lists.editor, t)]);
   checkRow('layers', edName, ed.every(([t, d]) => fileOk(t, d)), ed.map(([t, d]) => `${F.typeNames[t]}: ${dlSaid(d)}${fileOk(t, d) ? '' : ' <- BAD'}`).join('; '));
+  if (await editorOpen()) await apply();
+}
+
+// bricks UI review B2 (MAIN_PICK_OPENS_EDITOR above): the main app's selected brick region is the row the editor opens on
+async function runMainPickOpensEditor() {
+  const M = MAIN_PICK_OPENS_EDITOR;
+  const name = 'Main app picks Brick frame, then 2D: the editor opens on Brick frame (its layer, the Brick tab, the Frame region)';
+  if (!(await js(`import('./main/layer-stack.js').then((m) => typeof m.openEditorOnSelection === 'function', () => false)`))) { checkRow('layers', name, false, '', M.introducedBy); return; }
+  if (await editorOpen()) await apply();
+  const picked = await click(M.pick, 1200);
+  const tapped = await realTap(M.door); await sleep(3000);
+  for (let i = 0; i < 20 && !(await editorOpen()); i++) await sleep(500);
+  const st = await jsJSON(`Promise.all([import('./main/editor-tabs.js'), import('./main/brick-panel.js'), import('./editor/layers.js')]).then(([t, b, L]) => {
+    const ed = window.svgEditor, id = L.getActiveLayer(ed), l = (ed._layers || []).find((x) => String(x.id) === String(id));
+    const sb = document.getElementById(${JSON.stringify(M.stampBranch)});
+    return JSON.stringify({ kind: l ? l.brickKind || l.name : null, tab: t.getEditorTab(), region: (b.activeBrickRegion() || {}).id || null,
+      stamp: !!sb && sb.offsetParent !== null }); })`);
+  checkRow('layers', name, picked === 'ok' && tapped === 'ok' && st.kind === M.kind && st.tab === M.tab && st.region === M.region && !st.stamp,
+    `pick ${picked}, 2D ${tapped}; editor layer ${st.kind}, tab ${st.tab}, region ${st.region}, Vector Stamp drawer ${st.stamp ? 'SHOWN' : 'hidden'}`);
   if (await editorOpen()) await apply();
 }

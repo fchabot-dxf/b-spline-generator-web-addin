@@ -2583,11 +2583,13 @@
     .ed-stack[data-list-style] .ed-path-text { font-size: 12px; }
 }
 @media (pointer: coarse) {
-    /* a finger: the chevron's 28 px target spills past its column (.ed-stack-caret::after) -- here only to the RIGHT, over the
-       8 px gap up to the chip (the list's frame clips anything left of the row), so the column is 20 (measured: 16 + a clipped
-       left spill gave 22) */
-    .ed-stack[data-list-style] { --ls-name: 16px; --ls-title: 17px; --ls-caret: 20px; }
-    .ed-stack[data-list-style] .ed-stack-caret::after { left: 0; right: -8px; }
+    /* a finger: the chevron's 28 px target takes the 8 px gap up to the chip (the list's frame clips anything left of the row),
+       so the column is 20 (measured: 16 + a clipped left spill gave 22). Bricks UI review B5 (2026-12-26: measured 20 x 35 --
+       the spill was a pseudo-element, not the button's own box): the BUTTON is 28 wide, its margin taking the 8 px back from
+       the gap (--ls-caret-target - --ls-caret), so the chip, the name and every other tap stay exactly where they were */
+    .ed-stack[data-list-style] { --ls-name: 16px; --ls-title: 17px; --ls-caret: 20px; --ls-caret-target: 28px; }
+    .ed-stack[data-list-style] .ed-stack-caret:not(.ed-stack-caret-none) { flex-basis: var(--ls-caret-target); width: var(--ls-caret-target); margin-right: calc(var(--ls-caret) - var(--ls-caret-target)); }
+    .ed-stack[data-list-style] .ed-stack-caret::after { content: none; }
     /* a layer row's eye + lock fit its 32 px row (30 px tall, still >= 28 px targets) */
     .ed-stack[data-list-style] .ed-stack-sub .ed-stack-eye, .ed-stack[data-list-style] .ed-stack-sub .ed-stack-tog { min-height: calc(var(--ls-sub-h) - 2px); }
 }

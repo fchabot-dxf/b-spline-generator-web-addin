@@ -19,7 +19,7 @@
  */
 import { P, saveLastSession, RESOLUTIONS, effectiveExportSpacing } from '../core/state.js';
 import { withLoadingStageShownFirst, beginLoadingSequence } from '../core/loading-signal.js';
-import { recordBoardStep } from '../core/history.js';
+import { recordBoardStep, boardMatchesNewestStep } from '../core/history.js';
 import { joinRebuildHold } from '../core/engine/scheduler.js';
 import { showToast } from '../core/toast.js';
 import {
@@ -1679,7 +1679,14 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // change is one global step, as the retired quick rows' picks were (item 71, core/history.js recordBoardStep: inside the
   // editor, or inside a pick's own step, it records nothing more). ASUS matrix, undo group, on 4ef827db: a Wall card pattern
   // pick took no step, so the main Undo took back the step before it.
-  if (phase === 'onRelease' && (commit === 'generate' || commit === 'auto')) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
+  // Every released commit is its own step, not only a re-lay (bricks UI review B1, 2026-12-26: Relief Carved then Surface
+  // Weathered -- the 'surface' / 'settings' commits took no step, so one Undo took back both and Redo never brought
+  // Weathered back). Covers every control routed here: Surface, Brick top, Wear, joints, accents, Edge taper, colours,
+  // Raised level / mode, the Bricks card's Strength / Z offset / Soften. A drag tick ('onDrag') records nothing.
+  // A 3D-only / next-stroke commit that changed nothing (the active chip tapped again, a typed value committed twice) is no
+  // step (setWallAreaWidth's rule); a re-lay is always one (its drawing may change with the same settings).
+  const lays = (BRICK_COMMIT[commit] || BRICK_COMMIT.generate) === AUTO_COMMIT;
+  if (phase === 'onRelease' && (lays || !boardMatchesNewestStep())) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
   return _commitBrickSetting(commit, phase, strokeValues);
 }
 function _commitBrickSetting(commit, phase, strokeValues) {
@@ -2083,6 +2090,16 @@ export function layNewBrickBoard() {
   }));
 }
 export function requestLay(kind) { if (BRICK_KINDS.includes(kind)) _requestedKinds.add(kind); }
+/** Bricks UI review B4: '+ Brick' on a board that lost a region (its layer deleted in the editor; main/layer-stack.js
+ *  FEATURE_TYPES.brick.add makes the missing layers again): a returned Wall / Brick frame is laid with the board's CURRENT
+ *  settings (never NEW_BRICK_BOARD's -- the board keeps its own; a Frame with no usable outline lays nothing, as always).
+ *  The Strokes come back empty. One undo step. */
+export function relayBrickRegions(kinds) {
+  return withLoadingStageShownFirst('bricks', () => recordBoardStep('Add bricks', () => {
+    for (const k of kinds) requestLay(k);
+    commitBrickSetting('auto');
+  }));
+}
 
 function _kindsToLay(editor, frameGeom) {
   const present = [..._presentKinds(editor), ..._requestedKinds];

@@ -3172,6 +3172,8 @@
             <!-- (the Draw tree's Layers branch and its '+ Layer', #drawLayerActions, retired with the editor tree, owner 2026-12-23:
                  a Vector's layers are the tree's rows, its '+ Layer' the Properties' -- main/layer-stack.js PROPS_EXTRA) -->
             <div id="drawStampBody">
+            <!-- bricks UI review B7 (2026-12-26, 1400: the -/+ cut off, scrollWidth 81 > 73): the steppers here are cad-stepper-wide
+                 (room for the buttons + a 3-decimal value), not the 75 px inline width -->
             <div id="stampLayerSettings" data-job-lock="stamp-panel">
           <div class="cad-status-text" id="stampScopeNote" style="font-size:11px; opacity:0.7; margin-bottom:8px;">For the selected layer.</div>
           <!-- Fred 2026-12-25 (Lattice regions): a lattice region's stamp follows the whole lattice or keeps its own
@@ -3194,7 +3196,7 @@
             <label class="cad-label">Height (in)</label>
             <div class="cad-slider-row" style="margin-bottom:12px;">
               <input type="range" id="stampHeightSlider" class="cad-slider" min="0" max="2" step="0.005" value="0.25">
-              <div class="cad-stepper" style="width:75px;">
+              <div class="cad-stepper cad-stepper-wide">
                 <input type="number" id="stampHeight" value="0.25" step="0.05">
               </div>
             </div>
@@ -3297,7 +3299,7 @@
           <label class="cad-label">Blur (grid cells)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="stampBlurSlider" class="cad-slider" min="0" max="10" step="1" value="0">
-            <div class="cad-stepper" style="width:75px;">
+            <div class="cad-stepper cad-stepper-wide">
               <input type="number" id="stampBlur" value="0" min="0" max="10" step="1">
             </div>
           </div>
@@ -3305,7 +3307,7 @@
           <label class="cad-label">Smoothing radius (grid cells)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="stampSmoothingRadiusSlider" class="cad-slider" min="0" max="30" step="1" value="15">
-            <div class="cad-stepper" style="width:75px;">
+            <div class="cad-stepper cad-stepper-wide">
               <input type="number" id="stampSmoothingRadius" value="15" min="0" max="30" step="1">
             </div>
           </div>
@@ -3319,7 +3321,7 @@
           <label class="cad-label">Smooth the terrain under it (0–1)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="stampTextureSuppressionSlider" class="cad-slider" min="0" max="1" step="0.01" value="0.15">
-            <div class="cad-stepper" style="width:75px;">
+            <div class="cad-stepper cad-stepper-wide">
               <input type="number" id="stampTextureSuppression" value="0.15">
             </div>
           </div>
@@ -3327,7 +3329,7 @@
           <label class="cad-label">Edge Fillet (in)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="stampEdgeFilletRadiusSlider" class="cad-slider" min="0" max="1" step="0.01" value="0">
-            <div class="cad-stepper" style="width:75px;">
+            <div class="cad-stepper cad-stepper-wide">
               <input type="number" id="stampEdgeFilletRadius" value="0" min="0" max="1" step="0.01">
             </div>
           </div>
@@ -3335,7 +3337,7 @@
           <label class="cad-label">Fillet Sharpness</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="stampFilletPowerSlider" class="cad-slider" min="1.2" max="4" step="0.1" value="2.2">
-            <div class="cad-stepper" style="width:75px;">
+            <div class="cad-stepper cad-stepper-wide">
               <input type="number" id="stampFilletPower" value="2.2" min="1.2" max="4" step="0.1">
             </div>
           </div>
@@ -3373,14 +3375,14 @@
               <label class="cad-label" style="font-size:11px;">Rotation (°)</label>
               <div class="cad-slider-row" style="margin-bottom:6px;">
                 <input type="range" id="stampRotationSlider" class="cad-slider" min="-180" max="180" step="1" value="0">
-                <div class="cad-stepper" style="width:75px;">
+                <div class="cad-stepper cad-stepper-wide">
                   <input type="number" id="stampRotation" value="0" step="1" min="-180" max="180">
                 </div>
               </div>
               <label class="cad-label" style="font-size:11px;">Scale</label>
               <div class="cad-slider-row" style="margin-bottom:6px;">
                 <input type="range" id="stampScaleSlider" class="cad-slider" min="0.1" max="3" step="0.05" value="1">
-                <div class="cad-stepper" style="width:75px;">
+                <div class="cad-stepper cad-stepper-wide">
                   <input type="number" id="stampScale" value="1" step="0.05" min="0.1">
                 </div>
               </div>

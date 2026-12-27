@@ -53,11 +53,21 @@ export const SIDEBAR_UNDO = {
   marker: 'recordBoardStep', // core/history.js export (absent = skipped)
 };
 
+// ---- bricks UI review B1 (2026-12-26, live at 1400 and 390): in the MAIN app, Relief Carved then Surface Weathered -- one Undo
+// took back both and Redo never brought Weathered back (only the re-lay commits took a global step). Three brick changes on
+// the Bricks card (the Bricks row = General), three main Undos walk them back one at a time, three Redos forward again.
+// `steps` = [control id, what it writes]; each `read` key of P.brickSettings is compared after every Undo / Redo.
+export const MAIN_BRICK_UNDO = {
+  card: 'sidebar:general', undo: 'btnGlobalUndo', redo: 'btnGlobalRedo',
+  steps: [['layerCardRow_relief_bricks_carved', 'Relief Carved'], ['brickSurfaceStyle_weathered', 'Surface Weathered'], ['brickBtnTopOrganic', 'Brick top Organic']],
+  read: ['invert', 'surfaceStyle', 'brickTopMode'],
+};
+
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
 let sleep, js, jsJSON, click, setValue, canvasSettled, heightsSettled, editorOpen, apply, checkRow, openEditorTab, reloadWithStorage, send, go, LAYER_ROWS;
 export function bind(ctx) { ({ sleep, js, jsJSON, click, setValue, canvasSettled, heightsSettled, editorOpen, apply, checkRow, openEditorTab, reloadWithStorage, send, go, LAYER_ROWS } = ctx); }
-export async function run() { await runUndoSettings(); await runSidebarUndo(); }
+export async function run() { await runUndoSettings(); await runSidebarUndo(); await runMainBrickUndo(); }
 
 // F35 item 38 (UNDO_SETTINGS above): editor Undo / Redo bring back the brick settings with the canvas
 async function runUndoSettings() {
@@ -167,4 +177,25 @@ async function runSegmentAuto() {
   checkRow('undo', name, r0.outline.split('/')[1] !== '0' && r1.outline !== r0.outline && r2.outline === r0.outline && r1.steps === r0.steps + 1 && r2.steps === r1.steps + 1
     && r0.active === S.auto && r1.active === S.curve && r2.active === S.auto && r3.outline === r1.outline,
     `outline ${r0.outline} (${r0.active}) -> Curve ${r1.outline} (+${r1.steps - r0.steps}, ${r1.active}) -> Auto ${r2.outline} (+${r2.steps - r1.steps}, ${r2.active}) -> undo ${r3.outline === r1.outline ? '= Curve' : r3.outline}`);
+}
+
+// bricks UI review B1 (MAIN_BRICK_UNDO above): every brick setting change in the main app is its own global step
+async function runMainBrickUndo() {
+  const U = MAIN_BRICK_UNDO;
+  const name = 'Main app: three brick changes = three Undos, three Redos (Relief, Surface, Brick top)';
+  await reloadWithStorage({});
+  await click(U.card, 1200);
+  const read = () => jsJSON(`import('./core/state.js').then((m) => JSON.stringify(${JSON.stringify(U.read)}.map((k) => String(m.P.brickSettings[k] ?? ''))))`);
+  const seen = [await read()];
+  const acts = [];
+  for (const [id] of U.steps) { acts.push(await click(id, 2500)); await heightsSettled(null, 20000, 1500); seen.push(await read()); }
+  const back = [], fwd = [];
+  for (let i = 0; i < U.steps.length; i++) { await click(U.undo, 2500); await heightsSettled(null, 20000, 1500); back.push(await read()); }
+  for (let i = 0; i < U.steps.length; i++) { await click(U.redo, 2500); await heightsSettled(null, 20000, 1500); fwd.push(await read()); }
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const changed = seen.every((v, i) => i === 0 || !eq(v, seen[i - 1]));
+  const ok = acts.every((a) => a === 'ok') && changed
+    && back.every((v, i) => eq(v, seen[U.steps.length - 1 - i])) && fwd.every((v, i) => eq(v, seen[i + 1]));
+  const fmt = (v) => v.join('/');
+  checkRow('undo', name, ok, `${U.steps.map((s, i) => `${s[1]} ${acts[i]}`).join(', ')}; states ${seen.map(fmt).join(' > ')}; undo ${back.map(fmt).join(' > ')}; redo ${fwd.map(fmt).join(' > ')}`);
 }

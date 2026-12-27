@@ -304,3 +304,22 @@ describe('saved boards unchanged: the stamp passes pin', () => {
     ]);
   });
 });
+
+// Bricks UI review B3 (2026-12-26, live): a brick layer selected on the Vector tab showed this Stamp branch -- Relief Carved +
+// Height 0.5 wrote the Wall record's dead `depth` (the engine reads the Bricks' _brickDepth: 3D unchanged) and its header
+// said "Carved 0.5 in". The branch shows only for the types whose settings it is (layer-stack.js STAMP_SETTINGS_TYPES).
+describe('B3: the Stamp branch is not a brick layer\u2019s', () => {
+  it('a brick layer selected: the Stamp branch hidden (nothing to edit there); a Vector layer selected: shown again', () => {
+    const wall = addLayer(editor, { name: 'Wall', brickKind: 'wall', skipUndo: true });
+    try {
+      expect(stampBranch().style.display).not.toBe('none');
+      setActiveLayer(editor, wall.id);
+      expect(stampBranch().style.display).toBe('none');
+      setActiveLayer(editor, lines.id);
+      expect(stampBranch().style.display).not.toBe('none');
+    } finally {
+      editor._layers.splice(editor._layers.indexOf(wall), 1);
+      setActiveLayer(editor, lines.id);
+    }
+  });
+});
