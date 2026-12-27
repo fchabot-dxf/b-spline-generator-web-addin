@@ -1542,10 +1542,13 @@ body[data-ui-tier="easy"] .cad-sidebar .panel [data-tier="full"]:not([data-easy-
 .easy-chip[aria-selected="true"] { background: var(--easy-header); border-color: var(--easy-stripe); }
 .easy-chip-icon { display: inline-flex; align-items: center; font-size: 15px; line-height: 1; }
 .easy-chip-icon svg, .easy-chip-icon img { width: 1.2em; height: 1.2em; }
-.easy-actions { display: flex; gap: 8px; padding: 0 0 8px; }
+.easy-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 8px; }
 .easy-actions[hidden] { display: none; }
 .easy-action { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; font-size: 13px; font-weight: 600; }
 .easy-action .ui-icon svg { width: 16px; height: 16px; }
+/* EASY_EVERY_TAB_ACTIONS' primary (Generate new seed): the pinned #btnRandomSeed's own green (palette inline style + hover) */
+.easy-actions .easy-action-primary { flex-basis: 100%; background: #4caf50; color: #ffffff; border: 1px solid #388e3c; } /* its own full row, as pinned in Full */
+.easy-actions .easy-action-primary:hover { background: #43a047; border-color: #2e7d32; }
 .easy-sheet-head { display: flex; align-items: center; gap: 8px; margin: 0 calc(-1 * var(--sidebar-pad)); padding: 8px var(--sidebar-pad);
     background: var(--easy-header); border-top: 3px solid var(--easy-stripe); color: var(--easy-text); font-size: 15px; font-weight: 700; }
 .easy-sheet-head[hidden] { display: none; }
