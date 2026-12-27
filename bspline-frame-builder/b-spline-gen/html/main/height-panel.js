@@ -217,6 +217,10 @@ export const HEIGHT_TOOLS = Object.freeze([
   Object.freeze({ id: 'move', icon: '✥', iconFrom: 'toolSelect', label: 'Select', title: 'Drag the selection (no selection: the whole layer); Alt+drag moves the outline only; arrows nudge; Enter drops, Esc cancels', leads: ['move', 'feather'], selectionBar: true }),
   Object.freeze({ id: 'gradient', icon: '◩', uiIcon: 'height-gradient', label: 'Gradient', title: 'Drag from the start stop to the end stop (applied on release)', leads: ['gradientCurve'] }),
   Object.freeze({ id: 'fill', icon: '▣', uiIcon: 'height-fill', label: 'Fill', title: 'Tap the patch: the selection (or the whole layer) to the fill height', leads: [] }),
+  // owner 2026-12-26 ("keep vector editable and bake pixel"): the TEXT tool -- tap the board, type words or emoji in a real
+  // input, Enter / tap away: they are drawn in this device's own font straight into a NEW Pixel patch (editor/editor-pixel-text.js,
+  // the emoji burn's 'As shown on this device' path). Baked: pixels, not editable text; one undo step per placed text
+  Object.freeze({ id: 'text', icon: 'T', uiIcon: 'height-text', label: 'Text', title: 'Tap the board, type text or an emoji, press Enter: it is drawn in this device\'s font into a new Pixel patch (not editable afterwards; Undo removes it)', leads: [] }),
 ]);
 /** Each precision tool's settings at the start of a session (UI state; HEIGHT_TOOL_CONTROLS targets them by key). */
 export const TOOL_DEFAULTS = Object.freeze({
@@ -233,6 +237,8 @@ export const TOOL_DEFAULTS = Object.freeze({
   file: Object.freeze({ asNewPatch: false }),
   // the Stamp tool (Fred 2026-11-30): its shape, size (the bounding circle's diameter) and rotation
   shapeStamp: STAMP_DEFAULTS,
+  // the Text tool (owner 2026-12-26): its font size (inches) and rotation (degrees counter-clockwise)
+  text: Object.freeze({ sizeIn: 0.6, rotation: 0 }),
 });
 /** A group's place in the panel: first (default), `after: true` (at the end) or `follows: <group id>` (right after it). */
 export const HEIGHT_TOOL_GROUPS = Object.freeze([
@@ -266,6 +272,7 @@ export const HEIGHT_TOOL_GROUPS = Object.freeze([
   // the gradient's Curve (an icon picker) and its custom curve: visual, the side panel's (the owner's rule above)
   Object.freeze({ id: 'gradientCurve', label: 'Gradient curve', note: 'start -> end', showWhen: (ctx) => ctx.tool === 'gradient' }),
   Object.freeze({ id: 'fill', label: 'Fill', note: 'the selection, or the whole layer', showWhen: (ctx) => ctx.tool === 'fill', inBar: true }),
+  Object.freeze({ id: 'textBar', label: 'Text', note: 'tap the board, type, Enter', showWhen: (ctx) => ctx.tool === 'text', inBar: true }),
   Object.freeze({ id: 'file', label: 'Heightmap file', note: '8 / 16-bit PNG, JPG, WebP, EXR', after: true }),
 ]);
 const BLEND_LABELS = Object.freeze({ normal: ['Normal', 'Covers what is under it by the opacity'], add: ['Add', 'Adds its heights'], max: ['Max', 'Only where it stands higher'], min: ['Min', 'Only where it is lower'], subtract: ['Subtract', 'Takes its heights away'] });
@@ -362,6 +369,11 @@ export const HEIGHT_TOOL_CONTROLS = Object.freeze([
   { id: 'stampSizeIn', short: 'Size', group: 'stampBar', target: 'shapeStamp', kind: 'slider', path: ['sizeIn'], label: 'Stamp size (in)', step: 0.01, range: () => [0.02, 4],
     note: 'the diameter of the circle round the shape' },
   { id: 'stampRotation', short: 'Turn', group: 'stampBar', target: 'shapeStamp', kind: 'slider', path: ['rotation'], label: 'Stamp rotation (degrees)', step: 1, range: () => [-180, 180],
+    note: 'counter-clockwise on the board' },
+  // the Text tool (owner 2026-12-26): its font size and rotation, on the context bar
+  { id: 'textSizeIn', short: 'Size', group: 'textBar', target: 'text', kind: 'slider', path: ['sizeIn'], label: 'Text size (in)', step: 0.05, range: () => [0.1, 4],
+    note: 'the font size: about the height of a capital' },
+  { id: 'textRotation', short: 'Turn', group: 'textBar', target: 'text', kind: 'slider', path: ['rotation'], label: 'Text rotation (degrees)', step: 15, range: () => [-180, 180],
     note: 'counter-clockwise on the board' },
 ]);
 /**
@@ -626,6 +638,55 @@ export function stampHeight([X, Y], over = {}, brush = {}) {
   try { return stampAt({ x: X + P.widthIn / 2, y: P.heightIn / 2 - Y }, null); }
   finally { _tools.shapeStamp = was.st; _brush = was.b; }
 }
+// ── the Text tool (owner 2026-12-26: "keep vector editable and bake pixel"): tap the board, type in a REAL focused input (the
+// soft keyboard opens on a phone / iPad), Enter or tap away: the text is drawn in this device's font into a new Pixel patch
+// (editor/editor-pixel-text.js) -- ONE undo step. Escape drops it. Never touches a Vector text.
+let _textTap = null;  // { pt, cx, cy } between the press and the release
+const TEXT_FOCUS_GRACE_MS = 400; // see openTextBox
+let _textBox = null;  // { input, at: [X, Y] board inches, +Y up } the open input
+/** Words and / or emoji at board point `at` = [X, Y] (inches from the centre, +Y up) as a NEW Pixel patch, at the Text tool's
+ *  size and rotation (`over` = size / rotation for this one only): the same bake the input's commit runs. Resolves { ok, patch }
+ *  once it is stored. (Tests, probes.) */
+export async function placeHeightText(text, at, over = {}, deps = undefined) {
+  dropHeightMove();
+  const { bakePixelText, PIXEL_TEXT_DEPS } = await import('../editor/editor-pixel-text.js');
+  return bakePixelText(text, at, { ..._tools.text, ...over }, deps || { ...PIXEL_TEXT_DEPS, heightPanel: async () => ({ addImagePatch }) });
+}
+/** Close the open text input; `bake`: place what was typed first (Enter / blur), else drop it (Escape / a reset). */
+function closeTextBox(bake) {
+  const box = _textBox;
+  if (!box) return _chain;
+  _textBox = null;
+  const text = box.input.value;
+  box.input.remove();
+  return bake && text.trim() ? placeHeightText(text, box.at) : _chain;
+}
+function openTextBox(tap) {
+  closeTextBox(true);
+  if (typeof document === 'undefined') return;
+  const input = el('input', { type: 'text', id: 'heightTextInput', class: 'height-text-input', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+    placeholder: 'Type text or an emoji, Enter', 'aria-label': 'Text to bake into Pixel' });
+  // 16 px stops iOS zooming the page on focus; >= 28 px high for a finger
+  const vw = (typeof window !== 'undefined' && window.innerWidth) || 390, w = Math.min(240, vw - 16);
+  const left = Math.max(8, Math.min((Number.isFinite(tap.cx) ? tap.cx : 8) - w / 2, vw - w - 8)), top = Math.max(8, (Number.isFinite(tap.cy) ? tap.cy : 8) - 40);
+  input.style.cssText = `position:fixed; z-index:9999; left:${left}px; top:${top}px; width:${w}px; min-height:34px; font-size:16px; padding:2px 8px; box-sizing:border-box; border:2px solid ${HEIGHT_VIEW.outline}; border-radius:6px; background:#fff; color:#111;`;
+  _textBox = { input, at: toBoard(tap.pt) };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); closeTextBox(true); } else if (e.key === 'Escape') { e.preventDefault(); closeTextBox(false); }
+    e.stopPropagation(); // typing is not a canvas shortcut (the editor's single-key tools)
+  });
+  // a touch tap is followed by the browser's compatibility mouse events on the canvas, which steal the focus (the Vector text
+  // tool's own trap, editor/editor-text-session.js _focusHiddenInput): a blur in the first TEXT_FOCUS_GRACE_MS takes it back
+  // instead of committing; a later one (a real tap away) commits
+  const born = Date.now();
+  input.addEventListener('blur', () => {
+    if (!_textBox || _textBox.input !== input) return;
+    if (Date.now() - born < TEXT_FOCUS_GRACE_MS) { setTimeout(() => { if (_textBox && _textBox.input === input) input.focus(); }, 0); return; }
+    closeTextBox(true);
+  });
+  document.body.appendChild(input);
+  input.focus();
+}
 /** The pointer's travel direction on the board (degrees, +Y up), once it has gone a little way: the followStroke cursor. */
 function trackDir(pt) {
   if (!pt) return;
@@ -724,6 +785,11 @@ const GESTURES = {
     move: (pt) => { _hover = pt; drawCursor(); },
     end: () => { const t = _stampTap; _stampTap = null; return t ? stampAt(t.pt, { altKey: t.alt }, t.pressure) : _chain; },
     cancel: () => { _stampTap = null; } },
+  // the Text (owner 2026-12-26): a tap opens the input at the press point; the bake runs on its commit (openTextBox)
+  text: { start: (pt, e) => { closeTextBox(true); _textTap = { pt, cx: e && e.clientX, cy: e && e.clientY }; return true; },
+    move: () => {},
+    end: () => { const t = _textTap; _textTap = null; if (t) openTextBox(t); return _chain; },
+    cancel: () => { _textTap = null; } },
   // slice 4: the wand picks on release (a tap), at the press point, with the press's Shift / Alt
   eyedropper: { start: (pt) => { _eyeTap = pt; return true; }, move: () => {}, end: () => { const p = _eyeTap; _eyeTap = null; if (p) eyedropAt(p); return _chain; }, cancel: () => { _eyeTap = null; } },
   // the wand's click is its selection gesture; a press INSIDE the selection that then travels is the Move instead (no wand pick)
@@ -738,7 +804,7 @@ export function setHeightTool(id) {
   if (HEIGHT_TOOL_SHAPES[id]) _tools.select.shape = HEIGHT_TOOL_SHAPES[id];
   id = HEIGHT_TOOL_ALIASES[id] || id;
   if (!HEIGHT_TOOLS.some((t) => t.id === id)) return false;
-  if (id !== _tool) { dropHeightMove(); TOOL.cancel(); }
+  if (id !== _tool) { dropHeightMove(); TOOL.cancel(); closeTextBox(true); }
   _tool = id;
   const ed = editor();
   if (ed && typeof ed.setMode === 'function' && getEditorTab() === 'height' && ed._currentMode !== 'heightBrush') ed.setMode('heightBrush');
@@ -1353,14 +1419,14 @@ function addImagePatchRecord(rec, layer, what) {
  * before the ONE step is pushed: the burn removes its text there, so one undo puts the text back and drops the patch.
  * Resolves to the new record.
  */
-export async function addImagePatch(name, img, place, { beforeCommit = null } = {}) {
+export async function addImagePatch(name, img, place, { beforeCommit = null, what = 'emoji' } = {}) {
   dropHeightMove();
   const sizeIn = { w: place.sizeIn.w, h: place.sizeIn.h };
   const { cols, rows } = gridOfSize(sizeIn);
   const layer = await imageLayerFrom(name, img, cols, rows);
   const rec = imagePatchRecord(name, layer, sizeIn, place);
   if (beforeCommit) beforeCommit();
-  addImagePatchRecord(rec, layer, 'emoji');
+  addImagePatchRecord(rec, layer, what);
   return rec;
 }
 
@@ -1796,7 +1862,7 @@ function drawCursor() {
   }
   ring.setAttribute('stroke', HEIGHT_VIEW.ring);
   ring.setAttribute('stroke-width', fmt(1.5 * px));
-  ring.style.display = _tool === 'move' || (SELECT_TOOLS.includes(_tool) && insideSelection(_hover, null)) ? 'none' : ''; // inside a selection the pointer moves it: a move cursor, no ring
+  ring.style.display = _tool === 'move' || _tool === 'text' || (SELECT_TOOLS.includes(_tool) && insideSelection(_hover, null)) ? 'none' : ''; // inside a selection the pointer moves it: a move cursor, no ring
   if (readout) {
     const rec = activeHeightLayer();
     const work = rec ? workingCopy(rec) : null;
@@ -2410,7 +2476,7 @@ export function syncHeightTab() {
 /** Test / host hook. */
 export function _resetHeightPanelForTests() {
   if (_boxRO.ro) _boxRO.ro.disconnect(); _boxRO.el = null; _boxRO.ro = null;
-  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _stampTap = null; _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
+  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _stampTap = null; _textTap = null; closeTextBox(false); _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
   _hooks = { onChange: () => {} };
   if (_g) _g.remove();
   _g = null; _images.clear(); _live.id = null; _live.canvas = null; _live.frame = 0;

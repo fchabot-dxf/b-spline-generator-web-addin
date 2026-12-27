@@ -1,0 +1,157 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/emoji-auto-burn
+
+ ❯ tests/height-text-tool.test.js (10 tests | 9 failed) 897ms
+     × a Text row of HEIGHT_TOOLS wears the Lucide "type" icon, and the rail shows it (no second table) 144ms
+     × its options are the context bar's own row: size and rotation, declared with the other tools' controls 105ms
+     × a dove emoji: one new patch at the tap, no <text>, drawn with this device's font; Undo removes the patch 78ms
+     × the patch sits on the tap point and turns about it (counter-clockwise, the Text rotation) 93ms
+     × typing in the tool's real input and Enter does the same: ONE patch, the input gone, no text 94ms
+     × Escape drops the typing: nothing is added 53ms
+     × an empty input adds nothing 55ms
+     × an emoji Vector text stays a <text> (no auto-burn) with its markup unchanged, even after Pixel text is placed 90ms
+     ✓ the right-click burn is still the only way to turn a Vector emoji into Pixel (it still works) 106ms
+     × loading a board (its patches, its emoji text) and merely arming / leaving the Text tool changes nothing 77ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/height-text-tool.test.js > the tool is declared once, in the Pixel rail > a Text row of HEIGHT_TOOLS 
+wears the Lucide "type" icon, and the rail shows it (no second table)
+AssertionError: expected [ 'brush', 'eraser', 'blur', …(8) ] to include 'text'
+ ❯ tests/height-text-tool.test.js:94:43
+     92| describe('the tool is declared once, in the Pixel rail', () => {
+     93|   it('a Text row of HEIGHT_TOOLS wears the Lucide "type" icon, and the…
+     94|     expect(HEIGHT_TOOLS.map((t) => t.id)).toContain('text');
+       |                                           ^
+     95|     const b = document.querySelector('#editorToolbarHeight [data-heigh…
+     96|     expect(b).not.toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > the tool is declared once, in the Pixel rail > its options are the context 
+bar's own row: size and rotation, declared with the other tools' controls
+TypeError: Cannot read properties of undefined (reading 'map')
+ ❯ tests/height-text-tool.test.js:102:40
+    100|   });
+    101|   it('its options are the context bar\'s own row: size and rotation, d…
+    102|     expect(EDITOR_TOOL_BAR.height.text.map((i) => i.control)).toEqual(…
+       |                                        ^
+    103|     expect(TOOL_DEFAULTS.text).toEqual({ sizeIn: 0.6, rotation: 0 });
+    104|     setHeightTool('text');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > placing text bakes ONE Pixel patch (no text element), ONE undo step > a dove 
+emoji: one new patch at the tap, no <text>, drawn with this device's font; Undo removes the patch
+TypeError: placeHeightText is not a function
+ ❯ tests/height-text-tool.test.js:113:21
+    111|   it('a dove emoji: one new patch at the tap, no <text>, drawn with th…
+    112|     const before = P.heightLayers, steps = ed._undoStack.length;
+    113|     const r = await placeHeightText(DOVE, [1, 2], { sizeIn: 1 });
+       |                     ^
+    114|     expect(r.ok).toBe(true);
+    115|     expect(P.heightLayers).toHaveLength(before.length + 1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > placing text bakes ONE Pixel patch (no text element), ONE undo step > the 
+patch sits on the tap point and turns about it (counter-clockwise, the Text rotation)
+TypeError: placeHeightText is not a function
+ ❯ tests/height-text-tool.test.js:131:11
+    129|   });
+    130|   it('the patch sits on the tap point and turns about it (counter-cloc…
+    131|     await placeHeightText('A', [1, 2], { sizeIn: 1, rotation: 0 });
+       |           ^
+    132|     const flat = P.heightLayers[P.heightLayers.length - 1];
+    133|     // the stand-in glyph box is symmetric about the anchor horizontal…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > placing text bakes ONE Pixel patch (no text element), ONE undo step > typing 
+in the tool's real input and Enter does the same: ONE patch, the input gone, no text
+AssertionError: expected null not to be null
+ ❯ tests/height-text-tool.test.js:150:23
+    148|     await heightBrushHandler.finish(ed);
+    149|     const input = document.getElementById('heightTextInput');
+    150|     expect(input).not.toBeNull();
+       |                       ^
+    151|     expect(document.activeElement).toBe(input); // a focused real inpu…
+    152|     expect(parseFloat(input.style.fontSize)).toBeGreaterThanOrEqual(16…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > placing text bakes ONE Pixel patch (no text element), ONE undo step > Escape 
+drops the typing: nothing is added
+TypeError: Cannot set properties of null (setting 'value')
+ ❯ tests/height-text-tool.test.js:171:17
+    169|     await heightBrushHandler.finish(ed);
+    170|     const input = document.getElementById('heightTextInput');
+    171|     input.value = 'x';
+       |                 ^
+    172|     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', …
+    173|     await settle();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > placing text bakes ONE Pixel patch (no text element), ONE undo step > an empty 
+input adds nothing
+TypeError: placeHeightText is not a function
+ ❯ tests/height-text-tool.test.js:180:19
+    178|   it('an empty input adds nothing', async () => {
+    179|     const n = P.heightLayers.length;
+    180|     expect((await placeHeightText('   ', [0, 0])).ok).toBe(false);
+       |                   ^
+    181|     expect(P.heightLayers).toHaveLength(n);
+    182|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > Vector text is untouched: it stays editable text > an emoji Vector text stays 
+a <text> (no auto-burn) with its markup unchanged, even after Pixel text is placed
+TypeError: placeHeightText is not a function
+ ❯ tests/height-text-tool.test.js:189:11
+    187|     const t = addText(ed, DOVE);
+    188|     const html = ed._sketchLayer.node.innerHTML;
+    189|     await placeHeightText('hi', [0, 0]);
+       |           ^
+    190|     expect(texts(ed)).toHaveLength(1);
+    191|     expect(texts(ed)[0].textContent).toBe(DOVE);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/height-text-tool.test.js > a saved board is unaffected > loading a board (its patches, its emoji text) 
+and merely arming / leaving the Text tool changes nothing
+AssertionError: expected undefined to deeply equal { sizeIn: 0.6, rotation: +0 }
+
+- Expected:
+{
+  "rotation": 0,
+  "sizeIn": 0.6,
+}
+
++ Received:
+undefined
+
+ ❯ tests/height-text-tool.test.js:216:32
+    214|     expect(JSON.stringify(P.heightLayers)).toBe(json);
+    215|     expect(ed._sketchLayer.node.innerHTML).toBe(html);
+    216|     expect(TOOL_DEFAULTS.text).toEqual({ sizeIn: 0.6, rotation: 0 }); …
+       |                                ^
+    217|     expect(Object.keys(P).some((k) => /pixelText|heightText/i.test(k))…
+    218|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 1 passed (10)
+   Start at  17:14:01
+   Duration  3.71s (transform 1.82s, setup 65ms, import 2.30s, tests 897ms, environment 312ms)
+
+

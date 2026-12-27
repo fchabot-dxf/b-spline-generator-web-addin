@@ -180,6 +180,7 @@ export const EDITOR_TOOL_BAR = Object.freeze({
       more(SEL.combine, SEL.feather, SEL_BTN.feather, SEL_BTN.fromShape)),
     gradient: row({ control: 'gradStartIn', step: 0.01 }, { control: 'gradEndIn', step: 0.01 }, { control: 'gradType' }, { control: 'gradMode' },
       { control: 'gradOpacity', step: 0.05 }), // its Curve picker (visual) and the custom curve: the side panel's
+    text: row({ control: 'textSizeIn', step: 0.05 }, { control: 'textRotation', step: 15 }),
     fill: row({ control: 'fillHeightIn', step: 0.01 }, { control: 'fillOpacity', step: 0.05 }, h('heightFillApply')),
   }),
 });
