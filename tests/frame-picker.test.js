@@ -83,6 +83,7 @@ const FIXTURE = `
   <div id="brickFramePresetRow"><div id="brickFramePresetList"></div></div>
   <div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
   <div id="brickFrameCornerSizeRow" style="display:none;"><input type="number" id="brickFrameCornerSize" min="1" max="4" step="0.25"></div>
+  <div id="brickFrameBottomEdgeRow" style="display:none;"><div class="relief-toggle"><button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on">On</button><button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off">Off</button></div></div>
   <label id="brickFrameFanCentreLabel">Fan centre</label><div id="brickFrameFanCentreList"></div>
   <label id="brickFrameBandPatternLabel">Edit bands</label><div id="brickFrameBandPatternList"></div>
   <div id="brickBrushPresetList"></div><div id="brickPatternList"></div><div id="brickSetRow"></div><div id="brickSizePresetList"></div>
@@ -102,7 +103,7 @@ function setup(preset, over = {}) {
   window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node: document.createElement('div') }, _undoStack: [] };
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
-  Object.assign(P.brickSettings, { frameBandPreset: preset, frameBandPatterns: [], frameBandRows: [], frameCornerSize: null, frameCorner: null }, over);
+  Object.assign(P.brickSettings, { frameBandPreset: preset, frameBandPatterns: [], frameBandRows: [], frameCornerSize: null, frameCorner: null, frameBottomEdge: true }, over);
   initBrickPanel();
   selectBrickRegion('frame');
 }
@@ -169,10 +170,29 @@ describe('the Frame card', () => {
     expect(P.brickSettings.frameCornerSize).toBe(2);
     expect(frameBandsOf(P.brickSettings)[0].quoinScale).toBe(2);
   });
-  it('Easy shows the preset, its options and the Corner size (with the Set and the brick size)', () => {
+  it('Bottom edge (Fred 2026-12-27, portal look): shown while the preset lays bands, writes frameBottomEdge, keeps it across presets', () => {
+    setup('plain_soldier_1');
+    expect($('brickFrameBottomEdgeRow').style.display).toBe('');
+    expect($('brickFrameBottomEdge_on').classList.contains('active')).toBe(true);
+    $('brickFrameBottomEdge_off').click();
+    expect(P.brickSettings.frameBottomEdge).toBe(false);
+    expect($('brickFrameBottomEdge_off').classList.contains('active')).toBe(true);
+    expect($('brickFrameBottomEdge_on').classList.contains('active')).toBe(false);
+    $('brickFramePreset_mixed').click(); // a whole-frame choice: a new preset keeps it
+    expect(P.brickSettings.frameBottomEdge).toBe(false);
+    $('brickFramePreset_arch').click(); // Arch + keystone lays no bands (its arch keeps its own ring): the row hides
+    expect($('brickFrameBottomEdgeRow').style.display).toBe('none');
+    $('brickFramePreset_none').click();
+    expect($('brickFrameBottomEdgeRow').style.display).toBe('none');
+    $('brickFramePreset_plain').click();
+    expect($('brickFrameBottomEdgeRow').style.display).toBe('');
+    $('brickFrameBottomEdge_on').click();
+    expect(P.brickSettings.frameBottomEdge).toBe(true);
+  });
+  it('Easy shows the preset, its options, the Corner size and the Bottom edge (with the Set and the brick size)', () => {
     const bands = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bands');
-    expect(bands.easyRows).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow']);
+    expect(bands.easyRows).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow']);
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
-    for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameCornerSizeRow', 'brickFrameCornerSize']) expect(html).toContain(`id="${id}"`);
+    for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameCornerSizeRow', 'brickFrameCornerSize', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off']) expect(html).toContain(`id="${id}"`);
   });
 });

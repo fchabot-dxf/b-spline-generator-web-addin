@@ -23,6 +23,7 @@ export const FRAME_LABELS = Object.freeze({
  *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
  *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
+ *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -39,6 +40,10 @@ export const UI_LABELS = Object.freeze({
   strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
   strokeLiftMode: 'Lift mode',
   featureScope: 'Feature',
+  // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's Bottom edge row and its two choices
+  frameBottomEdge: 'Bottom edge',
+  frameBottomEdgeOn: 'On',
+  frameBottomEdgeOff: 'Off · portal',
   layerScope: 'Layer',
 });
 

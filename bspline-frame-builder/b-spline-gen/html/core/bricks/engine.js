@@ -113,11 +113,14 @@ export function generateBricks(input) {
     // T86 (seat E, MEASURED: a lay with a bare tip laid the frame twice, the second lay as long as the first): the frame is
     // PLANNED here (its bands, the fit rule, the wall's inner path -- no pieces) and laid ONCE below, after the wall, with the
     // wall's bare tips (item 16f) when it has any. The inner path is the plan's own (contour-bands opts.planOnly).
-    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true });
+    // Fred 2026-12-27 (portal look): frame.openBottom -- the band ring open at the board's bottom edge (contour-bands.js
+    // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
+    const openBottom = frame.openBottom ? { openBottom: true } : {};
+    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
-    frameLay = { frameSet, bands: frame.bands || [] };
+    frameLay = { frameSet, bands: frame.bands || [], openBottom };
   }
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
   const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale }) : null;
@@ -180,7 +183,7 @@ export function generateBricks(input) {
   const todays = bricks.filter((b) => !isPartCellId(b.id));
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
-    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...(tips.length ? { tipZones: tips } : {}),
+    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...(tips.length ? { tipZones: tips } : {}),
       ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}) }); // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
     frameBricks = laidFrame.bricks;
     frameBlocksSkipped = laidFrame.blocksSkipped || null; // a block that placed nothing, and why (frame-blocks.js)

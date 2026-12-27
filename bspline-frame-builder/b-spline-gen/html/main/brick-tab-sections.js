@@ -47,8 +47,9 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
     // brick frame redo (Fred 2026-12-26): + the preset's options and the Quoin's Corner size -- Easy shows the preset, its options
     // and the Corner size (that preset's main knob); Offset, the band note and Edit bands are Full
-    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow'],
-      FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow'])), // + Offset from frame (where the bands start)
+    // + Bottom edge (Fred 2026-12-27, portal look): a whole-frame look choice like the options, so Easy too
+    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow'],
+      FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow'])), // + Offset from frame (where the bands start)
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
     // Fred 2026-10-11: the Corners picker is retired (a preset bundles its corner) -- the section holds the fan-centre row alone

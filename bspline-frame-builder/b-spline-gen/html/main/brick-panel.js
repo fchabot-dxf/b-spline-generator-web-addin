@@ -36,7 +36,7 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown,
+  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, frameBottomEdgeOf,
 } from '../editor/editor-brick-tool.js';
 import { isUserLocked, toastLayerLocked } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
@@ -2489,6 +2489,26 @@ function syncFrameCornerSize() {
   input.placeholder = v ? '' : 'older: 1.1 in';
 }
 
+/** Fred 2026-12-27 ("In frame I'd want option to remove bottom edge of frame for a portal look"; Brick frame only): the
+ *  Brick frame's Bottom edge -- off = the band ring open at the board's bottom edge, the side bands down to it and the wall
+ *  reaching it (brickSettings.frameBottomEdge; editor-brick-tool.js frameBottomEdgeOf, core/bricks contour-bands.js
+ *  openBottom). Shown while the preset lays bands (None and Arch + keystone have none: the arch keeps its own ring). */
+export function setFrameBottomEdge(on, commit = 'generate') {
+  P.brickSettings.frameBottomEdge = !!on;
+  syncFrameBottomEdge();
+  commitBrickSetting(commit);
+}
+function syncFrameBottomEdge() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameBottomEdgeRow') : null;
+  if (!row) return;
+  row.style.display = frameBandsOf(P.brickSettings).length ? '' : 'none';
+  const on = frameBottomEdgeOf(P.brickSettings);
+  for (const [id, active] of [['brickFrameBottomEdge_on', on], ['brickFrameBottomEdge_off', !on]]) {
+    const btn = document.getElementById(id);
+    if (btn) { btn.classList.toggle('active', active); btn.setAttribute('aria-pressed', String(active)); }
+  }
+}
+
 /** F35 item 23: the frame's rock state -- every band of the current preset fieldstone (rock), or back to the
  *  preset's own patterns (the Set row does that, through selectSet). */
 export function setFrameRock(rock, commit = 'generate') {
@@ -2552,6 +2572,7 @@ export function syncFramePresetButtons() {
     if (isIconGrid(container)) mountIconGrid(container); // a mounted grid refreshes its chip: the name follows an edit (custom)
   }
   syncFrameCornerSize();
+  syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncFrameFanCentreRow();
   syncQuickSettings();
 }
@@ -3991,6 +4012,8 @@ export function initBrickPanel() {
   syncToolButtons();
   renderFramePresetList(document.getElementById('brickFramePresetList'));
   document.getElementById('brickFrameCornerSize')?.addEventListener('change', (e) => setFrameCornerSize(e.target.value)); // Fred 2026-12-26
+  document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
+  document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
   renderFrameFanCentreList(document.getElementById('brickFrameFanCentreList')); // T86 item 16e
   document.getElementById('brickFrameOffsetDistance')?.addEventListener('change', (e) => setFrameOffset(e.target.value));
   syncFrameOffsetControl();

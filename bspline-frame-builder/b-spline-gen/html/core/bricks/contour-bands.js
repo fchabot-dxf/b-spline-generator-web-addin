@@ -82,6 +82,37 @@ function enrichPrimitives(primitives, inwardSign) {
   });
 }
 
+/** Fred 2026-12-27 ("remove bottom edge of frame for a portal look", Brick frame only): the contour's BOTTOM EDGE -- the
+ *  indices of its straight, level primitives lying at its lowest point (the largest y: board inches run down the board, as
+ *  the editor's). Every template and the plain board have one such line; [] when there is none (the ring stays closed). */
+const BOTTOM_EDGE_EPS_IN = 1e-6;
+export function bottomEdgeOf(primitives) {
+  const lowest = Math.max(...tessellate(primitives).map((p) => p.y));
+  return primitives.map((prim, k) => (prim.type === 'line' && Math.abs(prim.p0.y - prim.p1.y) <= BOTTOM_EDGE_EPS_IN
+    && Math.abs(prim.p0.y - lowest) <= BOTTOM_EDGE_EPS_IN ? k : -1)).filter((k) => k >= 0);
+}
+/** The OPEN chain a frame's rows run along when its bottom edge is open (opts.openBottom): every primitive but the edge's,
+ *  in contour order from the one after it to the one before it; its two ends cut flush on the edge's line (ribbonPieces'
+ *  open-end cut, the Brush's own crossings cut). `idx` maps a chain position back to the contour's index, `pos` the other
+ *  way. null (the ring stays closed) when there is no bottom edge or it is not one run of the contour. */
+function openChainOf(primitives, edge) {
+  const n = primitives.length, open = new Set(edge);
+  if (!open.size || open.size >= n) return null;
+  const first = edge.find((k) => !open.has((k - 1 + n) % n)), last = edge.find((k) => !open.has((k + 1) % n));
+  if (first == null || last == null || edge.filter((k) => !open.has((k - 1 + n) % n)).length !== 1) return null;
+  const idx = [];
+  for (let k = (last + 1) % n; k !== first; k = (k + 1) % n) idx.push(k);
+  // each cut's point is the chain's own end on the edge (an arc side takes the root nearest it: cutJoint)
+  const cutOf = (prim, point) => { const l = Math.hypot(prim.p1.x - prim.p0.x, prim.p1.y - prim.p0.y) || 1; return { point, dirX: (prim.p1.x - prim.p0.x) / l, dirY: (prim.p1.y - prim.p0.y) / l }; };
+  return { edge: open, idx, pos: new Map(idx.map((k, i) => [k, i])), prims: idx.map((k) => primitives[k]),
+    cutEnds: { start: cutOf(primitives[last], primitives[last].p1), end: cutOf(primitives[first], primitives[first].p0) } };
+}
+/** The wall's region with the bottom edge open: the contour with that edge's lines moved OUT by the wall's depth, so the
+ *  region at that depth (wallRegionAtDepth, the one region a lay derives) meets the board's own edge where the bottom
+ *  bands were; the engine clips the wall to the board as ever. */
+const openWallPrimitives = (primitives, open, depth) => primitives.map((prim, k) => (open.edge.has(k)
+  ? { ...prim, p0: { x: prim.p0.x - prim.nx * depth, y: prim.p0.y - prim.ny * depth }, p1: { x: prim.p1.x - prim.nx * depth, y: prim.p1.y - prim.ny * depth } } : prim));
+
 /** Fred (live, 2026-10-04): "White rock frame bands are ugly ... it just uses the same logic as red brick, but
  *  it's wrong for it" -- a White Rocks band was laid as a brick COURSE, soldier/stretcher pieces cut from rock
  *  textures. Declared rule: a set whose OWN layout is a band-capable area pattern (library.js BRICK_SETS
@@ -218,11 +249,15 @@ function ribbonSlitPolygon(outerIn, innerIn) {
  *  need. `set.layout` is forced to `patternName` (not read from the real set) so the BAND's own
  *  pattern choice decides which `fill-shape.js` LAYOUTS entry runs, independent of whatever the
  *  Wall's own current set defaults to. */
-function buildAreaBandBricks(enriched, d0, d1, band, patternName, set, seed, bandIndex, nextId) {
-  const outer = boundaryAtDepth(enriched, d0).filter((p) => p != null);
-  const inner = boundaryAtDepth(enriched, d1).filter((p) => p != null);
+function buildAreaBandBricks(enriched, d0, d1, band, patternName, set, seed, bandIndex, nextId, open = null) {
+  // Fred 2026-12-27 (portal look): with the bottom edge open the band is the U between its two open boundaries (each reaching
+  // the board's edge, openWallPrimitives) -- the inner one taken a joint past the edge, so the difference is one simple U
+  const at = (d, past = 0) => boundaryAtDepth(open ? openWallPrimitives(enriched, open, d + past) : enriched, d).filter((p) => p != null);
+  const outer = at(d0);
+  const inner = at(d1);
   if (outer.length < 3 || inner.length < 3) return { pieces: [], nextId };
-  const ribbon = ribbonSlitPolygon(outer, inner);
+  const ribbon = open ? (polygonDifference(outer, at(d1, set.grout.widthIn)).sort((p, q) => Math.abs(signedArea(q)) - Math.abs(signedArea(p)))[0] || []) : ribbonSlitPolygon(outer, inner);
+  if (ribbon.length < 3) return { pieces: [], nextId };
   const { bricks } = bricksFillShape(ribbon, null, {
     set: { ...set, layout: patternName }, seed, largeStones: band.largeStones,
     fences: [outer, inner], // the ring's own edges bound its stones exactly (fieldstone.js fencePoints)
@@ -1031,6 +1066,13 @@ export function bricksContourBands(primitives, bands, opts) {
   // below get this already-scaled set directly (no opts.scale passed to them) so it's never applied twice.
   const inwardSign = closed ? inwardSignFor(tessellate(primitives)) : 1;
   const enriched = enrichPrimitives(primitives, inwardSign);
+  // Fred 2026-12-27 (portal look): opts.openBottom -- a closed frame's rows run as the open chain round every side but the
+  // bottom edge (openChainOf); everything else (the fit rule, the board clip, the wall's region) reads the closed contour.
+  // Absent / false = the closed ring, byte-identical.
+  const open = closed && opts.openBottom ? openChainOf(enriched, bottomEdgeOf(primitives)) : null;
+  const rowPrims = open ? open.prims : enriched, rowClosed = open ? false : closed;
+  const toContour = (k) => (open && k >= 0 ? open.idx[k] : k); // a row's source index -> the contour's (fans / quoins kept)
+  const toChain = (corners) => (open && corners ? new Set([...corners].filter((k) => open.pos.has(k)).map((k) => open.pos.get(k))) : corners); // blockOff corners -> the chain's
 
   const bricks = [];
   const origins = []; // per brick, for yieldAtMedialLine: { src } (-1 a fan, -2 a quoin, -3 an area band's stone)
@@ -1101,7 +1143,7 @@ export function bricksContourBands(primitives, bands, opts) {
       // checks laid a stone ring's whole fieldstone fill 4x per Brick tap, 9 of a 13.8 s phone tap at 4x throttle)
       if (!opts.cornerCutsOnly) {
         const [a0, a1] = rowDepths(depthSoFar, depthSoFar + band.widthIn);
-        const { pieces, nextId: afterId } = buildAreaBandBricks(enriched, a0, a1, band, patternName, set, seed, bandIndex, nextId);
+        const { pieces, nextId: afterId } = buildAreaBandBricks(enriched, a0, a1, band, patternName, set, seed, bandIndex, nextId, open);
         bricks.push(...pieces);
         for (let i = 0; i < pieces.length; i++) origins.push({ src: -3 }); // an area band's stones
         nextId = afterId;
@@ -1128,19 +1170,23 @@ export function bricksContourBands(primitives, bands, opts) {
       const forcedFStart = motifPlan ? motifPlan.forcedFStart : !sequence && staggerFrac > 0 && odd ? staggerFrac : undefined;
       if (opts.planOnly) continue; // T86 (seat E): the plan only -- the bands, the fit rule and the wall's inner path, no pieces
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
-        const { joints } = ribbonJoints(enriched, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, closed, null, blockInOf(band));
+        const { joints } = ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, blockInOf(band));
         cornerCuts += joints.filter((j) => j && (j.isButt || j.isBlock)).length;
         fanCorners += joints.filter((j) => j && j.q && j.kiteFan && j.kiteFan.length).length;
         continue;
       }
       const ribbonKey = `${bandIndex}:${row}`;
-      const { pieces: laidPieces, nextId: afterId, sources: laidSources, fanSides: laidFanSides } = ribbonPieces(
-        enriched, d0, d1, set, patternName, pitch, set.grout.widthIn,
+      const laidRow = ribbonPieces(
+        rowPrims, d0, d1, set, patternName, pitch, set.grout.widthIn,
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,
-        rowSequence, forcedFStart, closed, row, closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends
-        (opts.blockOff && opts.blockOff.get(ribbonKey)) || null, // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins)
+        rowSequence, forcedFStart, rowClosed, row, open ? open.cutEnds : closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends (portal: flush on the bottom edge)
+        toChain((opts.blockOff && opts.blockOff.get(ribbonKey)) || null), // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins)
         blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
       );
+      // (portal: the chain's indices read back as the contour's, so every step below reads `enriched` as before)
+      const { pieces: laidPieces, nextId: afterId } = laidRow;
+      const laidSources = open ? laidRow.sources.map(toContour) : laidRow.sources;
+      const laidFanSides = open && laidRow.fanSides ? laidRow.fanSides.map((s) => (s ? s.map(toContour) : s)) : laidRow.fanSides;
       // frame motifs: each piece of a motif band carries its relief (band-motif.js tagMotifRow)
       // a motif-cut row drops a run piece under its own floor (band-motif.js motifFloorKeep: an end closer the mitre left a
       // sliver, which the merge could not take) -- it reads as a slightly wider joint, as a leftover under the quarter brick does
@@ -1205,7 +1251,7 @@ export function bricksContourBands(primitives, bands, opts) {
   // the wall keeps half its own joint from the band (grout is one global width, so band + wall = one joint)
   const wallDepth = Math.max(bands.length ? depthSoFar + halfJoint : depthSoFar, narrowWallDepth);
   // the wall's region, never off the board (primitive-ribbon.js wallRegionAtDepth)
-  const innerPath = closed ? wallRegionAtDepth(enriched, wallDepth) : [];
+  const innerPath = closed ? wallRegionAtDepth(open ? openWallPrimitives(enriched, open, wallDepth) : enriched, wallDepth) : []; // portal: down to the edge
   // A curved block (primitive-ribbon.js buildCurveBlockJoint) needs it on ONE quoin ribbon too: it spans the whole row and
   // its faces meet the runs at the corner's own angle (MEASURED: T10 7x9 1.25 in, a short side's last piece 0.003 sq in under
   // it; T16 9x12 0.75 in, band 2's mitred corner under band 1's block). It cuts only a piece truly over a quoin -- a square
