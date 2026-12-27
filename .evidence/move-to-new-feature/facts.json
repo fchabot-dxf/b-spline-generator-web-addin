@@ -1,0 +1,555 @@
+{
+ "t820_control": {
+  "all": "90aadbec:25521",
+  "noPixel": "be91c3f6:25521",
+  "noVector": "da21e4cf:25521",
+  "back": "90aadbec:25521",
+  "sees": true
+ },
+ "t820_pixel": {
+  "key": "height:hpmy61yxfx0",
+  "sub": "hlmy61yxsc0",
+  "menu": [
+   "Move down",
+   "Move to new feature"
+  ],
+  "menuRowTarget": {
+   "x": 465,
+   "y": 863,
+   "h": 44
+  },
+  "before": {
+   "rows": [
+    "height:hpmy61yxfx0",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy61yxfx0",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "after": {
+   "rows": [
+    "height:hpmy61yxfx0",
+    "height:hpmy61zjau1",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy61yxfx0",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1"
+     ]
+    },
+    {
+     "id": "hpmy61zjau1",
+     "name": "dome",
+     "layers": [
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521",
+   "selected": {
+    "key": "height:hpmy61zjau1",
+    "sub": null
+   }
+  },
+  "back": {
+   "rows": [
+    "height:hpmy61yxfx0",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy61yxfx0",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "heightsSameAfterMove": true,
+  "undoRestores": true,
+  "heightsSameAfterUndo": true
+ },
+ "t820_vector": {
+  "key": "layer:0",
+  "sub": "1",
+  "menu": [
+   "Stamp into the surface (3D)",
+   "Its own colours",
+   "Move down",
+   "Move to new feature"
+  ],
+  "menuRowTarget": {
+   "x": 483,
+   "y": 951,
+   "h": 44
+  },
+  "before": {
+   "rows": [
+    "height:hpmy61yxfx0",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy61yxfx0",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "after": {
+   "rows": [
+    "height:hpmy61yxfx0",
+    "layer:0",
+    "layer:1"
+   ],
+   "patches": [
+    {
+     "id": "hpmy61yxfx0",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Layer 2",
+     "featureId": null,
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521",
+   "selected": {
+    "key": "layer:1",
+    "sub": null
+   }
+  },
+  "back": {
+   "rows": [
+    "height:hpmy61yxfx0",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy61yxfx0",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "heightsSameAfterMove": true,
+  "undoRestores": true,
+  "heightsSameAfterUndo": true
+ },
+ "d1400_control": {
+  "all": "90aadbec:25521",
+  "noPixel": "be91c3f6:25521",
+  "noVector": "da21e4cf:25521",
+  "back": "90aadbec:25521",
+  "sees": true
+ },
+ "d1400_pixel": {
+  "key": "height:hpmy6209e70",
+  "sub": "hlmy6209s00",
+  "menu": [
+   "Move down",
+   "Move to new feature"
+  ],
+  "menuRowTarget": {
+   "x": 1313,
+   "y": 521,
+   "h": 32
+  },
+  "before": {
+   "rows": [
+    "height:hpmy6209e70",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "after": {
+   "rows": [
+    "height:hpmy6209e70",
+    "height:hpmy620uka1",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1"
+     ]
+    },
+    {
+     "id": "hpmy620uka1",
+     "name": "dome",
+     "layers": [
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521",
+   "selected": {
+    "key": "height:hpmy620uka1",
+    "sub": null
+   }
+  },
+  "back": {
+   "rows": [
+    "height:hpmy6209e70",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "heightsSameAfterMove": true,
+  "undoRestores": true,
+  "heightsSameAfterUndo": true
+ },
+ "d1400_vector": {
+  "key": "layer:0",
+  "sub": "1",
+  "menu": [
+   "Stamp into the surface (3D)",
+   "Its own colours",
+   "Move down",
+   "Move to new feature"
+  ],
+  "menuRowTarget": {
+   "x": 1296,
+   "y": 585,
+   "h": 32
+  },
+  "before": {
+   "rows": [
+    "height:hpmy6209e70",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "after": {
+   "rows": [
+    "height:hpmy6209e70",
+    "layer:0",
+    "layer:1"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Layer 2",
+     "featureId": null,
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521",
+   "selected": {
+    "key": "layer:1",
+    "sub": null
+   }
+  },
+  "back": {
+   "rows": [
+    "height:hpmy6209e70",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ],
+   "roster": [
+    {
+     "id": "0",
+     "name": "Vector 1",
+     "featureId": null,
+     "layerName": null
+    },
+    {
+     "id": "1",
+     "name": "Vector 1 · Layer 2",
+     "featureId": "0",
+     "layerName": "Layer 2"
+    }
+   ],
+   "heights": "90aadbec:25521"
+  },
+  "heightsSameAfterMove": true,
+  "undoRestores": true,
+  "heightsSameAfterUndo": true
+ },
+ "d1400_editor": {
+  "menu": [
+   "Rename…",
+   "Add a paint layer",
+   "Move down",
+   "Move to new feature",
+   "Delete"
+  ],
+  "before": {
+   "rows": [
+    "height:hpmy6209e70",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ]
+  },
+  "after": {
+   "rows": [
+    "height:hpmy6209e70",
+    "height:hpmy621fnh2",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1"
+     ]
+    },
+    {
+     "id": "hpmy621fnh2",
+     "name": "dome",
+     "layers": [
+      "dome.png"
+     ]
+    }
+   ],
+   "selected": "{\"key\":\"height:hpmy621fnh2\",\"sub\":null}"
+  },
+  "back": {
+   "rows": [
+    "height:hpmy6209e70",
+    "layer:0"
+   ],
+   "patches": [
+    {
+     "id": "hpmy6209e70",
+     "name": "Pixel 1",
+     "layers": [
+      "Layer 1",
+      "dome.png"
+     ]
+    }
+   ]
+  },
+  "undoRestores": true
+ },
+ "errors": []
+}
