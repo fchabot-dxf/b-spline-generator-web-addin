@@ -5,7 +5,7 @@
  * editor's panels for the selected row (main/layer-stack.js FEATURE_PANEL_REGIONS / mirrorRegion: ONE mechanism, the Lattice's too). The REAL palette body (no scripts), the
  * REAL brick panel and layer stack; only the engine's canvas draw is mocked.
  */
-import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 
@@ -217,6 +217,57 @@ describe('B4: + Brick on a board that lost a region', () => {
     expect(window.svgEditor._layers).toHaveLength(3);
     expect(runBricks).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith(BRICKS_ALREADY_THERE, 'info');
+  });
+});
+
+// Fred 2026-12-27 (live, iPad Chrome, Editor): "Bricks can't add strokes" -- Strokes deleted, the bar's Add layer under the
+// Layers list stayed greyed ("Bricks takes no layers") on the Bricks row and on its region rows, and no row menu offered it
+// (probe: tools/repro/bricks_add_strokes_probe.mjs). Owner: "I want it to". One Strokes layer per Bricks (brickKindLayer).
+describe('Editor: a Bricks feature adds its Strokes layer back from Add layer', () => {
+  afterEach(() => freshEditor(REGION_LAYERS())); // the next describes' board, even when a check here fails
+  const bar = () => $('edProps_addLayer');
+  const kinds = () => window.svgEditor._layers.map((l) => l.brickKind).filter(Boolean).sort();
+  const editorUp = async (fn) => {
+    const { refreshEditorStack } = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    const { setEditorTab, getEditorTab } = await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
+    const modal = $('svgEditorModal'), tab = getEditorTab();
+    window.svgEditor._sketchLayer.attr ||= () => window.svgEditor._sketchLayer; // the tabs' focus styling (not under test)
+    modal.style.display = 'flex';
+    try { refreshEditorStack(); return await fn(); } finally { modal.style.display = 'none'; setEditorTab(tab); selectBrickRegion(null); }
+  };
+  it('Strokes deleted: the bar\u2019s Add layer is live on the Bricks row, says Strokes, and brings the Strokes layer back selected (its region armed)', async () => {
+    const S = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    freshEditor(REGION_LAYERS().filter((l) => l.brickKind !== 'brush'));
+    await editorUp(async () => {
+      await S.selectEditorRow('bricks');
+      await vi.waitFor(() => expect(bar()).not.toBeNull());
+      expect(bar().disabled).toBe(false);
+      expect(bar().title).toBe('Add a Strokes layer to Bricks');
+      bar().click();
+      await vi.waitFor(() => expect(kinds()).toEqual(['brush', 'frame', 'wall']));
+      const strokes = window.svgEditor._layers.find((l) => l.brickKind === 'brush');
+      expect(strokes.name).toBe('Strokes');
+      await vi.waitFor(() => expect(S.editorSelection()).toEqual({ key: 'bricks', sub: strokes.id }));
+      expect(activeBrickRegion()?.id).toBe('strokes');
+      expect(runBricks.mock.calls.every((c) => !(c[3].kinds || []).includes('brush'))).toBe(true); // the strokes come back empty
+      // now every region it may add is there: greyed, saying why
+      await S.selectEditorRow('bricks');
+      await vi.waitFor(() => expect(bar().disabled).toBe(true));
+      expect(bar().title).toBe('Bricks already has its Strokes layer');
+    });
+  });
+  it('a region row\u2019s menu (hold / right-click) offers it too; the Wall alone deleted offers no layer (the Wall comes back laid, through + Brick)', async () => {
+    const S = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    freshEditor(REGION_LAYERS().filter((l) => l.brickKind !== 'brush'));
+    await editorUp(async () => {
+      expect(S.rowMenuEntries('bricks', '3')).toContainEqual({ id: 'addLayer', label: 'Add a Strokes layer' });
+      expect(S.rowMenuEntries('bricks')).toContainEqual({ id: 'addLayer', label: 'Add a Strokes layer' });
+    });
+    freshEditor(REGION_LAYERS().filter((l) => l.brickKind !== 'wall'));
+    await editorUp(async () => {
+      expect(S.rowMenuEntries('bricks').map((m) => m.id)).not.toContain('addLayer');
+      expect(S.rowMenuEntries('bricks', '5').map((m) => m.id)).not.toContain('addLayer');
+    });
   });
 });
 

@@ -275,6 +275,20 @@ const latticeChipColours = (owner) => {
  */
 /** '+ Brick' on a board whose bricks already have every region (FEATURE_TYPES.brick.add): said, never a silent no-op. */
 export const BRICKS_ALREADY_THERE = 'Bricks are already on this board: Wall, Brick frame and Strokes are all in Features';
+/** The board has brick region `r`'s layer (BRICK_REGIONS; found by its kind, editor/layers.js brickKindLayer's rule). */
+const hasBrickRegion = (r) => edLayers().some((l) => l && l.brickKind === r.layerKind);
+/** Brick regions whose layers are gone, made again (layers.js brickKindLayer) -- a returned Wall / Brick frame laid with the
+ *  board's OWN settings, the Strokes empty (brick-panel.js relayBrickRegions, one undo step): bricks UI review B4's route,
+ *  read by '+ Brick' (FEATURE_TYPES.brick.add) and the Bricks rows' Add layer (PROPS_EXTRA addLayer). Returns their layers. */
+async function addBrickRegions(regions) {
+  const ed = editor();
+  if (!ed || !regions.length) return [];
+  const made = regions.map((r) => brickKindLayer(ed, r.layerKind));
+  await (await lazy.brickPanel()).relayBrickRegions(regions.map((r) => r.layerKind));
+  return made;
+}
+/** The regions the Bricks rows' Add layer offers now: those declared `layerAdd` (BRICK_REGIONS) the board has no layer for. */
+const brickLayersToAdd = () => BRICK_REGIONS.filter((r) => r.layerAdd && !hasBrickRegion(r));
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
     label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick', previews: 'layers',
@@ -323,11 +337,9 @@ export const FEATURE_TYPES = Object.freeze({
         await bp.layNewBrickBoard();
         return STACK_BRICKS_KEY;
       }
-      const has = (r) => edLayers().some((l) => l && l.brickKind === r.layerKind);
-      const missing = BRICK_REGIONS.some(has) ? BRICK_REGIONS.filter((r) => !has(r)) : [];
+      const missing = BRICK_REGIONS.some(hasBrickRegion) ? BRICK_REGIONS.filter((r) => !hasBrickRegion(r)) : [];
       if (!missing.length) { showToast(BRICKS_ALREADY_THERE, 'info'); return STACK_BRICKS_KEY; }
-      for (const r of missing) brickKindLayer(ed, r.layerKind);
-      await bp.relayBrickRegions(missing.map((r) => r.layerKind));
+      await addBrickRegions(missing);
       return STACK_BRICKS_KEY;
     },
   }),
@@ -2521,12 +2533,28 @@ function syncRowControls(listEl, rows) {
  *  (editor/layers.js addInnerLayer, above the selected one, the old #drawLayerAdd's addVectorLayer path) or a Pixel's new
  *  paint layer (height-panel.js addPaintLayer, '+ Paint layer') -- then that new layer's row selected. */
 const isVectorLayer = (id) => { const l = edLayer(id); return !!l && !isBrickLayerRecord(l) && !isLatticeLayer(edLayers(), l.id); };
+/** A Bricks row: the feature's own, or one of its region layers'. */
+const isBricksRow = (s) => s.kind === 'bricks' || (s.kind === 'layer' && isBrickLayerRecord(edLayer(s.id)));
+/** The Bricks rows' Add layer (Fred 2026-12-27, "Bricks can't add strokes" -- "I want it to"): the regions BRICK_REGIONS
+ *  declares `layerAdd` whose layer the board lacks (one layer per region: brickKindLayer), named in its label. */
+const brickAddNames = () => brickLayersToAdd().map((r) => r.label).join(' + ');
 export const PROPS_EXTRA = Object.freeze([
-  Object.freeze({ id: 'addLayer', applies: (s) => s.kind === 'vector' || s.kind === 'inner' || (s.kind === 'layer' && isVectorLayer(s.id)) || s.kind === 'patch' || s.kind === 'paint',
-    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
-    // the icon bar (owner 2026-12-23): "Add layer to <feature>", always there -- greyed when the feature takes no layers
-    barTitle: (feature) => `Add layer to ${feature}`, barDisabled: (feature) => `${feature} takes no layers`,
+  Object.freeze({ id: 'addLayer', applies: (s) => s.kind === 'vector' || s.kind === 'inner' || (s.kind === 'layer' && isVectorLayer(s.id)) || s.kind === 'patch' || s.kind === 'paint'
+      || (isBricksRow(s) && brickLayersToAdd().length > 0),
+    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : isBricksRow(s) ? `Add a ${brickAddNames()} layer` : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
+    // the icon bar (owner 2026-12-23): "Add layer to <feature>", always there -- greyed when the feature takes no layers (the
+    // Bricks: when each region it may add already has its layer)
+    barTitle: (feature, s) => (s && isBricksRow(s) ? `Add a ${brickAddNames()} layer to ${feature}` : `Add layer to ${feature}`),
+    barDisabled: (feature, s) => (s && isBricksRow(s) ? `${feature} already has its ${BRICK_REGIONS.filter((r) => r.layerAdd).map((r) => r.label).join(' and ')} layer` : `${feature} takes no layers`),
     async run(s) {
+      if (isBricksRow(s)) { // its missing region layers back (B4's route, one undo step), the first one's row then selected
+        const made = await addBrickRegions(brickLayersToAdd());
+        const item = treeItem(STACK_BRICKS_KEY);
+        if (made[0] && item) await FEATURE_TYPES.brick.pick(item, made[0].id); // its region's panels, armed (a region row's tap)
+        _edScope = 'layer';
+        refreshLayerStack();
+        return;
+      }
       if (s.kind === 'patch' || s.kind === 'paint') {
         const hp = await heightMod(); hp.pickHeightPatch(s.patch || s.id); await hp.addPaintLayer();
       } else {
@@ -2583,12 +2611,12 @@ function renderEditorProps(sel) {
   const focusedId = typeof document !== 'undefined' && actions.contains(document.activeElement) ? document.activeElement.id : null;
   actions.replaceChildren(...shown.map((x) => {
     if (x.off) { // greyed: it does not apply here
-      const b = el('button', { type: 'button', class: 'ed-props-btn', id: `edProps_${x.off.id}`, 'data-ed-prop': x.off.id, disabled: '', title: x.off.barDisabled(feature || 'This row'), 'aria-label': x.off.barDisabled(feature || 'This row') });
+      const b = el('button', { type: 'button', class: 'ed-props-btn', id: `edProps_${x.off.id}`, 'data-ed-prop': x.off.id, disabled: '', title: x.off.barDisabled(feature || 'This row', s), 'aria-label': x.off.barDisabled(feature || 'This row', s) });
       b.innerHTML = uiIconSvg(x.off.uiIcon());
       return b;
     }
     const m = x;
-    const label = m.barTitle ? m.barTitle(feature) : m.label(s);
+    const label = m.barTitle ? m.barTitle(feature, s) : m.label(s);
     const on = m.row ? !!m.row.on(s) : null;
     const b = el('button', { type: 'button', class: `ed-props-btn${m.row ? ` ed-props-tog${on ? '' : ' is-off'}` : ''}${m.id === 'delete' ? ' ed-props-danger' : ''}`,
       id: `edProps_${m.id}`, 'data-ed-prop': m.id, title: m.row ? `${label} (${on ? 'on' : 'off'})` : label, 'aria-label': label, ...(m.row ? { 'aria-pressed': String(on) } : {}) });

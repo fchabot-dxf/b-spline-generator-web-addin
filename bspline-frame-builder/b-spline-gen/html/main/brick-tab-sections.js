@@ -81,11 +81,14 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
 /** Brick regions (Fred 2026-12-25, "bricks = regions, not tools"): a brick layer's three REGIONS, each showing ITS tab's
  *  sections above -- in the editor (its row in Layers, or a tap on one of its bricks) and, the same sections moved in, in the
  *  main app's card (main/layer-stack.js FEATURE_PANEL_REGIONS.brick, from brickCardRegionTable below). No region = the Bricks row = General. `layerKind`: the region's layer
- *  (editor/layers.js BRICK_KIND_LAYERS). */
+ *  (editor/layers.js BRICK_KIND_LAYERS). `layerAdd`: the editor's Add layer (main/layer-stack.js PROPS_EXTRA addLayer: the
+ *  bar's file-plus, a row's menu) offers this region's layer on the Bricks rows while the board has none (Fred 2026-12-27,
+ *  "Bricks can't add strokes" -- "I want it to"); one layer per region (layers.js brickKindLayer finds it by its kind). The
+ *  Wall / Brick frame come back laid through '+ Brick' (layer-stack.js FEATURE_TYPES.brick.add, bricks UI review B4). */
 export const BRICK_REGIONS = Object.freeze([
   Object.freeze({ id: 'wall', label: 'Wall', layerKind: 'wall', tab: 'wall' }),
   Object.freeze({ id: 'frame', label: FRAME_LABELS.brick, layerKind: 'frame', tab: 'frame' }),
-  Object.freeze({ id: 'strokes', label: 'Strokes', layerKind: 'brush', tab: 'brush' }),
+  Object.freeze({ id: 'strokes', label: 'Strokes', layerKind: 'brush', tab: 'brush', layerAdd: true }),
 ]);
 /** The region a brick layer kind (wall / frame / brush) stands for, or null. */
 export const regionOfLayerKind = (kind) => BRICK_REGIONS.find((r) => r.layerKind === kind) || null;
