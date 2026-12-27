@@ -332,7 +332,7 @@ describe('an inner row\'s ⋯: Rename / Move up / Move down / Delete, and its ey
 });
 
 describe('the card rows and the Stamp settings: the feature\'s vs. the selected inner layer\'s', () => {
-  it('Relief / Soften / Ground edit the SELECTED inner layer; Strength / Z offset / Thicken / Stamp the whole feature', async () => {
+  it('Relief / Soften / Organic <-> Flat edit the SELECTED inner layer; Strength / Z offset / Thicken / Stamp the whole feature', async () => {
     const ed = mount();
     const made = addInnerLayer(ed, '0');
     const it0 = () => item('layer:0'), R = FEATURE_TYPES.draw.rows;
@@ -340,8 +340,8 @@ describe('the card rows and the Stamp settings: the feature\'s vs. the selected 
     R.relief.set(it0(), 'carved');
     expect(made.depth).toBeLessThan(0);
     expect(ed._layers[0].depth).toBe(0.3);
-    R.ground.set(it0(), 40);
-    expect(made.suppression).toBe(0.4);
+    R.follow.set(it0(), 40); // Organic <-> Flat replaced Ground under it on a Vector (Fred 2026-12-27)
+    expect(made.surfaceFlat).toBe(0.4);
     R.strength.set(it0(), 50);
     R.zOffset.set(it0(), 0.25);
     expect([ed._layers[0].strength, made.strength]).toEqual([0.5, 0.5]);

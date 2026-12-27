@@ -61,7 +61,8 @@ describe('the tab is declared', () => {
     // Fred 2026-11-23 (slice 5): Invert, a toggle at the top of the Brush section
     expect(HEIGHT_CONTROLS.map((c) => c.id)).toEqual([
       'invert', 'mode', 'tip', 'falloff', 'customCurve', 'sizeIn', 'hardness', 'opacity', 'flow', 'spacing', 'amountIn', 'targetIn', 'pressureSize', 'pressureOpacity',
-      'posX', 'posY', 'rotation', 'sizeW', 'sizeH', 'raise', 'blend', 'zOffset', 'placement',
+      // + Sits on the board and its two sliders after Raise (seating review, coordinator for Fred 2026-12-27)
+      'posX', 'posY', 'rotation', 'sizeW', 'sizeH', 'raise', 'seat', 'surfaceFlat', 'surfaceTexture', 'blend', 'zOffset', 'placement',
     ]);
     // Fred 2026-11-22 ("No rigid"): a height patch always follows the terrain -- no Level / rigid choice
     expect(document.querySelector('[data-height-choice^="surface:"]')).toBeNull();
