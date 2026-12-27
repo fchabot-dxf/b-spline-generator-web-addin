@@ -285,7 +285,7 @@ describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields 
       expect(ed(key).classList.contains('is-selected'), key).toBe(true);
       expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length, key).toBe(0);
       expect(document.querySelectorAll('#editorLayerStackList .layer-card-body').length, key).toBe(0);
-      for (const id of ['stampReliefToggle', 'stampEdgeFilletRadius', 'stampTextureSuppression']) {
+      for (const id of ['stampReliefToggle', 'stampEdgeFilletRadius', 'stampSurfaceFlat']) {
         expect(twin(id).hasAttribute('data-card-superseded'), `${key}: ${id}`).toBe(false);
         expect(twin(id).hidden, `${key}: ${id}`).toBe(false);
       }
@@ -311,7 +311,7 @@ describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields 
     document.dispatchEvent(new CustomEvent('editorModeChanged'));
     side('layer:0').querySelector('.layer-card-name').click();
     const below = $('layerStackCard').querySelector('[data-card-key="layer:0"]'); // its card, under the list
-    expect([...below.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id));
+    expect([...below.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id).filter((id) => id !== 'ground')); // a Vector: no Ground (Organic <-> Flat + Texture, Fred 2026-12-27)
     expect(below.contains($('stampReliefToggle'))).toBe(true);
     expect(twin('stampReliefToggle').getAttribute('data-card-superseded')).toBe('relief');
     expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);

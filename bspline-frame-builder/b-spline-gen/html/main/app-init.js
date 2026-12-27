@@ -328,6 +328,18 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'layer-surface-follow-new',
+    // Fred 2026-12-27 ("a per layer setting that makes a vector or pixel layer from organic follow to flat a slider, and make flat
+    // actually flat, and add a follow texture toggle, by default it follows the shape only"; core/stamp/pass-fields.js
+    // surfaceFollowOf): a Vector / Lattice layer (editor/layers.js addLayer) or a Pixel feature (core/height/layer.js
+    // HEIGHT_NEW_FIELDS) made from now on carries surfaceFlat 0 + surfaceTexture 0 -- Organic, on the terrain's SHAPE, no
+    // texture (the Texture slider: 100 % = shape + texture, today's Organic). A saved layer has neither field and keeps its look exactly (its suppression smooths as before; Organic = 0,
+    // the old Flat = 1); nothing is written on load -- so this entry writes nothing, DECLARED so the default is on the record
+    // (tests/layer-surface-follow.test.js pins a saved Vector board, Organic and Flat, and a saved Pixel board).
+    when: () => false,
+    apply: () => {},
+  },
+  {
     id: 'anatomy-none',
     // Fred 2026-12-24 (TERRAIN TEXTURE > Edit Filter > Anatomy, core/noise/anatomy.js): a board saved before it has no
     // anatomy; absent reads 'none' = the filter's own fn, the heights exactly as before, so this entry writes nothing --

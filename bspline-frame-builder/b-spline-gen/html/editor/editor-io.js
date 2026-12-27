@@ -86,6 +86,7 @@ const _PERSISTED_LAYER_FIELDS = [
     'strength', // Fred 2026-11-27: the layer's Strength (core/stamp/strength.js); written only when not 100 %, absent = 100 %
     'zOffset', // Fred 2026-11-27: the layer's own Z offset (core/stamp/pass-fields.js); written only once set, absent = 0
     'cover', // Fred 2026-12-27: Cover (core/stamp/pass-fields.js coverOf); true on a NEW layer (layers.js addLayer), absent = Add
+    'surfaceFlat', 'surfaceTexture', // Fred 2026-12-27: Organic <-> Flat + Texture (core/stamp/pass-fields.js); set on a NEW layer, absent = as before
     'featureId', // Fred 2026-11-30: the Vector feature an INNER layer belongs to (core/stamp/order.js featureIdOf); absent = its own
     'layerName', // Fred 2026-11-30: the inner layer's own name (layers.js innerLayerName); absent = 'Layer 1' (a saved layer)
 ];

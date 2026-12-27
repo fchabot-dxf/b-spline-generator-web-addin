@@ -24,6 +24,7 @@ export const FRAME_LABELS = Object.freeze({
  *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   overFeaturesBelow  the Cover row's label (Fred 2026-12-27): every feature card's, and the Anatomy / Plant panels' own
+ *   surfaceFollow / surfaceTexture   a Vector / Lattice / Pixel layer's Organic <-> Flat and Texture sliders (Fred 2026-12-27)
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -42,6 +43,8 @@ export const UI_LABELS = Object.freeze({
   featureScope: 'Feature',
   layerScope: 'Layer',
   overFeaturesBelow: 'Over features below',
+  surfaceFollow: 'Organic ↔ Flat',
+  surfaceTexture: 'Texture',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

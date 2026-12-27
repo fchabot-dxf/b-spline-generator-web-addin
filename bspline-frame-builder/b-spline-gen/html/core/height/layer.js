@@ -16,7 +16,7 @@ import { encodeRaster } from './raster.js';
 import { patchComposite, compositeKey, patchGrid, patchReady, ensurePatchDecoded } from './compose.js';
 import { STAMP_PLACEMENTS } from '../stamp/placement.js';
 import { strengthOf } from '../stamp/strength.js';
-import { recordGroundOf } from '../stamp/pass-fields.js';
+import { recordGroundOf, surfaceFollowOf, surfaceFollowStored, SURFACE_FOLLOW_NEW } from '../stamp/pass-fields.js';
 import { softenBody, softCoverage } from '../stamp/soften.js';
 
 /** 'cover' (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features"): where the patch is painted
@@ -48,7 +48,7 @@ export const HEIGHT_LAYER_DEFAULTS = Object.freeze({
 /** What a NEW patch is made with over the absent-field defaults (Fred 2026-12-27: a new Pixel feature covers what is below;
  *  declared in main/app-init.js MIGRATIONS 'pixel-new-cover' -- a saved patch keeps its stored blend, absent = 'add'). Read by
  *  every maker of a new patch: newHeightLayer and the image import (main/height-panel.js imagePatchRecord). */
-export const HEIGHT_NEW_FIELDS = Object.freeze({ blend: 'cover' });
+export const HEIGHT_NEW_FIELDS = Object.freeze({ blend: 'cover', ...SURFACE_FOLLOW_NEW }); // + Organic <-> Flat 0 %, Texture 0 % (pass-fields.js; MIGRATIONS 'layer-surface-follow-new')
 
 /** A record with every absent field read as its declared default (a fresh object; the input is never touched). */
 export function normaliseHeightLayer(rec) {
@@ -166,8 +166,9 @@ export function heightPass(rawRec, grid) {
   const entry = sampled(rec, data, grid);
   const { body, covered } = entry;
   // Cover with soft edges: the softened footprint's coverage 0..1 (core/stamp/soften.js softCoverage); hard edges: none (the
-  // binary footprint is the coverage). Only a Cover pass carries it.
-  const coverage = rec.blend === 'cover' && entry.coverage ? entry.coverage() : null;
+  // binary footprint is the coverage). Only a Cover pass carries it -- or one with its Organic <-> Flat fields (the weights its
+  // surface is blended by, core/engine/apply-stamp-layers.js surfaceBase).
+  const coverage = (rec.blend === 'cover' || surfaceFollowStored(rec)) && entry.coverage ? entry.coverage() : null;
   return {
     id: `height:${rec.id}`,
     kind: 'height',
@@ -184,6 +185,7 @@ export function heightPass(rawRec, grid) {
     zOffset: rec.zOffset,
     profile: 'flat',
     ...recordGroundOf(rec.suppression), // "Ground under it" (core/stamp/pass-fields.js): absent = 0, as before
+    ...surfaceFollowOf(rec), // Organic <-> Flat + Texture (core/stamp/pass-fields.js): absent = no key, as before
     edgeFilletRadius: 0,
     filletPower: 1,
   };

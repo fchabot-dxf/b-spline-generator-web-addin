@@ -62,7 +62,9 @@ export const FORMULA_SECTIONS = Object.freeze([
     section: 'VECTOR STAMPING',
     // LABELS T: #stampDepth is now the hidden signed field; the visible magnitude #stampHeight (no P key) is attached
     // to THIS section's scope by main/stamp/depth.js
-    ids: ['stampDepth', 'stampVBitAngle', 'stampBlur', 'stampSmoothingRadius', 'stampTextureSuppression',
+    // (no 'stampTextureSuppression' field any more: Organic <-> Flat + Texture replaced it, main/stamp/surface-follow.js; its formula name
+    // 'suppression' below still reads P for a formula saved with it)
+    ids: ['stampDepth', 'stampVBitAngle', 'stampBlur', 'stampSmoothingRadius',
       'stampEdgeFilletRadius', 'stampFilletPower'],
     names: [
       pname('plunge', 'stampDepth', 'Relief height, signed (+ raised, - carved)', IN),

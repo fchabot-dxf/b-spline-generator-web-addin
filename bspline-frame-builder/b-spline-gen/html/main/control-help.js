@@ -52,7 +52,8 @@ export const CONTROL_HELP = Object.freeze({
   brickFrameOffsetDistance: 'How far in from the frame\'s outer edge the first band starts, seen from above (0 = at the edge).',
   // ── Vector stamp (the selected layer's settings: the Draw tab, an open Vector / Lattice card) ──
   stampHeight: 'Added onto the surface under the shape, point by point (it follows the terrain): Raised up, Carved down.',
-  stampTextureSuppression: 'First blends the terrain under the shape toward a smoothed copy: 0 = the terrain as is, 1 = smoothed.',
+  stampSurfaceFlat: '0 % follows the surface under it; 100 % = a level plane at that surface\'s average height, plus its height and Z offset.',
+  stampSurfaceTexture: '0 % follows only the terrain\'s shape; 100 % follows its texture too (filter grain, Anatomy / Plant).',
   stampEdgeFilletRadius: 'Rounds the shape\'s edge over this many inches (never more than its Height); 0 = a sharp edge.',
   stampTx: 'Moves the whole layer\'s art this far from where it was drawn: + = to the right.',
   stampTy: 'Moves the whole layer\'s art this far from where it was drawn: + = down the drawing.',

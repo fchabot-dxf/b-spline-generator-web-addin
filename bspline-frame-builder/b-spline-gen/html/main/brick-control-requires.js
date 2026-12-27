@@ -4,7 +4,7 @@
  * presets declare which corner; DOM-free): main/brick-panel.js greys
  * each id in `controls` out (disabled, title = why) while `requires` is unmet, and the control-matrix
  * test (Node, no DOM) reads the SAME declaration instead of keeping its own copy.
- * `satisfied` forms: { gt: n } on a number input's value, { active: bool } on a button's .active class,
+ * `satisfied` forms: { gt: n } / { lt: n } on a number input's value, { active: bool } on a button's .active class,
  * { checked: bool } on a checkbox. `requires: { engineOption: name }` (turn 199) = the brick engine
  * honours that generateBricks option (core/bricks/engine.js ENGINE_OPTIONS, passed in as
  * ctx.engineOptions); `hides: true` = hidden, not greyed, while unmet (a control that would do nothing).
@@ -88,7 +88,16 @@ export function requirementMet(requires, controlEl, ctx = {}) {
   if (!controlEl) return true;
   const s = requires.satisfied || {};
   if ('gt' in s) return Number(controlEl.value) > s.gt;
+  if ('lt' in s) return Number(controlEl.value) < s.lt;
   if ('active' in s) return controlEl.classList.contains('active') === s.active;
   if ('checked' in s) return !!controlEl.checked === s.checked;
   return true;
+}
+
+/** A control greyed by an unmet rule outside the brick panel (a card row's `requires`, main/layer-stack.js; the editor's Texture
+ *  slider, main/stamp/surface-follow.js): disabled, its title = `why` -- or back, its own title (its help) restored. */
+export function greyWithWhy(x, off, why) {
+  x.disabled = !!off;
+  if (off) { if (!('titleBeforeInert' in x.dataset)) x.dataset.titleBeforeInert = x.title || ''; x.title = why || ''; }
+  else if ('titleBeforeInert' in x.dataset) { x.title = x.dataset.titleBeforeInert; delete x.dataset.titleBeforeInert; }
 }

@@ -1306,6 +1306,7 @@ label.has-control-help > div { flex-basis: 100%; }
 .layer-card-row input[type="range"].cad-slider { height: 28px; } /* base.css draws the track centred at any height */
 .layer-card-row .cad-stepper { flex: 0 0 66px; width: 66px; }
 .layer-card-row input[type="number"] { min-height: 28px; box-sizing: border-box; }
+.layer-card-row.is-inert .cad-label { opacity: 0.55; } /* a row greyed by its declared `requires` (main/layer-stack.js syncRowRequires): the label dims with its slider */
 /* a hosted control the card's rows supersede (main/layer-stack.js syncSuperseded): one control per field in the card */
 [data-card-superseded] { display: none !important; }
 .layer-hosted-body { display: flex; flex-direction: column; gap: 6px; }

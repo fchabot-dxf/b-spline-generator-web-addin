@@ -542,7 +542,6 @@ export const SLIDER_PAIRS = {
     stampDepth: 'stampDepthSlider',
     stampBlur: 'stampBlurSlider',
     stampSmoothingRadius: 'stampSmoothingRadiusSlider',
-    stampTextureSuppression: 'stampTextureSuppressionSlider',
     stampEdgeFilletRadius: 'stampEdgeFilletRadiusSlider',
     stampFilletPower: 'stampFilletPowerSlider',
 };

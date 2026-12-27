@@ -1510,10 +1510,15 @@ export function removeHeightPatch(id) {
 /** An optional stamp field of patch `id` with no HEIGHT_CONTROLS entry (the layer stack's card rows, main/layer-stack.js
  *  FEATURE_CARD_ROWS, e.g. `strength`): `value` undefined REMOVES the field (absent = its default, the patch as before). One step. */
 export function setHeightStampField(id, field, value) {
+  return setHeightStampFields(id, { [field]: value });
+}
+/** Several stamp fields of a patch at once (field -> value, undefined removes it): ONE step (the Organic <-> Flat pair,
+ *  core/stamp/pass-fields.js surfaceFollowWrite). */
+export function setHeightStampFields(id, fields) {
   if (!find(id)) return false;
   dropHeightMove();
-  updateRecord(id, (r) => { const n = { ...r }; if (value === undefined) delete n[field]; else n[field] = value; return n; });
-  commitStep(field);
+  updateRecord(id, (r) => { const n = { ...r }; for (const [field, value] of Object.entries(fields)) { if (value === undefined) delete n[field]; else n[field] = value; } return n; });
+  commitStep(Object.keys(fields).join('+'));
   syncHeightPanel();
   return true;
 }

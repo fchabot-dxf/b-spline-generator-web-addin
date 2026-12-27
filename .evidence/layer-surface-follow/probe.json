@@ -1,0 +1,122 @@
+{
+ "follow-0-texture-off": {
+  "vector": {
+   "n": 2070,
+   "mean": 1.2109,
+   "std": 0.18379,
+   "fields": [
+    0,
+    0
+   ]
+  },
+  "pixel": {
+   "n": 1598,
+   "mean": 0.7753,
+   "std": 0.21305,
+   "fields": [
+    0,
+    0
+   ]
+  }
+ },
+ "follow-50-texture-off": {
+  "vector": {
+   "n": 2070,
+   "mean": 1.2125,
+   "std": 0.0919,
+   "fields": [
+    0.5,
+    0
+   ]
+  },
+  "pixel": {
+   "n": 1598,
+   "mean": 0.7736,
+   "std": 0.10653,
+   "fields": [
+    0.5,
+    0
+   ]
+  }
+ },
+ "follow-100-texture-off": {
+  "vector": {
+   "n": 2070,
+   "mean": 1.2141,
+   "std": 0,
+   "fields": [
+    1,
+    0
+   ]
+  },
+  "pixel": {
+   "n": 1598,
+   "mean": 0.7719,
+   "std": 0,
+   "fields": [
+    1,
+    0
+   ]
+  }
+ },
+ "follow-0-texture-on": {
+  "vector": {
+   "n": 2070,
+   "mean": 1.2122,
+   "std": 0.19629,
+   "fields": [
+    0,
+    1
+   ]
+  },
+  "pixel": {
+   "n": 1598,
+   "mean": 0.7772,
+   "std": 0.22733,
+   "fields": [
+    0,
+    1
+   ]
+  }
+ },
+ "follow-50-texture-on": {
+  "vector": {
+   "n": 2070,
+   "mean": 1.2145,
+   "std": 0.09815,
+   "fields": [
+    0.5,
+    1
+   ]
+  },
+  "pixel": {
+   "n": 1598,
+   "mean": 0.7758,
+   "std": 0.11366,
+   "fields": [
+    0.5,
+    1
+   ]
+  }
+ },
+ "follow-100-texture-on": {
+  "vector": {
+   "n": 2070,
+   "mean": 1.2167,
+   "std": 0,
+   "fields": [
+    1,
+    1
+   ]
+  },
+  "pixel": {
+   "n": 1598,
+   "mean": 0.7744,
+   "std": 0,
+   "fields": [
+    1,
+    1
+   ]
+  }
+ }
+}

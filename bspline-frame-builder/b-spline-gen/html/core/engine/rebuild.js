@@ -26,9 +26,9 @@ import { updateEditorTopView } from '../render-topview.js';
 import { withLoadingStage } from '../loading-signal.js';
 
 import { applyStampLayers, featureFootprint, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
-import { aroundOff } from '../noise/texture-over.js';
+import { aroundOff, bareTerrainParams, shapeOnlyOff } from '../noise/texture-over.js';
 import { strengthOf } from '../stamp/strength.js';
-import { zOffsetOf, coverOf } from '../stamp/pass-fields.js';
+import { zOffsetOf, coverOf, surfaceFollowOf } from '../stamp/pass-fields.js';
 import { placementOf } from '../stamp/placement.js';
 import { orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../stamp/order.js';
 import { stlPasses } from '../stl/layer.js';
@@ -353,7 +353,7 @@ function buildHeights(nx, nz) {
     if (off) {
         const foot = featureFootprint(passes, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
         if (foot) {
-            const bare = generateHeightmap({ ...tParams, ...off, fitFrom: tParams, ...(Number.isFinite(grain.grainMin) ? { grainMinIn: grain.grainMin } : {}) }, { mask: null }).heights;
+            const bare = generateHeightmap(bareTerrainParams(tParams, off, grain.grainMin), { mask: null }).heights;
             for (let k = 0; k < nx * nz; k++) if (foot[k] > 0) cleanHeights[k] -= foot[k] * (generated.heights[k] - bare[k]);
         }
     }
@@ -367,6 +367,7 @@ function buildHeights(nx, nz) {
     const defaults = {
         stampDepth:            P.stampDepth,
         stampEdgeFilletRadius: P.stampEdgeFilletRadius,
+        ...shapeFor(passes, tParams, nx, nz),
     };
     const artDelta = late.length ? new Float32Array(nx * nz) : null;
     const surfaceHeights = applyStampLayers(cleanHeights, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
@@ -384,6 +385,18 @@ function buildHeights(nx, nz) {
     const heightStock = { patches: stockReport(passes, heights, P.carveZ, 'height'), board: { ...stockOvershoot(heights, null, P.carveZ), carveZ: P.carveZ } };
 
     return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, heightStock };
+}
+
+/** TEXTURE below 100 % (core/stamp/pass-fields.js surfaceFollowOf): `{ shape }` = the terrain's SHAPE under the sculpt (the
+ *  terrain without its texture, core/noise/texture-over.js shapeOnlyOff, + the sculpt's preDelta) for applyStampLayers, built
+ *  only when a pass follows less than the full texture and the board has a texture to take off; else `{}` (nothing built, nothing read). */
+function shapeFor(passes, tParams, nx, nz) {
+    if (!passes.some((p) => p && p.enabled && typeof p.surfaceFlat === 'number' && p.surfaceTexture < 1)) return {};
+    const off = shapeOnlyOff(P);
+    if (!off) return {};
+    const shape = Float32Array.from(generateHeightmap(bareTerrainParams(tParams, off), { mask: null }).heights);
+    if (preDelta && preDelta.length === shape.length) for (let k = 0; k < shape.length; k++) shape[k] += preDelta[k];
+    return { shape };
 }
 
 /** The terrain's parameters for an nx x nz grid, from P now (a copy): what buildHeights gives generateHeightmap. */
@@ -479,6 +492,7 @@ export function _collectStampPasses(nx, nz) {
                 ...strengthOf(layer.strength), // the layer's own Strength (absent = 100 %: no key)
                 ...zOffsetOf(layer.zOffset),   // the layer's own Z offset (core/stamp/pass-fields.js; absent = 0: no key)
                 ...coverOf(layer.cover),       // the layer's own Cover (core/stamp/pass-fields.js; absent = Add: no key)
+                ...surfaceFollowOf(layer),     // its Organic <-> Flat + Texture (core/stamp/pass-fields.js; absent: no key)
             });
             if (brickPass) passes.push(brickPass);
         });

@@ -26,7 +26,8 @@
  * Move, don't duplicate: this replaced Board > Layers' list, Vector stamping's layer list and the STL panel's cards; the
  * Thicken panel retired into the Thicken line (its settings, #thickenSettings, open from it).
  */
-import { SURFACE_STOPS } from './stamp/suppression.js'; // Organic | Flat = the two stops of layer.suppression
+import { surfaceFollowView, surfaceFollowWrite, TEXTURE_NEEDS_FOLLOW, TEXTURE_INERT_WHY } from '../core/stamp/pass-fields.js'; // Organic <-> Flat + Texture
+import { requirementMet, greyWithWhy } from './brick-control-requires.js'; // the controls' one `requires` rule form (a card row's `requires`)
 import { P, scheduleSessionSave } from '../core/state.js';
 import { scheduleUndoSnapshot, isEditorOpen } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
@@ -35,7 +36,7 @@ import { stampSummaryText, layerStampTarget, latticeStampGroup, stampFollowsLatt
 import {
   isLatticeLayer, latticeOwnerLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
-  syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, stampIconSVG, paletteIconSVG,
+  syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, setLayerStampFields, stampIconSVG, paletteIconSVG,
   innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer, BRICK_KIND_LAYERS,
 } from '../editor/layers.js';
 import { MULTISELECT_HOLD_MS } from '../editor/editor-multiselect-gesture.js';
@@ -142,22 +143,21 @@ const EDITOR_LAYER_ROWS = Object.freeze({
     get: (item) => round3(num(innerOf(item).edgeFilletRadius)),
     set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'edgeFilletRadius', v),
   }),
-  ground: Object.freeze({ get: (item) => Math.round(num(innerOf(item).suppression) * 100), set: (item, pct) => setLayerStampField(editor(), innerOf(item).id, 'suppression', pct / 100) }),
+  // ORGANIC <-> FLAT + TEXTURE (Fred 2026-12-27; core/stamp/pass-fields.js): the selected inner layer's, as Soften edges.
+  // A write sets BOTH fields (surfaceFollowWrite: one commit, one undo step); a saved layer without them reads as its nearest
+  // setting (surfaceFollowView) and is never written by a read. They replace the Surface toggle and Ground under it (its
+  // layer.suppression: still read by the engine on a layer without the fields, so a saved one keeps its look).
+  follow: Object.freeze({ get: (item) => surfaceFollowView(innerOf(item)).flatPct,
+    set: (item, pct) => { const l = innerOf(item); return setLayerStampFields(editor(), l.id, surfaceFollowWrite(l, { flatPct: pct })); } }),
+  texture: Object.freeze({ get: (item) => surfaceFollowView(innerOf(item)).texturePct,
+    set: (item, pct) => { const l = innerOf(item); return setLayerStampFields(editor(), l.id, surfaceFollowWrite(l, { texturePct: pct })); } }),
   // the FEATURE's (every inner layer at once, like Strength): stored true, Add = no field (every saved layer's)
   over: Object.freeze({ get: (item) => (featRef(item).cover === true ? 'cover' : 'add'),
     set: (item, v) => setLayerStampField(editor(), featIds(item), 'cover', v === 'cover' ? true : undefined) }),
 });
-/** A Vector's own rows: the shared ones + surface (Organic | Flat, the owner 2026-12-26: the filter's influence on the layer's
- *  volume). It is the SAME field as ground (layer.suppression), two stops of it: Organic = 0 (the filter's texture shows
- *  through under the artwork), Flat = 1 (the terrain under it fully smoothed). Between: neither (detection only: a read never
- *  writes). ONE write through the slider's own setter (setLayerStampField: one commit, one undo step). */
-const DRAW_ROWS = Object.freeze({
-  ...EDITOR_LAYER_ROWS,
-  surface: Object.freeze({
-    get: (item) => { const s = num(innerOf(item).suppression); return s === SURFACE_STOPS.organic ? 'organic' : s === SURFACE_STOPS.flat ? 'flat' : ''; },
-    set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'suppression', SURFACE_STOPS[v]),
-  }),
-});
+/** A Vector's rows: the shared ones (its Surface toggle, the owner 2026-12-26, became Organic <-> Flat, shared with the Lattice
+ *  and the Pixel, Fred 2026-12-27). */
+const DRAW_ROWS = EDITOR_LAYER_ROWS;
 /** A brick setting written (absent at its default) and committed as the 3D-only brick setting it is ('surface': re-masks). */
 async function setBrickSurfaceField(field, v) {
   if (!P.brickSettings) return;
@@ -193,8 +193,12 @@ const HEIGHT_ROWS = Object.freeze({
   zOffset: Object.freeze({ get: (item) => num(item.ref.zOffset), async set(item, v) { (await lazy.heightPanel()).setHeightField('zOffset', v, { id: item.ref.id }); } }),
   soften: Object.freeze({ get: (item) => num(item.ref.softness),
     async set(item, v) { (await lazy.heightPanel()).setHeightStampField(item.ref.id, 'softness', v > 0 ? v : undefined); } }),
-  ground: Object.freeze({ get: (item) => Math.round(num(item.ref.suppression) * 100),
-    async set(item, pct) { (await lazy.heightPanel()).setHeightStampField(item.ref.id, 'suppression', pct > 0 ? pct / 100 : undefined); } }),
+  // Organic <-> Flat + Texture (core/stamp/pass-fields.js): the record's pair, ONE step (setHeightStampFields); they replace
+  // its Ground under it (rec.suppression: still read on a record without them, so a saved Pixel keeps its look)
+  follow: Object.freeze({ get: (item) => surfaceFollowView(item.ref).flatPct,
+    async set(item, pct) { (await lazy.heightPanel()).setHeightStampFields(item.ref.id, surfaceFollowWrite(item.ref, { flatPct: pct })); } }),
+  texture: Object.freeze({ get: (item) => surfaceFollowView(item.ref).texturePct,
+    async set(item, pct) { (await lazy.heightPanel()).setHeightStampFields(item.ref.id, surfaceFollowWrite(item.ref, { texturePct: pct })); } }),
   over: Object.freeze({ get: (item) => normaliseHeightLayer(item.ref).blend,
     async set(item, v) { const H = await lazy.heightPanel(); H.setHeightField('blend', v, { id: item.ref.id }); H.syncHeightPanel(); } }),
 });
@@ -476,7 +480,7 @@ export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'hei
  * DISPLAY ONLY: every row writes through its type's own path as before (a several-layer Vector's Relief stays its selected
  * inner layer's, Fred 2026-11-30).
  */
-const DRAW_LAYER_ROWS = Object.freeze(['relief', 'soften', 'surface', 'ground']);
+const DRAW_LAYER_ROWS = Object.freeze(['relief', 'soften', 'follow', 'texture']);
 const ALL_ROWS = () => FEATURE_CARD_ROWS.map((r) => r.id);
 export const CARD_SCOPES = Object.freeze({
   brick: Object.freeze({ feature: 'Bricks', all: 'applies to all brick layers',
@@ -540,10 +544,20 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: BRICK_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline),
     help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
-  // Vector only (its type's rows declares it): the two stops of Ground under it, as the bricks' Brick top toggle (Organic | Flat)
-  Object.freeze({ id: 'surface', label: 'Surface', kind: 'choice', options: Object.freeze([['organic', 'Organic'], ['flat', 'Flat']]),
-    help: 'Organic: the filter\'s texture shows through under the artwork. Flat: the terrain under it is smoothed, so its top stays clean but still follows the big hills.',
-    supersedes: Object.freeze({ draw: Object.freeze([rowBlock('stampSurfaceToggle')]) }) }),
+  // ORGANIC <-> FLAT + TEXTURE (Fred 2026-12-27: "a per layer setting that makes a vector or pixel layer from organic follow to
+  // flat a slider, and make flat actually flat, and add a follow texture toggle, by default it follows the shape only";
+  // "organic should be texture and shape or shape only"; "ok texture slider is cool too"; core/stamp/pass-fields.js
+  // surfaceFollowOf): Vector, Lattice and Pixel. Both Easy: together they ARE the layer's look (a new layer is on Texture 0 %,
+  // so an Easy board needs the slider to get the texture back). They replace the Vector's Surface (Organic | Flat) toggle and
+  // the Ground under it slider. `requires` (the controls' rule form, main/brick-control-requires.js): greyed, with `why`, while
+  // the named row's control does not satisfy it -- the Texture slider at 100 % Flat (a plane has no texture to follow).
+  Object.freeze({ id: 'follow', label: UI_LABELS.surfaceFollow, kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
+    help: '0 % (Organic) = the layer follows the surface under it; 100 % = it sits on one flat, level plane at the average height of that surface (no hills, no grain), its height and Z offset on top -- a clean flat emboss; between = a blend.',
+    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampSurfaceFlat')]) }) }),
+  Object.freeze({ id: 'texture', label: UI_LABELS.surfaceTexture, kind: 'slider', min: 0, max: 100, step: 1, unit: '%',
+    requires: Object.freeze({ row: 'follow', ...TEXTURE_NEEDS_FOLLOW }), why: TEXTURE_INERT_WHY,
+    help: '0 % = the layer follows only the terrain\'s shape (its hills, without the filter\'s grain or the Anatomy / Plant texture); 100 % = the shape and the full texture (Organic as before); between = part of the texture.',
+    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampSurfaceTexture')]) }) }),
   // COVER (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features!"; "Yes, Cover for all new
   // layers"): Cover = on the terrain where it is painted, the features below it stop showing; Add = on top of them (every
   // saved layer); Max (Pixel / Mesh only, their own Blend) = only what stands above shows. Full tier: a new layer is already
@@ -554,10 +568,9 @@ export const FEATURE_CARD_ROWS = Object.freeze([
     tier: Object.freeze({ draw: 'full', lattice: 'full', brick: 'full', height: 'full', stl: 'full' }),
     help: 'Cover: it sits on the terrain where it is painted, and the features below it do not show there. Add: it rides on top of them. Max: only what stands above them shows.',
     supersedes: Object.freeze({ stl: [selfBlock('stl_blendField')] }) }),
-  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: Object.freeze({ brick: 'full', draw: 'full' }), byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
-    help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
-    // tier draw:'full' -- a Vector: the Surface toggle above is the easy form; this stays as fine tuning (Full only)
-    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),
+  // the Bricks and the Mesh (a Vector / Lattice / Pixel: Organic <-> Flat above, Fred 2026-12-27)
+  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: Object.freeze({ brick: 'full' }), byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
+    help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.' }),
 ]);
 /** A card row's label on a type's card: its `byType` words, else its own -- a slider's with its unit, "Height (in)". */
 export function cardRowLabel(row, type) {
@@ -1021,6 +1034,22 @@ function fillRows(item, body, scope = 'feature') {
   if (!cardCarves(item)) return;
   const T = FEATURE_TYPES[item.type], own = scope === 'all' ? null : layerRowsOf(item);
   for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id] && (!own || own.includes(row.id) === (scope === 'layer'))) body.appendChild(cardRow(item, row));
+  syncRowRequires(body, item);
+}
+/** A card row's declared `requires` (FEATURE_CARD_ROWS; the controls' rule form, main/brick-control-requires.js requirementMet,
+ *  read on the number box of the row it names): its slider + number greyed (disabled, title = its `why`) while unmet. Only rows
+ *  inside `root` (a card, its body); a row whose named row is not there counts as met. */
+function syncRowRequires(root, item) {
+  const inRoot = (id) => root.querySelector(`[id="${id}"]`);
+  for (const row of FEATURE_CARD_ROWS) {
+    if (!row.requires) continue;
+    const s = inRoot(cardRowId(row.id, item.key)), n = inRoot(cardRowId(row.id, item.key, 'number'));
+    if (!s) continue;
+    const met = requirementMet(row.requires, row.requires.row ? inRoot(cardRowId(row.requires.row, item.key, 'number')) : null);
+    for (const x of [s, n]) if (x) greyWithWhy(x, !met, row.why);
+    const w = s.closest('[data-card-row-wrap]');
+    if (w) w.classList.toggle('is-inert', !met);
+  }
 }
 /** A card row's ids: layerCardRow_<row>_<key> (the slider) / layerCardRowNum_<row>_<key> (its number box), ':' as '_'. */
 export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === 'number' ? 'RowNum' : 'Row'}_${rowId}_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -1052,7 +1081,8 @@ function cardRow(item, row) {
     if (!Number.isFinite(x)) { n.value = String(spec.get(it)); return null; } // an empty box writes nothing
     return spec.set(it, x);
   };
-  s.addEventListener('input', () => { n.value = s.value; }); // a drag moves the number only
+  const requiresRoot = () => s.closest('[data-card-key]') || s.closest('.layer-card-row')?.parentElement || null;
+  s.addEventListener('input', () => { n.value = s.value; const r = requiresRoot(); if (r) syncRowRequires(r, item); }); // a drag moves the number only (and the rows it greys)
   s.addEventListener('change', () => commit(s.value));     // the release is the one write
   n.addEventListener('change', () => { s.value = n.value; commit(n.value); });
   const lab = el('label', { class: 'cad-label', for: s.id, text: label });
@@ -1079,6 +1109,7 @@ function syncRows(card, item) {
       if (x && card.contains(x) && x !== focused) x.value = v;
     }
   }
+  syncRowRequires(card, item);
 }
 
 /** The Thicken line's icon (owner 2026-12-24, editor icon audit 2: the ⛓️ read as "link"): Lucide unfold-vertical, the line the
