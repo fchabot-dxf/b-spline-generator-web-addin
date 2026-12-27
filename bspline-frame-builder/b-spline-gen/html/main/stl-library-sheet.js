@@ -23,7 +23,7 @@
  */
 import { SMITHSONIAN_SOURCE } from '../core/stl/smithsonian.js';
 import { CATALOG_FILTER, CATALOG_SHAPES, filterCatalog, catalogTiles, fetchCatalog, shapeOf } from '../core/stl/catalog.js';
-import { ALL_LIBRARIES, LIBRARY_SHEET_LABEL, opsOf, downloadLibrarySoup, fetchDownloadSize, mbText, mbNumber, libraryById } from '../core/stl/libraries.js';
+import { ALL_LIBRARIES, LIBRARY_SHEET_LABEL, opsOf, fetchLibraryPage, downloadLibrarySoup, fetchDownloadSize, mbText, mbNumber, libraryById } from '../core/stl/libraries.js';
 import { transformSoup } from '../core/stl/gltf.js';
 import { cropBoxIn, isFullCropBox, normaliseCropBox } from '../core/stl/crop.js';
 import { RECENT_LIBRARY, LOCAL_LIBRARY, readRecent, localModels } from '../core/stl/recent.js';
@@ -171,7 +171,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
 
   // ── which libraries, which filters ──
   const st = { q: '', unit: '', type: 'all', seq: 0, shown: new Set(), feeds: [], notes: [],
-    shape: shapeSel.value, ratio: CATALOG_FILTER.ratio, catalogLoads: new Map() }; // catalogLoads: library id -> its catalog's promise
+    shape: shapeSel.value, ratio: CATALOG_FILTER.ratio, catalogLoads: new Map(), failNotes: new Map() }; // catalogLoads: library id -> its catalog's promise
   const isRecent = () => librarySel.value === RECENT_LIBRARY.id;
   /** The ONE picked library, or null for All (and for Recent). */
   const only = () => (librarySel.value === ALL_LIBRARIES.id || isRecent() ? null : libs.find((l) => l.id === librarySel.value) || libs[0]);
@@ -234,7 +234,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
       const tiles = catalogTiles(cat, models, f.lib);
       return { total: f.list.length, items: tiles.map((tile, i) => ({ tile, meta: { size: null, shape: shapeWord(models[i].d, f.filters.ratio) } })) };
     }
-    const res = await opsOf(f.lib).fetchPage(f.lib, f.opts, page, doFetch);
+    const res = await fetchLibraryPage(f.lib, f.opts, page, doFetch);
     return { total: res.total, items: res.tiles.map((tile) => ({ tile, meta: { size: Number.isFinite(tile.sizeBytes) ? tile.sizeBytes : null, shape: '' } })) };
   }
 
@@ -296,12 +296,13 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
     if (reset) {
       grid.textContent = '';
       st.shown.clear();
+      st.failNotes.clear();
       Object.assign(st, buildFeeds());
     }
     more.hidden = true;
     const want = reset ? st.feeds : st.feeds.filter((f) => f.known && !f.done);
     setStatus(want.some((f) => f.kind === 'catalog' && !st.catalogLoads.has(f.lib.id)) ? 'Loading the catalog…' : 'Loading…');
-    setNotes(st.notes);
+    setNotes([...st.notes, ...st.failNotes.values()]); // a library that failed stays named while the next pages load
     const res = await Promise.allSettled(want.map((f) => fetchFeed(f, f.page + 1)));
     if (closed || my !== st.seq) return; // a newer search (or the close) won
     pending = 0;
@@ -309,6 +310,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
     res.forEach((r, i) => {
       const f = want[i];
       if (r.status !== 'fulfilled') { failed.push([f, r.reason]); return; }
+      st.failNotes.delete(f.lib.id);
       f.page += 1;
       f.total = r.value.total;
       f.known = true;
@@ -317,11 +319,14 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
     });
     appendTiles(roundRobin(lists));
     more.hidden = !st.feeds.some((f) => f.known && !f.done); // a failed "More" can be tried again
-    const failNotes = [...new Map(failed.map(([f, e]) => [f.lib.id, `${f.lib.short || f.lib.label}: ${msgOf(e)}`])).values()];
+    for (const [f, e] of failed) { // the library's name leads its note, unless the message already starts with it
+      const name = f.lib.short || f.lib.label, m = msgOf(e);
+      st.failNotes.set(f.lib.id, m.startsWith(name) ? m : `${name}: ${m}`);
+    }
     if (failed.length && failed.length === want.length && !multi) setStatus(msgOf(failed[0][1]), true);
     else if (failed.length && failed.length === want.length && !st.feeds.some((f) => f.known)) setStatus(msgOf(failed[0][1]), true);
     else showCount();
-    if (multi) setNotes([...st.notes, ...failNotes]);
+    if (multi) setNotes([...st.notes, ...st.failNotes.values()]);
     showTotals();
     watchSentinel(); // still in view after this page (a short page): look again
   }
