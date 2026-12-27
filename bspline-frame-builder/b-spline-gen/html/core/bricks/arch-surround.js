@@ -19,7 +19,7 @@ import { mulberry32, seedFor } from './rng.js';
 import { scaledSet, brickSetById, RELIEF_LEVELS } from './library.js';
 import { bricksContourBands } from './contour-bands.js';
 import { pickSample } from './piece-plan.js';
-import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, PARAM_TIE_IN } from './geometry.js';
+import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
  *  unit (L = length, H = height of the frame's scaled set). */
@@ -63,13 +63,17 @@ function polyParam(M) {
     const a = M[i], c = M[(i + 1) % M.length], l = cum[i + 1] - cum[i] || 1, f = (sv - cum[i]) / l;
     return { p: { x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f }, t: { x: (c.x - a.x) / l, y: (c.y - a.y) / l } };
   };
+  /** The s of the point nearest `pt`. Two points equally near (sameParam: a symmetric board's top centre between two
+   *  mirrored points of a dipping mid line -- MEASURED T5 10x14 1 in, the keystone 0.043 in left or right by the last
+   *  bit; or one corner reached from both its segments) go to the leftmost, then the topmost, then the first found. */
   const nearest = (pt) => {
-    let best = Infinity, bs = 0;
+    let best = Infinity, bs = 0, bp = null;
     for (let i = 0; i < M.length; i++) {
       const a = M[i], c = M[(i + 1) % M.length], dx = c.x - a.x, dy = c.y - a.y, l2 = dx * dx + dy * dy || 1;
       const f = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2));
-      const d = Math.hypot(a.x + dx * f - pt.x, a.y + dy * f - pt.y);
-      if (d < best) { best = d; bs = cum[i] + f * Math.sqrt(l2); }
+      const p = { x: a.x + dx * f, y: a.y + dy * f }, d = Math.hypot(p.x - pt.x, p.y - pt.y);
+      const tie = sameParam(d, best), first = tie && (sameParam(p.x, bp.x) ? !sameParam(p.y, bp.y) && p.y < bp.y : p.x < bp.x);
+      if ((!tie && d < best) || first) { best = d; bs = cum[i] + f * Math.sqrt(l2); bp = p; }
     }
     return bs;
   };
@@ -100,14 +104,20 @@ export function topAndBottom(primitives, cx) {
       const th = pr.theta1 + (pr.theta2 - pr.theta1) * f;
       return { x: pr.cx + pr.r * Math.cos(th), y: pr.cy + pr.r * Math.sin(th) };
     });
-    for (let j = 0; j < pts.length - 1; j++) {
+    for (let j = 0; j < pts.length; j++) {
+      // a sample ON the centre line (a pointed top's apex: cx is the opening's mid x, the apex's x built another way) is a
+      // hit whichever side its last bit falls (sameParam) -- MEASURED: T22's apex a hair off cx on both of its arcs gave no
+      // top hit at all, the keystone and springers laid over the sill blocks and the ladder fell a rung (V8 vs a nudged libm)
       const a = pts[j], b = pts[j + 1];
-      if ((a.x - cx) * (b.x - cx) > 0 || a.x === b.x) continue;
+      if (sameParam(a.x, cx)) { hits.push({ x: cx, y: a.y, k }); continue; }
+      if (!b || sameParam(b.x, cx) || (a.x - cx) * (b.x - cx) > 0 || a.x === b.x) continue;
       hits.push({ x: cx, y: a.y + ((cx - a.x) / (b.x - a.x)) * (b.y - a.y), k });
     }
   });
   if (!hits.length) return null;
-  const top = hits.reduce((a, p) => (p.y < a.y ? p : a)), bot = hits.reduce((a, p) => (p.y > a.y ? p : a));
+  // the highest / lowest hit; a tie (the apex, hit from both its primitives) goes to the first primitive
+  const beats = (p, a, sign) => (sameParam(p.y, a.y) ? p.k < a.k : sign * (p.y - a.y) < 0);
+  const top = hits.reduce((a, p) => (beats(p, a, 1) ? p : a)), bot = hits.reduce((a, p) => (beats(p, a, -1) ? p : a));
   return { topEnds: spanEnds(primitives, top), bottomEnds: spanEnds(primitives, bot), topPoint: top };
 }
 /** Pure: the two ends of the span the centre line crosses at `hit` -- its primitive's ends; when it crosses at a vertex
@@ -202,8 +212,9 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
   };
   const sTop = P.nearest(tb.topPoint);
   const [ta, tz] = tb.topEnds.map((e) => P.nearest(e));
-  // the top span: from one end to the other, the way through the top centre
-  const [spanA, spanLen] = P.wrap(sTop - ta) <= P.wrap(tz - ta) ? [ta, P.wrap(tz - ta)] : [tz, P.wrap(ta - tz)];
+  // the top span: from one end to the other, the way through the top centre (loopSpan: an end on the top centre, or two
+  // ends that meet, measure 0 -- never the whole loop by the last bit)
+  const [spanA, spanLen] = loopSpan(ta, sTop, P.per) <= loopSpan(ta, tz, P.per) ? [ta, loopSpan(ta, tz, P.per)] : [tz, loopSpan(tz, ta, P.per)];
   const stones = [];
   for (const q of slab(sTop - spec.keystoneHalfIn, sTop + spec.keystoneHalfIn)) stones.push({ polygon: q, part: 'keystone' });
   // a springer at each end of the top span: springerTopIn along the top, springerSideIn down the side
