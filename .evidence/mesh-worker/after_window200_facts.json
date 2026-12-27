@@ -1,0 +1,238 @@
+{
+ "tag": "after",
+ "throttle": 4,
+ "files": {
+  "dome_200k.stl": {
+   "hashBoard": "8i1tk5:141x181",
+   "wait": 1212,
+   "settle": 1612,
+   "wallMs": 2832,
+   "toAdded": 373,
+   "toBuilt": 575,
+   "cardAfter": 6,
+   "cardFrames": 36,
+   "cardText": "Refreshing - building surface 0.05″carving reliefbuilding surface 0.05″",
+   "insert": {
+    "maxGap": 53,
+    "over100Total": 0,
+    "frames": 23
+   },
+   "rebuild": {
+    "maxGap": 165,
+    "over100Total": 165,
+    "frames": 15
+   },
+   "whole": {
+    "maxGap": 165,
+    "over100Total": 165,
+    "frames": 25
+   },
+   "longestTaskInsert": 0,
+   "longestTaskAll": 446,
+   "rec": {
+    "meshH": "73untf",
+    "nv": 24612,
+    "nt": 49961,
+    "unitIn": 0.033046744569480056,
+    "zScale": 1,
+    "origTris": 199396,
+    "storedTris": 49961,
+    "health": {
+     "triangles": 199396,
+     "vertices": 100173,
+     "openEdges": 948,
+     "nonManifoldEdges": 0,
+     "boundaryLoops": 1,
+     "components": 1
+    },
+    "rotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   },
+   "hash": "a6rkzu:141x181",
+   "stagesInline": [
+    [
+     "parse",
+     19
+    ],
+    [
+     "weld (indexMesh)",
+     101
+    ],
+    [
+     "reduce (decimate)",
+     642
+    ],
+    [
+     "health",
+     588
+    ],
+    [
+     "encode",
+     17
+    ],
+    [
+     "bounds",
+     2
+    ]
+   ]
+  },
+  "dome_1m.stl": {
+   "hashBoard": "8i1tk5:141x181",
+   "wait": 1302,
+   "settle": 2285,
+   "wallMs": 3600,
+   "toAdded": 1296,
+   "toBuilt": 1506,
+   "cardAfter": 17,
+   "cardFrames": 86,
+   "cardText": "Refreshing - building surface 0.05″carving reliefbuilding surface 0.05″",
+   "insert": {
+    "maxGap": 85,
+    "over100Total": 0,
+    "frames": 74
+   },
+   "rebuild": {
+    "maxGap": 168,
+    "over100Total": 168,
+    "frames": 13
+   },
+   "whole": {
+    "maxGap": 168,
+    "over100Total": 168,
+    "frames": 76
+   },
+   "longestTaskInsert": 73,
+   "longestTaskAll": 367,
+   "rec": {
+    "meshH": "prqknq",
+    "nv": 24571,
+    "nt": 49965,
+    "unitIn": 0.033038225546427366,
+    "zScale": 1,
+    "origTris": 998991,
+    "storedTris": 49965,
+    "health": {
+     "triangles": 998991,
+     "vertices": 500557,
+     "openEdges": 2121,
+     "nonManifoldEdges": 0,
+     "boundaryLoops": 1,
+     "components": 1
+    },
+    "rotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   },
+   "hash": "1it23he:141x181",
+   "stagesInline": [
+    [
+     "parse",
+     110
+    ],
+    [
+     "weld (indexMesh)",
+     570
+    ],
+    [
+     "reduce (decimate)",
+     1426
+    ],
+    [
+     "health",
+     2416
+    ],
+    [
+     "encode",
+     17
+    ],
+    [
+     "bounds",
+     6
+    ]
+   ]
+  },
+  "dome_2m.stl": {
+   "hashBoard": "8i1tk5:141x181",
+   "wait": 3002,
+   "settle": 1584,
+   "wallMs": 4595,
+   "toAdded": 2294,
+   "toBuilt": 2475,
+   "cardAfter": 5,
+   "cardFrames": 143,
+   "cardText": "Refreshing - building surface 0.05″carving reliefbuilding surface 0.05″",
+   "insert": {
+    "maxGap": 154,
+    "over100Total": 154,
+    "frames": 131
+   },
+   "rebuild": {
+    "maxGap": 154,
+    "over100Total": 154,
+    "frames": 13
+   },
+   "whole": {
+    "maxGap": 154,
+    "over100Total": 154,
+    "frames": 132
+   },
+   "longestTaskInsert": 65,
+   "longestTaskAll": 364,
+   "rec": {
+    "meshH": "1kz11sh",
+    "nv": 24573,
+    "nt": 49990,
+    "unitIn": 0.033037179862120875,
+    "zScale": 1,
+    "origTris": 1999000,
+    "storedTris": 49990,
+    "health": {
+     "triangles": 1999000,
+     "vertices": 1001001,
+     "openEdges": 3000,
+     "nonManifoldEdges": 0,
+     "boundaryLoops": 1,
+     "components": 1
+    },
+    "rotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   },
+   "hash": "1jakzja:141x181",
+   "stagesInline": [
+    [
+     "parse",
+     176
+    ],
+    [
+     "weld (indexMesh)",
+     936
+    ],
+    [
+     "reduce (decimate)",
+     2526
+    ],
+    [
+     "health",
+     6007
+    ],
+    [
+     "encode",
+     14
+    ],
+    [
+     "bounds",
+     12
+    ]
+   ]
+  }
+ },
+ "errors": []
+}
