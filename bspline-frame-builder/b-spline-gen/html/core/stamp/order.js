@@ -53,6 +53,21 @@ export function effectiveOrder(defaultKeys, explicit) {
   return [...listed, ...defaultKeys.filter((k) => !listed.includes(k))];
 }
 
+/** Pure: the stack order after a layer left its feature for a NEW one (main/layer-stack.js 'Move to new feature', Fred
+ *  2026-12-27): the feature's key `from` read as `rest` (a Vector whose head record left is keyed by its next record), the new
+ *  feature's key `made` right after it (stamped after it: on screen directly above) or, `before`, right before it (the layer
+ *  was the feature's bottom one: it stays stamped first). Not an array (the default order): the SAME value back -- nothing is
+ *  written, the passes keep the roster's / the list's order. A `from` not listed: the new key not listed either. */
+export function orderAfterSplit(order, from, rest, made, before = false) {
+  if (!Array.isArray(order)) return order;
+  const i = order.indexOf(from);
+  if (i < 0) return [...order];
+  const other = (k) => k !== from && k !== rest && k !== made; // `made` may BE `from` (a Vector's head left: it keeps its id)
+  const out = order.filter(other);
+  out.splice(order.slice(0, i).filter(other).length, 0, ...(before ? [made, rest] : [rest, made]));
+  return out;
+}
+
 /** Pure: the passes in stack order (a stable sort by their item's rank). `order` not an array: the SAME array back. */
 export function orderPasses(passes, order, keyOf) {
   if (!Array.isArray(order)) return passes;
