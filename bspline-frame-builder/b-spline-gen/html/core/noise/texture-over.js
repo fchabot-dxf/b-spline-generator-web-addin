@@ -10,13 +10,15 @@
  *   around  the features stand clean: under every feature's footprint the terrain is built WITHOUT that texture (fitted with
  *           the textured terrain's range, so only the texture's relief goes), and the texture shows around them. A feature's
  *           footprint is the area its Cover would hide (core/engine/apply-stamp-layers.js featureFootprint).
+ * A NEW board starts on 'around' (Fred 2026-12-27; core/state.js DEFAULT + NEW_BOARD_ONLY_KEYS); a saved board keeps 'cover'
+ * (main/app-init.js MIGRATIONS 'texture-over-cover' writes it); an absent key still reads 'cover' here.
  * One row per texture: TEXTURE_OVER (P key, how the texture is switched off for the terrain under the features).
  */
 import { anatomyOf, ANATOMY_AMOUNT_DEFAULT } from './anatomy.js';
 import { plantOf } from './leaf-veins.js';
 import { UI_LABELS } from '../frame-labels.js';
 
-/** The choices, in order ([value, label]); the first is the default (absent = it). */
+/** The choices, in order ([value, label]); the first is what an absent key reads (a saved board's). */
 export const TEXTURE_OVER_OPTIONS = Object.freeze([Object.freeze(['cover', 'Cover']), Object.freeze(['around', 'Around'])]);
 export const TEXTURE_OVER_DEFAULT = 'cover';
 export const TEXTURE_OVER_HELP = 'Cover: the texture runs over the features too, its relief rides on their tops. Around: the features stand clean, the texture shows only around them.';

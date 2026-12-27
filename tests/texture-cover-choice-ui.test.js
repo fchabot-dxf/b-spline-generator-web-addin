@@ -2,8 +2,8 @@
  * The Anatomy and Plant panels' "Over features below" row (Fred 2026-12-27; core/noise/texture-over.js): the cross-type row's
  * label (core/frame-labels.js UI_LABELS.overFeaturesBelow, also main/layer-stack.js FEATURE_CARD_ROWS 'over'), Cover / Around,
  * the sidebar's segmented buttons (main/control-groups.js type 'choice'), shown while the texture is picked, Full tier; a pick
- * writes P.anatomyOver / P.plantOver; the section's Reset puts it back; absent = Cover (MIGRATIONS 'texture-over-cover' writes
- * nothing). On the palette's own markup with the real sidebar tree; mocks as tests/plant-panel.test.js.
+ * writes P.anatomyOver / P.plantOver; the section's Reset puts it back; a new board starts on Around, an absent key (a saved
+ * board) reads Cover (MIGRATIONS 'texture-over-cover' writes it). On the palette's own markup with the real sidebar tree; mocks as tests/plant-panel.test.js.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -100,7 +100,7 @@ describe('the Anatomy and Plant panels: "Over features below"', () => {
       expect(btn('around').classList.contains('active')).toBe(true);
       expect(btn('cover').getAttribute('aria-pressed')).toBe('false');
       expect(panelResetKeys(panel(T.panel))).toContain(T.key);
-      expect(DEFAULT[T.key]).toBe('cover');
+      expect(DEFAULT[T.key]).toBe('around'); // a NEW board's (a saved one's absent key reads Cover: MIGRATIONS 'texture-over-cover')
     });
   }
 });

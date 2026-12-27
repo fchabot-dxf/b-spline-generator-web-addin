@@ -2,14 +2,17 @@
  * The Anatomy and Plant textures' "Over features below" (Fred 2026-12-27: "Anatomical and plant also cover the features, can it
  * be a choice"; core/noise/texture-over.js). MEASURED before the choice (this file's first test): both textures are part of
  * the terrain, every feature is stamped on it, so where a feature is the height = the textured terrain + the feature's relief
- * -- the texture runs over the features too. That stays 'cover' (every board's: absent = it, bit for bit). 'around' = the
+ * -- the texture runs over the features too. That stays 'cover' for every SAVED board (absent = it, bit for bit); a NEW board
+ * starts on 'around' (Fred 2026-12-27; core/state.js NEW_BOARD_ONLY_KEYS + MIGRATIONS 'texture-over-cover'). 'around' = the
  * features stand clean: under each feature's footprint the terrain is the one without that texture (same terrain fit), the
  * texture shows around them. Real rebuild on the real P, editor-roster stand-ins with real mask arrays (as
  * tests/cover-all-types.test.js).
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
-import { P, lastResult } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { readFileSync } from 'node:fs';
+import { P, DEFAULT, lastResult, loadLastSession, NEW_BOARD_ONLY_KEYS } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { MIGRATIONS, runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { rebuild, _forgetHeights, terrainParams } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 import { resolveGrid, generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 
@@ -110,6 +113,40 @@ describe('Around: the features stand clean, the texture shows around them', () =
     expect(sha(await build(features(), { anatomyOver: 'around', plantOver: 'around' }))).toBe(sha(await build(features())));
     expect(sha(await build([], { ...ANATOMY, anatomyOver: 'around' }))).toBe(sha(await build([], ANATOMY)));
   }, 120000);
+});
+
+describe('NEW boards start on Around; a LOADED board saved before the choice keeps Cover', () => {
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const all = { ...P };
+  afterEach(() => { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, all); localStorage.clear(); });
+  it('a fresh board (DEFAULT): Anatomy and Plant on Around; both keys are new-board-only', () => {
+    expect(DEFAULT.anatomyOver).toBe('around');
+    expect(DEFAULT.plantOver).toBe('around');
+    for (const k of ['anatomyOver', 'plantOver']) expect(NEW_BOARD_ONLY_KEYS).toContain(k);
+    const fresh = clone(DEFAULT);
+    runMigrations(fresh); // a new board's keys are there: nothing rewritten
+    expect([fresh.anatomyOver, fresh.plantOver]).toEqual(['around', 'around']);
+  });
+  it("MIGRATIONS 'texture-over-cover' (declared once) writes Cover where a key is absent, never over a stored value", () => {
+    expect(MIGRATIONS.filter((m) => m.id === 'texture-over-cover')).toHaveLength(1);
+    const old = { noiseType: 'simplex', anatomy: 'gaunt', plant: 'leaf-maple' };
+    runMigrations(old);
+    expect([old.anatomyOver, old.plantOver]).toEqual(['cover', 'cover']);
+    const mixed = { anatomyOver: 'around' };
+    runMigrations(mixed);
+    expect([mixed.anatomyOver, mixed.plantOver]).toEqual(['around', 'cover']);
+  });
+  it('a session saved before the choice, restored: Cover (absent, never the new board\'s Around), then the saved heights', async () => {
+    for (const k of Object.keys(DEFAULT)) P[k] = clone(DEFAULT[k]); // the page's P before the restore: a new board's (Around)
+    const sessP = { ...clone(DEFAULT), anatomy: 'gaunt', plant: 'leaf-maple' };
+    delete sessP.anatomyOver; delete sessP.plantOver;
+    localStorage.setItem('splineGenLastSession', JSON.stringify({ P: sessP }));
+    expect(loadLastSession()).toBe(true);
+    expect('anatomyOver' in P).toBe(false);
+    runMigrations();
+    expect([P.anatomyOver, P.plantOver]).toEqual(['cover', 'cover']);
+    expect(sha(await build(features(), { ...ANATOMY, ...PLANT, anatomyOver: P.anatomyOver, plantOver: P.plantOver }, 'fill'))).toBe(SAVED_HASH.fill);
+  }, 60000);
 });
 
 // measured on origin/pixel-cover a1d73dd3 (before the choice): the board's heights as saved
