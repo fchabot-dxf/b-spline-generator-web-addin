@@ -6,7 +6,8 @@
  * A saved record stores its OWN values; a field it lacks reads as the declared default (normaliseStlLayer never writes back to a
  * loaded board -- AGENTS.md rule 3).
  */
-import { indexMesh, decimate, encodeMesh, decodeMesh, meshBounds, meshHealth } from './mesh.js';
+import { decimate, encodeMesh, decodeMesh, meshBounds, meshHealth } from './mesh.js';
+import { prepareStlMesh, STL_STORED_DETAIL_DEFAULT, STL_NO_TRIANGLES_MESSAGE } from './import-pipeline.js';
 import { renderDepth } from './raster.js';
 import { cropFalloffOf, applyCropFalloff, placedFootprint } from './crop.js';
 import { STAMP_PLACEMENTS } from '../stamp/placement.js';
@@ -23,8 +24,9 @@ export const STL_PLACEMENTS = STAMP_PLACEMENTS;
  *  under it) or 'level' (ONE rigid object at the terrain height under its centre + Z: the terrain is filled or cut to it;
  *  core/engine/apply-stamp-layers.js, the one 'level' branch). */
 export const STL_SURFACES = Object.freeze(['follow', 'level']);
-/** Triangles a stored mesh is capped at when imported (a size WARNING shows past STL_WARN_TOTAL_TRIS; no hard stop). */
-export const STL_STORED_DETAIL_DEFAULT = 50000;
+/** Triangles a stored mesh is capped at when imported (a size WARNING shows past STL_WARN_TOTAL_TRIS; no hard stop). Its one
+ *  home is core/stl/import-pipeline.js (the import worker reads it too). */
+export { STL_STORED_DETAIL_DEFAULT, STL_NO_TRIANGLES_MESSAGE };
 export const STL_WARN_TOTAL_TRIS = 150000;
 
 /** The declared defaults. position x/y are inches from the board centre, z the Z offset (inches; negative sinks it into the surface). */
@@ -71,13 +73,12 @@ let _idSeq = 0;
 export const newStlId = () => `stl${Date.now().toString(36)}${(_idSeq++).toString(36)}`;
 
 /** inches per mesh unit so the STL's longest horizontal side is half the board's shorter side (a first fit; the Scale slider adjusts). */
-export function fitUnitIn(mesh, board) {
-  const { min, max } = meshBounds(mesh.positions);
+export function fitUnitIn(mesh, board) { return fitUnitInBounds(meshBounds(mesh.positions), board); }
+/** fitUnitIn from the mesh's box already measured (the import worker measures it: core/stl/import-pipeline.js `bounds`). */
+export function fitUnitInBounds({ min, max }, board) {
   const side = Math.max(max[0] - min[0], max[1] - min[1]) || 1;
   return (0.5 * Math.min(board.widthIn, board.heightIn)) / side;
 }
-
-export const STL_NO_TRIANGLES_MESSAGE = 'The STL has no usable triangles.';
 
 /**
  * Build the record for an imported STL soup. The ORIGINAL welded mesh is returned too (kept in memory this session so
@@ -89,20 +90,22 @@ export const STL_NO_TRIANGLES_MESSAGE = 'The STL has no usable triangles.';
  * original then; absent = indexMesh(soup), as before.
  * @returns {{ record: object, original: {positions, indices} }}
  */
-export function createStlLayer({ soup, mesh = null, name, board, storedDetail = STL_STORED_DETAIL_DEFAULT }) {
-  const original = mesh || indexMesh(soup);
+export function createStlLayer({ soup, mesh = null, prepared = null, name, board, storedDetail = STL_STORED_DETAIL_DEFAULT }) {
+  // MESH-WORKER: the heavy part (weld, reduce, health, encode) is core/stl/import-pipeline.js prepareStlMesh -- `prepared` = its
+  // result already made (in the import worker, core/stl/import-client.js); absent = made here, inline, exactly as before
+  const p = prepared || prepareStlMesh({ soup, mesh, storedDetail });
+  const { original } = p;
   if (!(original.indices.length > 0)) throw new Error(STL_NO_TRIANGLES_MESSAGE);
-  const stored = decimate(original, storedDetail);
   const record = {
     ...normaliseStlLayer({}),
     id: newStlId(),
     name: name || 'Mesh',
-    unitIn: fitUnitIn(original, board),
-    storedDetail,
-    origTris: original.indices.length / 3,
-    storedTris: stored.indices.length / 3,
-    health: meshHealth(original),
-    mesh: encodeMesh(stored),
+    unitIn: p.bounds ? fitUnitInBounds(p.bounds, board) : fitUnitIn(original, board),
+    storedDetail: p.storedDetail,
+    origTris: p.origTris,
+    storedTris: p.storedTris,
+    health: p.health,
+    mesh: p.stored,
   };
   return { record, original };
 }
