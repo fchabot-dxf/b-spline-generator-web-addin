@@ -22,6 +22,11 @@ export const DEFAULT = {
     stampTextureSuppression: 0.15,
     widthIn: 7,
     heightIn: 9,
+    // STOCK DIMENSIONS' "When the size changes" (Fred 2026-12-27, core/board-scale.js): 'keep' = every piece keeps its size
+    // and place in inches (what a size change always did; absent on a saved board = keep); 'fit' = the content scales to fit,
+    // centred. boardScaleRef = { w, h, s }: the board the content was 1:1 on and its scale now (null = 1:1 on this board).
+    boardResizeMode: 'keep',
+    boardScaleRef: null,
     carveZ: 1.5,
     // STOCK DIMENSIONS > Flatten above the stock top (Fred 2026-11-30, core/clip-stock-top.js): every final top height above
     // carveZ is cut to carveZ. Absent on a saved board = false = the heights exactly as before (tests/clip-stock-top.test.js).
@@ -741,7 +746,7 @@ export function loadLastSession() {
 export function updateP(key, value) {
     if (typeof value === 'number' && isNaN(value)) return;
 
-    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'symmetry', 'textureSymmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
+    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'symmetry', 'textureSymmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution', 'boardResizeMode'];
     const boolParams = [
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',

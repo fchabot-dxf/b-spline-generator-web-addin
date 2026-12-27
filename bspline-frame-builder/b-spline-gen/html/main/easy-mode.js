@@ -38,7 +38,7 @@ const AUTO_ATTR = 'data-tier-auto';
  *  Fred adjusts here. Grouped by sidebar section. */
 export const EASY_TIER = Object.freeze({
   // ── Board > Stock Dimensions ──
-  widthIn: 'easy', heightIn: 'easy', carveZ: 'easy', clipToStockTop: 'full',
+  widthIn: 'easy', heightIn: 'easy', boardResizeModeGroup: 'easy', carveZ: 'easy', clipToStockTop: 'full',
   // ── Board > Wood frame ──
   btnEditFrameShape: 'easy', frameTemplate: 'easy', frameBarsSwitch: 'easy', frameThickness: 'easy', frameAppearance: 'easy',
   btnDeleteFrame: 'easy',

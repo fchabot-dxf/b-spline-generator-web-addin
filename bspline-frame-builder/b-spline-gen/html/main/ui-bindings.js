@@ -3,6 +3,7 @@ import { P, INPUT_PAIRS, SLIDER_PAIRS, lastResult } from '../core/state.js';
 import { bind, syncPair } from '../core/ui-utils.js';
 import { updateStampMasks } from './stamp-mask-manager.js';
 import { applyParam, updateSculptToolButtons } from './param-manager.js';
+import { applyBoardSize } from './board-scale.js';
 import { scheduleRebuild, rebuild } from '../core/engine.js';
 import { updatePreviewSculptMode, sculptClear } from '../core/sculpt-interaction.js';
 import { fusLog } from '../core/fusion-bridge.js';
@@ -22,6 +23,9 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
  *  typed in is never written back (syncUItoParam skips the focused input), so the deferred apply cannot fight typing.
  *  (The Photo layer switch's 'rebuild' row left with the photo, Fred 2026-11-23.) */
 export const PARAM_STAGES = Object.freeze({ widthIn: 'frame', heightIn: 'frame' });
+/** A sidebar param whose control applies through its own path (else applyParam): the board size, which may scale the
+ *  board's content with it (STOCK DIMENSIONS' "When the size changes", main/board-scale.js). */
+export const PARAM_APPLIERS = Object.freeze({ widthIn: applyBoardSize, heightIn: applyBoardSize });
 
 export function bindControls(preview) {
   // UX-UNDO: the layer row's 👁/3D/palette toggles (editor/layers.js —
@@ -49,7 +53,8 @@ export function bindControls(preview) {
     if (el.type === 'text') type = 'string';
 
     const stage = PARAM_STAGES[key];
-    bind(inputId, type, stage ? (v => withLoadingStageShownFirst(stage, () => applyParam(key, v))) : (v => applyParam(key, v)));
+    const apply = PARAM_APPLIERS[key] || applyParam;
+    bind(inputId, type, stage ? (v => withLoadingStageShownFirst(stage, () => apply(key, v))) : (v => apply(key, v)));
   });
 
   Object.keys(SLIDER_PAIRS).forEach(key => {
