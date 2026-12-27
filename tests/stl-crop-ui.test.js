@@ -16,7 +16,7 @@ import { SMITHSONIAN_SOURCE } from '../bspline-frame-builder/b-spline-gen/html/c
 import { indexMesh, decodeMesh, meshBounds } from '../bspline-frame-builder/b-spline-gen/html/core/stl/mesh.js';
 import { cropMesh, placedFootprint } from '../bspline-frame-builder/b-spline-gen/html/core/stl/crop.js';
 import { readRecent, pushRecent, recentEntryOf, RECENT_KEY, RECENT_MAX } from '../bspline-frame-builder/b-spline-gen/html/core/stl/recent.js';
-import { ghostState, updateStlGhosts } from '../bspline-frame-builder/b-spline-gen/html/core/stl/ghost.js';
+import { ghostState, updateStlGhosts, ghostGeometry } from '../bspline-frame-builder/b-spline-gen/html/core/stl/ghost.js';
 import {
   renderStlPanel, bindStlPanel, addStlFromSoup, addStlFromBuffer, setStoredDetail, setStlField, applyStlCrop, _resetStlPanelForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
@@ -305,7 +305,10 @@ describe('C4. the STL panel: a Crop group in each card', () => {
     const got = [];
     updateStlGhosts({ setStlGhosts: (l) => got.push(...l) }, P.stlLayers, new Float32Array(11 * 11), { nx: 11, nz: 11, widthIn: 7, heightIn: 9 });
     expect(got[0].cutIndices.length).toBeGreaterThan(0);
-    expect(got[0].indices.length + got[0].cutIndices.length).toBe(rec.mesh.nt * 3);
+    // kept + faint = every face the ghost draws (Fred 2026-12-27: the model's underside is never drawn, crop or not)
+    const whole = ghostGeometry(P.stlLayers[0], new Float32Array(11 * 11), { nx: 11, nz: 11, widthIn: 7, heightIn: 9 });
+    expect(whole.indices.length).toBeLessThan(rec.mesh.nt * 3); // the slab's underside is not drawn
+    expect(got[0].indices.length + got[0].cutIndices.length).toBe(whole.indices.length);
   });
   it('Reset (before Apply) puts the sliders back and ends the preview; nothing is written', () => {
     mount();
