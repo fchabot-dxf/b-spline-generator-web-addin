@@ -22,7 +22,8 @@ export const rows = [
   // Brick regions: the Raised brush merged into the Brush (its Level); Fred 2026-12-27: its Grout mode is the Grout cut TOOL.
   { name: 'Raised brush level 1/8', kind: 'brush', tool: 'brush', // brick regions: the Raised brush merged into the Brush (its Raised level)
     do: set('brickRaisedLevel', 0.125, 'input'), expect: E(false, true, null), introducedBy: '0f45668' },
-  { name: 'Grout cut tool', kind: 'brush', tool: 'groutCut', do: click('brickTool_groutCut'), expect: E(false, true, null), introducedBy: '0f45668' },
+  // (Fred 2026-12-27: Grout cut is its own TOOL, not a brush setting -- no settings row; the GROUT_CUT runner below draws
+  // with it: 'Grout cut tool: a joint through the Wall, one undo step')
 ];
 
 // ---- T86 item 10 (seat D): the Raised brush's GROUT mode cuts a joint through the laid Wall -- a stroke drawn with real

@@ -582,11 +582,14 @@ export function strokePrimitives(points) {
  *  as true arcs, core/bricks/stroke-arcs.js), `wallCut` (brushExclusions: 'bricks' = every stroke brick a wall exclusion under
  *  the layout's quarter-brick floor, 'footprint' = the stroke's grout region, a FINE cut that keeps each wall piece down to
  *  library.js FINE_CUT_FRACTION), `groutCut` (groutCutPolylines: 'layout' = the simplified polyline under the layout's floor,
- *  'fine' = the path smoothed, its joint a FINE cut). */
+ *  'fine' = the path smoothed, its joint a FINE cut), `cutSide` (bricksForBrushStroke: which side of a cut a cut stroke's
+ *  grout region keeps -- 'midVertex' = its middle point's, 'midPath' = the point halfway along it. MEASURED 2026-12-27: a
+ *  two-point part's middle point IS its far end, past the cut, so 'midVertex' kept the joint-wide sliver beyond the cut; lay 2's
+ *  wall flows round that region, so the wall ran under the cut stroke). */
 export const STROKE_LAY = Object.freeze({ key: 'strokeLay', current: 2, legacy: 1 });
 export const STROKE_LAY_RULES = Object.freeze({
-  1: Object.freeze({ bends: 'lines', wallCut: 'bricks', groutCut: 'layout' }),
-  2: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine' }),
+  1: Object.freeze({ bends: 'lines', wallCut: 'bricks', groutCut: 'layout', cutSide: 'midVertex' }),
+  2: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath' }),
 });
 export const strokeLayRules = (settings) => STROKE_LAY_RULES[Number(settings && settings[STROKE_LAY.key])] || STROKE_LAY_RULES[STROKE_LAY.legacy];
 /** What a stroke IS (its lay version, brick stroke or grout cut) -- kept through a restyle, never taken from the panel. */
@@ -627,6 +630,16 @@ function dropSelfOverlaps(bricks) {
   return kept.length === bricks.length ? bricks : kept.map((k) => k.b);
 }
 
+/** The point halfway along a polyline (by length). */
+function pathMiddle(points) {
+  const len = points.slice(1).map((b, k) => Math.hypot(b.x - points[k].x, b.y - points[k].y));
+  let left = len.reduce((a, b) => a + b, 0) / 2;
+  for (let k = 0; k < len.length; k++) {
+    if (left <= len[k] && len[k] > 0) { const t = left / len[k], a = points[k], b = points[k + 1]; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+    left -= len[k];
+  }
+  return points[points.length - 1];
+}
 export function bricksForBrushStroke(points, settings, opts, out = null) {
   if (opts.profile === 'continuous') return bricksAlongPath(points, { ...opts, closed: false }).bricks;
   const bands = brushBandsOf(settings);
@@ -646,7 +659,7 @@ export function bricksForBrushStroke(points, settings, opts, out = null) {
   let outline = res.ribbonOutline || null;
   // T86 item 5: a part of a cut stroke (opts.cutEnds) runs past its cut; its grout region stops on the cut line too
   if (outline && opts.cutEnds) {
-    const inside = points[Math.floor(points.length / 2)];
+    const inside = strokeLayRules(settings).cutSide === 'midPath' ? pathMiddle(points) : points[Math.floor(points.length / 2)];
     for (const cut of [opts.cutEnds.start, opts.cutEnds.end]) if (cut && outline.length >= 3) outline = clipToHalfPlane(outline, cut, inside);
   }
   if (out) out.ribbonOutline = outline && outline.length >= 3 ? outline : null; // F35 item 55: the stroke's grout region

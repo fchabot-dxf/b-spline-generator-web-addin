@@ -164,6 +164,23 @@ describe('a Draw stroke CUTS the wall at its footprint (strokeLay 2: a fine excl
   });
 });
 
+describe('a cut stroke\'s footprint covers its own bricks (the wall flows round it)', () => {
+  it('T crossing, strokeLay 2: the cut stroke\'s grout region holds its bricks (MEASURED live: it was the sliver past the cut)', async () => {
+    const { savedBoard } = await import('./brick-regions-boards.js');
+    const base = { ...T.elementSettings(savedBoard('wall'), 'brush'), strokeLay: 2 };
+    const laid = T.strokeBricksWithCrossings([
+      { points: [{ x: 0.5, y: 3 }, { x: 5.5, y: 3 }], settings: base },
+      { points: [{ x: 3, y: 0.8 }, { x: 3, y: 3 }], settings: base }, // stops ON the first: a two-point part, cut at its end
+    ]);
+    for (const { bricks, outlines } of laid) {
+      expect(bricks.length).toBeGreaterThan(0);
+      const brickArea = bricks.reduce((t, b) => t + area(b.polygon), 0);
+      const covered = bricks.reduce((t, b) => t + outlines.reduce((u, o) => u + overlap(b.polygon, o), 0), 0);
+      expect(covered / brickArea).toBeGreaterThan(0.98);
+    }
+  });
+});
+
 // ---- the grout cut: freehand, only its joint
 const WAVE = Array.from({ length: 31 }, (_, i) => { const t = i / 30; return { x: 0.83 + 5.2 * t, y: 4.37 + 0.6 * Math.sin(t * Math.PI * 2.3) }; });
 const pathLen = (pts) => pts.slice(1).reduce((t, p, i) => t + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
