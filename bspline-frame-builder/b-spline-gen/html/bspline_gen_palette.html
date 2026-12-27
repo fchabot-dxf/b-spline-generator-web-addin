@@ -843,10 +843,15 @@
           <button type="button" class="relief-toggle-btn" id="brickBtnReliefCarved" title="Bricks carved into the surface"><span>Carved</span></button>
         </div>
 
+        <!-- Fred 2026-12-27 ("I still can't seem to find where it's set"): the Height row is declared in each element's Size &
+             joint section (main/brick-tab-sections.js JOINT), right under Brick size -- one node, moved there; it follows a
+             Brick size change (main/brick-panel.js HEIGHT_FOLLOWS_SIZE) -->
+        <div id="brickReliefHeightRow">
         <label class="cad-label"><span data-ui-label="brickHeight">Height (in)</span></label>
         <div class="cad-slider-row" style="margin-bottom:12px;">
           <input type="range" id="brickReliefHeightSlider" class="cad-slider" min="0.01" max="0.25" step="0.005" value="0.125">
           <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="0.01" max="0.25" step="0.005"></div>
+        </div>
         </div>
 
         <!-- F35 item 18 (1): brick top FLAT | ORGANIC (a 3D-only setting: applies at once, no Generate) -->
@@ -3072,6 +3077,9 @@
                  and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
+            <!-- Fred 2026-12-27 (detection only, like #brickGroutSpacingHint): bricks too small for the resolution to carve
+                 as clean blocks (main/brick-panel.js RESOLUTION_HINTS 'bricks'); shown under Brick size + Height -->
+            <div id="brickSizeSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
             <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">
               <div style="flex:1;">

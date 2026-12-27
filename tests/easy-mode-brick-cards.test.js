@@ -31,10 +31,11 @@ const $ = (id) => document.getElementById(id);
 
 // the card region's tab -> the rows that show in Easy (everything else on that card is Full)
 const EASY_ROWS = Object.freeze({
-  general: ['brickBoardLookRow', 'brickSeedRow'],
-  wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickSharedSet', 'brickSizeBlock'], // + the redo's options, corner size
-  brush: ['brickSharedSet', 'brickSizeBlock', 'brickRaisedLevelRow'],
+  // + Fred 2026-12-27: the Height (it showed in Easy on the Bricks card) and the bricks' resolution notice under it
+  general: ['brickBoardLookRow', 'brickReliefHeightRow', 'brickSeedRow'],
+  wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'],
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'], // + the redo's options, corner size
+  brush: ['brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint', 'brickRaisedLevelRow'],
 });
 
 describe('the brick sections: Easy shows the declared rows of each card, Full the rest', () => {

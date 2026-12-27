@@ -2201,21 +2201,42 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
   number?.addEventListener('change', (e) => release(e.target.value));
 }
 
+/** HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27, "as we reduce the size of bricks it should also reduce their height"): a user's
+ *  Brick size change (the size box only -- never a load, an undo or a reset) scales the board's Height (brickSettings
+ *  .reliefIn) by the same ratio, from the values the edit started at (`from`: { sizeIn, reliefIn }); the Height controls
+ *  show it. The Height is board-wide, so ANY element's size change moves it (it sits under every element's size). Set
+ *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn. */
+function heightFollowsSize(from, sizeIn) {
+  if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
+  const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
+  P.brickSettings.reliefIn = reliefIn;
+  setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
+}
+
 /** Brick size's own binder: the active element's size (a per-element look), clamped to the declared range, from the
  *  number box -- typing / a stepper tick re-lays live ('input'), its 'change' commits. */
 function bindBrickSizeControls(commit = 'generate') {
   const number = document.getElementById('brickSize');
   _applySizeField(number);
+  let follow = null; // HEIGHT_FOLLOWS_SIZE: the element, size and Height this edit started from (every typing tick scales from it)
   const apply = (v) => {
     if (!Number.isFinite(v)) return false;
     const clamped = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, v));
     if (number) number.value = String(clamped);
+    // a new edit (or one left open by typing that never committed, then the Height or the element changed): start here
+    const kind = _jointKind();
+    if (!follow || follow.kind !== kind || follow.wrote !== P.brickSettings.reliefIn) {
+      follow = { kind, sizeIn: elementSize(P.brickSettings, kind), reliefIn: P.brickSettings.reliefIn };
+    }
     _setElementLook('size', clamped);
+    heightFollowsSize(follow, clamped);
+    follow.wrote = P.brickSettings.reliefIn;
     syncSizeFields(); // the default mark follows a typed size
     return true;
   };
   const drag = (v) => { if (apply(v)) commitBrickSetting(commit, 'onDrag'); };
-  const release = (v) => { if (apply(v)) commitBrickSetting(commit, 'onRelease'); };
+  // the size and the Height it moved are committed together: one re-lay, one undo step
+  const release = (v) => { const ok = apply(v); follow = null; if (ok) commitBrickSetting(commit, 'onRelease'); };
   number?.addEventListener('input', (e) => drag(parseFloat(e.target.value)));
   number?.addEventListener('change', (e) => release(parseFloat(e.target.value)));
 }
@@ -3920,38 +3941,75 @@ export function useExportResolution(valIn) {
   sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+/** Fred 2026-12-27 ("Oh so it's just a question of raising resolution"; measured: a 0.375 in Set 1 brick's face is 0.1 in,
+ *  2 samples across at the 0.05 in default -- each brick carves as a one-sample fin, spiky at a taller Height): the
+ *  joints' notice, for the bricks themselves. Detection only, never writes a resolution itself. A brick carves as a
+ *  clean block with BRICK_SAMPLES_ACROSS samples across its smallest face side. */
+export const BRICK_SAMPLES_ACROSS = 6;
+export const brickSpacingHintText = (nowIn, needsIn) =>
+  `Bricks this small need a finer resolution to carve as clean blocks (now ${+Number(nowIn).toFixed(3)} in, needs ${Math.floor(Number(needsIn) * 1000 + 1e-6) / 1000} in or finer)`;
+/** The smallest face side (inches) of an element's bricks: its size x its set's short / long side. */
+export function brickFaceIn(settings, kind) {
+  const set = brickSetById(elementSetId(settings, kind)) || brickSetById(1);
+  const L = Number(set.brickLengthIn) || 1, H = Number(set.brickHeightIn) || L;
+  return elementSize(settings, kind) * Math.min(L, H) / L;
+}
+/** The elements with laid bricks on the board (the Raised brush's are the Brush's). */
+const LAID_FACE_KIND = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
+const laidBrickKinds = () => [...new Set([...document.querySelectorAll('[data-brick-gen="1"][data-brick]')]
+  .map((n) => LAID_FACE_KIND[n.getAttribute('data-brick')]).filter(Boolean))];
+
+/** The resolution notices (one mechanism, updateSpacingHint): each names its hosts, the export spacing it needs (null =
+ *  no notice) and its words; the coarsest RESOLUTIONS entry fine enough is its one-tap "Use" (useExportResolution). */
+export const RESOLUTION_HINTS = Object.freeze([
+  Object.freeze({ id: 'joints', text: groutSpacingHintText,
+    hosts: () => ['brickGroutSpacingHint', P.sameAsDisplayResolution ? 'spacingGroutHint' : 'exportSpacingGroutHint'],
+    // the joint's width over GROUT_SAMPLES_ACROSS, while bricks exist and the smallest is small enough to help
+    needs: ({ groutWidthIn }) => {
+      const gw = groutWidthIn ?? Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k)));
+      const bricksExist = document.querySelectorAll('[data-brick-gen="1"]').length > 0;
+      const smallEnoughToHelp = Math.min(...BRICK_KINDS.map((k) => elementSize(P.brickSettings, k))) <= BRICK_HINT_MAX_SIZE_IN;
+      return bricksExist && smallEnoughToHelp && gw > 0 ? gw / GROUT_SAMPLES_ACROSS : null;
+    } }),
+  // the laid elements' smallest brick face over BRICK_SAMPLES_ACROSS -- in the Size & joint section, under Brick size + Height
+  Object.freeze({ id: 'bricks', text: brickSpacingHintText, hosts: () => ['brickSizeSpacingHint'],
+    needs: () => {
+      const kinds = laidBrickKinds();
+      return kinds.length ? Math.min(...kinds.map((k) => brickFaceIn(P.brickSettings, k))) / BRICK_SAMPLES_ACROSS : null;
+    } }),
+]);
+
 function updateSpacingHint(groutWidthIn) {
-  const gw = groutWidthIn ?? Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k)));
-  const bricksExist = document.querySelectorAll('[data-brick-gen="1"]').length > 0;
-  const smallEnoughToHelp = Math.min(...BRICK_KINDS.map((k) => elementSize(P.brickSettings, k))) <= BRICK_HINT_MAX_SIZE_IN;
-  const targetSpacing = gw > 0 ? gw / GROUT_SAMPLES_ACROSS : null;
   const exportSpacing = effectiveExportSpacing();
-  const show = bricksExist && smallEnoughToHelp && targetSpacing != null && exportSpacing > targetSpacing;
-  // The coarsest (cheapest) resolution that is STILL fine enough -- the one-tap fix's value (item 4)
-  const fix = show ? RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val)[0] || null : null;
-  const msg = show ? groutSpacingHintText(exportSpacing, targetSpacing) : '';
-  for (const id of ['brickGroutSpacingHint', P.sameAsDisplayResolution ? 'spacingGroutHint' : 'exportSpacingGroutHint']) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    el.replaceChildren();
-    if (show) {
-      const text = document.createElement('span');
-      text.textContent = msg;
-      el.appendChild(text);
-      // brick polish item 4: the fix is one tap -- an explicit user action that sets the EXPORT resolution
-      if (fix) {
-        const use = document.createElement('button');
-        use.type = 'button';
-        use.className = 'cad-btn grout-spacing-use';
-        use.id = `${id}Use`;
-        use.textContent = groutSpacingUseLabel(fix.val);
-        use.title = `Set the Export resolution to ${fix.name} (${fix.val} in); the Display resolution is unchanged`;
-        use.style.cssText = 'display:block; margin-top:4px; height:auto; min-height:28px; padding:2px 10px; font-size:11px;';
-        use.addEventListener('click', () => useExportResolution(fix.val));
-        el.appendChild(use);
+  for (const hint of RESOLUTION_HINTS) {
+    const targetSpacing = hint.needs({ groutWidthIn });
+    const show = targetSpacing != null && exportSpacing > targetSpacing;
+    // The coarsest (cheapest) resolution that is STILL fine enough -- the one-tap fix's value (item 4)
+    const fix = show ? RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val)[0] || null : null;
+    const msg = show ? hint.text(exportSpacing, targetSpacing) : '';
+    for (const id of hint.hosts()) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.replaceChildren();
+      if (show) {
+        const text = document.createElement('span');
+        text.textContent = msg;
+        el.appendChild(text);
+        // brick polish item 4: the fix is one tap -- an explicit user action that sets the EXPORT resolution
+        if (fix) {
+          const use = document.createElement('button');
+          use.type = 'button';
+          use.className = 'cad-btn grout-spacing-use';
+          use.id = `${id}Use`;
+          use.textContent = groutSpacingUseLabel(fix.val);
+          use.title = `Set the Export resolution to ${fix.name} (${fix.val} in); the Display resolution is unchanged`;
+          use.style.cssText = 'display:block; margin-top:4px; height:auto; min-height:28px; padding:2px 10px; font-size:11px;';
+          use.addEventListener('click', () => useExportResolution(fix.val));
+          el.appendChild(use);
+        }
       }
+      el.style.display = show ? '' : 'none';
     }
-    el.style.display = show ? '' : 'none';
   }
   // Clear whichever hint element ISN'T the active one this time, so flipping "same as display"
   // never leaves a stale message showing under the wrong control.

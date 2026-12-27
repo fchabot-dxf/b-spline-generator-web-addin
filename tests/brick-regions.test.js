@@ -239,7 +239,10 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
     // the feature-wide block on top: General's groups (Set & colours, Crumble, Randomness) and the Bricks' 3D rows
     const feat = card().querySelector('.layer-card-feature');
     expect([...feat.querySelectorAll('.layer-card-group-title')].map((t) => t.textContent)).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
-    expect(feat.contains($('brickReliefHeight'))).toBe(true);
+    // Fred 2026-12-27 ("I still can't seem to find where it's set"): the Height sits under Brick size in the Wall's Size & joint
+    expect(feat.contains($('brickReliefHeight'))).toBe(false);
+    expect($('brickReliefHeight').closest('.brick-sec')?.id).toBe('brickSec_wall_joint');
+    expect(card().querySelector('.layer-card-layer').contains($('brickReliefHeight'))).toBe(true);
     expect(feat.compareDocumentPosition(card().querySelector('.layer-card-layer')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it('the Frame row: the Frame sections, Bands open; Strokes: "All strokes" + its sections; the Bricks row: General', async () => {
