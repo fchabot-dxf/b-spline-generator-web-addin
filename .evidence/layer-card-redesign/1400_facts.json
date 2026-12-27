@@ -1,0 +1,544 @@
+{
+ "easy_bricks": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 394,
+    "rows": [
+     "relief"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "easy_wall": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 394,
+    "rows": [
+     "relief"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Wall",
+    "w": 394,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "easy_frame": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 394,
+    "rows": [
+     "relief"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Brick frame",
+    "w": 394,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "easy_strokes": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 394,
+    "rows": [
+     "relief"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Strokes",
+    "w": 394,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "easy_vector": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Vector applies to all its layers",
+    "w": 409,
+    "rows": [
+     "strength",
+     "zOffset"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "easy_vector-layer": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Vector applies to all its layers",
+    "w": 394,
+    "rows": [
+     "strength",
+     "zOffset"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Layer 2",
+    "w": 394,
+    "rows": [
+     "relief",
+     "soften",
+     "surface"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "easy_lattice": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Lattice applies to the whole lattice",
+    "w": 394,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "easy_lattice-region": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Lattice applies to the whole lattice",
+    "w": 394,
+    "rows": []
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Rails",
+    "w": 394,
+    "rows": [
+     "relief",
+     "strength",
+     "zOffset",
+     "soften",
+     "ground"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_bricks": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 202,
+    "rows": [
+     "relief",
+     "strength",
+     "zOffset",
+     "soften",
+     "ground"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_wall": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 202,
+    "rows": [
+     "relief",
+     "strength",
+     "zOffset",
+     "soften",
+     "ground"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Wall",
+    "w": 202,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_frame": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 202,
+    "rows": [
+     "relief",
+     "strength",
+     "zOffset",
+     "soften",
+     "ground"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Brick frame",
+    "w": 202,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_strokes": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 202,
+    "rows": [
+     "relief",
+     "strength",
+     "zOffset",
+     "soften",
+     "ground"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Strokes",
+    "w": 202,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_vector": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Vector applies to all its layers",
+    "w": 202,
+    "rows": [
+     "strength",
+     "zOffset"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_vector-layer": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Vector applies to all its layers",
+    "w": 202,
+    "rows": [
+     "strength",
+     "zOffset"
+    ]
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Layer 2",
+    "w": 202,
+    "rows": [
+     "relief",
+     "soften",
+     "surface",
+     "ground"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_lattice": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Lattice applies to the whole lattice",
+    "w": 202,
+    "rows": []
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "full_lattice-region": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Lattice applies to the whole lattice",
+    "w": 202,
+    "rows": []
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Rails",
+    "w": 202,
+    "rows": [
+     "relief",
+     "strength",
+     "zOffset",
+     "soften",
+     "ground"
+    ]
+   }
+  ],
+  "carets": [
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ],
+   [
+    14,
+    28
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 1400
+ },
+ "errors": []
+}
