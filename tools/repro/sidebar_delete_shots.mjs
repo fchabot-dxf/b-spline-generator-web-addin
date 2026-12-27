@@ -76,9 +76,9 @@ async function pickDelete(mobile) {
   await sleep(2500); await settle();
   return p;
 }
-// the editor's own Undo (one step: the delete). The 3D header's global Undo coalesces a whole 2D session into one '2D Edits' step
-// (core/history.js, as before this change), so a delete after a session of adds would undo them all with it -- noted in the report.
-const undo = async () => { await ev('(()=>{ window.svgEditor.undo(); return 1; })()'); await sleep(2500); await settle(); };
+// the MAIN app's Undo / Redo (the 3D header buttons): a sidebar Delete is its own step (core/history.js recordStep)
+const undo = async () => { await clickEl('btnGlobalUndo', 3000); await settle(); };
+const redo = async () => { await clickEl('btnGlobalRedo', 3000); await settle(); };
 const layersHash = () => ev(`(async()=>{ const S=${LS}; const ed=window.svgEditor; const s=JSON.stringify((ed&&ed._layers||[]).map(l=>[l.id,l.name,l.brickKind||'',l.depth])); let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))|0; return String(h)+':'+(ed?ed._layers.length:0); })()`);
 
 async function run(name, w, h, mobile, t, key) {
@@ -92,7 +92,8 @@ async function run(name, w, h, mobile, t, key) {
   const hit = await pickDelete(mobile);
   const after = await rowsNow(); const ha = await layersHash(); await shot(`${name}_2_after_delete`);
   await undo(); const back = await rowsNow(); const hu = await layersHash(); await shot(`${name}_3_after_undo`);
-  facts[name] = { target, menu: labels, deleteTouchTarget: hit, rowsBefore: before.map((r) => r.key), rowsAfter: after.map((r) => r.key), rowsAfterUndo: back.map((r) => r.key), hashBefore: hb, hashAfter: ha, hashUndo: hu, undoSame: hb === hu && JSON.stringify(before) === JSON.stringify(back) };
+  await redo(); const redone = await rowsNow(); const hr = await layersHash();
+  facts[name] = { target, menu: labels, deleteTouchTarget: hit, rowsBefore: before.map((r) => r.key), rowsAfter: after.map((r) => r.key), rowsAfterUndo: back.map((r) => r.key), hashBefore: hb, hashAfter: ha, hashUndo: hu, rowsAfterRedo: redone.map((r) => r.key), hashRedo: hr, undoSame: hb === hu && JSON.stringify(before) === JSON.stringify(back) };
 }
 await run('p390_easy_vector', 390, 844, true, 'easy', 'draw');
 await run('p390_full_bricks', 390, 844, true, 'full', 'bricks');

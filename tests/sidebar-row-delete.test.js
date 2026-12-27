@@ -9,6 +9,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { VectorEditor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { setLayerLocked } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
+import { globalHistoryLog, globalRedoLog, takeSnapshot, unifiedUndo, unifiedRedo } from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
 import * as S from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
@@ -103,5 +104,30 @@ describe('the sidebar row menu deletes (Easy and Full: the same view)', () => {
     S.refreshLayerStack(); S.refreshEditorStack();
     expect(item('stl:s1')).toBeTruthy();
     expect(S.rowMenuEntries('stl:s1', null, S.STACK_VIEWS.sidebar).map((m) => m.id)).toContain('delete');
+  });
+});
+
+describe('a sidebar Delete is its OWN main-app Undo step (core/history.js recordStep), not part of the 2D session', () => {
+  it('after a session of 2D edits, deleting Vector 1 from the sidebar: one main Undo restores the drawing from before the delete only; Redo deletes again', async () => {
+    const ed = mount();
+    globalHistoryLog.length = 0; globalRedoLog.length = 0; takeSnapshot('Initial');
+    const SVG_EDITS = '<svg>session: Lines + Lattice + Vector</svg>';
+    P.editorSvg = '<svg>empty</svg>';
+    takeSnapshot('2D Edits', { restore: { editorSvg: { before: '<svg>empty</svg>', after: SVG_EDITS } } }); // the session's own step
+    P.editorSvg = SVG_EDITS;
+    const hashOf = (x) => JSON.stringify(x);
+    const stepsBefore = globalHistoryLog.map((x) => x.label);
+    await sidebarDelete('layer:0');
+    P.editorSvg = '<svg>session minus Lines</svg>'; // the editor's serialize after the delete
+    expect(globalHistoryLog.map((x) => x.label)).toEqual([...stepsBefore, 'Delete']);
+    const seen = [];
+    unifiedUndo((snap, restore) => seen.push(['undo', snap.label, restore]));
+    // the step just before the delete is the 2D session's: the drawing comes back as the SESSION left it, not as before the session
+    expect(hashOf(seen)).toBe(hashOf([['undo', '2D Edits', { editorSvg: SVG_EDITS }]]));
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(stepsBefore);
+    unifiedRedo((snap, restore) => seen.push(['redo', snap.label, restore]));
+    expect(seen[1][1]).toBe('Delete');
+    expect(seen[1][2]).toEqual({ editorSvg: '<svg>session minus Lines</svg>' });
+    expect(ed._layers.map((l) => l.id)).not.toContain('0');
   });
 });

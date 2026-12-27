@@ -28,7 +28,7 @@
  */
 import { SURFACE_STOPS } from './stamp/suppression.js'; // Organic | Flat = the two stops of layer.suppression
 import { P, scheduleSessionSave } from '../core/state.js';
-import { scheduleUndoSnapshot, isEditorOpen } from '../core/history.js';
+import { scheduleUndoSnapshot, isEditorOpen, recordBoardStep } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
 import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf } from '../core/stamp/order.js';
 import { stampSummaryText, layerStampTarget, latticeStampGroup, stampFollowsLattice, setLatticeStampOwn } from '../core/stamp/target.js';
@@ -2370,7 +2370,11 @@ async function runTreeAction(key, sub, id, V = STACK_VIEWS.editor) {
   const s = rowSubject(treeItem(key), sub);
   const m = actionsFor(s, menuOrderOf(V)).find((x) => x.id === id);
   if (!m) return false;
-  await m.run(s, rowNow(key, sub));
+  // a sidebar Delete is ONE main-app Undo step of its own (core/history.js recordStep: the board before it as the baseline, the
+  // drawing before / after as the step's restore), so the main Undo brings back exactly it and not the 2D session around it;
+  // inside the editor its own undo owns it (recordStep does nothing there)
+  if (id === 'delete' && V.id === 'sidebar') await recordBoardStep('Delete', () => m.run(s, rowNow(key, sub)));
+  else await m.run(s, rowNow(key, sub));
   refreshBothStacks();
   return true;
 }
