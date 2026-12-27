@@ -173,7 +173,8 @@ describe('the card rows in each type\'s open card', () => {
     Object.assign(P, { widthIn: 7, heightIn: 9, spacing: 0.1, layerOrder: null });
     P.stlLayers = [{ id: 's1', name: 'Lion', raise: true, position: { x: 0, y: 0, z: 0 }, softness: 0 }];
     P.heightLayers = [{ id: 'h1', name: 'Height 1', zOffset: 0 }];
-    P.brickSettings = { ...(saved.brickSettings || {}) };
+    // a SAVED board's bricks ('legacy' height model): a new board's ('stand', owner 2026-12-27) shows no Lift / Smooth ground rows
+    P.brickSettings = { ...(saved.brickSettings || {}), heightModel: 'legacy' };
     for (const f of ['strength', 'zOffset', 'softness']) delete P.brickSettings[f];
     _resetStlPanelForTests(); _resetLayerStackForTests();
     renderStlPanel($('stlLayerBody')); bindStlPanel(); initLayerStack();

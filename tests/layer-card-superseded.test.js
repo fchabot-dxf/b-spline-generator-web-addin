@@ -37,6 +37,8 @@ beforeEach(() => {
   Object.assign(P, { widthIn: 7, heightIn: 9, layerOrder: null });
   P.stlLayers = [{ id: 's1', name: 'Lion' }];
   P.heightLayers = [];
+  // a SAVED board's bricks ('legacy' height model): a new board's ('stand', owner 2026-12-27) shows no Lift / Smooth ground rows
+  P.brickSettings = { ...(saved.brickSettings || {}), heightModel: 'legacy' };
   _resetStlPanelForTests(); _resetLayerStackForTests();
   renderStlPanel($('stlLayerBody')); bindStlPanel(); initLayerStack();
 });

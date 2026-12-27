@@ -44,7 +44,7 @@ function mount() {
     { id: '4', name: 'Brick frame', visible: true, carve: true, depth: 0.125, brickKind: 'frame' },
     { id: '5', name: 'Strokes', visible: true, carve: true, depth: 0.125, brickKind: 'brush' },
   ], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn(), _onChange: vi.fn(), setMode: vi.fn(), open: vi.fn() };
-  P.stlLayers = []; P.heightLayers = []; P.layerOrder = null; P.brickSettings = { ...(saved.brickSettings || {}) };
+  P.stlLayers = []; P.heightLayers = []; P.layerOrder = null; P.brickSettings = { ...(saved.brickSettings || {}), heightModel: 'legacy' }; // a saved board's bricks: a new board ('stand', owner 2026-12-27) shows no Lift / Smooth ground
   initSidebarTabs(document);
   applyBrickTabSections('general', document); // the brick sections, as the Brick panel builds them at boot
   S.initLayerStack();
