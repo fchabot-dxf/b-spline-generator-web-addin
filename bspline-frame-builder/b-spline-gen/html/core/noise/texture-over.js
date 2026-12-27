@@ -1,0 +1,45 @@
+/**
+ * texture-over.js -- the Anatomy and Plant textures' "Over features below" (Fred 2026-12-27: "Anatomical and plant also cover
+ * the features, can it be a choice"; the cross-type row's wording, main/layer-stack.js FEATURE_CARD_ROWS 'over').
+ *
+ * MEASURED before (tests/texture-cover-choice.test.js): both textures are part of the TERRAIN (core/terrain.js: the filter's
+ * map -> withAnatomy -> withPlant, inside generateHeightmap); every feature is stamped on that terrain afterwards
+ * (core/engine/rebuild.js buildHeights -> applyStampLayers), so a feature's height = the textured terrain + its own relief:
+ * the texture runs over the features too, its relief riding on their tops. That is 'cover', every board's (absent = it).
+ *   cover   the texture runs over the features too (today, exactly: no extra work, the heights bit for bit as before)
+ *   around  the features stand clean: under every feature's footprint the terrain is built WITHOUT that texture (fitted with
+ *           the textured terrain's range, so only the texture's relief goes), and the texture shows around them. A feature's
+ *           footprint is the area its Cover would hide (core/engine/apply-stamp-layers.js featureFootprint).
+ * One row per texture: TEXTURE_OVER (P key, how the texture is switched off for the terrain under the features).
+ */
+import { anatomyOf, ANATOMY_AMOUNT_DEFAULT } from './anatomy.js';
+import { plantOf } from './leaf-veins.js';
+import { UI_LABELS } from '../frame-labels.js';
+
+/** The choices, in order ([value, label]); the first is the default (absent = it). */
+export const TEXTURE_OVER_OPTIONS = Object.freeze([Object.freeze(['cover', 'Cover']), Object.freeze(['around', 'Around'])]);
+export const TEXTURE_OVER_DEFAULT = 'cover';
+export const TEXTURE_OVER_HELP = 'Cover: the texture runs over the features too, its relief rides on their tops. Around: the features stand clean, the texture shows only around them.';
+
+/** Per texture: its P key, whether it shapes the board now (active: the same test its own withAnatomy / withPlant makes),
+ *  and the params that take it off (off). */
+export const TEXTURE_OVER = Object.freeze([
+  Object.freeze({ id: 'anatomy', key: 'anatomyOver', active: (p) => !!anatomyOf(p).sides && Number(p.anatomyAmount ?? ANATOMY_AMOUNT_DEFAULT) > 0,
+    off: Object.freeze({ anatomy: 'none' }) }),
+  Object.freeze({ id: 'plant', key: 'plantOver', active: (p) => !!plantOf(p).leaf && (typeof p.plantAmount === 'number' && Number.isFinite(p.plantAmount) ? p.plantAmount : 0.6) > 0,
+    off: Object.freeze({ plant: 'none' }) }),
+]);
+
+/** A texture's choice on the board ('cover' for absent / unknown). */
+export const textureOverOf = (p, key) => (TEXTURE_OVER_OPTIONS.some(([v]) => v === (p && p[key])) ? p[key] : TEXTURE_OVER_DEFAULT);
+
+/** The params that take off every ACTIVE texture on Around, or null (none: the heights exactly as before). */
+export function aroundOff(p) {
+  const on = TEXTURE_OVER.filter((t) => t.active(p) && textureOverOf(p, t.key) === 'around');
+  return on.length ? Object.assign({}, ...on.map((t) => t.off)) : null;
+}
+
+/** A texture panel's row (main/control-groups.js type 'choice': main/anatomy-ui.js, main/plant-ui.js): the cross-type row's
+ *  label, Full tier like it (main/layer-stack.js FEATURE_CARD_ROWS 'over'). */
+export const textureOverRow = (key) => Object.freeze({ key, id: 'over', type: 'choice', tier: 'full', label: UI_LABELS.overFeaturesBelow,
+  options: TEXTURE_OVER_OPTIONS, desc: TEXTURE_OVER_HELP });

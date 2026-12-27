@@ -353,6 +353,16 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'texture-over-cover',
+    // Fred 2026-12-27 ("Anatomical and plant also cover the features, can it be a choice"; core/noise/texture-over.js): the
+    // Anatomy / Plant panels' "Over features below" (P.anatomyOver / P.plantOver). A board saved before has neither; absent
+    // reads 'cover' = the texture runs over the features too, the heights exactly as before (no second terrain is built) --
+    // so this entry writes nothing, DECLARED so the default is on the record (tests/texture-cover-choice.test.js pins a
+    // saved board with Anatomy + Plant + a Vector + bricks against the build before the choice).
+    when: (p) => p.anatomyOver === undefined || p.plantOver === undefined,
+    apply: () => {},
+  },
+  {
     id: 'texture-symmetry-shape',
     // Fred 2026-12-26 (TERRAIN TEXTURE > Symmetry, core/fold.js TEXTURE_SYMMETRY: "both texture and shape panels have their
     // own symmetry settings"): a board saved before it has no P.textureSymmetry; absent reads 'shape' = the texture folds

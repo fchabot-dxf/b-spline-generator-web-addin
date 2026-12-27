@@ -10,12 +10,14 @@
 import { P } from '../core/state.js';
 import { PLANT_TYPES, PLANT_CONTROLS, plantOf, plantRowApplies } from '../core/noise/leaf-veins.js';
 import { buildControlGroups, syncControlGroups } from './control-groups.js';
+import { textureOverRow } from '../core/noise/texture-over.js';
 
-/** Every row the panel builds, by id (PLANT_CONTROLS): each declares its easy-mode `tier` (main/easy-mode.js). */
-export const PLANT_ROWS = Object.freeze(Object.fromEntries(PLANT_CONTROLS.map((r) => [r.id, r])));
+/** Every row the panel builds, by id (PLANT_CONTROLS + "Over features below", Fred 2026-12-27, core/noise/texture-over.js):
+ *  each declares its easy-mode `tier` (main/easy-mode.js). */
+export const PLANT_ROWS = Object.freeze(Object.fromEntries([...PLANT_CONTROLS, textureOverRow('plantOver')].map((r) => [r.id, r])));
 /** The panel's groups, in order, each a folding sub-section of the rows it names (PLANT_CONTROLS ids). */
 export const PLANT_GROUPS = Object.freeze([
-  Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount', 'offset']) }),
+  Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount', 'offset', 'over']) }),
   Object.freeze({ id: 'veins', label: 'Veins', rows: Object.freeze(['midribPos', 'midribAngle', 'veinHeight', 'veinWidth', 'veinDensity', 'randomness']) }),
   Object.freeze({ id: 'cells', label: 'Cells', rows: Object.freeze(['cellSize', 'cellStrength', 'meshStrength']) }),
   Object.freeze({ id: 'follow', label: 'Follow', rows: Object.freeze(['followFrame', 'followHills', 'followAmount']) }),
@@ -25,7 +27,7 @@ const OPTS = { dataRow: 'plantControl', dataGroup: 'plantGroup' };
 export const PLANT_ROW_SHOWS = (r, p) => plantRowApplies(r, p);
 export const PLANT_GROUP_SHOWS = (g, p) => g.rows.some((id) => PLANT_ROW_SHOWS(PLANT_ROWS[id], p));
 /** The P keys whose write re-syncs the panel: the style and every `when` row's checkbox. */
-export const PLANT_UI_KEYS = Object.freeze(['plant', ...new Set(PLANT_CONTROLS.filter((r) => r.when).map((r) => r.when))]);
+export const PLANT_UI_KEYS = Object.freeze(['plant', 'plantOver', ...new Set(PLANT_CONTROLS.filter((r) => r.when).map((r) => r.when))]);
 
 export function populatePlantSelect(doc = document) {
   const sel = doc.getElementById('plant');
@@ -38,5 +40,5 @@ export function populatePlantSelect(doc = document) {
 
 export function syncPlantUI(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc) return;
-  syncControlGroups(doc, PLANT_GROUPS, PLANT_ROWS, { ...OPTS, groupShows: (g) => PLANT_GROUP_SHOWS(g, P), rowShows: (r) => PLANT_ROW_SHOWS(r, P) });
+  syncControlGroups(doc, PLANT_GROUPS, PLANT_ROWS, { ...OPTS, P, groupShows: (g) => PLANT_GROUP_SHOWS(g, P), rowShows: (r) => PLANT_ROW_SHOWS(r, P) });
 }

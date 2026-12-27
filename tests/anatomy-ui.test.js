@@ -100,7 +100,7 @@ describe('the ANATOMY panel', () => {
     expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([false, false, false, false]);
     applyParam('anatomy', 'gaunt');
     expect(ANATOMY_GROUPS.map((g) => shown(group(g.id)))).toEqual([true, true, true, true]);
-    expect(visibleLabels()).toEqual(['Amount', 'Rib Prominence', 'Rib Angle', 'Soft Tissue', 'Abdomen', 'Skin Detail', 'Body Offset', 'Chest Offset', 'Belly Offset']);
+    expect(visibleLabels()).toEqual(['Amount', 'Over features below', 'Rib Prominence', 'Rib Angle', 'Soft Tissue', 'Abdomen', 'Skin Detail', 'Body Offset', 'Chest Offset', 'Belly Offset']);
     applyParam('anatomy', 'back');
     expect(visibleLabels()).toContain('Spine');
     expect(shown(row('anatomySpine'))).toBe(true);

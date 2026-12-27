@@ -548,7 +548,7 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   // layers"): Cover = on the terrain where it is painted, the features below it stop showing; Add = on top of them (every
   // saved layer); Max (Pixel / Mesh only, their own Blend) = only what stands above shows. Full tier: a new layer is already
   // on Cover, so the row is fine tuning. `optionsByType`: the types without Max.
-  Object.freeze({ id: 'over', label: 'Over features below', kind: 'choice',
+  Object.freeze({ id: 'over', label: UI_LABELS.overFeaturesBelow, kind: 'choice',
     options: Object.freeze([['cover', 'Cover'], ['add', 'Add'], ['max', 'Max']]),
     optionsByType: Object.freeze(Object.fromEntries(['draw', 'lattice', 'brick'].map((t) => [t, Object.freeze([['cover', 'Cover'], ['add', 'Add']])]))),
     tier: Object.freeze({ draw: 'full', lattice: 'full', brick: 'full', height: 'full', stl: 'full' }),

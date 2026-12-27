@@ -25,7 +25,8 @@ import { sendFusionMeshPreview } from '../fusion-bridge.js';
 import { updateEditorTopView } from '../render-topview.js';
 import { withLoadingStage } from '../loading-signal.js';
 
-import { applyStampLayers, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
+import { applyStampLayers, featureFootprint, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
+import { aroundOff } from '../noise/texture-over.js';
 import { strengthOf } from '../stamp/strength.js';
 import { zOffsetOf, coverOf } from '../stamp/pass-fields.js';
 import { placementOf } from '../stamp/placement.js';
@@ -333,7 +334,10 @@ function handleStrokeFastPath(preview, nx, nz) {
 // ── Phase 3+4: heights + stamp layers ───────────────────────────────────────
 
 function buildHeights(nx, nz) {
-    const generated = generateHeightmap(terrainParams(nx, nz), { mask: null });
+    const tParams = terrainParams(nx, nz);
+    const off = aroundOff(P); // TEXTURE AROUND: the textures whose features stand clean (null: none = exactly as before)
+    const grain = off ? {} : null;
+    const generated = generateHeightmap(tParams, { mask: null }, grain);
 
     const cleanHeights = new Float32Array(generated.heights);
     if (preDelta) {
@@ -342,6 +346,17 @@ function buildHeights(nx, nz) {
 
     // Step 3 unification: build the pass list from editor layers.
     const passes = _collectStampPasses(nx, nz);
+    // TEXTURE AROUND (Fred 2026-12-27, core/noise/texture-over.js; the Anatomy / Plant panels' "Over features below"): under
+    // every feature's footprint the terrain is the one WITHOUT those textures -- the same terrain fit (fitFrom) and Carved grain
+    // minimum, so only their relief goes -- blended by the footprint's weight; the features are then stamped on it as usual
+    // (a Cover layer's terrain, the suppression's, a Flat brick's plane: all this one). Around off / no feature: nothing runs.
+    if (off) {
+        const foot = featureFootprint(passes, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
+        if (foot) {
+            const bare = generateHeightmap({ ...tParams, ...off, fitFrom: tParams, ...(Number.isFinite(grain.grainMin) ? { grainMinIn: grain.grainMin } : {}) }, { mask: null }).heights;
+            for (let k = 0; k < nx * nz; k++) if (foot[k] > 0) cleanHeights[k] -= foot[k] * (generated.heights[k] - bare[k]);
+        }
+    }
     // Placement 'afterBack' ("After thicken", core/stamp/placement.js): those passes are stamped LAST, on the top only; the back
     // is thickened from the heights without them (backBase -> buildThickenData backFrom). STL and height patches first; a
     // vector layer's art and the bricks too since Fred 2026-11-23 (PLACEMENT_PASS_KINDS). None = today's one call, same
