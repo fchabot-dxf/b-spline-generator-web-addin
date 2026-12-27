@@ -1,2 +1,2 @@
  Test Files  706 passed (706)
-      Tests  9587 passed (9587)
+      Tests  9588 passed (9588)

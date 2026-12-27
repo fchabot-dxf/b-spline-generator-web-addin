@@ -66,7 +66,16 @@ const _undoMaps = new Map(BLOB_STORES.map((s) => [s.list, new Map()]));
 export const undoBlobMap = (list) => _undoMaps.get(list);
 
 // ── the session's half: the same blobs in IndexedDB, key `<list>:<h>` ──────────────────────────────────────────────────
-export const SESSION_BLOB_IDB = Object.freeze({ name: 'bsplineSessionBlobs', version: 1, store: 'blobs', gcDelayMs: 3000 });
+// bootTimeoutMs: the longest the boot waits for IndexedDB (opening it, reading the session's blobs back). Some browsers never
+// answer at all (iOS Safari / Chrome in some private or low-storage states, an upgrade stuck in another tab): the app would
+// stay on the splash for ever. Past it, IndexedDB counts as broken for this page and the boot goes on with what it has.
+export const SESSION_BLOB_IDB = Object.freeze({ name: 'bsplineSessionBlobs', version: 1, store: 'blobs', gcDelayMs: 3000, bootTimeoutMs: 3000 });
+/** `promise`, or a rejection after `ms` (the late answer, if any, is ignored). */
+function _withTimeout(promise, ms, what) {
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(`${what}: no answer in ${ms} ms`), { timedOut: true })), ms); });
+    return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
 const _key = (s, h) => `${s.list}:${h}`;
 const _durable = new Set();  // keys IndexedDB has confirmed (written, or read back) -- only these become refs
 const _pending = new Set();  // keys being written
@@ -89,7 +98,8 @@ function _db() {
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
             req.onblocked = () => reject(new Error('IndexedDB open blocked'));
-        }).catch((e) => { _idbBroken = true; _dbPromise = null; throw e; });
+        });
+        _dbPromise = _withTimeout(_dbPromise, SESSION_BLOB_IDB.bootTimeoutMs, 'IndexedDB open').catch((e) => { _idbBroken = true; _dbPromise = null; throw e; });
     }
     return _dbPromise;
 }
@@ -147,9 +157,15 @@ function _refKeys(p) {
 /** Boot: read back every blob the session copy `p` refers to (before the board is built). Resolves at once when it refers to none. */
 export async function prepareSessionBlobs(p) {
     const keys = [..._refKeys(p)].filter((k) => !_loaded.has(k));
-    if (!keys.length) return { read: 0, missing: 0 };
+    if (!keys.length) return { read: 0, missing: 0, unreadable: false };
     let texts = [];
-    try { texts = await _tx('readonly', (st) => keys.map((k) => st.get(k))); } catch (e) { console.warn('session blobs read failed:', e); }
+    let unreadable = false; // IndexedDB did not answer / failed (a reload may still read them), not "answered: not there"
+    try { texts = await _withTimeout(_tx('readonly', (st) => keys.map((k) => st.get(k))), SESSION_BLOB_IDB.bootTimeoutMs, 'IndexedDB read'); }
+    catch (e) {
+        unreadable = true;
+        _idbBroken = true; // this page: no more waiting on it (saves stay inline); nothing stored is deleted
+        console.warn('session blobs read failed:', e);
+    }
     let missing = 0;
     keys.forEach((k, i) => {
         const t = texts[i];
@@ -157,7 +173,7 @@ export async function prepareSessionBlobs(p) {
         try { _loaded.set(k, JSON.parse(t)); _durable.add(k); } catch (_) { missing++; }
     });
     if (missing) console.warn(`session restore: ${missing} stored blob(s) could not be read back`);
-    return { read: keys.length - missing, missing };
+    return { read: keys.length - missing, missing, unreadable };
 }
 
 /** The restore's synchronous half: the session copy `p` with each `{ ref }` back to the blob prepareSessionBlobs read (a ref

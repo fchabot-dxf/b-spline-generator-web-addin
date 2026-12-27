@@ -652,14 +652,20 @@ export const sessionSavePending = () => _sessionSaveTimer !== null;
 export const SESSION_TOO_BIG_MESSAGE = "This board is too big to keep in the browser. Save it to Projects or download it so you don't lose changes.";
 let _tooBigShown = false;
 /** Tests only: a fresh page (the message may show again). */
-export function _resetSessionTooBigForTests() { _tooBigShown = false; }
+export function _resetSessionTooBigForTests() { _tooBigShown = false; _unreadShown = false; _holdStoredCopy = false; }
+/** MESH-SAVE-IDB boot time limit: the saved copy refers to blobs the browser's storage could not give back (detection only). */
+export const SESSION_UNREAD_MESSAGE = "Some saved Meshes or Pixel images could not be read from the browser's storage. Reload to try again, or open the project from Projects.";
+let _unreadShown = false;
 let _sessionRestoring = false; // the boot restore is reading the session's blobs back: a save now would write the default board over it
+// IndexedDB did not answer (or failed) for blobs the stored copy refers to: that copy is kept as it is for the rest of this page
+// (no save writes over it), so a reload can still read them back. Blobs that IndexedDB answered are simply absent don't hold it.
+let _holdStoredCopy = false;
 const SESSION_KEY = 'splineGenLastSession';
 const _readStoredSessionP = () => { try { const raw = localStorage.getItem(SESSION_KEY); return raw ? (JSON.parse(raw) || {}).P : null; } catch (_) { return null; } };
 
 export function saveLastSession() {
     if (_sessionSaveTimer) { clearTimeout(_sessionSaveTimer); _sessionSaveTimer = null; }
-    if (_sessionRestoring) return;
+    if (_sessionRestoring || _holdStoredCopy) return;
     let waiting = false;
     try {
         // Convert all geometry points in P to physical units if present
@@ -709,7 +715,10 @@ export async function prepareLastSession() {
     try { sess = JSON.parse(raw); } catch (_) { return; }
     if (!sess || !sess.P) return;
     _sessionRestoring = true;
-    try { await prepareSessionBlobs(sess.P); } finally { _sessionRestoring = false; }
+    let r = null;
+    try { r = await prepareSessionBlobs(sess.P); } catch (e) { console.warn('prepareLastSession failed:', e); } finally { _sessionRestoring = false; }
+    if (r && r.unreadable) _holdStoredCopy = true;
+    if (r && r.missing && !_unreadShown) { _unreadShown = true; showToast(SESSION_UNREAD_MESSAGE, 'warn'); }
 }
 
 // A completed save/load (markClean) must leave the STORED session reading clean too, or a reload (or the browser dropping

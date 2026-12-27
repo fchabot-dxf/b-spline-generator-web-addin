@@ -10,7 +10,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
-  P, DEFAULT, saveLastSession, loadLastSession, prepareLastSession, persistableP, SESSION_TOO_BIG_MESSAGE, _resetSessionTooBigForTests,
+  P, DEFAULT, saveLastSession, loadLastSession, prepareLastSession, persistableP, SESSION_TOO_BIG_MESSAGE, SESSION_UNREAD_MESSAGE, _resetSessionTooBigForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { _resetSessionBlobsForTests, SESSION_BLOB_IDB } from '../bspline-frame-builder/b-spline-gen/html/core/blob-store.js';
 import { startHistoryAt, globalHistoryLog, globalRedoLog } from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
@@ -174,5 +174,48 @@ describe('garbage', () => {
     expect([...store.keys()].some((k) => k.endsWith(gone.mesh.h))).toBe(false);
     expect(await reload()).toBe(true);
     expect(P.stlLayers.length).toBe(3);
+  });
+});
+
+describe('boot time limit: an IndexedDB that never answers', () => {
+  it('the boot goes on after the limit, the message shows once, the stored copy (with its refs) is never written over', async () => {
+    addMeshes(2);
+    saveLastSession();
+    await vi.advanceTimersByTimeAsync(1000);
+    const stored = localStorage.getItem(KEY);
+    expect(JSON.parse(stored).P.stlLayers.every((l) => l.mesh && typeof l.mesh.ref === 'string')).toBe(true);
+    const blobsBefore = fake.store(SESSION_BLOB_IDB.name, SESSION_BLOB_IDB.store).size;
+
+    // a fresh page whose IndexedDB never fires success OR error (Fred's iPad: iOS private / low storage, a stuck upgrade)
+    const working = globalThis.indexedDB;
+    globalThis.indexedDB = { open: () => ({}), deleteDatabase: () => ({}) };
+    _resetSessionBlobsForTests();
+    _resetStlCachesForTests();
+    P.stlLayers = [];
+    let done = false;
+    const ready = prepareLastSession().then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(SESSION_BLOB_IDB.bootTimeoutMs - 100);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toBe(true);
+    await ready;
+    expect(SESSION_BLOB_IDB.bootTimeoutMs).toBe(3000);
+    expect(loadLastSession()).toBe(true); // the boot builds with what it has
+    expect(toasts()).toEqual([SESSION_UNREAD_MESSAGE]);
+
+    // edits on this page never write over the copy whose blobs a reload can still read
+    P.widthIn = 8;
+    saveLastSession();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(localStorage.getItem(KEY)).toBe(stored);
+    expect(toasts()).not.toContain(SESSION_TOO_BIG_MESSAGE); // a held save is not a failed one (the first toast has faded by now)
+
+    // the reload with a working IndexedDB gets everything back (nothing was deleted)
+    globalThis.indexedDB = working;
+    expect(fake.store(SESSION_BLOB_IDB.name, SESSION_BLOB_IDB.store).size).toBe(blobsBefore);
+    _resetSessionTooBigForTests();
+    expect(await reload()).toBe(true);
+    expect(P.stlLayers.length).toBe(2);
+    expect(P.stlLayers.every((l) => typeof l.mesh.pos === 'string')).toBe(true);
   });
 });
