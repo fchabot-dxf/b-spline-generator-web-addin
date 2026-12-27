@@ -109,6 +109,21 @@ export function rectPolygon(cx, cy, halfLen, halfHt, dirX = 1, dirY = 0) {
   ];
 }
 
+/** 2026-12-27 (engine determinism): two arc-length parameters closer than this (inches) are the SAME point. A value
+ *  built two ways (a corner reached as cum[i] + sqrt(l2) from one side, cum[i+1] from the other; a seam at 0 or at
+ *  `per`) differs by a last-bit rounding that is not the same on every JS engine's libm -- MEASURED: the owner's
+ *  iPad (JavaScriptCore) kept an arch_keystone hood that V8 dropped, because a stone span whose two ends met read as
+ *  EMPTY on one and as the WHOLE LOOP on the other. Every discrete choice fed by such a value goes through this. */
+export const PARAM_TIE_IN = 1e-9;
+/** Pure: are two arc-length parameters the same point (within PARAM_TIE_IN)? */
+export const sameParam = (a, b) => Math.abs(a - b) <= PARAM_TIE_IN;
+/** Pure: the forward length from `a` to `b` round a closed loop of length `per`, in [0, per). A span whose ends
+ *  coincide (within PARAM_TIE_IN, either side of the seam) is EMPTY -- 0, never the whole loop. */
+export function loopSpan(a, b, per) {
+  const len = (((b - a) % per) + per) % per;
+  return len <= PARAM_TIE_IN || per - len <= PARAM_TIE_IN ? 0 : len;
+}
+
 /** Cumulative arc length at each point of an open or closed polyline path. `pathLength(path)[i]`
  *  is the distance travelled from path[0] to path[i]. */
 export function cumulativeLengths(path) {

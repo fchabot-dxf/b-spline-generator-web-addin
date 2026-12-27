@@ -19,7 +19,7 @@ import { mulberry32, seedFor } from './rng.js';
 import { scaledSet, brickSetById, RELIEF_LEVELS } from './library.js';
 import { bricksContourBands } from './contour-bands.js';
 import { pickSample } from './piece-plan.js';
-import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon } from './geometry.js';
+import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, PARAM_TIE_IN } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
  *  unit (L = length, H = height of the frame's scaled set). */
@@ -73,10 +73,12 @@ function polyParam(M) {
     }
     return bs;
   };
-  /** The polyline from arclength a to b (forward, wrapping), its vertices included. */
+  /** The polyline from arclength a to b (forward, wrapping), its vertices included. Ends that coincide (nearest clamps
+   *  both to one corner) give an EMPTY piece, never the whole loop (geometry.js loopSpan). */
   const sub = (a, b) => {
-    a = wrap(a); const len = wrap(b - a), pts = [at(a).p];
-    for (let k = 0; k < M.length; k++) { const d = wrap(cum[k] - a); if (d > 1e-9 && d < len - 1e-9) pts.push({ d, p: M[k] }); }
+    const len = loopSpan(a, b, per), pts = [at(a).p];
+    a = wrap(a);
+    for (let k = 0; k < M.length; k++) { const d = wrap(cum[k] - a); if (d > PARAM_TIE_IN && d < len - PARAM_TIE_IN) pts.push({ d, p: M[k] }); }
     const inner = pts.slice(1).sort((x, y) => x.d - y.d).map((x) => x.p);
     return [pts[0], ...inner, at(a + len).p];
   };
