@@ -505,7 +505,7 @@ export function activeLayerHasStampSettings() {
 }
 /** `tier` (EASY MODE, main/easy-mode.js; coordinator for Fred 2026-12-26): per feature type, the row's tier on that type's card
  *  ('full' = Full only; absent = shown in Easy too). The Bricks card shows Relief; its other rows are Full. */
-const BRICK_CARD_FULL = Object.freeze({ brick: 'full' });
+const BRICK_CARD_FULL = Object.freeze({ brick: 'full', stl: 'full' }); // a Mesh's Easy card keeps Relief only (Fred 2026-12-27)
 /** `byType` (Fred 2026-12-26, the Bricks vocabulary: core/frame-labels.js UI_LABELS): per feature type, the row's own words
  *  -- { label, unit } (unit null: the label already says it, "Overall %"); absent = `label` + `unit`. Labels only. */
 const BRICK_WORDS = (label, unit) => Object.freeze({ brick: Object.freeze({ label, ...(unit === null ? { unit: null } : {}) }) });
@@ -531,7 +531,7 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'surface', label: 'Surface', kind: 'choice', options: Object.freeze([['organic', 'Organic'], ['flat', 'Flat']]),
     help: 'Organic: the filter\'s texture shows through under the artwork. Flat: the terrain under it is smoothed, so its top stays clean but still follows the big hills.',
     supersedes: Object.freeze({ draw: Object.freeze([rowBlock('stampSurfaceToggle')]) }) }),
-  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: Object.freeze({ brick: 'full', draw: 'full' }), byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
+  Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: Object.freeze({ brick: 'full', draw: 'full', stl: 'full' }), byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
     help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
     // tier draw:'full' -- a Vector: the Surface toggle above is the easy form; this stays as fine tuning (Full only)
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),

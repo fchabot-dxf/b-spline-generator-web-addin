@@ -77,7 +77,7 @@ export function fitUnitIn(mesh, board) {
   return (0.5 * Math.min(board.widthIn, board.heightIn)) / side;
 }
 
-export const STL_NO_TRIANGLES_MESSAGE = 'The STL has no usable triangles.';
+export const STL_NO_TRIANGLES_MESSAGE = 'The Mesh has no usable triangles.';
 
 /**
  * Build the record for an imported STL soup. The ORIGINAL welded mesh is returned too (kept in memory this session so

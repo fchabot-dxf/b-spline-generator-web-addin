@@ -64,7 +64,7 @@ describe('the over-stock numbers (detection only), the sculpt check\'s bounds', 
     const rep = stlStockReport([pass], h, CARVE);
     expect(Object.keys(rep)).toEqual(['pyr']);
     expect(rep.pyr).toMatchObject({ count: 49, maxUnder: 0, carveZ: CARVE });
-    expect(stlStockMessage(rep.pyr)).toBe('⚠ This STL rises 0.60 in above the stock top (Carve Depth 1.50 in) at 49 points.');
+    expect(stlStockMessage(rep.pyr)).toBe('⚠ This Mesh rises 0.60 in above the stock top (Carve Depth 1.50 in) at 49 points.');
   });
   it('a carved pyramid 0.8 in deep on a 0.5 in flat terrain: 49 points, 0.30 in below the bottom', () => {
     const pass = stlPass(record({ raise: false }), GRID);
@@ -73,7 +73,7 @@ describe('the over-stock numbers (detection only), the sculpt check\'s bounds', 
     expect(rep.pyr.count).toBe(49);
     expect(rep.pyr.maxUnder).toBeCloseTo(0.3, 4);
     expect(rep.pyr.maxOver).toBe(0);
-    expect(stlStockMessage(rep.pyr)).toBe('⚠ This STL cuts 0.30 in below the stock bottom (Carve Depth 1.50 in) at 49 points.');
+    expect(stlStockMessage(rep.pyr)).toBe('⚠ This Mesh cuts 0.30 in below the stock bottom (Carve Depth 1.50 in) at 49 points.');
   });
   it('inside the stock: no point, no message', () => {
     const pass = stlPass(record({ zScale: 0.5 }), GRID); // 0.5 + 0.4 = 0.9 < 1.5
@@ -169,6 +169,7 @@ let savedResult;
 function panelBoard() {
   setP('widthIn', 7); setP('heightIn', 9); setP('spacing', 0.1); setP('carveZ', 1.5);
   setP('stlLayers', DEFAULT.stlLayers);
+  setP('stlFitOnInsert', false); // these cases add a Mesh as is (the default is on for a new board: the option tests below set it)
   document.body.innerHTML = '<div id="stlLayerBody"></div>';
   _resetStlPanelForTests();
   renderStlPanel($('stlLayerBody'));
@@ -232,7 +233,7 @@ describe('the Fit to carve depth button', () => {
     setStlField('zScale', 4);
     await rebuild(null, () => {}, () => {});
     expect($('stlStock').hidden).toBe(false);
-    expect($('stlStock').textContent).toMatch(/^⚠ This STL rises \d+\.\d\d in above the stock top \(Carve Depth 1\.50 in\) at \d+ points\.$/);
+    expect($('stlStock').textContent).toMatch(/^⚠ This Mesh rises \d+\.\d\d in above the stock top \(Carve Depth 1\.50 in\) at \d+ points\.$/);
     $('stlFit').click(); // fitted to the real terrain the build just made
     await rebuild(null, () => {}, () => {});
     expect($('stlStock').hidden).toBe(true);
@@ -288,8 +289,8 @@ describe('Fit to carve depth after a crop with the crop-edge falloff (the stamp 
 });
 
 describe('the option: Fit new Meshes to the carve depth (P.stlFitOnInsert)', () => {
-  it('is declared false in DEFAULT (absent on a saved board = off), never read by a build', () => {
-    expect(DEFAULT.stlFitOnInsert).toBe(false);
+  it('is on in DEFAULT for a new board (a saved board without it keeps off: MIGRATIONS), never read by a build', () => {
+    expect(DEFAULT.stlFitOnInsert).toBe(true);
     expect(REBUILD_INERT_KEYS.has('stlFitOnInsert')).toBe(true);
   });
   it('the panel shows it as a checkbox with the P key as its id (the generic P-key binding, main/ui-bindings.js bindControls)', () => {

@@ -93,7 +93,7 @@ describe('the Surface toggle on a Vector layer card', () => {
       expect(pressed('layer:0'), `${pct}`).toEqual(want);
     }
   });
-  it('tiers: the toggle is easy, a Vector\'s Ground slider is Full-only; the other types\' Ground rows stay as they were', () => {
+  it('tiers: the toggle is easy, a Vector\'s Ground slider is Full-only; a Mesh\'s Ground is Full too (its Easy card keeps Relief only, 2026-12-27)', () => {
     // one tier mechanism (batch-1226n): the row's tier field, read by main/easy-mode.js tierOf (no attribute = easy)
     expect(FEATURE_CARD_ROWS.find((r) => r.id === 'surface').tier).toBeUndefined();
     openLayerStackItem('layer:0');
@@ -101,7 +101,7 @@ describe('the Surface toggle on a Vector layer card', () => {
     expect(tierOf(wrap('layer:0', 'surface'))).toBe('easy');
     expect(tierOf(wrap('layer:0', 'ground'))).toBe('full');
     openLayerStackItem('stl:s1');
-    expect(tierOf(wrap('stl:s1', 'ground'))).toBe('easy');
+    expect(tierOf(wrap('stl:s1', 'ground'))).toBe('full');
   });
   it('the hosted editor toggle is hidden in the open card (one control per field) (it is the editor\'s own control otherwise)', () => {
     expect($('stampSurfaceToggle')).not.toBeNull();

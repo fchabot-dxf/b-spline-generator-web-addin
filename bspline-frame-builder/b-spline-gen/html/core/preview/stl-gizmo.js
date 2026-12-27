@@ -182,6 +182,7 @@ export class StlGizmoController {
     const h = this._handlers;
     if (!h || !ghostState.visible || !this._ghosts.length) return false;
     if (h.isLocked && h.isLocked()) return false;
+    if (h.activeId && h.activeId() == null) return false; // no Mesh card open: a one-finger drag turns the view, it never moves a Mesh
     return !this._isSuppressed();
   }
 

@@ -216,7 +216,7 @@ export function encodeMesh(mesh) {
 }
 
 export function decodeMesh(rec) {
-  if (!rec || rec.v !== MESH_RECORD_VERSION) throw new Error(`Unknown stored STL mesh version ${rec && rec.v}.`);
+  if (!rec || rec.v !== MESH_RECORD_VERSION) throw new Error(`Unknown stored Mesh version ${rec && rec.v}.`);
   const q = fromB64(rec.pos, Uint16Array);
   const positions = new Float32Array(q.length);
   for (let i = 0; i < q.length; i += 3) {
@@ -225,9 +225,9 @@ export function decodeMesh(rec) {
   const raw = fromB64(rec.idx, rec.idxBits === 16 ? Uint16Array : Uint32Array);
   // A cut-short base64 string can decode to SHORTER arrays without throwing; the raster would read undefined -> NaN and drop
   // triangles silently. Owner-approved integrity check: say what is wrong (it reaches the panel through getStlErrors()).
-  if (q.length !== rec.nv * 3) throw new Error(`The stored STL mesh is incomplete: ${q.length} of ${rec.nv * 3} position values.`);
-  if (raw.length !== rec.nt * 3) throw new Error(`The stored STL mesh is incomplete: ${raw.length} of ${rec.nt * 3} index values.`);
-  for (let i = 0; i < raw.length; i++) if (!(raw[i] < rec.nv)) throw new Error(`The stored STL mesh is damaged: index ${i} points past the ${rec.nv} vertices.`);
+  if (q.length !== rec.nv * 3) throw new Error(`The stored Mesh is incomplete: ${q.length} of ${rec.nv * 3} position values.`);
+  if (raw.length !== rec.nt * 3) throw new Error(`The stored Mesh is incomplete: ${raw.length} of ${rec.nt * 3} index values.`);
+  for (let i = 0; i < raw.length; i++) if (!(raw[i] < rec.nv)) throw new Error(`The stored Mesh is damaged: index ${i} points past the ${rec.nv} vertices.`);
   return { positions, indices: Uint32Array.from(raw) };
 }
 

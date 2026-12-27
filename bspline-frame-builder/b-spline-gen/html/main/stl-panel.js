@@ -25,7 +25,7 @@ import {
 } from '../core/stl/layer.js';
 import { ghostState, STL_GHOST_COLOURS } from '../core/stl/ghost.js';
 import { stlPass } from '../core/stl/layer.js';
-import { solveStlDepth, getStlStockReport, stlStockMessage } from '../core/stl/stock.js';
+import { solveStlDepth, getStlStockReport, getStlUnder, stlStockMessage } from '../core/stl/stock.js';
 import { layFlatFrame, quickTurnRotation, wrapDeg } from '../core/stl/orient.js';
 import { resolveGrid } from '../core/terrain.js';
 import { meshBounds, meshHealth } from '../core/stl/mesh.js';
@@ -37,18 +37,23 @@ import { renderCropSliders, openLoopsNote } from './stl-crop-controls.js';
 import { attachControlHelp } from './control-help.js';
 import { typedLayerName } from '../editor/layers.js'; // a nameless new Mesh is 'Mesh 1', 'Mesh 2' ...
 import { notoEmojify } from '../core/noto-emoji.js';
+import { TIER_ATTR } from './easy-mode.js'; // the declared Easy / Full tier of a row (STL_GROUPS / STL_CONTROLS / STL_ACTIONS `tier`)
+
+/** A row's builder-declared tier, as the attribute the one tier mechanism reads (main/easy-mode.js builderTier). */
+const tierAttr = (row) => (row && row.tier ? { [TIER_ATTR]: row.tier } : {});
+const FULL = Object.freeze({ [TIER_ATTR]: 'full' }); // a part with no table row of its own that is Full-only (Base on surface, Centre, Reset rotation, the ghost box)
 
 /** The controls' groups, in order: each one FOLDS inside the open STL's card (the app's .panel-sub collapse); `open` = its
  *  default (the user's last fold is remembered per viewer, never in P). 'detail' holds no STL_CONTROLS entry: the Stored detail
  *  slider / box, the stored-size, source and mesh-health notes and Re-import (renderDetailGroup). */
 export const STL_GROUPS = Object.freeze([
-  Object.freeze({ id: 'place', label: 'Place', note: 'inches from the board centre; +Y is up the screen', open: true }),
-  Object.freeze({ id: 'size', label: 'Size', open: false }),
-  Object.freeze({ id: 'rotate', label: 'Rotate', note: 'degrees', open: false }),
-  Object.freeze({ id: 'stamp', label: 'Stamp', open: false }),
-  Object.freeze({ id: 'detail', label: 'Detail', note: 'stored in the project', open: false }),
+  Object.freeze({ id: 'place', tier: 'easy', label: 'Place', note: 'inches from the board centre; +Y is up the screen', open: true }),
+  Object.freeze({ id: 'size', tier: 'easy', label: 'Size', open: true }),
+  Object.freeze({ id: 'rotate', tier: 'easy', label: 'Rotate', note: 'degrees', open: true }),
+  Object.freeze({ id: 'stamp', tier: 'full', label: 'Stamp', open: false }),
+  Object.freeze({ id: 'detail', tier: 'full', label: 'Detail', note: 'stored in the project', open: false }),
   // STL-CROP (Fred 2026-11-22): the six crop sliders + Apply crop / Reset (renderCropGroup), then the Falloff controls below
-  Object.freeze({ id: 'crop', label: 'Crop', note: 'cut the stored mesh to a box; fade its edges', open: false }),
+  Object.freeze({ id: 'crop', tier: 'full', label: 'Crop', note: 'cut the stored mesh to a box; fade its edges', open: false }),
 ]);
 /** Where the folds are remembered (a per-viewer convenience, like the sidebar's open sections; UI state, never P). */
 export const STL_GROUP_OPEN_KEY = 'bspline.stl.groupOpen';
@@ -71,35 +76,36 @@ function setGroupOpen(g, open) {
  * value outside it is stored as typed (owner: floating Z allowed, no clamp).
  */
 export const STL_CONTROLS = Object.freeze([
-  { id: 'posX', group: 'place', kind: 'slider', path: ['position', 'x'], label: 'X', step: 0.05, range: (p) => [-p.widthIn, p.widthIn] },
-  { id: 'posY', group: 'place', kind: 'slider', path: ['position', 'y'], label: 'Y', step: 0.05, range: (p) => [-p.heightIn, p.heightIn] },
-  { id: 'posZ', group: 'place', kind: 'slider', path: ['position', 'z'], label: 'Z (height above the surface)', step: 0.01, range: () => [-3, 3],
+  { id: 'posX', tier: 'easy', group: 'place', kind: 'slider', path: ['position', 'x'], label: 'X', step: 0.05, range: (p) => [-p.widthIn, p.widthIn] },
+  { id: 'posY', tier: 'easy', group: 'place', kind: 'slider', path: ['position', 'y'], label: 'Y', step: 0.05, range: (p) => [-p.heightIn, p.heightIn] },
+  { id: 'posZ', tier: 'full', group: 'place', kind: 'slider', path: ['position', 'z'], label: 'Z (height above the surface)', step: 0.01, range: () => [-3, 3],
     note: 'below 0 it sinks into the surface; above 0 it floats',
     help: 'Lifts the Mesh this far off the surface under it (Level: under its centre); below 0 it sinks in.' },
-  { id: 'surface', group: 'place', kind: 'choice', path: ['surface'], label: 'On the terrain',
+  { id: 'surface', tier: 'full', group: 'place', kind: 'choice', path: ['surface'], label: 'On the terrain',
     options: [['follow', 'Follow the terrain', 'Each point of the Mesh sits on the terrain under it (bends over hills)'], ['level', 'Level', 'One rigid object at the terrain height under its centre (+ Z): the terrain is filled or cut to it']] },
-  { id: 'scale', group: 'size', kind: 'slider', path: ['scale'], label: 'Size', step: 0.01, range: () => [0.05, 4] },
-  { id: 'zScale', group: 'size', kind: 'slider', path: ['zScale'], label: 'Depth (relief height)', step: 0.01, range: () => [0.05, 4],
+  { id: 'scale', tier: 'easy', group: 'size', kind: 'slider', path: ['scale'], label: 'Size', step: 0.01, range: () => [0.05, 4] },
+  { id: 'zScale', tier: 'easy', group: 'size', kind: 'slider', path: ['zScale'], label: 'Depth (relief height)', step: 0.01, range: () => [0.05, 4],
     help: 'Multiplies the Mesh\'s own height: 1 = its true height, 2 = twice. A factor, not inches.' },
-  { id: 'rotX', group: 'rotate', kind: 'slider', path: ['rotation', 'x'], label: 'Around X', step: 1, range: () => [-180, 180] },
-  { id: 'rotY', group: 'rotate', kind: 'slider', path: ['rotation', 'y'], label: 'Around Y', step: 1, range: () => [-180, 180] },
-  { id: 'rotZ', group: 'rotate', kind: 'slider', path: ['rotation', 'z'], label: 'Around Z (turn)', step: 1, range: () => [-180, 180] },
-  { id: 'blend', group: 'stamp', kind: 'choice', path: ['blend'], label: 'Blend',
+  { id: 'rotX', tier: 'full', group: 'rotate', kind: 'slider', path: ['rotation', 'x'], label: 'Around X', step: 1, range: () => [-180, 180] },
+  { id: 'rotY', tier: 'full', group: 'rotate', kind: 'slider', path: ['rotation', 'y'], label: 'Around Y', step: 1, range: () => [-180, 180] },
+  { id: 'rotZ', tier: 'full', group: 'rotate', kind: 'slider', path: ['rotation', 'z'], label: 'Around Z (turn)', step: 1, range: () => [-180, 180] },
+  { id: 'blend', tier: 'full', group: 'stamp', kind: 'choice', path: ['blend'], label: 'Blend',
     options: [['max', 'Max', 'Only the part above the surface shows; nothing is dug'], ['add', 'Add', 'Its height is added to the surface everywhere it covers']] },
-  { id: 'raise', group: 'stamp', kind: 'choice', path: ['raise'], label: 'Relief',
+  { id: 'raise', tier: 'full', // (the card's Relief row is the same field, Easy: main/layer-stack.js FEATURE_CARD_ROWS 'relief'; this one is hidden under it)
+    group: 'stamp', kind: 'choice', path: ['raise'], label: 'Relief',
     options: [[true, 'Raised', 'The Mesh stands out of the surface'], [false, 'Carved', 'The Mesh is cut into the surface as a hollow']] },
-  { id: 'placement', group: 'stamp', kind: 'choice', path: ['placement'], label: 'Thicken',
+  { id: 'placement', tier: 'full', group: 'stamp', kind: 'choice', path: ['placement'], label: 'Thicken',
     options: [['withSurface', 'Before thicken', 'The back follows the Mesh: thicken offsets the surface with the Mesh in it'], ['afterBack', 'After thicken', 'Top only: the back stays as it is without this Mesh']] },
-  { id: 'compress', group: 'stamp', kind: 'slider', path: ['compress'], label: 'Compress (bas-relief)', step: 0.05, range: () => [0, 1],
+  { id: 'compress', tier: 'full', group: 'stamp', kind: 'slider', path: ['compress'], label: 'Compress (bas-relief)', step: 0.05, range: () => [0, 1],
     note: '0 = true heights; more lifts the low parts and flattens the tall ones' },
-  { id: 'softness', group: 'stamp', kind: 'slider', path: ['softness'], label: 'Edge softness (in)', step: 0.05, range: () => [0, 2],
+  { id: 'softness', tier: 'full', group: 'stamp', kind: 'slider', path: ['softness'], label: 'Edge softness (in)', step: 0.05, range: () => [0, 2],
     help: 'Rolls the Mesh\'s edges off over about this many inches across its outline (0 = sharp edges).' },
   // the crop-edge FALLOFF (Fred 2026-11-22): a live stamp setting, record.cropFalloff (core/stl/crop.js; absent = off). `dflt` =
   // what an absent field shows (STL_CROP_FALLOFF_DEFAULTS). The profiles are the height brush's own (core/falloff.js);
   // 'custom' waits for the shared curve widget (the height panel's is not exported yet).
-  { id: 'cropFalloffWidth', group: 'crop', kind: 'slider', path: ['cropFalloff', 'widthIn'], label: 'Falloff width (in)', step: 0.05, range: () => [0, 3],
+  { id: 'cropFalloffWidth', tier: 'full', group: 'crop', kind: 'slider', path: ['cropFalloff', 'widthIn'], label: 'Falloff width (in)', step: 0.05, range: () => [0, 3],
     dflt: STL_CROP_FALLOFF_DEFAULTS.widthIn, note: '0 = off. The stamp fades in over this distance from the edges ticked below.' },
-  { id: 'cropFalloffProfile', group: 'crop', kind: 'choice', path: ['cropFalloff', 'profile'], label: 'Falloff profile', dflt: STL_CROP_FALLOFF_DEFAULTS.profile,
+  { id: 'cropFalloffProfile', tier: 'full', group: 'crop', kind: 'choice', path: ['cropFalloff', 'profile'], label: 'Falloff profile', dflt: STL_CROP_FALLOFF_DEFAULTS.profile,
     options: Object.entries(BRUSH_FALLOFFS).filter(([, f]) => !f.custom).map(([k, f]) => [k, f.label, f.title]) },
 ]);
 /** The falloff's five edge boxes, one per core/stl/crop.js STL_CROP_EDGES entry (rendered under the Falloff controls; each
@@ -117,13 +123,13 @@ const controlValue = (n, c) => { const v = getPath(n, c.path); return v === unde
  * ONE undo step; nothing runs at insert except the Fit when P.stlFitOnInsert is on.
  */
 const turn = (axis, deg) => Object.freeze({
-  id: `stlTurn${axis.toUpperCase()}${deg < 0 ? 'Minus' : 'Plus'}`, group: 'rotate', after: `rot${axis.toUpperCase()}`,
+  id: `stlTurn${axis.toUpperCase()}${deg < 0 ? 'Minus' : 'Plus'}`, tier: 'full', group: 'rotate', after: `rot${axis.toUpperCase()}`,
   text: `${deg < 0 ? '−' : '+'}90° ${axis.toUpperCase()}`, title: `Turn it ${deg}° about the board's ${axis.toUpperCase()} axis`,
   run: () => turnStl(axis, deg),
 });
 export const STL_ACTIONS = Object.freeze([
-  Object.freeze({ id: 'stlFit', group: 'size', text: '⇕ Fit to carve depth', title: 'Set the Depth so this Mesh just fits the stock (Board > Carve Depth): Raised peaks at the top, Carved reaches the bottom', run: () => fitStlToCarveDepth() }),
-  Object.freeze({ id: 'stlLayFlat', group: 'rotate', text: '⤵ Lay flat', title: 'Turn it so its thinnest side points up and its longest runs up the board (replaces the rotation)', run: () => layFlatStl() }),
+  Object.freeze({ id: 'stlFit', tier: 'easy', group: 'size', text: '⇕ Fit to carve depth', title: 'Set the Depth so this Mesh just fits the stock (Board > Carve Depth): Raised peaks at the top, Carved reaches the bottom', run: () => fitStlToCarveDepth() }),
+  Object.freeze({ id: 'stlLayFlat', tier: 'easy', group: 'rotate', text: '⤵ Lay flat', title: 'Turn it so its thinnest side points up and its longest runs up the board (replaces the rotation)', run: () => layFlatStl() }),
   turn('x', -90), turn('x', 90), turn('y', -90), turn('y', 90), turn('z', -90), turn('z', 90),
 ]);
 
@@ -421,11 +427,15 @@ function stlFitFor(rec) {
   const r = lastResult;
   const { nx, nz } = resolveGrid(P.widthIn, P.heightIn, P.spacing);
   if (!r || !r.cleanHeights || r.nx !== nx || r.nz !== nz || r.cleanHeights.length !== nx * nz) return { reason: 'notBuilt' };
+  // what the last build stamped this Mesh ON (terrain + the bricks, art and earlier Meshes before it), not the bare terrain: a Mesh that
+  // follows other relief stacks on it. No build of this Mesh yet: the bare terrain
+  const under = getStlUnder(rec.id);
+  const base = under && under.length === nx * nz ? under : r.cleanHeights;
   const zNow = normaliseStlLayer(rec).zScale;
   const zs = Number.isFinite(zNow) && zNow !== 0 ? zNow : 1;
   const sign = Math.sign(zs), grid = { nx, nz, widthIn: P.widthIn, heightIn: P.heightIn };
   let f;
-  try { f = solveStlDepth((s) => stlPass({ ...rec, enabled: true, zScale: sign * s }, grid), Math.abs(zs), r.cleanHeights, nx, nz, P.carveZ); } catch (e) { return { reason: 'unreadable' }; }
+  try { f = solveStlDepth((s) => stlPass({ ...rec, enabled: true, zScale: sign * s }, grid), Math.abs(zs), base, nx, nz, P.carveZ); } catch (e) { return { reason: 'unreadable' }; }
   return f.zScale !== undefined ? { zScale: sign * f.zScale } : f;
 }
 /** Why the Fit changed nothing, one line per reason (the status line shows it). */
@@ -605,7 +615,7 @@ async function importFile(file, { reimport = false } = {}) {
     status(`Could not read ${file.name || 'that file'}: ${e && e.message ? e.message : e}`, true);
   }
 }
-const STALE_IMPORT = 'The project changed while the STL was being read: add it again.';
+const STALE_IMPORT = 'The project changed while the Mesh was being read: add it again.';
 
 /**
  * The library sheet's Insert: download the model from its library (`lib`, core/stl/libraries.js; the Smithsonian when not given)
@@ -653,7 +663,7 @@ const DETAIL_SLIDER = Object.freeze({ min: 500, step: 500 });
  *  the wrapper of a control they supersede (main/layer-stack.js FEATURE_CARD_ROWS supersedes). */
 function renderControl(c) {
   if (c.kind === 'choice') {
-    return el('div', { id: `stl_${c.id}Field` }, [cad(c.label), el('div', { class: 'relief-toggle', id: `stl_${c.id}`, style: 'margin-bottom:10px;' },
+    return el('div', { id: `stl_${c.id}Field`, ...tierAttr(c) }, [cad(c.label), el('div', { class: 'relief-toggle', id: `stl_${c.id}`, style: 'margin-bottom:10px;' },
       c.options.map(([key, text, title]) => el('button', { type: 'button', class: 'relief-toggle-btn', 'data-stl-choice': `${c.id}:${key}`, title, text })))]);
   }
   const [min, max] = c.range(P);
@@ -661,13 +671,13 @@ function renderControl(c) {
   const n = el('input', { type: 'number', id: `stl_${c.id}`, min: String(min), max: String(max), step: String(c.step) });
   const lab = cad(c.label);
   if (c.help) attachControlHelp(lab, [s, n], c.help, `stl:${c.id}`); // what it is measured from (main/control-help.js)
-  return el('div', { id: `stl_${c.id}Field` }, [lab, el('div', { class: 'cad-slider-row', style: 'margin-bottom:10px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [n])]),
+  return el('div', { id: `stl_${c.id}Field`, ...tierAttr(c) }, [lab, el('div', { class: 'cad-slider-row', style: 'margin-bottom:10px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [n])]),
     c.note ? el('div', { class: 'photo-layer-note', text: c.note }) : null]);
 }
 
 /** A row of STL_ACTIONS buttons (the panel's own button row: .photo-layer-buttons, 32 px tall). */
-const actionRow = (actions) => el('div', { class: 'photo-layer-buttons' },
-  actions.map((a) => el('button', { type: 'button', id: a.id, class: 'cad-btn cad-btn-secondary', text: a.text, title: a.title })));
+const actionRow = (actions) => el('div', { class: 'photo-layer-buttons', ...(actions.every((a) => a.tier === 'full') ? FULL : {}) },
+  actions.map((a) => el('button', { type: 'button', id: a.id, class: 'cad-btn cad-btn-secondary', text: a.text, title: a.title, ...tierAttr(a) })));
 
 /** The Detail group's content: the Stored detail slider + box, the stored-size / source / mesh-health notes, Re-import. */
 function renderDetailGroup(gbody) {
@@ -735,7 +745,7 @@ export function renderStlPanel(body) {
   const active = el('div', { id: 'stlActive', hidden: '' }); // moved into the open card by syncStlPanel (never copied)
   for (const g of STL_GROUPS) {
     const mine = STL_CONTROLS.filter((c) => c.group === g.id);
-    const grp = el('div', { class: `panel-sub stl-group${groupIsOpen(g) ? '' : ' collapsed'}`, 'data-stl-group': g.id });
+    const grp = el('div', { class: `panel-sub stl-group${groupIsOpen(g) ? '' : ' collapsed'}`, 'data-stl-group': g.id, ...tierAttr(g) });
     const head = el('div', { class: 'panel-header stl-group-head', role: 'button', tabindex: '0', 'aria-expanded': String(groupIsOpen(g)) },
       [el('span', { text: g.label }), g.note ? el('span', { class: 'photo-layer-group-note', text: g.note }) : null]);
     const gbody = el('div', { class: 'panel-body' });
@@ -757,19 +767,19 @@ export function renderStlPanel(body) {
     if (own.length) gbody.appendChild(actionRow(own));
     if (g.id === 'size') gbody.appendChild(el('div', { id: 'stlStock', class: 'photo-layer-note stl-error', role: 'status', hidden: '' })); // over the stock: detection only
     if (g.id === 'place') {
-      gbody.appendChild(el('div', { class: 'photo-layer-buttons' }, [
+      gbody.appendChild(el('div', { class: 'photo-layer-buttons', ...FULL }, [
         el('button', { type: 'button', id: 'stlSnap', class: 'cad-btn cad-btn-secondary', text: '⤓ Base on surface', title: 'Z = 0: the lowest point rests on the surface' }),
         el('button', { type: 'button', id: 'stlCentre', class: 'cad-btn cad-btn-secondary', text: '⌖ Centre' }),
       ]));
     }
     if (g.id === 'rotate') {
-      gbody.appendChild(el('div', { class: 'photo-layer-buttons' }, [el('button', { type: 'button', id: 'stlRotReset', class: 'cad-btn cad-btn-secondary', text: '↺ Reset rotation' })]));
+      gbody.appendChild(el('div', { class: 'photo-layer-buttons', ...FULL }, [el('button', { type: 'button', id: 'stlRotReset', class: 'cad-btn cad-btn-secondary', text: '↺ Reset rotation' })]));
     }
     if (g.id === 'detail') renderDetailGroup(gbody);
     active.appendChild(grp);
   }
   active.appendChild(el('div', { class: 'photo-layer-buttons' }, [el('button', { type: 'button', id: 'stlRemove', class: 'cad-btn cad-btn-secondary', text: '🗑 Remove' })]));
-  active.appendChild(el('label', { class: 'cad-label photo-layer-check' }, [el('input', { type: 'checkbox', id: 'stlGhost' }), el('span', { text: 'Show the placement ghost' })]));
+  active.appendChild(el('label', { class: 'cad-label photo-layer-check', ...FULL }, [el('input', { type: 'checkbox', id: 'stlGhost' }), el('span', { text: 'Show the placement ghost' })]));
   active.appendChild(el('div', { id: 'stlLegend', class: 'stl-legend' }));
   body.appendChild(active); // parked here while no card is open
   body.appendChild(el('div', { id: 'stlTotal', class: 'photo-layer-note' }));
@@ -922,7 +932,7 @@ export function syncStlPanel() {
 /** The STL add sheet (STL_LIBRARIES): the panel's 'Browse 3D libraries…' and the layer stack's '+ Add layer > STL relief'
  *  open the same one. */
 export function openStlAddSheet() {
-  return openStlLibrarySheet({ libraries: STL_LIBRARIES, onPick: (tile, lib, opts) => addStlFromLibrary(tile, lib, opts) });
+  return openStlLibrarySheet({ libraries: STL_LIBRARIES, onPick: (tile, lib, opts) => addStlFromLibrary(tile, lib, opts), onDevice: () => byId('stlFile')?.click() });
 }
 
 /** Wire the panel. `hooks.onChange`: rebuild the surface; `hooks.refreshGhosts`: redraw the ghosts only. */

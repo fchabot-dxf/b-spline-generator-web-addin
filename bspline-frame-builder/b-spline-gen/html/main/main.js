@@ -44,7 +44,7 @@ import { scheduleUndoSnapshot as _bandUndoStep } from '../core/history.js';
 import { initBrickPanel } from './brick-panel.js';
 import { AppState } from './app-state.js';
 import { saveLastSession, flushSessionSave, prepareLastSession, isFusionMode, P, lastResult } from '../core/state.js';
-import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLocked, activeStlLayer } from './stl-panel.js';
+import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLocked, activeStlLayer, openStlId } from './stl-panel.js';
 import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
 import { initLayerStack } from './layer-stack.js';
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
         commit: (id, values) => applyStlTransform(id, values),
         pick: (id) => pickStlLayer(id),
         isLocked: () => isStlLocked(),
-        activeId: () => activeStlLayer()?.id ?? null,
+        activeId: () => openStlId(),
     });
     // HEIGHT-PAINTER slice 1: the editor's Height tab. Its changes are made in the editor, where Fred's "no 3D while
     // editing" holds (core/in-editor-3d.js): the 3D is built by Apply / the 3D toggle (app-init.js editorSessionFingerprint

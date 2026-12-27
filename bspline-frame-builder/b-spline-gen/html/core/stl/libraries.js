@@ -60,6 +60,9 @@ export const LIBRARY_OPS = Object.freeze({
   // an own STL file in the sheet's Recent list (core/stl/recent.js LOCAL_LIBRARY): its model is the in-memory original, never
   // searched, never downloaded; the record it makes has no `source` (as a file added with Add STL)
   local: Object.freeze({
+    // the sheet's own "From your device" entry (Fred 2026-12-27: '+ Add feature > Mesh' had no way to add a file): the sheet draws
+    // this button when its opener gives it an `onDevice` (main/stl-panel.js openStlAddSheet -> the existing file import)
+    deviceEntry: Object.freeze({ id: 'stlLibDevice', text: '📁 From your device', title: 'Add an STL or GLB file from this device' }),
     queries: () => [],
     fetchPage: async () => ({ total: 0, tiles: [] }),
     fileUrl: () => '',
@@ -74,6 +77,28 @@ export const LIBRARY_OPS = Object.freeze({
 });
 
 export const opsOf = (lib) => LIBRARY_OPS[lib.id];
+
+/** How long a library's search page may take before it counts as down (a phone's own fetch timeout can be minutes). */
+export const LIBRARY_SEARCH_TIMEOUT_MS = 15000;
+
+/**
+ * The ONE way a search page is fetched, for every library: library `lib`'s fetchPage with an AbortController timeout
+ * (LIBRARY_SEARCH_TIMEOUT_MS). A library that does not answer in time rejects with a readable message; the sheet shows it as that
+ * library's error line, and the other libraries of an All search are unaffected. Downloads (progress-reported, can be huge) are
+ * NOT timed here.
+ */
+export function fetchLibraryPage(lib, opts, page, fetchImpl, timeoutMs = LIBRARY_SEARCH_TIMEOUT_MS) {
+  const ctl = new AbortController();
+  const timedFetch = (url, init = {}) => fetchImpl(url, { ...init, signal: ctl.signal });
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      ctl.abort();
+      reject(new Error(`${lib.short || lib.label} isn't answering right now. Try again later or pick another library.`));
+    }, timeoutMs);
+  });
+  return Promise.race([opsOf(lib).fetchPage(lib, opts, page, timedFetch), timeout]).finally(() => clearTimeout(timer));
+}
 
 /** Download library `lib`'s model `ref` ({ id, uri }) as ONE soup (Insert, Turn in 3D, the Stored-detail re-download). */
 export function downloadLibrarySoup(lib, ref, fetchImpl, opts = {}) {
