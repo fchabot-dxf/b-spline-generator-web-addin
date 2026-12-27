@@ -23,6 +23,8 @@ export const FRAME_LABELS = Object.freeze({
  *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
  *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
+ *   brickBoardSection / brickSeedSection   General's two Bricks sections (main/brick-tab-sections.js; advisor 2026-12-27):
+ *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -44,6 +46,8 @@ export const UI_LABELS = Object.freeze({
   strokeLiftMode: 'Lift mode',
   featureScope: 'Feature',
   layerScope: 'Layer',
+  brickBoardSection: 'Set & colours · all layers',
+  brickSeedSection: 'Seed',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

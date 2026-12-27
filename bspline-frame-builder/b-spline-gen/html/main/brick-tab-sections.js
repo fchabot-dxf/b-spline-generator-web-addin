@@ -11,7 +11,7 @@
  * (e.g. Corners on a band-less frame) hides too, so no title ever stands over an empty body.
  */
 import { themeBrickSection } from './section-themes.js';
-import { FRAME_LABELS } from '../core/frame-labels.js';
+import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { createDrawerTree } from './drawer-tree.js';
 import { TIER_ATTR } from './easy-mode.js';
 
@@ -38,10 +38,10 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   general: Object.freeze({ host: 'brickSharedLayout', after: null, sections: Object.freeze([
     sec('look', 'Look · every element', 'brick-look', ['brickLookModeRow'], FULL()), // Fred 2026-10-15: the grout colour moved to each element's Colour
     // brick regions (Fred 2026-12-25): the board-wide Set, Brick colour and Grout colour (main/brick-panel.js BRICK_QUICK_SETTINGS)
-    sec('board', 'Set & colours · every element', 'brick-colour', ['brickBoardLookRow']),
+    sec('board', UI_LABELS.brickBoardSection, 'brick-colour', ['brickBoardLookRow']),
     sec('height', 'Height · every element', 'brick-height', [HEIGHT_ROW]), // the Bricks row's Height (2026-12-27; a region shows it in Size & joint)
     sec('crumble', 'Crumble', 'brick-crumble', ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow'], FULL()),
-    sec('random', 'Randomness', 'brick-random', ['brickSeedRow']),
+    sec('random', UI_LABELS.brickSeedSection, 'brick-random', ['brickSeedRow']),
   ]) }),
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
     sec('pattern', 'Pattern', 'brick-pattern', ['brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow'], { titleOf: 'brickWallPatternLabel', ...FULL(['brickWallPatternRow']) }),

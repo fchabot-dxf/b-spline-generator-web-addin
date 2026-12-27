@@ -302,8 +302,13 @@ export function recordStep(label, restores, change, { written = false } = {}) {
     let out;
     _stepDepth++;
     try { out = change(); } finally { _stepDepth--; }
-    for (const k of restores) if (UNDO_STEP_RESTORES[k].afterAt === 'step') restore[k].after = UNDO_STEP_RESTORES[k].read();
-    takeSnapshot(label, { restore });
+    const finish = () => {
+        for (const k of restores) if (UNDO_STEP_RESTORES[k].afterAt === 'step') restore[k].after = UNDO_STEP_RESTORES[k].read();
+        takeSnapshot(label, { restore });
+    };
+    // a change that finishes later (the sidebar Delete of a Pixel patch awaits its module): the step is taken once it has
+    if (out && typeof out.then === 'function') return out.then((v) => { finish(); return v; });
+    finish();
     return out;
 }
 

@@ -21,8 +21,10 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (ori
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_TAB_SECTIONS, SHARED_ROWS, sectionDomId, applyBrickTabSections } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
-import { tierOf, builderTier, hiddenSettings, CONTROL_SELECTOR } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
-import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { tierOf, builderTier, hiddenSettings, CONTROL_SELECTOR, setUiTier, _resetEasyModeForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
+import { initEasyView, openEasySection, _resetEasyViewForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-view.js';
+import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { TOP_BIAS_DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { initLayerStack, openLayerStackItem, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -79,6 +81,45 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     }
   });
 
+  // Easy's "N more settings - N changed" (main/easy-mode.js controlChanged; the review 2026-12-27: the Wall's Level and the Crumble
+  // changed, nothing marked): a hidden brick control reads its P.brickSettings path against the declared DEFAULT.brickSettings
+  it('a hidden brick setting off its default is counted changed, back at its default it is not (the Wall\'s Level, the Crumble)', () => {
+    const saved = JSON.parse(JSON.stringify(P.brickSettings));
+    const typed = (id, v) => { const e = $(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
+    try {
+      // a new board's brickSettings is its OWN copy (core/state.js deep-copies DEFAULT since fix-default-aliasing): an edit never
+      // writes into DEFAULT, and easy-mode compares with its frozen copy of the declared defaults either way
+      expect(P.brickSettings).not.toBe(DEFAULT.brickSettings);
+      applyBrickTabSections('wall');
+      const wall = () => hiddenSettings($('brickWallSection')), general = () => hiddenSettings($('brickSharedLayout'));
+      expect(wall().changed).toBe(0);
+      expect(general().changed).toBe(0);
+      typed('brickLevel_wall', 0.0625); // the panel's own handler writes it
+      expect(P.brickSettings.elementLevelIn.wall).toBe(0.0625);
+      expect(wall().keys).toContain('brick:elementLevelIn.wall');
+      expect(wall().changed).toBe(1);
+      typed('brickSuppression', 0.4);
+      expect(general().changed).toBe(1);
+      // Top bias is absent on a new board: it reads the engine's declared TOP_BIAS_DEFAULT -- typed back to it, unchanged again
+      typed('brickTopBias', 0.5);
+      expect(general().changed).toBe(2);
+      typed('brickTopBias', TOP_BIAS_DEFAULT);
+      expect(general().changed).toBe(1);
+      typed('brickLevel_wall', 0);
+      expect(wall().changed).toBe(0);
+    } finally {
+      for (const k of Object.keys(P.brickSettings)) delete P.brickSettings[k];
+      Object.assign(P.brickSettings, saved);
+    }
+  });
+
+  it('the controls of one brick setting count once: Look\'s two buttons, a slider and its number box', () => {
+    applyBrickTabSections('wall');
+    const { keys } = hiddenSettings($('brickSharedLayout'));
+    expect(keys.filter((k) => k === 'brick:lookMode' || /^brickLook_/.test(k))).toEqual(['brick:lookMode']);
+    expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
+  });
+
   it('the Bricks card\'s hosted rows: Brick top, Surface and Max Height show; Wear is Full', () => {
     expect(tierOf($('brickTopModeToggle'))).toBe('easy');
     expect(tierOf($('brickSurfaceStyleToggle'))).toBe('easy');
@@ -114,8 +155,9 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     openLayerStackItem('bricks');
     const tierOfRow = (id) => tierOf(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`));
     expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full']);
-    openLayerStackItem('layer:0'); // a Vector card keeps four; its Ground slider is Full (owner 2026-12-26: the Surface toggle is the easy form)
-    expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'easy', 'easy', 'easy', 'full']);
+    // a Vector card the same since the owner's "Ok" (2026-12-27: Relief + the hosted Height in Easy; its Surface Full too)
+    openLayerStackItem('layer:0');
+    expect(['relief', 'strength', 'zOffset', 'soften', 'surface', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full', 'full']);
   });
 
   it('a card group takes its section\'s tier (head and all); "N more settings" counts settings, never a fold head, once each', () => {
@@ -129,4 +171,50 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     expect(keys.sort()).toEqual(['card:ground', 'card:soften', 'card:strength', 'card:zOffset', 'lookMode']);
     expect(count).toBe(5);
   });
+
+  it('Soften edges, Lift and Overall % (Full rows of the Bricks card) read as changed off their default, not at it', () => {
+    openLayerStackItem('bricks');
+    const panel = document.querySelector('.panel-layers');
+    expect(hiddenSettings(panel).changed).toBe(0);
+    P.brickSettings.softness = 0.05; // the review's case: Soften edges 0.05
+    expect(hiddenSettings(panel).changed).toBe(1);
+    P.brickSettings.strength = 0.5;
+    P.brickSettings.zOffset = -0.1;
+    expect(hiddenSettings(panel).changed).toBe(3);
+    delete P.brickSettings.softness; delete P.brickSettings.strength; delete P.brickSettings.zOffset; // the rows' writes at default
+    expect(hiddenSettings(panel).changed).toBe(0);
+  });
+
+  it('a row picked while the Easy sheet is open: the line re-counts the new card and marks its changed setting', async () => {
+    _resetEasyModeForTests(); _resetEasyViewForTests();
+    const aside = document.querySelector('.cad-sidebar'), sections = document.createElement('div');
+    sections.className = 'cad-sidebar-sections';
+    sections.appendChild(aside.querySelector('.panel-layers'));
+    aside.appendChild(sections);
+    setUiTier('easy');
+    initEasyView();
+    openLayerStackItem('thicken');
+    openEasySection('panel-layers');
+    const before = $('easyMore').textContent;
+    P.brickSettings.softness = 0.05;
+    openLayerStackItem('bricks'); // the Bricks card fills under the open sheet (a tap on its row: no new sheet render)
+    await new Promise((r) => setTimeout(r, 0));
+    // the card's blocks carry their own foot (main/easy-view.js mountMoreFoot): Soften edges counts and is marked in ITS block's foot,
+    // and the sheet's line counts the rest of the panel (the same own-foot-adjusted count it compares on a rebuild)
+    const panel = document.querySelector('.panel-layers');
+    const fold = panel.querySelector('[data-card-row-wrap="soften"]').closest('[data-easy-own-foot]');
+    const own = hiddenSettings(fold), all = hiddenSettings(panel);
+    expect(own.count).toBeGreaterThan(1);
+    expect(fold.querySelector('.easy-more-own').textContent).toMatch(new RegExp(`^${own.count} more settings \u2022 1 changed`));
+    const rest = all.count - [...panel.querySelectorAll('[data-easy-own-foot]')].reduce((n, f) => n + hiddenSettings(f).count, 0);
+    expect($('easyMore').textContent).not.toBe(before);
+    expect($('easyMore').textContent).toBe(rest ? `${rest} more setting${rest === 1 ? '' : 's'}Show \u25B8` : '');
+    expect($('easyMoreChanged')).toBeNull(); // the changed setting is counted once, in its block's foot
+    P.brickSettings.zOffset = -0.1; // a value written under the open sheet: the block's foot re-counts on the panel's change
+    panel.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(fold.querySelector('.easy-more-own').textContent).toMatch(/\u2022 2 changed/);
+    delete P.brickSettings.softness; delete P.brickSettings.zOffset;
+    localStorage.clear(); _resetEasyModeForTests(); _resetEasyViewForTests();
+  });
 });
+

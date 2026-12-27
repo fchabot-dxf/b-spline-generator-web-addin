@@ -326,6 +326,79 @@ function _clipConvex(poly, inside, cut) {
   return out;
 }
 
+/** Twice the 3D area of the triangle (ia, ib, ic) of the flat xyz array `P`. */
+function _area3x2(P, ia, ib, ic) {
+  const a = ia * 3, b = ib * 3, c = ic * 3;
+  const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+  const vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+}
+
+/**
+ * clipPanelToOutline's `walls` cut of a (near-)vertical triangle (ia, ib, ic) against the CCW outline `S`: its x, y
+ * footprint is (nearly) a segment, so the outline cuts it along vertical lines. The segment's crossings with the
+ * outline's candidate edges `cand` split it into spans, each inside or out (its midpoint, `inPoly`); the triangle is
+ * clipped (Sutherland-Hodgman, _clipConvex) to the slab of every inside span. Returns true = wholly inside (keep it),
+ * null = wholly outside, else the convex pieces: points { p: [x, y, z], h: { u, v, w } } (barycentric in the source
+ * triangle, in its own order, so each piece winds as the source does).
+ */
+function _wallPieces(P, ia, ib, ic, S, cand, inPoly) {
+  const V = [ia, ib, ic].map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+  let ux = 0, uy = 0, best = 0;
+  for (let e = 0; e < 3; e++) {
+    const dx = V[(e + 1) % 3][0] - V[e][0], dy = V[(e + 1) % 3][1] - V[e][1], l = Math.hypot(dx, dy);
+    if (l > best) { best = l; ux = dx / l; uy = dy / l; }
+  }
+  const cxy = [(V[0][0] + V[1][0] + V[2][0]) / 3, (V[0][1] + V[1][1] + V[2][1]) / 3];
+  if (!(best > 1e-12)) return inPoly(cxy[0], cxy[1]) ? true : null; // a sliver standing on one x, y point
+  const ox = V[0][0], oy = V[0][1];
+  const s = V.map((v) => (v[0] - ox) * ux + (v[1] - oy) * uy);
+  const s0 = Math.min(...s), s1 = Math.max(...s), L = s1 - s0;
+  const x0 = ox + s0 * ux, y0 = oy + s0 * uy, dx = L * ux, dy = L * uy;
+  const cuts = [s0, s1];
+  for (const k of cand) {
+    const A = S[k], B = S[(k + 1) % S.length], ex = B.x - A.x, ey = B.y - A.y;
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-18) continue; // parallel: the spans' midpoints decide
+    const t = ((A.x - x0) * ey - (A.y - y0) * ex) / den, v = ((A.x - x0) * dy - (A.y - y0) * dx) / den;
+    if (t > 0 && t < 1 && v >= 0 && v <= 1) cuts.push(s0 + t * L);
+  }
+  cuts.sort((p, q) => p - q);
+  const spans = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const a = cuts[i], b = cuts[i + 1];
+    if (!(b - a > 1e-12 * (L + 1))) continue;
+    const m = (a + b) / 2;
+    if (!inPoly(ox + m * ux, oy + m * uy)) continue;
+    if (spans.length && Math.abs(spans[spans.length - 1][1] - a) <= 1e-12 * (L + 1)) spans[spans.length - 1][1] = b;
+    else spans.push([a, b]);
+  }
+  if (!spans.length) return null;
+  if (spans.length === 1 && spans[0][0] <= s0 && spans[0][1] >= s1) return true;
+  const tri = V.map((p, i) => ({ s: s[i], w: [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0] }));
+  const at = (lim) => (a, b) => { const f = (lim - a.s) / (b.s - a.s); return { s: lim, w: a.w.map((x, i) => x + (b.w[i] - x) * f) }; };
+  const pieces = [];
+  for (const [lo, hi] of spans) {
+    const piece = _clipConvex(_clipConvex(tri, (q) => q.s >= lo, at(lo)), (q) => q.s <= hi, at(hi));
+    if (piece.length < 3) continue;
+    pieces.push(piece.map(({ w }) => ({
+      p: [0, 1, 2].map((k) => w[0] * V[0][k] + w[1] * V[1][k] + w[2] * V[2][k]),
+      h: { u: w[0], v: w[1], w: w[2] },
+    })));
+  }
+  return pieces.length ? pieces : null;
+}
+
+/** One _wallPieces piece into clipPanelToOutline's `rim`: a fan (convex, the source's winding), attributes interpolated. */
+function _pushWallPiece(rim, names, attrs, index, t, piece) {
+  const base = rim.position.length / 3;
+  for (const { p, h } of piece) {
+    rim.position.push(p[0], p[1], p[2]);
+    for (const nm of names) rim[nm].push(...lerpAttr(attrs[nm].array, attrs[nm].itemSize, index, { t, u: h.u, v: h.v, w: h.w }));
+  }
+  for (let i = 1; i + 1 < piece.length; i++) rim.index.push(base, base + i, base + i + 1);
+}
+
 /**
  * T82 item 3 (Fred: the hole's edge was JAGGED -- whole-triangle centroid culling left it wherever a
  * terrain triangle happened to straddle the rectangle, a staircase the shape of the terrain grid): convex
@@ -362,8 +435,13 @@ function _polyMinusRect(poly, rect) {
  * each new vertex's z and attributes (`attrs`: {name: {array, itemSize}})
  * interpolated in its source triangle. A zero-area (vertical) triangle has no
  * area to clip: it is kept whole when its centroid is inside.
+ * `opts.walls` (the STL ghost, core/stl/ghost-trim.js; Fred 2026-12-27 "Stl are sticking out of frame and aren't cut"):
+ * a (near-)vertical triangle -- its x, y area under WALL_FLAT_RATIO of its own 3D area -- is cut too, at the outline's
+ * crossings of its x, y line (the parts of that line inside the outline, each one a vertical slab), every new vertex
+ * interpolated in the triangle's own plane. Off (the terrain, the STEP / STL downloads): exactly as before.
  */
-export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.1) {
+export const WALL_FLAT_RATIO = 1e-6;
+export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.1, opts = {}) {
   const P = positions, n = poly.length;
   const inside = new Int8Array(P.length / 3).fill(-1);
   const inPoly = polygonPointTester(poly);
@@ -414,6 +492,13 @@ export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.
     const hitsOutline = crossed(Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y));
     if (!hitsOutline) { if (isIn(ia) && isIn(ib) && isIn(ic)) kept.push(ia, ib, ic); continue; }
     const s2 = _area2([a, b, c]);
+    if (opts.walls && Math.abs(s2) < WALL_FLAT_RATIO * _area3x2(P, ia, ib, ic)) {
+      const cand = candidates(Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y), t);
+      const pieces = _wallPieces(P, ia, ib, ic, S, cand, inPoly);
+      if (pieces === true) kept.push(ia, ib, ic);
+      else if (pieces) for (const piece of pieces) _pushWallPiece(rim, names, attrs, index, t, piece);
+      continue;
+    }
     if (Math.abs(s2) < 1e-14) {
       if (inPoly((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3)) kept.push(ia, ib, ic);
       continue;

@@ -2,7 +2,8 @@
  * Vector > Surface: Organic | Flat (owner 2026-12-26: "a toggle for letting the filter influence their volume, like Organic and
  * Flat"). The toggle is the two stops of the existing per-layer "Ground under it" (layer.suppression): Organic = 0, Flat = 1,
  * through the slider's own setter (setLayerStampField: one commit, one undo step). In between: neither pressed (a read never
- * writes, AGENTS.md rule 3). Tiers: the toggle is easy, the slider stays under it as Full-only fine tuning (a Vector's card).
+ * writes, AGENTS.md rule 3). Tiers: both Full-only on a Vector's card since the owner's "Ok" of 2026-12-27 (Easy keeps Relief +
+ * Height; the toggle was the easy form before).
  * The REAL palette markup, the REAL stack; the editor's own toggle through main/stamp/suppression.js.
  */
 import { tierOf } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
@@ -93,12 +94,12 @@ describe('the Surface toggle on a Vector layer card', () => {
       expect(pressed('layer:0'), `${pct}`).toEqual(want);
     }
   });
-  it('tiers: the toggle is easy, a Vector\'s Ground slider is Full-only; the other types\' Ground rows stay as they were', () => {
+  it('tiers: a Vector\'s toggle and Ground slider are Full-only (owner 2026-12-27: Easy = Relief + Height); the other types\' Ground rows stay as they were', () => {
     // one tier mechanism (batch-1226n): the row's tier field, read by main/easy-mode.js tierOf (no attribute = easy)
-    expect(FEATURE_CARD_ROWS.find((r) => r.id === 'surface').tier).toBeUndefined();
+    expect(FEATURE_CARD_ROWS.find((r) => r.id === 'surface').tier).toEqual({ draw: 'full' });
     openLayerStackItem('layer:0');
     const wrap = (key, id) => card(key).querySelector(`[data-card-row-wrap="${id}"]`);
-    expect(tierOf(wrap('layer:0', 'surface'))).toBe('easy');
+    expect(tierOf(wrap('layer:0', 'surface'))).toBe('full');
     expect(tierOf(wrap('layer:0', 'ground'))).toBe('full');
     openLayerStackItem('stl:s1');
     expect(tierOf(wrap('stl:s1', 'ground'))).toBe('easy');

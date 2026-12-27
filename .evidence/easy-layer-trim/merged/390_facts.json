@@ -1,0 +1,131 @@
+{
+ "easy_bricks": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 360,
+    "rows": [
+     "relief"
+    ],
+    "shown": [
+     "card:relief",
+     "brickReliefHeightSlider",
+     "brickReliefHeight",
+     "brickTopModeToggle",
+     "brickSurfaceStyleToggle"
+    ],
+    "foot": "8 more settings • 1 changedShow ▸"
+   }
+  ],
+  "carets": [
+   [
+    28,
+    35
+   ],
+   [
+    28,
+    35
+   ],
+   [
+    28,
+    35
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 390,
+  "sheetFoot": "1 more settingShow ▸"
+ },
+ "easy_wall": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Bricks applies to all brick layers",
+    "w": 360,
+    "rows": [
+     "relief"
+    ],
+    "shown": [
+     "card:relief",
+     "brickReliefHeightSlider",
+     "brickReliefHeight",
+     "brickTopModeToggle",
+     "brickSurfaceStyleToggle"
+    ],
+    "foot": "8 more settings • 1 changedShow ▸"
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Wall",
+    "w": 360,
+    "rows": [],
+    "shown": [
+     "brickPatternTrigger"
+    ],
+    "foot": "14 more settings • 1 changedShow ▸"
+   }
+  ],
+  "carets": [
+   [
+    28,
+    35
+   ],
+   [
+    28,
+    35
+   ],
+   [
+    28,
+    35
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 390,
+  "sheetFoot": "1 more settingShow ▸"
+ },
+ "easy_vector-layer": {
+  "secs": [
+   {
+    "cls": "panel layer-card-section layer-card-feature",
+    "head": "Feature · Vector applies to all its layers",
+    "w": 360,
+    "rows": [],
+    "shown": [],
+    "foot": "2 more settingsShow ▸"
+   },
+   {
+    "cls": "panel layer-card-section layer-card-layer section-themed",
+    "head": "Layer · Layer 2",
+    "w": 360,
+    "rows": [
+     "relief"
+    ],
+    "shown": [
+     "card:relief",
+     "stampHeightSlider",
+     "stampHeight",
+     "layerCardDoor_layer_3"
+    ],
+    "foot": "18 more settingsShow ▸"
+   }
+  ],
+  "carets": [
+   [
+    28,
+    35
+   ],
+   [
+    28,
+    35
+   ],
+   [
+    28,
+    35
+   ]
+  ],
+  "overflowRight": [],
+  "pageW": 390,
+  "sheetFoot": "1 more settingShow ▸"
+ },
+ "errors": []
+}
