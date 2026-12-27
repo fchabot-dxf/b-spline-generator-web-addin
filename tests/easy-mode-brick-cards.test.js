@@ -113,8 +113,9 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     openLayerStackItem('bricks');
     const tierOfRow = (id) => tierOf(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`));
     expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full']);
-    openLayerStackItem('layer:0'); // a Vector card keeps four; its Ground slider is Full (owner 2026-12-26: the Surface toggle is the easy form)
-    expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'easy', 'easy', 'easy', 'full']);
+    // a Vector card the same since the owner's "Ok" (2026-12-27: Relief + the hosted Height in Easy; its Surface Full too)
+    openLayerStackItem('layer:0');
+    expect(['relief', 'strength', 'zOffset', 'soften', 'surface', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full', 'full']);
   });
 
   it('a card group takes its section\'s tier (head and all); "N more settings" counts settings, never a fold head, once each', () => {

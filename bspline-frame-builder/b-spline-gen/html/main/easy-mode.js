@@ -68,6 +68,17 @@ export const EASY_TIER = Object.freeze({
   layerStackPane: 'easy', layerStackPark: 'easy', btnMainLayersPullFusion: 'full',
   // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear is Full
   brickSurfaceWear: 'full',
+  // a Vector / Lattice card's hosted Stamp settings (#stampLayerSettings: its home is the 2D editor's Draw tree, a card moves it
+  // in; owner 2026-12-27 "Ok"): Height shows (Relief is the card's own row), the rest is Full; the SVG Blueprint is Full whole
+  // (stampProfileRow: Tool profile + V-bit angle, a container -- main/stamp/profile-control.js fills its segments at run time)
+  stampHeight: 'easy', stampLatticeFollow: 'full', stampProfileRow: 'full', stampFusionGeometryGroup: 'full',
+  stampFusionGeometryHint: 'full', stampBlur: 'full', stampSmoothingRadius: 'full', stampSurfaceToggle: 'full', stampTextureSuppression: 'full',
+  stampEdgeFilletRadius: 'full', stampFilletPower: 'full', stampMetrics: 'full', stampTx: 'full', stampTy: 'full', stampRotation: 'full',
+  stampScale: 'full', stampMirrorX: 'full', stampMirrorY: 'full', stampBlueprint: 'full',
+  // a Lattice card's mirrored editor blocks (main/layer-stack.js FEATURE_PANEL_REGIONS; Ties / Nodes / Boundary / Outline are
+  // Full whole there): Look's colours show, its widths are Full; Rails: the direction and Spacing show, Anchor and Count Full
+  shapeLatticeWidthLinked: 'full', shapeLatticeWidthRails: 'full', shapeLatticeWidthTies: 'full', shapeLatticeWidthLinkToggle: 'full',
+  shapeLatticeRailsAnchorGroup: 'full', shapeLatticeRailsAnchorWhy: 'full', shapeLatticeRailsSpacingCount: 'full',
   // ── Features > Mesh settings: as today ──
   stlLayerBody: 'easy',
   // ── Output > View ──

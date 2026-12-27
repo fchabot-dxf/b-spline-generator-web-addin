@@ -186,6 +186,18 @@ export function themeColorEl(el, color) {
   return true;
 }
 
+/** EASY MODE's colours on one element (main/easy-view.js: its chips, its sheet's title line; main/layer-stack.js: a Features
+ *  card's blocks): --easy-body / --easy-header / --easy-stripe / --easy-text from a SECTION_THEMES id, a BRICK_SECTION_THEMES
+ *  kind, or a '#rrggbb' colour's hue (a layer's own tint) -- themeTokens' light derivation, the one source. Writes no class:
+ *  only Easy's own rules read these (styles/layout-app.css). False = nothing written. */
+export function themeEasyEl(el, idOrColor) {
+  const hue = typeof idOrColor === 'string' && idOrColor.startsWith('#') ? hueOfColor(idOrColor) : null;
+  const t = el ? themeTokens(hue != null ? { hue } : idOrColor) : null;
+  if (!t) return false;
+  for (const k of TOKENS) el.style.setProperty(`--easy-${k}`, t[k]);
+  return true;
+}
+
 /** EDITOR_CARD_THEMES' { theme, shade } for a card of tree `treeId` (null: the tree is not declared). */
 export function editorCardTheme(treeId, branchId, isTool = false) {
   const t = EDITOR_CARD_THEMES[treeId];
