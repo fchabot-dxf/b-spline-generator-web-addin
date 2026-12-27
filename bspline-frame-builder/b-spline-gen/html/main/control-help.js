@@ -43,8 +43,10 @@ export const CONTROL_HELP = Object.freeze({
   sculptTopHardness: 'Height per pixel you drag (in), added to the top surface under the brush: drag up raises, down lowers.',
   sculptBotHardness: 'Height per pixel you drag (in), added to the back (the underside) under the brush: up raises it.',
   // ── Bricks (3D + the editor's Brick tab) ──
-  brickReliefHeight: 'How high each brick\'s top stands above the surface under it (Carved: how deep it cuts in).',
-  brickGroutDepth: 'Recessed: how far the joints sit below the surface under the bricks. Flush fills them to the brick face.',
+  brickReliefHeight: 'How high the bricks stand above the surface under them -- on a new board, their joints with them (Carved: how deep they cut in).',
+  brickGroutDepth: 'Recessed: how far the joints sit below the brick tops (a board saved before 2026-12-27: below the surface under the bricks). Flush fills them to the brick face.',
+  brickTopRound: 'How far each brick\'s top rounds down at its edges, in inches. Not changed by the Height.',
+  brickWearIn: 'How deep the worn texture on each brick\'s top goes, in inches (0 = a clean top). Not changed by the Height.',
   brickLevel_wall: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickLevel_frame: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickAccentLevel: 'Added to the accent bricks\' tops, over the Height: + raises them, - sinks them (3D only).',

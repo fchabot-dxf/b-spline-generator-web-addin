@@ -28,6 +28,7 @@
  */
 import { SURFACE_STOPS } from './stamp/suppression.js'; // Organic | Flat = the two stops of layer.suppression
 import { P, scheduleSessionSave } from '../core/state.js';
+import { heightModelOf } from '../core/bricks/library.js'; // the bricks' height model (Lift / Smooth ground hidden on 'stand')
 import { scheduleUndoSnapshot, isEditorOpen } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
 import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf } from '../core/stamp/order.js';
@@ -166,9 +167,13 @@ const BRICK_ROWS = Object.freeze({
     get: () => strengthPercent(brickSettings() && brickSettings().strength),
     async set(_item, pct) { if (!P.brickSettings) return; writeStrength(P.brickSettings, pct); (await lazy.brickPanel()).commitBrickSetting('surface'); },
   }),
-  zOffset: Object.freeze({ get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)) }),
+  // `hidden` (owner 2026-12-27): on a 'stand' board (core/bricks/library.js HEIGHT_MODELS) the Height IS where the bricks stand
+  // and 'Wall sits' what they stand on -- Lift and Smooth ground are not shown (their stored values are not read there)
+  zOffset: Object.freeze({ get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)),
+    hidden: () => heightModelOf(brickSettings()) === 'stand' }),
   soften: Object.freeze({ get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined) }),
   ground: Object.freeze({
+    hidden: () => heightModelOf(brickSettings()) === 'stand',
     get: (item) => Math.round(num((item.ref[0] || {}).suppression) * 100),
     set: (item, pct) => setLayerStampField(editor(), item.ref.map((l) => l.id), 'suppression', pct / 100), // ONE commit for all
   }),
@@ -997,7 +1002,7 @@ const liveItem = (item) => viewItems(STACK_VIEWS.sidebar).find((i) => i.key === 
 function fillRows(item, body, scope = 'feature') {
   if (!cardCarves(item)) return;
   const T = FEATURE_TYPES[item.type], own = scope === 'all' ? null : layerRowsOf(item);
-  for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id] && (!own || own.includes(row.id) === (scope === 'layer'))) body.appendChild(cardRow(item, row));
+  for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id] && !(T.rows[row.id].hidden && T.rows[row.id].hidden(item)) && (!own || own.includes(row.id) === (scope === 'layer'))) body.appendChild(cardRow(item, row));
 }
 /** A card row's ids: layerCardRow_<row>_<key> (the slider) / layerCardRowNum_<row>_<key> (its number box), ':' as '_'. */
 export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === 'number' ? 'RowNum' : 'Row'}_${rowId}_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;

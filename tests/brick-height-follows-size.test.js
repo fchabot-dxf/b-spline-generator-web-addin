@@ -141,3 +141,33 @@ describe('the bricks\' resolution notice (detection only)', () => {
     expect($('brickSizeSpacingHint').style.display).toBe('none');
   });
 });
+
+// owner 2026-12-27 ('Wall sits' replaces Top Follow / Flat; the 'stand' height model's top rounding + wear): one 3-way control
+// writing brickTopMode (core/bricks/library.js WALL_SITS), and the two rows only a stand board reads
+describe('Wall sits and a stand board\'s top rounding + wear', () => {
+  it('three choices in order, labelled from the labels table; a tap writes and lights its choice', () => {
+    // a board WITH laid bricks (the sidebar brick fields act on laid bricks: brick-control-requires.js 'bricksLaid')
+    window.svgEditor._sketchLayer.node.innerHTML = '<polygon data-brick-gen="1" data-brick="wall" points="0,0 1,0 1,0.5 0,0.5"></polygon>';
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    const btns = [...$('brickTopModeToggle').querySelectorAll('button')];
+    expect(btns.map((b) => b.id)).toEqual(['brickBtnTopFlat', 'brickBtnTopSmooth', 'brickBtnTopOrganic']);
+    expect(btns.map((b) => b.textContent.trim())).toEqual(['Flat tiles', 'Smooth', 'Follow terrain']);
+    for (const [id, mode] of [['brickBtnTopSmooth', 'smooth'], ['brickBtnTopFlat', 'flat'], ['brickBtnTopOrganic', 'organic']]) {
+      $(id).click();
+      expect(P.brickSettings.brickTopMode).toBe(mode);
+      expect(btns.filter((b) => b.classList.contains('active')).map((b) => b.id)).toEqual([id]);
+    }
+  });
+  it('a stand board shows Top rounding + Wear depth, each writing its inches; a saved (legacy) board hides them', () => {
+    P.brickSettings = { ...P.brickSettings, heightModel: 'stand', topRoundIn: 0.01, wearIn: 0 };
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    expect([$('brickTopRoundRow').style.display, $('brickWearInRow').style.display]).toEqual(['', '']);
+    expect($('brickTopRound').value).toBe('0.01');
+    type('brickTopRound', 0.02);
+    type('brickWearIn', 0.015);
+    expect([P.brickSettings.topRoundIn, P.brickSettings.wearIn]).toEqual([0.02, 0.015]);
+    P.brickSettings = { ...P.brickSettings, heightModel: 'legacy' };
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    expect([$('brickTopRoundRow').style.display, $('brickWearInRow').style.display]).toEqual(['none', 'none']);
+  });
+});

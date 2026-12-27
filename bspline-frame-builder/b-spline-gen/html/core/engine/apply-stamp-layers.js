@@ -88,6 +88,10 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
   const shared = defaults.artDelta && defaults.artDelta.length === nx * nz ? defaults.artDelta : null;
   const artDelta = shared || new Float32Array(nx * nz);
   let anyArt = shared ? shared.some((v) => v !== 0) : false;
+  // Owner 2026-12-27 (the 'stand' height model, core/bricks/library.js HEIGHT_MODELS): what the stand brick passes so far
+  // set at each point, so the next one stands on the surface WITHOUT them -- two overlapping brick layers stand once
+  // (each pass SET over the surface), never stacked (Lift was added per pass: 0.2 in became 0.37 where wall and frame met)
+  let brickDelta = null;
 
   // Step 2 unification: prefer tooling values from the matching editor
   // layer when one exists. Falls through to the stamp layer's own field,
@@ -148,9 +152,17 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     // Flat brick tops: fitted against the heights BELOW this layer (terrain + earlier layers), the
     // same base an Organic brick drapes onto
     const flatTop = (m && m.flatTop && m.flatTop.brickOf && m.flatTop.brickOf.length === nx * nz) ? m.flatTop : null;
-    const base = flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights;
-    const planeZ = flatTop ? flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx) : null;
     const isArt = layer.kind !== STAMP_PASS_KIND.bricks;
+    // a brick pass's model (the mask says it, editor-brick-height-mask.js): 'stand' -- SET over the surface below it (the
+    // heights without the art and the earlier stand bricks); `smoothCells` (Wall sits Smooth, library.js WALL_SITS) -- that
+    // surface smoothed first, in either model. Neither = exactly as before.
+    const stand = !isArt && m.stand === true;
+    const smoothCells = !isArt && m.smoothCells > 0 ? m.smoothCells : 0;
+    if (stand && !brickDelta) brickDelta = new Float32Array(nx * nz);
+    const raw = stand || smoothCells ? stampedHeights.map((v, k) => v - artDelta[k] - (stand ? brickDelta[k] : 0)) : null;
+    const under = raw && smoothCells ? gaussianSmooth(raw, nx, nz, smoothCells) : raw;
+    const base = stand ? under : (flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights);
+    const planeZ = flatTop ? flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx) : null;
     // STL-RELIEF: Carved (read only by the two STL branches below); a pass without the flag falls back to its depth's sign
     const stlCarves = layer.carve === true || (layer.carve === undefined && effectiveDepth < 0);
     // STL-RELIEF 'Level' (Fred 2026-11-22, core/stl/layer.js STL_SURFACES): ONE rigid object whose base is the clean terrain
@@ -165,7 +177,17 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const ownZ = !fromRecord && typeof layer.zOffset === 'number' && Number.isFinite(layer.zOffset) && layer.zOffset !== 0
       ? (stlCarves ? -1 : 1) * layer.zOffset : 0;
 
-    for (let k = 0; k < nx * nz; k++) {
+    if (stand) {
+      // stand: each covered point = the surface (its brick's plane on Flat tiles) + the art + the Height and the point's own
+      // inches (body x depth: +/- strength x (Height + its offset from the tops)); no suppression, no Lift (the Height is it)
+      for (let k = 0; k < nx * nz; k++) {
+        if (!(isStamped ? isStamped[k] : body[k] > 1e-6) && !(body[k] > 1e-6)) continue;
+        const s = planeZ && !Number.isNaN(planeZ[k]) ? planeZ[k] : under[k];
+        const z = s + artDelta[k] + body[k] * layerDepth + (fillet ? fillet[k] * filletAmplitude : 0);
+        brickDelta[k] += z - stampedHeights[k];
+        stampedHeights[k] = z;
+      }
+    } else for (let k = 0; k < nx * nz; k++) {
       const bodyVal   = body[k];
       const filletVal = fillet ? fillet[k] : 0;
       // a Flat brick point: its brick's plane REPLACES the terrain under it (suppression is moot);
@@ -179,6 +201,8 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
       if (!stamped && bodyVal < 1e-6 && filletVal < 1e-6) continue;
 
       const before = stampedHeights[k];
+      // a legacy brick pass on a Smooth wall: it adds onto the smoothed surface (+ the art over it) instead of the heights
+      if (under && stamped) stampedHeights[k] = under[k] + artDelta[k];
       if (suppressStrength > 0) {
         stampedHeights[k] = (stampedHeights[k] * (1 - suppressStrength))
                           + (smoothedTerrain[k] * suppressStrength);

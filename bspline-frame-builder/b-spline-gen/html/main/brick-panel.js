@@ -55,7 +55,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -480,11 +480,19 @@ export function setInvert(on, commit = 'generate') {
   commitBrickSetting(commit);
 }
 
-/** F35 item 18 (1): brick top FLAT | ORGANIC -- same 2-state `.relief-toggle` as Relief above. */
+/** 'Wall sits' (owner 2026-12-27, core/bricks/library.js WALL_SITS; was F35 item 18's Top Follow | Flat): one button per
+ *  declared choice, the stored brickTopMode's lit. On a 'stand' board (library.js HEIGHT_MODELS) its top rounding + wear
+ *  rows show too (a saved board's tops scale with the Height: they mean nothing there). */
+const WALL_SITS_BUTTON = Object.freeze({ flat: 'brickBtnTopFlat', smooth: 'brickBtnTopSmooth', organic: 'brickBtnTopOrganic' });
 function syncBrickTopToggle() {
-  const flat = P.brickSettings.brickTopMode === 'flat';
-  document.getElementById('brickBtnTopOrganic')?.classList.toggle('active', !flat);
-  document.getElementById('brickBtnTopFlat')?.classList.toggle('active', flat);
+  const on = wallSitsOf(P.brickSettings).id;
+  for (const w of WALL_SITS) document.getElementById(WALL_SITS_BUTTON[w.id])?.classList.toggle('active', w.id === on);
+  const stand = heightModelOf(P.brickSettings) === 'stand';
+  for (const id of ['brickTopRoundRow', 'brickWearInRow']) { const r = document.getElementById(id); if (r) r.style.display = stand ? '' : 'none'; }
+  if (stand) {
+    setPair('brickTopRoundSlider', 'brickTopRound', Number(P.brickSettings.topRoundIn) || 0);
+    setPair('brickWearInSlider', 'brickWearIn', Number(P.brickSettings.wearIn) || 0);
+  }
 }
 
 /** F35 item 16: an element's LEVEL (height offset, inches), read by the height mask. Audit v2 N6: in the editor
@@ -1151,7 +1159,7 @@ export function setRaisedMode(modeId) {
 }
 
 export function setBrickTopMode(mode, commit = 'surface') {
-  P.brickSettings.brickTopMode = mode === 'flat' ? 'flat' : 'organic';
+  P.brickSettings.brickTopMode = (WALL_SITS.find((w) => w.id === mode) || WALL_SITS.find((w) => w.id === 'organic')).id;
   syncBrickTopToggle();
   commitBrickSetting(commit);
 }
@@ -1815,7 +1823,8 @@ const BRUSH_ONLY_SETTING_KEYS = ['brushBandPreset', 'profile', 'orientation', 's
 // (Level, elementLevelIn, left this list for audit v2 N6: an editor Level change re-lays like a layout setting)
 const SURFACE_ONLY_SETTING_KEYS = ['brickTopMode', 'placement', 'surfaceStyle', // 'placement': Fred 2026-11-23, Before / After thicken (core/stamp/placement.js)
    'surfaceWear', 'groutProfileBeforeStyle', 'accent', 'groutDepthByElement', 'groutProfileByElement', 'edgeByElement', 'heights',
-   'strength', 'zOffset', 'softness']; // Fred 2026-11-27, the layer stack's card rows (core/stamp/strength.js, pass-fields.js)
+   'strength', 'zOffset', 'softness', // Fred 2026-11-27, the layer stack's card rows (core/stamp/strength.js, pass-fields.js)
+   'heightModel', 'topRoundIn', 'wearIn']; // owner 2026-12-27: the bricks' height model, its top rounding + wear (library.js HEIGHT_MODELS)
 /** The same, inside the grout group: only the joint recess reads them (turn 181); grout WIDTH stays layout. */
 const SURFACE_ONLY_GROUT_KEYS = ['profile', 'depthIn'];
 /** F35 item 55: the grout PAINT -- 2D + the drape only, never a layout (repaintGrout, no re-lay). */
@@ -4094,8 +4103,7 @@ export function initBrickPanel() {
   // F35 item 18 (3): Relief + Max Height moved to the main sidebar -- 'auto' there (re-lay at once)
   document.getElementById('brickBtnReliefRaised')?.addEventListener('click', () => setInvert(false, 'auto'));
   document.getElementById('brickBtnReliefCarved')?.addEventListener('click', () => setInvert(true, 'auto'));
-  document.getElementById('brickBtnTopOrganic')?.addEventListener('click', () => setBrickTopMode('organic'));
-  document.getElementById('brickBtnTopFlat')?.addEventListener('click', () => setBrickTopMode('flat'));
+  for (const w of WALL_SITS) document.getElementById(WALL_SITS_BUTTON[w.id])?.addEventListener('click', () => setBrickTopMode(w.id));
   renderSurfaceStyleToggle(document.getElementById('brickSurfaceStyleToggle'));
   renderRaisedModeToggle(document.getElementById('brickRaisedModeToggle'));
   document.getElementById('brickRaisedLevel')?.addEventListener('input', (e) => {
@@ -4111,6 +4119,9 @@ export function initBrickPanel() {
   onPageEvent('stripeContext', 'editorTabChanged', () => syncStripePanelContext());
   registerToolBarTab('brick', { tool: brickToolBarKey }); // the context bar's Brick rows follow the armed tool / sub-tool
   bindSlider('brickSurfaceWearSlider', 'brickSurfaceWear', 'surfaceWear', (v) => Math.max(0, Math.min(1, parseFloat(v))), 'surface');
+  // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only
+  bindSlider('brickTopRoundSlider', 'brickTopRound', 'topRoundIn', parseFloat, 'surface');
+  bindSlider('brickWearInSlider', 'brickWearIn', 'wearIn', parseFloat, 'surface');
   // Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width, its range from the declaration
   for (const id of ['brickEdgeTaperSlider', 'brickEdgeTaper']) {
     const el = document.getElementById(id);

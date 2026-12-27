@@ -131,7 +131,15 @@ export const DEFAULT = {
       // under its footprint (core/engine/apply-stamp-layers.js). Grout stays draped in both. Fred (turn 207):
       // a NEW board starts Flat; a saved session without the key still reads as organic (only === 'flat' is
       // Flat, and the load replaces brickSettings whole), so nothing moves on load.
-      brickTopMode: 'flat',
+      // Owner 2026-12-27 ('Wall sits', core/bricks/library.js WALL_SITS): a NEW board starts Smooth -- 'flat' | 'smooth' |
+      // 'organic'; a saved board keeps its own (absent = organic)
+      brickTopMode: 'smooth',
+      // Owner 2026-12-27 (the bricks' height model, library.js HEIGHT_MODELS): a NEW board stands its bricks and grout Height
+      // above the surface, its tops rounded topRoundIn, worn wearIn (inches, never scaled by the Height); a saved board has no
+      // heightModel (MIGRATIONS 'brick-height-legacy' writes 'legacy': today's maths)
+      heightModel: 'stand',
+      topRoundIn: 0.01,
+      wearIn: 0,
       // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
       // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
       surfaceStyle: 'clean',

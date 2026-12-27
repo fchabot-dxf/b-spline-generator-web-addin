@@ -805,6 +805,26 @@ export const RELIEF_SHARE_LEVELS = Object.freeze({ raised: RELIEF_SHARE, flush: 
 export const RELIEF_RULES = Object.freeze(['absolute', 'share']);
 /** The relief rule a board's settings lay with: 'share' only when it says so; absent (a saved board) = 'absolute'. */
 export const reliefRuleOf = (settings) => (settings && settings.reliefRule === 'share' ? 'share' : 'absolute');
+/** Bricks' HEIGHT MODEL (owner 2026-12-27: "height should move grout too, and grout depth is grout depth"; "That doesn't make
+ *  sense to link height and wear, what if there no wear"). 'stand' (a NEW board, core/state.js DEFAULT): the Height
+ *  (reliefIn) = how far the bricks AND their grout stand above the surface; the joints sit Grout depth below the brick tops
+ *  (Flush: at them); each top rounds over brickSettings.topRoundIn and wears by brickSettings.wearIn, inches of their own,
+ *  never scaled by the Height (editor/editor-brick-height-mask.js); each brick pass is SET over the surface, never added onto
+ *  the bricks before it (core/engine/apply-stamp-layers.js), so it replaces the bricks' Lift. 'legacy' (a saved board:
+ *  main/app-init.js MIGRATIONS 'brick-height-legacy'): the whole top shape scales with the Height over the terrain, joints
+ *  recess below the terrain -- today's maths exactly. */
+export const HEIGHT_MODELS = Object.freeze(['legacy', 'stand']);
+export const heightModelOf = (settings) => (settings && settings.heightModel === 'stand' ? 'stand' : 'legacy');
+/** 'Wall sits' (owner 2026-12-27, replaces Top Follow / Flat and the card's Smooth ground): what the bricks stand on, one
+ *  choice -- `id` is the value brickSettings.brickTopMode stores (absent = 'organic', a saved board's Follow terrain).
+ *  `smoothIn`: the surface under the bricks is the terrain smoothed with this Gaussian sigma (inches) -- 0.5 in: about one
+ *  brick, so each brick stands level-ish while the wall still follows the board's hills. Labels: core/frame-labels.js. */
+export const WALL_SITS = Object.freeze([
+  Object.freeze({ id: 'flat', labelKey: 'brickTopFlat', smoothIn: 0 }), // each brick a flat tile on the plane under it
+  Object.freeze({ id: 'smooth', labelKey: 'brickTopSmooth', smoothIn: 0.5 }),
+  Object.freeze({ id: 'organic', labelKey: 'brickTopFollow', smoothIn: 0 }), // every point follows the terrain
+]);
+export const wallSitsOf = (settings) => WALL_SITS.find((w) => w.id === (settings && settings.brickTopMode)) || WALL_SITS[2];
 /** Brick frame redo (Fred 2026-12-26, "one kind, one height"): a set laid with brickSettings.uniformBricks on -- every base
  *  brick one kind and one height: no height jitter, no odd samples, no random chips (a copy; the declared set is frozen).
  *  The crown, the edge and the photo detail stay: they are the same rule on every brick. Read by the ONE set resolution of

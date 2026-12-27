@@ -18,7 +18,7 @@
  * editor-brick-tool.js's own drawBrick) is the only place that's always
  * current regardless of which tool drew what.
  */
-import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon } from '../core/bricks/index.js';
+import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight } from '../core/bricks/index.js';
 import { uniformSet } from '../core/bricks/library.js';
 import { preloadSetDetail, sampleDetailAtFor } from './editor-brick-surface.js';
 import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR } from './editor-brick-tool.js';
@@ -47,6 +47,14 @@ export function brickFaceHeight(brick, set) {
   const share = brick.topFlat ? 0 : Math.max(0, Math.min(1, (set.heightProfile && set.heightProfile.surfaceShare) || 0));
   const face = (set.reliefIn ?? 0.125) * (1 - share) + (brick.heightOffset || 0);
   return Math.max(0, Math.min(set.reliefMaxIn ?? 0.25, face));
+}
+
+/** The 'stand' height model (core/bricks/library.js HEIGHT_MODELS): a set whose top shape is `roundIn` (the shoulder, crown
+ *  and chips over it) and whose photo detail is `wearIn` -- inches of their own, never the Height: brickTopHeight's
+ *  reliefIn x (1 - surfaceShare) is the rounding, reliefIn x surfaceShare the wear. */
+export function standSet(set, roundIn, wearIn) {
+  const T = Math.max(0, Number(roundIn) || 0), Wr = Math.max(0, Number(wearIn) || 0);
+  return { ...set, reliefIn: T + Wr, heightProfile: { ...(set.heightProfile || {}), surfaceShare: T + Wr > 0 ? Wr / (T + Wr) : 0 } };
 }
 
 function parsePoints(pointsAttr) {
@@ -131,12 +139,25 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
  *  A joint = a non-brick point within one grout width (`opts.groutWidthIn`) of a brick, probed at
  *  the 4 axis offsets (any joint angle has one axis reaching across it). Elsewhere (no brick nearby)
  *  stays untouched, so the board outside the brickwork never sinks or rises. */
+/** The 'stand' height model (opts.heightModel 'stand', core/bricks/library.js HEIGHT_MODELS; owner 2026-12-27): body[k] x
+ *  the pass's depth (+/- the Height) = the Height + the point's own inches below or above the brick tops -- a brick point its
+ *  top rounding (opts.topRoundIn) + wear (opts.wearIn) + its lifts, measured down from its top; a recessed joint the joint's
+ *  depth below the tops; a flush joint the lowest touching top's lift. Every point inside a brick counts (its edge stands
+ *  too). `stand: true` on the mask makes the compositor SET it over the surface. opts.smoothIn (both models, library.js
+ *  WALL_SITS): the surface under the bricks is the terrain smoothed by that sigma -- `smoothCells` on the mask (grid cells). */
 export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, heightIn, opts = {}) {
   const body = new Float32Array(nx * nz);
   const fillet = new Float32Array(nx * nz);
   const isStamped = new Uint8Array(nx * nz);
   const flat = opts.topMode === 'flat';
   const brickOf = flat ? new Int32Array(nx * nz).fill(-1) : null;
+  const stand = opts.heightModel === 'stand';
+  const roundIn = stand ? Math.max(0, Number(opts.topRoundIn) || 0) : 0;
+  // the Height the compositor multiplies body by (the pass's |depth|): every stand body value is over it
+  const standH = stand ? Math.abs(Number(layer.depth) || 0) : 0;
+  const hn = standH > 1e-9 ? standH : 1;
+  const smoothCells = opts.smoothIn > 0 && widthIn > 0 ? opts.smoothIn * Math.max(1, nx - 1) / widthIn : 0;
+  const modelFields = { ...(stand ? { stand: true } : {}), ...(smoothCells > 0 ? { smoothCells } : {}) };
   const groups = collectLiveBrickGroups(editor, layer, opts.levels, opts.edges);
   // F35 item 15: the raised ACCENT lifts its Wall bricks by its Level (brick-accents.js, the same rule the
   // 2D highlight shows), over the WHOLE wall (its zone is measured on the wall's own extent)
@@ -164,7 +185,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // Fred 2026-10-11 (the Raised brush retired): each selected brick's own HEIGHT, a declared record re-matched to the bricks
   // of THIS lay (core/bricks/height-records.js: a tap's points, a box's region by centroid; the latest record wins)
   if (opts.heights && opts.heights.length) for (const [k, level] of heightLevelsFor(opts.heights, all)) all[k].heightOffset += level;
-  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
+  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, ...modelFields, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
 
   await Promise.all(groups.map((g) => preloadSetDetail(g.setId)));
 
@@ -179,11 +200,12 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
     const librarySet = opts.uniform && !(style && style.profileScale && style.profileScale.chipRate) ? uniformSet(declared) : declared;
     const ownSet = g.edgeIn === null ? librarySet
       : { ...librarySet, heightProfile: { ...(librarySet.heightProfile || {}), edgeRadiusIn: g.edgeIn } }; // EDGE TAPER
-    const set = styledSet(g.relief ? { ...ownSet, reliefIn: g.relief } : ownSet, style);
+    // stand: the group's top shape is the rounding + wear, never its relief (the Height is the pass's depth)
+    const set = stand ? standSet(styledSet(ownSet, style), roundIn, opts.wearIn) : styledSet(g.relief ? { ...ownSet, reliefIn: g.relief } : ownSet, style);
     for (const b of g.bricks) b.heightOffset += styleTopJitter(style, g.seed, b.id);
     // Fred 2026-10-08 (grey by height): each piece's FACE, every lift applied (Level, accents, style jitter) -- the SVG
-    // download's one flat grey per brick reads it from here, the same level this mask carves
-    for (const b of g.bricks) faces[b.pieceKey] = brickFaceHeight(b, set);
+    // download's one flat grey per brick reads it from here, the same level this mask carves (stand: the Height + its lifts)
+    for (const b of g.bricks) faces[b.pieceKey] = stand ? standH + (b.heightOffset || 0) : brickFaceHeight(b, set);
     const cellSizeIn = Math.max(set.brickLengthIn || 1, set.brickHeightIn || 1) * 2;
     const base = brickCount;
     brickCount += g.bricks.length;
@@ -218,13 +240,15 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
     }
     return out;
   };
+  // a brick's face as a body value: normalised like the bricks' own (stand: the Height + its lifts, over the Height)
+  const faceBody = (b, g) => (stand ? (standH + (b.heightOffset || 0)) / hn : brickFaceHeight(b, g.set) / (g.set.reliefIn || 1));
   // Flush: the lowest face (as a body value, normalised like the bricks' own) among the bricks the 4 probes reach
   const flushBody = (x, y) => {
     let low = Infinity;
     for (const [px, py] of [[x + reach, y], [x - reach, y], [x, y + reach], [x, y - reach]]) {
       for (const g of built) {
         const b = g.index.query(px, py).find((c) => pointInPolygon(px, py, c.polygon));
-        if (b) low = Math.min(low, brickFaceHeight(b, g.set) / (g.set.reliefIn || 1));
+        if (b) low = Math.min(low, faceBody(b, g));
       }
     }
     return low;
@@ -238,7 +262,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
         const b = g.index.query(px, py).find((c) => pointInPolygon(px, py, c.polygon));
         if (!b) continue;
         if (!b.joinRaised) return null;
-        hit.add(b); low = Math.min(low, brickFaceHeight(b, g.set) / (g.set.reliefIn || 1));
+        hit.add(b); low = Math.min(low, faceBody(b, g));
       }
     }
     return hit.size >= 2 ? low : null;
@@ -246,6 +270,8 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // body is normalised by the depth the compositor multiplies it by (layer.depth), so the recess is
   // jointDepthIn DOWN for Raised and Carved alike
   const depthNorm = Number.isFinite(layer.depth) && Math.abs(layer.depth) > 1e-6 ? layer.depth : (built[0].set.reliefIn || 0.125);
+  // a recessed joint's body: `recess` below the ground (legacy) / below the brick tops (stand: the Height - recess)
+  const recessBody = (recess) => (stand ? (standH - recess) / hn : -recess / depthNorm);
 
   const iSpan = Math.max(1, nx - 1), jSpan = Math.max(1, nz - 1);
   for (let j = 0; j < nz; j++) {
@@ -255,6 +281,16 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
       const x = (i / iSpan) * widthIn;
       const k = j * nx + i;
       for (const g of built) {
+        if (stand) {
+          // every point inside a brick: the Height + its own inches from its top (the rounding + wear measured down from it)
+          const b = g.index.query(x, y).find((c) => pointInPolygon(x, y, c.polygon));
+          if (!b) continue;
+          if (flat) brickOf[k] = g.brickNo.get(b);
+          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat ? g.set.reliefIn : roundIn);
+          body[k] = (standH + top) / hn;
+          isStamped[k] = 1;
+          break;
+        }
         if (flat) {
           // the SAME first-match order sampleHeight itself uses, so the brick found here is the one
           // whose profile sampleHeight returns
@@ -279,13 +315,13 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
       } else if (byKind && !isStamped[k] && (jointDepthIn > 0 || flush)) {
         const looks = touchedLooks(x, y);
         const recess = looks.length ? Math.max(...looks.map(recessOf)) : 0;
-        if (recess > 0) { body[k] = -recess / depthNorm; isStamped[k] = 1; }
+        if (recess > 0) { body[k] = recessBody(recess); isStamped[k] = 1; }
         else if (looks.some((l) => l && l.profile !== 'recessed')) {
           const face = flushBody(x, y);
           if (face > 0 && face < Infinity) { body[k] = face; isStamped[k] = 1; }
         }
       } else if (!byKind && jointDepthIn > 0 && !isStamped[k] && isJoint(x, y)) {
-        body[k] = -jointDepthIn / depthNorm;
+        body[k] = recessBody(jointDepthIn);
         isStamped[k] = 1;
       } else if (!byKind && flush && !isStamped[k]) {
         const face = flushBody(x, y);
@@ -297,6 +333,6 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // to the lowest face it touches -- the lowest face on the layer stands for them all (one flat grey per grout)
   const faceList = Object.values(faces);
   // (per element: the deepest recess stands for them all; none recessed = the lowest face)
-  const jointIn = jointDepthIn > 0 ? -jointDepthIn : (faceList.length ? Math.min(...faceList) : null);
-  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
+  const jointIn = jointDepthIn > 0 ? (stand ? standH : 0) - jointDepthIn : (faceList.length ? Math.min(...faceList) : null);
+  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
 }
