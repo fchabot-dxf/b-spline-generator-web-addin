@@ -292,6 +292,16 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'pixel-new-cover',
+    // Fred 2026-12-27 ("pixel features above another should cover them"): a Pixel feature made from now on -- '+ Add feature >
+    // Pixel', an imported heightmap -- is on Cover (core/height/layer.js HEIGHT_NEW_FIELDS): where it is painted it hides the
+    // Pixel features below it. NEW features only: a saved one keeps the blend it was saved with, and one saved without the field
+    // reads 'add' (HEIGHT_LAYER_DEFAULTS, never written on load) -- so this entry writes nothing, DECLARED so the default is on
+    // the record (tests/pixel-cover.test.js pins an old two-feature board's heights against main e3e7bd04).
+    when: () => false,
+    apply: () => {},
+  },
+  {
     id: 'anatomy-none',
     // Fred 2026-12-24 (TERRAIN TEXTURE > Edit Filter > Anatomy, core/noise/anatomy.js): a board saved before it has no
     // anatomy; absent reads 'none' = the filter's own fn, the heights exactly as before, so this entry writes nothing --

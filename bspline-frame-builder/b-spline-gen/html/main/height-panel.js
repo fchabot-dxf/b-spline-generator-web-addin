@@ -20,7 +20,7 @@ import { BRUSH_DEFAULTS, BRUSH_MODES, BRUSH_FALLOFFS, BRUSH_TIPS, BRUSH_TIP_KEYS
 import { liftPiece, placePiece, shiftMask } from '../core/height/move.js';
 import { getHeightStockReport, stockMessage, stockRoomMessage, stockRoomShort } from '../core/stock.js';
 import { _isTypingTarget } from '../editor/dom.js';
-import { newHeightLayer, newHeightId, normaliseHeightLayer, boardToPatchPixel, sampleRaster, HEIGHT_PX_PER_IN } from '../core/height/layer.js';
+import { newHeightLayer, newHeightId, normaliseHeightLayer, boardToPatchPixel, sampleRaster, HEIGHT_PX_PER_IN, HEIGHT_NEW_FIELDS } from '../core/height/layer.js';
 import {
   PATCH_LAYER_BLENDS, BASE_LAYER_ID, IMAGE_MAPPING_DEFAULTS, layerHeights, mapImageValue, heightToGrey, isLayered, patchLayers, patchGrid, layeredRecord, patchComposite, compositeKey, ensurePatchDecoded, patchRasters,
 } from '../core/height/compose.js';
@@ -156,8 +156,10 @@ export const HEIGHT_CONTROLS = Object.freeze([
   { id: 'sizeH', group: 'patch', target: 'patch', kind: 'slider', path: ['sizeIn', 'h'], label: 'Height (in)', step: 0.05, range: (p) => [0.1, 2 * p.heightIn] },
   { id: 'raise', group: 'stamp', target: 'patch', kind: 'choice', path: ['raise'], label: 'Relief',
     options: [[true, 'Raised', 'The painted heights stand out of the surface'], [false, 'Carved', 'The painted heights are cut into the surface']] },
-  { id: 'blend', group: 'stamp', target: 'patch', kind: 'choice', path: ['blend'], label: 'Blend',
-    options: [['add', 'Add', 'The painted height is added to the surface'], ['max', 'Max', 'Only what stands above the surface shows; nothing is dug']] },
+  // Cover (Fred 2026-12-27): a NEW patch's (core/height/layer.js HEIGHT_NEW_FIELDS); a saved one keeps its own, absent = Add
+  { id: 'blend', group: 'stamp', target: 'patch', kind: 'choice', path: ['blend'], label: 'Over features below',
+    options: [['cover', 'Cover', 'Hides the Pixel features under it where it is painted; still follows the terrain'],
+      ['add', 'Add', 'The painted height is added to the surface'], ['max', 'Max', 'Only what stands above the surface shows; nothing is dug']] },
   { id: 'zOffset', group: 'stamp', target: 'patch', kind: 'slider', path: ['zOffset'], label: 'Z offset (in)', step: 0.005, range: () => [-1, 1],
     note: 'added where the patch is painted',
     help: 'Added everywhere the patch is painted, over its painted height (into the surface when Carved).' },
@@ -1400,7 +1402,7 @@ async function imageLayerFrom(name, img, cols, rows) {
 }
 /** A new patch record holding that one image layer (`place`: its { position, rotation }, absent = the defaults). */
 const imagePatchRecord = (name, layer, sizeIn, place = null) => ({
-  ...normaliseHeightLayer({}), id: newHeightId(), name: name.replace(/\.[a-z0-9]+$/i, ''), sizeIn,
+  ...normaliseHeightLayer({}), ...HEIGHT_NEW_FIELDS, id: newHeightId(), name: name.replace(/\.[a-z0-9]+$/i, ''), sizeIn,
   ...(place ? { position: { x: place.position.x, y: place.position.y }, rotation: place.rotation } : {}), layers: [layer],
 });
 /** The new patch joins the list, made active: ONE step. */
