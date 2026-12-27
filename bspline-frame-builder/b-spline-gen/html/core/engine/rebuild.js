@@ -202,7 +202,6 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         await withLoadingStage('rebuild', async () => {
             await yieldToMain();
             const { heights, cleanHeights, baseHeights, generated, backBase, stlStock, heightStock, seats } = buildHeightsReusing(nx, nz);
-            setLastResult({ ...generated, heights, cleanHeights, baseHeights, nx, nz });
             setStlStockReport(stlStock); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
             setHeightStockReport(heightStock); // HEIGHT-PAINTER slice 5: each height patch and the whole board (main/height-panel.js)
             setSeatReport(seats); // the 100 % Flat layers' tops against the ground under them (the card's Z offset line)
@@ -221,7 +220,9 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
                 backHeights,
                 backFrom: backBase, // null unless an 'afterBack' STL: the back from the heights without it
             });
-            lastResult.thickenData = thicken.data;
+            // ONE publish, heights + their back together (brick-matrix stl-export, 2026-12-27): published before this step's
+            // yield, a reader in that gap (the STL download) took the new heights with NO thickenData -- a flat back at 0
+            setLastResult({ ...generated, heights, cleanHeights, baseHeights, nx, nz, thickenData: thicken.data });
 
             await yieldToMain();
             applySculptNotices(generated.heights, thicken, nx, nz);

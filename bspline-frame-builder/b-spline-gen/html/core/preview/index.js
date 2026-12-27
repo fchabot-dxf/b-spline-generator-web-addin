@@ -639,7 +639,8 @@ export class TerrainPreview {
       geo.setAttribute('color', new THREE.BufferAttribute(g.colours, 3));
       geo.setIndex(new THREE.BufferAttribute(g.indices, 1));
       geo.computeVertexNormals();
-      const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+      // single-sided (Fred 2026-12-27, claude 64): only the faces looking at the viewer; the underside is not built (ghost.js STL_GHOST_UNDERSIDE_NZ)
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.FrontSide });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.renderOrder = 5;
       mesh.userData.stlId = g.id; // the placement gizmo picks a ghost by its layer id
@@ -649,7 +650,7 @@ export class TerrainPreview {
         cg.setAttribute('position', geo.getAttribute('position'));
         cg.setIndex(new THREE.BufferAttribute(g.cutIndices, 1));
         const L = CROP_PREVIEW_LOOK;
-        const faint = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: L.faintColour, transparent: true, opacity: L.faintOpacity, depthWrite: false, side: THREE.DoubleSide }));
+        const faint = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: L.faintColour, transparent: true, opacity: L.faintOpacity, depthWrite: false, side: THREE.FrontSide }));
         faint.renderOrder = 5;
         faint.userData.stlId = g.id;
         mesh.add(faint);
