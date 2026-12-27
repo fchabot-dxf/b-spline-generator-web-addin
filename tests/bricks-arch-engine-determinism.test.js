@@ -66,8 +66,8 @@ describe("the owner's arch_keystone board lays the same on every JS engine", () 
 /** A template's frame contour as the app builds it (frame offset `d`). */
 const tplPrims = (tpl, W, H, d) => buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: tpl }), board: { widthIn: W, heightIn: H } }, d, 0).primitives);
 const SET = BRICK_SETS[0];
-const layPreset = (tpl, W, H, d, L) => generateBricks({ boardOutline: [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }], set: SET, seed: 1, scale: L / SET.brickLengthIn,
-  suppression: 0, clumping: 0, ...presetFrameInput(tplPrims(tpl, W, H, d), 'arch_keystone') });
+const layPreset = (tpl, W, H, d, L, preset = 'arch_keystone') => generateBricks({ boardOutline: [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }], set: SET, seed: 1,
+  scale: L / SET.brickLengthIn, suppression: 0, clumping: 0, ...presetFrameInput(tplPrims(tpl, W, H, d), preset) });
 
 describe('the other ties the ulp sweep found (arch-surround.js, geometry.js sameParam)', () => {
   it("T22's pointed top: a centre line a few ulps either side of the apex still meets the top AT the apex", () => {
@@ -86,6 +86,13 @@ describe('the other ties the ulp sweep found (arch-surround.js, geometry.js same
     const archHash = (r) => [r.archStep, createHash('sha1').update(JSON.stringify(r.archBricks || [], (k, v) => (typeof v === 'number' ? Math.round(v * 1e4) : v))).digest('hex')];
     const want = archHash(layPreset(tpl, W, H, d, L));
     const got = SUBSETS.flatMap((fns) => SALTS.map((salt) => withUlpNudges(fns, salt, () => archHash(layPreset(tpl, W, H, d, L)))));
+    expect(got).toEqual(got.map(() => want));
+  });
+  it('T11 10x14 offset 0.0625 at 1.325 in, butt_frame: the run through the gable apex is the same under one-ulp nudges (primitive-ribbon.js buildButtJoint)', () => {
+    // both sides of the apex equally steep: which one runs through swapped by the last bit of a hypot (107 / 108 pieces)
+    const frameHash = (r) => createHash('sha1').update(JSON.stringify(r.frameBricks, (k, v) => (typeof v === 'number' ? Math.round(v * 1e4) : v))).digest('hex');
+    const want = frameHash(layPreset('template_11', 10, 14, 0.0625, 1.325, 'butt_frame'));
+    const got = SUBSETS.flatMap((fns) => SALTS.map((salt) => withUlpNudges(fns, salt, () => frameHash(layPreset('template_11', 10, 14, 0.0625, 1.325, 'butt_frame')))));
     expect(got).toEqual(got.map(() => want));
   });
 });
