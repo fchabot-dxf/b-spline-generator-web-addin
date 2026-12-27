@@ -71,10 +71,14 @@ export function updateSculptToolButtons() {
 // (Lower bound 0.1 prevents degenerate / divide-by-zero rebuilds.)
 const STOCK_MIN_IN = 0.1;
 const STOCK_MAX_IN = 96;
+/** A stock size as applyParam stores it (main/board-scale.js reads the size a change will land on before applying it). */
+export const clampStockIn = (value) => (Number.isFinite(value) ? Math.min(STOCK_MAX_IN, Math.max(STOCK_MIN_IN, value)) : value);
 
 /** `opts.rebuild` (default true): false writes + syncs the param but schedules no rebuild -- a caller whose change
  *  builds no 3D right now (core/in-editor-3d.js, e.g. the Photo tab's relief height while the editor is open). */
-export function applyParam(key, value, { rebuild: wantRebuild = true } = {}) {
+/** `opts.keepScaleRef`: the board-size control's Scale to fit (main/board-scale.js) -- every other size write (Keep sizes, a
+ *  Fusion board sync) drops P.boardScaleRef: the content is 1:1 on the board it is on (core/board-scale.js). */
+export function applyParam(key, value, { rebuild: wantRebuild = true, keepScaleRef = false } = {}) {
   console.log(`[DEBUG] applyParam called: key=${key}, value=${value}`);
 
   // Clamp stock dimensions BEFORE writing P / echoing UI. Doing this
@@ -83,9 +87,8 @@ export function applyParam(key, value, { rebuild: wantRebuild = true } = {}) {
   // greater than 96 only snap back when the user blurs / commits, at
   // which point syncUItoParam writes the clamped value.
   if (key === 'widthIn' || key === 'heightIn') {
-    if (Number.isFinite(value)) {
-      value = Math.min(STOCK_MAX_IN, Math.max(STOCK_MIN_IN, value));
-    }
+    value = clampStockIn(value);
+    if (!keepScaleRef && value !== P[key]) P.boardScaleRef = null;
   }
 
   // Fred 2026-12-26 ("each filter dictates its slider settings"): a USER pick of another filter -- this is the one path

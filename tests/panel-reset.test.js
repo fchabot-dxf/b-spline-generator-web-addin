@@ -83,7 +83,8 @@ describe('a reset per sidebar panel, in its header', () => {
     expect(b.querySelector('svg.lucide-rotate-ccw')).not.toBeNull();
     expect(resetOf('panel-filter').title).toBe('Reset Terrain Texture to defaults');
     // the keys come from the section's own controls
-    expect(panelResetKeys(panel('panel-stock'))).toEqual(['widthIn', 'heightIn', 'carveZ', 'clipToStockTop']);
+    // (boardResizeMode: the size control's "When the size changes" choice, main/board-scale.js -- a Reset puts Keep sizes back)
+    expect(panelResetKeys(panel('panel-stock'))).toEqual(['widthIn', 'heightIn', 'boardResizeMode', 'carveZ', 'clipToStockTop']);
     expect(panelResetKeys(panel('panel-band'))).toEqual(expect.arrayContaining(['bandEnabled', 'bandAppliesTo', 'bandHeightIn', 'bandWidthIn']));
     expect(panelResetKeys(panel('panel-filter'))).toEqual(expect.arrayContaining(['noiseType', 'textureRelief', 'scale', 'isolateSkeleton']));
     mountPanelResets(); // idempotent
