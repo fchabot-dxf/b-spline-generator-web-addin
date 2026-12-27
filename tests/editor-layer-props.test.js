@@ -458,14 +458,14 @@ describe('the list\'s separator (owner: "maybe a second separator for the layer 
   afterEach(() => { sessionStorage.removeItem(S.EDITOR_LIST_FOLD.key); localStorage.removeItem(S.EDITOR_LIST_SPLIT.storageKey); });
   /** A laid-out drawer (happy-dom has no layout): the list's box is the separator's height, the drawer content 600 px tall,
    *  the separator 100 px below the content's top plus the list. */
-  function layOut() {
+  function layOut(hostH = 600) {
     const pane = $('editorLayerStack'), list = $('editorLayerStackList'), handle = $(S.EDITOR_LIST_SPLIT.handle), host = $('editorDrawerContent');
     const listH = () => { if (pane.classList.contains('is-folded')) return 0; const v = parseFloat(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)); return Number.isFinite(v) ? v : 222; };
     list.getBoundingClientRect = () => ({ top: 60, bottom: 60 + listH(), height: listH(), left: 0, right: 300, width: 300 });
     handle.getBoundingClientRect = () => ({ top: 88 + listH(), bottom: 100 + listH(), height: 12, left: 0, right: 300, width: 300 });
     handle.getClientRects = () => [handle.getBoundingClientRect()];
-    host.getBoundingClientRect = () => ({ top: 0, bottom: 600, height: 600, left: 0, right: 300, width: 300 });
-    Object.defineProperty(host, 'clientHeight', { configurable: true, get: () => 600 });
+    host.getBoundingClientRect = () => ({ top: 0, bottom: hostH, height: hostH, left: 0, right: 300, width: 300 });
+    Object.defineProperty(host, 'clientHeight', { configurable: true, get: () => hostH });
     return { pane, handle };
   }
   const drag = (handle, ys, type = 'touch') => {
@@ -521,43 +521,68 @@ describe('the list\'s separator (owner: "maybe a second separator for the layer 
   it('the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had, less the settings panel\'s floor', async () => {
     mount();
     await ready();
-    const { pane, handle } = layOut();
+    const { pane, handle } = layOut(1000); // a tablet-tall pane: the flat floor applies (room 900 x the share is above it)
     drag(handle, [500, 100], 'mouse');
     expect(pane.classList.contains('is-folded')).toBe(true);
-    drag(handle, [100, 2000], 'mouse'); // far below the drawer: the room under the list (600 - 100) less the panel's floor
+    drag(handle, [100, 2000], 'mouse'); // far below the drawer: the room under the list (1000 - 100) less the panel's floor
     expect(pane.classList.contains('is-folded')).toBe(false);
-    expect(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)).toBe(`${500 - S.EDITOR_LIST_SPLIT.minPanelPx}px`);
+    expect(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)).toBe(`${900 - S.EDITOR_LIST_SPLIT.minPanelPx}px`);
   });
   // owner 2026-12-27 (his iPad): "don't allow the panel to be completely hidden"
+  const floorFor = (room) => Math.min(S.EDITOR_LIST_SPLIT.minPanelPx, Math.round(room * S.EDITOR_LIST_SPLIT.minPanelShare));
   it('the settings panel keeps its floor: a drag to the bottom leaves it minPanelPx, a stored too-tall height restores to it, a shorter window keeps it', async () => {
     expect(S.EDITOR_LIST_SPLIT.minPanelPx).toBeGreaterThanOrEqual(120);
-    const floor = S.EDITOR_LIST_SPLIT.minPanelPx;
     mount();
     await ready();
-    const { pane, handle } = layOut();
-    const panelPx = () => 600 - 100 - parseFloat(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)); // the room under the separator
+    const { handle } = layOut(1000); // room 900
+    const panelPx = (hostH) => hostH - 100 - parseFloat($('editorLayerStack').style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)); // the room under the separator
     drag(handle, [400, 2000], 'touch');
-    expect(panelPx()).toBeGreaterThanOrEqual(floor);
-    expect(localStorage.getItem(S.EDITOR_LIST_SPLIT.storageKey)).toBe(String(500 - floor));
+    expect(panelPx(1000)).toBeGreaterThanOrEqual(floorFor(900));
+    expect(localStorage.getItem(S.EDITOR_LIST_SPLIT.storageKey)).toBe(String(900 - floorFor(900)));
     // a height stored on a taller screen (or by the old build: the whole room): the editor opens at the floor, not hidden
     S._resetLayerStackForTests();
     localStorage.setItem(S.EDITOR_LIST_SPLIT.storageKey, '5000');
     mount();
     await ready();
-    layOut();
+    layOut(1000);
     S.refreshEditorStack();
-    expect(parseFloat($('editorLayerStack').style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar))).toBeLessThanOrEqual(500 - floor);
-    expect(panelPx()).toBeGreaterThanOrEqual(floor);
-    // a shorter window / a rotation: 600 -> 450 px of drawer content, the list re-clamped (the stored value is left alone)
+    expect(parseFloat($('editorLayerStack').style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar))).toBeLessThanOrEqual(900 - floorFor(900));
+    expect(panelPx(1000)).toBeGreaterThanOrEqual(floorFor(900));
+    // a shorter window / a rotation: 1000 -> 800 px of drawer content, the list re-clamped (the stored value is left alone)
     const host = $('editorDrawerContent'); // (the remounted one)
-    Object.defineProperty(host, 'clientHeight', { configurable: true, get: () => 450 });
-    host.getBoundingClientRect = () => ({ top: 0, bottom: 450, height: 450, left: 0, right: 300, width: 300 });
+    Object.defineProperty(host, 'clientHeight', { configurable: true, get: () => 800 });
+    host.getBoundingClientRect = () => ({ top: 0, bottom: 800, height: 800, left: 0, right: 300, width: 300 });
     const resized = new Event('resize');
     Object.defineProperty(resized, 'isTrusted', { value: true }); // the splitter ignores synthetic resizes (its own re-entry guard)
     window.dispatchEvent(resized);
-    const list = parseFloat($('editorLayerStack').style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar));
-    expect(450 - 100 - list).toBeGreaterThanOrEqual(floor);
+    expect(panelPx(800)).toBeGreaterThanOrEqual(floorFor(700));
     expect(localStorage.getItem(S.EDITOR_LIST_SPLIT.storageKey)).toBe('5000'); // the stored height itself is left alone
+  });
+  // advisor 2026-12-27: the 390x844 phone's room is ~265 px and its list opens at 195: a flat 180 floor capped it at 85, so the
+  // first small drag jumped it 110 px and it could never come back. The floor is a share of a small pane; a drag only ever
+  // moves the list by the drag, and a list already past the limit just cannot grow.
+  it('a phone-sized pane (room 265, list opens at 195): the floor is a share of the room, and a drag moves the list by the drag (no jump)', async () => {
+    mount({ phone: true });
+    await ready();
+    const { pane, handle } = layOut(365); // room 265
+    pane.style.setProperty(S.EDITOR_LIST_SPLIT.cssVar, '195px');
+    $(S.EDITOR_TREE.path.toggle).click(); // opened
+    const listPx = () => parseFloat(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar));
+    drag(handle, [400, 380, 340], 'touch'); // up 60
+    expect(listPx()).toBe(135); // by the drag (the 64ea95b9 floor capped the list at 85: a 110 px jump)
+    expect(floorFor(265)).toBeLessThan(S.EDITOR_LIST_SPLIT.minPanelPx); // the share rule is what applies here
+    expect(pane.classList.contains('is-folded')).toBe(false);
+    drag(handle, [300, 340, 400], 'touch'); // back down 100 from 135: moves 100, to 235 asked, held at the room less the floor
+    expect(listPx()).toBe(265 - floorFor(265));
+    expect(365 - 100 - listPx()).toBeGreaterThanOrEqual(floorFor(265)); // the panel keeps its floor
+    // a list opened past the limit: a drag down cannot grow it; a drag up moves it by the drag
+    pane.style.setProperty(S.EDITOR_LIST_SPLIT.cssVar, '250px');
+    drag(handle, [400, 420, 460], 'touch');
+    expect(listPx()).toBe(250);
+    drag(handle, [400, 380, 360], 'touch');
+    expect(listPx()).toBe(210);
+    drag(handle, [500, 300, 100], 'touch'); // all the way up: the phone's fold, kept
+    expect(pane.classList.contains('is-folded')).toBe(true);
   });
 });
 

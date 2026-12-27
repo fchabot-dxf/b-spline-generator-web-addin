@@ -2646,11 +2646,16 @@ function renderEditorPath(sel, folded) {
  *                room under the separator never drops below it -- the first card's header + its first control row
  *                (measured 177 px at 820x1180 on a Bricks board: General line, "Look" header, "2D look" + its buttons).
  *                Held on a drag, on a stored height restored, and on a resize / rotation (a height stored on a taller screen).
+ *    minPanelShare  the floor on a small pane: never more than this share of the room (list + panel) -- the 390x844 phone's room
+ *                is ~265 px, where a flat 180 would cap the list below the 195 px it opens at (a jump on the first touch).
+ *  A drag never moves the list by anything but the drag: a list already past its limit (a small screen) keeps its start height
+ *  as that drag's ceiling, so the limit only stops it growing further.
  *  Limits otherwise are the natural ones (no snap): 0 .. the room the drawer content has below the list, less minPanelPx.
  *  (The list has no floor of its own: all the way up is its fold, a declared state.) All the way up = the list FOLDED (the phone: the same fold as its Layers button; the desktop: no rows shown);
  *  down from folded opens it. A tap returns it to its own height (the splitter's one declared size). */
-export const EDITOR_LIST_SPLIT = Object.freeze({ handle: 'editorLayerStackSplit', storageKey: 'bspline.editor.layerListHeightPx', cssVar: '--ed-list-h', minPanelPx: 180 });
+export const EDITOR_LIST_SPLIT = Object.freeze({ handle: 'editorLayerStackSplit', storageKey: 'bspline.editor.layerListHeightPx', cssVar: '--ed-list-h', minPanelPx: 180, minPanelShare: 0.25 });
 let _listSplit = null;
+let _listDragStart = null; // the list's height as the current drag began (listMaxPx)
 let _listPressing = false; // the separator is in the user's hand (a drag, a tap): only then does a size fold / unfold the list
 function setListFold(on) {
   _edFolded = !!on;
@@ -2678,8 +2683,15 @@ function listRoomPx() {
   const above = handle.getBoundingClientRect().bottom - host.getBoundingClientRect().top + host.scrollTop - _listPx();
   return Math.max(0, host.clientHeight - above);
 }
-/** The list's tallest box: the room less the settings panel's floor (EDITOR_LIST_SPLIT.minPanelPx). */
-function listMaxPx() { return Math.max(listRoomPx() - EDITOR_LIST_SPLIT.minPanelPx, 0); }
+/** The panel's floor now: minPanelPx, but never more than minPanelShare of the room (list + panel). */
+function panelFloorPx(room) { return Math.min(EDITOR_LIST_SPLIT.minPanelPx, Math.round(room * EDITOR_LIST_SPLIT.minPanelShare)); }
+/** The list's tallest box: the room less the settings panel's floor. In the user's hand, never less than the height the drag
+ *  started at (no jump on the first touch of a list already past it; it just cannot grow). */
+function listMaxPx() {
+  const room = listRoomPx();
+  const lim = Math.max(room - panelFloorPx(room), 0);
+  return _listPressing && _listDragStart != null ? Math.max(lim, Math.min(_listDragStart, room)) : lim;
+}
 function applyListPx(px) {
   const pane = byId(STACK_VIEWS.editor.pane);
   if (!pane) return;
@@ -2728,9 +2740,9 @@ function initListSplit() {
     initialSnapName: 'own',
     applySize: applyListPx,
     readSize: _listPx,
-    onDragStart: () => { _listPressing = true; byId(STACK_VIEWS.editor.pane)?.classList.add('is-sizing'); },
+    onDragStart: () => { _listPressing = true; _listDragStart = _listPx(); byId(STACK_VIEWS.editor.pane)?.classList.add('is-sizing'); },
     // the release's own size applies right after this (splitter.js onPointerUp): the hand leaves once it has
-    onDragEnd: () => { queueMicrotask(() => { _listPressing = false; byId(STACK_VIEWS.editor.pane)?.classList.remove('is-sizing'); }); },
+    onDragEnd: () => { queueMicrotask(() => { _listPressing = false; _listDragStart = null; byId(STACK_VIEWS.editor.pane)?.classList.remove('is-sizing'); }); },
   });
 }
 /** Fold / unfold the phone's tree. Unfolding at the drawer's peek (too little room for the floating tree) asks the drawer for
@@ -3016,7 +3028,7 @@ let _sidePress = null; // the last press on the sidebar's list: its pointer type
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
   _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _layerFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
-  _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
+  _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _listDragStart = null; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();
 }
