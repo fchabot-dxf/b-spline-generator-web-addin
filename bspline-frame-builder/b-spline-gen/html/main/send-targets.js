@@ -5,6 +5,11 @@
  *   replace       this project's board: its tagged board component in the open design, else the legacy root board
  *   newComponent  a NEW board component beside the others in the open design (the project adopts its new boardId)
  *   newDocument   a new Fusion document; the documents already open are never touched
+ *   overlay       (Fred 2026-12-27, "add it at the same time as the other, to check they are exactly aligned") a NEW
+ *                 board component placed with EXACTLY the transform of this project's board (`alignWith` = its id), on
+ *                 top of it; the old board is untouched. The project adopts the NEW board's id (its next Replace
+ *                 targets the new version; the old one, with its toolpaths, stays as it is). Offered by the Send's
+ *                 question card (main/send-ask.js), not the menu (`inMenu: false`).
  * `ready: false` = declared, not offered yet. (newComponent was, until S2's per-board params landed: two boards in one
  * design shared widthIn / heightIn and resized each other; each board's names are its own since, 2026-10-15.)
  * The board identity is P.boardId (saved with the project; a New project / a Save As copy starts without one).
@@ -15,6 +20,7 @@ export const SEND_TARGETS = Object.freeze([
   Object.freeze({ id: 'replace', label: 'Send (replace)', title: "Replace this project's board in the open Fusion design", ready: true }),
   Object.freeze({ id: 'newComponent', label: 'Send as new component', title: 'A new board beside the others in the open Fusion design', ready: true }), // S2 merged: per-board params
   Object.freeze({ id: 'newDocument', label: 'Send as new document', title: 'A new Fusion document (the open ones are untouched)', ready: true }),
+  Object.freeze({ id: 'overlay', label: 'Add on top (aligned)', title: "A new board on top of this project's board, same position, to check they line up (the old one is kept)", ready: true, inMenu: false }),
 ]);
 export const DEFAULT_SEND_TARGET = 'replace';
 export const BOARD_ID_LENGTH = 8;
@@ -30,13 +36,19 @@ export function mintBoardId(random = Math.random) {
 
 /** The targets the menu offers (declared order, ready only). */
 export function offeredSendTargets() {
-  return SEND_TARGETS.filter((t) => t.ready);
+  return SEND_TARGETS.filter((t) => t.ready && t.inMenu !== false);
 }
 
-/** The payload's target / board / locked fields. A new component always gets a NEW board id (the project adopts
- *  it, so its next replace targets that board); any target mints one for a project that has none yet. */
+/** The payload's target / board / locked fields. A new component or an overlay always gets a NEW board id (the
+ *  project adopts it, so its next replace targets that board); any target mints one for a project that has none yet.
+ *  An overlay also names the board it aligns with (`alignWith`: the project's board before the new id; '' = the
+ *  legacy root board). */
 export function sendTargetPayload(targetId, { name = null, locked = [] } = {}) {
   const target = SEND_TARGETS.some((t) => t.id === targetId) ? targetId : DEFAULT_SEND_TARGET;
-  if (target === 'newComponent' || !P.boardId) P.boardId = mintBoardId();
-  return { target, board: { id: P.boardId, name: (name && String(name).trim()) || 'Board' }, locked: [...locked] };
+  const alignWith = target === 'overlay' ? (P.boardId || '') : null;
+  if (target === 'newComponent' || target === 'overlay' || !P.boardId) P.boardId = mintBoardId();
+  return {
+    target, board: { id: P.boardId, name: (name && String(name).trim()) || 'Board' }, locked: [...locked],
+    ...(alignWith !== null ? { alignWith } : {}),
+  };
 }

@@ -59,6 +59,7 @@ import { receiveEditPasswordFromFusion } from './edit-password.js';
 import { initFramePanel, onFrameResult, onDeleteFrameResult, syncFramePanel, importSuccessStatus } from './frame-panel.js';
 import { onSketchPulled } from './pull-sketch.js';
 import { onPullAvailability, requestPullAvailability, initPullAvailability } from './pull-availability.js';
+import { SEND_ASK, onSendBoardState } from './send-ask.js';
 import { onLogCopied } from './copy-log.js';
 import { initClearMenu } from './editor-clear-menu.js';
 import { initViewModeToggle } from './view-mode-toggle.js';
@@ -343,6 +344,7 @@ export function handleFusionHandshake(ev) {
     }
 
     if (action === 'pull_availability') { onPullAvailability(ev.detail.data); return; } // main/pull-availability.js
+    if (action === SEND_ASK.reply) { onSendBoardState(ev.detail.data); return; } // main/send-ask.js: the Send's question
     if (action === 'sketch_pulled') { onSketchPulled(ev.detail.data); return; } // main/pull-sketch.js
     if (action === 'log_copied') { onLogCopied(ev.detail.data); return; } // Copy log, done by the add-in (main/copy-log.js)
 

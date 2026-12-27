@@ -22,7 +22,7 @@ import pytest  # noqa: E402
 
 # ---- declared targets ---------------------------------------------------------------------------------------------
 def test_the_three_targets_are_declared_once_and_an_unknown_one_is_refused():
-    assert list(st.SEND_TARGET_PLAN) == ['replace', 'newComponent', 'newDocument']
+    assert list(st.SEND_TARGET_PLAN) == ['replace', 'newComponent', 'newDocument', 'overlay']  # overlay: test_send_ask.py
     assert st.send_target_of({}) == 'replace'  # today's Send
     assert st.send_target_of({'target': 'newDocument'}) == 'newDocument'
     with pytest.raises(ValueError):
@@ -167,7 +167,7 @@ def test_a_new_document_is_made_before_the_design_is_read():
 
 
 def test_only_replace_clears_and_only_the_legacy_board_clears_cam():
-    i_scope = _GEN.index("scope = _resolve_send_scope(des, target, board, data.get('params', {}))")
+    i_scope = _GEN.index("scope = _resolve_send_scope(des, target, board, data.get('params', {}), align_with_of(data))")
     i_replace = _GEN.index("if target == 'replace':", i_scope)
     i_cam = _GEN.index('_clear_cam_build(des)')
     assert i_scope < i_replace < _GEN.index('if not scope.is_board:', i_replace) < i_cam

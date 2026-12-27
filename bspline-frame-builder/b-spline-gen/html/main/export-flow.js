@@ -20,6 +20,7 @@ import { buildStlSolid, writeBinaryStl, stlFileName, STL_UNITS, STL_UNITS_DEFAUL
 import { mbText } from '../core/stl/libraries.js';
 import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
 import { sendTargetPayload } from './send-targets.js';
+import { chooseSendTarget } from './send-ask.js';
 import { currentProjectName } from './cloud-project-manager.js';
 import { downloadName } from '../core/download-name.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
@@ -516,11 +517,24 @@ export function closeWizard() {
     if (modal) modal.style.display = 'none';
 }
 
-/** `sendTarget` (Send targets, main/send-targets.js): the Send ▾ menu's pick; absent = replace (the button). */
-export function onFusionApply(preview, { sendTarget = undefined } = {}) {
+/** `sendTarget` (Send targets, main/send-targets.js): the Send ▾ menu's pick; absent = replace (the button).
+ *  Inside Fusion a replace first asks whether the board is already there (main/send-ask.js chooseSendTarget, Fred
+ *  2026-12-27); the answer picks the target, or Cancel sends nothing. The button is held while it asks. */
+export async function onFusionApply(preview, { sendTarget = undefined } = {}) {
     if (!lastResult) {
         rebuild(preview, updateStampMasks, updatePreviewSculptMode);
         return;
+    }
+    if (isFusionMode) {
+        setFusionActionState('Checking...', true);
+        let picked;
+        try {
+            picked = await chooseSendTarget(sendTarget);
+        } finally {
+            setFusionActionState(FUSION_IDLE_LABEL, false);
+        }
+        if (picked === null) { setFusionStatus('Send cancelled: nothing was sent', 'info'); return; }
+        sendTarget = picked;
     }
 
     const hasStamp   = boardHasStampedRelief();
