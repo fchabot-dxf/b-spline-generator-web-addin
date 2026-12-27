@@ -199,3 +199,22 @@ describe('6. wording', () => {
     expect(LOADING_STAGES.stl.label).toBe('reading the Mesh');
   });
 });
+
+describe('8. selecting a Mesh row puts its settings in the main card, open', () => {
+  it('X, Y, Size and Depth are visible (not behind a folded group) inside the Mesh card and edit that Mesh', async () => {
+    const { mountLayerStack } = await import('./helpers/layer-stack-mount.js');
+    renderStlPanel($('stlLayerBody')); bindStlPanel({ onChange: () => {}, refreshGhosts: () => {} }); mountLayerStack();
+    const a = addStlFromSoup(pyramid(), 'a');
+    const { openLayerStackItem } = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    openLayerStackItem(`stl:${a.id}`);
+    const card = document.getElementById('layerStackCard');
+    for (const id of ['stl_posX', 'stl_posY', 'stl_scale', 'stl_zScale', 'stlFit', 'stlLayFlat']) {
+      const e = card.querySelector(`#${id}`);
+      expect(e, id).toBeTruthy();
+      expect(e.closest('.collapsed'), `${id} sits in a folded group`).toBeNull();
+    }
+    const box = card.querySelector('#stl_scale');
+    box.value = '0.5'; box.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(activeStlLayer().scale).toBe(0.5);
+  });
+});

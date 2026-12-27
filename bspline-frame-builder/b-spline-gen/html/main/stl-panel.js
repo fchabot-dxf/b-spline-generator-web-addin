@@ -25,7 +25,7 @@ import {
 } from '../core/stl/layer.js';
 import { ghostState, STL_GHOST_COLOURS } from '../core/stl/ghost.js';
 import { stlPass } from '../core/stl/layer.js';
-import { solveStlDepth, getStlStockReport, stlStockMessage } from '../core/stl/stock.js';
+import { solveStlDepth, getStlStockReport, getStlUnder, stlStockMessage } from '../core/stl/stock.js';
 import { layFlatFrame, quickTurnRotation, wrapDeg } from '../core/stl/orient.js';
 import { resolveGrid } from '../core/terrain.js';
 import { meshBounds, meshHealth } from '../core/stl/mesh.js';
@@ -48,8 +48,8 @@ const FULL = Object.freeze({ [TIER_ATTR]: 'full' }); // a part with no table row
  *  slider / box, the stored-size, source and mesh-health notes and Re-import (renderDetailGroup). */
 export const STL_GROUPS = Object.freeze([
   Object.freeze({ id: 'place', tier: 'easy', label: 'Place', note: 'inches from the board centre; +Y is up the screen', open: true }),
-  Object.freeze({ id: 'size', tier: 'easy', label: 'Size', open: false }),
-  Object.freeze({ id: 'rotate', tier: 'easy', label: 'Rotate', note: 'degrees', open: false }),
+  Object.freeze({ id: 'size', tier: 'easy', label: 'Size', open: true }),
+  Object.freeze({ id: 'rotate', tier: 'easy', label: 'Rotate', note: 'degrees', open: true }),
   Object.freeze({ id: 'stamp', tier: 'full', label: 'Stamp', open: false }),
   Object.freeze({ id: 'detail', tier: 'full', label: 'Detail', note: 'stored in the project', open: false }),
   // STL-CROP (Fred 2026-11-22): the six crop sliders + Apply crop / Reset (renderCropGroup), then the Falloff controls below
@@ -427,11 +427,15 @@ function stlFitFor(rec) {
   const r = lastResult;
   const { nx, nz } = resolveGrid(P.widthIn, P.heightIn, P.spacing);
   if (!r || !r.cleanHeights || r.nx !== nx || r.nz !== nz || r.cleanHeights.length !== nx * nz) return { reason: 'notBuilt' };
+  // what the last build stamped this Mesh ON (terrain + the bricks, art and earlier Meshes before it), not the bare terrain: a Mesh that
+  // follows other relief stacks on it. No build of this Mesh yet: the bare terrain
+  const under = getStlUnder(rec.id);
+  const base = under && under.length === nx * nz ? under : r.cleanHeights;
   const zNow = normaliseStlLayer(rec).zScale;
   const zs = Number.isFinite(zNow) && zNow !== 0 ? zNow : 1;
   const sign = Math.sign(zs), grid = { nx, nz, widthIn: P.widthIn, heightIn: P.heightIn };
   let f;
-  try { f = solveStlDepth((s) => stlPass({ ...rec, enabled: true, zScale: sign * s }, grid), Math.abs(zs), r.cleanHeights, nx, nz, P.carveZ); } catch (e) { return { reason: 'unreadable' }; }
+  try { f = solveStlDepth((s) => stlPass({ ...rec, enabled: true, zScale: sign * s }, grid), Math.abs(zs), base, nx, nz, P.carveZ); } catch (e) { return { reason: 'unreadable' }; }
   return f.zScale !== undefined ? { zScale: sign * f.zScale } : f;
 }
 /** Why the Fit changed nothing, one line per reason (the status line shows it). */

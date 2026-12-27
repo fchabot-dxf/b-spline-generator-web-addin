@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 const OUT = path.resolve(process.argv[2]), HP = process.argv[3] || '8981', CDP = Number(process.argv[4] || 9681), TAG = process.argv[5] || 'shot';
-const W = 390, H = 844;
+const W = Number(process.argv[6] || 390), H = Number(process.argv[7] || 844);
 const URL = `http://127.0.0.1:${HP}/b-spline-gen/html/bspline_gen_palette.html`;
 const PROFILE = path.join(os.tmpdir(), `mesh-ux-chrome-${CDP}`);
 mkdirSync(OUT, { recursive: true }); mkdirSync(PROFILE, { recursive: true });
@@ -45,15 +45,24 @@ try {
   const recId = await ev(`(async()=>{ const P=${SP}; const t=(a,b,c)=>[...a,...b,...c]; const A=[-5,-5,0],B=[5,-5,0],C=[5,5,0],D=[-5,5,0],T=[0,0,4];
     const rec=P.addStlFromSoup(Float32Array.from([t(A,B,T),t(B,C,T),t(C,D,T),t(D,A,T),t(A,C,B),t(A,D,C)].flat()),'Pyramid'); await new Promise(r=>setTimeout(r,2500)); return rec.id; })()`);
   console.log('rec', recId);
-  await ev(`(async()=>{ document.getElementById('uiTierEasy')?.click(); await new Promise(r=>setTimeout(r,800)); const V=await import('/b-spline-gen/html/main/easy-view.js'); V.openEasySection && V.openEasySection('panel-layers'); await new Promise(r=>setTimeout(r,500)); return 1; })()`);
-  await ev(`(async()=>{ const S=${LS}; await S.selectSidebarRow('stl:'+${JSON.stringify(recId)}, null); await new Promise(r=>setTimeout(r,1000)); const P=${SP}; if (P.openStlId()!==${JSON.stringify(recId)}) P.toggleStlCard(${JSON.stringify(recId)}); await new Promise(r=>setTimeout(r,800));
-    for (const g of document.querySelectorAll('#stlActive .stl-group.collapsed')) g.querySelector('.stl-group-head').click(); await new Promise(r=>setTimeout(r,500)); return 1; })()`);
-  const facts = JSON.parse(await ev(`(()=>{ const a=document.getElementById('stlActive'); const vis=(e)=>!!e && e.getClientRects().length>0; if(!a) return 'null';
-    const ctrls=[...a.querySelectorAll('input,button,select')].filter(vis); const small=ctrls.filter(e=>{ const q=e.getBoundingClientRect(); return e.type!=='range' && (q.height<28||q.width<28); }).map(e=>(e.id||e.type)+':'+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height));
-    return JSON.stringify({ tier: document.body.dataset.uiTier, height: Math.round(a.getBoundingClientRect().height), visibleControls: ctrls.length, sliders: [...a.querySelectorAll('input[type=range]')].filter(vis).length, small }); })()`) || 'null');
-  console.log('card', JSON.stringify(facts));
-  console.log('stock', await ev(`(async()=>{ const g=()=>document.getElementById('stlStock')?.textContent; const a=g(); document.getElementById('stlFit')?.click(); await new Promise(r=>setTimeout(r,3500)); return JSON.stringify({ afterInsert: a, depthAfterInsert: document.getElementById('stl_zScale')?.value, afterFitButton: g() }); })()`));
-  await unclip('#stlActive'); await shot('card_easy', '#layerStackCard'); await reclip();
+  const facts = {};
+  for (const t of ['easy', 'full']) {
+    await ev(`(async()=>{ document.getElementById(${JSON.stringify(t === 'easy' ? 'uiTierEasy' : 'uiTierFull')})?.click(); await new Promise(r=>setTimeout(r,800)); const V=await import('/b-spline-gen/html/main/easy-view.js'); V.openEasySection && V.openEasySection('panel-layers'); await new Promise(r=>setTimeout(r,500));
+      const S=${LS}; await S.selectSidebarRow('stl:'+${JSON.stringify(recId)}, null); await new Promise(r=>setTimeout(r,1000)); return 1; })()`);
+    // tap the Mesh row the way a user does (the row's pick button), then read the card
+    await ev(`(async()=>{ const b=document.querySelector('[data-stl-pick]'); b && b.click(); await new Promise(r=>setTimeout(r,800)); return 1; })()`);
+    facts[t] = JSON.parse(await ev(`(()=>{ const vis=(e)=>!!e && e.getClientRects().length>0 && getComputedStyle(e).visibility!=='hidden';
+      const card=document.getElementById('layerStackCard'), a=document.getElementById('stlActive'), body=document.getElementById('stlLayerBody');
+      const ids=(root)=>root?[...root.querySelectorAll('input,button,select')].filter(vis).map(e=>e.id||e.getAttribute('data-stl-choice')||e.className).filter(Boolean):[];
+      const panel=body&&body.closest('.panel');
+      return JSON.stringify({ tier:document.body.dataset.uiTier, cardVisible:vis(card), cardControls:ids(card).length, stlActiveHost:a&&(a.parentElement.className||a.parentElement.id), stlActiveInCard:!!(card&&a&&card.contains(a)), stlActiveVisible:vis(a),
+        cardHasX:!!(card&&card.querySelector('#stl_posX')&&vis(card.querySelector('#stl_posX'))), cardHasSize:!!(card&&card.querySelector('#stl_scale')&&vis(card.querySelector('#stl_scale'))),
+        settingsPanel: panel ? { id: panel.id, title:(panel.querySelector('.panel-header')||{}).textContent&&panel.querySelector('.panel-header').textContent.trim().slice(0,40), visible:vis(panel), controls: ids(panel).length } : null,
+        cardIds: ids(card).slice(0,60) }); })()`) || 'null');
+    console.log('FACT', t, JSON.stringify(facts[t]).slice(0, 900));
+    await unclip('#layerStackCard'); await shot(`card_${t}`, '#layerStackCard'); await reclip();
+    await shot(`page_${t}`);
+  }
   // the sheet from '+ Add feature > Mesh'
   await ev(`(async()=>{ document.querySelector('.stl-lib-overlay')?.remove(); document.getElementById('layerStackAddBtn')?.click(); await new Promise(r=>setTimeout(r,700)); document.getElementById('layerStackAdd_stl')?.click(); await new Promise(r=>setTimeout(r,3000)); return 1; })()`);
   const sheet = await ev(`(()=>{ const s=document.querySelector('.stl-lib-window'); const d=document.getElementById('stlLibDevice'); const q=d&&d.getBoundingClientRect(); return JSON.stringify({ sheet: !!s, device: !!d, deviceH: q && Math.round(q.height), status: document.getElementById('stlLibStatus')?.textContent, notes: document.getElementById('stlLibNotes')?.textContent }); })()`);
