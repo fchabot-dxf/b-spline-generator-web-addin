@@ -2,6 +2,8 @@ import { COORD_SYSTEM } from './coords.js';
 import { isDirty, markDirty, onDirtyChange } from './dirty.js';
 import { dbg } from './debug.js';
 import { fusDebug } from './fusion-log.js';
+import { showToast } from './toast.js';
+import { sessionBlobsOut, prepareSessionBlobs, sessionBlobsIn, releaseLoadedSessionBlobs, scheduleSessionBlobGc } from './blob-store.js';
 import { stampTarget } from './stamp/target.js'; // a cycle by design: both only call each other at run time
 
 // Audit C4: the brick defaults' ONE source is Set 1's own declaration (library.js) -- the state
@@ -646,8 +648,19 @@ export function scheduleSessionSave() {
 export function flushSessionSave() { if (_sessionSaveTimer) saveLastSession(); }
 export const sessionSavePending = () => _sessionSaveTimer !== null;
 
+/** MESH-SAVE-IDB: what the user sees, ONCE a page, when the browser copy could not be written (detection only, nothing blocks). */
+export const SESSION_TOO_BIG_MESSAGE = "This board is too big to keep in the browser. Save it to Projects or download it so you don't lose changes.";
+let _tooBigShown = false;
+/** Tests only: a fresh page (the message may show again). */
+export function _resetSessionTooBigForTests() { _tooBigShown = false; }
+let _sessionRestoring = false; // the boot restore is reading the session's blobs back: a save now would write the default board over it
+const SESSION_KEY = 'splineGenLastSession';
+const _readStoredSessionP = () => { try { const raw = localStorage.getItem(SESSION_KEY); return raw ? (JSON.parse(raw) || {}).P : null; } catch (_) { return null; } };
+
 export function saveLastSession() {
     if (_sessionSaveTimer) { clearTimeout(_sessionSaveTimer); _sessionSaveTimer = null; }
+    if (_sessionRestoring) return;
+    let waiting = false;
     try {
         // Convert all geometry points in P to physical units if present
         const P_physical = { ...P };
@@ -661,8 +674,12 @@ export function saveLastSession() {
         // (content lives on editor._layers[i]._mask, never serialized here).
         // persistableP() is kept as the one declared serializer regardless.
         const P_persistable = persistableP(P_physical);
+        // MESH-SAVE-IDB: each stored Mesh / height raster IndexedDB holds is a `{ ref: h }` here (core/blob-store.js); one
+        // not written yet stays inline and its write lands a save again (then as a ref)
+        const out = sessionBlobsOut(P_persistable, scheduleSessionSave);
+        waiting = out.waiting;
         const session = {
-            P: P_persistable,
+            P: out.p,
             preDelta: preDelta ? Array.from(preDelta) : null,
             postDelta: postDelta ? Array.from(postDelta) : null,
             extraThickenThinMask: extraThickenThinMask ? Array.from(extraThickenThinMask) : null,
@@ -671,12 +688,28 @@ export function saveLastSession() {
         session.dirty = isDirty();
         // too big for the browser's storage: setItem throws and the PREVIOUS copy stays (item 74a, advisor: removing
         // it turned one failed save into a reload that lost the whole board) -- a reload restores the last one that fit
-        localStorage.setItem('splineGenLastSession', JSON.stringify(session));
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
         // The session JSON in the Fusion log is debug-level (H23 item 93: ~290 KB a save rotated the log twice a load)
         fusDebug(JSON.stringify(session));
+        scheduleSessionBlobGc(_readStoredSessionP, () => persistableP());
     } catch (e) {
         console.warn('saveLastSession failed:', e);
+        // a blob write in flight saves again when it lands (then smaller): only a save nothing will retry is reported
+        if (!waiting && !_tooBigShown) { _tooBigShown = true; showToast(SESSION_TOO_BIG_MESSAGE, 'warn'); }
     }
+}
+
+/** MESH-SAVE-IDB: boot, BEFORE loadLastSession -- read back the blobs the stored session refers to (IndexedDB is async; the
+ *  restore itself stays synchronous). Resolves at once for a session without refs (an old inline one, or no Mesh). */
+export async function prepareLastSession() {
+    let raw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); } catch (_) { return; }
+    if (!raw || raw.indexOf('"ref":') < 0) return;
+    let sess = null;
+    try { sess = JSON.parse(raw); } catch (_) { return; }
+    if (!sess || !sess.P) return;
+    _sessionRestoring = true;
+    try { await prepareSessionBlobs(sess.P); } finally { _sessionRestoring = false; }
 }
 
 // A completed save/load (markClean) must leave the STORED session reading clean too, or a reload (or the browser dropping
@@ -698,6 +731,8 @@ export function loadLastSession() {
         if (!raw) return false;
         const sess = JSON.parse(raw);
         if (!sess || !sess.P) return false;
+        sess.P = sessionBlobsIn(sess.P); // MESH-SAVE-IDB: each `{ ref }` back to the blob prepareLastSession read
+        releaseLoadedSessionBlobs();
 
         Object.keys(sess.P).forEach(k => {
             if (k in P && k !== 'showMesh' && k !== 'activeSculptLayer') { // Fred: Sculpt never active on open

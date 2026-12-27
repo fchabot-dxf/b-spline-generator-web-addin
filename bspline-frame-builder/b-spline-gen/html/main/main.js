@@ -43,7 +43,7 @@ import { bindFlattenBand } from './flatten-band-ui.js';
 import { scheduleUndoSnapshot as _bandUndoStep } from '../core/history.js';
 import { initBrickPanel } from './brick-panel.js';
 import { AppState } from './app-state.js';
-import { saveLastSession, flushSessionSave, isFusionMode, P, lastResult } from '../core/state.js';
+import { saveLastSession, flushSessionSave, prepareLastSession, isFusionMode, P, lastResult } from '../core/state.js';
 import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLocked, activeStlLayer } from './stl-panel.js';
 import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
@@ -271,6 +271,7 @@ async function onFusionDetected() {
     // never shows a stale in-progress state.
     setFusionActionState(FUSION_IDLE_LABEL, false);
 
+    await prepareLastSession(); // MESH-SAVE-IDB: the session's Meshes read back from IndexedDB before the board is built
     initApp(preview, () => { wireGlobalEvents(preview); hideSplashScreen(); });
     initSvgEditor(preview);
 
@@ -287,6 +288,7 @@ async function onWebDetected() {
     fusLog('Web/Browser Mode Detected');
     const headerBtn = document.getElementById('btnDownload');
     if (headerBtn) applyHeaderFace(headerBtn, 'web');
+    await prepareLastSession(); // MESH-SAVE-IDB: the session's Meshes read back from IndexedDB before the board is built
     initApp(preview, () => { wireGlobalEvents(preview); hideSplashScreen(); });
     initSvgEditor(preview);
 }
