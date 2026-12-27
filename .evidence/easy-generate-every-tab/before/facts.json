@@ -1,0 +1,607 @@
+[
+  {
+    "tier": "easy",
+    "W": 390,
+    "H": 844,
+    "tab": "board",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 390,
+    "H": 844,
+    "tab": "shape",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [
+      {
+        "id": "easyAction_btnRandomSeed",
+        "text": "Generate new seed",
+        "x": 14,
+        "y": 445,
+        "w": 362,
+        "h": 28,
+        "display": "flex",
+        "vis": "visible",
+        "clip": false,
+        "onScreen": true,
+        "hitSelf": true
+      }
+    ],
+    "reachable": true
+  },
+  {
+    "tier": "easy",
+    "W": 390,
+    "H": 844,
+    "tab": "surface",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 390,
+    "H": 844,
+    "tab": "layers",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 390,
+    "H": 844,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "full",
+    "W": 390,
+    "H": 844,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 14,
+      "y": 314,
+      "w": 362,
+      "h": 32,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": false,
+      "onScreen": true,
+      "hitSelf": true
+    },
+    "proxies": [],
+    "reachable": true
+  },
+  {
+    "tier": "easy",
+    "W": 695,
+    "H": 1000,
+    "tab": "board",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 695,
+    "H": 1000,
+    "tab": "shape",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [
+      {
+        "id": "easyAction_btnRandomSeed",
+        "text": "Generate new seed",
+        "x": 14,
+        "y": 498,
+        "w": 667,
+        "h": 28,
+        "display": "flex",
+        "vis": "visible",
+        "clip": false,
+        "onScreen": true,
+        "hitSelf": true
+      }
+    ],
+    "reachable": true
+  },
+  {
+    "tier": "easy",
+    "W": 695,
+    "H": 1000,
+    "tab": "surface",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 695,
+    "H": 1000,
+    "tab": "layers",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 695,
+    "H": 1000,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "full",
+    "W": 695,
+    "H": 1000,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 14,
+      "y": 361,
+      "w": 667,
+      "h": 32,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": false,
+      "onScreen": true,
+      "hitSelf": true
+    },
+    "proxies": [],
+    "reachable": true
+  },
+  {
+    "tier": "easy",
+    "W": 820,
+    "H": 1180,
+    "tab": "board",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 820,
+    "H": 1180,
+    "tab": "shape",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [
+      {
+        "id": "easyAction_btnRandomSeed",
+        "text": "Generate new seed",
+        "x": 14,
+        "y": 559,
+        "w": 792,
+        "h": 28,
+        "display": "flex",
+        "vis": "visible",
+        "clip": false,
+        "onScreen": true,
+        "hitSelf": true
+      }
+    ],
+    "reachable": true
+  },
+  {
+    "tier": "easy",
+    "W": 820,
+    "H": 1180,
+    "tab": "surface",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 820,
+    "H": 1180,
+    "tab": "layers",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 820,
+    "H": 1180,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "full",
+    "W": 820,
+    "H": 1180,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 14,
+      "y": 415,
+      "w": 792,
+      "h": 32,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": false,
+      "onScreen": true,
+      "hitSelf": true
+    },
+    "proxies": [],
+    "reachable": true
+  },
+  {
+    "tier": "easy",
+    "W": 1400,
+    "H": 900,
+    "tab": "board",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 1400,
+    "H": 900,
+    "tab": "shape",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [
+      {
+        "id": "easyAction_btnRandomSeed",
+        "text": "Generate new seed",
+        "x": 975,
+        "y": 140,
+        "w": 411,
+        "h": 36,
+        "display": "flex",
+        "vis": "visible",
+        "clip": false,
+        "onScreen": true,
+        "hitSelf": true
+      }
+    ],
+    "reachable": true
+  },
+  {
+    "tier": "easy",
+    "W": 1400,
+    "H": 900,
+    "tab": "surface",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 1400,
+    "H": 900,
+    "tab": "layers",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "easy",
+    "W": 1400,
+    "H": 900,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": true,
+      "onScreen": false,
+      "hitSelf": false
+    },
+    "proxies": [],
+    "reachable": false
+  },
+  {
+    "tier": "full",
+    "W": 1400,
+    "H": 900,
+    "tab": "output",
+    "seed": {
+      "id": "btnRandomSeed",
+      "text": "Generate New Seed",
+      "x": 1155,
+      "y": 48,
+      "w": 216,
+      "h": 32,
+      "display": "inline-flex",
+      "vis": "visible",
+      "clip": false,
+      "onScreen": true,
+      "hitSelf": true
+    },
+    "proxies": [],
+    "reachable": true
+  },
+  {
+    "brickFull": {
+      "w": 0,
+      "h": 0,
+      "x": 0,
+      "y": 0,
+      "display": "none",
+      "vis": "visible",
+      "disabled": false,
+      "text": "Generate"
+    }
+  },
+  {
+    "brickEasy": {
+      "w": 0,
+      "h": 0,
+      "x": 0,
+      "y": 0,
+      "display": "none",
+      "vis": "visible",
+      "disabled": false,
+      "text": "Generate"
+    },
+    "seed": {
+      "tier": "easy",
+      "W": 820,
+      "H": 1180,
+      "tab": "layers",
+      "seed": {
+        "id": "btnRandomSeed",
+        "text": "Generate New Seed",
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "display": "inline-flex",
+        "vis": "visible",
+        "clip": true,
+        "onScreen": false,
+        "hitSelf": false
+      },
+      "proxies": [],
+      "reachable": false
+    }
+  }
+]

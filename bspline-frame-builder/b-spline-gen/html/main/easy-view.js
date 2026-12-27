@@ -14,7 +14,8 @@
  *            many `.cad-sidebar .panel-x` lookups keep finding it)
  *   tiles    a picker of main/icon-select.js inside the sheet shows its options in place, as big PICKER_TILE tiles
  * Two small declared tables: EASY_PANEL_OVERRIDES (a panel that should read differently here; starts empty) and
- * EASY_TAB_ACTIONS (a category's big buttons: they press the app's own button, e.g. Output's Download / Save).
+ * EASY_TAB_ACTIONS (a category's big buttons: they press the app's own button, e.g. Output's Download / Save), after
+ * EASY_EVERY_TAB_ACTIONS (the ones every category shows: Generate new seed).
  * Which tab and panel are open is device UI state (localStorage EASY_VIEW_STORAGE_KEY), never the board.
  */
 import { SIDEBAR_TABS, SIDEBAR_SECTION_FEATURES, sectionKey, tabOfSection, declaredSectionOrder } from './sidebar-tabs.js';
@@ -27,9 +28,14 @@ import { getUiTier, onUiTierChange, setUiTier, stampTiers, hiddenSettings, secti
 
 /** A panel that should read differently in Easy: section key -> { hidden?: true, label?: string }. Starts empty. */
 export const EASY_PANEL_OVERRIDES = Object.freeze({});
+/** The big buttons EVERY category shows first, under its chips (same shape as EASY_TAB_ACTIONS). Generate new seed stands in
+ *  for the pinned green one Easy hides, so it is on screen on every tab as it is in Full (owner 2026-12-27: on Texture there
+ *  was no Generate anywhere -- it was declared on Shape only). `primary`: the pinned button's own green. */
+export const EASY_EVERY_TAB_ACTIONS = Object.freeze([
+  Object.freeze({ target: 'btnRandomSeed', label: 'Generate new seed', icon: 'sync', primary: true }),
+]);
 /** A category's big buttons, under its chips: each presses the app's own button `target` (its one binding). */
 export const EASY_TAB_ACTIONS = Object.freeze({
-  shape: Object.freeze([Object.freeze({ target: 'btnRandomSeed', label: 'Generate new seed', icon: 'sync' })]),
   output: Object.freeze([
     Object.freeze({ target: 'btnDownload', label: 'Download', icon: 'header-download' }),
     Object.freeze({ target: 'btnQuickSave', label: 'Save', icon: 'save' }),
@@ -212,11 +218,11 @@ function render() {
     return b;
   }));
   // the category's big buttons (the app's own buttons pressed)
-  const acts = EASY_TAB_ACTIONS[v.tab] || [];
-  v.actions.replaceChildren(...acts.filter((a) => doc.getElementById(a.target)).map((a) => {
+  const acts = [...EASY_EVERY_TAB_ACTIONS, ...(EASY_TAB_ACTIONS[v.tab] || [])].filter((a) => doc.getElementById(a.target));
+  v.actions.replaceChildren(...acts.map((a) => {
     const target = doc.getElementById(a.target);
     const b = doc.createElement('button');
-    b.type = 'button'; b.className = 'cad-btn cad-btn-secondary easy-action'; b.id = `easyAction_${a.target}`;
+    b.type = 'button'; b.className = `cad-btn cad-btn-secondary easy-action${a.primary ? ' easy-action-primary' : ''}`; b.id = `easyAction_${a.target}`;
     b.append(uiIconEl(a.icon, { doc }), Object.assign(doc.createElement('span'), { textContent: a.label }));
     b.disabled = !!target.disabled;
     b.addEventListener('click', () => { const t = doc.getElementById(a.target); if (t && !t.disabled) t.click(); });
