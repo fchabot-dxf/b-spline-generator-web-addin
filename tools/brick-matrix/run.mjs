@@ -378,6 +378,7 @@ rows.push = function (...items) {
   return Array.prototype.push.apply(this, items);
 };
 let Z = null; // the heightmap after the last commit
+let lastEditorC1 = null; // the previous editor row's canvas after its change (`canvasVs: 'previousRow'`)
 const verdict = (observed, expected) => (expected === null ? 'n/a' : observed === expected ? 'PASS' : 'FAIL');
 async function record(c, obs) {
   const v = { pending: verdict(obs.pending, c.expect.pending), canvas: verdict(obs.canvas, c.expect.canvas), threeD: verdict(obs.threeD, c.expect.threeD) };
@@ -417,7 +418,7 @@ try {
   if (!boot.booted) throw new Error(`setup failed: the app never booted (${boot.why}; failed requests: ${failedRequests.slice(0, 4).join(', ') || 'none'})`);
   await openBrickTool('wall');
   for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
-  for (const pin of GROUP_SETUP[arg('group')] || []) { // a group's declared setup (its groups/<group>.mjs `setup`), before the baseline lay
+  for (const pin of (GROUP_SETUP[arg('group')] || []).filter((p) => p.brickSeed == null)) { // a group's declared setup (its groups/<group>.mjs `setup`), before the baseline lay
     // `brickSizes`: each element's size (per element since 2026-10-11, brick-panel.js setBrickSize), else one field's value
     const r = pin.brickSizes
       ? await js(`import('./main/brick-panel.js').then((m) => { for (const [k, v] of Object.entries(${JSON.stringify(pin.brickSizes)})) m.setBrickSize(v, 'generate', k); return 'ok'; })`)
@@ -431,6 +432,13 @@ try {
   // (ASUS on 4ef827db: the frame group's first row saw no 3D change, the select group found no frame brick)
   if (await js(`import('./core/state.js').then((m) => m.P.brickSettings.frameBandPreset === 'none')`)) await click(BASELINE_FRAME_PRESET, 1800);
   await click('brickGenerate', 1800);
+  // `brickSeed` pins: AFTER the baseline's Generates (Generate rolls a new brick seed, brick-panel.js generateNow), so the
+  // group's rows run on one declared seed instead of a random one per boot (the frame group's Clumping row, 2026-12-27: on
+  // some seeds Clumping 0.3 -> 0.9 removes the same frame pieces -- the Ally test node failed 3 boots of 3; seed 31 fails here)
+  for (const pin of (GROUP_SETUP[arg('group')] || []).filter((p) => p.brickSeed != null)) {
+    const r = await js(`import('./main/brick-panel.js').then((m) => { m.setSeed(${Number(pin.brickSeed)}); return 'ok'; })`);
+    console.log(`setup pin brickSeed=${pin.brickSeed}: ${r} (${pin.why})`); await sleep(1800);
+  }
   const baseline = await js(CANVAS);
   if (!/^[1-9]/.test(baseline)) throw new Error(`setup failed: no bricks laid at baseline (${baseline})`);
   await apply(); Z = await heightsSettled(null);
@@ -477,6 +485,11 @@ try {
       const atOnce = c.expect.commit === 'at once';
       if (!atOnce && c.kind === 'editor' && await js(`!!document.getElementById('brickGenerate')?.offsetParent`)) await click('brickGenerate', 1800);
       const c1 = atOnce ? await canvasSettled(c0) : await js(CANVAS);
+      // `canvasVs: 'previousRow'`: the change is judged against the previous editor row's END canvas (its c1), not this row's
+      // c0 -- c0 is read after that row's Apply, and the canonical hash moves across an Apply with nothing re-laid (see
+      // `backTo` in record), so a row that re-laid nothing read "canvas PASS" (the Ally node, Clumping 0.9: c1 = the
+      // previous row's c1 exactly, 3 runs of 3)
+      const cBefore = c.expect.canvasVs === 'previousRow' && lastEditorC1 != null ? lastEditorC1 : c0;
       const sets = c.expect.sets ? await brickSets(Object.keys(c.expect.sets)) : null;
       const reads = c.expect.reads ? (await jsJSON(`JSON.stringify(Object.fromEntries(${JSON.stringify(Object.keys(c.expect.reads))}.map((id) => [id, Number(document.getElementById(id)?.value)])))`)) : null;
       const readsOk = !!reads && Object.entries(c.expect.reads).every(([id, v]) => Math.abs(reads[id] - v) < 1e-6);
@@ -484,8 +497,8 @@ try {
       const g0 = await js(GEN);
       await apply();
       const z1 = await heightsSettled(Z, 30000, c.expect.threeD === true ? THREE_D_EXPECTED_CHANGE_MS : THREE_D_CHANGE_MS, g0);
-      await record(c, { result, pending: p, canvas: c0 !== c1, threeD: z1 !== Z, hashes: { c0, c1, z0: Z, z1 }, sets, setsOk, reads, readsOk });
-      Z = z1;
+      await record(c, { result, pending: p, canvas: cBefore !== c1, threeD: z1 !== Z, hashes: { c0, c1, z0: Z, z1, ...(cBefore !== c0 ? { cBefore } : {}) }, sets, setsOk, reads, readsOk });
+      Z = z1; lastEditorC1 = c1;
     } else if (c.kind === 'relay') {
       // Generate = "re-lay now": take one brick of the tool's kind off the canvas by hand, then Generate must
       // put back exactly the layout the current settings make (canonical canvas hash equal to before) -- or, with
