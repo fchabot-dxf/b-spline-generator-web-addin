@@ -37,7 +37,7 @@ export const rows = [
   { name: 'Crumble frame too: on', kind: 'editor', tool: 'frame', do: click('brickSuppressFrame'), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Frame crumble amount 0.6', kind: 'editor', tool: 'frame', do: set('brickFrameSuppression', 0.6), expect: LAYOUT, introducedBy: 'item9' },
   // Clumping shapes the frame crumble too: live (and re-lays the frame) at wall Suppression 0 (brick-control-requires anyOf)
-  { name: 'Clumping 0.9 (frame crumbles, wall Suppression 0)', kind: 'editor', tool: 'frame', do: set('brickClumping', 0.9), expect: LAYOUT, introducedBy: 'item9' },
+  { name: 'Clumping 0.9 (frame crumbles, wall Suppression 0)', kind: 'editor', tool: 'frame', do: set('brickClumping', 0.9), expect: { ...LAYOUT, canvasVs: 'previousRow' }, introducedBy: 'item9' }, // canvasVs: a re-lay that changed nothing can't read as a change (run.mjs)
   { name: 'Crumble frame too: off', kind: 'editor', tool: 'frame', do: click('brickSuppressFrame'), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Frame crumble amount while off (greyed)', kind: 'editor', tool: 'frame', do: set('brickFrameSuppression', 0.4), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Inset window on (for the surround)', kind: 'editor', tool: 'frame', do: click('editorFrameInsetWindowToggle'), expect: E(false, null, null), introducedBy: 'item9' },
@@ -57,4 +57,8 @@ export const rows = [
 // into a fixture, the same class as MIGRATION's neutral set. Applied when the group runs on its own (--parallel = the
 // gate); an all-groups run shares one baseline with the wall group's own size rows, so it is left as is.
 export const setup =
-  [{ brickSizes: { wall: 1, frame: 1, brush: 1 }, why: 'the frame rows were measured at 1 in (every element: the size is per element since 2026-10-11)' }];
+  [{ brickSizes: { wall: 1, frame: 1, brush: 1 }, why: 'the frame rows were measured at 1 in (every element: the size is per element since 2026-10-11)' },
+    // 2026-12-27 (the Ally test node; measured here by sweeping seeds at the Clumping row: crumble 0.6 on Plain 1 Soldier, 56
+    // frame pieces): Clumping 0.3 -> 0.9 changes 0-9 of them by seed -- seed 31 changes none (the row then FAILS on main too,
+    // canvas c1 = the previous row's c1), seed 10 changes 9, the most of seeds 1-40
+    { brickSeed: 10, why: 'a brick seed on which Clumping 0.3 -> 0.9 visibly changes the frame crumble (9 of 56 pieces), not a random one per boot' }];
