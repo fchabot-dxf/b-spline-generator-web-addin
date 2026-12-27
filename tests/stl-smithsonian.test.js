@@ -688,7 +688,7 @@ describe('g. the panel', () => {
     release();
     await flush();
     expect(P.stlLayers ?? []).toHaveLength(0);
-    expect($('stlStatus').textContent).toBe('The project changed while the STL was being read: add it again.');
+    expect($('stlStatus').textContent).toBe('The project changed while the Mesh was being read: add it again.');
   });
   it('a .glb picked with the file button goes through the GLB loader and the same import path', async () => {
     const three = stubThree();

@@ -29,7 +29,7 @@ export function setStlStockReport(report) {
 }
 
 /** The panel's one line for an entry ('' when it stays inside the stock): core/stock.js stockMessage about 'This STL'. */
-export function stlStockMessage(e) { return stockMessage(e, 'This STL'); }
+export function stlStockMessage(e) { return stockMessage(e, 'This Mesh'); }
 
 /** How far inside the bound the fit aims (inches): the heights are Float32, so a stamp aimed exactly AT the bound can round a
  *  hair past it and trip the (exact) warning. Numerics, not a rule: 0.00001 in is far below any cutter. */

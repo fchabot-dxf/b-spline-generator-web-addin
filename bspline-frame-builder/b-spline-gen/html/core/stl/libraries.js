@@ -60,6 +60,9 @@ export const LIBRARY_OPS = Object.freeze({
   // an own STL file in the sheet's Recent list (core/stl/recent.js LOCAL_LIBRARY): its model is the in-memory original, never
   // searched, never downloaded; the record it makes has no `source` (as a file added with Add STL)
   local: Object.freeze({
+    // the sheet's own "From your device" entry (Fred 2026-12-27: '+ Add feature > Mesh' had no way to add a file): the sheet draws
+    // this button when its opener gives it an `onDevice` (main/stl-panel.js openStlAddSheet -> the existing file import)
+    deviceEntry: Object.freeze({ id: 'stlLibDevice', text: '📁 From your device', title: 'Add an STL or GLB file from this device' }),
     queries: () => [],
     fetchPage: async () => ({ total: 0, tiles: [] }),
     fileUrl: () => '',

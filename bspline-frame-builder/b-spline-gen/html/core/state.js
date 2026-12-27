@@ -436,9 +436,10 @@ export const DEFAULT = {
     // the STL STAMPS (STL-RELIEF-DESIGN.md): one self-contained record per STL (core/stl/layer.js STL_LAYER_DEFAULTS), saved with
     // the project. [] = none = the board lays exactly as before (tests/stl-layers-absent.test.js).
     stlLayers: [],
-    // Fred 2026-11-22: fit a NEWLY added STL's Depth to the carve depth (main/stl-panel.js addStlFromSoup). An option, off by
-    // default; absent on a saved board = off. Never read by a build (core/engine/rebuild.js REBUILD_INERT_KEYS).
-    stlFitOnInsert: false,
+    // Fred 2026-11-22: fit a NEWLY added Mesh's Depth to the carve depth (main/stl-panel.js addStlFromSoup). On for a NEW board
+    // (Fred 2026-12-27: a fresh Mesh stood 2.08 in on a 1.5 in board); a NEW_BOARD_ONLY_KEYS key: a board saved before has none
+    // and keeps off (main/app-init.js MIGRATIONS 'stl-fit-on-insert-legacy'). Never read by a build (REBUILD_INERT_KEYS).
+    stlFitOnInsert: true,
     // the HEIGHT PATCHES (HEIGHT-PAINTER-DESIGN.md): one self-contained record per painted patch (core/height/layer.js
     // HEIGHT_LAYER_DEFAULTS), its raster stored encoded, saved with the project. [] = none = the board lays exactly as
     // before (tests/height-layers-absent.test.js).
@@ -452,7 +453,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit']);
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'stlFitOnInsert']);
 
 export let P = { ...DEFAULT };
 

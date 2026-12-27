@@ -66,7 +66,7 @@ const shapeWord = (d, ratio) => { const s = shapeOf(d, ratio); return [s.flat &&
  * from. `libraries`: the declared list (several = the Library picker, All by default); none = the one `source`.
  * Returns { overlay, close }.
  */
-export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = null, fetchImpl, onPick } = {}) {
+export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = null, fetchImpl, onPick, onDevice = null } = {}) {
   const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
   const libs = Array.isArray(libraries) && libraries.length ? libraries : [source];
   const multi = libs.length > 1;
@@ -159,7 +159,12 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
   const totalsEl = el('div', { id: 'stlLibTotals', class: 'photo-layer-note stl-lib-totals' }); // each library's total, beside the status
   const sentinel = el('div', { id: 'stlLibSentinel', class: 'stl-lib-sentinel', 'aria-hidden': 'true' }); // endless scroll watches this
   const results = el('div', { class: 'stl-lib-results' }, [el('div', { class: 'stl-lib-statusrow' }, [statusEl, totalsEl]), notesEl, grid, sentinel, more]);
+  // "From your device" (core/stl/libraries.js LIBRARY_OPS.local.deviceEntry): the caller's own file import, when it gives one
+  const dev = opsOf(LOCAL_LIBRARY).deviceEntry;
+  const deviceBtn = typeof onDevice === 'function' && dev ? el('button', { type: 'button', id: dev.id, class: 'cad-btn cad-btn-secondary', title: dev.title, text: dev.text }) : null;
+  if (deviceBtn) notoEmojify(deviceBtn);
   const body = el('div', { class: 'cad-modal-body stl-lib-body' }, [
+    deviceBtn ? el('div', { class: 'stl-lib-device' }, [deviceBtn]) : null,
     el('div', { class: 'stl-lib-search' }, [librarySel, query, museum, typeSel, shapeSel, searchBtn]),
     ratioRow,
     el('div', { class: 'stl-lib-main' }, [results, pane]),
@@ -324,7 +329,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
       st.failNotes.set(f.lib.id, m.startsWith(name) ? m : `${name}: ${m}`);
     }
     if (failed.length && failed.length === want.length && !multi) setStatus(msgOf(failed[0][1]), true);
-    else if (failed.length && failed.length === want.length && !st.feeds.some((f) => f.known)) setStatus(msgOf(failed[0][1]), true);
+    else if (failed.length && failed.length === want.length && !st.feeds.some((f) => f.known)) setStatus("Couldn't load any models.", true); // each library's own error is its note line: said once
     else showCount();
     if (multi) setNotes([...st.notes, ...st.failNotes.values()]);
     showTotals();
@@ -626,6 +631,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
     overlay.remove();
   }
   closeBtn.addEventListener('click', close);
+  if (deviceBtn) deviceBtn.addEventListener('click', () => { onDevice(); close(); }); // the file picker opens inside this tap, then the sheet goes
   searchBtn.addEventListener('click', search);
   query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
   more.addEventListener('click', () => { if (!pending) load(false); });

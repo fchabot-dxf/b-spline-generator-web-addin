@@ -69,7 +69,7 @@ export const EASY_TIER = Object.freeze({
   // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear is Full
   brickSurfaceWear: 'full',
   // ── Features > Mesh settings: as today ──
-  stlLayerBody: 'easy',
+  stlLayerBody: 'easy', // its rows declare their own tier (main/stl-panel.js STL_GROUPS / STL_CONTROLS / STL_ACTIONS)
   // ── Output > View ──
   envMap: 'easy', showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
   // ── Output > Export ──
