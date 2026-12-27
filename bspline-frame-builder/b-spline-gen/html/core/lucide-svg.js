@@ -45,5 +45,6 @@ export const LUCIDE_SVG = Object.freeze({
   'trash': '<path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />',
   'type': '<path d="M12 4v16" /><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /><path d="M9 20h6" />',
   'unfold-vertical': '<path d="M10 12H8" /><path d="M12 16v6" /><path d="M12 2v6" /><path d="M16 12h-2" /><path d="M22 12h-2" /><path d="M4 12H2" /><path d="m9 19 3 3 3-3" /><path d="m9 5 3-3 3 3" />',
+  'ungroup': '<rect x="11" y="14" width="10" height="7" rx="2" /><rect x="3" y="3" width="10" height="7" rx="2" />',
   'x': '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
 });

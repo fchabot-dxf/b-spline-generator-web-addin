@@ -33,6 +33,7 @@ import { FILL_DEFAULTS, applyFill } from '../core/height/fill.js';
 import { HEIGHTMAP_LOADERS, decodeHeightmap, resampleToGrid, mappingFromName } from '../core/height/import.js';
 import { exportHeightmapPng } from '../core/height/export.js';
 import { applyLayerTransform } from '../core/stamp/transform.js';
+import { orderAfterSplit, heightKey } from '../core/stamp/order.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { EDITOR_TAB_FOCUS } from '../editor/editor-frame-profile.js';
@@ -1632,9 +1633,11 @@ async function imageLayerFrom(name, img, cols, rows) {
   const mapping = mappingFromName(name) || { ...IMAGE_MAPPING_DEFAULTS };
   return { id: newLayerId(), name, kind: 'image', visible: true, opacity: 1, blend: 'normal', raster, mapping, source: { name, width: img.width, height: img.height, bits: img.bits } };
 }
+/** A patch named after a layer / a file: its name without a file extension (an import, 'Move to new feature'). */
+const patchNameOf = (name) => String(name).replace(/\.[a-z0-9]+$/i, '');
 /** A new patch record holding that one image layer (`place`: its { position, rotation }, absent = the defaults). */
 const imagePatchRecord = (name, layer, sizeIn, place = null) => ({
-  ...normaliseHeightLayer({}), id: newHeightId(), name: name.replace(/\.[a-z0-9]+$/i, ''), sizeIn,
+  ...normaliseHeightLayer({}), id: newHeightId(), name: patchNameOf(name), sizeIn,
   ...(place ? { position: { x: place.position.x, y: place.position.y }, rotation: place.rotation } : {}), layers: [layer],
 });
 /** The new patch joins the list, made active: ONE step. */
@@ -1848,6 +1851,74 @@ export function movePatchLayer(layerId, dir) {
   syncHeightPanel();
   syncHeightOverlay();
   return true;
+}
+/** 'Move to new feature' (Fred 2026-12-27, "the height map could be moved to its own pixel feature"; main/layer-stack.js
+ *  EDITOR_ROW_MENU 'toFeature'): layer `layerId` of patch `id` leaves it for a NEW patch -- the same layer object (its raster,
+ *  kind, blend, opacity, mapping) and a copy of every patch setting (place, size, rotation, Raised / Carved, blend, Z offset,
+ *  Thicken side, Strength, softness, ground...), so it lands where it was on the board. Named the layer's name (an imported
+ *  file's without its extension, as the import names its patch); next to the patch in the list and the stack order: right
+ *  after it (on screen directly above), or right before it when it was the patch's bottom layer (still composited first).
+ *  The new patch and its layer become the ones the tools edit. Never the patch's last layer. ONE step. Returns the new
+ *  record, or null. */
+export function moveLayerToNewPatch(id, layerId) {
+  const rec = find(id), ls = patchLayers(rec);
+  const i = ls.findIndex((l) => l.id === layerId);
+  if (!rec || ls.length < 2 || i < 0) return null;
+  dropHeightMove();
+  if (_stroke && _stroke.id === id) cancelStroke();
+  const L = layeredRecord(rec);
+  const layer = L.layers.find((l) => l && l.id === layerId);
+  const { id: _from, layers: _all, ...settings } = L;
+  const made = { ...settings, id: newHeightId(), name: patchNameOf(layer.name || L.name), layers: [layer] };
+  const bottom = i === 0;
+  const recs = list().map((r) => (r && r.id === id ? { ...L, layers: L.layers.filter((l) => l.id !== layerId) } : r));
+  const at = recs.findIndex((r) => r && r.id === id);
+  recs.splice(bottom ? at : at + 1, 0, made);
+  P.heightLayers = recs;
+  const order = orderAfterSplit(P.layerOrder, heightKey(rec), heightKey(rec), heightKey(made), bottom);
+  if (order !== P.layerOrder) P.layerOrder = order;
+  if (_work && _work.id === id) _work = null;
+  if (layerOf(rec).id === layerId) _activeLayer.set(id, (ls[i - 1] || ls[i + 1]).id);
+  _active = made.id;
+  _activeLayer.set(made.id, layerId);
+  commitStep('layer-to-patch');
+  syncHeightPanel();
+  syncHeightOverlay();
+  return made;
+}
+/** Detection only (Fred 2026-12-27, via the advisor: "ship it with a detection-only notice, no guard"): would moving layer
+ *  `layerId` out of patch `id` (moveLayerToNewPatch) change the carve? Inside one patch the layers combine by their blend
+ *  and the patch's Z offset / ground / Max apply once to the result; as two patches they stack. So: does its painted footprint
+ *  meet another shown layer's -- within the 1-pixel reach of the board's bilinear sampling, plus the patch's edge softness?
+ *  Never blocks anything. Resolves to true / false (a hidden layer, or no other shown layer: false). */
+export async function patchLayerOverlaps(id, layerId) {
+  const rec = find(id), g = patchGrid(rec), ls = patchLayers(rec);
+  const me = ls.find((l) => l.id === layerId);
+  const others = ls.filter((l) => l.id !== layerId && l.visible && l.raster);
+  if (!g || !me || !me.visible || !me.raster || !others.length) return false;
+  const datas = await Promise.all([me, ...others].map((l) => ensureRasterDecoded(l.raster)));
+  const { cols, rows } = g, n = cols * rows;
+  const hit = (l, d) => { const h = layerHeights(l, d); return (k) => h[k] !== 0 && Number.isFinite(h[k]); };
+  const r = 1 + Math.ceil((rec.softness > 0 ? rec.softness : 0) * (rec.pxPerIn || HEIGHT_PX_PER_IN));
+  // the others' painted pixels, grown by r (a separable box max: rows, then columns)
+  const own = new Uint8Array(n);
+  others.forEach((l, i) => { const on = hit(l, datas[i + 1]); for (let k = 0; k < n; k++) if (!own[k] && on(k)) own[k] = 1; });
+  const grow = (src, len, count, at) => {
+    const out = new Uint8Array(n);
+    for (let a = 0; a < count; a++) {
+      let run = 0;
+      for (let b = -r; b < len + r; b++) {
+        if (b + r < len && src[at(a, b + r)]) run++;
+        if (b - r - 1 >= 0 && src[at(a, b - r - 1)]) run--;
+        if (b >= 0 && b < len && run > 0) out[at(a, b)] = 1;
+      }
+    }
+    return out;
+  };
+  const near = grow(grow(own, cols, rows, (a, b) => a * cols + b), rows, cols, (a, b) => b * cols + a);
+  const mine = hit(me, datas[0]);
+  for (let k = 0; k < n; k++) if (near[k] && mine(k)) return true;
+  return false;
 }
 /** The layer the tools edit. */
 export function selectPatchLayer(layerId) {
@@ -2654,7 +2725,9 @@ export function initHeightPanel(hooks = {}) {
   { const ob = byId(TOOL_BAR_IDS.bar); if (ob && !ob.dataset.heightBarWired) { ob.dataset.heightBarWired = '1'; wireHeightBar(ob); } }
   registerUndoPart('heightLayers', {
     take: () => P.heightLayers, // the copy-on-write list itself: an entry costs a reference
-    restore: (v) => { if (v === P.heightLayers) return; cancelStroke(); cancelHeightMove(); P.heightLayers = v; status(''); syncHeightPanel(); syncHeightOverlay(); }, // a step's note (a move's cut-off) is stale once undone
+    // + both layer lists re-read the patches (measured: an Undo of 'Move to new feature' left the editor's list showing the
+    // undone patch -- the stack order's part, restored first, redrew it while the patches were still the new ones)
+    restore: (v) => { if (v === P.heightLayers) return; cancelStroke(); cancelHeightMove(); P.heightLayers = v; status(''); syncHeightPanel(); syncHeightOverlay(); selectionChanged(); }, // a step's note (a move's cut-off) is stale once undone
   });
   byId('editorTabHeight')?.addEventListener('click', () => setEditorTab('height'));
   byId('heightNew')?.addEventListener('click', () => { newHeightPatch().catch((e) => status(`Could not make the patch: ${e && e.message ? e.message : e}`, true)); });

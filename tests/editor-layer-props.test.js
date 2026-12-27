@@ -256,7 +256,7 @@ describe('a row\'s MENU: right-click, or a finger\'s hold -- every action of the
     expect(S.editorSelection()).toEqual({ key: 'layer:8', sub: null });
     expect(menuLabels()).toEqual(['Rename…', 'Stamp into the surface (3D)', 'Its own colours', 'Add a layer', 'Lock', 'Download', 'Delete']); // Download: a feature row's own file (Fred 2026-12-25, main/download-menu.js FEATURE_DOWNLOADS)
     expect([...menu().querySelectorAll('.context-menu-row-icon')].every((n) => !!n.querySelector('svg'))).toBe(true);
-    expect(S.rowMenuEntries('height:h1', 'b').map((m) => m.id)).toEqual(['rename', 'addLayer', 'down', 'delete']);
+    expect(S.rowMenuEntries('height:h1', 'b').map((m) => m.id)).toEqual(['rename', 'addLayer', 'down', 'toFeature', 'delete']); // + Move to new feature (Fred 2026-12-27)
   });
   it('a finger held still on a LAYER row opens its menu on release; a hold that moves does not; a quick tap only selects', async () => {
     mount({ phone: true });
@@ -270,7 +270,7 @@ describe('a row\'s MENU: right-click, or a finger\'s hold -- every action of the
     expect(subRow('layer:0', '6').classList.contains('is-held')).toBe(true);
     press(document, 'pointerup', 20, 20);
     await waitFor(() => !!menu());
-    expect(menuLabels()).toEqual(['Rename…', 'Stamp into the surface (3D)', 'Its own colours', 'Add a layer', 'Move down', 'Delete']); // Stamp + Colour on every layer row too (Fred 2026-12-26)
+    expect(menuLabels()).toEqual(['Rename…', 'Stamp into the surface (3D)', 'Its own colours', 'Add a layer', 'Move down', 'Move to new feature', 'Delete']); // Stamp + Colour on every layer row too (Fred 2026-12-26)
     menu().remove();
     // held, then moved past the finger's threshold: no menu (a layer row does not drag either)
     press(pick(), 'pointerdown', 20, 20);
