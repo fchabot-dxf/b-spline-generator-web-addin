@@ -31,7 +31,9 @@ export function canvasEncode(pixels, nx, nz) {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas');
   cv.width = nx; cv.height = nz;
-  const ctx = cv.getContext && cv.getContext('2d');
+  // a CPU-backed canvas: a GPU one made toDataURL wait on Chrome's GPU process (readback + the screen swap) -- ~99 % of the
+  // repaint, 330 ms vs 2 ms (Surface test node trace 2026-12-26; tests/brick-height-grey-cpu-canvas.test.js)
+  const ctx = cv.getContext && cv.getContext('2d', { willReadFrequently: true });
   if (!ctx || typeof ImageData === 'undefined') return null;
   ctx.putImageData(new ImageData(pixels, nx, nz), 0, 0);
   return cv.toDataURL('image/png');
