@@ -146,10 +146,10 @@ describe('in the panel', () => {
     shell.querySelector('.panel-header').click();
     expect(shell.querySelector('.panel-body').classList.contains('hidden')).toBe(false);
   });
-  it('Stripe (no sections of its own) shows none of the Brush sections', () => {
+  it('the Grout cut tool (no sections of its own) shows none of the Brush sections', () => {
     $('brickTool_brush').click();
     expect(shownSections('brush')).toContain('bricks'); // (its Stroke settings: the context bar's Brush row)
-    $('brickSubTool_brush_stripe').click();
+    $('brickTool_groutCut').click(); // Fred 2026-12-27: the Grout cut is its own tool (the Stripe tool is gone)
     expect(shownSections('brush')).toEqual([]);
     expect(P.brickSettings).toBeTruthy();
   });

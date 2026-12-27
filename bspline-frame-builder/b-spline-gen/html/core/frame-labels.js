@@ -21,7 +21,7 @@ export const FRAME_LABELS = Object.freeze({
  *   brickSmoothGround   the card's ground blend (was "Ground under it")
  *   softenEdge       each brick's shoulder (was "Edge taper (in)")    crumble     General's amount (was "Remove bricks (fraction)")
  *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
- *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
+ *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)") and its parallel courses (Fred 2026-12-27)
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   brickBoardSection / brickSeedSection   General's two Bricks sections (main/brick-tab-sections.js; advisor 2026-12-27):
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
@@ -39,7 +39,7 @@ export const UI_LABELS = Object.freeze({
   liftIn: 'Lift (in)',
   accentLift: 'Accent lift (in)',
   strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
-  strokeLiftMode: 'Lift mode',
+  strokeStripes: 'Stripes',
   featureScope: 'Feature',
   layerScope: 'Layer',
   brickBoardSection: 'Set & colours · all layers',

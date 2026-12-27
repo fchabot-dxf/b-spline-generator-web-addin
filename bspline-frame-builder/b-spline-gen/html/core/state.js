@@ -144,7 +144,7 @@ export const DEFAULT = {
       // A layout setting (it is in the laid key). A saved session without it reads 0.5.
       largeStones: 0.5,
       // F35 item 16 (turn 201): the RAISED BRUSH -- its strokes' Level (laid proud, default 1/16 in) and its
-      // mode ('bricks' | 'grout', main/brick-panel.js RAISED_BRUSH_MODES). Brush-only: frozen per stroke.
+      // mode ('bricks' | 'grout', the Brick stroke or Grout cut tool, main/brick-panel.js BRICK_TOOLS). Brush-only: frozen per stroke.
       raisedLevelIn: 0.0625,
       raisedMode: 'bricks',
       // F35 item 16 (advisor turn 189): the Frame tool's OFFSET FROM FRAME, like the Shape Lattice's --

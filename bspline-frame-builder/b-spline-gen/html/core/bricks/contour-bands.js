@@ -1019,6 +1019,13 @@ export function plannedBandRows(bands, opts) {
   const set = scaledSet(opts.set, opts.scale);
   return planBands(bands, set.brickLengthIn, set.brickHeightIn, set, true).map((p) => p.rows);
 }
+/** Fred 2026-12-27 (a stroke's arced bends, stroke-arcs.js): the full depth an OPEN, centred band stack lays at `opts.set` x
+ *  `opts.scale` (every band's rows x its course depth, as bricksContourBands plans it), its first band's course depth and rows. */
+export function openStackDepth(bands, opts) {
+  const set = scaledSet(opts.set, opts.scale);
+  const plans = planBands(bands, set.brickLengthIn, set.brickHeightIn, set, false);
+  return { depthIn: plans.reduce((sum, b) => sum + b.naturalWidth * b.rows, 0), courseIn: plans.length ? plans[0].naturalWidth : 0, rows: plans.length ? plans[0].rows : 0 };
+}
 export function frameHasFan(primitives, bands, opts) {
   return bricksContourBands(primitives, bands, { ...opts, cornerCutsOnly: true }).fanCorners > 0;
 }

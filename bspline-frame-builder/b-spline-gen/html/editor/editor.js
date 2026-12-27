@@ -679,10 +679,11 @@ export class VectorEditor {
             try { el.remove(); } catch (_) {}
         }
         this._deselect();
-        this.pushState();
         // audit batch 2: through the commit hooks (refill / detach) -- deleting a contour piece used to skip them,
-        // and the stale refill then landed inside the NEXT edit's undo step, wiping that edit
-        this._notifyChange('commit');
+        // and the stale refill then landed inside the NEXT edit's undo step, wiping that edit.
+        // Fred 2026-12-27 (a brick stroke deleted from the bar): THE commit (editor-commit.js), so its 'editorCommit' runs
+        // before the step is pushed -- a deleted stroke's bricks go and the wall re-lays round what is left, in this one step
+        commitEdit(this);
     }
 
     /** T8: the one place that clears "what's selected" — _selectedElement(s)

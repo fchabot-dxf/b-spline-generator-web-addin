@@ -9,9 +9,10 @@ export { bricksAlongPath } from './along-path.js';
 export { bricksFillShape, bricksClearOf } from './fill-shape.js';
 export { strokesToRegion } from './region.js'; // T86 item 18: painted strokes -> the wall's region
 export { bricksGroutCut, applyGroutCuts } from './grout-cut.js'; // T86 item 10: the Raised brush's grout mode (+ the one shared cut step)
-export { LAID_BY_COURSES, minPieceAreaOf } from './piece-floor.js'; // the floor a cut may leave, per laying layout
+export { LAID_BY_COURSES, minPieceAreaOf, fineCutAreaOf, strokeFleckAreaOf } from './piece-floor.js'; // the floor a cut may leave, per laying layout
 export { groutShapeOf, groutIdOf, insetFace, pointOnGrout, primitivesOutline, GROUT_ID_SUFFIX } from './grout-shape.js'; // F35 item 55
-export { bricksContourBands, bandFrameAt, frameCornerEffect, frameHasFan, CORNER_CUT_STYLES, plannedBandRows } from './contour-bands.js';
+export { bricksContourBands, bandFrameAt, frameCornerEffect, frameHasFan, CORNER_CUT_STYLES, plannedBandRows, openStackDepth } from './contour-bands.js';
+export { strokeArcPrimitives, smoothStrokePath, STROKE_ARCS } from './stroke-arcs.js'; // Fred 2026-12-27: a stroke's bends as true arcs
 export { FAN_CENTRES, FAN_CENTRE_DEFAULT, FAN_MIN_TIP_OF_HEIGHT, fanCentreStyle, fanGroups } from './fan-centre.js'; // T86 item 16e
 // T86 item 2: `ribbonPieces` itself -- the per-row primitive `bricksContourBands` already calls
 // internally, now exported directly too (sequence/forcedFStart params included) for a consumer that

@@ -67,15 +67,12 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
     sec('accent', 'Accent relief', 'brick-accent', ['brickBrushAccentRow'], FULL()),
-    // brick regions (Fred 2026-12-25): the merged Raised brush's Level + mode (main/brick-panel.js BRUSH_RAISED)
-    sec('height', 'Height', 'brick-height', ['brickRaisedLevelRow', 'brickRaisedModeRow', 'brickEdgeTaperRow'], FULL(['brickRaisedLevelRow'])),
+    // the strokes' shoulder (the Edge taper row is one row, shared with the Frame's Height section); the Lift is on the Brick
+    // stroke tool's bar and its mode is the Grout cut TOOL (Fred 2026-12-27: "grout cut and stroke should be a tool not a panel")
+    sec('height', 'Height', 'brick-height', ['brickEdgeTaperRow'], FULL()),
     JOINT_SEC(),
   ]) }),
-  // the Stripe tool's brick STYLES for its A / B / C runs (main/brick-panel.js renderStripeBrickStyles): thumbnails, too big
-  // for the context bar (its other Stripe settings are there) -- its section in the Stripe tool's panel host
-  stripe: Object.freeze({ host: 'brickStripeSection', after: null, sections: Object.freeze([
-    sec('styles', 'Brick styles', 'brick-pattern', ['stripeBrickStyles']),
-  ]) }),
+  // (the Stripe tool's section is gone with the tool -- Fred 2026-12-27, "Stripe is stupid")
 });
 
 /** Brick regions (Fred 2026-12-25, "bricks = regions, not tools"): a brick layer's three REGIONS, each showing ITS tab's
@@ -146,7 +143,7 @@ const branch = (id, title, summary, hosts, extra = {}) => Object.freeze({ id, ti
 export const BRICK_DRAWER_TREE = Object.freeze([
   branch('wall', 'Wall', 'pattern · stones · accents', ['brickWallSection'], { armsTool: 'wall', flat: true }),
   branch('frame', FRAME_LABELS.brick, 'bands · fan centre · crumble', ['brickFrameSection'], { armsTool: 'frame', flat: true }),
-  branch('brush', 'Brush', 'stroke · accents', ['brickBrushSection', 'brickStripeSection'], { armsTool: 'brush', flat: true }),
+  branch('brush', 'Brick stroke', 'stroke · accents', ['brickBrushSection'], { armsTool: 'brush', flat: true }),
   // brick regions (Fred 2026-12-25): General is the Bricks row's -- shown while no region is selected (a region shows its own)
   branch('general', 'General', 'brick size · look · crumble', ['brickSharedLayout'], { headerId: 'brickTab_general', flat: true,
     showWhen: () => _treeArmed === 'general' }),
