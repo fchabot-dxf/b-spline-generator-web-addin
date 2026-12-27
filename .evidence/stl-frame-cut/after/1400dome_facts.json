@@ -1,0 +1,294 @@
+{
+ "tag": "1400dome",
+ "errors": [],
+ "board": {
+  "W": 7,
+  "H": 9,
+  "template": "template_1",
+  "templates": [
+   "template_1",
+   "template_10",
+   "template_11",
+   "template_12",
+   "template_13",
+   "template_14",
+   "template_15",
+   "template_16",
+   "template_17",
+   "template_18",
+   "template_19",
+   "template_2",
+   "template_20",
+   "template_21",
+   "template_22",
+   "template_3",
+   "template_4",
+   "template_5",
+   "template_6",
+   "template_7",
+   "template_8",
+   "template_9"
+  ],
+  "tier": "easy"
+ },
+ "setTemplate": "template_1",
+ "noStl": {
+  "trimPoly": {
+   "n": 716,
+   "bbox": [
+    -3.25,
+    -4.25,
+    3.25,
+    4.25
+   ]
+  },
+  "terrain": {
+   "tris": 82833,
+   "outsideTrim": 0,
+   "outsideBoard": 0,
+   "maxZ": 1.492,
+   "maxZOutside": null,
+   "bbox": [
+    -3.23,
+    -4.24,
+    3.23,
+    4.24
+   ],
+   "vertBbox": [
+    -3.25,
+    -4.25,
+    3.25,
+    4.25
+   ],
+   "cornersOutside": 247,
+   "maxCentroidOutsideDist": 0
+  },
+  "ghosts": [],
+  "frames": [
+   {
+    "name": "frame-panel-rim",
+    "visible": true,
+    "zTop": 1.492
+   },
+   {
+    "name": "frame-panel-wall",
+    "visible": true,
+    "zTop": 1.492
+   },
+   {
+    "name": "frame-bars",
+    "visible": true,
+    "zTop": 1.118
+   }
+  ],
+  "ghostVisible": true,
+  "stl": []
+ },
+ "addEdge": "stlmy608rf60",
+ "edge": {
+  "trimPoly": {
+   "n": 716,
+   "bbox": [
+    -3.25,
+    -4.25,
+    3.25,
+    4.25
+   ]
+  },
+  "terrain": {
+   "tris": 82674,
+   "outsideTrim": 0,
+   "outsideBoard": 0,
+   "maxZ": 2.33,
+   "maxZOutside": null,
+   "bbox": [
+    -3.23,
+    -4.24,
+    3.23,
+    4.24
+   ],
+   "vertBbox": [
+    -3.25,
+    -4.25,
+    3.25,
+    4.25
+   ],
+   "cornersOutside": 247,
+   "maxCentroidOutsideDist": 0
+  },
+  "ghosts": [
+   {
+    "visible": true,
+    "tris": 1217,
+    "outsideTrim": 0,
+    "outsideBoard": 0,
+    "maxZ": 2.344,
+    "maxZOutside": null,
+    "bbox": [
+     1.77,
+     -1.72,
+     3.23,
+     1.71
+    ],
+    "vertBbox": [
+     1.75,
+     -1.73,
+     3.25,
+     1.73
+    ],
+    "cornersOutside": 550,
+    "maxCentroidOutsideDist": 0
+   }
+  ],
+  "frames": [
+   {
+    "name": "frame-panel-rim",
+    "visible": true,
+    "zTop": 2.348
+   },
+   {
+    "name": "frame-panel-wall",
+    "visible": true,
+    "zTop": 2.348
+   },
+   {
+    "name": "frame-bars",
+    "visible": true,
+    "zTop": 1.95
+   }
+  ],
+  "ghostVisible": true,
+  "stl": [
+   {
+    "name": "Edge dome",
+    "pos": {
+     "x": 3.5,
+     "y": 0,
+     "z": 0
+    },
+    "scale": 1,
+    "unitIn": 1.75
+   }
+  ]
+ },
+ "addBig": "stlmy608w8v1",
+ "big": {
+  "trimPoly": {
+   "n": 716,
+   "bbox": [
+    -3.25,
+    -4.25,
+    3.25,
+    4.25
+   ]
+  },
+  "terrain": {
+   "tris": 85032,
+   "outsideTrim": 0,
+   "outsideBoard": 0,
+   "maxZ": 6.703,
+   "maxZOutside": null,
+   "bbox": [
+    -3.24,
+    -4.24,
+    3.24,
+    4.24
+   ],
+   "vertBbox": [
+    -3.25,
+    -4.25,
+    3.25,
+    4.25
+   ],
+   "cornersOutside": 247,
+   "maxCentroidOutsideDist": 0
+  },
+  "ghosts": [
+   {
+    "visible": true,
+    "tris": 1217,
+    "outsideTrim": 0,
+    "outsideBoard": 0,
+    "maxZ": 2.344,
+    "maxZOutside": null,
+    "bbox": [
+     1.77,
+     -1.72,
+     3.23,
+     1.71
+    ],
+    "vertBbox": [
+     1.75,
+     -1.73,
+     3.25,
+     1.73
+    ],
+    "cornersOutside": 550,
+    "maxCentroidOutsideDist": 0
+   },
+   {
+    "visible": true,
+    "tris": 5268,
+    "outsideTrim": 0,
+    "outsideBoard": 0,
+    "maxZ": 6.085,
+    "maxZOutside": null,
+    "bbox": [
+     -3.25,
+     -4.25,
+     3.25,
+     4.25
+    ],
+    "vertBbox": [
+     -3.25,
+     -4.25,
+     3.25,
+     4.25
+    ],
+    "cornersOutside": 1835,
+    "maxCentroidOutsideDist": 0
+   }
+  ],
+  "frames": [
+   {
+    "name": "frame-panel-rim",
+    "visible": true,
+    "zTop": 6.732
+   },
+   {
+    "name": "frame-panel-wall",
+    "visible": true,
+    "zTop": 6.732
+   },
+   {
+    "name": "frame-bars",
+    "visible": true,
+    "zTop": 6.311
+   }
+  ],
+  "ghostVisible": true,
+  "stl": [
+   {
+    "name": "Edge dome",
+    "pos": {
+     "x": 3.5,
+     "y": 0,
+     "z": 0
+    },
+    "scale": 1,
+    "unitIn": 1.75
+   },
+   {
+    "name": "Big dome",
+    "pos": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "scale": 3,
+    "unitIn": 1.75
+   }
+  ]
+ },
+ "ghostsOff": "[\"STL_GHOST_COLOURS\",\"STL_GHOST_KINDS\",\"ghostGeometry\",\"ghostState\",\"ghostSurface\",\"updateStlGhosts\"]"
+}

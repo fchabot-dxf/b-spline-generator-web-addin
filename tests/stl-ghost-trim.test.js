@@ -52,6 +52,43 @@ function preview(templateId) {
   h._applyFrame();
   return { h, spec, grid, gizmo };
 }
+/** A box mesh record (12 triangles: the low-poly case) of half sizes hx, hy, height hz, placed at (px, py). */
+function boxRecord(id, hx, hy, hz, px = 0, py = 0) {
+  const soup = [], q = (a, b, c, d) => soup.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const P0 = [-hx, -hy, 0], P1 = [hx, -hy, 0], P2 = [hx, hy, 0], P3 = [-hx, hy, 0];
+  const T0 = [-hx, -hy, hz], T1 = [hx, -hy, hz], T2 = [hx, hy, hz], T3 = [-hx, hy, hz];
+  q(P0, P3, P2, P1); q(T0, T1, T2, T3); q(P0, P1, T1, T0); q(P1, P2, T2, T1); q(P2, P3, T3, T2); q(P3, P0, T0, T3);
+  return normaliseStlLayer({ id, unitIn: 1, position: { x: px, y: py, z: 0 }, mesh: encodeMesh(indexMesh(Float32Array.from(soup))) });
+}
+const RECT = [{ x: -W / 2, y: -H / 2 }, { x: W / 2, y: -H / 2 }, { x: W / 2, y: H / 2 }, { x: -W / 2, y: H / 2 }];
+const segDist = (x, y, a, b) => {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2)) : 0;
+  return Math.hypot(x - a.x - t * dx, y - a.y - t * dy);
+};
+/** The drawn ghost's corners (every vertex its triangles use) that lie OUTSIDE `poly` by more than 1e-5 in. */
+const outsideCorners = (m, poly) => {
+  const pos = m.geometry.attributes.position.array, out = [];
+  for (const v of new Set(m.geometry.index.array)) {
+    const x = pos[v * 3], y = pos[v * 3 + 1];
+    if (pointInPolygon(x, y, poly)) continue;
+    if (poly.some((a, i) => segDist(x, y, a, poly[(i + 1) % poly.length]) <= 1e-5)) continue;
+    out.push([+x.toFixed(3), +y.toFixed(3)]);
+  }
+  return out;
+};
+/** The x, y area of the drawn ghost's upward-facing triangles (the box top: drawn once over every point it covers). */
+const topArea = (m) => {
+  const pos = m.geometry.attributes.position.array, ix = m.geometry.index.array;
+  let s = 0;
+  for (let t = 0; t < ix.length; t += 3) {
+    const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+    const s2 = (pos[b] - pos[a]) * (pos[c + 1] - pos[a + 1]) - (pos[c] - pos[a]) * (pos[b + 1] - pos[a + 1]);
+    if (s2 > 1e-12) s += s2 / 2;
+  }
+  return s;
+};
+const polyArea = (poly) => Math.abs(poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p.x * q.y - q.x * p.y; }, 0)) / 2;
 const centroidsOf = (m) => {
   const pos = m.geometry.attributes.position.array, ix = m.geometry.index.array, out = [];
   for (let t = 0; t < ix.length; t += 3) out.push([0, 1].map((k) => (pos[ix[t] * 3 + k] + pos[ix[t + 1] * 3 + k] + pos[ix[t + 2] * 3 + k]) / 3));
@@ -77,12 +114,14 @@ describe('the STL ghost is trimmed to the terrain\'s own outline (template_3, 7 
     expect(gizmo.got[0].positions.length).toBe(h._stlGhosts[0].geometry.attributes.position.array.length);
   });
 
-  it('no frame template: the ghost is the whole ghost (the board rectangle trims nothing)', () => {
+  it('no frame template: the ghost is trimmed to the board rectangle the terrain covers (Fred 2026-12-27)', () => {
     const { h } = preview(null);
     expect(h._trimPoly).toBe(null);
-    const g = ghostGeometry(plateRecord(), FLAT, GRID);
+    const g = ghostGeometry(plateRecord(), FLAT, GRID); // 8.4 x 13.4 in, past the 7 x 12 board on every side
     h.setStlGhosts([g]);
-    expect(Array.from(h._stlGhosts[0].geometry.index.array)).toEqual(Array.from(g.indices));
+    const m = h._stlGhosts[0];
+    expect(outsideCorners(m, RECT)).toEqual([]);
+    expect(topArea(m)).toBeCloseTo(W * H, 3); // the whole board, no more
   });
 
   it('a frame change alone (refreshFrame) re-trims the ghosts already shown', () => {
@@ -110,5 +149,58 @@ describe('the STL ghost is trimmed to the terrain\'s own outline (template_3, 7 
     const inOrNear = (x, y) => pointInPolygon(x, y, poly) || [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].some(([dx, dy]) => pointInPolygon(x + dx, y + dy, poly));
     for (let i = 0; i < t.meetLine.length; i += 6) expect(inOrNear((t.meetLine[i] + t.meetLine[i + 3]) / 2, (t.meetLine[i + 1] + t.meetLine[i + 4]) / 2)).toBe(true);
     expect(trimGhost(g, null)).toBe(g);
+  });
+});
+
+/**
+ * Fred 2026-12-27 ("Stl are sticking out of frame and aren't cut", the website's 3D view). MEASURED on the live build
+ * (fresh 7 x 9 board, template_1, tools/repro/stl_frame_cut_probe.mjs): a box STL (12 triangles) past the board drew ghost
+ * corners at x / y +-5.25 in over a board that ends at +-3.5 / +-4.5 -- the ghost kept or dropped WHOLE triangles by their
+ * centroid, so a large triangle whose centre was inside stayed whole, hanging past the outline. The ghost is now CUT at the
+ * outline by the terrain's own exact trim (frame-mesh.js clipPanelToOutline, its walls too).
+ */
+describe('a low-poly STL ghost is cut at the outline, not kept whole (Fred 2026-12-27)', () => {
+  it('template_3: a 12-triangle box past the board on every side is drawn exactly over the trim outline', () => {
+    const { h, spec, grid } = preview('template_3');
+    const poly = frameLoopsWorld(spec, grid).panel;
+    const g = ghostGeometry(boxRecord('box', 5, 8, 0.5), FLAT, GRID);
+    h.setStlGhosts([g]);
+    const m = h._stlGhosts[0];
+    expect(outsideCorners(m, poly)).toEqual([]);
+    expect(topArea(m) / polyArea(poly)).toBeCloseTo(1, 4); // its top covers the whole outline, no more, no less
+  });
+
+  it('no frame: a box across the board\'s right edge ends AT the edge, its walls cut there too', () => {
+    const { h } = preview(null);
+    const g = ghostGeometry(boxRecord('edge', 1.5, 1, 0.5, W / 2), FLAT, GRID); // x 2 .. 5 in, the board ends at 3.5
+    h.setStlGhosts([g]);
+    const m = h._stlGhosts[0], pos = m.geometry.attributes.position.array, ix = m.geometry.index.array;
+    expect(outsideCorners(m, RECT)).toEqual([]);
+    expect(topArea(m)).toBeCloseTo(1.5 * 2, 6); // x 2 .. 3.5 by y -1 .. 1
+    // the two side walls (y = +-1) are kept up to the edge: vertical triangles with a corner at x = 3.5, at the top height
+    let wallsAtEdge = 0, zTop = -Infinity;
+    for (let v = 0; v < pos.length / 3; v++) zTop = Math.max(zTop, pos[v * 3 + 2]);
+    for (let t = 0; t < ix.length; t += 3) {
+      const vs = [ix[t], ix[t + 1], ix[t + 2]];
+      const flat = Math.abs((pos[vs[1] * 3] - pos[vs[0] * 3]) * (pos[vs[2] * 3 + 1] - pos[vs[0] * 3 + 1]) - (pos[vs[2] * 3] - pos[vs[0] * 3]) * (pos[vs[1] * 3 + 1] - pos[vs[0] * 3 + 1])) < 1e-9;
+      if (flat && vs.some((v) => Math.abs(pos[v * 3] - W / 2) < 1e-6 && Math.abs(pos[v * 3 + 2] - zTop) < 1e-6)) wallsAtEdge++;
+    }
+    expect(wallsAtEdge).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the crop preview\'s faint part is cut into the same vertex arrays', () => {
+    const { spec, grid } = preview('template_3');
+    const poly = frameLoopsWorld(spec, grid).panel;
+    const g = ghostGeometry(boxRecord('crop', 5, 8, 0.5), FLAT, GRID, { cropBox: { x: [0, 0.5] } });
+    expect(g.cutIndices && g.cutIndices.length).toBeGreaterThan(0);
+    const t = trimGhost(g, poly);
+    const nv = t.positions.length / 3;
+    for (const ix of [t.indices, t.cutIndices]) {
+      expect(Math.max(...ix)).toBeLessThan(nv);
+      const fake = { geometry: { attributes: { position: { array: t.positions } }, index: { array: ix } } };
+      expect(outsideCorners(fake, poly)).toEqual([]);
+    }
+    expect(t.colours.length).toBe(nv * 3);
+    expect(t.kinds.length).toBe(nv);
   });
 });
