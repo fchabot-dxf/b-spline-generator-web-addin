@@ -2949,8 +2949,9 @@ function initEditorStack() {
   _edWiredLists.add(listEl);
   if (!_regionWired && typeof document !== 'undefined') { _regionWired = true; document.addEventListener('brickRegionChanged', followBrickRegion); }
   loadTabs().then(() => refreshEditorStack(), () => {});
+  // the Pixel Select drag reads which row is picked (owner 2026-12-27: the feature row moves the whole patch, a layer row its layer)
   // both stacks (the sidebar's activeSub reads it too; refreshLayerStack ends with the editor's)
-  lazy.heightPanel().then((m) => { _edMods.height = m; if (byId('layerStackList')) refreshLayerStack(); else refreshEditorStack(); }, () => {});
+  lazy.heightPanel().then((m) => { _edMods.height = m; if (m.setHeightRowScope) m.setHeightRowScope(() => _edScope); if (byId('layerStackList')) refreshLayerStack(); else refreshEditorStack(); }, () => {});
   // where the press was (a click that moved past its threshold is a drag's, never a rename) and by what (a finger's hold has
   // its own menu path: the browser's contextmenu it also fires is not a right-click)
   const treeBox = byId('editorLayerStackTree') || listEl; // the list + its title bar

@@ -15,14 +15,14 @@
 import { P, scheduleSessionSave, lastResult } from '../core/state.js';
 import { scheduleUndoSnapshot } from '../core/history.js';
 import { withLoadingStage } from '../core/loading-signal.js';
-import { encodeRaster, decodedRaster, ensureRasterDecoded, RASTER_ENC_U16 } from '../core/height/raster.js';
+import { encodeRaster, decodedRaster, ensureRasterDecoded, RASTER_ENC, RASTER_ENC_U16 } from '../core/height/raster.js';
 import { BRUSH_DEFAULTS, BRUSH_MODES, BRUSH_FALLOFFS, BRUSH_TIPS, BRUSH_TIP_KEYS, STAMP_SHAPES, STAMP_DEFAULTS, BRUSH_ALT_MODE, brushFalloff, createStroke, curveFromPoints, curvePointsFromProfile, stampBrush } from '../core/height/brush.js';
-import { liftPiece, placePiece, shiftMask } from '../core/height/move.js';
+import { liftPiece, placePiece, shiftMask, offGridCount, pieceExtent, padGrid, padLift } from '../core/height/move.js';
 import { getHeightStockReport, stockMessage, stockRoomMessage, stockRoomShort } from '../core/stock.js';
 import { _isTypingTarget } from '../editor/dom.js';
 import { newHeightLayer, newHeightId, normaliseHeightLayer, boardToPatchPixel, sampleRaster, HEIGHT_PX_PER_IN } from '../core/height/layer.js';
 import {
-  PATCH_LAYER_BLENDS, BASE_LAYER_ID, IMAGE_MAPPING_DEFAULTS, layerHeights, mapImageValue, heightToGrey, isLayered, patchLayers, patchGrid, layeredRecord, patchComposite, compositeKey, ensurePatchDecoded, patchRasters,
+  PATCH_LAYER_BLENDS, BASE_LAYER_ID, IMAGE_MAPPING_DEFAULTS, layerHeights, mapImageValue, heightToGrey, isLayered, patchLayers, patchGrid, layeredRecord, patchComposite, compositeKey, ensurePatchDecoded, patchRasters, normaliseMapping,
 } from '../core/height/compose.js';
 import { shadeRaster, shadeSize, HEIGHT_LOOKS } from '../core/height/shade.js';
 import { rectMask, ellipseMask, lassoMask, featherMask, invertMask, maskOutline, maskFromSvg, maskAny, SELECTION_COMBINE, combineMasks, wandMask, boardHeightsOnPatch, profileFeatherMask } from '../core/height/selection.js';
@@ -214,7 +214,7 @@ export const HEIGHT_TOOLS = Object.freeze([
   // selection tool moves its pixels (the slice-3 lift / float / drop gesture below)
   // owner 2026-11-27: the Move tool is the 'Select' tool (the Draw tab's arrow); id 'move' kept (old stored sessions). Bounding-box
   // scale / rotate handles are a later task
-  Object.freeze({ id: 'move', icon: '✥', iconFrom: 'toolSelect', label: 'Select', title: 'Drag the selection (no selection: the whole layer); Alt+drag moves the outline only; arrows nudge; Enter drops, Esc cancels', leads: ['move', 'feather'], selectionBar: true }),
+  Object.freeze({ id: 'move', icon: '✥', iconFrom: 'toolSelect', label: 'Select', title: 'Drag the selection; with none, the picked layer (the feature row picked: the whole patch); Alt+drag moves the outline only; arrows nudge; Enter drops, Esc cancels', leads: ['move', 'feather'], selectionBar: true }),
   Object.freeze({ id: 'gradient', icon: '◩', uiIcon: 'height-gradient', label: 'Gradient', title: 'Drag from the start stop to the end stop (applied on release)', leads: ['gradientCurve'] }),
   Object.freeze({ id: 'fill', icon: '▣', uiIcon: 'height-fill', label: 'Fill', title: 'Tap the patch: the selection (or the whole layer) to the fill height', leads: [] }),
   // owner 2026-12-26 ("keep vector editable and bake pixel"): the TEXT tool -- tap the board, type words or emoji in a real
@@ -249,7 +249,7 @@ export const HEIGHT_TOOL_GROUPS = Object.freeze([
   Object.freeze({ id: 'layers', label: 'Layers', note: 'the selected paint layer (pick it in the Features list above)' }),
   // slice 3 (Fred 2026-11-22: "a brush shape tool too, square, circle, bevel brush, angle adjustment")
   // the tip extras show only for a square / chisel tip (a round brush is set by its falloff; slice 3b / 3c)
-  Object.freeze({ id: 'move', label: 'Select', note: 'drag: lift the selection (none: the whole layer) -- it floats until Enter / Drop; Esc / Cancel puts it back; Alt+drag: the outline only; arrows: 1 px, Shift: 10 px', needsPatch: true, showWhen: (ctx) => ctx.tool === 'move' }),
+  Object.freeze({ id: 'move', label: 'Select', note: 'drag: lift the selection (none: the picked layer; the feature row picked: the whole patch) -- it floats until Enter / Drop; Esc / Cancel puts it back; Alt+drag: the outline only; arrows: 1 px, Shift: 10 px', needsPatch: true, showWhen: (ctx) => ctx.tool === 'move' }),
   Object.freeze({ id: 'tip', label: 'Square / chisel tip', showWhen: (ctx) => usesBrush(ctx.tool) && !isStampTool(ctx.tool) && (ctx.brush.tip || 'round') !== 'round', follows: 'brushShape' }),
   // the Stamp (Fred 2026-11-30): its Shape picker in the side panel (visual: "the brick picker is amazing, reuse it"); its
   // Size and Rotation on the context bar (`inBar`)
@@ -454,6 +454,7 @@ const _selections = new Map(); // patch id -> { cols, rows, mask, path } (sessio
 let _drag = null;            // a selection being dragged: { kind, id, pts: [[c, r], ...] }
 let _float = null;           // the Move tool's floating piece: { id, layerId, lift, sel, dc, dr, drag, frame } (session state)
 let _marq = null;            // an Alt+drag of the marquee: { id, c0, r0, dc, dr }
+let _patchDrag = null;       // the Select tool's drag with NO selection: the whole patch { id, X0, Y0, dx, dy, frame } (board inches)
 let _cursorDir = 0;          // degrees on the board: the pointer's travel direction (the followStroke cursor)
 let _dirFrom = null;         // the point that direction is measured from
 
@@ -543,13 +544,15 @@ function workingCopy(rec) {
     ensureRasterDecoded(layer.raster).then(() => syncHeightOverlay(), (e) => status(`Could not read the Pixel layer: ${e && e.message ? e.message : e}`, true));
     return null;
   }
-  _work = { id: rec.id, layerId: layer.id, kind: layer.kind, h: layer.raster.h, cols: layer.raster.cols, rows: layer.raster.rows, data: Float32Array.from(d) };
+  _work = { id: rec.id, layerId: layer.id, kind: layer.kind, enc: layer.raster.enc, h: layer.raster.h, cols: layer.raster.cols, rows: layer.raster.rows, data: Float32Array.from(d) };
   return _work;
 }
 /** The working copy for a tool that paints heights: never an image layer (its grey values stay as imported). */
+// (a paint tool's note only: the Select tool moves an image layer, owner 2026-12-27 -- a tool switch clears it, setHeightTool)
+const IMAGE_LAYER_PAINT_NOTE = 'An image layer keeps its grey values: add a paint layer above it to paint.';
 function paintableCopy(rec) {
   const layer = layerOf(rec);
-  if (layer && layer.kind === 'image') { status('An image layer keeps its grey values: add a paint layer above it to paint.'); return null; }
+  if (layer && layer.kind === 'image') { status(IMAGE_LAYER_PAINT_NOTE); return null; }
   return workingCopy(rec);
 }
 // a mouse reports 0.5 while pressed; an outside pressure (core/height/pressure-source.js: the game controller's trigger,
@@ -706,7 +709,7 @@ function commitWorking(id, what) {
   const seq = ++_strokeSeq;
   _pending++;
   _chain = _chain.then(() => withLoadingStage('heightPatch', async () => {
-    const raster = await encodeRaster(snap, work.cols, work.rows);
+    const raster = await encodeRaster(snap, work.cols, work.rows, work.enc || RASTER_ENC); // an image layer stays u16
     const rec = find(id);
     if (!rec || !patchLayers(rec).some((l) => l.id === work.layerId)) return; // the patch / layer was deleted meanwhile
     updateRecord(id, (r) => withLayer(r, work.layerId, (l) => ({ ...l, raster })));
@@ -804,7 +807,7 @@ export function setHeightTool(id) {
   if (HEIGHT_TOOL_SHAPES[id]) _tools.select.shape = HEIGHT_TOOL_SHAPES[id];
   id = HEIGHT_TOOL_ALIASES[id] || id;
   if (!HEIGHT_TOOLS.some((t) => t.id === id)) return false;
-  if (id !== _tool) { dropHeightMove(); TOOL.cancel(); closeTextBox(true); }
+  if (id !== _tool) { dropHeightMove(); TOOL.cancel(); closeTextBox(true); const st = byId('heightStatus'); if (st && st.textContent === IMAGE_LAYER_PAINT_NOTE) status(''); }
   _tool = id;
   const ed = editor();
   if (ed && typeof ed.setMode === 'function' && getEditorTab() === 'height' && ed._currentMode !== 'heightBrush') ed.setMode('heightBrush');
@@ -1185,7 +1188,7 @@ function beginFill(pt) { const rec = activeHeightLayer(); _fillTap = !!rec && !!
 function endFill() { const go = _fillTap; _fillTap = false; return go ? fillHeight() : _chain; }
 
 // ── the move tool (slice 3; core/height/move.js): lift, float, drop -- Photoshop semantics ─────────────────────────────
-// A drag LIFTS the selection (no selection: the whole layer) into a floating piece; the release keeps it floating; Enter, the
+// A drag LIFTS the selection (none: the picked layer, any kind) into a floating piece (owner 2026-12-27: the FEATURE row picked and no selection: the whole PATCH moves instead, below); the release keeps it floating; Enter, the
 // Drop button, a tool switch or another action DROPS it (ONE commit = one undo step); Esc / Cancel puts everything back.
 // Offsets are whole patch pixels (no resampling). The selection moves with the piece; Alt+drag moves the marquee only.
 /** Arrow keys -> a direction on the screen ([right, up]); the nudge in patch pixels (Shift: the big one). */
@@ -1193,19 +1196,29 @@ const NUDGE_KEYS = Object.freeze({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], Arrow
 export const MOVE_NUDGE_PX = Object.freeze({ step: 1, shift: 10 });
 /** The editor's own buttons that settle a floating piece: Apply keeps the move (drop), Cancel throws it away. */
 const MOVE_SETTLE_BUTTONS = Object.freeze({ editorApply: 'drop', editorCancel: 'cancel' });
-/** Lift the active layer's selected pixels (or the whole layer) of patch `rec` into the floating piece. */
+/** The grey of "no change" on layer `l`: 0 on a paint layer and a Black = 0 image; mid-grey on a Mid-grey = 0 image. A move
+ *  lifts and places values RELATIVE to it, so the hole it leaves and the transparent pixels are that layer's own zero. */
+const zeroGreyOf = (l) => (l && l.kind === 'image' && normaliseMapping(l.mapping).zero === 'mid' ? 0.5 : 0);
+/** Lift the active layer's selected pixels (or the whole layer) of patch `rec` into the floating piece: any layer kind (owner
+ *  2026-12-27: an imported heightmap / a Text bake moves too -- the values move as they are, never repainted). */
 function liftHeightMove(rec) {
-  const work = paintableCopy(rec);
+  const work = workingCopy(rec);
   if (!work) return false;
   const sel = maskOf(rec);
-  const lift = liftPiece(work.data, work.cols, work.rows, sel);
+  const zero = zeroGreyOf(layerOf(rec));
+  const lift = liftPiece(zero ? work.data.map((v) => v - zero) : work.data, work.cols, work.rows, sel);
   if (!lift.box) return false;
-  _float = { id: rec.id, layerId: work.layerId, lift, sel, dc: 0, dr: 0, drag: null, frame: 0 };
+  _float = { id: rec.id, layerId: work.layerId, lift, sel, zero, dc: 0, dr: 0, drag: null, frame: 0 };
   syncMoveBar();
   return true;
 }
+/** The piece of `f` placed at (dc, dr) into the working layer (back in the layer's own greys). */
+function placeFloat(f, dc, dr) {
+  placePiece(f.lift, dc, dr, _work.data);
+  if (f.zero) for (let k = 0; k < _work.data.length; k++) _work.data[k] += f.zero;
+}
 /** The working layer = the lifted layer with the piece placed at its offset. */
-function floatOnto(f) { if (_work && _work.id === f.id && _work.layerId === f.layerId) placePiece(f.lift, f.dc, f.dr, _work.data); }
+function floatOnto(f) { if (_work && _work.id === f.id && _work.layerId === f.layerId) placeFloat(f, f.dc, f.dr); }
 function setFloatOffset(dc, dr) {
   const f = _float;
   if (!f || (dc === f.dc && dr === f.dr)) return;
@@ -1224,12 +1237,59 @@ function beginMove(pt, e) {
     return true;
   }
   if (_float && _float.id !== rec.id) dropHeightMove();
+  // owner 2026-12-27: no pixel selection and the FEATURE row picked: the whole patch; a LAYER row picked: that layer's pixels
+  if (!_float && !maskOf(rec) && _rowScope() === 'feature') return beginPatchDrag(rec, pt);
   if (!_float && !liftHeightMove(rec)) return false;
   _float.drag = { c0: q.c, r0: q.r, dc0: _float.dc, dr0: _float.dr };
   return true;
 }
+// ── owner 2026-12-27 ("Can't move height maps in pixel" -> "Whole patch"): the Select drag with NO selection moves the whole
+// patch, any layer kind (paint, an imported heightmap, a Pixel Text / emoji bake). The record is untouched while dragging (the
+// overlay draws it at the offset); the release writes its position ONCE (one undo step). Whole patch pixels, as the piece's.
+const patchDragStep = (v) => Math.round(v * HEIGHT_PX_PER_IN) / HEIGHT_PX_PER_IN;
+function beginPatchDrag(rec, pt) {
+  const [X0, Y0] = toBoard(pt);
+  _patchDrag = { id: rec.id, X0, Y0, dx: 0, dy: 0, frame: 0 };
+  return true;
+}
+function movePatchDrag(pt) {
+  const d = _patchDrag;
+  const [X, Y] = toBoard(pt);
+  const dx = patchDragStep(X - d.X0), dy = patchDragStep(Y - d.Y0);
+  if (dx === d.dx && dy === d.dy) return;
+  d.dx = dx; d.dy = dy;
+  if (d.frame) return; // one redraw per animation frame
+  const run = () => { d.frame = 0; if (_patchDrag === d) syncHeightOverlay(); };
+  if (typeof requestAnimationFrame === 'function') d.frame = requestAnimationFrame(run); else run();
+}
+function stopPatchDrag() {
+  const d = _patchDrag;
+  _patchDrag = null;
+  if (d && d.frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(d.frame);
+  return d;
+}
+function endPatchDrag() {
+  const d = stopPatchDrag();
+  const rec = d && find(d.id);
+  if (rec && (d.dx || d.dy)) {
+    const p = placed(rec).position;
+    updateRecord(rec.id, (r) => ({ ...r, position: { x: p.x + d.dx, y: p.y + d.dy } }));
+    status(''); // a whole patch moves whole: nothing is cut off
+    commitStep('move');
+    syncHeightPanel();
+  }
+  syncHeightOverlay();
+  return _chain;
+}
+/** Which list row is picked, 'feature' or 'layer' -- the editor tree's own state (main/layer-stack.js hands its reader over
+ *  with setHeightRowScope; editor/ and core/ never see it). Unset (no tree): 'layer', the tree's own default. */
+let _rowScope = () => 'layer';
+export function setHeightRowScope(read) { _rowScope = typeof read === 'function' ? () => (read() === 'feature' ? 'feature' : 'layer') : () => 'layer'; }
+/** The overlay's offset of patch `id` (board inches, +Y up): a patch being dragged is drawn where the drag has it. */
+const patchDragOffset = (id) => (_patchDrag && _patchDrag.id === id ? [_patchDrag.dx, _patchDrag.dy] : [0, 0]);
 function moveMove(pt) {
   _hover = pt;
+  if (_patchDrag) { movePatchDrag(pt); return; }
   const m = _marq;
   if (m) {
     const rec = find(m.id);
@@ -1247,6 +1307,7 @@ function moveMove(pt) {
 }
 /** The release: a marquee drag moves the selection; a piece drag leaves it floating (nothing is stored yet). */
 function endMove() {
+  if (_patchDrag) return endPatchDrag();
   const m = _marq;
   if (m) {
     _marq = null;
@@ -1261,6 +1322,7 @@ function endMove() {
 }
 /** A drag the editor abandoned (a pinch): the piece goes back to where that drag started and keeps floating. */
 function cancelMoveDrag() {
+  if (_patchDrag) { stopPatchDrag(); syncHeightOverlay(); }
   if (_marq) { _marq = null; syncHeightOverlay(); }
   const f = _float;
   if (f && f.drag) { const d = f.drag; f.drag = null; setFloatOffset(d.dc0, d.dr0); }
@@ -1275,8 +1337,13 @@ export function dropHeightMove() {
   syncMoveBar();
   const ours = !!_work && _work.id === f.id && _work.layerId === f.layerId && !!find(f.id);
   if (!ours) { syncHeightOverlay(); return _chain; }
-  if (!f.dc && !f.dr) { _work.data.set(f.lift.piece); syncHeightOverlay(); return _chain; }
-  placePiece(f.lift, f.dc, f.dr, _work.data);
+  if (!f.dc && !f.dr) { placeFloat(f, 0, 0); syncHeightOverlay(); return _chain; }
+  placeFloat(f, f.dc, f.dr); // (the clipped preview; a growing drop replaces it on its commit)
+  const pad = growthOf(find(f.id), f);
+  if (pad) return dropGrown(f, pad);
+  // detection only: what still leaves the patch now leaves the BOARD (the patch grows up to it, growthOf); Undo brings it back
+  const lost = offGridCount(f.lift, f.dc, f.dr);
+  status(lostNote(lost));
   const sel = f.sel && _selections.get(f.id);
   if (sel) _selections.set(f.id, { ...sel, mask: shiftMask(f.sel, sel.cols, sel.rows, f.dc, f.dr), path: null });
   const done = commitWorking(f.id, 'move');
@@ -1284,13 +1351,79 @@ export function dropHeightMove() {
   syncHeightOverlay();
   return done;
 }
+// ── owner 2026-12-27: the patch GROWS to keep a dragged layer whole ─────────────────────────────────────────────────────
+// A drop whose content would leave the patch's frame grows the frame by whole pixels on those sides instead: every layer is
+// padded with its own "no change" grey (zeroGreyOf) and re-encoded in its own encoding, the patch's size grows by the same
+// pixel pitch, and its centre moves (along its own turned axes) so every old pixel stays at the same board point. The growth
+// stops at the board's edge (owner: "grow only to the board's extent"); what goes past the board is cut and the note says so.
+// ONE step (Undo restores the exact record). The live preview during the drag stays clipped to the old frame.
+const lostNote = (lost) => (lost ? `${lost} px went past the board edge and were cut off. Undo brings them back.` : '');
+/** The whole pixels { L, R, B, T } patch `rec` must grow so floating piece `f`'s content stays on it, each side capped where
+ *  that side's edge would leave the board (its two corners, moved along the side's outward normal); null = no growth. */
+function growthOf(rec, f) {
+  const e = rec && pieceExtent(f.lift);
+  if (!e) return null;
+  const { cols, rows } = f.lift;
+  const want = { L: Math.max(0, -(e.c0 + f.dc)), R: Math.max(0, e.c1 + f.dc - (cols - 1)), B: Math.max(0, -(e.r0 + f.dr)), T: Math.max(0, e.r1 + f.dr - (rows - 1)) };
+  if (!want.L && !want.R && !want.B && !want.T) return null;
+  const p = placed(rec), pitch = { u: p.sizeIn.w / cols, v: p.sizeIn.h / rows };
+  const a = (p.rotation * Math.PI) / 180, U = [Math.cos(a), Math.sin(a)], V = [-Math.sin(a), Math.cos(a)];
+  const corner = (su, sv) => [0, 1].map((i) => [p.position.x, p.position.y][i] + su * (p.sizeIn.w / 2) * U[i] + sv * (p.sizeIn.h / 2) * V[i]);
+  const half = [P.widthIn / 2, P.heightIn / 2];
+  const room = (n, ks) => { // how far the side may move along n with both its corners inside the board
+    let t = Infinity;
+    for (const k of ks) for (const i of [0, 1]) for (const sg of [1, -1]) { const dn = sg * n[i]; if (dn > 1e-12) t = Math.min(t, (half[i] - sg * k[i]) / dn); }
+    return Math.max(0, t);
+  };
+  const neg = (w) => [-w[0], -w[1]];
+  const sides = {
+    L: [room(neg(U), [corner(-1, -1), corner(-1, 1)]), pitch.u], R: [room(U, [corner(1, -1), corner(1, 1)]), pitch.u],
+    B: [room(neg(V), [corner(-1, -1), corner(1, -1)]), pitch.v], T: [room(V, [corner(-1, 1), corner(1, 1)]), pitch.v],
+  };
+  const pad = {};
+  for (const [k, [t, px]] of Object.entries(sides)) pad[k] = Math.min(want[k], Math.floor(t / px + 1e-6));
+  return pad.L || pad.R || pad.B || pad.T ? pad : null;
+}
+/** Drop floating piece `f` onto its patch grown by `pad`: ONE commit (every layer padded, the size and centre moved). */
+function dropGrown(f, pad) {
+  const big = padLift(f.lift, pad), C = big.cols, R = big.rows;
+  const data = placePiece(big, f.dc, f.dr, new Float32Array(C * R));
+  if (f.zero) for (let k = 0; k < data.length; k++) data[k] += f.zero;
+  status(lostNote(offGridCount(big, f.dc, f.dr)));
+  const sel = f.sel && _selections.get(f.id);
+  if (sel) _selections.set(f.id, { cols: C, rows: R, mask: shiftMask(padGrid(f.sel, sel.cols, sel.rows, pad, 0), C, R, f.dc, f.dr), path: null });
+  else _selections.delete(f.id);
+  _pending++;
+  _chain = _chain.then(() => withLoadingStage('heightPatch', async () => {
+    const rec = find(f.id);
+    if (!rec || !patchLayers(rec).some((l) => l.id === f.layerId)) return; // deleted meanwhile
+    await ensurePatchDecoded(rec);
+    const g = patchGrid(rec), p = placed(rec);
+    const raw = isLayered(rec) ? rec.layers : [{ id: BASE_LAYER_ID, raster: rec.raster }];
+    const rasters = await Promise.all(raw.map((l) => {
+      const vals = l.id === f.layerId ? data : padGrid(decodedRaster(l.raster), g.cols, g.rows, pad, zeroGreyOf(l));
+      return encodeRaster(vals, C, R, l.raster.enc || RASTER_ENC); // each layer in its own encoding (an image stays u16)
+    }));
+    const pu = p.sizeIn.w / g.cols, pv = p.sizeIn.h / g.rows, a = (p.rotation * Math.PI) / 180;
+    const du = ((pad.R - pad.L) / 2) * pu, dv = ((pad.T - pad.B) / 2) * pv; // the centre's move, in the patch's own axes
+    const position = { x: p.position.x + du * Math.cos(a) - dv * Math.sin(a), y: p.position.y + du * Math.sin(a) + dv * Math.cos(a) };
+    const sizeIn = { w: pu * C, h: pv * R };
+    updateRecord(rec.id, (r) => (isLayered(r) ? { ...r, sizeIn, position, layers: r.layers.map((l, i) => ({ ...l, raster: rasters[i] })) } : { ...r, sizeIn, position, raster: rasters[0] }));
+    if (_work && _work.id === rec.id) _work = null; // the grid changed: the next tool reads the stored layers again
+    commitStep('move');
+  })).catch((e) => status(`Could not store the move: ${e && e.message ? e.message : e}`, true))
+    .finally(() => { _pending--; syncHeightPanel(); syncHeightOverlay(); });
+  syncHeightPanel();
+  syncHeightOverlay();
+  return _chain;
+}
 /** CANCEL the floating piece: the layer and the selection exactly as before the lift; nothing stored. */
 export function cancelHeightMove() {
   const f = _float;
   if (!f) return false;
   _float = null;
   if (f.frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(f.frame);
-  if (_work && _work.id === f.id && _work.layerId === f.layerId) _work.data.set(f.lift.piece);
+  if (_work && _work.id === f.id && _work.layerId === f.layerId) placeFloat(f, 0, 0);
   syncMoveBar();
   syncHeightOverlay();
   return true;
@@ -1309,7 +1442,8 @@ export function nudgeHeightMove(sx, sy, n = MOVE_NUDGE_PX.step) {
   return true;
 }
 /** The move tool's state (the panel, tests, probes). */
-export const heightMoveState = () => ({ tool: _tool, floating: !!_float, dc: _float ? _float.dc : 0, dr: _float ? _float.dr : 0, marquee: !!_marq, pending: _pending });
+export const heightMoveState = () => ({ tool: _tool, floating: !!_float, dc: _float ? _float.dc : 0, dr: _float ? _float.dr : 0, marquee: !!_marq, pending: _pending,
+  patchDrag: _patchDrag ? { id: _patchDrag.id, dx: _patchDrag.dx, dy: _patchDrag.dy } : null });
 const editorShown = () => { const m = byId('svgEditorModal'); return !m || m.style.display !== 'none'; };
 /** The keys of a selection's move (window, capture phase: Esc cancels the piece without also leaving the tool). */
 function onMoveKey(e) {
@@ -1739,7 +1873,7 @@ function stillImageOf(rec) {
  *  slice-1 patch: the working heights themselves. Falls back to the working heights while another layer is decoding. */
 function liveComposite(rec) {
   if (!_work || _work.id !== rec.id) return patchComposite(rec) || null;
-  if (_work.kind === 'image') return patchComposite(rec) || null; // an image layer's working values are grey, not heights
+  // an image layer's working values are greys: patchComposite's override maps them (layerHeights) -- the Select move's live view
   const wl = patchLayers(rec).find((l) => l.id === _work.layerId);
   const stored = !_stroke && !_grad && !_float && _pending === 0 && wl && wl.raster && wl.raster.h === _work.h;
   if (stored) { const c = patchComposite(rec); if (c) return c; } // nothing in flight: the cached composite
@@ -1809,7 +1943,8 @@ export function syncHeightOverlay() {
       svgEl('image', { preserveAspectRatio: 'none' }, node);
       svgEl('rect', { fill: 'none', class: 'height-patch-outline' }, node);
     }
-    node.setAttribute('transform', `translate(${fmt(P.widthIn / 2 + p.position.x)} ${fmt(P.heightIn / 2 - p.position.y)}) rotate(${fmt(-p.rotation)})`);
+    const [ox, oy] = patchDragOffset(rec.id);
+    node.setAttribute('transform', `translate(${fmt(P.widthIn / 2 + p.position.x + ox)} ${fmt(P.heightIn / 2 - p.position.y - oy)}) rotate(${fmt(-p.rotation)})`);
     if (isPatchShown(rec.id)) node.removeAttribute('display'); else node.setAttribute('display', 'none'); // the Pixel eye
     const img = node.querySelector('image');
     for (const [k, v] of [['x', -p.sizeIn.w / 2], ['y', -p.sizeIn.h / 2], ['width', p.sizeIn.w], ['height', p.sizeIn.h]]) img.setAttribute(k, fmt(v));
@@ -2388,7 +2523,7 @@ export function initHeightPanel(hooks = {}) {
   { const ob = byId(TOOL_BAR_IDS.bar); if (ob && !ob.dataset.heightBarWired) { ob.dataset.heightBarWired = '1'; wireHeightBar(ob); } }
   registerUndoPart('heightLayers', {
     take: () => P.heightLayers, // the copy-on-write list itself: an entry costs a reference
-    restore: (v) => { if (v === P.heightLayers) return; cancelStroke(); cancelHeightMove(); P.heightLayers = v; syncHeightPanel(); syncHeightOverlay(); },
+    restore: (v) => { if (v === P.heightLayers) return; cancelStroke(); cancelHeightMove(); P.heightLayers = v; status(''); syncHeightPanel(); syncHeightOverlay(); }, // a step's note (a move's cut-off) is stale once undone
   });
   byId('editorTabHeight')?.addEventListener('click', () => setEditorTab('height'));
   byId('heightNew')?.addEventListener('click', () => { newHeightPatch().catch((e) => status(`Could not make the patch: ${e && e.message ? e.message : e}`, true)); });
@@ -2476,7 +2611,7 @@ export function syncHeightTab() {
 /** Test / host hook. */
 export function _resetHeightPanelForTests() {
   if (_boxRO.ro) _boxRO.ro.disconnect(); _boxRO.el = null; _boxRO.ro = null;
-  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _stampTap = null; _textTap = null; closeTextBox(false); _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
+  _active = null; _brush = { ...BRUSH_DEFAULTS }; _tools = freshTools(); _tool = 'brush'; _activeLayer.clear(); _selections.clear(); _drag = null; _selMove = null; _grad = null; _float = null; _marq = null; _patchDrag = null; _rowScope = () => 'layer'; _stampTap = null; _textTap = null; closeTextBox(false); _cursorDir = 0; _dirFrom = null; _work = null; _stroke = null; _pending = 0; _chain = Promise.resolve(); _hover = null; _curveLive = null;
   _hooks = { onChange: () => {} };
   if (_g) _g.remove();
   _g = null; _images.clear(); _live.id = null; _live.canvas = null; _live.frame = 0;
