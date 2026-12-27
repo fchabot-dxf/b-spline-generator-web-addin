@@ -1749,7 +1749,7 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *  styles); what differs per view is declared here. Since the owner's mock of 2026-12-23 ("Great"; 2026-12-24: "integrate
  *  the frame we made in 2D editor") the SIDEBAR is a variant of the editor's list -- the same frame, rows and look:
  *    sidebar  tap = the row is SELECTED; its settings card shows UNDER the list (fields 'cardBelow': the main sidebar has no
- *             panel below the list of its own); no rename, add-layer or delete there (menuOmit: the editor's)
+ *             panel below the list of its own); no rename or add-layer there (menuOmit: the editor's); Delete is in its row menu (owner 2026-12-27)
  *    editor   tap = the row is SELECTED: the editor shows that feature's tools + settings (its fields among them) below
  *             the list; the row itself has no body (owner 2026-11-28)
  *  Both: the fixed rows on top (STACK_FIXED_ROWS), the inner layers as indented fold-open rows (FEATURE_TYPES subRows), the
@@ -1775,8 +1775,8 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *                     the sidebar's Stamp moved to its card head with the mock)
  *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye (the editor: Lock, owner 2026-12-23 "the eye and
  *                     the lock on each row"; the sidebar: Stamp, Colour, Fred 2026-12-26 "in main it's better on every feature or layer")
- *    menuOmit         the EDITOR_TREE menu entries the view's row menu leaves out (the sidebar: rename / add-layer /
- *                     delete stay in the editor, owner's mock 2026-12-23)
+ *    menuOmit         the EDITOR_TREE menu entries the view's row menu leaves out (the sidebar: rename / add-layer
+ *                     stay in the editor, owner's mock 2026-12-23; Delete is back in the sidebar, owner 2026-12-27)
  *    listStyle        the list's look (core/layer-list-style.js id); null = the user's choice (the editor). The sidebar
  *                     is always 'compact' (it shows no previews)
  *    thumbs           each row has its PREVIEW slot (rowThumbnail) before its type icon: the editor (the 'previews' list
@@ -1800,7 +1800,7 @@ export const STACK_VIEWS = Object.freeze({
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
     eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: Object.freeze(['stamp', 'colour']), thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
-    enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer', 'delete']), listStyle: 'compact', unfoldMark: false,
+    enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer']), listStyle: 'compact', unfoldMark: false,
     title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapFolds: false }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
@@ -2386,7 +2386,7 @@ function listStyleRows() {
 const menuAt = (at) => { const r = at && at.getBoundingClientRect ? at.getBoundingClientRect() : null; return r ? [r.left, r.bottom + 2] : [(at && at.clientX) || 0, (at && at.clientY) || 0]; };
 /** A row's MENU (owner 2026-12-23: "a right click or hold touch should show all of these"): the row selected first (as a
  *  tap selects it, in its own view; the phone's tree stays open), then every EDITOR_TREE menu entry the view offers
- *  (menuOrderOf: the sidebar leaves out rename / add-layer / delete) that applies, label + icon, in the editor's own
+ *  (menuOrderOf: the sidebar leaves out rename / add-layer) that applies, label + icon, in the editor's own
  *  context-menu popover at `at`. null = no entry (the Wood frame). */
 export async function openRowMenu(key, sub = null, at = null, V = STACK_VIEWS.editor) {
   const sel = V.id === 'sidebar' ? sidebarSelection() : editorSelection();
