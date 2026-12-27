@@ -131,6 +131,10 @@ export const DEFAULT = {
       // neighbour"): a NEW board lays by 'ratio' (raised / flush / recessed at 100 / 80 / 64% of Max Height, library.js
       // RELIEF_NEIGHBOUR_RATIO); a board saved on 'share' holds the key and keeps it (a load replaces brickSettings whole)
       reliefRule: 'ratio',
+      // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): on a NEW board the bricks sit
+      // on the terrain where they are laid (their joints included), hiding the features below them; a saved board without the
+      // key keeps them riding on what is below (main/app-init.js MIGRATIONS 'brick-cover-legacy' writes false)
+      cover: true,
       reliefIn: 0.125,
       invert: false,
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original
@@ -329,6 +333,11 @@ export const DEFAULT = {
     anatomyBodyOffset: 0,
     anatomyChestOffset: 0,
     anatomyBellyOffset: 0,
+    // its "Over features below" (Fred 2026-12-27, core/noise/texture-over.js): 'cover' = the body runs over the features too,
+    // 'intersect' = the features keep their clean shape and meet it where they cross. A NEW board's value only
+    // (NEW_BOARD_ONLY_KEYS below; Fred 2026-12-27: new boards on it): a board saved before has no key and keeps 'cover'
+    // (MIGRATIONS 'texture-over-cover' writes it)
+    anatomyOver: 'intersect',
     // the PLANT panel (Fred 2026-12-26, core/noise/leaf-veins.js PLANT_TYPES / PLANT_CONTROLS; the cell rows multiply the
     // species' own levels): a board saved before has no P.plant = None, its sliders never read (MIGRATIONS 'plant-none')
     plant: 'none',
@@ -346,6 +355,7 @@ export const DEFAULT = {
     plantFollowFrame: false,
     plantFollowHills: false,
     plantFollowHillsAmount: 0.5,
+    plantOver: 'intersect', // its "Over features below" (core/noise/texture-over.js): a NEW board's 'intersect'; saved: 'cover' (as anatomyOver)
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
@@ -473,7 +483,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit']);
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect)
 
 // DEEP copy of DEFAULT's object / array values (all JSON-safe: filterTweaks, filterShared, brickSettings, decalLayerIds, the
 // layer lists): a shallow spread made P.brickSettings the SAME object as DEFAULT.brickSettings, so an edit of the fresh board
@@ -558,7 +568,6 @@ export const SLIDER_PAIRS = {
     stampDepth: 'stampDepthSlider',
     stampBlur: 'stampBlurSlider',
     stampSmoothingRadius: 'stampSmoothingRadiusSlider',
-    stampTextureSuppression: 'stampTextureSuppressionSlider',
     stampEdgeFilletRadius: 'stampEdgeFilletRadiusSlider',
     stampFilletPower: 'stampFilletPowerSlider',
 };
@@ -765,7 +774,7 @@ export function loadLastSession() {
 export function updateP(key, value) {
     if (typeof value === 'number' && isNaN(value)) return;
 
-    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'symmetry', 'textureSymmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution', 'boardResizeMode'];
+    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'anatomyOver', 'plantOver', 'symmetry', 'textureSymmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution', 'boardResizeMode'];
     const boolParams = [
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',

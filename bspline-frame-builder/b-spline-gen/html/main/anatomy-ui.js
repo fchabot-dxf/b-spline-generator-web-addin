@@ -12,15 +12,18 @@ import { P } from '../core/state.js';
 import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, anatomyOf, controlApplies }
   from '../core/noise/anatomy.js';
 import { buildControlGroups, syncControlGroups } from './control-groups.js';
+import { textureOverRow } from '../core/noise/texture-over.js';
 
 /** The Amount, as a row like the others (0..ANATOMY_AMOUNT_MAX: Fred 2026-12-24 "0 to 2x"). */
 const AMOUNT_ROW = Object.freeze({ key: 'anatomyAmount', id: 'amount', tier: 'easy', label: 'Amount', default: ANATOMY_AMOUNT_DEFAULT, min: 0,
   max: ANATOMY_AMOUNT_MAX, step: 0.05, desc: 'How far the filter\'s map takes the body; past 1 the body itself grows' });
-/** Every row the panel builds, by id (its Amount + ANATOMY_CONTROLS): each declares its easy-mode `tier` (main/easy-mode.js). */
-export const ANATOMY_ROWS = Object.freeze(Object.fromEntries([AMOUNT_ROW, ...ANATOMY_CONTROLS].map((r) => [r.id, r])));
+/** "Over features below" (Fred 2026-12-27, core/noise/texture-over.js): Cover (the body runs over the features too) / Intersect. */
+const OVER_ROW = textureOverRow('anatomyOver');
+/** Every row the panel builds, by id (its Amount + ANATOMY_CONTROLS + its Over row): each declares its easy-mode `tier` (main/easy-mode.js). */
+export const ANATOMY_ROWS = Object.freeze(Object.fromEntries([AMOUNT_ROW, ...ANATOMY_CONTROLS, OVER_ROW].map((r) => [r.id, r])));
 /** The panel's groups, in order (Fred 2026-12-25), each a folding sub-section of the rows it names (ANATOMY_CONTROLS ids). */
 export const ANATOMY_GROUPS = Object.freeze([
-  Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount']) }),
+  Object.freeze({ id: 'strength', label: 'Strength', rows: Object.freeze(['amount', 'over']) }),
   Object.freeze({ id: 'bones', label: 'Bones', rows: Object.freeze(['ribs', 'ribAngle', 'spine']) }),
   Object.freeze({ id: 'flesh', label: 'Flesh', rows: Object.freeze(['softTissue', 'abdomen', 'skinDetail']) }),
   Object.freeze({ id: 'position', label: 'Position', rows: Object.freeze(['bodyOffset', 'chestOffset', 'bellyOffset']) }),
@@ -32,7 +35,7 @@ export const ANATOMY_ROW_SHOWS = (r, p) => styleOn(p) && controlApplies(r, p);
 /** A group shows while the style is on. */
 export const ANATOMY_GROUP_SHOWS = (g, p) => styleOn(p);
 /** The P keys whose write re-syncs the panel. */
-export const ANATOMY_UI_KEYS = Object.freeze(['anatomy']);
+export const ANATOMY_UI_KEYS = Object.freeze(['anatomy', 'anatomyOver']);
 
 export function populateAnatomySelect(doc = document) {
   const sel = doc.getElementById('anatomy');
@@ -56,6 +59,6 @@ function populateAnatomyGroups(doc) {
 
 export function syncAnatomyUI(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc) return;
-  syncControlGroups(doc, ANATOMY_GROUPS, ANATOMY_ROWS, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup',
+  syncControlGroups(doc, ANATOMY_GROUPS, ANATOMY_ROWS, { dataRow: 'anatomyControl', dataGroup: 'anatomyGroup', P,
     groupShows: (g) => ANATOMY_GROUP_SHOWS(g, P), rowShows: (r) => (r === AMOUNT_ROW ? styleOn(P) : ANATOMY_ROW_SHOWS(r, P)) });
 }

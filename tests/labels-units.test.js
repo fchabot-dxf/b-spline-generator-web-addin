@@ -35,7 +35,8 @@ describe('LABELS T: renamed labels (display only)', () => {
   it.each([
     ['stampBlur', 'Blur (grid cells)'],
     ['stampSmoothingRadius', 'Smoothing radius (grid cells)'],
-    ['stampTextureSuppression', 'Smooth the terrain under it (0–1)'],
+    ['stampSurfaceFlat', 'Organic ↔ Flat (%)'], // Fred 2026-12-27: replaced "Smooth the terrain under it"
+    ['stampSurfaceTexture', 'Texture (%)'],
     ['brickSuppression', 'Crumble (fraction)'], // the layer-card redesign vocabulary (2026-12-26)
     ['brickFrameSuppression', 'Crumble (fraction)'],
     ['stampVBitAngle', 'V-Bit Angle (°)'],

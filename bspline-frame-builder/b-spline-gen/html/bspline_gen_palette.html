@@ -3356,6 +3356,9 @@
             </div>
           </div>
 
+          <!-- hidden on a layer with Organic <-> Flat + Texture (main/stamp/surface-follow.js): the radius only fed the old
+               "Smooth the terrain under it", which such a layer no longer reads (seating review 2026-12-27) -->
+          <div id="stampSmoothingRadiusRow">
           <label class="cad-label">Smoothing radius (grid cells)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="stampSmoothingRadiusSlider" class="cad-slider" min="0" max="30" step="1" value="15">
@@ -3363,18 +3366,25 @@
               <input type="number" id="stampSmoothingRadius" value="15" min="0" max="30" step="1">
             </div>
           </div>
-
-          <label class="cad-label">Surface</label>
-          <div class="relief-toggle" id="stampSurfaceToggle" style="margin-bottom:8px;">
-            <button type="button" class="relief-toggle-btn" id="stampBtnSurfaceOrganic" title="The filter's texture shows through under the artwork"><span>Organic</span></button>
-            <button type="button" class="relief-toggle-btn" id="stampBtnSurfaceFlat" title="The terrain under the artwork is smoothed: a clean top that still follows the big hills"><span>Flat</span></button>
           </div>
 
-          <label class="cad-label">Smooth the terrain under it (0–1)</label>
+          <!-- ORGANIC <-> FLAT + TEXTURE (Fred 2026-12-27; core/stamp/pass-fields.js): the layer's base, 0 % = Organic (follows
+               the surface under it), 100 % = one flat level plane at that surface's mean height (its height + Z offset on top);
+               Texture: 0 % = the terrain's shape only, 100 % = shape + texture. They replace the Surface (Organic | Flat) toggle
+               and "Smooth the terrain under it" (main/stamp/surface-follow.js). -->
+          <label class="cad-label" for="stampSurfaceFlatSlider"><span data-ui-label="surfaceFollow">Organic ↔ Flat</span> (%)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
-            <input type="range" id="stampTextureSuppressionSlider" class="cad-slider" min="0" max="1" step="0.01" value="0.15">
+            <input type="range" id="stampSurfaceFlatSlider" class="cad-slider" min="0" max="100" step="1" value="0" aria-label="Organic ↔ Flat (%)">
             <div class="cad-stepper cad-stepper-wide">
-              <input type="number" id="stampTextureSuppression" value="0.15">
+              <input type="number" id="stampSurfaceFlat" value="0" min="0" max="100" step="1" aria-label="Organic ↔ Flat (%)">
+            </div>
+          </div>
+
+          <label class="cad-label" for="stampSurfaceTextureSlider"><span data-ui-label="surfaceTexture">Texture</span> (%)</label>
+          <div class="cad-slider-row" style="margin-bottom:12px;">
+            <input type="range" id="stampSurfaceTextureSlider" class="cad-slider" min="0" max="100" step="1" value="0" aria-label="Texture (%)">
+            <div class="cad-stepper cad-stepper-wide">
+              <input type="number" id="stampSurfaceTexture" value="0" min="0" max="100" step="1" aria-label="Texture (%)">
             </div>
           </div>
 

@@ -64,7 +64,7 @@ describe('a feature row: its feature-wide block only', () => {
     expect(headText(feat)).toBe('Feature · Bricks applies to all brick layers');
     expect(feat.querySelector('.layer-card-section-sub').textContent).toBe('applies to all brick layers');
     expect(feat.classList.contains('section-themed')).toBe(false); // plain: no tint
-    expect(rowsIn(feat)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'ground']);
+    expect(rowsIn(feat)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'over', 'ground']);
     // the review's look block: Relief, then Height / Top / Surface (the hosted brick body), then the Full rows
     const relief = feat.querySelector('[data-card-row-wrap="relief"]');
     expect(relief.nextElementSibling.id).toBe('brickPanelBody');
@@ -80,7 +80,7 @@ describe('a feature row: its feature-wide block only', () => {
     await settle();
     expect(sections()).toEqual(['feature']);
     expect(headText(card().querySelector('.layer-card-feature'))).toBe('Feature · Vector applies to all its layers');
-    expect(rowsIn(card())).toEqual(['strength', 'zOffset']);
+    expect(rowsIn(card())).toEqual(['strength', 'zOffset', 'over']); // + Over features below: feature-wide like Strength
     expect(card().contains($('stampLayerSettings'))).toBe(false);
   });
 });
@@ -93,7 +93,7 @@ describe('a layer row: the same feature block on top, then the layer section in 
     expect(sections()).toEqual(['feature', 'layer']);
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
     expect(headText(feat)).toBe('Feature · Bricks applies to all brick layers');
-    expect(rowsIn(feat)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'ground']);
+    expect(rowsIn(feat)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'over', 'ground']);
     expect(feat.querySelector('[data-card-group="general_board"]')).not.toBeNull();
     expect(feat.classList.contains('section-themed')).toBe(false);
     expect(headText(lay)).toBe('Layer · Wall');
@@ -120,9 +120,9 @@ describe('a layer row: the same feature block on top, then the layer section in 
     await settle();
     expect(sections()).toEqual(['feature', 'layer']);
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
-    expect(rowsIn(feat)).toEqual(['strength', 'zOffset']);
+    expect(rowsIn(feat)).toEqual(['strength', 'zOffset', 'over']);
     expect(headText(lay)).toBe('Layer · Layer 2');
-    expect(rowsIn(lay)).toEqual(['relief', 'soften', 'surface', 'ground']);
+    expect(rowsIn(lay)).toEqual(['relief', 'seat', 'follow', 'texture', 'soften']); // Fred 2026-12-27: Sits on the board, Organic <-> Flat + Texture
     expect(lay.contains($('stampLayerSettings'))).toBe(true);
     expect(window.svgEditor._activeLayer).toBe('6'); // the rows edit that layer (its type's own pick)
   });

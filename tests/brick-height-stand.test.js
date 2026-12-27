@@ -76,7 +76,7 @@ const piecesOf = (s, r) => [...r.bricks.map((b) => ({ b, kind: 'wall', setId: s.
 
 /** The app's path for a board's bricks: each region layer's mask (stamp-mask-manager.js brickMaskOptions, brickDepth), the
  *  passes rebuild.js builds from them (_collectStampPasses), stamped over `terrain` (applyStampLayers). */
-async function stamp(s, laid, g, terrain, layers) {
+async function stamp(s, laid, g, terrain, layers, defaults = {}) {
   const editor = drawPieces(laid, layers);
   const ids = [...new Set(Object.values(layers || { wall: 'W', frame: 'F' }).flat())];
   const depth = brickDepth(s);
@@ -87,7 +87,7 @@ async function stamp(s, laid, g, terrain, layers) {
     edLayers.push({ id, name: id, carve: true, visible: true, _brickMask: mask, _brickDepth: depth, ...(Object.keys(fields).length ? { _brickPassFields: fields } : {}) });
   }
   window.svgEditor = { _layers: edLayers };
-  const z = applyStampLayers(terrain, _collectStampPasses(g.nx, g.nz), g.nx, g.nz, {});
+  const z = applyStampLayers(terrain, _collectStampPasses(g.nx, g.nz), g.nx, g.nz, defaults);
   return { z, masks: edLayers.map((l) => l._brickMask) };
 }
 
@@ -237,6 +237,22 @@ describe('a new board: Height = the bricks and their grout above the surface', (
     const { z } = await stamp(s, laid, g, t, { wall: ['W', 'W2'], frame: ['W', 'W2'] });
     const ks = plateaus(g, laid, 0.06).flat();
     expect(Math.max(...ks.map((k) => Math.abs(z[k] - t[k] - 0.08)))).toBeLessThanOrEqual(s.topRoundIn + 1e-4);
+  });
+
+  it('Cover (a new board, Over features below) with stand: the art below stops showing under the bricks; Add: they stand on it', async () => {
+    // merge of layer-surface-follow (texture-cover-choice's Cover) and brick-height-follows-size ('stand'): the heights arrive
+    // with 0.05 in of art over the terrain everywhere (shared artDelta, `reference` = the terrain, as the late call passes them)
+    const t = hills(g), art = 0.05;
+    const run = async (cover) => {
+      const s = newBoard({ brickTopMode: 'organic', reliefIn: 0.08, cover });
+      const laid = allPieces(s);
+      const r = await stamp(s, laid, g, t.map((v) => v + art), ONE, { artDelta: new Float32Array(g.nx * g.nz).fill(art), reference: t });
+      return { z: r.z, ks: plateaus(g, laid, 0.06).flat(), s };
+    };
+    const add = await run(false), cov = await run(true);
+    expect(add.ks.length).toBeGreaterThan(2000);
+    expect(Math.max(...add.ks.map((k) => Math.abs(add.z[k] - t[k] - art - 0.08)))).toBeLessThanOrEqual(add.s.topRoundIn + 1e-4);
+    expect(Math.max(...cov.ks.map((k) => Math.abs(cov.z[k] - t[k] - 0.08)))).toBeLessThanOrEqual(cov.s.topRoundIn + 1e-4);
   });
 
   it('Wall sits Smooth: each brick top far closer to a plane than Follow terrain on the same hills; Flat tiles: planes', async () => {

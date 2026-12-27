@@ -25,6 +25,7 @@ import { dbg } from '../debug.js';
 import { fitPlane } from '../bricks/plane-fit.js';
 import { sampleGridAt } from '../stl/ghost.js';
 import { passStrength } from '../stamp/strength.js';
+import { closeFootprint } from '../stamp/soften.js';
 
 /**
  * F35 item 18 (1), brick top FLAT: per grid point, the height of the plane its brick sits on --
@@ -67,6 +68,84 @@ export const RECORD_PASS_KINDS = Object.freeze([STAMP_PASS_KIND.stl, STAMP_PASS_
  *  'afterBack' split. Fred 2026-11-23: every kind now (a vector layer's art and the bricks joined the STL and height patches). */
 export const PLACEMENT_PASS_KINDS = Object.freeze([STAMP_PASS_KIND.art, STAMP_PASS_KIND.bricks, STAMP_PASS_KIND.stl, STAMP_PASS_KIND.height]);
 
+/** WHAT A PASS PAINTS, weighted 0..1 -- the ONE rule COVER hides by (applyStampLayers below), read too by a pass's Organic
+ *  <-> Flat surface (surfaceBase) and the Flat readout (seatReport): the pass's coverage array when it has one -- a Pixel / Mesh softened footprint (mask.coverage), the
+ *  bricks' stamped points with their joints closed (core/stamp/soften.js closeFootprint, `cellIn` = the grid spacing in
+ *  inches) -- else null, and each point is paintedAt its stamped flag / body / fillet. */
+function coverageOf(layer, m, isStamped, nx, nz, cellIn) {
+  if (m.coverage && m.coverage.length === nx * nz) return m.coverage;
+  return layer.kind === STAMP_PASS_KIND.bricks && isStamped ? closeFootprint(isStamped, nx, nz, cellIn) : null;
+}
+const paintedAt = (stamped, bodyVal, filletVal) => (stamped || bodyVal > 1e-6 || filletVal > 1e-6 ? 1 : 0);
+
+/** A pass with its ORGANIC <-> FLAT fields (core/stamp/pass-fields.js surfaceFollowOf: both or neither). */
+export const followsSurface = (layer) => !!layer && typeof layer.surfaceFlat === 'number';
+
+/**
+ * ORGANIC <-> FLAT (Fred 2026-12-27; core/stamp/pass-fields.js surfaceFollowOf): the surface a pass with the fields sits on, over
+ * the points it paints (weighted 0..1 by the same rule Cover hides by: coverageOf / paintedAt), BEFORE its own rule adds its
+ * relief. Per point, from the running heights `h`:
+ *   1. Cover: back to the terrain (`reference`), as the Cover step does;
+ *   2. surfaceTexture t: (1 - t) of the texture's relief taken off -- h - (1 - t) (reference - shape); t = 0 = the terrain's
+ *      SHAPE (+ whatever features are below, on Add). `shape` absent (the board has no texture to take off): nothing to take off;
+ *   3. surfaceFlat f: toward ONE level plane, the weighted mean of step 2 over the footprint -- f = 1 replaces it, so the
+ *      layer's base is exactly flat (no grain, no texture, no hills). Its height and Z offset are added after, by its own
+ *      rule: at f = 1 its top is that plane + its height + its Z offset (a flat emboss the Z offset raises / lowers).
+ * -> { w, base } (Float32Array(n) each; w 0 = not painted), or null when it paints nothing.
+ */
+function surfaceBase(layer, h, reference, shape, m, body, fillet, isStamped, nx, nz, covers) {
+  const n = nx * nz;
+  const coverage = ArrayBuffer.isView(m) ? null : coverageOf(layer, m, isStamped, nx, nz, layer.coverCellIn);
+  const t = typeof layer.surfaceTexture === 'number' ? Math.max(0, Math.min(1, layer.surfaceTexture)) : 1;
+  const strip = t < 1 && shape && shape.length === n ? shape : null, cut = 1 - t;
+  const w = new Float32Array(n), base = new Float32Array(n);
+  let sw = 0, sz = 0;
+  for (let k = 0; k < n; k++) {
+    const wk = coverage ? coverage[k] : paintedAt(isStamped ? isStamped[k] : body[k] > 1e-6, body[k], fillet ? fillet[k] : 0);
+    if (!(wk > 0)) continue;
+    let s = h[k];
+    if (covers) s += wk * (reference[k] - s);
+    if (strip) s -= wk * cut * (reference[k] - strip[k]);
+    w[k] = wk; base[k] = s; sw += wk; sz += wk * s;
+  }
+  if (!(sw > 0)) return null;
+  const f = Math.max(0, Math.min(1, layer.surfaceFlat));
+  if (f > 0) {
+    const plane = sz / sw;
+    for (let k = 0; k < n; k++) if (w[k] > 0) base[k] = f * w[k] >= 1 ? plane : base[k] + f * w[k] * (plane - base[k]);
+  }
+  return { w, base };
+}
+
+/**
+ * FLAT EMBOSS READOUT (seating review, owner 2026-12-27; core/stamp/pass-fields.js setSeatReport): per pass at 100 % Flat
+ * (surfaceFlat >= 1), over the points it FULLY paints (weight 1, the rule Cover hides by): groundMax = the highest `ground`
+ * (the terrain under it, before any feature) and top = the highest of the FINAL `heights` there (its flat top). Detection only:
+ * nothing is changed. -> { [pass id]: { groundMax, top } } (a pass painting no full point: absent).
+ */
+export function seatReport(passes, heights, ground, nx, nz, cellIn) {
+  const n = nx * nz, out = {};
+  if (!heights || !ground || heights.length !== n || ground.length !== n) return out;
+  for (const layer of passes || []) {
+    if (!layer || !layer.enabled || !layer.svg || !layer.mask || !followsSurface(layer) || !(layer.surfaceFlat >= 1)) continue;
+    const m = layer.mask;
+    const body = ArrayBuffer.isView(m) ? m : m.body;
+    const fillet = ArrayBuffer.isView(m) ? null : m.fillet;
+    const isStamped = ArrayBuffer.isView(m) ? null : m.isStamped;
+    if (!body || body.length !== n || (fillet && fillet.length !== n)) continue;
+    const coverage = ArrayBuffer.isView(m) ? null : coverageOf(layer, m, isStamped, nx, nz, cellIn);
+    let groundMax = -Infinity, top = -Infinity;
+    for (let k = 0; k < n; k++) {
+      const w = coverage ? coverage[k] : paintedAt(isStamped ? isStamped[k] : body[k] > 1e-6, body[k], fillet ? fillet[k] : 0);
+      if (!(w >= 0.999)) continue;
+      if (ground[k] > groundMax) groundMax = ground[k];
+      if (heights[k] > top) top = heights[k];
+    }
+    if (top > -Infinity) out[layer.id] = { groundMax, top };
+  }
+  return out;
+}
+
 /**
  * `defaults` also takes, for a stamp split in two calls (rebuild.js: the 'afterBack' passes stamped after the others):
  *   reference  the terrain the suppression smooths (default: `cleanHeights`) -- the second call passes the FIRST call's clean
@@ -74,10 +153,13 @@ export const PLACEMENT_PASS_KINDS = Object.freeze([STAMP_PASS_KIND.art, STAMP_PA
  *   artDelta   a Float32Array(nx * nz) the art deltas accumulate into (default: a fresh one) -- shared by both calls, so a
  *              late Flat brick still fits its plane without the earlier art (F35 item 44).
  * Neither is passed by a single call: it is exactly as before.
+ *   shape      FOLLOW TEXTURE off (rebuild.js shapeFor): the terrain's shape, a Float32Array(nx * nz) aligned with `reference`
+ *              -- read only by a pass with its Organic <-> Flat fields and surfaceTexture below 1 (surfaceBase).
  */
 export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
   const { stampDepth = 0, stampEdgeFilletRadius = 0 } = defaults;
   const reference = defaults.reference && defaults.reference.length === cleanHeights.length ? defaults.reference : cleanHeights;
+  const shape = defaults.shape && defaults.shape.length === cleanHeights.length ? defaults.shape : null;
   const stampedHeights = new Float32Array(cleanHeights);
   if (!Array.isArray(layers)) return stampedHeights;
   // F35 item 44 (Fred: "if there's a carving in art, the bricks don't work"): what the ART passes so far added to each
@@ -136,7 +218,9 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     // STL's height, a height patch's +/-1), its fillet and its suppression are multiplied by it BEFORE its rule runs; the rule
     // itself is untouched (zOffset, the Level base, a Flat brick's plane: never scaled). Absent / 1 = no arithmetic at all.
     const strength = passStrength(layer);
-    const suppressStrength = strength === null ? effectiveSuppression : effectiveSuppression * strength;
+    // ORGANIC <-> FLAT: a pass with the fields sits on surfaceBase below -- its suppression is not read (the slider owns the ground)
+    const follows = followsSurface(layer);
+    const suppressStrength = follows ? 0 : strength === null ? effectiveSuppression : effectiveSuppression * strength;
     const blurRadius = effectiveSmoothing || 0;
     const smoothedTerrain = suppressStrength > 0
       ? gaussianSmooth(reference, nx, nz, blurRadius)
@@ -152,6 +236,19 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     // Flat brick tops: fitted against the heights BELOW this layer (terrain + earlier layers), the
     // same base an Organic brick drapes onto
     const flatTop = (m && m.flatTop && m.flatTop.brickOf && m.flatTop.brickOf.length === nx * nz) ? m.flatTop : null;
+    // COVER (Fred 2026-12-27: "I want layers to follow terrain but not the other layer and features!"; core/stamp/pass-fields.js
+    // coverOf, the Pixel / Mesh records' blend 'cover'): a pass with `cover: true` sits on the TERRAIN where it is painted --
+    // every feature stamped before it (any type) stops showing there -- then its own rule runs as usual (a Pixel / Mesh: Add).
+    // "The terrain" = `reference`, the clean terrain + sculpt the suppression reads (the late 'afterBack' call passes the first
+    // call's, so a late Cover layer hides the early features too). What it covers ("painted"), weighted 0..1:
+    //   a Pixel / Mesh with Soften edges: its softened footprint's coverage (mask.coverage); else its stamped points;
+    //   a Vector / Lattice: its body + fillet footprint;
+    //   the bricks: their stamped points with the joints between them closed (core/stamp/soften.js closeFootprint), and a
+    //   FLAT brick's plane is fitted to the terrain, not to what is below.
+    // A pass without it stamps exactly as before.
+    const covers = layer.cover === true;
+    const surf = follows && !flatTop ? surfaceBase(layer, stampedHeights, reference, shape, m, body, fillet, isStamped, nx, nz, covers) : null;
+    const coverage = covers && !surf ? coverageOf(layer, m, isStamped, nx, nz, layer.coverCellIn) : null;
     const isArt = layer.kind !== STAMP_PASS_KIND.bricks;
     // a brick pass's model (the mask says it, editor-brick-height-mask.js): 'stand' -- SET over the surface below it (the
     // heights without the art and the earlier stand bricks); `smoothCells` (Wall sits Smooth, library.js WALL_SITS) -- that
@@ -161,7 +258,11 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     if (stand && !brickDelta) brickDelta = new Float32Array(nx * nz);
     const raw = stand || smoothCells ? stampedHeights.map((v, k) => v - artDelta[k] - (stand ? brickDelta[k] : 0)) : null;
     const under = raw && smoothCells ? gaussianSmooth(raw, nx, nz, smoothCells) : raw;
-    const base = stand ? under : (flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights);
+    // a Cover brick pass (both models): the terrain it goes back to -- `reference`, smoothed first on a Smooth wall
+    const coverRef = covers && !isArt && smoothCells ? gaussianSmooth(reference, nx, nz, smoothCells) : reference;
+    // Flat tiles' planes: fitted to the surface the pass sits on -- Cover: the terrain (coverRef); stand: `under`; else the
+    // heights below without the art
+    const base = flatTop && covers ? coverRef : stand ? under : (flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights);
     const planeZ = flatTop ? flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx) : null;
     // STL-RELIEF: Carved (read only by the two STL branches below); a pass without the flag falls back to its depth's sign
     const stlCarves = layer.carve === true || (layer.carve === undefined && effectiveDepth < 0);
@@ -170,7 +271,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     // every other pass, and every follow STL, takes the branches below exactly as before.
     const stlLevel = layer.kind === STAMP_PASS_KIND.stl && layer.surface === 'level'; // STL only: a height patch always follows (Fred: "No rigid")
     const fromRecord = RECORD_PASS_KINDS.includes(layer.kind);
-    const levelBase = stlLevel ? sampleGridAt(cleanHeights, nx, nz, layer.pivot[0], layer.pivot[1]) : 0;
+    const levelBase = stlLevel ? sampleGridAt(covers ? reference : cleanHeights, nx, nz, layer.pivot[0], layer.pivot[1]) : 0; // Cover: the terrain's
     // Z OFFSET of a pass that is not a record (art, bricks; Fred 2026-11-27, the layer stack's Z offset row): the SAME meaning
     // the STL / height branches give their record's zOffset -- (carve ? -1 : 1) * zOffset over the points the layer covers; a
     // Flat brick's on top of its plane. Never scaled by the strength. Absent / 0 = nothing added (core/stamp/pass-fields.js).
@@ -180,10 +281,17 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     if (stand) {
       // stand: each covered point = the surface (its brick's plane on Flat tiles) + the art + the Height and the point's own
       // inches (body x depth: +/- strength x (Height + its offset from the tops)); no suppression, no Lift (the Height is it)
+      // Cover (core/stamp/pass-fields.js coverOf): weighted by its footprint with the joints closed (`coverage`), the surface
+      // goes back to the terrain (coverRef) and the art below stops showing there; on a Flat tile the plane alone (fitted to
+      // the terrain). Without Cover: exactly the stand rule.
       for (let k = 0; k < nx * nz; k++) {
-        if (!(isStamped ? isStamped[k] : body[k] > 1e-6) && !(body[k] > 1e-6)) continue;
-        const s = planeZ && !Number.isNaN(planeZ[k]) ? planeZ[k] : under[k];
-        const z = s + artDelta[k] + body[k] * layerDepth + (fillet ? fillet[k] * filletAmplitude : 0);
+        const c = !covers ? 0 : coverage ? coverage[k] : paintedAt(isStamped ? isStamped[k] : body[k] > 1e-6, body[k], fillet ? fillet[k] : 0);
+        if (!(isStamped ? isStamped[k] : body[k] > 1e-6) && !(body[k] > 1e-6) && !(c > 0)) continue;
+        const flatAt = planeZ && !Number.isNaN(planeZ[k]);
+        const keep = flatAt && covers ? 0 : 1 - c; // the share of the art below that still shows
+        const s = flatAt ? planeZ[k] : under[k] + c * (coverRef[k] - under[k]);
+        const z = s + artDelta[k] * keep + body[k] * layerDepth + (fillet ? fillet[k] * filletAmplitude : 0);
+        if (keep !== 1) artDelta[k] *= keep;
         brickDelta[k] += z - stampedHeights[k];
         stampedHeights[k] = z;
       }
@@ -193,16 +301,27 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
       // a Flat brick point: its brick's plane REPLACES the terrain under it (suppression is moot);
       // grout (NaN) falls through and stays draped, exactly as in Organic
       if (planeZ && !Number.isNaN(planeZ[k])) {
-        stampedHeights[k] = planeZ[k] + artDelta[k] + bodyVal * layerDepth + filletVal * filletAmplitude;
+        // (Cover: on its terrain-fitted plane alone -- the features below are not added back, and no longer show here)
+        stampedHeights[k] = planeZ[k] + (covers ? 0 : artDelta[k]) + bodyVal * layerDepth + filletVal * filletAmplitude;
+        if (covers) artDelta[k] = 0;
         if (ownZ !== 0 && (isStamped ? isStamped[k] : bodyVal > 1e-6)) stampedHeights[k] += ownZ;
         continue;
       }
       const stamped   = isStamped ? isStamped[k] : (bodyVal > 1e-6);
-      if (!stamped && bodyVal < 1e-6 && filletVal < 1e-6) continue;
+      const ws = surf ? surf.w[k] : 0; // ORGANIC <-> FLAT: this point's weight (0 = not painted)
+      const cover = !covers || surf ? 0 : coverage ? coverage[k] : paintedAt(stamped, bodyVal, filletVal);
+      if (!stamped && bodyVal < 1e-6 && filletVal < 1e-6 && !(cover > 0) && !(ws > 0)) continue;
 
       const before = stampedHeights[k];
       // a legacy brick pass on a Smooth wall: it adds onto the smoothed surface (+ the art over it) instead of the heights
       if (under && stamped) stampedHeights[k] = under[k] + artDelta[k];
+      if (ws > 0) {
+        stampedHeights[k] = surf.base[k]; // its surface (Cover, texture, plane: surfaceBase)
+        if (covers && !isArt) artDelta[k] *= 1 - ws;
+      } else if (cover > 0) {
+        stampedHeights[k] += cover * (coverRef[k] - stampedHeights[k]); // back to the terrain: what is below stops showing
+        if (!isArt) artDelta[k] *= 1 - cover; // (an art pass's own delta below takes the drop in)
+      }
       if (suppressStrength > 0) {
         stampedHeights[k] = (stampedHeights[k] * (1 - suppressStrength))
                           + (smoothedTerrain[k] * suppressStrength);

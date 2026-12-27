@@ -76,7 +76,8 @@ async function build(layers) {
   await rebuild({ update() {}, setStlGhosts() {} }, () => {}, () => {});
   return { heights: fnv(lastResult.heights), back: fnv(lastResult.thickenData.offsetPts) };
 }
-const stlRec = () => createStlLayer({ soup: pyramid(), name: 'Pyramid', board: { widthIn: W, heightIn: H } }).record;
+// a SAVED Mesh record: its stored blend 'max' (every Mesh made before Cover stored it; a new one is on Cover, core/stl/layer.js STL_NEW_FIELDS)
+const stlRec = () => ({ ...createStlLayer({ soup: pyramid(), name: 'Pyramid', board: { widthIn: W, heightIn: H } }).record, blend: 'max' });
 
 describe('core/stamp/order.js: the one stamp-order rule', () => {
   it('keys: an editor layer layer:<id>, every brick layer the ONE bricks item, STL stl:<id>, height height:<id>', () => {

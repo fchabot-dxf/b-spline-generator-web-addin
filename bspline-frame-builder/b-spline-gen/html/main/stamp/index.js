@@ -24,7 +24,7 @@ import { initLayer } from './layer.js';
 import { initSvgSource } from './svg-source.js';
 import { initBlur } from './blur.js';
 import { initSmoothing } from './smoothing.js';
-import { initSuppression } from './suppression.js';
+import { initSurfaceFollow } from './surface-follow.js';
 import { initFillet } from './fillet.js';
 import { initTransform } from './transform.js';
 import { initMetrics } from './metrics.js';
@@ -37,7 +37,7 @@ export function initStampPanel(preview) {
   initDepth(ctx);
   initBlur(ctx);
   initSmoothing(ctx);
-  initSuppression(ctx);
+  initSurfaceFollow(ctx);
   initFillet(ctx);
   initTransform(ctx);
   initMetrics(ctx);

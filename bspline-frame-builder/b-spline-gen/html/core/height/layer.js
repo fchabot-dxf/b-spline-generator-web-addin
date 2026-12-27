@@ -16,10 +16,13 @@ import { encodeRaster } from './raster.js';
 import { patchComposite, compositeKey, patchGrid, patchReady, ensurePatchDecoded } from './compose.js';
 import { STAMP_PLACEMENTS } from '../stamp/placement.js';
 import { strengthOf } from '../stamp/strength.js';
-import { recordGroundOf } from '../stamp/pass-fields.js';
-import { softenBody } from '../stamp/soften.js';
+import { recordGroundOf, surfaceFollowOf, surfaceFollowStored, SURFACE_FOLLOW_NEW } from '../stamp/pass-fields.js';
+import { softenBody, softCoverage } from '../stamp/soften.js';
 
-export const HEIGHT_BLENDS = Object.freeze(['add', 'max']);
+/** 'cover' (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features"): where the patch is painted
+ *  it sits on the terrain -- the features BELOW it in the layer stack (any type) stop showing -- then it is added like 'add'
+ *  (core/engine/apply-stamp-layers.js). */
+export const HEIGHT_BLENDS = Object.freeze(['add', 'max', 'cover']);
 export const HEIGHT_PLACEMENTS = STAMP_PLACEMENTS; // the one table: core/stamp/placement.js
 // No `surface` / Level: a height patch ALWAYS follows the terrain -- its values are added on the terrain under each point,
 // like an SVG layer's art (Fred 2026-11-22, "No rigid"; HEIGHT-PAINTER-DESIGN.md section 10 answer 5).
@@ -36,10 +39,16 @@ export const HEIGHT_LAYER_DEFAULTS = Object.freeze({
   sizeIn: null,
   pxPerIn: HEIGHT_PX_PER_IN, // the density the raster was made at
   raise: true,          // false = Carved: the painted heights cut into the surface
-  blend: 'add',         // 'add': heights[k] += the painted height; 'max': only what stands above the surface shows
+  blend: 'add',         // 'add': heights[k] += the painted height; 'max': only what stands above the surface shows; 'cover': hides
+                        // the features below (back to the terrain), then adds. ABSENT = 'add' (every board saved before Cover); a NEW patch: HEIGHT_NEW_FIELDS
   zOffset: 0,           // inches, added where the patch is painted
   placement: 'withSurface',
 });
+
+/** What a NEW patch is made with over the absent-field defaults (Fred 2026-12-27: a new Pixel feature covers what is below;
+ *  declared in main/app-init.js MIGRATIONS 'pixel-new-cover' -- a saved patch keeps its stored blend, absent = 'add'). Read by
+ *  every maker of a new patch: newHeightLayer and the image import (main/height-panel.js imagePatchRecord). */
+export const HEIGHT_NEW_FIELDS = Object.freeze({ blend: 'cover', ...SURFACE_FOLLOW_NEW }); // + Organic <-> Flat 0 %, Texture 0 % (pass-fields.js; MIGRATIONS 'layer-surface-follow-new')
 
 /** A record with every absent field read as its declared default (a fresh object; the input is never touched). */
 export function normaliseHeightLayer(rec) {
@@ -61,7 +70,7 @@ export async function newHeightLayer(board, name = 'Pixel') {
   const sizeIn = { w: board.widthIn, h: board.heightIn };
   const cols = Math.max(1, Math.round(sizeIn.w * HEIGHT_PX_PER_IN)), rows = Math.max(1, Math.round(sizeIn.h * HEIGHT_PX_PER_IN));
   const raster = await encodeRaster(new Float32Array(cols * rows), cols, rows);
-  return { ...normaliseHeightLayer({}), id: newHeightId(), name, sizeIn, raster };
+  return { ...normaliseHeightLayer({}), ...HEIGHT_NEW_FIELDS, id: newHeightId(), name, sizeIn, raster };
 }
 
 /** The patch's size (its stored one, else the board's). */
@@ -134,7 +143,9 @@ function sampled(rec, data, grid) {
       covered[j * nx + i] = 1;
     }
   }
-  return lruSet(key, softenBody(body, covered, soft, grid)); // soft 0: the same arrays
+  const out = softenBody(body, covered, soft, grid); // soft 0: the same arrays
+  if (soft) out.coverage = () => (out._coverage || (out._coverage = softCoverage(covered, soft, grid))); // Cover's weights, made once on demand
+  return lruSet(key, out);
 }
 
 /**
@@ -152,22 +163,29 @@ export function heightPass(rawRec, grid) {
   if (rec.enabled === false || rec.visible === false || !patchGrid(rec) || !compositeKey(rec)) return null;
   const data = patchComposite(rec);
   if (!data) { recordHeightError(rec.id, 'The height patch is still being read.'); return null; }
-  const { body, covered } = sampled(rec, data, grid);
+  const entry = sampled(rec, data, grid);
+  const { body, covered } = entry;
+  // Cover with soft edges: the softened footprint's coverage 0..1 (core/stamp/soften.js softCoverage); hard edges: none (the
+  // binary footprint is the coverage). Only a Cover pass carries it -- or one with its Organic <-> Flat fields (the weights its
+  // surface is blended by, core/engine/apply-stamp-layers.js surfaceBase).
+  const coverage = (rec.blend === 'cover' || surfaceFollowStored(rec)) && entry.coverage ? entry.coverage() : null;
   return {
     id: `height:${rec.id}`,
     kind: 'height',
     name: rec.name,
     enabled: true,
     svg: '1', // applyStampLayers' guard wants a non-empty marker; the mask is already built
-    mask: { body, fillet: null, isStamped: covered },
+    mask: { body, fillet: null, isStamped: covered, ...(coverage ? { coverage } : {}) },
     depth: rec.raise ? 1 : -1,
     carve: !rec.raise,
     blend: rec.blend,
+    ...(rec.blend === 'cover' ? { cover: true } : {}), // COVER: core/engine/apply-stamp-layers.js
     placement: rec.placement,
     ...strengthOf(rec.strength), // the record's Strength (core/stamp/strength.js; absent = 100 %: no key)
     zOffset: rec.zOffset,
     profile: 'flat',
     ...recordGroundOf(rec.suppression), // "Ground under it" (core/stamp/pass-fields.js): absent = 0, as before
+    ...surfaceFollowOf(rec), // Organic <-> Flat + Texture (core/stamp/pass-fields.js): absent = no key, as before
     edgeFilletRadius: 0,
     filletPower: 1,
   };

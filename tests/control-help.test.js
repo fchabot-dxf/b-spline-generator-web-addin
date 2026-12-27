@@ -58,7 +58,8 @@ const PALETTE_INVENTORY = Object.freeze({
   brickRaisedLevel: 'Lift (in, proud of the other bricks · 0 = a plain stroke)', // brick regions: Raised is a Brush setting (its Lift since 2026-12-26)
   brickFrameOffsetDistance: 'Offset from frame (in)',
   stampHeight: 'Height (in)',
-  stampTextureSuppression: 'Smooth the terrain under it (0–1)',
+  stampSurfaceFlat: 'Organic ↔ Flat (%)', // Fred 2026-12-27: replaced Surface + "Smooth the terrain under it"
+  stampSurfaceTexture: 'Texture (%)',
   stampEdgeFilletRadius: 'Edge Fillet (in)',
   stampTx: 'Offset X (in)',
   stampTy: 'Offset Y (in)',
@@ -168,6 +169,7 @@ describe('the JS-built controls get the same help through their own tables', () 
     renderStlPanel($('stlLayerBody')); bindStlPanel(); initLayerStack();
     openLayerStackItem('layer:0');
     for (const row of FEATURE_CARD_ROWS) {
+      if (!document.querySelector(`#layerStackCard [data-card-row-wrap="${row.id}"]`) && ['ground', 'strength'].includes(row.id)) continue; // the Bricks' / Mesh's only; a several-layer Vector's (Overall %)
       const btn = document.querySelector(`#layerStackCard [data-card-row-wrap="${row.id}"] [data-control-help]`);
       expect(btn, row.id).not.toBeNull();
       expect(btn.closest('label').title, row.id).toBe(row.help);

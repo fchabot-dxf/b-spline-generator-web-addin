@@ -61,6 +61,7 @@ import { commitEdit } from './editor-commit.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { showToast } from '../core/toast.js';
 import { featureIdOf, featureLayersOf, isBrickLayerRecord } from '../core/stamp/order.js';
+import { SURFACE_FOLLOW_NEW } from '../core/stamp/pass-fields.js';
 
 /**
  * SE12 T36: which geometry a layer's Fusion export uses — an EXPLICIT
@@ -385,6 +386,15 @@ export function addLayer(editor, opts = {}) {
   const layer = { id, name, visible };
   if (opts.holdsBricks) layer.holdsBricks = true; // item 22 slice 1: a brick layer is DECLARED as one
   if (opts.brickKind) layer.brickKind = opts.brickKind; // item 64: a brick KIND's own layer (BRICK_KIND_LAYERS)
+  // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): a NEW Vector / Lattice layer
+  // sits on the terrain where it is painted, hiding the features below it. Only here, where a layer is MADE: a restored layer
+  // keeps what it was saved with (absent = Add; main/app-init.js MIGRATIONS 'layer-new-cover'). A brick layer's own pass is the
+  // bricks', whose Cover is P.brickSettings.cover.
+  if (opts.cover !== false && !layer.holdsBricks && !layer.brickKind) layer.cover = true;
+  // ORGANIC <-> FLAT (Fred 2026-12-27, "by default it follows the shape only"; core/stamp/pass-fields.js SURFACE_FOLLOW_NEW): a
+  // NEW Vector / Lattice layer follows the terrain's shape, no texture, no plane. Only here too: a restored layer keeps what it
+  // was saved with (absent = its suppression, as before; main/app-init.js MIGRATIONS 'layer-surface-follow-new').
+  if (!layer.holdsBricks && !layer.brickKind) Object.assign(layer, SURFACE_FOLLOW_NEW);
   for (const key in TOOLING_DEFAULTS) {
     if (Object.prototype.hasOwnProperty.call(opts, key)) layer[key] = opts[key];
   }
@@ -792,14 +802,19 @@ export function setLayerPlacement(editor, id, placement) {
  *  touched keeps no field, AGENTS.md rule 3). The same commit + undo route as setLayerPlacement. `id` may be a list (the
  *  Bricks card writes every brick layer's field): all written, ONE commit. */
 export function setLayerStampField(editor, id, field, value) {
+  return setLayerStampFields(editor, id, { [field]: value });
+}
+/** Several stamp fields of the layer(s) at once (`fields`: field -> value, undefined removes it): ONE commit, one undo step
+ *  (the Organic <-> Flat pair, core/stamp/pass-fields.js surfaceFollowWrite). */
+export function setLayerStampFields(editor, id, fields) {
   if (!editor || !Array.isArray(editor._layers)) return false;
   const ids = new Set((Array.isArray(id) ? id : [id]).map(String));
   const layers = editor._layers.filter(l => l && ids.has(String(l.id)));
   if (!layers.length) return false;
-  for (const layer of layers) { if (value === undefined) delete layer[field]; else layer[field] = value; }
+  for (const layer of layers) for (const [field, value] of Object.entries(fields)) { if (value === undefined) delete layer[field]; else layer[field] = value; }
   renderLayersPanel(editor);
   commitEdit(editor); // the one commit: persist + remask + rebuild
-  _notifyLayerToolingCommit(field);
+  for (const field of Object.keys(fields)) _notifyLayerToolingCommit(field);
   return true;
 }
 
