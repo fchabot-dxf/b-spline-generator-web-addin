@@ -11,6 +11,11 @@
  *                (a Draw layer's default Smoothing radius). Art and bricks have theirs already (layer.suppression).
  *   softness     height records + bricks (`softness`, inches; P.brickSettings.softness): the footprint blurred by
  *                core/stamp/soften.js softenBody -- the STL's own edge softness (rec.softness), shared.
+ *   cover        art + bricks (an editor layer's `cover`; P.brickSettings.cover), true = COVER (Fred 2026-12-27, "I want layers
+ *                to follow terrain but not the other layer and features!"): where the layer is painted it sits on the terrain,
+ *                every feature stamped before it stops showing there (core/engine/apply-stamp-layers.js). The Pixel / Mesh
+ *                records say it with their blend 'cover' (core/height/layer.js, core/stl/layer.js). Absent / false = Add, as
+ *                before; a NEW layer of every type is made on Cover (main/app-init.js MIGRATIONS '*-new-cover').
  * The strength (core/stamp/strength.js) scales a layer's height and its suppression; never its zOffset.
  */
 import { strengthOf } from './strength.js';
@@ -26,7 +31,10 @@ export const zOffsetOf = (stored) => (finite(stored) && stored !== 0 ? { zOffset
  *  amount over GROUND_SMOOTHING_CELLS. */
 export const recordGroundOf = (stored) => (finite(stored) && stored > 0 ? { suppression: stored, smoothing: GROUND_SMOOTHING_CELLS } : { suppression: 0, smoothing: 0 });
 
+/** The pass field for a stored Cover: `{}` when absent / not true (the pass exactly as before), else { cover: true }. */
+export const coverOf = (stored) => (stored === true ? { cover: true } : {});
+
 /** The brick passes' own fields, read off P.brickSettings by main/stamp-mask-manager.js with the brick depth (the heights
  *  stage never reads P.brickSettings: rebuild.js HEIGHTS_INERT_KEYS) and kept on the layer as `_brickPassFields`. Only the
  *  stored ones: an untouched board's bricks carry `{}`. */
-export const brickPassFieldsOf = (bs) => (bs ? { ...strengthOf(bs.strength), ...zOffsetOf(bs.zOffset) } : {});
+export const brickPassFieldsOf = (bs) => (bs ? { ...strengthOf(bs.strength), ...zOffsetOf(bs.zOffset), ...coverOf(bs.cover) } : {});

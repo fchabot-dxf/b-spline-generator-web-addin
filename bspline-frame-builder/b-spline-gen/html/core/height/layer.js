@@ -178,6 +178,7 @@ export function heightPass(rawRec, grid) {
     depth: rec.raise ? 1 : -1,
     carve: !rec.raise,
     blend: rec.blend,
+    ...(rec.blend === 'cover' ? { cover: true } : {}), // COVER: core/engine/apply-stamp-layers.js
     placement: rec.placement,
     ...strengthOf(rec.strength), // the record's Strength (core/stamp/strength.js; absent = 100 %: no key)
     zOffset: rec.zOffset,

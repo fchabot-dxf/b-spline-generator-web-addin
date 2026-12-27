@@ -292,6 +292,32 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'brick-cover-legacy',
+    // Fred 2026-12-27 ("Yes, Cover for all new layers", core/state.js brickSettings.cover): a NEW board's bricks are on Cover --
+    // they sit on the terrain where they are laid and hide the features below them. A board saved before has no key (a load
+    // replaces brickSettings whole) and keeps its bricks riding on what is below, exactly (tests/cover-all-types.test.js pins
+    // a board's heights against main e3e7bd04).
+    when: (p) => p.brickSettings && p.brickSettings.cover == null,
+    apply: (p) => { p.brickSettings.cover = false; },
+  },
+  {
+    id: 'layer-new-cover',
+    // Fred 2026-12-27: a Vector / Lattice layer made from now on (editor/layers.js addLayer: '+ Add feature', a first draw, an
+    // inner layer, a generated lattice's kind layers) is on Cover (layer.cover true). A saved layer keeps what it was saved
+    // with -- absent = Add, never written on load -- so this entry writes nothing, DECLARED so the default is on the record
+    // (tests/cover-all-types.test.js pins a saved board's heights against main e3e7bd04).
+    when: () => false,
+    apply: () => {},
+  },
+  {
+    id: 'mesh-new-cover',
+    // Fred 2026-12-27: a Mesh imported from now on is on Cover (core/stl/layer.js STL_NEW_FIELDS, blend 'cover'). A saved Mesh
+    // keeps its stored blend -- absent = 'max' (STL_LAYER_DEFAULTS), never written on load -- so this entry writes nothing,
+    // DECLARED so the default is on the record (tests/cover-all-types.test.js pins a saved board's heights).
+    when: () => false,
+    apply: () => {},
+  },
+  {
     id: 'pixel-new-cover',
     // Fred 2026-12-27 ("pixel features above another should cover them"): a Pixel feature made from now on -- '+ Add feature >
     // Pixel', an imported heightmap -- is on Cover (core/height/layer.js HEIGHT_NEW_FIELDS): where it is painted it sits on the

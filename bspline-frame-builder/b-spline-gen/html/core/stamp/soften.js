@@ -15,6 +15,36 @@ export function softenBody(body, covered, softnessIn, { nx, nz, widthIn }) {
   return { body: out, covered: Uint8Array.from(covered, (c, k) => (c || out[k] > 1e-4 ? 1 : 0)) };
 }
 
+/** How wide a gap between brick footprints COVER closes (inches): the joints (grout) of a brick region on Cover are part of
+ *  what it covers, so nothing below shows through them (core/engine/apply-stamp-layers.js; owner 2026-12-27). */
+export const COVER_JOINT_GAP_IN = 0.5;
+const _closed = new WeakMap(); // isStamped array -> { r, out }: a mask is rebuilt only on a re-mask, the rebuilds reuse it
+/** `covered` (0/1 per grid point) with every gap narrower than `gapIn` closed (a morphological closing: grown by half the gap,
+ *  then shrunk back; the grid's border never shrinks it). Cached per input array. gapIn or cellIn not usable: null. */
+export function closeFootprint(covered, nx, nz, cellIn, gapIn = COVER_JOINT_GAP_IN) {
+  if (!covered || !(cellIn > 0) || !(gapIn > 0)) return null;
+  const r = Math.max(1, Math.round(gapIn / 2 / cellIn));
+  const hit = _closed.get(covered);
+  if (hit && hit.r === r) return hit.out;
+  const pass = (src, dilate) => { // separable square max (dilate) / min (erode) of radius r
+    const tmp = new Uint8Array(nx * nz), out = new Uint8Array(nx * nz);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      let v = dilate ? 0 : 1;
+      for (let d = -r; d <= r; d++) { const ii = i + d; if (ii < 0 || ii >= nx) continue; const s = src[j * nx + ii] ? 1 : 0; v = dilate ? (v | s) : (v & s); }
+      tmp[j * nx + i] = v;
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      let v = dilate ? 0 : 1;
+      for (let d = -r; d <= r; d++) { const jj = j + d; if (jj < 0 || jj >= nz) continue; v = dilate ? (v | tmp[jj * nx + i]) : (v & tmp[jj * nx + i]); }
+      out[j * nx + i] = v;
+    }
+    return out;
+  };
+  const out = pass(pass(covered, true), false);
+  _closed.set(covered, { r, out });
+  return out;
+}
+
 /** The same blur over the footprint itself: how much of each point a softened stamp COVERS, 0..1 (a Pixel feature on Cover
  *  hides the features below it by this, core/engine/apply-stamp-layers.js). `covered` is the footprint BEFORE softenBody grew
  *  it. softnessIn <= 0: null (the binary footprint is the coverage). The input is never written. */

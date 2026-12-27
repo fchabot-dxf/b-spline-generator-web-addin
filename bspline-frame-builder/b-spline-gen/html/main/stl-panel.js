@@ -84,8 +84,11 @@ export const STL_CONTROLS = Object.freeze([
   { id: 'rotX', group: 'rotate', kind: 'slider', path: ['rotation', 'x'], label: 'Around X', step: 1, range: () => [-180, 180] },
   { id: 'rotY', group: 'rotate', kind: 'slider', path: ['rotation', 'y'], label: 'Around Y', step: 1, range: () => [-180, 180] },
   { id: 'rotZ', group: 'rotate', kind: 'slider', path: ['rotation', 'z'], label: 'Around Z (turn)', step: 1, range: () => [-180, 180] },
-  { id: 'blend', group: 'stamp', kind: 'choice', path: ['blend'], label: 'Blend',
-    options: [['max', 'Max', 'Only the part above the surface shows; nothing is dug'], ['add', 'Add', 'Its height is added to the surface everywhere it covers']] },
+  // Cover (Fred 2026-12-27): a NEW Mesh's (core/stl/layer.js STL_NEW_FIELDS); a saved one keeps its own, absent = Max. The open
+  // card shows it as its "Over features below" row (main/layer-stack.js FEATURE_CARD_ROWS 'over' supersedes this one)
+  { id: 'blend', group: 'stamp', kind: 'choice', path: ['blend'], label: 'Over features below',
+    options: [['cover', 'Cover', 'Hides the features under it where it covers; still follows the terrain'],
+      ['max', 'Max', 'Only the part above the surface shows; nothing is dug'], ['add', 'Add', 'Its height is added to the surface everywhere it covers']] },
   { id: 'raise', group: 'stamp', kind: 'choice', path: ['raise'], label: 'Relief',
     options: [[true, 'Raised', 'The Mesh stands out of the surface'], [false, 'Carved', 'The Mesh is cut into the surface as a hollow']] },
   { id: 'placement', group: 'stamp', kind: 'choice', path: ['placement'], label: 'Thicken',

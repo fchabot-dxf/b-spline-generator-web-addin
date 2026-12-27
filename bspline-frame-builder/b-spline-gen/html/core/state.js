@@ -124,6 +124,10 @@ export const DEFAULT = {
       // their frame a share lower (library.js RELIEF_SHARE); a saved board keeps the +1/8 in raise (MIGRATIONS
       // 'relief-share-legacy' writes 'absolute')
       reliefRule: 'share',
+      // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): on a NEW board the bricks sit
+      // on the terrain where they are laid (their joints included), hiding the features below them; a saved board without the
+      // key keeps them riding on what is below (main/app-init.js MIGRATIONS 'brick-cover-legacy' writes false)
+      cover: true,
       reliefIn: 0.125,
       invert: false,
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original

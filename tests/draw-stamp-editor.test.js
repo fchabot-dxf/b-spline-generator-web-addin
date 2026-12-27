@@ -298,9 +298,11 @@ describe('saved boards unchanged: the stamp passes pin', () => {
     expect(viaEditor).toEqual(passesOf(direct));
     // Fred 2026-11-23: every pass carries its Thicken placement (core/stamp/placement.js); a layer without the field reads
     // 'withSurface' = Before thicken, the stamp exactly as before (tests/placement-all-layers.test.js)
+    // Fred 2026-12-27: layers MADE now (addLayer) are on Cover (cover: true on the pass); a saved layer has no field = Add
+    // (tests/cover-all-types.test.js pins a saved board)
     expect(viaEditor).toEqual([
-      { id: lines.id, kind: 'art', name: 'Lines', enabled: true, svg: '1', depth: -0.3, profile: 'vbit', suppression: 0.3, smoothing: 9, edgeFilletRadius: 0.1, filletPower: 3, placement: 'withSurface' },
-      { id: text.id, kind: 'art', name: 'Text', enabled: true, svg: '1', depth: 0.2, profile: 'ballnose', suppression: 0.15, smoothing: 15, edgeFilletRadius: 0.05, filletPower: 2.2, placement: 'withSurface' },
+      { id: lines.id, kind: 'art', name: 'Lines', enabled: true, svg: '1', depth: -0.3, profile: 'vbit', suppression: 0.3, smoothing: 9, edgeFilletRadius: 0.1, filletPower: 3, placement: 'withSurface', cover: true },
+      { id: text.id, kind: 'art', name: 'Text', enabled: true, svg: '1', depth: 0.2, profile: 'ballnose', suppression: 0.15, smoothing: 15, edgeFilletRadius: 0.05, filletPower: 2.2, placement: 'withSurface', cover: true },
     ]);
   });
 });

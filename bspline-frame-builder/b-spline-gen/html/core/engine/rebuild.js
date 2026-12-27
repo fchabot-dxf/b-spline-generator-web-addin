@@ -27,7 +27,7 @@ import { withLoadingStage } from '../loading-signal.js';
 
 import { applyStampLayers, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
 import { strengthOf } from '../stamp/strength.js';
-import { zOffsetOf } from '../stamp/pass-fields.js';
+import { zOffsetOf, coverOf } from '../stamp/pass-fields.js';
 import { placementOf } from '../stamp/placement.js';
 import { orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../stamp/order.js';
 import { stlPasses } from '../stl/layer.js';
@@ -438,7 +438,9 @@ export function _collectStampPasses(nx, nz) {
                 // read with the brick depth by main/stamp-mask-manager.js (layer._brickPlacement; absent = 'withSurface',
                 // core/stamp/placement.js) -- the heights stage never reads P.brickSettings (HEIGHTS_INERT_KEYS)
                 placement: placementOf(layer._brickPlacement),
-                ...(layer._brickPassFields || {}), // the bricks' Strength / Z offset (core/stamp/pass-fields.js, read with the depth)
+                ...(layer._brickPassFields || {}), // the bricks' Strength / Z offset / Cover (core/stamp/pass-fields.js, read with the depth)
+                // Cover: the grid's spacing, so the joints it closes are a width in inches (core/stamp/soften.js closeFootprint)
+                ...(layer._brickPassFields && layer._brickPassFields.cover && nx > 1 ? { coverCellIn: P.widthIn / (nx - 1) } : {}),
             } : null;
             if (!mask) { if (brickPass) passes.push(brickPass); return; }
             // Build a stamp-pass-shape view of the editor layer. We keep
@@ -461,6 +463,7 @@ export function _collectStampPasses(nx, nz) {
                 placement: placementOf(layer.placement), // Fred 2026-11-23: the layer's own Thicken (absent = 'withSurface')
                 ...strengthOf(layer.strength), // the layer's own Strength (absent = 100 %: no key)
                 ...zOffsetOf(layer.zOffset),   // the layer's own Z offset (core/stamp/pass-fields.js; absent = 0: no key)
+                ...coverOf(layer.cover),       // the layer's own Cover (core/stamp/pass-fields.js; absent = Add: no key)
             });
             if (brickPass) passes.push(brickPass);
         });

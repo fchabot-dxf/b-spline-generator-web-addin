@@ -385,6 +385,11 @@ export function addLayer(editor, opts = {}) {
   const layer = { id, name, visible };
   if (opts.holdsBricks) layer.holdsBricks = true; // item 22 slice 1: a brick layer is DECLARED as one
   if (opts.brickKind) layer.brickKind = opts.brickKind; // item 64: a brick KIND's own layer (BRICK_KIND_LAYERS)
+  // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): a NEW Vector / Lattice layer
+  // sits on the terrain where it is painted, hiding the features below it. Only here, where a layer is MADE: a restored layer
+  // keeps what it was saved with (absent = Add; main/app-init.js MIGRATIONS 'layer-new-cover'). A brick layer's own pass is the
+  // bricks', whose Cover is P.brickSettings.cover.
+  if (opts.cover !== false && !layer.holdsBricks && !layer.brickKind) layer.cover = true;
   for (const key in TOOLING_DEFAULTS) {
     if (Object.prototype.hasOwnProperty.call(opts, key)) layer[key] = opts[key];
   }

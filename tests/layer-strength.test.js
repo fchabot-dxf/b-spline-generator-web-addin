@@ -217,7 +217,8 @@ describe('a saved board without any strength builds as before (the real rebuild)
     const tri = (a, b, c) => [...a, ...b, ...c];
     const A = [-5, -5, 0], B = [5, -5, 0], C = [5, 5, 0], D = [-5, 5, 0], T = [0, 0, 4];
     const soup = Float32Array.from([tri(A, B, T), tri(B, C, T), tri(C, D, T), tri(D, A, T), tri(A, C, B), tri(A, D, C)].flat());
-    P.stlLayers = [{ ...createStlLayer({ soup, name: 'Pyr', board: { widthIn: W, heightIn: H } }).record, id: 'stlPin', position: { x: 0.8, y: -0.6, z: -0.05 } }];
+    // a SAVED Mesh record: its stored blend 'max' (a new one is on Cover, core/stl/layer.js STL_NEW_FIELDS)
+    P.stlLayers = [{ ...createStlLayer({ soup, name: 'Pyr', board: { widthIn: W, heightIn: H } }).record, id: 'stlPin', position: { x: 0.8, y: -0.6, z: -0.05 }, blend: 'max' }];
     const art = { id: '0', name: 'Art', visible: true, carve: true, depth: 0.3, profile: 'flat', angle: 90, blur: 0, smoothing: 15, suppression: 0.15,
       edgeFilletRadius: 0, filletPower: 2.2, _mask: disc(nx, nz, 0.3, -0.2, 1.1) };
     const body = disc(nx, nz, -0.4, 0.5, 1.2);

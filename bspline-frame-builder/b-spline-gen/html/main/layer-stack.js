@@ -43,6 +43,8 @@ import { inputProfileFor } from '../editor/editor-input.js';
 import { strengthPercent, writeStrength, STAMP_STRENGTH } from '../core/stamp/strength.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
 import { patchLayers } from '../core/height/compose.js';
+import { normaliseHeightLayer } from '../core/height/layer.js';
+import { normaliseStlLayer } from '../core/stl/layer.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { EDITOR_MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { STACK_UNFOLDED_EVENT } from '../editor/editor-drawer.js';
@@ -107,6 +109,9 @@ const unlessZero = (v) => (v === 0 ? undefined : v);
  *             NEW for Height (rec.softness) and Bricks (P.brickSettings.softness)
  *   ground    Draw / Lattice: layer.suppression ('Smooth the terrain'); Bricks: every brick layer's suppression (the field
  *             their passes read); NEW for STL / Height (rec.suppression)
+ *   over      "Over features below" (Fred 2026-12-27, Cover): Draw / Lattice: layer.cover (true | absent = Add); Bricks:
+ *             P.brickSettings.cover (all brick regions at once: the bricks are ONE stack item, one pass setting like their
+ *             Strength); STL / Height: the record's blend ('cover' | 'add' | 'max', the panels' own Blend control)
  */
 /** A Vector's records (its inner layers, bottom first; a Lattice / a saved one-layer Vector: [its layer]). */
 const recordsOf = (item) => (Array.isArray(item.layers) && item.layers.length ? item.layers : [item.ref]);
@@ -138,6 +143,9 @@ const EDITOR_LAYER_ROWS = Object.freeze({
     set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'edgeFilletRadius', v),
   }),
   ground: Object.freeze({ get: (item) => Math.round(num(innerOf(item).suppression) * 100), set: (item, pct) => setLayerStampField(editor(), innerOf(item).id, 'suppression', pct / 100) }),
+  // the FEATURE's (every inner layer at once, like Strength): stored true, Add = no field (every saved layer's)
+  over: Object.freeze({ get: (item) => (featRef(item).cover === true ? 'cover' : 'add'),
+    set: (item, v) => setLayerStampField(editor(), featIds(item), 'cover', v === 'cover' ? true : undefined) }),
 });
 /** A Vector's own rows: the shared ones + surface (Organic | Flat, the owner 2026-12-26: the filter's influence on the layer's
  *  volume). It is the SAME field as ground (layer.suppression), two stops of it: Organic = 0 (the filter's texture shows
@@ -168,6 +176,8 @@ const BRICK_ROWS = Object.freeze({
   }),
   zOffset: Object.freeze({ get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)) }),
   soften: Object.freeze({ get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined) }),
+  // explicit true / false (a saved board's is false: main/app-init.js MIGRATIONS 'brick-cover-legacy')
+  over: Object.freeze({ get: () => (brickSettings() && brickSettings().cover === true ? 'cover' : 'add'), set: (_item, v) => setBrickSurfaceField('cover', v === 'cover') }),
   ground: Object.freeze({
     get: (item) => Math.round(num((item.ref[0] || {}).suppression) * 100),
     set: (item, pct) => setLayerStampField(editor(), item.ref.map((l) => l.id), 'suppression', pct / 100), // ONE commit for all
@@ -185,6 +195,8 @@ const HEIGHT_ROWS = Object.freeze({
     async set(item, v) { (await lazy.heightPanel()).setHeightStampField(item.ref.id, 'softness', v > 0 ? v : undefined); } }),
   ground: Object.freeze({ get: (item) => Math.round(num(item.ref.suppression) * 100),
     async set(item, pct) { (await lazy.heightPanel()).setHeightStampField(item.ref.id, 'suppression', pct > 0 ? pct / 100 : undefined); } }),
+  over: Object.freeze({ get: (item) => normaliseHeightLayer(item.ref).blend,
+    async set(item, v) { const H = await lazy.heightPanel(); H.setHeightField('blend', v, { id: item.ref.id }); H.syncHeightPanel(); } }),
 });
 const STL_ROWS = Object.freeze({
   relief: Object.freeze({ get: (item) => (item.ref.raise === false ? 'carved' : 'raised'), set: (item, v) => setStlField('raise', v !== 'carved', item.ref.id) }),
@@ -193,6 +205,7 @@ const STL_ROWS = Object.freeze({
   soften: Object.freeze({ get: (item) => num(item.ref.softness), set: (item, v) => setStlField('softness', v, item.ref.id) }),
   ground: Object.freeze({ get: (item) => Math.round(num(item.ref.suppression) * 100),
     set: (item, pct) => setStlStampField(item.ref.id, 'suppression', pct > 0 ? pct / 100 : undefined) }),
+  over: Object.freeze({ get: (item) => normaliseStlLayer(item.ref).blend, set: (item, v) => setStlField('blend', v, item.ref.id) }),
 });
 
 /** A generated Lattice's kind layers (editor-lattice-pattern.js _ensureKindLayers: the owner's pattern.layers, kind -> id):
@@ -531,6 +544,16 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'surface', label: 'Surface', kind: 'choice', options: Object.freeze([['organic', 'Organic'], ['flat', 'Flat']]),
     help: 'Organic: the filter\'s texture shows through under the artwork. Flat: the terrain under it is smoothed, so its top stays clean but still follows the big hills.',
     supersedes: Object.freeze({ draw: Object.freeze([rowBlock('stampSurfaceToggle')]) }) }),
+  // COVER (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features!"; "Yes, Cover for all new
+  // layers"): Cover = on the terrain where it is painted, the features below it stop showing; Add = on top of them (every
+  // saved layer); Max (Pixel / Mesh only, their own Blend) = only what stands above shows. Full tier: a new layer is already
+  // on Cover, so the row is fine tuning. `optionsByType`: the types without Max.
+  Object.freeze({ id: 'over', label: 'Over features below', kind: 'choice',
+    options: Object.freeze([['cover', 'Cover'], ['add', 'Add'], ['max', 'Max']]),
+    optionsByType: Object.freeze(Object.fromEntries(['draw', 'lattice', 'brick'].map((t) => [t, Object.freeze([['cover', 'Cover'], ['add', 'Add']])]))),
+    tier: Object.freeze({ draw: 'full', lattice: 'full', brick: 'full', height: 'full', stl: 'full' }),
+    help: 'Cover: it sits on the terrain where it is painted, and the features below it do not show there. Add: it rides on top of them. Max: only what stands above them shows.',
+    supersedes: Object.freeze({ stl: [selfBlock('stl_blendField')] }) }),
   Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: Object.freeze({ brick: 'full', draw: 'full' }), byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
     help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
     // tier draw:'full' -- a Vector: the Surface toggle above is the easy form; this stays as fine tuning (Full only)
@@ -1008,8 +1031,9 @@ function cardRow(item, row) {
   const v = String(spec.get(item));
   const tier = row.tier && row.tier[item.type] ? { [TIER_ATTR]: row.tier[item.type] } : {}; // its declared Easy-mode tier
   if (row.kind === 'choice') {
+    const options = (row.optionsByType && row.optionsByType[item.type]) || row.options; // a type's own choices (the Cover row)
     const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': cardRowLabel(row, item.type) },
-      row.options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
+      options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
     for (const b of wrap.querySelectorAll('[data-card-choice]')) {
       b.addEventListener('click', () => { const it = liveItem(item); if (String(spec.get(it)) !== b.dataset.cardChoice) spec.set(it, b.dataset.cardChoice); });
     }

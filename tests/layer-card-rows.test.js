@@ -182,7 +182,7 @@ describe('the card rows in each type\'s open card', () => {
   afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
   it('declared once, in order; every type declares all five; each open card shows the five rows in that order', () => {
-    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'surface', 'ground']);
+    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'surface', 'over', 'ground']);
     for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['brick', 'bricks'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
       // a Vector also has 'surface' (Organic | Flat: the two stops of ground), no other type does
       const own = FEATURE_CARD_ROWS.filter((r) => r.id !== 'surface' || type === 'draw').map((r) => r.id);
