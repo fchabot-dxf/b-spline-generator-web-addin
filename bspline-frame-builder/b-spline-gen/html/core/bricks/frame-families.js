@@ -196,6 +196,9 @@ export const WOOD_FRAME_FAMILIES = Object.freeze({
     templates: Object.freeze([
       'template_15',
       'template_17',
+      // T23 GOBLET: a wide top over a narrow stem and a flared foot -- the flask / tulip's own shouldered-flared class.
+      // Suggests only: every preset stays listed (Fred 2026-10-14).
+      'template_23',
     ]),
     segmentTypes: Object.freeze({
       top: 'neck_or_flared_lip',

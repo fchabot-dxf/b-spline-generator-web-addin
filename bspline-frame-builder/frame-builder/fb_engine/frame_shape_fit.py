@@ -548,6 +548,27 @@ def _card_suit(curves, hw, hh, tol=2e-3):
     return ok, {"footNeck": neck[0] / effective_half_width(hw, hh) * hw}
 
 
+def _goblet(curves, hw, hh, tol=2e-3):
+    """T23 GOBLET (fb_engine/goblet_geometry.py): the 8-piece loop clockwise from the rim's left end (rim, bowl_R,
+    stem_R, flare_R, base, ...). Features (inches; paramsFromShapeModel divides by hw / hh): cupRimWidth = the rim's
+    right corner x, cupStemTop = how far BELOW the middle the bowl meets the stem (Fusion is Y up: minus its y),
+    cupStemWidth = the stem's x, cupBowlBulge = the bowl arc's sagitta -- each x read as the app's fraction of the
+    EFFECTIVE half width (the landscape fallback's narrower copy) times hw. Read from the LINES' ends (never CCW-
+    swapped) and the bowl's centre / radius. Valid when the stem is vertical and the loop symmetric. FIRST CUT,
+    unverified against a real golden JSON (none recorded yet)."""
+    from fb_engine.goblet_geometry import effective_half_width
+    hwe = effective_half_width(hw, hh)
+    stem_r, stem_l, bowl_r = curves["stem_R"], curves["stem_L"], curves["bowl_R"]
+    st, sb = stem_r["start"], stem_r["end"]
+    rim_x = max(bowl_r["start"][0], bowl_r["end"][0])
+    ok = (abs(st[0] - sb[0]) < tol and abs(stem_l["end"][0] + st[0]) < tol and abs(stem_l["end"][1] - st[1]) < tol
+          and "center" in bowl_r and "radius" in bowl_r)
+    bulge = _sagitta_from_center_radius(bowl_r["start"], bowl_r["end"], bowl_r.get("center", (0, 0)),
+                                        bowl_r.get("radius", 0.0)) if ok else 0.0
+    return ok, {"cupRimWidth": rim_x / hwe * hw, "cupStemTop": -st[1], "cupStemWidth": st[0] / hwe * hw,
+                "cupBowlBulge": bulge / hwe * hw}
+
+
 FEATURE_EXTRACTORS = {"hourglass": _hourglass, "bottle": _bottle, "hourglass_narrow_top": _hourglass_narrow_top,
                       "hourglass_offset_waist": _hourglass_offset_waist, "hourglass_dipped_top": _hourglass_dipped_top,
                       "hourglass_arched_top": _hourglass_arched_top,
@@ -558,7 +579,7 @@ FEATURE_EXTRACTORS = {"hourglass": _hourglass, "bottle": _bottle, "hourglass_nar
                       "diamond_top_hourglass_pinch": _diamond_top_hourglass_pinch,
                       "arched_funnel": _arched_funnel, "tulip": _tulip,
                       "sand_timer": _sand_timer, "flask": _flask, "trapezoid": _trapezoid,
-                      "spade": _card_suit, "diamond": _card_suit}
+                      "spade": _card_suit, "diamond": _card_suit, "goblet": _goblet}
 
 
 def provisional_tab_top_model(half_width_of_hw, height_of_hh):
@@ -698,6 +719,32 @@ def provisional_card_suit_model(foot_neck_of_hw):
             "reason": "no recorded Fusion goldens for this template yet (tools/repro/record_frame_parity.py)",
             "baseModel": None,
             "footNeckOfHw": foot_neck_of_hw,
+        },
+    }
+
+
+def provisional_goblet_model(rim_width_of_hw, stem_top_of_hh, stem_width_of_hw, bowl_bulge_of_hw):
+    """T23 GOBLET, until its goldens are recorded live: a PROVISIONAL model (never none), like T20-T22: no base
+    template to derive it from -- the designer's goblet (fb_engine/goblet_geometry.py CUP_*). Marked `provisional`
+    so nothing mistakes it for a fit."""
+    return {
+        "features": {"cupRimWidth": {"hw": rim_width_of_hw, "hh": 0.0},
+                     "cupStemTop": {"hw": 0.0, "hh": stem_top_of_hh},
+                     "cupStemWidth": {"hw": stem_width_of_hw, "hh": 0.0},
+                     "cupBowlBulge": {"hw": bowl_bulge_of_hw, "hh": 0.0}},
+        "fit": {
+            "model": "feature = hw * features[f].hw + hh * features[f].hh (safe-zone half sizes, in)",
+            "fittedFrom": [],
+            "excluded": [],
+            "exactAtFittedSizes": False,
+            "residualsIn": {},
+            "maxResidualIn": None,
+        },
+        "provisional": {
+            "reason": "no recorded Fusion goldens for this template yet (tools/repro/record_frame_parity.py)",
+            "baseModel": None,
+            "cupRimWidthOfHw": rim_width_of_hw, "cupStemTopOfHh": stem_top_of_hh,
+            "cupStemWidthOfHw": stem_width_of_hw, "cupBowlBulgeOfHw": bowl_bulge_of_hw,
         },
     }
 

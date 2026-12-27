@@ -38,6 +38,7 @@ import { P, saveLastSession } from './state.js';
 import { markDirty } from './dirty.js';
 import { haptic } from './haptics.js';
 import { frameBarsOn } from './frame-bars.js';
+import { effectiveJoinedMiters } from '../editor/editor-frame-profile.js';
 
 export { frameBarsOn }; // Bars Off: the one reader of `bars` (core/frame-bars.js)
 
@@ -139,6 +140,15 @@ export function normalizeFrameRecord(raw, defs = FRAME_DEFS) {
     const joinable = new Set((tpl.regions?.joinable || []).map((j) => j.id));
     out.joinedMiters = raw.joinedMiters.filter((id) => typeof id === 'string' && joinable.has(id));
   }
+  // T23 GOBLET (a template declaring the split rule, regions.splitRule): the joints the user toggled BY HAND,
+  // { id: true (one piece) | false (cut) } -- every other joint follows the rule (editor-frame-profile.js
+  // joinedMitersFor). Stored only when non-empty, only for such a template: absent on every other record.
+  if (tpl && tpl.regions?.splitRule && raw.joinOverrides && typeof raw.joinOverrides === 'object') {
+    const joinable = new Set((tpl.regions.joinable || []).map((j) => j.id));
+    const hand = {};
+    for (const [id, v] of Object.entries(raw.joinOverrides)) if (joinable.has(id) && typeof v === 'boolean') hand[id] = v;
+    if (Object.keys(hand).length) out.joinOverrides = hand;
+  }
   // Bars Off (Fred 2026-11-23: "a version of a board without the wood frame, its outline cut to the frame's shape"):
   // stored ONLY as `bars: false`; absent = the bars are on (every record saved before this, unchanged byte for byte).
   // Record-level like insetWindow: a template change or the Rectangle choice keeps it.
@@ -152,7 +162,7 @@ export function normalizeFrameRecord(raw, defs = FRAME_DEFS) {
  * handle values as plain values under `seeds` (never a parameter), the frame
  * bottom and the wood.
  */
-export function framePayload(defs, record) {
+export function framePayload(defs, record, board = { widthIn: Number(P.widthIn), heightIn: Number(P.heightIn) }) {
   const tpl = findFrameTemplate(defs, record?.templateId);
   if (!tpl) return null;
   const params = {};
@@ -160,7 +170,9 @@ export function framePayload(defs, record) {
   return { recordVersion: record.recordVersion, templateId: tpl.id, params, seeds: { ...(record.seeds || {}) },
     frameBottomZ: record.frameBottomZ, panelLip: record.panelLip ?? 0, appearance: record.appearance,
     insetWindow: { ...(record.insetWindow || defaultFrameRecord(defs).insetWindow) },
-    joinedMiters: [...(record.joinedMiters || [])],
+    // T23: a split-rule template sends the joints it builds JOINED on this board (the rule + the hand toggles); every
+    // other template sends the record's own list, as before
+    joinedMiters: tpl.regions?.splitRule ? effectiveJoinedMiters(defs, record, board) : [...(record.joinedMiters || [])],
     ...(frameBarsOn(record) ? {} : { bars: false }) }; // Bars Off: fb_engine/send_frame.py bars_of; absent = on (as before)
 }
 
@@ -203,7 +215,7 @@ export function setFrameRecord(patch, opts = {}) {
   const cur = getFrameRecord();
   // F31 item 2c: joint ids are template-specific (a different template's own `regions.joinable`
   // may not even have the same ids), so a template change resets them too, same reason seeds does.
-  const reset = 'templateId' in patch && patch.templateId !== cur.templateId ? { seeds: {}, genSeed: null, joinedMiters: [] } : {};
+  const reset = 'templateId' in patch && patch.templateId !== cur.templateId ? { seeds: {}, genSeed: null, joinedMiters: [], joinOverrides: undefined } : {};
   P.frame = normalizeFrameRecord({ ...cur, ...reset, ...patch });
   saveLastSession();
   markDirty();

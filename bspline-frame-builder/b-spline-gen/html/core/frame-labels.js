@@ -23,6 +23,8 @@ export const FRAME_LABELS = Object.freeze({
  *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
  *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
+ *   stockBoardUnit / stockTooWide / framePieces / framePiecesBoard   T23 Goblet (the split rule): each piece's stock
+ *                    board on the 2D wood frame ("3 in", "too wide") and the Frame panel's piece line ("6 pieces")
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -40,6 +42,10 @@ export const UI_LABELS = Object.freeze({
   strokeLiftMode: 'Lift mode',
   featureScope: 'Feature',
   layerScope: 'Layer',
+  stockBoardUnit: 'in',
+  stockTooWide: 'too wide',
+  framePieces: 'pieces',
+  framePiecesBoard: 'in board',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

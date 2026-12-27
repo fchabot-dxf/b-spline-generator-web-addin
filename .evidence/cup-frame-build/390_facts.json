@@ -1,0 +1,142 @@
+{
+ "goblet_3d": {
+  "board": [
+   9,
+   12
+  ],
+  "template": "template_23",
+  "seeds": {},
+  "joined": [
+   "stemFlareR",
+   "stemFlareL"
+  ],
+  "info": "6 pieces: rim 3 in board, 2 x bowl 3 in board, 2 x stem+flare 3 in board, base 3 in board.",
+  "frameMeshes": [
+   "frame-panel-rim",
+   "frame-panel-wall",
+   "frame-bars",
+   "frame-miter-seams"
+  ],
+  "seamSegments": 66
+ },
+ "goblet_2d": {
+  "miters": 6,
+  "labels": [
+   "3 in",
+   "3 in",
+   "3 in",
+   "3 in",
+   "3 in",
+   "3 in"
+  ],
+  "markers": [
+   [
+    "rimBowlL",
+    false
+   ],
+   [
+    "rimBowlR",
+    false
+   ],
+   [
+    "bowlStemR",
+    false
+   ],
+   [
+    "stemFlareR",
+    true
+   ],
+   [
+    "flareBaseR",
+    false
+   ],
+   [
+    "flareBaseL",
+    false
+   ],
+   [
+    "stemFlareL",
+    true
+   ],
+   [
+    "bowlStemL",
+    false
+   ]
+  ],
+  "info": "6 pieces: rim 3 in board, 2 x bowl 3 in board, 2 x stem+flare 3 in board, base 3 in board.",
+  "pageW": 390
+ },
+ "tulip_3d": {
+  "board": [
+   9,
+   12
+  ],
+  "template": "template_23",
+  "seeds": {
+   "cupRimWidth": 0.8,
+   "cupStemTop": 0.174,
+   "cupStemWidth": 0.353,
+   "cupBowlBulge": 0.073
+  },
+  "joined": [
+   "bowlStemR",
+   "stemFlareR",
+   "stemFlareL",
+   "bowlStemL"
+  ],
+  "info": "4 pieces: rim 3 in board, 2 x bowl+stem+flare 3 in board, base 3 in board.",
+  "frameMeshes": [
+   "frame-panel-rim",
+   "frame-panel-wall",
+   "frame-bars",
+   "frame-miter-seams"
+  ],
+  "seamSegments": 44
+ },
+ "tulip_2d": {
+  "miters": 4,
+  "labels": [
+   "3 in",
+   "3 in",
+   "3 in",
+   "3 in"
+  ],
+  "markers": [
+   [
+    "rimBowlL",
+    false
+   ],
+   [
+    "rimBowlR",
+    false
+   ],
+   [
+    "bowlStemR",
+    true
+   ],
+   [
+    "stemFlareR",
+    true
+   ],
+   [
+    "flareBaseR",
+    false
+   ],
+   [
+    "flareBaseL",
+    false
+   ],
+   [
+    "stemFlareL",
+    true
+   ],
+   [
+    "bowlStemL",
+    true
+   ]
+  ],
+  "info": "4 pieces: rim 3 in board, 2 x bowl+stem+flare 3 in board, base 3 in board.",
+  "pageW": 390
+ },
+ "errors": []
+}
