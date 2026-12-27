@@ -2642,10 +2642,14 @@ function renderEditorPath(sel, folded) {
  *    handle      its element (after #editorLayerProps)
  *    storageKey  the height, an app preference (localStorage: per device, never in a project), restored on open
  *    cssVar      what it sets on the pane (the list's box height; editor.css)
- *  Limits are the natural ones only (no snap, no clamp of its own: owner rule): 0 .. the room the drawer content has below
- *  the list. All the way up = the list FOLDED (the phone: the same fold as its Layers button; the desktop: no rows shown);
+ *    minPanelPx  the settings panel's floor (owner 2026-12-27, his iPad: "don't allow the panel to be completely hidden"): the
+ *                room under the separator never drops below it -- the first card's header + its first control row
+ *                (measured 177 px at 820x1180 on a Bricks board: General line, "Look" header, "2D look" + its buttons).
+ *                Held on a drag, on a stored height restored, and on a resize / rotation (a height stored on a taller screen).
+ *  Limits otherwise are the natural ones (no snap): 0 .. the room the drawer content has below the list, less minPanelPx.
+ *  (The list has no floor of its own: all the way up is its fold, a declared state.) All the way up = the list FOLDED (the phone: the same fold as its Layers button; the desktop: no rows shown);
  *  down from folded opens it. A tap returns it to its own height (the splitter's one declared size). */
-export const EDITOR_LIST_SPLIT = Object.freeze({ handle: 'editorLayerStackSplit', storageKey: 'bspline.editor.layerListHeightPx', cssVar: '--ed-list-h' });
+export const EDITOR_LIST_SPLIT = Object.freeze({ handle: 'editorLayerStackSplit', storageKey: 'bspline.editor.layerListHeightPx', cssVar: '--ed-list-h', minPanelPx: 180 });
 let _listSplit = null;
 let _listPressing = false; // the separator is in the user's hand (a drag, a tap): only then does a size fold / unfold the list
 function setListFold(on) {
@@ -2674,6 +2678,8 @@ function listRoomPx() {
   const above = handle.getBoundingClientRect().bottom - host.getBoundingClientRect().top + host.scrollTop - _listPx();
   return Math.max(0, host.clientHeight - above);
 }
+/** The list's tallest box: the room less the settings panel's floor (EDITOR_LIST_SPLIT.minPanelPx). */
+function listMaxPx() { return Math.max(listRoomPx() - EDITOR_LIST_SPLIT.minPanelPx, 0); }
 function applyListPx(px) {
   const pane = byId(STACK_VIEWS.editor.pane);
   if (!pane) return;
@@ -2689,10 +2695,20 @@ function applyListPx(px) {
 }
 /** The stored height onto the pane (a refresh, the editor opened): the phone never restores a 0 (that is its fold). */
 function restoreListPx(pane, L) {
-  if (_listPressing || pane.style.getPropertyValue(EDITOR_LIST_SPLIT.cssVar)) return;
-  let v = NaN;
-  try { const raw = localStorage.getItem(EDITOR_LIST_SPLIT.storageKey); v = raw == null ? NaN : Number(raw); } catch (_) { /* private mode */ }
-  if (Number.isFinite(v) && v >= 0 && !(L.fold && v === 0)) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(v)}px`);
+  if (_listPressing) return;
+  if (!pane.style.getPropertyValue(EDITOR_LIST_SPLIT.cssVar)) {
+    let v = NaN;
+    try { const raw = localStorage.getItem(EDITOR_LIST_SPLIT.storageKey); v = raw == null ? NaN : Number(raw); } catch (_) { /* private mode */ }
+    if (Number.isFinite(v) && v >= 0 && !(L.fold && v === 0)) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(v)}px`);
+  }
+  // the height now on the pane (a stored one from a taller screen, or from before the floor): never past what leaves the
+  // settings panel its floor. Only once laid out (a hidden editor reads no room); the stored value itself is left alone.
+  const cur = parseFloat(pane.style.getPropertyValue(EDITOR_LIST_SPLIT.cssVar));
+  const host = byId('editorDrawerContent');
+  if (Number.isFinite(cur) && host && host.clientHeight > 0 && byId(EDITOR_LIST_SPLIT.handle)?.getClientRects().length) {
+    const lim = listMaxPx();
+    if (cur > lim && lim > 0) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(lim)}px`);
+  }
 }
 function initListSplit() {
   const handle = byId(EDITOR_LIST_SPLIT.handle), list = _listEl();
@@ -2704,7 +2720,7 @@ function initListSplit() {
     snaps: () => [{ name: 'own', px: naturalListPx() }],
     snapDistance: 0, // no snap: a release keeps the size it was let go at
     min: () => 0,
-    max: () => Math.max(listRoomPx(), 0),
+    max: listMaxPx,
     storageKey: EDITOR_LIST_SPLIT.storageKey,
     storage: 'local',
     // shown and laid out (the editor open): before that its first apply waits, restoreListPx sets the stored height

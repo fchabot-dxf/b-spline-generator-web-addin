@@ -518,15 +518,46 @@ describe('the list\'s separator (owner: "maybe a second separator for the layer 
     expect(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)).toBe('80px');
     expect(localStorage.getItem(S.EDITOR_LIST_SPLIT.storageKey)).toBe('80');
   });
-  it('the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had', async () => {
+  it('the desktop the same (one title line): all the way up folds it; the limit down is the room the panels had, less the settings panel\'s floor', async () => {
     mount();
     await ready();
     const { pane, handle } = layOut();
     drag(handle, [500, 100], 'mouse');
     expect(pane.classList.contains('is-folded')).toBe(true);
-    drag(handle, [100, 2000], 'mouse'); // far below the drawer: the room under the list (600 - 100)
+    drag(handle, [100, 2000], 'mouse'); // far below the drawer: the room under the list (600 - 100) less the panel's floor
     expect(pane.classList.contains('is-folded')).toBe(false);
-    expect(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)).toBe('500px');
+    expect(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)).toBe(`${500 - S.EDITOR_LIST_SPLIT.minPanelPx}px`);
+  });
+  // owner 2026-12-27 (his iPad): "don't allow the panel to be completely hidden"
+  it('the settings panel keeps its floor: a drag to the bottom leaves it minPanelPx, a stored too-tall height restores to it, a shorter window keeps it', async () => {
+    expect(S.EDITOR_LIST_SPLIT.minPanelPx).toBeGreaterThanOrEqual(120);
+    const floor = S.EDITOR_LIST_SPLIT.minPanelPx;
+    mount();
+    await ready();
+    const { pane, handle } = layOut();
+    const panelPx = () => 600 - 100 - parseFloat(pane.style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar)); // the room under the separator
+    drag(handle, [400, 2000], 'touch');
+    expect(panelPx()).toBeGreaterThanOrEqual(floor);
+    expect(localStorage.getItem(S.EDITOR_LIST_SPLIT.storageKey)).toBe(String(500 - floor));
+    // a height stored on a taller screen (or by the old build: the whole room): the editor opens at the floor, not hidden
+    S._resetLayerStackForTests();
+    localStorage.setItem(S.EDITOR_LIST_SPLIT.storageKey, '5000');
+    mount();
+    await ready();
+    layOut();
+    S.refreshEditorStack();
+    expect(parseFloat($('editorLayerStack').style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar))).toBeLessThanOrEqual(500 - floor);
+    expect(panelPx()).toBeGreaterThanOrEqual(floor);
+    // a shorter window / a rotation: 600 -> 450 px of drawer content, the list re-clamped (the stored value is left alone)
+    const host = $('editorDrawerContent'); // (the remounted one)
+    Object.defineProperty(host, 'clientHeight', { configurable: true, get: () => 450 });
+    host.getBoundingClientRect = () => ({ top: 0, bottom: 450, height: 450, left: 0, right: 300, width: 300 });
+    const resized = new Event('resize');
+    Object.defineProperty(resized, 'isTrusted', { value: true }); // the splitter ignores synthetic resizes (its own re-entry guard)
+    window.dispatchEvent(resized);
+    const list = parseFloat($('editorLayerStack').style.getPropertyValue(S.EDITOR_LIST_SPLIT.cssVar));
+    expect(450 - 100 - list).toBeGreaterThanOrEqual(floor);
+    expect(localStorage.getItem(S.EDITOR_LIST_SPLIT.storageKey)).toBe('5000'); // the stored height itself is left alone
   });
 });
 
