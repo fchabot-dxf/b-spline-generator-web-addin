@@ -317,6 +317,32 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
     expect(sv).toHaveBeenCalledTimes(1);
   });
 
+  it('Generate new seed is on EVERY Easy tab (owner 2026-12-27, iPad Easy on Texture: "Generate button disappeared"), and presses the real one', () => {
+    // Easy hides the pinned sticky Generate New Seed (layout-app.css); its stand-in was declared on the Shape tab only, so on
+    // Board / Texture / Features / Output there was no Generate anywhere on screen.
+    boot();
+    initEasyMode();
+    initEasyView();
+    const seed = vi.fn();
+    $('btnRandomSeed').addEventListener('click', seed);
+    const tabs = [...document.querySelectorAll('#easyTabs .easy-tab')].map((b) => b.dataset.tab);
+    expect(tabs).toEqual(SIDEBAR_TABS.map((t) => t.id));
+    for (const t of tabs) {
+      $(`easyTab_${t}`).click();
+      const b = $('easyAction_btnRandomSeed');
+      expect(b, t).not.toBeNull();
+      expect($('easyActions').contains(b), t).toBe(true);
+      expect($('easyActions').hidden, t).toBe(false);
+      for (let e = b; e && e !== document.body; e = e.parentElement) expect(e.hidden, `${t}: ${e.id || e.className}`).toBe(false);
+      expect(b.textContent).toMatch(/Generate new seed/i);
+      b.click();
+    }
+    expect(seed).toHaveBeenCalledTimes(tabs.length);
+    // the category's own buttons still follow it (Output: Download + Save)
+    $('easyTab_output').click();
+    expect([...$('easyActions').querySelectorAll('button')].map((b) => b.id)).toEqual(['easyAction_btnRandomSeed', 'easyAction_btnDownload', 'easyAction_btnQuickSave']);
+  });
+
   it('Easy pickers work as in Full: CLOSED (one chip, the current choice) when the sheet shows; a tap opens, a pick closes', () => {
     // owner 2026-12-26 ("all picker choices show by default"): the sheet once laid every picker's grid open in place
     boot();
