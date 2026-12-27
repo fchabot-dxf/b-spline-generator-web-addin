@@ -26,7 +26,7 @@ import { squareGridLayout, octagonDotLayout, hexagonLayout, lozengeLayout, frame
 import { assignPieces } from './pieces.js';
 import { computeSuppressedCells } from './suppression.js';
 import { assignSamples } from './samples.js';
-import { pointInPolygon, polygonIntersection, polygonDifference, polygonCentroid, signedArea, offsetPathInward, inwardSignFor, clipToHalfPlane } from './geometry.js';
+import { pointInPolygon, polygonIntersection, polygonDifference, polygonCentroid, signedArea, offsetPathInward, inwardSignFor, clipToHalfPlane, sameParam } from './geometry.js';
 import { PIECE_CATALOGUE, enabledPieces, scaledSet, BRICK_PATTERNS, RUSTIC } from './library.js';
 import { WALL_REGION_PICK } from './region.js';
 import { minPieceAreaOf } from './piece-floor.js';
@@ -141,7 +141,9 @@ const touchesDrop = (polygon, box, drops) =>
  *  for a fieldstone stone, which wholly holds a stroke brick -- the whole stone went (a stone-sized hole by the stroke). */
 function splitRound(piece, hole, joint) {
   let best = null;
-  hole.forEach((a, i) => { const b = hole[(i + 1) % hole.length], l = Math.hypot(b.x - a.x, b.y - a.y); if (!best || l > best.l) best = { l, d: { x: (b.x - a.x) / l, y: (b.y - a.y) / l } }; });
+  // the longest edge; a tie (a square's four sides, a rectangle's two long ones) keeps the first -- by the last bit of a
+  // hypot it flipped the seam a quarter turn (or the halves' order, so their ids) per JS engine
+  hole.forEach((a, i) => { const b = hole[(i + 1) % hole.length], l = Math.hypot(b.x - a.x, b.y - a.y); if (!best || (l > best.l && !sameParam(l, best.l))) best = { l, d: { x: (b.x - a.x) / l, y: (b.y - a.y) / l } }; });
   const c = polygonCentroid(hole), n = { x: -best.d.y, y: best.d.x }, half = joint / 2;
   const sideOf = (sgn) => clipToHalfPlane(piece, { point: { x: c.x + n.x * half * sgn, y: c.y + n.y * half * sgn }, dirX: best.d.x, dirY: best.d.y }, { x: c.x + n.x * sgn, y: c.y + n.y * sgn });
   return [sideOf(1), sideOf(-1)].filter((q) => q.length >= 3).flatMap((q) => { const left = polygonDifference(q, hole); return left.holeIgnored ? [] : left; });
