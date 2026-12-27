@@ -63,7 +63,7 @@ import { drawingThumbnail, pixelThumbnail } from './layer-thumbnails.js';
 import { PATTERN_DEFAULTS } from '../editor/editor-lattice-pattern.js';
 import { layerListStyle, setLayerListStyle, LAYER_LIST_STYLES, LAYER_LIST_STYLE_EVENT } from '../core/layer-list-style.js';
 import {
-  openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
+  openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE, openBaseEditor,
 } from './stl-panel.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { showToast } from '../core/toast.js';
@@ -2275,6 +2275,8 @@ export const EDITOR_ROW_MENU = Object.freeze([
     async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, 1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
   Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)), label: () => 'Move down', icon: () => '▼', uiIcon: () => 'row-move-down',
     async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, -1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, -1); } }),
+  // a Mesh: Edit base model (owner 2026-12-27; main/stl-sandbox.js), the same door as its card's
+  Object.freeze({ id: 'editBase', applies: (s) => s.kind === 'stl', label: () => 'Edit base model…', icon: () => '⬚', uiIcon: () => 'row-edit-base', run: (s) => openBaseEditor(s.id) }),
   // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete)
   Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' || multi(s) ? s.ids.some((id) => !isUserLocked(edLayer(id)))
     : s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id))

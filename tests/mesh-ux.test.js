@@ -46,19 +46,19 @@ describe('1. the Mesh card in Easy: its rows declare their tier in the three tab
   it('every group / control / action declares easy or full', () => {
     for (const row of [...STL_GROUPS, ...STL_CONTROLS, ...STL_ACTIONS]) expect(['easy', 'full'], row.id).toContain(row.tier);
   });
-  it('Easy keeps exactly X, Y, Size, Depth, Fit to carve depth, Lay flat, Remove here (Raised / Carved is the Relief row of the card, below); the rest is Full', () => {
+  it('Easy keeps exactly X, Y, Size, Depth, Fit to carve depth, Edit base model (MESH-SANDBOX: Lay flat moved into it), Remove here (Raised / Carved is the Relief row of the card, below); the rest is Full', () => {
     renderStlPanel($('stlLayerBody'));
     const root = $('stlActive');
     const easy = [...root.querySelectorAll(CONTROL_SELECTOR)].filter((c) => tierOf(c, root) === 'easy').map(keyOf).sort();
-    expect(easy).toEqual(['stlFit', 'stlLayFlat', 'stlRemove', 'stl:zScale', 'stl_posX', 'stl_posXSlider', 'stl_posY', 'stl_posYSlider',
+    expect(easy).toEqual(['stlEditBase', 'stlFit', 'stlRemove', 'stl:zScale', 'stl_posX', 'stl_posXSlider', 'stl_posY', 'stl_posYSlider',
       'stl_scale', 'stl_scaleSlider', 'stl_zScale', 'stl_zScaleSlider'].sort());
   });
   it('stampTiers marks the full rows (one mechanism): Z, Rotate sliders, Crop, Detail, Base on surface, the ghost box are hidden in Easy', () => {
     renderStlPanel($('stlLayerBody'));
-    for (const id of ['stl_posZField', 'stl_rotXField', 'stl_blendField', 'stl_cropFalloffWidthField', 'stlSnap', 'stlCentre', 'stlStored']) {
+    for (const id of ['stl_posZField', 'stl_rotZField', 'stl_blendField', 'stl_cropFalloffWidthField', 'stlSnap', 'stlCentre', 'stlStored']) {
       expect($(id).closest('[data-tier="full"]'), id).toBeTruthy();
     }
-    for (const id of ['stl_posXField', 'stl_scaleField', 'stl_zScaleField', 'stlFit', 'stlLayFlat', 'stlRemove']) {
+    for (const id of ['stl_posXField', 'stl_scaleField', 'stl_zScaleField', 'stlFit', 'stlEditBase', 'stlRemove']) {
       expect($(id).closest('[data-tier="full"]'), id).toBeNull();
     }
     expect(typeof stampTiers).toBe('function');
@@ -208,7 +208,7 @@ describe('8. selecting a Mesh row puts its settings in the main card, open', () 
     const { openLayerStackItem } = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
     openLayerStackItem(`stl:${a.id}`);
     const card = document.getElementById('layerStackCard');
-    for (const id of ['stl_posX', 'stl_posY', 'stl_scale', 'stl_zScale', 'stlFit', 'stlLayFlat']) {
+    for (const id of ['stl_posX', 'stl_posY', 'stl_scale', 'stl_zScale', 'stlFit', 'stlEditBase']) {
       const e = card.querySelector(`#${id}`);
       expect(e, id).toBeTruthy();
       expect(e.closest('.collapsed'), `${id} sits in a folded group`).toBeNull();

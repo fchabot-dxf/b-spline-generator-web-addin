@@ -8,7 +8,7 @@ import {
 import { markDirty } from './dirty.js';
 import { getFrameRecord } from './frame-record.js';
 import { TOOLING_DEFAULTS } from '../editor/layers.js';
-import { BLOB_STORES, undoBlobMap, isBlobRef, mapBlobs, eachBlob } from './blob-store.js';
+import { SESSION_BLOB_STORES, undoBlobMap, isBlobRef, mapBlobs, eachBlob } from './blob-store.js';
 
 const GLOBAL_MAX_HISTORY = 40; // Increased capacity for complex sculpting
 export const globalHistoryLog = [];
@@ -151,7 +151,7 @@ const _restoreSide = (restore, side) => (restore ? Object.fromEntries(Object.ent
 // one, when two with the same h are the same content), each with its own h -> blob map; one mechanism reads them all.
 // HEIGHT-PAINTER slice 2: `inner` = a list INSIDE each record whose items hold the same field (a layered height patch's
 // `layers[i].raster`, core/height/compose.js); its blobs go through the same store, the same way.
-export const UNDO_BLOB_STORES = BLOB_STORES; // the table lives in core/blob-store.js (the session copy's IndexedDB half reads it too)
+export const UNDO_BLOB_STORES = SESSION_BLOB_STORES; // the table lives in core/blob-store.js (the session copy's IndexedDB half reads it too; its device-only stores never enter a snapshot)
 const _blobMaps = { get: undoBlobMap };
 const _isBlobRef = isBlobRef;
 const _mapBlobs = mapBlobs;

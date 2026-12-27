@@ -95,6 +95,16 @@ export const UI_ICONS = Object.freeze({
   'row-unlocked': L('lock-open'), // ... unlocked
   'row-check': L('check'), // the row menu's list style: the one in use
   'row-download': L('download'), // a feature row's Download (Fred 2026-12-25: its own file, main/download-menu.js FEATURE_DOWNLOADS)
+  'row-edit-base': L('box'), // a Mesh row's Edit base model (main/stl-sandbox.js; the card's door too)
+  // ---- the Mesh sandbox's tools (main/stl-sandbox.js SANDBOX_TOOLS) and its header ----
+  'sandbox-crop': L('crop'), // Crop: the box's six faces
+  'sandbox-layflat': L('arrow-down-to-line'), // Lay flat
+  'sandbox-turn': L('rotate-cw'), // Turn: +-90 degree turns
+  'sandbox-mirror-x': L('flip-horizontal-2'), // Mirror left-right
+  'sandbox-mirror-y': L('flip-vertical-2'), // Mirror front-back (up-down the board)
+  'sandbox-centre': L('locate-fixed'), // Centre on the board
+  'sandbox-undo': L('undo-2'), // the sandbox's own undo (its working copy, before Done)
+  'sandbox-done': L('check'), // Done
   // (the feature rows' icons are the owner's library pictures since 2026-12-24: main/feature-icons.js FEATURE_ICONS)
   'list-add-feature': L('plus'), // the layer list's title line + (Add feature; editor.css draws it as a mask of this file)
   'list-open': L('chevron-down'), // the layer list's title line: open (a tap folds it)

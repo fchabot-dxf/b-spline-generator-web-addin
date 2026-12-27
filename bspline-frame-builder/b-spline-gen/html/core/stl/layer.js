@@ -126,7 +126,7 @@ export const totalStoredTris = (layers) => (layers || []).reduce((n, l) => n + (
 // ── the pass ────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Three LRU caches (a get moves the entry to the newest end; the oldest is dropped past the cap):
 //   mesh   mesh.h -> the decoded mesh
-//   raster (mesh, unit, scale, zScale, position x/y, rotation, grid) -> renderDepth's { height, covered, hMax }
+//   raster (mesh, unit, scale, zScale, position x/y, rotation, grid, mirror) -> renderDepth's { height, covered, hMax }
 //   body   raster key + compress + softness -> the FINAL { body, covered, hMax } a pass carries (the softness blur is the
 //          costly step: ~1e9 multiply-adds on a 1000 x 1000 grid at 2 in)
 // position.z, raise, blend and surface are applied at pass time / in applyStampLayers, so they never rebuild a raster or a body.
@@ -148,7 +148,8 @@ function decoded(rec) {
   const key = rec.mesh.h || `${rec.mesh.nv}:${rec.mesh.nt}`;
   return lruGet(_meshCache, key) || lruSet(_meshCache, key, decodeMesh(rec.mesh), STL_CACHE_CAPS.mesh);
 }
-const rasterKey = (rec, g) => JSON.stringify([rec.mesh.h || rec.mesh.nt, rec.unitIn, rec.scale, rec.zScale, rec.position.x, rec.position.y, rec.rotation, g.nx, g.nz, g.widthIn, g.heightIn]);
+const rasterKey = (rec, g) => JSON.stringify([rec.mesh.h || rec.mesh.nt, rec.unitIn, rec.scale, rec.zScale, rec.position.x, rec.position.y, rec.rotation, g.nx, g.nz, g.widthIn, g.heightIn,
+  ...(rec.mirror ? [rec.mirror] : [])]); // MESH-SANDBOX: a mirrored record (absent: the key as before)
 
 /** The pass's final body (0..1), its coverage and the relief height, from the caches when the inputs are the same. */
 function passBody(rec, grid) {

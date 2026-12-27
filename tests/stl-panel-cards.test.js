@@ -96,8 +96,8 @@ describe('every control exists once, inside the OPEN card', () => {
     const [a] = two();
     pick(a.id);
     const ids = [];
-    for (const c of STL_CONTROLS) ids.push(...(c.kind === 'slider' ? [`stl_${c.id}Slider`, `stl_${c.id}`] : [`stl_${c.id}`]));
-    ids.push(...STL_ACTIONS.map((x) => x.id), 'stlSnap', 'stlCentre', 'stlRotReset', 'stlDetail', 'stlDetailSlider', 'stlReimport', 'stlRemove', 'stlStock', 'stlSource', 'stlStored', 'stlHealth');
+    for (const c of STL_CONTROLS.filter((x) => x.host !== 'sandbox')) ids.push(...(c.kind === 'slider' ? [`stl_${c.id}Slider`, `stl_${c.id}`] : [`stl_${c.id}`])); // MESH-SANDBOX: tilt is edited in Edit base model
+    ids.push(...STL_ACTIONS.map((x) => x.id), 'stlSnap', 'stlCentre', 'stlDetail', 'stlDetailSlider', 'stlReimport', 'stlRemove', 'stlStock', 'stlSource', 'stlStored', 'stlHealth');
     for (const id of ids) {
       expect(document.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);
       expect(body(a.id).contains($(id)), `${id} in the open card`).toBe(true);
@@ -120,7 +120,7 @@ describe('the settings fold in the declared groups', () => {
     two();
     for (const g of ['place', 'size', 'rotate']) expect(group(g).classList.contains('collapsed'), g).toBe(false);
     for (const g of ['stamp', 'detail', 'crop']) expect(group(g).classList.contains('collapsed'), g).toBe(true);
-    expect(group('rotate').contains($('stlRotReset'))).toBe(true);
+    expect(group('rotate').contains($('stl_rotZSlider'))).toBe(true); // MESH-SANDBOX: Around Z stays; tilt + Reset moved to Edit base model
     expect(group('detail').contains($('stlDetailSlider'))).toBe(true);
     expect(group('size').contains($('stlStock'))).toBe(true);
   });

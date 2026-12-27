@@ -8,14 +8,16 @@
  * reads as its declared default (normaliseStlLayer). COPY-ON-WRITE: P.stlLayers starts as the SAME array as DEFAULT.stlLayers and
  * a history snapshot restores keys by reference, so a write NEVER mutates the list or a record: it builds a new array holding a
  * new record (nested position / rotation copied) and assigns it to P.stlLayers. The STL file itself is STORED in the project (a compact, capped copy:
- * "Stored detail"); the original stays in memory this session so the detail can go up as well as down.
+ * "Stored detail"); the FULL original stays in memory this session and on this device (MESH-SANDBOX, core/blob-store.js
+ * putOriginal) so the detail can go up as well as down and Edit base model (main/stl-sandbox.js) can bring any cut part back.
  */
 import { P, scheduleSessionSave, lastResult } from '../core/state.js';
 import { scheduleUndoSnapshot } from '../core/history.js';
 import { setSectionReadOnly } from '../core/ui-utils.js';
 import { withLoadingStage, updateLoadingStage } from '../core/loading-signal.js';
 import { parseStl } from '../core/stl/parse.js';
-import { decodeMesh, indexMesh } from '../core/stl/mesh.js';
+import { decodeMesh, indexMesh, meshHash } from '../core/stl/mesh.js';
+import { putOriginal, getOriginal, canKeepOriginals } from '../core/blob-store.js'; // MESH-SANDBOX: the device store of originals
 import { soupFromGlbBuffer } from '../core/stl/gltf.js';
 import { prepareStlMesh, meshImportStepLabel } from '../core/stl/import-pipeline.js';
 import { prepareStlMeshAsync } from '../core/stl/import-client.js'; // MESH-WORKER: the heavy part in a Web Worker
@@ -28,14 +30,15 @@ import {
 import { ghostState, STL_GHOST_COLOURS } from '../core/stl/ghost.js';
 import { stlPass } from '../core/stl/layer.js';
 import { solveStlDepth, getStlStockReport, getStlUnder, stlStockMessage } from '../core/stl/stock.js';
-import { layFlatFrame, quickTurnRotation, wrapDeg } from '../core/stl/orient.js';
+import { layFlatFrame, wrapDeg } from '../core/stl/orient.js';
 import { resolveGrid } from '../core/terrain.js';
 import { meshBounds, meshHealth } from '../core/stl/mesh.js';
-import { rotationMatrix } from '../core/stl/raster.js';
+import { rotationMatrix, mirrorSigns } from '../core/stl/raster.js';
 import { cropMesh, isFullCropBox, normaliseCropBox, cropBoxIn, cropBoxOf, STL_CROP_EDGES, STL_CROP_FALLOFF_DEFAULTS } from '../core/stl/crop.js';
 import { pushRecent, recentEntryOf, noteLocalModel, forgetLocalModel, LOCAL_LIBRARY, _resetLocalModelsForTests } from '../core/stl/recent.js';
 import { BRUSH_FALLOFFS } from '../core/falloff.js';
-import { renderCropSliders, openLoopsNote } from './stl-crop-controls.js';
+import { openLoopsNote } from './stl-crop-controls.js';
+import { uiIconSvg } from '../core/icons.js';
 import { attachControlHelp } from './control-help.js';
 import { typedLayerName } from '../editor/layers.js'; // a nameless new Mesh is 'Mesh 1', 'Mesh 2' ...
 import { notoEmojify } from '../core/noto-emoji.js';
@@ -51,11 +54,12 @@ const FULL = Object.freeze({ [TIER_ATTR]: 'full' }); // a part with no table row
 export const STL_GROUPS = Object.freeze([
   Object.freeze({ id: 'place', tier: 'easy', label: 'Place', note: 'inches from the board centre; +Y is up the screen', open: true }),
   Object.freeze({ id: 'size', tier: 'easy', label: 'Size', open: true }),
-  Object.freeze({ id: 'rotate', tier: 'easy', label: 'Rotate', note: 'degrees', open: true }),
+  Object.freeze({ id: 'rotate', tier: 'full', label: 'Rotate', note: 'degrees; tilt and Lay flat: Edit base model', open: true }),
   Object.freeze({ id: 'stamp', tier: 'full', label: 'Stamp', open: false }),
   Object.freeze({ id: 'detail', tier: 'full', label: 'Detail', note: 'stored in the project', open: false }),
-  // STL-CROP (Fred 2026-11-22): the six crop sliders + Apply crop / Reset (renderCropGroup), then the Falloff controls below
-  Object.freeze({ id: 'crop', tier: 'full', label: 'Crop', note: 'cut the stored mesh to a box; fade its edges', open: false }),
+  // STL-CROP (Fred 2026-11-22): the crop-edge Falloff controls (a live stamp setting). MESH-SANDBOX (2026-12-27): the crop BOX
+  // moved into Edit base model (main/stl-sandbox.js, move, don't duplicate); this group says so (renderCropGroup)
+  Object.freeze({ id: 'crop', tier: 'full', label: 'Crop edges', note: 'fade the edges; crop in Edit base model', open: false }),
 ]);
 /** Where the folds are remembered (a per-viewer convenience, like the sidebar's open sections; UI state, never P). */
 export const STL_GROUP_OPEN_KEY = 'bspline.stl.groupOpen';
@@ -88,8 +92,10 @@ export const STL_CONTROLS = Object.freeze([
   { id: 'scale', tier: 'easy', group: 'size', kind: 'slider', path: ['scale'], label: 'Size', step: 0.01, range: () => [0.05, 4] },
   { id: 'zScale', tier: 'easy', group: 'size', kind: 'slider', path: ['zScale'], label: 'Depth (relief height)', step: 0.01, range: () => [0.05, 4],
     help: 'Multiplies the Mesh\'s own height: 1 = its true height, 2 = twice. A factor, not inches.' },
-  { id: 'rotX', tier: 'full', group: 'rotate', kind: 'slider', path: ['rotation', 'x'], label: 'Around X', step: 1, range: () => [-180, 180] },
-  { id: 'rotY', tier: 'full', group: 'rotate', kind: 'slider', path: ['rotation', 'y'], label: 'Around Y', step: 1, range: () => [-180, 180] },
+  // MESH-SANDBOX: tilt (X / Y) is edited in Edit base model (its Turn and Lay flat, main/stl-sandbox.js): `host: 'sandbox'` = declared
+  // here (setStlField writes it, a saved board reads it) but not a card row
+  { id: 'rotX', tier: 'full', host: 'sandbox', group: 'rotate', kind: 'slider', path: ['rotation', 'x'], label: 'Around X', step: 1, range: () => [-180, 180] },
+  { id: 'rotY', tier: 'full', host: 'sandbox', group: 'rotate', kind: 'slider', path: ['rotation', 'y'], label: 'Around Y', step: 1, range: () => [-180, 180] },
   { id: 'rotZ', tier: 'full', group: 'rotate', kind: 'slider', path: ['rotation', 'z'], label: 'Around Z (turn)', step: 1, range: () => [-180, 180] },
   { id: 'blend', tier: 'full', group: 'stamp', kind: 'choice', path: ['blend'], label: 'Blend',
     options: [['max', 'Max', 'Only the part above the surface shows; nothing is dug'], ['add', 'Add', 'Its height is added to the surface everywhere it covers']] },
@@ -124,23 +130,24 @@ const controlValue = (n, c) => { const v = getPath(n, c.path); return v === unde
  * the control `after` names, else after the group's controls) and bound by one loop. Each press is ONE copy-on-write write and
  * ONE undo step; nothing runs at insert except the Fit when P.stlFitOnInsert is on.
  */
-const turn = (axis, deg) => Object.freeze({
-  id: `stlTurn${axis.toUpperCase()}${deg < 0 ? 'Minus' : 'Plus'}`, tier: 'full', group: 'rotate', after: `rot${axis.toUpperCase()}`,
-  text: `${deg < 0 ? '−' : '+'}90° ${axis.toUpperCase()}`, title: `Turn it ${deg}° about the board's ${axis.toUpperCase()} axis`,
-  run: () => turnStl(axis, deg),
-});
 export const STL_ACTIONS = Object.freeze([
+  // MESH-SANDBOX (2026-12-27): the door to Edit base model (main/stl-sandbox.js), at the head of the card (group 'head'); Lay flat
+  // and the quick turns moved INTO it (owner: move, don't duplicate) -- the row menu has the same door (main/layer-stack.js
+  // EDITOR_ROW_MENU 'editBase')
+  Object.freeze({ id: 'stlEditBase', tier: 'easy', group: 'head', text: 'Edit base model…', icon: 'row-edit-base', title: 'The Mesh alone in its original shape: crop it from any side, lay it flat, turn or mirror it', run: () => openBaseEditor() }),
   Object.freeze({ id: 'stlFit', tier: 'easy', group: 'size', text: '⇕ Fit to carve depth', title: 'Set the Depth so this Mesh just fits the stock (Board > Carve Depth): Raised peaks at the top, Carved reaches the bottom', run: () => fitStlToCarveDepth() }),
-  Object.freeze({ id: 'stlLayFlat', tier: 'easy', group: 'rotate', text: '⤵ Lay flat', title: 'Turn it so its thinnest side points up and its longest runs up the board (replaces the rotation)', run: () => layFlatStl() }),
-  turn('x', -90), turn('x', 90), turn('y', -90), turn('y', 90), turn('z', -90), turn('z', 90),
 ]);
+/** Open Edit base model on the active Mesh (lazy: the sandbox module and its 3D view load on first use). */
+export async function openBaseEditor(id = activeStlLayer()?.id) {
+  if (!find(id) || isStlLocked()) return null; // the job timeline's lock (the card's own door is disabled by it too): the row menu's door the same
+  return (await import('./stl-sandbox.js')).openStlSandbox(id);
+}
 
 // ── state (UI only; the data is P.stlLayers) ────────────────────────────────────────────────────────────────────────
 let _active = null;                 // the active record's id
 let _open = null;                   // the id of the OPEN card (one at a time; the open card holds the settings); null = all closed
-const _originals = new Map();       // record id -> the full welded mesh, this session only (Stored detail can go back up)
-const _cropPending = new Map();     // record id -> the crop box its sliders are set to (UI state until Apply crop; never P)
-let _cropCtl = null;                // the Crop group's six sliders (main/stl-crop-controls.js renderCropSliders)
+const _originals = new Map();       // record id -> the FULL welded original, uncut (MESH-SANDBOX: never replaced by a crop; kept on the
+                                    // device too, core/blob-store.js putOriginal; the kept part is derived: keptOf)
 let _hooks = { onChange: () => {}, refreshGhosts: () => {} };
 
 const list = () => (Array.isArray(P.stlLayers) ? P.stlLayers : []);
@@ -287,8 +294,13 @@ function addStlPrepared(prepared, name, extra = {}) {
   const fit = P.stlFitOnInsert === true ? stlFitFor(record) : null;
   if (fit && fit.zScale !== undefined) record = { ...record, zScale: fit.zScale };
   else if (fit && fit.reason === 'notBuilt') _fitAfterBuild.add(record.id);
+  // MESH-SANDBOX: the FULL original (uncut) is kept -- in memory and on this device under its content key, which the record
+  // holds (`original`: { h, nt }, never the mesh) so Edit base model can bring back any cut part later
+  const full = cut ? cut.full : original;
+  record = { ...record, original: { h: meshHash(full), nt: full.indices.length / 3 } };
   P.stlLayers = [...list(), record];
-  _originals.set(record.id, original);
+  _originals.set(record.id, full);
+  putOriginal(record.original.h, full);
   if (!record.source) noteLocalModel(record.id, record.name, original); // an own file: in the sheet's Recent while in memory
   _active = record.id;
   _open = record.id; // a new STL opens its card
@@ -339,8 +351,10 @@ function reimportStlPrepared(prepared, id) {
   if (!rec) { status('That Mesh is gone, nothing was replaced.', true); return null; }
   const fresh = createStlLayer({ prepared, name: rec.name, board: board() });
   const { mesh, origTris, storedTris, health } = fresh.record;
-  updateRecord(rec.id, (r) => ({ ...r, mesh, origTris, storedTris, health }));
+  const original = { h: meshHash(fresh.original), nt: fresh.original.indices.length / 3 }; // MESH-SANDBOX: the new original's key
+  updateRecord(rec.id, (r) => { const n = { ...r, mesh, origTris, storedTris, health, original }; delete n.crop; return n; }); // the file as a whole: no crop
   _originals.set(rec.id, fresh.original);
+  putOriginal(original.h, fresh.original);
   if (!rec.source) noteLocalModel(rec.id, rec.name, fresh.original);
   commit('reimport');
   syncStlPanel();
@@ -352,7 +366,6 @@ export function removeStlLayer(id) {
   P.stlLayers = list().filter((l) => !(l && l.id === id));
   _originals.delete(id);
   forgetLocalModel(id);
-  _cropPending.delete(id);
   if (_active === id) _active = list()[0]?.id ?? null;
   if (_open === id) _open = null; // removing the open STL opens nothing
   commit('remove');
@@ -376,12 +389,16 @@ export function setStoredDetail(n) {
   const rec = activeStlLayer();
   if (!rec) return null;
   const want = typeof n === 'string' && n.trim() === '' ? NaN : Math.round(Number(n));
-  const original = _originals.get(rec.id);
+  const full = _originals.get(rec.id);
   const storedNow = rec.storedTris ?? rec.mesh?.nt ?? 0;
-  // a library model (source.uri) after a reload: going UP downloads it again (async; resolves to the record)
-  if (Number.isFinite(want) && want > storedNow && !original && rec.source && rec.source.uri) return redownloadAndRestore(rec.id, want);
-  if (!Number.isFinite(want) || want < 1 || (!original && want >= storedNow)) { syncStlPanel(); return rec; }
-  restoreDetail(rec.id, original || decodeMesh(rec.mesh), want);
+  // after a reload, going UP needs the original: from this device's store, else a library model downloads again (async; resolves
+  // to the record). An own file's original comes only from the device store.
+  const canFetch = (rec.source && rec.source.uri) || (rec.original && canKeepOriginals());
+  if (Number.isFinite(want) && want > storedNow && !full && canFetch) return redownloadAndRestore(rec.id, want);
+  if (!Number.isFinite(want) || want < 1 || (!full && want >= storedNow)) { syncStlPanel(); return rec; }
+  // MESH-SANDBOX bug fix (measured on main 2026-12-27: Apply crop -> Undo -> more detail brought the CUT part back onto the uncut
+  // record): the source is derived from the full original and the record AS IT IS NOW (its crop), never a copy a crop left behind
+  restoreDetail(rec.id, full ? keptOf(rec, full) : decodeMesh(rec.mesh), want);
   return find(rec.id);
 }
 
@@ -392,31 +409,64 @@ function restoreDetail(id, source, want) {
   syncStlPanel();
 }
 
-/** Download layer `id`'s model again from its library (Smithsonian: all its parts, its source.uri if the lookup fails; SMK: its
- *  STL), keep it as the in-memory original, then re-store at `want`. */
-/** Layer `rec`'s model downloaded again from its library, welded, and CUT again by the record's crop (rec.crop.box: fractions
- *  of the downloaded model's own box) when it has one: the same mesh the record was stored from. */
+/** The device key of record `rec`'s full original: its own `original.h` (MESH-SANDBOX), else an older library record's source
+ *  (downloaded once, then kept under it), else none (an older own file: its original was never kept). */
+export const originalKeyOf = (rec) => (rec && rec.original && rec.original.h) || (rec && rec.source && rec.source.uri ? `src:${rec.source.provider || ''}:${rec.source.uri}` : null);
+
+const _keptCache = new WeakMap(); // full original -> { key, mesh }: the last kept part derived from it
+/** The part of `full` (record `rec`'s uncut original) the record keeps: its crop box -- fractions of the uncropped model's box,
+ *  `rec.crop.bounds` -- cut from `full`; no crop: `full` itself. */
+export function keptOf(rec, full) {
+  const c = rec && rec.crop;
+  if (!c || !c.box || isFullCropBox(c.box)) return full;
+  const fb = meshBounds(full.positions);
+  const box = c.bounds ? cropBoxOf(fb, cropBoxIn(c.bounds, c.box)) : normaliseCropBox(c.box);
+  const key = JSON.stringify(box);
+  const hit = _keptCache.get(full);
+  if (hit && hit.key === key) return hit.mesh;
+  const mesh = cropMesh(full, box).mesh;
+  _keptCache.set(full, { key, mesh });
+  return mesh;
+}
+
+/** Layer `rec`'s model downloaded again from its library (Smithsonian: all its parts, its source.uri if the lookup fails; SMK:
+ *  its STL), welded: the FULL model (MESH-SANDBOX: the record's crop is applied by keptOf, never baked in). */
 async function downloadOriginal(rec) {
   const lib = libraryOfRecordSource(rec.source);
-  const m = indexMesh(await downloadModelSoup(lib, opsOf(lib).refOf(rec.source), { onProgress: downloadProgress(rec.name) }));
-  return rec.crop && rec.crop.box && !isFullCropBox(rec.crop.box) ? cropMesh(m, rec.crop.box).mesh : m;
+  return indexMesh(await downloadModelSoup(lib, opsOf(lib).refOf(rec.source), { onProgress: downloadProgress(rec.name) }));
+}
+
+/** Record `rec`'s full original: in memory, else this device's store (MESH-SANDBOX), else -- a library model -- downloaded again
+ *  and kept on the device (the second time it is not downloaded). null = not to be had (an own file not on this device).
+ *  A download error is thrown (the caller says so and falls back). */
+async function fullOriginalOf(rec) {
+  const mem = _originals.get(rec.id);
+  if (mem) return mem;
+  const key = originalKeyOf(rec);
+  const kept = key ? await getOriginal(key) : null;
+  if (kept) { _originals.set(rec.id, kept); return kept; }
+  if (!(rec.source && rec.source.uri)) return null;
+  const m = await downloadOriginal(rec);
+  _originals.set(rec.id, m);
+  if (key) putOriginal(key, m);
+  return m;
 }
 
 async function redownloadAndRestore(id, want) {
   const rec = find(id);
   const epoch = _projectEpoch;
-  let original = null;
+  let full = null;
   try {
-    await withLoadingStage('stl', async () => { original = await downloadOriginal(rec); });
+    await withLoadingStage('stl', async () => { full = await fullOriginalOf(rec); });
   } catch (e) {
     status(`Could not download ${rec.name || 'the model'} again: ${e && e.message ? e.message : e}`, true);
     syncStlPanel();
     return find(id);
   }
   if (epoch !== _projectEpoch || !find(id)) { status('The project changed while the model was downloading: nothing changed.', true); syncStlPanel(); return find(id); }
-  _originals.set(id, original);
   status('');
-  restoreDetail(id, original, want);
+  if (!full) { syncStlPanel(); return find(id); } // an own file whose original is not on this device: the detail can only go down
+  restoreDetail(id, keptOf(find(id), full), want);
   return find(id);
 }
 
@@ -476,109 +526,134 @@ const _fitAfterBuild = new Set();
 
 /** The Lay flat rotation of record `rec` (core/stl/orient.js layFlatFrame on its decoded stored mesh, from its rotation now),
  *  written to 0.1 degree (the boxes showed 7.4001 / -2.97684...; 0.05 degree is far below what a relief shows), wrapped, no -0.
- *  The ONE rule: the Lay flat button and a library's 'layFlat' insert both use it. Throws when the stored mesh cannot be read. */
-function layFlatRotationOf(rec, mesh = decodeMesh(rec.mesh)) { // `mesh`: a cropped insert passes the whole model
+ *  The ONE rule: Edit base model's Lay flat (on the whole original, mirrored as set) and a library's 'layFlat' insert both use it.
+ *  Throws when the stored mesh cannot be read. */
+export function layFlatRotationOf(rec, mesh = decodeMesh(rec.mesh)) { // `mesh`: a cropped insert passes the whole model
   const tenth = (v) => wrapDeg(Math.round(v * 10) / 10) + 0;
   const r = layFlatFrame(mesh, normaliseStlLayer(rec).rotation).rotation;
   return { x: tenth(r.x), y: tenth(r.y), z: tenth(r.z) };
 }
 
-/** 'Lay flat': the active STL's rotation REPLACED by the one that puts its thinnest side up (layFlatRotationOf). One write, one
- *  undo step; nothing else changes. */
-export function layFlatStl() {
-  const rec = activeStlLayer();
-  if (!rec) return false;
-  let rotation;
-  try { rotation = layFlatRotationOf(rec); } catch (e) { status(`Could not read the stored mesh: ${e && e.message ? e.message : e}`, true); return false; }
-  updateRecord(rec.id, (r) => ({ ...r, rotation }));
-  commit('layFlat');
-  syncStlPanel();
-  return true;
-}
+/* MESH-SANDBOX: the card's Lay flat and quick turns moved into Edit base model (main/stl-sandbox.js SANDBOX_TOOLS). */
 
-/** A quick turn: `deg` about the BOARD's `axis` (core/stl/orient.js quickTurnRotation). One write, one undo step. */
-export function turnStl(axis, deg) {
-  const rec = activeStlLayer();
-  if (!rec) return false;
-  const rotation = quickTurnRotation(normaliseStlLayer(rec).rotation, axis, deg);
-  updateRecord(rec.id, (r) => ({ ...r, rotation }));
-  commit(`turn${axis.toUpperCase()}`);
-  syncStlPanel();
-  return true;
-}
-
-// ── crop (STL-CROP, Fred 2026-11-22: a real cut; the ghost previews it, nothing is cut until Apply) ─────────────────────
-/** The sliders moved: remember the box for layer `id` (UI state) and let the ghost preview it (kept solid, cut faint). */
-export function previewStlCrop(box, id = activeStlLayer()?.id) {
-  if (!find(id)) return false;
-  const b = normaliseCropBox(box);
-  if (isFullCropBox(b)) _cropPending.delete(id); else _cropPending.set(id, b);
-  ghostState.cropPreview = isFullCropBox(b) ? null : { id, box: b };
-  syncCropGroup();
-  _hooks.refreshGhosts();
-  return true;
-}
-/** 'Reset' (before Apply only: an applied crop is undone with Undo): the sliders back to the whole model. Nothing is written. */
-export function resetStlCrop(id = activeStlLayer()?.id) {
-  _cropPending.delete(id);
-  if (ghostState.cropPreview && ghostState.cropPreview.id === id) ghostState.cropPreview = null;
-  syncCropGroup();
-  _hooks.refreshGhosts();
-}
-
+// ── crop (STL-CROP, Fred 2026-11-22; MESH-SANDBOX: the cut sides are set in Edit base model, main/stl-sandbox.js) ──────────
 /** The layer keeps its place on the board: its mesh is centred on its own box (raster.js placeMesh), so the kept part's centre
  *  shift (stored-mesh frame) is put back into position.x / y, turned and scaled as the layer is. Z: its base rests again. */
 function keptInPlace(rec, oldMesh, newMesh) {
   const n = normaliseStlLayer(rec);
-  const s = n.unitIn * n.scale;
-  const d = [0, 1, 2].map((a) => ((newMesh.min[a] + newMesh.size[a] / 2) - (oldMesh.min[a] + oldMesh.size[a] / 2)) * s);
+  const s = n.unitIn * n.scale, m = mirrorSigns(n); // mirrored as the record is (core/stl/raster.js placeMesh)
+  const d = [0, 1, 2].map((a) => ((newMesh.min[a] + newMesh.size[a] / 2) - (oldMesh.min[a] + oldMesh.size[a] / 2)) * s * m[a]);
   const R = rotationMatrix(n.rotation.x, n.rotation.y, n.rotation.z);
   return { ...n.position, x: n.position.x + R[0] * d[0] + R[1] * d[1] + R[2] * d[2], y: n.position.y + R[3] * d[0] + R[4] * d[1] + R[5] * d[2] };
 }
 
 /**
- * 'Apply crop' (destructive, ONE write + ONE undo step): cut layer `id`'s mesh to `box` (its pending sliders by default) from the
- * in-memory original when there is one, else from its library's re-download (the record's earlier crop applied first), else from
- * the stored mesh. Only the kept part is stored (at the layer's Stored detail) and kept as the original; the record's `crop`
- * remembers the box as fractions of the UNCROPPED model's box (`bounds`) so a later re-download cuts the same part. The place
- * on the board is kept (keptInPlace). A box that keeps nothing changes nothing (the status line says so).
+ * 'Apply crop' (MESH-SANDBOX: no longer destructive): cut layer `id` to `box` -- fractions of the part it keeps NOW -- in ONE
+ * write + ONE undo step, through applyBaseEdit: the box is turned into fractions of the full original (loadBaseModel: in memory,
+ * this device's store, or a library re-download), so a later Edit base model can widen it again. Without the original, the
+ * saved copy is cut (crop further only). A box that keeps nothing changes nothing (the status line says so).
  */
-export async function applyStlCrop(id = activeStlLayer()?.id, box = _cropPending.get(id)) {
+export async function applyStlCrop(id = activeStlLayer()?.id, box = null) {
   if (!find(id) || !box || isFullCropBox(box)) return null;
-  const epoch = _projectEpoch;
-  let src = _originals.get(id) || null;
-  const start = find(id);
-  if (!src && start.source && start.source.uri) {
-    try {
-      await withLoadingStage('stl', async () => { src = await downloadOriginal(start); });
-    } catch (e) {
-      status(`Could not download ${start.name || 'the model'} again: ${e && e.message ? e.message : e}`, true);
-      return null;
-    }
-    if (epoch !== _projectEpoch || !find(id)) { status('The project changed while the model was downloading: nothing changed.', true); return null; }
-    status('');
-  }
-  const fromStored = !src;
-  if (fromStored) {
-    try { src = decodeMesh(start.mesh); } catch (e) { status(`Could not read the stored mesh: ${e && e.message ? e.message : e}`, true); return null; }
-  }
-  const cur = meshBounds(src.positions);
-  const cut = cropMesh(src, box);
-  if (!(cut.mesh.indices.length > 0)) { status('Nothing was cut: that box keeps no part of the model.', true); return null; }
+  const base = await loadBaseModel(id);
+  if (!base) return null;
   const rec = find(id);
-  const bounds = rec.crop && rec.crop.bounds ? rec.crop.bounds : cur; // the uncropped model's box
-  const next = restoreAtDetail(rec, cut.mesh, normaliseStlLayer(rec).storedDetail);
-  const position = keptInPlace(rec, rec.mesh, next.mesh);
-  updateRecord(id, (r) => ({
-    ...r, mesh: next.mesh, storedTris: next.storedTris, origTris: cut.mesh.indices.length / 3, health: meshHealth(cut.mesh), position,
-    crop: { box: cropBoxOf(bounds, cropBoxIn(cur, box)), bounds, capped: cut.capped, openLoops: cut.openLoops },
-  }));
-  if (!fromStored) { _originals.set(id, cut.mesh); if (!rec.source) noteLocalModel(id, rec.name, cut.mesh); }
-  _cropPending.delete(id);
-  if (ghostState.cropPreview && ghostState.cropPreview.id === id) ghostState.cropPreview = null;
-  commit('crop');
+  const keptNow = base.kind === 'original' ? keptOf(rec, base.mesh) : base.mesh;
+  const onBase = cropBoxOf(meshBounds(base.mesh.positions), cropBoxIn(meshBounds(keptNow.positions), box));
+  const done = applyBaseEdit(id, { box: onBase }, base);
+  return done && done !== 'unchanged' ? find(id) : null;
+}
+
+// ── Edit base model (MESH-SANDBOX, owner 2026-12-27: "an edit base model option, isolating it in its original shape, allowing to
+//    crop from either side ... in a sandbox"; "allow to keep that option as we edit") ───────────────────────────────────────
+/** Notes the sandbox shows when it edits the SAVED copy (no original to be had): one per reason. */
+export const BASE_MODEL_NOTES = Object.freeze({
+  cutBefore: 'This Mesh was cut before its original was kept: the cut part is not on this device. You can crop further.',
+  notOnDevice: 'The original file is not on this device (another device, or cleared storage): you are editing the saved copy, so you can crop further only. Re-import the file to bring the original back.',
+  unreachable: (name, why) => `Could not download ${name || 'the model'} again (${why}): you are editing the saved copy, so you can crop further only. Open it again later to get the original back.`,
+});
+/**
+ * The base model Edit base model works on, for layer `id`: { kind: 'original', mesh } -- the FULL original (in memory, else this
+ * device's store, else a library model downloaded again behind the loading card and kept on the device) -- or { kind: 'stored',
+ * mesh, note } -- the saved copy (decoded) with why. null: the layer is gone, the project changed meanwhile, or its saved copy
+ * cannot be read (the status line says so).
+ */
+export async function loadBaseModel(id) {
+  const rec = find(id);
+  if (!rec) return null;
+  let full = _originals.get(id) || null, failed = null;
+  if (!full && (originalKeyOf(rec) || (rec.source && rec.source.uri))) {
+    const epoch = _projectEpoch;
+    try { await withLoadingStage('stl', async () => { full = await fullOriginalOf(rec); }); } catch (e) { failed = e; }
+    if (epoch !== _projectEpoch || !find(id)) { status('The project changed while the model was loading: nothing changed.', true); return null; }
+  }
+  if (full) return { kind: 'original', mesh: full };
+  let mesh;
+  try { mesh = decodeMesh(find(id).mesh); } catch (e) { status(`Could not read the stored mesh: ${e && e.message ? e.message : e}`, true); return null; }
+  const note = failed ? BASE_MODEL_NOTES.unreachable(rec.name, failed && failed.message ? failed.message : String(failed))
+    : rec.crop ? BASE_MODEL_NOTES.cutBefore : BASE_MODEL_NOTES.notOnDevice;
+  return { kind: 'stored', mesh, note };
+}
+
+/** The record's crop box as fractions of `base` (its full original): rec.crop.box re-read against the original's own box. */
+export function cropBoxOnBase(rec, base) {
+  const c = rec && rec.crop;
+  if (!c || !c.box || base.kind !== 'original') return normaliseCropBox(null);
+  return c.bounds ? cropBoxOf(meshBounds(base.mesh.positions), cropBoxIn(c.bounds, c.box)) : normaliseCropBox(c.box);
+}
+const MIRROR_AXES = Object.freeze(['x', 'y', 'z']);
+/** A mirror setting as the record keeps it: { x?: true, y?: true, z?: true }, or null for none (the field is then absent). */
+const mirrorField = (m) => { const out = {}; for (const a of MIRROR_AXES) if (m && m[a]) out[a] = true; return Object.keys(out).length ? out : null; };
+const tenth = (v) => Math.round(v * 10) / 10;
+const tenthDeg = (v) => tenth(wrapDeg(tenth(Number(v) || 0))) + 0; // rounded after the wrap too (wrapDeg(0.7) = 0.70000000000005)
+const sameBox = (a, b) => JSON.stringify(normaliseCropBox(a)) === JSON.stringify(normaliseCropBox(b));
+
+/**
+ * Edit base model's Done (main/stl-sandbox.js): write the sandbox's settings into layer `id` in ONE copy-on-write write and ONE
+ * undo step. `edit` = { box (fractions of `base`'s own box), rotation, mirror, centre }; `base` = loadBaseModel's result.
+ *  - the crop: from the FULL original when it is there (the record keeps the box against the uncropped model's box, so any cut
+ *    part comes back by widening it), else cut further from the saved copy; the kept part is stored at the layer's Stored detail
+ *    and keeps its place on the board (keptInPlace);
+ *  - rotation / mirror: settings, read by the stamp, the ghost and the Fusion relief alike (core/stl/raster.js placeMesh);
+ *  - centre: the Mesh moved to the board centre (X = Y = 0).
+ * Returns the new record, 'unchanged' when nothing differs (no write, no undo step), or null (a box keeping nothing: the
+ * status line says so).
+ */
+export function applyBaseEdit(id, edit = {}, base) {
+  const rec = find(id);
+  if (!rec || !base || !base.mesh) return null;
+  const n = normaliseStlLayer(rec);
+  const r = edit.rotation;
+  const rotation = r ? { x: tenthDeg(r.x), y: tenthDeg(r.y), z: tenthDeg(r.z) } : { ...n.rotation };
+  const mirror = mirrorField(edit.mirror !== undefined ? edit.mirror : rec.mirror);
+  const baseB = meshBounds(base.mesh.positions);
+  const want = edit.box && !isFullCropBox(edit.box) ? normaliseCropBox(edit.box) : null;
+  let kept = null, crop = rec.crop || null;
+  if (base.kind === 'original' ? !sameBox(want, cropBoxOnBase(rec, base)) : !!want) {
+    if (want) {
+      const c = cropMesh(base.mesh, want);
+      if (!(c.mesh.indices.length > 0)) { status('Nothing was cut: that box keeps no part of the model.', true); return null; }
+      kept = c.mesh;
+      // against the uncropped model's box: the original's own, or (the saved copy) the box the record already kept it against
+      const bounds = base.kind === 'original' ? baseB : (rec.crop && rec.crop.bounds) || baseB;
+      crop = { box: base.kind === 'original' ? want : cropBoxOf(bounds, cropBoxIn(baseB, want)), bounds, capped: c.capped, openLoops: c.openLoops };
+    } else { kept = base.mesh; crop = null; }
+  }
+  let next = { ...rec, rotation };
+  if (mirror) next.mirror = mirror; else delete next.mirror;
+  if (kept) {
+    const stored = restoreAtDetail(rec, kept, n.storedDetail);
+    next = { ...next, mesh: stored.mesh, storedTris: stored.storedTris, origTris: kept.indices.length / 3, health: meshHealth(kept) };
+    if (crop) next.crop = crop; else delete next.crop;
+    next.position = keptInPlace(rec, rec.mesh, stored.mesh); // where the kept part sat on the board BEFORE the edit; a new turn / mirror then acts about its own centre
+  }
+  if (edit.centre) next.position = { ...normaliseStlLayer(next).position, x: 0, y: 0 };
+  const sig = (x) => JSON.stringify([normaliseStlLayer(x).rotation, x.mirror || null, x.mesh && x.mesh.h, x.position || null, x.crop || null]);
+  if (sig(next) === sig(rec)) return 'unchanged';
+  updateRecord(id, () => next);
+  commit('baseEdit');
   syncStlPanel();
-  status(openLoopsNote(cut.openLoops));
+  status(kept && crop ? openLoopsNote(crop.openLoops) : '');
   return find(id);
 }
 
@@ -703,27 +778,16 @@ function renderDetailGroup(gbody) {
   gbody.appendChild(el('div', { class: 'photo-layer-buttons' }, [el('button', { type: 'button', id: 'stlReimport', class: 'cad-btn cad-btn-secondary', text: '⟳ Re-import for more detail…' })]));
 }
 
-/** The Crop group's cut part (above its Falloff controls): the six shared sliders, Apply crop + Reset, the notes. */
+/** The Crop edges group's head: the crop box itself is in Edit base model (MESH-SANDBOX) -- a note, the record's crop, the door. */
 function renderCropGroup(gbody) {
-  const sliders = el('div', { class: 'stl-crop-sliders' });
-  gbody.appendChild(el('div', { class: 'photo-layer-note', text: '% of the model\'s own box. The ghost shows the kept part solid, the cut-away part faint; nothing is cut until Apply.' }));
-  gbody.appendChild(sliders);
-  _cropCtl = renderCropSliders(sliders, { idPrefix: 'stlCrop', onInput: (box) => previewStlCrop(box) });
-  gbody.appendChild(el('div', { class: 'photo-layer-buttons' }, [
-    el('button', { type: 'button', id: 'stlCropApply', class: 'cad-btn cad-btn-secondary', text: '✂ Apply crop', title: 'Cut the stored mesh to the box: only the kept part stays (one undo step)' }),
-    el('button', { type: 'button', id: 'stlCropReset', class: 'cad-btn cad-btn-secondary', text: '↺ Reset', title: 'The sliders back to the whole model (before Apply; Undo takes an applied crop back)' }),
-  ]));
+  gbody.appendChild(el('div', { class: 'photo-layer-note', text: 'The crop box is in Edit base model: the Mesh alone, its six sides to drag. What you cut stays there to bring back.' }));
   gbody.appendChild(el('div', { id: 'stlCropNote', class: 'photo-layer-note', role: 'status', hidden: '' }));
   gbody.appendChild(el('div', { class: 'cad-label stl-crop-sub', text: 'Falloff (a live stamp setting: nothing is cut)' }));
 }
 
-/** The Crop group for the active STL: its pending box on the sliders, Apply / Reset enabled only with a box that cuts, the note. */
+/** The Crop edges group for the active STL: the falloff's edge boxes and the record's crop note. */
 function syncCropGroup() {
   const rec = activeStlLayer();
-  const pending = rec ? _cropPending.get(rec.id) || null : null;
-  if (_cropCtl) _cropCtl.set(pending);
-  const cuts = !!pending && !isFullCropBox(pending);
-  const reset = byId('stlCropReset'); if (reset) reset.hidden = !cuts; // Reset is for a box not applied yet (Undo takes an Apply back)
   if (rec) {
     const n = normaliseStlLayer(rec);
     for (const b of STL_CROP_EDGE_BOXES) { const x = byId(b.id); if (x) { const v = getPath(n, b.path); x.checked = v === undefined ? b.dflt : !!v; } }
@@ -755,8 +819,15 @@ export function renderStlPanel(body) {
   // (the STL cards are in the main panel's LAYER STACK now, Fred 2026-11-23: main/layer-stack.js builds one card per record,
   // in its place in the stack; this panel keeps its global settings above and hosts the settings below in the open card)
   const active = el('div', { id: 'stlActive', hidden: '' }); // moved into the open card by syncStlPanel (never copied)
+  const head = STL_ACTIONS.filter((a) => a.group === 'head'); // Edit base model, above the groups
+  if (head.length) active.appendChild(el('div', { class: 'photo-layer-buttons stl-head-actions' }, head.map((a) => {
+    const b = el('button', { type: 'button', id: a.id, class: 'cad-btn cad-btn-secondary stl-door', title: a.title, ...tierAttr(a) });
+    b.innerHTML = a.icon ? uiIconSvg(a.icon) : '';
+    b.appendChild(el('span', { text: a.text }));
+    return b;
+  })));
   for (const g of STL_GROUPS) {
-    const mine = STL_CONTROLS.filter((c) => c.group === g.id);
+    const mine = STL_CONTROLS.filter((c) => c.group === g.id && c.host !== 'sandbox'); // `host: 'sandbox'`: edited in Edit base model
     const grp = el('div', { class: `panel-sub stl-group${groupIsOpen(g) ? '' : ' collapsed'}`, 'data-stl-group': g.id, ...tierAttr(g) });
     const head = el('div', { class: 'panel-header stl-group-head', role: 'button', tabindex: '0', 'aria-expanded': String(groupIsOpen(g)) },
       [el('span', { text: g.label }), g.note ? el('span', { class: 'photo-layer-group-note', text: g.note }) : null]);
@@ -783,9 +854,6 @@ export function renderStlPanel(body) {
         el('button', { type: 'button', id: 'stlSnap', class: 'cad-btn cad-btn-secondary', text: '⤓ Base on surface', title: 'Z = 0: the lowest point rests on the surface' }),
         el('button', { type: 'button', id: 'stlCentre', class: 'cad-btn cad-btn-secondary', text: '⌖ Centre' }),
       ]));
-    }
-    if (g.id === 'rotate') {
-      gbody.appendChild(el('div', { class: 'photo-layer-buttons', ...FULL }, [el('button', { type: 'button', id: 'stlRotReset', class: 'cad-btn cad-btn-secondary', text: '↺ Reset rotation' })]));
     }
     if (g.id === 'detail') renderDetailGroup(gbody);
     active.appendChild(grp);
@@ -832,8 +900,8 @@ export function isStlLocked() { return !!byId('stlLayerBody')?.classList.contain
 
 /** The slider's top: the in-memory original's count; else a library model's origTris (it can be downloaded again); else the stored count (down only). */
 function detailSliderMax(rec) {
-  const original = _originals.get(rec.id);
-  if (original && original.indices) return original.indices.length / 3;
+  const full = _originals.get(rec.id);
+  if (full && full.indices) return keptOf(rec, full).indices.length / 3;
   if (rec.source && rec.source.uri && rec.origTris) return rec.origTris;
   return rec.storedTris ?? rec.mesh?.nt ?? 0;
 }
@@ -911,16 +979,14 @@ export function syncStlPanel() {
     const stored = byId('stlStored');
     const can = _originals.has(rec.id);
     const refetch = !can && !!(rec.source && rec.source.uri);
-    if (stored) stored.textContent = `Stored ${(rec.storedTris ?? rec.mesh?.nt ?? 0).toLocaleString()} of ${(rec.origTris ?? rec.mesh?.nt ?? 0).toLocaleString()} triangles, about ${mb(sizeOf(rec))} MB. ${can ? 'The original is loaded: the detail can go up or down.' : refetch ? 'After a reload, more detail downloads the model again.' : 'After a reload the detail can only go down; re-import the file for more.'}`;
+    const kept = !can && !!rec.original && canKeepOriginals(); // MESH-SANDBOX: this device keeps the original
+    if (stored) stored.textContent = `Stored ${(rec.storedTris ?? rec.mesh?.nt ?? 0).toLocaleString()} of ${(rec.origTris ?? rec.mesh?.nt ?? 0).toLocaleString()} triangles, about ${mb(sizeOf(rec))} MB. ${can ? 'The original is loaded: the detail can go up or down.' : kept ? 'After a reload the original comes back from this device: the detail can go up or down.' : refetch ? 'After a reload, more detail downloads the model again.' : 'After a reload the detail can only go down; re-import the file for more.'}`;
     const src = byId('stlSource');
     if (src) { src.hidden = !rec.source; src.textContent = rec.source ? `${libraryOfRecordSource(rec.source).sourceNote}: ${rec.source.title || rec.name || ''}` : ''; }
     const h = byId('stlHealth'); if (h) h.textContent = healthText(rec);
     const re = byId('stlReimport'); if (re) re.hidden = can;
   }
   syncCropGroup();
-  // the ghost previews the ACTIVE STL's pending crop only (switching cards shows that card's)
-  const pend = rec ? _cropPending.get(rec.id) : null;
-  ghostState.cropPreview = pend ? { id: rec.id, box: pend } : null;
   showStlErrors(recs);
   showStlStock();
   const fitBox = byId('stlFitOnInsert'); if (fitBox) fitBox.checked = P.stlFitOnInsert === true;
@@ -957,18 +1023,11 @@ export function bindStlPanel(hooks = {}) {
   byId('stlRemove')?.addEventListener('click', () => { const r = activeStlLayer(); if (r) removeStlLayer(r.id); });
   byId('stlSnap')?.addEventListener('click', () => { snapStlBase(); syncStlPanel(); });
   byId('stlCentre')?.addEventListener('click', () => { centreStl(); syncStlPanel(); });
-  byId('stlRotReset')?.addEventListener('click', () => { resetStlRotation(); syncStlPanel(); });
   byId('stlDetail')?.addEventListener('change', (e) => setStoredDetail(e.target.value));
   // the slider: the box follows live while dragging; the re-store (a decimate, ~100 ms+) runs on release only
   byId('stlDetailSlider')?.addEventListener('input', (e) => { const b = byId('stlDetail'); if (b) b.value = e.target.value; });
   byId('stlDetailSlider')?.addEventListener('change', (e) => setStoredDetail(e.target.value));
   byId('stlBrowseSi')?.addEventListener('click', () => openStlAddSheet());
-  byId('stlCropApply')?.addEventListener('click', () => {
-    const rec = activeStlLayer();
-    if (rec && !_cropPending.has(rec.id)) { status('Set the box first: move a crop slider (the ghost shows what is kept).'); return; }
-    applyStlCrop();
-  });
-  byId('stlCropReset')?.addEventListener('click', () => resetStlCrop());
   for (const b of STL_CROP_EDGE_BOXES) byId(b.id)?.addEventListener('change', (e) => { setStlCropEdge(b.key, e.target.checked); syncStlPanel(); });
   byId('stlGhost')?.addEventListener('change', (e) => { ghostState.visible = !!e.target.checked; _hooks.refreshGhosts(); });
   // (a card's header -- open / close, its Stamp box, its trash -- is the layer stack's: main/layer-stack.js calls
@@ -990,4 +1049,4 @@ export function bindStlPanel(hooks = {}) {
 }
 
 /** Test / host hook. */
-export function _resetStlPanelForTests() { _active = null; _open = null; _groupOpen = null; try { localStorage.removeItem(STL_GROUP_OPEN_KEY); } catch (_) { /* none */ } _originals.clear(); _fitAfterBuild.clear(); _hooks = { onChange: () => {}, refreshGhosts: () => {} }; _cropPending.clear(); _cropCtl = null; ghostState.cropPreview = null; _resetLocalModelsForTests(); }
+export function _resetStlPanelForTests() { _active = null; _open = null; _groupOpen = null; try { localStorage.removeItem(STL_GROUP_OPEN_KEY); } catch (_) { /* none */ } _originals.clear(); _fitAfterBuild.clear(); _hooks = { onChange: () => {}, refreshGhosts: () => {} }; _resetLocalModelsForTests(); }
