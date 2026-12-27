@@ -3,6 +3,8 @@
  * frame's "Bottom edge" (brickSettings.frameBottomEdge; absent / true = on = the closed ring, today's lay). Off = the band
  * ring is OPEN at the board's bottom edge (core/bricks/contour-bands.js opts.openBottom): no bottom run, no bottom corner
  * pieces, the side bands run down to the edge and end flush on it, and the wall reaches the edge where the bottom bands were.
+ * An arch preset opens too (Fred 2026-12-27, "open the arch too": its rings down both sides to the edge, no sill), and with
+ * the edge off the Sills box (brickSettings.frameSills, "Add sills as checkbox to portal") stands each side on a sill block.
  * A saved board (no key) lays exactly as before: pinned in tests/fixtures/frame-bottom-edge-legacy.json, written on the code
  * BEFORE this change.
  */
@@ -42,7 +44,7 @@ describe('a saved board (no Bottom edge key) lays exactly as before', () => {
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { bottomEdgeOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
 import { polygonIntersection, signedArea, pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
-import { brickLayInput, frameBandsOf, frameBottomEdgeOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { brickLayInput, frameBandsOf, frameBottomEdgeOf, frameSillsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { boardPrimitives } from './brick-legacy-board-helpers.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
@@ -131,11 +133,76 @@ describe('Bottom edge off: every frame preset lays the portal', () => {
       expect(open.bricks.filter((w) => open.frameBricks.some((f) => overlaps(w.polygon, f.polygon)))).toEqual([]);
     }
   });
-  it('the arch is unaffected: Arch + keystone lays the same either way (it has no bands; the arch keeps its own ring)', () => {
-    for (const board of PIN_BOARDS) {
-      expect(layDigest(layBoard(settingsFor('arch_keystone', 1, { frameBottomEdge: false }), board))).toBe(layDigest(layBoard(settingsFor('arch_keystone', 1), board)));
+  // Fred 2026-12-27 ("open the arch too"): an arch preset opens like the bands -- its hood and rings run down both sides to
+  // the edge, no sill blocks (a true doorway), the wall reaching the edge; with the edge on it lays as pinned above
+  const ARCH_BOARDS = [{ templateId: null, W: 7, H: 9 }, { templateId: 'template_1', W: 7, H: 9 }, { templateId: 'template_14', W: 7, H: 9 }, { templateId: 'template_22', W: 7, H: 9 }];
+  const bottomOf = (board) => (board.templateId ? board.H - 0.25 : board.H);
+  const sideLow = (pieces, cx, side) => pieces.filter((b) => b.polygon.every((p) => (side < 0 ? p.x < cx : p.x > cx))).reduce((m, b) => Math.max(m, maxY(b.polygon)), -Infinity);
+  it('the arch opens too: its rings run down both sides to the edge, no sill blocks, the wall down to the edge', () => {
+    for (const board of ARCH_BOARDS) {
+      const r = layBoard(settingsFor('arch_keystone', 1, { frameBottomEdge: false }), board), name = board.templateId || 'rect', bottom = bottomOf(board);
+      const arch = r.archBricks || [];
+      expect(arch.length, name).toBeGreaterThan(20);
+      expect(arch.filter((b) => b.part === 'sillBlock'), name).toEqual([]);
+      expect(arch.filter((b) => b.part === 'keystone').length, name).toBe(1);
+      const rings = arch.filter((b) => b.part === 'ring');
+      expect(sideLow(rings, board.W / 2, -1), `${name} left`).toBeCloseTo(bottom, 6);
+      expect(sideLow(rings, board.W / 2, 1), `${name} right`).toBeCloseTo(bottom, 6);
+      expect(arch.filter((b) => maxY(b.polygon) > bottom + EPS), name).toEqual([]);
+      // no ring across the bottom: nothing of the arch low down in the middle of the opening
+      expect(arch.filter((b) => b.polygon.some((p) => p.y > bottom - 0.5 && Math.abs(p.x - board.W / 2) < 1)), name).toEqual([]);
+      expect(maxY(r.archOpening), name).toBeCloseTo(bottom, 6);
+      expect(Math.max(...r.bricks.map((b) => maxY(b.polygon))), name).toBeGreaterThan(bottom - 0.05);
+      expect(r.bricks.filter((w) => arch.some((f) => overlaps(w.polygon, f.polygon))), name).toEqual([]);
     }
   });
+});
+
+// Fred 2026-12-27 ("Add sills as checkbox to portal"): with the bottom edge off, Sills on = each side ends on a sill block at the
+// edge -- an arch's own sill blocks (cut level at the foot of each side), a banded frame's mid-course block (frame-blocks.js)
+describe('portal Sills', () => {
+  const bottomOf = (board) => (board.templateId ? board.H - 0.25 : board.H);
+  it('an arch stands on two sill blocks, one each side, on the edge', () => {
+    for (const board of [{ templateId: null, W: 7, H: 9 }, { templateId: 'template_14', W: 7, H: 9 }, { templateId: 'template_22', W: 7, H: 9 }]) {
+      const r = layBoard(settingsFor('arch_keystone', 1, { frameBottomEdge: false, frameSills: true }), board), name = board.templateId || 'rect', bottom = bottomOf(board);
+      const sills = (r.archBricks || []).filter((b) => b.part === 'sillBlock');
+      expect(sills.length, name).toBe(2);
+      expect(sills.filter((b) => b.polygon.every((p) => p.x < board.W / 2)).length, name).toBe(1);
+      for (const b of sills) {
+        expect(maxY(b.polygon), name).toBeCloseTo(bottom, 6);
+        expect(Math.min(...b.polygon.map((p) => p.y)), name).toBeCloseTo(bottom - 1, 6); // as tall as a sill block is long
+        expect(b.setId, name).toBe(6);
+      }
+      const all = [...r.frameBricks, ...r.archBricks];
+      expect(all.filter((a, i) => all.some((b, j) => j > i && overlaps(a.polygon, b.polygon))), name).toEqual([]);
+      expect(r.bricks.filter((w) => all.some((f) => overlaps(w.polygon, f.polygon))), name).toEqual([]);
+    }
+  });
+  it('a banded frame ends each side on a block at the edge (the mid-course block, the quoin unit)', () => {
+    for (const [id, size, board] of [['plain_soldier_1', 0.5, { templateId: 'template_2', W: 4, H: 6 }], ['plain_soldier_1', 0.5, { templateId: null, W: 7, H: 9 }],
+      ['three_band', 1, { templateId: 'template_14', W: 7, H: 9 }], ['plain_soldier_2_quoin', 0.5, { templateId: 'template_22', W: 7, H: 9 }]]) {
+      const r = layBoard(settingsFor(id, size, { frameBottomEdge: false, frameSills: true }), board), name = `${id} ${board.templateId || 'rect'}`, bottom = bottomOf(board);
+      const blocks = r.frameBricks.filter((b) => b.frameBlock);
+      expect(blocks.map((b) => b.frameBlock).sort(), name).toEqual(['sill-end', 'sill-start']);
+      expect(blocks.filter((b) => b.polygon.every((p) => p.x < board.W / 2 + EPS)).length, name).toBe(1);
+      for (const b of blocks) {
+        expect(maxY(b.polygon), name).toBeCloseTo(bottom, 6);
+        expect(bottom - Math.min(...b.polygon.map((p) => p.y)), name).toBeGreaterThan(0.6); // the quoin unit up the side (less in height up a slanted side)
+      }
+      expect(r.sillsSkipped, name).toBeUndefined();
+      expect(r.blocksSkipped, name).toBeUndefined();
+      expect(r.frameBricks.filter((a, i) => r.frameBricks.some((b, j) => j > i && overlaps(a.polygon, b.polygon))), name).toEqual([]);
+      expect(r.bricks.filter((w) => r.frameBricks.some((f) => overlaps(w.polygon, f.polygon))), name).toEqual([]);
+    }
+  });
+  it('Sills reads only with the bottom edge off: on, the lay is the pinned one', () => {
+    const board = { templateId: 'template_2', W: 4, H: 6 };
+    for (const [id, size] of [['plain_soldier_1', 0.5], ['arch_keystone', 1]]) {
+      expect(layDigest(layBoard(settingsFor(id, size, { frameSills: true }), board))).toBe(layDigest(layBoard(settingsFor(id, size), board)));
+    }
+  });
+});
+describe('Bottom edge off: the top', () => {
   it('the top run lays as before (a side is planned again from its new end, the edge, up to its top corner)', () => {
     const board = { templateId: null, W: 7, H: 9 };
     const key = (b) => JSON.stringify(b.polygon.map((p) => [+p.x.toFixed(6), +p.y.toFixed(6)]));
@@ -165,5 +232,15 @@ describe('the setting', () => {
     // no Frame element on the board (its bands emptied): nothing to open
     const s = settingsFor('plain_soldier_1', 0.5, { frameBottomEdge: false });
     expect('openBottom' in brickLayInput(editor, s, { ...geom(s), bands: [], noFrameElement: true }).frame).toBe(false);
+  });
+  it('Sills: a new board has none; the lay sends frame.sills only with the bottom edge off and Sills on', () => {
+    expect(DEFAULT.brickSettings.frameSills).toBe(false);
+    expect(frameSillsOf({})).toBe(false);
+    expect(frameSillsOf({ frameSills: true })).toBe(true);
+    const editor = { _mW: 7, _mH: 9, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] };
+    const input = (over) => { const s = settingsFor('plain_soldier_1', 0.5, over); return brickLayInput(editor, s, { primitives: boardPrimitives(null, 7, 9), bands: frameBandsOf(s) }); };
+    expect(input({ frameBottomEdge: false, frameSills: true }).frame.sills).toBe(true);
+    expect('sills' in input({ frameBottomEdge: false }).frame).toBe(false);
+    expect('sills' in input({ frameSills: true }).frame).toBe(false);
   });
 });

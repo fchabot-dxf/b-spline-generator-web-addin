@@ -110,6 +110,24 @@ function openChainOf(primitives, edge) {
 /** The wall's region with the bottom edge open: the contour with that edge's lines moved OUT by the wall's depth, so the
  *  region at that depth (wallRegionAtDepth, the one region a lay derives) meets the board's own edge where the bottom
  *  bands were; the engine clips the wall to the board as ever. */
+/** Fred 2026-12-27 ("Add sills as checkbox to portal", opts.sills): a portal's sides each end on a SILL BLOCK -- a mid-course
+ *  block (frame-blocks.js placeFrameBlocks, the quoin unit, snapped to the run's joints) declared at the foot of each side,
+ *  SILL_POINT_IN up the side from the edge: the run's end piece is the block's home, so every window it tries starts at the
+ *  edge (the block sits on it). */
+const SILL_POINT_IN = 0.05;
+function sillBlocksOf(primitives, open) {
+  const n = primitives.length, last = open.idx[0], first = open.idx[open.idx.length - 1];
+  const along = (prim, fromStart, d) => {
+    if (prim.type === 'line') {
+      const [a, b] = fromStart ? [prim.p0, prim.p1] : [prim.p1, prim.p0], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, t = Math.min(d, l / 2) / l;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    const sweep = prim.theta2 - prim.theta1, dt = Math.sign(sweep) * Math.min(d / prim.r, Math.abs(sweep) / 2);
+    const th = fromStart ? prim.theta1 + dt : prim.theta2 - dt;
+    return { x: prim.cx + prim.r * Math.cos(th), y: prim.cy + prim.r * Math.sin(th) };
+  };
+  return n ? [{ id: 'sill-start', ...along(primitives[last], true, SILL_POINT_IN) }, { id: 'sill-end', ...along(primitives[first], false, SILL_POINT_IN) }] : [];
+}
 const openWallPrimitives = (primitives, open, depth) => primitives.map((prim, k) => (open.edge.has(k)
   ? { ...prim, p0: { x: prim.p0.x - prim.nx * depth, y: prim.p0.y - prim.ny * depth }, p1: { x: prim.p1.x - prim.nx * depth, y: prim.p1.y - prim.ny * depth } } : prim));
 
@@ -1235,14 +1253,20 @@ export function bricksContourBands(primitives, bands, opts) {
   const minArea = minPieceAreaOf(set, setBandPattern(opts.set, closed) || LAID_BY_COURSES);
   // Fred 2026-10-15 (mid-course blocks, frame-blocks.js): each declared block replaces whole pieces of the outer band's run and
   // goes in as a quoin -- cut under (cutUnderQuoins, below) and cleared from the wall (engine.js) as the corners' own; none = as before
-  let blocksSkipped = null;
-  if (closed && opts.blocks && opts.blocks.length) {
-    const placed = placeFrameBlocks({ blocks: opts.blocks, bricks, origins, quoinRibbons, primitives: enriched, sizeIn: QUOIN_BLOCK_IN, quoinSrc: QUOIN, minPieceSqIn: minArea });
+  let blocksSkipped = null, sillsSkipped = null;
+  // portal sills (opts.sills): one block at the foot of each side, laid as the mid-course blocks are (sillBlocksOf)
+  const sills = open && opts.sills && !opts.planOnly ? sillBlocksOf(enriched, open) : [];
+  const frameBlocks = sills.length ? [...(opts.blocks || []), ...sills] : opts.blocks;
+  if (closed && frameBlocks && frameBlocks.length) {
+    const placed = placeFrameBlocks({ blocks: frameBlocks, bricks, origins, quoinRibbons, primitives: enriched, sizeIn: QUOIN_BLOCK_IN, quoinSrc: QUOIN, minPieceSqIn: minArea });
     if (placed.bricks !== bricks) { // (none placed: the same arrays back -- clearing them first would lose the frame)
       const b = placed.bricks, o = placed.origins, q = placed.quoinRibbons;
       bricks.length = 0; bricks.push(...b); origins.length = 0; origins.push(...o); quoinRibbons.length = 0; quoinRibbons.push(...q);
     }
-    if (placed.skipped.length) blocksSkipped = placed.skipped;
+    // (a sill that placed nothing is reported apart -- `sillsSkipped`: the Blocks list names only the user's own)
+    const own = placed.skipped.filter((s) => !String(s.id).startsWith('sill-')), sill = placed.skipped.filter((s) => String(s.id).startsWith('sill-'));
+    if (own.length) blocksSkipped = own;
+    if (sill.length) sillsSkipped = sill;
   }
   const quoinIds = new Set(quoinRibbons.flat().map((q) => bricks[q.at].id)); // the result's `quoins` (below)
   // nothing lays under a quoin (cutUnderQuoins) -- a stack of 2+ quoin ribbons only: a one-band quoin lays as before.
@@ -1275,7 +1299,7 @@ export function bricksContourBands(primitives, bands, opts) {
     // seat E 2026-10-10: the laid quoins' polygons, additive -- the engine clears the wall from any that reach past the
     // stack into the wall's region (a 1.1 in block on a thinner stack) and leaves them out of that region
     ...(quoinIds.size ? { quoins: laid.filter((b) => quoinIds.has(b.id)).map((b) => b.polygon) } : {}),
-    ...(blocksSkipped ? { blocksSkipped } : {}), // a block with no run of the outer band under it (frame-blocks.js), additive
+    ...(blocksSkipped ? { blocksSkipped } : {}), ...(sillsSkipped ? { sillsSkipped } : {}), // a block with no run of the outer band under it (frame-blocks.js), additive
     // F35 item 55 (seat E): an open centred ribbon's outline (a Brush stroke's grout region), additive
     ...(!closed && opts.centered ? { ribbonOutline: openRibbonOutline(enriched, ribbonStartDepth, depthSoFar) } : {}) };
 }

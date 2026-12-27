@@ -24,6 +24,7 @@ export const FRAME_LABELS = Object.freeze({
  *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
+ *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -44,6 +45,7 @@ export const UI_LABELS = Object.freeze({
   frameBottomEdge: 'Bottom edge',
   frameBottomEdgeOn: 'On',
   frameBottomEdgeOff: 'Off · portal',
+  frameSills: 'Sills',
   layerScope: 'Layer',
 });
 

@@ -3010,6 +3010,12 @@
                 <button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on" style="min-height:28px;" title="The bands run all the way round the frame"><span data-ui-label="frameBottomEdgeOn">On</span></button>
                 <button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off" style="min-height:28px;" title="No bands along the bottom: the sides run down to the board's edge (a portal)"><span data-ui-label="frameBottomEdgeOff">Off · portal</span></button>
               </div>
+              <!-- Fred 2026-12-27 ("Add sills as checkbox to portal"): shown while the bottom edge is off (main/brick-panel.js setFrameSills) -->
+              <div id="brickFrameSillsRow" style="display:none;">
+              <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:6px; min-height:28px; margin-bottom:12px;" title="Each side of the portal ends on a sill block at the bottom edge">
+                <input type="checkbox" id="brickFrameSills" style="width:auto; margin:0; min-width:20px; min-height:20px;"> <span data-ui-label="frameSills">Sills</span>
+              </label>
+              </div>
               </div>
 
               <!-- item 33's Corners row is retired (Fred 2026-10-11: a frame preset bundles its corner) -->

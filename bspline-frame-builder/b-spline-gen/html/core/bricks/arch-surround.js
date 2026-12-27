@@ -121,6 +121,21 @@ function spanEnds(primitives, hit) {
   return [ends[1 - at], endsOf(primitives[other]).find((e) => !same(e, hit))];
 }
 
+/** Pure: an open arch's two sill blocks (portal sills) -- the arch band (`outer` less the opening's joint-off edge `openingEdge`)
+ *  below the level `tall` above the board's bottom edge (the band's lowest point), one per side of the centre line. */
+function portalSills(outer, openingEdge, tall) {
+  const xs = outer.map((p) => p.x), bottom = Math.max(...outer.map((p) => p.y)), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, y0 = bottom - tall, y1 = bottom + 1;
+  const band = polygonDifference(outer, openingEdge).filter((q) => q && q.length >= 3);
+  const out = [];
+  for (const [a, b] of [[x0, cx], [cx, x1]]) {
+    const box = [{ x: a, y: y0 }, { x: b, y: y0 }, { x: b, y: y1 }, { x: a, y: y1 }];
+    const parts = band.map((q) => polygonIntersection(q, box)).filter((q) => q.length >= 3 && Math.abs(signedArea(q)) > OVERLAP_SQIN);
+    if (parts.length === 1) out.push({ polygon: parts[0], part: 'sillBlock' });
+  }
+  return out;
+}
+
 /** Does any pair of `polys` overlap (more than OVERLAP_SQIN)? Bounding boxes first. */
 function anyOverlap(polys) {
   const boxes = polys.map((p) => { const xs = p.map((q) => q.x), ys = p.map((q) => q.y); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });
@@ -146,7 +161,9 @@ export function layArch(specOrId, primitives, frameBands, opts) {
   const spec = typeof specOrId === 'string' ? ARCH_SPECS[specOrId] : specOrId;
   if (!spec || !primitives || !primitives.length) return null;
   const s = scaledSet(opts.set, opts.scale || 1);
-  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false };
+  // Fred 2026-12-27 (portal look, "open the arch too"): opts.openBottom -- the hood and rings run down both sides to the
+  // board's bottom edge, open there (contour-bands.js opts.openBottom), no sill blocks; absent = the arch as before
+  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false, ...(opts.openBottom ? { openBottom: true, ...(opts.sills ? { sills: true } : {}) } : {}) };
   const plan = (bands) => bricksContourBands(primitives, bands, { ...layOpts, planOnly: true }).innerPath;
   const fb = [...(frameBands || [])];
   const interior = plan(fb);
@@ -209,14 +226,17 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
   for (const [a, b] of [[spanA - spec.springerSideIn, spanA + spec.springerTopIn], [spanA + spanLen - spec.springerTopIn, spanA + spanLen + spec.springerSideIn]]) {
     for (const q of slab(a, b)) stones.push({ polygon: q, part: 'springer' });
   }
-  for (const e of tb.bottomEnds) {
+  for (const e of layOpts.openBottom ? [] : tb.bottomEnds) { // open at the bottom (portal): no sill, no sill blocks
     const sJ = P.nearest(e);
     for (const q of slab(sJ - spec.sillBlockHalfIn, sJ + spec.sillBlockHalfIn)) stones.push({ polygon: q, part: 'sillBlock' });
   }
+  // Fred 2026-12-27 ("Add sills as checkbox to portal", opts.sills): an open arch's two sides each stand on a sill block -- the
+  // band (hood + rings, a joint off the opening) cut level, as tall as a sill block is long, at the board's bottom edge
+  if (layOpts.openBottom && layOpts.sills) stones.push(...portalSills(band, openingEdge, 2 * spec.sillBlockHalfIn));
   // every stone or none: a keystone, two springers, two sill blocks -- a stack that cannot place them all (a top too short,
   // a corner its band cannot turn) is not laid; the ladder tries the next
   const count = (part) => stones.filter((x) => x.part === part).length;
-  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== 2 || anyOverlap(stones.map((x) => x.polygon))) return null;
+  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== (layOpts.openBottom && !layOpts.sills ? 0 : 2) || anyOverlap(stones.map((x) => x.polygon))) return null;
   // the bricks are cleared off the stones, a joint off -- every cut piece kept (fill-shape.js bricksClearOf's rule). A
   // stone's outline first loses its sub-joint edges (STONE_EDGE_MIN_JOINTS): a mitred grow throws the vertex of a
   // degenerate edge up to 5 joints out (MEASURED: a sill block's zero-length edge and a springer's 0.009 in one cut

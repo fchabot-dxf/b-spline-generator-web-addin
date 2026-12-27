@@ -1,13 +1,15 @@
 // Brick frame Bottom edge (Fred 2026-12-27, "remove bottom edge of frame for a portal look"; Brick frame only): shots of the
 // built app -- template_2 4x6 at 0.5 in, three presets (Plain soldier 1 band, Quoin 2 bands, Arch + keystone), the Bottom
 // edge On and Off, the 2D editor and the 3D view, at 390 px (phone, touch) and 820 px; plus the Frame card at 390 Easy.
-// Usage: node tools/repro/brick_frame_open_bottom_shots.mjs <outdir> <http port> <cdp port>
+// Usage: node tools/repro/brick_frame_open_bottom_shots.mjs <outdir> <http port> <cdp port> [sills]
+// sills: 820 px only, every preset with the edge Off, the portal Sills box off and on (Fred 2026-12-27, "Add sills as
+// checkbox to portal"; the arch opens too), + the Frame card with the Sills box.
 // Needs tools/brick-matrix/serve.py serving bspline-frame-builder/ on <http port>.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-const OUT = path.resolve(process.argv[2]), HP = process.argv[3] || '8997', CDP = Number(process.argv[4] || 9597);
+const OUT = path.resolve(process.argv[2]), HP = process.argv[3] || '8997', CDP = Number(process.argv[4] || 9597), SILLS = process.argv[5] === 'sills';
 const URL = `http://127.0.0.1:${HP}/b-spline-gen/html/bspline_gen_palette.html`;
 const PROFILE = path.join(os.tmpdir(), `brick-frame-open-bottom-chrome-${CDP}`);
 mkdirSync(OUT, { recursive: true }); mkdirSync(PROFILE, { recursive: true });
@@ -44,7 +46,8 @@ const facts = {};
 const layFacts = () => ev(`(async()=>{ const { P }=${ST}; const ys=(sel)=>[...document.querySelectorAll(sel)].map((n)=>{ try { const b=n.getBBox(); return b.y+b.height; } catch(_) { return NaN; } });
   const f=ys('[data-brick="frame"]'), w=ys('[data-brick="wall"]');
   return JSON.stringify({ preset: P.brickSettings.frameBandPreset, bottomEdge: P.brickSettings.frameBottomEdge, frameBricks: f.length, wallBricks: w.length,
-    frameLowest: Math.max(...f), wallLowest: Math.max(...w), rowShown: document.getElementById('brickFrameBottomEdgeRow')?.style.display !== 'none' }); })()`);
+    frameLowest: Math.max(...f), wallLowest: Math.max(...w), rowShown: document.getElementById('brickFrameBottomEdgeRow')?.style.display !== 'none',
+    sills: P.brickSettings.frameSills, sillsShown: document.getElementById('brickFrameSillsRow')?.style.display !== 'none' }); })()`);
 // the arch does not fit template_2 4x6 at 0.5 in (the option says so): it is shot on the 7x9 board at its own 1 in
 const T2 = { W: 4, H: 6, tpl: 'template_2', size: 0.5 }, RECT = { W: 7, H: 9, tpl: '', size: 1 };
 const PRESETS = [
@@ -74,18 +77,21 @@ const start = async (vw, vh, mobile) => {
   boardNow = null;
 };
 const to2d = async () => { if (!(await ev('!!document.getElementById("brickGenerate")?.offsetParent'))) { await clickEl('viewMode_2d', 2500); await frameRegion(); } };
-for (const [vw, vh, mobile] of [[390, 844, true], [820, 1000, false]]) {
+const setSills = (on) => ev(`(async()=>{ const b=document.getElementById('brickFrameSills'); if(!b) return 'MISSING'; b.checked=${on}; b.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,800)); return 'ok'; })()`);
+const RUNS = SILLS ? [['off', false], ['off', true]] : [['on', null], ['off', null]];
+for (const [vw, vh, mobile] of SILLS ? [[820, 1000, false]] : [[390, 844, true], [820, 1000, false]]) {
   await start(vw, vh, mobile);
   for (const p of PRESETS) {
-    for (const edge of ['on', 'off']) {
+    for (const [edge, sills] of RUNS) {
       await to2d();
       await setBoard(p.board);
       await clickEl('brickFramePreset_none', 400);
       await clickEl(`brickFramePreset_${p.entry}`, 600);
       for (const [k, v] of p.options) await clickEl(`brickFrameOption_${k}_${v}`, 600);
       await clickEl(`brickFrameBottomEdge_${edge}`, 800);
+      if (sills !== null) console.log('sills', sills, await setSills(sills));
       await lay();
-      const key = `${vw}_${p.tag}_edge-${edge}`;
+      const key = `${vw}_${p.tag}_edge-${edge}${sills === null ? '' : sills ? '_sills-on' : '_sills-off'}`;
       facts[key] = JSON.parse(await layFacts());
       console.log(key, JSON.stringify(facts[key]));
       await shot(`${key}_2d`);
@@ -98,7 +104,7 @@ for (const [vw, vh, mobile] of [[390, 844, true], [820, 1000, false]]) {
   }
 }
 // the Frame card in the main app's sidebar at 390 (phone, Easy): the Bottom edge row under the preset (Plain soldier, Off)
-await viewport(390, 844, true); await sleep(800);
+if (!SILLS) { await viewport(390, 844, true); await sleep(800); }
 await to2d(); await setBoard(T2); await clickEl('brickFramePreset_plain', 600); await clickEl('brickFrameBottomEdge_off', 800); await lay();
 await clickEl('editorApply', 3000); await settle();
 console.log('tier', await tier('easy'));
@@ -106,9 +112,9 @@ console.log('sidebar', await ev(`import('/b-spline-gen/html/main/sidebar-tabs.js
   const l=(window.svgEditor?._layers || []).find((x) => x && x.brickKind === 'frame'); if (!l) return 'no frame layer';
   await s.selectSidebarRow('bricks', l.id); await new Promise((r)=>setTimeout(r,900));
   const e=document.getElementById('brickFrameBottomEdgeRow'); e?.scrollIntoView({ block:'center' }); await new Promise((r)=>setTimeout(r,500));
-  const btns=[...document.querySelectorAll('#brickFrameBottomEdgeRow button')].map((b)=>({ id:b.id, h:Math.round(b.getBoundingClientRect().height), w:Math.round(b.getBoundingClientRect().width), active:b.classList.contains('active') }));
+  const btns=[...document.querySelectorAll('#brickFrameBottomEdgeRow button, #brickFrameSillsRow label')].map((b)=>({ id:b.id || b.tagName, h:Math.round(b.getBoundingClientRect().height), w:Math.round(b.getBoundingClientRect().width), active:b.classList.contains('active') }));
   return JSON.stringify({ inSidebar: !!e?.closest('.cad-sidebar'), shown: !!e && e.getClientRects().length > 0, btns }); })`));
-await shot('card_390_easy_bottom-edge');
+await shot(SILLS ? 'card_820_easy_sills' : 'card_390_easy_bottom-edge');
 writeFileSync(`${OUT}/facts.json`, JSON.stringify({ facts, errors }, null, 2));
 ws.close(); chrome.kill();
 process.exit(0);

@@ -193,6 +193,9 @@ export const DEFAULT = {
       // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's bottom edge -- false = the band ring
       // open at the board's bottom edge (editor-brick-tool.js frameBottomEdgeOf); absent (a saved board) reads true, as laid
       frameBottomEdge: true,
+      // Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block (read only while the bottom
+      // edge is off; editor-brick-tool.js frameSillsOf); absent reads false
+      frameSills: false,
       // item 33: the Frame element's corner (editor-brick-tool.js FRAME_CORNERS id); null = the preset's own
       frameCorner: null,
       // Fred 2026-10-10: a new board's inset-window surround follows the Frame's bands + corner (editor-brick-tool.js

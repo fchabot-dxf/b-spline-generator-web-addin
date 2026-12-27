@@ -36,7 +36,7 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, frameBottomEdgeOf,
+  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf,
 } from '../editor/editor-brick-tool.js';
 import { isUserLocked, toastLayerLocked } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
@@ -2492,7 +2492,15 @@ function syncFrameCornerSize() {
 /** Fred 2026-12-27 ("In frame I'd want option to remove bottom edge of frame for a portal look"; Brick frame only): the
  *  Brick frame's Bottom edge -- off = the band ring open at the board's bottom edge, the side bands down to it and the wall
  *  reaching it (brickSettings.frameBottomEdge; editor-brick-tool.js frameBottomEdgeOf, core/bricks contour-bands.js
- *  openBottom). Shown while the preset lays bands (None and Arch + keystone have none: the arch keeps its own ring). */
+ *  openBottom). Shown while the preset lays bands or an arch (Fred 2026-12-27, "open the arch too": the arch's rings run
+ *  down both sides to the edge, no sill -- arch-surround.js layArch opts.openBottom); None hides it. */
+/** Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block at the bottom edge
+ *  (brickSettings.frameSills; editor-brick-tool.js frameSillsOf). Read only while the bottom edge is off. */
+export function setFrameSills(on, commit = 'generate') {
+  P.brickSettings.frameSills = !!on;
+  syncFrameBottomEdge();
+  commitBrickSetting(commit);
+}
 export function setFrameBottomEdge(on, commit = 'generate') {
   P.brickSettings.frameBottomEdge = !!on;
   syncFrameBottomEdge();
@@ -2501,8 +2509,12 @@ export function setFrameBottomEdge(on, commit = 'generate') {
 function syncFrameBottomEdge() {
   const row = typeof document !== 'undefined' ? document.getElementById('brickFrameBottomEdgeRow') : null;
   if (!row) return;
-  row.style.display = frameBandsOf(P.brickSettings).length ? '' : 'none';
+  row.style.display = frameBandsOf(P.brickSettings).length || frameArchOf(P.brickSettings) ? '' : 'none';
   const on = frameBottomEdgeOf(P.brickSettings);
+  // Fred 2026-12-27 ("Add sills as checkbox to portal"): the Sills box shows while the bottom edge is off
+  const sills = document.getElementById('brickFrameSillsRow'), box = document.getElementById('brickFrameSills');
+  if (sills) sills.style.display = on ? 'none' : '';
+  if (box) box.checked = frameSillsOf(P.brickSettings);
   for (const [id, active] of [['brickFrameBottomEdge_on', on], ['brickFrameBottomEdge_off', !on]]) {
     const btn = document.getElementById(id);
     if (btn) { btn.classList.toggle('active', active); btn.setAttribute('aria-pressed', String(active)); }
@@ -4014,6 +4026,7 @@ export function initBrickPanel() {
   document.getElementById('brickFrameCornerSize')?.addEventListener('change', (e) => setFrameCornerSize(e.target.value)); // Fred 2026-12-26
   document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
   document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
+  document.getElementById('brickFrameSills')?.addEventListener('change', (e) => setFrameSills(e.target.checked));
   renderFrameFanCentreList(document.getElementById('brickFrameFanCentreList')); // T86 item 16e
   document.getElementById('brickFrameOffsetDistance')?.addEventListener('change', (e) => setFrameOffset(e.target.value));
   syncFrameOffsetControl();
