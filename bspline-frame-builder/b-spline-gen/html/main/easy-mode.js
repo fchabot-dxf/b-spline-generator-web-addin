@@ -22,6 +22,9 @@
  * UI_TIER_STORAGE_KEY), never in the board: switching flips one attribute on <body> and writes no setting.
  * hiddenSettings(panel) counts a panel's applicable hidden controls and which of them differ from their default
  * (DETECTION ONLY: the "N more settings - N changed" line, main/easy-view.js).
+ * A BRICK control's default: the P.brickSettings path its builder stamps as BRICK_SETTING_ATTR (main/brick-panel.js
+ * BRICK_SETTING_OF + its renderers, main/layer-stack.js BRICK_ROWS `setting`), compared with core/state.js
+ * DEFAULT.brickSettings at the same path (brickSettingValue); the controls of one path count as one setting.
  */
 import { P, DEFAULT, INPUT_PAIRS, SLIDER_PAIRS } from '../core/state.js';
 import { NoiseTweaks, filterSharedBest } from '../core/noise/index.js';
@@ -33,6 +36,11 @@ export const UI_TIER_STORAGE_KEY = 'bspline.main.uiTier';
 /** The attribute a row carries (its builder's, or stampTiers'); AUTO marks the rows stampTiers itself marked. */
 export const TIER_ATTR = 'data-tier';
 const AUTO_ATTR = 'data-tier-auto';
+/** A brick control's (or its row's) P.brickSettings path, stamped by its builder; read by controlKey / controlChanged.
+ *  Syntax: alternatives split by '|', the first one that reads a value wins; each a dotted path ('*' = the element of the
+ *  brick section the control sits in, main/brick-tab-sections.js data-brick-tab) or '=<JSON>' (the engine's declared value
+ *  of an absent field, e.g. TOP_BIAS_DEFAULT). Read the same way on P.brickSettings and on DEFAULT.brickSettings (BRICK_DEFAULTS). */
+export const BRICK_SETTING_ATTR = 'data-brick-setting';
 
 /** The palette's hand-written controls (and containers) -> tier. First assignment from the design's inventory (section 4.3);
  *  Fred adjusts here. Grouped by sidebar section. */
@@ -101,17 +109,23 @@ const PARAM_OF_ID = Object.fromEntries(Object.keys(DEFAULT).map((k) => [INPUT_PA
  *  tweak's 'tweak:<key>', a slider's number box id, else its own id (null: anonymous). */
 export function controlKey(el) {
   if (!el || !el.closest) return null;
-  // a help '?' (main/control-help.js) belongs to the control it explains (its key = that control's id)
-  if (el.hasAttribute && el.hasAttribute('data-control-help')) return el.getAttribute('data-control-help');
+  // a help '?' (main/control-help.js) belongs to the control it explains (its key = that control's key, else the name it gives)
+  if (el.hasAttribute && el.hasAttribute('data-control-help')) {
+    const named = el.getAttribute('data-control-help'), target = el.ownerDocument && el.ownerDocument.getElementById(named);
+    return target && target !== el && !target.hasAttribute('data-control-help') ? controlKey(target) || named : named;
+  }
+  // a card row's slider and number box (main/layer-stack.js cardRow) are one setting, the key its help '?' names
+  const cr = el.closest('[data-card-row]');
+  if (cr) return `card:${cr.dataset.cardRow}`;
+  // a brick control: its setting's path (the controls writing one path -- a toggle's buttons, a slider and its box -- are one)
+  const bp = brickSettingPath(el.closest(`[${BRICK_SETTING_ATTR}]`));
+  if (bp) return `brick:${bp}`;
   const grp = el.closest('.relief-toggle, [role="group"][id]');
   if (grp && grp.id) return grp.id;
   const pick = el.closest('.icon-select[data-for]');
   if (pick) return pick.dataset.for;
   const tw = el.closest('[data-tweak-key]');
   if (tw) return `tweak:${tw.dataset.tweakKey}`;
-  // a card row's slider and number box (main/layer-stack.js cardRow) are one setting, the key its help '?' names
-  const cr = el.closest('[data-card-row]');
-  if (cr) return `card:${cr.dataset.cardRow}`;
   if (el.type === 'range' && el.id) return SLIDER_TWIN[el.id] || (el.id.endsWith('Slider') ? el.id.slice(0, -6) : el.id);
   if (el.id) return el.id;
   // an anonymous part (a number box's - / + from main/ui-bindings.js attachNumberSteppers): the one named field of its
@@ -194,6 +208,34 @@ export function stampTiers(doc = document, only = null, table = EASY_TIER) {
   return n;
 }
 
+/** A BRICK_SETTING_ATTR host's alternatives, '*' resolved (null: none resolves). */
+function brickSettingAlts(host) {
+  const spec = host && host.getAttribute ? host.getAttribute(BRICK_SETTING_ATTR) : null;
+  if (!spec) return null;
+  const sec = host.closest('[data-brick-tab]'), elem = sec ? sec.dataset.brickTab : null;
+  const alts = spec.split('|').map((a) => (a[0] === '=' || !a.includes('*') ? a : elem && elem !== 'general' ? a.replace(/\*/g, elem) : null)).filter(Boolean);
+  return alts.length ? alts : null;
+}
+/** The path a brick control is known by (its first alternative that is a path), or null. */
+function brickSettingPath(host) {
+  const alts = brickSettingAlts(host);
+  return alts ? alts.find((a) => a[0] !== '=') || null : null;
+}
+/** core/state.js DEFAULT.brickSettings as declared, copied when this module loads (before any handler runs): a fresh board's
+ *  P is a SHALLOW copy of DEFAULT (P = { ...DEFAULT }), so its brickSettings is DEFAULT's own object and an edit on it writes
+ *  through -- read live, DEFAULT.brickSettings would follow every edit and nothing would ever read as changed. */
+const BRICK_DEFAULTS = Object.freeze(JSON.parse(JSON.stringify((DEFAULT && DEFAULT.brickSettings) || {})));
+const readPath = (obj, path) => path.split('.').reduce((o, k) => (o !== null && typeof o === 'object' ? o[k] : undefined), obj);
+/** Pure: a brick setting's value in `settings` (P.brickSettings or the declared defaults) -- the first alternative that reads
+ *  one (an absent path falls through; a literal always reads); absent everywhere = null. */
+export function brickSettingValue(host, settings) {
+  for (const a of brickSettingAlts(host) || []) {
+    if (a[0] === '=') { try { return JSON.parse(a.slice(1)); } catch (_) { return null; } }
+    const v = readPath(settings, a);
+    if (v !== undefined) return v;
+  }
+  return null;
+}
 const near = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)) : JSON.stringify(a) === JSON.stringify(b));
 /** Pure on P: is this hidden control's value not its default? (a filter tweak: its filter's own default; a shared Terrain
  *  Texture slider: the filter's declared best). undefined = no known default (never counted). */
@@ -203,6 +245,12 @@ export function controlChanged(el, key = controlKey(el)) {
     const k = key.slice(6), row = (NoiseTweaks[P.noiseType] || []).find((t) => t.key === k);
     const cur = P.filterTweaks && P.filterTweaks[P.noiseType] && P.filterTweaks[P.noiseType][k];
     return row && typeof row.default === 'number' ? (typeof cur === 'number' && !near(cur, row.default)) : undefined;
+  }
+  // a brick control (or a brick card row): its P.brickSettings path against the declared DEFAULT.brickSettings at that path
+  const bs = (key.startsWith('brick:') || key.startsWith('card:')) && el && el.closest ? el.closest(`[${BRICK_SETTING_ATTR}]`) : null;
+  if (bs && brickSettingAlts(bs)) {
+    if (!P.brickSettings || typeof P.brickSettings !== 'object') return undefined;
+    return !near(brickSettingValue(bs, P.brickSettings), brickSettingValue(bs, BRICK_DEFAULTS));
   }
   const pkey = PARAM_OF_ID[key] || (el && el.closest && el.closest('[data-param]') ? el.closest('[data-param]').dataset.param : null);
   if (!pkey || !(pkey in DEFAULT)) return undefined;
