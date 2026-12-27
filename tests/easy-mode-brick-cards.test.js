@@ -145,7 +145,8 @@ describe('the Bricks card in the main app: its rows and groups', () => {
       { id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90, blur: 0, suppression: 0.15, smoothing: 15 },
       { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall', suppression: 0.15 },
     ], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
-    P.brickSettings = { ...(saved || {}) };
+    // a SAVED board's bricks ('legacy' height model): a new board's ('stand', owner 2026-12-27) has no Lift / Smooth ground rows
+    P.brickSettings = { ...(saved || {}), heightModel: 'legacy' };
     _resetLayerStackForTests();
     initLayerStack();
   });
