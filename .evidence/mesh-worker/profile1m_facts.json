@@ -1,0 +1,193 @@
+{
+ "tag": "profile1m",
+ "throttle": 4,
+ "files": {
+  "dome_1m.stl": {
+   "hashBoard": "8i1tk5:141x181",
+   "wait": 1229,
+   "profileTop": [
+    [
+     "querySelectorAll :0",
+     16
+    ],
+    [
+     "meshBounds stl/mesh.js:69",
+     16
+    ],
+    [
+     "loop :5",
+     8
+    ],
+    [
+     "featureIcon main/layer-stack.js:780",
+     6
+    ],
+    [
+     "getBoundingClientRect :0",
+     6
+    ],
+    [
+     "syncStlPanel main/stl-panel.js:873",
+     4
+    ],
+    [
+     "requestAnimationFrame :0",
+     3
+    ],
+    [
+     "setAttribute :0",
+     2
+    ],
+    [
+     "refreshEditorStack main/layer-stack.js:2730",
+     2
+    ],
+    [
+     "refreshLayerStack main/layer-stack.js:1297",
+     2
+    ],
+    [
+     "measureStickyHeads main/sticky-heads.js:25",
+     2
+    ],
+    [
+     "scrollParent main/layer-stack.js:1519",
+     1
+    ],
+    [
+     "appendChild :0",
+     1
+    ],
+    [
+     "worker.onmessage stl/import-client.js:61",
+     1
+    ],
+    [
+     "stackCard main/layer-stack.js:916",
+     1
+    ],
+    [
+     "cardRow main/layer-stack.js:1006",
+     1
+    ],
+    [
+     "getComputedStyle :0",
+     1
+    ],
+    [
+     "showStlErrors main/stl-panel.js:807",
+     1
+    ],
+    [
+     "paintTog main/layer-stack.js:2474",
+     1
+    ],
+    [
+     "rebuildInputDigest engine/rebuild.js:89",
+     1
+    ],
+    [
+     "(anon) :1",
+     1
+    ],
+    [
+     "getElementById :0",
+     1
+    ],
+    [
+     "querySelector :0",
+     1
+    ],
+    [
+     "syncRows main/layer-stack.js:1042",
+     1
+    ],
+    [
+     "status main/stl-panel.js:239",
+     1
+    ]
+   ],
+   "settle": 2553,
+   "wallMs": 3812,
+   "toAdded": 1206,
+   "toBuilt": 1398,
+   "cardAfter": 4,
+   "cardFrames": 83,
+   "cardText": "Refreshing - building surface 0.05″carving reliefbuilding surface 0.05″",
+   "insert": {
+    "maxGap": 77,
+    "over100Total": 0,
+    "frames": 69
+   },
+   "rebuild": {
+    "maxGap": 147,
+    "over100Total": 147,
+    "frames": 14
+   },
+   "whole": {
+    "maxGap": 147,
+    "over100Total": 147,
+    "frames": 74
+   },
+   "longestTaskInsert": 60,
+   "longestTaskAll": 590,
+   "rec": {
+    "meshH": "prqknq",
+    "nv": 24571,
+    "nt": 49965,
+    "unitIn": 0.033038225546427366,
+    "zScale": 1,
+    "origTris": 998991,
+    "storedTris": 49965,
+    "health": {
+     "triangles": 998991,
+     "vertices": 500557,
+     "openEdges": 2121,
+     "nonManifoldEdges": 0,
+     "boundaryLoops": 1,
+     "components": 1
+    },
+    "rotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   },
+   "hash": "1it23he:141x181",
+   "stagesInline": [
+    [
+     "parse",
+     134
+    ],
+    [
+     "weld (indexMesh)",
+     765
+    ],
+    [
+     "reduce (decimate)",
+     1959
+    ],
+    [
+     "health",
+     2333
+    ],
+    [
+     "encode",
+     15
+    ],
+    [
+     "bounds",
+     8
+    ]
+   ]
+  }
+ },
+ "errors": [],
+ "workerAttach": [
+  {
+   "type": "worker",
+   "throttle": 4,
+   "err": "Operation is only supported for pages, not workers"
+  }
+ ]
+}

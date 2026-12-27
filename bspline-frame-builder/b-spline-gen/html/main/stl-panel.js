@@ -13,10 +13,12 @@
 import { P, scheduleSessionSave, lastResult } from '../core/state.js';
 import { scheduleUndoSnapshot } from '../core/history.js';
 import { setSectionReadOnly } from '../core/ui-utils.js';
-import { withLoadingStage } from '../core/loading-signal.js';
+import { withLoadingStage, updateLoadingStage } from '../core/loading-signal.js';
 import { parseStl } from '../core/stl/parse.js';
 import { decodeMesh, indexMesh } from '../core/stl/mesh.js';
 import { soupFromGlbBuffer } from '../core/stl/gltf.js';
+import { prepareStlMesh, meshImportStepLabel } from '../core/stl/import-pipeline.js';
+import { prepareStlMeshAsync } from '../core/stl/import-client.js'; // MESH-WORKER: the heavy part in a Web Worker
 import { SMITHSONIAN_SOURCE } from '../core/stl/smithsonian.js';
 import { STL_LIBRARIES, opsOf, downloadLibrarySoup, libraryOfRecordSource, mbNumber } from '../core/stl/libraries.js';
 import { openStlLibrarySheet } from './stl-library-sheet.js';
@@ -267,16 +269,18 @@ export function addStlFromSoup(soup, name, extra = {}) {
   // STL-CROP: `extra.crop` = a box (fractions of the model's own box, core/stl/crop.js): the model is CUT to it before it is
   // stored, so the Stored detail is spent on the kept part; the record remembers the box (crop: informational, and the
   // Stored-detail re-download cuts the downloaded model the same way). No crop / the full box: exactly as before.
-  let full = null, cut = null;
-  if (extra && extra.crop && !isFullCropBox(extra.crop)) {
-    full = indexMesh(soup);
-    cut = cropMesh(full, extra.crop);
-  }
-  const { record: made, original } = createStlLayer({ soup, mesh: cut ? cut.mesh : null, name: name || typedLayerName(list(), 'Mesh'), board: board() });
+  return addStlPrepared(prepareStlMesh({ soup, crop: (extra && extra.crop) || null }), name, extra);
+}
+
+/** addStlFromSoup's second half: `prepared` = core/stl/import-pipeline.js prepareStlMesh's result (made inline, or in the
+ *  import worker by the async callers: importFile, addStlFromLibrary), made with the same `extra.crop`. */
+function addStlPrepared(prepared, name, extra = {}) {
+  const cut = prepared.crop; // { full, fullBounds, capped, openLoops } when the model was cut
+  const { record: made, original } = createStlLayer({ prepared, name: name || typedLayerName(list(), 'Mesh'), board: board() });
   let record = extra && extra.source ? { ...made, source: { ...extra.source } } : made;
-  if (cut) record = { ...record, crop: { box: normaliseCropBox(extra.crop), bounds: meshBounds(full.positions), capped: cut.capped, openLoops: cut.openLoops } };
+  if (cut) record = { ...record, crop: { box: normaliseCropBox(extra.crop), bounds: cut.fullBounds, capped: cut.capped, openLoops: cut.openLoops } };
   // a cropped model is laid flat by the WHOLE model's shape (the pose it has uncropped), not by the kept part's
-  if (extra && extra.orient === 'layFlat') record = { ...record, rotation: layFlatRotationOf(record, full || undefined) };
+  if (extra && extra.orient === 'layFlat') record = { ...record, rotation: layFlatRotationOf(record, cut ? cut.full : undefined) };
   // Fred 2026-11-22: fitting at insert is an OPTION (P.stlFitOnInsert, default off) -- fitted once, in this same write / undo
   // step, on the surface already built (the clean terrain an STL is stamped on does not depend on the STL); none built yet:
   // after the next build (onStlStockChanged)
@@ -306,9 +310,13 @@ const isGlb = (buf) => {
   return u8.byteLength >= 4 && u8[0] === 0x67 && u8[1] === 0x6c && u8[2] === 0x54 && u8[3] === 0x46;
 };
 
-/** A file's bytes -> its triangle soup: a GLB through the glTF loader, anything else as an STL. */
-async function soupFromBuffer(buf) {
-  return isGlb(buf) ? soupFromGlbBuffer(buf) : parseStl(buf).soup;
+/** The loading card names the import step running (core/stl/import-pipeline.js MESH_IMPORT_STEPS). */
+const showImportStep = (step) => updateLoadingStage('stl', { step: meshImportStepLabel(step) });
+/** A file's bytes -> the prepared mesh (core/stl/import-pipeline.js prepareStlMesh) made in the import worker: a GLB through the
+ *  glTF loader first (here: it needs the page), anything else parsed as an STL in the worker. `buf` is handed over (not read after). */
+async function preparedFromBuffer(buf, opts = {}) {
+  const input = isGlb(buf) ? { soup: await soupFromGlbBuffer(buf) } : { buf };
+  return prepareStlMeshAsync({ ...input, ...opts }, { onStep: showImportStep });
 }
 
 /** Download a library model as ONE soup (core/stl/libraries.js downloadLibrarySoup): the Smithsonian's every part of its Voyager
@@ -322,13 +330,14 @@ const downloadProgress = (name) => (got, total) => status(`Downloading ${name ||
 /** Replace the mesh of layer `id` (default: the active one) from a file (more detail after a reload): its place / size / settings are kept. */
 export function reimportStlBuffer(buf, name, id = activeStlLayer()?.id) {
   if (!find(id)) { status('That Mesh is gone, nothing was replaced.', true); return null; }
-  return reimportStlSoup(parseStl(buf).soup, name, id);
+  return reimportStlPrepared(prepareStlMesh({ soup: parseStl(buf).soup, storedDetail: normaliseStlLayer(find(id)).storedDetail }), id);
 }
 
-function reimportStlSoup(soup, name, id) {
+/** Replace layer `id`'s mesh by `prepared` (prepareStlMesh at the layer's own Stored detail). */
+function reimportStlPrepared(prepared, id) {
   const rec = find(id);
   if (!rec) { status('That Mesh is gone, nothing was replaced.', true); return null; }
-  const fresh = createStlLayer({ soup, name: rec.name, board: board(), storedDetail: normaliseStlLayer(rec).storedDetail });
+  const fresh = createStlLayer({ prepared, name: rec.name, board: board() });
   const { mesh, origTris, storedTris, health } = fresh.record;
   updateRecord(rec.id, (r) => ({ ...r, mesh, origTris, storedTris, health }));
   _originals.set(rec.id, fresh.original);
@@ -605,9 +614,10 @@ async function importFile(file, { reimport = false } = {}) {
       const buf = await file.arrayBuffer();
       if (epoch !== _projectEpoch) { stale = true; return; }
       if (reimport && !find(target)) { status('That Mesh is gone, nothing was replaced.', true); return; }
-      const soup = await soupFromBuffer(buf);
-      if (epoch !== _projectEpoch) { stale = true; return; } // a GLB decode is async too
-      done = reimport ? reimportStlSoup(soup, file.name, target) : addStlFromSoup(soup, fileBase(file.name));
+      // MESH-WORKER: parse + weld + reduce + health run in the import worker (the page stays live; the card names the step)
+      const prepared = await preparedFromBuffer(buf, reimport ? { storedDetail: normaliseStlLayer(find(target)).storedDetail } : {});
+      if (epoch !== _projectEpoch) { stale = true; return; } // the read and the worker are async
+      done = reimport ? reimportStlPrepared(prepared, target) : addStlPrepared(prepared, fileBase(file.name));
     });
     if (stale) status(STALE_IMPORT, true);
     else if (done) status('');
@@ -631,7 +641,9 @@ export async function addStlFromLibrary(tile, lib = SMITHSONIAN_SOURCE, opts = {
     await withLoadingStage('stl', async () => {
       const soup = await downloadModelSoup(lib, { id: tile.id, uri: ops.fileUrl(tile) }, { onProgress: downloadProgress(tile.title) });
       if (epoch !== _projectEpoch) { stale = true; return; }
-      done = addStlFromSoup(soup, tile.title, { source: ops.sourceRecord(tile), orient: lib.orient, ...(crop ? { crop } : {}) });
+      const prepared = await prepareStlMeshAsync({ soup, crop }, { onStep: showImportStep }); // MESH-WORKER: in the import worker
+      if (epoch !== _projectEpoch) { stale = true; return; }
+      done = addStlPrepared(prepared, tile.title, { source: ops.sourceRecord(tile), orient: lib.orient, ...(crop ? { crop } : {}) });
     });
     if (stale) status(STALE_IMPORT, true);
     else if (done) status(openLoopsNote(done.crop ? done.crop.openLoops : 0)); // '' hides it

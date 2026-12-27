@@ -196,7 +196,7 @@ describe('6. wording', () => {
     const { stlStockMessage } = await import('../bspline-frame-builder/b-spline-gen/html/core/stl/stock.js');
     expect(stlStockMessage({ count: 2, maxOver: 0.1, maxUnder: 0, carveZ: 1.5 })).toMatch(/This Mesh rises/);
     const { LOADING_STAGES } = await import('../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js');
-    expect(LOADING_STAGES.stl.label).toBe('reading the Mesh');
+    expect(LOADING_STAGES.stl.label()).toBe('reading the Mesh'); // a function since mesh-worker (its step)
   });
 });
 
