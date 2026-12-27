@@ -18,10 +18,11 @@ import { f16Round, decodedRaster } from '../bspline-frame-builder/b-spline-gen/h
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import {
   initHeightPanel, newHeightPatch, activeHeightLayer, _resetHeightPanelForTests, setHeightTool, selectHeightRect, fillHeight,
-  heightSelection, paintHeightStroke, HEIGHT_TOOLS, heightMoveState, setHeightField, heightToolSettings, addImagePatch, setHeightRowScope, setPatchLayerField,
+  heightSelection, paintHeightStroke, HEIGHT_TOOLS, heightMoveState, setHeightField, heightToolSettings, addImagePatch, setHeightRowScope, setPatchLayerField, addPaintLayer, selectPatchLayer,
 } from '../bspline-frame-builder/b-spline-gen/html/main/height-panel.js';
 import { heightBrushHandler } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-height-tool.js';
 import { patchLayers } from '../bspline-frame-builder/b-spline-gen/html/core/height/compose.js';
+import { boardToPatchPixel } from '../bspline-frame-builder/b-spline-gen/html/core/height/layer.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 
 describe('core/height/move.js', () => {
@@ -138,14 +139,14 @@ describe('the Move tool in the panel', () => {
     expect(at(d, 100, 109)).toBe(f16Round(0.2)); expect(at(d, 50, 55)).toBe(0); expect(at(d, 51, 60)).toBe(f16Round(0.2));
   });
 
-  it('no selection, a LAYER row picked: the drag moves the whole layer; pixels pushed off the patch are lost on the drop (and the note says so)', async () => {
+  it('no selection, a LAYER row picked: the drag moves the whole layer; on a board-size patch pixels pushed off the board are lost (and the note says so)', async () => {
     await newHeightPatch();
     await fillHeight({ heightIn: 0.1 }); // the whole layer
     setHeightTool('move');
     await drag({ x: 1, y: 1 }, { x: 1.5, y: 1 }); // +50 px
     key('Enter');
     await vi.waitFor(() => expect(heightMoveState().pending).toBe(0));
-    expect(statusText()).toMatch(/cut off \(10000 px\)\. Undo brings it back/);
+    expect(statusText()).toMatch(/10000 px went past the board edge and were cut off\. Undo brings them back/); // a board-size patch cannot grow
     await drag({ x: 1.5, y: 1 }, { x: 1, y: 1 }); // back -50 px
     key('Enter');
     await vi.waitFor(() => expect(heightMoveState().pending).toBe(0));
@@ -245,8 +246,9 @@ describe('the Move tool in the panel', () => {
     key('Enter');
     await vi.waitFor(() => expect(patchLayers(activeHeightLayer())[0].raster.h).not.toBe(h0));
     const d = decodedRaster(patchLayers(activeHeightLayer())[0].raster);
-    expect(d[50 * 100 + 5]).toBeCloseTo(0.5, 4);   // came in from the left edge: mid-grey
-    expect(d[50 * 100 + 40]).toBeCloseTo(0, 4);    // c 40 holds what was at c 10 (black, outside the disc): moved, kept black
+    expect(patchLayers(activeHeightLayer())[0].raster.cols).toBe(130); // black is content here: the whole layer moved, the patch grew
+    expect(d[50 * 130 + 5]).toBeCloseTo(0.5, 4);   // came in from the left edge: mid-grey
+    expect(d[50 * 130 + 40]).toBeCloseTo(0, 4);    // c 40 holds what was at c 10 (black, outside the disc): moved, kept black
   });
 
   it('an image layer WITH a selection: its selected pixels move; Select never shows the paint tools\' note', async () => {
@@ -260,6 +262,97 @@ describe('the Move tool in the panel', () => {
     await drag({ x: 1, y: 1 }, { x: 1.3, y: 1 });
     expect(heightMoveState()).toMatchObject({ floating: true, dc: 30 });
     expect(statusText()).not.toMatch(/paint layer above/i);
+  });
+
+  // owner 2026-12-27: a layer dragged past its patch's edge GROWS the patch (every layer padded in its own encoding, the
+  // centre moved so nothing else moves on the board), up to the board's edge; ONE undo restores the exact record
+  describe('a layer dragged past the patch edge grows the patch', () => {
+    const sum = (d) => d.reduce((a, v) => a + v, 0);
+    const layerData = (rec, id) => decodedRaster(patchLayers(rec).find((l) => l.id === id).raster);
+    /** layer `id`'s value at board point [X, Y] (nearest pixel; null off the patch) */
+    const sampleAt = (rec, id, X, Y) => {
+      const q = boardToPatchPixel(rec, X, Y), g = patchLayers(rec).find((l) => l.id === id).raster;
+      const c = Math.round(q.c), r = Math.round(q.r);
+      return q.inside && c >= 0 && r >= 0 && c < g.cols && r < g.rows ? layerData(rec, id)[r * g.cols + c] : null;
+    };
+    /** a 1 x 1 in image patch (the disc) at [X, Y] turned `rot`, a painted paint layer above it; the image layer picked */
+    async function twoLayers(X = 0, Y = 0, rot = 0) {
+      const { takeUndoParts } = await import('../bspline-frame-builder/b-spline-gen/html/editor/undo-parts.js');
+      ed.pushState = function () { this._undoStack.push(takeUndoParts()); };
+      await addImagePatch('disc', disc(), { position: { x: X, y: Y }, rotation: rot, sizeIn: { w: 1, h: 1 } });
+      const imageId = patchLayers(activeHeightLayer())[0].id;
+      const paint = await addPaintLayer();
+      setHeightTool('brush');
+      await paintHeightStroke([[X - 0.3, Y + 0.3], [X + 0.3, Y - 0.2]], { sizeIn: 0.15, amountIn: 0.1 });
+      selectPatchLayer(imageId);
+      setHeightTool('move');
+      return { imageId, paintId: paint.id };
+    }
+    const onOld = (vals, old) => vals.filter((_, i) => old[i] !== null); // the board points that were on the patch before
+    const pts = (X, Y) => { const out = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) out.push([X + i * 0.11 + 0.0023, Y + j * 0.11 + 0.0031]); return out; }; // (off the pixel-centre ties)
+    async function dragDrop(p0, p1) { await drag(p0, p1); key('Enter'); await vi.waitFor(() => expect(heightMoveState().pending).toBe(0)); }
+
+    it('grows on the side the content left by: the layer whole (same pixel sum), the other layer still at the same board points, size and centre moved', async () => {
+      const { imageId, paintId } = await twoLayers();
+      const rec0 = activeHeightLayer(), d0 = layerData(rec0, imageId), s0 = sum(d0), samples = pts(0, 0).map(([X, Y]) => sampleAt(rec0, paintId, X, Y));
+      let maxC = 0; d0.forEach((v, k) => { if (v !== 0) maxC = Math.max(maxC, k % 100); });          // the disc's right-most pixel (~85)
+      await dragDrop({ x: 1, y: 1 }, { x: 1.3, y: 1 }); // +30 px: the disc would leave the 100 px patch by maxC + 30 - 99
+      const C = maxC + 30 + 1, rec = activeHeightLayer(), img = patchLayers(rec).find((l) => l.id === imageId);
+      expect(C).toBeGreaterThan(100);
+      expect([img.raster.cols, img.raster.rows]).toEqual([C, 100]);
+      for (const l of patchLayers(rec)) expect([l.raster.cols, l.raster.rows]).toEqual([C, 100]); // every layer padded
+      expect(img.raster.enc).toBe('u16-deflate-b64'); expect(patchLayers(rec).find((l) => l.id === paintId).raster.enc).toBe('f16-deflate-b64');
+      expect(rec.sizeIn.w).toBeCloseTo(C / 100, 9); expect(rec.sizeIn.h).toBeCloseTo(1, 9);
+      expect(rec.position.x).toBeCloseTo((C - 100) / 200, 9); expect(rec.position.y).toBeCloseTo(0, 9);
+      expect(sum(layerData(rec, imageId))).toBeCloseTo(s0, 3);                                        // nothing cut off
+      expect(onOld(pts(0, 0).map(([X, Y]) => sampleAt(rec, paintId, X, Y)), samples)).toEqual(onOld(samples, samples)); // the paint did not move
+      expect(statusText()).toBe('');
+    });
+
+    it('a turned patch grows along its own axes; the other layer stays put on the board', async () => {
+      const { imageId, paintId } = await twoLayers(0.1, -0.1, 30);
+      const rec0 = activeHeightLayer(), s0 = sum(layerData(rec0, imageId)), samples = pts(0.1, -0.1).map(([X, Y]) => sampleAt(rec0, paintId, X, Y));
+      await dragDrop({ x: 1.1, y: 1.1 }, { x: 1.4, y: 1.1 }); // 0.3 in right on the board: along the patch's turned pixels
+      const rec = activeHeightLayer(), g = patchLayers(rec)[0].raster;
+      expect(g.cols).toBeGreaterThan(100);
+      expect(rec.rotation).toBe(30);
+      expect(sum(layerData(rec, imageId))).toBeCloseTo(s0, 3);
+      expect(onOld(pts(0.1, -0.1).map(([X, Y]) => sampleAt(rec, paintId, X, Y)), samples)).toEqual(onOld(samples, samples)); // (a point off the old patch reads 0 on the grown one)
+    });
+
+    it('ONE undo puts back the exact patch record', async () => {
+      const { restoreUndoParts } = await import('../bspline-frame-builder/b-spline-gen/html/editor/undo-parts.js');
+      await twoLayers();
+      const was = JSON.stringify(activeHeightLayer()), before = ed._undoStack.length;
+      await dragDrop({ x: 1, y: 1 }, { x: 1.3, y: 1.2 });
+      expect(ed._undoStack.length).toBe(before + 1);
+      expect(JSON.stringify(activeHeightLayer())).not.toBe(was);
+      restoreUndoParts(ed._undoStack[before - 1]);
+      expect(JSON.stringify(activeHeightLayer())).toBe(was);
+    });
+
+    it('it grows only to the board edge: past it the content is cut and the note says so', async () => {
+      const { imageId } = await twoLayers(0.5, 0); // the patch's right edge IS the board's (x = 1)
+      const s0 = sum(layerData(activeHeightLayer(), imageId));
+      await dragDrop({ x: 1.5, y: 1 }, { x: 1.8, y: 1 });
+      const rec = activeHeightLayer();
+      expect(patchLayers(rec)[0].raster.cols).toBe(100);
+      expect(rec.sizeIn).toEqual({ w: 1, h: 1 }); expect(rec.position).toEqual({ x: 0.5, y: 0 });
+      expect(sum(layerData(rec, imageId))).toBeLessThan(s0 - 1);
+      expect(statusText()).toMatch(/px went past the board edge and were cut off/);
+    });
+
+    it('a Mid-grey = 0 image grows with mid-grey (no change) where nothing was, the paint layer with 0', async () => {
+      const { imageId, paintId } = await twoLayers();
+      setPatchLayerField(imageId, ['mapping', 'zero'], 'mid');
+      setHeightTool('move');
+      await dragDrop({ x: 1, y: 1 }, { x: 1.2, y: 1 }); // black is content on a Mid-grey = 0 image: the whole layer moves 20 px
+      const rec = activeHeightLayer(), img = layerData(rec, imageId), pnt = layerData(rec, paintId);
+      expect(patchLayers(rec)[0].raster.cols).toBe(120);
+      expect(img[50 * 120 + 5]).toBeCloseTo(0.5, 4);   // the strip it left: mid-grey
+      expect(img[50 * 120 + 115]).toBeCloseTo(0, 4);   // the grown strip: the image's black, moved there
+      expect(pnt[50 * 120 + 115]).toBe(0);              // the paint layer's grown strip: nothing
+    });
   });
 
   it('Alt+drag on a selection moves the marquee only: no pixel changes, no step', async () => {

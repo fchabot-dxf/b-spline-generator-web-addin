@@ -81,3 +81,38 @@ export function offGridCount(f, dc, dr) {
   }
   return n;
 }
+
+/** The box of the pixels of lifted piece `f` that carry something (non-0 value, alpha > 0), or null. A whole-layer lift's
+ *  box is the whole grid; this is where its content really is (what a drop must keep). */
+export function pieceExtent(f) {
+  const { cols, piece, alpha, box } = f;
+  if (!box) return null;
+  let c0 = Infinity, r0 = Infinity, c1 = -1, r1 = -1;
+  for (let r = box.r0; r <= box.r1; r++) {
+    for (let c = box.c0; c <= box.c1; c++) {
+      const k = r * cols + c, v = piece[k];
+      if (v === 0 || !Number.isFinite(v) || (alpha && !(alpha[k] > 0))) continue;
+      if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r;
+    }
+  }
+  return c1 < 0 ? null : { c0, r0, c1, r1 };
+}
+
+/** `data` (cols x rows) on a grid grown by whole pixels `pad` = { L, R, B, T } (left, right, bottom = row 0's side, top),
+ *  the new pixels set to `fill`: a new Float32Array (cols + L + R) x (rows + B + T). Every old pixel keeps its value. */
+export function padGrid(data, cols, rows, { L = 0, R = 0, B = 0, T = 0 }, fill = 0) {
+  const C = cols + L + R, out = new Float32Array(C * (rows + B + T));
+  if (fill) out.fill(fill);
+  for (let r = 0; r < rows; r++) out.set(data.subarray(r * cols, (r + 1) * cols), (r + B) * C + L);
+  return out;
+}
+
+/** Lifted piece `f` on the grid grown by `pad` (padGrid's): its piece / hole / alpha padded with 0 (transparent, nothing,
+ *  unselected), its box shifted -- placePiece then places it on the grown grid. */
+export function padLift(f, pad) {
+  const { L = 0, R = 0, B = 0, T = 0 } = pad;
+  const cols = f.cols + L + R, rows = f.rows + B + T;
+  const g = (d) => padGrid(d, f.cols, f.rows, pad, 0);
+  return { cols, rows, piece: g(f.piece), hole: g(f.hole), alpha: f.alpha ? g(f.alpha) : null,
+    box: f.box ? { c0: f.box.c0 + L, r0: f.box.r0 + B, c1: f.box.c1 + L, r1: f.box.r1 + B } : null };
+}

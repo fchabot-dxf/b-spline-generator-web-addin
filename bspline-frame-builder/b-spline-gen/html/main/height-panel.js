@@ -17,7 +17,7 @@ import { scheduleUndoSnapshot } from '../core/history.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { encodeRaster, decodedRaster, ensureRasterDecoded, RASTER_ENC, RASTER_ENC_U16 } from '../core/height/raster.js';
 import { BRUSH_DEFAULTS, BRUSH_MODES, BRUSH_FALLOFFS, BRUSH_TIPS, BRUSH_TIP_KEYS, STAMP_SHAPES, STAMP_DEFAULTS, BRUSH_ALT_MODE, brushFalloff, createStroke, curveFromPoints, curvePointsFromProfile, stampBrush } from '../core/height/brush.js';
-import { liftPiece, placePiece, shiftMask, offGridCount } from '../core/height/move.js';
+import { liftPiece, placePiece, shiftMask, offGridCount, pieceExtent, padGrid, padLift } from '../core/height/move.js';
 import { getHeightStockReport, stockMessage, stockRoomMessage, stockRoomShort } from '../core/stock.js';
 import { _isTypingTarget } from '../editor/dom.js';
 import { newHeightLayer, newHeightId, normaliseHeightLayer, boardToPatchPixel, sampleRaster, HEIGHT_PX_PER_IN } from '../core/height/layer.js';
@@ -1338,16 +1338,84 @@ export function dropHeightMove() {
   const ours = !!_work && _work.id === f.id && _work.layerId === f.layerId && !!find(f.id);
   if (!ours) { syncHeightOverlay(); return _chain; }
   if (!f.dc && !f.dr) { placeFloat(f, 0, 0); syncHeightOverlay(); return _chain; }
-  placeFloat(f, f.dc, f.dr);
-  // detection only (never a clamp): a drop that pushed pixels past the patch's edge says so; Undo brings them back
+  placeFloat(f, f.dc, f.dr); // (the clipped preview; a growing drop replaces it on its commit)
+  const pad = growthOf(find(f.id), f);
+  if (pad) return dropGrown(f, pad);
+  // detection only: what still leaves the patch now leaves the BOARD (the patch grows up to it, growthOf); Undo brings it back
   const lost = offGridCount(f.lift, f.dc, f.dr);
-  status(lost ? `Part of the layer went past the patch edge and was cut off (${lost} px). Undo brings it back.` : '');
+  status(lostNote(lost));
   const sel = f.sel && _selections.get(f.id);
   if (sel) _selections.set(f.id, { ...sel, mask: shiftMask(f.sel, sel.cols, sel.rows, f.dc, f.dr), path: null });
   const done = commitWorking(f.id, 'move');
   syncHeightPanel();
   syncHeightOverlay();
   return done;
+}
+// ── owner 2026-12-27: the patch GROWS to keep a dragged layer whole ─────────────────────────────────────────────────────
+// A drop whose content would leave the patch's frame grows the frame by whole pixels on those sides instead: every layer is
+// padded with its own "no change" grey (zeroGreyOf) and re-encoded in its own encoding, the patch's size grows by the same
+// pixel pitch, and its centre moves (along its own turned axes) so every old pixel stays at the same board point. The growth
+// stops at the board's edge (owner: "grow only to the board's extent"); what goes past the board is cut and the note says so.
+// ONE step (Undo restores the exact record). The live preview during the drag stays clipped to the old frame.
+const lostNote = (lost) => (lost ? `${lost} px went past the board edge and were cut off. Undo brings them back.` : '');
+/** The whole pixels { L, R, B, T } patch `rec` must grow so floating piece `f`'s content stays on it, each side capped where
+ *  that side's edge would leave the board (its two corners, moved along the side's outward normal); null = no growth. */
+function growthOf(rec, f) {
+  const e = rec && pieceExtent(f.lift);
+  if (!e) return null;
+  const { cols, rows } = f.lift;
+  const want = { L: Math.max(0, -(e.c0 + f.dc)), R: Math.max(0, e.c1 + f.dc - (cols - 1)), B: Math.max(0, -(e.r0 + f.dr)), T: Math.max(0, e.r1 + f.dr - (rows - 1)) };
+  if (!want.L && !want.R && !want.B && !want.T) return null;
+  const p = placed(rec), pitch = { u: p.sizeIn.w / cols, v: p.sizeIn.h / rows };
+  const a = (p.rotation * Math.PI) / 180, U = [Math.cos(a), Math.sin(a)], V = [-Math.sin(a), Math.cos(a)];
+  const corner = (su, sv) => [0, 1].map((i) => [p.position.x, p.position.y][i] + su * (p.sizeIn.w / 2) * U[i] + sv * (p.sizeIn.h / 2) * V[i]);
+  const half = [P.widthIn / 2, P.heightIn / 2];
+  const room = (n, ks) => { // how far the side may move along n with both its corners inside the board
+    let t = Infinity;
+    for (const k of ks) for (const i of [0, 1]) for (const sg of [1, -1]) { const dn = sg * n[i]; if (dn > 1e-12) t = Math.min(t, (half[i] - sg * k[i]) / dn); }
+    return Math.max(0, t);
+  };
+  const neg = (w) => [-w[0], -w[1]];
+  const sides = {
+    L: [room(neg(U), [corner(-1, -1), corner(-1, 1)]), pitch.u], R: [room(U, [corner(1, -1), corner(1, 1)]), pitch.u],
+    B: [room(neg(V), [corner(-1, -1), corner(1, -1)]), pitch.v], T: [room(V, [corner(-1, 1), corner(1, 1)]), pitch.v],
+  };
+  const pad = {};
+  for (const [k, [t, px]] of Object.entries(sides)) pad[k] = Math.min(want[k], Math.floor(t / px + 1e-6));
+  return pad.L || pad.R || pad.B || pad.T ? pad : null;
+}
+/** Drop floating piece `f` onto its patch grown by `pad`: ONE commit (every layer padded, the size and centre moved). */
+function dropGrown(f, pad) {
+  const big = padLift(f.lift, pad), C = big.cols, R = big.rows;
+  const data = placePiece(big, f.dc, f.dr, new Float32Array(C * R));
+  if (f.zero) for (let k = 0; k < data.length; k++) data[k] += f.zero;
+  status(lostNote(offGridCount(big, f.dc, f.dr)));
+  const sel = f.sel && _selections.get(f.id);
+  if (sel) _selections.set(f.id, { cols: C, rows: R, mask: shiftMask(padGrid(f.sel, sel.cols, sel.rows, pad, 0), C, R, f.dc, f.dr), path: null });
+  else _selections.delete(f.id);
+  _pending++;
+  _chain = _chain.then(() => withLoadingStage('heightPatch', async () => {
+    const rec = find(f.id);
+    if (!rec || !patchLayers(rec).some((l) => l.id === f.layerId)) return; // deleted meanwhile
+    await ensurePatchDecoded(rec);
+    const g = patchGrid(rec), p = placed(rec);
+    const raw = isLayered(rec) ? rec.layers : [{ id: BASE_LAYER_ID, raster: rec.raster }];
+    const rasters = await Promise.all(raw.map((l) => {
+      const vals = l.id === f.layerId ? data : padGrid(decodedRaster(l.raster), g.cols, g.rows, pad, zeroGreyOf(l));
+      return encodeRaster(vals, C, R, l.raster.enc || RASTER_ENC); // each layer in its own encoding (an image stays u16)
+    }));
+    const pu = p.sizeIn.w / g.cols, pv = p.sizeIn.h / g.rows, a = (p.rotation * Math.PI) / 180;
+    const du = ((pad.R - pad.L) / 2) * pu, dv = ((pad.T - pad.B) / 2) * pv; // the centre's move, in the patch's own axes
+    const position = { x: p.position.x + du * Math.cos(a) - dv * Math.sin(a), y: p.position.y + du * Math.sin(a) + dv * Math.cos(a) };
+    const sizeIn = { w: pu * C, h: pv * R };
+    updateRecord(rec.id, (r) => (isLayered(r) ? { ...r, sizeIn, position, layers: r.layers.map((l, i) => ({ ...l, raster: rasters[i] })) } : { ...r, sizeIn, position, raster: rasters[0] }));
+    if (_work && _work.id === rec.id) _work = null; // the grid changed: the next tool reads the stored layers again
+    commitStep('move');
+  })).catch((e) => status(`Could not store the move: ${e && e.message ? e.message : e}`, true))
+    .finally(() => { _pending--; syncHeightPanel(); syncHeightOverlay(); });
+  syncHeightPanel();
+  syncHeightOverlay();
+  return _chain;
 }
 /** CANCEL the floating piece: the layer and the selection exactly as before the lift; nothing stored. */
 export function cancelHeightMove() {
