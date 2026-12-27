@@ -153,8 +153,9 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     openLayerStackItem('bricks');
     const tierOfRow = (id) => tierOf(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`));
     expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full']);
-    openLayerStackItem('layer:0'); // a Vector card keeps four; its Ground slider is Full (owner 2026-12-26: the Surface toggle is the easy form)
-    expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'easy', 'easy', 'easy', 'full']);
+    // a Vector card the same since the owner's "Ok" (2026-12-27: Relief + the hosted Height in Easy; its Surface Full too)
+    openLayerStackItem('layer:0');
+    expect(['relief', 'strength', 'zOffset', 'soften', 'surface', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full', 'full']);
   });
 
   it('a card group takes its section\'s tier (head and all); "N more settings" counts settings, never a fold head, once each', () => {
@@ -196,10 +197,21 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     P.brickSettings.softness = 0.05;
     openLayerStackItem('bricks'); // the Bricks card fills under the open sheet (a tap on its row: no new sheet render)
     await new Promise((r) => setTimeout(r, 0));
-    const { count } = hiddenSettings(document.querySelector('.panel-layers'));
-    expect(count).toBeGreaterThan(1);
+    // the card's blocks carry their own foot (main/easy-view.js mountMoreFoot): Soften edges counts and is marked in ITS block's foot,
+    // and the sheet's line counts the rest of the panel (the same own-foot-adjusted count it compares on a rebuild)
+    const panel = document.querySelector('.panel-layers');
+    const fold = panel.querySelector('[data-card-row-wrap="soften"]').closest('[data-easy-own-foot]');
+    const own = hiddenSettings(fold), all = hiddenSettings(panel);
+    expect(own.count).toBeGreaterThan(1);
+    expect(fold.querySelector('.easy-more-own').textContent).toMatch(new RegExp(`^${own.count} more settings \u2022 1 changed`));
+    const rest = all.count - [...panel.querySelectorAll('[data-easy-own-foot]')].reduce((n, f) => n + hiddenSettings(f).count, 0);
     expect($('easyMore').textContent).not.toBe(before);
-    expect($('easyMore').textContent).toMatch(new RegExp(`^${count} more settings \u2022 1 changed`));
+    expect($('easyMore').textContent).toBe(rest ? `${rest} more setting${rest === 1 ? '' : 's'}Show \u25B8` : '');
+    expect($('easyMoreChanged')).toBeNull(); // the changed setting is counted once, in its block's foot
+    P.brickSettings.zOffset = -0.1; // a value written under the open sheet: the block's foot re-counts on the panel's change
+    panel.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(fold.querySelector('.easy-more-own').textContent).toMatch(/\u2022 2 changed/);
+    delete P.brickSettings.softness; delete P.brickSettings.zOffset;
     localStorage.clear(); _resetEasyModeForTests(); _resetEasyViewForTests();
   });
 });
