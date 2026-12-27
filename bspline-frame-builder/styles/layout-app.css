@@ -1304,7 +1304,8 @@ label.has-control-help > div { flex-basis: 100%; }
 .layer-card-row .cad-label { margin: 0 0 2px; }
 .layer-card-row .cad-slider-row { gap: 8px; }
 .layer-card-row input[type="range"].cad-slider { height: 28px; } /* base.css draws the track centred at any height */
-.layer-card-row .cad-stepper { flex: 0 0 66px; width: 66px; }
+/* (its number box: the app's one stepper, - value +, sized as the hosted Height's: .cad-stepper-wide, styles/editor.css) */
+.layer-card-row .cad-stepper { flex: 0 0 auto; }
 .layer-card-row input[type="number"] { min-height: 28px; box-sizing: border-box; }
 .layer-card-row.is-inert .cad-label { opacity: 0.55; }
 /* a card row's note line (main/layer-stack.js paintRowNote): the seat chips' hint, the Z offset line + its Flat readout */
@@ -1546,10 +1547,13 @@ body[data-ui-tier="easy"] .cad-sidebar .panel [data-tier="full"]:not([data-easy-
 .easy-chip[aria-selected="true"] { background: var(--easy-header); border-color: var(--easy-stripe); }
 .easy-chip-icon { display: inline-flex; align-items: center; font-size: 15px; line-height: 1; }
 .easy-chip-icon svg, .easy-chip-icon img { width: 1.2em; height: 1.2em; }
-.easy-actions { display: flex; gap: 8px; padding: 0 0 8px; }
+.easy-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 8px; }
 .easy-actions[hidden] { display: none; }
 .easy-action { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; font-size: 13px; font-weight: 600; }
 .easy-action .ui-icon svg { width: 16px; height: 16px; }
+/* EASY_EVERY_TAB_ACTIONS' primary (Generate new seed): the pinned #btnRandomSeed's own green (palette inline style + hover) */
+.easy-actions .easy-action-primary { flex-basis: 100%; background: #4caf50; color: #ffffff; border: 1px solid #388e3c; } /* its own full row, as pinned in Full */
+.easy-actions .easy-action-primary:hover { background: #43a047; border-color: #2e7d32; }
 .easy-sheet-head { display: flex; align-items: center; gap: 8px; margin: 0 calc(-1 * var(--sidebar-pad)); padding: 8px var(--sidebar-pad);
     background: var(--easy-header); border-top: 3px solid var(--easy-stripe); color: var(--easy-text); font-size: 15px; font-weight: 700; }
 .easy-sheet-head[hidden] { display: none; }
@@ -1561,6 +1565,22 @@ body[data-ui-tier="easy"] #easyMore:not([hidden]) { display: flex; align-items: 
 .easy-more-text { flex: 1 1 auto; opacity: 0.8; }
 .easy-more-changed { color: #b45309; font-weight: 700; }
 .easy-more-btn { flex: 0 0 auto; min-height: 30px; font-size: 12px; }
+/* the Features card's two blocks in Easy (owner 2026-12-27, "the looks need to look like easy style"; the reference: Board >
+   Stock Dimensions in Easy): each wears the sheet's look -- the title band of .easy-sheet-head (its tint, a 3 px top stripe,
+   the icon, a bold 15 px title), a stripe down the body's left on its tint (--easy-*: main/layer-stack.js easyCardLook) and its
+   own "N more settings  Show" foot (main/easy-view.js mountMoreFoot). Full draws none of it (the icon and the foot hide). */
+.easy-more-own, .cad-sidebar .ed-stack .layer-card-section-head > .layer-card-section-icon { display: none; } /* (beats the list's chip rule, editor.css) */
+body[data-ui-tier="easy"] .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head,
+body[data-ui-tier="easy"] .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head:hover {
+    background: var(--easy-header); color: var(--easy-text); border: 0; border-top: 3px solid var(--easy-stripe); filter: none; font-size: 15px; }
+body[data-ui-tier="easy"] .cad-sidebar .layer-card-split > .layer-card-section > .panel-body {
+    background: var(--easy-body); border-left: var(--section-stripe-w-card, 6px) solid var(--easy-stripe); }
+body[data-ui-tier="easy"] .cad-sidebar .layer-card-section-head > .layer-card-section-icon { display: inline-flex; align-items: center; flex: 0 0 auto; width: auto; font-size: 18px; }
+body[data-ui-tier="easy"] .cad-sidebar .layer-card-section-head > .layer-card-section-icon :is(svg, img) { width: 18px; height: 18px; }
+body[data-ui-tier="easy"] .cad-sidebar .easy-more-own:not([hidden]) {
+    display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 0 2px; border-top: 1px solid rgba(0, 0, 0, 0.08); font-size: 12px; }
+/* the sheet's own "Show" shows everything: the blocks' feet step aside */
+body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open][data-easy-all] .easy-more-own { display: none; }
 
 /* the layout: desktop -- Full's own grid (--cad-main-columns: the big preview, then the sheet on the RIGHT, where Full has its
    sidebar: switching never moves the panel), only the sheet's own width (main/sidebar-layout.js EASY_SHEET_LAYOUT: the same

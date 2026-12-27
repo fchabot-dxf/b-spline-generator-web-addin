@@ -14,11 +14,12 @@
  *            many `.cad-sidebar .panel-x` lookups keep finding it)
  *   tiles    a picker of main/icon-select.js inside the sheet shows its options in place, as big PICKER_TILE tiles
  * Two small declared tables: EASY_PANEL_OVERRIDES (a panel that should read differently here; starts empty) and
- * EASY_TAB_ACTIONS (a category's big buttons: they press the app's own button, e.g. Output's Download / Save).
+ * EASY_TAB_ACTIONS (a category's big buttons: they press the app's own button, e.g. Output's Download / Save), after
+ * EASY_EVERY_TAB_ACTIONS (the ones every category shows: Generate new seed).
  * Which tab and panel are open is device UI state (localStorage EASY_VIEW_STORAGE_KEY), never the board.
  */
 import { SIDEBAR_TABS, SIDEBAR_SECTION_FEATURES, sectionKey, tabOfSection, declaredSectionOrder } from './sidebar-tabs.js';
-import { SECTION_ICONS, themeTokens } from './section-themes.js';
+import { SECTION_ICONS, themeEasyEl } from './section-themes.js';
 import { featureIconSvg } from './feature-icons.js';
 import { libIcons } from '../core/lib-icons.js';
 import { uiIconEl } from '../core/icons.js';
@@ -27,9 +28,14 @@ import { getUiTier, onUiTierChange, setUiTier, stampTiers, hiddenSettings, secti
 
 /** A panel that should read differently in Easy: section key -> { hidden?: true, label?: string }. Starts empty. */
 export const EASY_PANEL_OVERRIDES = Object.freeze({});
+/** The big buttons EVERY category shows first, under its chips (same shape as EASY_TAB_ACTIONS). Generate new seed stands in
+ *  for the pinned green one Easy hides, so it is on screen on every tab as it is in Full (owner 2026-12-27: on Texture there
+ *  was no Generate anywhere -- it was declared on Shape only). `primary`: the pinned button's own green. */
+export const EASY_EVERY_TAB_ACTIONS = Object.freeze([
+  Object.freeze({ target: 'btnRandomSeed', label: 'Generate new seed', icon: 'sync', primary: true }),
+]);
 /** A category's big buttons, under its chips: each presses the app's own button `target` (its one binding). */
 export const EASY_TAB_ACTIONS = Object.freeze({
-  shape: Object.freeze([Object.freeze({ target: 'btnRandomSeed', label: 'Generate new seed', icon: 'sync' })]),
   output: Object.freeze([
     Object.freeze({ target: 'btnDownload', label: 'Download', icon: 'header-download' }),
     Object.freeze({ target: 'btnQuickSave', label: 'Save', icon: 'save' }),
@@ -79,12 +85,7 @@ function chipIcon(key, doc) {
   else if (e) { span.textContent = typeof e === 'object' ? e.emoji : e; notoEmojify(span); }
   return span;
 }
-function paintTheme(el, key) {
-  const t = themeTokens(themeOfSection(key));
-  if (!t) return;
-  el.style.setProperty('--easy-body', t.body); el.style.setProperty('--easy-header', t.header);
-  el.style.setProperty('--easy-stripe', t.stripe); el.style.setProperty('--easy-text', t.text);
-}
+const paintTheme = (el, key) => themeEasyEl(el, themeOfSection(key));
 
 const readState = () => { try { return JSON.parse(localStorage.getItem(EASY_VIEW_STORAGE_KEY) || 'null'); } catch (_) { return null; } };
 const writeState = (s) => { try { localStorage.setItem(EASY_VIEW_STORAGE_KEY, JSON.stringify(s)); } catch (_) { /* not remembered */ } };
@@ -111,7 +112,23 @@ export function initEasyView(doc = document) {
   onUiTierChange(() => render());
   doc.addEventListener('sidebar-section-reveal', (e) => { if (getUiTier() === 'easy' && e.detail && e.detail.key) openEasySection(e.detail.key); });
   // a value typed in the sheet may change what "N changed" says
-  sections.addEventListener('change', () => { if (getUiTier() === 'easy') renderMore(); });
+  sections.addEventListener('change', () => {
+    if (getUiTier() !== 'easy') return;
+    const panel = _v && _v.open ? pageSections(doc).get(_v.open) : null;
+    if (panel) refreshOwnFeet(panel, doc); // a card block's own foot too ("N changed" may move)
+    renderMore();
+  });
+  // the open panel's content rebuilt while its sheet shows (a row tapped in the Features list fills a new card): its rows get
+  // their tiers and the line its new count -- it said "1 more setting" over a Bricks card of ten. Child-list changes only (stampTiers
+  // writes attributes, the line sits outside the sections: no loop); re-drawn only when what it says changes.
+  if (typeof MutationObserver !== 'undefined') {
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued || getUiTier() !== 'easy' || !_v || !_v.open) return;
+      queued = true;
+      Promise.resolve().then(() => { queued = false; refreshOpenPanel(); });
+    }).observe(sections, { childList: true, subtree: true });
+  }
   render();
   return _v;
 }
@@ -201,11 +218,11 @@ function render() {
     return b;
   }));
   // the category's big buttons (the app's own buttons pressed)
-  const acts = EASY_TAB_ACTIONS[v.tab] || [];
-  v.actions.replaceChildren(...acts.filter((a) => doc.getElementById(a.target)).map((a) => {
+  const acts = [...EASY_EVERY_TAB_ACTIONS, ...(EASY_TAB_ACTIONS[v.tab] || [])].filter((a) => doc.getElementById(a.target));
+  v.actions.replaceChildren(...acts.map((a) => {
     const target = doc.getElementById(a.target);
     const b = doc.createElement('button');
-    b.type = 'button'; b.className = 'cad-btn cad-btn-secondary easy-action'; b.id = `easyAction_${a.target}`;
+    b.type = 'button'; b.className = `cad-btn cad-btn-secondary easy-action${a.primary ? ' easy-action-primary' : ''}`; b.id = `easyAction_${a.target}`;
     b.append(uiIconEl(a.icon, { doc }), Object.assign(doc.createElement('span'), { textContent: a.label }));
     b.disabled = !!target.disabled;
     b.addEventListener('click', () => { const t = doc.getElementById(a.target); if (t && !t.disabled) t.click(); });
@@ -228,37 +245,106 @@ function render() {
   setLayout(true, !!v.open);
 }
 
-/** The open panel's foot: "N more settings - N changed  Show" (or "Fewer settings" once shown). */
-function renderMore() {
-  const v = _v, { doc } = v;
-  const panel = v.open && pageSections(doc).get(v.open);
-  v.more.replaceChildren();
-  v.more.hidden = true;
-  if (!panel) return;
-  const showing = v.showAll.has(v.open);
-  const { count, changed } = hiddenSettings(panel);
-  if (!count) return;
-  v.more.hidden = false;
+/** THE "N more settings" FOOT (one builder): `box` filled with "N more settings - N changed  Show" for `info` ({ count, changed }:
+ *  main/easy-mode.js hiddenSettings), or "Showing N more settings  Fewer" while `showing`; emptied and hidden when nothing is
+ *  hidden. `ids`: the sheet's own ids (#easyMoreShow / #easyMoreChanged); a fold's own foot has none. */
+export function fillMoreFoot(box, info, showing, onToggle, ids = {}, doc = document) {
+  box.replaceChildren();
+  box.hidden = !info.count;
+  if (!info.count) return box;
+  const { count, changed } = info;
   const text = doc.createElement('span');
   text.className = 'easy-more-text';
   text.textContent = showing ? `Showing ${count} more setting${count === 1 ? '' : 's'}` : `${count} more setting${count === 1 ? '' : 's'}`;
   if (changed && !showing) {
     const dot = doc.createElement('span');
-    dot.className = 'easy-more-changed'; dot.id = 'easyMoreChanged';
+    dot.className = 'easy-more-changed'; if (ids.changed) dot.id = ids.changed;
     dot.textContent = ` \u2022 ${changed} changed`;
     dot.title = 'Hidden settings of this panel that differ from their default (nothing was changed for you)';
     text.append(dot);
   }
   const b = doc.createElement('button');
-  b.type = 'button'; b.className = 'cad-btn cad-btn-secondary easy-more-btn'; b.id = 'easyMoreShow';
+  b.type = 'button'; b.className = 'cad-btn cad-btn-secondary easy-more-btn'; if (ids.show) b.id = ids.show;
   b.textContent = showing ? 'Fewer \u25B4' : 'Show \u25B8';
-  b.addEventListener('click', () => {
-    if (v.showAll.has(v.open)) v.showAll.delete(v.open); else v.showAll.add(v.open);
-    render();
-  });
-  v.more.append(text, b);
+  b.addEventListener('click', onToggle);
+  box.append(text, b);
+  return box;
 }
 
+/** A FOLD WITH ITS OWN FOOT (a Features card block, main/layer-stack.js buildSidebarCard; owner 2026-12-27, "the looks need
+ *  to look like easy style"): the fold carries OWN_FOOT_ATTR = its key; its foot (the one builder above) counts its own hidden
+ *  settings, and its "Show" reveals them in that fold alone (data-easy-all on the fold: the same CSS rule as a panel's),
+ *  remembered by key for the session (UI state, never the board). The sheet's foot leaves an own-foot fold's settings out. */
+export const OWN_FOOT_ATTR = 'data-easy-own-foot';
+const _ownShown = new Set();
+export function mountMoreFoot(fold, key, { into = fold, before = null, doc = document } = {}) {
+  fold.setAttribute(OWN_FOOT_ATTR, key);
+  const showing = _ownShown.has(key);
+  fold.toggleAttribute('data-easy-all', showing);
+  let box = into.querySelector(':scope > .easy-more-own');
+  if (!box) { box = doc.createElement('div'); box.className = 'easy-more easy-more-own'; into.insertBefore(box, before && before.parentNode === into ? before : null); }
+  // redrawn only when what it says changes (the open sheet's observer re-counts on every child-list change: no loop)
+  const info = hiddenSettings(fold), sig = `${showing}|${info.count}|${info.changed}`;
+  if (box.getAttribute('data-easy-sig') === sig) return box;
+  box.setAttribute('data-easy-sig', sig);
+  return fillMoreFoot(box, info, showing, () => {
+    if (_ownShown.has(key)) _ownShown.delete(key); else _ownShown.add(key);
+    mountMoreFoot(fold, key, { into, doc });
+    if (_v && getUiTier() === 'easy') renderMore();
+  }, {}, doc);
+}
+
+// not hidden by the app's own rules ([hidden] / an inline display:none) between `el` and `panel` (hiddenSettings' own test)
+const shownIn = (el, panel) => { for (let a = el; a && a !== panel; a = a.parentElement) if (a.hidden || (a.style && a.style.display === 'none')) return false; return true; };
+/** THE SHEET FOOT'S COUNT (one function: renderMore draws it, refreshOpenPanel compares it): the panel's hidden settings
+ *  (main/easy-mode.js hiddenSettings, brick paths included) less those of its own-foot folds (they count in their own foot). */
+function sheetInfo(panel) {
+  const info = { ...hiddenSettings(panel) };
+  for (const f of panel.querySelectorAll(`[${OWN_FOOT_ATTR}]`)) {
+    if (!shownIn(f, panel)) continue; // a fold the app hides: the panel's count left its settings out already
+    const o = hiddenSettings(f); info.count -= o.count; info.changed -= o.changed;
+  }
+  return info;
+}
+const moreSig = (v, info) => `${v.open}|${v.showAll.has(v.open)}|${info.count}|${info.changed}`;
+/** Its own-foot folds' feet re-counted (a value changed, or the content rebuilt; each foot redrawn only when what it says changes). */
+function refreshOwnFeet(panel, doc) {
+  for (const f of panel.querySelectorAll(`[${OWN_FOOT_ATTR}]`)) {
+    const box = f.querySelector('.easy-more-own');
+    if (box && box.closest(`[${OWN_FOOT_ATTR}]`) === f) mountMoreFoot(f, f.getAttribute(OWN_FOOT_ATTR), { into: box.parentNode, doc });
+  }
+}
+
+/** The open panel's rows re-stamped and its feet re-counted (its content changed under an open sheet). */
+function refreshOpenPanel() {
+  const v = _v;
+  const panel = v && v.open && getUiTier() === 'easy' ? pageSections(v.doc).get(v.open) : null;
+  if (!panel) return;
+  stampTiers(v.doc, panel);
+  refreshOwnFeet(panel, v.doc);
+  if (v.moreSig !== moreSig(v, sheetInfo(panel))) renderMore();
+}
+
+/** The open panel's foot: "N more settings - N changed  Show" (or "Fewer settings" once shown) -- its own-foot folds' settings
+ *  left out (they count in their own foot). */
+function renderMore() {
+  const v = _v, { doc } = v;
+  const panel = v.open && pageSections(doc).get(v.open);
+  v.more.replaceChildren();
+  v.more.hidden = true;
+  v.moreSig = null;
+  if (!panel) return;
+  const showing = v.showAll.has(v.open);
+  const info = sheetInfo(panel);
+  v.moreSig = moreSig(v, info);
+  fillMoreFoot(v.more, info, showing, () => {
+    if (v.showAll.has(v.open)) v.showAll.delete(v.open); else v.showAll.add(v.open);
+    render();
+  }, { show: 'easyMoreShow', changed: 'easyMoreChanged' }, doc);
+}
+/** The open sheet's foot re-counted (a Features card rebuilt under it: main/layer-stack.js). */
+export function refreshEasyMore() { if (_v && getUiTier() === 'easy') renderMore(); }
+
 /** Tests only. */
-export function _resetEasyViewForTests() { _v = null; }
+export function _resetEasyViewForTests() { _v = null; _ownShown.clear(); }
 export { setUiTier };

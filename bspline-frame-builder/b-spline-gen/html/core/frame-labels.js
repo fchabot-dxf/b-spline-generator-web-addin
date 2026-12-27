@@ -25,6 +25,8 @@ export const FRAME_LABELS = Object.freeze({
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   overFeaturesBelow  the Cover row's label (Fred 2026-12-27): every feature card's, and the Anatomy / Plant panels' own
  *   surfaceFollow / surfaceTexture   a Vector / Lattice / Pixel layer's Organic <-> Flat and Texture sliders (Fred 2026-12-27)
+ *   brickBoardSection / brickSeedSection   General's two Bricks sections (main/brick-tab-sections.js; advisor 2026-12-27):
+ *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -46,6 +48,8 @@ export const UI_LABELS = Object.freeze({
   surfaceFollow: 'Organic ↔ Flat',
   surfaceTexture: 'Texture',
   surfaceSeat: 'Sits on the board', // the Easy chips that set the two sliders (seating review 2026-12-27)
+  brickBoardSection: 'Set & colours · all layers',
+  brickSeedSection: 'Seed',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

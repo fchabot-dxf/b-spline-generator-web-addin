@@ -73,7 +73,8 @@ describe('the card rows', () => {
       openLayerStackItem(key);
       expect(tierOf(wrap(key, 'follow')), key).toBe('full');
       expect(tierOf(wrap(key, 'texture')), key).toBe('full');
-      expect(tierOf(wrap(key, 'seat')), key).toBe('easy');
+      // the chips: Easy on a Vector / Pixel; Full on a Lattice, whose Easy card is Relief + Height (owner 2026-12-27 "Ok")
+      expect(tierOf(wrap(key, 'seat')), key).toBe(key === 'layer:1' ? 'full' : 'easy');
     }
   });
   it('a saved layer reads as its nearest setting -- Organic: 0 % / Texture 100 %; the old Flat: 0 % / 0 %; 0.15: 85 % -- and nothing is written', () => {

@@ -79,10 +79,10 @@ describe('the cards', () => {
   });
   afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); setSeatReport({}); });
 
-  it('Easy: Relief, Sits on the board, Z offset; the sliders, Soften edges Full; a one-layer Vector has no Strength row', () => {
+  it('Easy: Relief, Sits on the board; the sliders, Z offset (owner 2026-12-27 "Ok": the rest Full), Soften edges Full; a one-layer Vector has no Strength row', () => {
     openLayerStackItem('layer:6');
-    expect(['relief', 'seat', 'zOffset'].map((id) => tierOf(wrap('layer:6', id)))).toEqual(['easy', 'easy', 'easy']);
-    expect(['follow', 'texture', 'soften', 'over'].map((id) => tierOf(wrap('layer:6', id)))).toEqual(['full', 'full', 'full', 'full']);
+    expect(['relief', 'seat'].map((id) => tierOf(wrap('layer:6', id)))).toEqual(['easy', 'easy']);
+    expect(['follow', 'texture', 'zOffset', 'soften', 'over'].map((id) => tierOf(wrap('layer:6', id)))).toEqual(['full', 'full', 'full', 'full', 'full']);
     expect(wrap('layer:6', 'strength')).toBeNull();
     expect(wrap('layer:6', 'seat').querySelector('label').textContent).toBe('Sits on the board');
     // the mocks' order: Layer (Relief), Sits on the board (+ its sliders), Z offset, then Edge and Over

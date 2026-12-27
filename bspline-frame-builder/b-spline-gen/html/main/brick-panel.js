@@ -36,7 +36,7 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown,
+  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
 } from '../editor/editor-brick-tool.js';
 import { isUserLocked, toastLayerLocked } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
@@ -69,6 +69,7 @@ import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
 import { attachNumberSteppers } from './stepper-steps.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { BRICK_SETTING_ATTR } from './easy-mode.js';
 
 /** The declared tool list (Fred's own UI lock: "a declared tool list
  * [{id,label,icon,settingsSection,engineEntry}]... more tools added as data
@@ -962,6 +963,7 @@ function renderAccentRowFor(container, target, iconPx, { labelled = true } = {})
   }
   const wrap = mountIconGrid(popover, { label: 'Accent', ids: { wrap: `brickAccentTriggerWrap_${key}`, chip: `brickAccentTrigger_${key}`, name: `brickAccentTriggerName_${key}` } });
   if (!labelled && wrap) wrap.style.flex = '1 1 100%'; // the chip + its name: one line, as the Pattern row
+  wrap?.setAttribute(BRICK_SETTING_ATTR, accentSettingPath(target, 'preset')); // Easy's "N changed" (BRICK_SETTING_OF)
 
   const click = document.createElement('button');
   click.type = 'button';
@@ -979,9 +981,17 @@ function renderAccentRowFor(container, target, iconPx, { labelled = true } = {})
     level.title = `${UI_LABELS.accentLift}: + raises, - sinks`;
     level.style.cssText = 'width:64px; font-size:11px;';
     level.addEventListener('change', () => setElementAccent(target, { levelIn: level.value }));
+    level.setAttribute(BRICK_SETTING_ATTR, accentSettingPath(target, 'levelIn'));
     row.appendChild(level);
   }
   container.appendChild(row);
+}
+/** A non-Wall element's accent field as a BRICK_SETTING_ATTR path (ELEMENT_ACCENTS' stores): an absent band entry reads
+ *  DEFAULT_ACCENT's, as ELEMENT_ACCENTS.frameBand.get does. */
+function accentSettingPath(target, field) {
+  if (target.kind === 'brush') return `brushAccent.${field}`;
+  if (target.kind === 'frameBand') return `frameBandAccents.${target.band}.${field}|=${JSON.stringify(DEFAULT_ACCENT[field])}`;
+  return `accent.${field}`;
 }
 /** Re-render every non-Wall element's Accent row (the Frame bands' + the Brush's). */
 export function renderElementAccentRows() {
@@ -1622,6 +1632,7 @@ export function renderColourRow() {
     swatch.title = `${ROLE_LABELS[role]} colour ${pal[role]}`;
     swatch.setAttribute('aria-label', swatch.title);
     swatch.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => setElementColour(kind, role, hex)); });
+    swatch.setAttribute(BRICK_SETTING_ATTR, `colourByElement.${kind}.${role}`); // Easy's "N changed" (BRICK_SETTING_OF)
     row.append(label, swatch);
     if (own[role]) {
       const reset = document.createElement('button');
@@ -2963,6 +2974,7 @@ function renderFrameBandPatternList(container) {
       sel.appendChild(opt);
     }
     sel.value = active;
+    sel.setAttribute(BRICK_SETTING_ATTR, `frameBandPatterns.${i}`); // Easy's "N changed" (BRICK_SETTING_OF)
     sel.addEventListener('change', () => {
       const def = BRICK_PATTERNS[sel.value];
       if (def && def.bandCapable) {
@@ -2992,6 +3004,7 @@ function renderFrameBandPatternList(container) {
       rows.value = String(frameBandRowsShown(P.brickSettings, i) || 1);
       rows.style.cssText = 'width:44px; min-height:28px;';
       rows.addEventListener('change', () => setFrameBandRows(i, rows.value));
+      rows.setAttribute(BRICK_SETTING_ATTR, `frameBandRows.${i}`);
       const box = document.createElement('div');
       box.className = 'cad-stepper';
       box.style.cssText = 'flex:0 0 auto; width:96px;';
@@ -3960,7 +3973,41 @@ function updateSpacingHint(groutWidthIn) {
   if (inactiveEl) { inactiveEl.textContent = ''; inactiveEl.style.display = 'none'; }
 }
 
+/** EASY MODE's "N more settings - N changed" (main/easy-mode.js controlChanged, detection only): each brick control's -- or
+ *  its row's -- P.brickSettings path, compared with core/state.js DEFAULT.brickSettings at that path (BRICK_SETTING_ATTR's
+ *  syntax: '*' = the element of the section the row sits in, a shared row's current tab; '|' an alternative read when the
+ *  first is absent; '=' the engine's declared value of an absent field). Stamped on the static rows at init; the rows this
+ *  panel renders stamp their own (renderColourRow, renderAccentRowFor, renderFrameBandPatternList). The card rows: main/
+ *  layer-stack.js BRICK_ROWS `setting`. A control not listed is counted, never marked changed. */
+export const BRICK_SETTING_OF = Object.freeze({
+  // General: Look, Crumble (+ the Bricks card's hosted Wear)
+  brickLookModeRow: 'lookMode',
+  brickSuppressionRow: 'suppression', brickClumpingRow: 'clumping', brickTopBiasRow: `topBias|=${TOP_BIAS_DEFAULT}`,
+  brickSurfaceWearRow: 'surfaceWear',
+  // Wall: Pattern, Accent relief, Height
+  brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
+  brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn',
+  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush',
+  brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
+  // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
+  brickEdgeTaperRow: 'edgeByElement.*',
+  brickGroutWidthRow: 'groutByElement.*', brickGroutProfileToggle: 'groutProfileByElement.*', brickGroutDepth: 'groutDepthByElement.*',
+  brickGroutColorSwatch: 'groutPaintByElement.*.color|groutPaint.color', brickGroutColorNone: 'groutPaintByElement.*.color|groutPaint.color',
+  brickGroutEdge: 'groutPaintByElement.*.paintInsetIn|groutPaint.paintInsetIn',
+  // Frame: Offset, Fan centre, Frame crumble, Window surround
+  brickFrameOffsetRow: `frameOffset.distance|=${LEGACY_FRAME_OFFSET.distance}`,
+  brickFrameFanCentreRow: 'frameFanCentre',
+  brickSuppressFrame: 'suppressFrame|=false', brickFrameSuppressionRow: `frameSuppression|=${FRAME_SUPPRESSION_DEFAULT}`,
+  brickWindowSurroundRow: 'windowSurround',
+  // Strokes: the raised mode
+  brickRaisedModeRow: 'raisedMode',
+});
+function stampBrickSettings(doc = document) {
+  for (const [id, path] of Object.entries(BRICK_SETTING_OF)) doc.getElementById(id)?.setAttribute(BRICK_SETTING_ATTR, path);
+}
+
 export function initBrickPanel() {
+  stampBrickSettings();
   _jointSets = _currentJointSets(); // grout per element: the sets at init are the baseline, not a set change
   onPageEvent('spacingHint', 'bricksGenerated', (e) => updateSpacingHint(e.detail?.groutWidthIn));
   // brick regions (Fred 2026-12-25): a brick row picked in the main app (main/layer-stack.js FEATURE_PANEL_REGIONS.brick

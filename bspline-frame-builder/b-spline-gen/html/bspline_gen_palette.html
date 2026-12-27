@@ -3257,7 +3257,7 @@
                for Width/Height, in case a narrower context ever appears
                here too (390 already has room to spare; wrap never
                triggers there). -->
-          <div class="cad-paired-steppers" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <div class="cad-paired-steppers" id="stampProfileRow" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             <div style="flex:1; min-width:120px;">
               <label class="cad-label">Tool Profile</label>
               <div class="cad-nested-input" style="width:100%;">
@@ -3288,7 +3288,7 @@
                downstream reads this yet (Slice 3/4) — see that module's
                own doc comment. -->
           <label class="cad-label">Fusion Geometry</label>
-          <div role="group" class="segmented-group" style="margin-bottom:4px;">
+          <div role="group" id="stampFusionGeometryGroup" class="segmented-group" style="margin-bottom:4px;">
             <button type="button" id="stampFusionGeometry-centerline" class="editor-fillmode-btn active" style="flex:1;">Centerline</button>
             <button type="button" id="stampFusionGeometry-outline" class="editor-fillmode-btn" style="flex:1;">Outline</button>
             <button type="button" id="stampFusionGeometry-both" class="editor-fillmode-btn" style="flex:1;">Both</button>

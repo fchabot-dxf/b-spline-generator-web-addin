@@ -464,7 +464,10 @@ export const DEFAULT = {
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
 export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect)
 
-export let P = { ...DEFAULT };
+// DEEP copy of DEFAULT's object / array values (all JSON-safe: filterTweaks, filterShared, brickSettings, decalLayerIds, the
+// layer lists): a shallow spread made P.brickSettings the SAME object as DEFAULT.brickSettings, so an edit of the fresh board
+// wrote through into DEFAULT (panel Reset "reset" to the edited value; a loaded older board's missing key took it).
+export let P = Object.fromEntries(Object.entries(DEFAULT).map(([k, v]) => [k, v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v]));
 
 // For params whose <input> element id differs from the param name itself.
 // (`thickness` lives in `thickenOffset` after the Apr 2026 UI rename.)
