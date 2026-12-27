@@ -50,12 +50,12 @@ const PALETTE_INVENTORY = Object.freeze({
   bandStrength: 'Strength',
   sculptTopHardness: 'Strength / Hardness',
   sculptBotHardness: 'Strength / Hardness',
-  brickReliefHeight: 'Max Height (in)',
+  brickReliefHeight: 'Height (in)', // the layer-card redesign vocabulary (core/frame-labels.js UI_LABELS)
   brickGroutDepth: 'Joint depth (in)',
-  brickLevel_wall: 'Level (in)',
-  brickLevel_frame: 'Level (in)',
-  brickAccentLevel: 'Accent level (in)',
-  brickRaisedLevel: 'Raised (in, proud of the other bricks · 0 = a plain stroke)', // brick regions: Raised is a Brush setting
+  brickLevel_wall: 'Lift (in)',
+  brickLevel_frame: 'Lift (in)',
+  brickAccentLevel: 'Accent lift (in)',
+  brickRaisedLevel: 'Lift (in, proud of the other bricks · 0 = a plain stroke)', // brick regions: Raised is a Brush setting (its Lift since 2026-12-26)
   brickFrameOffsetDistance: 'Offset from frame (in)',
   stampHeight: 'Height (in)',
   stampTextureSuppression: 'Smooth the terrain under it (0–1)',

@@ -11,11 +11,46 @@ export const FRAME_LABELS = Object.freeze({
   brick: 'Brick frame',
 });
 
-/** Writes the table's text into every [data-frame-label] element under `root` (the page at boot). */
+/**
+ * UI_LABELS (Fred 2026-12-26, the layer-card redesign's vocabulary): the words the Bricks controls and the Features card show,
+ * declared once -- static page text carries data-ui-label="<key>" (written by applyFrameLabels, as the frame labels), code
+ * reads the table. LABELS ONLY: every id, key and stored field is what it was (a saved board lays exactly as before).
+ *   brickHeight      the Bricks' height (was "Max Height (in)")       brickTop / brickTopFollow   was "Brick top" / "Organic"
+ *   brickOverall     the Bricks card's Strength (was "Strength")      brickLift   its Z offset (was "Z offset")
+ *   brickSoftenOutline  the card's whole-outline blur (was "Soften edges")
+ *   brickSmoothGround   the card's ground blend (was "Ground under it")
+ *   softenEdge       each brick's shoulder (was "Edge taper (in)")    crumble     General's amount (was "Remove bricks (fraction)")
+ *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
+ *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
+ *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
+ */
+export const UI_LABELS = Object.freeze({
+  brickHeight: 'Height (in)',
+  brickTop: 'Top',
+  brickTopFollow: 'Follow terrain',
+  brickOverall: 'Overall %',
+  brickLift: 'Lift',
+  brickSoftenOutline: 'Soften outline',
+  brickSmoothGround: 'Smooth ground',
+  softenEdge: 'Soften edge (in)',
+  crumble: 'Crumble (fraction)',
+  liftIn: 'Lift (in)',
+  accentLift: 'Accent lift (in)',
+  strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
+  strokeLiftMode: 'Lift mode',
+  featureScope: 'Feature',
+  layerScope: 'Layer',
+});
+
+/** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */
 export function applyFrameLabels(root = typeof document !== 'undefined' ? document : null) {
   if (!root) return;
   for (const el of root.querySelectorAll('[data-frame-label]')) {
     const text = FRAME_LABELS[el.dataset.frameLabel];
+    if (text) el.textContent = text;
+  }
+  for (const el of root.querySelectorAll('[data-ui-label]')) {
+    const text = UI_LABELS[el.dataset.uiLabel];
     if (text) el.textContent = text;
   }
 }

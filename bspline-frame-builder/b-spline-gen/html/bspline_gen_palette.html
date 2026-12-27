@@ -837,17 +837,22 @@
           <!-- blind-spot audit B1: what the last lay left the user must know (main/brick-panel.js BRICK_LAY_WARNINGS) -->
           <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame wall" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
 
-          <label class="cad-label" style="font-weight:600; opacity:0.75; margin:6px 0 4px;">3D</label>
         <label class="cad-label">Relief</label>
         <div class="relief-toggle" id="brickReliefToggle" style="margin-bottom:12px;">
           <button type="button" class="relief-toggle-btn active" id="brickBtnReliefRaised" title="Bricks raised above the surface"><span>Raised</span></button>
           <button type="button" class="relief-toggle-btn" id="brickBtnReliefCarved" title="Bricks carved into the surface"><span>Carved</span></button>
         </div>
 
+        <label class="cad-label"><span data-ui-label="brickHeight">Height (in)</span></label>
+        <div class="cad-slider-row" style="margin-bottom:12px;">
+          <input type="range" id="brickReliefHeightSlider" class="cad-slider" min="0.01" max="0.25" step="0.005" value="0.125">
+          <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="0.01" max="0.25" step="0.005"></div>
+        </div>
+
         <!-- F35 item 18 (1): brick top FLAT | ORGANIC (a 3D-only setting: applies at once, no Generate) -->
-        <label class="cad-label">Brick top</label>
+        <label class="cad-label"><span data-ui-label="brickTop">Top</span></label>
         <div class="relief-toggle" id="brickTopModeToggle" style="margin-bottom:12px;">
-          <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Each brick's top follows the terrain under it"><span>Organic</span></button>
+          <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Each brick's top follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
           <button type="button" class="relief-toggle-btn" id="brickBtnTopFlat" title="Each brick is a flat block tilted to the average slope under it; joints still follow the terrain"><span>Flat</span></button>
         </div>
 
@@ -862,12 +867,6 @@
             <input type="range" id="brickSurfaceWearSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.5">
             <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSurfaceWear" value="0.5" min="0" max="1" step="0.05"></div>
           </div>
-        </div>
-
-        <label class="cad-label">Max Height (in)</label>
-        <div class="cad-slider-row" style="margin-bottom:12px;">
-          <input type="range" id="brickReliefHeightSlider" class="cad-slider" min="0.01" max="0.25" step="0.005" value="0.125">
-          <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="0.01" max="0.25" step="0.005"></div>
         </div>
 
         <!-- Fred 2026-10-11 (per-pattern defaults): the joint depth + Recessed / Flush are per element now -- each element
@@ -2928,7 +2927,7 @@
               <!-- F35 item 31: the PATTERN BUILDER sub-panel (main/brick-panel.js renderPatternBuilder), closed at rest -->
               <div id="brickPatternBuilder" style="display:none; border:1px solid var(--cad-border-standard); border-radius:4px; padding:8px; margin-bottom:8px; background:#fff; box-sizing:border-box; max-width:100%; overflow:hidden;"></div>
               <div id="brickAccentLevelRow" style="display:none;">
-                <label class="cad-label">Accent level (in)</label>
+                <label class="cad-label"><span data-ui-label="accentLift">Accent lift (in)</span></label>
                 <input type="number" id="brickAccentLevel" value="0.0625" step="0.015625" style="width:100%; margin-bottom:12px;" title="+ raises the accent bricks, - sinks them (3D only)">
               </div>
               <!-- F35 item 21 (Fred: "slider for more or less large ones"): fieldstone walls only -->
@@ -2952,13 +2951,13 @@
               <!-- F35 item 50: the Level row owns its line + bottom margin (the stepper wraps the input, so a margin on
                    the input stayed INSIDE the wrapper and the section edge cut the stepper box, measured flush) -->
               <div id="brickLevelRow_wall" class="brick-level-row" style="margin-bottom:12px;">
-                <label class="cad-label">Level (in)</label>
+                <label class="cad-label"><span data-ui-label="liftIn">Lift (in)</span></label>
                 <input type="number" id="brickLevel_wall" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
               </div>
               <!-- Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width -- one row the Wall / Frame / Brush Height
                    sections share (main/brick-tab-sections.js); range from core/bricks/library.js EDGE_TAPER, 3D only -->
               <div id="brickEdgeTaperRow">
-                <label class="cad-label">Edge taper (in) <span style="opacity:0.65; font-weight:400;">(0 = sharp, more = softer)</span></label>
+                <label class="cad-label"><span data-ui-label="softenEdge">Soften edge (in)</span> <span style="opacity:0.65; font-weight:400;">(0 = sharp, more = softer)</span></label>
                 <div class="cad-slider-row" style="margin-bottom:12px;">
                   <input type="range" id="brickEdgeTaperSlider" class="cad-slider" min="0" max="0.1" step="0.005" value="0.035" title="How wide each brick's rounded shoulder is (3D only)">
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickEdgeTaper" value="0.035" min="0" max="0.1" step="0.005"></div>
@@ -2970,11 +2969,11 @@
             <!-- brick regions (Fred 2026-12-25): the Raised brush merged into the Brush -- its Level (0 = a plain stroke) and
                  mode (main/brick-panel.js BRUSH_RAISED, RAISED_BRUSH_MODES) are the Brush's, in its Height section -->
             <div id="brickRaisedLevelRow">
-            <label class="cad-label">Raised (in, proud of the other bricks · 0 = a plain stroke)</label>
+            <label class="cad-label"><span data-ui-label="strokeLift">Lift (in, proud of the other bricks · 0 = a plain stroke)</span></label>
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickRaisedLevel" value="0" min="-0.25" max="0.25" step="0.015625"></div>
             </div>
             <div id="brickRaisedModeRow">
-            <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Raised mode</label>
+            <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-ui-label="strokeLiftMode">Lift mode</span></label>
             <div class="relief-toggle" id="brickRaisedModeToggle" style="margin-bottom:12px;"></div>
             </div>
 
@@ -3029,7 +3028,7 @@
               <!-- F35 item 50: the Level row owns its line + bottom margin (the stepper wraps the input, so a margin on
                    the input stayed INSIDE the wrapper and the section edge cut the stepper box, measured flush) -->
               <div id="brickLevelRow_frame" class="brick-level-row" style="margin-bottom:12px;">
-                <label class="cad-label">Level (in)</label>
+                <label class="cad-label"><span data-ui-label="liftIn">Lift (in)</span></label>
                 <input type="number" id="brickLevel_frame" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
               </div>
 
@@ -3123,7 +3122,7 @@
             <div id="brickGroutSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
             <div id="brickSuppressionRow">
-            <label class="cad-label">Remove bricks (fraction)</label>
+            <label class="cad-label"><span data-ui-label="crumble">Crumble (fraction)</span></label>
             <div class="cad-slider-row" style="margin-bottom:10px;">
               <input type="range" id="brickSuppressionSlider" class="cad-slider" min="0" max="0.9" step="0.01" value="0">
               <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSuppression" value="0"></div>

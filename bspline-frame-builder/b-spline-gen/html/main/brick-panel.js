@@ -65,7 +65,7 @@ import { renderTabStrip } from '../editor/tab-strip.js';
 import { BRICK_SURFACE_STYLES, surfaceStyleById } from '../editor/brick-surface-styles.js';
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
 import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
-import { FRAME_LABELS } from '../core/frame-labels.js';
+import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
 import { attachNumberSteppers } from './stepper-steps.js';
 import { notoEmojify } from '../core/noto-emoji.js';
@@ -976,7 +976,7 @@ function renderAccentRowFor(container, target, iconPx, { labelled = true } = {})
     const level = document.createElement('input');
     level.type = 'number'; level.id = `brickAccentLevel_${key}`; level.value = String(a.levelIn);
     level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); level.step = String(ACCENT_LEVEL_RANGE.step);
-    level.title = 'Accent level (in): + raises, - sinks';
+    level.title = `${UI_LABELS.accentLift}: + raises, - sinks`;
     level.style.cssText = 'width:64px; font-size:11px;';
     level.addEventListener('change', () => setElementAccent(target, { levelIn: level.value }));
     row.appendChild(level);

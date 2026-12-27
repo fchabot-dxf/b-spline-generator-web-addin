@@ -36,7 +36,7 @@ describe('LABELS T: renamed labels (display only)', () => {
     ['stampBlur', 'Blur (grid cells)'],
     ['stampSmoothingRadius', 'Smoothing radius (grid cells)'],
     ['stampTextureSuppression', 'Smooth the terrain under it (0–1)'],
-    ['brickSuppression', 'Remove bricks (fraction)'],
+    ['brickSuppression', 'Crumble (fraction)'], // the layer-card redesign vocabulary (2026-12-26)
     ['brickFrameSuppression', 'Crumble (fraction)'],
     ['stampVBitAngle', 'V-Bit Angle (°)'],
     ['stampEdgeFilletRadius', 'Edge Fillet (in)'],
