@@ -25,6 +25,10 @@ export const rows = [
   // the frame rock (the set implies the pattern) and a course band pattern brings Grey stone back (the pattern implies the set)
   { name: 'Frame Set: Grey stone (its own stones)', kind: 'editor', tool: 'frame', do: click('brickSet_5'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034' },
   { name: 'Frame Set: White rocks (the frame turns rock)', kind: 'editor', tool: 'frame', do: click('brickSet_3'), expect: { ...LAYOUT, sets: { frame: 3 } }, introducedBy: '0922034' },
+  // Fred 2026-12-27: joint width 0 is allowed -- the stones touch (a rock frame froze the page: fieldstone.js's pocket scan
+  // stepped grout / 4), then back to the rock's own 0.08
+  { name: 'Frame joint width 0: the stones touch', kind: 'editor', tool: 'frame', do: set('brickGroutWidth', 0, 'input'), expect: LAYOUT },
+  { name: 'Frame joint width back to 0.08', kind: 'editor', tool: 'frame', do: set('brickGroutWidth', 0.08, 'input'), expect: LAYOUT },
   { name: 'Band 1 pattern: Soldier, back to Grey stone', kind: 'editor', tool: 'frame', do: click('brickFrameBandPattern_0_soldier'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034' },
   { name: 'Frame Set: Red Brick again', kind: 'editor', tool: 'frame', do: click('brickSet_1'), expect: { ...LAYOUT, sets: { frame: 1 } }, introducedBy: '0922034' },
   // F35 item 66: the 'Frame offset distance / off / on' rows went with the retired Offset-from-frame control

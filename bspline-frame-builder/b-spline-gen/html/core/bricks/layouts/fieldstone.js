@@ -98,7 +98,7 @@ import {
   pointInPolygon, polygonPointTester, clipToHalfPlane, clipPolygonToBoard, roundPolygonCorners, signedArea, polygonDifference, isSimplePolygon, sharpestCornerDeg,
 } from '../geometry.js';
 import { mulberry32, seedFor, hashedRandom } from '../rng.js';
-import { MIN_PIECE_FRACTION } from '../library.js';
+import { MIN_PIECE_FRACTION, jointYardstickIn } from '../library.js';
 
 const POISSON_ATTEMPTS = 60; // raised from Bridson's own typical 30 (MEASURED): a noise-gated tier's
 // own candidates fail more often near a region boundary than an ungated pass's would, so more tries
@@ -753,8 +753,11 @@ export function fieldstoneLayout(boardOutline, set, _zones, seed, largeStones, f
   // a drawn split whose corner pocket is over the gap cap wraps -- unless the needle floor split it (it wins). A corner
   // turns at most wrap -> split by the floor, or split -> wrap -> split, so this ends within two passes per corner.
   if (thin && points.cornerCount) {
-    const V = STEP_CORNER_VARIETY, forceSplit = new Set(), forceWrap = new Set(), arm = V.cornerArmJoints * grout, nc = points.cornerCount;
-    const reach = V.pocketReachJoints * grout, sampleStep = grout / 4, [outerFence, innerFence] = fences;
+    // the corner rules are measured in joints: library.js jointYardstickIn (the joint itself when > 0; a zero joint -- Fred
+    // 2026-12-27: allowed, the stones touch -- reads the set's declared one: a sample step of 0 / 4 never advanced)
+    const unit = jointYardstickIn(set);
+    const V = STEP_CORNER_VARIETY, forceSplit = new Set(), forceWrap = new Set(), arm = V.cornerArmJoints * unit, nc = points.cornerCount;
+    const reach = V.pocketReachJoints * unit, sampleStep = unit / 4, [outerFence, innerFence] = fences;
     const bboxOf = (q) => q.reduce((b, p) => [Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)], [Infinity, Infinity, -Infinity, -Infinity]);
     // the largest empty circle (radius) in the ring within `reach` of point c: the farthest ring point from every stone
     const pocketAt = (c, stones) => {
@@ -794,7 +797,7 @@ export function fieldstoneLayout(boardOutline, set, _zones, seed, largeStones, f
         const stones = polys.filter(Boolean);
         for (let c = 0; c < nc; c++) {
           if (seeds.wrappedCorners.has(c) || forceSplit.has(c) || forceWrap.has(c)) continue;
-          if ((2 * pocketAt(seeds.innerCornerAt[c], stones)) / grout > V.splitMaxPocketJoints) { forceWrap.add(c); changed = true; }
+          if ((2 * pocketAt(seeds.innerCornerAt[c], stones)) / unit > V.splitMaxPocketJoints) { forceWrap.add(c); changed = true; }
         }
       }
       if (!changed) break;
