@@ -88,7 +88,11 @@ def _edge_bbox_in(body):
         ok, t0, t1 = ev.getParameterExtents()
         if not ok:
             continue
-        ok, pts = ev.getPointsAtParameters([t0 + (t1 - t0) * k / 48.0 for k in range(49)])
+        try:  # a degenerate / seam edge can refuse the sampled parameters (RuntimeError 3): use its own box then
+            ok, pts = ev.getPointsAtParameters([t0 + (t1 - t0) * k / 48.0 for k in range(49)])
+        except RuntimeError:
+            bb = e.boundingBox
+            ok, pts = True, [bb.minPoint, bb.maxPoint]
         for p in (pts if ok else []):
             for i, v in enumerate((p.x, p.y, p.z)):
                 lo[i], hi[i] = min(lo[i], v / CM_PER_IN), max(hi[i], v / CM_PER_IN)
@@ -97,8 +101,12 @@ def _edge_bbox_in(body):
 
 def _body_rec(group, body):
     occ = body.assemblyContext
+    try:  # a surface body (or a body the kernel can't integrate) raises InternalValidationError: record it, don't stop
+        vol = round(body.volume / CM_PER_IN ** 3, 5)
+    except RuntimeError as e:
+        vol = f'error: {str(e)[:60]}'
     return {'group': group, 'path': occ.fullPathName if occ else '', 'name': body.name, 'isSolid': body.isSolid,
-            'shown': bool(body.isVisible), 'faces': body.faces.count, 'volume_in3': round(body.volume / CM_PER_IN ** 3, 5),
+            'shown': bool(body.isVisible), 'faces': body.faces.count, 'volume_in3': vol,
             'bbox_in': _edge_bbox_in(body)}
 
 
@@ -289,7 +297,7 @@ def phase_report():
                          'frame_ok': r['frame_result'].get('ok'), 'frame_error': r['frame_result'].get('error'),
                          'cut_features': [c['feature'] for c in r['cut_features']], 'frame_sketches': r['frame_sketches'],
                          'foreign_untouched': bool(fg) and all(
-                             b['name'] in foreign0 and abs(b['volume_in3'] - foreign0[b['name']]['volume_in3']) < 1e-4
+                             b['name'] in foreign0 and isinstance(b['volume_in3'], (int, float)) and abs(b['volume_in3'] - foreign0[b['name']]['volume_in3']) < 1e-4
                              and b['faces'] == foreign0[b['name']]['faces'] for b in fg)}
         if 'old' in row and 'precut' in row:
             old = {_key(b): b for b in runs[(case, 'old')]['bodies']}
@@ -300,11 +308,12 @@ def phase_report():
                 if a is None or b is None:
                     diffs.append({'body': '/'.join(k), 'only_in': 'old' if b is None else 'precut'})
                     continue
-                dv = round(b['volume_in3'] - a['volume_in3'], 5)
+                num = all(isinstance(x['volume_in3'], (int, float)) for x in (a, b))
+                dv = round(b['volume_in3'] - a['volume_in3'], 5) if num else None
                 db = max(abs(b['bbox_in'][s][i] - a['bbox_in'][s][i]) for s in ('lo', 'hi') for i in range(3))
                 diffs.append({'body': '/'.join(k), 'shown': [a['shown'], b['shown']], 'isSolid': [a['isSolid'], b['isSolid']],
                               'volume_in3': [a['volume_in3'], b['volume_in3']], 'dV': dv,
-                              'dV_pct': round(100 * dv / a['volume_in3'], 4) if a['volume_in3'] else None,
+                              'dV_pct': round(100 * dv / a['volume_in3'], 4) if num and a['volume_in3'] else None,
                               'faces': [a['faces'], b['faces']], 'bbox_max_delta_in': round(db, 4)})
             row['bodies_old_vs_precut'] = diffs
         out.append(row)
