@@ -40,7 +40,7 @@ class ExtrusionEngine:
     # Public entry point
     # ------------------------------------------------------------------
     def extrude_profiles(self, comp, sketch, prefix, to_face, start_offset_expr, end_offset_expr, declared=None,
-                         cut_context=None, back_mode=None, bars=True):
+                         cut_context=None, back_mode=None, cut=True, participants=None, reach_bodies=None, bars=True):
         """Extrude every closed frame-bar profile in the shape-outline
         sketch and apply the SURROUND trim cut.
 
@@ -59,8 +59,19 @@ class ExtrusionEngine:
 
         ``back_mode`` (fb_engine/back_mode.py, the frame component's stamp): how a cut through the panel reaches past it
         -- frame_definition.CUT_THROUGH_BY_BACK_MODE; None = shell (through all on both sides, as every board before).
+
+        ``cut`` False (the Send's bodies arrived cut to the frame, fb_engine/frame_pre_cut.py): every cut plan (the
+        SURROUND trim and the window hole cut) is dropped; the bars and the window bars are built as always.
+
+        ``participants`` / ``reach_bodies`` (fb_engine/cut_scope.py plan_cut_scope: a cut touches ONLY the Send's own
+        bodies): ``participants`` None keeps isParticipantsAutomated (no foreign shown body: the scope is already right);
+        a list = explicit participants, the cut then built from the root with the profile in the frame's root context
+        (the board path's measured way). ``reach_bodies`` = what a flat back's cut distance is measured over (None =
+        every body in the design, as before).
         """
         self.back_mode = back_mode
+        self.cut_participants = participants
+        self.reach_bodies = reach_bodies
         # the bodies the SURROUND cuts actually modified (_finalize_feature) -- the coordinator restores each one's
         # own paint: the to_face body is not always the cut's target (measured live 2026-10-07)
         self.cut_bodies = []
@@ -87,7 +98,15 @@ class ExtrusionEngine:
             kept = drop_bar_plans(to_process)
             self.log.log(f"EXTRUDER: bars off -- {len(to_process) - len(kept)} bar profile(s) not built (the panel keeps them)")
             to_process = kept
+        if not cut:
+            from fb_engine.frame_pre_cut import drop_cut_plans
+            kept = drop_cut_plans(to_process)
+            self.log.log(f"EXTRUDER: bodies pre-cut -- {len(to_process) - len(kept)} cut(s) not built (the STEP arrived cut to the frame)")
+            to_process = kept
         extrudes = comp.features.extrudeFeatures
+        if participants is not None and cut_context is None and any(c[1].get("kind") == "SURROUND" for c in to_process):
+            cut_context = self._root_cut_context(comp)
+            self.log.log(f"EXTRUDER: cuts limited to {len(participants)} body(ies) of this Send (explicit participants, from the root)")
 
         new_bodies = []
         for prof, plan, i in to_process:
@@ -175,8 +194,9 @@ class ExtrusionEngine:
         self.log.log(f"  PROFILE {i}: type={ctype} area={area_str}")
 
         try:
-            if ctype == "SURROUND" and cut_context is not None:  # a board's trim cut: from the root (see extrude_profiles)
+            if ctype == "SURROUND" and cut_context is not None:  # a board's / a scoped trim cut: from the root (see extrude_profiles)
                 extrudes, prof = cut_context[0], prof.createForAssemblyContext(cut_context[1])
+            participants = getattr(self, 'cut_participants', None) if ctype == "SURROUND" else None
             op = (
                 adsk.fusion.FeatureOperations.CutFeatureOperation
                 if ctype == "SURROUND"
@@ -184,11 +204,18 @@ class ExtrusionEngine:
             )
             ext_in = extrudes.createInput(prof, op)
 
-            if ctype == "SURROUND":
+            if ctype == "SURROUND" and participants is not None:
+                # fb_engine/cut_scope.py: a foreign shown body (e.g. a STEP Fred imported himself) would be cut by the
+                # automated participants -- name the Send's own shown bodies instead (root-context proxies, the cut
+                # built from the root above, so no cross-component proxy is handed to a sibling's features)
+                ext_in.isParticipantsAutomated = False
+                ext_in.participantBodies = list(participants)
+            elif ctype == "SURROUND":
                 # Let Fusion automate the cut participants and rely on
                 # AppearanceManager.restore_core_appearance to clean up
                 # the wood texture afterward -- fighting SWIG/proxies for
                 # explicit participant control regressed reliability.
+                # Kept wherever the scope is right: no shown body but the Send's own (cut_scope.plan_cut_scope).
                 ext_in.isParticipantsAutomated = True
             else:
                 # BAR: empty participantBodies forces a New Body (the
@@ -246,6 +273,19 @@ class ExtrusionEngine:
             self.failed.append({"feature": feature, "error": str(e)})
             return []
 
+    def _root_cut_context(self, comp):
+        """(root extrude features, the frame's first root-context occurrence) for a scoped cut on the legacy board (a
+        board's own comes from board_scope.cut_context); None when the frame has no occurrence (the cut then stays in
+        the frame's own features, with the explicit participants)."""
+        try:
+            root = self.design.rootComponent
+            occs = root.allOccurrencesByComponent(comp)
+            occ = occs.item(0) if occs is not None and occs.count else None
+        except Exception as e:
+            self.log.log(f"EXTRUDER: the frame's root occurrence not read ({e})", "WARNING")
+            return None
+        return (root.features.extrudeFeatures, occ) if occ is not None else None
+
     @staticmethod
     def _feature_label(plan, prefix):
         """The name the feature would have carried (_finalize_feature): a bar's body name, a cut's TRIM_CUT / WINDOW_CUT."""
@@ -255,16 +295,19 @@ class ExtrusionEngine:
 
     def _cut_reach_cm(self, prof):
         """How far (cm) the farthest bounding-box corner of any body in the design lies from the profile's plane, along
-        its normal -- what a cut through the panel must reach on each side (CUT_THROUGH_EXTENT). Every body counts
-        (hidden ones too): a through-all reached all of them. `prof` in the cut's own context (root for a board)."""
+        its normal -- what a cut through the panel must reach on each side (CUT_THROUGH_EXTENT). The bodies: the Send's
+        own (self.reach_bodies, fb_engine/cut_scope.py; hidden ones too), else every body in the design (hidden ones too,
+        as before: a through-all reached all of them). `prof` in the cut's own context (root for a board / a scoped cut)."""
         plane = prof.plane
         o, n = plane.origin, plane.normal
         length = (n.x * n.x + n.y * n.y + n.z * n.z) ** 0.5 or 1.0
         nx, ny, nz = n.x / length, n.y / length, n.z / length
-        root = self.design.rootComponent
-        bodies = list(root.bRepBodies)
-        for occ in root.allOccurrences:
-            bodies.extend(occ.bRepBodies)  # root-context proxies: their boxes are in the root's frame
+        bodies = getattr(self, 'reach_bodies', None)  # cut_scope: the Send's own bodies (root context), when known
+        if bodies is None:
+            root = self.design.rootComponent
+            bodies = list(root.bRepBodies)
+            for occ in root.allOccurrences:
+                bodies.extend(occ.bRepBodies)  # root-context proxies: their boxes are in the root's frame
         reach = 0.0
         for b in bodies:
             bb = b.boundingBox

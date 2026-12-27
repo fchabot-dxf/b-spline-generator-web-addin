@@ -418,9 +418,15 @@ export function currentFrameSolidSpec(W, H) {
   return frameSolidSpec(FRAME_DEFS, getFrameRecord(), { widthIn: W, heightIn: H });
 }
 
+/** The frame payload's flag (fb_engine/frame_pre_cut.py PRE_CUT_KEY, the same literal): the Send's bodies arrive already
+ *  CUT to the frame (export-flow.js fusionSendParts), so the add-in builds the sketches and the bars and skips its own
+ *  trim / window cut. Absent = the add-in cuts, as every payload before (Fred 2026-12-26: "better to cut before"). */
+export const FRAME_PRE_CUT_KEY = 'bodiesPreCut';
+
 /** The frame as fb_engine/send_frame.py reads it, or null when no frame is chosen. Fred ("no send frame"): it rides
- *  in the one Send's payload (export-flow.js `frame`); the add-in builds it right after the B-spline body. */
-export function frameSendPayload() {
+ *  in the one Send's payload (export-flow.js `frame`); the add-in builds it right after the B-spline body. `preCut`:
+ *  the Send's STEP bodies are cut to the frame already (FRAME_PRE_CUT_KEY); false = the payload of before. */
+export function frameSendPayload({ preCut = false } = {}) {
   const rec = getFrameRecord();
   const payload = framePayload(FRAME_DEFS, rec);
   if (!payload) return null;
@@ -438,6 +444,7 @@ export function frameSendPayload() {
   // already covers its default shape, not just a dragged one.
   const prof = frameCutProfile(FRAME_DEFS, rec, { widthIn: P.widthIn, heightIn: P.heightIn });
   payload.seedGeometry = frameSeedGeometry(findFrameTemplate(FRAME_DEFS, rec.templateId), prof, P.widthIn, P.heightIn);
+  if (preCut) payload[FRAME_PRE_CUT_KEY] = true;
   return payload;
 }
 

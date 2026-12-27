@@ -9,7 +9,7 @@ import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-de
 import { P, setIsFusionMode } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { normalizeFrameRecord, setFrameRecord, framePayload, getFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import {
-  sendFrame, frameSendPayload, onFrameResult, initFramePanel, syncFramePanel,
+  sendFrame, frameSendPayload, onFrameResult, initFramePanel, syncFramePanel, FRAME_PRE_CUT_KEY,
 } from '../bspline-frame-builder/b-spline-gen/html/main/frame-panel.js';
 
 let root;
@@ -50,6 +50,16 @@ describe('the press and the reply', () => {
     setFrameRecord({ templateId: 'template_1', params: { boundingboxoffset: 0.5 } });
     const { seedGeometry, ...rest } = frameSendPayload();
     expect(rest).toEqual(framePayload(FRAME_DEFS, getFrameRecord()));
+  });
+
+  it('bodiesPreCut is declared only when the Send\'s bodies arrive cut (preCut); absent = the payload of before', () => {
+    expect(frameSendPayload({ preCut: true })).toBe(null); // no frame: nothing to flag
+    setFrameRecord({ templateId: 'template_1', params: { boundingboxoffset: 0.5 } });
+    expect(FRAME_PRE_CUT_KEY).toBe('bodiesPreCut');
+    expect('bodiesPreCut' in frameSendPayload()).toBe(false);
+    const { bodiesPreCut, ...rest } = frameSendPayload({ preCut: true });
+    expect(bodiesPreCut).toBe(true);
+    expect(rest).toEqual(frameSendPayload()); // the flag is the only difference
   });
 
   // H23 item 42 (ONE build path, declared): a FRESH template pick resets seeds to {} (setFrameRecord's
