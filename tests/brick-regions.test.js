@@ -108,9 +108,10 @@ describe('point 1 (Editor): selecting a region shows THAT region\'s panels', () 
 });
 
 describe('point 2 (Editor): the tool bar holds actions only', () => {
-  it('Brush + Scissors are the tools; no Wall / Frame / Raised brush tool button', () => {
+  it('Brick stroke + Grout cut + Scissors are the tools; no Wall / Frame / Raised brush tool button', () => {
+    // Fred 2026-12-27: Grout cut is its own tool next to the Brick stroke (it was a mode inside the brush)
     const tools = [...document.querySelectorAll('[id^="brickTool_"]')].map((b) => b.id).sort();
-    expect(tools).toEqual(['brickTool_brush', 'brickTool_scissors']);
+    expect(tools).toEqual(['brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors']);
   });
   it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks; the Frame\'s: Select, Heights, Blocks', () => {
     const labels = (tool) => [...document.querySelectorAll(`[id^="brickSubTool_${tool}_"]`)].map((b) => b.textContent.trim());
