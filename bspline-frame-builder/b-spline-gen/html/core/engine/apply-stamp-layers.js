@@ -72,9 +72,7 @@ export const PLACEMENT_PASS_KINDS = Object.freeze([STAMP_PASS_KIND.art, STAMP_PA
  *   reference  the terrain the suppression smooths (default: `cleanHeights`) -- the second call passes the FIRST call's clean
  *              terrain, so a late layer's suppression reads the same terrain it would have in one call;
  *   artDelta   a Float32Array(nx * nz) the art deltas accumulate into (default: a fresh one) -- shared by both calls, so a
- *              late Flat brick still fits its plane without the earlier art (F35 item 44);
- *   pixelDelta a Float32Array(nx * nz) the PIXEL features' (height passes') deltas accumulate into -- shared by both calls, so
- *              a late Pixel feature on Cover still hides the earlier ones (default: a fresh one when a pass is on Cover, else none).
+ *              late Flat brick still fits its plane without the earlier art (F35 item 44).
  * Neither is passed by a single call: it is exactly as before.
  */
 export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
@@ -90,14 +88,6 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
   const shared = defaults.artDelta && defaults.artDelta.length === nx * nz ? defaults.artDelta : null;
   const artDelta = shared || new Float32Array(nx * nz);
   let anyArt = shared ? shared.some((v) => v !== 0) : false;
-  // PIXEL COVER (Fred 2026-12-27, "pixel features above another should cover them"; core/height/layer.js HEIGHT_BLENDS): what the
-  // Pixel features (height passes) stamped so far changed at each point. A Pixel feature on Cover takes that back out where it is
-  // painted (by its coverage: 1 on a hard footprint, the softened footprint's 0..1 with Soften edges), then adds itself like Add --
-  // on the terrain and the non-Pixel features, so it still follows the terrain. Only read by a Cover pass: no Cover pass and no
-  // shared array = no array at all, every other board stamps exactly as before.
-  const sharedPx = defaults.pixelDelta && defaults.pixelDelta.length === nx * nz ? defaults.pixelDelta : null;
-  const isCover = (l) => !!l && l.kind === STAMP_PASS_KIND.height && l.blend === 'cover';
-  const pixelDelta = sharedPx || (layers.some(isCover) ? new Float32Array(nx * nz) : null);
 
   // Step 2 unification: prefer tooling values from the matching editor
   // layer when one exists. Falls through to the stamp layer's own field,
@@ -174,8 +164,13 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     // Flat brick's on top of its plane. Never scaled by the strength. Absent / 0 = nothing added (core/stamp/pass-fields.js).
     const ownZ = !fromRecord && typeof layer.zOffset === 'number' && Number.isFinite(layer.zOffset) && layer.zOffset !== 0
       ? (stlCarves ? -1 : 1) * layer.zOffset : 0;
-    const tracksPixel = pixelDelta && layer.kind === STAMP_PASS_KIND.height;
-    const covers = tracksPixel && isCover(layer);
+    // COVER (Fred 2026-12-27: "I want layers to follow terrain but not the other layer and features"; core/height/layer.js
+    // HEIGHT_BLENDS): a Pixel feature on Cover sits on the TERRAIN where it is painted -- every feature stamped before it (any
+    // type: Vector, Bricks, Lattice, Mesh, Pixel) stops showing there -- then it is added like Add. "The terrain" = `reference`,
+    // the clean terrain + sculpt the suppression reads (the late 'afterBack' call passes the first call's, so a late Cover
+    // feature hides the early features too). Weighted by its coverage: 1 on a hard footprint, the softened footprint's 0..1 with
+    // Soften edges. Only a Cover pass reads it: every other pass stamps exactly as before.
+    const covers = layer.kind === STAMP_PASS_KIND.height && layer.blend === 'cover';
     const coverage = covers && m.coverage && m.coverage.length === nx * nz ? m.coverage : null;
 
     for (let k = 0; k < nx * nz; k++) {
@@ -193,7 +188,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
       if (!stamped && bodyVal < 1e-6 && filletVal < 1e-6 && !(cover > 0)) continue;
 
       const before = stampedHeights[k];
-      if (cover > 0) stampedHeights[k] -= cover * pixelDelta[k]; // the Pixel features below stop showing here
+      if (cover > 0) stampedHeights[k] += cover * (reference[k] - stampedHeights[k]); // back to the terrain: what is below stops showing
       if (suppressStrength > 0) {
         stampedHeights[k] = (stampedHeights[k] * (1 - suppressStrength))
                           + (smoothedTerrain[k] * suppressStrength);
@@ -224,7 +219,6 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
         if (ownZ !== 0 && stamped) stampedHeights[k] += ownZ;
       }
       if (isArt) { artDelta[k] += stampedHeights[k] - before; anyArt = true; }
-      if (tracksPixel) pixelDelta[k] += stampedHeights[k] - before;
     }
     // item 74n (core/bricks/mask-edge.js): past the panel outline a brick pass carries its edge points' final height, so
     // the triangles the outline crosses are level with the bricks there (the trim cut them into teeth before); points

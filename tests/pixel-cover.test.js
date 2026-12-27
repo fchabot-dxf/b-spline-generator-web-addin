@@ -1,9 +1,9 @@
 /**
  * Pixel features: Cover (Fred 2026-12-27, "pixel features above another should cover them no? Or at least include the option
- * for a follow vs cover setting per layer"). A Pixel feature's "Over features below" row (main/height-panel.js HEIGHT_CONTROLS
- * 'blend') gains Cover: where the feature is painted, the Pixel features BELOW it in the layer stack stop showing -- their
- * contribution there is taken back out -- and the feature is added on what is left (the terrain and the non-Pixel features),
- * so it still follows the terrain (Fred 2026-11-22, "No rigid"). A NEW Pixel feature starts on Cover; a saved one keeps its
+ * for a follow vs cover setting per layer"; then "I want layers to follow terrain but not the other layer and features!").
+ * A Pixel feature's "Over features below" row (main/height-panel.js HEIGHT_CONTROLS 'blend') gains Cover: where the feature is
+ * painted it sits on the TERRAIN -- every feature BELOW it in the layer stack (Pixel, Vector, any type) stops showing there --
+ * so it still follows the terrain (Fred 2026-11-22, "No rigid") but never rides on the others. A NEW Pixel feature starts on Cover; a saved one keeps its
  * stored blend, an absent field = Add (main/app-init.js MIGRATIONS 'pixel-new-cover' writes nothing).
  * Real shapes: the real rebuild on the real P (core/engine/rebuild.js buildHeights' one/two applyStampLayers calls), real
  * encoded rasters (core/height/raster.js), the layer stack's real order (P.layerOrder, core/stamp/order.js).
@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 async function build(heightLayers, extra = {}) {
-  window.svgEditor = { _layers: [] };
+  window.svgEditor = { _layers: extra.editorLayers || [] };
   P.heightLayers = heightLayers;
   if (extra.layerOrder) P.layerOrder = extra.layerOrder; else delete P.layerOrder;
   _forgetHeights();
@@ -68,7 +68,19 @@ const UNDER_TOP = [[0.5, 0], [0.7, 0.2], [0.3, -0.3]]; // inside the disc
 const ONLY_LOWER = [[-1, 0], [-1.2, 1.2], [1.3, -1.3]]; // inside the square, outside the disc
 const OUTSIDE = [[2, 2.5], [-2.2, -2.7]];
 
-describe('Cover: a Pixel feature hides the Pixel features below it where it is painted', () => {
+/** A Vector layer (the shape main/stamp-mask-manager.js sets: layer._mask = a body array): a raised 0.25 in plateau over
+ *  x in [-1.5, 1.5], y in [-1.5, 1.5] -- under both Pixel features. */
+function vectorLayer() {
+  const { nx, nz } = resolveGrid(W, H, SP);
+  const body = Float32Array.from({ length: nx * nz }, (_, k) => {
+    const x = -W / 2 + (k % nx) * W / (nx - 1), y = -H / 2 + Math.floor(k / nx) * H / (nz - 1);
+    return Math.abs(x) <= 1.5 && Math.abs(y) <= 1.5 ? 1 : 0;
+  });
+  return { id: 'V1', name: 'Plateau', visible: true, carve: true, depth: 0.25, profile: 'flat', suppression: 0, smoothing: 0,
+    edgeFilletRadius: 0, filletPower: 1, _mask: body };
+}
+
+describe('Cover: a Pixel feature hides the features below it where it is painted', () => {
   it('two overlapping features: top on Cover = terrain + its own height under it; on Add = both stacked; the lower one stays elsewhere', async () => {
     const terrain = await build([]);
     const add = await build([await lower(), await upper({ blend: 'add' })]);
@@ -111,6 +123,19 @@ describe('Cover: a Pixel feature hides the Pixel features below it where it is p
     const terrain = await build([]);
     const cover = await build([await lower(), await upper({ blend: 'cover', raise: false })]);
     for (const [x, y] of UNDER_TOP) expect(cover[cellOf(x, y)] - terrain[cellOf(x, y)]).toBeCloseTo(-F(0.1), 5);
+  }, 60000);
+
+  it('any type below: a Vector layer under it stops showing too (Add rides on it); elsewhere the Vector layer stays', async () => {
+    const terrain = await build([]);
+    const editorLayers = [vectorLayer()];
+    const add = await build([await upper({ blend: 'add' })], { editorLayers: [vectorLayer()] });
+    const cover = await build([await upper({ blend: 'cover' })], { editorLayers });
+    for (const [x, y] of UNDER_TOP) {
+      const k = cellOf(x, y);
+      expect(add[k] - terrain[k]).toBeCloseTo(0.25 + F(0.1), 4);
+      expect(cover[k] - terrain[k]).toBeCloseTo(F(0.1), 4);
+    }
+    for (const [x, y] of ONLY_LOWER) expect(cover[cellOf(x, y)] - terrain[cellOf(x, y)]).toBeCloseTo(0.25, 4);
   }, 60000);
 
   it('soft edges blend by coverage: with Soften edges, deep inside it hides fully; at the rim the lower feature shows partly', async () => {

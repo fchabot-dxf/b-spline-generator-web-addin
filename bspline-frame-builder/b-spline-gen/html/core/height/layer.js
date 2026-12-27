@@ -19,8 +19,9 @@ import { strengthOf } from '../stamp/strength.js';
 import { recordGroundOf } from '../stamp/pass-fields.js';
 import { softenBody, softCoverage } from '../stamp/soften.js';
 
-/** 'cover' (Fred 2026-12-27, "pixel features above another should cover them"): where the patch is painted, the Pixel features
- *  BELOW it in the layer stack stop showing, then it is added like 'add' -- still on the terrain (core/engine/apply-stamp-layers.js). */
+/** 'cover' (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features"): where the patch is painted
+ *  it sits on the terrain -- the features BELOW it in the layer stack (any type) stop showing -- then it is added like 'add'
+ *  (core/engine/apply-stamp-layers.js). */
 export const HEIGHT_BLENDS = Object.freeze(['add', 'max', 'cover']);
 export const HEIGHT_PLACEMENTS = STAMP_PLACEMENTS; // the one table: core/stamp/placement.js
 // No `surface` / Level: a height patch ALWAYS follows the terrain -- its values are added on the terrain under each point,
@@ -39,12 +40,12 @@ export const HEIGHT_LAYER_DEFAULTS = Object.freeze({
   pxPerIn: HEIGHT_PX_PER_IN, // the density the raster was made at
   raise: true,          // false = Carved: the painted heights cut into the surface
   blend: 'add',         // 'add': heights[k] += the painted height; 'max': only what stands above the surface shows; 'cover': hides
-                        // the Pixel features below, then adds. ABSENT = 'add' (every board saved before Cover); a NEW patch: HEIGHT_NEW_FIELDS
+                        // the features below (back to the terrain), then adds. ABSENT = 'add' (every board saved before Cover); a NEW patch: HEIGHT_NEW_FIELDS
   zOffset: 0,           // inches, added where the patch is painted
   placement: 'withSurface',
 });
 
-/** What a NEW patch is made with over the absent-field defaults (Fred 2026-12-27: a new Pixel feature covers the ones below;
+/** What a NEW patch is made with over the absent-field defaults (Fred 2026-12-27: a new Pixel feature covers what is below;
  *  declared in main/app-init.js MIGRATIONS 'pixel-new-cover' -- a saved patch keeps its stored blend, absent = 'add'). Read by
  *  every maker of a new patch: newHeightLayer and the image import (main/height-panel.js imagePatchRecord). */
 export const HEIGHT_NEW_FIELDS = Object.freeze({ blend: 'cover' });

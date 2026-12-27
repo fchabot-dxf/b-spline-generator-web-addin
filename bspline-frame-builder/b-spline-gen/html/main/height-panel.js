@@ -158,7 +158,7 @@ export const HEIGHT_CONTROLS = Object.freeze([
     options: [[true, 'Raised', 'The painted heights stand out of the surface'], [false, 'Carved', 'The painted heights are cut into the surface']] },
   // Cover (Fred 2026-12-27): a NEW patch's (core/height/layer.js HEIGHT_NEW_FIELDS); a saved one keeps its own, absent = Add
   { id: 'blend', group: 'stamp', target: 'patch', kind: 'choice', path: ['blend'], label: 'Over features below',
-    options: [['cover', 'Cover', 'Hides the Pixel features under it where it is painted; still follows the terrain'],
+    options: [['cover', 'Cover', 'Hides the features under it where it is painted; still follows the terrain'],
       ['add', 'Add', 'The painted height is added to the surface'], ['max', 'Max', 'Only what stands above the surface shows; nothing is dug']] },
   { id: 'zOffset', group: 'stamp', target: 'patch', kind: 'slider', path: ['zOffset'], label: 'Z offset (in)', step: 0.005, range: () => [-1, 1],
     note: 'added where the patch is painted',

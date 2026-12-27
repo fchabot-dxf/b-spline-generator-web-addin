@@ -354,11 +354,8 @@ function buildHeights(nx, nz) {
         stampEdgeFilletRadius: P.stampEdgeFilletRadius,
     };
     const artDelta = late.length ? new Float32Array(nx * nz) : null;
-    // a late Pixel feature on Cover hides the early ones too: both calls share the Pixel deltas (only when a late pass covers)
-    const pixelDelta = late.some((p) => p.kind === STAMP_PASS_KIND.height && p.blend === 'cover') ? new Float32Array(nx * nz) : null;
-    const split = pixelDelta ? { artDelta, pixelDelta } : { artDelta };
-    const surfaceHeights = applyStampLayers(cleanHeights, early, nx, nz, late.length ? { ...defaults, ...split } : defaults);
-    const heights = late.length ? applyStampLayers(surfaceHeights, late, nx, nz, { ...defaults, reference: cleanHeights, ...split }) : surfaceHeights;
+    const surfaceHeights = applyStampLayers(cleanHeights, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
+    const heights = late.length ? applyStampLayers(surfaceHeights, late, nx, nz, { ...defaults, reference: cleanHeights, artDelta }) : surfaceHeights;
     const backBase = late.length ? surfaceHeights : null;
     // FLATTEN ABOVE THE STOCK TOP (Fred 2026-11-30, core/clip-stock-top.js): the final heights -- every stamp / layer pass done --
     // clipped at Carve Depth before anything reads them: the thicken + the back (backBase), the stock reports below, the
