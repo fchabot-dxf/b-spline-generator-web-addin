@@ -99,12 +99,19 @@ describe('the tier inventory: every control has a declared tier', () => {
     for (const [id, rows] of Object.entries(NoiseTweaks)) for (const t of rows) if (t.tier !== undefined) expect(UI_TIERS, `${id}.${t.key}`).toContain(t.tier);
   });
 
-  it('every EASY_TIER entry names an element of a sidebar section (no stale entry) and only easy / full', () => {
+  it('every EASY_TIER entry names an element of a sidebar section, or of a block a Features card moves in (no stale entry), and only easy / full', async () => {
     boot();
     const inSections = (id) => sidebarSections().some((k) => panelOf(k).querySelector(`#${CSS_ESCAPE(id)}`));
+    // the editor blocks a Features card hosts or mirrors while it is open (main/layer-stack.js HOSTED, FEATURE_PANEL_REGIONS):
+    // in the sidebar section then, in the editor's markup otherwise (owner 2026-12-27: the Vector / Lattice Stamp settings)
+    const { HOSTED, FEATURE_PANEL_REGIONS } = await import('../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js');
+    const page = new DOMParser().parseFromString(HTML.replace(/<link[^>]*>|<script[\s\S]*?<\/script>/g, ''), 'text/html'); // markup only: nothing fetched
+    const blocks = [...HOSTED.map((h) => h.content), ...Object.values(FEATURE_PANEL_REGIONS).flatMap((R) => Object.values(R.groups).map((g) => g.content))]
+      .map((id) => page.getElementById(id)).filter(Boolean);
+    const inCardBlock = (id) => blocks.some((b) => b.id === id || b.querySelector(`#${CSS_ESCAPE(id)}`));
     for (const [id, t] of Object.entries(EASY_TIER)) {
       expect(UI_TIERS, id).toContain(t);
-      expect(inSections(id), id).toBe(true);
+      expect(inSections(id) || inCardBlock(id), id).toBe(true);
     }
   });
 

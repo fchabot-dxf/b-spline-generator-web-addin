@@ -627,9 +627,12 @@ export class TerrainPreview {
     this._stlGhosts = [];
     this._stlMeetLines = [];
     // Fred 2026-11-22 (claude 47): trimmed to the SAME outline the terrain is (_trimPoly, _applyFrame; none = the board
-    // rectangle); the untrimmed list is kept so a frame change alone (refreshFrame) re-trims them
+    // rectangle the terrain grid covers -- Fred 2026-12-27: it trimmed nothing there, an STL past the board hung over the
+    // ground); the untrimmed list is kept so a frame change alone (refreshFrame) re-trims them
     this._stlGhostSrc = rawList || [];
-    const list = this._stlGhostSrc.map((g) => trimGhost(g, this._trimPoly));
+    const g0 = this._lastGrid;
+    const loop = this._trimPoly || (g0 ? [{ x: -g0.W / 2, y: -g0.H / 2 }, { x: g0.W / 2, y: -g0.H / 2 }, { x: g0.W / 2, y: g0.H / 2 }, { x: -g0.W / 2, y: g0.H / 2 }] : null);
+    const list = this._stlGhostSrc.map((g) => trimGhost(g, loop));
     for (const g of list) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(g.positions, 3));

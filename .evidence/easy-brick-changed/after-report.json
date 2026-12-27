@@ -1,0 +1,237 @@
+{
+  "tag": "after",
+  "errors": [],
+  "row": "bricks",
+  "bricksDefault": {
+    "count": 9,
+    "changed": 0,
+    "keys": [
+      "card:strength",
+      "card:zOffset",
+      "card:soften",
+      "card:ground",
+      "brick:lookMode",
+      "brick:suppression",
+      "brick:clumping",
+      "brick:topBias",
+      "btnMainLayersPullFusion"
+    ],
+    "changedKeys": [],
+    "more": "9 more settingsShow ▸",
+    "brick": {
+      "suppression": 0,
+      "elementLevelIn": {
+        "wall": 0,
+        "frame": 0
+      }
+    }
+  },
+  "typed": {
+    "soften": "ok",
+    "crumble": "ok",
+    "wallLevel": "ok"
+  },
+  "bricksChanged": {
+    "count": 9,
+    "changed": 2,
+    "keys": [
+      "card:strength",
+      "card:zOffset",
+      "card:soften",
+      "card:ground",
+      "brick:lookMode",
+      "brick:suppression",
+      "brick:clumping",
+      "brick:topBias",
+      "btnMainLayersPullFusion"
+    ],
+    "changedKeys": [
+      "card:soften",
+      "brick:suppression"
+    ],
+    "more": "9 more settings • 2 changedShow ▸",
+    "brick": {
+      "softness": 0.05,
+      "suppression": 0.4,
+      "elementLevelIn": {
+        "wall": 0.0625,
+        "frame": 0
+      }
+    }
+  },
+  "wallChanged": {
+    "count": 23,
+    "changed": 3,
+    "keys": [
+      "card:strength",
+      "card:zOffset",
+      "card:soften",
+      "card:ground",
+      "brick:lookMode",
+      "brick:suppression",
+      "brick:clumping",
+      "brick:topBias",
+      "brick:wallRotationDeg",
+      "brick:colourByElement.wall.field",
+      "brick:colourByElement.wall.accent",
+      "brick:groutPaintByElement.wall.color",
+      "brick:groutPaintByElement.wall.paintInsetIn",
+      "brick:accent.preset",
+      "brickAccentCustomOpen",
+      "brick:rusticByElement.wall",
+      "brick:elementLevelIn.wall",
+      "brick:edgeByElement.wall",
+      "brick:groutByElement.wall",
+      "brick:groutProfileByElement.wall",
+      "brick:groutDepthByElement.wall",
+      "brickGroutSpacingHintUse",
+      "btnMainLayersPullFusion"
+    ],
+    "changedKeys": [
+      "card:soften",
+      "brick:suppression",
+      "brick:elementLevelIn.wall"
+    ],
+    "more": "23 more settings • 3 changedShow ▸",
+    "brick": {
+      "softness": 0.05,
+      "suppression": 0.4,
+      "elementLevelIn": {
+        "wall": 0.0625,
+        "frame": 0
+      }
+    }
+  },
+  "frameCard": {
+    "count": 24,
+    "changed": 2,
+    "keys": [
+      "card:strength",
+      "card:zOffset",
+      "card:soften",
+      "card:ground",
+      "brick:lookMode",
+      "brick:suppression",
+      "brick:clumping",
+      "brick:topBias",
+      "brick:frameOffset.distance",
+      "brick:colourByElement.frame.field",
+      "brick:colourByElement.frame.motif",
+      "brick:colourByElement.frame.accent",
+      "brick:colourByElement.frame.stone",
+      "brick:groutPaintByElement.frame.color",
+      "brick:groutPaintByElement.frame.paintInsetIn",
+      "brick:elementLevelIn.frame",
+      "brick:edgeByElement.frame",
+      "brick:suppressFrame",
+      "brick:frameSuppression",
+      "brick:groutByElement.frame",
+      "brick:groutProfileByElement.frame",
+      "brick:groutDepthByElement.frame",
+      "brickGroutSpacingHintUse",
+      "btnMainLayersPullFusion"
+    ],
+    "changedKeys": [
+      "card:soften",
+      "brick:suppression"
+    ],
+    "more": "24 more settings • 2 changedShow ▸",
+    "brick": {
+      "softness": 0.05,
+      "suppression": 0.4,
+      "elementLevelIn": {
+        "wall": 0.0625,
+        "frame": 0
+      }
+    }
+  },
+  "strokesCard": {
+    "count": 21,
+    "changed": 2,
+    "keys": [
+      "card:strength",
+      "card:zOffset",
+      "card:soften",
+      "card:ground",
+      "brick:lookMode",
+      "brick:suppression",
+      "brick:clumping",
+      "brick:topBias",
+      "brick:colourByElement.brush.field",
+      "brick:colourByElement.brush.accent",
+      "brick:groutPaintByElement.brush.color",
+      "brick:groutPaintByElement.brush.paintInsetIn",
+      "brick:brushAccent.preset",
+      "brickAccentClick_brush",
+      "brick:raisedMode",
+      "brick:edgeByElement.brush",
+      "brick:groutByElement.brush",
+      "brick:groutProfileByElement.brush",
+      "brick:groutDepthByElement.brush",
+      "brickGroutSpacingHintUse",
+      "btnMainLayersPullFusion"
+    ],
+    "changedKeys": [
+      "card:soften",
+      "brick:suppression"
+    ],
+    "more": "21 more settings • 2 changedShow ▸",
+    "brick": {
+      "softness": 0.05,
+      "suppression": 0.4,
+      "elementLevelIn": {
+        "wall": 0.0625,
+        "frame": 0
+      }
+    }
+  },
+  "thickenCard": {
+    "count": 1,
+    "changed": 0,
+    "keys": [
+      "btnMainLayersPullFusion"
+    ],
+    "changedKeys": [],
+    "more": "1 more settingShow ▸",
+    "brick": {
+      "softness": 0.05,
+      "suppression": 0.4,
+      "elementLevelIn": {
+        "wall": 0.0625,
+        "frame": 0
+      }
+    }
+  },
+  "tappedBricks": {
+    "at": {
+      "x": 141,
+      "y": 592.953125
+    },
+    "count": 9,
+    "changed": 2,
+    "keys": [
+      "card:strength",
+      "card:zOffset",
+      "card:soften",
+      "card:ground",
+      "brick:lookMode",
+      "brick:suppression",
+      "brick:clumping",
+      "brick:topBias",
+      "btnMainLayersPullFusion"
+    ],
+    "changedKeys": [
+      "card:soften",
+      "brick:suppression"
+    ],
+    "more": "9 more settings • 2 changedShow ▸",
+    "brick": {
+      "softness": 0.05,
+      "suppression": 0.4,
+      "elementLevelIn": {
+        "wall": 0.0625,
+        "frame": 0
+      }
+    }
+  }
+}
