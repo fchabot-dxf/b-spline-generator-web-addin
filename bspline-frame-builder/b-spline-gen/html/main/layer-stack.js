@@ -52,7 +52,7 @@ import { clearBrickElements } from '../editor/editor-clear.js';
 import { themeSectionEl, themeColorEl, SECTION_ICONS } from './section-themes.js';
 import { BRICK_REGIONS, brickCardRegionTable, brickCardRegionOf } from './brick-tab-sections.js';
 import { mountIconGrid } from './icon-select.js';
-import { TIER_ATTR, builderTier } from './easy-mode.js';
+import { TIER_ATTR, BRICK_SETTING_ATTR, builderTier } from './easy-mode.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
@@ -162,12 +162,15 @@ const BRICK_ROWS = Object.freeze({
     async set(_item, v) { if (P.brickSettings) (await lazy.brickPanel()).setInvert(v === 'carved', 'auto'); }, // the panel's own toggle
   }),
   // every brick pass at once (the stack shows the bricks as ONE item): P.brickSettings.strength, a 3D-only brick setting
+  // `setting` (EASY MODE's "N changed", main/easy-mode.js BRICK_SETTING_ATTR): the P.brickSettings path the row writes --
+  // absent at its default, as DEFAULT.brickSettings has it (Ground under it: the brick layers' own field, none here)
   strength: Object.freeze({
+    setting: STAMP_STRENGTH.field,
     get: () => strengthPercent(brickSettings() && brickSettings().strength),
     async set(_item, pct) { if (!P.brickSettings) return; writeStrength(P.brickSettings, pct); (await lazy.brickPanel()).commitBrickSetting('surface'); },
   }),
-  zOffset: Object.freeze({ get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)) }),
-  soften: Object.freeze({ get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined) }),
+  zOffset: Object.freeze({ setting: 'zOffset', get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)) }),
+  soften: Object.freeze({ setting: 'softness', get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined) }),
   ground: Object.freeze({
     get: (item) => Math.round(num((item.ref[0] || {}).suppression) * 100),
     set: (item, pct) => setLayerStampField(editor(), item.ref.map((l) => l.id), 'suppression', pct / 100), // ONE commit for all
@@ -1006,7 +1009,8 @@ export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === '
 function cardRow(item, row) {
   const spec = FEATURE_TYPES[item.type].rows[row.id];
   const v = String(spec.get(item));
-  const tier = row.tier && row.tier[item.type] ? { [TIER_ATTR]: row.tier[item.type] } : {}; // its declared Easy-mode tier
+  const marks = { ...(row.tier && row.tier[item.type] ? { [TIER_ATTR]: row.tier[item.type] } : {}), // its declared Easy-mode tier
+    ...(spec.setting ? { [BRICK_SETTING_ATTR]: spec.setting } : {}) }; // the brick setting it writes (Easy's "N changed")
   if (row.kind === 'choice') {
     const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': cardRowLabel(row, item.type) },
       row.options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
@@ -1015,7 +1019,7 @@ function cardRow(item, row) {
     }
     const lab = el('label', { class: 'cad-label', text: cardRowLabel(row, item.type) });
     attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
-    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...tier }, [lab, wrap]);
+    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...marks }, [lab, wrap]);
   }
   const label = cardRowLabel(row, item.type);
   const s = el('input', { type: 'range', class: 'cad-slider', id: cardRowId(row.id, item.key), min: String(row.min), max: String(row.max), step: String(row.step),
@@ -1033,7 +1037,7 @@ function cardRow(item, row) {
   n.addEventListener('change', () => { s.value = n.value; commit(n.value); });
   const lab = el('label', { class: 'cad-label', for: s.id, text: label });
   attachControlHelp(lab, [s, n], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
-  return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...tier }, [
+  return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...marks }, [
     lab,
     el('div', { class: 'cad-slider-row' }, [s, el('div', { class: 'cad-stepper' }, [n])]),
   ]);

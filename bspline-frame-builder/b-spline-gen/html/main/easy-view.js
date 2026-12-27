@@ -112,6 +112,17 @@ export function initEasyView(doc = document) {
   doc.addEventListener('sidebar-section-reveal', (e) => { if (getUiTier() === 'easy' && e.detail && e.detail.key) openEasySection(e.detail.key); });
   // a value typed in the sheet may change what "N changed" says
   sections.addEventListener('change', () => { if (getUiTier() === 'easy') renderMore(); });
+  // the open panel's content rebuilt while its sheet shows (a row tapped in the Features list fills a new card): its rows get
+  // their tiers and the line its new count -- it said "1 more setting" over a Bricks card of ten. Child-list changes only (stampTiers
+  // writes attributes, the line sits outside the sections: no loop); re-drawn only when what it says changes.
+  if (typeof MutationObserver !== 'undefined') {
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued || getUiTier() !== 'easy' || !_v || !_v.open) return;
+      queued = true;
+      Promise.resolve().then(() => { queued = false; refreshOpenPanel(); });
+    }).observe(sections, { childList: true, subtree: true });
+  }
   render();
   return _v;
 }
@@ -228,15 +239,27 @@ function render() {
   setLayout(true, !!v.open);
 }
 
+/** The open panel's rows re-stamped and its foot re-counted (its content changed under an open sheet). */
+function refreshOpenPanel() {
+  const v = _v;
+  const panel = v && v.open && getUiTier() === 'easy' ? pageSections(v.doc).get(v.open) : null;
+  if (!panel) return;
+  stampTiers(v.doc, panel);
+  const { count, changed } = hiddenSettings(panel);
+  if (v.moreSig !== `${v.open}|${v.showAll.has(v.open)}|${count}|${changed}`) renderMore();
+}
+
 /** The open panel's foot: "N more settings - N changed  Show" (or "Fewer settings" once shown). */
 function renderMore() {
   const v = _v, { doc } = v;
   const panel = v.open && pageSections(doc).get(v.open);
   v.more.replaceChildren();
   v.more.hidden = true;
+  v.moreSig = null;
   if (!panel) return;
   const showing = v.showAll.has(v.open);
   const { count, changed } = hiddenSettings(panel);
+  v.moreSig = `${v.open}|${showing}|${count}|${changed}`;
   if (!count) return;
   v.more.hidden = false;
   const text = doc.createElement('span');
