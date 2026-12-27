@@ -34,7 +34,7 @@
  * each cell's own UNCLIPPED grid centre (cx/cy) -- clipping only trims the stored polygon, never
  * the logical grid position neighbours/suppression reason about.
  */
-import { rectPolygon, sameParam } from '../geometry.js';
+import { rectPolygon } from '../geometry.js';
 import { clipBoardCellParts, recordCellParts, orphanParentId } from '../cell-parts.js';
 import { BRICK_PATTERNS, MIN_PIECE_FRACTION, RUSTIC, COURSE_ROW_ORIGIN } from '../library.js';
 import { hashedRandom } from '../rng.js';
@@ -402,9 +402,7 @@ export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fe
         if (otherId < 0) continue;
         const other = byId.get(otherId);
         const d = Math.abs(other.cx - cell.cx);
-        // a running bond's cell sits centred over a joint: the two cells below it are equally near, and the last bit of
-        // their cx (the region's own bounds, built with sin / cos) picked one per JS engine -- a tie keeps the first
-        if (d < bestDist && !sameParam(d, bestDist)) { bestDist = d; best = other; }
+        if (d < bestDist) { bestDist = d; best = other; }
       }
       return best && bestDist < maxDim ? best : null;
     };
