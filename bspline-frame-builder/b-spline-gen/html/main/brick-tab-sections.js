@@ -22,17 +22,24 @@ const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, ki
 const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRows) });
 // Fred 2026-10-11 (per-pattern defaults): an element's size and joint (width, depth, profile) -- its pattern's defaults
 // unless overridden there (main/brick-panel.js ELEMENT_LOOK_RESETS)
-const JOINT = ['brickSizeBlock', 'brickGroutWidthRow', 'brickGroutDepthRow', 'brickGroutSpacingHint'];
+// Fred 2026-12-27 ("as we reduce the size of bricks it should also reduce their height, which I still can't seem to find
+// where it's set"): + the board-wide Height (brickSettings.reliefIn) right under the size it follows (main/brick-panel.js
+// HEIGHT_FOLLOWS_SIZE) -- a shared row like the size: one node, in the active tab's section (General's own while no region)
+const HEIGHT_ROW = 'brickReliefHeightRow';
+// + the bricks' resolution notice under them (main/brick-panel.js RESOLUTION_HINTS 'bricks', detection only)
+const SIZE_HINT = 'brickSizeSpacingHint';
+const JOINT = ['brickSizeBlock', HEIGHT_ROW, SIZE_HINT, 'brickGroutWidthRow', 'brickGroutDepthRow', 'brickGroutSpacingHint'];
 // Fred 2026-10-15 (colour plan): an element's colours -- its roles (main/brick-panel.js renderColourRow) and its grout
 const COLOUR = () => sec('colour', 'Colour', 'brick-colour', ['brickColourRow', 'brickGroutPaintRow'], FULL());
-// the element's size shows in Easy; its joint is Full
-const JOINT_SEC = () => sec('joint', 'Size & joint', 'brick-joint', JOINT, FULL(['brickSizeBlock']));
+// the element's size, the Height and the size notice show in Easy; its joint is Full
+const JOINT_SEC = () => sec('joint', 'Size & joint', 'brick-joint', JOINT, FULL(['brickSizeBlock', HEIGHT_ROW, SIZE_HINT]));
 
 export const BRICK_TAB_SECTIONS = Object.freeze({
   general: Object.freeze({ host: 'brickSharedLayout', after: null, sections: Object.freeze([
     sec('look', 'Look · every element', 'brick-look', ['brickLookModeRow'], FULL()), // Fred 2026-10-15: the grout colour moved to each element's Colour
     // brick regions (Fred 2026-12-25): the board-wide Set, Brick colour and Grout colour (main/brick-panel.js BRICK_QUICK_SETTINGS)
     sec('board', UI_LABELS.brickBoardSection, 'brick-colour', ['brickBoardLookRow']),
+    sec('height', 'Height · every element', 'brick-height', [HEIGHT_ROW]), // the Bricks row's Height (2026-12-27; a region shows it in Size & joint)
     sec('crumble', 'Crumble', 'brick-crumble', ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow'], FULL()),
     sec('random', UI_LABELS.brickSeedSection, 'brick-random', ['brickSeedRow']),
   ]) }),
@@ -47,8 +54,9 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
     // brick frame redo (Fred 2026-12-26): + the preset's options and the Quoin's Corner size -- Easy shows the preset, its options
     // and the Corner size (that preset's main knob); Offset, the band note and Edit bands are Full
-    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow'],
-      FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow'])), // + Offset from frame (where the bands start)
+    // + Bottom edge (Fred 2026-12-27, portal look): a whole-frame look choice like the options, so Easy too
+    sec('bands', 'Bands', 'brick-pattern', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickFrameBandPatternRow'],
+      FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow'])), // + Offset from frame (where the bands start)
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
     // Fred 2026-10-11: the Corners picker is retired (a preset bundles its corner) -- the section holds the fan-centre row alone
@@ -67,25 +75,26 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
     sec('accent', 'Accent relief', 'brick-accent', ['brickBrushAccentRow'], FULL()),
-    // brick regions (Fred 2026-12-25): the merged Raised brush's Level + mode (main/brick-panel.js BRUSH_RAISED)
-    sec('height', 'Height', 'brick-height', ['brickRaisedLevelRow', 'brickRaisedModeRow', 'brickEdgeTaperRow'], FULL(['brickRaisedLevelRow'])),
+    // the strokes' shoulder (the Edge taper row is one row, shared with the Frame's Height section); the Lift is on the Brick
+    // stroke tool's bar and its mode is the Grout cut TOOL (Fred 2026-12-27: "grout cut and stroke should be a tool not a panel")
+    sec('height', 'Height', 'brick-height', ['brickEdgeTaperRow'], FULL()),
     JOINT_SEC(),
   ]) }),
-  // the Stripe tool's brick STYLES for its A / B / C runs (main/brick-panel.js renderStripeBrickStyles): thumbnails, too big
-  // for the context bar (its other Stripe settings are there) -- its section in the Stripe tool's panel host
-  stripe: Object.freeze({ host: 'brickStripeSection', after: null, sections: Object.freeze([
-    sec('styles', 'Brick styles', 'brick-pattern', ['stripeBrickStyles']),
-  ]) }),
+  // (the Stripe tool's section is gone with the tool -- Fred 2026-12-27, "Stripe is stupid")
 });
 
 /** Brick regions (Fred 2026-12-25, "bricks = regions, not tools"): a brick layer's three REGIONS, each showing ITS tab's
  *  sections above -- in the editor (its row in Layers, or a tap on one of its bricks) and, the same sections moved in, in the
  *  main app's card (main/layer-stack.js FEATURE_PANEL_REGIONS.brick, from brickCardRegionTable below). No region = the Bricks row = General. `layerKind`: the region's layer
- *  (editor/layers.js BRICK_KIND_LAYERS). */
+ *  (editor/layers.js BRICK_KIND_LAYERS). `layerAdd`: the editor's Add layer (main/layer-stack.js PROPS_EXTRA addLayer: the
+ *  bar's file-plus, a row's menu) offers this region's layer on the Bricks rows: `true` while the board has none, 'many' always -- several layers of
+ *  the region (Fred 2026-12-27, "Bricks can't add strokes" -- "I want it to"; then "Several" Strokes layers: "Strokes 2",
+ *  layers.js newBrickKindLayer; a new stroke lands on the selected one, brickKindLayer). The Wall / Brick frame stay one
+ *  each and come back laid through '+ Brick' (layer-stack.js FEATURE_TYPES.brick.add, bricks UI review B4). */
 export const BRICK_REGIONS = Object.freeze([
   Object.freeze({ id: 'wall', label: 'Wall', layerKind: 'wall', tab: 'wall' }),
   Object.freeze({ id: 'frame', label: FRAME_LABELS.brick, layerKind: 'frame', tab: 'frame' }),
-  Object.freeze({ id: 'strokes', label: 'Strokes', layerKind: 'brush', tab: 'brush' }),
+  Object.freeze({ id: 'strokes', label: 'Strokes', layerKind: 'brush', tab: 'brush', layerAdd: 'many' }),
 ]);
 /** The region a brick layer kind (wall / frame / brush) stands for, or null. */
 export const regionOfLayerKind = (kind) => BRICK_REGIONS.find((r) => r.layerKind === kind) || null;
@@ -142,7 +151,7 @@ const branch = (id, title, summary, hosts, extra = {}) => Object.freeze({ id, ti
 export const BRICK_DRAWER_TREE = Object.freeze([
   branch('wall', 'Wall', 'pattern · stones · accents', ['brickWallSection'], { armsTool: 'wall', flat: true }),
   branch('frame', FRAME_LABELS.brick, 'bands · fan centre · crumble', ['brickFrameSection'], { armsTool: 'frame', flat: true }),
-  branch('brush', 'Brush', 'stroke · accents', ['brickBrushSection', 'brickStripeSection'], { armsTool: 'brush', flat: true }),
+  branch('brush', 'Brick stroke', 'stroke · accents', ['brickBrushSection'], { armsTool: 'brush', flat: true }),
   // brick regions (Fred 2026-12-25): General is the Bricks row's -- shown while no region is selected (a region shows its own)
   branch('general', 'General', 'brick size · look · crumble', ['brickSharedLayout'], { headerId: 'brickTab_general', flat: true,
     showWhen: () => _treeArmed === 'general' }),

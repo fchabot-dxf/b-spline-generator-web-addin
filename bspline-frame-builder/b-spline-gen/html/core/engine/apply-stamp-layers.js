@@ -170,6 +170,10 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
   const shared = defaults.artDelta && defaults.artDelta.length === nx * nz ? defaults.artDelta : null;
   const artDelta = shared || new Float32Array(nx * nz);
   let anyArt = shared ? shared.some((v) => v !== 0) : false;
+  // Owner 2026-12-27 (the 'stand' height model, core/bricks/library.js HEIGHT_MODELS): what the stand brick passes so far
+  // set at each point, so the next one stands on the surface WITHOUT them -- two overlapping brick layers stand once
+  // (each pass SET over the surface), never stacked (Lift was added per pass: 0.2 in became 0.37 where wall and frame met)
+  let brickDelta = null;
 
   // Step 2 unification: prefer tooling values from the matching editor
   // layer when one exists. Falls through to the stamp layer's own field,
@@ -245,9 +249,21 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const covers = layer.cover === true;
     const surf = follows && !flatTop ? surfaceBase(layer, stampedHeights, reference, shape, m, body, fillet, isStamped, nx, nz, covers) : null;
     const coverage = covers && !surf ? coverageOf(layer, m, isStamped, nx, nz, layer.coverCellIn) : null;
-    const base = flatTop && covers ? reference : flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights;
-    const planeZ = flatTop ? flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx) : null;
     const isArt = layer.kind !== STAMP_PASS_KIND.bricks;
+    // a brick pass's model (the mask says it, editor-brick-height-mask.js): 'stand' -- SET over the surface below it (the
+    // heights without the art and the earlier stand bricks); `smoothCells` (Wall sits Smooth, library.js WALL_SITS) -- that
+    // surface smoothed first, in either model. Neither = exactly as before.
+    const stand = !isArt && m.stand === true;
+    const smoothCells = !isArt && m.smoothCells > 0 ? m.smoothCells : 0;
+    if (stand && !brickDelta) brickDelta = new Float32Array(nx * nz);
+    const raw = stand || smoothCells ? stampedHeights.map((v, k) => v - artDelta[k] - (stand ? brickDelta[k] : 0)) : null;
+    const under = raw && smoothCells ? gaussianSmooth(raw, nx, nz, smoothCells) : raw;
+    // a Cover brick pass (both models): the terrain it goes back to -- `reference`, smoothed first on a Smooth wall
+    const coverRef = covers && !isArt && smoothCells ? gaussianSmooth(reference, nx, nz, smoothCells) : reference;
+    // Flat tiles' planes: fitted to the surface the pass sits on -- Cover: the terrain (coverRef); stand: `under`; else the
+    // heights below without the art
+    const base = flatTop && covers ? coverRef : stand ? under : (flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights);
+    const planeZ = flatTop ? flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx) : null;
     // STL-RELIEF: Carved (read only by the two STL branches below); a pass without the flag falls back to its depth's sign
     const stlCarves = layer.carve === true || (layer.carve === undefined && effectiveDepth < 0);
     // STL-RELIEF 'Level' (Fred 2026-11-22, core/stl/layer.js STL_SURFACES): ONE rigid object whose base is the clean terrain
@@ -262,7 +278,24 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const ownZ = !fromRecord && typeof layer.zOffset === 'number' && Number.isFinite(layer.zOffset) && layer.zOffset !== 0
       ? (stlCarves ? -1 : 1) * layer.zOffset : 0;
 
-    for (let k = 0; k < nx * nz; k++) {
+    if (stand) {
+      // stand: each covered point = the surface (its brick's plane on Flat tiles) + the art + the Height and the point's own
+      // inches (body x depth: +/- strength x (Height + its offset from the tops)); no suppression, no Lift (the Height is it)
+      // Cover (core/stamp/pass-fields.js coverOf): weighted by its footprint with the joints closed (`coverage`), the surface
+      // goes back to the terrain (coverRef) and the art below stops showing there; on a Flat tile the plane alone (fitted to
+      // the terrain). Without Cover: exactly the stand rule.
+      for (let k = 0; k < nx * nz; k++) {
+        const c = !covers ? 0 : coverage ? coverage[k] : paintedAt(isStamped ? isStamped[k] : body[k] > 1e-6, body[k], fillet ? fillet[k] : 0);
+        if (!(isStamped ? isStamped[k] : body[k] > 1e-6) && !(body[k] > 1e-6) && !(c > 0)) continue;
+        const flatAt = planeZ && !Number.isNaN(planeZ[k]);
+        const keep = flatAt && covers ? 0 : 1 - c; // the share of the art below that still shows
+        const s = flatAt ? planeZ[k] : under[k] + c * (coverRef[k] - under[k]);
+        const z = s + artDelta[k] * keep + body[k] * layerDepth + (fillet ? fillet[k] * filletAmplitude : 0);
+        if (keep !== 1) artDelta[k] *= keep;
+        brickDelta[k] += z - stampedHeights[k];
+        stampedHeights[k] = z;
+      }
+    } else for (let k = 0; k < nx * nz; k++) {
       const bodyVal   = body[k];
       const filletVal = fillet ? fillet[k] : 0;
       // a Flat brick point: its brick's plane REPLACES the terrain under it (suppression is moot);
@@ -280,11 +313,13 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
       if (!stamped && bodyVal < 1e-6 && filletVal < 1e-6 && !(cover > 0) && !(ws > 0)) continue;
 
       const before = stampedHeights[k];
+      // a legacy brick pass on a Smooth wall: it adds onto the smoothed surface (+ the art over it) instead of the heights
+      if (under && stamped) stampedHeights[k] = under[k] + artDelta[k];
       if (ws > 0) {
         stampedHeights[k] = surf.base[k]; // its surface (Cover, texture, plane: surfaceBase)
         if (covers && !isArt) artDelta[k] *= 1 - ws;
       } else if (cover > 0) {
-        stampedHeights[k] += cover * (reference[k] - stampedHeights[k]); // back to the terrain: what is below stops showing
+        stampedHeights[k] += cover * (coverRef[k] - stampedHeights[k]); // back to the terrain: what is below stops showing
         if (!isArt) artDelta[k] *= 1 - cover; // (an art pass's own delta below takes the drop in)
       }
       if (suppressStrength > 0) {

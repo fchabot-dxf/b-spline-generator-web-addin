@@ -258,8 +258,8 @@ describe('an inner row\'s ⋯: Rename / Move up / Move down / Delete, and its ey
     expect(rowMenuItems(rowSubject(item('layer:1'))).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']); // as before
     expect(rowMenuItems(rowSubject(item('layer:1'), '1')).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour']); // its only inner layer: no move, no delete; its own Stamp + Colour (Fred 2026-12-26)
     const made = addInnerLayer(ed, '0');
-    expect(rowMenuItems(rowSubject(item('layer:0'), made.id)).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'down', 'delete']); // the top one
-    expect(rowMenuItems(rowSubject(item('layer:0'), '0')).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'up', 'delete']);
+    expect(rowMenuItems(rowSubject(item('layer:0'), made.id)).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'down', 'toFeature', 'delete']); // the top one (+ Move to new feature, Fred 2026-12-27)
+    expect(rowMenuItems(rowSubject(item('layer:0'), '0')).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'up', 'toFeature', 'delete']);
     expect(rowMenuItems(rowSubject(item('layer:0'))).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
     refreshEditorStack();
     expect($(`edStackEye_${edRowId('layer:0', made.id).slice('edStackRow_'.length)}`)).toBeTruthy();

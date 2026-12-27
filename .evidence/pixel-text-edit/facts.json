@@ -1,0 +1,173 @@
+{
+ "view": {
+  "x": 338.5142828716436,
+  "y": 525.5857282194461,
+  "pxPerIn": 70.57142774981781
+ },
+ "typing": {
+  "value": "Hello",
+  "focused": true,
+  "boxCentre": [
+   338.5,
+   485.578125
+  ]
+ },
+ "finger": [
+  338.5142828716436,
+  525.5857282194461
+ ],
+ "baked": [
+  {
+   "id": "hpmy62pahm0",
+   "name": "Hello",
+   "pos": {
+    "x": 0.8999999908591745,
+    "y": 2.1668012485311787
+   },
+   "rot": 0,
+   "size": {
+    "w": 1.311328125,
+    "h": 0.4453125
+   },
+   "grid": [
+    393,
+    134
+   ],
+   "layerId": "hlmy62pahm0",
+   "words": "Hello"
+  }
+ ],
+ "bakedCentreClient": {
+  "x": 338.5142822265625,
+  "y": 485.5857548602215,
+  "pxPerIn": 70.57142774981781
+ },
+ "offsetPx": [
+  0.0142822265625,
+  0.007629860221527451
+ ],
+ "resized": [
+  {
+   "id": "hpmy62pahm0",
+   "name": "Hello",
+   "pos": {
+    "x": 0,
+    "y": 1.2
+   },
+   "rot": 0,
+   "size": {
+    "w": 3.9339843749999996,
+    "h": 1.3359375
+   },
+   "grid": [
+    393,
+    134
+   ],
+   "layerId": "hlmy62pahm0",
+   "words": "Hello"
+  },
+  {
+   "id": "hpmy62pbr81",
+   "name": "Hello",
+   "pos": {
+    "x": 0,
+    "y": -0.8
+   },
+   "rot": 0,
+   "size": {
+    "w": 3.9339843749999996,
+    "h": 1.3359375
+   },
+   "grid": [
+    131,
+    45
+   ],
+   "layerId": "hlmy62pbr81",
+   "words": null
+  }
+ ],
+ "menu": "{\"editor\":[{\"id\":\"rename\",\"label\":\"Rename…\"},{\"id\":\"editText\",\"label\":\"Edit text\"},{\"id\":\"stamp\",\"label\":\"Stamp into the surface (3D)\"},{\"id\":\"addLayer\",\"label\":\"Add a paint layer\"},{\"id\":\"download\",\"label\":\"Download\"},{\"id\":\"delete\",\"label\":\"Delete\"}],\"sidebar\":[{\"id\":\"editText\",\"label\":\"Edit text\"},{\"id\":\"stamp\",\"label\":\"Stamp into the surface (3D)\"},{\"id\":\"download\",\"label\":\"Download\"}],\"oldRow\":[{\"id\":\"rename\",\"label\":\"Rename…\"},{\"id\":\"stamp\",\"label\":\"Stamp into the surface (3D)\"},{\"id\":\"addLayer\",\"label\":\"Add a paint layer\"},{\"id\":\"download\",\"label\":\"Download\"},{\"id\":\"delete\",\"label\":\"Delete\"}]}",
+ "editFromMenu": "Hello",
+ "rebaked": [
+  {
+   "id": "hpmy62pahm0",
+   "name": "Fred!",
+   "pos": {
+    "x": 0,
+    "y": 1.2
+   },
+   "rot": 0,
+   "size": {
+    "w": 3.9399999999999995,
+    "h": 1.3399999999999999
+   },
+   "grid": [
+    1182,
+    402
+   ],
+   "layerId": "hlmy62pahm0",
+   "words": "Fred!"
+  },
+  {
+   "id": "hpmy62pbr81",
+   "name": "Hello",
+   "pos": {
+    "x": 0,
+    "y": -0.8
+   },
+   "rot": 0,
+   "size": {
+    "w": 3.9339843749999996,
+    "h": 1.3359375
+   },
+   "grid": [
+    131,
+    45
+   ],
+   "layerId": "hlmy62pbr81",
+   "words": null
+  }
+ ],
+ "doubleTap": "Fred!",
+ "afterEscape": [
+  {
+   "id": "hpmy62pahm0",
+   "name": "Fred!",
+   "pos": {
+    "x": 0,
+    "y": 1.2
+   },
+   "rot": 0,
+   "size": {
+    "w": 3.9399999999999995,
+    "h": 1.3399999999999999
+   },
+   "grid": [
+    1182,
+    402
+   ],
+   "layerId": "hlmy62pahm0",
+   "words": "Fred!"
+  },
+  {
+   "id": "hpmy62pbr81",
+   "name": "Hello",
+   "pos": {
+    "x": 0,
+    "y": -0.8
+   },
+   "rot": 0,
+   "size": {
+    "w": 3.9339843749999996,
+    "h": 1.3359375
+   },
+   "grid": [
+    131,
+    45
+   ],
+   "layerId": "hlmy62pbr81",
+   "words": null
+  }
+ ],
+ "errors": []
+}

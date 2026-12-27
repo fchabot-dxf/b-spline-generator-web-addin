@@ -27,6 +27,25 @@ export function stepperStep(input) {
   return num(STEPPER_STEPS[input.id]) || 1;
 }
 
+/** The range slider paired with a number box (<id>Slider, else the range in the same .cad-slider-row), or null. */
+function stepperSlider(input) {
+  const byId = input.id && input.ownerDocument.getElementById(input.id + 'Slider');
+  if (byId && byId.type === 'range') return byId;
+  const rangeIn = input.closest('.cad-slider-row')?.querySelector('input[type="range"]');
+  return rangeIn || null;
+}
+
+/** The end stops of a box's [-] / [+] (owner 2026-12-27: they stop at the slider's min / max like the native spinner).
+ *  The paired slider's range, else the box's own min / max, else unbounded. Typing is never clamped. */
+export function stepperRange(input) {
+  const read = (el, k, d) => (el && el[k] !== '' && Number.isFinite(Number(el[k])) ? Number(el[k]) : d);
+  const slider = stepperSlider(input);
+  return {
+    min: read(slider, 'min', read(input, 'min', -Infinity)),
+    max: read(slider, 'max', read(input, 'max', Infinity)),
+  };
+}
+
 /** Wrap each number input in the [-] [input] [+] stepper (once). `root` (default: the whole document) = only the inputs
  *  inside it -- a row a renderer builds later (the Brick frame's Edit-bands courses). */
 export function attachNumberSteppers(doc = document, root = doc) {
@@ -49,23 +68,37 @@ export function attachNumberSteppers(doc = document, root = doc) {
     const plus = doc.createElement('button');
     plus.type = 'button';
     plus.textContent = '+';
-    const min = input.min !== '' ? Number(input.min) : -Infinity;
-    const max = input.max !== '' ? Number(input.max) : Infinity;
-    const clamp = (value) => {
-      if (!Number.isFinite(value)) return input.value;
-      return Math.min(max, Math.max(min, value));
-    };
     const adjust = (dir) => {
-      const delta = dir * stepperStep(input);
+      const { min, max } = stepperRange(input);
       const current = Number(input.value);
-      const next = Number.isFinite(current) ? current + delta : delta;
-      input.value = clamp(Number(next.toFixed(10)));
+      let next;
+      if (!Number.isFinite(current)) next = Math.min(max, Math.max(min, dir * stepperStep(input)));
+      else if (dir > 0 && current < min) next = min;                    // typed below the range: + goes to its low end
+      else if (dir < 0 && current > max) next = max;                    // typed above the range: - goes to its high end
+      else if (dir > 0 && current >= max) return;                       // at the top: + does nothing
+      else if (dir < 0 && current <= min) return;                       // at the bottom: - does nothing
+      else next = Math.min(max, Math.max(min, current + dir * stepperStep(input)));
+      input.value = Number(next.toFixed(10));
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
+      refreshEnds();
     };
+    // the end the value sits at greys its button (the shared .disabled look); the click re-reads the range anyway
+    const refreshEnds = () => {
+      const { min, max } = stepperRange(input);
+      const v = Number(input.value);
+      const set = (btn, off) => { btn.classList.toggle('disabled', off); btn.setAttribute('aria-disabled', off ? 'true' : 'false'); };
+      set(minus, Number.isFinite(v) && v <= min);
+      set(plus, Number.isFinite(v) && v >= max);
+    };
+    ['input', 'change'].forEach(ev => input.addEventListener(ev, refreshEnds));
+    const pair = stepperSlider(input);
+    if (pair) ['input', 'change'].forEach(ev => pair.addEventListener(ev, refreshEnds));
+    [minus, plus].forEach(b => b.addEventListener('pointerdown', refreshEnds));
     minus.addEventListener('click', () => adjust(-1));
     plus.addEventListener('click', () => adjust(1));
     wrapper.insertBefore(minus, input);
     wrapper.appendChild(plus);
+    refreshEnds();
   });
 }

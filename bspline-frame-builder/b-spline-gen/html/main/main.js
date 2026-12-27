@@ -49,6 +49,7 @@ import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLoc
 import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
 import { initLayerStack } from './layer-stack.js';
+import { initSelectionOutline } from './selection-outline.js';
 import { isDirty } from '../core/dirty.js';
 import { applyParam } from './param-manager.js';
 import { updateStampMasks } from './stamp-mask-manager.js';
@@ -196,6 +197,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // the unified LAYER STACK (Fred 2026-11-23): every layer as a card, the Thicken line, '+ Add layer' -- after the STL,
     // Height and Brick panels it hosts / reads; a new stamp order rebuilds the 3D
     initLayerStack({ onChange: () => scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0) });
+    // the SELECTION OUTLINE (owner 2026-12-27, "A: blue outline"): the selected row outlined in the 2D editor and the 3D
+    initSelectionOutline(preview);
     initArtTabs(); // the Artwork editor's tabs (mockup v2)
     initDrawTree(); // phase 4: the Draw drawer as one collapse tree (main/draw-tree.js)
     initEditorToolBar(); // the context bar: the active tool's settings at the top of the canvas (main/editor-tool-bar.js)

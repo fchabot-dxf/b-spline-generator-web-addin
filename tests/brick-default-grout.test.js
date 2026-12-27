@@ -27,11 +27,11 @@ describe('the default brick grout is Set 1 (Red Brick)\'s own', () => {
     for (const k of ['wall', 'brush']) expect(elementSize(DEFAULT.brickSettings, k), k).toBe(1.25);
     expect(set1.brickLengthIn).toBe(0.75); // the set's own declaration is unchanged
   });
-  it("Fred (turn 207): a new board starts with RECESSED joints (Set 1's 0.05 in) and FLAT brick tops", () => {
+  it("Fred (turn 207): a new board starts with RECESSED joints (Set 1's 0.05 in); its wall sits Smooth (owner 2026-12-27)", () => {
     for (const k of ['wall', 'frame', 'brush']) {
       expect(elementGroutProfile(DEFAULT.brickSettings, k), k).toBe('recessed');
       expect(elementGroutDepth(DEFAULT.brickSettings, k), k).toBe(0.05);
     }
-    expect(DEFAULT.brickSettings.brickTopMode).toBe('flat');
+    expect(DEFAULT.brickSettings.brickTopMode).toBe('smooth'); // 'Wall sits' (core/bricks/library.js WALL_SITS; was Flat)
   });
 });

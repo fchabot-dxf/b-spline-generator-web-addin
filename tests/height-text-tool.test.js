@@ -127,17 +127,17 @@ describe('placing text bakes ONE Pixel patch (no text element), ONE undo step', 
     ed.undo();
     expect(P.heightLayers).toBe(before); // one Undo: back to what it was
   });
-  it('the patch sits on the tap point and turns about it (counter-clockwise, the Text rotation)', async () => {
+  it('the text\'s visual centre sits on the tap point and turns about it (counter-clockwise, the Text rotation)', async () => {
+    // owner 2026-12-27 (iPad: the text landed ~0.8 in above the tap): the glyphs' box centre on the tap, not their baseline
     await placeHeightText('A', [1, 2], { sizeIn: 1, rotation: 0 });
     const flat = P.heightLayers[P.heightLayers.length - 1];
-    // the stand-in glyph box is symmetric about the anchor horizontally and 1 em tall: centre x = the tap, y a little off it
     expect(flat.position.x).toBeCloseTo(1, 6);
+    expect(flat.position.y).toBeCloseTo(2, 6);
     expect(flat.rotation).toBe(0);
     await placeHeightText('A', [1, 2], { sizeIn: 1, rotation: 90 });
     const turned = P.heightLayers[P.heightLayers.length - 1];
     expect(turned.rotation).toBe(90);
-    // a centre offset (0, d) below / above the tap turns to (-d.., 0): the patch moved off the tap's vertical line
-    expect(Math.abs(turned.position.x - 1)).toBeGreaterThan(1e-6);
+    expect(turned.position.x).toBeCloseTo(1, 6); // turned about its own centre: it stays on the tap
     expect(turned.position.y).toBeCloseTo(2, 6);
   });
   it('typing in the tool\'s real input and Enter does the same: ONE patch, the input gone, no text', async () => {

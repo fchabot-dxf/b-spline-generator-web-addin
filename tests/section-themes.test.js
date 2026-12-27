@@ -22,7 +22,7 @@ describe('item 30: SECTION_THEMES', () => {
       expect(html.includes(`id="${id}"`), id).toBe(true);
     }
     expect(EDITOR_SECTION_THEMES.editorFramePanel.theme).toBe('frame');
-    expect(EDITOR_SECTION_THEMES.brickStripeSection.theme).toBe('brick');
+    expect(EDITOR_SECTION_THEMES.brickStripeSection).toBeUndefined(); // Fred 2026-12-27: gone with the Stripe tool
     // Brick-tab v2: the tool sections' own tints and the shared 'Brick' header are gone (their KIND sections carry it)
     for (const id of ['editorBrickPanel', 'brickWallSection', 'brickFrameSection', 'brickBrushSection', 'brickRaisedSection']) expect(EDITOR_SECTION_THEMES[id], id).toBeUndefined();
     expect(EDITOR_SECTION_THEMES.editorLayersPanel.theme).toBe('stamp');
@@ -42,16 +42,15 @@ describe('item 30 step 2: wired', () => {
   it('applySectionThemes writes the light + dark tokens of each theme on its section (sidebar panels, editor panels, Brick sections)', () => {
     document.body.innerHTML = '<aside class="cad-sidebar"><div class="panel panel-brick"><div class="panel-header"></div><div class="panel-body"></div></div>'
       + '<div class="panel panel-stock"></div></aside><aside class="editor-layers-panel" id="editorBrickPanel">'
-      + '<div id="brickStripeSection"></div></aside><aside class="editor-layers-panel" id="editorLayersPanel"></aside>';
-    expect(applySectionThemes(document)).toBe(4);
+      + '</aside><aside class="editor-layers-panel" id="editorLayersPanel"></aside>';
+    expect(applySectionThemes(document)).toBe(3); // (the Brick Stripe section left with its tool, Fred 2026-12-27)
     const brick = document.querySelector('.panel-brick');
     expect(brick.classList.contains('section-themed')).toBe(true);
     expect(brick.style.getPropertyValue('--section-header')).toBe(themeTokens('brick', 'light').header);
     expect(brick.style.getPropertyValue('--section-body-dark')).toBe(themeTokens('brick', 'dark').body);
     expect(document.getElementById('editorBrickPanel').classList.contains('section-themed-panel')).toBe(false);
     expect(document.getElementById('editorLayersPanel').classList.contains('section-themed-panel')).toBe(true);
-    expect(document.getElementById('brickStripeSection').classList.contains('section-themed-section')).toBe(true);
-    expect(applySectionThemes(document)).toBe(4); // idempotent
+    expect(applySectionThemes(document)).toBe(3); // idempotent
   });
   it('the CSS reads the tokens only (no colour named), beating the white panel body of the page; the editor headers too', () => {
     const app = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf-8');

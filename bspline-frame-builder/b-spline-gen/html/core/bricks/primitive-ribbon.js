@@ -42,7 +42,7 @@
  * (preserving build-order == walk-order, which other code relies on).
  */
 import { curveIntersection, lineLineIntersection, lineCircleIntersections } from './curve-intersect.js';
-import { clipToHalfPlane, signedArea, polygonIntersection } from './geometry.js';
+import { clipToHalfPlane, signedArea, polygonIntersection, sameParam } from './geometry.js';
 import { planCornerRun, mergeSlivers, pickSample } from './piece-plan.js';
 import { isArcFeasible, voussoirPieces } from './arc-voussoir.js';
 import { FILL_FRACTIONS, brickSetById } from './library.js';
@@ -304,7 +304,9 @@ function buildButtJoint(primitives, prevIdx, curIdx, o, d1, nominalJoint, flipTh
   const dot = Math.abs(tPrev.x * tCur.x + tPrev.y * tCur.y);
   if (dot >= BUTT_PARALLEL_DOT) return null; // not a genuine corner
   if (dot > BUTT_SQUARE_MAX_DOT) return null; // not near square: the mitre (21b)
-  const prevMoreHorizontal = Math.abs(tPrev.x) >= Math.abs(tCur.x);
+  // a tie (a symmetric gable's apex: both sides equally steep, by the last bit of a hypot) is prev's, as an exact tie
+  // always was -- MEASURED T11 10x14 1.325 in butt_frame: the run through the apex swapped sides per JS engine
+  const prevMoreHorizontal = Math.abs(tPrev.x) >= Math.abs(tCur.x) || sameParam(Math.abs(tPrev.x), Math.abs(tCur.x));
   const throughIdx = (prevMoreHorizontal !== !!flipThrough) ? prevIdx : curIdx;
   const buttIdx = throughIdx === prevIdx ? curIdx : prevIdx;
   const through = primitives[throughIdx], butt = primitives[buttIdx];

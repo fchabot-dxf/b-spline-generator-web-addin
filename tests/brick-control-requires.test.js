@@ -25,7 +25,9 @@ describe('BRICK_CONTROL_REQUIRES', () => {
         && panel.includes(`subTools: [`) && panel.includes(`'${id.split('_')[2]}'`);
       // a rendered id's choice may hold underscores itself (brickFramePreset_butt_frame): any underscore may start it
       const rendered = (id) => [...id].some((c, i) => c === '_' && panel.includes(`\`${id.slice(0, i + 1)}\${`));
-      const exists = (id) => html.includes(`id="${id}"`) || rendered(id) || quick(id) || subTool(id);
+      // ...or an element tool's own button, rendered from its declared BRICK_TOOLS buttonId (Grout cut tool, 2026-12-27)
+      const toolButton = (id) => /^brickTool_[A-Za-z]+$/.test(id) && panel.includes(`buttonId: '${id}'`);
+      const exists = (id) => html.includes(`id="${id}"`) || rendered(id) || quick(id) || subTool(id) || toolButton(id);
       const members = r.requires.anyOf || [r.requires]; // item 9: an anyOf rule's members are each a rule of their own
       for (const id of [...r.controls, ...(r.within || []), ...members.map((m) => m.control)].filter(Boolean)) expect(exists(id), id).toBe(true);
       for (const m of members) {

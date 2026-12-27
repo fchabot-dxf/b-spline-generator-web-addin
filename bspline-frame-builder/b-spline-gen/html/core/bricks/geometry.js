@@ -109,6 +109,25 @@ export function rectPolygon(cx, cy, halfLen, halfHt, dirX = 1, dirY = 0) {
   ];
 }
 
+/** 2026-12-27 (engine determinism): two lengths, coordinates or arc-length parameters closer than this (inches) are the SAME. A value
+ *  built two ways (a corner reached as cum[i] + sqrt(l2) from one side, cum[i+1] from the other; a seam at 0 or at
+ *  `per`) differs by a last-bit rounding that is not the same on every JS engine's libm -- MEASURED: the owner's
+ *  iPad (JavaScriptCore) kept an arch_keystone hood that V8 dropped, because a stone span whose two ends met read as
+ *  EMPTY on one and as the WHOLE LOOP on the other. Every discrete choice fed by such a value goes through this. Not a
+ *  last-bit epsilon: the offsets and booleans amplify one ulp of a sin / hypot to ~1e-9 in (MEASURED, T5 10x14 1 in: the
+ *  two mirrored candidates for the keystone's centre 1.5e-9 and 2.4e-9 in apart under one-ulp nudges) and a piece's
+ *  vertices to ~1e-7 in -- 1e-6 in (the codebase's usual hair: CUT_NUDGE_IN, along-path's corner filter) covers both and
+ *  is far below anything a carving shows. */
+export const PARAM_TIE_IN = 1e-6;
+/** Pure: are two lengths / coordinates / arc-length parameters the same (within PARAM_TIE_IN)? */
+export const sameParam = (a, b) => Math.abs(a - b) <= PARAM_TIE_IN;
+/** Pure: the forward length from `a` to `b` round a closed loop of length `per`, in [0, per). A span whose ends
+ *  coincide (within PARAM_TIE_IN, either side of the seam) is EMPTY -- 0, never the whole loop. */
+export function loopSpan(a, b, per) {
+  const len = (((b - a) % per) + per) % per;
+  return len <= PARAM_TIE_IN || per - len <= PARAM_TIE_IN ? 0 : len;
+}
+
 /** Cumulative arc length at each point of an open or closed polyline path. `pathLength(path)[i]`
  *  is the distance travelled from path[0] to path[i]. */
 export function cumulativeLengths(path) {

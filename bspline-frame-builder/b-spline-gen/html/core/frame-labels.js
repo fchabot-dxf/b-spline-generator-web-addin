@@ -21,17 +21,23 @@ export const FRAME_LABELS = Object.freeze({
  *   brickSmoothGround   the card's ground blend (was "Ground under it")
  *   softenEdge       each brick's shoulder (was "Edge taper (in)")    crumble     General's amount (was "Remove bricks (fraction)")
  *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
- *   strokeLift / strokeLiftMode   the Strokes' raise and its mode (was "Raised (in, ...)" / "Raised mode")
+ *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)") and its parallel courses (Fred 2026-12-27)
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   overFeaturesBelow  the Cover row's label (Fred 2026-12-27): every feature card's, and the Anatomy / Plant panels' own
  *   surfaceFollow / surfaceTexture   a Vector / Lattice / Pixel layer's Organic <-> Flat and Texture sliders (Fred 2026-12-27)
  *   brickBoardSection / brickSeedSection   General's two Bricks sections (main/brick-tab-sections.js; advisor 2026-12-27):
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
+ *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
+ *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
-  brickTop: 'Top',
+  brickTop: 'Wall sits', // owner 2026-12-27: Flat tiles | Smooth | Follow terrain (core/bricks/library.js WALL_SITS)
+  brickTopFlat: 'Flat tiles',
+  brickTopSmooth: 'Smooth',
   brickTopFollow: 'Follow terrain',
+  brickTopRound: 'Top rounding (in)', // a 'stand' board's top rounding / wear (library.js HEIGHT_MODELS)
+  brickWearIn: 'Wear depth (in)',
   brickOverall: 'Overall %',
   brickLift: 'Lift',
   brickSoftenOutline: 'Soften outline',
@@ -41,8 +47,13 @@ export const UI_LABELS = Object.freeze({
   liftIn: 'Lift (in)',
   accentLift: 'Accent lift (in)',
   strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
-  strokeLiftMode: 'Lift mode',
+  strokeStripes: 'Stripes',
   featureScope: 'Feature',
+  // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's Bottom edge row and its two choices
+  frameBottomEdge: 'Bottom edge',
+  frameBottomEdgeOn: 'On',
+  frameBottomEdgeOff: 'Off · portal',
+  frameSills: 'Sills',
   layerScope: 'Layer',
   overFeaturesBelow: 'Over features below',
   surfaceFollow: 'Organic ↔ Flat',

@@ -17,6 +17,7 @@
  */
 import { toolMiniBricks } from './editor-brick-tool.js';
 import { TOOL_GLYPHS } from './tool-icons.js';
+import { LUCIDE_SVG } from '../core/lucide-svg.js';
 
 // The Brick brushes keep their OWN thin paintbrush (Fred's picks, F35 item 24): it sits in the top-right corner, clear of the
 // miniature. The Pixel Brush moved to Lucide brush (editor/tool-icons.js TOOL_GLYPHS.paintbrush, icon audit 2, 2026-12-24),
@@ -32,7 +33,9 @@ export const BRICK_TOOL_ICONS = Object.freeze({
   wall: { glyph: '', mini: { kind: 'wall', box: [1.5, 4, 21, 16] } },
   frame: { glyph: '', mini: { kind: 'frame', box: [3, 3, 18, 18] } },
   scissors: { glyph: SCISSORS, mini: { kind: 'runLong', box: [1, 15.5, 22, 7], cut: [0.4, 0.6] } },
-  stripe: { glyph: '', mini: { kind: 'band3', box: [1, 4, 22, 16], stripe: 3 } },
+  // Fred 2026-12-27 ("a grout cut and a brick stroke as separate tools"): the Grout cut = a wall miniature with Lucide slash
+  // cut OUT of it (`groove`: the glyph's path knocked out of the bricks, `grooveWidth` 24-box units) -- the joint it leaves
+  groutCut: { glyph: '', mini: { kind: 'wall', box: [1.5, 4, 21, 16], groove: LUCIDE_SVG.slash, grooveWidth: 2.6 } },
   // F35 item 43: the General tab (the board-wide settings) -- three sliders, no miniature
   general: { glyph: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/>'
     + '<circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="7" cy="18" r="2" fill="currentColor"/>' },
@@ -80,11 +83,21 @@ function miniMarkup(mini) {
   return parts.join('');
 }
 
+/** A miniature with its `groove` glyph knocked out (an SVG mask: the bricks show where the mask is white). Every icon of one
+ *  tool draws the same mask, so a repeated id names the same drawing. */
+function grooved(mini, markup) {
+  if (!mini || !mini.groove || !markup) return markup;
+  const id = 'brickToolGroove';
+  const cut = mini.groove.replace(/<path /g, `<path stroke="black" stroke-width="${mini.grooveWidth || 2}" fill="none" `);
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="white" stroke="none"/>${cut}</mask>`
+    + `<g mask="url(#${id})">${markup}</g>`;
+}
+
 /** The tool's icon as SVG markup at `sizePx`; null for a tool without one. */
 export function brickToolIconSvg(toolId, sizePx = 20) {
   const icon = BRICK_TOOL_ICONS[toolId];
   if (!icon) return null;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${sizePx}" height="${sizePx}" aria-hidden="true"`
     + ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-    + `${icon.glyph}${miniMarkup(icon.mini)}</svg>`;
+    + `${icon.glyph}${grooved(icon.mini, miniMarkup(icon.mini))}</svg>`;
 }

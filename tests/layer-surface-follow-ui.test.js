@@ -61,6 +61,8 @@ describe('the card rows', () => {
       expect(wrap(key, 'follow').querySelector('label').textContent, key).toBe('Organic ↔ Flat (%)');
       expect(wrap(key, 'texture').querySelector('label').textContent, key).toBe('Texture (%)');
     }
+    // the Bricks' Ground under it: a 'legacy' height model board's (a 'stand' board hides it, owner 2026-12-27 HEIGHT_MODELS)
+    P.brickSettings = { ...(P.brickSettings || {}), heightModel: 'legacy' };
     for (const key of ['bricks', 'stl:s1']) {
       openLayerStackItem(key);
       expect(wrap(key, 'follow'), key).toBeNull();

@@ -20,14 +20,16 @@ const $ = (id) => doc.getElementById(id);
 
 describe('item 43: the Brick tab strip', () => {
   // phase 4: the strip is the TOOL row; General is a branch of the drawer tree (its header keeps brickTab_general)
-  it('declared tools: Brush, Scissors only (Wall / Frame are regions) -- no General, no Stripe tab; each keeps its tool button id', () => {
+  it('declared tools: Brick stroke, Grout cut, Scissors (Wall / Frame are regions) -- no General, no Stripe tab; each keeps its tool button id', () => {
     // brick regions (Fred 2026-12-25): Wall / Frame are regions (layer rows), not tool buttons; the Raised brush merged into Brush
-    expect(brickTabs().map((t) => t.label)).toEqual(['Brush', 'Scissors']);
+    // Fred 2026-12-27 ("I want a grout cut and a brick stroke as separate tools"): the Brush is the Brick stroke, + Grout cut
+    expect(brickTabs().map((t) => t.label)).toEqual(['Brick stroke', 'Grout cut', 'Scissors']);
+    expect(brickTabs().find((t) => t.id === 'groutCut').buttonId).toBe('brickTool_groutCut');
     expect(brickTabs().some((t) => t.id === BRICK_GENERAL_TAB.id)).toBe(false);
     expect(brickTabs().find((t) => t.id === 'brush').buttonId).toBe('brickTool_brush');
     for (const gone of ['wall', 'frame', 'raisedBrush']) expect(brickTabs().some((t) => t.id === gone), gone).toBe(false);
     expect(brickTabs().some((t) => t.id === 'stripe')).toBe(false);
-    expect(BRICK_SUB_TOOLS.stripe).toMatchObject({ tool: 'stripe' });
+    expect(BRICK_SUB_TOOLS.stripe).toBeUndefined(); // Fred 2026-12-27: "Stripe is stupid" -- no Stripe sub-tool either
   });
 
   it('at most two rows at the default width: three icon tabs per row fit', () => {
@@ -67,7 +69,8 @@ describe('item 43: the Brick tab strip', () => {
     expect(new Set(Object.values(BRICK_ROW_SCOPES))).toEqual(new Set(['element']));
   });
 
-  it('the Stripe section carries the Brush sub-tool row (Draw / Select / Stripe stay in view while striping)', () => {
-    expect($('brickStripeSection').querySelector('#brickSubTools_stripe')).not.toBeNull();
+  it('no Stripe section any more (Fred 2026-12-27): its sub-tool row went with it', () => {
+    expect($('brickStripeSection')).toBeNull();
+    expect($('brickSubTools_stripe')).toBeNull();
   });
 });

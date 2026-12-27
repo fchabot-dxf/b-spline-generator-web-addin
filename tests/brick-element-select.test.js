@@ -142,7 +142,7 @@ describe('item 22 step 4: Select in the panel', () => {
     expect($('brickSubTool_wall_area').style.display).toBe('none');
     expect($('brickSubTool_frame_select')).toBeTruthy();
     expect($('brickSubTool_frame_area')).toBeNull(); // Frame = Select only
-    expect(Object.keys(BRICK_SUB_TOOLS)).toEqual(['draw', 'select', 'heights', 'blocks', 'stripe', 'pick', 'area']); // F35 item 36: + the brushes' Draw; item 43: + Stripe (Brush's); brick regions (Fred 2026-12-25): + Pick bricks (a Wall tool)
+    expect(Object.keys(BRICK_SUB_TOOLS)).toEqual(['draw', 'select', 'heights', 'blocks', 'pick', 'area']); // F35 item 36: + the brushes' Draw; brick regions (Fred 2026-12-25): + Pick bricks (a Wall tool); Fred 2026-12-27: Stripe gone
     root.remove(); engineOpts.extra = ['wallRegion'];
     setup();
     expect($('brickSubTool_wall_area').style.display).toBe('');

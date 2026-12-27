@@ -122,8 +122,10 @@ export const DEFAULT = {
       uniformBricks: true,
       // Brick frame redo (Fred 2026-12-26, "Share of Max Height"): raised pieces stand at Max Height (reliefIn), the rest of
       // their frame a share lower (library.js RELIEF_SHARE); a saved board keeps the +1/8 in raise (MIGRATIONS
-      // 'relief-share-legacy' writes 'absolute')
-      reliefRule: 'share',
+      // 'relief-share-legacy' writes 'absolute'). brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its
+      // neighbour"): a NEW board lays by 'ratio' (raised / flush / recessed at 100 / 80 / 64% of Max Height, library.js
+      // RELIEF_NEIGHBOUR_RATIO); a board saved on 'share' holds the key and keeps it (a load replaces brickSettings whole)
+      reliefRule: 'ratio',
       // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): on a NEW board the bricks sit
       // on the terrain where they are laid (their joints included), hiding the features below them; a saved board without the
       // key keeps them riding on what is below (main/app-init.js MIGRATIONS 'brick-cover-legacy' writes false)
@@ -135,7 +137,15 @@ export const DEFAULT = {
       // under its footprint (core/engine/apply-stamp-layers.js). Grout stays draped in both. Fred (turn 207):
       // a NEW board starts Flat; a saved session without the key still reads as organic (only === 'flat' is
       // Flat, and the load replaces brickSettings whole), so nothing moves on load.
-      brickTopMode: 'flat',
+      // Owner 2026-12-27 ('Wall sits', core/bricks/library.js WALL_SITS): a NEW board starts Smooth -- 'flat' | 'smooth' |
+      // 'organic'; a saved board keeps its own (absent = organic)
+      brickTopMode: 'smooth',
+      // Owner 2026-12-27 (the bricks' height model, library.js HEIGHT_MODELS): a NEW board stands its bricks and grout Height
+      // above the surface, its tops rounded topRoundIn, worn wearIn (inches, never scaled by the Height); a saved board has no
+      // heightModel (MIGRATIONS 'brick-height-legacy' writes 'legacy': today's maths)
+      heightModel: 'stand',
+      topRoundIn: 0.01,
+      wearIn: 0,
       // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
       // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
       surfaceStyle: 'clean',
@@ -146,7 +156,7 @@ export const DEFAULT = {
       // A layout setting (it is in the laid key). A saved session without it reads 0.5.
       largeStones: 0.5,
       // F35 item 16 (turn 201): the RAISED BRUSH -- its strokes' Level (laid proud, default 1/16 in) and its
-      // mode ('bricks' | 'grout', main/brick-panel.js RAISED_BRUSH_MODES). Brush-only: frozen per stroke.
+      // mode ('bricks' | 'grout', the Brick stroke or Grout cut tool, main/brick-panel.js BRICK_TOOLS). Brush-only: frozen per stroke.
       raisedLevelIn: 0.0625,
       raisedMode: 'bricks',
       // F35 item 16 (advisor turn 189): the Frame tool's OFFSET FROM FRAME, like the Shape Lattice's --
@@ -194,6 +204,12 @@ export const DEFAULT = {
       // Fred 2026-12-26 ("allow to change size of corner pieces"): the quoin corner stones' size, a multiple of the band
       // stack's depth; null = the preset's own (library.js FRAME_CORNER_SIZE; every quoin preset from before: 1.1 in)
       frameCornerSize: null,
+      // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's bottom edge -- false = the band ring
+      // open at the board's bottom edge (editor-brick-tool.js frameBottomEdgeOf); absent (a saved board) reads true, as laid
+      frameBottomEdge: true,
+      // Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block (read only while the bottom
+      // edge is off; editor-brick-tool.js frameSillsOf); absent reads false
+      frameSills: false,
       // item 33: the Frame element's corner (editor-brick-tool.js FRAME_CORNERS id); null = the preset's own
       frameCorner: null,
       // Fred 2026-10-10: a new board's inset-window surround follows the Frame's bands + corner (editor-brick-tool.js

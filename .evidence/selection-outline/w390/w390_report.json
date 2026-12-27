@@ -1,0 +1,450 @@
+{
+ "rows": [
+  "Vector layer",
+  "Pixel layer",
+  "Bricks (all)",
+  "Brick region (Wall)",
+  "Mesh (3D only)",
+  "Hidden Vector layer",
+  "Wood frame (none)"
+ ],
+ "cols": [
+  "2D editor",
+  "3D view"
+ ],
+ "cells": [
+  {
+   "row": 0,
+   "col": 0,
+   "file": "w390_vector_2d.png"
+  },
+  {
+   "row": 1,
+   "col": 0,
+   "file": "w390_pixel_2d.png"
+  },
+  {
+   "row": 2,
+   "col": 0,
+   "file": "w390_bricks_2d.png"
+  },
+  {
+   "row": 3,
+   "col": 0,
+   "file": "w390_region_2d.png"
+  },
+  {
+   "row": 4,
+   "col": 0,
+   "file": "w390_mesh_2d.png"
+  },
+  {
+   "row": 5,
+   "col": 0,
+   "file": "w390_hidden_2d.png"
+  },
+  {
+   "row": 6,
+   "col": 0,
+   "file": "w390_none_2d.png"
+  },
+  {
+   "row": 0,
+   "col": 1,
+   "file": "w390_vector_3d.png"
+  },
+  {
+   "row": 1,
+   "col": 1,
+   "file": "w390_pixel_3d.png"
+  },
+  {
+   "row": 2,
+   "col": 1,
+   "file": "w390_bricks_3d.png"
+  },
+  {
+   "row": 3,
+   "col": 1,
+   "file": "w390_region_3d.png"
+  },
+  {
+   "row": 4,
+   "col": 1,
+   "file": "w390_mesh_3d.png"
+  },
+  {
+   "row": 5,
+   "col": 1,
+   "file": "w390_hidden_3d.png"
+  },
+  {
+   "row": 6,
+   "col": 1,
+   "file": "w390_none_3d.png"
+  }
+ ],
+ "timings": {
+  "vector_2d_live": {
+   "timings": {
+    "ms2d": 0.6,
+    "ms3d": 1.6,
+    "parts2d": 1
+   },
+   "g2d": true,
+   "dashed": false,
+   "m3d": 2
+  },
+  "vector_2d": {
+   "built": 0.7,
+   "firstFrames": 15.9,
+   "parts": 1,
+   "panWith": 17.65
+  },
+  "pixel_2d_live": {
+   "timings": {
+    "ms2d": 0.6,
+    "ms3d": 1.9,
+    "parts2d": 1
+   },
+   "g2d": true,
+   "dashed": false,
+   "m3d": 2
+  },
+  "pixel_2d": {
+   "built": 0.8,
+   "firstFrames": 12.8,
+   "parts": 1,
+   "panWith": 17.7
+  },
+  "bricks_2d_live": {
+   "timings": {
+    "ms2d": 1.3,
+    "ms3d": 3.9,
+    "parts2d": 142
+   },
+   "g2d": true,
+   "dashed": false,
+   "m3d": 2
+  },
+  "bricks_2d": {
+   "built": 3.6,
+   "firstFrames": 7.85,
+   "parts": 142,
+   "panWith": 17.58
+  },
+  "region_2d_live": {
+   "timings": {
+    "ms2d": 1.6,
+    "ms3d": 4.7,
+    "parts2d": 142
+   },
+   "g2d": true,
+   "dashed": false,
+   "m3d": 2
+  },
+  "region_2d": {
+   "built": 2.2,
+   "firstFrames": 11.35,
+   "parts": 142,
+   "panWith": 17.48
+  },
+  "mesh_2d_live": {
+   "timings": {
+    "ms2d": 0.1,
+    "ms3d": 3.8,
+    "parts2d": 142
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 2
+  },
+  "mesh_2d": {
+   "built": 0,
+   "firstFrames": 12.95,
+   "parts": 0,
+   "panWith": 17.51
+  },
+  "hidden_2d_live": {
+   "timings": {
+    "ms2d": 0.8,
+    "ms3d": 0,
+    "parts2d": 1
+   },
+   "g2d": true,
+   "dashed": true,
+   "m3d": 0
+  },
+  "hidden_2d": {
+   "built": 3.3,
+   "firstFrames": 11.65,
+   "parts": 1,
+   "panWith": 17.78
+  },
+  "none_2d_live": {
+   "timings": {
+    "ms2d": 0.1,
+    "ms3d": 0,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 0
+  },
+  "pan2dPlain": 17.33,
+  "vector_3d_live": {
+   "timings": {
+    "ms2d": 0,
+    "ms3d": 1.6,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 2
+  },
+  "vector_3d": {
+   "built": 3.1,
+   "firstRender": 4.7,
+   "frameWith": 1.907,
+   "frameWithout": 1.697,
+   "frameDelta": 0.21,
+   "bandTris": 7652,
+   "grid": "141x181"
+  },
+  "pixel_3d_live": {
+   "timings": {
+    "ms2d": 0,
+    "ms3d": 3.2,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 2
+  },
+  "pixel_3d": {
+   "built": 1.7,
+   "firstRender": 4.7,
+   "frameWith": 1.797,
+   "frameWithout": 1.65,
+   "frameDelta": 0.147,
+   "bandTris": 7732,
+   "grid": "141x181"
+  },
+  "bricks_3d_live": {
+   "timings": {
+    "ms2d": 0,
+    "ms3d": 3,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 2
+  },
+  "bricks_3d": {
+   "built": 3.1,
+   "firstRender": 4.4,
+   "frameWith": 1.807,
+   "frameWithout": 1.853,
+   "frameDelta": -0.046,
+   "bandTris": 11558,
+   "grid": "141x181"
+  },
+  "region_3d_live": {
+   "timings": {
+    "ms2d": 0,
+    "ms3d": 4.9,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 2
+  },
+  "region_3d": {
+   "built": 2.8,
+   "firstRender": 4.2,
+   "frameWith": 1.463,
+   "frameWithout": 1.477,
+   "frameDelta": -0.014,
+   "bandTris": 11558,
+   "grid": "141x181"
+  },
+  "mesh_3d_live": {
+   "timings": {
+    "ms2d": 0,
+    "ms3d": 2.2,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 2
+  },
+  "mesh_3d": {
+   "built": 1.8,
+   "firstRender": 4.3,
+   "frameWith": 1.473,
+   "frameWithout": 1.48,
+   "frameDelta": -0.007,
+   "bandTris": 10713,
+   "grid": "141x181"
+  },
+  "hidden_3d_live": {
+   "timings": {
+    "ms2d": 0,
+    "ms3d": 0.1,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 0
+  },
+  "hidden_3d": {
+   "built": 0,
+   "firstRender": 2.9,
+   "frameWith": 2.117,
+   "frameWithout": 1.87,
+   "frameDelta": 0.247,
+   "bandTris": 0,
+   "grid": "141x181"
+  },
+  "none_3d_live": {
+   "timings": {
+    "ms2d": 0,
+    "ms3d": 0.1,
+    "parts2d": 1
+   },
+   "g2d": false,
+   "dashed": false,
+   "m3d": 0
+  },
+  "throttled4x": {
+   "vector_3d": {
+    "live": {
+     "ms2d": 0,
+     "ms3d": 7.8,
+     "parts2d": 1
+    },
+    "built": 8.3,
+    "firstRender": 6.6,
+    "frameWith": 2.743,
+    "frameWithout": 3.21,
+    "frameDelta": -0.467,
+    "bandTris": 7652,
+    "grid": "141x181"
+   },
+   "pixel_3d": {
+    "live": {
+     "ms2d": 0,
+     "ms3d": 7.7,
+     "parts2d": 1
+    },
+    "built": 6,
+    "firstRender": 6.3,
+    "frameWith": 2.577,
+    "frameWithout": 2.3,
+    "frameDelta": 0.277,
+    "bandTris": 7732,
+    "grid": "141x181"
+   },
+   "bricks_3d": {
+    "live": {
+     "ms2d": 0,
+     "ms3d": 22.7,
+     "parts2d": 1
+    },
+    "built": 12.1,
+    "firstRender": 6.6,
+    "frameWith": 2.337,
+    "frameWithout": 2.287,
+    "frameDelta": 0.05,
+    "bandTris": 11558,
+    "grid": "141x181"
+   },
+   "region_3d": {
+    "live": {
+     "ms2d": 0,
+     "ms3d": 16.7,
+     "parts2d": 1
+    },
+    "built": 18.2,
+    "firstRender": 7.4,
+    "frameWith": 2.38,
+    "frameWithout": 2.393,
+    "frameDelta": -0.013,
+    "bandTris": 11558,
+    "grid": "141x181"
+   },
+   "mesh_3d": {
+    "live": {
+     "ms2d": 0.1,
+     "ms3d": 8.9,
+     "parts2d": 1
+    },
+    "built": 9.3,
+    "firstRender": 6.1,
+    "frameWith": 2.543,
+    "frameWithout": 3.493,
+    "frameDelta": -0.95,
+    "bandTris": 10713,
+    "grid": "141x181"
+   },
+   "vector_2d": {
+    "live": {
+     "ms2d": 4.1,
+     "ms3d": 8.7,
+     "parts2d": 1
+    },
+    "built": 5,
+    "firstFrames": 13.2,
+    "parts": 1,
+    "panWith": 17.57
+   },
+   "pixel_2d": {
+    "live": {
+     "ms2d": 2.7,
+     "ms3d": 8.1,
+     "parts2d": 1
+    },
+    "built": 3,
+    "firstFrames": 10.55,
+    "parts": 1,
+    "panWith": 17.9
+   },
+   "bricks_2d": {
+    "live": {
+     "ms2d": 21.1,
+     "ms3d": 40.9,
+     "parts2d": 142
+    },
+    "built": 9.3,
+    "firstFrames": 10.35,
+    "parts": 142,
+    "panWith": 17.64
+   },
+   "region_2d": {
+    "live": {
+     "ms2d": 9.1,
+     "ms3d": 17.7,
+     "parts2d": 142
+    },
+    "built": 7.1,
+    "firstFrames": 11.85,
+    "parts": 142,
+    "panWith": 17.57
+   },
+   "mesh_2d": {
+    "live": {
+     "ms2d": 0.5,
+     "ms3d": 11.3,
+     "parts2d": 142
+    },
+    "built": 0.6,
+    "firstFrames": 11.4,
+    "parts": 0,
+    "panWith": 17.53
+   },
+   "pan2dPlain": 16.95
+  },
+  "serialisedSame": "true 121812 outline:true",
+  "errors": []
+ }
+}

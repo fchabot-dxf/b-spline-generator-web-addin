@@ -2,7 +2,7 @@
  * The CONTEXT BAR on the Brick tab (owner 2026-11-27; main/editor-tool-bar.js EDITOR_TOOL_BAR.brick): the armed tool's
  * sub-tools first, then what its sub-tool or its next stroke uses -- the Area width + Clear areas, the Heights row, the Blocks
  * row, 'Click bricks', the Brush's Profile / Orientation / Width-pattern (its Accent and Rustic in the '⋯'), the Raised brush's
- * Mode + Level, the Stripe settings. The Wall / Frame / General settings and the SHARED_ROWS stay in the panel's sections.
+ * Lift (Fred 2026-12-27: the Grout cut is its own tool, the Stripe tool is gone). The Wall / Frame / General settings and the SHARED_ROWS stay in the panel's sections.
  * The REAL palette body, the engine mocked (the brick-tab-sections suite's set-up).
  */
 import { describe, it, expect, beforeAll, vi } from 'vitest';
@@ -81,20 +81,22 @@ describe('the Brick rows', () => {
     $('brickBtnProfileStripped').click();
     expect(P.brickSettings.profile).toBe('bricks');
   });
-  it('Raised brush merged into the Brush: its Level + Mode are the Brush\'s Height section (panel), no tool of its own', () => {
+  it('Fred 2026-12-27 ("a tool not a panel"): the Brick stroke\'s Lift + Stripes are its bar row; the Grout cut is its own tool, no mode row', () => {
     // brick regions (Fred 2026-12-25): the Raised brush is gone as a tool; Raised level 0 = a plain stroke
     expect($('brickTool_raisedBrush')).toBeNull();
+    expect($('brickRaisedModeRow')).toBeNull(); // the Bricks / Grout cut toggle: the Grout cut is a tool now
     $('brickTool_brush').click();
-    for (const id of ['brickRaisedModeRow', 'brickRaisedLevelRow']) { expect(inPanel(id), id).toBe(true); expect(inBar(id), id).toBe(false); }
-    expect($('brickSec_brush_height').contains($('brickRaisedLevelRow'))).toBe(true);
+    for (const id of ['brickRaisedLevelRow', 'brickBrushStripesRow']) { expect(inBar(id), id).toBe(true); expect(inPanel(id), id).toBe(false); }
+    expect($('brickSec_brush_height').contains($('brickRaisedLevelRow'))).toBe(false);
+    expect($('brickBrushStripesToggle').querySelectorAll('button').length).toBe(4); // BRUSH_STRIPES.choices
+    $('brickTool_groutCut').click();
+    expect(brickToolBarKey()).toBe('groutCut');
+    for (const id of ['brickSubTools_brush', 'brickRaisedLevelRow', 'brickBrushStripesRow']) expect(inBar(id), id).toBe(false);
   });
-  it('Stripe: the Brush\'s sub-tools + the stripe settings; the brick styles (thumbnails, too big) in its panel section', () => {
+  it('Fred 2026-12-27 ("Stripe is stupid"): no Stripe sub-tool, no Stripe section', () => {
     $('brickTool_brush').click();
-    $('brickSubTool_brush_stripe').click();
-    expect(brickToolBarKey()).toBe('stripe');
-    for (const id of ['brickSubTools_stripe', 'stripeDriveRow', 'stripeCountRow', 'stripePatternPresets']) expect(inBar(id), id).toBe(true);
-    expect(openToolBarMore().contains($('stripeThree'))).toBe(true);
-    expect($('brickStripeSection').contains($('stripeBrickStyles'))).toBe(true);
+    expect($('brickSubTool_brush_stripe')).toBeNull();
+    expect($('brickStripeSection')).toBeNull();
   });
   it('the Grid (the brush\'s drawing aid) shows with the Brush only, not with Wall / Frame', () => {
     selectBrickRegion('wall');

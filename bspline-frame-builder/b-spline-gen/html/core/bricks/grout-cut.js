@@ -15,9 +15,9 @@
  */
 import { polygonDifference, signedArea, isSimplePolygon } from './geometry.js';
 import { scaledSet } from './library.js';
-import { minPieceAreaOf } from './piece-floor.js';
+import { minPieceAreaOf, fineCutAreaOf } from './piece-floor.js';
 
-/** T86 item 10: the declared grout cuts -- each { polyline: [{x, y}, ...], widthIn? } with at least one point. */
+/** T86 item 10: the declared grout cuts -- each { polyline: [{x, y}, ...], widthIn?, fine? } with at least one point. */
 export const groutCutsOf = (list) => (Array.isArray(list) ? list.filter((c) => c && Array.isArray(c.polyline) && c.polyline.length) : []);
 
 /** T86 item 10, THE cut step every element runs (the Wall / Frame / window surround in generateBricks, each Brush stroke
@@ -29,7 +29,10 @@ export function applyGroutCuts(pieces, cuts, set, scale = 1, laidBy = set.layout
   if (!list.length || !pieces || !pieces.length) return pieces;
   const eff = scaledSet(set, scale);
   const minPieceArea = minPieceAreaOf(eff, laidBy); // the laying layout's own floor (piece-floor.js: fieldstone's smallest stone's)
-  return list.reduce((acc, c) => bricksGroutCut(acc, c.polyline, { widthIn: c.widthIn ?? eff.grout.widthIn, minPieceArea }), pieces);
+  // Fred 2026-12-27 ("it removes bricks part"): a FINE cut (`fine: true`, a grout cut drawn from now on) opens only its joint --
+  // each side's piece stays down to the fine floor (library.js FINE_CUT_FRACTION); a cut without it keeps the layout's floor
+  const fineArea = fineCutAreaOf(eff, laidBy);
+  return list.reduce((acc, c) => bricksGroutCut(acc, c.polyline, { widthIn: c.widthIn ?? eff.grout.widthIn, minPieceArea: c.fine === true ? fineArea : minPieceArea }), pieces);
 }
 
 const CAP_STEPS = 8; // per half-circle: a cap's chord sags < 2% of the half-width
