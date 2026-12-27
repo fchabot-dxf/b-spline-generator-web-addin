@@ -843,17 +843,40 @@
           <button type="button" class="relief-toggle-btn" id="brickBtnReliefCarved" title="Bricks carved into the surface"><span>Carved</span></button>
         </div>
 
+        <!-- Fred 2026-12-27 ("I still can't seem to find where it's set"): the Height row is declared in each element's Size &
+             joint section (main/brick-tab-sections.js JOINT), right under Brick size -- one node, moved there; it follows a
+             Brick size change (main/brick-panel.js HEIGHT_FOLLOWS_SIZE) -->
+        <div id="brickReliefHeightRow">
         <label class="cad-label"><span data-ui-label="brickHeight">Height (in)</span></label>
         <div class="cad-slider-row" style="margin-bottom:12px;">
           <input type="range" id="brickReliefHeightSlider" class="cad-slider" min="0.01" max="0.25" step="0.005" value="0.125">
           <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="0.01" max="0.25" step="0.005"></div>
         </div>
+        </div>
 
-        <!-- F35 item 18 (1): brick top FLAT | ORGANIC (a 3D-only setting: applies at once, no Generate) -->
-        <label class="cad-label"><span data-ui-label="brickTop">Top</span></label>
+        <!-- F35 item 18 (1) / owner 2026-12-27: 'Wall sits' Flat tiles | Smooth | Follow terrain (core/bricks/library.js
+             WALL_SITS, brickTopMode; a 3D-only setting: applies at once, no Generate) -->
+        <label class="cad-label"><span data-ui-label="brickTop">Wall sits</span></label>
         <div class="relief-toggle" id="brickTopModeToggle" style="margin-bottom:12px;">
-          <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Each brick's top follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
-          <button type="button" class="relief-toggle-btn" id="brickBtnTopFlat" title="Each brick is a flat block tilted to the average slope under it; joints still follow the terrain"><span>Flat</span></button>
+          <button type="button" class="relief-toggle-btn" id="brickBtnTopFlat" title="Each brick is a flat tile on the average slope under it"><span data-ui-label="brickTopFlat">Flat tiles</span></button>
+          <button type="button" class="relief-toggle-btn" id="brickBtnTopSmooth" title="The bricks stand on a smoothed copy of the terrain: level-ish bricks, the wall still follows the hills"><span data-ui-label="brickTopSmooth">Smooth</span></button>
+          <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Every point of the bricks follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
+        </div>
+        <!-- owner 2026-12-27 (library.js HEIGHT_MODELS 'stand', a new board): each top's rounding and wear, inches of their own
+             (never scaled by the Height) -- shown on a 'stand' board only -->
+        <div id="brickTopRoundRow" data-tier="full" style="display:none;">
+          <label class="cad-label"><span data-ui-label="brickTopRound">Top rounding (in)</span></label>
+          <div class="cad-slider-row" style="margin-bottom:12px;">
+            <input type="range" id="brickTopRoundSlider" class="cad-slider" min="0" max="0.05" step="0.005" value="0.01">
+            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickTopRound" value="0.01" min="0" max="0.05" step="0.005"></div>
+          </div>
+        </div>
+        <div id="brickWearInRow" style="display:none;">
+          <label class="cad-label"><span data-ui-label="brickWearIn">Wear depth (in)</span></label>
+          <div class="cad-slider-row" style="margin-bottom:12px;">
+            <input type="range" id="brickWearInSlider" class="cad-slider" min="0" max="0.05" step="0.005" value="0">
+            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickWearIn" value="0" min="0" max="0.05" step="0.005"></div>
+          </div>
         </div>
 
         <!-- F35 item 18 (2): brick SURFACE style, buttons rendered from editor/brick-surface-styles.js (3D-only, applies at once) -->
@@ -3090,6 +3113,9 @@
                  and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
+            <!-- Fred 2026-12-27 (detection only, like #brickGroutSpacingHint): bricks too small for the resolution to carve
+                 as clean blocks (main/brick-panel.js RESOLUTION_HINTS 'bricks'); shown under Brick size + Height -->
+            <div id="brickSizeSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
             <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">
               <div style="flex:1;">

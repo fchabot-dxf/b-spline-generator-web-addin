@@ -875,6 +875,15 @@ export const MIGRATIONS = [
     apply: (p) => { p.brickSettings.reliefRule = 'absolute'; },
   },
   {
+    id: 'brick-height-legacy',
+    // Owner 2026-12-27 (the bricks' height model, core/bricks/library.js HEIGHT_MODELS): a NEW board stands its bricks and
+    // grout Height above the surface ('stand'); a board saved before has no heightModel and keeps today's maths exactly --
+    // the top shape scaled by the Height, joints below the terrain, Lift added per pass (tests/brick-height-stand.test.js
+    // pins a Pascal-like board's stamped heights).
+    when: (p) => p.brickSettings && p.brickSettings.heightModel == null,
+    apply: (p) => { p.brickSettings.heightModel = 'legacy'; },
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)

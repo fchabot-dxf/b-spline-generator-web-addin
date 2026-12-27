@@ -1,0 +1,256 @@
+/**
+ * Bricks' height model 'stand' (owner 2026-12-27, approved: "height should move grout too, and grout depth is grout depth";
+ * "That doesn't make sense to link height and wear, what if there no wear"). brickSettings.heightModel 'stand' (core/state.js,
+ * NEW boards): Height (reliefIn) = how far the bricks AND their grout stand above the surface; the joints sit Grout depth
+ * below the brick tops (Flush: at them); each brick's top rounds over topRoundIn and its wear (photo detail) is wearIn,
+ * inches of their own that never scale with the Height. 'Wall sits' (brickTopMode 'flat' | 'smooth' | 'organic',
+ * core/bricks/library.js WALL_SITS) says what surface they stand on. Every brick pass is SET over that surface, never added
+ * onto earlier bricks, so two overlapping brick layers no longer stack.
+ * A SAVED board has no heightModel: MIGRATIONS 'brick-height-legacy' writes 'legacy' = today's maths exactly (pinned below:
+ * tests/fixtures/brick-height-legacy.json, taken on the code before the model; PIN=1 re-pins).
+ */
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+
+// a real-shaped photo detail (the adapter's [-1, 1] high-pass value), so a brick's wear is on the record in every mask
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.js', () => ({
+  preloadSetDetail: vi.fn(async () => {}),
+  sampleDetailAtFor: vi.fn(() => (x, y) => Math.sin(x * 37.1) * Math.cos(y * 41.3)),
+}));
+
+import { runMigrations, MIGRATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
+import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { BRICK_GEN_ATTR, brickDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
+import { applyStampLayers } from '../bspline-frame-builder/b-spline-gen/html/core/engine/apply-stamp-layers.js';
+import { _collectStampPasses } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
+import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
+import { brickPassFieldsOf } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/pass-fields.js';
+import { fitPlane } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/plane-fit.js';
+import { pascalLike, layBoard } from './brick-legacy-board-helpers.js';
+
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+const PINNED = 'tests/fixtures/brick-height-legacy.json';
+const pinned = (() => { try { return JSON.parse(readFileSync(PINNED, 'utf8')); } catch (_) { return {}; } })();
+const got = {};
+const check = (key, value) => {
+  got[key] = value;
+  if (process.env.PIN === '1') { writeFileSync(PINNED, JSON.stringify({ ...pinned, ...got }, null, 1) + '\n'); return; }
+  expect(value, key).toBe(pinned[key]);
+};
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const saved = (over) => { const p = { brickSettings: pascalLike(over) }; runMigrations(p); return p.brickSettings; };
+const digest = (a) => createHash('sha1').update(Buffer.from(Float32Array.from(a, (v) => Math.round(v * 1e6) / 1e6).buffer)).digest('hex').slice(0, 16);
+
+const grid = (W, H, spacing) => ({ W, H, nx: Math.round(W / spacing) + 1, nz: Math.round(H / spacing) + 1 });
+/** A hilly terrain in inches, never planar under a brick (row j = y H(1 - j/(nz-1)), as the rasterizer reads the grid). */
+const hills = ({ nx, nz }, amp = 0.15) => {
+  const t = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) t[j * nx + i] = 0.4 + amp * Math.sin(i * 0.09) * Math.cos(j * 0.11) + 0.0015 * i;
+  return t;
+};
+const flatGround = ({ nx, nz }) => new Float32Array(nx * nz).fill(0.4);
+
+let roots = [];
+afterEach(() => { roots.forEach((r) => r.remove()); roots = []; delete window.svgEditor; });
+
+/** The board's pieces on their region layers (wall 'W', frame 'F'; `layers` maps a kind to another id), DOM-shaped as drawn. */
+function drawPieces(laid, layers = { wall: 'W', frame: 'F' }) {
+  const root = document.createElement('div');
+  laid.forEach(({ b, kind, setId }, k) => {
+    for (const layerId of [].concat(layers[kind] || [])) {
+      const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      poly.setAttribute('points', b.polygon.map((p) => `${p.x},${p.y}`).join(' '));
+      for (const [a, v] of [['data-layer', layerId], [BRICK_GEN_ATTR, '1'], ['data-brick', kind], ['data-brick-set', String(setId)],
+        ['data-brick-seed', '1'], ['data-brick-id', `${kind}${k}`], ['data-brick-height-offset', String(b.heightOffset || 0)]]) poly.setAttribute(a, v);
+      root.appendChild(poly);
+    }
+  });
+  document.body.appendChild(root);
+  roots.push(root);
+  return { _sketchLayer: { node: root } };
+}
+const piecesOf = (s, r) => [...r.bricks.map((b) => ({ b, kind: 'wall', setId: s.setIds.wall })), ...r.frameBricks.map((b) => ({ b, kind: 'frame', setId: s.setIds.frame }))];
+
+/** The app's path for a board's bricks: each region layer's mask (stamp-mask-manager.js brickMaskOptions, brickDepth), the
+ *  passes rebuild.js builds from them (_collectStampPasses), stamped over `terrain` (applyStampLayers). */
+async function stamp(s, laid, g, terrain, layers) {
+  const editor = drawPieces(laid, layers);
+  const ids = [...new Set(Object.values(layers || { wall: 'W', frame: 'F' }).flat())];
+  const depth = brickDepth(s);
+  const edLayers = [];
+  for (const id of ids) {
+    const mask = await rasterizeBrickHeightMask(editor, { id, depth }, g.nx, g.nz, g.W, g.H, brickMaskOptions(s));
+    const fields = brickPassFieldsOf(s);
+    edLayers.push({ id, name: id, carve: true, visible: true, _brickMask: mask, _brickDepth: depth, ...(Object.keys(fields).length ? { _brickPassFields: fields } : {}) });
+  }
+  window.svgEditor = { _layers: edLayers };
+  const z = applyStampLayers(terrain, _collectStampPasses(g.nx, g.nz), g.nx, g.nz, {});
+  return { z, masks: edLayers.map((l) => l._brickMask) };
+}
+
+/** A new board (core/state.js DEFAULT) on Set 1, its wall only, laid on a W x H rectangle. */
+function newBoard(over = {}) {
+  const s = { ...clone(DEFAULT.brickSettings), setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, frameBandPreset: null, ...over };
+  return s;
+}
+const pointOf = (g, k) => ({ x: (k % g.nx) / (g.nx - 1) * g.W, y: g.H * (1 - Math.floor(k / g.nx) / (g.nz - 1)) });
+const inside = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+const edgeDist = (p, poly) => Math.min(...poly.map((a, i) => { const b = poly[(i + 1) % poly.length]; const dx = b.x - a.x, dy = b.y - a.y; const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); }));
+/** Per brick: its grid points deeper than `inset` inside it (the plateau, past the shoulder). */
+function plateaus(g, laid, inset) {
+  const out = laid.map(() => []);
+  for (let k = 0; k < g.nx * g.nz; k++) {
+    const p = pointOf(g, k);
+    const n = laid.findIndex(({ b }) => inside(p, b.polygon));
+    if (n >= 0 && edgeDist(p, laid[n].b.polygon) > inset) out[n].push(k);
+  }
+  return out.filter((ks) => ks.length >= 6);
+}
+/** The joint points: in no brick, with a brick within `reach` on both sides along x or along y. */
+function jointPoints(g, laid, reach) {
+  const inAny = (p) => laid.some(({ b }) => inside(p, b.polygon));
+  const out = [];
+  for (let k = 0; k < g.nx * g.nz; k++) {
+    const p = pointOf(g, k);
+    if (inAny(p)) continue;
+    const x = inAny({ x: p.x + reach, y: p.y }) && inAny({ x: p.x - reach, y: p.y });
+    const y = inAny({ x: p.x, y: p.y + reach }) && inAny({ x: p.x, y: p.y - reach });
+    if (x || y) out.push(k);
+  }
+  return out;
+}
+const std = (a) => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
+/** Max residual of z over ks against the best plane through them (grid units). */
+const planeResidual = (g, ks, z) => {
+  const pl = fitPlane(ks.map((k) => ({ x: k % g.nx, y: Math.floor(k / g.nx), z: z[k] })));
+  return Math.max(...ks.map((k) => Math.abs(pl.eval(k % g.nx, Math.floor(k / g.nx)) - z[k])));
+};
+
+describe('a saved board keeps today\'s brick heights (MIGRATIONS brick-height-legacy)', () => {
+  const g = grid(4, 6, 0.05);
+  const cases = {
+    'pascal organic': {},
+    'pascal flat': { brickTopMode: 'flat' },
+    'pascal recessed + lift + strength': { brickTopMode: 'flat', zOffset: 0.05, strength: 0.8,
+      groutDepthByElement: { wall: 0.04, frame: 0.03, brush: null }, groutProfileByElement: { wall: 'recessed', frame: 'recessed', brush: null } },
+    'pascal carved flush': { invert: true, groutProfileByElement: { wall: 'flush', frame: 'flush', brush: null } },
+  };
+  for (const [name, over] of Object.entries(cases)) {
+    it(`${name}: the stamped heights byte-identical`, async () => {
+      const s = saved(over);
+      const laid = piecesOf(s, layBoard(s));
+      const { z } = await stamp(s, laid, g, hills(g));
+      check(name, digest(z));
+      expect(s.heightModel).toBe('legacy');
+    });
+  }
+  it('two overlapping region layers on a saved board still stack their Lift, as before', async () => {
+    const s = saved({ zOffset: 0.1 });
+    const laid = piecesOf(s, layBoard(s));
+    const { z } = await stamp(s, laid, g, hills(g), { wall: ['W', 'W2'], frame: 'F' });
+    check('pascal overlap lift', digest(z));
+  });
+});
+
+describe('MIGRATIONS brick-height-legacy and the new-board defaults', () => {
+  it('a saved board (no heightModel) reads legacy; a new board stands, Smooth, rounding 0.01, no wear', () => {
+    expect(MIGRATIONS.map((m) => m.id)).toContain('brick-height-legacy');
+    expect(saved().heightModel).toBe('legacy');
+    const p = { brickSettings: clone(DEFAULT.brickSettings) };
+    runMigrations(p);
+    expect(p.brickSettings.heightModel).toBe('stand');
+    expect([DEFAULT.brickSettings.brickTopMode, DEFAULT.brickSettings.topRoundIn, DEFAULT.brickSettings.wearIn]).toEqual(['smooth', 0.01, 0]);
+  });
+});
+
+describe('a new board: Height = the bricks and their grout above the surface', () => {
+  const g = grid(4, 3, 0.011);
+  const recessed = (depthIn) => ({ groutDepthByElement: { wall: depthIn, frame: depthIn, brush: null }, groutProfileByElement: { wall: 'recessed', frame: 'recessed', brush: null } });
+  // the board's wall and its brick frame, both on one layer
+  const allPieces = (s) => piecesOf(s, layBoard(s, { templateId: null, W: g.W, H: g.H }));
+  const ONE = { wall: 'W', frame: 'W' };
+
+  it('Follow terrain: every brick top stands Height above the terrain under it, within the top rounding', async () => {
+    for (const H of [0.03, 0.08]) {
+      const s = newBoard({ brickTopMode: 'organic', reliefIn: H, ...recessed(0.04) });
+      const laid = allPieces(s);
+      const t = hills(g);
+      const { z } = await stamp(s, laid, g, t, ONE);
+      const ks = plateaus(g, laid, 0.06).flat();
+      expect(ks.length).toBeGreaterThan(2000);
+      const off = ks.map((k) => z[k] - t[k] - H);
+      expect(Math.max(...off.map(Math.abs)), `H ${H}`).toBeLessThanOrEqual(s.topRoundIn + 1e-4);
+    }
+  });
+
+  it('the joints sit Grout depth below the brick tops (Recessed), at them (Flush)', async () => {
+    const t = hills(g);
+    const s = newBoard({ brickTopMode: 'organic', reliefIn: 0.08, ...recessed(0.05) });
+    const laid = allPieces(s);
+    const js = jointPoints(g, laid, 0.03);
+    expect(js.length).toBeGreaterThan(200);
+    const { z } = await stamp(s, laid, g, t, ONE);
+    for (const k of js) expect(z[k] - t[k]).toBeCloseTo(0.08 - 0.05, 5);
+    const f = newBoard({ brickTopMode: 'organic', reliefIn: 0.08, groutProfileByElement: { wall: 'flush', frame: 'flush', brush: null } });
+    const { z: zf } = await stamp(f, laid, g, t, ONE);
+    for (const k of js) expect(zf[k] - t[k]).toBeCloseTo(0.08, 5);
+  });
+
+  it('no wear: each brick top is flat (std < 0.002 in at 0.011 in); wear is its own inches, the same at any Height', async () => {
+    const t = flatGround(g);
+    const tops = async (over) => {
+      const s = newBoard({ brickTopMode: 'organic', ...over });
+      const laid = allPieces(s);
+      const { z } = await stamp(s, laid, g, t, ONE);
+      return plateaus(g, laid, 0.06).map((ks) => std(ks.map((k) => z[k])));
+    };
+    const plain = await tops({ reliefIn: 0.08, wearIn: 0 });
+    expect(plain.length).toBeGreaterThan(10);
+    expect(Math.max(...plain)).toBeLessThan(0.002);
+    const worn03 = await tops({ reliefIn: 0.03, wearIn: 0.02 });
+    const worn08 = await tops({ reliefIn: 0.08, wearIn: 0.02 });
+    const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+    expect(median(worn08)).toBeGreaterThan(0.004); // the wear shows
+    expect(Math.abs(median(worn08) - median(worn03))).toBeLessThan(1e-4); // and never scales with the Height
+  });
+
+  it('Height moves the whole wall: every brick and joint point rises by the Height change, nothing else moves', async () => {
+    const t = hills(g);
+    const at = async (H) => { const s = newBoard({ brickTopMode: 'organic', reliefIn: H, wearIn: 0.01, ...recessed(0.03) }); return stamp(s, allPieces(s), g, t, ONE); };
+    const a = await at(0.03), b = await at(0.08);
+    let moved = 0;
+    for (let k = 0; k < g.nx * g.nz; k++) {
+      if (!a.masks[0].isStamped[k]) { expect(b.z[k]).toBe(a.z[k]); continue; }
+      expect(b.z[k] - a.z[k]).toBeCloseTo(0.05, 5);
+      moved++;
+    }
+    expect(moved).toBeGreaterThan(g.nx * g.nz * 0.5);
+  });
+
+  it('two overlapping brick layers: the wall stands once (Height), never twice', async () => {
+    const t = hills(g);
+    const s = newBoard({ brickTopMode: 'organic', reliefIn: 0.08 });
+    const laid = allPieces(s);
+    const { z } = await stamp(s, laid, g, t, { wall: ['W', 'W2'], frame: ['W', 'W2'] });
+    const ks = plateaus(g, laid, 0.06).flat();
+    expect(Math.max(...ks.map((k) => Math.abs(z[k] - t[k] - 0.08)))).toBeLessThanOrEqual(s.topRoundIn + 1e-4);
+  });
+
+  it('Wall sits Smooth: each brick top far closer to a plane than Follow terrain on the same hills; Flat tiles: planes', async () => {
+    const t = hills(g, 0.3);
+    const res = async (mode) => {
+      const s = newBoard({ brickTopMode: mode, reliefIn: 0.08 });
+      const laid = allPieces(s);
+      const { z } = await stamp(s, laid, g, t, ONE);
+      return plateaus(g, laid, 0.06).map((ks) => planeResidual(g, ks, z));
+    };
+    const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+    const follow = median(await res('organic')), smooth = median(await res('smooth')), flat = median(await res('flat'));
+    expect(follow).toBeGreaterThan(0.004);
+    expect(smooth).toBeLessThan(follow * 0.5);
+    expect(flat).toBeLessThan(0.0005 + 0.01 * 0.13); // a plane + the brick's own crown over its top rounding
+  });
+});

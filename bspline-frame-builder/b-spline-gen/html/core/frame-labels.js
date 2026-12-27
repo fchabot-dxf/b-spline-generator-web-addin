@@ -30,8 +30,12 @@ export const FRAME_LABELS = Object.freeze({
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
-  brickTop: 'Top',
+  brickTop: 'Wall sits', // owner 2026-12-27: Flat tiles | Smooth | Follow terrain (core/bricks/library.js WALL_SITS)
+  brickTopFlat: 'Flat tiles',
+  brickTopSmooth: 'Smooth',
   brickTopFollow: 'Follow terrain',
+  brickTopRound: 'Top rounding (in)', // a 'stand' board's top rounding / wear (library.js HEIGHT_MODELS)
+  brickWearIn: 'Wear depth (in)',
   brickOverall: 'Overall %',
   brickLift: 'Lift',
   brickSoftenOutline: 'Soften outline',

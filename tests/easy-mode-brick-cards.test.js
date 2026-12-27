@@ -33,10 +33,11 @@ const $ = (id) => document.getElementById(id);
 
 // the card region's tab -> the rows that show in Easy (everything else on that card is Full)
 const EASY_ROWS = Object.freeze({
-  general: ['brickBoardLookRow', 'brickSeedRow'],
-  wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock'], // + the redo's options, corner size, Bottom edge (portal)
-  brush: ['brickSharedSet', 'brickSizeBlock', 'brickRaisedLevelRow'],
+  // + Fred 2026-12-27: the Height (it showed in Easy on the Bricks card) and the bricks' resolution notice under it
+  general: ['brickBoardLookRow', 'brickReliefHeightRow', 'brickSeedRow'],
+  wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'],
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'], // + the redo's options, corner size, Bottom edge (portal)
+  brush: ['brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint', 'brickRaisedLevelRow'],
 });
 
 describe('the brick sections: Easy shows the declared rows of each card, Full the rest', () => {
@@ -144,7 +145,8 @@ describe('the Bricks card in the main app: its rows and groups', () => {
       { id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90, blur: 0, suppression: 0.15, smoothing: 15 },
       { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall', suppression: 0.15 },
     ], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
-    P.brickSettings = { ...(saved || {}) };
+    // a SAVED board's bricks ('legacy' height model): a new board's ('stand', owner 2026-12-27) has no Lift / Smooth ground rows
+    P.brickSettings = { ...(saved || {}), heightModel: 'legacy' };
     _resetLayerStackForTests();
     initLayerStack();
   });

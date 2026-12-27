@@ -22,17 +22,24 @@ const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, ki
 const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRows) });
 // Fred 2026-10-11 (per-pattern defaults): an element's size and joint (width, depth, profile) -- its pattern's defaults
 // unless overridden there (main/brick-panel.js ELEMENT_LOOK_RESETS)
-const JOINT = ['brickSizeBlock', 'brickGroutWidthRow', 'brickGroutDepthRow', 'brickGroutSpacingHint'];
+// Fred 2026-12-27 ("as we reduce the size of bricks it should also reduce their height, which I still can't seem to find
+// where it's set"): + the board-wide Height (brickSettings.reliefIn) right under the size it follows (main/brick-panel.js
+// HEIGHT_FOLLOWS_SIZE) -- a shared row like the size: one node, in the active tab's section (General's own while no region)
+const HEIGHT_ROW = 'brickReliefHeightRow';
+// + the bricks' resolution notice under them (main/brick-panel.js RESOLUTION_HINTS 'bricks', detection only)
+const SIZE_HINT = 'brickSizeSpacingHint';
+const JOINT = ['brickSizeBlock', HEIGHT_ROW, SIZE_HINT, 'brickGroutWidthRow', 'brickGroutDepthRow', 'brickGroutSpacingHint'];
 // Fred 2026-10-15 (colour plan): an element's colours -- its roles (main/brick-panel.js renderColourRow) and its grout
 const COLOUR = () => sec('colour', 'Colour', 'brick-colour', ['brickColourRow', 'brickGroutPaintRow'], FULL());
-// the element's size shows in Easy; its joint is Full
-const JOINT_SEC = () => sec('joint', 'Size & joint', 'brick-joint', JOINT, FULL(['brickSizeBlock']));
+// the element's size, the Height and the size notice show in Easy; its joint is Full
+const JOINT_SEC = () => sec('joint', 'Size & joint', 'brick-joint', JOINT, FULL(['brickSizeBlock', HEIGHT_ROW, SIZE_HINT]));
 
 export const BRICK_TAB_SECTIONS = Object.freeze({
   general: Object.freeze({ host: 'brickSharedLayout', after: null, sections: Object.freeze([
     sec('look', 'Look · every element', 'brick-look', ['brickLookModeRow'], FULL()), // Fred 2026-10-15: the grout colour moved to each element's Colour
     // brick regions (Fred 2026-12-25): the board-wide Set, Brick colour and Grout colour (main/brick-panel.js BRICK_QUICK_SETTINGS)
     sec('board', UI_LABELS.brickBoardSection, 'brick-colour', ['brickBoardLookRow']),
+    sec('height', 'Height · every element', 'brick-height', [HEIGHT_ROW]), // the Bricks row's Height (2026-12-27; a region shows it in Size & joint)
     sec('crumble', 'Crumble', 'brick-crumble', ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow'], FULL()),
     sec('random', UI_LABELS.brickSeedSection, 'brick-random', ['brickSeedRow']),
   ]) }),
