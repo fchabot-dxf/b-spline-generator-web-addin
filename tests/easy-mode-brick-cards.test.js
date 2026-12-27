@@ -86,8 +86,9 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     const saved = JSON.parse(JSON.stringify(P.brickSettings));
     const typed = (id, v) => { const e = $(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
     try {
-      // a new board's brickSettings IS DEFAULT's own object (core/state.js P = { ...DEFAULT }, shallow): an edit writes through
-      expect(P.brickSettings).toBe(DEFAULT.brickSettings);
+      // a new board's brickSettings is its OWN copy (core/state.js deep-copies DEFAULT since fix-default-aliasing): an edit never
+      // writes into DEFAULT, and easy-mode compares with its frozen copy of the declared defaults either way
+      expect(P.brickSettings).not.toBe(DEFAULT.brickSettings);
       applyBrickTabSections('wall');
       const wall = () => hiddenSettings($('brickWallSection')), general = () => hiddenSettings($('brickSharedLayout'));
       expect(wall().changed).toBe(0);
