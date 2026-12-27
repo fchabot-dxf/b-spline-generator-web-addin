@@ -38,7 +38,7 @@ import {
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
   frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
 } from '../editor/editor-brick-tool.js';
-import { isUserLocked, toastLayerLocked } from '../editor/layers.js';
+import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
 import { openColorMosaic } from '../editor/editor-color.js';
 import {
@@ -213,11 +213,18 @@ function _switchRegionAt(editor, pt) {
   selectBrickElement(hit);
   return true;
 }
-/** The layer stack follows the region (a tap on a brick picks its region: its row lights up). */
-function _announceRegion() {
+/** The layer stack follows the region (a tap on a brick picks its region: its row lights up); `layerId`: the picked
+ *  element's own layer (a stroke on "Strokes 2" lights that row, Fred 2026-12-27: several Strokes layers per Bricks). */
+function _announceRegion(layerId = null) {
   if (typeof document === 'undefined') return;
   const r = activeBrickRegion();
-  document.dispatchEvent(new CustomEvent('brickRegionChanged', { detail: { region: r ? r.id : null, layerKind: r ? r.layerKind : null } }));
+  document.dispatchEvent(new CustomEvent('brickRegionChanged', { detail: { region: r ? r.id : null, layerKind: r ? r.layerKind : null, layerId } }));
+}
+/** The layer stroke `id` is on (its spine's data-layer), or null. */
+function _strokeLayerId(editor, id) {
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  const n = node && node.querySelector ? node.querySelector(`[${BRICK_ELEMENT_ATTR}="${String(id).replace(/["\\]/g, '')}"][data-layer]`) : null;
+  return n ? n.getAttribute('data-layer') : null;
 }
 function pickBrickTab(id) {
   if (id === BRICK_GENERAL_TAB.id) { openBrickBranch(id); return; }
@@ -3511,6 +3518,7 @@ export function selectBrickElement(element) {
     // a stroke's brush is (re)armed even when already active: its editor needs the brush's stroke overrides
     if (tool && (tool.id !== _activeTool || stroke)) selectTool(tool.id, { keepSelection: true });
     if (stroke) { _armSubTool('select'); syncControlsFromState(); syncBrushPresetButtons(); syncProfileToggle(); syncOrientationToggle(); syncRaisedSection(); syncAccentControls(); }
+    if (_isStroke(element)) _announceRegion(_strokeLayerId(editor, element.id)); // its own Strokes layer's row lights up
   }
   showElementSelection(editor, _selectedElement && _selectedElement.id);
   _rebaseStrokes(); // All strokes reads its fields from here on

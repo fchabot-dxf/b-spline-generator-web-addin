@@ -644,13 +644,17 @@ describe('the bar\'s Add layer: a file-plus, "Add layer to <feature>", greyed wh
     await S.selectEditorRow('height:h1', 'a');
     expect(b().disabled).toBe(false);
     expect(b().title).toBe('Add layer to Pixel 1');
-    for (const key of ['layer:1', 'bricks', 'frame']) {
+    for (const key of ['layer:1', 'frame']) {
       await S.selectEditorRow(key);
       expect(b(), key).toBeTruthy();
       expect(b().disabled, key).toBe(true);
       expect(b().title, key).toMatch(/ takes no layers$/);
       expect(b().querySelector('svg.lucide-file-plus'), key).toBeTruthy();
     }
+    // the Bricks (Fred 2026-12-27, "Bricks can't add strokes"): live while its Strokes layer is missing (this roster: Wall only)
+    await S.selectEditorRow('bricks');
+    expect(b().disabled).toBe(false);
+    expect(b().title).toBe('Add a Strokes layer to Bricks');
     expect(CSS).toMatch(/\.ed-props-btn:disabled \{ opacity: 0\.38;/);
   });
 });
