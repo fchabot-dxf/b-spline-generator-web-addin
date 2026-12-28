@@ -124,6 +124,17 @@ export function currentPattern(editor) {
     return _offsetFromFrameByDefault(editor, layer.pattern);
 }
 
+/** The pattern the panel SHOWS (syncFieldsFromPattern / the Generate label): the active lattice's own, or -- the active
+ *  layer is no lattice (a Vector layer, a new empty layer) -- a fresh one, shown and NOT stored. currentPattern stores
+ *  the fresh one on the layer, which only an edit (a field, Generate) should do, never a refresh: the refresh runs on
+ *  every editorLayersChanged, so adding a Vector feature gave its layer a whole lattice pattern (Fred's phone log
+ *  2026-12-28: "Vector 1" carrying rails / ties / nodes and a jobKey minted at the add). */
+export function shownPattern(editor) {
+    const layer = _activeLayerObj(editor);
+    const patternLayer = layer ? resolvePatternLayer(editor, layer.id) : null;
+    return _offsetFromFrameByDefault(editor, patternLayer ? patternLayer.pattern : freshPattern(editor));
+}
+
 /** Fred ("Yes offset from frame"): a pattern with no contour drawn yet starts with its contour offset from the frame
  *  when a frame is chosen -- he ticked it every time. A drawn Shape Lattice keeps whatever it has, and so does a
  *  choice made in the panel (`fromFrame.userSet`, e.g. unticked before the first Generate); no frame: the preset. */
@@ -1084,7 +1095,7 @@ export function initShapeLatticeProperties(editor) {
     }
 
     function syncGenerateLabel() {
-        const p = currentPattern(editor);
+        const p = shownPattern(editor); // a refresh never stores a pattern on a non-lattice layer (shownPattern)
         generateBtn.textContent = p.id ? 'Regenerate' : 'Generate';
     }
 
@@ -1156,7 +1167,7 @@ export function initShapeLatticeProperties(editor) {
     /** Reflect the lattice's pattern onto every control -- read only (the shape shown for a Board lattice is the preset's
      *  defaults, never written onto it). */
     function syncFieldsFromPattern() {
-        const p = currentPattern(editor);
+        const p = shownPattern(editor); // a refresh never stores a pattern on a non-lattice layer (shownPattern)
         const kind = latticeBoundaryKind(p);
         const shape = p.shape || PATTERN_DEFAULTS.shape;
 
