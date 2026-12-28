@@ -133,4 +133,27 @@ describe('a drag tick that never releases: the stack summary runs once the ticks
       expect(stale).toBe(1);
     } finally { vi.useRealTimers(); document.removeEventListener('layerStackStale', onStale); }
   });
+
+  it('a release just after the last tick: the summary waits for the release\'s own card, never the drag\'s timer', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    const { setPaintScheduler } = await import('../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    let stale = 0;
+    const onStale = () => { stale++; };
+    document.addEventListener('layerStackStale', onStale);
+    const paints = [];
+    vi.useFakeTimers();
+    try {
+      commitBrickSetting('surface', 'onDrag');
+      vi.advanceTimersByTime(200);
+      setPaintScheduler((cb) => paints.push(cb));
+      commitBrickSetting('surface', 'onRelease'); // its 'heightMask' card not painted yet
+      vi.advanceTimersByTime(300);
+      expect(stale).toBe(0);
+      expect(paints.length).toBe(1);
+      paints.shift()();
+      expect(stale).toBe(1);
+    } finally { setPaintScheduler((cb) => cb()); vi.useRealTimers(); document.removeEventListener('layerStackStale', onStale); }
+  });
 });

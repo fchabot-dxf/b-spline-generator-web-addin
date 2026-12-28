@@ -1744,6 +1744,9 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
 }
 function _commitBrickSetting(commit, phase, strokeValues) {
   if (phase === 'onRelease') for (const cancel of [..._pendingSettles]) cancel(); // item 68: this release is the commit
+  // a release runs the deferred stack summary itself (at once, or inside its stage after the card): the drag's trailing
+  // timer must not fire between the tap and that card
+  if (phase !== 'onDrag' && _stackStaleTimer) { clearTimeout(_stackStaleTimer); _stackStaleTimer = null; }
   _resetJointsOnSetChange();
   applyBrickPalette(P.brickSettings); // the Colour look's rules (paint only; '' in the Height look)
   // A6: the drawn strokes follow the global settings (STROKE_FOLLOWS_GLOBAL, the brick size) -- plus, from the one control
