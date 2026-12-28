@@ -1,0 +1,681 @@
+{
+ "exag": 2,
+ "cases": {
+  "mars hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mars\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "dunes hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"dunes\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "faceted hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"faceted\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "mycelium hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mycelium\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  }
+ },
+ "editFilter": {
+  "mars": {
+   "coarse": true,
+   "shown": true,
+   "restored": {
+    "select": "mars",
+    "rows": [
+     "warpFreq",
+     "warpStrength"
+    ]
+   },
+   "select": "mars",
+   "rows": [
+    {
+     "key": "craterAmount",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "freshCraters",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "smallCraters",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "chaosKnobs",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "fissures",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "plainRoughness",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "plainsDetail",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "wrinkleRidges",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "cracksFree",
+     "type": "symmetryFree",
+     "hidden": false,
+     "row": [
+      296,
+      34
+     ],
+     "target": [
+      149,
+      28
+     ],
+     "checked": true
+    }
+   ]
+  },
+  "dunes": {
+   "coarse": true,
+   "shown": true,
+   "restored": {
+    "select": "dunes",
+    "rows": [
+     "warpFreq",
+     "warpStrength"
+    ]
+   },
+   "select": "dunes",
+   "rows": [
+    {
+     "key": "windDirection",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "duneSize",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "duneType",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "crestSharp",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "smallDunes",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "rippleAmount",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "interduneFlats",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    }
+   ]
+  },
+  "faceted": {
+   "coarse": true,
+   "shown": true,
+   "restored": {
+    "select": "faceted",
+    "rows": [
+     "warpFreq",
+     "warpStrength"
+    ]
+   },
+   "select": "faceted",
+   "rows": [
+    {
+     "key": "stoneSize",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "sizeMix",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "coursing",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "jointWidth",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "jointEven",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "edgeChamfer",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "faceDome",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "stoneVariety",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "chinkStones",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "grain",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    }
+   ]
+  },
+  "mycelium": {
+   "coarse": true,
+   "shown": true,
+   "restored": {
+    "select": "mycelium",
+    "rows": [
+     "warpFreq",
+     "warpStrength"
+    ]
+   },
+   "select": "mycelium",
+   "rows": [
+    {
+     "key": "cellDensity",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "filamentCount",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "filamentWaviness",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "tubeAmount",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "tubeLayout",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "hubDetail",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "hubRim",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "hubSize",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "tubeWidth",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "fineVessels",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "tubeFibres",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "starCells",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "dots",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "webFree",
+     "type": "symmetryFree",
+     "hidden": false,
+     "row": [
+      296,
+      34
+     ],
+     "target": [
+      144,
+      28
+     ],
+     "checked": true
+    }
+   ]
+  }
+ },
+ "errors": {
+  "app": [],
+  "lab": []
+ }
+}
