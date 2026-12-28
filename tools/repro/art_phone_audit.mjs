@@ -325,14 +325,12 @@ try {
     await act('Wall: Generate', () => tapId('brickGenerate'));
     await act('Brush: tool', () => tapId('brickTool_brush'));
     await brickStroke('Brush: stroke', [[0.22, 0.45], [0.78, 0.5]]);
-    await act('Raised brush: tool', () => tapId('brickTool_raisedBrush'));
-    await act('Raised brush: Bricks mode', () => tapId('brickRaisedMode_bricks'));
     await brickStroke('Raised brush: stroke', [[0.22, 0.62], [0.78, 0.64]]);
-    await act('Raised brush: Grout mode', () => tapId('brickRaisedMode_grout'));
+    await act('Grout cut: tool', () => tapId('brickTool_groutCut')); // Fred 2026-12-27: its own tool
     await brickStroke('Grout cut: stroke', [[0.3, 0.2], [0.7, 0.75]]);
-    await act('Raised brush: back to Bricks', () => tapId('brickRaisedMode_bricks'));
+    await act('Brick stroke: tool again', () => tapId('brickTool_brush'));
     await act('Wall: tool (areas)', () => tapId('brickTool_wall'));
-    await act('Wall: Area sub-tool', () => tapId('brickSubTool_wall_area'));
+    await act('Wall: Area sub-tool', () => tapId('brickTool_area'));
     await act('Area: width 2', () => tapId('brickWallAreaWidth_2'));
     await brickStroke('Area brush: stroke', [[0.3, 0.3], [0.62, 0.38]]);
     // scissors on the Brush stroke: press below it and drag so the AIM (above the finger) sits on the spine, release,
@@ -390,9 +388,9 @@ try {
       ['brick', 'Wall: pattern Herringbone', ['brickTool_wall'], () => pick('brickPattern_herringbone')],
       ['brick', 'Wall: Generate again (new seed)', ['brickTool_wall'], () => pick('brickGenerate')],
       ['brick', 'Brush: stroke', ['brickTool_brush'], () => boardStroke([[0.22, 0.45], [0.78, 0.5]])],
-      ['brick', 'Raised brush: stroke', ['brickTool_raisedBrush', 'brickRaisedMode_bricks'], () => boardStroke([[0.22, 0.62], [0.78, 0.64]])],
-      ['brick', 'Grout cut: stroke', ['brickTool_raisedBrush', 'brickRaisedMode_grout'], () => boardStroke([[0.3, 0.2], [0.7, 0.75]])],
-      ['brick', 'Area brush: stroke', ['brickRaisedMode_bricks', 'brickTool_wall', 'brickSubTool_wall_area', 'brickWallAreaWidth_2'], () => boardStroke([[0.3, 0.3], [0.62, 0.38]])],
+      ['brick', 'Raised brush: stroke', ['brickTool_brush'], () => boardStroke([[0.22, 0.62], [0.78, 0.64]])],
+      ['brick', 'Grout cut: stroke', ['brickTool_groutCut'], () => boardStroke([[0.3, 0.2], [0.7, 0.75]])],
+      ['brick', 'Area brush: stroke', ['brickTool_brush', 'brickTool_wall', 'brickTool_area', 'brickWallAreaWidth_2'], () => boardStroke([[0.3, 0.3], [0.62, 0.38]])],
       ['brick', 'Frame tool: Generate', ['brickTool_frame'], () => pick('brickGenerate')],
       // Frame
       ['frame', 'Template: next', [], () => nextOption('editorFrameTemplate')],

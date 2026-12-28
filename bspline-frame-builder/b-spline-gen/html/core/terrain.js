@@ -332,7 +332,9 @@ function makePointHeight(params) {
   const { sample, shapeFlat, surfaceZ, carved, last } = makeTerrainSampler(params);
   // TERRAIN FIT 'fill' (TERRAIN_FIT_REF above): the reference range [lo, hi] maps onto 0..carveZ; a terrain with no range
   // (hi === lo) is left as built. Not on Flat (no hills): that shape is a flat base at its surface height plus grain.
-  const fitRange = terrainFills(params) ? terrainFitRange(params) : null;
+  // TEXTURE AROUND (core/noise/texture-over.js): the terrain WITHOUT a texture, built for under the features, is fitted with the
+  // textured terrain's range (`params.fitFrom`, its params) -- so the two differ by the texture's relief alone, never by a refit
+  const fitRange = terrainFills(params) ? terrainFitRange(params.fitFrom || params) : null;
   const fitLo = fitRange && fitRange[1] > fitRange[0] ? fitRange[0] : null;
   const fitSpan = fitLo === null ? 1 : fitRange[1] - fitRange[0];
   // the FILL FLOOR (Fred 2026-11-23): the height the lowest point maps to -- the body's bottom clearance under the terrain,
@@ -368,7 +370,9 @@ export function terrainHeightAt(params) {
  * Generate a flat Float32Array[nz × nx] of heights in inches.
  * Index: heights[j * nx + i]  i=col/U/X  j=row/V/Z
  */
-export function generateHeightmap(params, stampParams = null) {
+/** `out` (optional): a Carved texture relief writes the grain's minimum it cut from there (`out.grainMin`), so the terrain
+ *  without a texture (core/noise/texture-over.js) can hang from the SAME one (`params.grainMinIn`). */
+export function generateHeightmap(params, stampParams = null, out = null) {
   const {
     widthIn        = 9,
     heightIn       = 7,
@@ -420,7 +424,8 @@ export function generateHeightmap(params, stampParams = null) {
         if (wShape > 0) { fgs[k] = last.flatGrain; const gb = grainIn(last.flatGrain); if (gb < mb) mb = gb; }
       }
     }
-    gzMin = Number.isFinite(m) ? m : 0;
+    gzMin = Number.isFinite(params.grainMinIn) ? params.grainMinIn : Number.isFinite(m) ? m : 0;
+    if (out) out.grainMin = gzMin;
     bandGzMin = Number.isFinite(mb) ? mb : 0;
   }
 

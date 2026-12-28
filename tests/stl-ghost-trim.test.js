@@ -33,7 +33,7 @@ function plateRecord(id = 'plate') {
 const THREE = {
   ...FakeTHREE,
   // the ghost passes a BufferAttribute to setIndex (FakeTHREE's takes a plain array)
-  BufferGeometry: class extends FakeTHREE.BufferGeometry { setIndex(ix) { super.setIndex(ix && ix.array ? ix.array : ix); } },
+  BufferGeometry: class extends FakeTHREE.BufferGeometry { setIndex(ix) { super.setIndex(ix && ix.array ? ix.array : ix); } getAttribute(k) { return this.attributes[k]; } },
   Mesh: class extends FakeTHREE.Mesh { constructor(g, m) { super(g, m); this.userData = {}; this.children = []; } add(c) { this.children.push(c); } },
   MeshLambertMaterial: class { constructor(o) { Object.assign(this, o); } dispose() {} },
   MeshBasicMaterial: class { constructor(o) { Object.assign(this, o); } dispose() {} },
@@ -202,5 +202,68 @@ describe('a low-poly STL ghost is cut at the outline, not kept whole (Fred 2026-
     }
     expect(t.colours.length).toBe(nv * 3);
     expect(t.kinds.length).toBe(nv);
+  });
+});
+
+/**
+ * Fred 2026-12-27, board "claude 64" (an SMK lion relief, cropped, capped 8, 48,880 triangles): the ghost showed tilted
+ * translucent FLAT SHEETS -- the relief's own flat back plate (about 3,300 long triangles, 84 % facing down, edges up to 4 in).
+ * The ghost drapes each vertex onto the terrain, so a long base triangle stretched into a tilted wedge, and drawn double-sided
+ * a down-facing one read as a dark patch. The ghost no longer draws the model's underside (faces whose normal, in the placed
+ * model frame before draping, points down past STL_GHOST_UNDERSIDE_NZ) and is drawn single-sided (front faces). Its top
+ * relief and its vertical side walls stay. Display only: the carve reads the raster, never the ghost.
+ */
+import { cropMesh } from '../bspline-frame-builder/b-spline-gen/html/core/stl/crop.js';
+import { decodeMesh } from '../bspline-frame-builder/b-spline-gen/html/core/stl/mesh.js';
+
+/** A thin relief like claude 64's: a bumpy 4 x 3 in top (24 x 18 quads), side walls down to a flat back plate (2 long
+ *  triangles), cropped on x (the crop's cut caps the walls) -- the mesh the app stores after Crop. */
+function cappedReliefRecord(id = 'relief') {
+  const nx = 24, ny = 18, sx = 4, sy = 3, soup = [];
+  const top = (i, j) => { const x = -sx / 2 + (i / nx) * sx, y = -sy / 2 + (j / ny) * sy; return [x, y, 0.15 + 0.12 * Math.exp(-(x * x + y * y)) + 0.03 * Math.sin(4 * x)]; };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) soup.push(...top(i, j), ...top(i + 1, j), ...top(i + 1, j + 1), ...top(i, j), ...top(i + 1, j + 1), ...top(i, j + 1));
+  const base = (p) => [p[0], p[1], 0];
+  const wall = (a, b) => soup.push(...a, ...base(a), ...base(b), ...a, ...base(b), ...b); // outward when walked CCW from above
+  for (let i = 0; i < nx; i++) { wall(top(i + 1, 0), top(i, 0)); wall(top(i, ny), top(i + 1, ny)); }
+  for (let j = 0; j < ny; j++) { wall(top(0, j), top(0, j + 1)); wall(top(nx, j + 1), top(nx, j)); }
+  // the flat back, facing down (clockwise seen from above)
+  soup.push(-sx / 2, -sy / 2, 0, -sx / 2, sy / 2, 0, sx / 2, sy / 2, 0, -sx / 2, -sy / 2, 0, sx / 2, sy / 2, 0, sx / 2, -sy / 2, 0);
+  const cut = cropMesh(indexMesh(Float32Array.from(soup)), { x: [0.1, 0.9] });
+  return { rec: normaliseStlLayer({ id, unitIn: 1, mesh: encodeMesh(cut.mesh) }), capped: cut.capped };
+}
+const faceNz = (pos, ix, t) => {
+  const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+  const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+  const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+  const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, l = Math.hypot(fx, fy, fz);
+  return l > 0 ? fz / l : 0;
+};
+
+describe('the ghost does not draw the model\'s underside (claude 64 flat sheets)', () => {
+  it('a capped relief\'s back plate is gone, its top relief and side walls stay', () => {
+    const { rec, capped } = cappedReliefRecord();
+    expect(capped).toBeGreaterThan(0); // the crop really capped the walls
+    // on NO terrain (heights null): the ghost's positions are the placed model frame, so face normals read as placed
+    const g = ghostGeometry(rec, null, GRID);
+    const full = g.positions; // one vertex per stored vertex: the ghost filters triangles, never vertices
+    const all = decodeMesh(rec.mesh).indices;
+    let down = 0, up = 0, side = 0;
+    for (let t = 0; t < all.length; t += 3) { const nz = faceNz(full, all, t); if (nz < -0.2) down++; else if (nz > 0.2) up++; else side++; }
+    expect(down).toBeGreaterThan(0);
+    let gDown = 0, gUp = 0, gSide = 0;
+    for (let t = 0; t < g.indices.length; t += 3) { const nz = faceNz(g.positions, g.indices, t); if (nz < -0.2) gDown++; else if (nz > 0.2) gUp++; else gSide++; }
+    expect(gDown).toBe(0);
+    expect(gUp).toBe(up);
+    expect(gSide).toBe(side);
+  });
+
+  it('the ghost mesh is drawn single-sided (front faces), the crop preview\'s faint part too', () => {
+    const { h } = preview('template_3');
+    const { rec } = cappedReliefRecord();
+    h.setStlGhosts([ghostGeometry(rec, FLAT, GRID, { cropBox: { x: [0, 0.5] } })]);
+    const m = h._stlGhosts[0];
+    expect(m.material.side).toBe(THREE.FrontSide);
+    expect(m.children.length).toBe(1);
+    expect(m.children[0].material.side).toBe(THREE.FrontSide);
   });
 });

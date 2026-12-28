@@ -4,7 +4,7 @@
  * presets declare which corner; DOM-free): main/brick-panel.js greys
  * each id in `controls` out (disabled, title = why) while `requires` is unmet, and the control-matrix
  * test (Node, no DOM) reads the SAME declaration instead of keeping its own copy.
- * `satisfied` forms: { gt: n } on a number input's value, { active: bool } on a button's .active class,
+ * `satisfied` forms: { gt: n } / { lt: n } on a number input's value, { active: bool } on a button's .active class,
  * { checked: bool } on a checkbox. `requires: { engineOption: name }` (turn 199) = the brick engine
  * honours that generateBricks option (core/bricks/engine.js ENGINE_OPTIONS, passed in as
  * ctx.engineOptions); `hides: true` = hidden, not greyed, while unmet (a control that would do nothing).
@@ -35,7 +35,8 @@ export const FAN_FACT = 'frameHasFan';
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
-const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat',
+const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
+  'brickTopRound', 'brickTopRoundSlider', 'brickWearIn', 'brickWearInSlider',
   'brickSurfaceWear', 'brickSurfaceWearSlider', 'brickReliefHeight', 'brickReliefHeightSlider'];
 
 export const BRICK_CONTROL_REQUIRES = [
@@ -51,14 +52,14 @@ export const BRICK_CONTROL_REQUIRES = [
     why: 'Large stones needs the fieldstone engine option (seat B, T86 item 17) -- hidden until the engine reads it' },
   { controls: ['brickRusticRow_wall', 'brickRusticRow_brush'], requires: { engineOption: 'rustic' }, hides: true,
     why: 'Rustic coursing is laid by the engine (seat B, T86 item 22) -- hidden until it reads it' },
-  { controls: ['brickSubTool_wall_area', 'brickWallAreaRow'], requires: { engineOption: 'wallRegion' }, hides: true,
+  { controls: ['brickTool_area', 'brickWallAreaRow'], requires: { engineOption: 'wallRegion' }, hides: true,
     why: 'Painting wall areas needs the engine\'s strokes-to-region op (seat B, T86 item 18) -- hidden until it exists' },
   { controls: ['brickWallRotationRow'], requires: { engineOption: 'rotationDeg' }, hides: true,
     why: 'Pattern rotation is laid by the engine (seat B, T86 item 29) -- hidden until it reads rotationDeg' },
   { controls: ['brickFrameBandsNoteRow'], requires: { engineOption: 'bandFit' }, hides: true,
     why: 'The band-fit note comes from the engine\'s fit rule (seat B, T86 item 28) -- hidden until it exists' },
-  { controls: ['brickRaisedMode_grout'], requires: { engineOption: 'groutCut' }, hides: true,
-    why: 'Grout mode cuts joints with the engine\'s bricksGroutCut (seat B, T86 item 10) -- hidden until it exists' },
+  { controls: ['brickTool_groutCut'], requires: { engineOption: 'groutCut' }, hides: true,
+    why: 'The Grout cut tool cuts joints with the engine\'s bricksGroutCut (seat B, T86 item 10) -- hidden until it exists' },
   // (brick regions, Fred 2026-12-25: the quick card's board-wide rows are General's #brickBoardLookRow now)
   { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickBoardLookRow', 'brickSurfaceStyleToggle'], requires: { fact: 'bricksLaid' },
     why: 'No bricks on this board yet -- lay a Wall, a Frame or a Brush stroke in the editor\'s Brick tab first' },
@@ -88,7 +89,16 @@ export function requirementMet(requires, controlEl, ctx = {}) {
   if (!controlEl) return true;
   const s = requires.satisfied || {};
   if ('gt' in s) return Number(controlEl.value) > s.gt;
+  if ('lt' in s) return Number(controlEl.value) < s.lt;
   if ('active' in s) return controlEl.classList.contains('active') === s.active;
   if ('checked' in s) return !!controlEl.checked === s.checked;
   return true;
+}
+
+/** A control greyed by an unmet rule outside the brick panel (a card row's `requires`, main/layer-stack.js; the editor's Texture
+ *  slider, main/stamp/surface-follow.js): disabled, its title = `why` -- or back, its own title (its help) restored. */
+export function greyWithWhy(x, off, why) {
+  x.disabled = !!off;
+  if (off) { if (!('titleBeforeInert' in x.dataset)) x.dataset.titleBeforeInert = x.title || ''; x.title = why || ''; }
+  else if ('titleBeforeInert' in x.dataset) { x.title = x.dataset.titleBeforeInert; delete x.dataset.titleBeforeInert; }
 }

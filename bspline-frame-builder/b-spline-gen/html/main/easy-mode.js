@@ -46,7 +46,7 @@ export const BRICK_SETTING_ATTR = 'data-brick-setting';
  *  Fred adjusts here. Grouped by sidebar section. */
 export const EASY_TIER = Object.freeze({
   // ── Board > Stock Dimensions ──
-  widthIn: 'easy', heightIn: 'easy', carveZ: 'easy', clipToStockTop: 'full',
+  widthIn: 'easy', heightIn: 'easy', boardResizeModeGroup: 'easy', carveZ: 'easy', clipToStockTop: 'full',
   // ── Board > Wood frame ──
   btnEditFrameShape: 'easy', frameTemplate: 'easy', frameBarsSwitch: 'easy', frameThickness: 'easy', frameAppearance: 'easy',
   btnDeleteFrame: 'easy',
@@ -80,14 +80,15 @@ export const EASY_TIER = Object.freeze({
   // in; owner 2026-12-27 "Ok"): Height shows (Relief is the card's own row), the rest is Full; the SVG Blueprint is Full whole
   // (stampProfileRow: Tool profile + V-bit angle, a container -- main/stamp/profile-control.js fills its segments at run time)
   stampHeight: 'easy', stampLatticeFollow: 'full', stampProfileRow: 'full', stampFusionGeometryGroup: 'full',
-  stampFusionGeometryHint: 'full', stampBlur: 'full', stampSmoothingRadius: 'full', stampSurfaceToggle: 'full', stampTextureSuppression: 'full',
+  stampFusionGeometryHint: 'full', stampBlur: 'full', stampSmoothingRadius: 'full', stampSurfaceFlat: 'full', stampSurfaceTexture: 'full',
   stampEdgeFilletRadius: 'full', stampFilletPower: 'full', stampMetrics: 'full', stampTx: 'full', stampTy: 'full', stampRotation: 'full',
   stampScale: 'full', stampMirrorX: 'full', stampMirrorY: 'full', stampBlueprint: 'full',
   // a Lattice card's mirrored editor blocks (main/layer-stack.js FEATURE_PANEL_REGIONS; Ties / Nodes / Boundary / Outline are
   // Full whole there): Look's colours show, its widths are Full; Rails: the direction and Spacing show, Anchor and Count Full
   shapeLatticeWidthLinked: 'full', shapeLatticeWidthRails: 'full', shapeLatticeWidthTies: 'full', shapeLatticeWidthLinkToggle: 'full',
   shapeLatticeRailsAnchorGroup: 'full', shapeLatticeRailsAnchorWhy: 'full', shapeLatticeRailsSpacingCount: 'full',
-  // ── Features > Mesh settings: as today ──
+  // ── Features > a Mesh card (the Mesh settings section retired 2026-12-28): its parked body; the board-wide block a Mesh card's
+  // feature block hosts (#stlGlobal, rendered at run time) reads easy there through the card (layerStackPane), as it did here ──
   stlLayerBody: 'easy',
   // ── Output > View ──
   envMap: 'easy', showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
@@ -117,6 +118,9 @@ export function controlKey(el) {
   // a card row's slider and number box (main/layer-stack.js cardRow) are one setting, the key its help '?' names
   const cr = el.closest('[data-card-row]');
   if (cr) return `card:${cr.dataset.cardRow}`;
+  // a card row's choice (main/layer-stack.js cardRow, e.g. "Over features below") is one setting with its help '?' (card:<row>)
+  const crw = el.closest('[data-card-row-wrap]');
+  if (crw && el.closest('.relief-toggle')) return `card:${crw.dataset.cardRowWrap}`;
   // a brick control: its setting's path (the controls writing one path -- a toggle's buttons, a slider and its box -- are one)
   const bp = brickSettingPath(el.closest(`[${BRICK_SETTING_ATTR}]`));
   if (bp) return `brick:${bp}`;

@@ -12,9 +12,11 @@ import { cropFalloffOf, applyCropFalloff, placedFootprint } from './crop.js';
 import { STAMP_PLACEMENTS } from '../stamp/placement.js';
 import { strengthOf } from '../stamp/strength.js';
 import { recordGroundOf } from '../stamp/pass-fields.js';
-import { softenBody } from '../stamp/soften.js';
+import { softenBody, softCoverage } from '../stamp/soften.js';
 
-export const STL_BLENDS = Object.freeze(['max', 'add']);
+/** 'cover' (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features!"): where the Mesh covers,
+ *  every feature below it stops showing, then it is added like 'add' (core/engine/apply-stamp-layers.js). */
+export const STL_BLENDS = Object.freeze(['max', 'add', 'cover']);
 /** 'withSurface' (slice 1): part of the heights like any stamp. 'afterBack' (built): the top only; the back is thickened from the
  *  heights without it (core/engine/rebuild.js buildHeights backBase -> build-thicken-data.js backFrom). The one table:
  *  core/stamp/placement.js (vector layers and bricks read it too). */
@@ -45,6 +47,10 @@ export const STL_LAYER_DEFAULTS = Object.freeze({
   surface: 'follow', // absent = follow = the stamp as before 'level' existed
   storedDetail: STL_STORED_DETAIL_DEFAULT,
 });
+
+/** What a NEW Mesh is made with over the absent-field defaults (Fred 2026-12-27: a new layer of every type is on Cover; main/
+ *  app-init.js MIGRATIONS 'mesh-new-cover' -- a saved Mesh keeps its stored blend, absent = 'max'). Read by createStlLayer. */
+export const STL_NEW_FIELDS = Object.freeze({ blend: 'cover' });
 
 /** A record with every absent field read as its declared default (a fresh object; the input is never touched). */
 export function normaliseStlLayer(rec) {
@@ -95,6 +101,7 @@ export function createStlLayer({ soup, mesh = null, name, board, storedDetail = 
   const stored = decimate(original, storedDetail);
   const record = {
     ...normaliseStlLayer({}),
+    ...STL_NEW_FIELDS,
     id: newStlId(),
     name: name || 'Mesh',
     unitIn: fitUnitIn(original, board),
@@ -163,8 +170,12 @@ function passBody(rec, grid) {
   if (r.hMax > 1e-9) for (let k = 0; k < n; k++) body[k] = r.covered[k] ? r.height[k] / r.hMax : 0;
   if (rec.compress > 0) for (let k = 0; k < n; k++) if (covered[k]) body[k] = compressRelief(body[k], rec.compress);
   if (fo) applyCropFalloff(body, covered, r.height, placedFootprint(decoded(rec), rec), fo, grid);
+  const hard = covered;
   ({ body, covered } = softenBody(body, covered, rec.softness, grid)); // the one footprint softening (core/stamp/soften.js)
-  return lruSet(_bodyCache, bKey, { body, covered, hMax: r.hMax }, STL_CACHE_CAPS.body);
+  const entry = { body, covered, hMax: r.hMax };
+  // Cover with soft edges: the softened footprint's coverage 0..1, made once on demand (core/stamp/soften.js softCoverage)
+  if (rec.softness > 0) entry.coverage = () => (entry._coverage || (entry._coverage = softCoverage(hard, rec.softness, grid)));
+  return lruSet(_bodyCache, bKey, entry, STL_CACHE_CAPS.body);
 }
 
 /**
@@ -175,17 +186,21 @@ function passBody(rec, grid) {
 export function stlPass(rawRec, grid) {
   const rec = normaliseStlLayer(rawRec);
   if (rec.enabled === false || !rec.mesh) return null;
-  const { body, covered, hMax } = passBody(rec, grid);
+  const entry = passBody(rec, grid);
+  const { body, covered, hMax } = entry;
+  const cover = rec.blend === 'cover';
+  const coverage = cover && entry.coverage ? entry.coverage() : null;
   return {
     id: `stl:${rec.id}`,
     kind: 'stl',
     name: rec.name,
     enabled: true,
     svg: '1', // applyStampLayers' guard wants a non-empty marker; the mask is already built
-    mask: { body, fillet: null, isStamped: covered },
+    mask: { body, fillet: null, isStamped: covered, ...(coverage ? { coverage } : {}) },
     depth: (rec.raise ? 1 : -1) * hMax,
     carve: !rec.raise,
     blend: rec.blend,
+    ...(cover ? { cover: true } : {}), // COVER: core/engine/apply-stamp-layers.js
     placement: rec.placement, // 'afterBack': stamped on the top only (core/engine/rebuild.js buildHeights backBase)
     ...strengthOf(rec.strength), // the record's Strength (core/stamp/strength.js; absent = 100 %: no key)
     surface: rec.surface,     // 'level': one rigid object at the terrain under `pivot` (core/engine/apply-stamp-layers.js)

@@ -17,6 +17,8 @@ import { withLoadingStage } from '../core/loading-signal.js';
 import { placementOf } from '../core/stamp/placement.js';
 import { brickPassFieldsOf } from '../core/stamp/pass-fields.js';
 import { softenBody } from '../core/stamp/soften.js';
+import { heightModelOf, wallSitsOf, setShapesOf } from '../core/bricks/library.js';
+import { noteLayerFootprint, dropLayerFootprint, keepLayerFootprints, announceFootprints } from '../core/stamp/footprint-store.js';
 
 // Monotonic counter incremented on every refresh. Each in-flight
 // rasterize captures the value at start; if it doesn't match at finish,
@@ -38,6 +40,32 @@ export function clearEmptyLayerMasks(editorLayers, emptyIdxs) {
     const layer = editorLayers[idx];
     if (layer) { layer._mask = null; layer._brickMask = null; }
   }
+}
+
+/** The brick height mask's options (editor/editor-brick-height-mask.js rasterizeBrickHeightMask), read off a board's
+ *  brickSettings -- exported so a pin lays a board's mask exactly as the app does. */
+export function brickMaskOptions(bs) {
+  return { topMode: bs && bs.brickTopMode, // F35 item 18: Flat | Organic brick tops
+    surfaceStyle: bs && bs.surfaceStyle, // F35 item 18 (2): Clean | Weathered
+    surfaceWear: bs && bs.surfaceWear, // the Weathered Wear slider (0..1)
+    uniform: !!(bs && bs.uniformBricks === true), // brick frame redo: one kind, no random chips
+    // the joint recess reaches the WIDEST element joint (per-element grout): every joint's gap is covered
+    groutWidthIn: bs ? Math.max(...BRICK_KINDS.map((k) => elementGroutWidth(bs, k))) : undefined,
+    // Fred 2026-10-11: each element's joint depth + Recessed | Flush (its override, else its pattern's default)
+    groutByKind: bs ? Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k,
+      { depthIn: elementGroutDepth(bs, k), profile: elementGroutProfile(bs, k) }])) : undefined,
+    levels: bs && bs.elementLevelIn, // F35 item 16: per-element Level
+    edges: bs && bs.edgeByElement, // Fred 2026-10-11: per-element EDGE TAPER
+    accent: bs && bs.accent, // F35 item 15: raised accents (Wall)
+    heights: bs && bs.heights, // Fred 2026-10-11: selected bricks' own heights (records)
+    frameBandAccents: bs && bs.frameBandAccents, // per band (advisor)
+    brushAccent: bs && bs.brushAccent, // the Brush element's, per stroke
+    accentSeed: bs && bs.seed,
+    // owner 2026-12-27 (core/bricks/library.js HEIGHT_MODELS / WALL_SITS): the height model + its top rounding and wear (a
+    // saved board: 'legacy', neither read), and the surface the bricks sit on (Smooth: its sigma; else nothing added)
+    ...(heightModelOf(bs) === 'stand' ? { heightModel: 'stand', topRoundIn: bs.topRoundIn, wearIn: bs.wearIn } : {}),
+    ...(wallSitsOf(bs).smoothIn > 0 ? { smoothIn: wallSitsOf(bs).smoothIn } : {}),
+    setShapes: setShapesOf(bs) }; // owner 2026-12-28: the sets' shape version (library.js SET_SHAPES; a saved board 1)
 }
 
 /**
@@ -131,12 +159,12 @@ export async function updateStampMasks(nx, nz) {
       if (!layer) return;
       // carvesNow(layer): its Stamp switch AND not hidden by its eye (owner 2026-12-24, editor/layers.js isExported) --
       // the same gate as core/engine/rebuild.js's stamp passes
-      if (!carvesNow(layer)) return;
+      if (!carvesNow(layer)) { dropLayerFootprint(layer.id); return; } // the selection outline's copy: carves nothing now
       // F35 item 22 slice 3: a layer's ART (getLayerSvg leaves the brick-tool nodes out) and its BRICKS, each
       // its own mask -- combined per layer by the compositor (rebuild.js: the art pass, then the brick pass)
       const svg = getLayerSvg(editor, layer.id);
       const bricks = layerHasBrickPieces(editor, layer.id);
-      if (!svg && !bricks) { emptyIdxs.push(idx); return; }   // nothing on this layer yet — skip
+      if (!svg && !bricks) { emptyIdxs.push(idx); dropLayerFootprint(layer.id); return; }   // nothing on this layer yet — skip
       work.push({ idx, layer, svg, bricks });
     });
   }
@@ -146,8 +174,9 @@ export async function updateStampMasks(nx, nz) {
   // keeps rendering whatever it was stamping before, forever — the mask
   // was rasterized from content that no longer exists.
   clearEmptyLayerMasks(editorLayers, emptyIdxs);
+  if (editorLayers) keepLayerFootprints(editorLayers.filter(Boolean).map((l) => l.id)); // a removed layer's copy goes
 
-  if (work.length === 0) return myGeneration === _refreshGeneration;
+  if (work.length === 0) { announceFootprints(); return myGeneration === _refreshGeneration; }
 
   const promises = work.map(async ({ layer, svg, bricks }) => {
     // Resolve tooling: editor wins, then the matching legacy P.stampLayers
@@ -181,22 +210,7 @@ export async function updateStampMasks(nx, nz) {
     const bDepth = brickDepth(P.brickSettings);
     const brickResult = !bricks ? null
       : await withLoadingStage('heightMask', () => rasterizeBrickHeightMask(editor, { id: eLayer.id, depth: bDepth }, nx, nz, P.widthIn, P.heightIn,
-          { topMode: P.brickSettings && P.brickSettings.brickTopMode, // F35 item 18: Flat | Organic brick tops
-            surfaceStyle: P.brickSettings && P.brickSettings.surfaceStyle, // F35 item 18 (2): Clean | Weathered
-            surfaceWear: P.brickSettings && P.brickSettings.surfaceWear, // the Weathered Wear slider (0..1)
-            uniform: !!(P.brickSettings && P.brickSettings.uniformBricks === true), // brick frame redo: one kind, no random chips
-            // the joint recess reaches the WIDEST element joint (per-element grout): every joint's gap is covered
-            groutWidthIn: P.brickSettings ? Math.max(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k))) : undefined,
-            // Fred 2026-10-11: each element's joint depth + Recessed | Flush (its override, else its pattern's default)
-            groutByKind: P.brickSettings ? Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k,
-              { depthIn: elementGroutDepth(P.brickSettings, k), profile: elementGroutProfile(P.brickSettings, k) }])) : undefined,
-            levels: P.brickSettings && P.brickSettings.elementLevelIn, // F35 item 16: per-element Level
-            edges: P.brickSettings && P.brickSettings.edgeByElement, // Fred 2026-10-11: per-element EDGE TAPER
-            accent: P.brickSettings && P.brickSettings.accent, // F35 item 15: raised accents (Wall)
-            heights: P.brickSettings && P.brickSettings.heights, // Fred 2026-10-11: selected bricks' own heights (records)
-            frameBandAccents: P.brickSettings && P.brickSettings.frameBandAccents, // per band (advisor)
-            brushAccent: P.brickSettings && P.brickSettings.brushAccent, // the Brush element's, per stroke
-            accentSeed: P.brickSettings && P.brickSettings.seed }));
+          brickMaskOptions(P.brickSettings)));
     const result = !svg ? null
       : await rasterizeSvg(
           applyLayerTransform(svg, layerTransform, P.widthIn, P.heightIn),
@@ -227,6 +241,7 @@ export async function updateStampMasks(nx, nz) {
     }
     layer._mask = result;
     layer._brickMask = brickResult;
+    noteLayerFootprint(layer.id, nx, nz, [result, brickResult]); // the selection outline's own copy (core/stamp/footprint-store.js)
     layer._brickDepth = bDepth;
     layer._brickPlacement = placementOf(P.brickSettings && P.brickSettings.placement); // Fred 2026-11-23: Before / After thicken
     // Fred 2026-11-27: the bricks' Strength / Z offset (core/stamp/pass-fields.js), read with their depth; none stored = no field
@@ -238,6 +253,7 @@ export async function updateStampMasks(nx, nz) {
   // Fred 2026-10-08 (grey by height): the 2D bricks repaint from the fresh masks -- on a mask update only (every
   // caller of this function: a refresh, a rebuild), never per paint
   if (latest) paintBrickHeightGreys();
+  if (latest) announceFootprints();
   return latest;
 }
 

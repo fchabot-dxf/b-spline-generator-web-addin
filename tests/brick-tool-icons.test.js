@@ -10,7 +10,7 @@ import { BRICK_TOOL_ICONS, brickToolIconSvg } from '../bspline-frame-builder/b-s
 import { renderToolRegistry } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-tool-registry.js';
 import { toolMiniBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
-const TOOLS = ['brush', 'raisedBrush', 'wall', 'frame', 'scissors', 'stripe']; // main/brick-panel.js BRICK_TOOLS
+const TOOLS = ['brush', 'raisedBrush', 'wall', 'frame', 'scissors', 'groutCut']; // main/brick-panel.js BRICK_TOOLS
 const parse = (svg) => new DOMParser().parseFromString(svg, 'image/svg+xml');
 
 describe('Brick tool icons', () => {
@@ -46,10 +46,13 @@ describe('Brick tool icons', () => {
   it('monochrome: currentColor only (no fixed colour), so idle / active colour the whole icon', () => {
     for (const id of TOOLS) expect(brickToolIconSvg(id)).not.toMatch(/#[0-9a-f]{3,6}|rgb\(/i);
   });
-  it('the tool metaphors: a brush on both brushes, scissors on Scissors, a gap in the cut run, hollow runs on Stripe', () => {
+  it('the tool metaphors: a brush on both brushes, scissors on Scissors, a gap in the cut run, a joint cut out of the Grout cut wall', () => {
     expect(BRICK_TOOL_ICONS.raisedBrush.glyph).toBe(BRICK_TOOL_ICONS.brush.glyph); // the same paintbrush, no arrow
     expect(brickToolIconSvg('scissors')).toMatch(/<circle/);
-    expect(brickToolIconSvg('stripe')).toMatch(/fill="none" stroke-width="1"/);
+    // Fred 2026-12-27 (Stripe gone; the Grout cut its own tool): Lucide slash knocked out of a wall miniature
+    const groove = parse(brickToolIconSvg('groutCut'));
+    expect(groove.querySelector('mask path').getAttribute('d')).toBe('M22 2 2 22');
+    expect(groove.querySelector('g[mask] polygon')).toBeTruthy();
     const all = toolMiniBricks('runLong').length;
     const drawn = parse(brickToolIconSvg('scissors')).querySelectorAll('polygon').length;
     expect(drawn).toBeLessThan(all); // the cut leaves a gap
@@ -80,8 +83,9 @@ describe('item 24 step 2: wired (Fred: Raised = 3 bricks, the middle one raised)
     // every declared Brick tool (main/brick-panel.js BRICK_TOOLS) draws its OWN icon; brick regions (Fred 2026-12-25): Raised
     // is a Brush level now, not a tool -- the tool set has no Raised brush (its glyph stays for the Raised level)
     const block = brickPanel.slice(brickPanel.indexOf('const BRICK_TOOLS = ['), brickPanel.indexOf('\n];', brickPanel.indexOf('const BRICK_TOOLS = [')));
-    const tools = [...block.matchAll(/^  \{ id: '(\w+)'(.*)$/gm)].map((m) => [m[1], m[2]]);
-    expect(tools.map(([id]) => id)).toEqual(['brush', 'wall', 'frame', 'scissors', 'stripe']);
+    // (a REGION tool, Fred 2026-12-28, wears a Lucide icon instead: its `uiIcon`, core/icons.js -- checked in brick-region-tools.test.js)
+    const tools = [...block.matchAll(/^  \{ id: '(\w+)'(.*)$/gm)].filter((m) => !/action: '/.test(m[2])).map((m) => [m[1], m[2]]);
+    expect(tools.map(([id]) => id)).toEqual(['brush', 'groutCut', 'wall', 'frame', 'scissors']);
     for (const [id, rest] of tools) expect(rest, id).toContain(`iconSvg: () => brickToolIconSvg('${id}')`);
     for (const [id] of tools) expect(BRICK_TOOL_ICONS[id], id).toBeTruthy();
   });

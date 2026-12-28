@@ -32,6 +32,9 @@ beforeEach(() => {
     { id: '1', name: 'Rails', visible: true, carve: true, depth: 0.15, profile: 'vbit', angle: 90, pattern: { id: 'lat1', layers: { rails: '1' } } },
     { id: '2', name: 'Colour lattice', visible: true, carve: false, depth: 0.08, profile: 'vbit', angle: 90, pattern: { id: 'lat2', layers: { rails: '2' } } },
     { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall' },
+    // Lines' second layer: a Vector's Strength row shows only on a several-layer Vector, as its "Overall %" (seating review,
+    // coordinator for Fred 2026-12-27: on one layer it duplicated the Height)
+    { id: '4', name: 'Lines · Layer 2', layerName: 'Layer 2', featureId: '0', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90 },
   ], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
   window.svgEditor = editor;
   Object.assign(P, { widthIn: 7, heightIn: 9, layerOrder: null });
@@ -154,10 +157,10 @@ describe('shown only while the layer carves 3D', () => {
   it('turning a layer\'s Stamp box off removes its slider; on brings it back', () => {
     openLayerStackItem('layer:0');
     expect(slider('layer:0')).not.toBeNull();
-    editor._layers[0].carve = false;
+    editor._layers[0].carve = false; editor._layers[4].carve = false; // both of Lines' layers
     refreshLayerStack();
     expect(slider('layer:0')).toBeNull();
-    editor._layers[0].carve = true;
+    editor._layers[0].carve = true; editor._layers[4].carve = true;
     refreshLayerStack();
     expect(slider('layer:0')).not.toBeNull();
   });

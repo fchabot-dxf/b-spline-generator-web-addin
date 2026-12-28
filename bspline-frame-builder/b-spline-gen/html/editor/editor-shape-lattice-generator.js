@@ -310,6 +310,16 @@ export const PRESETS = {
     params: { footNeck: 0.35 }, // = CARD_SUIT.diamondFootNeck
     jitter: { footNeck: 0 },
   },
+  // T23 GOBLET (owner 2026-12-27, the cup-frame v3 sheet): a FRAME-ONLY preset, the cup -- rim arc, bowl arcs, stems,
+  // flares, base arc (gobletConstruction, ported from fb_engine/goblet_geometry.py). Four handles (fractions): the rim
+  // corners' / the stem's half widths, where the bowl meets the stem, the bowl's bulge. Plain defaults
+  // (DERIVED_PARAM_DEFAULTS), no jitter.
+  goblet: {
+    label: 'Goblet',
+    frameOnly: true,
+    params: { cupRimWidth: 0.95, cupStemTop: 0.07, cupStemWidth: 0.41, cupBowlBulge: 0.19 }, // = GOBLET.* (declared below)
+    jitter: { cupRimWidth: 0, cupStemTop: 0, cupStemWidth: 0, cupBowlBulge: 0 },
+  },
 };
 
 /**
@@ -406,6 +416,8 @@ export const PARAM_ORDER = {
   // T21 SPADE / T22 DIAMOND (frame-only presets): the one handle, template_data.py FRAME_HANDLES.
   spade: ['footNeck'],
   diamond: ['footNeck'],
+  // T23 GOBLET (frame-only preset): template_data.py FRAME_HANDLES' order.
+  goblet: ['cupRimWidth', 'cupStemTop', 'cupStemWidth', 'cupBowlBulge'],
 };
 const BASE_RANGES = {
   // F23/H11: cornerRadiusTop/cornerRadiusBottom used to have entries here too
@@ -553,6 +565,11 @@ export const DERIVED_PARAM_DEFAULTS = {
   // T21 SPADE / T22 DIAMOND: the approved necks (A2 / D2), no seeded jitter.
   spade: { footNeck: () => CARD_SUIT.spadeFootNeck },
   diamond: { footNeck: () => CARD_SUIT.diamondFootNeck },
+  // T23 GOBLET: the designer's goblet, no seeded jitter.
+  goblet: {
+    cupRimWidth: () => GOBLET.rimWidth, cupStemTop: () => GOBLET.stemTop,
+    cupStemWidth: () => GOBLET.stemWidth, cupBowlBulge: () => GOBLET.bowlBulge,
+  },
 };
 
 /** F12: the params the Shape Lattice panel offers (a slider and a handle each).
@@ -574,6 +591,8 @@ export const FRAME_ONLY_PARAM_KEYS = Object.freeze(['topInset', 'waistCenterYLef
   'leftInset', 'rightInset', 'narrowSide', 'insetLink',
   // T21 SPADE / T22 DIAMOND (frame-only presets), inserted here for the same reason as T20's keys above.
   'footNeck',
+  // T23 GOBLET (frame-only preset), inserted here for the same reason as T20's keys above.
+  'cupRimWidth', 'cupStemTop', 'cupStemWidth', 'cupBowlBulge',
   // T8 DIPPED TOP + LEFT-ONLY WAVE (frame-only preset; topDipWidth/topDipDepth already listed above are shared
   // with T5's identically-named keys, so only its OWN new keys are added here):
   'topDipPosition', 'waveHeight', 'waveReach', 'waveCornerRadius', 'waveRadius',
@@ -885,6 +904,8 @@ function _trapezoidRange(key) {
  *  owner's call -- a thick frame on a narrow neck shows in the inner profile's own defects, detection only). */
 const _spadeRange = (key) => _range(...CARD_SUIT_RANGES.spade[key]);
 const _diamondRange = (key) => _range(...CARD_SUIT_RANGES.diamond[key]);
+/** T23 GOBLET: the declared travel (GOBLET_RANGES), nothing narrowed (no frame-thickness clamp). */
+const _gobletRange = (key) => _range(...GOBLET_RANGES[key]);
 
 /**
  * T7 DIAMOND-TOP HOURGLASS: the silhouette's own ranges (fractions). FIRST CUT, DELIBERATELY CONSERVATIVE, not
@@ -1086,6 +1107,12 @@ export function paramsFromShapeModel(preset, model, region) {
   if (preset === 'trapezoid') return { leftInset: f.leftInset / hw, rightInset: f.rightInset / hw };
   // T21 SPADE / T22 DIAMOND (frame_shape_fit.py `_card_suit`): the foot's top half width, in inches.
   if (preset === 'spade' || preset === 'diamond') return { footNeck: f.footNeck / hw };
+  // T23 GOBLET (frame_shape_fit.py `_goblet`): the rim / stem half widths and the bowl's sagitta (in), the stem top
+  // (in below the middle).
+  if (preset === 'goblet') {
+    return { cupRimWidth: f.cupRimWidth / hw, cupStemTop: f.cupStemTop / hh, cupStemWidth: f.cupStemWidth / hw,
+      cupBowlBulge: f.cupBowlBulge / hw };
+  }
   // T8 DIPPED TOP + LEFT-ONLY WAVE (frame_shape_fit.py `dipped_left_wave`): self-contained, like tabTop -- no
   // right pinch to share a depth-root pick with, so `waveDepth` (the extractor's own DIRECT measurement, not a
   // fitted approximation needing reconciling against the tangency equation the way T1's LEAST-SQUARES-fitted
@@ -1248,6 +1275,7 @@ export const MIN_ARC_RADIUS_IN = 0.125;
 function _arcFloorFrac(preset, key, region, stroke, v) {
   if (preset === 'tabTop' || preset === 'iShape' || preset === 'trapezoid') return -Infinity; // T6, T9, T20: no arcs
   if (preset === 'spade' || preset === 'diamond') return -Infinity; // T21, T22: no handle sets an arc's radius
+  if (preset === 'goblet') return -Infinity; // T23: no handle sets an arc's radius
   const hw = region.w / 2;
   const convex = (MIN_ARC_RADIUS_IN + stroke) / hw, concave = Math.max(0, MIN_ARC_RADIUS_IN - stroke) / hw;
   if (preset === 'bottle') {
@@ -1332,7 +1360,8 @@ const _rangeFn = (preset) => (preset === 'bottle' ? _bottleRange : preset === 't
             : preset === 'flask' ? _flaskRange
               : preset === 'trapezoid' ? _trapezoidRange
                 : preset === 'spade' ? _spadeRange
-                  : preset === 'diamond' ? _diamondRange : _hourglassRange);
+                  : preset === 'diamond' ? _diamondRange
+                    : preset === 'goblet' ? _gobletRange : _hourglassRange);
 
 /**
  * T84 item 3 (Templates 16/17, both share this range function -- every handle is independently
@@ -1737,6 +1766,8 @@ const SALT = {
   // T21 SPADE / T22 DIAMOND: DERIVED too, never drawn from.
   spade: { footNeck: 701 },
   diamond: { footNeck: 702 },
+  // T23 GOBLET: DERIVED too, never drawn from.
+  goblet: { cupRimWidth: 711, cupStemTop: 712, cupStemWidth: 713, cupBowlBulge: 714 },
 };
 
 /** Explicit param value wins; else default + a gentle seeded jitter,
@@ -3268,6 +3299,66 @@ function _solveCardSuit(preset, region, params, segmentsOverride, seed, strokeHa
 }
 
 /**
+ * T23 GOBLET (owner 2026-12-27, the cup-frame v3 sheet): the JS port of fb_engine/goblet_geometry.py -- the SAME
+ * constants and steps (keep them in sync; tests/frame-template-goblet.test.js checks the app outline against the
+ * Fusion literal seeds that module writes). Region-local, centred, Y DOWN, inches. The right half (the left is its
+ * mirror): RIM (the rim corner), TOP (the rim's top), ST / SB (the stem's top / foot), F (the base corner), BOT (the
+ * base's bottom), VB (the bowl arc's midpoint). A safe zone wider than portraitMaxAspect x its height gets a centred
+ * portrait copy (the graceful landscape fallback, as the card suits).
+ */
+export const GOBLET = Object.freeze({
+  portraitMaxAspect: 0.85, rimY: 0.913, stemBottomY: 0.452, footX: 0.746, footY: 0.889,
+  rimWidth: 0.95, stemTop: 0.07, stemWidth: 0.41, bowlBulge: 0.19,
+});
+export const GOBLET_SEGMENT_COUNT = 8;
+// The handles' declared travel (fractions; goblet_geometry.CUP_RANGES): the stem top between the rim and the stem's
+// foot, the bowl always an outward arc (a straight bowl has no Arc3Point), the stem inside the foot.
+const GOBLET_RANGES = { cupRimWidth: [0.6, 1.0], cupStemTop: [-0.65, 0.3], cupStemWidth: [0.2, 0.55], cupBowlBulge: [0.02, 0.35] };
+
+/** T23 GOBLET: `{ hw, hh, hwe, RIM, TOP, ST, SB, F, BOT, VB, bowlNormal }` (the right half, region-local, Y down). */
+export function gobletConstruction(region, resolved) {
+  const K = GOBLET, D = DERIVED_PARAM_DEFAULTS.goblet, hw = region.w / 2, hh = region.h / 2;
+  const hwe = Math.min(hw, K.portraitMaxAspect * hh);
+  const rimWidth = resolved.cupRimWidth ?? D.cupRimWidth(resolved), stemTop = resolved.cupStemTop ?? D.cupStemTop(resolved);
+  const stemWidth = resolved.cupStemWidth ?? D.cupStemWidth(resolved), bulge = resolved.cupBowlBulge ?? D.cupBowlBulge(resolved);
+  const RIM = { x: rimWidth * hwe, y: -K.rimY * hh }, TOP = { x: 0, y: -hh };
+  const ST = { x: stemWidth * hwe, y: stemTop * hh }, SB = { x: stemWidth * hwe, y: K.stemBottomY * hh };
+  const F = { x: K.footX * hwe, y: K.footY * hh }, BOT = { x: 0, y: hh };
+  // the bowl's midpoint: its outward sagitta off the chord RIM -> ST, on the side away from the centre line
+  const len = Math.hypot(ST.x - RIM.x, ST.y - RIM.y);
+  let nx = -(ST.y - RIM.y) / len, ny = (ST.x - RIM.x) / len;
+  if (nx < 0) { nx = -nx; ny = -ny; }
+  const s = bulge * hwe;
+  const VB = { x: (RIM.x + ST.x) / 2 + nx * s, y: (RIM.y + ST.y) / 2 + ny * s };
+  return { hw, hh, hwe, RIM, TOP, ST, SB, F, BOT, VB, bowlNormal: { x: nx, y: ny } };
+}
+
+/**
+ * T23 GOBLET solver: 8 pieces (GOBLET_SEGMENT_COUNT), clockwise on screen from the rim's left end (template_data.py
+ * FRAME_SEED_MAP `prim` order): 0 rim, 1 bowl_R, 2 stem_R, 3 flare_R, 4 base, 5 flare_L, 6 stem_L, 7 bowl_L. Each arc
+ * is the circle through its three construction points (exactly what the Fusion literal / seeded Arc3Point builds).
+ * `strokeHalfWidth` (a Shape Lattice contour's inset; no frame caller passes one) solves in the region shrunk by it.
+ */
+function _solveGoblet(region, params, segmentsOverride, seed, strokeHalfWidth = 0) {
+  const resolvedAll = _resolveParams('goblet', region, params, seed, strokeHalfWidth);
+  const s = strokeHalfWidth;
+  const reg = s ? { x: region.x + s, y: region.y + s, w: region.w - 2 * s, h: region.h - 2 * s } : region;
+  const cx0 = region.x + region.w / 2, cy0 = region.y + region.h / 2;
+  const g = gobletConstruction(reg, resolvedAll);
+  const P = (p) => ({ x: cx0 + p.x, y: cy0 + p.y }), M = (p) => ({ x: cx0 - p.x, y: cy0 + p.y });
+  const arcs = [[M(g.RIM), P(g.TOP), P(g.RIM)], [P(g.RIM), P(g.VB), P(g.ST)], null, null,
+    [P(g.F), P(g.BOT), M(g.F)], null, null, [M(g.ST), M(g.VB), M(g.RIM)]];
+  const keypoints = [M(g.RIM), P(g.RIM), P(g.ST), P(g.SB), P(g.F), M(g.F), M(g.SB), M(g.ST)];
+  const fresh = arcs.map((pc) => {
+    if (!pc) return STRAIGHT_SEGMENT;
+    const { c, r } = _cs.circle3(pc[0], pc[1], pc[2]);
+    return _curveSegmentForKnownCenter(pc[0], pc[2], c, r, cx0);
+  });
+  const { segments, hasUserSegments } = _mergeSegments(fresh, segmentsOverride);
+  return { keypoints, segments, cx: cx0, params: { ...resolvedAll }, hasUserSegments, mirror: [0, 7, 6, 5, 4, 3, 2, 1] };
+}
+
+/**
  * generateSilhouette's solver per preset (any other preset solves -- and resolves its params -- as the hourglass).
  * `frameOnlyWhenSet`: the solved params report a frame-only param (FRAME_ONLY_PARAM_KEYS) only when the caller set
  * it (T3 / F30 item 3: a Shape Lattice pattern's resolved params, what a handle seeds from and what the Fusion
@@ -3288,6 +3379,7 @@ const SILHOUETTE_SOLVERS = {
   trapezoid: { solve: _solveTrapezoid }, // T20 TRAPEZOID (a frame-only preset)
   spade: { solve: (...a) => _solveCardSuit('spade', ...a) }, // T21 SPADE (a frame-only preset)
   diamond: { solve: (...a) => _solveCardSuit('diamond', ...a) }, // T22 DIAMOND (a frame-only preset)
+  goblet: { solve: _solveGoblet }, // T23 GOBLET (a frame-only preset)
 };
 
 function _reportedParams(solver, resolved, callerParams) {

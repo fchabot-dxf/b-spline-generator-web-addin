@@ -1,0 +1,50 @@
+{
+ "rules": [
+  [
+   "",
+   ".cad-input, .cad-btn, .cad-select-wrap, .cad-nested-input",
+   "",
+   "24px",
+   ""
+  ],
+  [
+   "",
+   ".stl-lib-file",
+   "32px",
+   "",
+   ""
+  ],
+  [
+   "(pointer: coarse)",
+   ".stl-lib-close, .stl-lib-file, .stl-lib-query, .stl-lib-library, .stl-lib-museum, .stl-lib-type, .stl-lib-shape, .stl-lib-search .cad-btn, .stl-lib-more, .stl-l",
+   "36px",
+   "",
+   ""
+  ],
+  [
+   "(pointer: coarse)",
+   ".editor-fillmode-btn, .layers-add-btn, .layer-delete, .panel-color-swatch, .brick-accent-icon, .cad-btn, .relief-toggle-btn, .view-mode-toggle button, #editorLa",
+   "var(--touch-target-min)",
+   "",
+   "important"
+  ]
+ ],
+ "fileBtn": {
+  "w": 101,
+  "h": 28,
+  "text": "Your file…",
+  "svg": true,
+  "coarse": true,
+  "minH": "28px",
+  "height": "28px",
+  "maxH": "none",
+  "close": 28,
+  "sheets": [
+   "base.css",
+   "layout-app.css",
+   "editor.css",
+   "loading-stage.css",
+   "fusion-memory.css"
+  ]
+ }
+}

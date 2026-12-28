@@ -88,7 +88,9 @@ describe('a Vector layer in Easy: Relief and Height, and "Edit in 2D"', () => {
   it('its layer block shows the Relief row and the hosted Height only; the feature block no setting; the 2D link stays', async () => {
     mount();
     await pick('layer:0', '6');
-    expect(easySettings(block('layer'))).toEqual(['card:relief', 'stampHeight']);
+    // + the Sits on the board chips (seating review, coordinator for Fred 2026-12-27: a new layer is on Texture 0 %, the chips
+    // are how an Easy board gets its texture back)
+    expect(easySettings(block('layer'))).toEqual(['card:relief', 'card:seat', 'stampHeight']);
     expect(easySettings(block('feature'))).toEqual([]);
     // the feature block stays (its head, its summary, its foot's Show for Strength and Z offset): only its rows are Full
     for (const e of [block('feature'), block('feature').querySelector('.layer-card-summary'), block('feature').querySelector('.easy-more-own .easy-more-btn')]) expect(shownInEasy(e)).toBe(true);
@@ -102,7 +104,7 @@ describe('a Vector layer in Easy: Relief and Height, and "Edit in 2D"', () => {
   it('a one-layer Vector\'s feature row: the same two (its card holds its layer\'s rows)', async () => {
     mount({ oneLayerVector: true }); // Bloom alone (every saved board's Vector)
     await pick('layer:0');
-    expect(easySettings(block('feature'))).toEqual(['card:relief', 'stampHeight']);
+    expect(easySettings(block('feature'))).toEqual(['card:relief', 'card:seat', 'stampHeight']);
   });
 });
 
@@ -131,11 +133,11 @@ describe('Full is as before: every row still in the card (Easy only hides)', () 
   it('the Vector layer, the Lattice Rails: their rows and blocks are all there', async () => {
     mount();
     await pick('layer:0', '6');
-    expect(rowsIn(block('feature'))).toEqual(['strength', 'zOffset']);
-    expect(rowsIn(block('layer'))).toEqual(['relief', 'soften', 'surface', 'ground']);
+    expect(rowsIn(block('feature'))).toEqual(['strength', 'zOffset', 'over']);
+    expect(rowsIn(block('layer'))).toEqual(['relief', 'seat', 'follow', 'texture', 'soften']); // Organic <-> Flat + Texture replaced Surface + Ground
     expect(block('layer').contains($('stampLayerSettings')) && block('layer').contains($('stampBlueprint'))).toBe(true);
     await pick(latticeKey(), '7');
-    expect(rowsIn(block('layer'))).toEqual(['relief', 'strength', 'zOffset', 'soften', 'ground']);
+    expect(rowsIn(block('layer'))).toEqual(['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over']);
     expect([...block('layer').querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['rails', 'stamp']);
   });
 });
@@ -150,7 +152,7 @@ describe('each block: Easy\'s section look and its own "N more settings  Show"',
     const n = hiddenSettings(lay).count;
     expect(n).toBeGreaterThan(5);
     expect(foot.querySelector('.easy-more-text').textContent).toBe(`${n} more settings`);
-    expect(feat.querySelector('.easy-more-own .easy-more-text').textContent).toBe('2 more settings'); // Strength, Z offset
+    expect(feat.querySelector('.easy-more-own .easy-more-text').textContent).toBe('3 more settings'); // Strength, Z offset, Over features below
     foot.querySelector('.easy-more-btn').click();
     expect(lay.hasAttribute('data-easy-all')).toBe(true);
     expect(feat.hasAttribute('data-easy-all')).toBe(false);
@@ -163,7 +165,7 @@ describe('the advisor\'s small fixes', () => {
     mount();
     await pick('layer:0', '6');
     const boxes = [...card().querySelectorAll('.layer-card-row input[type="number"]')];
-    expect(boxes.length).toBe(4); // Strength, Z offset (feature); Soften edges, Ground under it (layer)
+    expect(boxes.length).toBe(5); // Strength, Z offset (feature); Soften edges, Organic <-> Flat, Texture (layer)
     for (const n of boxes) expect([...n.closest('.cad-stepper').querySelectorAll('button')].map((b) => b.textContent), n.id).toEqual(['\u2212', '+']);
     expect([...$('stampHeight').closest('.cad-stepper').querySelectorAll('button')].length).toBe(2);
   });

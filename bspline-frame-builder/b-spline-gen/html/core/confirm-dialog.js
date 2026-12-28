@@ -1,39 +1,64 @@
 /**
  * The app's own confirm box (the project manager's, lifted here to share it). window.confirm is disabled inside
  * Fusion's palette (it returns null), so every "are you sure" goes through this. Uses the page's .pm-prompt-*
- * styles. `opts.okLabel` / `opts.cancelLabel` name the buttons; `opts.zIndex` lifts it above a modal (the SVG
+ * styles (choiceDialog is the N-button form; confirmDialog is its OK / Cancel case). `opts.okLabel` / `opts.cancelLabel` name the buttons; `opts.zIndex` lifts it above a modal (the SVG
  * editor's is 9999). Resolves true (OK) or false (Cancel, Escape, a tap outside).
  */
 import { whileAskingUser } from './loading-signal.js';
 // the loading card steps back while it is open (core/loading-signal.js whileAskingUser)
-export function confirmDialog(message, opts = {}) { return whileAskingUser(() => _confirmDialog(message, opts)); }
-function _confirmDialog(message, opts = {}) {
+export function confirmDialog(message, opts = {}) {
   const { okLabel = 'OK', cancelLabel = 'Cancel', zIndex = null } = opts;
+  return choiceDialog(message, {
+    choices: [
+      { id: false, label: cancelLabel, className: 'pm-prompt-cancel' },
+      { id: true, label: okLabel, className: 'pm-prompt-ok pm-prompt-danger' },
+    ],
+    cancelId: false, enterId: true, focusId: true, zIndex,
+  });
+}
+
+/**
+ * The same box with N buttons (the Send's question, main/send-ask.js): `choices` = [{ id, label, className?, title? }]
+ * in screen order; resolves the picked choice's id, `cancelId` on Escape or a tap outside, `enterId` (if given) on Enter.
+ * `focusId` (default: the first choice) takes the focus. `lines` = extra message lines under the message. More than two
+ * choices stack as full-width rows (.pm-prompt-choices), so long labels fit a 390 px phone.
+ */
+export function choiceDialog(message, opts = {}) { return whileAskingUser(() => _choiceDialog(message, opts)); }
+function _choiceDialog(message, opts = {}) {
+  const { choices = [], cancelId = null, enterId, focusId, zIndex = null, lines = [], className = '' } = opts;
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.className = 'pm-prompt-overlay';
     if (zIndex != null) overlay.style.zIndex = String(zIndex);
+    const stacked = choices.length > 2;
     overlay.innerHTML = `
-      <div class="pm-prompt-dialog" role="alertdialog" aria-modal="true">
+      <div class="pm-prompt-dialog${className ? ` ${_escape(className)}` : ''}" role="alertdialog" aria-modal="true">
         <div class="pm-prompt-message">${_escape(message).replace(/\n/g, '<br>')}</div>
-        <div class="pm-prompt-actions">
-          <button type="button" class="pm-prompt-btn pm-prompt-cancel">${_escape(cancelLabel)}</button>
-          <button type="button" class="pm-prompt-btn pm-prompt-ok pm-prompt-danger">${_escape(okLabel)}</button>
-        </div>
+        ${lines.map((l) => `<div class="pm-prompt-message pm-prompt-note">${_escape(l)}</div>`).join('')}
+        <div class="pm-prompt-actions${stacked ? ' pm-prompt-choices' : ''}"></div>
       </div>
     `;
-    document.body.appendChild(overlay);
-    const okBtn = overlay.querySelector('.pm-prompt-ok');
-    const cancelBtn = overlay.querySelector('.pm-prompt-cancel');
+    const row = overlay.querySelector('.pm-prompt-actions');
     const cleanup = (v) => { overlay.remove(); resolve(v); };
-    okBtn.addEventListener('click', () => cleanup(true));
-    cancelBtn.addEventListener('click', () => cleanup(false));
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(false); });
-    overlay.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter')  { e.preventDefault(); cleanup(true); }
-      if (e.key === 'Escape') { e.preventDefault(); cleanup(false); }
+    const buttons = choices.map((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `pm-prompt-btn${c.className ? ` ${c.className}` : ''}`;
+      b.textContent = c.label;
+      if (c.title) b.title = c.title;
+      b.dataset.choice = String(c.id);
+      b.addEventListener('click', () => cleanup(c.id));
+      row.appendChild(b);
+      return b;
     });
-    setTimeout(() => okBtn.focus(), 0);
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(cancelId); });
+    overlay.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && enterId !== undefined) { e.preventDefault(); cleanup(enterId); }
+      if (e.key === 'Escape') { e.preventDefault(); cleanup(cancelId); }
+    });
+    const fi = focusId === undefined ? 0 : Math.max(0, choices.findIndex((c) => c.id === focusId));
+    setTimeout(() => buttons[fi]?.focus(), 0);
   });
 }
 

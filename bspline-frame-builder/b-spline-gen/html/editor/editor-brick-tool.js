@@ -55,12 +55,12 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
-import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows } from '../core/bricks/index.js';
+import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf } from '../core/bricks/index.js';
 import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -575,14 +575,91 @@ export function strokePrimitives(points) {
  *  at all, so that profile keeps its own existing, unmodified engine. Every OTHER brush stroke
  *  (today's only other case: `profile:'bricks'`, the masonry look) now bands the SAME way a Frame
  *  does, just along an OPEN, centred primitive list instead of a closed, inward one. */
+/** Fred 2026-12-27 ("Draw should cut bricks ... make arced bricks"; "grout cut ... removes bricks part"): the LAY VERSION a
+ *  stroke is frozen with -- `strokeLay`, written into every stroke drawn from now on (brickBrushHandler.finish); a stroke
+ *  saved before carries none and lays as it always did (1). What each version means is declared here, read by the one lay
+ *  path each: `bends` (bricksForBrushStroke: 'lines' = a mitre at every vertex of the simplified polyline, 'arcs' = the bends
+ *  as true arcs, core/bricks/stroke-arcs.js), `wallCut` (brushExclusions: 'bricks' = every stroke brick a wall exclusion under
+ *  the layout's quarter-brick floor, 'footprint' = the stroke's grout region, a FINE cut that keeps each wall piece down to
+ *  library.js FINE_CUT_FRACTION), `groutCut` (groutCutPolylines: 'layout' = the simplified polyline under the layout's floor,
+ *  'fine' = the path smoothed, its joint a FINE cut), `cutSide` (bricksForBrushStroke: which side of a cut a cut stroke's
+ *  grout region keeps -- 'midVertex' = its middle point's, 'midPath' = the point halfway along it. MEASURED 2026-12-27: a
+ *  two-point part's middle point IS its far end, past the cut, so 'midVertex' kept the joint-wide sliver beyond the cut; lay 2's
+ *  wall flows round that region, so the wall ran under the cut stroke). */
+export const STROKE_LAY = Object.freeze({ key: 'strokeLay', current: 2, legacy: 1 });
+export const STROKE_LAY_RULES = Object.freeze({
+  1: Object.freeze({ bends: 'lines', wallCut: 'bricks', groutCut: 'layout', cutSide: 'midVertex' }),
+  2: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath' }),
+});
+export const strokeLayRules = (settings) => STROKE_LAY_RULES[Number(settings && settings[STROKE_LAY.key])] || STROKE_LAY_RULES[STROKE_LAY.legacy];
+/** What a stroke IS (its lay version, brick stroke or grout cut) -- kept through a restyle, never taken from the panel. */
+export const STROKE_OWN_FIELDS = Object.freeze([STROKE_LAY.key, 'strokeMode']);
+/** Fred 2026-12-27 ("have a 'number of stripes'"): the parallel courses a brick stroke lays -- `brushStripes`, frozen into
+ *  each stroke like its preset; absent = the preset's own (stretcher_1: one), so every saved stroke lays as before. It sets
+ *  the courses of a ONE-band preset (a multi-band preset's bands are its pattern: inert there, as Orientation is for Striped). */
+export const BRUSH_STRIPES = Object.freeze({ key: 'brushStripes', choices: Object.freeze([1, 2, 3, 4]) });
+export const brushStripesOf = (settings) => {
+  const v = Number(settings && settings[BRUSH_STRIPES.key]);
+  return Number.isInteger(v) && v > 0 ? v : null;
+};
+/** The bands a brick stroke lays: its preset's, a one-band preset's courses set by its Stripes. */
+export function brushBandsOf(settings) {
+  const bands = BRUSH_PRESETS[settings && settings.brushBandPreset] || BRUSH_PRESETS.stretcher_1;
+  const n = brushStripesOf(settings);
+  return n && bands.length === 1 ? [{ ...bands[0], rows: n }] : bands;
+}
+/** The courses a stroke with these settings lays (its Stripes, else its one-band preset's own), null for a multi-band preset. */
+export function brushStripesShown(settings) {
+  const bands = BRUSH_PRESETS[settings && settings.brushBandPreset] || BRUSH_PRESETS.stretcher_1;
+  if (bands.length !== 1) return null;
+  const n = brushStripesOf(settings);
+  if (n) return n;
+  const s = elementSettings(settings || {}, 'brush');
+  return openStackDepth(bands, { set: resolvedSetFor(s), scale: scaleFor(s) }).rows;
+}
+/** A brick laid over an earlier one of the same stroke goes (lay 2's safety net: a hairpin tighter than the stroke is wide). */
+function dropSelfOverlaps(bricks) {
+  const kept = [];
+  const boxOf = (P) => P.reduce((b, p) => [Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)], [Infinity, Infinity, -Infinity, -Infinity]);
+  for (const b of bricks) {
+    const box = boxOf(b.polygon);
+    const hit = kept.some((k) => !(k.box[2] <= box[0] || box[2] <= k.box[0] || k.box[3] <= box[1] || box[3] <= k.box[1])
+      && Math.abs(signedArea(polygonIntersection(b.polygon, k.b.polygon)) || 0) > 1e-4);
+    if (!hit) kept.push({ b, box });
+  }
+  return kept.length === bricks.length ? bricks : kept.map((k) => k.b);
+}
+
+/** The point halfway along a polyline (by length). */
+function pathMiddle(points) {
+  const len = points.slice(1).map((b, k) => Math.hypot(b.x - points[k].x, b.y - points[k].y));
+  let left = len.reduce((a, b) => a + b, 0) / 2;
+  for (let k = 0; k < len.length; k++) {
+    if (left <= len[k] && len[k] > 0) { const t = left / len[k], a = points[k], b = points[k + 1]; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+    left -= len[k];
+  }
+  return points[points.length - 1];
+}
 export function bricksForBrushStroke(points, settings, opts, out = null) {
   if (opts.profile === 'continuous') return bricksAlongPath(points, { ...opts, closed: false }).bricks;
-  const bands = BRUSH_PRESETS[settings.brushBandPreset] || BRUSH_PRESETS.stretcher_1;
-  const res = bricksContourBands(strokePrimitives(points), bands, { ...opts, closed: false, centered: true });
+  const bands = brushBandsOf(settings);
+  const arcs = strokeLayRules(settings).bends === 'arcs';
+  let primitives = strokePrimitives(points);
+  if (arcs) {
+    const st = openStackDepth(bands, opts);
+    primitives = strokeArcPrimitives(points, { halfWidthIn: st.depthIn / 2, courseIn: st.courseIn, brickIn: scaledSet(opts.set, opts.scale).brickLengthIn });
+  }
+  const res = bricksContourBands(primitives, bands, { ...opts, closed: false, centered: true });
+  // lay 2: a fleck where a run meets a bend (under library.js STROKE_FLECK_FRACTION of a face) drops into the joint, and a
+  // brick over an earlier one of the stroke goes
+  if (arcs) {
+    const floor = strokeFleckAreaOf(scaledSet(opts.set, opts.scale), LAID_BY_COURSES);
+    res.bricks = dropSelfOverlaps(res.bricks.filter((b) => Math.abs(signedArea(b.polygon)) >= floor));
+  }
   let outline = res.ribbonOutline || null;
   // T86 item 5: a part of a cut stroke (opts.cutEnds) runs past its cut; its grout region stops on the cut line too
   if (outline && opts.cutEnds) {
-    const inside = points[Math.floor(points.length / 2)];
+    const inside = strokeLayRules(settings).cutSide === 'midPath' ? pathMiddle(points) : points[Math.floor(points.length / 2)];
     for (const cut of [opts.cutEnds.start, opts.cutEnds.end]) if (cut && outline.length >= 3) outline = clipToHalfPlane(outline, cut, inside);
   }
   if (out) out.ribbonOutline = outline && outline.length >= 3 ? outline : null; // F35 item 55: the stroke's grout region
@@ -692,6 +769,13 @@ export function frameCornerScaleOf(settings) {
   if (Number.isFinite(v) && v > 0) return v;
   return (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).cornerScale || null;
 }
+/** Fred 2026-12-27 ("remove bottom edge of frame for a portal look", Brick frame only): whether the Brick frame lays its
+ *  bottom edge -- brickSettings.frameBottomEdge; absent (every board saved before) / true = on, the closed ring as ever.
+ *  Off = the band ring open at the board's bottom edge (core/bricks/contour-bands.js opts.openBottom). */
+export const frameBottomEdgeOf = (settings) => !(settings && settings.frameBottomEdge === false);
+/** Fred 2026-12-27 ("Add sills as checkbox to portal"): the portal's sides end on a sill block (brickSettings.frameSills;
+ *  absent = none). Read only while the bottom edge is off (frameBottomEdgeOf). */
+export const frameSillsOf = (settings) => !!(settings && settings.frameSills === true);
 export function frameBandsOf(settings) {
   const base = FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier;
   const overrides = (settings && settings.frameBandPatterns) || [];
@@ -774,7 +858,7 @@ export function elementGroutProfile(settings, kind) {
 export function elementEdgeRadius(settings, kind) {
   const v = settings && settings.edgeByElement && settings.edgeByElement[JOINT_ELEMENT[kind] || kind];
   if (Number.isFinite(v)) return v;
-  const set = setForId(elementSetId(settings || {}, kind));
+  const set = shapedSet(setForId(elementSetId(settings || {}, kind)), setShapesOf(settings)); // the board's shape version
   return (set && set.heightProfile && set.heightProfile.edgeRadiusIn) ?? 0;
 }
 /** The settings an element is laid with: the shared ones, with that element's own set, size and joint. */
@@ -1433,6 +1517,17 @@ export function brickElementAt(editor, pt) {
 }
 
 /** F35 item 36: a Brush stroke's own settings -- its spine's snapshot (every segment carries the same), or null. */
+/** Fred 2026-12-27 ("can't find how to remove strokes"): stroke `id` deleted through the editor's ONE delete path -- its
+ *  spines become the editor's selection and editor.deleteSelected removes them (one undo step; the commit re-lays the
+ *  strokes, so its bricks and grout go, and the wall flows back). False when it has no spine. */
+export function deleteBrushStroke(editor, id) {
+  if (!editor || !editor._sketchLayer || typeof editor.deleteSelected !== 'function' || !id) return false;
+  const els = editor._sketchLayer.children().toArray().filter((el) => el.attr(BRICK_ATTR) === SPINE_KIND && el.attr(BRICK_ELEMENT_ATTR) === id);
+  if (!els.length) return false;
+  editor._selectedElements = els;
+  editor.deleteSelected();
+  return true;
+}
 const _spinesOf = (editor, id) => [...editor._sketchLayer.node.querySelectorAll(`[${BRICK_ATTR}="${SPINE_KIND}"][${BRICK_ELEMENT_ATTR}="${id}"]`)];
 export function brushStrokeSettings(editor, id) {
   const spine = editor && editor._sketchLayer && _spinesOf(editor, id)[0];
@@ -1444,7 +1539,11 @@ export const strokeKindOf = (settings) => (settings && settings.strokeMode != nu
  *  (regenerateOwnedBrickElements: the snapshot is in its fingerprint). One undo step; false when unchanged. */
 export function restyleBrushStroke(editor, id, settings) {
   const spines = editor && editor._sketchLayer ? _spinesOf(editor, id) : [];
-  const json = JSON.stringify(settings);
+  // what the stroke IS stays its own (STROKE_OWN_FIELDS: its lay version, brick stroke or grout cut)
+  const own = spines.length ? decodeBrickSettings(spines[0].getAttribute(BRICK_SETTINGS_ATTR)) || {} : {};
+  const next = { ...settings };
+  for (const k of STROKE_OWN_FIELDS) { if (own[k] === undefined) delete next[k]; else next[k] = own[k]; }
+  const json = JSON.stringify(next);
   if (!spines.length || spines.every((s) => s.getAttribute(BRICK_SETTINGS_ATTR) === json)) return false;
   for (const s of spines) s.setAttribute(BRICK_SETTINGS_ATTR, json);
   commitEdit(editor);
@@ -1514,19 +1613,44 @@ export function groutCutPolylines(editor) {
     if (!byElement.has(id)) byElement.set(id, []);
     byElement.get(id).push({ a, b, stripeId: null, settings });
   }
-  return [...byElement.values()].flatMap((segs) => reconstructChains(segs)).filter((c) => c.points.length >= 2)
-    .map((c) => ({ polyline: c.points.map((p) => ({ x: p.x, y: p.y })) }));
+  // a stroke of lay 2 (STROKE_LAY_RULES groutCut 'fine'): its path smoothed and its cut FINE (only the joint comes out)
+  return [...byElement.values()].flatMap((segs) => reconstructChains(segs).map((c) => ({ ...c, fine: strokeLayRules(segs[0].settings).groutCut === 'fine' })))
+    .filter((c) => c.points.length >= 2)
+    .map((c) => (c.fine ? { polyline: smoothStrokePath(c.points), fine: true } : { polyline: c.points.map((p) => ({ x: p.x, y: p.y })) }));
 }
 
+/** Each drawn stroke's lay rules by its element id (STROKE_LAY_RULES, from its spines' frozen settings). */
+function strokeRulesByElement(node) {
+  const out = new Map();
+  for (const el of node.querySelectorAll(`[${BRICK_ATTR}="${SPINE_KIND}"]`)) {
+    const id = el.getAttribute(BRICK_ELEMENT_ATTR);
+    if (id && !out.has(id)) out.set(id, strokeLayRules(decodeBrickSettings(el.getAttribute(BRICK_SETTINGS_ATTR))));
+  }
+  return out;
+}
+/** The wall's exclusions from the strokes (STROKE_LAY_RULES wallCut): a stroke of lay 1 gives each of its bricks (the wall
+ *  cut round each, its pieces under the layout's quarter floor dropped -- as every saved stroke always did); a stroke of
+ *  lay 2 gives its FOOTPRINT, its grout region (its bricks + their joints), a FINE exclusion: every wall piece outside it
+ *  stays, down to the fine floor (core/bricks/library.js FINE_CUT_FRACTION). */
 export function brushExclusions(editor) {
   const node = editor && editor._sketchLayer && editor._sketchLayer.node;
   if (!node || !node.querySelectorAll) return [];
-  return [...node.querySelectorAll(`[${BRICK_GEN_ATTR}="1"][${BRICK_ATTR}="brush"]`)].map((n) => ({
-    polygon: (n.getAttribute('points') || '').trim().split(/\s+/).filter(Boolean).map((p) => {
-      const [x, y] = p.split(',').map(Number);
-      return { x, y };
-    }),
-  })).filter((e) => e.polygon.length >= 3);
+  const rules = strokeRulesByElement(node);
+  const footprint = (owner) => (rules.get(String(owner || '').split(':')[0]) || {}).wallCut === 'footprint';
+  const bricks = [...node.querySelectorAll(`[${BRICK_GEN_ATTR}="1"][${BRICK_ATTR}="brush"]`)]
+    .filter((n) => !footprint(n.getAttribute(BRICK_OWNER_ATTR)))
+    .map((n) => ({
+      polygon: (n.getAttribute('points') || '').trim().split(/\s+/).filter(Boolean).map((p) => {
+        const [x, y] = p.split(',').map(Number);
+        return { x, y };
+      }),
+    })).filter((e) => e.polygon.length >= 3);
+  const footprints = [...node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_OF_ATTR}="brush"]`)]
+    .filter((g) => footprint(g.getAttribute(BRICK_OWNER_ATTR)))
+    .flatMap((g) => { try { return JSON.parse(g.getAttribute(GROUT_REGION_ATTR) || '[]'); } catch { return []; } })
+    .filter((r) => r && Array.isArray(r.outer) && r.outer.length >= 3)
+    .map((r) => ({ polygon: r.outer, fine: true }));
+  return [...bricks, ...footprints];
 }
 
 /** STUB until the engine honours `input.exclusions` (it then returns `exclusionsApplied: true` and this
@@ -1580,6 +1704,7 @@ function _layInput(editor, settings, frameGeom) {
   // brick frame redo (Fred 2026-12-26, "Share of Max Height"): relief as a share of the board's Max Height -- sent only on
   // a board laid by the share rule (a saved board reads 'absolute', MIGRATIONS 'relief-share-legacy': the lay byte-identical)
   if (reliefRuleOf(settings) === 'share' && Number(settings.reliefIn) > 0) input.reliefShareOfIn = Number(settings.reliefIn);
+  if (reliefRuleOf(settings) === 'ratio' && Number(settings.reliefIn) > 0) input.reliefRatioOfIn = Number(settings.reliefIn); // brick-relief-ratio
   // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
   if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
   const surround = windowSurroundOf(settings);
@@ -1591,6 +1716,11 @@ function _layInput(editor, settings, frameGeom) {
   // the engine applies ONE `scale` (the Wall's) to the frame's set too -- so the frame's set goes in pre-scaled
   // by its own scale over the Wall's (the engine's own scaledSet): its bricks / stones keep the global size
   if (frameGeom) input.frame = { ...frameGeom, set: scaledSet(resolvedSetFor(frameSettings), scaleFor(frameSettings) / input.scale) };
+  // Fred 2026-12-27 (portal look): the Brick frame's Bottom edge off -- sent only then (on / absent = the lay byte-identical)
+  if (frameGeom && !frameGeom.noFrameElement && !frameBottomEdgeOf(settings)) {
+    input.frame.openBottom = true;
+    if (frameSillsOf(settings)) input.frame.sills = true; // + a sill block at the foot of each side (sent only when on)
+  }
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none
   if (frameGeom && !frameGeom.noFrameElement && Array.isArray(settings.frameBlocks) && settings.frameBlocks.length) input.frame.blocks = settings.frameBlocks;
@@ -1622,7 +1752,7 @@ export const brickLayInput = (editor, settings, frameGeom) => _layInput(editor, 
 export function frameCornerEffectFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const { frame, seed, scale, bandFit } = _layInput(editor, settings, frameGeom);
-  return frameCornerEffect(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit });
+  return frameCornerEffect(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit, ...(frame.openBottom ? { openBottom: true } : {}) });
 }
 
 /** Brick frame redo (Fred 2026-12-26: a preset's band count lays or the card says why; the arch lays or says why) --
@@ -1634,10 +1764,10 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
   const bands = frameBandsOf(s);
   const { frame, seed, scale, bandFit } = _layInput(editor, s, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
   const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
   const arch = frameArchOf(s);
-  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
+  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
   return out;
 }
 /** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
@@ -1655,7 +1785,7 @@ export function frameBandRowsShown(settings, i) {
 export function frameHasFanFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const { frame, seed, scale, bandFit } = _layInput(editor, settings, frameGeom);
-  return frameHasFan(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit });
+  return frameHasFan(frame.primitives, frame.bands || [], { set: frame.set, seed, scale, bandFit, ...(frame.openBottom ? { openBottom: true } : {}) });
 }
 
 /** F35 item 22 slice 2: the settings a painted area is laid with -- the SELECTED area (editor._brickWallAreaId,
@@ -1995,7 +2125,8 @@ export const brickBrushHandler = {
     // function, read here at finish so a Level changed after picking the tool still applies). They are
     // frozen into THIS stroke's own settings snapshot like every other brush setting.
     const overrides = typeof editor._brickStrokeOverrides === 'function' ? editor._brickStrokeOverrides() : null;
-    const settings = editor._brickSettings ? { ...editor._brickSettings, ...(overrides || {}) } : null;
+    // + the lay version every stroke drawn from now on is laid with (STROKE_LAY: a saved stroke has none)
+    const settings = editor._brickSettings ? { ...editor._brickSettings, ...(overrides || {}), [STROKE_LAY.key]: STROKE_LAY.current } : null;
     if (!settings) { if (preview) preview.remove(); return; }
     // Seat D 2026-10-08 (phone audit, tools/repro/art_phone_audit.mjs SURFACE=brick, 390 px, CPU x4): the bake below ran
     // inside the finger-up handler, ~100 ms frozen with no card before the 'bricks' stage of the follow-up lay painted

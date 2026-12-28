@@ -59,7 +59,8 @@ describe('the declaration', () => {
     for (const [r, tabs] of tabsOf) if (tabs.length > 1) expect(SHARED_ROWS, r).toContain(r);
     // Fred 2026-10-11: + the size and the joint depth (per element, the Size & joint section), + Edge taper
     // + Fred 2026-10-15: each element's Colour section (its roles + its grout colour)
-    expect([...SHARED_ROWS].sort()).toEqual(['brickColourRow', 'brickEdgeTaperRow', 'brickGroutDepthRow', 'brickGroutPaintRow', 'brickGroutSpacingHint', 'brickGroutWidthRow', 'brickSharedSet', 'brickSizeBlock']);
+    // + Fred 2026-12-27: the Height (each Size & joint + General's own) and the bricks' resolution notice under it
+    expect([...SHARED_ROWS].sort()).toEqual(['brickColourRow', 'brickEdgeTaperRow', 'brickGroutDepthRow', 'brickGroutPaintRow', 'brickGroutSpacingHint', 'brickGroutWidthRow', 'brickReliefHeightRow', 'brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint']);
     expect(tabsOf.get('brickSharedSet')).not.toContain('general');
   });
   it('Fred\'s placements: the grout colour and the role colours in each element\'s Colour (2026-10-15), the 2D look in General; widths in each element tab; crumble + top bias in General', () => {
@@ -119,7 +120,7 @@ describe('in the panel', () => {
   it('General shows Look / Board / Crumble / Randomness, its branch open while no region is selected; the paint row lives there only; the size is per element', () => {
     selectBrickRegion(null, { arm: true }); // brick regions (Fred 2026-12-25): General is the Bricks row's; the row opens it
     expect($('brickBranch_general').classList.contains('open')).toBe(true);
-    expect(shownSections('general')).toEqual(['look', 'board', 'crumble', 'random']); // Fred 2026-10-11: no global size any more
+    expect(shownSections('general')).toEqual(['look', 'board', 'height', 'crumble', 'random']); // Fred 2026-10-11: no global size any more; + Height (2026-12-27)
     expect($('brickBranch_frame').style.display).toBe('none'); // no region selected: no element's sections
     expect($(sectionDomId('general', 'look')).contains($('brickLook_colour'))).toBe(true); // Fred 2026-10-15: the grout colour moved to each Colour
     // the size + joint depth sit in every element tab's own Size & joint section (declared; one DOM row moved per tab)
@@ -146,10 +147,10 @@ describe('in the panel', () => {
     shell.querySelector('.panel-header').click();
     expect(shell.querySelector('.panel-body').classList.contains('hidden')).toBe(false);
   });
-  it('Stripe (no sections of its own) shows none of the Brush sections', () => {
+  it('the Grout cut tool (no sections of its own) shows none of the Brush sections', () => {
     $('brickTool_brush').click();
     expect(shownSections('brush')).toContain('bricks'); // (its Stroke settings: the context bar's Brush row)
-    $('brickSubTool_brush_stripe').click();
+    $('brickTool_groutCut').click(); // Fred 2026-12-27: the Grout cut is its own tool (the Stripe tool is gone)
     expect(shownSections('brush')).toEqual([]);
     expect(P.brickSettings).toBeTruthy();
   });

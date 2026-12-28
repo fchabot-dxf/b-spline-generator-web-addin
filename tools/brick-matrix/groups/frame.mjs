@@ -24,8 +24,14 @@ export const rows = [
   // F35 item 61 (seat E): the Frame Set row lists every band-capable set -- Grey stone lays its own stones, White rocks makes
   // the frame rock (the set implies the pattern) and a course band pattern brings Grey stone back (the pattern implies the set)
   { name: 'Frame Set: Grey stone (its own stones)', kind: 'editor', tool: 'frame', do: click('brickSet_5'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034' },
-  { name: 'Frame Set: White rocks (the frame turns rock)', kind: 'editor', tool: 'frame', do: click('brickSet_3'), expect: { ...LAYOUT, sets: { frame: 3 } }, introducedBy: '0922034' },
-  { name: 'Band 1 pattern: Soldier, back to Grey stone', kind: 'editor', tool: 'frame', do: click('brickFrameBandPattern_0_soldier'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034' },
+  // owner 2026-12-27 (a new board, Wear 0 = the set's shape only): White rocks and Grey stone declare ONE shape (crown 0.1,
+  // shoulder 0.05 in), so only their photos' grain -- the Wear -- tells them apart in 3D: these two rows run worn (run.mjs `board`)
+  { name: 'Frame Set: White rocks (the frame turns rock)', kind: 'editor', tool: 'frame', do: click('brickSet_3'), expect: { ...LAYOUT, sets: { frame: 3 } }, introducedBy: '0922034', board: { wearIn: 0.02 } },
+  // Fred 2026-12-27: joint width 0 is allowed -- the stones touch (a rock frame froze the page: fieldstone.js's pocket scan
+  // stepped grout / 4), then back to the rock's own 0.08
+  { name: 'Frame joint width 0: the stones touch', kind: 'editor', tool: 'frame', do: set('brickGroutWidth', 0, 'input'), expect: LAYOUT },
+  { name: 'Frame joint width back to 0.08', kind: 'editor', tool: 'frame', do: set('brickGroutWidth', 0.08, 'input'), expect: LAYOUT },
+  { name: 'Band 1 pattern: Soldier, back to Grey stone', kind: 'editor', tool: 'frame', do: click('brickFrameBandPattern_0_soldier'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034', board: { wearIn: 0.02 } },
   { name: 'Frame Set: Red Brick again', kind: 'editor', tool: 'frame', do: click('brickSet_1'), expect: { ...LAYOUT, sets: { frame: 1 } }, introducedBy: '0922034' },
   // F35 item 66: the 'Frame offset distance / off / on' rows went with the retired Offset-from-frame control
   { name: 'Frame Level -1/8', kind: 'editor', tool: 'frame', do: set('brickLevel_frame', -0.125), expect: LEVEL, introducedBy: '90a1483' },
@@ -37,7 +43,7 @@ export const rows = [
   { name: 'Crumble frame too: on', kind: 'editor', tool: 'frame', do: click('brickSuppressFrame'), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Frame crumble amount 0.6', kind: 'editor', tool: 'frame', do: set('brickFrameSuppression', 0.6), expect: LAYOUT, introducedBy: 'item9' },
   // Clumping shapes the frame crumble too: live (and re-lays the frame) at wall Suppression 0 (brick-control-requires anyOf)
-  { name: 'Clumping 0.9 (frame crumbles, wall Suppression 0)', kind: 'editor', tool: 'frame', do: set('brickClumping', 0.9), expect: LAYOUT, introducedBy: 'item9' },
+  { name: 'Clumping 0.9 (frame crumbles, wall Suppression 0)', kind: 'editor', tool: 'frame', do: set('brickClumping', 0.9), expect: { ...LAYOUT, canvasVs: 'previousRow' }, introducedBy: 'item9' }, // canvasVs: a re-lay that changed nothing can't read as a change (run.mjs)
   { name: 'Crumble frame too: off', kind: 'editor', tool: 'frame', do: click('brickSuppressFrame'), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Frame crumble amount while off (greyed)', kind: 'editor', tool: 'frame', do: set('brickFrameSuppression', 0.4), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Inset window on (for the surround)', kind: 'editor', tool: 'frame', do: click('editorFrameInsetWindowToggle'), expect: E(false, null, null), introducedBy: 'item9' },
@@ -57,4 +63,8 @@ export const rows = [
 // into a fixture, the same class as MIGRATION's neutral set. Applied when the group runs on its own (--parallel = the
 // gate); an all-groups run shares one baseline with the wall group's own size rows, so it is left as is.
 export const setup =
-  [{ brickSizes: { wall: 1, frame: 1, brush: 1 }, why: 'the frame rows were measured at 1 in (every element: the size is per element since 2026-10-11)' }];
+  [{ brickSizes: { wall: 1, frame: 1, brush: 1 }, why: 'the frame rows were measured at 1 in (every element: the size is per element since 2026-10-11)' },
+    // 2026-12-27 (the Ally test node; measured here by sweeping seeds at the Clumping row: crumble 0.6 on Plain 1 Soldier, 56
+    // frame pieces): Clumping 0.3 -> 0.9 changes 0-9 of them by seed -- seed 31 changes none (the row then FAILS on main too,
+    // canvas c1 = the previous row's c1), seed 10 changes 9, the most of seeds 1-40
+    { brickSeed: 10, why: 'a brick seed on which Clumping 0.3 -> 0.9 visibly changes the frame crumble (9 of 56 pieces), not a random one per boot' }];

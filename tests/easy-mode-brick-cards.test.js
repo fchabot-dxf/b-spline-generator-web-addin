@@ -33,10 +33,11 @@ const $ = (id) => document.getElementById(id);
 
 // the card region's tab -> the rows that show in Easy (everything else on that card is Full)
 const EASY_ROWS = Object.freeze({
-  general: ['brickBoardLookRow', 'brickSeedRow'],
-  wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickSharedSet', 'brickSizeBlock'], // + the redo's options, corner size
-  brush: ['brickSharedSet', 'brickSizeBlock', 'brickRaisedLevelRow'],
+  // + Fred 2026-12-27: the Height (it showed in Easy on the Bricks card) and the bricks' resolution notice under it
+  general: ['brickBoardLookRow', 'brickReliefHeightRow', 'brickSeedRow'],
+  wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'],
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'], // + the redo's options, corner size, Bottom edge (portal)
+  brush: ['brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint', 'brickRaisedLevelRow'],
 });
 
 describe('the brick sections: Easy shows the declared rows of each card, Full the rest', () => {
@@ -144,7 +145,8 @@ describe('the Bricks card in the main app: its rows and groups', () => {
       { id: '0', name: 'Lines', visible: true, carve: true, depth: 0.25, profile: 'vbit', angle: 90, blur: 0, suppression: 0.15, smoothing: 15 },
       { id: '3', name: 'Wall', visible: true, carve: true, depth: 0.125, brickKind: 'wall', suppression: 0.15 },
     ], _activeLayer: '0', _sketchLayer: null, pushState: vi.fn(), _notifyChange: vi.fn() };
-    P.brickSettings = { ...(saved || {}) };
+    // a SAVED board's bricks ('legacy' height model): a new board's ('stand', owner 2026-12-27) has no Lift / Smooth ground rows
+    P.brickSettings = { ...(saved || {}), heightModel: 'legacy' };
     _resetLayerStackForTests();
     initLayerStack();
   });
@@ -154,9 +156,14 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     openLayerStackItem('bricks');
     const tierOfRow = (id) => tierOf(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`));
     expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full']);
-    // a Vector card the same since the owner's "Ok" (2026-12-27: Relief + the hosted Height in Easy; its Surface Full too)
+    // a one-layer Vector card (the owner's "Ok" 2026-12-27: Relief + the hosted Height in Easy, the rest Full -- plus the seating
+    // review's Sits on the board chips, coordinator for Fred 2026-12-27); the two sliders behind the chips, Z offset and Soften
+    // edges Full; no Strength (it duplicated the Height: only a several-layer Vector's Overall %) and no Ground (Organic <-> Flat
+    // + Texture replaced it)
     openLayerStackItem('layer:0');
-    expect(['relief', 'strength', 'zOffset', 'soften', 'surface', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full', 'full']);
+    expect(['relief', 'seat', 'zOffset', 'soften', 'follow', 'texture'].map(tierOfRow)).toEqual(['easy', 'easy', 'full', 'full', 'full', 'full']);
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="strength"]')).toBeNull();
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="ground"]')).toBeNull();
   });
 
   it('a card group takes its section\'s tier (head and all); "N more settings" counts settings, never a fold head, once each', () => {
@@ -165,10 +172,11 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     expect(look.getAttribute('data-tier')).toBe('full');
     expect(tierOf(look.querySelector('.layer-card-group-head'))).toBe('full');
     expect(tierOf(board.querySelector('.layer-card-group-head'))).toBe('easy');
-    // the four Full card rows (a slider, its number box and its help '?' are ONE setting) + Look's control
+    // the five Full card rows (a slider, its number box and its help '?' are ONE setting; a choice row's buttons and its '?'
+    // too: Over features below, Fred 2026-12-27) + Look's control
     const { count, keys } = hiddenSettings(document.querySelector('.panel-layers'));
-    expect(keys.sort()).toEqual(['card:ground', 'card:soften', 'card:strength', 'card:zOffset', 'lookMode']);
-    expect(count).toBe(5);
+    expect(keys.sort()).toEqual(['card:ground', 'card:over', 'card:soften', 'card:strength', 'card:zOffset', 'lookMode']);
+    expect(count).toBe(6);
   });
 
   it('Soften edges, Lift and Overall % (Full rows of the Bricks card) read as changed off their default, not at it', () => {

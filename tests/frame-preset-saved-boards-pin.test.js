@@ -9,6 +9,9 @@
  * on T10 / T16 / T18 only -- 30 of 200 rows; T19, the plain board and every other preset unchanged.
  * Re-pinned (seat E, cell-parts.js, Fred's pick A): the WALL half of T18 / T19 at 1.25 in, every preset -- one piece ADDED (a
  * stretcher the board clip lost whole across a bridge), every piece laid before identical (id, sample, flip, height, polygon).
+ * Re-pinned (2026-12-27, arch-engine-determinism): 'no template arch_keystone 1.25' only -- the pin held V8's lay, where
+ * the rectangle's sill-block span read as the WHOLE loop (arch-surround.js sub) and the ladder dropped the hood; JavaScriptCore
+ * (the owner's iPad) laid the full stack. Now the full stack on every engine: 82 -> 155 arch pieces, the wall 120 -> 80.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';

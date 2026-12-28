@@ -8,12 +8,10 @@
  * right where it left off. No locks apply while off (job-timeline step 3): everything stays editable regardless of
  * the saved head position.
  */
-const ENABLED_KEY = 'bspline.jobTimeline.enabled';
+// The switch is a DEVICE setting declared in core/device-settings.js (key 'bspline.jobTimeline.enabled', DEFAULT OFF, and its
+// Settings row); these two keep their names for the callers.
+import { readDeviceSetting, writeDeviceSetting } from './device-settings.js';
 
-export function isJobTimelineEnabled() {
-  try { return localStorage.getItem(ENABLED_KEY) === '1'; } catch (_) { return false; }
-}
+export const isJobTimelineEnabled = () => readDeviceSetting('jobTimelineEnabled');
 
-export function setJobTimelineEnabled(value) {
-  try { localStorage.setItem(ENABLED_KEY, value ? '1' : '0'); } catch (_) { /* not remembered */ }
-}
+export const setJobTimelineEnabled = (value) => writeDeviceSetting('jobTimelineEnabled', value);

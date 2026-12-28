@@ -275,9 +275,12 @@ const setValue = (elId, v, event) => js(`(()=>{ const e=document.getElementById(
 const reveal = (elId) => js(`import('./main/brick-panel.js').then((m) => (m.revealBrickControl ? m.revealBrickControl(${JSON.stringify(elId)}) : 0, 1), () => 1)`);
 const act = async (d) => { await reveal(d.click || d.set); return d.click ? click(d.click, 400) : setValue(d.set, d.value, d.event); };
 const targetId = (d) => d.click || d.set;
-// a row's `requires`: is the other control in the state this one depends on?
-const requirementMet = (q) => js(`(()=>{ const e=document.getElementById(${JSON.stringify(q.control)}); if(!e) return false;
-  const s=${JSON.stringify(q.satisfied)}; if ('gt' in s) return Number(e.value) > s.gt; if ('active' in s) return e.classList.contains('active') === s.active;
+// a row's `requires`: is the other control in the state this one depends on? (`setting`: a P.brickSettings key instead of a
+// control -- satisfied { equals } / { not }, e.g. the board's height model, owner 2026-12-27)
+const requirementMet = (q) => js(`(async()=>{ const s=${JSON.stringify(q.satisfied)};
+  if (${JSON.stringify(q.setting || null)}) { const v=(await import('./core/state.js')).P.brickSettings[${JSON.stringify(q.setting || '')}]; return 'not' in s ? v !== s.not : v === s.equals; }
+  const e=document.getElementById(${JSON.stringify(q.control || '')}); if(!e) return false;
+  if ('gt' in s) return Number(e.value) > s.gt; if ('active' in s) return e.classList.contains('active') === s.active;
   if ('checked' in s) return e.checked === s.checked; return false; })()`);
 // unmet requirement: greyed out (disabled) or not shown at all. A2 (seat D): a greyed number field counts only with its
 // -/+ stepper greyed too (the stepper still moved a greyed Grout depth 0.05 -> 0.055 before the fix)
@@ -365,6 +368,16 @@ async function openBrickTool(tool) {
   if (tool && active !== `brickTool_${tool}`) await click(`brickTool_${tool}`, 800);
 }
 const apply = () => click('editorApply', 2000);
+// set declared P.brickSettings values (a row's `board`), re-carve, settle the heights; returns the values it replaced
+async function setBoard(values) {
+  const was = await jsJSON(`(async()=>{ const st=await import('./core/state.js'); const v=${JSON.stringify(values)}; const was={};
+    for (const k of Object.keys(v)) { was[k]=st.P.brickSettings[k] ?? null; st.P.brickSettings[k]=v[k]; }
+    (await import('./main/brick-panel.js')).commitBrickSetting('surface');
+    (await import('./main/layer-stack.js')).refreshLayerStack(); return JSON.stringify(was); })()`); // the cards re-read the board
+  console.log(`board ${JSON.stringify(values)} (was ${JSON.stringify(was)})`);
+  await sleep(800); if (await editorOpen()) await apply(); Z = await heightsSettled(Z);
+  return was;
+}
 
 // ---------------------------------------------------------------- run
 // every row's own wall time, stamped as it is recorded: the time since the previous row was (the first row of a group
@@ -378,6 +391,7 @@ rows.push = function (...items) {
   return Array.prototype.push.apply(this, items);
 };
 let Z = null; // the heightmap after the last commit
+let lastEditorC1 = null; // the previous editor row's canvas after its change (`canvasVs: 'previousRow'`)
 const verdict = (observed, expected) => (expected === null ? 'n/a' : observed === expected ? 'PASS' : 'FAIL');
 async function record(c, obs) {
   const v = { pending: verdict(obs.pending, c.expect.pending), canvas: verdict(obs.canvas, c.expect.canvas), threeD: verdict(obs.threeD, c.expect.threeD) };
@@ -417,7 +431,7 @@ try {
   if (!boot.booted) throw new Error(`setup failed: the app never booted (${boot.why}; failed requests: ${failedRequests.slice(0, 4).join(', ') || 'none'})`);
   await openBrickTool('wall');
   for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
-  for (const pin of GROUP_SETUP[arg('group')] || []) { // a group's declared setup (its groups/<group>.mjs `setup`), before the baseline lay
+  for (const pin of (GROUP_SETUP[arg('group')] || []).filter((p) => p.brickSeed == null)) { // a group's declared setup (its groups/<group>.mjs `setup`), before the baseline lay
     // `brickSizes`: each element's size (per element since 2026-10-11, brick-panel.js setBrickSize), else one field's value
     const r = pin.brickSizes
       ? await js(`import('./main/brick-panel.js').then((m) => { for (const [k, v] of Object.entries(${JSON.stringify(pin.brickSizes)})) m.setBrickSize(v, 'generate', k); return 'ok'; })`)
@@ -431,14 +445,24 @@ try {
   // (ASUS on 4ef827db: the frame group's first row saw no 3D change, the select group found no frame brick)
   if (await js(`import('./core/state.js').then((m) => m.P.brickSettings.frameBandPreset === 'none')`)) await click(BASELINE_FRAME_PRESET, 1800);
   await click('brickGenerate', 1800);
+  // `brickSeed` pins: AFTER the baseline's Generates (Generate rolls a new brick seed, brick-panel.js generateNow), so the
+  // group's rows run on one declared seed instead of a random one per boot (the frame group's Clumping row, 2026-12-27: on
+  // some seeds Clumping 0.3 -> 0.9 removes the same frame pieces -- the Ally test node failed 3 boots of 3; seed 31 fails here)
+  for (const pin of (GROUP_SETUP[arg('group')] || []).filter((p) => p.brickSeed != null)) {
+    const r = await js(`import('./main/brick-panel.js').then((m) => { m.setSeed(${Number(pin.brickSeed)}); return 'ok'; })`);
+    console.log(`setup pin brickSeed=${pin.brickSeed}: ${r} (${pin.why})`); await sleep(1800);
+  }
   const baseline = await js(CANVAS);
   if (!/^[1-9]/.test(baseline)) throw new Error(`setup failed: no bricks laid at baseline (${baseline})`);
   await apply(); Z = await heightsSettled(null);
   console.log('baseline', baseline, Z, '| requires from:', REQUIRES_SOURCE);
 
   for (const c of CONTROLS) {
+    // a row's `board` (declared P.brickSettings values, e.g. { heightModel: 'legacy' } = a saved board): set before the row,
+    // restored after it, so the rows around it keep their own board
+    const boardWas = c.board ? await setBoard(c.board) : null;
+    try {
     if (c.introducedBy) {
-      if (c.kind === 'stripe') { await openBrickTool('brush'); await click('brickSubTool_brush_stripe', 600); } // item 43: Brush > Stripe
       if (!(await exists(targetId(c.do)))) {
         const m = missingControlResult(c.introducedBy, ROOT); // a control REMOVED since its commit fails (introduced.mjs)
         rows.push({ name: c.name, kind: c.kind, result: m.result, verdict: { pending: 'n/a', canvas: 'n/a', threeD: 'n/a' } });
@@ -453,7 +477,7 @@ try {
     if (!rule && c.requires) rule = { met: await requirementMet(c.requires), why: c.requires.why, requires: c.requires, source: 'matrix' };
     if (rule && !rule.met) {
       if (c.kind === 'editor' || c.kind === 'editor3d') await openBrickTool(c.tool);
-      else if (c.kind === 'brush' || c.kind === 'stripe') await openBrickTool('brush');
+      else if (c.kind === 'brush') await openBrickTool('brush');
       else if (await editorOpen()) { await apply(); Z = await heightsSettled(Z); }
       if (c.kind === 'sidebar') await js(`import('./main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('./main/layer-stack.js')).then(async (s) => { if (s.stackItems().some((i) => i.type === 'brick')) s.openLayerStackItem('bricks'); else await s.addStackFeature('brick'); return 1; })`);
       if (c.kind === 'sidebar' && c.region) await click(`sidebar:${c.region}`, 900); // brick regions: the region's card
@@ -477,6 +501,11 @@ try {
       const atOnce = c.expect.commit === 'at once';
       if (!atOnce && c.kind === 'editor' && await js(`!!document.getElementById('brickGenerate')?.offsetParent`)) await click('brickGenerate', 1800);
       const c1 = atOnce ? await canvasSettled(c0) : await js(CANVAS);
+      // `canvasVs: 'previousRow'`: the change is judged against the previous editor row's END canvas (its c1), not this row's
+      // c0 -- c0 is read after that row's Apply, and the canonical hash moves across an Apply with nothing re-laid (see
+      // `backTo` in record), so a row that re-laid nothing read "canvas PASS" (the Ally node, Clumping 0.9: c1 = the
+      // previous row's c1 exactly, 3 runs of 3)
+      const cBefore = c.expect.canvasVs === 'previousRow' && lastEditorC1 != null ? lastEditorC1 : c0;
       const sets = c.expect.sets ? await brickSets(Object.keys(c.expect.sets)) : null;
       const reads = c.expect.reads ? (await jsJSON(`JSON.stringify(Object.fromEntries(${JSON.stringify(Object.keys(c.expect.reads))}.map((id) => [id, Number(document.getElementById(id)?.value)])))`)) : null;
       const readsOk = !!reads && Object.entries(c.expect.reads).every(([id, v]) => Math.abs(reads[id] - v) < 1e-6);
@@ -484,8 +513,8 @@ try {
       const g0 = await js(GEN);
       await apply();
       const z1 = await heightsSettled(Z, 30000, c.expect.threeD === true ? THREE_D_EXPECTED_CHANGE_MS : THREE_D_CHANGE_MS, g0);
-      await record(c, { result, pending: p, canvas: c0 !== c1, threeD: z1 !== Z, hashes: { c0, c1, z0: Z, z1 }, sets, setsOk, reads, readsOk });
-      Z = z1;
+      await record(c, { result, pending: p, canvas: cBefore !== c1, threeD: z1 !== Z, hashes: { c0, c1, z0: Z, z1, ...(cBefore !== c0 ? { cBefore } : {}) }, sets, setsOk, reads, readsOk });
+      Z = z1; lastEditorC1 = c1;
     } else if (c.kind === 'relay') {
       // Generate = "re-lay now": take one brick of the tool's kind off the canvas by hand, then Generate must
       // put back exactly the layout the current settings make (canonical canvas hash equal to before) -- or, with
@@ -523,19 +552,6 @@ try {
       const result = await act(c.do); const p = (await isPending()) && !p0;
       const ub = await stroke(); const b = await js(BRUSH); await undo(ub);
       await record(c, { result, pending: p, canvas: a !== b, threeD: null, hashes: { before: a, after: b } });
-    } else if (c.kind === 'stripe') {
-      // a fresh stroke, striped into 4 runs, then the style pick
-      await openBrickTool('brush');
-      await click('brickTool_brush', 300); await drag([[1.5 / 7, 0.5], [5.5 / 7, 0.5]]);
-      await click('brickSubTool_brush_stripe', 600); // item 43: Stripe is a Brush sub-tool (no tab of its own)
-      await js(`(async()=>{ const m=await import('./editor/editor-stripe-tool.js'); const ed=window.svgEditor;
-        const spine=[...ed._sketchLayer.children()].reverse().find((el)=>el.attr('data-brick')==='brush-spine');
-        m.stripeAt(ed, spine, { ...m.stripeSettings(ed), drive: 'count', count: 4 }); await new Promise(r=>setTimeout(r,1200)); return 1; })()`);
-      const a = await js(BRUSH);
-      const p0 = await isPending();
-      const result = await act(c.do); await sleep(800);
-      const p = (await isPending()) && !p0; const b = await js(BRUSH);
-      await record(c, { result, pending: p, canvas: a !== b, threeD: null, hashes: { before: a, after: b } });
     } else if (c.kind === 'opens') {
       // a sidebar button that opens the editor on a declared tab: open?, on that tab? -- then close it again
       if (await editorOpen()) { await apply(); Z = await heightsSettled(Z); }
@@ -564,6 +580,7 @@ try {
       await record(c, { result, pending: await isPending(), canvas: c0 !== c1, threeD: z1 !== Z, hashes: { c0, c1, z0: Z, z1 } });
       Z = z1;
     }
+    } finally { if (boardWas) await setBoard(boardWas); }
   }
   // each group's own runner (groups/<name>.mjs), after the rows; persistence reloads the page, so it runs LAST (and
   // alone in --parallel's own 'persistence' group) -- groups/index.mjs RUNNER_ORDER

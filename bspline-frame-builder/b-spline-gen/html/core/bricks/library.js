@@ -63,6 +63,18 @@ export const FILL_FRACTIONS = Object.freeze([1, 3 / 4, 1 / 2, 1 / 4]);
  *  28, advisor): layouts/bond.js (a course's leftover top strip), layouts/fieldstone.js (the smallest stone),
  *  fill-shape.js (a wall piece cut by a brush stroke) and contour-bands.js (a band piece cut to the board) read it. */
 export const MIN_PIECE_FRACTION = 0.25;
+/** Fred 2026-12-27 ("Draw should cut bricks"; "it removes bricks part"): a FINE cut -- a Draw stroke's footprint through
+ *  the wall, a grout cut through any brick, on a stroke drawn from now on (editor-brick-tool.js STROKE_LAY) -- keeps each
+ *  cut brick's pieces down to this fraction of a brick face (the layout's own floor x FINE_CUT_FRACTION / MIN_PIECE_FRACTION;
+ *  piece-floor.js fineCutAreaOf): only a fleck under it drops into the joint. Geometry cleanup, not a user rule. MEASURED on
+ *  the old quarter floor: a 2-course stroke over a stretcher wall dropped every wall piece it left under a quarter brick,
+ *  read as whole bricks taken out round the stroke. */
+export const FINE_CUT_FRACTION = 0.05;
+/** Fred 2026-12-27 ("make arced bricks, or small pieces"): a stroke of lay 2 drops only a FLECK of its own -- a piece under
+ *  this fraction of a brick face, where a straight run meets an arc (MEASURED: 0.0008 sq in at 3/4 in bricks). Its own floor,
+ *  lower than FINE_CUT_FRACTION: the inner course of a tight arc lays whole wedge bricks of ~4% of a face (MEASURED 0.0051 ..
+ *  0.0063 sq in on Fred's S at 3/4 in, 2 courses) -- the fine floor dropped them, leaving holes in that course. */
+export const STROKE_FLECK_FRACTION = 0.01;
 
 /** T86-27 correction (seat C 02, advisor ruling, 2026-10-05): where a TILE's row 0 sits on the wall, for EVERY tile
  *  input of the bond layout -- customBond's courses and accentCuts' rows (layouts/bond.js tileRowOf). 'bottom' = the
@@ -748,7 +760,7 @@ export const FRAME_PICKER = Object.freeze([
     options: Object.freeze([Object.freeze({ look: 'apron', preset: 'craftsman_apron' }), Object.freeze({ look: 'twin', preset: 'double_soldier' }), Object.freeze({ look: 'english', preset: 'english_frame' })]) }),
   Object.freeze({ id: 'quoin', label: 'Quoin', start: Object.freeze({ bands: 1 }), axes: Object.freeze([BANDS_AXIS]),
     options: Object.freeze([1, 2, 3].map((bands) => Object.freeze({ bands, preset: `plain_soldier_${bands}_quoin` }))) }),
-  // the only entry that raises bricks (by choice): the share-of-Max-Height rule, RELIEF_SHARE below
+  // the only entry that raises bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
   Object.freeze({ id: 'raised', label: 'Raised', start: Object.freeze({ look: 'dentil' }),
     axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['dentil', 'zigzag', 'diaper']), labels: Object.freeze(['Dentil', 'Zigzag', 'Diaper']) })]),
     options: Object.freeze([Object.freeze({ look: 'dentil', preset: 'crenellated_battlement' }), Object.freeze({ look: 'zigzag', preset: 'zigzag_band' }), Object.freeze({ look: 'diaper', preset: 'diaper_lattice' })]) }),
@@ -792,8 +804,8 @@ export const FRAME_PRESET_SIZES = Object.freeze(Object.fromEntries(
 // reaches reliefIn + 1/8 = reliefMaxIn (the clamp keeps its crown at the cap); recessed -1/8 (Fred: "allow it, it's my
 // responsibility" -- a recessed top sits AT the ground, level with the joints; he declined the guard that kept it above).
 export const RELIEF_LEVELS = Object.freeze({ raised: 0.125, flush: 0, recessed: -0.125 });
-/** Brick frame redo (Fred 2026-12-26, "Share of Max Height"): on a board whose brickSettings.reliefRule is 'share' (a new
- *  board, core/state.js DEFAULT) a relief level is a SHARE of the board's Max Height (reliefIn), never inches: a raised piece
+/** Brick frame redo (Fred 2026-12-26, "Share of Max Height"): on a board whose brickSettings.reliefRule is 'share' (new
+ *  boards 2026-12-26 .. 2026-12-27; since then 'ratio', below) a relief level is a SHARE of the board's Max Height (reliefIn), never inches: a raised piece
  *  stands AT Max Height and every other piece of a frame that raises anything sits RELIEF_SHARE x Max Height lower (raised
  *  = Max Height, flush = (1 - share) x Max Height, recessed = (1 - 2 x share) -- at the ground for the declared 0.5), so a
  *  raised brick never stands above Max Height (it was +1/8 in: 0.065 + 0.125 = 0.19 in on Pascal 4x6). A wall's
@@ -802,9 +814,63 @@ export const RELIEF_LEVELS = Object.freeze({ raised: 0.125, flush: 0, recessed: 
  *  shareRelief, applied once in engine.js generateBricks). */
 export const RELIEF_SHARE = 0.5;
 export const RELIEF_SHARE_LEVELS = Object.freeze({ raised: RELIEF_SHARE, flush: 0, recessed: -RELIEF_SHARE });
-export const RELIEF_RULES = Object.freeze(['absolute', 'share']);
-/** The relief rule a board's settings lay with: 'share' only when it says so; absent (a saved board) = 'absolute'. */
-export const reliefRuleOf = (settings) => (settings && settings.reliefRule === 'share' ? 'share' : 'absolute');
+/** brick-relief-ratio (Fred 2026-12-27, on Claude 64: "a band shouldn't be higher than 1.25x its direct neighbour"): on a
+ *  board whose brickSettings.reliefRule is 'ratio' (a new board, core/state.js DEFAULT) the relief levels are STEPS of one
+ *  ratio below Max Height: a frame that raises anything stands its raised pieces at Max Height, its flush (untagged) pieces
+ *  one step lower and its recessed ones two (100% / 80% / 64% of Max Height); a frame that raises nothing keeps its plain
+ *  pieces at Max Height and its recessed ones one step down (a wall's insideRelief too, the wall itself not lowered).
+ *  Neighbouring levels are never more than the ratio apart. A board saved on 'share' / 'absolute' keeps its rule (a load
+ *  replaces brickSettings whole; absent = 'absolute', MIGRATIONS 'relief-share-legacy'). band-motif.js ratioRelief applies it,
+ *  once, in engine.js generateBricks. */
+export const RELIEF_NEIGHBOUR_RATIO = 1.25;
+export const RELIEF_STEPS = Object.freeze({ raised: 0, flush: 1, recessed: 2 });
+/** A relief level's top as a share of Max Height, RELIEF_STEPS[level] ratio steps down (raised 1, flush 0.8, recessed 0.64). */
+export const reliefRatioShare = (steps) => RELIEF_NEIGHBOUR_RATIO ** -Math.max(0, steps);
+export const RELIEF_RULES = Object.freeze(['absolute', 'share', 'ratio']);
+/** The relief rule a board's settings lay with: 'share' / 'ratio' only when it says so; absent (a saved board) = 'absolute'. */
+export const reliefRuleOf = (settings) => (settings && (settings.reliefRule === 'share' || settings.reliefRule === 'ratio') ? settings.reliefRule : 'absolute');
+/** Bricks' HEIGHT MODEL (owner 2026-12-27: "height should move grout too, and grout depth is grout depth"; "That doesn't make
+ *  sense to link height and wear, what if there no wear"). 'stand' (a NEW board, core/state.js DEFAULT): the Height
+ *  (reliefIn) = how far the bricks AND their grout stand above the surface; the joints sit Grout depth below the brick tops
+ *  (Flush: at them); each top rounds over brickSettings.topRoundIn, keeps its set's own crown and wears (photo detail) by
+ *  brickSettings.wearIn, inches of their own, never scaled by the Height (editor/editor-brick-height-mask.js standSet); each brick pass is SET over the surface, never added onto
+ *  the bricks before it (core/engine/apply-stamp-layers.js), so it replaces the bricks' Lift. 'legacy' (a saved board:
+ *  main/app-init.js MIGRATIONS 'brick-height-legacy'): the whole top shape scales with the Height over the terrain, joints
+ *  recess below the terrain -- today's maths exactly. */
+export const HEIGHT_MODELS = Object.freeze(['legacy', 'stand']);
+export const heightModelOf = (settings) => (settings && settings.heightModel === 'stand' ? 'stand' : 'legacy');
+/** The sets' SHAPES, by version (owner 2026-12-28: "Grey and white yes diff", picked C off
+ *  .evidence/brick-set-shapes/sheet_pairs_wear0.png): heightProfile values over a set's own declared ones, per set id
+ *  (core/bricks/height-profile.js reads them). brickSettings.setShapes names the version a board carves with: a NEW board 2
+ *  (core/state.js DEFAULT), a saved one 1 = every set as declared (main/app-init.js MIGRATIONS 'set-shapes-v1').
+ *    2: White rocks (3) round river rocks -- a round dome (crownRound), no ridges, crown 0.35, soft 0.08 in shoulder;
+ *       Grey stone (5) a level split slab -- crown 0.08 risen within a 0.04 in rim, crisp 0.02 in shoulder, each stone
+ *       leaning its own seeded way (tiltIn 0.05 in). */
+export const SET_SHAPES = Object.freeze({
+  1: Object.freeze({}),
+  2: Object.freeze({
+    3: Object.freeze({ crown: 0.35, edgeRadiusIn: 0.08, crownRound: true }),
+    5: Object.freeze({ crown: 0.08, edgeRadiusIn: 0.02, crownReachIn: 0.04, tiltIn: 0.05 }),
+  }),
+});
+/** The shape version a board's settings carve with: absent (a saved board, before its migration) = 1. */
+export const setShapesOf = (settings) => (settings && SET_SHAPES[settings.setShapes] ? settings.setShapes : 1);
+/** `set` in the shape version `version` (the one resolver: the height mask, the shoulder a board starts from). The set
+ *  itself when that version declares nothing for it. */
+export function shapedSet(set, version) {
+  const over = set && (SET_SHAPES[version] || {})[set.id];
+  return over ? { ...set, heightProfile: { ...(set.heightProfile || {}), ...over } } : set;
+}
+/** 'Wall sits' (owner 2026-12-27, replaces Top Follow / Flat and the card's Smooth ground): what the bricks stand on, one
+ *  choice -- `id` is the value brickSettings.brickTopMode stores (absent = 'organic', a saved board's Follow terrain).
+ *  `smoothIn`: the surface under the bricks is the terrain smoothed with this Gaussian sigma (inches) -- 0.5 in: about one
+ *  brick, so each brick stands level-ish while the wall still follows the board's hills. Labels: core/frame-labels.js. */
+export const WALL_SITS = Object.freeze([
+  Object.freeze({ id: 'flat', labelKey: 'brickTopFlat', smoothIn: 0 }), // each brick a flat tile on the plane under it
+  Object.freeze({ id: 'smooth', labelKey: 'brickTopSmooth', smoothIn: 0.5 }),
+  Object.freeze({ id: 'organic', labelKey: 'brickTopFollow', smoothIn: 0 }), // every point follows the terrain
+]);
+export const wallSitsOf = (settings) => WALL_SITS.find((w) => w.id === (settings && settings.brickTopMode)) || WALL_SITS[2];
 /** Brick frame redo (Fred 2026-12-26, "one kind, one height"): a set laid with brickSettings.uniformBricks on -- every base
  *  brick one kind and one height: no height jitter, no odd samples, no random chips (a copy; the declared set is frozen).
  *  The crown, the edge and the photo detail stay: they are the same rule on every brick. Read by the ONE set resolution of
@@ -957,6 +1023,19 @@ export function patternDefaultsOf(kind, id) {
 
 export function brickSetById(id) {
   return BRICK_SETS.find((s) => s.id === id) || null;
+}
+
+/** Fred 2026-12-27 (joint width 0 is allowed: the bricks touch, no grout). A rule MEASURED IN JOINTS -- a scan step, a
+ *  corner's arm, a pocket cap (tip-fill.js, layouts/fieldstone.js) -- reads this yardstick, never the joint itself: a
+ *  joint > 0 is its own yardstick (every lay with a joint byte-identical); a zero joint reads the set's own declared
+ *  joint, else NO_JOINT_YARDSTICK_SHARE of the brick's height. A step of joint / 4 = 0 never advanced (the page froze). */
+export const NO_JOINT_YARDSTICK_SHARE = 0.17; // Set 1's declared joint over its brick height (0.034 / 0.2)
+export function jointYardstickIn(set) {
+  const J = set && set.grout && set.grout.widthIn;
+  if (J > 0) return J;
+  const declared = set && brickSetById(set.id), dJ = declared && declared.grout && declared.grout.widthIn;
+  if (dJ > 0) return dJ;
+  return NO_JOINT_YARDSTICK_SHARE * ((set && (set.brickHeightIn || set.brickLengthIn)) || 1);
 }
 
 /** Fred 2026-10-11 (EDGE TAPER: "the current ones seem particularly tapered, fine, but I want to control it"): the

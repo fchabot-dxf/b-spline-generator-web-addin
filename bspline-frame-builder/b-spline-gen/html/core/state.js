@@ -22,6 +22,11 @@ export const DEFAULT = {
     stampTextureSuppression: 0.15,
     widthIn: 7,
     heightIn: 9,
+    // STOCK DIMENSIONS' "When the size changes" (Fred 2026-12-27, core/board-scale.js): 'keep' = every piece keeps its size
+    // and place in inches (what a size change always did; absent on a saved board = keep); 'fit' = the content scales to fit,
+    // centred. boardScaleRef = { w, h, s }: the board the content was 1:1 on and its scale now (null = 1:1 on this board).
+    boardResizeMode: 'keep',
+    boardScaleRef: null,
     carveZ: 1.5,
     // STOCK DIMENSIONS > Flatten above the stock top (Fred 2026-11-30, core/clip-stock-top.js): every final top height above
     // carveZ is cut to carveZ. Absent on a saved board = false = the heights exactly as before (tests/clip-stock-top.test.js).
@@ -122,8 +127,15 @@ export const DEFAULT = {
       uniformBricks: true,
       // Brick frame redo (Fred 2026-12-26, "Share of Max Height"): raised pieces stand at Max Height (reliefIn), the rest of
       // their frame a share lower (library.js RELIEF_SHARE); a saved board keeps the +1/8 in raise (MIGRATIONS
-      // 'relief-share-legacy' writes 'absolute')
-      reliefRule: 'share',
+      // 'relief-share-legacy' writes 'absolute'). brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its
+      // neighbour"): a NEW board lays by 'ratio' (raised / flush / recessed at 100 / 80 / 64% of Max Height, library.js
+      // RELIEF_NEIGHBOUR_RATIO); a board saved on 'share' holds the key and keeps it (a load replaces brickSettings whole)
+      reliefRule: 'ratio',
+      // COVER (core/stamp/pass-fields.js coverOf; the card's "Over features below"): true = the bricks sit on the terrain where
+      // they are laid (their joints included), hiding the features below them. Fred 2026-12-28: a NEW board's bricks start on
+      // ADD -- a wall shows the drawing raised on its bricks, as before (Vector / Lattice / Pixel / Mesh stay on Cover); a saved
+      // board without the key reads Add too (only === true is Cover)
+      cover: false,
       reliefIn: 0.125,
       invert: false,
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original
@@ -131,7 +143,18 @@ export const DEFAULT = {
       // under its footprint (core/engine/apply-stamp-layers.js). Grout stays draped in both. Fred (turn 207):
       // a NEW board starts Flat; a saved session without the key still reads as organic (only === 'flat' is
       // Flat, and the load replaces brickSettings whole), so nothing moves on load.
-      brickTopMode: 'flat',
+      // Owner 2026-12-27 ('Wall sits', core/bricks/library.js WALL_SITS): a NEW board starts Smooth -- 'flat' | 'smooth' |
+      // 'organic'; a saved board keeps its own (absent = organic)
+      brickTopMode: 'smooth',
+      // Owner 2026-12-27 (the bricks' height model, library.js HEIGHT_MODELS): a NEW board stands its bricks and grout Height
+      // above the surface, its tops rounded topRoundIn, worn wearIn (inches, never scaled by the Height); a saved board has no
+      // heightModel (MIGRATIONS 'brick-height-legacy' writes 'legacy': today's maths)
+      heightModel: 'stand',
+      topRoundIn: 0.01,
+      wearIn: 0,
+      // owner 2026-12-28 (library.js SET_SHAPES): the sets' shape version -- 2 = White rocks round, Grey stone a leaning slab;
+      // a saved board has none (MIGRATIONS 'set-shapes-v1' writes 1: the sets as declared)
+      setShapes: 2,
       // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
       // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
       surfaceStyle: 'clean',
@@ -142,7 +165,7 @@ export const DEFAULT = {
       // A layout setting (it is in the laid key). A saved session without it reads 0.5.
       largeStones: 0.5,
       // F35 item 16 (turn 201): the RAISED BRUSH -- its strokes' Level (laid proud, default 1/16 in) and its
-      // mode ('bricks' | 'grout', main/brick-panel.js RAISED_BRUSH_MODES). Brush-only: frozen per stroke.
+      // mode ('bricks' | 'grout', the Brick stroke or Grout cut tool, main/brick-panel.js BRICK_TOOLS). Brush-only: frozen per stroke.
       raisedLevelIn: 0.0625,
       raisedMode: 'bricks',
       // F35 item 16 (advisor turn 189): the Frame tool's OFFSET FROM FRAME, like the Shape Lattice's --
@@ -190,6 +213,12 @@ export const DEFAULT = {
       // Fred 2026-12-26 ("allow to change size of corner pieces"): the quoin corner stones' size, a multiple of the band
       // stack's depth; null = the preset's own (library.js FRAME_CORNER_SIZE; every quoin preset from before: 1.1 in)
       frameCornerSize: null,
+      // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's bottom edge -- false = the band ring
+      // open at the board's bottom edge (editor-brick-tool.js frameBottomEdgeOf); absent (a saved board) reads true, as laid
+      frameBottomEdge: true,
+      // Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block (read only while the bottom
+      // edge is off; editor-brick-tool.js frameSillsOf); absent reads false
+      frameSills: false,
       // item 33: the Frame element's corner (editor-brick-tool.js FRAME_CORNERS id); null = the preset's own
       frameCorner: null,
       // Fred 2026-10-10: a new board's inset-window surround follows the Frame's bands + corner (editor-brick-tool.js
@@ -308,6 +337,11 @@ export const DEFAULT = {
     anatomyBodyOffset: 0,
     anatomyChestOffset: 0,
     anatomyBellyOffset: 0,
+    // its "Over features below" (Fred 2026-12-27, core/noise/texture-over.js): 'cover' = the body runs over the features too,
+    // 'intersect' = the features keep their clean shape and meet it where they cross. A NEW board's value only
+    // (NEW_BOARD_ONLY_KEYS below; Fred 2026-12-27: new boards on it): a board saved before has no key and keeps 'cover'
+    // (MIGRATIONS 'texture-over-cover' writes it)
+    anatomyOver: 'intersect',
     // the PLANT panel (Fred 2026-12-26, core/noise/leaf-veins.js PLANT_TYPES / PLANT_CONTROLS; the cell rows multiply the
     // species' own levels): a board saved before has no P.plant = None, its sliders never read (MIGRATIONS 'plant-none')
     plant: 'none',
@@ -325,6 +359,7 @@ export const DEFAULT = {
     plantFollowFrame: false,
     plantFollowHills: false,
     plantFollowHillsAmount: 0.5,
+    plantOver: 'intersect', // its "Over features below" (core/noise/texture-over.js): a NEW board's 'intersect'; saved: 'cover' (as anatomyOver)
     // TERRAIN FIT (Fred 2026-11-23, "Relief fills it"): 'fill' = the generated terrain spans 0..carveZ (core/terrain.js
     // TERRAIN_FIT_REF). A NEW board's value only (NEW_BOARD_ONLY_KEYS below): a board saved before has no key and keeps
     // 'legacy' = the old scale, which floats it about a quarter of the carve depth up (main/app-init.js MIGRATIONS 'terrain-fit-legacy').
@@ -452,7 +487,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit']);
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect)
 
 // DEEP copy of DEFAULT's object / array values (all JSON-safe: filterTweaks, filterShared, brickSettings, decalLayerIds, the
 // layer lists): a shallow spread made P.brickSettings the SAME object as DEFAULT.brickSettings, so an edit of the fresh board
@@ -537,7 +572,6 @@ export const SLIDER_PAIRS = {
     stampDepth: 'stampDepthSlider',
     stampBlur: 'stampBlurSlider',
     stampSmoothingRadius: 'stampSmoothingRadiusSlider',
-    stampTextureSuppression: 'stampTextureSuppressionSlider',
     stampEdgeFilletRadius: 'stampEdgeFilletRadiusSlider',
     stampFilletPower: 'stampFilletPowerSlider',
 };
@@ -559,6 +593,7 @@ export const RESOLUTIONS = [
     { name: 'Extreme', val: 0.02 },
     { name: 'Masonry', val: 0.015 },
     { name: 'Masonry max', val: 0.011 },
+    { name: 'Masonry ultra', val: 0.008 },
 ];
 
 /** The ONE place Display vs Export resolution is resolved -- `P.spacing`/`P.exportSpacing` are
@@ -744,7 +779,7 @@ export function loadLastSession() {
 export function updateP(key, value) {
     if (typeof value === 'number' && isNaN(value)) return;
 
-    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'symmetry', 'textureSymmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution'];
+    const stringParams = ['terrainFit', 'backMode', 'bandAppliesTo', 'textureRelief', 'anatomy', 'plant', 'anatomyOver', 'plantOver', 'symmetry', 'textureSymmetry', 'thickenDir', 'thickenMode', 'spacing', 'exportSpacing', 'exportOrientation', 'stlUnits', 'noiseType', 'seedType', 'stampProfile', 'sculptTopMode', 'sculptBotMode', 'activeSculptLayer', 'decalResolution', 'boardResizeMode'];
     const boolParams = [
         'showMesh', 'thickenEnabled', 'showLeaders', 'includeSurface',
         'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',

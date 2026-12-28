@@ -26,23 +26,27 @@
  * Move, don't duplicate: this replaced Board > Layers' list, Vector stamping's layer list and the STL panel's cards; the
  * Thicken panel retired into the Thicken line (its settings, #thickenSettings, open from it).
  */
-import { SURFACE_STOPS } from './stamp/suppression.js'; // Organic | Flat = the two stops of layer.suppression
+import { surfaceFollowView, surfaceFollowWrite, TEXTURE_NEEDS_FOLLOW, TEXTURE_INERT_WHY, OVER_INERT_WHY, SEAT_CHIPS, seatChipOf, seatChipWrite, getSeatReport, seatShortfall, SEAT_REPORT_EVENT } from '../core/stamp/pass-fields.js'; // Organic <-> Flat + Texture, Sits on the board
+import { requirementMet, greyWithWhy } from './brick-control-requires.js'; // the controls' one `requires` rule form (a card row's `requires`)
 import { P, scheduleSessionSave } from '../core/state.js';
+import { heightModelOf } from '../core/bricks/library.js'; // the bricks' height model (Lift / Smooth ground hidden on 'stand')
 import { scheduleUndoSnapshot, isEditorOpen, recordBoardStep } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
-import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf } from '../core/stamp/order.js';
+import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf, orderAfterSplit } from '../core/stamp/order.js';
 import { stampSummaryText, layerStampTarget, latticeStampGroup, stampFollowsLattice, setLatticeStampOwn } from '../core/stamp/target.js';
 import {
-  isLatticeLayer, latticeOwnerLayer, isCarved, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, getActiveLayer, typedLayerName,
+  isLatticeLayer, latticeOwnerLayer, isCarved, carvesNow, setLayerCarve, setLayerPlacement, setActiveLayer, addLayer, brickKindLayer, newBrickKindLayer, getActiveLayer, typedLayerName,
   setLayerVisible, setLayerShowColor, setLayerLocked, isUserLocked, removeLayer, renameLayer, eyeIconSVG, flashLayerGeometry,
-  syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, stampIconSVG, paletteIconSVG,
-  innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer, BRICK_KIND_LAYERS,
+  syncLayerZOrder, applyLayerState, renderLayersPanel, setLayerStampField, setLayerStampFields, stampIconSVG, paletteIconSVG,
+  innerLayerName, moveInnerLayer, removeInnerLayer, renameInnerLayer, addInnerLayer, splitInnerLayer, BRICK_KIND_LAYERS,
 } from '../editor/layers.js';
 import { MULTISELECT_HOLD_MS } from '../editor/editor-multiselect-gesture.js';
 import { inputProfileFor } from '../editor/editor-input.js';
 import { strengthPercent, writeStrength, STAMP_STRENGTH } from '../core/stamp/strength.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { patchLayers } from '../core/height/compose.js';
+import { patchLayers, textSourceOf, textLayerOfPatch } from '../core/height/compose.js';
+import { normaliseHeightLayer } from '../core/height/layer.js';
+import { normaliseStlLayer } from '../core/stl/layer.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { EDITOR_MOBILE_QUERY, EDITOR_LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { STACK_UNFOLDED_EVENT } from '../editor/editor-drawer.js';
@@ -109,6 +113,9 @@ const unlessZero = (v) => (v === 0 ? undefined : v);
  *             NEW for Height (rec.softness) and Bricks (P.brickSettings.softness)
  *   ground    Draw / Lattice: layer.suppression ('Smooth the terrain'); Bricks: every brick layer's suppression (the field
  *             their passes read); NEW for STL / Height (rec.suppression)
+ *   over      "Over features below" (Fred 2026-12-27, Cover): Draw / Lattice: layer.cover (true | absent = Add); Bricks:
+ *             P.brickSettings.cover (all brick regions at once: the bricks are ONE stack item, one pass setting like their
+ *             Strength); STL / Height: the record's blend ('cover' | 'add' | 'max', the panels' own Blend control)
  */
 /** A Vector's records (its inner layers, bottom first; a Lattice / a saved one-layer Vector: [its layer]). */
 const recordsOf = (item) => (Array.isArray(item.layers) && item.layers.length ? item.layers : [item.ref]);
@@ -131,6 +138,8 @@ const EDITOR_LAYER_ROWS = Object.freeze({
     set: (item, v) => { const l = innerOf(item), d = Math.abs(num(l.depth)); return setLayerStampField(editor(), l.id, 'depth', v === 'carved' ? -d : d); },
   }),
   strength: Object.freeze({
+    // a one-layer Vector: not shown, its Height says it (seating review 2026-12-27); a several-layer Vector's "Overall %"
+    hidden: (item) => item.type === 'draw' && recordsOf(item).length <= 1,
     get: (item) => strengthPercent(featRef(item).strength),
     set: (item, pct) => setLayerStampField(editor(), featIds(item), STAMP_STRENGTH.field, strengthValue(pct)),
   }),
@@ -139,19 +148,24 @@ const EDITOR_LAYER_ROWS = Object.freeze({
     get: (item) => round3(num(innerOf(item).edgeFilletRadius)),
     set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'edgeFilletRadius', v),
   }),
-  ground: Object.freeze({ get: (item) => Math.round(num(innerOf(item).suppression) * 100), set: (item, pct) => setLayerStampField(editor(), innerOf(item).id, 'suppression', pct / 100) }),
+  // ORGANIC <-> FLAT + TEXTURE (Fred 2026-12-27; core/stamp/pass-fields.js): the selected inner layer's, as Soften edges.
+  // A write sets BOTH fields (surfaceFollowWrite: one commit, one undo step); a saved layer without them reads as its nearest
+  // setting (surfaceFollowView) and is never written by a read. They replace the Surface toggle and Ground under it (its
+  // layer.suppression: still read by the engine on a layer without the fields, so a saved one keeps its look).
+  // Sits on the board (seating review 2026-12-27): the Easy chips -- they only set the two sliders (SEAT_CHIPS), one commit
+  seat: Object.freeze({ get: (item) => seatChipOf(innerOf(item)),
+    set: (item, id) => { const l = innerOf(item), f = seatChipWrite(l, id); return f ? setLayerStampFields(editor(), l.id, f) : undefined; } }),
+  follow: Object.freeze({ get: (item) => surfaceFollowView(innerOf(item)).flatPct,
+    set: (item, pct) => { const l = innerOf(item); return setLayerStampFields(editor(), l.id, surfaceFollowWrite(l, { flatPct: pct })); } }),
+  texture: Object.freeze({ get: (item) => surfaceFollowView(innerOf(item)).texturePct,
+    set: (item, pct) => { const l = innerOf(item); return setLayerStampFields(editor(), l.id, surfaceFollowWrite(l, { texturePct: pct })); } }),
+  // the FEATURE's (every inner layer at once, like Strength): stored true, Add = no field (every saved layer's)
+  over: Object.freeze({ get: (item) => (featRef(item).cover === true ? 'cover' : 'add'),
+    set: (item, v) => setLayerStampField(editor(), featIds(item), 'cover', v === 'cover' ? true : undefined) }),
 });
-/** A Vector's own rows: the shared ones + surface (Organic | Flat, the owner 2026-12-26: the filter's influence on the layer's
- *  volume). It is the SAME field as ground (layer.suppression), two stops of it: Organic = 0 (the filter's texture shows
- *  through under the artwork), Flat = 1 (the terrain under it fully smoothed). Between: neither (detection only: a read never
- *  writes). ONE write through the slider's own setter (setLayerStampField: one commit, one undo step). */
-const DRAW_ROWS = Object.freeze({
-  ...EDITOR_LAYER_ROWS,
-  surface: Object.freeze({
-    get: (item) => { const s = num(innerOf(item).suppression); return s === SURFACE_STOPS.organic ? 'organic' : s === SURFACE_STOPS.flat ? 'flat' : ''; },
-    set: (item, v) => setLayerStampField(editor(), innerOf(item).id, 'suppression', SURFACE_STOPS[v]),
-  }),
-});
+/** A Vector's rows: the shared ones (its Surface toggle, the owner 2026-12-26, became Organic <-> Flat, shared with the Lattice
+ *  and the Pixel, Fred 2026-12-27). */
+const DRAW_ROWS = EDITOR_LAYER_ROWS;
 /** A brick setting written (absent at its default) and committed as the 3D-only brick setting it is ('surface': re-masks). */
 async function setBrickSurfaceField(field, v) {
   if (!P.brickSettings) return;
@@ -171,9 +185,15 @@ const BRICK_ROWS = Object.freeze({
     get: () => strengthPercent(brickSettings() && brickSettings().strength),
     async set(_item, pct) { if (!P.brickSettings) return; writeStrength(P.brickSettings, pct); (await lazy.brickPanel()).commitBrickSetting('surface'); },
   }),
-  zOffset: Object.freeze({ setting: 'zOffset', get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)) }),
+  // `hidden` (owner 2026-12-27): on a 'stand' board (core/bricks/library.js HEIGHT_MODELS) the Height IS where the bricks stand
+  // and 'Wall sits' what they stand on -- Lift and Smooth ground are not shown (their stored values are not read there)
+  zOffset: Object.freeze({ setting: 'zOffset', get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)),
+    hidden: () => heightModelOf(brickSettings()) === 'stand' }),
   soften: Object.freeze({ setting: 'softness', get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined) }),
+  // explicit true / false (a saved board's is false: main/app-init.js MIGRATIONS 'brick-cover-legacy')
+  over: Object.freeze({ get: () => (brickSettings() && brickSettings().cover === true ? 'cover' : 'add'), set: (_item, v) => setBrickSurfaceField('cover', v === 'cover') }),
   ground: Object.freeze({
+    hidden: () => heightModelOf(brickSettings()) === 'stand',
     get: (item) => Math.round(num((item.ref[0] || {}).suppression) * 100),
     set: (item, pct) => setLayerStampField(editor(), item.ref.map((l) => l.id), 'suppression', pct / 100), // ONE commit for all
   }),
@@ -188,8 +208,16 @@ const HEIGHT_ROWS = Object.freeze({
   zOffset: Object.freeze({ get: (item) => num(item.ref.zOffset), async set(item, v) { (await lazy.heightPanel()).setHeightField('zOffset', v, { id: item.ref.id }); } }),
   soften: Object.freeze({ get: (item) => num(item.ref.softness),
     async set(item, v) { (await lazy.heightPanel()).setHeightStampField(item.ref.id, 'softness', v > 0 ? v : undefined); } }),
-  ground: Object.freeze({ get: (item) => Math.round(num(item.ref.suppression) * 100),
-    async set(item, pct) { (await lazy.heightPanel()).setHeightStampField(item.ref.id, 'suppression', pct > 0 ? pct / 100 : undefined); } }),
+  // Organic <-> Flat + Texture (core/stamp/pass-fields.js): the record's pair, ONE step (setHeightStampFields); they replace
+  // its Ground under it (rec.suppression: still read on a record without them, so a saved Pixel keeps its look)
+  seat: Object.freeze({ get: (item) => seatChipOf(item.ref),
+    async set(item, id) { const f = seatChipWrite(item.ref, id); if (f) (await lazy.heightPanel()).setHeightStampFields(item.ref.id, f); } }),
+  follow: Object.freeze({ get: (item) => surfaceFollowView(item.ref).flatPct,
+    async set(item, pct) { (await lazy.heightPanel()).setHeightStampFields(item.ref.id, surfaceFollowWrite(item.ref, { flatPct: pct })); } }),
+  texture: Object.freeze({ get: (item) => surfaceFollowView(item.ref).texturePct,
+    async set(item, pct) { (await lazy.heightPanel()).setHeightStampFields(item.ref.id, surfaceFollowWrite(item.ref, { texturePct: pct })); } }),
+  over: Object.freeze({ get: (item) => normaliseHeightLayer(item.ref).blend,
+    async set(item, v) { const H = await lazy.heightPanel(); H.setHeightField('blend', v, { id: item.ref.id }); H.syncHeightPanel(); } }),
 });
 const STL_ROWS = Object.freeze({
   relief: Object.freeze({ get: (item) => (item.ref.raise === false ? 'carved' : 'raised'), set: (item, v) => setStlField('raise', v !== 'carved', item.ref.id) }),
@@ -198,6 +226,7 @@ const STL_ROWS = Object.freeze({
   soften: Object.freeze({ get: (item) => num(item.ref.softness), set: (item, v) => setStlField('softness', v, item.ref.id) }),
   ground: Object.freeze({ get: (item) => Math.round(num(item.ref.suppression) * 100),
     set: (item, pct) => setStlStampField(item.ref.id, 'suppression', pct > 0 ? pct / 100 : undefined) }),
+  over: Object.freeze({ get: (item) => normaliseStlLayer(item.ref).blend, set: (item, v) => setStlField('blend', v, item.ref.id) }),
 });
 
 /** A generated Lattice's kind layers (editor-lattice-pattern.js _ensureKindLayers: the owner's pattern.layers, kind -> id):
@@ -280,6 +309,22 @@ const latticeChipColours = (owner) => {
  */
 /** '+ Brick' on a board whose bricks already have every region (FEATURE_TYPES.brick.add): said, never a silent no-op. */
 export const BRICKS_ALREADY_THERE = 'Bricks are already on this board: Wall, Brick frame and Strokes are all in Features';
+/** The board has brick region `r`'s layer (BRICK_REGIONS; found by its kind, editor/layers.js brickKindLayer's rule). */
+const hasBrickRegion = (r) => edLayers().some((l) => l && l.brickKind === r.layerKind);
+/** A new layer for each brick region given (layers.js newBrickKindLayer: a gone region's back under its own name, another
+ *  Strokes numbered "Strokes 2") -- a returned Wall / Brick frame laid with the board's OWN settings, a Strokes empty
+ *  (brick-panel.js relayBrickRegions, one undo step): bricks UI review B4's route, read by '+ Brick' (FEATURE_TYPES.brick.add,
+ *  the gone regions) and the Bricks rows' Add layer (PROPS_EXTRA addLayer). Returns the new layers. */
+async function addBrickRegions(regions) {
+  const ed = editor();
+  if (!ed || !regions.length) return [];
+  const made = regions.map((r) => newBrickKindLayer(ed, r.layerKind));
+  await (await lazy.brickPanel()).relayBrickRegions(regions.map((r) => r.layerKind));
+  return made;
+}
+/** The regions the Bricks rows' Add layer offers now (BRICK_REGIONS `layerAdd`): a 'many' one always (Strokes: Fred
+ *  2026-12-27, "Several"), a `true` one while the board has no layer for it. */
+const brickLayersToAdd = () => BRICK_REGIONS.filter((r) => r.layerAdd === 'many' || (r.layerAdd && !hasBrickRegion(r)));
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
     label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick', previews: 'layers',
@@ -329,11 +374,9 @@ export const FEATURE_TYPES = Object.freeze({
         await bp.layNewBrickBoard();
         return STACK_BRICKS_KEY;
       }
-      const has = (r) => edLayers().some((l) => l && l.brickKind === r.layerKind);
-      const missing = BRICK_REGIONS.some(has) ? BRICK_REGIONS.filter((r) => !has(r)) : [];
+      const missing = BRICK_REGIONS.some(hasBrickRegion) ? BRICK_REGIONS.filter((r) => !hasBrickRegion(r)) : [];
       if (!missing.length) { showToast(BRICKS_ALREADY_THERE, 'info'); return STACK_BRICKS_KEY; }
-      for (const r of missing) brickKindLayer(ed, r.layerKind);
-      await bp.relayBrickRegions(missing.map((r) => r.layerKind));
+      await addBrickRegions(missing);
       return STACK_BRICKS_KEY;
     },
   }),
@@ -469,7 +512,7 @@ export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'hei
  * DISPLAY ONLY: every row writes through its type's own path as before (a several-layer Vector's Relief stays its selected
  * inner layer's, Fred 2026-11-30).
  */
-const DRAW_LAYER_ROWS = Object.freeze(['relief', 'soften', 'surface', 'ground']);
+const DRAW_LAYER_ROWS = Object.freeze(['relief', 'soften', 'seat', 'follow', 'texture']);
 const ALL_ROWS = () => FEATURE_CARD_ROWS.map((r) => r.id);
 export const CARD_SCOPES = Object.freeze({
   brick: Object.freeze({ feature: 'Bricks', all: 'applies to all brick layers',
@@ -518,6 +561,39 @@ const STAMP_CARD_FULL = FULL_ON('brick', 'draw', 'lattice');
 /** `byType` (Fred 2026-12-26, the Bricks vocabulary: core/frame-labels.js UI_LABELS): per feature type, the row's own words
  *  -- { label, unit } (unit null: the label already says it, "Overall %"); absent = `label` + `unit`. Labels only. */
 const BRICK_WORDS = (label, unit) => Object.freeze({ brick: Object.freeze({ label, ...(unit === null ? { unit: null } : {}) }) });
+/** SITS ON THE BOARD / Z OFFSET lines (seating review, coordinator for Fred 2026-12-27): where a type's seat lives -- the
+ *  record holding its two sliders, its build pass id (core/stamp/pass-fields.js getSeatReport) and whether it is Raised. */
+const SEAT_OF = Object.freeze({
+  draw: (item) => { const l = innerOf(item); return { rec: l, passId: String(l.id), raised: num(l.depth) >= 0 }; },
+  lattice: (item) => { const l = innerOf(item); return { rec: l, passId: String(l.id), raised: num(l.depth) >= 0 }; },
+  height: (item) => ({ rec: item.ref, passId: `height:${item.ref.id}`, raised: item.ref.raise !== false }),
+});
+const seatOfItem = (item) => (SEAT_OF[item.type] ? SEAT_OF[item.type](item) : null);
+/** `note` (a row's line under its control, repainted with the row: syncRows / the seat report): (item) -> { text, warn?,
+ *  action? } | null. An action is ONE button the user taps ({ id, label, run(item) }): nothing is ever written on its own. */
+const SEAT_NOTE = (item) => {
+  const s = seatOfItem(item);
+  const c = s ? SEAT_CHIPS.find((x) => x.id === seatChipOf(s.rec)) : null;
+  return s ? { text: c ? c.hint : 'In between: the Organic ↔ Flat and Texture sliders (Full) hold a mix.' } : null;
+};
+/** Z offset per seat. At 100 % Flat (owner 2026-12-27: Z offset 0 = the AVERAGE ground under the layer), a Raised layer whose
+ *  top the last build found below the highest ground under it says by how much, with a one-tap "Raise to clear" that adds
+ *  exactly that to the Z offset (detection only: no clamp, nothing written until tapped). */
+const ZOFFSET_NOTE = (item) => {
+  const s = seatOfItem(item);
+  if (!s) return null;
+  if (surfaceFollowView(s.rec).flatPct < 100) return { text: 'Lifts the whole layer evenly off the ground (0 = sitting on it).' };
+  const base = 'Moves the flat top: the average ground under it + Height + Z offset.';
+  const short = s.raised ? seatShortfall(getSeatReport()[s.passId]) : 0;
+  if (!short) return { text: base };
+  const up = Math.ceil(short * 1000) / 1000;
+  return { text: `${base} Top is ${inches(up)} in below the highest ground under it.`, warn: true,
+    action: { id: 'clear', label: `Raise to clear (+${inches(up)})`,
+      run: (it) => { const spec = FEATURE_TYPES[it.type].rows.zOffset; return spec.set(it, round3(num(spec.get(it)) + up)); } } };
+};
+/** The seat rows' tier on the Vector / Lattice / Pixel cards: the chips are Easy, the sliders behind them Full. */
+const SEAT_SLIDERS_FULL = Object.freeze({ draw: 'full', lattice: 'full', height: 'full' });
+
 /**
  * `supersedes` (advisor 2026-11-27, Fred rejects duplicated controls): per type, the controls of that type's HOSTED block
  * (HOSTED below: #stampLayerSettings, #brickPanelBody, the STL panel's #stlActive) that edit the SAME field as this row.
@@ -528,22 +604,55 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
     help: 'Raised: the layer stands up from the surface under it. Carved: it is cut down into that surface.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), brick: [rowBlock('brickReliefToggle')], stl: [selfBlock('stl_raiseField')] }) }),
-  Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickOverall, null),
+  // seating review 2026-12-27: a Vector's Strength duplicated its Height, so it leaves the card (its spec's `hidden`,
+  // EDITOR_LAYER_ROWS) unless the Vector has several layers -- then it is their "Overall %", Full
+  Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: STAMP_CARD_FULL,
+    byType: Object.freeze({ ...BRICK_WORDS(UI_LABELS.brickOverall, null), draw: Object.freeze({ label: UI_LABELS.brickOverall, unit: null }) }),
     help: 'Multiplies the layer\'s own height: 100 % = as set, 0 % = no relief. The Z offset is not scaled.' }),
+  // ORGANIC <-> FLAT + TEXTURE (Fred 2026-12-27: "a per layer setting that makes a vector or pixel layer from organic follow to
+  // flat a slider, and make flat actually flat, and add a follow texture toggle, by default it follows the shape only";
+  // "organic should be texture and shape or shape only"; "ok texture slider is cool too"; core/stamp/pass-fields.js
+  // surfaceFollowOf): Vector, Lattice and Pixel. Both Easy: together they ARE the layer's look (a new layer is on Texture 0 %,
+  // so an Easy board needs the slider to get the texture back). They replace the Vector's Surface (Organic | Flat) toggle and
+  // the Ground under it slider. `requires` (the controls' rule form, main/brick-control-requires.js): greyed, with `why`, while
+  // the named row's control does not satisfy it -- the Texture slider at 100 % Flat (a plane has no texture to follow).
+  // Seating review (coordinator for Fred 2026-12-27): the Easy card shows the three SITS ON THE BOARD chips -- they only set
+  // the two sliders (core/stamp/pass-fields.js SEAT_CHIPS) -- and the sliders move to Full.
+  Object.freeze({ id: 'seat', label: UI_LABELS.surfaceSeat, kind: 'choice', options: Object.freeze(SEAT_CHIPS.map((c) => Object.freeze([c.id, c.label]))),
+    // Easy on the Vector / Pixel (seating review: a new layer is on Texture 0 %, the chips are how an Easy board gets it back);
+    // Full on the Lattice, whose Easy card is Relief + Height (owner 2026-12-27 "Ok", easy-layer-trim)
+    tier: FULL_ON('lattice'),
+    note: SEAT_NOTE,
+    help: 'Flat emboss: one level plane, a clean flat top. Smooth: follows the hills, not the grain. Textured: the hills and the grain.' }),
+  Object.freeze({ id: 'follow', label: UI_LABELS.surfaceFollow, kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: SEAT_SLIDERS_FULL,
+    help: '0 % (Organic) = the layer follows the surface under it; 100 % = it sits on one flat, level plane at the average height of that surface (no hills, no grain), its height and Z offset on top -- a clean flat emboss; between = a blend.',
+    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampSurfaceFlat')]) }) }),
+  Object.freeze({ id: 'texture', label: UI_LABELS.surfaceTexture, kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: SEAT_SLIDERS_FULL,
+    requires: Object.freeze({ row: 'follow', ...TEXTURE_NEEDS_FOLLOW }), why: TEXTURE_INERT_WHY,
+    help: '0 % = the layer follows only the terrain\'s shape (its hills, without the filter\'s grain or the Anatomy / Plant texture); 100 % = the shape and the full texture (Organic as before); between = part of the texture.',
+    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampSurfaceTexture')]) }) }),
   Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickLift),
     help: 'Shifts the layer up from where it would sit, over its own area (down when Carved); not scaled by Strength.',
+    note: ZOFFSET_NOTE, // per seat (Organic: lifts it evenly; Flat: moves the flat top) + the Flat readout
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
-  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline),
+  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: FULL_ON('brick', 'draw', 'lattice', 'height'), byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline), // Easy on the Mesh only
     help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
-  // Vector only (its type's rows declares it): the two stops of Ground under it, as the bricks' Brick top toggle (Organic | Flat)
-  Object.freeze({ id: 'surface', label: 'Surface', kind: 'choice', options: Object.freeze([['organic', 'Organic'], ['flat', 'Flat']]), tier: FULL_ON('draw'),
-    help: 'Organic: the filter\'s texture shows through under the artwork. Flat: the terrain under it is smoothed, so its top stays clean but still follows the big hills.',
-    supersedes: Object.freeze({ draw: Object.freeze([rowBlock('stampSurfaceToggle')]) }) }),
+  // COVER (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features!"; "Yes, Cover for all new
+  // layers"): Cover = on the terrain where it is painted, the features below it stop showing; Add = on top of them (every
+  // saved layer); Max (Pixel / Mesh only, their own Blend) = only what stands above shows. Full tier: a new layer is already
+  // on Cover, so the row is fine tuning. `optionsByType`: the types without Max.
+  Object.freeze({ id: 'over', label: UI_LABELS.overFeaturesBelow, kind: 'choice',
+    options: Object.freeze([['cover', 'Cover'], ['add', 'Add'], ['max', 'Max']]),
+    optionsByType: Object.freeze(Object.fromEntries(['draw', 'lattice', 'brick'].map((t) => [t, Object.freeze([['cover', 'Cover'], ['add', 'Add']])]))),
+    tier: Object.freeze({ draw: 'full', lattice: 'full', brick: 'full', height: 'full', stl: 'full' }),
+    // greyed at 100 % Flat, the Texture row's rule (seating review 2026-12-27): the plane replaces what is under it either way
+    requires: Object.freeze({ row: 'follow', ...TEXTURE_NEEDS_FOLLOW }), why: OVER_INERT_WHY,
+    help: 'Cover: it sits on the terrain where it is painted, and the features below it do not show there. Add: it rides on top of them. Max: only what stands above them shows.',
+    supersedes: Object.freeze({ stl: [selfBlock('stl_blendField')] }) }),
+  // the Bricks and the Mesh (a Vector / Lattice / Pixel: Organic <-> Flat above, Fred 2026-12-27)
   Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
-    help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.',
-    // Full on a Vector (its Surface toggle above is the same field, Full too since 2026-12-27), a Lattice and the Bricks
-    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampTextureSuppression')]) }) }),
+    help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.' }),
 ]);
 /** A card row's label on a type's card: its `byType` words, else its own -- a slider's with its unit, "Height (in)". */
 export function cardRowLabel(row, type) {
@@ -592,7 +701,8 @@ export const cardCarves = (item) => { const T = FEATURE_TYPES[item.type]; return
  *             main/stl-panel.js syncStlPanel hosts #stlActive in the open STL card; the stack only parks it on a re-render)
  *    editorHome  its park IS its place in the 2D editor (the Draw tab's Stamp branch): while the editor is open it stays there
  *    section  which part of a feature's card holds it (CARD_SCOPES): 'feature' = the feature block (any row of the feature),
- *             'layer' = the layer section (only while one of its layer rows is selected)
+ *             'layer' = the layer section (only while one of its layer rows is selected), 'shared' = a plain, neutral block
+ *             ABOVE the feature block (what reaches every feature of the type: the Mesh's board-wide settings)
  *    after    the card row (FEATURE_CARD_ROWS id) it follows in its section (none: after the section's rows and groups)
  *  A Height patch card hosts none: a patch has no sidebar fields (they are all in the editor's Height tab). */
 export const HOSTED = Object.freeze([
@@ -608,6 +718,10 @@ export const HOSTED = Object.freeze([
   // the old Brick panel's body (its 3D settings: Height, Top, Surface, Wear): feature-wide -- the Bricks' feature block on every
   // brick row (the layer-card redesign 2026-12-26: the review's look block, right under Relief)
   Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), section: 'feature', after: 'relief' }),
+  // the retired Mesh settings section's board-wide block (Fred 2026-12-28, "Mesh setting, don't need that, no?"): Add Mesh,
+  // Browse 3D libraries, Fit new Meshes, the status / error lines, the total -- 'shared': FIRST in a Mesh's card, plain and
+  // neutral, above the tinted Mesh block (its own settings). No Mesh on the board: it stays parked
+  Object.freeze({ content: 'stlGlobal', park: 'stlLayerBody', hosts: Object.freeze(['stl']), section: 'shared' }),
 ]);
 
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
@@ -1007,7 +1121,51 @@ const liveItem = (item) => viewItems(STACK_VIEWS.sidebar).find((i) => i.key === 
 function fillRows(item, body, scope = 'feature') {
   if (!cardCarves(item)) return;
   const T = FEATURE_TYPES[item.type], own = scope === 'all' ? null : layerRowsOf(item);
-  for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id] && (!own || own.includes(row.id) === (scope === 'layer'))) body.appendChild(cardRow(item, row));
+  for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id] && !(T.rows[row.id].hidden && T.rows[row.id].hidden(item)) && (!own || own.includes(row.id) === (scope === 'layer'))) body.appendChild(cardRow(item, row));
+  syncRowRequires(body, item);
+}
+/** A row's `note` line, painted from the item as it is now (its text; a warning colour; its one action button). */
+function paintRowNote(noteEl, item, row) {
+  const n = row.note ? row.note(item) : null;
+  noteEl.replaceChildren();
+  noteEl.hidden = !n;
+  if (!n) return;
+  noteEl.classList.toggle('is-warn', !!n.warn);
+  noteEl.appendChild(el('span', { text: n.text }));
+  if (n.action) {
+    const b = el('button', { type: 'button', class: 'cad-btn layer-card-note-action', id: `${cardRowId(row.id, item.key)}_note_${n.action.id}`, text: n.action.label });
+    b.addEventListener('click', () => n.action.run(liveItem(item)));
+    noteEl.appendChild(b);
+  }
+}
+const rowNoteEl = (item, row) => { const e = el('div', { class: 'layer-card-row-note', 'data-card-row-note': row.id }); paintRowNote(e, item, row); return e; };
+/** Every note line on screen repainted (a build's seat report, syncRows): each from its card's item as it is now. */
+function syncRowNotes(root = typeof document !== 'undefined' ? document : null, item = null) {
+  if (!root) return;
+  for (const noteEl of root.querySelectorAll('[data-card-row-note]')) {
+    const row = FEATURE_CARD_ROWS.find((r) => r.id === noteEl.dataset.cardRowNote);
+    const key = item ? item.key : noteEl.closest('[data-card-key]')?.dataset.cardKey;
+    const it = item || (key ? viewItems(STACK_VIEWS.sidebar).find((i) => i.key === key) : null);
+    if (row && it) paintRowNote(noteEl, it, row);
+  }
+}
+/** A card row's declared `requires` (FEATURE_CARD_ROWS; the controls' rule form, main/brick-control-requires.js requirementMet,
+ *  read on the number box of the row it names): its slider + number greyed (disabled, title = its `why`) while unmet. Only rows
+ *  inside `root` (a card, its body); a row whose named row is not there counts as met. */
+function syncRowRequires(root, item) {
+  const inRoot = (id) => root.querySelector(`[id="${id}"]`);
+  const card = (root.closest && root.closest('[data-card-key]')) || root; // a row named in another section of the same card
+  const inCard = (id) => inRoot(id) || card.querySelector(`[id="${id}"]`);
+  for (const row of FEATURE_CARD_ROWS) {
+    if (!row.requires) continue;
+    const s = inRoot(cardRowId(row.id, item.key)), n = inRoot(cardRowId(row.id, item.key, 'number'));
+    if (!s) continue;
+    const met = requirementMet(row.requires, row.requires.row ? inCard(cardRowId(row.requires.row, item.key, 'number')) : null);
+    const parts = row.kind === 'choice' ? [...s.querySelectorAll('[data-card-choice]')] : [s, n]; // a choice: its buttons
+    for (const x of parts) if (x) greyWithWhy(x, !met, row.why);
+    const w = s.closest('[data-card-row-wrap]');
+    if (w) w.classList.toggle('is-inert', !met);
+  }
 }
 /** A card row's ids: layerCardRow_<row>_<key> (the slider) / layerCardRowNum_<row>_<key> (its number box), ':' as '_'. */
 export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === 'number' ? 'RowNum' : 'Row'}_${rowId}_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -1019,14 +1177,15 @@ function cardRow(item, row) {
   const marks = { ...(row.tier && row.tier[item.type] ? { [TIER_ATTR]: row.tier[item.type] } : {}), // its declared Easy-mode tier
     ...(spec.setting ? { [BRICK_SETTING_ATTR]: spec.setting } : {}) }; // the brick setting it writes (Easy's "N changed")
   if (row.kind === 'choice') {
+    const options = (row.optionsByType && row.optionsByType[item.type]) || row.options; // a type's own choices (the Cover row)
     const wrap = el('div', { class: 'relief-toggle', id: cardRowId(row.id, item.key), role: 'group', 'aria-label': cardRowLabel(row, item.type) },
-      row.options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
+      options.map(([k, text]) => el('button', { type: 'button', class: `relief-toggle-btn${k === v ? ' active' : ''}`, id: `${cardRowId(row.id, item.key)}_${k}`, 'data-card-choice': k, 'aria-pressed': String(k === v), text })));
     for (const b of wrap.querySelectorAll('[data-card-choice]')) {
       b.addEventListener('click', () => { const it = liveItem(item); if (String(spec.get(it)) !== b.dataset.cardChoice) spec.set(it, b.dataset.cardChoice); });
     }
     const lab = el('label', { class: 'cad-label', text: cardRowLabel(row, item.type) });
     attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
-    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...marks }, [lab, wrap]);
+    return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...marks }, [lab, wrap, row.note ? rowNoteEl(item, row) : null]);
   }
   const label = cardRowLabel(row, item.type);
   const s = el('input', { type: 'range', class: 'cad-slider', id: cardRowId(row.id, item.key), min: String(row.min), max: String(row.max), step: String(row.step),
@@ -1039,7 +1198,8 @@ function cardRow(item, row) {
     if (!Number.isFinite(x)) { n.value = String(spec.get(it)); return null; } // an empty box writes nothing
     return spec.set(it, x);
   };
-  s.addEventListener('input', () => { n.value = s.value; }); // a drag moves the number only
+  const requiresRoot = () => s.closest('[data-card-key]') || s.closest('.layer-card-row')?.parentElement || null;
+  s.addEventListener('input', () => { n.value = s.value; const r = requiresRoot(); if (r) syncRowRequires(r, item); }); // a drag moves the number only (and the rows it greys)
   s.addEventListener('change', () => commit(s.value));     // the release is the one write
   n.addEventListener('change', () => { s.value = n.value; commit(n.value); });
   const lab = el('label', { class: 'cad-label', for: s.id, text: label });
@@ -1047,6 +1207,7 @@ function cardRow(item, row) {
   return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...marks }, [
     lab,
     el('div', { class: 'cad-slider-row' }, [s, el('div', { class: 'cad-stepper cad-stepper-wide' }, [n])]),
+    row.note ? rowNoteEl(item, row) : null,
   ]);
 }
 /** The card rows' number boxes take the app's ONE stepper (main/stepper-steps.js attachNumberSteppers: its - / + around the
@@ -1081,6 +1242,8 @@ function syncRows(card, item) {
       if (x && card.contains(x) && x !== focused) x.value = v;
     }
   }
+  syncRowRequires(card, item);
+  syncRowNotes(card, item);
 }
 
 /** The Thicken line's icon (owner 2026-12-24, editor icon audit 2: the ⛓️ read as "link"): Lucide unfold-vertical, the line the
@@ -1153,9 +1316,12 @@ const stampNow = (spec) => {
 let _cardFolded = false; // the card's (a feature's: its feature block's) body folded by a tap on its head (UI state, the session)
 let _layerFolded = false; // a feature card's LAYER section folded by a tap on its head (UI state, the session)
 let _cardSig = null;     // what the card on screen shows (unchanged: its values sync in place, nothing moves)
-/** The card's signature: a change rebuilds it (its rows, its hosted blocks); the same = its values re-read in place. */
+/** The rows a card's type declares `hidden` that hide now (a Bricks card on a 'stand' board: Lift, Smooth ground). */
+const hiddenRowsOf = (item) => { const R = FEATURE_TYPES[item.type].rows || {}; return Object.keys(R).filter((id) => R[id].hidden && R[id].hidden(item)); };
+/** The card's signature: a change rebuilds it (its rows, its hosted blocks); the same = its values re-read in place. Its rows
+ *  hidden now are in it, so a board change (a saved board loaded after a new one) shows / hides them in the open card. */
 const cardSigOf = (spec) => JSON.stringify(spec ? [spec.key, spec.sub, spec.type, spec.name, spec.parent, stampNow(spec), spec.item && !spec.item.fixed ? cardCarves(spec.item) : null,
-  _cardFolded, _layerFolded, editorUp(), spec.region || null, spec.tint || null, [..._groupFolded].sort()] : null);
+  _cardFolded, _layerFolded, editorUp(), spec.region || null, spec.tint || null, [..._groupFolded].sort(), spec.item && !spec.item.fixed ? hiddenRowsOf(spec.item) : null] : null);
 /** The card's "Edit in 2D" door (the editor opened on that row: openStackRowInEditor). */
 function cardDoor(spec) {
   const b = el('button', { type: 'button', class: 'layer-card-door layer-card-edit2d', id: cardDoorId(spec.key), 'data-stack-door': spec.key, ...(spec.sub != null ? { 'data-stack-door-sub': spec.sub } : {}),
@@ -1173,7 +1339,7 @@ const cardStampBox = (spec) => el('label', { class: 'layer-card-detail-stamp', t
 function hostBlocks(spec, body, section, { placed }) {
   for (const h of HOSTED) {
     if (!h.hosts || !(h.hosts.includes(spec.key) || (spec.type && h.hosts.includes(spec.type)))) continue;
-    if ((section !== 'all' && (h.section || 'feature') !== section) || !!h.after !== placed) continue;
+    if ((section === 'all' ? h.section === 'shared' : (h.section || 'feature') !== section) || !!h.after !== placed) continue;
     if (h.editorHome && editorUp()) continue; // the editor shows it now
     if (h.when && !h.when(spec)) continue;
     const c = byId(h.content);
@@ -1257,6 +1423,13 @@ function buildSidebarCard(V, spec) {
   // a Mesh: main/stl-panel.js's hooks on its feature block (data-stl-card, .stl-card-body: it moves #stlActive in; its fold)
   if (stl) { F.sec.classList.add('stl-card'); F.sec.setAttribute('data-stl-card', spec.item.ref.id); F.sec.setAttribute('data-job-lock', 'stl'); F.body.classList.add('stl-card-body'); }
   card.appendChild(F.sec);
+  // the SHARED blocks (HOSTED section 'shared'): one plain, neutral box first, above the feature block (coordinator for Fred
+  // 2026-12-28: shared settings above, plain; the item's own below, tinted) -- none hosted, no box
+  const shared = el('div', { class: 'layer-card-shared' });
+  hostBlocks(spec, shared, 'shared', { placed: false });
+  if (shared.childElementCount) card.insertBefore(shared, F.sec);
+  // a Mesh's feature block IS that one Mesh: tinted in its theme, under the plain shared block (Easy tints it already)
+  if (stl && themeSectionEl(F.sec, spec.theme)) F.sec.classList.add('layer-card-own');
   const layerRegion = spec.sub != null ? spec.region : null;
   let L = null;
   if (spec.sub != null) {
@@ -1365,6 +1538,7 @@ function syncStlOpen(spec) {
 export function refreshLayerStack() {
   const listEl = byId('layerStackList');
   if (!listEl) return;
+  noteSelectionShown(); // the selection outline follows (main/selection-outline.js: it coalesces to one frame)
   if (_drag) { _dirty = true; return; }
   if (_rendering) { _dirty = true; return; }
   _rendering = true;
@@ -1961,7 +2135,7 @@ export const EDITOR_TREE = Object.freeze({
     Object.freeze({ type: 'lattice', ownerOf: (item, layers) => (isLatticeLayer(layers, item.ref.id) ? latticeOwnerLayer(layers, item.ref.id) : null), name: (n) => `Lattice ${n}` }),
   ]),
   props: Object.freeze({ id: 'editorLayerProps', order: Object.freeze(['addLayer', 'stamp', 'colour', 'up', 'down', 'delete']) }),
-  menu: Object.freeze({ order: Object.freeze(['rename', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'download', 'delete']) }),
+  menu: Object.freeze({ order: Object.freeze(['rename', 'editText', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'toFeature', 'download', 'delete']) }),
   path: Object.freeze({ text: 'editorLayerStackPathText', toggle: 'editorLayerStackPathToggle', sep: '›' }),
 });
 // (THE FEATURE ROW ICONS, once TREE_FEATURE_ICONS here, are main/feature-icons.js FEATURE_ICONS: the owner's picked set from
@@ -2208,7 +2382,11 @@ function followBrickRegion(e) {
   const kind = e && e.detail ? e.detail.layerKind : null;
   const ed = editor();
   if (!ed) return;
-  const l = kind ? edLayers().find((x) => x && x.brickKind === kind) : null;
+  // the region's layer: the tapped stroke's own (detail.layerId), else the active one when it is the region's (a Strokes 2 row
+  // picked), else the region's first (Fred 2026-12-27: several Strokes layers per Bricks)
+  const mine = kind ? edLayers().filter((x) => x && x.brickKind === kind) : [];
+  const own = (id) => (id != null ? mine.find((x) => String(x.id) === String(id)) : null);
+  const l = own(e.detail.layerId) || own(getActiveLayer(ed)) || mine[0] || null;
   if (l) { if (String(getActiveLayer(ed)) !== String(l.id)) setActiveLayer(ed, l.id); _edScope = 'layer'; } else if (!kind) _edScope = 'feature';
   refreshEditorStack();
   if (byId('layerStackList')) refreshLayerStack();
@@ -2273,8 +2451,56 @@ function subjectOf(item, sub = null) {
 const edLayer = (id) => edLayers().find((l) => l && String(l.id) === String(id)) || null;
 const heightRec = (id) => (Array.isArray(P.heightLayers) ? P.heightLayers : []).find((r) => r && r.id === id) || null;
 const paintLayer = (s) => patchLayers(heightRec(s.patch)).find((l) => String(l.id) === s.id) || null;
+/** The Pixel Text layer a row stands for: a paint row's own layer when it holds words, a Pixel row's top such layer; or null. */
+const textLayerOfRow = (s) => (s.kind === 'paint' ? (textSourceOf(paintLayer(s)) ? paintLayer(s) : null) : s.kind === 'patch' ? textLayerOfPatch(heightRec(s.id)) : null);
 const stlRecOf = (id) => (Array.isArray(P.stlLayers) ? P.stlLayers : []).find((r) => r && r.id === id) || null;
 const heightMod = () => lazy.heightPanel();
+
+// ── the SELECTION OUTLINE (owner 2026-12-27, "A: blue outline" in the 2D editor AND the 3D; main/selection-outline.js
+// draws it). What a selected row COVERS, per subject kind (rowSubject): ONE table both views read -- never a per-view copy.
+//   source 'layers'  editor layers: 2D their own shapes (the sketch's data-layer nodes), 3D their carve footprint (the
+//                    stamp masks' copy, core/stamp/footprint-store.js); closeGaps: a brick region's mortar joints are closed
+//                    in 2D so a region outlines as ONE shape
+//   source 'pixels'  Pixel paint layers: their NON-ZERO pixels (0 = transparent), placed by the patch's own mapping
+//   source 'mesh'    an STL: 3D its carve footprint (the pass's covered points); no 2D view yet
+// `hidden` per part: its eye is off (2D dashed; 3D nothing -- it carves nothing). Display only: nothing is stored.
+const brickIds = (ids) => ids.some((id) => isBrickLayerRecord(edLayer(id) || {}));
+const outlineLayers = (ids) => ids.map((id) => ({ id: String(id), hidden: (edLayer(id) || {}).visible === false }));
+const outlinePixels = (rec, only = null) => (rec ? patchLayers(rec).filter((l) => only == null || String(l.id) === String(only))
+  .map((l) => ({ rec, layer: l, hidden: rec.visible === false || rec.enabled === false || l.visible === false })) : []);
+export const SELECTION_FOOTPRINT = Object.freeze({
+  inner: Object.freeze({ source: 'layers', ids: (s) => [s.id] }), // a Vector's inner layer
+  layer: Object.freeze({ source: 'layers', ids: (s) => [s.id] }), // a one-layer Vector / Lattice, a Lattice kind, a brick region
+  vector: Object.freeze({ source: 'layers', ids: (s) => s.ids }), // a several-layer Vector: every inner layer together
+  lattice: Object.freeze({ source: 'layers', ids: (s) => s.ids }), // the tree's Lattice group: every kind layer together
+  bricks: Object.freeze({ source: 'layers', ids: (s) => s.ids }), // all the bricks: every region together
+  patch: Object.freeze({ source: 'pixels', pixels: (s) => outlinePixels(heightRec(s.id)) }), // a Pixel: all its paint layers
+  paint: Object.freeze({ source: 'pixels', pixels: (s) => outlinePixels(heightRec(s.patch), s.id) }), // one paint layer
+  stl: Object.freeze({ source: 'mesh', rec: (s) => stlRecOf(s.id) }), // a Mesh
+});
+/** What row (key, sub) covers, through SELECTION_FOOTPRINT: { kind, layers: [{ id, hidden }], closeGaps, pixels: [{ rec,
+ *  layer, hidden }], stl: its record or null }, or null (no row, the Wood frame, the Thicken line: nothing to outline). */
+export function selectionFootprint(key, sub = null) {
+  if (!key || key === THICKEN_LINE_KEY || isFixedKey(key)) return null;
+  const item = treeItem(key) || sidebarRowOf(key, editorTreeItems());
+  const s = item ? rowSubject(item, sub) : null;
+  const F = s && SELECTION_FOOTPRINT[s.kind];
+  if (!F) return null;
+  const ids = F.ids ? F.ids(s).map(String) : [];
+  return { kind: s.kind, layers: outlineLayers(ids), closeGaps: brickIds(ids), pixels: F.pixels ? F.pixels(s) : [], stl: F.rec ? F.rec(s) : null };
+}
+/** The selection the outline shows: the editor list's row while the editor is up, else the sidebar's row once the user
+ *  picked one (sidebarSelection's default -- the top feature nobody chose -- is no selection: no outline). */
+export function outlineSelection() {
+  if (editorUp() && byId(STACK_VIEWS.editor.list)) { const s = editorSelection(); return s.key ? s : null; }
+  if (!byId(STACK_VIEWS.sidebar.list)) return null;
+  const s = sidebarSelection();
+  return _side.key && s.key ? s : null;
+}
+const _selListeners = new Set();
+/** fn() whenever either list redrew (a pick, a load, an undo, an edit): the outline re-reads outlineSelection. */
+export function onStackSelectionShown(fn) { _selListeners.add(fn); return () => _selListeners.delete(fn); }
+const noteSelectionShown = () => { for (const fn of [..._selListeners]) { try { fn(); } catch (e) { console.error(e); } } };
 /** The eye per subject kind: shown / hidden -- on the canvas, in the 3D and in every output (owner 2026-12-24, "Hidden layers
  *  shouldn't be carved": editor/layers.js isExported). A kind without one has no eye
  *  (a height patch: its paint layers have theirs; an STL: no 2D view yet). */
@@ -2326,6 +2552,11 @@ export const EDITOR_ROW_MENU = Object.freeze([
   // menu (a `row` toggle draws its own svg); `icon` stays the board's / the old ⋯ menu's text glyph
   Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎', uiIcon: () => 'row-rename',
     run: (s, row) => beginRowRename(row, s), ask: Object.freeze({ label: (s) => (s.kind === 'inner' || s.kind === 'paint' ? 'Layer name' : 'Feature name'), now: rowName, set: renameRow }) }),
+  // a Pixel Text's words (owner 2026-12-27, "Keep words, re-editable"): its layer (or its Pixel row, the top such layer) holds
+  // them (core/height/compose.js textSourceOf) -- one baked before has none: no entry (detection only). The Text tool's input
+  // reopens prefilled; Enter re-bakes the same layer (height-panel.js editHeightText)
+  Object.freeze({ id: 'editText', applies: (s) => !!textLayerOfRow(s), label: () => 'Edit text', icon: () => 'T', uiIcon: () => 'height-text',
+    async run(s, row) { const l = textLayerOfRow(s); if (l) await (await heightMod()).editHeightText(s.patch || s.id, l.id, row); } }),
   Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'inner', 'vector', 'lattice', 'bricks', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
     icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
     async run(s) {
@@ -2345,6 +2576,15 @@ export const EDITOR_ROW_MENU = Object.freeze([
     async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, 1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
   Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)), label: () => 'Move down', icon: () => '▼', uiIcon: () => 'row-move-down',
     async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, -1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, -1); } }),
+  // MOVE TO NEW FEATURE (Fred 2026-12-27: "In features that makes sense add a right click option to move to new feature, like
+  // the height map could be moved to its own pixel feature"): a Vector's inner layer (editor/layers.js splitInnerLayer) or a
+  // Pixel's layer (height-panel.js moveLayerToNewPatch) becomes a feature of its own of the same type, keeping its content,
+  // its place on the board and its settings; never a feature's only layer, never a locked layer (no Lattice / Brick region,
+  // no Mesh, no fixed row). ONE step: the editor's undo inside the editor, one main-app step outside it (recordBoardStep).
+  // The new feature becomes the selected row of both lists.
+  Object.freeze({ id: 'toFeature', applies: (s) => (s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id)) : s.kind === 'paint' && patchLayers(heightRec(s.patch)).length > 1),
+    label: () => 'Move to new feature', icon: () => '⧉', uiIcon: () => 'row-to-feature',
+    async run(s) { const key = await moveToNewFeature(s); if (key) selectMovedFeature(key); } }),
   // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete)
   Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' || multi(s) ? s.ids.some((id) => !isUserLocked(edLayer(id)))
     : s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id))
@@ -2367,6 +2607,58 @@ export const EDITOR_ROW_MENU = Object.freeze([
       else removeStlLayer(s.id);
     } }),
 ]);
+/** 'Move to new feature' run for row subject `s`: ONE step (recordBoardStep: the main app's own step; inside the editor the
+ *  editor's undo entry, the stack order riding in it). Returns the new feature's stack key, or null. */
+async function moveToNewFeature(s) {
+  if (s.kind === 'paint') {
+    const hp = await heightMod();
+    const changes = await hp.patchLayerOverlaps(s.patch, s.id); // read before: the layer's neighbours in its patch
+    const made = recordBoardStep('Move to new feature', () => hp.moveLayerToNewPatch(s.patch, s.id));
+    if (made && changes) showToast(MOVED_OVERLAP_NOTICE, 'info');
+    return made ? `height:${made.id}` : null;
+  }
+  const ed = editor();
+  const changes = splitChangesCarve(s.id);
+  let reordered = false;
+  const k = recordBoardStep('Move to new feature', () => {
+    const out = ed && splitInnerLayer(ed, s.id, { commit: false });
+    if (!out) return null;
+    const order = orderAfterSplit(P.layerOrder, out.from, out.rest, out.made, out.bottom);
+    if (order !== P.layerOrder) { P.layerOrder = order; reordered = true; }
+    commitEdit(ed); // the roster + the stack order: one entry
+    return out;
+  });
+  if (k && reordered) _hooks.onChange(); // a written stack order rebuilds (applyStackDrop's rule)
+  if (k && changes) showToast(MOVED_OVERLAP_NOTICE, 'info');
+  return k ? k.made : null;
+}
+/** 'Move to new feature' never blocks; when the move changes the carve where the layer met others of its feature, it says so
+ *  (the advisor 2026-12-27: "ship it with a detection-only notice, no guard"). */
+export const MOVED_OVERLAP_NOTICE = 'Moved. It overlapped other layers in its feature, so the carve changes slightly where they met. Undo to put it back.';
+/** Detection only: would splitting Vector inner layer `id` off change the carve? Each inner layer is its own pass, so only
+ *  the stamp ORDER can change: with a written stack order whose feature is listed, a layer that is not the feature's bottom
+ *  one is stamped after the feature's later records instead of before them (orderAfterSplit) -- and that matters only where
+ *  their stamped points meet (a pass touches its own points only). The default order: the roster's, untouched. */
+function splitChangesCarve(id) {
+  const l = edLayer(id);
+  if (!l || !Array.isArray(P.layerOrder) || !P.layerOrder.includes(editorLayerKey(l))) return false;
+  const group = featureLayersOf(edLayers(), l), i = group.indexOf(l);
+  if (i <= 0) return false;
+  const points = (x) => {
+    if (!carvesNow(x)) return null;
+    const ms = [x._mask, x._brickMask].filter(Boolean).map((m) => (ArrayBuffer.isView(m) ? { body: m } : m)).filter((m) => m.body);
+    return ms.length ? (k) => ms.some((m) => m.body[k] > 1e-6 || (m.fillet && m.fillet[k] > 1e-6) || (m.isStamped && m.isStamped[k])) : null;
+  };
+  const mine = points(l);
+  if (!mine) return false;
+  const n = Math.max(0, ...[l._mask, l._brickMask].filter(Boolean).map((m) => (ArrayBuffer.isView(m) ? m : m.body || []).length));
+  return group.slice(i + 1).some((x) => { const theirs = points(x); if (!theirs) return false; for (let k = 0; k < n; k++) if (mine(k) && theirs(k)) return true; return false; });
+}
+/** The moved layer's new feature: the selected row of both lists, as a feature row (its layer is already the active one). */
+function selectMovedFeature(key) {
+  _edScope = 'feature';
+  _side = { ..._side, key, scope: 'feature', seenActive: activeLayerId() };
+}
 function canMovePaint(s, dir) {
   const ls = patchLayers(heightRec(s.patch)), i = ls.findIndex((l) => String(l.id) === s.id);
   return i >= 0 && i + dir >= 0 && i + dir < ls.length;
@@ -2595,12 +2887,28 @@ function syncRowControls(listEl, rows) {
  *  (editor/layers.js addInnerLayer, above the selected one, the old #drawLayerAdd's addVectorLayer path) or a Pixel's new
  *  paint layer (height-panel.js addPaintLayer, '+ Paint layer') -- then that new layer's row selected. */
 const isVectorLayer = (id) => { const l = edLayer(id); return !!l && !isBrickLayerRecord(l) && !isLatticeLayer(edLayers(), l.id); };
+/** A Bricks row: the feature's own, or one of its region layers'. */
+const isBricksRow = (s) => s.kind === 'bricks' || (s.kind === 'layer' && isBrickLayerRecord(edLayer(s.id)));
+/** The Bricks rows' Add layer (Fred 2026-12-27, "Bricks can't add strokes" -- "I want it to"): the regions BRICK_REGIONS
+ *  declares `layerAdd` whose layer the board lacks (one layer per region: brickKindLayer), named in its label. */
+const brickAddNames = () => brickLayersToAdd().map((r) => r.label).join(' + ');
 export const PROPS_EXTRA = Object.freeze([
-  Object.freeze({ id: 'addLayer', applies: (s) => s.kind === 'vector' || s.kind === 'inner' || (s.kind === 'layer' && isVectorLayer(s.id)) || s.kind === 'patch' || s.kind === 'paint',
-    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
-    // the icon bar (owner 2026-12-23): "Add layer to <feature>", always there -- greyed when the feature takes no layers
-    barTitle: (feature) => `Add layer to ${feature}`, barDisabled: (feature) => `${feature} takes no layers`,
+  Object.freeze({ id: 'addLayer', applies: (s) => s.kind === 'vector' || s.kind === 'inner' || (s.kind === 'layer' && isVectorLayer(s.id)) || s.kind === 'patch' || s.kind === 'paint'
+      || (isBricksRow(s) && brickLayersToAdd().length > 0),
+    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : isBricksRow(s) ? `Add a ${brickAddNames()} layer` : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
+    // the icon bar (owner 2026-12-23): "Add layer to <feature>", always there -- greyed when the feature takes no layers (the
+    // Bricks: when each region it may add already has its layer)
+    barTitle: (feature, s) => (s && isBricksRow(s) ? `Add a ${brickAddNames()} layer to ${feature}` : `Add layer to ${feature}`),
+    barDisabled: (feature, s) => (s && isBricksRow(s) ? `${feature} already has its ${BRICK_REGIONS.filter((r) => r.layerAdd).map((r) => r.label).join(' and ')} layer` : `${feature} takes no layers`),
     async run(s) {
+      if (isBricksRow(s)) { // its missing region layers back (B4's route, one undo step), the first one's row then selected
+        const made = await addBrickRegions(brickLayersToAdd());
+        const item = treeItem(STACK_BRICKS_KEY);
+        if (made[0] && item) await FEATURE_TYPES.brick.pick(item, made[0].id); // its region's panels, armed (a region row's tap)
+        _edScope = 'layer';
+        refreshLayerStack();
+        return;
+      }
       if (s.kind === 'patch' || s.kind === 'paint') {
         const hp = await heightMod(); hp.pickHeightPatch(s.patch || s.id); await hp.addPaintLayer();
       } else {
@@ -2657,12 +2965,12 @@ function renderEditorProps(sel) {
   const focusedId = typeof document !== 'undefined' && actions.contains(document.activeElement) ? document.activeElement.id : null;
   actions.replaceChildren(...shown.map((x) => {
     if (x.off) { // greyed: it does not apply here
-      const b = el('button', { type: 'button', class: 'ed-props-btn', id: `edProps_${x.off.id}`, 'data-ed-prop': x.off.id, disabled: '', title: x.off.barDisabled(feature || 'This row'), 'aria-label': x.off.barDisabled(feature || 'This row') });
+      const b = el('button', { type: 'button', class: 'ed-props-btn', id: `edProps_${x.off.id}`, 'data-ed-prop': x.off.id, disabled: '', title: x.off.barDisabled(feature || 'This row', s), 'aria-label': x.off.barDisabled(feature || 'This row', s) });
       b.innerHTML = uiIconSvg(x.off.uiIcon());
       return b;
     }
     const m = x;
-    const label = m.barTitle ? m.barTitle(feature) : m.label(s);
+    const label = m.barTitle ? m.barTitle(feature, s) : m.label(s);
     const on = m.row ? !!m.row.on(s) : null;
     const b = el('button', { type: 'button', class: `ed-props-btn${m.row ? ` ed-props-tog${on ? '' : ' is-off'}` : ''}${m.id === 'delete' ? ' ed-props-danger' : ''}`,
       id: `edProps_${m.id}`, 'data-ed-prop': m.id, title: m.row ? `${label} (${on ? 'on' : 'off'})` : label, 'aria-label': label, ...(m.row ? { 'aria-pressed': String(on) } : {}) });
@@ -2716,11 +3024,20 @@ function renderEditorPath(sel, folded) {
  *    handle      its element (after #editorLayerProps)
  *    storageKey  the height, an app preference (localStorage: per device, never in a project), restored on open
  *    cssVar      what it sets on the pane (the list's box height; editor.css)
- *  Limits are the natural ones only (no snap, no clamp of its own: owner rule): 0 .. the room the drawer content has below
- *  the list. All the way up = the list FOLDED (the phone: the same fold as its Layers button; the desktop: no rows shown);
+ *    minPanelPx  the settings panel's floor (owner 2026-12-27, his iPad: "don't allow the panel to be completely hidden"): the
+ *                room under the separator never drops below it -- the first card's header + its first control row
+ *                (measured 177 px at 820x1180 on a Bricks board: General line, "Look" header, "2D look" + its buttons).
+ *                Held on a drag, on a stored height restored, and on a resize / rotation (a height stored on a taller screen).
+ *    minPanelShare  the floor on a small pane: never more than this share of the room (list + panel) -- the 390x844 phone's room
+ *                is ~265 px, where a flat 180 would cap the list below the 195 px it opens at (a jump on the first touch).
+ *  A drag never moves the list by anything but the drag: a list already past its limit (a small screen) keeps its start height
+ *  as that drag's ceiling, so the limit only stops it growing further.
+ *  Limits otherwise are the natural ones (no snap): 0 .. the room the drawer content has below the list, less minPanelPx.
+ *  (The list has no floor of its own: all the way up is its fold, a declared state.) All the way up = the list FOLDED (the phone: the same fold as its Layers button; the desktop: no rows shown);
  *  down from folded opens it. A tap returns it to its own height (the splitter's one declared size). */
-export const EDITOR_LIST_SPLIT = Object.freeze({ handle: 'editorLayerStackSplit', storageKey: 'bspline.editor.layerListHeightPx', cssVar: '--ed-list-h' });
+export const EDITOR_LIST_SPLIT = Object.freeze({ handle: 'editorLayerStackSplit', storageKey: 'bspline.editor.layerListHeightPx', cssVar: '--ed-list-h', minPanelPx: 180, minPanelShare: 0.25 });
 let _listSplit = null;
+let _listDragStart = null; // the list's height as the current drag began (listMaxPx)
 let _listPressing = false; // the separator is in the user's hand (a drag, a tap): only then does a size fold / unfold the list
 function setListFold(on) {
   _edFolded = !!on;
@@ -2748,6 +3065,15 @@ function listRoomPx() {
   const above = handle.getBoundingClientRect().bottom - host.getBoundingClientRect().top + host.scrollTop - _listPx();
   return Math.max(0, host.clientHeight - above);
 }
+/** The panel's floor now: minPanelPx, but never more than minPanelShare of the room (list + panel). */
+function panelFloorPx(room) { return Math.min(EDITOR_LIST_SPLIT.minPanelPx, Math.round(room * EDITOR_LIST_SPLIT.minPanelShare)); }
+/** The list's tallest box: the room less the settings panel's floor. In the user's hand, never less than the height the drag
+ *  started at (no jump on the first touch of a list already past it; it just cannot grow). */
+function listMaxPx() {
+  const room = listRoomPx();
+  const lim = Math.max(room - panelFloorPx(room), 0);
+  return _listPressing && _listDragStart != null ? Math.max(lim, Math.min(_listDragStart, room)) : lim;
+}
 function applyListPx(px) {
   const pane = byId(STACK_VIEWS.editor.pane);
   if (!pane) return;
@@ -2763,10 +3089,20 @@ function applyListPx(px) {
 }
 /** The stored height onto the pane (a refresh, the editor opened): the phone never restores a 0 (that is its fold). */
 function restoreListPx(pane, L) {
-  if (_listPressing || pane.style.getPropertyValue(EDITOR_LIST_SPLIT.cssVar)) return;
-  let v = NaN;
-  try { const raw = localStorage.getItem(EDITOR_LIST_SPLIT.storageKey); v = raw == null ? NaN : Number(raw); } catch (_) { /* private mode */ }
-  if (Number.isFinite(v) && v >= 0 && !(L.fold && v === 0)) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(v)}px`);
+  if (_listPressing) return;
+  if (!pane.style.getPropertyValue(EDITOR_LIST_SPLIT.cssVar)) {
+    let v = NaN;
+    try { const raw = localStorage.getItem(EDITOR_LIST_SPLIT.storageKey); v = raw == null ? NaN : Number(raw); } catch (_) { /* private mode */ }
+    if (Number.isFinite(v) && v >= 0 && !(L.fold && v === 0)) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(v)}px`);
+  }
+  // the height now on the pane (a stored one from a taller screen, or from before the floor): never past what leaves the
+  // settings panel its floor. Only once laid out (a hidden editor reads no room); the stored value itself is left alone.
+  const cur = parseFloat(pane.style.getPropertyValue(EDITOR_LIST_SPLIT.cssVar));
+  const host = byId('editorDrawerContent');
+  if (Number.isFinite(cur) && host && host.clientHeight > 0 && byId(EDITOR_LIST_SPLIT.handle)?.getClientRects().length) {
+    const lim = listMaxPx();
+    if (cur > lim && lim > 0) pane.style.setProperty(EDITOR_LIST_SPLIT.cssVar, `${Math.round(lim)}px`);
+  }
 }
 function initListSplit() {
   const handle = byId(EDITOR_LIST_SPLIT.handle), list = _listEl();
@@ -2778,7 +3114,7 @@ function initListSplit() {
     snaps: () => [{ name: 'own', px: naturalListPx() }],
     snapDistance: 0, // no snap: a release keeps the size it was let go at
     min: () => 0,
-    max: () => Math.max(listRoomPx(), 0),
+    max: listMaxPx,
     storageKey: EDITOR_LIST_SPLIT.storageKey,
     storage: 'local',
     // shown and laid out (the editor open): before that its first apply waits, restoreListPx sets the stored height
@@ -2786,9 +3122,9 @@ function initListSplit() {
     initialSnapName: 'own',
     applySize: applyListPx,
     readSize: _listPx,
-    onDragStart: () => { _listPressing = true; byId(STACK_VIEWS.editor.pane)?.classList.add('is-sizing'); },
+    onDragStart: () => { _listPressing = true; _listDragStart = _listPx(); byId(STACK_VIEWS.editor.pane)?.classList.add('is-sizing'); },
     // the release's own size applies right after this (splitter.js onPointerUp): the hand leaves once it has
-    onDragEnd: () => { queueMicrotask(() => { _listPressing = false; byId(STACK_VIEWS.editor.pane)?.classList.remove('is-sizing'); }); },
+    onDragEnd: () => { queueMicrotask(() => { _listPressing = false; _listDragStart = null; byId(STACK_VIEWS.editor.pane)?.classList.remove('is-sizing'); }); },
   });
 }
 /** Fold / unfold the phone's tree. Unfolding at the drawer's peek (too little room for the floating tree) asks the drawer for
@@ -2803,6 +3139,7 @@ function setEditorFolded(on) {
  *  safe), then its path row and its Properties (both outside the list), and the panel scope (EDITOR_PANEL_SCOPES). */
 export function refreshEditorStack() {
   const listEl = byId(STACK_VIEWS.editor.list), pane = byId(STACK_VIEWS.editor.pane);
+  if (listEl) noteSelectionShown(); // the selection outline follows (main/selection-outline.js)
   if (!listEl || _drag || _edRenaming) return;
   const V = STACK_VIEWS.editor;
   const items = viewItems(V);
@@ -2885,8 +3222,9 @@ function initEditorStack() {
   _edWiredLists.add(listEl);
   if (!_regionWired && typeof document !== 'undefined') { _regionWired = true; document.addEventListener('brickRegionChanged', followBrickRegion); }
   loadTabs().then(() => refreshEditorStack(), () => {});
+  // the Pixel Select drag reads which row is picked (owner 2026-12-27: the feature row moves the whole patch, a layer row its layer)
   // both stacks (the sidebar's activeSub reads it too; refreshLayerStack ends with the editor's)
-  lazy.heightPanel().then((m) => { _edMods.height = m; if (byId('layerStackList')) refreshLayerStack(); else refreshEditorStack(); }, () => {});
+  lazy.heightPanel().then((m) => { _edMods.height = m; if (m.setHeightRowScope) m.setHeightRowScope(() => _edScope); if (byId('layerStackList')) refreshLayerStack(); else refreshEditorStack(); }, () => {});
   // where the press was (a click that moved past its threshold is a drag's, never a rename) and by what (a finger's hold has
   // its own menu path: the browser's contextmenu it also fires is not a right-click)
   const treeBox = byId('editorLayerStackTree') || listEl; // the list + its title bar
@@ -3052,6 +3390,7 @@ export function initLayerStack(hooks = {}) {
     // 'stampTargetChanged': main/stamp/summary.js STAMP_TARGET_CHANGED (a stamp setting edited: the Draw card's summary)
     // 'editorModeChanged': the editor opened (its open sets a mode): an editorHome block (HOSTED) goes back into it
     for (const ev of ['editorLayersChanged', 'stlLayersChanged', LAYER_STACK_STALE, 'brickSettingsRestored', 'editorCommit', 'stampTargetChanged', 'editorModeChanged']) document.addEventListener(ev, refresh);
+    document.addEventListener(SEAT_REPORT_EVENT, () => syncRowNotes()); // a build's Flat readout: only the note lines repaint
     // a Mesh picked in the 3D view (main/stl-panel.js pickStlLayer): its row becomes the selection, its card unfolded
     document.addEventListener('stlCardOpened', (e) => { const id = e && e.detail ? e.detail.id : null; if (id != null) { _side = { ..._side, key: `stl:${id}`, scope: 'feature' }; _cardFolded = false; } refreshLayerStack(); });
     // the Thicken settings written without a tap in their panel (an undo, a load, a pull): the label from its one function
@@ -3074,7 +3413,7 @@ let _sidePress = null; // the last press on the sidebar's list: its pointer type
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
   _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _layerFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
-  _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
+  _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _listDragStart = null; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();
 }

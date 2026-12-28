@@ -1,0 +1,167 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/pixel-move
+
+ ❯ tests/height-move.test.js (31 tests | 6 failed) 5316ms
+     ✓ liftPiece: the hole is the layer x (1 - mask) (a hard mask leaves 0); the piece keeps the values; its box 5ms
+     ✓ placePiece: normal blend over the hole at the offset; a 0 pixel of the piece is transparent; off the grid = lost 15ms
+     ✓ shiftMask: moved by whole pixels; what leaves the grid is lost, what comes in is 0 15ms
+     ✓ is a declared tool with its rail button 126ms
+     ✓ a drag lifts the selection; it floats after the release (nothing stored); Enter drops it: ONE step, the selection follows 264ms
+     ✓ Esc cancels: everything back, no step; arrows nudge 1 px, Shift 10 px; a tool switch drops 250ms
+     × no selection, a LAYER row picked: the drag moves the whole layer; on a board-size patch pixels pushed off the board are lost (and the note says so) 203ms
+     ✓ the FEATURE row picked, no selection: the drag moves the whole patch (position), not its pixels; ONE step on the release 131ms
+     ✓ the FEATURE row picked: an imported heightmap patch moves by the dragged amount; ONE undo puts it back 134ms
+     ✓ the FEATURE row: a click (no travel) writes nothing; a cancelled drag (a pinch) puts the patch back 109ms
+     ✓ a LAYER row picked: an image layer's pixels move (its u16 encoding kept, the patch stays put); ONE undo restores them 204ms
+     × a Mid-grey = 0 image layer: the place it leaves is mid-grey (no change), not black 187ms
+     ✓ an image layer WITH a selection: its selected pixels move; Select never shows the paint tools' note 113ms
+       × grows on the side the content left by: the layer whole (same pixel sum), the other layer still at the same board points, size and centre moved 232ms
+       × a turned patch grows along its own axes; the other layer stays put on the board 215ms
+       ✓ ONE undo puts back the exact patch record 247ms
+       × it grows only to the board edge: past it the content is cut and the note says so 250ms
+       × a Mid-grey = 0 image grows with mid-grey (no change) where nothing was, the paint layer with 0 249ms
+     ✓ Alt+drag on a selection moves the marquee only: no pixel changes, no step 136ms
+     ✓ the Drop / Cancel buttons (touch): Cancel puts it back, Drop stores it; each at least 28 px tall 194ms
+     ✓ the editor's Apply drops a floating piece (it is stored), its Cancel throws it away 204ms
+     ✓ a drop is undone by ONE editor undo step (the raster before the lift comes back) 234ms
+     ✓ a brush stroke while floating is impossible without leaving the tool: switching to the brush drops first 203ms
+       ✓ the Marquee is ONE tool with a Rectangle / Ellipse shape; old selectRect / selectEllipse ids open on it 139ms
+       ✓ the shape setting switches what a drag makes (rect <-> ellipse) and the rail icon follows it 107ms
+       ✓ inside: the pixels float and Enter stores ONE step; outside: a new selection, the pixels untouched 248ms
+       ✓ Esc after an inside drag restores the layer exactly; one undo step undoes an Enter 201ms
+       ✓ a click inside lifts nothing; a click outside deselects; with a piece floating it is committed first, then deselected 202ms
+       ✓ Shift / Alt outside never deselect on a click; Shift (add) and Alt (subtract) inside select instead of moving 195ms
+       ✓ the Lasso and a touch drag move too; the Wand: a drag inside moves, a click still picks 178ms
+       ✓ the canvas shows a move cursor over the selection with a selection tool 126ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > no selection, a LAYER row picked: the drag moves the 
+whole layer; on a board-size patch pixels pushed off the board are lost (and the note says so)
+AssertionError: expected 'Part of the layer went past the patch…' to match /10000 px went past the board edge and…/
+
+- Expected:
+/10000 px went past the board edge and were cut off\. Undo brings them back/
+
++ Received:
+"Part of the layer went past the patch edge and was cut off (10000 px). Undo brings it back."
+
+ ❯ tests/height-move.test.js:149:26
+    147|     key('Enter');
+    148|     await vi.waitFor(() => expect(heightMoveState().pending).toBe(0));
+    149|     expect(statusText()).toMatch(/10000 px went past the board edge an…
+       |                          ^
+    150|     await drag({ x: 1.5, y: 1 }, { x: 1, y: 1 }); // back -50 px
+    151|     key('Enter');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > a Mid-grey = 0 image layer: the place it leaves is 
+mid-grey (no change), not black
+AssertionError: expected 100 to be 130 // Object.is equality
+
+- Expected
++ Received
+
+- 130
++ 100
+
+ ❯ tests/height-move.test.js:249:61
+    247|     await vi.waitFor(() => expect(patchLayers(activeHeightLayer())[0].…
+    248|     const d = decodedRaster(patchLayers(activeHeightLayer())[0].raster…
+    249|     expect(patchLayers(activeHeightLayer())[0].raster.cols).toBe(130);…
+       |                                                             ^
+    250|     expect(d[50 * 130 + 5]).toBeCloseTo(0.5, 4);   // came in from the…
+    251|     expect(d[50 * 130 + 40]).toBeCloseTo(0, 4);    // c 40 holds what …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > a layer dragged past the patch edge grows the patch > 
+grows on the side the content left by: the layer whole (same pixel sum), the other layer still at the same board 
+points, size and centre moved
+AssertionError: expected [ 100, 100 ] to deeply equal [ 117, 100 ]
+
+- Expected
++ Received
+
+  [
+-   117,
++   100,
+    100,
+  ]
+
+ ❯ tests/height-move.test.js:302:50
+    300|       const C = maxC + 30 + 1, rec = activeHeightLayer(), img = patchL…
+    301|       expect(C).toBeGreaterThan(100);
+    302|       expect([img.raster.cols, img.raster.rows]).toEqual([C, 100]);
+       |                                                  ^
+    303|       for (const l of patchLayers(rec)) expect([l.raster.cols, l.raste…
+    304|       expect(img.raster.enc).toBe('u16-deflate-b64'); expect(patchLaye…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > a layer dragged past the patch edge grows the patch > 
+a turned patch grows along its own axes; the other layer stays put on the board
+AssertionError: expected 100 to be greater than 100
+ ❯ tests/height-move.test.js:317:22
+    315|       await dragDrop({ x: 1.1, y: 1.1 }, { x: 1.4, y: 1.1 }); // 0.3 i…
+    316|       const rec = activeHeightLayer(), g = patchLayers(rec)[0].raster;
+    317|       expect(g.cols).toBeGreaterThan(100);
+       |                      ^
+    318|       expect(rec.rotation).toBe(30);
+    319|       expect(sum(layerData(rec, imageId))).toBeCloseTo(s0, 3);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > a layer dragged past the patch edge grows the patch > 
+it grows only to the board edge: past it the content is cut and the note says so
+AssertionError: expected 'Part of the layer went past the patch…' to match /px went past the board edge and were …/
+
+- Expected:
+/px went past the board edge and were cut off/
+
++ Received:
+"Part of the layer went past the patch edge and was cut off (873 px). Undo brings it back."
+
+ ❯ tests/height-move.test.js:342:28
+    340|       expect(rec.sizeIn).toEqual({ w: 1, h: 1 }); expect(rec.position)…
+    341|       expect(sum(layerData(rec, imageId))).toBeLessThan(s0 - 1);
+    342|       expect(statusText()).toMatch(/px went past the board edge and we…
+       |                            ^
+    343|     });
+    344|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/height-move.test.js > the Move tool in the panel > a layer dragged past the patch edge grows the patch > 
+a Mid-grey = 0 image grows with mid-grey (no change) where nothing was, the paint layer with 0
+AssertionError: expected 100 to be 120 // Object.is equality
+
+- Expected
++ Received
+
+- 120
++ 100
+
+ ❯ tests/height-move.test.js:351:47
+    349|       await dragDrop({ x: 1, y: 1 }, { x: 1.2, y: 1 }); // black is co…
+    350|       const rec = activeHeightLayer(), img = layerData(rec, imageId), …
+    351|       expect(patchLayers(rec)[0].raster.cols).toBe(120);
+       |                                               ^
+    352|       expect(img[50 * 120 + 5]).toBeCloseTo(0.5, 4);   // the strip it…
+    353|       expect(img[50 * 120 + 115]).toBeCloseTo(0, 4);   // the grown st…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 25 passed (31)
+   Start at  11:55:29
+   Duration  7.96s (transform 1.73s, setup 62ms, import 2.20s, tests 5.32s, environment 257ms)
+

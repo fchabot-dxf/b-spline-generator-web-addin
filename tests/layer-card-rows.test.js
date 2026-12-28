@@ -173,7 +173,8 @@ describe('the card rows in each type\'s open card', () => {
     Object.assign(P, { widthIn: 7, heightIn: 9, spacing: 0.1, layerOrder: null });
     P.stlLayers = [{ id: 's1', name: 'Lion', raise: true, position: { x: 0, y: 0, z: 0 }, softness: 0 }];
     P.heightLayers = [{ id: 'h1', name: 'Height 1', zOffset: 0 }];
-    P.brickSettings = { ...(saved.brickSettings || {}) };
+    // a SAVED board's bricks ('legacy' height model): a new board's ('stand', owner 2026-12-27) shows no Lift / Smooth ground rows
+    P.brickSettings = { ...(saved.brickSettings || {}), heightModel: 'legacy' };
     for (const f of ['strength', 'zOffset', 'softness']) delete P.brickSettings[f];
     _resetStlPanelForTests(); _resetLayerStackForTests();
     renderStlPanel($('stlLayerBody')); bindStlPanel(); initLayerStack();
@@ -182,13 +183,19 @@ describe('the card rows in each type\'s open card', () => {
   afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
   it('declared once, in order; every type declares all five; each open card shows the five rows in that order', () => {
-    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'zOffset', 'soften', 'surface', 'ground']);
+    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over', 'ground']);
+    // Fred 2026-12-27: a Vector / Lattice / Pixel has Sits on the board + Organic <-> Flat + Texture (they replaced its Surface
+    // toggle and Ground under it); the Bricks and a Mesh keep Ground under it
+    const FOLLOWS = ['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over']; // the mocks' order: Layer, Sits on the board, Z offset, Edge, Over
+    const GROUND = ['relief', 'strength', 'zOffset', 'soften', 'over', 'ground'];
+    const OWN = { draw: FOLLOWS, lattice: FOLLOWS, height: FOLLOWS, brick: GROUND, stl: GROUND };
     for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['brick', 'bricks'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
-      // a Vector also has 'surface' (Organic | Flat: the two stops of ground), no other type does
-      const own = FEATURE_CARD_ROWS.filter((r) => r.id !== 'surface' || type === 'draw').map((r) => r.id);
+      const own = OWN[type];
       expect(Object.keys(FEATURE_TYPES[type].rows).sort(), type).toEqual([...own].sort());
       openLayerStackItem(key);
-      expect([...card(key).querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap), type).toEqual(own);
+      // a one-layer Vector shows no Strength (seating review 2026-12-27: it duplicated the Height; a several-layer one's Overall %)
+      const shown = type === 'draw' ? own.filter((id) => id !== 'strength') : own;
+      expect([...card(key).querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap), type).toEqual(shown);
     }
   });
   it('Raised / Carved: Draw flips the sign of its depth; Bricks the Brick panel\'s setInvert; Height and STL their raise', async () => {
@@ -275,10 +282,8 @@ describe('the card rows in each type\'s open card', () => {
     await setRow('soften', 'bricks', 0.2); expect(P.brickSettings.softness).toBe(0.2);
     await setRow('soften', 'bricks', 0); expect(P.brickSettings).not.toHaveProperty('softness');
   });
-  it('Ground under it: Draw suppression; Bricks every brick layer\'s suppression in ONE step; STL / Height suppression (0 removes)', async () => {
-    openLayerStackItem('layer:0');
-    expect($(cardRowId('ground', 'layer:0')).value).toBe('15');
-    await setRow('ground', 'layer:0', 40); expect(editor._layers[0].suppression).toBe(0.4);
+  it('Ground under it: Bricks every brick layer\'s suppression in ONE step; STL suppression (0 removes)', async () => {
+    // Fred 2026-12-27: a Vector's and a Pixel's became Organic <-> Flat + Texture (tests/layer-surface-follow-ui.test.js)
     openLayerStackItem('bricks');
     editor.pushState.mockClear();
     await setRow('ground', 'bricks', 60);
@@ -287,8 +292,5 @@ describe('the card rows in each type\'s open card', () => {
     openLayerStackItem('stl:s1');
     await setRow('ground', 'stl:s1', 50); expect(P.stlLayers[0].suppression).toBe(0.5);
     await setRow('ground', 'stl:s1', 0); expect(P.stlLayers[0]).not.toHaveProperty('suppression');
-    openLayerStackItem('height:h1');
-    await setRow('ground', 'height:h1', 50);
-    await vi.waitFor(() => expect(P.heightLayers[0].suppression).toBe(0.5));
   });
 });

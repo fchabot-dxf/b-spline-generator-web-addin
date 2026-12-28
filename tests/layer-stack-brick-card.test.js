@@ -17,7 +17,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { initLayerStack, openLayerStackItem, _resetLayerStackForTests, SIDEBAR_CARD } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { initLayerStack, openLayerStackItem, refreshLayerStack, _resetLayerStackForTests, SIDEBAR_CARD, cardRowId } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
@@ -71,6 +71,32 @@ describe('the Brick card holds the old Brick panel\'s fields', () => {
     expect(P.brickSettings.invert).toBe(false);
     $('brickBtnTopFlat').click();
     expect(P.brickSettings.brickTopMode).toBe('flat');
+  });
+});
+
+// owner 2026-12-27 (the bricks' height model, core/bricks/library.js HEIGHT_MODELS): on a 'stand' board (a new one) the Height IS
+// where the bricks stand and 'Wall sits' what they stand on -- the card shows no Lift and no Smooth ground; a saved board
+// ('legacy') keeps both rows
+describe('Lift and Smooth ground on the Bricks card follow the height model', () => {
+  const rowsShown = () => ['zOffset', 'ground'].map((r) => !!$(cardRowId(r, 'bricks')) && card().contains($(cardRowId(r, 'bricks'))));
+  it('a stand board: neither row; a legacy board: both', () => {
+    P.brickSettings.heightModel = 'stand';
+    openLayerStackItem('frame'); openLayerStackItem('bricks');
+    expect(rowsShown()).toEqual([false, false]);
+    P.brickSettings.heightModel = 'legacy';
+    openLayerStackItem('frame'); openLayerStackItem('bricks');
+    expect(rowsShown()).toEqual([true, true]);
+  });
+  it('the open card follows a board change in place (a saved board loaded after a new one): no re-pick needed', () => {
+    P.brickSettings.heightModel = 'stand';
+    openLayerStackItem('frame'); openLayerStackItem('bricks');
+    expect(rowsShown()).toEqual([false, false]);
+    P.brickSettings.heightModel = 'legacy';
+    refreshLayerStack();
+    expect(rowsShown()).toEqual([true, true]);
+    P.brickSettings.heightModel = 'stand';
+    refreshLayerStack();
+    expect(rowsShown()).toEqual([false, false]);
   });
 });
 

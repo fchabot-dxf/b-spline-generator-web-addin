@@ -1,0 +1,36 @@
+{
+ "mode": "card",
+ "seed": 7,
+ "spacing": 0.011,
+ "wears": [
+  0,
+  0.015
+ ],
+ "candidates": [
+  "Today: both crown 0.1 over the plain edge distance (a low pyramid), shoulder 0.05",
+  "A (table values only): rocks a tall pyramid crown 0.3, soft shoulder 0.08; stone a near-flat crown 0.03, crisp shoulder 0.02",
+  "B: rocks round river stones (crown 0.35, a round dome, no ridges); stone a level slab (crown 0.15 risen in a 0.04 in rim)",
+  "C: rocks as B; stone a split slab: level (0.04 in rim) and leaning its own seeded way (tilt 0.05 in)"
+ ],
+ "shots": {
+  "3": {
+   "set": 1,
+   "seed": 7,
+   "pattern": "fieldstone",
+   "model": "stand",
+   "reliefIn": 0.125,
+   "bricks": 294
+  },
+  "5": {
+   "set": 1,
+   "seed": 7,
+   "pattern": "coursed_rubble",
+   "model": "stand",
+   "reliefIn": 0.125,
+   "bricks": 92
+  }
+ },
+ "bootBoard": "{\"heightModel\":\"stand\",\"wearIn\":0,\"topRoundIn\":0.01,\"top\":\"smooth\",\"uniform\":true}",
+ "addedBoard": "{\"heightModel\":\"stand\",\"wearIn\":0,\"topRoundIn\":0.01,\"top\":\"smooth\",\"uniform\":true}",
+ "errors": []
+}

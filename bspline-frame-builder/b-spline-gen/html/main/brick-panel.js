@@ -36,9 +36,10 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
+  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
+  BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
 } from '../editor/editor-brick-tool.js';
-import { isUserLocked, toastLayerLocked } from '../editor/layers.js';
+import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
 import { openColorMosaic } from '../editor/editor-color.js';
 import {
@@ -55,7 +56,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -69,6 +70,8 @@ import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
 import { attachNumberSteppers } from './stepper-steps.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { LUCIDE_SVG } from '../core/lucide-svg.js';
+import { uiIconSvg } from '../core/icons.js';
 import { BRICK_SETTING_ATTR } from './easy-mode.js';
 
 /** The declared tool list (Fred's own UI lock: "a declared tool list
@@ -91,27 +94,33 @@ import { BRICK_SETTING_ATTR } from './easy-mode.js';
 const BRICK_TOOLS = [
   // `ownsSet` (F35 item 23): the tool lays an ELEMENT with its own brick set (P.brickSettings.setIds[tool id]);
   // the Set row edits the active tool's.
-  { id: 'brush', buttonId: 'brickTool_brush', iconSvg: () => brickToolIconSvg('brush'), label: 'Brush', icon: '✏️', settingsSection: 'brickBrushSection', ownsSet: true,
-    tab: { order: 3, label: 'Brush' },
-    subTools: ['draw', 'select', 'stripe'], // F35 item 36; item 43: + Stripe (its tab is Brush's)
-    // brick regions (Fred 2026-12-25): the Raised brush MERGED into the Brush -- its Raised level (0 = a plain stroke) and
-    // mode are the Brush's own settings (BRUSH_RAISED); a stroke drawn raised freezes them as the Raised brush's did
-    // ({ levelIn, strokeMode }); a plain one carries neither (as every Brush stroke before)
-    strokeOverrides: () => brushRaisedOverrides(P.brickSettings),
+  // Fred 2026-12-27 ("I want a grout cut and a brick stroke as separate tools"): the Brush is the BRICK STROKE tool (its id
+  // and button stay 'brush': saved boards, tests and the matrix name it); the Grout cut is its own tool below
+  { id: 'brush', buttonId: 'brickTool_brush', iconSvg: () => brickToolIconSvg('brush'), label: 'Brick stroke', icon: '✏️', settingsSection: 'brickBrushSection', ownsSet: true,
+    tab: { order: 3, label: 'Brick stroke' },
+    subTools: ['draw', 'select'], // F35 item 36 (Fred 2026-12-27: "Stripe is stupid" -- the Stripe sub-tool is gone)
+    // brick regions (Fred 2026-12-25): the Raised brush MERGED into the Brush -- its Lift (0 = a plain stroke) is the Brush's
+    // own setting (BRUSH_RAISED); a stroke drawn raised freezes { levelIn, strokeMode: 'bricks' } as the Raised brush's did;
+    // a plain one carries neither (as every Brush stroke before). Its mode is always bricks (the Grout cut is a tool now).
+    strokeOverrides: () => brushRaisedOverrides({ ...P.brickSettings, [BRUSH_RAISED.modeKey]: BRUSH_RAISED.mode }),
     hint: 'Click here, then drag a stroke on the canvas to lay bricks along it.' },
+  // Fred 2026-12-27: the GROUT CUT tool -- a stroke that cuts a joint through the bricks it crosses (the stored strokeMode
+  // 'grout', as the Raised brush's Grout cut mode froze it: saved cuts unchanged). A variant of the Brush (its strokes, its
+  // joint); no panel of its own (its joint is the strokes' own, Size & joint). Shown once the engine lists 'groutCut'.
+  { id: 'groutCut', buttonId: 'brickTool_groutCut', variantOf: 'brush', iconSvg: () => brickToolIconSvg('groutCut'), label: 'Grout cut', icon: '⌇',
+    settingsSection: null, sharedRows: false, tab: { order: 4, label: 'Grout cut' },
+    strokeOverrides: () => ({ levelIn: _brushLevel(P.brickSettings), strokeMode: 'grout' }),
+    hint: 'Drag across bricks to cut a grout joint through them: the bricks either side stay.' },
   // `generates` (audit C9): Generate re-lays this tool's output, so the pinned Generate shows for it.
   // Brush/Scissors/Stripe act on drawn strokes, whose settings freeze at draw time.
   // `lays` (audit C1): the ONE element kind this tool lays (editor-brick-tool.js BRICK_KINDS). Since item 27 a
   // setting change lays it at once; Generate re-lays it (audit B7: the hints say so).
-  // `subTools` (F35 item 22): the element tool's own sub-tools (BRICK_SUB_TOOLS below), shown in its section
+  // (a REGION's canvas tools are their own entries below, `regions` naming the regions that offer them: Fred 2026-12-28)
   { id: 'wall', buttonId: 'brickTool_wall', iconSvg: () => brickToolIconSvg('wall'), label: 'Wall', icon: '🧱', settingsSection: 'brickWallSection', generates: true, lays: 'wall', ownsSet: true,
     // brick regions (Fred 2026-12-25, "bricks = regions, not tools"): no tool button -- the Wall is a REGION, picked by its
-    // row in Layers or a tap on its bricks (BRICK_REGIONS below); its canvas tools show in the bar while it is picked.
-    // Pick bricks (the Custom accent's click mode) is one of them: "if a setting needs the editor it's a tool"
-    subTools: ['select', 'area', 'heights', 'pick'],
+    // row in Layers or a tap on its bricks (BRICK_REGIONS below); its canvas tools show in the top bar while it is picked
     hint: 'Fills the frame\'s interior with bricks (the whole board when there is no frame). Change a setting to lay it; Generate re-lays.' },
   { id: 'frame', buttonId: 'brickTool_frame', iconSvg: () => brickToolIconSvg('frame'), label: FRAME_LABELS.brick, icon: '⬚', settingsSection: 'brickFrameSection', generates: true, lays: 'frame', ownsSet: true,
-    subTools: ['select', 'heights', 'blocks'],
     hint: 'Bands of bricks along the frame\'s outer edge (the board\'s edge when no frame template is picked). Change a setting to lay them; Generate re-lays.' },
   // F35 item 3: arm the EXISTING, unmodified editor cut/stripe modes --
   // a Brush stroke's own spine is a plain <line> chain, already isCuttable
@@ -123,12 +132,24 @@ const BRICK_TOOLS = [
   { id: 'scissors', buttonId: 'brickTool_scissors', iconSvg: () => brickToolIconSvg('scissors'), label: 'Scissors', icon: '✂️', settingsSection: null, sharedRows: false,
     tab: { order: 5, label: 'Scissors' },
     hint: 'Tap a brush stroke to split it -- each piece regenerates its own bricks independently once moved apart.' },
-  // sharedRows: false (turn 197) -- a stripe pick restyles EXISTING strokes, so the panel's shared rows
-  // (BRICK_ROW_SCOPES' element / both blocks) don't apply and are hidden
-  { id: 'stripe', iconSvg: () => brickToolIconSvg('stripe'), label: 'Stripe', icon: '📏', settingsSection: 'brickStripeSection', sharedRows: false,
-    tabOf: 'brush', subTools: ['draw', 'select', 'stripe'], // item 43: Brush's sub-tool row stays in view while striping
-    hint: 'Tap a brush stroke to split it into alternating brick-style runs.' },
+  // (the Stripe tool is gone -- Fred 2026-12-27, "Stripe is stupid": a stroke striped before keeps its runs, laid as before
+  // from its spines' STRIPE_ATTR and the board's stripe styles, editor-brick-tool.js reconstructChains)
+  // REGION TOOLS (Fred 2026-12-28, "start editor tools"; his 2026-12-25 rule "if a setting needs the editor it is a tool" and
+  // 2026-12-21 "all tools in the top bar"): a selected region's canvas tools are TOP-BAR tools after the stroke tools, shown
+  // while one of their `regions` (the region tools' ids: BRICK_REGIONS `tab`) is selected -- the panel's sub-mode row is
+  // gone. `action`: the region's sub-tool it arms (BRICK_SUB_TOOLS: its label, hint, editor mode and settings row);
+  // `uiIcon`: its Lucide icon (core/icons.js UI_ICONS). Arming one keeps the region (its panels stay); its behaviour,
+  // its undo steps and its settings row (EDITOR_TOOL_BAR.brick 'wall.area' ...) are the sub-tool's, unchanged.
+  { id: 'select', action: 'select', regions: ['wall', 'frame'], buttonId: 'brickTool_select', uiIcon: 'brick-select', tab: { order: 6 } },
+  { id: 'area', action: 'area', regions: ['wall'], buttonId: 'brickTool_area', uiIcon: 'brick-area', tab: { order: 7 } },
+  { id: 'heights', action: 'heights', regions: ['wall', 'frame'], buttonId: 'brickTool_heights', uiIcon: 'brick-heights', tab: { order: 8 } },
+  { id: 'pick', action: 'pick', regions: ['wall'], buttonId: 'brickTool_pick', uiIcon: 'brick-pick', tab: { order: 9 } },
+  { id: 'blocks', action: 'blocks', regions: ['frame'], buttonId: 'brickTool_blocks', uiIcon: 'brick-blocks', tab: { order: 10 } },
 ];
+/** The region tools (BRICK_TOOLS entries with an `action`), in their bar order. */
+export const brickRegionTools = () => BRICK_TOOLS.filter((t) => t.action).sort((a, b) => a.tab.order - b.tab.order);
+/** The region tools region tool `regionTool` ('wall' / 'frame') offers, in bar order (none for a stroke tool, none with no region). */
+export const regionToolsOf = (regionTool) => brickRegionTools().filter((t) => t.regions.includes(regionTool));
 
 /** F35 item 43: the Brick panel's TAB STRIP = General (not a tool: the board-wide settings; picking it leaves the
  *  active tool as it is) + one tab per BRICK_TOOLS entry that declares `tab`, in its declared order. A tab's button
@@ -138,8 +159,12 @@ const BRICK_TOOLS = [
 export const BRICK_GENERAL_TAB = Object.freeze({ id: 'general', buttonId: 'brickTab_general', label: 'General', generates: false,
   iconSvg: () => brickToolIconSvg('general'), title: 'General -- the board-wide brick settings (every element)' });
 // phase 4: the strip is the TOOL row (General is a branch of the drawer tree, main/brick-tab-sections.js BRICK_DRAWER_TREE)
+// (a region tool's name and hint are its sub-tool's, BRICK_SUB_TOOLS; its icon its UI_ICONS entry)
 export const brickTabs = () => BRICK_TOOLS.filter((t) => t.tab).sort((a, b) => a.tab.order - b.tab.order)
-  .map((t) => ({ id: t.id, buttonId: t.buttonId, label: t.tab.label, iconSvg: t.iconSvg, title: `${t.label} -- ${t.hint}` }));
+  .map((t) => (t.action
+    ? { id: t.id, buttonId: t.buttonId, label: BRICK_SUB_TOOLS[t.action].label, iconSvg: () => uiIconSvg(t.uiIcon) || '',
+      title: `${BRICK_SUB_TOOLS[t.action].label} -- ${BRICK_SUB_TOOLS[t.action].title}`, regionTool: true }
+    : { id: t.id, buttonId: t.buttonId, label: t.tab.label, iconSvg: t.iconSvg, title: `${t.label} -- ${t.hint}` }));
 /** F35 item 43 (each setting's scope declared once): the panel's shared rows. 'global' = board-wide, shown ONLY in the
  *  General tab; 'element' = edits the active tool's element, shown in its tab (not for a tool with sharedRows: false);
  *  'both' = General AND the element tabs. Brick-tab v2 (Fred, 2026-10-07): the grout paint (Colour + Edge) is General's
@@ -213,15 +238,33 @@ function _switchRegionAt(editor, pt) {
   selectBrickElement(hit);
   return true;
 }
-/** The layer stack follows the region (a tap on a brick picks its region: its row lights up). */
-function _announceRegion() {
+/** The layer stack follows the region (a tap on a brick picks its region: its row lights up); `layerId`: the picked
+ *  element's own layer (a stroke on "Strokes 2" lights that row, Fred 2026-12-27: several Strokes layers per Bricks). */
+function _announceRegion(layerId = null) {
   if (typeof document === 'undefined') return;
   const r = activeBrickRegion();
-  document.dispatchEvent(new CustomEvent('brickRegionChanged', { detail: { region: r ? r.id : null, layerKind: r ? r.layerKind : null } }));
+  document.dispatchEvent(new CustomEvent('brickRegionChanged', { detail: { region: r ? r.id : null, layerKind: r ? r.layerKind : null, layerId } }));
+}
+/** The layer stroke `id` is on (its spine's data-layer), or null. */
+function _strokeLayerId(editor, id) {
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  const n = node && node.querySelector ? node.querySelector(`[${BRICK_ELEMENT_ATTR}="${String(id).replace(/["\\]/g, '')}"][data-layer]`) : null;
+  return n ? n.getAttribute('data-layer') : null;
 }
 function pickBrickTab(id) {
   if (id === BRICK_GENERAL_TAB.id) { openBrickBranch(id); return; }
+  const tool = BRICK_TOOLS.find((t) => t.id === id);
+  if (tool && tool.action) { pickRegionTool(id); return; }
   selectTool(id);
+}
+/** A region tool's button (Fred 2026-12-28): arms its sub-tool on the selected region -- the region (its panels, a picked
+ *  element) stays. Refused when the selected region does not offer it or its hides-rule holds it back (the Area until the
+ *  engine lists 'wallRegion'). True when armed. */
+export function pickRegionTool(id) {
+  const tool = BRICK_TOOLS.find((t) => t.id === id && t.action);
+  if (!tool || !tool.regions.includes(_activeTool) || _toolHidden(tool)) return false;
+  _pickSubTool(_activeTool, tool.action);
+  return true;
 }
 /** The panel's PAGE-level event listeners (document), each wired ONCE per page however often initBrickPanel runs (the
  *  app runs it once; a test file once per test). Their handlers call module functions only, so a second copy adds
@@ -481,11 +524,19 @@ export function setInvert(on, commit = 'generate') {
   commitBrickSetting(commit);
 }
 
-/** F35 item 18 (1): brick top FLAT | ORGANIC -- same 2-state `.relief-toggle` as Relief above. */
+/** 'Wall sits' (owner 2026-12-27, core/bricks/library.js WALL_SITS; was F35 item 18's Top Follow | Flat): one button per
+ *  declared choice, the stored brickTopMode's lit. On a 'stand' board (library.js HEIGHT_MODELS) its top rounding + wear
+ *  rows show too (a saved board's tops scale with the Height: they mean nothing there). */
+const WALL_SITS_BUTTON = Object.freeze({ flat: 'brickBtnTopFlat', smooth: 'brickBtnTopSmooth', organic: 'brickBtnTopOrganic' });
 function syncBrickTopToggle() {
-  const flat = P.brickSettings.brickTopMode === 'flat';
-  document.getElementById('brickBtnTopOrganic')?.classList.toggle('active', !flat);
-  document.getElementById('brickBtnTopFlat')?.classList.toggle('active', flat);
+  const on = wallSitsOf(P.brickSettings).id;
+  for (const w of WALL_SITS) document.getElementById(WALL_SITS_BUTTON[w.id])?.classList.toggle('active', w.id === on);
+  const stand = heightModelOf(P.brickSettings) === 'stand';
+  for (const id of ['brickTopRoundRow', 'brickWearInRow']) { const r = document.getElementById(id); if (r) r.style.display = stand ? '' : 'none'; }
+  if (stand) {
+    setPair('brickTopRoundSlider', 'brickTopRound', Number(P.brickSettings.topRoundIn) || 0);
+    setPair('brickWearInSlider', 'brickWearIn', Number(P.brickSettings.wearIn) || 0);
+  }
 }
 
 /** F35 item 16: an element's LEVEL (height offset, inches), read by the height mask. Audit v2 N6: in the editor
@@ -1117,51 +1168,15 @@ export function brushRaisedOverrides(s) {
   const level = _brushLevel(s), mode = _brushMode(s);
   return level !== 0 || mode !== BRUSH_RAISED.mode ? { levelIn: level, strokeMode: mode } : {};
 }
-/** turn 201: the Raised brush's modes, declared. 'grout' needs the engine's grout cut (BRICK_CONTROL_REQUIRES
- *  hides it until core/bricks ENGINE_OPTIONS lists 'groutCut'). */
-const RAISED_BRUSH_MODES = [
-  { id: 'bricks', label: 'Raised bricks', title: 'Lay bricks along the stroke, proud of the others by Level' },
-  { id: 'grout', label: 'Grout cut', title: 'Cut grout joints through the existing bricks wherever the stroke goes' },
-];
-
-function renderRaisedModeToggle(container) {
-  if (!container) return;
-  container.innerHTML = '';
-  for (const mode of RAISED_BRUSH_MODES) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'relief-toggle-btn';
-    btn.id = `brickRaisedMode_${mode.id}`;
-    btn.title = mode.title;
-    const span = document.createElement('span');
-    span.textContent = mode.label;
-    btn.appendChild(span);
-    btn.addEventListener('click', () => setRaisedMode(mode.id));
-    container.appendChild(btn);
-  }
-}
-
+/* (the Raised brush's mode toggle -- Raised bricks | Grout cut -- is gone, Fred 2026-12-27 "grout cut and stroke should be a
+ * tool not a panel": the Grout cut is its own tool, BRICK_TOOLS 'groutCut'; a stroke still freezes strokeMode as before) */
 function syncRaisedSection() {
-  for (const mode of RAISED_BRUSH_MODES) {
-    const btn = document.getElementById(`brickRaisedMode_${mode.id}`);
-    if (!btn) continue;
-    btn.classList.toggle('active', mode.id === _brushMode(P.brickSettings));
-    btn.style.display = _hiddenUntilMet(btn.id) ? 'none' : '';
-  }
   const lvl = document.getElementById('brickRaisedLevel');
   if (lvl && document.activeElement !== lvl) lvl.value = _brushLevel(P.brickSettings);
 }
 
-/** turn 201: a Raised-brush setting -- read at the next stroke (frozen per stroke), never pending the Wall. */
-export function setRaisedMode(modeId) {
-  if (!RAISED_BRUSH_MODES.some((m) => m.id === modeId) || _hiddenUntilMet(`brickRaisedMode_${modeId}`)) return;
-  P.brickSettings[BRUSH_RAISED.modeKey] = modeId;
-  syncRaisedSection();
-  commitBrickSetting('settings');
-}
-
 export function setBrickTopMode(mode, commit = 'surface') {
-  P.brickSettings.brickTopMode = mode === 'flat' ? 'flat' : 'organic';
+  P.brickSettings.brickTopMode = (WALL_SITS.find((w) => w.id === mode) || WALL_SITS.find((w) => w.id === 'organic')).id;
   syncBrickTopToggle();
   commitBrickSetting(commit);
 }
@@ -1232,6 +1247,47 @@ function syncProfileToggle() {
   document.getElementById('brickBtnProfileStripped')?.classList.toggle('active', !continuous);
   document.getElementById('brickBtnProfileContinuous')?.classList.toggle('active', continuous);
   syncOrientationAvailability();
+  syncBrushStripes();
+}
+
+/** Fred 2026-12-27 ("have a 'number of stripes' (here 2)"): the Brick stroke's Stripes chips, one per BRUSH_STRIPES choice
+ *  (editor-brick-tool.js); a pick is frozen into the next stroke (or the selected one / all strokes, as every brush field). */
+function renderBrushStripesRow(container) {
+  if (!container) return;
+  container.innerHTML = '';
+  for (const n of BRUSH_STRIPES.choices) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'relief-toggle-btn';
+    btn.id = `brickBrushStripes_${n}`;
+    btn.title = n === 1 ? 'One course of bricks along the stroke' : `${n} parallel courses of bricks along the stroke, a joint between them`;
+    const span = document.createElement('span');
+    span.textContent = String(n);
+    btn.appendChild(span);
+    btn.addEventListener('click', () => setBrushStripes(n));
+    container.appendChild(btn);
+  }
+  syncBrushStripes();
+}
+/** Brick polish item 7's rule: an inert control says why ON its row -- Stripes set the courses of a Striped, one-band pattern. */
+export const STRIPES_INERT_NOTE = 'Striped, one-band patterns only';
+function syncBrushStripes() {
+  if (typeof document === 'undefined') return;
+  const shown = P.brickSettings.profile === 'continuous' ? null : brushStripesShown(P.brickSettings);
+  for (const n of BRUSH_STRIPES.choices) {
+    const btn = document.getElementById(`brickBrushStripes_${n}`);
+    if (!btn) continue;
+    btn.classList.toggle('active', shown === n);
+    btn.disabled = shown == null;
+  }
+  const note = document.getElementById('brickBrushStripesNote');
+  if (note) { note.textContent = shown == null ? STRIPES_INERT_NOTE : ''; note.style.display = shown == null ? '' : 'none'; }
+}
+export function setBrushStripes(n) {
+  if (!BRUSH_STRIPES.choices.includes(n)) return;
+  P.brickSettings[BRUSH_STRIPES.key] = n;
+  syncBrushStripes();
+  commitBrickSetting('settings');
 }
 
 function setProfile(v) {
@@ -1820,13 +1876,14 @@ function syncControlRequires() {
 
 /** Settings keys a Wall/Frame layout never reads -- a Brush stroke's own settings freeze at draw
  *  time, so changing them never makes the Wall/Frame layout pending. */
-const BRUSH_ONLY_SETTING_KEYS = ['brushBandPreset', 'profile', 'orientation', 'stripeStyles', 'raisedLevelIn', 'raisedMode', BRUSH_RAISED.levelKey, BRUSH_RAISED.modeKey];
+const BRUSH_ONLY_SETTING_KEYS = ['brushBandPreset', BRUSH_STRIPES.key, 'profile', 'orientation', 'stripeStyles', 'raisedLevelIn', 'raisedMode', BRUSH_RAISED.levelKey, BRUSH_RAISED.modeKey];
 /** F35 item 18: keys only the 3D height pass reads (main/stamp-mask-manager.js), never a 2D layout --
  *  changing them never makes the Wall/Frame layout pending either. Committed with 'surface'. */
 // (Level, elementLevelIn, left this list for audit v2 N6: an editor Level change re-lays like a layout setting)
 const SURFACE_ONLY_SETTING_KEYS = ['brickTopMode', 'placement', 'surfaceStyle', // 'placement': Fred 2026-11-23, Before / After thicken (core/stamp/placement.js)
    'surfaceWear', 'groutProfileBeforeStyle', 'accent', 'groutDepthByElement', 'groutProfileByElement', 'edgeByElement', 'heights',
-   'strength', 'zOffset', 'softness']; // Fred 2026-11-27, the layer stack's card rows (core/stamp/strength.js, pass-fields.js)
+   'strength', 'zOffset', 'softness', // Fred 2026-11-27, the layer stack's card rows (core/stamp/strength.js, pass-fields.js)
+   'heightModel', 'topRoundIn', 'wearIn']; // owner 2026-12-27: the bricks' height model, its top rounding + wear (library.js HEIGHT_MODELS)
 /** The same, inside the grout group: only the joint recess reads them (turn 181); grout WIDTH stays layout. */
 const SURFACE_ONLY_GROUT_KEYS = ['profile', 'depthIn'];
 /** F35 item 55: the grout PAINT -- 2D + the drape only, never a layout (repaintGrout, no re-lay). */
@@ -2212,21 +2269,42 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
   number?.addEventListener('change', (e) => release(e.target.value));
 }
 
+/** HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27, "as we reduce the size of bricks it should also reduce their height"): a user's
+ *  Brick size change (the size box only -- never a load, an undo or a reset) scales the board's Height (brickSettings
+ *  .reliefIn) by the same ratio, from the values the edit started at (`from`: { sizeIn, reliefIn }); the Height controls
+ *  show it. The Height is board-wide, so ANY element's size change moves it (it sits under every element's size). Set
+ *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn. */
+function heightFollowsSize(from, sizeIn) {
+  if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
+  const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
+  P.brickSettings.reliefIn = reliefIn;
+  setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
+}
+
 /** Brick size's own binder: the active element's size (a per-element look), clamped to the declared range, from the
  *  number box -- typing / a stepper tick re-lays live ('input'), its 'change' commits. */
 function bindBrickSizeControls(commit = 'generate') {
   const number = document.getElementById('brickSize');
   _applySizeField(number);
+  let follow = null; // HEIGHT_FOLLOWS_SIZE: the element, size and Height this edit started from (every typing tick scales from it)
   const apply = (v) => {
     if (!Number.isFinite(v)) return false;
     const clamped = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, v));
     if (number) number.value = String(clamped);
+    // a new edit (or one left open by typing that never committed, then the Height or the element changed): start here
+    const kind = _jointKind();
+    if (!follow || follow.kind !== kind || follow.wrote !== P.brickSettings.reliefIn) {
+      follow = { kind, sizeIn: elementSize(P.brickSettings, kind), reliefIn: P.brickSettings.reliefIn };
+    }
     _setElementLook('size', clamped);
+    heightFollowsSize(follow, clamped);
+    follow.wrote = P.brickSettings.reliefIn;
     syncSizeFields(); // the default mark follows a typed size
     return true;
   };
   const drag = (v) => { if (apply(v)) commitBrickSetting(commit, 'onDrag'); };
-  const release = (v) => { if (apply(v)) commitBrickSetting(commit, 'onRelease'); };
+  // the size and the Height it moved are committed together: one re-lay, one undo step
+  const release = (v) => { const ok = apply(v); follow = null; if (ok) commitBrickSetting(commit, 'onRelease'); };
   number?.addEventListener('input', (e) => drag(parseFloat(e.target.value)));
   number?.addEventListener('change', (e) => release(parseFloat(e.target.value)));
 }
@@ -2256,14 +2334,52 @@ function renderToolList(container) {
   // F35 item 43: the tools are TABS at the top of the Brick panel (#editorToolbarBrick moved there; the left rail no
   // longer shows for Brick, main/editor-tabs.js), General first
   _syncTabs = renderTabStrip(container, brickTabs(), pickBrickTab, { variant: 'icons' });
+  // Fred 2026-12-28: the region tools after a divider (the bar's own .tool-divider), shown with them (syncToolAvailability)
+  const firstRegion = container ? container.querySelector(`#${brickRegionTools()[0].buttonId}`) : null;
+  if (firstRegion) {
+    const div = document.createElement('span');
+    div.id = REGION_TOOLS_DIVIDER_ID;
+    div.className = 'tool-divider';
+    div.setAttribute('aria-hidden', 'true');
+    container.insertBefore(div, firstRegion);
+  }
   // phase 4: the drawer is one collapse tree; an element branch opens by arming its tool (main/brick-tab-sections.js)
   buildBrickDrawerTree(document.getElementById('brickToolHint')?.parentElement, (toolId) => selectTool(toolId));
   onPageEvent('brickTreeLayerCount', 'editorLayersChanged', () => syncBrickDrawerTree(activeBrickTab())); // the "N layers" summary
-  _renderSubTools(); // item 22: the element tools' Select (+ Area) rows
+  _renderSubTools(); // item 22: the Brick stroke's Draw / Select row
 }
+export const REGION_TOOLS_DIVIDER_ID = 'brickRegionToolsDivider';
 
+/** A tool whose button a hides-rule holds back (main/brick-control-requires.js: the Grout cut until the engine lists
+ *  'groutCut') is hidden, and refused by selectTool (as the Raised brush's Grout cut mode was). */
+const _toolHidden = (tool) => !!tool && typeof document !== 'undefined' && _hiddenUntilMet(tool.buttonId);
+function syncToolAvailability() {
+  let regionShown = false;
+  for (const t of BRICK_TOOLS) {
+    const btn = t.tab ? document.getElementById(t.buttonId) : null;
+    // a region tool shows only while a region offering it is selected (Fred 2026-12-28)
+    const on = !_toolHidden(t) && (!t.action || t.regions.includes(_activeTool));
+    if (btn) btn.style.display = on ? '' : 'none';
+    if (t.action && on) regionShown = true;
+  }
+  const div = document.getElementById(REGION_TOOLS_DIVIDER_ID);
+  if (div) div.style.display = regionShown ? '' : 'none';
+}
+/** The region tools' lit button: the selected region's armed sub-tool (the strip's own sync lights the armed stroke tool). */
+function syncRegionToolButtons() {
+  if (typeof document === 'undefined') return;
+  for (const t of brickRegionTools()) {
+    const btn = document.getElementById(t.buttonId);
+    if (!btn) continue;
+    const on = t.regions.includes(_activeTool) && _subTool === t.action;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+}
 function syncToolButtons() {
   if (_syncTabs) _syncTabs(activeBrickTab());
+  syncToolAvailability();
+  syncRegionToolButtons();
   const hint = BRICK_TOOLS.find((t) => t.id === _activeTool);
   const hintEl = document.getElementById('brickToolHint');
   if (hintEl) hintEl.textContent = hint ? hint.hint : '';
@@ -2500,6 +2616,38 @@ function syncFrameCornerSize() {
   input.placeholder = v ? '' : 'older: 1.1 in';
 }
 
+/** Fred 2026-12-27 ("In frame I'd want option to remove bottom edge of frame for a portal look"; Brick frame only): the
+ *  Brick frame's Bottom edge -- off = the band ring open at the board's bottom edge, the side bands down to it and the wall
+ *  reaching it (brickSettings.frameBottomEdge; editor-brick-tool.js frameBottomEdgeOf, core/bricks contour-bands.js
+ *  openBottom). Shown while the preset lays bands or an arch (Fred 2026-12-27, "open the arch too": the arch's rings run
+ *  down both sides to the edge, no sill -- arch-surround.js layArch opts.openBottom); None hides it. */
+/** Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block at the bottom edge
+ *  (brickSettings.frameSills; editor-brick-tool.js frameSillsOf). Read only while the bottom edge is off. */
+export function setFrameSills(on, commit = 'generate') {
+  P.brickSettings.frameSills = !!on;
+  syncFrameBottomEdge();
+  commitBrickSetting(commit);
+}
+export function setFrameBottomEdge(on, commit = 'generate') {
+  P.brickSettings.frameBottomEdge = !!on;
+  syncFrameBottomEdge();
+  commitBrickSetting(commit);
+}
+function syncFrameBottomEdge() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameBottomEdgeRow') : null;
+  if (!row) return;
+  row.style.display = frameBandsOf(P.brickSettings).length || frameArchOf(P.brickSettings) ? '' : 'none';
+  const on = frameBottomEdgeOf(P.brickSettings);
+  // Fred 2026-12-27 ("Add sills as checkbox to portal"): the Sills box shows while the bottom edge is off
+  const sills = document.getElementById('brickFrameSillsRow'), box = document.getElementById('brickFrameSills');
+  if (sills) sills.style.display = on ? 'none' : '';
+  if (box) box.checked = frameSillsOf(P.brickSettings);
+  for (const [id, active] of [['brickFrameBottomEdge_on', on], ['brickFrameBottomEdge_off', !on]]) {
+    const btn = document.getElementById(id);
+    if (btn) { btn.classList.toggle('active', active); btn.setAttribute('aria-pressed', String(active)); }
+  }
+}
+
 /** F35 item 23: the frame's rock state -- every band of the current preset fieldstone (rock), or back to the
  *  preset's own patterns (the Set row does that, through selectSet). */
 export function setFrameRock(rock, commit = 'generate') {
@@ -2563,6 +2711,7 @@ export function syncFramePresetButtons() {
     if (isIconGrid(container)) mountIconGrid(container); // a mounted grid refreshes its chip: the name follows an edit (custom)
   }
   syncFrameCornerSize();
+  syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncFrameFanCentreRow();
   syncQuickSettings();
 }
@@ -2715,6 +2864,7 @@ function syncBrushPresetButtons() {
   for (const preset of BRUSH_PRESET_LIST) {
     document.getElementById(`brickBrushPreset_${preset.id}`)?.classList.toggle('active', preset.id === P.brickSettings.brushBandPreset);
   }
+  syncBrushStripes(); // the Stripes a preset lays (one band: its own courses; several: inert)
 }
 
 /** F35 item 7 (advisor-approved proposal): the Wall pattern picker -- every BRICK_PATTERNS key
@@ -3070,8 +3220,6 @@ export const BRICK_SUB_TOOLS = Object.freeze({
   // Fred 2026-10-18 (mid-course blocks, core/bricks/frame-blocks.js): tap the Frame's run to place a block, tap a block to take it away
   blocks: { label: 'Blocks', mode: 'brickBlocks',
     title: 'Tap the frame\'s run where a block should go: it snaps to whole bricks, 1.1 in square, and clears what is under it. Tap a block to take it away.' },
-  // F35 item 43: Stripe has no tab of its own -- a sub-tool of the Brush tab that picks the Stripe TOOL (`tool`)
-  stripe: { label: 'Stripe', tool: 'stripe', title: 'Tap a brush stroke to split it into alternating brick-style runs.' },
   // brick regions (Fred 2026-12-25): the Custom accent's click mode is a Wall TOOL now (it was a button in the Accent section)
   pick: { label: 'Pick bricks', mode: 'brickAccentClick',
     title: 'Pick Wall bricks on the canvas to raise one, pick it again to lower it (the Accent becomes Custom).' },
@@ -3168,7 +3316,7 @@ const ELEMENT_LABELS = { wall: 'Wall', frame: FRAME_LABELS.brick, brush: 'stroke
  *  the stroke's tool). Loading a stroke copies these into P.brickSettings; any edit writes the stroke back as the
  *  Brush tool freezes a new one ({ ...P.brickSettings, ...its strokeOverrides }). */
 export const STROKE_FIELDS = Object.freeze([
-  ['brushBandPreset', 'brushBandPreset'], ['profile', 'profile'], ['orientation', 'orientation'], ['brushAccent', 'brushAccent'],
+  ['brushBandPreset', 'brushBandPreset'], [BRUSH_STRIPES.key, BRUSH_STRIPES.key], ['profile', 'profile'], ['orientation', 'orientation'], ['brushAccent', 'brushAccent'],
   ['rusticByElement.brush', 'rustic'], ['groutByElement.brush', 'grout.widthIn'], ['setIds.{kind}', 'setId'],
   [BRUSH_RAISED.levelKey, 'levelIn'], [BRUSH_RAISED.modeKey, 'strokeMode'], // the merged Raised brush (brick regions)
 ]);
@@ -3177,6 +3325,7 @@ function _loadStroke(snap, kind) {
   // a plain stroke has no Raised fields: the panel shows it plain (level 0), so an edit never raises it
   P.brickSettings[BRUSH_RAISED.levelKey] = BRUSH_RAISED.level;
   P.brickSettings[BRUSH_RAISED.modeKey] = BRUSH_RAISED.mode;
+  delete P.brickSettings[BRUSH_STRIPES.key]; // a stroke from before Stripes has none: the panel shows its preset's own courses
   for (const [field, from] of STROKE_FIELDS) {
     const v = _getPath(snap, from);
     if (v === undefined) continue;
@@ -3193,10 +3342,10 @@ export const ALL_STROKES_LABEL = 'All strokes';
 function _strokeFieldsNow() {
   const s = P.brickSettings;
   const raised = brushRaisedOverrides(s);
-  // NOT the Raised MODE (strokeMode): Bricks / Grout cut is what the NEXT stroke does (setRaisedMode: "read at the next
+  // NOT the Raised MODE (strokeMode): Bricks / Grout cut is what the NEXT stroke does (the Brick stroke / Grout cut TOOL: "read at the next
   // stroke"), a tool's behaviour -- on All strokes it rewrote every drawn brick stroke as a grout cut (ASUS matrix, brush
   // group, on 618f0795). One stroke picked on the board still edits its own mode (STROKE_FIELDS, restyleSelectedStroke).
-  return { brushBandPreset: s.brushBandPreset, profile: s.profile, orientation: s.orientation, brushAccent: s.brushAccent,
+  return { brushBandPreset: s.brushBandPreset, [BRUSH_STRIPES.key]: s[BRUSH_STRIPES.key], profile: s.profile, orientation: s.orientation, brushAccent: s.brushAccent,
     rustic: _rustic('brush'), setId: elementSetId(s, 'brush'), grout: { ...s.grout, widthIn: elementGroutWidth(s, 'brush') },
     levelIn: raised.levelIn };
 }
@@ -3215,7 +3364,7 @@ function _allStrokesEdit() {
   for (const k of new Set([...Object.keys(now), ...Object.keys(before)])) if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) out[k] = now[k];
   return Object.keys(out).length ? out : null;
 }
-const ALL_STROKES_KEYS = ['brushBandPreset', 'profile', 'orientation', 'brushAccent', 'rusticByElement', 'groutByElement', 'setIds', 'sizeByElement',
+const ALL_STROKES_KEYS = ['brushBandPreset', BRUSH_STRIPES.key, 'profile', 'orientation', 'brushAccent', 'rusticByElement', 'groutByElement', 'setIds', 'sizeByElement',
   BRUSH_RAISED.levelKey, BRUSH_RAISED.modeKey];
 function _holdAllStrokes() { if (!_allStrokesHold) _allStrokesHold = JSON.parse(JSON.stringify(Object.fromEntries(ALL_STROKES_KEYS.map((k) => [k, P.brickSettings[k]])))); }
 function _releaseAllStrokes() {
@@ -3408,14 +3557,38 @@ function _renderSubTools() {
       btn.addEventListener('click', () => _pickSubTool(tool.id, sid));
       row.appendChild(btn);
     }
+    if (tool.id === 'brush') row.appendChild(_strokeDeleteButton());
   }
   _syncSubTools();
+}
+
+/** Fred 2026-12-27 ("I can't find how to remove strokes"): the Brick stroke row's Delete, shown while a stroke is picked on
+ *  the board. It deletes through the editor's one delete path (deleteBrushStroke -> editor.deleteSelected: one undo step). */
+export const STROKE_DELETE_ID = 'brickStrokeDelete';
+function _strokeDeleteButton() {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'cad-btn';
+  btn.id = STROKE_DELETE_ID;
+  btn.title = 'Delete the selected stroke';
+  btn.style.cssText = 'display:none; align-items:center; gap:4px; min-height:28px; min-width:28px;';
+  btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none"'
+    + ` stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LUCIDE_SVG['trash-2']}</svg><span>Delete</span>`;
+  btn.addEventListener('click', () => {
+    const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+    if (!_isStroke(_selectedElement)) return;
+    if (deleteBrushStroke(editor, _selectedElement.id)) selectBrickElement(null);
+  });
+  return btn;
 }
 
 function _syncSubTools() {
   queueMicrotask(renderHeightPickRow); // the Heights row follows the sub-tool
   queueMicrotask(renderBlocksRow); // so does the Blocks row
   syncToolBar(); // and the context bar's row (a sub-tool may have its own)
+  const del = document.getElementById(STROKE_DELETE_ID);
+  if (del) del.style.display = _isStroke(_selectedElement) ? 'inline-flex' : 'none';
+  syncRegionToolButtons(); // the top bar's region tools light the armed one (Fred 2026-12-28)
   for (const tool of BRICK_TOOLS) {
     for (const sid of tool.subTools || []) {
       document.getElementById(`brickSubTool_${tool.id}_${sid}`)?.classList.toggle('active', tool.id === _activeTool && sid === _subTool);
@@ -3431,8 +3604,8 @@ function _syncSubTools() {
   }
 }
 
-/** A sub-tool button of `rowTool`'s row: one that names a `tool` picks that tool (Brush > Stripe); any other arms
- *  on the row's home tool (from the Stripe tool's row, Draw / Select go back to the Brush). */
+/** A sub-tool of `rowTool`: the Brick stroke's Draw / Select row, or a region tool (pickRegionTool: `rowTool` = the
+ *  selected region's). One that names a `tool` picks that tool; any other arms on the row's home tool. */
 function _pickSubTool(rowTool, sid) {
   const def = BRICK_SUB_TOOLS[sid];
   if (def && def.tool) {
@@ -3511,6 +3684,7 @@ export function selectBrickElement(element) {
     // a stroke's brush is (re)armed even when already active: its editor needs the brush's stroke overrides
     if (tool && (tool.id !== _activeTool || stroke)) selectTool(tool.id, { keepSelection: true });
     if (stroke) { _armSubTool('select'); syncControlsFromState(); syncBrushPresetButtons(); syncProfileToggle(); syncOrientationToggle(); syncRaisedSection(); syncAccentControls(); }
+    if (_isStroke(element)) _announceRegion(_strokeLayerId(editor, element.id)); // its own Strokes layer's row lights up
   }
   showElementSelection(editor, _selectedElement && _selectedElement.id);
   _rebaseStrokes(); // All strokes reads its fields from here on
@@ -3521,6 +3695,7 @@ export function selectBrickElement(element) {
 }
 
 function selectTool(id, { keepSelection = false } = {}) {
+  if (_toolHidden(BRICK_TOOLS.find((t) => t.id === id))) return; // a held-back tool (syncToolAvailability)
   if (id !== _activeTool) _clearHeightPicks(); // the picked bricks belong to the armed element's Heights sub-tool
   if (typeof document !== 'undefined') queueMicrotask(renderWallAreaRow); // the Area row follows the tool
   _disarmAccentClick(); // F35 item 15: a tool pick ends Click bricks
@@ -3532,7 +3707,6 @@ function selectTool(id, { keepSelection = false } = {}) {
   }
   const regionBefore = activeBrickRegion();
   _activeTool = id;
-  if (id === 'stripe') _subTool = 'stripe';
   syncToolButtons();
   if (activeBrickRegion() !== regionBefore) _announceRegion();
   if (!keepSelection && _allStrokesHold) { _releaseAllStrokes(); syncControlsFromState(); syncRaisedSection(); } // a tool / region switch drops the one-stroke edit
@@ -3577,15 +3751,6 @@ function selectTool(id, { keepSelection = false } = {}) {
     // modeHandlers table) -- a brush spine's plain <line> segments are
     // already isCuttable, so this needs no brick-specific mode at all.
     setEditorMode(editor, 'cut');
-    return;
-  }
-  if (id === 'stripe') {
-    // Same reuse, for the existing Stripe mode. editor-brick-tool.js's own
-    // regenerateOwnedBrickElements reacts to the resulting STRIPE_ATTR-
-    // tagged pieces on the next commit, giving each run its picked brick style (audit C6).
-    editor._brickSettings = P.brickSettings;
-    setEditorMode(editor, 'stripe');
-    syncStripePanelContext();
     return;
   }
 }
@@ -3933,38 +4098,75 @@ export function useExportResolution(valIn) {
   sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+/** Fred 2026-12-27 ("Oh so it's just a question of raising resolution"; measured: a 0.375 in Set 1 brick's face is 0.1 in,
+ *  2 samples across at the 0.05 in default -- each brick carves as a one-sample fin, spiky at a taller Height): the
+ *  joints' notice, for the bricks themselves. Detection only, never writes a resolution itself. A brick carves as a
+ *  clean block with BRICK_SAMPLES_ACROSS samples across its smallest face side. */
+export const BRICK_SAMPLES_ACROSS = 6;
+export const brickSpacingHintText = (nowIn, needsIn) =>
+  `Bricks this small need a finer resolution to carve as clean blocks (now ${+Number(nowIn).toFixed(3)} in, needs ${Math.floor(Number(needsIn) * 1000 + 1e-6) / 1000} in or finer)`;
+/** The smallest face side (inches) of an element's bricks: its size x its set's short / long side. */
+export function brickFaceIn(settings, kind) {
+  const set = brickSetById(elementSetId(settings, kind)) || brickSetById(1);
+  const L = Number(set.brickLengthIn) || 1, H = Number(set.brickHeightIn) || L;
+  return elementSize(settings, kind) * Math.min(L, H) / L;
+}
+/** The elements with laid bricks on the board (the Raised brush's are the Brush's). */
+const LAID_FACE_KIND = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
+const laidBrickKinds = () => [...new Set([...document.querySelectorAll('[data-brick-gen="1"][data-brick]')]
+  .map((n) => LAID_FACE_KIND[n.getAttribute('data-brick')]).filter(Boolean))];
+
+/** The resolution notices (one mechanism, updateSpacingHint): each names its hosts, the export spacing it needs (null =
+ *  no notice) and its words; the coarsest RESOLUTIONS entry fine enough is its one-tap "Use" (useExportResolution). */
+export const RESOLUTION_HINTS = Object.freeze([
+  Object.freeze({ id: 'joints', text: groutSpacingHintText,
+    hosts: () => ['brickGroutSpacingHint', P.sameAsDisplayResolution ? 'spacingGroutHint' : 'exportSpacingGroutHint'],
+    // the joint's width over GROUT_SAMPLES_ACROSS, while bricks exist and the smallest is small enough to help
+    needs: ({ groutWidthIn }) => {
+      const gw = groutWidthIn ?? Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k)));
+      const bricksExist = document.querySelectorAll('[data-brick-gen="1"]').length > 0;
+      const smallEnoughToHelp = Math.min(...BRICK_KINDS.map((k) => elementSize(P.brickSettings, k))) <= BRICK_HINT_MAX_SIZE_IN;
+      return bricksExist && smallEnoughToHelp && gw > 0 ? gw / GROUT_SAMPLES_ACROSS : null;
+    } }),
+  // the laid elements' smallest brick face over BRICK_SAMPLES_ACROSS -- in the Size & joint section, under Brick size + Height
+  Object.freeze({ id: 'bricks', text: brickSpacingHintText, hosts: () => ['brickSizeSpacingHint'],
+    needs: () => {
+      const kinds = laidBrickKinds();
+      return kinds.length ? Math.min(...kinds.map((k) => brickFaceIn(P.brickSettings, k))) / BRICK_SAMPLES_ACROSS : null;
+    } }),
+]);
+
 function updateSpacingHint(groutWidthIn) {
-  const gw = groutWidthIn ?? Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k)));
-  const bricksExist = document.querySelectorAll('[data-brick-gen="1"]').length > 0;
-  const smallEnoughToHelp = Math.min(...BRICK_KINDS.map((k) => elementSize(P.brickSettings, k))) <= BRICK_HINT_MAX_SIZE_IN;
-  const targetSpacing = gw > 0 ? gw / GROUT_SAMPLES_ACROSS : null;
   const exportSpacing = effectiveExportSpacing();
-  const show = bricksExist && smallEnoughToHelp && targetSpacing != null && exportSpacing > targetSpacing;
-  // The coarsest (cheapest) resolution that is STILL fine enough -- the one-tap fix's value (item 4)
-  const fix = show ? RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val)[0] || null : null;
-  const msg = show ? groutSpacingHintText(exportSpacing, targetSpacing) : '';
-  for (const id of ['brickGroutSpacingHint', P.sameAsDisplayResolution ? 'spacingGroutHint' : 'exportSpacingGroutHint']) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    el.replaceChildren();
-    if (show) {
-      const text = document.createElement('span');
-      text.textContent = msg;
-      el.appendChild(text);
-      // brick polish item 4: the fix is one tap -- an explicit user action that sets the EXPORT resolution
-      if (fix) {
-        const use = document.createElement('button');
-        use.type = 'button';
-        use.className = 'cad-btn grout-spacing-use';
-        use.id = `${id}Use`;
-        use.textContent = groutSpacingUseLabel(fix.val);
-        use.title = `Set the Export resolution to ${fix.name} (${fix.val} in); the Display resolution is unchanged`;
-        use.style.cssText = 'display:block; margin-top:4px; height:auto; min-height:28px; padding:2px 10px; font-size:11px;';
-        use.addEventListener('click', () => useExportResolution(fix.val));
-        el.appendChild(use);
+  for (const hint of RESOLUTION_HINTS) {
+    const targetSpacing = hint.needs({ groutWidthIn });
+    const show = targetSpacing != null && exportSpacing > targetSpacing;
+    // The coarsest (cheapest) resolution that is STILL fine enough -- the one-tap fix's value (item 4)
+    const fix = show ? RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val)[0] || null : null;
+    const msg = show ? hint.text(exportSpacing, targetSpacing) : '';
+    for (const id of hint.hosts()) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.replaceChildren();
+      if (show) {
+        const text = document.createElement('span');
+        text.textContent = msg;
+        el.appendChild(text);
+        // brick polish item 4: the fix is one tap -- an explicit user action that sets the EXPORT resolution
+        if (fix) {
+          const use = document.createElement('button');
+          use.type = 'button';
+          use.className = 'cad-btn grout-spacing-use';
+          use.id = `${id}Use`;
+          use.textContent = groutSpacingUseLabel(fix.val);
+          use.title = `Set the Export resolution to ${fix.name} (${fix.val} in); the Display resolution is unchanged`;
+          use.style.cssText = 'display:block; margin-top:4px; height:auto; min-height:28px; padding:2px 10px; font-size:11px;';
+          use.addEventListener('click', () => useExportResolution(fix.val));
+          el.appendChild(use);
+        }
       }
+      el.style.display = show ? '' : 'none';
     }
-    el.style.display = show ? '' : 'none';
   }
   // Clear whichever hint element ISN'T the active one this time, so flipping "same as display"
   // never leaves a stale message showing under the wrong control.
@@ -3999,8 +4201,8 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickFrameFanCentreRow: 'frameFanCentre',
   brickSuppressFrame: 'suppressFrame|=false', brickFrameSuppressionRow: `frameSuppression|=${FRAME_SUPPRESSION_DEFAULT}`,
   brickWindowSurroundRow: 'windowSurround',
-  // Strokes: the raised mode
-  brickRaisedModeRow: 'raisedMode',
+  // (Strokes: the raised mode's row left with it -- Fred 2026-12-27, the Grout cut is a tool; the Brick stroke's Lift and
+  // Stripes are its top-bar options, read per stroke)
 });
 function stampBrickSettings(doc = document) {
   for (const [id, path] of Object.entries(BRICK_SETTING_OF)) doc.getElementById(id)?.setAttribute(BRICK_SETTING_ATTR, path);
@@ -4038,6 +4240,9 @@ export function initBrickPanel() {
   syncToolButtons();
   renderFramePresetList(document.getElementById('brickFramePresetList'));
   document.getElementById('brickFrameCornerSize')?.addEventListener('change', (e) => setFrameCornerSize(e.target.value)); // Fred 2026-12-26
+  document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
+  document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
+  document.getElementById('brickFrameSills')?.addEventListener('change', (e) => setFrameSills(e.target.checked));
   renderFrameFanCentreList(document.getElementById('brickFrameFanCentreList')); // T86 item 16e
   document.getElementById('brickFrameOffsetDistance')?.addEventListener('change', (e) => setFrameOffset(e.target.value));
   syncFrameOffsetControl();
@@ -4083,10 +4288,8 @@ export function initBrickPanel() {
   // F35 item 18 (3): Relief + Max Height moved to the main sidebar -- 'auto' there (re-lay at once)
   document.getElementById('brickBtnReliefRaised')?.addEventListener('click', () => setInvert(false, 'auto'));
   document.getElementById('brickBtnReliefCarved')?.addEventListener('click', () => setInvert(true, 'auto'));
-  document.getElementById('brickBtnTopOrganic')?.addEventListener('click', () => setBrickTopMode('organic'));
-  document.getElementById('brickBtnTopFlat')?.addEventListener('click', () => setBrickTopMode('flat'));
+  for (const w of WALL_SITS) document.getElementById(WALL_SITS_BUTTON[w.id])?.addEventListener('click', () => setBrickTopMode(w.id));
   renderSurfaceStyleToggle(document.getElementById('brickSurfaceStyleToggle'));
-  renderRaisedModeToggle(document.getElementById('brickRaisedModeToggle'));
   document.getElementById('brickRaisedLevel')?.addEventListener('input', (e) => {
     const v = parseFloat(e.target.value);
     if (!Number.isFinite(v)) return;
@@ -4100,6 +4303,9 @@ export function initBrickPanel() {
   onPageEvent('stripeContext', 'editorTabChanged', () => syncStripePanelContext());
   registerToolBarTab('brick', { tool: brickToolBarKey }); // the context bar's Brick rows follow the armed tool / sub-tool
   bindSlider('brickSurfaceWearSlider', 'brickSurfaceWear', 'surfaceWear', (v) => Math.max(0, Math.min(1, parseFloat(v))), 'surface');
+  // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only
+  bindSlider('brickTopRoundSlider', 'brickTopRound', 'topRoundIn', parseFloat, 'surface');
+  bindSlider('brickWearInSlider', 'brickWearIn', 'wearIn', parseFloat, 'surface');
   // Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width, its range from the declaration
   for (const id of ['brickEdgeTaperSlider', 'brickEdgeTaper']) {
     const el = document.getElementById(id);
@@ -4121,6 +4327,7 @@ export function initBrickPanel() {
   }
   document.getElementById('brickBtnProfileStripped')?.addEventListener('click', () => setProfile('bricks'));
   document.getElementById('brickBtnProfileContinuous')?.addEventListener('click', () => setProfile('continuous'));
+  renderBrushStripesRow(document.getElementById('brickBrushStripesToggle')); // the Brick stroke's Stripes chips
   document.getElementById('brickBtnOrientationStretcher')?.addEventListener('click', () => setOrientation('stretcher'));
   document.getElementById('brickBtnOrientationSoldier')?.addEventListener('click', () => setOrientation('soldier'));
   bindSlider('brickReliefHeightSlider', 'brickReliefHeight', 'reliefIn', parseFloat, 'auto');
@@ -4177,6 +4384,7 @@ export function initBrickPanel() {
     if (editor) editor._brickAreaWidthIn = Number(P.brickSettings.wallAreaWidthIn) || 1;
     applyBrickPalette(P.brickSettings);
     renderWallAreaRow();
+    syncToolAvailability();
     syncControlsFromState();
   });
 

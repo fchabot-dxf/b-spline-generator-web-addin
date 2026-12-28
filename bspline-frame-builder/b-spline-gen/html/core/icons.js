@@ -79,6 +79,12 @@ export const UI_ICONS = Object.freeze({
   'lattice-node': LIB('lattice-nodes'), // ... the Nodes chip
   'lattice-contour': L('circle'), // ... the Contour chip (Fred 2026-12-25: every lattice row its kind's icon; drawn in the lattice's contour colour)
   'thicken-line': L('unfold-vertical'), // the layer lists' Thicken line row (main/layer-stack.js thickenLine; was the ⛓️ emoji)
+  // the Brick REGION tools in the editor's top bar (Fred 2026-12-28, "start editor tools": main/brick-panel.js BRICK_TOOLS `uiIcon`)
+  'brick-select': L('mouse-pointer'), // Wall / Frame Select: Vector's Select arrow (same action, same picture)
+  'brick-area': L('paint-roller'), // Wall Area: paint an area that fills with the wall
+  'brick-heights': L('arrow-up-down'), // Wall / Frame Heights: raise or lower picked bricks
+  'brick-pick': L('mouse-pointer-click'), // Wall Pick bricks: a click picks a brick for the Custom accent
+  'brick-blocks': L('square-plus'), // Frame Blocks: tap the run to place a square block
 
   // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----
   'panel-reset': L('rotate-ccw'), // a sidebar section header's Reset: its settings back to their defaults (main/panel-reset.js, Fred 2026-12-23)
@@ -95,6 +101,7 @@ export const UI_ICONS = Object.freeze({
   'row-unlocked': L('lock-open'), // ... unlocked
   'row-check': L('check'), // the row menu's list style: the one in use
   'row-download': L('download'), // a feature row's Download (Fred 2026-12-25: its own file, main/download-menu.js FEATURE_DOWNLOADS)
+  'row-to-feature': L('ungroup'), // a Vector / Pixel layer's Move to new feature (Fred 2026-12-27: "the height map could be moved to its own pixel feature")
   // (the feature rows' icons are the owner's library pictures since 2026-12-24: main/feature-icons.js FEATURE_ICONS)
   'list-add-feature': L('plus'), // the layer list's title line + (Add feature; editor.css draws it as a mask of this file)
   'list-open': L('chevron-down'), // the layer list's title line: open (a tap folds it)

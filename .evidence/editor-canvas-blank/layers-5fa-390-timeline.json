@@ -1,0 +1,64 @@
+{
+ "label": "layers-5fa-390",
+ "cpu": 1,
+ "vw": 390,
+ "vh": 844,
+ "state": {
+  "widthIn": 4,
+  "heightIn": 6,
+  "spacing": "0.03",
+  "template": "template_2",
+  "anatomy": "gaunt",
+  "anatomyAmount": 1.5,
+  "noiseType": "eroded"
+ },
+ "setup": "{\"w\":\"ok\",\"h\":\"ok\",\"sp\":\"ok\",\"noise\":\"ok\",\"anat\":\"ok\",\"P\":{\"w\":4,\"h\":6,\"spacing\":\"0.03\",\"frame\":\"template_2\",\"noise\":\"eroded\",\"anatomy\":\"gaunt\",\"amt\":1.5}}",
+ "timeline": {
+  "totalMs": 249809,
+  "rows": [
+   {
+    "t": 0,
+    "modal": false,
+    "ed": true,
+    "frame": true,
+    "frameVis": false,
+    "guide": 0,
+    "card": ""
+   },
+   {
+    "t": 17,
+    "modal": false,
+    "ed": true,
+    "frame": true,
+    "frameVis": false,
+    "guide": 0,
+    "card": "Refreshing - opening the editorsaving the drawingcarving reliefbuilding surface 0.03″"
+   },
+   {
+    "t": 77,
+    "modal": true,
+    "ed": true,
+    "frame": true,
+    "frameVis": true,
+    "guide": 0,
+    "card": "Refreshing - updating the previewsaving the drawingcarving reliefbuilding surface 0.03″"
+   },
+   {
+    "t": 517,
+    "modal": true,
+    "ed": true,
+    "frame": true,
+    "frameVis": true,
+    "guide": 0,
+    "card": ""
+   }
+  ],
+  "longs": [
+   {
+    "at": 83,
+    "dur": 268
+   }
+  ]
+ },
+ "errors": []
+}

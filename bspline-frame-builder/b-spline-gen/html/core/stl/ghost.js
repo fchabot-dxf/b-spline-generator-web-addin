@@ -35,6 +35,11 @@ export const STL_GHOST_COLOURS = Object.freeze({
 });
 export const STL_MEET_BAND_IN = 0.03;
 export const STL_OVERHANG_NZ = -0.05; // a face normal pointing this far down is an overhang
+/** Fred 2026-12-27 (board "claude 64", a cropped SMK relief: tilted translucent flat sheets): a face whose normal, in the PLACED
+ *  model frame before draping, points down past this is the model's UNDERSIDE (a relief's flat back plate, a downward crop
+ *  cap) and is not drawn -- draped vertex by vertex onto the terrain, its long triangles stood up as tilted wedges. The top
+ *  relief and the vertical side walls stay. The ghost is drawn single-sided too (core/preview/index.js setStlGhosts: THREE.FrontSide). */
+export const STL_GHOST_UNDERSIDE_NZ = -0.2;
 
 /**
  * The surface height at scene (x, y), bilinear; clamped to the board. The grid is buildHeightField's own
@@ -185,6 +190,20 @@ export function ghostGeometry(rawRec, heights, grid, { cropBox = null } = {}) {
     for (const v of [idx[t], idx[t + 1], idx[t + 2]]) { nrm[v * 3] += fx; nrm[v * 3 + 1] += fy; nrm[v * 3 + 2] += fz; }
   }
   const open = visibleOpenVertices(full, xyz, grid); // only a loop larger than a grid cell (STL_OPEN_LOOP_MIN_CELLS)
+  // the faces drawn: every face but the underside (STL_GHOST_UNDERSIDE_NZ), from the placed frame (xyz: before draping)
+  const topSide = (ix) => {
+    const out = [];
+    for (let t = 0; t < ix.length; t += 3) {
+      const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+      const ux = xyz[b] - xyz[a], uy = xyz[b + 1] - xyz[a + 1], uz = xyz[b + 2] - xyz[a + 2];
+      const vx = xyz[c] - xyz[a], vy = xyz[c + 1] - xyz[a + 1], vz = xyz[c + 2] - xyz[a + 2];
+      const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, len = Math.hypot(fx, fy, fz);
+      if (len > 0 && fz / len < STL_GHOST_UNDERSIDE_NZ) continue;
+      out.push(ix[t], ix[t + 1], ix[t + 2]);
+    }
+    return out.length === ix.length ? ix : Uint32Array.from(out);
+  };
+  const drawn = topSide(mesh.indices);
   const positions = new Float32Array(nv * 3);
   const colours = new Float32Array(nv * 3);
   const kinds = new Uint8Array(nv);
@@ -211,10 +230,10 @@ export function ghostGeometry(rawRec, heights, grid, { cropBox = null } = {}) {
     colours[v * 3] = C[kind][0]; colours[v * 3 + 1] = C[kind][1]; colours[v * 3 + 2] = C[kind][2];
   }
   return {
-    id: rec.id, positions, indices: mesh.indices, colours, kinds, counts, rels,
-    meetLine: meetLine(positions, rels, mesh.indices),
+    id: rec.id, positions, indices: drawn, colours, kinds, counts, rels,
+    meetLine: meetLine(positions, rels, drawn),
     place: { x: rec.position.x, y: rec.position.y, z: zOff, rotZ: rec.rotation.z, baseZ },
-    ...(split ? { cutIndices: split.cut } : {}),
+    ...(split ? { cutIndices: topSide(split.cut) } : {}),
   };
 }
 

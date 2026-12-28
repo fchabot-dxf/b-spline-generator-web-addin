@@ -63,6 +63,8 @@ export const LOADING_STAGES = {
   // the add-in reports each as 'import_stage' {id}); all cards
   // Apply's first step: the editor's commit (the drawing saved, the session written) before the carve + build
   applyEdits: { group: 'computing', label: 'saving the drawing', surface: 'card' },
+  // the Send's question (main/send-ask.js): held while the palette asks the add-in whether the board is already there
+  sendAsk: { group: 'waiting', label: 'checking the Fusion design', surface: 'card' },
   stepBuild: { group: 'computing', label: 'building the STEP files', surface: 'card' },
   transfer: { group: 'waiting', label: 'sending to Fusion', surface: 'card' },
   // Pull from Fusion (seat A 2026-10-14, ported from the closed pull-fusion-safe branch): held from the request

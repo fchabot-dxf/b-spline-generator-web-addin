@@ -50,6 +50,9 @@ export const STL_GROUPS = Object.freeze([
   // STL-CROP (Fred 2026-11-22): the six crop sliders + Apply crop / Reset (renderCropGroup), then the Falloff controls below
   Object.freeze({ id: 'crop', label: 'Crop', note: 'cut the stored mesh to a box; fade its edges', open: false }),
 ]);
+/** The board-wide block's heading in a Mesh card (#stlGlobal: what reaches every Mesh, not the open one; coordinator for Fred
+ *  2026-12-28: the shared block first, plain and neutral, with its grey note; the Mesh's own settings below, tinted). */
+export const STL_GLOBAL_HEAD = Object.freeze({ title: 'All Meshes', note: 'applies to every Mesh' });
 /** Where the folds are remembered (a per-viewer convenience, like the sidebar's open sections; UI state, never P). */
 export const STL_GROUP_OPEN_KEY = 'bspline.stl.groupOpen';
 let _groupOpen = null; // group id -> open
@@ -84,8 +87,11 @@ export const STL_CONTROLS = Object.freeze([
   { id: 'rotX', group: 'rotate', kind: 'slider', path: ['rotation', 'x'], label: 'Around X', step: 1, range: () => [-180, 180] },
   { id: 'rotY', group: 'rotate', kind: 'slider', path: ['rotation', 'y'], label: 'Around Y', step: 1, range: () => [-180, 180] },
   { id: 'rotZ', group: 'rotate', kind: 'slider', path: ['rotation', 'z'], label: 'Around Z (turn)', step: 1, range: () => [-180, 180] },
-  { id: 'blend', group: 'stamp', kind: 'choice', path: ['blend'], label: 'Blend',
-    options: [['max', 'Max', 'Only the part above the surface shows; nothing is dug'], ['add', 'Add', 'Its height is added to the surface everywhere it covers']] },
+  // Cover (Fred 2026-12-27): a NEW Mesh's (core/stl/layer.js STL_NEW_FIELDS); a saved one keeps its own, absent = Max. The open
+  // card shows it as its "Over features below" row (main/layer-stack.js FEATURE_CARD_ROWS 'over' supersedes this one)
+  { id: 'blend', group: 'stamp', kind: 'choice', path: ['blend'], label: 'Over features below',
+    options: [['cover', 'Cover', 'Hides the features under it where it covers; still follows the terrain'],
+      ['max', 'Max', 'Only the part above the surface shows; nothing is dug'], ['add', 'Add', 'Its height is added to the surface everywhere it covers']] },
   { id: 'raise', group: 'stamp', kind: 'choice', path: ['raise'], label: 'Relief',
     options: [[true, 'Raised', 'The Mesh stands out of the surface'], [false, 'Carved', 'The Mesh is cut into the surface as a hollow']] },
   { id: 'placement', group: 'stamp', kind: 'choice', path: ['placement'], label: 'Thicken',
@@ -720,18 +726,26 @@ export function renderStlPanel(body) {
   if (!body) return;
   body.innerHTML = '';
   byId('stlActive')?.remove(); // the settings block may sit in the layer stack's open card: a re-render replaces it there too
-  body.appendChild(el('div', { class: 'stl-add-row' }, [
+  byId('stlGlobal')?.remove(); // (the board-wide block too: a Mesh card's feature block hosts it)
+  // the BOARD-WIDE block (Fred 2026-12-28: the Mesh settings section retired): Add Mesh, Browse, Fit new Meshes, the status and
+  // error lines, the total. A Mesh card's FEATURE block hosts it (main/layer-stack.js HOSTED 'stlGlobal'); parked here otherwise
+  // (its own job-lock scope: the timeline's Mesh lock reaches it in the card as in its park, core/ui-utils.js setSectionReadOnly)
+  const global = el('div', { id: 'stlGlobal', class: 'layer-hosted-body stl-global', 'data-job-lock': 'stl' });
+  global.appendChild(el('div', { class: 'stl-global-head' }, [el('span', { class: 'stl-global-title', text: STL_GLOBAL_HEAD.title }),
+    el('span', { class: 'stl-global-note', text: STL_GLOBAL_HEAD.note })]));
+  global.appendChild(el('div', { class: 'stl-add-row' }, [
     el('button', { type: 'button', id: 'stlAdd', class: 'cad-btn cad-btn-secondary', text: '＋ Add Mesh…' }),
     el('button', { type: 'button', id: 'stlBrowseSi', class: 'cad-btn cad-btn-secondary', text: '🏛 Browse 3D libraries…', title: `Pick a model from the open 3D collections: ${STL_LIBRARIES.map((l) => l.label).join(', ')}` }),
     el('input', { type: 'file', id: 'stlFile', accept: STL_FILE_ACCEPT, style: 'display:none;' }),
     el('input', { type: 'file', id: 'stlReimportFile', accept: STL_FILE_ACCEPT, style: 'display:none;' }),
   ]));
   // a board-wide P key (DEFAULT false): its id IS the key, so main/ui-bindings.js bindControls binds it the generic way
-  body.appendChild(el('label', { class: 'cad-label photo-layer-check' }, [el('input', { type: 'checkbox', id: 'stlFitOnInsert' }), el('span', { text: 'Fit new Meshes to the carve depth' })]));
-  body.appendChild(el('div', { id: 'stlStatus', class: 'photo-layer-note', role: 'status', hidden: '' }));
-  body.appendChild(el('div', { id: 'stlErrors', class: 'photo-layer-note stl-error', role: 'status', hidden: '' }));
+  global.appendChild(el('label', { class: 'cad-label photo-layer-check' }, [el('input', { type: 'checkbox', id: 'stlFitOnInsert' }), el('span', { text: 'Fit new Meshes to the carve depth' })]));
+  global.appendChild(el('div', { id: 'stlStatus', class: 'photo-layer-note', role: 'status', hidden: '' }));
+  global.appendChild(el('div', { id: 'stlErrors', class: 'photo-layer-note stl-error', role: 'status', hidden: '' }));
+  global.appendChild(el('div', { id: 'stlTotal', class: 'photo-layer-note' }));
   // (the STL cards are in the main panel's LAYER STACK now, Fred 2026-11-23: main/layer-stack.js builds one card per record,
-  // in its place in the stack; this panel keeps its global settings above and hosts the settings below in the open card)
+  // in its place in the stack; the open card hosts the settings below, then the board-wide block above)
   const active = el('div', { id: 'stlActive', hidden: '' }); // moved into the open card by syncStlPanel (never copied)
   for (const g of STL_GROUPS) {
     const mine = STL_CONTROLS.filter((c) => c.group === g.id);
@@ -771,8 +785,8 @@ export function renderStlPanel(body) {
   active.appendChild(el('div', { class: 'photo-layer-buttons' }, [el('button', { type: 'button', id: 'stlRemove', class: 'cad-btn cad-btn-secondary', text: '🗑 Remove' })]));
   active.appendChild(el('label', { class: 'cad-label photo-layer-check' }, [el('input', { type: 'checkbox', id: 'stlGhost' }), el('span', { text: 'Show the placement ghost' })]));
   active.appendChild(el('div', { id: 'stlLegend', class: 'stl-legend' }));
+  body.appendChild(global); // parked here while no Mesh card shows it
   body.appendChild(active); // parked here while no card is open
-  body.appendChild(el('div', { id: 'stlTotal', class: 'photo-layer-note' }));
   notoEmojify(body); // its glyphs as Noto pictures (core/noto-emoji.js)
 }
 
@@ -922,7 +936,8 @@ export function syncStlPanel() {
 /** The STL add sheet (STL_LIBRARIES): the panel's 'Browse 3D libraries…' and the layer stack's '+ Add layer > STL relief'
  *  open the same one. */
 export function openStlAddSheet() {
-  return openStlLibrarySheet({ libraries: STL_LIBRARIES, onPick: (tile, lib, opts) => addStlFromLibrary(tile, lib, opts) });
+  return openStlLibrarySheet({ libraries: STL_LIBRARIES, onPick: (tile, lib, opts) => addStlFromLibrary(tile, lib, opts),
+    onFile: () => byId('stlFile')?.click() }); // the panel's own file input (it sits parked while no Mesh card shows it)
 }
 
 /** Wire the panel. `hooks.onChange`: rebuild the surface; `hooks.refreshGhosts`: redraw the ghosts only. */

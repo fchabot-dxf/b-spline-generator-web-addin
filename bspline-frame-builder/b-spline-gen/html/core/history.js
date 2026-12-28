@@ -11,6 +11,10 @@ import { TOOLING_DEFAULTS } from '../editor/layers.js';
 
 const GLOBAL_MAX_HISTORY = 40; // Increased capacity for complex sculpting
 export const globalHistoryLog = [];
+/** Counts every move of the history (a step taken, an undo, a redo, a fresh start): a caller that groups edits into one
+ *  coming step (main/board-scale.js, Scale to fit) knows the history has not moved since it began. */
+let _historyEpoch = 0;
+export const historyEpoch = () => _historyEpoch;
 export const globalRedoLog = [];
 
 // SE5c: the editor._layers fields a snapshot captures/restores — TOOLING
@@ -23,7 +27,7 @@ export const globalRedoLog = [];
 /** Tooling fields with NO entry in TOOLING_DEFAULTS: absent on a layer = their default (a saved roster is never back-filled
  *  with them, AGENTS.md rule 3). Fred 2026-11-23: 'placement' (core/stamp/placement.js, absent = 'withSurface'). A restore
  *  of a snapshot taken while one was absent removes it again. */
-export const OPTIONAL_LAYER_TOOLING_FIELDS = Object.freeze(['placement', 'strength', 'zOffset']); // Fred 2026-11-27: 'strength' (core/stamp/strength.js, absent = 100 %), 'zOffset' (core/stamp/pass-fields.js, absent = 0)
+export const OPTIONAL_LAYER_TOOLING_FIELDS = Object.freeze(['placement', 'strength', 'zOffset', 'cover', 'surfaceFlat', 'surfaceTexture']); // Fred 2026-11-27: 'strength' (core/stamp/strength.js, absent = 100 %), 'zOffset' (core/stamp/pass-fields.js, absent = 0); 'cover' (Fred 2026-12-27, absent = Add)
 export const LAYER_TOOLING_FIELDS = Object.keys(TOOLING_DEFAULTS).concat(['visible'], OPTIONAL_LAYER_TOOLING_FIELDS);
 
 /**
@@ -246,6 +250,7 @@ export function takeSnapshot(label = "Action", extra = {}) {
     };
 
     globalHistoryLog.push(snapshot);
+    _historyEpoch++;
     globalRedoLog.length = 0; // New action clears redo path
     if (globalHistoryLog.length > GLOBAL_MAX_HISTORY) globalHistoryLog.shift();
     _pruneMeshStore();
@@ -327,14 +332,22 @@ export function recordStep(label, restores, change, { written = false } = {}) {
  * shared timer, so only the LAST commit in a burst actually snapshots —
  * capturing whichever value the burst finally settled on.
  */
-export function scheduleUndoSnapshot(id, label) {
+/** `extra` (takeSnapshot's): a step's declared restores (UNDO_STEP_RESTORES) -- the board-size control's Scale to fit
+ *  (main/board-scale.js): the coalesced step keeps the latest `extra` given in its window, and its label, even when a
+ *  later request (the generic binder's own, for the same commit) has none. */
+let _pendingUndoExtra = null;
+export function scheduleUndoSnapshot(id, label, extra = null) {
     if (_isRestoring) return;
     if (undoScopeOf(id) !== 'global') return;
     if (isEditorOpen()) return;
     if (_pendingUndoTimer) clearTimeout(_pendingUndoTimer);
+    else _pendingUndoExtra = null; // a new window: nothing carried from a cancelled one
+    if (extra) _pendingUndoExtra = { extra, label };
     _pendingUndoTimer = setTimeout(() => {
         _pendingUndoTimer = null;
-        takeSnapshot(label || id || 'Change');
+        const ex = _pendingUndoExtra;
+        _pendingUndoExtra = null;
+        takeSnapshot((ex && ex.label) || label || id || 'Change', ex ? ex.extra : {});
     }, UNDO_COALESCE_MS);
 }
 
@@ -358,6 +371,7 @@ export function unifiedUndo(applySnapshot) {
     if (globalHistoryLog.length <= 1) return;
 
     const current = globalHistoryLog.pop();
+    _historyEpoch++;
     globalRedoLog.push(current);
     const previous = globalHistoryLog[globalHistoryLog.length - 1];
     if (current.restore) {
@@ -377,6 +391,7 @@ export function unifiedRedo(applySnapshot) {
 
     const snap = globalRedoLog.pop();
     globalHistoryLog.push(snap);
+    _historyEpoch++;
     applySnapshot(_rehydrated(snap), _restoreSide(snap.restore, 'after')); // items 69 / 71: the redone step's own restores
     updateGlobalButtons();
 }

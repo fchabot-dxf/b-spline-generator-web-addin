@@ -38,9 +38,10 @@ describe('fresh boot: the sidebar shows the declared brick defaults', () => {
     expect(active('brickBtnGroutRecessed')).toBe(true);
     expect(active('brickBtnGroutFlush')).toBe(false);
   });
-  it('brick top is Flat: Flat active, Organic not', () => {
-    expect(P.brickSettings.brickTopMode).toBe('flat');
-    expect(active('brickBtnTopFlat')).toBe(true);
+  it('the wall sits Smooth (owner 2026-12-27, was Flat): Smooth active, Flat tiles and Follow terrain not', () => {
+    expect(P.brickSettings.brickTopMode).toBe('smooth');
+    expect(active('brickBtnTopSmooth')).toBe(true);
+    expect(active('brickBtnTopFlat')).toBe(false);
     expect(active('brickBtnTopOrganic')).toBe(false);
   });
 });

@@ -10,6 +10,7 @@
  * bare joint (advisor, 2026-10-07).
  */
 import { polygonIntersection, signedArea, clipToHalfPlane, pointInPolygon, offsetPathInward, inwardSignFor, lobesOf as lobesOfRegion } from './geometry.js';
+import { jointYardstickIn } from './library.js';
 
 /** The narrowest tip the band fills (degrees); each half then ends at >= half of it. */
 export const TIP_FILL_MIN_DEG = 60;
@@ -91,7 +92,10 @@ function lobeTips(P, wallBricks, set, wholeFaceSqIn) {
     if (dl < 1e-9) continue;
     const dir = { x: t.dir.x / dl, y: t.dir.y / dl };
     let depthIn = 0;
-    for (let h = J / 2; h < 4 * course; h += J / 4) { if (widthAcross(P, { x: V.x + dir.x * h, y: V.y + dir.y * h }, dir) >= course) { depthIn = h; break; } }
+    // the scan steps a quarter of the joint yardstick (library.js jointYardstickIn: the joint itself when > 0; on a zero
+    // joint the set's declared one -- J / 4 = 0 never advanced and froze the page)
+    const scanStep = jointYardstickIn(set) / 4;
+    for (let h = J / 2; h < 4 * course; h += scanStep) { if (widthAcross(P, { x: V.x + dir.x * h, y: V.y + dir.y * h }, dir) >= course) { depthIn = h; break; } }
     if (!(depthIn > 0)) continue;
     // the zone reaches down to the wall itself: its first real course (pieces of at least WALL_PIECE_SHARE of a brick) across
     // the tip, less a joint -- the wall's courses sit on their own grid, so a course-width base alone left a strip

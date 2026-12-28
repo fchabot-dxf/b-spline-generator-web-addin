@@ -56,7 +56,8 @@ const MOVED = [
   'stampTx', 'stampTxSlider', 'stampTy', 'stampTySlider', 'stampRotation', 'stampRotationSlider', 'stampScale', 'stampScaleSlider',
   'stampMirrorX', 'stampMirrorY',
   'stampBlur', 'stampBlurSlider', 'stampSmoothingRadius', 'stampSmoothingRadiusSlider',
-  'stampTextureSuppression', 'stampTextureSuppressionSlider', 'stampEdgeFilletRadius', 'stampEdgeFilletRadiusSlider',
+  // Fred 2026-12-27: Organic <-> Flat + Texture replaced the Surface toggle and "Smooth the terrain under it" (main/stamp/surface-follow.js)
+  'stampSurfaceFlat', 'stampSurfaceFlatSlider', 'stampSurfaceTexture', 'stampSurfaceTextureSlider', 'stampEdgeFilletRadius', 'stampEdgeFilletRadiusSlider',
   'stampFilletPower', 'stampFilletPowerSlider', 'stampMetrics',
 ];
 const BLUEPRINT = ['btnStampChoose', 'btnStampClear', 'stampUpload', 'stampFileName'];
@@ -126,15 +127,16 @@ describe('a moved control writes the SELECTED layer exactly as the sidebar did',
     expect(lines.depth).toBe(0.4);
     expect(text.depth).toBe(-0.1); // the other layer untouched
   });
-  it('profile, V-bit angle, blur, smoothing, suppression, fillet radius + sharpness', () => {
+  it('profile, V-bit angle, blur, smoothing, Organic <-> Flat + Texture, fillet radius + sharpness', () => {
     pick('stampProfile', 'vbit');
     type('stampVBitAngle', 60);
     type('stampBlur', 3);
     type('stampSmoothingRadius', 7);
-    type('stampTextureSuppression', 0.4);
+    type('stampSurfaceFlat', 40);
+    type('stampSurfaceTexture', 25);
     type('stampEdgeFilletRadius', 0.12);
     type('stampFilletPower', 3.1);
-    expect(lines).toMatchObject({ profile: 'vbit', angle: 60, blur: 3, smoothing: 7, suppression: 0.4, edgeFilletRadius: 0.12, filletPower: 3.1 });
+    expect(lines).toMatchObject({ profile: 'vbit', angle: 60, blur: 3, smoothing: 7, surfaceFlat: 0.4, surfaceTexture: 0.25, edgeFilletRadius: 0.12, filletPower: 3.1 });
     pick('stampProfile', 'flat');
     expect(lines.profile).toBe('flat');
     expect(inStamp('vBitAngleContainer').style.display).toBe('none');
@@ -266,7 +268,7 @@ describe('job-timeline lock: a locked vector layer keeps its moved settings read
 describe('saved boards unchanged: the stamp passes pin', () => {
   // what the sidebar wrote onto each layer for these edits (the stored fields, unchanged by the move)
   const SIDEBAR_WROTE = {
-    Lines: { depth: -0.3, profile: 'vbit', angle: 60, blur: 1, smoothing: 9, suppression: 0.3, edgeFilletRadius: 0.1, filletPower: 3 },
+    Lines: { depth: -0.3, profile: 'vbit', angle: 60, blur: 1, smoothing: 9, edgeFilletRadius: 0.1, filletPower: 3 },
     Text: { depth: 0.2, profile: 'ballnose', blur: 2, smoothing: 15, suppression: 0.15, edgeFilletRadius: 0.05, filletPower: 2.2 },
   };
   const passesOf = (ed) => {
@@ -281,7 +283,7 @@ describe('saved boards unchanged: the stamp passes pin', () => {
     type('stampVBitAngle', 60);
     type('stampBlur', 1);
     type('stampSmoothingRadius', 9);
-    type('stampTextureSuppression', 0.3);
+    type('stampSurfaceFlat', 30);
     type('stampEdgeFilletRadius', 0.1);
     type('stampFilletPower', 3);
     setActiveLayer(editor, text.id);
@@ -294,13 +296,17 @@ describe('saved boards unchanged: the stamp passes pin', () => {
     const direct = { _layers: [], _activeLayer: null, _notifyChange() {} };
     window.svgEditor = direct;
     for (const name of ['Lines', 'Text']) addLayer(direct, { name, skipUndo: true, ...SIDEBAR_WROTE[name] });
+    direct._layers[0].surfaceFlat = 0.3; // Organic <-> Flat 30 % (the pair: its Texture stays the new layer's 0)
     for (const l of direct._layers) l._mask = new Float32Array(4);
     expect(viaEditor).toEqual(passesOf(direct));
     // Fred 2026-11-23: every pass carries its Thicken placement (core/stamp/placement.js); a layer without the field reads
     // 'withSurface' = Before thicken, the stamp exactly as before (tests/placement-all-layers.test.js)
+    // Fred 2026-12-27: layers MADE now (addLayer) are on Cover (cover: true on the pass); a saved layer has no field = Add
+    // (tests/cover-all-types.test.js pins a saved board)
     expect(viaEditor).toEqual([
-      { id: lines.id, kind: 'art', name: 'Lines', enabled: true, svg: '1', depth: -0.3, profile: 'vbit', suppression: 0.3, smoothing: 9, edgeFilletRadius: 0.1, filletPower: 3, placement: 'withSurface' },
-      { id: text.id, kind: 'art', name: 'Text', enabled: true, svg: '1', depth: 0.2, profile: 'ballnose', suppression: 0.15, smoothing: 15, edgeFilletRadius: 0.05, filletPower: 2.2, placement: 'withSurface' },
+      // Fred 2026-12-27: and on Organic 0 % + Texture 0 % (surfaceFlat / surfaceTexture; a saved layer has neither: its suppression)
+      { id: lines.id, kind: 'art', name: 'Lines', enabled: true, svg: '1', depth: -0.3, profile: 'vbit', suppression: 0.15, smoothing: 9, edgeFilletRadius: 0.1, filletPower: 3, placement: 'withSurface', cover: true, surfaceFlat: 0.3, surfaceTexture: 0 },
+      { id: text.id, kind: 'art', name: 'Text', enabled: true, svg: '1', depth: 0.2, profile: 'ballnose', suppression: 0.15, smoothing: 15, edgeFilletRadius: 0.05, filletPower: 2.2, placement: 'withSurface', cover: true, surfaceFlat: 0, surfaceTexture: 0 },
     ]);
   });
 });

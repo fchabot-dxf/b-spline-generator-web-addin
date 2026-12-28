@@ -292,6 +292,55 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'brick-cover-legacy',
+    // Fred 2026-12-27 made a NEW board's bricks Cover and this entry wrote false on a board saved before; Fred 2026-12-28 put
+    // the new-board default back to Add (core/state.js brickSettings.cover false). A board saved before has no key (a load
+    // replaces brickSettings whole), which reads Add (only === true is Cover) -- what it was saved with -- so this entry now
+    // writes nothing, DECLARED so the default is on the record (tests/cover-all-types.test.js still pins a saved board's
+    // heights against main e3e7bd04). The Cover default never went live (batch 1227f), so no saved board holds it from there.
+    when: () => false,
+    apply: () => {},
+  },
+  {
+    id: 'layer-new-cover',
+    // Fred 2026-12-27: a Vector / Lattice layer made from now on (editor/layers.js addLayer: '+ Add feature', a first draw, an
+    // inner layer, a generated lattice's kind layers) is on Cover (layer.cover true). A saved layer keeps what it was saved
+    // with -- absent = Add, never written on load -- so this entry writes nothing, DECLARED so the default is on the record
+    // (tests/cover-all-types.test.js pins a saved board's heights against main e3e7bd04).
+    when: () => false,
+    apply: () => {},
+  },
+  {
+    id: 'mesh-new-cover',
+    // Fred 2026-12-27: a Mesh imported from now on is on Cover (core/stl/layer.js STL_NEW_FIELDS, blend 'cover'). A saved Mesh
+    // keeps its stored blend -- absent = 'max' (STL_LAYER_DEFAULTS), never written on load -- so this entry writes nothing,
+    // DECLARED so the default is on the record (tests/cover-all-types.test.js pins a saved board's heights).
+    when: () => false,
+    apply: () => {},
+  },
+  {
+    id: 'pixel-new-cover',
+    // Fred 2026-12-27 ("pixel features above another should cover them"): a Pixel feature made from now on -- '+ Add feature >
+    // Pixel', an imported heightmap -- is on Cover (core/height/layer.js HEIGHT_NEW_FIELDS): where it is painted it sits on the
+    // terrain and hides the features below it (any type). NEW features only: a saved one keeps the blend it was saved with, and one saved without the field
+    // reads 'add' (HEIGHT_LAYER_DEFAULTS, never written on load) -- so this entry writes nothing, DECLARED so the default is on
+    // the record (tests/pixel-cover.test.js pins an old two-feature board's heights against main e3e7bd04).
+    when: () => false,
+    apply: () => {},
+  },
+  {
+    id: 'layer-surface-follow-new',
+    // Fred 2026-12-27 ("a per layer setting that makes a vector or pixel layer from organic follow to flat a slider, and make flat
+    // actually flat, and add a follow texture toggle, by default it follows the shape only"; core/stamp/pass-fields.js
+    // surfaceFollowOf): a Vector / Lattice layer (editor/layers.js addLayer) or a Pixel feature (core/height/layer.js
+    // HEIGHT_NEW_FIELDS) made from now on carries surfaceFlat 0 + surfaceTexture 0 -- Organic, on the terrain's SHAPE, no
+    // texture (the Texture slider: 100 % = shape + texture, today's Organic). A saved layer has neither field and keeps its look exactly (its suppression smooths as before; Organic = 0,
+    // the old Flat = 1); nothing is written on load -- so this entry writes nothing, DECLARED so the default is on the record
+    // (tests/layer-surface-follow.test.js pins a saved Vector board, Organic and Flat, and a saved Pixel board).
+    when: () => false,
+    apply: () => {},
+  },
+  {
     id: 'anatomy-none',
     // Fred 2026-12-24 (TERRAIN TEXTURE > Edit Filter > Anatomy, core/noise/anatomy.js): a board saved before it has no
     // anatomy; absent reads 'none' = the filter's own fn, the heights exactly as before, so this entry writes nothing --
@@ -315,6 +364,16 @@ export const MIGRATIONS = [
     // pins the 'none' digests).
     when: (p) => p.plant === undefined,
     apply: () => {},
+  },
+  {
+    id: 'texture-over-cover',
+    // Fred 2026-12-27 ("Anatomical and plant also cover the features, can it be a choice"; core/noise/texture-over.js): the
+    // Anatomy / Plant panels' "Over features below" (P.anatomyOver / P.plantOver). A NEW board starts on 'intersect' (Fred: new
+    // boards on it; core/state.js NEW_BOARD_ONLY_KEYS); a board saved before has neither -- its loaders leave them absent --
+    // and keeps 'cover' = the texture runs over the features too, the heights exactly as before (tests/texture-cover-choice.test.js
+    // pins a saved board with Anatomy + Plant + a Vector + bricks against the build before the choice).
+    when: (p) => p.anatomyOver === undefined || p.plantOver === undefined,
+    apply: (p) => { if (p.anatomyOver === undefined) p.anatomyOver = 'cover'; if (p.plantOver === undefined) p.plantOver = 'cover'; },
   },
   {
     id: 'texture-symmetry-shape',
@@ -875,6 +934,23 @@ export const MIGRATIONS = [
     apply: (p) => { p.brickSettings.reliefRule = 'absolute'; },
   },
   {
+    id: 'brick-height-legacy',
+    // Owner 2026-12-27 (the bricks' height model, core/bricks/library.js HEIGHT_MODELS): a NEW board stands its bricks and
+    // grout Height above the surface ('stand'); a board saved before has no heightModel and keeps today's maths exactly --
+    // the top shape scaled by the Height, joints below the terrain, Lift added per pass (tests/brick-height-stand.test.js
+    // pins a Pascal-like board's stamped heights).
+    when: (p) => p.brickSettings && p.brickSettings.heightModel == null,
+    apply: (p) => { p.brickSettings.heightModel = 'legacy'; },
+  },
+  {
+    id: 'set-shapes-v1',
+    // Owner 2026-12-28 (core/bricks/library.js SET_SHAPES): a NEW board carves White rocks round and Grey stone as a leaning
+    // slab (setShapes 2); a board saved before has none and keeps every set as declared (tests/brick-set-shapes.test.js pins
+    // saved White rocks / Grey stone boards, legacy and stand).
+    when: (p) => p.brickSettings && p.brickSettings.setShapes == null,
+    apply: (p) => { p.brickSettings.setShapes = 1; },
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)
@@ -1075,6 +1151,11 @@ function _resyncEditorToStock() {
   _resyncHoldClose = null;
   try { _resyncEditorToStockNow(); } finally { if (close) close(); } // every exit closes the stage
 }
+/** Board size "Scale to fit" (main/board-scale.js): the editor follows the scaled drawing NOW, not after the debounce --
+ *  the scale's own frame write re-lays the bricks 350 ms later (main/brick-panel.js frameRecordChanged), and a later key
+ *  (Enter, the blur) restarts the debounce, so that re-lay ran on the editor's OLD drawing and saved it over the scaled
+ *  one (measured 2026-12-27). The pending debounced run then finds nothing left to change and closes its stage. */
+export function resyncEditorToBoardNow() { _resyncEditorToStockNow(); }
 const _editorModalOpen = () => {
   const modal = document.getElementById('svgEditorModal');
   return !!(modal && modal.style.display && modal.style.display !== 'none');

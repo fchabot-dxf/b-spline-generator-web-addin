@@ -84,12 +84,10 @@ const STYLE = Object.freeze({ host: 'editorFillModeGroup',
 const DRAWING = row(STROKE, COLOUR, STYLE);
 // the Stripe tool (shared by Draw, Lattice and Brick; editor/properties-stripe.js): By Count / By Length, the count or the
 // length (one shows), the pattern chips, Colours A / B / C; in the '⋯' the ratio, its note, Use C + reset, the colour
-// presets. On the Brick tab the slots pick brick STYLES -- thumbnails, too big for the bar: its Stripe section in the panel
-// (main/brick-tab-sections.js BRICK_TAB_SECTIONS.stripe)
+// presets. (The Brick tab's Stripe tool is gone -- Fred 2026-12-27, "Stripe is stupid".)
 const STRIPE_SIZE = [h('stripeDriveRow'), h('stripeCountRow'), h('stripeLengthRow'), h('stripePatternPresets')];
 const STRIPE_MORE = [h('stripePatternRatioRow'), h('stripePatternClampNote'), h('stripeColoursHead')];
 export const STRIPE_BAR = row(...STRIPE_SIZE, h('stripeColorSwatches'), more(...STRIPE_MORE, h('stripeColorPresets')));
-const BRICK_STRIPE_BAR = row(...STRIPE_SIZE, more(...STRIPE_MORE));
 
 // the Height tab's selection pieces (main/height-panel.js): compact controls built per row (pictograms where an honest icon
 // exists), and the buttons built once
@@ -135,21 +133,24 @@ export const EDITOR_TOOL_BAR = Object.freeze({
     stripe: STRIPE_BAR,
   }),
   // ── Brick (the key: main/brick-panel.js brickToolBarKey -- its tool, or tool.subTool) ───────────────────────────────
-  // each armed tool's sub-tools first (main/brick-panel.js BRICK_SUB_TOOLS: Draw / Select / Heights / Blocks / Stripe / Area),
-  // then what the sub-tool or the next stroke uses. The Wall / Frame / General settings (the element's own: how it lays and
-  // carves) stay in the panel's sections (main/brick-tab-sections.js); none of the SHARED_ROWS moves.
+  // what the armed sub-tool or the next stroke uses. A region's canvas tools (Select / Area / Heights / Pick bricks / Blocks) are
+  // TOOLS in the tools row (Fred 2026-12-28: main/brick-panel.js BRICK_TOOLS `action`), not a row here. The Wall / Frame /
+  // General settings (the element's own: how it lays and carves) stay in the panel's sections (main/brick-tab-sections.js);
+  // none of the SHARED_ROWS moves.
   brick: Object.freeze({
-    wall: row(h('brickSubTools_wall')), // Select / Area / Heights / Pick bricks (brick regions: Pick bricks is a Wall tool now)
-    'wall.heights': row(h('brickSubTools_wall'), h('brickHeightPickRow_wall', 5)), // the picked chip, Lower / step / Raise, Set to value, Reset height, the count + clear all
-    'wall.area': row(h('brickSubTools_wall'), h('brickWallAreaRow', 2)), // the Area width chips, Clear areas at its end
-    frame: row(h('brickSubTools_frame')),
-    'frame.heights': row(h('brickSubTools_frame'), h('brickHeightPickRow_frame', 5)),
-    'frame.blocks': row(h('brickSubTools_frame'), h('brickBlocksRow_frame', 2)),
-    // the Brush's next stroke (or the selected stroke): Profile, Orientation, Width / pattern (its picker chip); Rustic (one
-    // slider) in the '⋯'. Its Accent row (a grid of accent icons + its level) is too big for the bar: its panel section stays
-    brush: row(h('brickSubTools_brush'), h('brickBrushProfileRow'), h('brickBrushOrientationRow'), h('brickBrushPresetRow'),
-      more(h('brickRusticRow_brush'))),
-    stripe: row(h('brickSubTools_stripe'), ...BRICK_STRIPE_BAR),
+    wall: row(), // Select and Pick bricks: no settings
+    'wall.heights': row(h('brickHeightPickRow_wall', 5)), // the picked chip, Lower / step / Raise, Set to value, Reset height, the count + clear all
+    'wall.area': row(h('brickWallAreaRow', 2)), // the Area width chips, Clear areas at its end
+    frame: row(),
+    'frame.heights': row(h('brickHeightPickRow_frame', 5)),
+    'frame.blocks': row(h('brickBlocksRow_frame', 2)),
+    // the Brick stroke's next stroke (or the selected stroke): Profile, Width / pattern (its picker chip), Stripes (Fred
+    // 2026-12-27), Lift; Orientation (Continuous only) and Rustic (one slider) in the '⋯'. Its Accent row (a grid of accent
+    // icons + its level) is too big for the bar: its panel section stays
+    brush: row(h('brickSubTools_brush'), h('brickBrushProfileRow'), h('brickBrushPresetRow'), h('brickBrushStripesRow'), h('brickRaisedLevelRow'),
+      more(h('brickBrushOrientationRow'), h('brickRusticRow_brush'))),
+    // the Grout cut tool (Fred 2026-12-27): no settings -- its joint is the strokes' own (Size & joint)
+    groutCut: row(),
   }),
   // ── Height (the key: main/height-panel.js HEIGHT_TOOLS id; its items rendered by that module) ───────────────────────
   height: Object.freeze({
@@ -176,7 +177,7 @@ export const EDITOR_TOOL_BAR = Object.freeze({
     // (the grey system, greyZero, is the PATCH's setting -- the panel's grey palette section, not the bar: advisor audit 2026-11-27)
     eyedropper: row({ control: 'sampleFrom' }, { widget: 'greyChip', label: 'Picked' }),
     // the Select tool (id 'move', marquee-move)
-    move: row({ widget: 'moveActions', hint: 'Drag to move the selection (none: the whole layer)' }, SEL_BTN.all, SEL_BTN.invert, SEL_BTN.clear,
+    move: row({ widget: 'moveActions', hint: 'Drag to move the selection, else the picked layer (feature row: the whole patch)' }, SEL_BTN.all, SEL_BTN.invert, SEL_BTN.clear,
       more(SEL.combine, SEL.feather, SEL_BTN.feather, SEL_BTN.fromShape)),
     gradient: row({ control: 'gradStartIn', step: 0.01 }, { control: 'gradEndIn', step: 0.01 }, { control: 'gradType' }, { control: 'gradMode' },
       { control: 'gradOpacity', step: 0.05 }), // its Curve picker (visual) and the custom curve: the side panel's
@@ -191,7 +192,7 @@ export const EDITOR_TOOL_BAR = Object.freeze({
 export const TOOL_BAR_AIDS = Object.freeze({
   artwork: Object.freeze({ editorGridGroup: '*' }),
   lattice: Object.freeze({ editorGridGroup: '*' }),
-  brick: Object.freeze({ editorGridGroup: Object.freeze(['brush']) }),
+  brick: Object.freeze({ editorGridGroup: Object.freeze(['brush', 'groutCut']) }), // the two stroke tools (Fred 2026-12-27)
 });
 const aidShows = (tools, tool) => tools === '*' || (tool != null && tools.includes(String(tool).split('.')[0]));
 /** Appended to every row of a tab: the Height tab's stock line (main/height-panel.js heightStockLines). */
@@ -236,8 +237,8 @@ const STRIPE_OPTIONS = opt('#toolStripe', '#stripeDriveRow', 'Stripe by');
 export const TOOL_BAR_OPTIONS = Object.freeze({
   artwork: Object.freeze([STRIPE_OPTIONS]),
   lattice: Object.freeze([STRIPE_OPTIONS]), // (no lattice add options: the selected region is the kind -- Fred 2026-12-25)
-  // the brick tools' sub-tools (main/brick-panel.js BRICK_SUB_TOOLS: Draw / Select / Heights / Blocks / Stripe / Area)
-  // (brick regions, Fred 2026-12-25: Wall / Frame are regions, not tool buttons -- their sub-tools are the bar's own row)
+  // the Brick stroke's Draw / Select (main/brick-panel.js BRICK_SUB_TOOLS)
+  // (brick regions, Fred 2026-12-25: Wall / Frame are regions, not tool buttons -- their canvas tools are top-bar tools, 2026-12-28)
   brick: Object.freeze(['brush'].map((t) => opt(`#brickTool_${t}`, `#brickSubTools_${t}`, 'Mode'))), // (the Raised brush merged into it)
   // the Marquee's shape (Rectangle | Ellipse: main/height-panel.js selShape, its row's chips)
   height: Object.freeze([opt('[data-height-tool="marquee"]', '[data-tool-bar-tab="height"][data-tool-bar-tool="marquee"] [data-height-control-bar="selShape"]', 'Marquee shape')]),

@@ -25,7 +25,7 @@ import { isPartCellId, CELL_PART } from './cell-parts.js';
 import { scaledSet, BRICK_PATTERNS } from './library.js';
 import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
-import { insideReliefOf, tagInsideRelief, shareRelief, raisesAny } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
+import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 
 /**
  * @param {object} input
@@ -74,6 +74,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'arch', // 2026-10-11: { spec } -- a blind arch conforming to the frame (arch-surround.js layArch): the wall is cleared off it and fills its opening
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
   'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
+  'reliefRatioOfIn', // brick-relief-ratio (Fred 2026-12-27): the board's Max Height -- relief in 1.25x steps below it (library.js RELIEF_NEIGHBOUR_RATIO); absent = the other rules
 ]);
 
 const boxOf = (p) => [Math.min(...p.map((q) => q.x)), Math.min(...p.map((q) => q.y)), Math.max(...p.map((q) => q.x)), Math.max(...p.map((q) => q.y))];
@@ -113,17 +114,21 @@ export function generateBricks(input) {
     // T86 (seat E, MEASURED: a lay with a bare tip laid the frame twice, the second lay as long as the first): the frame is
     // PLANNED here (its bands, the fit rule, the wall's inner path -- no pieces) and laid ONCE below, after the wall, with the
     // wall's bare tips (item 16f) when it has any. The inner path is the plan's own (contour-bands opts.planOnly).
-    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true });
+    // Fred 2026-12-27 (portal look): frame.openBottom -- the band ring open at the board's bottom edge (contour-bands.js
+    // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
+    // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
+    const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {};
+    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
-    frameLay = { frameSet, bands: frame.bands || [] };
+    frameLay = { frameSet, bands: frame.bands || [], openBottom };
   }
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
   const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale }) : null;
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
   // it always conforms to the frame); the wall is cleared off it and fills its opening (below). Absent = the lay byte-identical
-  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale }) : null;
+  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...frameLay.openBottom }) : null;
   const arch = archLay && !archLay.fit ? archLay : null;
   const wallExclusions = surround ? [...(input.exclusions || []), { polygon: surround.outer }] : input.exclusions;
 
@@ -180,7 +185,7 @@ export function generateBricks(input) {
   const todays = bricks.filter((b) => !isPartCellId(b.id));
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
-    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...(tips.length ? { tipZones: tips } : {}),
+    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...(tips.length ? { tipZones: tips } : {}),
       ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}) }); // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
     frameBricks = laidFrame.bricks;
     frameBlocksSkipped = laidFrame.blocksSkipped || null; // a block that placed nothing, and why (frame-blocks.js)
@@ -240,6 +245,16 @@ export function generateBricks(input) {
     if (archBricks) archBricks = shareRelief(archBricks, M, frameRaises);
     if (surroundBricks) surroundBricks = shareRelief(surroundBricks, M, raisesAny(surroundBricks));
     wallBricks = shareRelief(wallBricks, M, false);
+  }
+  // brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its neighbour", library.js RELIEF_NEIGHBOUR_RATIO):
+  // input.reliefRatioOfIn = the board's Max Height on a board laid by the ratio rule (a new board) -- each element's relief
+  // levels one ratio step apart below it. Absent (a board saved on 'share' / 'absolute') = no call, laid as before.
+  if (input.reliefRatioOfIn > 0 && !(input.reliefShareOfIn > 0)) {
+    const M = input.reliefRatioOfIn, frameRaises = raisesAny([...frameBricks, ...(archBricks || [])]);
+    frameBricks = ratioRelief(frameBricks, M, frameRaises);
+    if (archBricks) archBricks = ratioRelief(archBricks, M, frameRaises);
+    if (surroundBricks) surroundBricks = ratioRelief(surroundBricks, M, raisesAny(surroundBricks));
+    wallBricks = ratioRelief(wallBricks, M, false);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

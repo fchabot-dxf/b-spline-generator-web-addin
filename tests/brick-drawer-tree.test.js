@@ -48,10 +48,11 @@ describe('the declaration', () => {
     expect(BRICK_DRAWER_TREE.map((b) => b.id)).not.toContain('layers');
     expect(open('general')).toBe(false);
   });
-  it('the Raised brush merged into the Brush: no tree branch of its own (its rows are the Brush\'s Height section)', () => {
-    // brick regions (Fred 2026-12-25)
+  it('the Raised brush merged into the Brush: no tree branch of its own (its Lift is the Brick stroke tool\'s bar row)', () => {
+    // brick regions (Fred 2026-12-25); Fred 2026-12-27 ("grout cut and stroke should be a tool not a panel"): the Lift left the
+    // Brush's Height section for the tool's top-bar row (main/editor-tool-bar.js EDITOR_TOOL_BAR.brick.brush)
     expect(BRICK_DRAWER_TREE.filter((b) => b.id === 'raisedBrush').length).toBe(0);
-    expect(branch('brush').contains($('brickRaisedLevelRow'))).toBe(true);
+    expect(branch('brush').contains($('brickRaisedLevelRow'))).toBe(false);
   });
 });
 
@@ -135,15 +136,25 @@ describe('one element card: the armed tool\'s, below the tool row', () => {
     selectBrickRegion(null, { arm: true }); // the Bricks row: no region, General only
     expect(shownBranches()).toEqual(['general']);
   });
-  it('the tool row and the card never disagree (Stripe, Brush\'s sub-tool, keeps the Brush card)', () => {
-    for (const t of brickTabs()) {
+  it('the tool row and the card never disagree (Select, Brush\'s sub-tool, keeps the Brush card)', () => {
+    for (const t of brickTabs().filter((x) => !x.regionTool)) { // (the region tools: below)
       $(t.buttonId).click();
       const r = rowTool();
       expect(r, t.id).toBe(t.id);
       expect(elementCards().map((b) => b.armsTool), t.id).toEqual(BRICK_DRAWER_TREE.some((b) => b.armsTool === r) ? [r] : []);
     }
     $('brickTool_brush').click();
-    $('brickSubTool_brush_stripe').click();
+    // Fred 2026-12-28: a region's top-bar tool lights itself and keeps its region's card
+    for (const region of ['wall', 'frame']) {
+      selectBrickRegion(region);
+      for (const t of brickTabs().filter((x) => x.regionTool && $(x.buttonId).style.display !== 'none')) {
+        $(t.buttonId).click();
+        expect(rowTool(), t.id).toBe(t.id);
+        expect(elementCards().map((b) => b.armsTool), `${region} ${t.id}`).toEqual([region]);
+      }
+    }
+    $('brickTool_brush').click();
+    $('brickSubTool_brush_select').click(); // (Fred 2026-12-27: the Stripe sub-tool is gone)
     expect(activeBrickTab()).toBe('brush');
     expect(rowTool()).toBe('brush');
     expect(elementCards().map((b) => b.id)).toEqual(['brush']);

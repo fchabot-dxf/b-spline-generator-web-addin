@@ -61,6 +61,7 @@ import { commitEdit } from './editor-commit.js';
 import { FRAME_LABELS } from '../core/frame-labels.js';
 import { showToast } from '../core/toast.js';
 import { featureIdOf, featureLayersOf, isBrickLayerRecord } from '../core/stamp/order.js';
+import { SURFACE_FOLLOW_NEW } from '../core/stamp/pass-fields.js';
 
 /**
  * SE12 T36: which geometry a layer's Fusion export uses — an EXPLICIT
@@ -385,6 +386,15 @@ export function addLayer(editor, opts = {}) {
   const layer = { id, name, visible };
   if (opts.holdsBricks) layer.holdsBricks = true; // item 22 slice 1: a brick layer is DECLARED as one
   if (opts.brickKind) layer.brickKind = opts.brickKind; // item 64: a brick KIND's own layer (BRICK_KIND_LAYERS)
+  // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): a NEW Vector / Lattice layer
+  // sits on the terrain where it is painted, hiding the features below it. Only here, where a layer is MADE: a restored layer
+  // keeps what it was saved with (absent = Add; main/app-init.js MIGRATIONS 'layer-new-cover'). A brick layer's own pass is the
+  // bricks', whose Cover is P.brickSettings.cover.
+  if (opts.cover !== false && !layer.holdsBricks && !layer.brickKind) layer.cover = true;
+  // ORGANIC <-> FLAT (Fred 2026-12-27, "by default it follows the shape only"; core/stamp/pass-fields.js SURFACE_FOLLOW_NEW): a
+  // NEW Vector / Lattice layer follows the terrain's shape, no texture, no plane. Only here too: a restored layer keeps what it
+  // was saved with (absent = its suppression, as before; main/app-init.js MIGRATIONS 'layer-surface-follow-new').
+  if (!layer.holdsBricks && !layer.brickKind) Object.assign(layer, SURFACE_FOLLOW_NEW);
   for (const key in TOOLING_DEFAULTS) {
     if (Object.prototype.hasOwnProperty.call(opts, key)) layer[key] = opts[key];
   }
@@ -626,6 +636,34 @@ export function removeInnerLayer(editor, id) {
   commitEdit(editor);
   return true;
 }
+/** 'Move to new feature' (Fred 2026-12-27; main/layer-stack.js EDITOR_ROW_MENU 'toFeature'): inner layer `id` leaves its
+ *  Vector for a NEW one-layer Vector -- the SAME record (its art, its place in the roster, its own stamp settings and the
+ *  feature's FEATURE_LEVEL_FIELDS it already carries), so every pass stays what it was. It is its own feature (no
+ *  featureId), named its inner layer's name, and becomes the active layer. When it was the feature's head (the record the
+ *  feature is keyed by), the next record keys the rest and takes the feature's name. Never the feature's last layer, never a
+ *  locked one. `commit` false: the caller commits (with the stack order it writes: one undo step). Returns the old / rest /
+ *  new feature keys and `bottom` (it was the feature's bottom record), or null. */
+export function splitInnerLayer(editor, id, { commit = true } = {}) {
+  if (!editor || !Array.isArray(editor._layers)) return null;
+  const l = editor._layers.find((x) => x && String(x.id) === String(id));
+  const group = featureLayersOf(editor._layers, l);
+  if (group.length < 2) return null;
+  if (isUserLocked(l)) { toastLayerLocked(l); return null; }
+  const from = featureIdOf(l), featureName = featureNameOf(editor._layers, l);
+  const rest = group.filter((x) => x !== l);
+  if (String(l.id) === from) {
+    const head = rest[0];
+    delete head.featureId;
+    head.name = featureName;
+    for (const x of rest.slice(1)) x.featureId = String(head.id);
+  }
+  delete l.featureId;
+  l.name = innerLayerName(l);
+  setActiveLayer(editor, l.id);
+  renderLayersPanel(editor);
+  if (commit) commitEdit(editor);
+  return { from: `layer:${from}`, rest: `layer:${featureIdOf(rest[0])}`, made: `layer:${l.id}`, bottom: group[0] === l };
+}
 /** Rename an inner layer (its row's ⋯ Rename): its `layerName`. ONE undo step (renameLayer's route). */
 export function renameInnerLayer(editor, id, newName) {
   if (!editor || !Array.isArray(editor._layers)) return;
@@ -764,14 +802,19 @@ export function setLayerPlacement(editor, id, placement) {
  *  touched keeps no field, AGENTS.md rule 3). The same commit + undo route as setLayerPlacement. `id` may be a list (the
  *  Bricks card writes every brick layer's field): all written, ONE commit. */
 export function setLayerStampField(editor, id, field, value) {
+  return setLayerStampFields(editor, id, { [field]: value });
+}
+/** Several stamp fields of the layer(s) at once (`fields`: field -> value, undefined removes it): ONE commit, one undo step
+ *  (the Organic <-> Flat pair, core/stamp/pass-fields.js surfaceFollowWrite). */
+export function setLayerStampFields(editor, id, fields) {
   if (!editor || !Array.isArray(editor._layers)) return false;
   const ids = new Set((Array.isArray(id) ? id : [id]).map(String));
   const layers = editor._layers.filter(l => l && ids.has(String(l.id)));
   if (!layers.length) return false;
-  for (const layer of layers) { if (value === undefined) delete layer[field]; else layer[field] = value; }
+  for (const layer of layers) for (const [field, value] of Object.entries(fields)) { if (value === undefined) delete layer[field]; else layer[field] = value; }
   renderLayersPanel(editor);
   commitEdit(editor); // the one commit: persist + remask + rebuild
-  _notifyLayerToolingCommit(field);
+  for (const field of Object.keys(fields)) _notifyLayerToolingCommit(field);
   return true;
 }
 
@@ -1132,13 +1175,23 @@ export const BRICK_KIND_LAYERS = Object.freeze({
 });
 export const BRICK_KIND_LAYER_OF = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
 /** The kind's own layer (created, unselected, inside the caller's one undo step, when it does not exist yet), or null
- *  for a kind with none. */
+ *  for a kind with none. A kind may hold SEVERAL layers (Fred 2026-12-27, "Several" Strokes layers per Bricks): the
+ *  ACTIVE layer when it is one of the kind's (its row selected: a new stroke lands there), else the kind's first. */
 export function brickKindLayer(editor, kind) {
+  const key = BRICK_KIND_LAYER_OF[kind];
+  if (!editor || !key || !BRICK_KIND_LAYERS[key]) return null;
+  const mine = (editor._layers || []).filter((l) => l.brickKind === key);
+  const active = mine.find((l) => editor._activeLayer != null && String(l.id) === String(editor._activeLayer));
+  return active || mine[0] || newBrickKindLayer(editor, kind);
+}
+/** A NEW layer of the kind (unselected, inside the caller's one undo step): the kind's name for its first ("Strokes"),
+ *  then numbered one past the kind's layers already there ("Strokes 2", typedLayerName). null for a kind with none. */
+export function newBrickKindLayer(editor, kind) {
   const key = BRICK_KIND_LAYER_OF[kind];
   const decl = key && BRICK_KIND_LAYERS[key];
   if (!editor || !decl) return null;
-  const found = (editor._layers || []).find((l) => l.brickKind === key);
-  return found || addLayer(editor, { name: decl.name, brickKind: key, skipUndo: true });
+  const n = (editor._layers || []).filter((l) => l.brickKind === key).length;
+  return addLayer(editor, { name: n ? typedLayerName(editor._layers, decl.name, n) : decl.name, brickKind: key, skipUndo: true });
 }
 /** The LEGACY brick layer (a board from before slice 3 has one, flagged `holdsBricks`), or null. Since slice 3 new
  *  elements go on the active layer; this is read only by the pre-item-22 record migration. */

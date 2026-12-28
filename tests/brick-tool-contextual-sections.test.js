@@ -77,10 +77,10 @@ describe('Brick tab: tool sections are contextual, one visible at a time', () =>
     expect(shown('brickFrameSection')).toBe(false);
   });
 
-  it('Scissors/Stripe: hide ALL three sections -- neither tool has settings of its own', () => {
-    const pick = { scissors: () => $('brickTool_scissors').click(), // item 43: Stripe = Brush > Stripe (no tab of its own)
-      stripe: () => { $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click(); } };
-    for (const id of ['scissors', 'stripe']) {
+  it('Scissors / Grout cut: hide ALL three sections -- neither tool has settings of its own', () => {
+    // Fred 2026-12-27: the Grout cut is its own tool (its joint is the strokes'); the Stripe tool is gone
+    const pick = { scissors: () => $('brickTool_scissors').click(), groutCut: () => $('brickTool_groutCut').click() };
+    for (const id of ['scissors', 'groutCut']) {
       selectBrickRegion('wall'); // start from a section showing, to prove this ACTUALLY hides it
       pick[id]();
       expect(shown('brickWallSection')).toBe(false);

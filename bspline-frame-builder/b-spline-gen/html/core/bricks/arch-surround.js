@@ -19,7 +19,7 @@ import { mulberry32, seedFor } from './rng.js';
 import { scaledSet, brickSetById, RELIEF_LEVELS } from './library.js';
 import { bricksContourBands } from './contour-bands.js';
 import { pickSample } from './piece-plan.js';
-import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon } from './geometry.js';
+import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
  *  unit (L = length, H = height of the frame's scaled set). */
@@ -63,20 +63,25 @@ function polyParam(M) {
     const a = M[i], c = M[(i + 1) % M.length], l = cum[i + 1] - cum[i] || 1, f = (sv - cum[i]) / l;
     return { p: { x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f }, t: { x: (c.x - a.x) / l, y: (c.y - a.y) / l } };
   };
+  /** The s of the point nearest `pt`. Two points equally near (sameParam: a symmetric board's top centre between two
+   *  mirrored points of a dipping mid line -- MEASURED T5 10x14 1 in, the keystone 0.043 in left or right by the last
+   *  bit; or one corner reached from both its segments) go to the leftmost, then the topmost, then the first found. */
   const nearest = (pt) => {
-    let best = Infinity, bs = 0;
+    let best = Infinity, bs = 0, bp = null;
     for (let i = 0; i < M.length; i++) {
       const a = M[i], c = M[(i + 1) % M.length], dx = c.x - a.x, dy = c.y - a.y, l2 = dx * dx + dy * dy || 1;
       const f = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2));
-      const d = Math.hypot(a.x + dx * f - pt.x, a.y + dy * f - pt.y);
-      if (d < best) { best = d; bs = cum[i] + f * Math.sqrt(l2); }
+      const p = { x: a.x + dx * f, y: a.y + dy * f }, d = Math.hypot(p.x - pt.x, p.y - pt.y);
+      const tie = sameParam(d, best), first = tie && (sameParam(p.x, bp.x) ? !sameParam(p.y, bp.y) && p.y < bp.y : p.x < bp.x);
+      if ((!tie && d < best) || first) { best = d; bs = cum[i] + f * Math.sqrt(l2); bp = p; }
     }
     return bs;
   };
-  /** The polyline from arclength a to b (forward, wrapping), its vertices included. */
+  /** The polyline from arclength a to b (forward, wrapping), its vertices included. Ends that coincide (nearest clamps
+   *  both to one corner) give an EMPTY piece, never the whole loop (geometry.js loopSpan). */
   const sub = (a, b) => {
-    a = wrap(a); const len = wrap(b - a), pts = [at(a).p];
-    for (let k = 0; k < M.length; k++) { const d = wrap(cum[k] - a); if (d > 1e-9 && d < len - 1e-9) pts.push({ d, p: M[k] }); }
+    a = wrap(a); const len = loopSpan(a, b, per), pts = [at(a).p];
+    for (let k = 0; k < M.length; k++) { const d = wrap(cum[k] - a); if (d > PARAM_TIE_IN && d < len - PARAM_TIE_IN) pts.push({ d, p: M[k] }); }
     const inner = pts.slice(1).sort((x, y) => x.d - y.d).map((x) => x.p);
     return [pts[0], ...inner, at(a + len).p];
   };
@@ -99,14 +104,20 @@ export function topAndBottom(primitives, cx) {
       const th = pr.theta1 + (pr.theta2 - pr.theta1) * f;
       return { x: pr.cx + pr.r * Math.cos(th), y: pr.cy + pr.r * Math.sin(th) };
     });
-    for (let j = 0; j < pts.length - 1; j++) {
+    for (let j = 0; j < pts.length; j++) {
+      // a sample ON the centre line (a pointed top's apex: cx is the opening's mid x, the apex's x built another way) is a
+      // hit whichever side its last bit falls (sameParam) -- MEASURED: T22's apex a hair off cx on both of its arcs gave no
+      // top hit at all, the keystone and springers laid over the sill blocks and the ladder fell a rung (V8 vs a nudged libm)
       const a = pts[j], b = pts[j + 1];
-      if ((a.x - cx) * (b.x - cx) > 0 || a.x === b.x) continue;
+      if (sameParam(a.x, cx)) { hits.push({ x: cx, y: a.y, k }); continue; }
+      if (!b || sameParam(b.x, cx) || (a.x - cx) * (b.x - cx) > 0 || a.x === b.x) continue;
       hits.push({ x: cx, y: a.y + ((cx - a.x) / (b.x - a.x)) * (b.y - a.y), k });
     }
   });
   if (!hits.length) return null;
-  const top = hits.reduce((a, p) => (p.y < a.y ? p : a)), bot = hits.reduce((a, p) => (p.y > a.y ? p : a));
+  // the highest / lowest hit; a tie (the apex, hit from both its primitives) goes to the first primitive
+  const beats = (p, a, sign) => (sameParam(p.y, a.y) ? p.k < a.k : sign * (p.y - a.y) < 0);
+  const top = hits.reduce((a, p) => (beats(p, a, 1) ? p : a)), bot = hits.reduce((a, p) => (beats(p, a, -1) ? p : a));
   return { topEnds: spanEnds(primitives, top), bottomEnds: spanEnds(primitives, bot), topPoint: top };
 }
 /** Pure: the two ends of the span the centre line crosses at `hit` -- its primitive's ends; when it crosses at a vertex
@@ -119,6 +130,21 @@ function spanEnds(primitives, hit) {
   const other = primitives.findIndex((pr, k) => k !== hit.k && endsOf(pr).some((e) => same(e, hit)));
   if (other < 0) return ends;
   return [ends[1 - at], endsOf(primitives[other]).find((e) => !same(e, hit))];
+}
+
+/** Pure: an open arch's two sill blocks (portal sills) -- the arch band (`outer` less the opening's joint-off edge `openingEdge`)
+ *  below the level `tall` above the board's bottom edge (the band's lowest point), one per side of the centre line. */
+function portalSills(outer, openingEdge, tall) {
+  const xs = outer.map((p) => p.x), bottom = Math.max(...outer.map((p) => p.y)), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, y0 = bottom - tall, y1 = bottom + 1;
+  const band = polygonDifference(outer, openingEdge).filter((q) => q && q.length >= 3);
+  const out = [];
+  for (const [a, b] of [[x0, cx], [cx, x1]]) {
+    const box = [{ x: a, y: y0 }, { x: b, y: y0 }, { x: b, y: y1 }, { x: a, y: y1 }];
+    const parts = band.map((q) => polygonIntersection(q, box)).filter((q) => q.length >= 3 && Math.abs(signedArea(q)) > OVERLAP_SQIN);
+    if (parts.length === 1) out.push({ polygon: parts[0], part: 'sillBlock' });
+  }
+  return out;
 }
 
 /** Does any pair of `polys` overlap (more than OVERLAP_SQIN)? Bounding boxes first. */
@@ -146,7 +172,9 @@ export function layArch(specOrId, primitives, frameBands, opts) {
   const spec = typeof specOrId === 'string' ? ARCH_SPECS[specOrId] : specOrId;
   if (!spec || !primitives || !primitives.length) return null;
   const s = scaledSet(opts.set, opts.scale || 1);
-  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false };
+  // Fred 2026-12-27 (portal look, "open the arch too"): opts.openBottom -- the hood and rings run down both sides to the
+  // board's bottom edge, open there (contour-bands.js opts.openBottom), no sill blocks; absent = the arch as before
+  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false, ...(opts.openBottom ? { openBottom: true, ...(opts.sills ? { sills: true } : {}) } : {}) };
   const plan = (bands) => bricksContourBands(primitives, bands, { ...layOpts, planOnly: true }).innerPath;
   const fb = [...(frameBands || [])];
   const interior = plan(fb);
@@ -201,22 +229,26 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
   };
   const sTop = P.nearest(tb.topPoint);
   const [ta, tz] = tb.topEnds.map((e) => P.nearest(e));
-  // the top span: from one end to the other, the way through the top centre
-  const [spanA, spanLen] = P.wrap(sTop - ta) <= P.wrap(tz - ta) ? [ta, P.wrap(tz - ta)] : [tz, P.wrap(ta - tz)];
+  // the top span: from one end to the other, the way through the top centre (loopSpan: an end on the top centre, or two
+  // ends that meet, measure 0 -- never the whole loop by the last bit)
+  const [spanA, spanLen] = loopSpan(ta, sTop, P.per) <= loopSpan(ta, tz, P.per) ? [ta, loopSpan(ta, tz, P.per)] : [tz, loopSpan(tz, ta, P.per)];
   const stones = [];
   for (const q of slab(sTop - spec.keystoneHalfIn, sTop + spec.keystoneHalfIn)) stones.push({ polygon: q, part: 'keystone' });
   // a springer at each end of the top span: springerTopIn along the top, springerSideIn down the side
   for (const [a, b] of [[spanA - spec.springerSideIn, spanA + spec.springerTopIn], [spanA + spanLen - spec.springerTopIn, spanA + spanLen + spec.springerSideIn]]) {
     for (const q of slab(a, b)) stones.push({ polygon: q, part: 'springer' });
   }
-  for (const e of tb.bottomEnds) {
+  for (const e of layOpts.openBottom ? [] : tb.bottomEnds) { // open at the bottom (portal): no sill, no sill blocks
     const sJ = P.nearest(e);
     for (const q of slab(sJ - spec.sillBlockHalfIn, sJ + spec.sillBlockHalfIn)) stones.push({ polygon: q, part: 'sillBlock' });
   }
+  // Fred 2026-12-27 ("Add sills as checkbox to portal", opts.sills): an open arch's two sides each stand on a sill block -- the
+  // band (hood + rings, a joint off the opening) cut level, as tall as a sill block is long, at the board's bottom edge
+  if (layOpts.openBottom && layOpts.sills) stones.push(...portalSills(band, openingEdge, 2 * spec.sillBlockHalfIn));
   // every stone or none: a keystone, two springers, two sill blocks -- a stack that cannot place them all (a top too short,
   // a corner its band cannot turn) is not laid; the ladder tries the next
   const count = (part) => stones.filter((x) => x.part === part).length;
-  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== 2 || anyOverlap(stones.map((x) => x.polygon))) return null;
+  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== (layOpts.openBottom && !layOpts.sills ? 0 : 2) || anyOverlap(stones.map((x) => x.polygon))) return null;
   // the bricks are cleared off the stones, a joint off -- every cut piece kept (fill-shape.js bricksClearOf's rule). A
   // stone's outline first loses its sub-joint edges (STONE_EDGE_MIN_JOINTS): a mitred grow throws the vertex of a
   // degenerate edge up to 5 joints out (MEASURED: a sill block's zero-length edge and a springer's 0.009 in one cut

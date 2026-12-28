@@ -59,7 +59,8 @@ export function stampTarget(idx = P.activeLayerIdx) {
 //    lattice made before this) follows -- nothing is written on load, and the kind layers keep their own saved values (what
 //    the carve reads) until the user writes a Stamp value from the Lattice row or a following region. ──
 /** The per-layer stamp fields a lattice shares (core/state.js's layer-specific P.stamp* keys). */
-export const LATTICE_STAMP_FIELDS = Object.freeze(['depth', 'profile', 'angle', 'blur', 'smoothing', 'suppression', 'edgeFilletRadius', 'filletPower']);
+export const LATTICE_STAMP_FIELDS = Object.freeze(['depth', 'profile', 'angle', 'blur', 'smoothing', 'suppression', 'edgeFilletRadius', 'filletPower',
+  'surfaceFlat', 'surfaceTexture']); // Organic <-> Flat + Texture (core/stamp/pass-fields.js; absent on a saved layer)
 /** The stamp group of `layer` in `layers`: { owner, members } (its lattice's kind layers), or null (not a lattice layer). */
 export function latticeStampGroup(layers, layer) {
   if (!layer || !Array.isArray(layers)) return null;

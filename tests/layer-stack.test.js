@@ -76,7 +76,8 @@ async function build(layers) {
   await rebuild({ update() {}, setStlGhosts() {} }, () => {}, () => {});
   return { heights: fnv(lastResult.heights), back: fnv(lastResult.thickenData.offsetPts) };
 }
-const stlRec = () => createStlLayer({ soup: pyramid(), name: 'Pyramid', board: { widthIn: W, heightIn: H } }).record;
+// a SAVED Mesh record: its stored blend 'max' (every Mesh made before Cover stored it; a new one is on Cover, core/stl/layer.js STL_NEW_FIELDS)
+const stlRec = () => ({ ...createStlLayer({ soup: pyramid(), name: 'Pyramid', board: { widthIn: W, heightIn: H } }).record, blend: 'max' });
 
 describe('core/stamp/order.js: the one stamp-order rule', () => {
   it('keys: an editor layer layer:<id>, every brick layer the ONE bricks item, STL stl:<id>, height height:<id>', () => {
@@ -316,10 +317,10 @@ describe('a new file has no layers, also once its drawing is reopened (a reload,
 });
 
 describe('the palette: the LAYERS section, the retired Thicken panel and the moved lists', () => {
-  it('LAYERS is a branch after Texture: the stack (with the Thicken settings) then Mesh settings', () => {
+  it('LAYERS is a branch after Texture: the stack (with the Thicken settings) alone -- Mesh settings retired into a Mesh card (Fred 2026-12-28)', () => {
     const ids = SIDEBAR_TABS.map((t) => t.id);
     expect(ids.indexOf('layers')).toBe(ids.indexOf('surface') + 1); // Texture ('surface') then Features
-    expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))).toEqual(['panel-layers', 'panel-stl']);
+    expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))).toEqual(['panel-layers']);
     document.body.innerHTML = HTML.slice(HTML.indexOf('<aside class="cad-sidebar">'), HTML.indexOf('</aside>') + 8);
     const layersPanel = document.querySelector('.panel.panel-layers');
     for (const id of ['layerStackList', 'layerStackAddGrid', 'thickenSettings', 'thickenEnabled', 'thickenOffset']) expect(layersPanel.contains($(id)), id).toBe(true);

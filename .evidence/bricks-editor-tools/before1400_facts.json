@@ -1,0 +1,256 @@
+{
+  "mode": "before",
+  "facts": {
+    "1-wall": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [],
+      "toolRects": [
+        [
+          6,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          70,
+          30
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_wall_select",
+        "brickSubTool_wall_area",
+        "brickSubTool_wall_heights",
+        "brickSubTool_wall_pick"
+      ],
+      "settingsRow": [
+        "wall"
+      ],
+      "mode": "brickElementSelect",
+      "topBar": [
+        1400,
+        39
+      ]
+    },
+    "2-wall-area": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [],
+      "toolRects": [
+        [
+          6,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          70,
+          30
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_wall_select",
+        "brickSubTool_wall_area",
+        "brickSubTool_wall_heights",
+        "brickSubTool_wall_pick"
+      ],
+      "settingsRow": [
+        "wall.area"
+      ],
+      "mode": "brickWallArea",
+      "topBar": [
+        1400,
+        39
+      ]
+    },
+    "3-wall-heights": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [],
+      "toolRects": [
+        [
+          6,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          70,
+          30
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_wall_select",
+        "brickSubTool_wall_area",
+        "brickSubTool_wall_heights",
+        "brickSubTool_wall_pick"
+      ],
+      "settingsRow": [
+        "wall.heights"
+      ],
+      "mode": "brickHeightPick",
+      "topBar": [
+        1400,
+        39
+      ]
+    },
+    "4-wall-pick": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [],
+      "toolRects": [
+        [
+          6,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          70,
+          30
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_wall_select",
+        "brickSubTool_wall_area",
+        "brickSubTool_wall_heights",
+        "brickSubTool_wall_pick"
+      ],
+      "settingsRow": [
+        "wall"
+      ],
+      "mode": "brickAccentClick",
+      "topBar": [
+        1400,
+        39
+      ]
+    },
+    "5-frame": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [],
+      "toolRects": [
+        [
+          6,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          70,
+          30
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_frame_select",
+        "brickSubTool_frame_heights",
+        "brickSubTool_frame_blocks"
+      ],
+      "settingsRow": [
+        "frame"
+      ],
+      "mode": "brickElementSelect",
+      "topBar": [
+        1400,
+        39
+      ]
+    },
+    "6-frame-blocks": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [],
+      "toolRects": [
+        [
+          6,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          70,
+          30
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_frame_select",
+        "brickSubTool_frame_heights",
+        "brickSubTool_frame_blocks"
+      ],
+      "settingsRow": [
+        "frame.blocks"
+      ],
+      "mode": "brickBlocks",
+      "topBar": [
+        1400,
+        39
+      ]
+    },
+    "7-strokes": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [
+        "brickTool_brush"
+      ],
+      "toolRects": [
+        [
+          6,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          70,
+          30
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_brush_draw",
+        "brickSubTool_brush_select"
+      ],
+      "settingsRow": [
+        "brush"
+      ],
+      "mode": "brickBrush",
+      "topBar": [
+        1400,
+        39
+      ]
+    }
+  },
+  "errors": []
+}

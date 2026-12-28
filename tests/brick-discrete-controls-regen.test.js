@@ -41,7 +41,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, renderFramePresetList, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setInvert, setSeed, generateBricks,
-  setBrickTopMode, setSurfaceStyle, setStripeStyle, setRaisedMode, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  setBrickTopMode, setSurfaceStyle, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, elementSize, elementGroutProfile, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
@@ -74,7 +74,7 @@ const FIXTURE = `
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
-  <div id="brickWallSection"><div id="brickSubTools_wall"></div></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
+  <div id="brickWallSection"></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
   <span id="stripeColoursLabel">Colours</span><input type="checkbox" id="stripeThree"><button id="stripeColorsReset"></button>
   <div id="stripeColorPresets"></div><div id="stripeColorSwatches"></div><div id="stripeBrickStyles" style="display:none;"></div>
@@ -475,13 +475,13 @@ describe('Generate visibility, no pending badge, and a hidden Bricks layer', () 
 
   // Fred 2026-10-10: "in the General tab the Generate button has no purpose" -- BRICK_GENERAL_TAB.generates: false
   // phase 4: General is a branch of the drawer tree, open BESIDE the armed element's -- Generate follows the armed tool
-  it('C9: Generate shows for Wall and Frame, hides for Brush, Scissors, Stripe and no tool; opening General changes nothing', () => {
+  it('C9: Generate shows for Wall and Frame, hides for Brush, Grout cut, Scissors and no tool; opening General changes nothing', () => {
     expect(BRICK_GENERAL_TAB.generates).toBe(false);
     setup('wall');
     expect(slotShown()).toBe(true);
     for (const t of ['brush', 'scissors']) { $(`brickTool_${t}`).click(); expect(slotShown(), t).toBe(false); }
-    $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click(); // item 43: Stripe = Brush > Stripe
-    expect(slotShown(), 'stripe').toBe(false);
+    $('brickTool_groutCut').click(); // Fred 2026-12-27: the Grout cut tool (the Stripe tool is gone)
+    expect(slotShown(), 'groutCut').toBe(false);
     expect($('editorToolbarBrick').closest('.sticky-actions').style.display).not.toBe('none');
     selectBrickRegion('frame');
     expect(slotShown()).toBe(true);
@@ -670,34 +670,9 @@ describe('audit C6: the Brick tab Stripe picks a brick STYLE per run (A/B/C thum
     commit.mockClear();
   });
   const visible = (id) => $(id).style.display !== 'none';
+  // (Fred 2026-12-27, "Stripe is stupid": the Brick Stripe tool is gone, so its panel checks went with it; a striped
+  // stroke drawn before keeps its runs and their picked styles -- tests/brick-stroke-cut.test.js pins its lay)
 
-  it('in the Brick tab, Stripe shows brick-style slots (A, B; C with Use C) instead of colour swatches', async () => {
-    const { setEditorTab } = await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
-    setEditorTab('brick');
-    $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click(); // item 43: Brush > Stripe
-    expect(visible('stripeBrickStyles')).toBe(true);
-    expect(visible('stripeColorSwatches')).toBe(false);
-    expect(visible('stripeColorPresets')).toBe(false);
-    expect($('stripeColoursLabel').textContent).toBe('Brick styles');
-    expect($('stripeTargetHint').textContent).toMatch(/brush stroke/);
-    expect(visible('stripeBrickSlot_A')).toBe(true);
-    expect(visible('stripeBrickSlot_C')).toBe(false);
-    $('stripeThree').checked = true;
-    $('stripeThree').dispatchEvent(new Event('change'));
-    expect(visible('stripeBrickSlot_C')).toBe(true);
-    expect($('stripeBrickStyle_A_red_bricks').classList.contains('active')).toBe(true);
-    expect($('stripeBrickStyle_B_white_continuous').classList.contains('active')).toBe(true);
-  });
-  it('back in Artwork, the panel is the colour panel again (its own hint restored)', async () => {
-    const { setEditorTab } = await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
-    setEditorTab('brick');
-    $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click(); // item 43: Brush > Stripe
-    setEditorTab('artwork');
-    expect(visible('stripeBrickStyles')).toBe(false);
-    expect(visible('stripeColorSwatches')).toBe(true);
-    expect($('stripeColoursLabel').textContent).toBe('Colours');
-    expect($('stripeTargetHint').textContent).toBe('Tap a rail, a contour segment or a line.');
-  });
   it('a pick is saved, re-commits once (every striped run follows), never re-lays or pends the Wall', () => {
     $('stripeBrickStyle_B_white_bricks').click();
     expect(P.brickSettings.stripeStyles).toEqual(['red_bricks', 'white_bricks', 'red_continuous']);
@@ -774,11 +749,11 @@ describe('turn 197: Stripe hides the shared rows; F35 item 21 Large stones (fiel
   });
   // item 43 changes turn 197's "Set and Brick size..Seed show for a tool": each block shows by its declared SCOPE --
   // global (suppression..seed) only in General, element (Set, size + joint since 2026-10-11) in a tool's tab
-  it('Stripe declares sharedRows: false -> its tab shows no shared row; the Wall tab shows its element rows only', () => {
+  it('Grout cut declares sharedRows: false -> its tab shows no shared row; the Wall tab shows its element rows only', () => {
     expect(shown('brickSharedSet')).toBe(true);
     expect(shown('brickGroutWidthRow')).toBe(true);
     expect(shown('brickSizeBlock')).toBe(true); // per element since 2026-10-11 (the Wall's Size & joint)
-    $('brickTool_brush').click(); $('brickSubTool_brush_stripe').click();
+    $('brickTool_groutCut').click(); // Fred 2026-12-27 (was the Stripe tool, gone)
     for (const id of ['brickSharedSet', 'brickGroutWidthRow', 'brickSizeBlock', 'brickGroutDepthRow']) expect(shown(id), id).toBe(false);
     selectBrickRegion('wall');
     expect(shown('brickSharedSet')).toBe(true);
@@ -909,20 +884,20 @@ describe('turn 201: the Raised brush merged into the Brush (Level + modes in its
     fire('brickRaisedLevel', 0, 'input');
     expect(window.svgEditor._brickStrokeOverrides()).toEqual({ setId: 1, rustic: 0, brickLengthIn: elementSize(P.brickSettings, 'brush'), grout: expect.objectContaining({ widthIn: 0.034 }) });
   });
-  it('Grout mode shows and is pickable now the engine lists groutCut (T86 item 10); hidden + refused without it', () => {
+  it('the Grout cut TOOL shows and arms now the engine lists groutCut (T86 item 10); hidden + refused without it', () => {
+    // Fred 2026-12-27 ("I want a grout cut and a brick stroke as separate tools"): was the Raised brush's Grout cut mode
     const resync = () => document.dispatchEvent(new CustomEvent('brickSettingsRestored')); // the panel's full re-sync
     engineOpts.drop = ['groutCut'];
     $('brickTool_brush').click(); resync();
-    expect($('brickRaisedMode_grout').style.display).toBe('none');
-    setRaisedMode('grout');
-    expect(P.brickSettings.brushRaisedMode ?? 'bricks').toBe('bricks'); // refused while hidden
+    expect($('brickTool_groutCut').style.display).toBe('none');
+    $('brickTool_groutCut').click();
+    expect(window.svgEditor._brickStrokeOverrides().strokeMode).not.toBe('grout'); // refused while hidden
     engineOpts.drop = [];
     resync();
-    expect($('brickRaisedMode_grout').style.display).toBe('');
-    setRaisedMode('grout');
-    expect(P.brickSettings.brushRaisedMode).toBe('grout');
+    expect($('brickTool_groutCut').style.display).toBe('');
+    $('brickTool_groutCut').click();
     expect(window.svgEditor._brickStrokeOverrides()).toMatchObject({ levelIn: 0, strokeMode: 'grout' }); // a grout cut freezes its mode even at level 0
-    setRaisedMode('bricks');
+    $('brickTool_brush').click();
   });
   it('Brush Raised settings never make the Wall pending', () => {
     $('brickTool_brush').click();
@@ -982,17 +957,17 @@ describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-o
   it('Pick bricks (a Wall sub-tool, brick regions 2026-12-25) arms the canvas mode as Custom; another region or a preset disarms it', () => {
     const modes = [];
     window.svgEditor.setMode = (m) => { window.svgEditor._currentMode = m; modes.push(m); };
-    $('brickSubTool_wall_pick').click();
+    $('brickTool_pick').click();
     expect(P.brickSettings.accent.preset).toBe('custom');
     expect(window.svgEditor._currentMode).toBe('brickAccentClick');
-    expect($('brickSubTool_wall_pick').classList.contains('active')).toBe(true);
+    expect($('brickTool_pick').classList.contains('active')).toBe(true);
     $('brickAccent_checker').click();
     expect(window.svgEditor._currentMode).not.toBe('brickAccentClick'); // back to the Wall's own mode (Select)
-    $('brickSubTool_wall_pick').click();
+    $('brickTool_pick').click();
     expect(window.svgEditor._currentMode).toBe('brickAccentClick');
     selectBrickRegion('frame');
     expect(window.svgEditor._currentMode).not.toBe('brickAccentClick');
-    expect($('brickSubTool_wall_pick').classList.contains('active')).toBe(false);
+    expect($('brickTool_pick').classList.contains('active')).toBe(false);
   });
 });
 
@@ -1077,7 +1052,7 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
     expect(shown('brickStartHint')).toBe(true);
     expect($('brickStartHint').textContent).toMatch(/Wall/);
     expect($('brickStartHint').textContent).toContain(FRAME_LABELS.brick);
-    expect($('brickStartHint').textContent).toMatch(/Brush/);
+    expect($('brickStartHint').textContent).toMatch(/Brick stroke/); // Fred 2026-12-27: the Brush is the Brick stroke tool
     selectBrickRegion('wall');
     expect(shown('brickStartHint')).toBe(false);
     setEditorTab('artwork');

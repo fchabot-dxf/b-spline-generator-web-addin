@@ -40,6 +40,8 @@ import { populateNoiseDropdown } from '../core/noise/index.js';
 import { bindTweaksUI, renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { bindShapeFlat } from './terrain-shape-flat.js';
 import { bindFlattenBand } from './flatten-band-ui.js';
+import { bindBoardScale } from './board-scale.js';
+import { bindControlChoices } from './control-groups.js';
 import { scheduleUndoSnapshot as _bandUndoStep } from '../core/history.js';
 import { initBrickPanel } from './brick-panel.js';
 import { AppState } from './app-state.js';
@@ -48,6 +50,7 @@ import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLoc
 import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
 import { initLayerStack } from './layer-stack.js';
+import { initSelectionOutline } from './selection-outline.js';
 import { isDirty } from '../core/dirty.js';
 import { applyParam } from './param-manager.js';
 import { updateStampMasks } from './stamp-mask-manager.js';
@@ -59,6 +62,7 @@ import { receiveEditPasswordFromFusion } from './edit-password.js';
 import { initFramePanel, onFrameResult, onDeleteFrameResult, syncFramePanel, importSuccessStatus } from './frame-panel.js';
 import { onSketchPulled } from './pull-sketch.js';
 import { onPullAvailability, requestPullAvailability, initPullAvailability } from './pull-availability.js';
+import { SEND_ASK, onSendBoardState } from './send-ask.js';
 import { onLogCopied } from './copy-log.js';
 import { initClearMenu } from './editor-clear-menu.js';
 import { initViewModeToggle } from './view-mode-toggle.js';
@@ -195,6 +199,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // the unified LAYER STACK (Fred 2026-11-23): every layer as a card, the Thicken line, '+ Add layer' -- after the STL,
     // Height and Brick panels it hosts / reads; a new stamp order rebuilds the 3D
     initLayerStack({ onChange: () => scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0) });
+    // the SELECTION OUTLINE (owner 2026-12-27, "A: blue outline"): the selected row outlined in the 2D editor and the 3D
+    initSelectionOutline(preview);
     initArtTabs(); // the Artwork editor's tabs (mockup v2)
     initDrawTree(); // phase 4: the Draw drawer as one collapse tree (main/draw-tree.js)
     initEditorToolBar(); // the context bar: the active tool's settings at the top of the canvas (main/editor-tool-bar.js)
@@ -207,6 +213,10 @@ document.addEventListener('DOMContentLoaded', () => {
     bindShapeFlat(document, { applyParam, snapshot: _bandUndoStep });
     // Surface > FLATTEN BAND: its Applies-to buttons, the Flat height's travel, the frame it follows, the Flat Border's row
     bindFlattenBand({ applyParam, snapshot: _bandUndoStep, scheduleHeights: () => scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0) });
+    // STOCK DIMENSIONS' "When the size changes": Keep sizes | Scale to fit (a pick = one undo step, the same scheduler)
+    bindBoardScale({ snapshot: _bandUndoStep });
+    // the Anatomy / Plant panels' choice rows ("Over features below", main/control-groups.js): a pick = one undo step
+    bindControlChoices({ applyParam, snapshot: _bandUndoStep });
     // Fred 2026-12-23: each sidebar section's header Reset (its settings back to their defaults, one undo step), once its
     // controls exist and are bound (the STL panel's own are rendered above)
     mountPanelResets();
@@ -343,6 +353,7 @@ export function handleFusionHandshake(ev) {
     }
 
     if (action === 'pull_availability') { onPullAvailability(ev.detail.data); return; } // main/pull-availability.js
+    if (action === SEND_ASK.reply) { onSendBoardState(ev.detail.data); return; } // main/send-ask.js: the Send's question
     if (action === 'sketch_pulled') { onSketchPulled(ev.detail.data); return; } // main/pull-sketch.js
     if (action === 'log_copied') { onLogCopied(ev.detail.data); return; } // Copy log, done by the add-in (main/copy-log.js)
 

@@ -21,8 +21,8 @@ import { paintCaret } from './drawer-tree.js';
 export const SIDEBAR_TABS = Object.freeze([
   Object.freeze({ id: 'board', label: 'Board', sections: Object.freeze(['panel-stock', 'panel-frame']) }),
   // panel-band = the FLATTEN BAND (Fred 2026-11-25): its own section, right after Terrain Texture (it flattens either)
-  // panel-stl keeps its GLOBAL settings only: their layers are cards in the Features stack; the Brick panel's
-  // body moved whole into the Brick card (main/layer-stack.js HOSTED), so that panel retired (Fred 2026-11-23)
+  // the Brick panel's body moved whole into the Brick card (main/layer-stack.js HOSTED), so that panel retired (Fred 2026-11-23);
+  // the Mesh settings section (panel-stl) the same way into a Mesh card's feature block (Fred 2026-12-28)
   // panel-anatomy = ANATOMY (Fred 2026-12-25, main/anatomy-ui.js): its own section right after Terrain Texture (it shapes its map)
   // panel-plant = PLANT (Fred 2026-12-26, main/plant-ui.js): right after Anatomy (a leaf laid on top, after the body)
   // SHAPE (Fred 2026-12-26, the Surface split, docs/design/EASY-MODE-DESIGN.md 6.1): what forms the board -- Terrain Shape, the Flat
@@ -36,15 +36,16 @@ export const SIDEBAR_TABS = Object.freeze([
   Object.freeze({ id: 'surface', label: 'Texture', sections: Object.freeze(['panel-filter', 'panel-anatomy', 'panel-plant']) }),
   // the unified FEATURES STACK (Fred 2026-11-23, main/layer-stack.js). The stack's section (panel-layers) has no header: since the
   // owner's mock of 2026-12-23 it is the 2D editor's list (one frame of rows, STACK_VIEWS sidebar) with the selected row's card under
-  // it; the Thicken panel retired into its Thicken line. panel-stl = Mesh settings (its GLOBAL settings; their layers are cards in
-  // the stack), after the layer list (Fred 2026-12-26). The Brick panel's body moved whole into the Brick card (main/layer-stack.js HOSTED).
-  Object.freeze({ id: 'layers', label: 'Features', sections: Object.freeze(['panel-layers', 'panel-stl']) }),
+  // it; the Thicken panel retired into its Thicken line. The Brick panel's body moved whole into the Brick card (main/layer-stack.js
+  // HOSTED); the Mesh settings section (panel-stl, Fred 2026-12-28: "Mesh setting, don't need that, no?") too, into a Mesh card's
+  // feature block -- no Mesh on the board, nothing about Mesh shows. One section: Easy shows no chip row here (main/easy-view.js).
+  Object.freeze({ id: 'layers', label: 'Features', sections: Object.freeze(['panel-layers']) }),
   Object.freeze({ id: 'output', label: 'Output', sections: Object.freeze(['panel-view', 'panel-export', 'panel-resolution']) }),
 ]);
 /** The sections that are a FEATURE's panel (owner 2026-12-24, "the same icon we use for layers for their panels"): section
  *  -> feature type. Its header shows that feature's icon (main/feature-icons.js FEATURE_ICONS, painted by paintFeatureHeads)
  *  in place of an emoji; every other section keeps the emoji its header markup has. */
-export const SIDEBAR_SECTION_FEATURES = Object.freeze({ 'panel-frame': 'frame', 'panel-stl': 'stl' });
+export const SIDEBAR_SECTION_FEATURES = Object.freeze({ 'panel-frame': 'frame' }); // (panel-stl retired 2026-12-28: a Mesh card wears the icon)
 /** Pure: every section of a branch in its order on screen (its own, then each group's). */
 export const branchSections = (t) => [...t.sections, ...(t.groups || []).flatMap((g) => g.sections)];
 /** Pure: the group (within its branch) a section key sits in, or null. */

@@ -43,8 +43,10 @@ export const CONTROL_HELP = Object.freeze({
   sculptTopHardness: 'Height per pixel you drag (in), added to the top surface under the brush: drag up raises, down lowers.',
   sculptBotHardness: 'Height per pixel you drag (in), added to the back (the underside) under the brush: up raises it.',
   // ── Bricks (3D + the editor's Brick tab) ──
-  brickReliefHeight: 'How high each brick\'s top stands above the surface under it (Carved: how deep it cuts in).',
-  brickGroutDepth: 'Recessed: how far the joints sit below the surface under the bricks. Flush fills them to the brick face.',
+  brickReliefHeight: 'How high the bricks stand above the surface; on a new board their joints too (Carved: how deep they cut in).',
+  brickGroutDepth: 'Recessed: how far the joints sit below the brick tops (older boards: below the surface). Flush fills them to the face.',
+  brickTopRound: 'How far each brick\'s top rounds down at its edges, in inches. Not changed by the Height.',
+  brickWearIn: 'How deep the worn texture on each brick\'s top goes, in inches (0 = a clean top). Not changed by the Height.',
   brickLevel_wall: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickLevel_frame: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickAccentLevel: 'Added to the accent bricks\' tops, over the Height: + raises them, - sinks them (3D only).',
@@ -52,7 +54,8 @@ export const CONTROL_HELP = Object.freeze({
   brickFrameOffsetDistance: 'How far in from the frame\'s outer edge the first band starts, seen from above (0 = at the edge).',
   // ── Vector stamp (the selected layer's settings: the Draw tab, an open Vector / Lattice card) ──
   stampHeight: 'Added onto the surface under the shape, point by point (it follows the terrain): Raised up, Carved down.',
-  stampTextureSuppression: 'First blends the terrain under the shape toward a smoothed copy: 0 = the terrain as is, 1 = smoothed.',
+  stampSurfaceFlat: '0 % follows the surface under it; 100 % = a level plane at that surface\'s average height, plus its height and Z offset.',
+  stampSurfaceTexture: '0 % follows only the terrain\'s shape; 100 % follows its texture too (filter grain, Anatomy / Plant).',
   stampEdgeFilletRadius: 'Rounds the shape\'s edge over this many inches (never more than its Height); 0 = a sharp edge.',
   stampTx: 'Moves the whole layer\'s art this far from where it was drawn: + = to the right.',
   stampTy: 'Moves the whole layer\'s art this far from where it was drawn: + = down the drawing.',

@@ -82,6 +82,29 @@ const ADD = (name, px, py, scaleMul) => `(async()=>{ const sp = await import('/b
   document.dispatchEvent(new CustomEvent('stlLayersChanged')); (await import('/b-spline-gen/html/main/stl-panel.js')).syncStlPanel?.();
   window.dispatchEvent(new Event('bspline-rebuild'));
   return rec.id; })()`;
+if (SHAPE === 'relief') {
+  // claude 64 (Fred 2026-12-27): a thin relief with a flat back plate, cropped (capped) -- the ghost's flat sheets
+  report.addRelief = await ev(`(async()=>{ const sp = await import('/b-spline-gen/html/main/stl-panel.js'); const { P } = ${ST};
+    const nx = 60, ny = 45, sx = 4, sy = 3, soup = [];
+    const top = (i, j) => { const x = -sx / 2 + (i / nx) * sx, y = -sy / 2 + (j / ny) * sy; return [x, y, 0.15 + 0.25 * Math.exp(-(x * x + y * y) * 1.5) + 0.05 * Math.sin(5 * x) * Math.cos(4 * y)]; };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) soup.push(...top(i, j), ...top(i + 1, j), ...top(i + 1, j + 1), ...top(i, j), ...top(i + 1, j + 1), ...top(i, j + 1));
+    const base = (p) => [p[0], p[1], 0];
+    const wall = (a, b) => soup.push(...a, ...base(a), ...base(b), ...a, ...base(b), ...b);
+    for (let i = 0; i < nx; i++) { wall(top(i + 1, 0), top(i, 0)); wall(top(i, ny), top(i + 1, ny)); }
+    for (let j = 0; j < ny; j++) { wall(top(0, j), top(0, j + 1)); wall(top(nx, j + 1), top(nx, j)); }
+    for (let k = 0; k < 6; k++) { const y0 = -sy / 2 + k * sy / 6, y1 = y0 + sy / 6; soup.push(-sx / 2, y0, 0, -sx / 2, y1, 0, sx / 2, y1, 0, -sx / 2, y0, 0, sx / 2, y1, 0, sx / 2, y0, 0); } // the flat back: long strips, facing down
+    const rec = sp.addStlFromSoup(new Float32Array(soup), 'Relief', { crop: { x: [0.08, 0.92], y: [0.05, 0.95] } });
+    P.stlLayers = P.stlLayers.map((r) => r.id === rec.id ? { ...r, scale: 2.2 } : r);
+    document.dispatchEvent(new CustomEvent('stlLayersChanged'));
+    return JSON.stringify({ id: rec.id, crop: rec.crop, tris: rec.storedTris }); })()`);
+  await ev(`(async()=>{ const sp = await import('/b-spline-gen/html/main/stl-panel.js'); sp.setStlField?.('scale', 2.2); return 1; })()`);
+  await sleep(2000); await settle();
+  report.relief = JSON.parse(await ev(MEASURE)); console.log('relief', JSON.stringify(report.relief.ghosts), report.addRelief);
+  await ev(`(async()=>{ const pv = window.__preview; pv.animateTo?.(Math.PI*0.3, Math.PI*0.38); await new Promise(r=>setTimeout(r,1200)); pv.fitToBoard?.(); await new Promise(r=>setTimeout(r,600)); pv._orbit._targetOrb.r *= 0.6; await new Promise(r=>setTimeout(r,1500)); return 1; })()`);
+  await shot('relief_zoom');
+  writeFileSync(`${OUT}/${TAG}_facts.json`, JSON.stringify(report, null, 1));
+  ws.close(); try { process.kill(chrome.pid); } catch {} process.exit(0);
+}
 // across the right edge: centred on the board's right edge, half the board's short side across (the default fit)
 const B = report.board;
 report.addEdge = await ev(ADD('Edge dome', B.W / 2, 0, 1));

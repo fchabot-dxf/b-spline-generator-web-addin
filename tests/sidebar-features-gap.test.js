@@ -125,10 +125,10 @@ describe('the list frame keeps the panels\' inset (Fred 2026-12-25: "Left side o
   it('the Features section never steps left by --panel-edge-gap (it has no stripe to carry to the edge); a themed panel still does', () => {
     mountPage();
     initLayerStack();
-    const layers = document.querySelector('.cad-sidebar .panel-layers'), mesh = document.querySelector('.cad-sidebar .panel-stl');
+    const layers = document.querySelector('.cad-sidebar .panel-layers'), plant = document.querySelector('.cad-sidebar .panel-plant'); // (a themed panel; the Mesh settings section retired 2026-12-28)
     // section-themes.js themes every sidebar section by its panel-<id> class, the Features section included
-    for (const p of [layers, mesh]) p.classList.add('section-themed');
-    expect(marginLeftOf(mesh)).toBe('calc(-1 * var(--panel-edge-gap))'); // the stripe-to-the-edge step
+    for (const p of [layers, plant]) p.classList.add('section-themed');
+    expect(marginLeftOf(plant)).toBe('calc(-1 * var(--panel-edge-gap))'); // the stripe-to-the-edge step
     expect(marginLeftOf(layers)).toBe('0'); // was that same step: the frame at the sidebar's x 0
   });
 });

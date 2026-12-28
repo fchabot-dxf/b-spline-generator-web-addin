@@ -739,6 +739,15 @@
             </div>
           </div>
 
+          <!-- Fred 2026-12-27 (P.boardResizeMode, main/board-scale.js; the rules: core/board-scale.js): what a new Width / Height
+               does to the board's content -- Keep sizes (the default) or Scale to fit (uniform, the tighter side, centred) -->
+          <label class="cad-label">When the size changes</label>
+          <div role="group" id="boardResizeModeGroup" data-param="boardResizeMode" class="segmented-group" aria-label="When the size changes" style="box-sizing:content-box; height:28px; margin-bottom:4px;">
+            <button type="button" class="editor-fillmode-btn" data-value="keep" style="flex:1; min-width:44px; font-size:11px;" title="Every piece keeps its size and place in inches; the board edge moves">Keep sizes</button>
+            <button type="button" class="editor-fillmode-btn" data-value="fit" style="flex:1; min-width:44px; font-size:11px;" title="Everything scales to fit the new size (the tighter side) and stays centred; depths do not change">Scale to fit</button>
+          </div>
+          <div style="font-size:10px; opacity:0.65; margin:0 0 12px;">Scale to fit: everything on the board scales with it and stays centred. Depths don't change.</div>
+
           <label class="cad-label cad-label-inline">Carve Depth <span style="color:#0a84ff;font-weight:600;">(Z)</span></label>
           <div class="cad-slider-row">
             <input type="range" id="carveZSlider" class="cad-slider" min="0.1" max="20" step="0.1" value="1.5">
@@ -843,17 +852,40 @@
           <button type="button" class="relief-toggle-btn" id="brickBtnReliefCarved" title="Bricks carved into the surface"><span>Carved</span></button>
         </div>
 
+        <!-- Fred 2026-12-27 ("I still can't seem to find where it's set"): the Height row is declared in each element's Size &
+             joint section (main/brick-tab-sections.js JOINT), right under Brick size -- one node, moved there; it follows a
+             Brick size change (main/brick-panel.js HEIGHT_FOLLOWS_SIZE) -->
+        <div id="brickReliefHeightRow">
         <label class="cad-label"><span data-ui-label="brickHeight">Height (in)</span></label>
         <div class="cad-slider-row" style="margin-bottom:12px;">
           <input type="range" id="brickReliefHeightSlider" class="cad-slider" min="0.01" max="0.25" step="0.005" value="0.125">
           <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="0.01" max="0.25" step="0.005"></div>
         </div>
+        </div>
 
-        <!-- F35 item 18 (1): brick top FLAT | ORGANIC (a 3D-only setting: applies at once, no Generate) -->
-        <label class="cad-label"><span data-ui-label="brickTop">Top</span></label>
+        <!-- F35 item 18 (1) / owner 2026-12-27: 'Wall sits' Flat tiles | Smooth | Follow terrain (core/bricks/library.js
+             WALL_SITS, brickTopMode; a 3D-only setting: applies at once, no Generate) -->
+        <label class="cad-label"><span data-ui-label="brickTop">Wall sits</span></label>
         <div class="relief-toggle" id="brickTopModeToggle" style="margin-bottom:12px;">
-          <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Each brick's top follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
-          <button type="button" class="relief-toggle-btn" id="brickBtnTopFlat" title="Each brick is a flat block tilted to the average slope under it; joints still follow the terrain"><span>Flat</span></button>
+          <button type="button" class="relief-toggle-btn" id="brickBtnTopFlat" title="Each brick is a flat tile on the average slope under it"><span data-ui-label="brickTopFlat">Flat tiles</span></button>
+          <button type="button" class="relief-toggle-btn" id="brickBtnTopSmooth" title="The bricks stand on a smoothed copy of the terrain: level-ish bricks, the wall still follows the hills"><span data-ui-label="brickTopSmooth">Smooth</span></button>
+          <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Every point of the bricks follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
+        </div>
+        <!-- owner 2026-12-27 (library.js HEIGHT_MODELS 'stand', a new board): each top's rounding and wear, inches of their own
+             (never scaled by the Height) -- shown on a 'stand' board only -->
+        <div id="brickTopRoundRow" data-tier="full" style="display:none;">
+          <label class="cad-label"><span data-ui-label="brickTopRound">Top rounding (in)</span></label>
+          <div class="cad-slider-row" style="margin-bottom:12px;">
+            <input type="range" id="brickTopRoundSlider" class="cad-slider" min="0" max="0.05" step="0.005" value="0.01">
+            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickTopRound" value="0.01" min="0" max="0.05" step="0.005"></div>
+          </div>
+        </div>
+        <div id="brickWearInRow" style="display:none;">
+          <label class="cad-label"><span data-ui-label="brickWearIn">Wear depth (in)</span></label>
+          <div class="cad-slider-row" style="margin-bottom:12px;">
+            <input type="range" id="brickWearInSlider" class="cad-slider" min="0" max="0.05" step="0.005" value="0">
+            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickWearIn" value="0" min="0" max="0.05" step="0.005"></div>
+          </div>
         </div>
 
         <!-- F35 item 18 (2): brick SURFACE style, buttons rendered from editor/brick-surface-styles.js (3D-only, applies at once) -->
@@ -882,6 +914,11 @@
           </div>
           <div id="stampFileName" class="cad-status-text" style="font-size:10px; opacity:0.7; margin-bottom:12px;">No file chosen</div>
           </div>
+          <!-- the retired Mesh settings section's body (Fred 2026-12-28, "Mesh setting, don't need that, no?"; STL-RELIEF-DESIGN.md):
+               rendered by main/stl-panel.js renderStlPanel. Its board-wide block (#stlGlobal: Add Mesh, Browse 3D libraries, Fit new
+               Meshes, the totals) is hosted by a Mesh card's FEATURE block (layer-stack.js HOSTED); the open Mesh's settings
+               (#stlActive) by main/stl-panel.js syncStlPanel. No Mesh on the board: nothing about Mesh shows. -->
+          <div id="stlLayerBody" data-job-lock="stl"></div>
         </div>
       </div>
 
@@ -1354,14 +1391,6 @@
         </div>
       </div>
 
-      <!-- STL-RELIEF (STL-RELIEF-DESIGN.md): an STL stamped into the surface -- place, size, rotate (X / Y / Z), Max / Add, Raised / Carved.
-           Rendered from main/stl-panel.js STL_CONTROLS; each STL is one record in P.stlLayers. Its header's icon is the Mesh
-           feature's (main/sidebar-tabs.js SIDEBAR_SECTION_FEATURES, main/feature-icons.js). -->
-      <div class="panel panel-stl">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">MESH SETTINGS</div>
-        <div class="panel-body hidden" id="stlLayerBody" data-job-lock="stl"></div>
-      </div>
-
       <!-- 6. Sculpt Top -->
       <div class="panel panel-sculpt-top">
         <div class="panel-header collapsed" onclick="togglePanel(this)">SCULPT TOP</div>
@@ -1705,26 +1734,12 @@
           </div>
         </div>
 
-        <!-- H13 HAPTICS: default ON on touch devices, persisted
-             (core/haptics.js's own localStorage key) -- main/header-
-             controls.js reads the checked default from isHapticEnabled()
-             and writes back through setHapticEnabled() on change. -->
-        <div class="cad-panel-section" id="settingsHapticRow">
-          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="hapticEnabled">
-            <span>Haptic feedback</span>
-          </label>
-        </div>
-
-        <!-- Fred 2026-10-16: DEFAULT OFF, a per-device preference (core/job-timeline-enabled.js's own localStorage
-             key, same pattern as Haptic feedback above) -- main/header-controls.js reads/writes it. Off: the strip
-             is hidden and the canvas keeps its full height; the saved timeline itself is untouched. -->
-        <div class="cad-panel-section" id="settingsJobTimelineRow">
-          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="jobTimelineEnabled">
-            <span>Job timeline</span>
-          </label>
-        </div>
+        <!-- The per-device switches (Haptic feedback, Job timeline, Send centrelines): ONE declared table
+             (core/device-settings.js DEVICE_SETTINGS), painted into these shells by ONE renderer (main/header-controls.js).
+             Device-only values (a localStorage key each); a saved project is never changed by them. -->
+        <div class="cad-panel-section" id="settingsHapticRow" data-device-setting="hapticEnabled"></div>
+        <div class="cad-panel-section" id="settingsJobTimelineRow" data-device-setting="jobTimelineEnabled"></div>
+        <div class="cad-panel-section fusion-only" id="settingsSendCentrelinesRow" data-device-setting="sendCentrelines"></div>
 
         <!-- the ESP panel (Fred's ESP32-S3 touch board as a second screen): DEFAULT OFF, a per-device preference
              (core/esp-panel-enabled.js). main/esp-panel-switch.js owns the switch; only when it is on is main/esp-panel.js
@@ -2889,14 +2904,21 @@
                 <!-- Populated at runtime by main/brick-panel.js's declared BRUSH_PRESET_LIST. -->
               </div>
               </div>
+
+              <!-- Fred 2026-12-27 ("have a 'number of stripes'"): the parallel courses the next stroke lays
+                   (editor/editor-brick-tool.js BRUSH_STRIPES; chips rendered by main/brick-panel.js renderBrushStripesRow) -->
+              <div id="brickBrushStripesRow">
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-ui-label="strokeStripes">Stripes</span></label>
+              <div class="relief-toggle" id="brickBrushStripesToggle" style="margin-bottom:12px;"></div>
+              <span id="brickBrushStripesNote" class="brick-inline-note" role="note" style="display:none; font-size:11px; opacity:0.7; margin:-8px 0 12px;"></span>
+              </div>
             </div>
 
             <!-- F35 item 16 follow-up (Fred, live use: "shows every section at once, can't tell
                  what applies"): shown only while Wall is the active tool (main/brick-panel.js's
                  syncWallSection), same contextual-section convention brickBrushSection already set. -->
             <div id="brickWallSection">
-              <!-- F35 item 22: this element tool's sub-tools (main/brick-panel.js BRICK_SUB_TOOLS) + what the section edits -->
-              <div id="brickSubTools_wall" style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap;"></div>
+              <!-- what the section edits (the Wall's canvas tools are top-bar tools, Fred 2026-12-28: main/brick-panel.js BRICK_TOOLS `action`) -->
               <div id="brickElementLabel_wall" style="font-size:11px; opacity:0.65; margin:0 0 10px;"></div>
               <!-- F35 item 22 slice 2: the Area brush's width chips + Clear areas (main/brick-panel.js renderWallAreaRow); Area sub-tool only -->
               <!-- Fred 2026-10-11: the Heights sub-tool's row (main/brick-panel.js renderHeightPickRow) -->
@@ -2966,24 +2988,18 @@
             </div>
 
             <!-- F35 item 16 follow-up: shown only while Frame is the active tool (syncFrameSection). -->
-            <!-- brick regions (Fred 2026-12-25): the Raised brush merged into the Brush -- its Level (0 = a plain stroke) and
-                 mode (main/brick-panel.js BRUSH_RAISED, RAISED_BRUSH_MODES) are the Brush's, in its Height section -->
+            <!-- brick regions (Fred 2026-12-25): the Raised brush merged into the Brush -- its Lift (0 = a plain stroke) is the
+                 Brush's (main/brick-panel.js BRUSH_RAISED), on the Brick stroke tool's bar (Fred 2026-12-27: its mode is the
+                 Grout cut TOOL now) -->
             <div id="brickRaisedLevelRow">
             <label class="cad-label"><span data-ui-label="strokeLift">Lift (in, proud of the other bricks · 0 = a plain stroke)</span></label>
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickRaisedLevel" value="0" min="-0.25" max="0.25" step="0.015625"></div>
             </div>
-            <div id="brickRaisedModeRow">
-            <label id="brickRaisedModeLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-ui-label="strokeLiftMode">Lift mode</span></label>
-            <div class="relief-toggle" id="brickRaisedModeToggle" style="margin-bottom:12px;"></div>
-            </div>
 
             <!-- turn 195: the Stripe tool's own section -- main/editor-tabs.js (modeHosts) moves the stripe
                  settings (#editorStripePanelBody) in here while the Brick tab is active: one panel, not two -->
-            <div id="brickStripeSection" style="display:none;"><div id="brickSubTools_stripe" style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;"></div></div>
-
             <div id="brickFrameSection">
-              <!-- F35 item 22: this element tool's sub-tools (main/brick-panel.js BRICK_SUB_TOOLS) + what the section edits -->
-              <div id="brickSubTools_frame" style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap;"></div>
+              <!-- the Frame's canvas tools are top-bar tools (Fred 2026-12-28: main/brick-panel.js BRICK_TOOLS `action`); their rows park here -->
               <div id="brickHeightPickRow_frame" style="display:none; margin:0 0 10px;"></div>
               <div id="brickBlocksRow_frame" style="display:none; margin:0 0 10px;"></div>
               <div id="brickElementLabel_frame" style="font-size:11px; opacity:0.65; margin:0 0 10px;"></div>
@@ -3001,6 +3017,21 @@
               <div id="brickFrameCornerSizeRow" style="display:none;">
               <label for="brickFrameCornerSize" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Corner size (x band depth)</label>
               <input type="number" id="brickFrameCornerSize" min="1" max="4" step="0.25" title="How big the corner stones are: a multiple of the bands' depth (1 = flush with the bands)" style="width:100%; min-height:28px; margin-bottom:12px;">
+              </div>
+              <!-- Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the bands' bottom run on / off (main/brick-panel.js
+                   setFrameBottomEdge; brickSettings.frameBottomEdge). Off = the side bands run down to the board's bottom edge -->
+              <div id="brickFrameBottomEdgeRow" style="display:none;">
+              <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;"><span data-ui-label="frameBottomEdge">Bottom edge</span></label>
+              <div class="relief-toggle" id="brickFrameBottomEdgeToggle" style="margin-bottom:12px;">
+                <button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on" style="min-height:28px;" title="The bands run all the way round the frame"><span data-ui-label="frameBottomEdgeOn">On</span></button>
+                <button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off" style="min-height:28px;" title="No bands along the bottom: the sides run down to the board's edge (a portal)"><span data-ui-label="frameBottomEdgeOff">Off · portal</span></button>
+              </div>
+              <!-- Fred 2026-12-27 ("Add sills as checkbox to portal"): shown while the bottom edge is off (main/brick-panel.js setFrameSills) -->
+              <div id="brickFrameSillsRow" style="display:none;">
+              <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:6px; min-height:28px; margin-bottom:12px;" title="Each side of the portal ends on a sill block at the bottom edge">
+                <input type="checkbox" id="brickFrameSills" style="width:auto; margin:0; min-width:20px; min-height:20px;"> <span data-ui-label="frameSills">Sills</span>
+              </label>
+              </div>
               </div>
 
               <!-- item 33's Corners row is retired (Fred 2026-10-11: a frame preset bundles its corner) -->
@@ -3072,6 +3103,9 @@
                  and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
+            <!-- Fred 2026-12-27 (detection only, like #brickGroutSpacingHint): bricks too small for the resolution to carve
+                 as clean blocks (main/brick-panel.js RESOLUTION_HINTS 'bricks'); shown under Brick size + Height -->
+            <div id="brickSizeSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
             <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">
               <div style="flex:1;">
@@ -3303,6 +3337,9 @@
             </div>
           </div>
 
+          <!-- hidden on a layer with Organic <-> Flat + Texture (main/stamp/surface-follow.js): the radius only fed the old
+               "Smooth the terrain under it", which such a layer no longer reads (seating review 2026-12-27) -->
+          <div id="stampSmoothingRadiusRow">
           <label class="cad-label">Smoothing radius (grid cells)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="stampSmoothingRadiusSlider" class="cad-slider" min="0" max="30" step="1" value="15">
@@ -3310,18 +3347,25 @@
               <input type="number" id="stampSmoothingRadius" value="15" min="0" max="30" step="1">
             </div>
           </div>
-
-          <label class="cad-label">Surface</label>
-          <div class="relief-toggle" id="stampSurfaceToggle" style="margin-bottom:8px;">
-            <button type="button" class="relief-toggle-btn" id="stampBtnSurfaceOrganic" title="The filter's texture shows through under the artwork"><span>Organic</span></button>
-            <button type="button" class="relief-toggle-btn" id="stampBtnSurfaceFlat" title="The terrain under the artwork is smoothed: a clean top that still follows the big hills"><span>Flat</span></button>
           </div>
 
-          <label class="cad-label">Smooth the terrain under it (0–1)</label>
+          <!-- ORGANIC <-> FLAT + TEXTURE (Fred 2026-12-27; core/stamp/pass-fields.js): the layer's base, 0 % = Organic (follows
+               the surface under it), 100 % = one flat level plane at that surface's mean height (its height + Z offset on top);
+               Texture: 0 % = the terrain's shape only, 100 % = shape + texture. They replace the Surface (Organic | Flat) toggle
+               and "Smooth the terrain under it" (main/stamp/surface-follow.js). -->
+          <label class="cad-label" for="stampSurfaceFlatSlider"><span data-ui-label="surfaceFollow">Organic ↔ Flat</span> (%)</label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
-            <input type="range" id="stampTextureSuppressionSlider" class="cad-slider" min="0" max="1" step="0.01" value="0.15">
+            <input type="range" id="stampSurfaceFlatSlider" class="cad-slider" min="0" max="100" step="1" value="0" aria-label="Organic ↔ Flat (%)">
             <div class="cad-stepper cad-stepper-wide">
-              <input type="number" id="stampTextureSuppression" value="0.15">
+              <input type="number" id="stampSurfaceFlat" value="0" min="0" max="100" step="1" aria-label="Organic ↔ Flat (%)">
+            </div>
+          </div>
+
+          <label class="cad-label" for="stampSurfaceTextureSlider"><span data-ui-label="surfaceTexture">Texture</span> (%)</label>
+          <div class="cad-slider-row" style="margin-bottom:12px;">
+            <input type="range" id="stampSurfaceTextureSlider" class="cad-slider" min="0" max="100" step="1" value="0" aria-label="Texture (%)">
+            <div class="cad-stepper cad-stepper-wide">
+              <input type="number" id="stampSurfaceTexture" value="0" min="0" max="100" step="1" aria-label="Texture (%)">
             </div>
           </div>
 
@@ -3706,6 +3750,11 @@
       background: #d33; border-color: #b22; color: #fff;
     }
     .pm-prompt-ok.pm-prompt-danger:hover { background: #b22; }
+    /* choiceDialog with 3+ buttons (the Send's question, main/send-ask.js): full-width rows, so long labels fit 390 px */
+    .pm-prompt-actions.pm-prompt-choices { flex-direction: column; align-items: stretch; }
+    .pm-prompt-choices .pm-prompt-btn { min-height: 36px; font-size: 13px; text-align: center; }
+    .pm-prompt-note { font-size: 12px; color: #8a5a00; background: #fff6e0; border-radius: 5px; padding: 6px 8px; }
+    .pm-prompt-dialog.send-ask-card { width: min(92vw, 460px); min-width: 0; box-sizing: border-box; }
 
     /* Mobile */
     @media (max-width: 900px) { /* width-only: the dialog's size by width, not the page layout (editor/breakpoints.js MOBILE_MAX_PX) */
