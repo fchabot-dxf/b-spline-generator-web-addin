@@ -16,6 +16,7 @@
  * A control under several rules is greyed while ANY of them is unmet.
  */
 import { FRAME_PRESETS } from '../core/bricks/library.js';
+import { lookModeOf } from '../core/bricks/palette.js';
 
 /** A frame lay with no contour to follow (the frame's outline can't carry bands): the toast's words, and the
  *  sidebar Frame bands row's reason while it is greyed (item 63). No template is the board rectangle (item 66). */
@@ -42,6 +43,32 @@ const CRUMBLE_ON = Object.freeze({ anyOf: Object.freeze([
 const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
   'brickTopRound', 'brickTopRoundSlider', 'brickWearIn', 'brickWearInSlider',
   'brickSurfaceWear', 'brickSurfaceWearSlider', 'brickReliefHeight', 'brickReliefHeightSlider'];
+
+/** RETIRED ROWS A SAVED BOARD STILL USES (owner 2026-12-28, the Overall % precedent): gone from new boards, shown only while
+ *  the board holds a value the row sets -- a saved board keeps it, lays / carves / looks as before, and can set it back (at
+ *  the new-board value the row goes again). Nothing rewrites a loaded board. The facts come from the settings
+ *  (keptRowFacts); their `hides` rules are in BRICK_CONTROL_REQUIRES below, applied by main/brick-panel.js syncKeptRows. */
+export const KEPT_FACT = Object.freeze({
+  heightGrey: 'keepsHeightGrey', // the 2D look's Height grey (a new board's 2D preview is always Colour)
+  crumble: 'keepsCrumble', // Missing bricks > 0, or the frame crumbles: Missing bricks, Clumping, Crumble top bias
+  frameCrumble: 'keepsFrameCrumble', // "Crumble frame too" on: its row (the switch + the frame's Missing bricks)
+});
+export function keptRowFacts(settings) {
+  const s = settings || {};
+  return {
+    [KEPT_FACT.heightGrey]: lookModeOf(s) === 'height',
+    [KEPT_FACT.crumble]: Number(s.suppression) > 0 || s.suppressFrame === true,
+    [KEPT_FACT.frameCrumble]: s.suppressFrame === true,
+  };
+}
+const KEPT_RULES = [
+  { controls: ['brickLookModeRow'], requires: { fact: KEPT_FACT.heightGrey }, hides: true,
+    why: 'The 2D look retired (owner 2026-12-28): a new board\'s 2D preview is in colour; shown only on a saved Height grey board' },
+  { controls: ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow'], requires: { fact: KEPT_FACT.crumble }, hides: true,
+    why: 'Missing bricks retired (owner 2026-12-28): shown only on a saved board whose bricks crumble' },
+  { controls: ['brickFrameCrumbleRow'], requires: { fact: KEPT_FACT.frameCrumble }, hides: true,
+    why: '"Crumble frame too" retired (owner 2026-12-28): shown only on a saved board whose frame crumbles' },
+];
 
 export const BRICK_CONTROL_REQUIRES = [
   // item 9: Clumping also shapes the frame's crumble ("Crumble frame too")
@@ -85,6 +112,7 @@ export const BRICK_CONTROL_REQUIRES = [
     requires: { fact: cornerFact(style) }, why: CORNER_NOT_LONG_ENOUGH })),
   // T86 item 16e: Eye / Stone act on a frame's corner fans only (the Needle is never greyed)
   { controls: ['brickFrameFanCentre_eye', 'brickFrameFanCentre_stone'], requires: { fact: FAN_FACT }, why: FAN_CENTRE_NO_FAN },
+  ...KEPT_RULES, // last: a control's own greying rule (Clumping's crumble, above) is the one the brick matrix finds first
 ];
 
 /** Is `requires` met, given the DOM node of its control? (null control = met: never grey on a missing node) */

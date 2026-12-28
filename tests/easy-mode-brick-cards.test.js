@@ -118,11 +118,22 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     }
   });
 
+  // (the 2D look and Missing bricks retired 2026-12-28: their rows show only on a saved board that uses them -- one here)
   it('the controls of one brick setting count once: Look\'s two buttons, a slider and its number box', () => {
-    applyBrickTabSections('wall');
-    const { keys } = hiddenSettings($('brickSharedLayout'));
-    expect(keys.filter((k) => k === 'brick:lookMode' || /^brickLook_/.test(k))).toEqual(['brick:lookMode']);
-    expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
+    const saved = JSON.parse(JSON.stringify(P.brickSettings));
+    try {
+      applyBrickTabSections('wall');
+      document.dispatchEvent(new CustomEvent('brickSettingsRestored')); // the panel re-reads the board (the test above wrote it back)
+      expect(hiddenSettings($('brickSharedLayout')).keys.filter((k) => /lookMode|suppression/i.test(k))).toEqual([]); // a new board: not there
+      $('brickLook_height').click(); // a saved Height grey board ...
+      const e = $('brickSuppression'); e.value = '0.2'; e.dispatchEvent(new Event('change', { bubbles: true })); // ... that crumbles
+      const { keys } = hiddenSettings($('brickSharedLayout'));
+      expect(keys.filter((k) => k === 'brick:lookMode' || /^brickLook_/.test(k))).toEqual(['brick:lookMode']);
+      expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
+    } finally {
+      for (const k of Object.keys(P.brickSettings)) delete P.brickSettings[k];
+      Object.assign(P.brickSettings, saved);
+    }
   });
 
   it('the regroup\'s Easy: Finish, Raised | Carved and the Height show; Wall sits, Surface and both Wears are Full (Finish sets them)', () => {

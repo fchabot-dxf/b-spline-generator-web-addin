@@ -58,7 +58,9 @@ export const BRICK_FINISHES = Object.freeze([
     sets: Object.freeze({ surfaceStyle: 'clean', wearIn: 0, suppression: 0 }) }),
   Object.freeze({ id: 'weathered', label: 'Weathered', note: 'Worn ragged edges, pitted tops, deep joints; every brick there.',
     sets: Object.freeze({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.02, suppression: 0 }) }),
-  Object.freeze({ id: 'ruin', label: 'Ruin', note: 'Heavily worn, about 30 % of the bricks missing (mostly from the top).',
+  // `retired` (owner 2026-12-28, with Missing bricks: "Remove Ruin too"): not offered -- its chip shows only on a saved board
+  // whose settings are Ruin's (main/brick-panel.js syncFinishRow), which keeps them and lays as before
+  Object.freeze({ id: 'ruin', label: 'Ruin', note: 'Heavily worn, about 30 % of the bricks missing (mostly from the top).', retired: true,
     sets: Object.freeze({ surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 }) }),
 ]);
 

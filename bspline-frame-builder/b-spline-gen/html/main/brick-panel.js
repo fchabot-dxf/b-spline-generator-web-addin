@@ -50,7 +50,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, KEPT_FACT, keptRowFacts } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -1235,7 +1235,7 @@ const finishValue = (s, k) => (k === 'surfaceStyle' ? surfaceStyleById(s && s[k]
 export function finishOf(settings) {
   return BRICK_FINISHES.find((f) => Object.entries(f.sets).every(([k, v]) => finishValue(settings, k) === v)) || null;
 }
-export const FINISH_CUSTOM_NOTE = 'Custom: set in Full (Surface, Wear, Wear depth, Missing bricks).';
+export const FINISH_CUSTOM_NOTE = 'Custom: set in Full (Surface, Wear, Wear depth).'; // (Missing bricks retired 2026-12-28)
 function renderFinishRow(container) {
   if (!container) return;
   container.innerHTML = '';
@@ -1256,7 +1256,13 @@ function renderFinishRow(container) {
 }
 function syncFinishRow() {
   const cur = finishOf(P.brickSettings);
-  for (const f of BRICK_FINISHES) document.getElementById(`brickFinish_${f.id}`)?.classList.toggle('active', !!cur && cur.id === f.id);
+  for (const f of BRICK_FINISHES) {
+    const btn = document.getElementById(`brickFinish_${f.id}`);
+    if (!btn) continue;
+    btn.classList.toggle('active', !!cur && cur.id === f.id);
+    // a retired finish (Ruin, owner 2026-12-28) shows only on a saved board that has it (the Overall % rule)
+    if (f.retired) btn.style.display = cur && cur.id === f.id ? '' : 'none';
+  }
   const note = document.getElementById('brickFinishNote');
   if (note) note.textContent = cur ? cur.note : FINISH_CUSTOM_NOTE;
 }
@@ -1416,8 +1422,25 @@ function syncToolSections() {
 /** F35 item 21: the Large stones row shows only while the Wall's layout is fieldstone. */
 const _hiddenUntilMet = (id) => {
   const rule = BRICK_CONTROL_REQUIRES.find((r) => r.hides && r.controls.includes(id));
-  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS });
+  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS, facts: keptRowFacts(P.brickSettings) });
 };
+/** RETIRED ROWS A SAVED BOARD STILL USES (owner 2026-12-28, main/brick-control-requires.js KEPT_FACT: the 2D look, Missing
+ *  bricks + Clumping + Crumble top bias, Crumble frame too): shown only while the board holds a value they set, then with
+ *  that value (a saved board loaded, an undo, a write from elsewhere). Display only: nothing is written. */
+const KEPT_FACTS = new Set(Object.values(KEPT_FACT));
+const KEPT_ROW_IDS = BRICK_CONTROL_REQUIRES.filter((r) => r.hides && KEPT_FACTS.has(r.requires.fact)).flatMap((r) => r.controls);
+function syncKeptRows() {
+  if (typeof document === 'undefined') return;
+  for (const id of KEPT_ROW_IDS) { const row = document.getElementById(id); if (row) row.style.display = _hiddenUntilMet(id) ? 'none' : ''; }
+  const s = P.brickSettings;
+  if (!_hiddenUntilMet('brickLookModeRow')) syncLookModeRow();
+  if (!_hiddenUntilMet('brickSuppressionRow')) {
+    setPair('brickSuppressionSlider', 'brickSuppression', s.suppression);
+    setPair('brickClumpingSlider', 'brickClumping', s.clumping);
+    setPair('brickTopBiasSlider', 'brickTopBias', topBiasOf(s));
+  }
+  if (!_hiddenUntilMet('brickFrameCrumbleRow')) syncFrameCrumble();
+}
 
 /** F35 item 29 (a): the Rustic rows -- hidden until the engine lists 'rustic'; the Wall's only for a running bond
  *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement. */
@@ -1482,6 +1505,7 @@ function syncControlsFromState() {
   setPair('brickClumpingSlider', 'brickClumping', s.clumping);
   setPair('brickTopBiasSlider', 'brickTopBias', topBiasOf(s)); // item 9
   syncFrameCrumble();
+  syncKeptRows();
   syncWindowSurround();
   document.getElementById('brickSeed').value = s.seed;
   syncProfileToggle();
@@ -1825,6 +1849,7 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   // (flushControlRequires), so no tap lands on a control that should already be greyed.
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
   syncFinishRow(); // a Surface / Wear / Wear depth / Crumble write elsewhere: the Finish row reads the board again
+  syncKeptRows(); // a retired row a saved board still uses: shown while it holds a value the row sets (the Overall % rule)
   // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
   // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
   _stackStalePending = true;

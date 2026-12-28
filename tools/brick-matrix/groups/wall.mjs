@@ -1,7 +1,7 @@
 // Brick matrix group 'wall': the Wall tool's editor rows (+ its Generate re-lay row).
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 
-import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, SURFACE, click, NEEDS_SUPPRESSION, set } from './_shared.mjs';
+import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, SURFACE, click, set } from './_shared.mjs';
 
 const WORN = { wearIn: 0.02 }; // the seed rows' Wear (below)
 export const rows = [
@@ -78,14 +78,9 @@ export const rows = [
   // seed makes Suppression + Clumping test the controls, not the dice.
   // owner 2026-12-27 (a new board, uniform bricks: one height, no chips; Wear 0 = the set's shape only, no grain): a seed re-picks
   // each brick's photo sample, whose grain is the Wear -- the seed rows run worn (run.mjs `board`) and still need a new carve
-  { name: 'Brick seed 7919 (Suppression/Clumping rows)', kind: 'editor', tool: 'wall', do: set('brickSeed', 7919, 'input'), expect: LAYOUT, board: WORN },
-  { name: 'Suppression 0.5', kind: 'editor', tool: 'wall', do: set('brickSuppression', 0.5), expect: LAYOUT },
-  { name: 'Clumping 0.9 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickClumping', 0.9), expect: LAYOUT, requires: NEEDS_SUPPRESSION },
-  // item 9 (General only): where the crumble starts -- 0.1 = mostly anywhere, then back to the 0.8 every board reads
-  { name: 'Crumble top bias 0.1 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickTopBias', 0.1), expect: LAYOUT, introducedBy: 'item9' },
-  { name: 'Crumble top bias 0.8 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickTopBias', 0.8), expect: LAYOUT, introducedBy: 'item9' },
-  { name: 'Suppression 0', kind: 'editor', tool: 'wall', do: set('brickSuppression', 0), expect: LAYOUT },
-  { name: 'Clumping 0.1 (Suppression 0)', kind: 'editor', tool: 'wall', do: set('brickClumping', 0.1), expect: LAYOUT, requires: NEEDS_SUPPRESSION },
+  { name: 'Brick seed 7919', kind: 'editor', tool: 'wall', do: set('brickSeed', 7919, 'input'), expect: LAYOUT, board: WORN },
+  // (Missing bricks / Clumping / Crumble top bias retired 2026-12-28, owner: "Remove missing bricks and its other settings" --
+  // a new board has none of their rows; a saved crumbling board shows them and lays as before: tests/bricks-kept-rows.test.js)
   { name: 'Seed 77', kind: 'editor', tool: 'wall', do: set('brickSeed', 77, 'input'), expect: LAYOUT, board: WORN },
   { name: 'Random seed', kind: 'editor', tool: 'wall', do: click('brickBtnRandomSeed'), expect: LAYOUT, board: WORN },
   // F35 item 39 (Fred: a restored board "isn't refreshable by a simple Generate"): Generate rolls a NEW brick seed --

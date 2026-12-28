@@ -37,7 +37,8 @@ export const rows = [
   { name: 'Card: Ground under it 100 % (saved board)', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
   // (the card's Relief row is gone with the regroup: "Bricks are" Raised | Carved is the On-the-surface panel row -- the
   // 'Relief: Carved / Raised' rows above drive it in the card)
-  { name: 'Finish: Ruin', kind: 'sidebar', do: click('brickFinish_ruin'), expect: SURFACE },
+  // (Finish: Ruin retired 2026-12-28 with Missing bricks: Finish is New | Weathered; a saved Ruin board keeps its chip)
+  { name: 'Finish: Weathered', kind: 'sidebar', do: click('brickFinish_weathered'), expect: SURFACE },
   { name: 'Finish: New', kind: 'sidebar', do: click('brickFinish_new'), expect: SURFACE },
   { name: 'Over features below: Add', kind: 'sidebar', do: click('brickBtnCoverAdd'), expect: SURFACE },
   { name: 'Over features below: Cover', kind: 'sidebar', do: click('brickBtnCoverCover'), expect: SURFACE },

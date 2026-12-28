@@ -11,7 +11,8 @@ describe('BRICK_CONTROL_REQUIRES', () => {
   it('imports only DOM-free declared data (Node-importable)', () => {
     const src = readFileSync('bspline-frame-builder/b-spline-gen/html/main/brick-control-requires.js', 'utf8');
     const imports = src.split(/\r?\n/).filter((l) => /^\s*import\s/.test(l));
-    expect(imports).toEqual(["import { FRAME_PRESETS } from '../core/bricks/library.js';"]);
+    // + the 2D look's mode reader (core/bricks/palette.js lookModeOf, DOM-free): the kept-row facts (retired rows, 2026-12-28)
+    expect(imports).toEqual(["import { FRAME_PRESETS } from '../core/bricks/library.js';", "import { lookModeOf } from '../core/bricks/palette.js';"]);
   });
   it('every id is a real palette control, every satisfied form is supported', () => {
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
