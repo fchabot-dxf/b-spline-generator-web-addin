@@ -365,6 +365,10 @@ export const BRICK_SETS = Object.freeze([
  *                          scope line matching fieldstone's own precedent, not a silent gap: mixing
  *                          a tile2d pattern into one zone of an otherwise course-based Wall fill is
  *                          a bigger, separate unification not attempted here).
+ *   'course-cycle'        — Wall presets (Fred 2026-12-28): a repeating CYCLE of course patterns (`cycle`:
+ *                          [{ pattern, rows }], each a 'course'/'course-alternating' key), laid top -> bottom by
+ *                          layouts/bond.js's own zone list (expandCycles) -- no layout of its own. Wall only (not
+ *                          band-mixable: main/brick-panel.js bandCanLay reads 'course' / 'course-alternating').
  *   'none'                — F35 item 12 follow-up (Fred): the Wall picker's own OFF switch -- no
  *                          wall bricks at all (editor-brick-tool.js's own applyWallPattern reads
  *                          this `kind` and tells generateBricks to skip the Wall fill entirely,
@@ -430,6 +434,14 @@ export const BRICK_PATTERNS = Object.freeze({
   coursed_rubble: { kind: 'tile2d', family: 'fieldstone' },
   // Rough ashlar (Fred picked mock E, 2026-10-10): picks Set 6 (Grey ashlar) the same way. Wall only: not band-capable.
   coursed_ashlar: { kind: 'tile2d', family: 'fieldstone' },
+  // Wall presets (Fred picked B + C off the 2026-12-28 sheet). Banded running bond: running bond with a soldier course
+  // every 7th course -- a 'course-cycle' (layouts/bond.js expandCycles), no layout code of its own. Wall only. The cycle
+  // starts mid-run (3 stretchers, the soldier, 3 stretchers: still one soldier in every 7 courses) so the soldier course
+  // shows in the picker icon's 5-6 courses (a cycle starting with 6 stretchers drew the Stretcher icon, measured).
+  banded_running: { kind: 'course-cycle', cycle: Object.freeze([{ pattern: 'stretcher', rows: 3 }, { pattern: 'soldier', rows: 1 }, { pattern: 'stretcher', rows: 3 }]) },
+  // European fan: fans of setts in staggered rows, each fan closed against the arcs of the fans in front of it
+  // (layouts/tiles.js europeanFanLayout, FAN_LAYOUT). Wall only.
+  european_fan: { kind: 'tile2d', family: 'tiles' },
 });
 
 /**

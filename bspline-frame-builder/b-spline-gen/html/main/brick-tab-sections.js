@@ -47,7 +47,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     sec('pattern', 'Pattern', 'brick-pattern', ['brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow'], { titleOf: 'brickWallPatternLabel', ...FULL(['brickWallPatternRow']) }),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet']),
     COLOUR(),
-    sec('accent', 'Accent relief', 'brick-accent', ['brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow'], { titleOf: 'brickWallAccentLabel', ...FULL() }),
+    sec('accent', 'Accent relief', 'brick-accent', ['brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow'], { titleOf: 'brickWallAccentLabel', ...FULL() }),
     sec('height', 'Height', 'brick-height', ['brickRusticRow_wall', 'brickLevelRow_wall', 'brickEdgeTaperRow'], FULL()), // + Edge taper (Fred 2026-10-11), shared
     JOINT_SEC(),
   ]) }),

@@ -65,10 +65,31 @@ export function courseHeightFor(pattern, L, H) {
 
 /** Resolve a declared zone list into a concrete per-zone row count, given the board's total
  *  height -- an unsized zone (no `rows`/`heightIn`) fills whatever's left over. */
+/** Wall presets (Fred 2026-12-28, B Banded running bond): a zone whose pattern is a 'course-cycle' entry
+ *  (library.js BRICK_PATTERNS) becomes its declared cycle of plain zones, repeated top -> bottom: to the zone's own
+ *  `rows` (the last cycle cut there), else past its height (`heightIn`, or the whole board) -- the bond lay stops at
+ *  the board's edge as for any zone list. No layout of its own: the cycle's courses are laid by the code below. */
+function expandCycles(list, pitchFor, totalHeight) {
+  return list.flatMap((z) => {
+    const def = BRICK_PATTERNS[z.pattern || z.bond];
+    if (!def || def.kind !== 'course-cycle') return [z];
+    const cycle = def.cycle.filter((c) => c.rows > 0);
+    const out = [];
+    if (z.rows != null) {
+      for (let left = z.rows, k = 0; left > 0; k++) { const c = cycle[k % cycle.length], n = Math.min(c.rows, left); out.push({ pattern: c.pattern, rows: n }); left -= n; }
+      return out;
+    }
+    const cycleIn = cycle.reduce((s, c) => s + c.rows * pitchFor(c.pattern), 0);
+    const target = z.heightIn != null ? z.heightIn : totalHeight;
+    for (let h = 0; h <= target + cycleIn; h += cycleIn) for (const c of cycle) out.push({ pattern: c.pattern, rows: c.rows });
+    return out;
+  });
+}
+
 function resolveZones(set, zones, totalHeight) {
-  const list = (zones && zones.length) ? zones : [{ pattern: 'stretcher' }];
   const J = set.grout.widthIn;
   const pitchFor = (name) => courseHeightFor(patternFor(name), set.brickLengthIn, set.brickHeightIn) + J;
+  const list = expandCycles((zones && zones.length) ? zones : [{ pattern: 'stretcher' }], pitchFor, totalHeight);
 
   const sized = list.map((z) => {
     const pattern = z.pattern || z.bond || 'stretcher'; // z.bond: deprecated pre-item-7 alias

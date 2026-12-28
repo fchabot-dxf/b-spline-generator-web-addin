@@ -46,7 +46,7 @@ import {
   ACCENT_PRESETS, ACCENT_CUSTOM, DEFAULT_ACCENT, toggleAccentClick, ACCENT_LEVEL_RANGE, clampAccentLevel, ACCENT_TILE,
   ACCENT_TILE_LIMITS, ACCENT_TILE_UNITS, PATTERN_BUILDER_SCOPE, makeTile, tileOf, userPatternFrom, accentOfUserPattern,
   accentLayInput, BOND_CUSTOM, isCustomBondTile, blankBond, resizeBond, pieceOfCells, bondTogglePiece, bondJoin, bondSplit,
-  bondShift, wallPatternOfBase, accentPresetsForPattern, accentPresetById,
+  bondShift, wallPatternOfBase, accentPresetsForPattern, accentPresetById, accentOptionValues,
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
@@ -600,6 +600,7 @@ export function syncAccentControls() {
   for (const choice of choices) document.getElementById(`brickAccent_${choice.id}`)?.classList.toggle('active', a.preset === choice.id);
   const row = document.getElementById('brickAccentLevelRow');
   if (row) row.style.display = a.preset === 'none' ? 'none' : '';
+  renderAccentOptions(); // the active preset's declared options (Wall presets 2026-12-28)
   const level = document.getElementById('brickAccentLevel');
   if (level) {
     level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); // item 32: the declared range
@@ -2885,6 +2886,7 @@ const WALL_PATTERN_LABELS = {
   square_grid: 'Square grid', square_diamond: 'Square + diamond inserts', octagon_square: 'Octagon + small square',
   hexagon: 'Hexagon', lozenge: 'Lozenge', framed_square: 'Framed square',
   fieldstone: 'Fieldstone', coursed_rubble: 'Coursed rubble', coursed_ashlar: 'Rough ashlar',
+  banded_running: 'Banded running bond', european_fan: 'European fan', // Wall presets (Fred 2026-12-28)
 };
 // item 23: what a ROCK wall becomes when a brick set is picked for it
 const DEFAULT_WALL_PATTERN = 'stretcher';
@@ -2895,7 +2897,7 @@ const WALL_PATTERN_LIST = Object.keys(BRICK_PATTERNS).map((id) => ({ id, label: 
  *  lost from the picker. Combinations / Tiles join here as their patterns land. Since the flattening the picker
  *  shows no family headings: this table is the ORDER (and the place a new family is declared). */
 const WALL_PATTERN_FAMILIES = [
-  { id: 'bonds', label: 'Bonds', patterns: ['none', 'stretcher', 'stack', 'soldier', 'header', 'flemish', 'english', 'monk', 'stacked_horizontal', 'stacked_variation'] },
+  { id: 'bonds', label: 'Bonds', patterns: ['none', 'stretcher', 'banded_running', 'stack', 'soldier', 'header', 'flemish', 'english', 'monk', 'stacked_horizontal', 'stacked_variation'] },
   { id: 'herringbone', label: 'Herringbone', patterns: ['herringbone', 'chevron', 'double_herringbone'] },
   { id: 'basketweave', label: 'Basketweave', patterns: ['basketweave', 'basketweave_variation', 'basketweave_stacked', 'windmill'] },
   { id: 'fieldstone', label: 'Fieldstone', patterns: ['fieldstone'] },
@@ -3048,26 +3050,54 @@ function renderPatternParams() {
   const params = Object.entries((def && def.params) || {}).filter(([, p]) => p && Array.isArray(p.options));
   row.style.display = params.length ? '' : 'none';
   const current = patternParamsFor(P.brickSettings, id);
-  for (const [key, p] of params) {
-    const line = document.createElement('div');
-    line.style.cssText = 'display:flex; gap:4px; align-items:center; flex-wrap:nowrap; margin-bottom:4px;';
-    const label = document.createElement('span');
-    label.textContent = p.label || key;
-    label.style.cssText = 'font-size:11px; opacity:0.65; width:70px;';
-    line.appendChild(label);
-    p.options.forEach((v, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cad-btn' + (v === current[key] ? ' active' : '');
-      b.id = `brickPatternParam_${key}_${i}`;
-      b.textContent = ['S', 'M', 'L'][i] || String(v);
-      b.style.cssText = 'flex:0 0 auto; min-width:0; width:auto; padding:2px 10px;';
-      b.title = `${p.label || key}: ${v}`;
-      b.addEventListener('click', () => setPatternParam(id, key, v));
-      line.appendChild(b);
-    });
-    row.appendChild(line);
-  }
+  for (const [key, p] of params) row.appendChild(paramChipLine('brickPatternParam', key, p, current[key], (v) => setPatternParam(id, key, v)));
+}
+/** One declared param as a chip line (its label, one chip per option, `value` active) -- the ONE builder of the pattern
+ *  params (above) and the accent options (renderAccentOptions): `p` = { label, options, labels? }; chip ids
+ *  <prefix>_<key>_<i>. A chip's text = its declared label, else S / M / L, else the value. */
+function paramChipLine(prefix, key, p, value, onPick) {
+  const line = document.createElement('div');
+  line.style.cssText = `display:flex; gap:4px; align-items:center; flex-wrap:${p.labels ? 'wrap' : 'nowrap'}; margin-bottom:4px;`;
+  const label = document.createElement('span');
+  label.textContent = p.label || key;
+  label.style.cssText = 'font-size:11px; opacity:0.65; width:70px;';
+  line.appendChild(label);
+  p.options.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cad-btn' + (v === value ? ' active' : '');
+    b.id = `${prefix}_${key}_${i}`;
+    b.textContent = (p.labels && p.labels[i]) || ['S', 'M', 'L'][i] || String(v);
+    b.style.cssText = 'flex:0 0 auto; min-width:0; width:auto; padding:2px 10px;';
+    b.title = `${p.label || key}: ${v}`;
+    b.addEventListener('click', () => onPick(v));
+    line.appendChild(b);
+  });
+  return line;
+}
+
+/** Wall presets (Fred 2026-12-28): the active Wall accent preset's declared OPTIONS (brick-accents.js `options`, e.g. the
+ *  Zigzag band's height) as chip lines in #brickAccentOptionsRow -- hidden for a preset with none. */
+export function renderAccentOptions() {
+  const row = document.getElementById('brickAccentOptionsRow');
+  if (!row) return;
+  row.innerHTML = '';
+  const a = _accent();
+  const preset = typeof a.preset === 'string' ? accentPresetById(a.preset) : null;
+  const options = Object.entries((preset && preset.options) || {}).filter(([, p]) => p && Array.isArray(p.options));
+  row.style.display = options.length ? '' : 'none';
+  const current = accentOptionValues(a, preset);
+  for (const [key, p] of options) row.appendChild(paramChipLine('brickAccentOption', key, p, current[key], (v) => setAccentOption(key, v)));
+}
+/** Pick a declared option of the active Wall accent preset (kept per preset in accent.params) -- a re-mask, like the level. */
+export function setAccentOption(key, value, commit = 'surface') {
+  const a = _accent();
+  const preset = typeof a.preset === 'string' ? accentPresetById(a.preset) : null;
+  const decl = preset && preset.options && preset.options[key];
+  if (!decl || !decl.options.includes(value)) return;
+  const params = a.params || {};
+  P.brickSettings.accent = { ...a, params: { ...params, [preset.id]: { ...(params[preset.id] || {}), [key]: value } } };
+  _accentChanged(commit);
 }
 /** F35 item 14: pick a pattern param (kept per pattern) -- re-lays at once. */
 export function setPatternParam(patternId, key, value, commit = 'generate') {
@@ -4188,7 +4218,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickSurfaceWearRow: 'surfaceWear',
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
-  brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn',
+  brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn', brickAccentOptionsRow: 'accent.params',
   brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
