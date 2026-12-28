@@ -150,6 +150,11 @@ export function declaredTier(el, root = null, table = EASY_TIER) {
   const key = controlKey(el);
   if (key && table[key]) return table[key];
   if (el.id && table[el.id]) return table[el.id];
+  // the controls of ONE setting (one key: a brick setting's slider, its number box and the box's - / +) share a tier -- the
+  // table may name any one of them by id (bricks audit 2, 2026-12-28: `brickSurfaceWear: 'full'` hid the number box alone
+  // in Easy, leaving the slider and an empty - / + stepper)
+  const unit = key && el.closest ? el.closest(`[${BRICK_SETTING_ATTR}], [data-card-row]`) : null;
+  if (unit) for (const c of unit.querySelectorAll('[id]')) if (c !== el && table[c.id] && controlKey(c) === key) return table[c.id];
   for (let a = el; a && a !== root; a = a.parentElement) {
     if (builderTier(a)) return builderTier(a);
     if (a !== el && a.id && table[a.id]) return table[a.id];

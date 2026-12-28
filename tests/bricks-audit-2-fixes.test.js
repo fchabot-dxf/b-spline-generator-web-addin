@@ -6,6 +6,7 @@
  *   2. the Grout cut's how-to is on its bar row (under the phone's drawer in the panel)
  *   7. a tap on the lit choice of a segmented row re-lays / re-masks nothing
  *   8. White rocks greyed (why shown) on a band-less frame preset (the Arch), where its pick laid nothing
+ *   9. Easy mode: the controls of one setting share a tier (the Wear row's number box was hidden alone: an empty - / +)
  */
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,8 @@ import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/ed
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { FRAME_SET_IDS, frameModeOfSet } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { FRAME_PATTERN_SET_IDS, FRAME_NO_BANDS_FOR_STONES } from '../bspline-frame-builder/b-spline-gen/html/main/brick-control-requires.js';
+import { stampTiers, tierOf, controlKey, BRICK_SETTING_ATTR, TIER_ATTR } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
+import { attachNumberSteppers } from '../bspline-frame-builder/b-spline-gen/html/main/stepper-steps.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -151,5 +154,33 @@ describe('8. White rocks on a band-less frame preset (the Arch): greyed, why sho
     btn().click();
     expect(P.brickSettings.frameBandPatterns).toEqual(['fieldstone']);
     expect(btn().classList.contains('active')).toBe(true);
+  });
+});
+
+describe('9. Easy mode: one setting, one tier (Fred\'s phone: the Wear stepper showed "-  +" and no number)', () => {
+  // hidden in Easy = inside an element stamped data-tier="full" (layout-app.css hides those under body[data-ui-tier="easy"])
+  const hiddenInEasy = (el) => !!el.closest(`[${TIER_ATTR}="full"]`);
+  it('Wear (Full, by the Easy table): its slider, number box and the box\'s - / + hide together, the row with them', () => {
+    attachNumberSteppers(document);
+    stampTiers(document);
+    const box = $('brickSurfaceWear'), slider = $('brickSurfaceWearSlider');
+    const steps = [...box.closest('.cad-stepper').querySelectorAll('button')];
+    expect(steps.length).toBe(2);
+    expect(box.value).toBe('0.5');
+    expect([box, slider, ...steps].map((e) => tierOf(e))).toEqual(['full', 'full', 'full', 'full']);
+    expect([box, slider, ...steps].map(hiddenInEasy)).toEqual([true, true, true, true]);
+    expect(hiddenInEasy($('brickSurfaceWearRow').querySelector('label'))).toBe(true);
+  });
+  it('every brick setting\'s controls (Surface, Top rounding, Wear depth, Height...) are all shown or all hidden in Easy', () => {
+    attachNumberSteppers(document);
+    stampTiers(document);
+    const split = [];
+    for (const host of document.querySelectorAll(`[${BRICK_SETTING_ATTR}]`)) {
+      const ctrls = [...host.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, button')];
+      const byKey = new Map();
+      for (const c of ctrls) { const k = controlKey(c); if (!k) continue; (byKey.get(k) || byKey.set(k, new Set()).get(k)).add(hiddenInEasy(c)); }
+      for (const [k, v] of byKey) if (v.size > 1) split.push(k);
+    }
+    expect(split).toEqual([]);
   });
 });
