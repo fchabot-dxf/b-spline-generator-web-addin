@@ -38,7 +38,7 @@ import { radialSignAt } from './arc-voussoir.js';
 import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN } from './primitive-ribbon.js';
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
-import { scaledSet, BRICK_PATTERNS } from './library.js';
+import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths } from './library.js';
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
 import { axisLen, courseHeightFor } from './layouts/bond.js';
@@ -1176,6 +1176,11 @@ export function bricksContourBands(primitives, bands, opts) {
       depthSoFar += naturalWidth * rows;
       return; // forEach callback -- next band
     }
+    // Fred 2026-12-28 (Uneven lengths, opts.unevenLengths 0..1, the Brick frame's rusticByElement.frame): a band that takes it
+    // (library.js bandTakesUnevenLengths: a plain course, no fixed-geometry motif, no quoin) lays each straight run's middle
+    // pieces uneven, each row a lap off the row before it (`unevenBelow`); absent / 0 = every band as before
+    const unevenAmount = Number(opts.unevenLengths) > 0 && bandTakesUnevenLengths(band) ? Number(opts.unevenLengths) : 0;
+    let unevenBelow = null;
     for (let row = 0; row < rows; row++) {
       const [d0, d1] = rowDepths(depthSoFar + naturalWidth * row, depthSoFar + naturalWidth * (row + 1));
       const odd = row % 2 === 1;
@@ -1201,13 +1206,16 @@ export function bricksContourBands(primitives, bands, opts) {
         continue;
       }
       const ribbonKey = `${bandIndex}:${row}`;
+      const uneven = unevenAmount && !motifPlan ? { rustic: unevenAmount, below: unevenBelow, joints: new Map() } : null;
       const laidRow = ribbonPieces(
         rowPrims, d0, d1, set, patternName, pitch, set.grout.widthIn,
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,
         rowSequence, forcedFStart, rowClosed, row, open ? open.cutEnds : closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends (portal: flush on the bottom edge)
         toChain((opts.blockOff && opts.blockOff.get(ribbonKey)) || null), // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins)
         blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
+        uneven, // Uneven lengths (null = as before)
       );
+      if (uneven) unevenBelow = uneven.joints;
       // (portal: the chain's indices read back as the contour's, so every step below reads `enriched` as before)
       const { pieces: laidPieces, nextId: afterId } = laidRow;
       const laidSources = open ? laidRow.sources.map(toContour) : laidRow.sources;

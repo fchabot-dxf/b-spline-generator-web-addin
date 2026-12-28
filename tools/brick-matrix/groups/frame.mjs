@@ -38,6 +38,9 @@ export const rows = [
   { name: 'Frame Level 0', kind: 'editor', tool: 'frame', do: set('brickLevel_frame', 0), expect: LEVEL, introducedBy: '90a1483' },
   { name: 'Frame preset: None', kind: 'editor', tool: 'frame', do: click('brickFramePreset_none'), expect: LAYOUT },
   { name: 'Frame preset: Plain (1 Soldier band)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_plain'), expect: LAYOUT },
+  // Fred 2026-12-28: Uneven lengths on the Brick frame (rusticByElement.frame; shown on Plain) -- the runs' middle pieces re-cut
+  { name: 'Frame Uneven lengths 1', kind: 'editor', tool: 'frame', do: set('brickRustic_frame', 1), expect: LAYOUT, introducedBy: 'frame-uneven' },
+  { name: 'Frame Uneven lengths 0', kind: 'editor', tool: 'frame', do: set('brickRustic_frame', 0), expect: LAYOUT, introducedBy: 'frame-uneven' },
   // item 9: the frame crumbles by the wall's rule (its own amount, greyed while off), and the inset window's brick
   // surround (part of the Frame element; its rows show while the inset window is on)
   { name: 'Crumble frame too: on', kind: 'editor', tool: 'frame', do: click('brickSuppressFrame'), expect: LAYOUT, introducedBy: 'item9' },

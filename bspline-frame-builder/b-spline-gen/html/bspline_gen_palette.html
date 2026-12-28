@@ -3102,6 +3102,15 @@
                    anyway, so remove that"): the bands follow the frame's outer edge, the board rectangle with no template -->
               <!-- F35 item 50: the Level row owns its line + bottom margin (the stepper wraps the input, so a margin on
                    the input stayed INSIDE the wrapper and the section edge cut the stepper box, measured flush) -->
+              <!-- Fred 2026-12-28: UNEVEN LENGTHS on the Brick frame (brickSettings.rusticByElement.frame; main/brick-panel.js
+                   syncRusticRows -- only on a preset that takes it, library.js frameTakesUnevenLengths) -->
+              <div id="brickRusticRow_frame" style="display:none;">
+                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
+                <div class="cad-slider-row" style="margin-bottom:12px;">
+                  <input type="range" id="brickRusticSlider_frame" class="cad-slider" min="0" max="1" step="0.05" value="0">
+                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_frame" value="0" min="0" max="1" step="0.05"></div>
+                </div>
+              </div>
               <div id="brickLevelRow_frame" class="brick-level-row" style="margin-bottom:12px;">
                 <label class="cad-label"><span data-ui-label="liftIn">Lift (in)</span></label>
                 <input type="number" id="brickLevel_frame" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">

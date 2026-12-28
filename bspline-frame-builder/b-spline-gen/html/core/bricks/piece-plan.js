@@ -55,6 +55,52 @@ export function planRusticLengths(runLength, pitch, nominalJoint, fractions, rus
   return { lengths, jointWidth: nominalJoint };
 }
 
+/** Fred 2026-12-28 (Uneven lengths on the Brick frame, primitive-ribbon.js linePieces): re-cut a planned run's whole MIDDLE
+ *  pieces (`spans`, { sA, sB } along the run, mutated in place) to uneven lengths in the RUSTIC range
+ *  ([1 - spread x rustic, 1 + spread x rustic] x `pitch`, `rand(k)` in [0, 1), seeded by the caller), their total kept -- so
+ *  both end pieces and every piece the corner's mitre zone touches (outside [from, to]) stay exactly as planned. A joint it
+ *  can move keeps `minLap` x pitch off every joint of the course beside it (`below`, joint centres on the same run axis);
+ *  the last re-cut piece takes what is left, so its joint is the end piece's, fixed. Joints stay `jointWidth`. Returns the
+ *  set of re-cut indices (empty when fewer than two whole middle pieces sit in the zone, or `rustic` is 0). */
+export function unevenRunSpans(spans, { pitch, jointWidth, rustic, from, to, below = [], rand, spread = 0.4, minLap = 0.25 }) {
+  const varied = new Set();
+  if (!(rustic > 0) || spans.length < 4) return varied;
+  const ok = (i) => i > 0 && i < spans.length - 1 && spans[i].sA >= from + 1e-6 && spans[i].sB <= to - 1e-6
+    && Math.abs(spans[i].sB - spans[i].sA - pitch) < 1e-6;
+  let a = -1, b = -1;
+  for (let i = 0; i < spans.length;) { // the longest contiguous block of whole middle pieces inside the zone
+    if (!ok(i)) { i++; continue; }
+    let j = i;
+    while (ok(j + 1)) j++;
+    if (j - i > b - a) { a = i; b = j; }
+    i = j + 1;
+  }
+  const m = b - a + 1;
+  if (a < 0 || m < 2) return varied;
+  const lo = pitch * (1 - spread * rustic), hi = pitch * (1 + spread * rustic), lap = minLap * pitch, J = jointWidth;
+  let pos = spans[a].sA, left = spans[b].sB - spans[a].sA - (m - 1) * J; // the pieces' own total, kept
+  for (let k = 0; k < m; k++) {
+    const r = m - k;
+    let l;
+    if (r === 1) l = left;
+    else {
+      const minL = Math.max(lo, left - (r - 1) * hi), maxL = Math.min(hi, left - (r - 1) * lo);
+      l = Math.min(maxL, Math.max(minL, lo + (hi - lo) * rand(k)));
+      const clear = (v) => below.every((j) => Math.abs(pos + v + J / 2 - j) >= lap - 1e-9);
+      if (!clear(l)) {
+        // the length closest to the drawn one, still feasible, whose joint clears every joint beside it (layouts/bond.js rusticRow)
+        const options = below.flatMap((j) => [j + lap - J / 2 - pos, j - lap - J / 2 - pos]).filter((v) => v >= minL - 1e-12 && v <= maxL + 1e-12 && clear(v));
+        if (options.length) l = options.reduce((x, y) => (Math.abs(y - l) < Math.abs(x - l) ? y : x));
+      }
+    }
+    spans[a + k] = { sA: pos, sB: pos + l };
+    varied.add(a + k);
+    pos += l + J;
+    left -= l;
+  }
+  return varied;
+}
+
 export function planPieceLengths(runLength, pitch, nominalJoint, fractions) {
   const minFraction = Math.min(...fractions);
   if (runLength < pitch * minFraction - 1e-9) {

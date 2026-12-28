@@ -60,7 +60,7 @@ import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, frameTakesUnevenLengths } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -1724,6 +1724,10 @@ function _layInput(editor, settings, frameGeom) {
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none
   if (frameGeom && !frameGeom.noFrameElement && Array.isArray(settings.frameBlocks) && settings.frameBlocks.length) input.frame.blocks = settings.frameBlocks;
+  // Fred 2026-12-28: the Brick frame's Uneven lengths (rusticByElement.frame) -- sent only > 0 and on a preset that takes it
+  // (library.js frameTakesUnevenLengths, the row's own rule: hidden there, never laid); 0 / absent = the lay byte-identical
+  const frameUneven = Number(settings.rusticByElement && settings.rusticByElement.frame) || 0;
+  if (frameUneven > 0 && frameGeom && !frameGeom.noFrameElement && frameTakesUnevenLengths(frameGeom.bands, frameArchOf(settings))) input.frame.unevenLengths = frameUneven;
   // T86 item 16e: the frame's fan centre -- sent only off the default (Needle = absent = the lay byte-identical)
   if (frameGeom && frameFanCentreOf(settings) !== FAN_CENTRE_DEFAULT) input.fanCentre = frameFanCentreOf(settings);
   applyWallPattern(input, wallSettings);

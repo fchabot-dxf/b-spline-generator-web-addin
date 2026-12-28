@@ -56,7 +56,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -1403,13 +1403,20 @@ const _hiddenUntilMet = (id) => {
 };
 
 /** F35 item 29 (a): the Rustic rows -- hidden until the engine lists 'rustic'; the Wall's only for a running bond
- *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement. */
-const RUSTIC_ELEMENTS = ['wall', 'brush'];
+ *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement.
+ *  Fred 2026-12-28: + the Brick frame's Uneven lengths, only on a preset that takes it (library.js frameTakesUnevenLengths --
+ *  hidden on a motif / quoin / arch / alternating-bond preset, as the Wall's is off a running bond). */
+const RUSTIC_ELEMENTS = ['wall', 'brush', 'frame'];
+const RUSTIC_APPLIES = Object.freeze({
+  wall: (s) => isRunningBond(s.pattern),
+  brush: () => true,
+  frame: (s) => frameTakesUnevenLengths(frameBandsOf(s), frameArchOf(s)),
+});
 const _rustic = (kind) => Number((P.brickSettings.rusticByElement || {})[kind]) || 0;
 function syncRusticRows() {
   for (const kind of RUSTIC_ELEMENTS) {
     const row = document.getElementById(`brickRusticRow_${kind}`);
-    const applies = kind !== 'wall' || isRunningBond(P.brickSettings.pattern);
+    const applies = RUSTIC_APPLIES[kind](P.brickSettings);
     if (row) row.style.display = applies && !_hiddenUntilMet(`brickRusticRow_${kind}`) ? '' : 'none';
     setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, _rustic(kind));
   }
@@ -1419,8 +1426,8 @@ export function setRustic(kind, value, phase = 'onRelease') {
   if (!Number.isFinite(v) || !RUSTIC_ELEMENTS.includes(kind)) return;
   P.brickSettings.rusticByElement = { ...(P.brickSettings.rusticByElement || {}), [kind]: v };
   setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, v);
-  // the Wall re-lays; a Brush value only applies to strokes drawn from now on (each freezes its own)
-  if (kind === 'wall') commitBrickSetting('generate', phase); else commitBrickSetting('settings', phase);
+  // the Wall / Brick frame re-lay; a Brush value only applies to strokes drawn from now on (each freezes its own)
+  if (kind !== 'brush') commitBrickSetting('generate', phase); else commitBrickSetting('settings', phase);
 }
 
 function syncLargeStonesRow() {
@@ -2726,6 +2733,7 @@ export function syncFramePresetButtons() {
   syncFrameCornerSize();
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncFrameFanCentreRow();
+  syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
   syncQuickSettings();
 }
 
@@ -4210,7 +4218,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
   brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn',
-  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush',
+  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',

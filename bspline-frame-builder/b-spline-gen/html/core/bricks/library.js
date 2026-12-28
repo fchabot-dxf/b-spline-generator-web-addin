@@ -769,6 +769,21 @@ export const FRAME_PICKER = Object.freeze([
     axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['keystone']), labels: Object.freeze(['Keystone']) })]),
     options: Object.freeze([Object.freeze({ look: 'keystone', preset: 'arch_keystone' })]) }),
 ]);
+/** Fred 2026-12-28 (Uneven lengths on the Brick frame -- RUSTIC above, the Wall's running-bond rule): which bands and presets
+ *  take it, declared ONCE (read by the engine, contour-bands.js, per band; by the app, editor-brick-tool.js _layInput and
+ *  main/brick-panel.js syncRusticRows, per preset). A band takes it when it is a plain COURSE (BRICK_PATTERNS kind 'course':
+ *  stretcher / stack / soldier / header -- not an alternating bond, whose L / H rhythm is the look, nor an area band), with
+ *  no motif of fixed geometry (a seq / grid motif -- dentil, corbel table, zigzag, diaper, Greek key, the short-brick
+ *  courses -- keeps its lattice; a whole-band `fill` relief such as `raised` leaves the lengths free) and no quoin corner
+ *  block. A preset takes it when it has bands, every band takes it, and it lays no arch (its voussoirs are fixed): Fred
+ *  2026-12-28, the row is HIDDEN on any other preset (and the app sends nothing there), as the Wall's is off a running bond. */
+export function bandTakesUnevenLengths(band) {
+  if (!band || (BRICK_PATTERNS[band.pattern] || {}).kind !== 'course' || band.cornerStyle === 'block') return false;
+  const motif = band.motif ? BAND_MOTIFS[band.motif] : null;
+  return !band.motif || (!!motif && !!motif.fill && !motif.rows && !motif.grid);
+}
+export const frameTakesUnevenLengths = (bands, arch = null) => !arch && Array.isArray(bands) && bands.length > 0 && bands.every(bandTakesUnevenLengths);
+
 /** The picker entry + option a FRAME_PRESETS id is, or { entry: null, option: null, legacy: true } for an id no option names. */
 export function framePickOf(presetId) {
   for (const entry of FRAME_PICKER) {
