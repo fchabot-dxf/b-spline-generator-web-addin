@@ -1319,7 +1319,7 @@ describe('Generate: the control-requires sync runs under the bricks card, never 
 // 2026-10-11 (a preset bundles its corner): the corner grey moved onto the preset chips -- on a frame with NO bands (None)
 // every style "cut nothing" over zero bands and greyed every corner chip (MEASURED, matrix frame-ui): the chips that lead
 // INTO a quoin / butt / lapped frame were dead. They are judged on a plain frame then (CORNER_FACT_BANDS_WHEN_NONE).
-describe('the corner-stone entry (Quoin) stays live on a frame with no bands', async () => {
+describe('the entry into a frame stays live on a frame with no bands (the Corners pick kept for it)', async () => {
   const { setPaintScheduler, resetLoadingSignal } = await import('../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js');
   beforeEach(() => {
     setup('frame');
@@ -1328,13 +1328,17 @@ describe('the corner-stone entry (Quoin) stays live on a frame with no bands', a
     frameCornerEffectFor.mockImplementation((ed, s, geom) => ((geom && geom.bands && geom.bands.length) ? { butt: true, block: true, lapped: true } : { butt: false, block: false, lapped: false }));
   });
   afterEach(() => { frameCornerEffectFor.mockReset(); });
-  // brick frame redo (2026-12-26): the corner variants are the Quoin entry's options (the pre-redo ones listed only while used)
-  it('None: the Quoin entry is live after the sync; picking it lays its frame', () => {
+  // the quoin system (Fred 2026-12-28): the corner stones are their own pick (frameQuoin), kept across frame picks -- from None
+  // the Plain entry is live and lays its bands with the board's corner stones
+  it('None: the Plain entry is live after the sync; picking it lays its frame with the kept Corners pick', () => {
+    P.brickSettings.frameQuoin = 'plain';
     $('brickFramePreset_none').click();
     $('brickGenerate').click();
-    expect($('brickFramePreset_quoin').disabled).toBe(false);
-    $('brickFramePreset_quoin').click();
-    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
+    expect($('brickFramePreset_plain').disabled).toBe(false);
+    $('brickFramePreset_plain').click();
+    expect(P.brickSettings.frameBandPreset).toMatch(/^plain_/);
+    expect(P.brickSettings.frameQuoin).toBe('plain');
+    P.brickSettings.frameQuoin = null;
   });
 });
 

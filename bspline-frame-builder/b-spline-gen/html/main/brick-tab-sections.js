@@ -81,10 +81,11 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   ]) }),
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
     LAYER_TOP(),
-    // brick frame redo (Fred 2026-12-26): the preset, its options, the Quoin's Corner size, Bottom edge (portal) show in Easy
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow',
+    // brick frame redo (Fred 2026-12-26): the preset, its options, Bottom edge (portal) show in Easy; the quoin system (Fred
+    // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow',
       'brickFrameBandsNoteRow', 'brickSharedSet', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
-    FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
+    FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
     // Fred 2026-12-28: Uneven lengths (rusticByElement.frame) beside the Lift, as the Wall's Rustic is (the Recessed / Flush row: gone, joint-depth-single)
     MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickRusticRow_frame', 'brickLevelRow_frame']),

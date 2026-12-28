@@ -1,0 +1,486 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Presets: no corner picker; the picker lists exactly None + 5 entries (the Quoin entry carries the corner stones)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "0 corner buttons, chips none,plain,apron,twin,english,quoin,dentil,zigzag,diaper,arch,arch_head (picker none,plain,apron,twin,english,quoin,dentil,zigzag,diaper,arch,arch_head), 3 corner variants under Quoin, 11 older"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 64805
+  },
+  {
+   "name": "Presets: soldier_stretcher_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active soldier_stretcher_quoin, corner block, pick null, 126 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2562
+  },
+  {
+   "name": "Presets: three_band_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active three_band_quoin, corner block, pick null, 126 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2583
+  },
+  {
+   "name": "Presets: butt_frame re-lays the frame at once with its own corner (butt)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active butt_frame, corner butt, pick null, 112 frame bricks"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2560
+  },
+  {
+   "name": "Presets: quoin_corners re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active quoin_corners, corner block, pick null, 102 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2567
+  },
+  {
+   "name": "Presets: quoin blocks wear the frame’s height greys",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "0 of 102 frame bricks neither their layer's greys nor neutral (quoin-element-set)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Presets: double_course re-lays the frame at once with its own corner (lapped)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active double_course, corner lapped, pick null, 112 frame bricks"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2566
+  },
+  {
+   "name": "Presets: mixed_bands_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active mixed_bands_quoin, corner block, pick null, 116 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2569
+  },
+  {
+   "name": "Presets: recessed_panel_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active recessed_panel_quoin, corner block, pick null, 136 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2567
+  },
+  {
+   "name": "Presets: craftsman_apron_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active craftsman_apron_quoin, corner block, pick null, 196 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2562
+  },
+  {
+   "name": "Presets: double_soldier_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active double_soldier_quoin, corner block, pick null, 174 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2571
+  },
+  {
+   "name": "Presets: tudor_frieze_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active tudor_frieze_quoin, corner block, pick null, 316 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2573
+  },
+  {
+   "name": "Presets: corbelled_cornice_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active corbelled_cornice_quoin, corner block, pick null, 218 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2563
+  },
+  {
+   "name": "Presets: plain_soldier_1_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active quoin, corner block, pick null, 232 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2870
+  },
+  {
+   "name": "Presets: plain_soldier_2_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active quoin, corner block, pick null, 290 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3310
+  },
+  {
+   "name": "Presets: plain_soldier_3_quoin re-lays the frame at once with its own corner (block)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, active quoin, corner block, pick null, 350 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3287
+  },
+  {
+   "name": "Presets: a preset pick drops a legacy explicit corner",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "pick null, corner mitre (preset's own mitre)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2028
+  },
+  {
+   "name": "Accents: band 1 checker marks band 1 only, 3D moves",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "band 1 outlined 19/38, band 0 outlined 0, 3D changed"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 31037
+  },
+  {
+   "name": "Accents: band 1 level -1/16 moves the relief",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "3D changed"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 10959
+  },
+  {
+   "name": "Accents: a new frame preset drops the band accents",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "band accents [], 0/142 frame bricks outlined"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7306
+  },
+  {
+   "name": "Accents: a Wall preset (Checkerboard) reaches the top third of the wall",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "27 outlined wall bricks in the top third (of 143)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3682
+  },
+  {
+   "name": "Accents: brush checker outlines brush bricks",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "2/3 brush bricks outlined"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6643
+  },
+  {
+   "name": "Presets: a board saved on butt_frame restores on its own preset and corner",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "preset butt_frame, corner butt (its own butt), pick null, active butt_frame"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 21199
+  },
+  {
+   "name": "Presets: a board saved on quoin_corners restores on its own preset and corner",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "preset quoin_corners, corner block (its own block), pick null, active quoin_corners"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 16469
+  },
+  {
+   "name": "Presets: a corner chip is greyed exactly where its corner re-lays the identical frame (T18 7x9, 1.25 in)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "butt greyed, lay identical; block live, lay differs; lapped greyed, lay identical (mitre live; tooltip \"No square corner here is long enough at this brick size\")"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 41492
+  },
+  {
+   "name": "Fan centre: its own section (Corners retired), Needle | Eye | Stone, Needle active",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "shown true, own section true, 3 buttons, active needle, pick null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4
+  },
+  {
+   "name": "Fan centre: Eye re-lays the frame at once",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "frame changed, active eye, 89 -> 89 pieces"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2931
+  },
+  {
+   "name": "Fan centre: Stone re-lays at once, one stone per fan (4)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "frame changed, active stone, 89 -> 93 pieces"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2909
+  },
+  {
+   "name": "Fan centre: a pick is one undo step (Undo back to Eye, Redo to Stone)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "undo: Eye frame, active eye; redo: Stone frame, active stone"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5021
+  },
+  {
+   "name": "Fan centre: greyed with no fan corner (template_9), the Needle live",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "eye greyed, stone greyed, needle live; tooltip \"This frame has no fan corner at this brick size\""
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6783
+  },
+  {
+   "name": "Card suits: T21 Spade then T22 Diamond from the Frame picker (7x9, default bars) draw, Generate passes, no warning",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "template_21: pick ok, on template_21, drawn true, Generate ok (new seed), checks pass, warning none; template_22: pick ok, on template_22, drawn true, Generate ok (new seed), checks pass, warning none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 17727
+  },
+  {
+   "name": "Card suits: the spade's Neck width dragged to 0.35 at a 0.75 in bar shows the \"too thick\" line, not clamped",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "pick ok, handle found, bar 0.75, neck default -> 0.350 (aimed 0.35), warning \"The bars are too thick for 2 corners: no true mitre there (Fusion may build it differently). Widen the neck or use thinner bars.\""
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7469
+  }
+ ],
+ "pageErrors": []
+}

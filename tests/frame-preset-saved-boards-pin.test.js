@@ -91,3 +91,49 @@ describe('a saved frame board on the small template_2 4x6 re-lays exactly as bef
     for (const k of Object.keys(got)) expect(got[k], k).toBe(pinned[k]);
   });
 });
+
+// Fred 2026-12-28 (the quoin system, MIGRATIONS 'quoin-picker'): the Quoin preset left the frame picker -- a board saved on ANY
+// old quoin preset (quoin_corners + every <id>_quoin, sized or not, with and without the user's Corner size) loads as its plain
+// bands + a Corners pick { type: 'plain', size, wrap: 'L' } and must lay EXACTLY as before: the old L wrap kept through the
+// migration (only a new board's pick lays option B, one stone across every band). Pinned on the code BEFORE the picker
+// (PIN_QUOIN=1): every piece's polygon, sample, height offset and relief, frame and wall, on the plain 9x12 board, template_10
+// 9x12 and template_2 4x6.
+const QUOIN_LEGACY_IDS = ['quoin_corners', 'soldier_stretcher_quoin', 'three_band_quoin', 'mixed_bands_quoin', 'recessed_panel_quoin',
+  'craftsman_apron_quoin', 'double_soldier_quoin', 'tudor_frieze_quoin', 'corbelled_cornice_quoin', 'plain_soldier_1_quoin',
+  'plain_soldier_2_quoin', 'plain_soldier_3_quoin'];
+const QUOIN_BOARDS = [[null, 9, 12, 0.75], ['template_10', 9, 12, 0.75], ['template_2', 4, 6, 0.5]];
+const r5 = (v) => +(Number(v) || 0).toFixed(5);
+function digestQuoin(preset, templateId, W, H, L, cornerSize) {
+  const ed = { ...editor, _mW: W, _mH: H };
+  const primitives = templateId
+    ? buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId }), board: { widthIn: W, heightIn: H } }, 0, 0).primitives)
+    : buildRibbonPrimitives([{ type: 'line', p0: { x: 0, y: 0 }, p1: { x: W, y: 0 } }, { type: 'line', p0: { x: W, y: 0 }, p1: { x: W, y: H } },
+      { type: 'line', p0: { x: W, y: H }, p1: { x: 0, y: H } }, { type: 'line', p0: { x: 0, y: H }, p1: { x: 0, y: 0 } }]);
+  const saved = { brickSettings: { frameBandPreset: preset, brickLengthIn: L, seed: 1, suppression: 0, clumping: 0, pattern: 'running_bond', ...(cornerSize ? { frameCornerSize: cornerSize } : {}) } };
+  runMigrations(saved);
+  const settings = saved.brickSettings;
+  const r = generateBricks(brickLayInput(ed, settings, { primitives, bands: frameBandsOf(settings), templateId }));
+  const of = (list) => list.map((b) => [b.polygon.map((p) => [r5(p.x), r5(p.y)]), b.sampleId || null, r5(b.heightOffset), b.relief || null]);
+  const frame = [...r.frameBricks, ...(r.archBricks || [])];
+  return { key: `${frame.length}/${r.bricks.length}:${sha(of(frame))}:${sha(of(r.bricks))}`, settings };
+}
+const QUOIN_PIN_ROWS = QUOIN_LEGACY_IDS.flatMap((id) => QUOIN_BOARDS.flatMap(([t, W, H, L]) => [null, 2].map((cs) => ({ id, t, W, H, L, cs, key: `QUOIN ${t || 'rect'} ${W}x${H} ${id} ${L} ${cs || '-'}` }))));
+describe('a board saved on an old quoin preset re-lays exactly as before the Corners picker (MIGRATIONS quoin-picker)', () => {
+  it.each(QUOIN_BOARDS.map(([t, W, H]) => [`${t || 'rect'} ${W}x${H}`]))('%s: every old quoin preset, with and without a Corner size', (label) => {
+    let pinned = {};
+    try { pinned = JSON.parse(readFileSync(PINNED, 'utf8')); } catch (_) { /* first pin */ }
+    const got = {};
+    for (const row of QUOIN_PIN_ROWS.filter((r) => `${r.t || 'rect'} ${r.W}x${r.H}` === label)) got[row.key] = digestQuoin(row.id, row.t, row.W, row.H, row.L, row.cs).key;
+    if (process.env.PIN_QUOIN === '1') { writeFileSync(PINNED, JSON.stringify({ ...JSON.parse(readFileSync(PINNED, 'utf8')), ...got }, null, 1) + '\n'); pinned = { ...pinned, ...got }; }
+    expect(Object.keys(got).length).toBe(QUOIN_LEGACY_IDS.length * 2);
+    for (const k of Object.keys(got)) expect(got[k], k).toBe(pinned[k]);
+  });
+  it('the migration really ran: each old quoin board loads on its plain bands + a Plain Corners pick that keeps the L wrap', () => {
+    for (const id of QUOIN_LEGACY_IDS) for (const cs of [null, 2]) {
+      const { settings } = digestQuoin(id, 'template_2', 4, 6, 0.5, cs);
+      expect(settings.frameBandPreset, id).toBe(id === 'quoin_corners' ? 'single_soldier' : id.replace(/_quoin$/, ''));
+      expect(settings.frameQuoin, id).toEqual({ type: 'plain', size: cs || FRAME_PRESETS[id].cornerScale || null, wrap: 'L' });
+      expect('frameCornerSize' in settings, id).toBe(false);
+    }
+  });
+});

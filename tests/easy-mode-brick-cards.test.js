@@ -38,8 +38,8 @@ const $ = (id) => document.getElementById(id);
 const EASY_ROWS = Object.freeze({
   general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickReliefRow'], // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
   wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
-    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, corner size, Bottom edge (portal)
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
+    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal)
   brush: ['brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
 });
 

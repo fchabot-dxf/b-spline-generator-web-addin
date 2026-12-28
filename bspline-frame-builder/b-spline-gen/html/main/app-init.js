@@ -35,7 +35,8 @@ import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
 import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
-import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
+import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY } from '../core/bricks/library.js';
+import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
 import { paletteCss, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId } from '../editor/editor-brick-tool.js';
 
@@ -995,6 +996,25 @@ export const MIGRATIONS = [
     // gets the meander.
     when: (p) => p.brickSettings && p.brickSettings.frameBandPreset === 'greek_key_mosaic' && !p.brickSettings.frameBandMeanderCurves,
     apply: (p) => { p.brickSettings.frameBandMeanderCurves = [false]; },
+  },
+  {
+    id: 'quoin-picker',
+    // Fred 2026-12-28 (the quoin system, core/bricks/quoin-types.js): the Quoin preset left the frame picker -- a quoin is the
+    // Corners pick (brickSettings.frameQuoin). A board saved on an old quoin preset (quoin_corners, every <id>_quoin:
+    // library.js QUOIN_LEGACY) becomes its plain bands + the Corners pick { type: 'plain', size, wrap: 'L' } -- the SAME lay:
+    // size = the user's Corner size, else the preset's cornerScale, else null (the 1.1 in White rocks unit of the presets from
+    // before the redo); wrap 'L' = the inner bands wrap the stone as they always did (a NEW pick lays option B, one stone across
+    // every band). Pinned: tests/frame-preset-saved-boards-pin.test.js (72 old quoin boards, digests from before the picker).
+    // A board with an explicit legacy corner (frameCorner: the preset's own corner never laid) or a Corners pick is untouched.
+    when: (p) => p.brickSettings && Object.prototype.hasOwnProperty.call(QUOIN_LEGACY, p.brickSettings.frameBandPreset)
+      && p.brickSettings.frameQuoin === undefined && !p.brickSettings.frameCorner,
+    apply: (p) => {
+      const b = p.brickSettings, old = b.frameBandPreset, own = Number(b.frameCornerSize);
+      const size = Number.isFinite(own) && own > 0 ? own : (FRAME_PRESETS[old] && FRAME_PRESETS[old].cornerScale) || null;
+      b.frameBandPreset = QUOIN_LEGACY[old];
+      b.frameQuoin = { type: 'plain', size, wrap: QUOIN_LEGACY_WRAP };
+      delete b.frameCornerSize;
+    },
   },
 ];
 
