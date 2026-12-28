@@ -2313,23 +2313,26 @@
     padding: 0;
 }
 /* THE BRICK TREE AS FEATURE + LAYER (owner 2026-12-28, the Bricks regroup -- the main app's card, in the editor): a `scope`
-   branch's head is a real heading -- "Feature · Bricks" plain and neutral, "Layer · Wall" tinted in the layer's colour (its
-   `tint`) -- and both PIN while the panel scrolls: the feature group lets its head pin over the whole tree (display: contents),
-   the layer head pins right under it, and every section head under both (--brick-feature-head-h / --brick-layer-head-h:
-   main/brick-tab-sections.js measureBrickHeads). */
+   branch's head is a real heading, "Feature Bricks" then "Layer Wall", and both PIN while the panel scrolls: the feature group
+   lets its head pin over the whole tree (display: contents), the layer head pins right under it, and every section head under
+   both (--brick-feature-head-h / --brick-layer-head-h: main/brick-tab-sections.js measureBrickHeads). Their look is the main
+   app's, V2 "Stripe" (Fred 2026-12-28, styles/layout-app.css): white, a 4 px left stripe (grey for the feature, the layer's
+   colour for the layer), a hairline between them, the layer head indented, 30 px each, the name 14 px and never cut (the grey
+   note is cut first). */
 #brickDrawerTree > .drawer-branch-flat[data-branch="general"] { display: contents; }
 #brickDrawerTree > .drawer-branch-flat > .drawer-branch-head:not([hidden]) {
     position: sticky; top: var(--sticky-head-top, 0px); z-index: calc(var(--z-sticky-head, 5) + 1);
-    padding: 7px 8px; background: #f3f4f6; border-bottom: 1px solid #e5e7eb; }
-#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head:not([hidden]) { flex-wrap: nowrap; gap: 6px; min-width: 0; }
-#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    font-size: 13px; text-transform: none; letter-spacing: 0; color: #222; font-weight: 700; }
-/* one line: the grey note is cut first, the name stays (option A) */
-#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-summary { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    box-sizing: border-box; height: 30px; min-height: 30px; padding: 0 12px 0 10px; margin: 0;
+    background: #fff; border: 0; border-left: 4px solid #9ca3af; border-radius: 0;
+    display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-scope { flex: 0 0 auto; font-size: 11px; font-weight: 500; color: #6b7280; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-title { flex: 0 0 auto; white-space: nowrap;
+    font-size: 14px; text-transform: none; letter-spacing: 0; color: #1f2328; font-weight: 700; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-summary { flex: 1 1 0; min-width: 0; text-align: right; font-size: 11px; color: #6b7280;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #brickDrawerTree > .drawer-branch-flat.drawer-branch-tinted > .drawer-branch-head {
     top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px)); z-index: var(--z-sticky-head, 5);
-    background: var(--section-header); border-left: 6px solid var(--section-stripe); margin-top: 6px; }
-#brickDrawerTree > .drawer-branch-flat.drawer-branch-tinted > .drawer-branch-head > .drawer-branch-title { color: var(--section-text); }
+    border-left-color: var(--section-stripe); padding-left: 22px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
 #brickDrawerTree > .drawer-branch-flat[data-branch="general"] .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px)); }
 #brickDrawerTree > .drawer-branch-tinted .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-layer-head-h, 0px)); }
 /* a one-section branch's own bold title: the branch header says it (editor/lattice-side-column.js) */

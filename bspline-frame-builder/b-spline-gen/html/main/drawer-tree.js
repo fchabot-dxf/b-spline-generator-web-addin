@@ -97,10 +97,13 @@ export function createDrawerTree({ id, branches, openKey, defaultOpen = [], bran
         caret.className = 'drawer-branch-caret';
         const title = doc.createElement('span');
         title.className = 'drawer-branch-title';
-        title.textContent = b.scope ? `${b.scope} · ${b.title}` : b.title; // `scope` (the Brick tree, 2026-12-28): "Feature · Bricks" / "Layer · Wall"
+        title.textContent = b.title;
+        // `scope` (the Brick tree, 2026-12-28): its word as a quiet tag before the name -- "Feature Bricks" / "Layer Wall" (V2 "Stripe")
+        const scope = b.scope ? doc.createElement('span') : null;
+        if (scope) { scope.className = 'drawer-branch-scope'; scope.textContent = b.scope; }
         const summary = doc.createElement('span');
         summary.className = 'drawer-branch-summary';
-        head.append(caret, title, summary);
+        head.append(...[caret, scope, title, summary].filter(Boolean));
         if (b.flat && b.armsTool && !b.scope) head.hidden = true; // a tool group: the tool row is its label (a `scope` one keeps its head)
         if (b.tint) { themeColorEl(shell, b.tint); shell.classList.add('drawer-branch-tinted'); } // `tint`: the head in that colour (a layer's own)
         const body = doc.createElement('div');

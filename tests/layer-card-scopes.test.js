@@ -61,7 +61,7 @@ describe('a feature row: its feature-wide block only', () => {
     await settle();
     expect(sections()).toEqual(['feature']);
     const feat = card().querySelector('.layer-card-feature');
-    expect(headText(feat)).toBe('Feature · Bricks applies to all brick layers');
+    expect(headText(feat)).toBe('Feature Bricks applies to all brick layers');
     expect(feat.querySelector('.layer-card-section-sub').textContent).toBe('applies to all brick layers');
     expect(feat.classList.contains('section-themed')).toBe(false); // plain: no tint
     // the regroup (owner 2026-12-28): Relief and Over features below are panel rows of On the surface; the card's own rows sit in
@@ -77,7 +77,7 @@ describe('a feature row: its feature-wide block only', () => {
     $(S.STACK_VIEWS.sidebar.rowId('layer:0')).click();
     await settle();
     expect(sections()).toEqual(['feature']);
-    expect(headText(card().querySelector('.layer-card-feature'))).toBe('Feature · Vector applies to all its layers');
+    expect(headText(card().querySelector('.layer-card-feature'))).toBe('Feature Vector applies to all its layers');
     expect(rowsIn(card())).toEqual(['strength', 'zOffset', 'over']); // + Over features below: feature-wide like Strength
     expect(card().contains($('stampLayerSettings'))).toBe(false);
   });
@@ -91,11 +91,11 @@ describe('a layer row: the same feature block on top, then the layer section in 
     // the regroup kept the split (owner 2026-12-28, "I don't want that" to one merged block)
     expect(sections()).toEqual(['feature', 'layer']);
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
-    expect(headText(feat)).toBe('Feature · Bricks applies to all brick layers');
+    expect(headText(feat)).toBe('Feature Bricks applies to all brick layers');
     expect(feat.classList.contains('section-themed')).toBe(false);
     expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_surface', 'general_more']);
     expect(rowsIn(feat)).toEqual(['zOffset', 'soften', 'ground']);
-    expect(headText(lay)).toBe('Layer · Wall this layer only'); // (+ its grey note, option A 2026-12-28)
+    expect(headText(lay)).toBe('Layer Wall this layer only'); // (+ its grey note, option A 2026-12-28)
     expect(lay.classList.contains('section-themed')).toBe(true);
     expect(lay.style.getPropertyValue('--section-stripe')).toContain(`hsl(${hueOfColor(BRICK_KIND_LAYERS.wall.tint)} `);
     expect([...lay.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['wall_top', 'wall_bricks', 'wall_grout', 'wall_more']);
@@ -110,7 +110,7 @@ describe('a layer row: the same feature block on top, then the layer section in 
       await settle();
       expect(sections(), name).toEqual(['feature', 'layer']);
       const lay = card().querySelector('.layer-card-layer');
-      expect(headText(lay)).toBe(`Layer · ${name} this layer only`);
+      expect(headText(lay)).toBe(`Layer ${name} this layer only`);
       expect(lay.style.getPropertyValue('--section-stripe')).toContain(`hsl(${hueOfColor(BRICK_KIND_LAYERS[kind].tint)} `);
     }
   });
@@ -121,7 +121,7 @@ describe('a layer row: the same feature block on top, then the layer section in 
     expect(sections()).toEqual(['feature', 'layer']);
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
     expect(rowsIn(feat)).toEqual(['strength', 'zOffset', 'over']);
-    expect(headText(lay)).toBe('Layer · Layer 2 this layer only');
+    expect(headText(lay)).toBe('Layer Layer 2 this layer only');
     expect(rowsIn(lay)).toEqual(['relief', 'seat', 'follow', 'texture', 'soften']); // Fred 2026-12-27: Sits on the board, Organic <-> Flat + Texture
     expect(lay.contains($('stampLayerSettings'))).toBe(true);
     expect(window.svgEditor._activeLayer).toBe('6'); // the rows edit that layer (its type's own pick)

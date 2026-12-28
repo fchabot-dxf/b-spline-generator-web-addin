@@ -1374,13 +1374,13 @@ function cardSection({ cls, headId, kind, name, nameCls, sub = null, stamp = nul
   const head = el('div', { class: 'panel-header layer-card-detail-head layer-card-section-head', role: 'button', tabindex: '0', 'aria-expanded': String(!folded), id: headId,
     title: folded ? 'Show the settings' : 'Fold the settings' }, [
     icon,
-    el('span', { class: 'layer-card-section-kind', text: `${kind} ·` }),
+    el('span', { class: 'layer-card-section-kind', text: kind }), // (V2 "Stripe", Fred 2026-12-28: the word as a quiet tag, no dot)
     el('span', { class: nameCls, text: name }),
     sub ? el('span', { class: 'layer-card-section-sub', text: sub }) : null,
     stamp ? cardStampBox(spec) : null,
   ]);
   // a space between the words (the flex gap draws it; a whitespace-only text node takes no room in a flex head): the head's
-  // text reads "Feature · Bricks applies to all brick layers" to a screen reader / a copy
+  // text reads "Feature Bricks applies to all brick layers" to a screen reader / a copy
   for (const s of [...head.children].filter((c) => c !== icon).slice(1)) s.before(document.createTextNode(' '));
   const box = head.querySelector('.layer-card-enable');
   if (box) box.checked = !!stampNow(spec);

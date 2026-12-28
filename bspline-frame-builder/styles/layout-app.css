@@ -1604,3 +1604,21 @@ body[data-ui-tier="easy"] .cad-main-content { --cad-sidebar-width: var(--easy-sh
     body[data-ui-tier="easy"] .cad-main-content > .cad-resizer { display: none !important; } /* the sheet sizes to its panel */
     body[data-ui-tier="easy"] .cad-main-content > .cad-sidebar { grid-column: 1; grid-row: 3; width: 100%; border-left: none; border-top: 1px solid var(--cad-border-standard); padding-bottom: 16px; }
 }
+
+/* THE FEATURE / LAYER HEADS, V2 "Stripe" (Fred 2026-12-28, picked from three: sheet_header_styles.png): white heads, a 4 px left
+   stripe -- grey for the feature, the layer's colour for the layer, the tinted block's own left edge --, a hairline between
+   them, the layer head indented; one line of 30 px each (two pinned heads + the Generate bar stay under 15 % of an 844 px
+   phone), the name 14 px and never cut (the grey note is cut first). Every tier (Easy's band look included): one look. */
+.cad-sidebar .layer-card-split { --section-stripe-w-card: 4px; }
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head,
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head:hover {
+    background: #fff; color: #1f2328; border: 0; border-left: 4px solid #9ca3af; border-radius: 0; filter: none; box-sizing: border-box;
+    height: 30px; min-height: 30px; padding: 0 12px 0 10px; gap: 8px; align-items: center; flex-wrap: nowrap;
+    font-size: 13px; text-transform: none; letter-spacing: 0; }
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-layer > .layer-card-section-head,
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-layer > .layer-card-section-head:hover {
+    border-left-color: var(--section-stripe, var(--easy-stripe, #9ca3af)); padding-left: 22px;
+    border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head > .layer-card-section-kind { font-size: 11px; font-weight: 500; color: #6b7280; opacity: 1; }
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head > :is(.layer-card-feature-name, .layer-card-detail-name) {
+    flex: 0 0 auto; font-size: 14px; font-weight: 700; color: #1f2328; overflow: visible; text-overflow: clip; }
