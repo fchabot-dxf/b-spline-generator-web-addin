@@ -90,15 +90,20 @@ export function brickHeightMaskKey(editor, layer, nx, nz, widthIn, heightIn, opt
  *  again AFTER a raster that awaited the detail (rasterizeBrickHeightMask preloads it first), now settled, is that raster's
  *  key -- the drawing did not change while it waited. */
 export function brickHeightMaskText(editor, layer, nx, nz, widthIn, heightIn, opts = {}) {
+  const { text, sets } = readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts);
+  let settled = true;
+  for (const id of sets) if (Number.isFinite(id) && !setDetailSettled(id)) settled = false;
+  return { text, settled };
+}
+/** brickHeightMaskText's text and the set ids it names, read off the drawing as it is now (no settled check). */
+function readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts) {
   const pieces = [], sets = new Set();
   liveBrickNodes(editor, layer).forEach((n) => {
     pieces.push(LIVE_BRICK_ATTRS.map((a) => n.getAttribute(a)));
     sets.add(Number(n.getAttribute('data-brick-set')));
   });
-  let settled = true;
-  for (const id of sets) if (Number.isFinite(id) && !setDetailSettled(id)) settled = false;
   const num = (k, v) => (typeof v === 'number' && (Object.is(v, -0) || !Number.isFinite(v)) ? `${Object.is(v, -0) ? '-0' : String(v)}#num` : v);
-  return { text: JSON.stringify([String(layer.id), layer.depth, nx, nz, widthIn, heightIn, opts, pieces], num), settled };
+  return { text: JSON.stringify([String(layer.id), layer.depth, nx, nz, widthIn, heightIn, opts, pieces], num), sets };
 }
 
 /** Groups the Bricks layer's own live polygons by `${setId}:${seed}:${relief}`,
@@ -195,6 +200,10 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const smoothCells = opts.smoothIn > 0 && widthIn > 0 ? opts.smoothIn * Math.max(1, nx - 1) / widthIn : 0;
   const modelFields = { ...(stand ? { stand: true } : {}), ...(smoothCells > 0 ? { smoothCells } : {}) };
   const groups = collectLiveBrickGroups(editor, layer, opts.levels, opts.edges);
+  // bricks speed review R1: this mask's key (`key`) is the text of THIS read of the drawing (no await between the two reads),
+  // so a piece changed while the raster waits (a paint frame, a set's photo detail) never files this mask under its new
+  // text. Its sets' detail is settled once preloadSetDetail below resolves (decoded or failed, both recorded first).
+  const key = readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts).text;
   // F35 item 15: the raised ACCENT lifts its Wall bricks by its Level (brick-accents.js, the same rule the
   // 2D highlight shows), over the WHOLE wall (its zone is measured on the wall's own extent)
   const accent = opts.accent;
@@ -221,7 +230,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // Fred 2026-10-11 (the Raised brush retired): each selected brick's own HEIGHT, a declared record re-matched to the bricks
   // of THIS lay (core/bricks/height-records.js: a tap's points, a box's region by centroid; the latest record wins)
   if (opts.heights && opts.heights.length) for (const [k, level] of heightLevelsFor(opts.heights, all)) all[k].heightOffset += level;
-  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, ...modelFields, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
+  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
 
   await Promise.all(groups.map((g) => preloadSetDetail(g.setId)));
 
@@ -370,5 +379,5 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const faceList = Object.values(faces);
   // (per element: the deepest recess stands for them all; none recessed = the lowest face)
   const jointIn = jointDepthIn > 0 ? (stand ? standH : 0) - jointDepthIn : (faceList.length ? Math.min(...faceList) : null);
-  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
+  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
 }

@@ -144,4 +144,31 @@ describe('updateStampMasks keeps a mask while its inputs are the same', () => {
     expect(art.calls).toBe(2);
     expect(ed._layers[0]._mask.failed).toBeUndefined(); // the retry's real mask
   });
+
+  // review R1 (2026-12-28): the brick key was read BEFORE the loading card's paint wait, the raster read the drawing AFTER
+  // it -- a piece changed during the wait filed the new drawing's mask under the old drawing's key
+  it('bricks: a piece changed during the paint wait -- the mask is filed under the drawing it was made from', async () => {
+    const ed = fakeEditor(); window.svgEditor = ed;
+    runBricks(ed, P.brickSettings, null, { kinds: ['wall'] });
+    const paints = [];
+    setPaintScheduler((cb) => paints.push(cb));
+    const piece = ed._sketchLayer.node.querySelector('[data-brick="wall"]');
+    const d0 = piece.getAttribute('data-brick-height-offset');
+    const a = updateStampMasks(NX, NZ); // drawing D0: waits for the card's paint
+    for (let i = 0; i < 20 && !paints.length; i++) await Promise.resolve();
+    expect(paints.length).toBe(1);
+    piece.setAttribute('data-brick-height-offset', '0.05'); // D1, while it waits
+    setPaintScheduler((cb) => cb());
+    paints.shift()();
+    await a;
+    const L = wallLayer(ed), m1 = L._brickMask; // made from D1
+    expect(brick.calls).toBe(1);
+    piece.setAttribute('data-brick-height-offset', d0); // back to D0
+    await updateStampMasks(NX, NZ);
+    expect(brick.calls).toBe(2); // D0 rasterized, never D1's mask under D0's key
+    expect(L._brickMask).not.toBe(m1);
+    piece.setAttribute('data-brick-height-offset', '0.05'); // D1 again: the same heights as the mask made from D1
+    await updateStampMasks(NX, NZ);
+    expect(Array.from(L._brickMask.body)).toEqual(Array.from(m1.body));
+  });
 });

@@ -243,9 +243,10 @@ export async function updateStampMasks(nx, nz) {
     const keptBricks = bricks ? keptMask(`bricks:${eLayer.id}`, bKey) : null;
     const brickResult = !bricks ? null : keptBricks
       || await withLoadingStage('heightMask', () => perfStage('masks:bricks', () => rasterizeBrickHeightMask(editor, bLayer, nx, nz, P.widthIn, P.heightIn, bOpts)));
-    // a raster that waited for a set's photo detail (no key before it): its key once the detail is settled, if the drawing
-    // read the same before and after the wait (else none: made again next time, as before)
-    if (bricks && !keptBricks && bKey === null) { const after = bText(); if (after.settled && after.text === bBefore.text) bKey = after.text + bPost(); }
+    // review R1: a fresh raster is filed under the key it read itself (the drawing as the raster read it, after the paint
+    // wait; null while a set's detail is unsettled), never under bBefore -- read before that wait, it can name a drawing the
+    // raster never saw
+    if (bricks && !keptBricks) bKey = brickResult && brickResult.key != null ? brickResult.key + bPost() : null;
     const artSvg = svg ? applyLayerTransform(svg, layerTransform, P.widthIn, P.heightIn) : null;
     const aKey = artSvg && !ART_KEY_REFUSES.test(artSvg)
       ? exactText([artSvg, nx, nz, blurIn, P.widthIn, P.heightIn, stampProfile, stampDepth, stampVBitAngle, edgeFilletRadius, filletPower, windowHole]) : null;
