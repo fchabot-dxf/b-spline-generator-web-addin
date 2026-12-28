@@ -31,7 +31,7 @@ import {
   elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
   topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
-  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor,
+  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic,
   addWallAreaStroke, clearWallAreas, wallAreaRecords, withWallFields, patternSetId,
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
@@ -50,7 +50,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, STROKE_RUSTIC_FACT } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -597,7 +597,9 @@ function _accentChanged(commit, before = null) {
 }
 
 export function setAccentPreset(id, commit = 'surface') {
-  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !ACCENT_PRESETS.some((p) => p.id === id)) return;
+  // any declared preset -- the general ones AND each pattern's own (PATTERN_ACCENT_PRESETS: audit bug 1, a Fieldstone tile
+  // was refused here and the tap did nothing); accentPresetById reads both tables
+  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !accentPresetById(id)) return;
   if (id !== ACCENT_CUSTOM.id) _disarmAccentClick();
   if (_builder.open) { _builder.open = false; renderPatternBuilder(); } // a preset pick ends the builder's live tile
   const before = _cutsKey();
@@ -1884,13 +1886,17 @@ function syncControlRequires() {
   _requiresPending = false; // this sync covers a deferred one (a lay's own sync, after it: the staged flush is then a no-op)
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
-  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
+  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(),
+    [STROKE_RUSTIC_FACT]: strokeLaysRustic(P.brickSettings.profile === 'continuous' ? 'continuous' : 'bricks'), // audit bug 3
+    ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();
+  const notes = new Map(); // a rule's `note` host -> the reason it shows (the first unmet rule's), '' while every rule is met
   for (const rule of BRICK_CONTROL_REQUIRES) {
     if (rule.hides) continue; // hidden-while-unmet rules are applied by the control's own row sync
     whys.add(rule.why);
     const met = requirementMet(rule.requires, document.getElementById(rule.requires.control), ctx);
+    if (rule.note && !notes.get(rule.note)) notes.set(rule.note, met ? '' : rule.why);
     const own = [...rule.controls.map((id) => document.getElementById(id)),
       ...(rule.within || []).flatMap((id) => [...(document.getElementById(id)?.querySelectorAll('button, input, select') || [])])]; // + the size dropdown (2026-10-14)
     // A2 (3D-panel audit): a number field's -/+ stepper (ui-bindings.js attachNumberSteppers, buttons with no ids) is
@@ -1916,6 +1922,13 @@ function syncControlRequires() {
       if (!fresh) { if (own) el.title = own; else el.removeAttribute('title'); }
       el.removeAttribute('data-own-title');
     }
+  }
+  // the bricks audit (2026-12-28): a rule's own note says why ON the row (brick polish item 7), not just in a tooltip
+  for (const [id, why] of notes) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.textContent = why;
+    el.style.display = why ? '' : 'none';
   }
   // N5: the sidebar says WHY its controls are greyed, not just in a tooltip
   const note = document.getElementById('brickSidebarNoBricks');
@@ -2321,9 +2334,14 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
  *  Brick size change (the size box only -- never a load, an undo or a reset) scales the board's Height (brickSettings
  *  .reliefIn) by the same ratio, from the values the edit started at (`from`: { sizeIn, reliefIn }); the Height controls
  *  show it. The Height is board-wide, so ANY element's size change moves it (it sits under every element's size). Set
- *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn. */
+ *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn.
+ *  Bricks audit bug 4 (owner 2026-12-28; the rule, from the layer block's own words "this layer only": a layer's setting
+ *  changes only its own layer): the Height is the FEATURE's, so a layer's size moves it only while no OTHER layer has bricks
+ *  laid -- then it reaches that layer's bricks alone. Measured before: the Strokes' size 0.75 moved 88.4 % of the board's
+ *  cells, the Wall's included. A user edit only: a load never runs this, so a saved board lays exactly as before. */
 function heightFollowsSize(from, sizeIn) {
   if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
+  if (laidBrickKinds().some((k) => k !== from.kind)) return; // another layer's bricks would move with the board-wide Height
   const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
   P.brickSettings.reliefIn = reliefIn;
   setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
@@ -2873,6 +2891,9 @@ function renderBrushPresetList(container) {
     btn.style.cssText = 'height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;'; // audit v3 #2
     btn.addEventListener('click', () => {
       P.brickSettings.brushBandPreset = preset.id;
+      // audit bug 2: the courses the pick names (its declared `stripes`) -- a preset's band width alone snapped 1- and
+      // 2-wide to the same one course at the Brush's 1.25 in default; a multi-band preset's bands are its own (no Stripes)
+      if (preset.stripes) P.brickSettings[BRUSH_STRIPES.key] = preset.stripes; else delete P.brickSettings[BRUSH_STRIPES.key];
       syncBrushPresetButtons();
       commitBrickSetting('settings');
     });
@@ -4005,9 +4026,12 @@ function syncQuickSettings() {
 
 /** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys (the 3
  *  combinations Fred actually asked for -- "maybe 2 and 3 bricks wide"). */
+/** `stripes` (audit bug 2, owner 2026-12-28): the courses a one-band pick lays -- written into the Stripes
+ *  (editor-brick-tool.js BRUSH_STRIPES) with the pick, so "N-wide" is N courses at every brick size; a saved stroke keeps
+ *  its own frozen settings. */
 const BRUSH_PRESET_LIST = [
-  { id: 'stretcher_1', label: '1-wide (Stretcher)' },
-  { id: 'stretcher_2_running', label: '2-wide (Running bond)' },
+  { id: 'stretcher_1', label: '1-wide (Stretcher)', stripes: 1 },
+  { id: 'stretcher_2_running', label: '2-wide (Running bond)', stripes: 2 },
   { id: 'flemish_soldier_flemish_3', label: '3-wide (Flemish / Soldier / Flemish)' },
 ];
 

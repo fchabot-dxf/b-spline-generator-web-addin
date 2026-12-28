@@ -8,7 +8,7 @@
  *     mechanism): bricks too small for the resolution to carve as clean blocks, with a one-tap "Use" fix.
  * The REAL palette body, the engine mocked.
  */
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 
@@ -98,6 +98,52 @@ describe('Height follows Brick size', () => {
     expect(sha(P.brickSettings)).toBe(savedHash);
     expect(P.brickSettings.reliefIn).toBe(0.065);
     expect($('brickReliefHeight').value).toBe('0.065');
+  });
+});
+
+// Bricks audit bug 4 (owner 2026-12-28, "Bug, fix them"; audit on batch-1227f: the Strokes layer's Brick size 0.75 moved
+// 88.4 % of the board's cells, the Wall's included). Rule (advisor, from the layer block's own words "this layer only"): a
+// layer's setting changes only its own layer. The Height is the feature's (board-wide), so a layer's size moves it only
+// while that layer is the only one with bricks laid -- then the Height reaches that layer's bricks alone.
+describe('Height follows a layer\'s size only when no other layer\'s bricks would move (audit bug 4)', () => {
+  const laid = (...kinds) => {
+    document.querySelectorAll('[data-test-brick]').forEach((n) => n.remove());
+    for (const kind of kinds) {
+      const n = document.createElement('div');
+      n.setAttribute('data-brick-gen', '1'); n.setAttribute('data-brick', kind); n.setAttribute('data-test-brick', '');
+      document.body.appendChild(n);
+    }
+  };
+  beforeEach(() => {
+    P.brickSettings.sizeByElement = { wall: 1, frame: 1, brush: 1 };
+    P.brickSettings.reliefIn = 0.125;
+  });
+  afterEach(() => laid());
+  it('Wall + strokes laid: the Strokes layer\'s size 1 -> 0.75 leaves the Height (the Wall keeps its height)', () => {
+    laid('wall', 'brush');
+    selectBrickRegion('strokes');
+    const box = $('brickReliefHeight').value;
+    type('brickSize', 0.75);
+    expect(elementSize(P.brickSettings, 'brush')).toBe(0.75);
+    expect(P.brickSettings.reliefIn).toBe(0.125);
+    expect($('brickReliefHeight').value).toBe(box); // the Height box never moved
+  });
+  it('Wall + Frame laid: the Wall\'s size leaves the Height too (the Frame keeps its height)', () => {
+    laid('wall', 'frame');
+    selectBrickRegion('wall');
+    type('brickSize', 0.5);
+    expect(elementSize(P.brickSettings, 'wall')).toBe(0.5);
+    expect(P.brickSettings.reliefIn).toBe(0.125);
+  });
+  it('only that layer laid: its size still scales the Height (Fred 2026-12-27) -- the Strokes alone, the Wall alone', () => {
+    laid('brush');
+    selectBrickRegion('strokes');
+    type('brickSize', 0.5);
+    expect(P.brickSettings.reliefIn).toBe(0.0625);
+    laid('wall');
+    selectBrickRegion('wall');
+    type('brickSize', 0.5);
+    expect(P.brickSettings.reliefIn).toBe(0.03125);
   });
 });
 
