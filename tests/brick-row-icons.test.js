@@ -19,6 +19,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', ()
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_TAB_SECTIONS, BRICK_ROW_ICONS, applyBrickTabSections } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { FEATURE_CARD_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { EDITOR_TOOL_BAR } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 import { UI_ICONS, uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -122,5 +123,26 @@ describe('the page', () => {
     expect(byId.zOffset).toBe('lift');
     expect(byId.relief).toBe('relief');
     expect(byId.over).toBe('over-features');
+  });
+});
+
+describe('the Editor\'s Strokes toolbar rows (Fred 2026-12-28: "same style", the same table)', () => {
+  const hosts = (items) => items.flatMap((it) => (it.more ? hosts(it.more) : it.host ? [it.host] : []));
+  const rows = hosts(EDITOR_TOOL_BAR.brick.brush).filter((id) => !id.startsWith('brickSubTools_'));
+
+  it('every Strokes toolbar row has an icon entry in BRICK_ROW_ICONS (a picker tile is an explicit none)', () => {
+    expect(rows.length).toBeGreaterThanOrEqual(5);
+    for (const id of rows) expect(BRICK_ROW_ICONS[id], `${id} has no entry`).toBeTruthy();
+    expect(rows.filter((id) => typeof BRICK_ROW_ICONS[id] === 'string').length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('each iconed toolbar row is painted with its icon, outside any section', () => {
+    for (const id of rows) {
+      if (typeof BRICK_ROW_ICONS[id] !== 'string') continue;
+      expect($(id).closest('.brick-sec'), id).toBeNull();
+      expect(iconsIn(id).length, id).toBe(1);
+      const lab = $(id).querySelector('label'); // the word stays in the label (its tooltip on a phone, text beside the icon elsewhere)
+      expect(lab.title.length, id).toBeGreaterThan(2);
+    }
   });
 });

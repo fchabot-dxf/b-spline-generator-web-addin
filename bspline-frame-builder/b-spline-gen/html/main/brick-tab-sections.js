@@ -144,7 +144,7 @@ const _labelIn = (el) => (el && el.matches && el.matches('label, .cad-label') ? 
  *  "Crumble frame too": the icon goes BEFORE its checkbox. */
 function _paintRowIcon(doc, id, name) {
   const row = doc.getElementById(id);
-  if (!row || !row.closest('.brick-sec')) return;
+  if (!row) return; // (on the page: in a section, or a Strokes row hosted in the editor's context bar)
   const own = id.startsWith('brickFrameOptionGroup_') ? row.previousElementSibling : row; // (an option row's label is the element before its group)
   if (!own || own.querySelector(`.${ROW_ICON_CLASS}`)) return;
   const icon = uiIconEl(name, { doc, className: `${ROW_ICON_CLASS} ${ROW_ICON_CLASS}-${name}` });
@@ -159,7 +159,13 @@ function _paintRowIcon(doc, id, name) {
   const lab = id.startsWith('brickFrameOptionGroup_') ? row.previousElementSibling : (id === 'brickWallRotationRow' ? row : _labelIn(row));
   if (!lab) return;
   let tgt = id === 'brickWallRotationRow' ? row.querySelector(':scope > span') : (lab.tagName === 'SPAN' ? lab : lab.querySelector(':scope > span'));
-  if (!tgt) { const tn = [...lab.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!tn) return; tgt = tn; }
+  if (!tgt) {
+    const tn = [...lab.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!tn) return;
+    tgt = doc.createElement('span'); tgt.className = 'brick-row-text'; // (a span, so the phone bar can hide the word and keep the icon)
+    tn.before(tgt); tgt.appendChild(tn);
+  }
+  if (!lab.title) lab.title = (tgt.textContent || '').trim(); // (the bar shows the icon alone on a phone: the word is its tooltip)
   const line = doc.createElement('span');
   line.className = ROW_LINE_CLASS;
   tgt.before(line);

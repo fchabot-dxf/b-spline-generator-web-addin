@@ -2841,11 +2841,14 @@
    title / aria-label carries the word; a '⋯' sheet keeps them), the most used items first; the bar scrolls sideways */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     #editorToolBar .tool-bar-label:not(.tool-bar-more-sheet .tool-bar-label),
-    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label),
+    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label):not(:has(.brick-row-icon)),
     #editorToolBar .height-bar-move-hint,
     #editorToolBar .tool-bar-row .icon-select-name,
     #editorToolBar .lattice-piece-colour label, #editorToolBar .lattice-piece-colour .lattice-piece-panel-kind { display: none !important; }
     .tool-bar-row { gap: 8px; }
+    /* a Strokes row's label wears its Bricks icon (main/brick-tab-sections.js BRICK_ROW_ICONS): on the phone the bar shows the icon
+       alone, the word is the label's tooltip */
+    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label) .brick-row-line > :not(.brick-row-icon) { display: none; }
 }
 /* the sideways scroll is obvious (owner 2026-11-27, phone: "oh scrolling may work"): the edge with more content fades */
 #editorToolBarGroup { overscroll-behavior-x: contain; scrollbar-width: none; }
