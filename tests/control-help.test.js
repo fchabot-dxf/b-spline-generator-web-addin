@@ -51,7 +51,7 @@ const PALETTE_INVENTORY = Object.freeze({
   sculptTopHardness: 'Strength / Hardness',
   sculptBotHardness: 'Strength / Hardness',
   brickReliefHeight: 'Height (in)', // the layer-card redesign vocabulary (core/frame-labels.js UI_LABELS)
-  brickGroutDepth: 'Joint depth (in)',
+  brickGroutDepth: 'Grout depth (in)', // (the Bricks regroup 2026-12-28: the section is Grout)
   brickLevel_wall: 'Lift (in)',
   brickLevel_frame: 'Lift (in)',
   brickAccentLevel: 'Accent lift (in)',

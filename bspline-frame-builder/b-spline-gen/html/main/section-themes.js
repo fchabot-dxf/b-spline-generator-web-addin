@@ -91,6 +91,11 @@ export const BRICK_SECTION_THEMES = Object.freeze({
   'brick-height': { hue: 285 },
   'brick-joint': { hue: 185 },
   'brick-surround': { hue: 115 },
+  // the Bricks regroup (owner 2026-12-28, the mock's five sections): Brick top's tan, On the surface's blue, More's slate
+  // (Bricks keeps brick-bricks, Grout brick-joint)
+  'brick-top': { hue: 38 },
+  'brick-surface': { hue: 205 },
+  'brick-more': { hue: 235 },
 });
 
 /** EDITOR CARDS, one style (Fred 2026-11-24, option A): every 2D-editor collapse-tree card (main/drawer-tree.js
@@ -218,8 +223,10 @@ export function themeEditorCard(el, treeId, branchId, isTool = false) {
 /** Brick-tab v2: tint ONE Brick-editor section by its kind (BRICK_SECTION_THEMES) -- the sections are built at
  *  runtime (main/brick-tab-sections.js), after applySectionThemes ran. */
 export function themeBrickSection(el, kind) {
-  if (!el || !BRICK_SECTION_THEMES[kind]) return false;
-  _writeTokens(el, kind);
+  // a '#rrggbb' colour: its hue (the regroup 2026-12-28: a region's sections wear its layer's own tint)
+  const hue = typeof kind === 'string' && kind.startsWith('#') ? hueOfColor(kind) : null;
+  if (!el || (hue == null && !BRICK_SECTION_THEMES[kind])) return false;
+  _writeTokens(el, hue != null ? { hue } : kind);
   el.classList.add('section-themed-brick');
   return true;
 }

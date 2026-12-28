@@ -62,7 +62,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickBoardLookRow"></div><div id="brickLayWarnings" data-brick-lay-warnings style="display:none;"></div><div id="brickEditorLayWarnings" data-brick-lay-warnings style="display:none;"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div><div id="brickLayWarnings" data-brick-lay-warnings style="display:none;"></div><div id="brickEditorLayWarnings" data-brick-lay-warnings style="display:none;"></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -177,7 +177,7 @@ describe('B1: a lay that leaves ZERO wall bricks says so', () => {
 
   it('the sidebar QUICK buttons show it too (same lay, same declaration)', () => {
     counts = { wallCount: 0, frameCount: 30 };
-    const quick = [...document.querySelectorAll('#brickBoardLookRow button')].find((b) => !b.classList.contains('active') && !b.disabled);
+    const quick = [...document.querySelectorAll('#brickBoardSetRow button, #brickBoardColourRow button, #brickBoardGroutRow button')].find((b) => !b.classList.contains('active') && !b.disabled);
     expect(quick).toBeTruthy();
     quick.click();
     expect(runBricks).toHaveBeenCalled();

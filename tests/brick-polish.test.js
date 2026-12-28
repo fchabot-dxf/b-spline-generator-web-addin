@@ -174,17 +174,13 @@ describe('item 11: Brick size is ONE stepper (no dropdown, no slider) in the edi
 });
 
 describe('item 12: the Set rows and the Wall-pattern chip tooltip', () => {
-  it('"Red brick" / "Grey brick" in sentence case, in the app\'s segmented toggle (editor Set row + sidebar quick Set)', () => {
+  it('"Red brick" / "Grey brick" in sentence case, in the app\'s segmented toggle (each layer\'s Set row; the board-wide quick Set retired 2026-12-28)', () => {
     const labels = (root) => [...root.querySelectorAll('button')].map((b) => b.textContent.trim());
     expect(labels($('brickSetRow'))).toContain('Red brick');
     expect(labels($('brickSetRow'))).toContain('Grey brick');
-    expect(labels($('brickQuickRow_set'))).toEqual(expect.arrayContaining(['Red brick', 'Grey brick']));
     expect(document.body.textContent).not.toContain('Red Brick');
     expect($('brickSetRow').classList.contains('relief-toggle')).toBe(true);
     for (const b of $('brickSetRow').querySelectorAll('button')) expect(b.className).toMatch(/\brelief-toggle-btn\b/);
-    const quick = $('brickQuickRow_set').querySelector('.relief-toggle');
-    expect(quick).not.toBeNull();
-    for (const b of quick.querySelectorAll('button')) expect(b.className).toMatch(/\brelief-toggle-btn\b/);
   });
   it('the Wall panel\'s pattern chip tooltip follows the real value (no stale "Stretcher"; the quick pattern row moved here, brick regions 2026-12-25)', async () => {
     const settle = () => new Promise((r) => setTimeout(r, 0)); // the picker refreshes from a MutationObserver

@@ -59,7 +59,7 @@ export const SIDEBAR_UNDO = {
 // `steps` = [control id, what it writes]; each `read` key of P.brickSettings is compared after every Undo / Redo.
 export const MAIN_BRICK_UNDO = {
   card: 'sidebar:general', undo: 'btnGlobalUndo', redo: 'btnGlobalRedo',
-  steps: [['layerCardRow_relief_bricks_carved', 'Relief Carved'], ['brickSurfaceStyle_weathered', 'Surface Weathered'], ['brickBtnTopOrganic', 'Brick top Organic']],
+  steps: [['brickBtnReliefCarved', 'Relief Carved'], ['brickSurfaceStyle_weathered', 'Surface Weathered'], ['brickBtnTopOrganic', 'Brick top Organic']],
   read: ['invert', 'surfaceStyle', 'brickTopMode'],
 };
 

@@ -44,8 +44,8 @@ export const UI_LABELS = Object.freeze({
   brickLift: 'Lift',
   brickSoftenOutline: 'Soften outline',
   brickSmoothGround: 'Smooth ground',
-  softenEdge: 'Soften edge (in)',
-  crumble: 'Crumble (fraction)',
+  softenEdge: 'Edge rounding (in)', // the regroup (owner 2026-12-28, the mock's Brick top): was 'Soften edge (in)'
+  crumble: 'Missing bricks (fraction)', // the regroup (owner 2026-12-28, the mock): was 'Crumble (fraction)'
   liftIn: 'Lift (in)',
   accentLift: 'Accent lift (in)',
   // bricks audit 2 (2026-12-28): short on the bar (it ran 398 px wide and pushed the row off an 820 px screen); its "0 = a plain
@@ -59,10 +59,26 @@ export const UI_LABELS = Object.freeze({
   frameBottomEdgeOff: 'Off · portal',
   frameSills: 'Sills',
   layerScope: 'Layer',
+  layerOnly: 'this layer only', // the layer block's grey note (owner 2026-12-28, option A: next to the feature's "applies to all ...")
   overFeaturesBelow: 'Over features below',
   surfaceFollow: 'Organic ↔ Flat',
   surfaceTexture: 'Texture',
   surfaceSeat: 'Sits on the board', // the Easy chips that set the two sliders (seating review 2026-12-27)
+  // the Bricks regroup (owner 2026-12-28, the audit mock's five sections; main/brick-tab-sections.js): the rows' words there
+  brickFinish: 'Finish', // Easy's New / Weathered / Ruin (editor/brick-surface-styles.js BRICK_FINISHES)
+  brickRelief: 'Bricks are', // Raised | Carved (was the card's 'Relief')
+  brickSurface: 'Surface',
+  brickSetRow: 'Brick type', // the set row (was the section title 'Bricks' over it)
+  // the feature block's all-layer pickers (main/brick-panel.js BRICK_QUICK_SETTINGS; the regroup keeps the feature / layer split,
+  // owner 2026-12-28): said so, next to each layer's own Brick type / colours / grout
+  brickSetAll: 'Brick type · all layers',
+  brickColourAll: 'Brick colour · all layers',
+  groutColourAll: 'Grout colour · all layers',
+  accentPattern: 'Raised pattern', // the Wall's accent presets (was 'Accent', under an 'Accent relief' section)
+  groutWidth: 'Grout width (in)', // was 'Joint width (in)': the section is Grout
+  groutDepth: 'Grout depth (in)', // was 'Joint depth (in)'
+  groutProfile: 'Grout joints', // Recessed | Flush, in More
+  groutEdge: 'Edge (in · 2D / print only)', // the grout paint inset: the 3D never reads it (audit 2: 0 cells)
   brickBoardSection: 'Set & colours · all layers',
   brickSeedSection: 'Seed',
   stockBoardUnit: 'in',

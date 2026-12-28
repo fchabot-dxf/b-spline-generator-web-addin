@@ -23,7 +23,7 @@ import { createStlLayer, stlPass, _resetStlCachesForTests } from '../bspline-fra
 import { heightPass } from '../bspline-frame-builder/b-spline-gen/html/core/height/layer.js';
 import { encodeRaster } from '../bspline-frame-builder/b-spline-gen/html/core/height/raster.js';
 import { ensurePatchDecoded } from '../bspline-frame-builder/b-spline-gen/html/core/height/compose.js';
-import { FEATURE_TYPES, FEATURE_CARD_ROWS, initLayerStack, openLayerStackItem, cardRowId, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { FEATURE_TYPES, FEATURE_CARD_ROWS, initLayerStack, openLayerStackItem, cardRowId, stackItems, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { renderStlPanel, bindStlPanel, _resetStlPanelForTests } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 
 const NX = 24, NZ = 20, N = NX * NZ;
@@ -188,8 +188,12 @@ describe('the card rows in each type\'s open card', () => {
     // toggle and Ground under it); the Bricks and a Mesh keep Ground under it
     const FOLLOWS = ['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over']; // the mocks' order: Layer, Sits on the board, Z offset, Edge, Over
     const GROUND = ['relief', 'strength', 'zOffset', 'soften', 'over', 'ground'];
-    const OWN = { draw: FOLLOWS, lattice: FOLLOWS, height: FOLLOWS, brick: GROUND, stl: GROUND };
-    for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['brick', 'bricks'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
+    // the Bricks regroup (Fred 2026-12-28): the Bricks' Raised / Carved and Over features below are its feature block's own
+    // hosted rows ("Bricks are", "Over features below"); its card rows sit in that block's More (BRICK_TAB_SECTIONS general
+    // more.cardRows, built in the brick sections: tests/bricks-regroup.test.js)
+    expect(Object.keys(FEATURE_TYPES.brick.rows).sort()).toEqual(['ground', 'soften', 'strength', 'zOffset']);
+    const OWN = { draw: FOLLOWS, lattice: FOLLOWS, height: FOLLOWS, stl: GROUND };
+    for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
       const own = OWN[type];
       expect(Object.keys(FEATURE_TYPES[type].rows).sort(), type).toEqual([...own].sort());
       openLayerStackItem(key);
@@ -203,9 +207,7 @@ describe('the card rows in each type\'s open card', () => {
     $(cardRowId('relief', 'layer:0') + '_carved').click(); await tick();
     expect(editor._layers[0].depth).toBe(-0.25);
     expect($(cardRowId('relief', 'layer:0') + '_carved').classList.contains('active')).toBe(true);
-    openLayerStackItem('bricks');
-    $(cardRowId('relief', 'bricks') + '_carved').click(); await tick();
-    expect(setInvert).toHaveBeenCalledWith(true, 'auto');
+    expect(FEATURE_TYPES.brick.rows.relief).toBeUndefined(); // the Bricks: its feature block's hosted "Bricks are" (the regroup 2026-12-28)
     openLayerStackItem('height:h1');
     $(cardRowId('relief', 'height:h1') + '_carved').click();
     await vi.waitFor(() => expect(P.heightLayers[0].raise).toBe(false));
@@ -264,10 +266,11 @@ describe('the card rows in each type\'s open card', () => {
     openLayerStackItem('height:h1');
     await setRow('zOffset', 'height:h1', 0.1);
     await vi.waitFor(() => expect(P.heightLayers[0].zOffset).toBe(0.1));
-    openLayerStackItem('bricks');
-    await setRow('zOffset', 'bricks', 0.1); expect(P.brickSettings.zOffset).toBe(0.1);
+    // the Bricks' row (its feature block's More, the regroup 2026-12-28): the row's own write
+    const brickRow = async (row, v) => { await FEATURE_TYPES.brick.rows[row].set(stackItems().find((i) => i.type === 'brick'), v); await tick(); };
+    await brickRow('zOffset', 0.1); expect(P.brickSettings.zOffset).toBe(0.1);
     expect(commitBrickSetting).toHaveBeenLastCalledWith('surface');
-    await setRow('zOffset', 'bricks', 0); expect(P.brickSettings).not.toHaveProperty('zOffset');
+    await brickRow('zOffset', 0); expect(P.brickSettings).not.toHaveProperty('zOffset');
   });
   it('Soften edges: STL softness; Draw its Edge fillet (inches); Height and Bricks their new softness', async () => {
     openLayerStackItem('layer:0');
@@ -278,15 +281,14 @@ describe('the card rows in each type\'s open card', () => {
     openLayerStackItem('height:h1');
     await setRow('soften', 'height:h1', 0.2);
     await vi.waitFor(() => expect(P.heightLayers[0].softness).toBe(0.2));
-    openLayerStackItem('bricks');
-    await setRow('soften', 'bricks', 0.2); expect(P.brickSettings.softness).toBe(0.2);
-    await setRow('soften', 'bricks', 0); expect(P.brickSettings).not.toHaveProperty('softness');
+    const brickRow = async (row, v) => { await FEATURE_TYPES.brick.rows[row].set(stackItems().find((i) => i.type === 'brick'), v); await tick(); };
+    await brickRow('soften', 0.2); expect(P.brickSettings.softness).toBe(0.2);
+    await brickRow('soften', 0); expect(P.brickSettings).not.toHaveProperty('softness');
   });
   it('Ground under it: Bricks every brick layer\'s suppression in ONE step; STL suppression (0 removes)', async () => {
     // Fred 2026-12-27: a Vector's and a Pixel's became Organic <-> Flat + Texture (tests/layer-surface-follow-ui.test.js)
-    openLayerStackItem('bricks');
     editor.pushState.mockClear();
-    await setRow('ground', 'bricks', 60);
+    await FEATURE_TYPES.brick.rows.ground.set(stackItems().find((i) => i.type === 'brick'), 60); await tick(); // (its feature block's More)
     expect([editor._layers[2].suppression, editor._layers[3].suppression]).toEqual([0.6, 0.6]);
     expect(editor.pushState).toHaveBeenCalledTimes(1);
     openLayerStackItem('stl:s1');

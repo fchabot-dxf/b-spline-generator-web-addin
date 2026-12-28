@@ -59,7 +59,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -144,9 +144,9 @@ describe('item 71: every sidebar quick Brick pick is one global step', () => {
     chip.disabled = false; // the fixture board has no laid bricks (BRICK_CONTROL_REQUIRES greys it); the gating is not under test
     chip.click();
     const step = globalHistoryLog[globalHistoryLog.length - 1];
-    expect(step.label).toBe('Bricks: Set');
+    expect(step.label).toBe('Bricks: Brick type · all layers');
     expect(step.restore.editorSvg.before).toBe('<svg>laid</svg>');
-    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: Set']); // its re-lay's commit folds into it
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: Brick type · all layers']); // its re-lay's commit folds into it
   });
   // brick regions (Fred 2026-12-25; ASUS matrix undo group on 4ef827db): the Wall card in the MAIN app is the editor's Wall
   // panel -- its pattern pick took no global step, so the main Undo took back the older step (the board's bricks gone)
@@ -224,8 +224,8 @@ describe('the sidebar quick Brick colour row', () => {
     expect(P.brickSettings.colourByElement.frame.accent).toBe('#123456');
     expect(P.brickSettings.lookMode).toBe('colour');
     expect(runBricks).not.toHaveBeenCalled();
-    const steps = globalHistoryLog.slice(before).map((s) => s.label).filter((l) => l === 'Bricks: Brick colour');
-    expect(steps).toEqual(['Bricks: Brick colour']);
+    const steps = globalHistoryLog.slice(before).map((s) => s.label).filter((l) => l === 'Bricks: Brick colour · all layers');
+    expect(steps).toEqual(['Bricks: Brick colour · all layers']);
     let undone = null;
     unifiedUndo((snap) => { undone = snap; });
     expect(undone.P.brickSettings.colourByElement.wall.field ?? null).toBeNull();

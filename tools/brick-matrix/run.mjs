@@ -274,7 +274,10 @@ const setValue = (elId, v, event) => js(`(()=>{ const e=document.getElementById(
 // F35 item 43: a Brick-panel control is acted on / checked with ITS tab up (General for a global block) -- hidden by
 // the other tab is not "greyed out" (main/brick-panel.js revealBrickControl; a no-op for any other control)
 const reveal = (elId) => js(`import('./main/brick-panel.js').then((m) => (m.revealBrickControl ? m.revealBrickControl(${JSON.stringify(elId)}) : 0, 1), () => 1)`);
-const act = async (d) => { await reveal(d.click || d.set); return d.click ? click(d.click, 400) : setValue(d.set, d.value, d.event); };
+const act = async (d) => { await reveal(d.click || d.set); if (!d.click) return setValue(d.set, d.value, d.event);
+  const r = await click(d.click, 400);
+  if (r !== 'ok' || !d.then) return r;
+  return js(`(async()=>{ const e=document.querySelector(${JSON.stringify(d.then)}); if(!e) return 'MISSING ' + ${JSON.stringify(d.then)}; e.click(); await new Promise(r=>setTimeout(r,400)); return 'ok'; })()`); }; // `then`: the popover's choice
 const targetId = (d) => d.click || d.set;
 // a row's `requires`: is the other control in the state this one depends on? (`setting`: a P.brickSettings key instead of a
 // control -- satisfied { equals } / { not }, e.g. the board's height model, owner 2026-12-27)

@@ -399,8 +399,8 @@ async function runBrickLayers() {
     const before = await side();
     const tS = r0.name ? await realTap(r0.name) : 'no name'; await sleep(600);
     const a = await side(), ra = a.rows.find((x) => x.key === r0.key) || {};
-    // the list does not move: every row's top up to the tapped one the same (Fred 2026-12-26, STACK_VIEWS.sidebar
-    // rowTapFolds false: only the chevron folds in the sidebar; a row tap only selects)
+    // the list does not move: every row's top up to the tapped one the same (STACK_VIEWS rowTapOpens, Fred 2026-12-28: a
+    // row tap selects and opens a folded feature below its own head, never folds; only the chevron folds)
     const upTo = Math.max(0, before.keys.indexOf(r0.key));
     const shift = Math.max(0, ...before.tops.slice(0, upTo + 1).map((t, i) => Math.abs((a.tops[i] ?? t) - t)));
     const picked = tS === 'ok' && ra.selected && a.card === r0.key && !a.cardInList && shift === 0;
@@ -430,6 +430,7 @@ async function runBrickLayers() {
   // stamping -- the 3D changes, the toggle says off, the row stays selected; a second tap puts the 3D back exactly
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  await bricksAddOver(); // the Vector under the Wall must show in the 3D (see bricksAddOver)
   const vecId = await js(`String(((window.svgEditor._layers || []).find((l) => !l.brickKind) || {}).id ?? '')`);
   await apply(); const V0 = await heightsSettled(null);
   const vecRow = `edStackRow_layer_${String(vecId).replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -501,6 +502,11 @@ async function runBrickLayers() {
     `hold ${holdMs} ms; order ${seq0} -> swipe ${seqS} -> long-press drag ${seqL}`);
 }
 
+// The seed board's Bricks set to Add over the features below (its card's 'Over features below' row, main/brick-panel.js
+// setBrickCover): a NEW board's Bricks Cover what is below them (Fred 2026-12-27, c2b400cc), and the seed's Vector stroke
+// sits under the Wall, so with Cover no Vector change can reach the 3D (measured: the Stamp toggle and + Layer rows read the
+// same 3D hash before and after, on 92f503ab and on bricks-regroup; both pass on main 541e5614, before Cover)
+const bricksAddOver = () => js(`import('./main/brick-panel.js').then((m) => { if (typeof m.setBrickCover !== 'function') return 'none'; m.setBrickCover(false); return 'add'; })`);
 // ---------------------------------------------------------------- a Vector's inner layers (VECTOR_LAYERS above)
 // the active layer, its feature (core/stamp/order.js editorLayerKey), that feature's editor row: its inner rows (names,
 // the selected one), its fold; the art on the active layer
@@ -518,6 +524,7 @@ async function runVectorInnerLayers() {
     'Vector inner layers: the chevron (real taps) folds / unfolds the Vector\'s inner rows, in the editor and the sidebar'];
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  await bricksAddOver(); // the Vector under the Wall must show in the 3D (see bricksAddOver)
   await apply(); const H0 = await heightsSettled(null);
   await openEditorTab('row:draw'); await sleep(600); // the Vector row selected: its Properties hold '＋ Layer'
   if (!(await exists(V.add))) { for (const n of names) checkRow('layers', n, false, '', V.introducedBy); return; }
@@ -561,9 +568,9 @@ async function runVectorInnerLayers() {
   const u2 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
   const q2 = await side();
   const sideOk = !!q0 && u1 === 'ok' && u2 === 'ok' && q1.open === !q0.open && q2.open === q0.open && [q0, q1, q2].every((q) => q.inner === (q.open ? 2 : 0));
-  // the editor's fold starts where the re-pick above left it: a tap on the selected, open row folds it since 2026-12-25 (Fred
-  // "Clicking a feature or layer should expand, not only clicking the chevron"; main/layer-stack.js rowTapFolds) -- so, as
-  // for the sidebar, each chevron tap flips it from wherever it starts and the inner rows shown follow
+  // the editor's fold starts where the re-pick above left it (a row tap opens a folded feature and never folds one: Fred
+  // 2026-12-28, main/layer-stack.js rowTapOpens) -- so, as for the sidebar, each chevron tap flips it from wherever it starts
+  // and the inner rows shown follow
   const edOk = e1.subsOpen === !e0.subsOpen && e2.subsOpen === e0.subsOpen && [e0, e1, e2].every((s) => shown(s) === (s.subsOpen ? 2 : 0));
   checkRow('layers', names[1],
     t1 === 'ok' && t2 === 'ok' && edOk && sideOk,

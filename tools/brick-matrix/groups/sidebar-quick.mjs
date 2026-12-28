@@ -20,9 +20,11 @@ export const rows = [
   // card in the main app (the editor's panels, mirrored): the region row picked, then the same control as the editor's
   { name: 'Wall card pattern: Herringbone', kind: 'sidebar', region: 'wall', do: click('brickPattern_herringbone'), expect: AUTO },
   { name: 'Frame card bands: Plain 3 bands', kind: 'sidebar', region: 'frame', do: click('brickFrameOption_bands_3'), expect: AUTO }, // brick frame redo: Plain's Bands option
-  // Fred 2026-12-25: the bricks' colour, board-wide (every element's field role) -- paint only: the laid bricks and the heights stay
-  { name: 'Quick brick colour: Buff (paint only)', kind: 'sidebar', do: click('brickQuick_brickColor_buff'), expect: E(false, false, false), introducedBy: 'b8d15162' },
-  { name: 'Quick grout colour: Charcoal (paint only)', kind: 'sidebar', do: click('brickQuick_groutColor_charcoal'), expect: E(false, true, false), introducedBy: '3a10b65' }, // F35 item 55
+  // the Bricks regroup (Fred 2026-12-28, B): Brick type / Brick colour / Grout colour only in each layer's block (the
+  // board-wide quick pickers retired) -- the Wall row picked, then its own controls; a colour swatch opens the app's mosaic
+  { name: 'Wall card brick type: Grey brick', kind: 'sidebar', region: 'wall', do: click('brickSet_4'), expect: AUTO },
+  { name: 'Wall card brick colour (paint only)', kind: 'sidebar', region: 'wall', do: click('brickColour_field', { then: '.color-mosaic-cell:nth-child(5)' }), expect: E(false, false, false), introducedBy: 'b8d15162' },
+  { name: 'Wall card grout colour (paint only)', kind: 'sidebar', region: 'wall', do: click('brickGroutColorSwatch', { then: '.color-mosaic-cell:nth-child(9)' }), expect: E(false, true, false), introducedBy: '3a10b65' }, // F35 item 55
   // turn 207 (Fred): the BRICK section's "Brick editor" button opens the editor on the Brick tab
   // the Brick panel's 'Brick editor' retired (Fred 2026-11-23): the layer stack's Brick card door opens the Brick tab
   // brick regions (Fred 2026-12-25, "no 'Edit in editor' links in the main app"): the Bricks card has no door -- row retired

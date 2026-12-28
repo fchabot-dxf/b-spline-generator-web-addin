@@ -32,12 +32,15 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).repl
 const $ = (id) => document.getElementById(id);
 
 // the card region's tab -> the rows that show in Easy (everything else on that card is Full)
+// the Bricks regroup (owner 2026-12-28, the audit mock's Easy card, inside the feature / layer split): the feature block shows
+// Finish, the all-layer Brick type, the Height, Brick colour, Grout colour and Bricks are; a layer its Brick type, pattern /
+// bands, size, colour, Grout depth and grout colour
 const EASY_ROWS = Object.freeze({
-  // + Fred 2026-12-27: the Height (it showed in Easy on the Bricks card) and the bricks' resolution notice under it
-  general: ['brickBoardLookRow', 'brickReliefHeightRow', 'brickSeedRow'],
-  wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'], // + the redo's options, corner size, Bottom edge (portal)
-  brush: ['brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint', 'brickRaisedLevelRow'],
+  general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickReliefRow'], // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
+  wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
+    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, corner size, Bottom edge (portal)
+  brush: ['brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
 });
 
 describe('the brick sections: Easy shows the declared rows of each card, Full the rest', () => {
@@ -57,7 +60,8 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
         for (const r of s.rows) {
           const row = $(r), want = easy.includes(r) ? 'easy' : 'full';
           if (tierOf(row) !== want) wrong.push(`${tab}/${s.id}/${r}: ${tierOf(row)}`);
-          for (const c of row.querySelectorAll(CONTROL_SELECTOR)) if (tierOf(c) !== want) wrong.push(`${tab}/${r}/${c.id || c.className}: ${tierOf(c)}`);
+          // (a part inside the row that declares its own tier keeps it: the grout paint's Edge, 2D / print only, is Full)
+          for (const c of row.querySelectorAll(CONTROL_SELECTOR)) if (c.closest('[data-tier]') === row && tierOf(c) !== want) wrong.push(`${tab}/${r}/${c.id || c.className}: ${tierOf(c)}`);
         }
       }
     }
@@ -120,10 +124,14 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
   });
 
-  it('the Bricks card\'s hosted rows: Brick top, Surface, Max Height and Wear show (Wear: Fred 2026-12-28)', () => {
-    expect(tierOf($('brickTopModeToggle'))).toBe('easy');
-    expect(tierOf($('brickSurfaceStyleToggle'))).toBe('easy');
+  it('the regroup\'s Easy: Finish, Raised | Carved and the Height show; Wall sits, Surface and Wear in are Full (Finish sets them)', () => {
+    expect(tierOf($('brickFinish_new'))).toBe('easy');
+    expect(tierOf($('brickBtnReliefCarved'))).toBe('easy');
     expect(tierOf($('brickReliefHeight'))).toBe('easy');
+    for (const id of ['brickBtnTopFlat', 'brickSurfaceStyle_weathered', 'brickWearIn', 'brickBtnCoverAdd', 'brickGroutEdge']) expect(tierOf($(id)), id).toBe('full');
+  });
+
+  it('the surface Wear shows in Easy, its whole row (Fred 2026-12-28, using it on his phone; later than the regroup\'s Full)', () => {
     expect(tierOf($('brickSurfaceWear'))).toBe('easy');
     expect(tierOf($('brickSurfaceWearSlider'))).toBe('easy');
   });
@@ -133,9 +141,9 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
 const DOM = '<aside class="cad-sidebar"><div class="panel panel-layers"><div class="panel-body">'
   + '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div><div id="layerStackCard"></div>'
   + '<span id="layerStackSummary"></span><div id="layerStackPark" hidden></div><div id="thickenSettingsPark" hidden><div id="thickenSettings"></div></div><div id="stlLayerBody"></div>'
-  // two General sections as _build leaves them: Look (nothing easy: Full as a whole) and Set & colours (shown)
-  + `<div id="${sectionDomId('general', 'look')}" class="panel brick-sec" data-tier="full"><div class="panel-header">Look</div><div class="panel-body"><div><button type="button" id="lookMode">Look</button></div></div></div>`
-  + `<div id="${sectionDomId('general', 'board')}" class="panel brick-sec"><div class="panel-header">Set</div><div class="panel-body"><div><button type="button" id="boardSet">Set</button></div></div></div>`
+  // two General sections as _build leaves them (the regroup): More (nothing easy: Full as a whole) and Bricks (shown)
+  + `<div id="${sectionDomId('general', 'more')}" class="panel brick-sec" data-tier="full"><div class="panel-header">More</div><div class="panel-body"><div><button type="button" id="lookMode">Look</button></div></div></div>`
+  + `<div id="${sectionDomId('general', 'bricks')}" class="panel brick-sec"><div class="panel-header">Bricks</div><div class="panel-body"><div><button type="button" id="boardSet">Set</button></div></div></div>`
   + '</div></div></aside>';
 describe('the Bricks card in the main app: its rows and groups', () => {
   let saved;
@@ -153,10 +161,15 @@ describe('the Bricks card in the main app: its rows and groups', () => {
   });
   afterEach(() => { P.brickSettings = saved; window.svgEditor = null; _resetLayerStackForTests(); });
 
-  it('Relief shows; Strength, Z offset, Soften edges and Ground under it are Full -- on the Bricks card only', () => {
+  it('the regroup: Lift, Soften outline and Smooth ground sit in the card\'s More group, Full; no card row of its own outside the sections', () => {
     openLayerStackItem('bricks');
     const tierOfRow = (id) => tierOf(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`));
-    expect(['relief', 'strength', 'zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['easy', 'full', 'full', 'full', 'full']);
+    expect(['zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['full', 'full', 'full']);
+    // Overall % retired (owner 2026-12-28): no row at 100 % (tests/bricks-regroup.test.js: a saved board's other value keeps it)
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="strength"]')).toBeNull();
+    for (const id of ['zOffset', 'soften', 'ground']) expect(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`).closest('[data-card-group]').dataset.cardGroup, id).toBe('general_more');
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="relief"]')).toBeNull(); // Bricks are: the On-the-surface panel row
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="over"]')).toBeNull();
     // a one-layer Vector card (the owner's "Ok" 2026-12-27: Relief + the hosted Height in Easy, the rest Full -- plus the seating
     // review's Sits on the board chips, coordinator for Fred 2026-12-27); the two sliders behind the chips, Z offset and Soften
     // edges Full; no Strength (it duplicated the Height: only a several-layer Vector's Overall %) and no Ground (Organic <-> Flat
@@ -169,27 +182,25 @@ describe('the Bricks card in the main app: its rows and groups', () => {
 
   it('a card group takes its section\'s tier (head and all); "N more settings" counts settings, never a fold head, once each', () => {
     openLayerStackItem('bricks');
-    const look = document.querySelector('[data-card-group="general_look"]'), board = document.querySelector('[data-card-group="general_board"]');
+    const look = document.querySelector('[data-card-group="general_more"]'), board = document.querySelector('[data-card-group="general_bricks"]');
     expect(look.getAttribute('data-tier')).toBe('full');
     expect(tierOf(look.querySelector('.layer-card-group-head'))).toBe('full');
     expect(tierOf(board.querySelector('.layer-card-group-head'))).toBe('easy');
-    // the five Full card rows (a slider, its number box and its help '?' are ONE setting; a choice row's buttons and its '?'
-    // too: Over features below, Fred 2026-12-27) + Look's control
+    // the three Full card rows in More (a slider, its number box and its help '?' are ONE setting) + More's Look control
     const { count, keys } = hiddenSettings(document.querySelector('.panel-layers'));
-    expect(keys.sort()).toEqual(['card:ground', 'card:over', 'card:soften', 'card:strength', 'card:zOffset', 'lookMode']);
-    expect(count).toBe(6);
+    expect(keys.sort()).toEqual(['card:ground', 'card:soften', 'card:zOffset', 'lookMode']);
+    expect(count).toBe(4);
   });
 
-  it('Soften edges, Lift and Overall % (Full rows of the Bricks card) read as changed off their default, not at it', () => {
+  it('Soften edges and Lift (Full rows of the Bricks card) read as changed off their default, not at it', () => {
     openLayerStackItem('bricks');
     const panel = document.querySelector('.panel-layers');
     expect(hiddenSettings(panel).changed).toBe(0);
     P.brickSettings.softness = 0.05; // the review's case: Soften edges 0.05
     expect(hiddenSettings(panel).changed).toBe(1);
-    P.brickSettings.strength = 0.5;
     P.brickSettings.zOffset = -0.1;
-    expect(hiddenSettings(panel).changed).toBe(3);
-    delete P.brickSettings.softness; delete P.brickSettings.strength; delete P.brickSettings.zOffset; // the rows' writes at default
+    expect(hiddenSettings(panel).changed).toBe(2);
+    delete P.brickSettings.softness; delete P.brickSettings.zOffset; // the rows' writes at default
     expect(hiddenSettings(panel).changed).toBe(0);
   });
 

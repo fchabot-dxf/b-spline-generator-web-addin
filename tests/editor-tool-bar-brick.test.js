@@ -99,7 +99,7 @@ describe('the Brick rows', () => {
     expect($('brickRaisedModeRow')).toBeNull(); // the Bricks / Grout cut toggle: the Grout cut is a tool now
     $('brickTool_brush').click();
     for (const id of ['brickRaisedLevelRow', 'brickBrushStripesRow']) { expect(inBar(id), id).toBe(true); expect(inPanel(id), id).toBe(false); }
-    expect($('brickSec_brush_height').contains($('brickRaisedLevelRow'))).toBe(false);
+    expect($('brickBrushSection').contains($('brickRaisedLevelRow'))).toBe(false); // (no Height section since the regroup: none of the Brush's sections)
     expect($('brickBrushStripesToggle').querySelectorAll('button').length).toBe(4); // BRUSH_STRIPES.choices
     $('brickTool_groutCut').click();
     expect(brickToolBarKey()).toBe('groutCut');
@@ -118,17 +118,18 @@ describe('the Brick rows', () => {
     selectBrickRegion('frame');
     expect($('editorGridGroup').style.display).toBe('none');
   });
-  it('a section with no control on screen hides (Window surround while the frame has no inset window)', async () => {
+  // (the regroup, 2026-12-28: Window surround is a row of the Frame's More now, beside the offset / bands -- the rule is checked on
+  // the Frame's Brick top, whose one row is the Edge rounding)
+  it('a section with no control on screen hides (the Frame\'s Brick top while its Edge rounding row is hidden)', async () => {
     const { syncBrickSectionVisibility, sectionDomId } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js');
     selectBrickRegion('frame');
-    const rows = $('brickSurroundRows');
-    rows.style.display = 'none'; // what brick-panel does without an inset window: only the hint is left
+    const row = $('brickEdgeTaperRow');
+    row.style.display = 'none';
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'surround')).style.display).toBe('none');
-    rows.style.display = '';
-    $('brickSurroundPresetList').innerHTML = '<button type="button">x</button>';
+    expect($(sectionDomId('frame', 'top')).style.display).toBe('none');
+    row.style.display = '';
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'surround')).style.display).toBe('');
+    expect($(sectionDomId('frame', 'top')).style.display).toBe('');
   });
   it('no SHARED_ROWS node is hosted by the bar (they stay in the element sections)', () => {
     const hosted = new Set(toolBarHostIds());

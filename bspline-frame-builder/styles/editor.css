@@ -2312,6 +2312,29 @@
 .drawer-branch.drawer-branch-flat > .drawer-branch-body {
     padding: 0;
 }
+/* THE BRICK TREE AS FEATURE + LAYER (owner 2026-12-28, the Bricks regroup -- the main app's card, in the editor): a `scope`
+   branch's head is a real heading, "Feature Bricks" then "Layer Wall", and both PIN while the panel scrolls: the feature group
+   lets its head pin over the whole tree (display: contents), the layer head pins right under it, and every section head under
+   both (--brick-feature-head-h / --brick-layer-head-h: main/brick-tab-sections.js measureBrickHeads). Their look is the main
+   app's, V2 "Stripe" (Fred 2026-12-28, styles/layout-app.css): white, a 4 px left stripe (grey for the feature, the layer's
+   colour for the layer), a hairline between them, the layer head indented, 30 px each, the name 14 px and never cut (the grey
+   note is cut first). */
+#brickDrawerTree > .drawer-branch-flat[data-branch="general"] { display: contents; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head:not([hidden]) {
+    position: sticky; top: var(--sticky-head-top, 0px); z-index: calc(var(--z-sticky-head, 5) + 1);
+    box-sizing: border-box; height: 30px; min-height: 30px; padding: 0 12px 0 10px; margin: 0;
+    background: #fff; border: 0; border-left: 4px solid #9ca3af; border-radius: 0;
+    display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-scope { flex: 0 0 auto; font-size: 11px; font-weight: 500; color: #6b7280; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-title { flex: 0 0 auto; white-space: nowrap;
+    font-size: 14px; text-transform: none; letter-spacing: 0; color: #1f2328; font-weight: 700; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-summary { flex: 1 1 0; min-width: 0; text-align: right; font-size: 11px; color: #6b7280;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#brickDrawerTree > .drawer-branch-flat.drawer-branch-tinted > .drawer-branch-head {
+    top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px)); z-index: var(--z-sticky-head, 5);
+    border-left-color: var(--section-stripe); padding-left: 22px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+#brickDrawerTree > .drawer-branch-flat[data-branch="general"] .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px)); }
+#brickDrawerTree > .drawer-branch-tinted .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-layer-head-h, 0px)); }
 /* a one-section branch's own bold title: the branch header says it (editor/lattice-side-column.js) */
 .drawer-host-title { display: none !important; }
 /* the Layers block inside a tree: its branch folds it -- the label's own fold (UI3) would be a second control */
@@ -2735,7 +2758,11 @@
 .cad-sidebar .ed-stack.ed-stack-side { padding: 0; background: none; border: 0; }
 .ed-stack-side .ed-stack-title { cursor: default; }
 .ed-stack-side .ed-stack-head { padding: 0 2px; }
-.cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; }
+/* (Fred 2026-12-28, phone: "I can't scroll the feature list by dragging on the title headers" -- measured with real touch drags at
+   390x844: a swipe that started on ANY row of the list scrolled nothing) the sidebar's list does not scroll itself (overflow
+   hidden), but the editor list's overscroll-behavior: contain still applied to it as a scroll container and ended the swipe's
+   scroll chain there, before the sidebar: here it chains on to the sidebar */
+.cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; overscroll-behavior: auto; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel { margin: 0; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head, .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head:hover { filter: none; }
 /* THE CARD, ATTACHED (Fred 2026-12-25, main sidebar only; main/layer-stack.js STACK_VIEWS sidebar cardLook): the selected

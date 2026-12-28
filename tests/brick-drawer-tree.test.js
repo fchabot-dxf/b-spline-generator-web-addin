@@ -42,11 +42,11 @@ describe('the declaration', () => {
     for (const b of BRICK_DRAWER_TREE) if (b.armsTool) expect(tools, b.id).toContain(b.armsTool);
     expect(tools).not.toContain('general');
   });
-  it('General keeps the retired tab\'s id on its header; General folded; no Layers card (the editor layer stack lists them)', () => {
+  it('General keeps the retired tab\'s id on its header; General OPEN (the feature block, Fred 2026-12-28); no Layers card (the editor layer stack lists them)', () => {
     expect(head('general').id).toBe('brickTab_general');
-    expect(BRICK_TREE_DEFAULT_OPEN).toEqual([]);
+    expect(BRICK_TREE_DEFAULT_OPEN).toEqual(['general']);
     expect(BRICK_DRAWER_TREE.map((b) => b.id)).not.toContain('layers');
-    expect(open('general')).toBe(false);
+    expect(open('general')).toBe(true);
   });
   it('the Raised brush merged into the Brush: no tree branch of its own (its Lift is the Brick stroke tool\'s bar row)', () => {
     // brick regions (Fred 2026-12-25); Fred 2026-12-27 ("grout cut and stroke should be a tool not a panel"): the Lift left the
@@ -95,7 +95,8 @@ describe('an element branch opens by arming its tool: an accordion in step with 
 });
 
 /** Fred 2026-11-24 (phone, Brick tab: the tool row and the four element headers below it were the same five choices):
- *  below the tool row only the ARMED tool's card shows, plus General and Layers -- like the Height tab. */
+ *  below the tool row only the ARMED tool's card shows. Fred 2026-12-28 (the Bricks regroup, "general above + layer"): the
+ *  feature block (General) shows ABOVE it always, as the main app's card. */
 const shown = (id) => branch(id).style.display !== 'none';
 const shownBranches = () => [...$('brickDrawerTree').querySelectorAll(':scope > .drawer-branch')].filter((s) => s.style.display !== 'none').map((s) => s.dataset.branch);
 const elementCards = () => BRICK_DRAWER_TREE.filter((b) => b.armsTool && shown(b.id));
@@ -107,20 +108,20 @@ describe('one element card: the armed tool\'s, below the tool row', () => {
   beforeAll(() => { for (const b of BRICK_DRAWER_TREE) for (const h of b.hosts) hostNodes.set(h, $(h)); });
   const withCard = () => [...BRICK_REGIONS.filter((r) => r.id !== 'strokes').map((r) => ({ id: r.tab, label: r.label, region: true })),
     ...brickTabs().filter((x) => BRICK_DRAWER_TREE.some((b) => b.armsTool === x.id))];
-  it('the tree shows exactly the armed tool\'s card (General only while no region is selected), for each region / tool with settings', () => {
+  it('the tree shows the feature block (General) then exactly the armed tool\'s card, for each region / tool with settings', () => {
     expect(withCard().map((t) => t.id)).toEqual(['wall', 'frame', 'brush']);
     for (const t of withCard()) {
       armTool(t);
-      expect(shownBranches(), t.id).toEqual([BRICK_DRAWER_TREE.find((b) => b.armsTool === t.id).id]);
+      expect(shownBranches(), t.id).toEqual(['general', BRICK_DRAWER_TREE.find((b) => b.armsTool === t.id).id]);
     }
   });
-  it('arming each tool swaps the card: its title is the row\'s label, its summary and hosts the tool\'s, open; the host nodes are the same nodes', () => {
+  it('arming each tool swaps the card: its title is the layer row\'s name, its summary and hosts the tool\'s, open; the host nodes are the same nodes', () => {
     for (const t of withCard()) {
       armTool(t);
       const cards = elementCards();
       expect(cards.length, t.id).toBe(1);
       const [card] = cards;
-      expect(branch(card.id).querySelector('.drawer-branch-title').textContent, t.id).toBe(t.label);
+      expect(branch(card.id).querySelector('.drawer-branch-title').textContent, t.id).toBe(card.title); // (the layer list's name: Wall / Brick frame / Strokes)
       expect(branch(card.id).querySelector('.drawer-branch-summary').textContent, t.id).toBe(card.summary);
       expect(open(card.id), t.id).toBe(true);
       for (const h of card.hosts) {
@@ -129,10 +130,10 @@ describe('one element card: the armed tool\'s, below the tool row', () => {
       }
     }
   });
-  it('Scissors (no settings): no element card, and General stays hidden (a tool is armed)', () => {
+  it('Scissors (no settings): no element card; the feature block (General) stays', () => {
     $('brickTool_scissors').click();
     expect(elementCards().map((b) => b.id)).toEqual([]);
-    expect(shownBranches()).toEqual([]);
+    expect(shownBranches()).toEqual(['general']);
     selectBrickRegion(null, { arm: true }); // the Bricks row: no region, General only
     expect(shownBranches()).toEqual(['general']);
   });
@@ -165,7 +166,6 @@ describe('General and Layers fold on their own, remembered per device', () => {
   it('General (shown while no region is selected) opens; its caret folds it; the open set is stored', () => {
     selectBrickRegion(null, { arm: true }); // brick regions (Fred 2026-12-25): General is the Bricks row's, and the row opens it
     expect(open('general')).toBe(true);
-    expect(JSON.parse(localStorage.getItem(BRICK_TREE_OPEN_KEY))).toContain('general');
     caret('general').click();
     expect(open('general')).toBe(false);
     expect(JSON.parse(localStorage.getItem(BRICK_TREE_OPEN_KEY))).not.toContain('general');
