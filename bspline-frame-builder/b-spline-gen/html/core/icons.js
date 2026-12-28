@@ -78,6 +78,7 @@ export const UI_ICONS = Object.freeze({
   'lattice-tie': LIB('lattice-ties'), // ... the Ties chip
   'lattice-node': LIB('lattice-nodes'), // ... the Nodes chip
   'lattice-contour': L('circle'), // ... the Contour chip (Fred 2026-12-25: every lattice row its kind's icon; drawn in the lattice's contour colour)
+  'back-line': L('arrow-left-right'), // the layer lists' Back line row (main/layer-stack.js STACK_LINES): the piece flipped side to side
   'thicken-line': L('unfold-vertical'), // the layer lists' Thicken line row (main/layer-stack.js thickenLine; was the ⛓️ emoji)
 
   // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----

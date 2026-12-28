@@ -20,9 +20,12 @@
  * never a raw check of its own, so the rule can't drift").
  */
 import { showsColor } from '../../editor/layers.js';
+import { BACK_VIEW } from '../stamp/placement.js';
 
 function layerQualifies(layer) {
-  return showsColor(layer);
+  // a BACK feature (placement 'onBack', core/stamp/placement.js) is carved in the back, drawn as the back is seen: never
+  // painted on the top surface (Fred 2026-12-28)
+  return showsColor(layer) && !(layer && layer.placement === BACK_VIEW.placement);
 }
 
 /** An element's SE9 color: whichever of stroke/fill is real, stroke

@@ -28,7 +28,7 @@ import { withLoadingStage } from '../loading-signal.js';
 import { applyStampLayers, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
 import { strengthOf } from '../stamp/strength.js';
 import { zOffsetOf } from '../stamp/pass-fields.js';
-import { placementOf } from '../stamp/placement.js';
+import { placementOf, BACK_VIEW, mirrorGridX } from '../stamp/placement.js';
 import { orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../stamp/order.js';
 import { stlPasses } from '../stl/layer.js';
 import { heightPasses, heightRastersReady, decodeHeightLayers } from '../height/layer.js';
@@ -148,7 +148,7 @@ function _copyBuilt(b) {
     const c = (a) => { if (!ArrayBuffer.isView(a)) return a; if (!seen.has(a)) seen.set(a, a.slice()); return seen.get(a); };
     const generated = {};
     for (const [k, v] of Object.entries(b.generated)) generated[k] = c(v);
-    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, heightStock: b.heightStock };
+    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, heightStock: b.heightStock, ...(b.backDelta ? { backDelta: c(b.backDelta) } : {}) };
 }
 function buildHeightsReusing(nx, nz) {
     const digest = heightsInputDigest(nx, nz);
@@ -199,7 +199,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         _lastBuiltDigest = null; // a build that throws leaves no digest: the next one runs
         await withLoadingStage('rebuild', async () => {
             await yieldToMain();
-            const { heights, cleanHeights, baseHeights, generated, backBase, stlStock, heightStock } = buildHeightsReusing(nx, nz);
+            const { heights, cleanHeights, baseHeights, generated, backBase, backDelta, stlStock, heightStock } = buildHeightsReusing(nx, nz);
             setLastResult({ ...generated, heights, cleanHeights, baseHeights, nx, nz });
             setStlStockReport(stlStock); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
             setHeightStockReport(heightStock); // HEIGHT-PAINTER slice 5: each height patch and the whole board (main/height-panel.js)
@@ -217,6 +217,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
                 postDelta,
                 backHeights,
                 backFrom: backBase, // null unless an 'afterBack' STL: the back from the heights without it
+                backDelta, // undefined unless an 'onBack' feature: carved into the back points
             });
             lastResult.thickenData = thicken.data;
 
@@ -347,8 +348,12 @@ function buildHeights(nx, nz) {
     // vector layer's art and the bricks too since Fred 2026-11-23 (PLACEMENT_PASS_KINDS). None = today's one call, same
     // arguments. The late call smooths the same clean terrain (reference) and shares the art deltas, so a late layer's
     // suppression and a late Flat brick read what they would in one call.
-    const late = passes.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === 'afterBack');
-    const early = late.length ? passes.filter((p) => !late.includes(p)) : passes;
+    // Placement 'onBack' ("Back", Fred 2026-12-28): those passes never touch the top -- stamped alone on a zero plane, the delta
+    // mirrored into board coordinates (BACK_VIEW) and handed to the thicken (buildThickenData backDelta). None = no split.
+    const onBack = passes.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === BACK_VIEW.placement);
+    const topPasses = onBack.length ? passes.filter((p) => !onBack.includes(p)) : passes;
+    const late = topPasses.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === 'afterBack');
+    const early = late.length ? topPasses.filter((p) => !late.includes(p)) : topPasses;
     const defaults = {
         stampDepth:            P.stampDepth,
         stampEdgeFilletRadius: P.stampEdgeFilletRadius,
@@ -357,6 +362,7 @@ function buildHeights(nx, nz) {
     const surfaceHeights = applyStampLayers(cleanHeights, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
     const heights = late.length ? applyStampLayers(surfaceHeights, late, nx, nz, { ...defaults, reference: cleanHeights, artDelta }) : surfaceHeights;
     const backBase = late.length ? surfaceHeights : null;
+    const backDelta = onBack.length ? backStampDelta(onBack, nx, nz, defaults) : null;
     // FLATTEN ABOVE THE STOCK TOP (Fred 2026-11-30, core/clip-stock-top.js): the final heights -- every stamp / layer pass done --
     // clipped at Carve Depth before anything reads them: the thicken + the back (backBase), the stock reports below, the
     // preview, the export and the Send (lastResult.heights). Off / absent: nothing is touched.
@@ -368,7 +374,14 @@ function buildHeights(nx, nz) {
     // HEIGHT-PAINTER slice 5 (Fred 2026-11-23): the same check per height patch (its footprint) and over the whole board
     const heightStock = { patches: stockReport(passes, heights, P.carveZ, 'height'), board: { ...stockOvershoot(heights, null, P.carveZ), carveZ: P.carveZ } };
 
-    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, heightStock };
+    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, heightStock, ...(backDelta ? { backDelta } : {}) };
+}
+
+/** The 'onBack' passes' delta in BOARD coordinates: stamped on a zero plane in their own back-view coordinates (raised > 0,
+ *  carved < 0), then mirrored side to side (core/stamp/placement.js BACK_VIEW). */
+export function backStampDelta(passes, nx, nz, defaults = {}) {
+    const d = applyStampLayers(new Float32Array(nx * nz), passes, nx, nz, defaults);
+    return mirrorGridX(d, nx, nz);
 }
 
 /** The terrain's parameters for an nx x nz grid, from P now (a copy): what buildHeights gives generateHeightmap. */

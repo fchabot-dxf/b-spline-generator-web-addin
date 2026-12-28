@@ -3,6 +3,7 @@
  * Handles SVG serialization and re-import.
  */
 
+import { canvasSide, backSurfaceCanvas } from './back-view.js';
 import { encodeLayersAttr, repairLayersAttr } from './layers-attr.js';
 import { stripSvgjsAttributes, stripOriginalAttrs, decodeSnapshot } from '../core/svg-utils.js';
 import { migrateTextElement } from './editor-text-baseline.js';
@@ -1056,7 +1057,9 @@ export function open(editor, svgString, w, h, { deferTerrain = false } = {}) {
 /** The terrain image (the top-view canvas as a PNG), under everything else in the background layer. */
 function _placeTerrain(editor, topViewCanvas) {
     if (editor._terrainImage) { try { editor._terrainImage.remove(); } catch (_) { /* already cleared */ } }
-    editor._terrainImage = editor._bgLayer.image(topViewCanvas.toDataURL("image/png"))
+    // the BACK canvas (editor/back-view.js): the back points as seen from below (the group mirrors them), else the top view
+    const src = (canvasSide(editor) === 'back' && backSurfaceCanvas()) || topViewCanvas;
+    editor._terrainImage = editor._bgLayer.image(src.toDataURL("image/png"))
         .size(editor._mW, editor._mH)
         .attr({ opacity: 1.0, preserveAspectRatio: 'none' });
     return editor._terrainImage;

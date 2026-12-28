@@ -163,7 +163,8 @@ export const HEIGHT_CONTROLS = Object.freeze([
     help: 'Added everywhere the patch is painted, over its painted height (into the surface when Carved).' },
   // no "On the terrain" choice: a height patch always follows the terrain, like an SVG layer (Fred 2026-11-22, "No rigid")
   { id: 'placement', group: 'stamp', target: 'patch', kind: 'choice', path: ['placement'], label: 'Thicken',
-    options: [['withSurface', 'Before thicken', 'The back follows the patch'], ['afterBack', 'After thicken', 'Top only: the back stays as it is without this patch']] },
+    options: [['withSurface', 'Before thicken', 'The back follows the patch'], ['afterBack', 'After thicken', 'Top only: the back stays as it is without this patch'],
+      ['onBack', 'Back', 'Carved into the back, drawn as the back is seen (the piece flipped over)']] },
 ]);
 
 /**
