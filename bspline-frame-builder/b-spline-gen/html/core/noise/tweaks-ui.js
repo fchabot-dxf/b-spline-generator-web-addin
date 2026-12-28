@@ -17,7 +17,8 @@
  *                    unfoldedUV(params, noiseRefs)
  *                    (the board's own point from noiseRefs.rawU / rawV, zoomed and panned like su / sv, never folded).
  *                    `default` must reproduce the filter's output before the row existed (a hash pin per filter).
- *                    A filter declares one only for a feature it really unmirrors; none is declared on main yet.
+ *                    A filter declares one only for a feature it really unmirrors: Mars Surface (cracksFree) and
+ *                    Mycelial Web (webFree) do.
  *
  * Values are session-only — they live in `P.filterTweaks[filterId][key]`.
  * Defaults are NOT seeded into state; the engine and each mode fn read

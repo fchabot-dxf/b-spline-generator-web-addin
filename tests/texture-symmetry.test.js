@@ -14,7 +14,7 @@ const BASE = { widthIn: 4, heightIn: 6, carveZ: 0.5, seed: 4242, macroScale: 0.3
 // saved boards (no textureSymmetry key) and their heightmap digests on main bfe37ede
 const SAVED = {
   mirrorX: [{ ...BASE, symmetry: 'x', noiseType: 'stone' }, '25a37031e5b3ea73'],
-  radial: [{ ...BASE, symmetry: 'radial', noiseType: 'mars', terrainFit: 'fill', symOffsetX: 0.05, symOffsetY: -0.04, mapZoom: 1.3, seedOffsetX: 0.1 }, '5066b8a05c1083ca'],
+  radial: [{ ...BASE, symmetry: 'radial', noiseType: 'mars', terrainFit: 'fill', symOffsetX: 0.05, symOffsetY: -0.04, mapZoom: 1.3, seedOffsetX: 0.1 }, 'b1b4b0bf071aa4eb'], // radial (Mars Surface): (re-pinned 2026-12-28, branch filters-rework: the filter was replaced in place by its approved Filter Lab rework, owner override 2026-12-26 -- no old-look pin for a reworked filter)
   respectOff: [{ ...BASE, symmetry: 'x', noiseType: 'simplex', detailDensity: 0.5, detailDensityRespectSymmetry: false }, '54e49e0ab4421c7a'],
   anatomy: [{ ...BASE, symmetry: 'x', noiseType: 'simplex', anatomy: 'gaunt', anatomyAmount: 1 }, 'ccf5977dcf1c0fa0'],
   plantHills: [{ ...BASE, symmetry: 'x', noiseType: 'simplex', plant: 'leaf-maple', plantAmount: 0.8, plantFollowHills: true, plantFollowHillsAmount: 0.7 }, '7ae9f6de6eaee16c'],

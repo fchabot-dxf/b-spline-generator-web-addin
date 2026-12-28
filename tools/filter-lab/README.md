@@ -20,13 +20,13 @@ From the repo root:
 
 then open `http://127.0.0.1:8765/tools/filter-lab/index.html`. Every setting is in the query string (Copy link).
 Drop a reference photo on the page (or `?ref=<url>`). Fill **Columns / Rows / Seeds** for a variant grid
-(`tendrilStrength=0.1,0.3,0.6`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view,
+(`tubeAmount=0,0.5,1`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view,
 mode, anatomy, plant, frame, any layer row; `mode=*` = every filter).
 **Export PNG** saves exactly the canvas on screen.
 
 ## Make a grid from the CLI
 
-    node tools/filter-lab/grid.mjs --mode mycelium --vary tendrilStrength=0.1,0.3,0.6,1 --out out.png
+    node tools/filter-lab/grid.mjs --mode mycelium --vary tubeAmount=0,0.5,1,2 --out out.png
     node tools/filter-lab/grid.mjs --mode proto:exampleRidges --seeds 1,2,3,4 --sym x --ref photo.jpg --out out.png
 
 Other options: `--vary2 key=a,b`, `--size 4x6`, `--res 40` (samples/in), `--view hills`, `--exag 2`,
