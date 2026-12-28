@@ -74,10 +74,10 @@ export const PANEL_FIT = {
     { name: 'Shape segment styles', open: ['row:draw', 'row:lattice', 'shapeLatticeKindShape', 'region:Contour'], ids: ['shapeSegStyleAuto', 'shapeSegStyleStraight', 'shapeSegStyleCurve', 'shapeSegStyleKink'],
       pickSegment: 0, unfold: ['shapeLatticeSegmentsBlock'] }, // folded by default when narrow: opened by its label, as a user does
     // bricks audit 2: the Brick stroke's bar row fits the bar (measured on 92f503ab: 1013 px of row in a 599 px bar at 820, the
-    // Width / pattern chip cut to "e (Stre" on a touch screen, Lift off the end). Its '⋯' has no id; the phone's bar scrolls
-    // sideways by its declaration (main/editor-tool-bar.js), so no 390 row here
+    // Width / pattern chip cut to "e (Stre" on a touch screen, Lift off the end). Its '⋯' has no id; the phone's bar (and a narrow
+    // mouse window's) scrolls sideways by its declaration (main/editor-tool-bar.js), so no 390 / 900 row here
     { name: 'Brick stroke bar', open: ['row:brick', 'brickTool_brush'], ids: ['brickSubTools_brush', 'brickBrushProfileRow', 'brickBrushPresetChip', 'brickBrushStripesChip', 'brickRaisedLevel'],
-      noClip: ['brickBrushPresetChip'], at: ['desktop 1366x900', 'narrow 900x900', 'desktop 1400x900', 'iPad portrait 820x1180 (touch)'] },
+      noClip: ['brickBrushPresetChip'], at: ['desktop 1366x900', 'desktop 1400x900', 'iPad portrait 820x1180 (touch)'] },
     // bricks audit 2: the main card's Wall sits choices each on one line (measured on 92f503ab at 1400: "Follow terrain" on two).
     // Last: 'sidebar:' applies the editor
     { name: 'Wall sits choices', open: ['sidebar:wall'], ids: ['brickBtnTopFlat', 'brickBtnTopSmooth', 'brickBtnTopOrganic'], oneLine: true,

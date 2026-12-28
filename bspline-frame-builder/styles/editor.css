@@ -2831,11 +2831,13 @@
    wraps to a second line inside the row's height on a phone rather than running off sideways */
 .tool-bar-row .tool-bar-note { display: block; white-space: normal; max-width: calc(100vw - 80px); font-size: 11px; line-height: 1.3;
     color: var(--cad-text-muted, #666); }
-/* bricks audit 2 (2026-12-28): the Brick stroke's row (sub-tools, Profile, Width / pattern, Stripes, Lift, the '⋯') needs ~810 px
-   with its words and an 820 px screen's bar has ~600: below 1024 px its words go as on the phone (each control's title /
-   aria-label and the '⋯' sheet keep them), and it fits on one line */
-@media (max-width: 1023px) {
+/* bricks audit 2 (2026-12-28): the Brick stroke's row (sub-tools, Profile, Width / pattern, Stripes, Lift, the '⋯') needs ~850 px
+   with its words and an 820 px touch screen's bar (its chips at the 32 px touch size) has ~580: on a touch screen its words go
+   as on the phone (each control's title / aria-label and the '⋯' sheet keep them) and it fits on one line; a narrow mouse
+   window's bar scrolls sideways as the bar declares. One of breakpoints.js's declared forms (narrow or any touch screen). */
+@media (max-width: 767px), (pointer: coarse) {
     #editorToolBar .tool-bar-row[data-tool-bar-tab="brick"][data-tool-bar-tool="brush"] > * > .cad-label { display: none !important; }
+}
 }
 /* the sideways scroll is obvious (owner 2026-11-27, phone: "oh scrolling may work"): the edge with more content fades */
 #editorToolBarGroup { overscroll-behavior-x: contain; scrollbar-width: none; }
