@@ -31,7 +31,7 @@ import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/stat
 import { generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { gaussianSmooth } from '../bspline-frame-builder/b-spline-gen/html/core/gaussian.js';
 import {
-  generateTerrainReusing, terrainParams, _forgetHeights, rebuildInputDigest, BUILD_VIA_MASKS_KEYS,
+  generateTerrainReusing, terrainParams, _forgetHeights, BUILD_VIA_MASKS_KEYS,
 } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 import { smoothReusing, _forgetSmoothMemo } from '../bspline-frame-builder/b-spline-gen/html/core/engine/apply-stamp-layers.js';
 import { noteLayerFootprint, footprintRevision, _resetFootprintStoreForTests } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/footprint-store.js';
@@ -106,17 +106,7 @@ describe('a smoothing of the same grid is reused (smoothReusing)', () => {
 });
 
 describe('the build digest leaves the brick settings and the drawing to the masks (BUILD_VIA_MASKS_KEYS)', () => {
-  it('a brick colour pick (brickSettings + editorSvg rewritten, the masks the same objects) builds nothing', () => {
-    const mask = { body: new Float32Array(4) };
-    window.svgEditor = { _layers: [{ id: '0', carve: true, _brickMask: mask, _brickDepth: 0.25 }] };
-    const d0 = rebuildInputDigest(null, 10, 10);
-    setP('brickSettings', { ...P.brickSettings, brickColor: 'charcoal' });
-    setP('editorSvg', `${P.editorSvg || ''}<!-- colour -->`);
-    expect(rebuildInputDigest(null, 10, 10)).toBe(d0);
-    window.svgEditor._layers[0]._brickMask = { body: new Float32Array(4) }; // a change the heights see: a new mask
-    expect(rebuildInputDigest(null, 10, 10)).not.toBe(d0);
-  });
-
+  // (a colour pick's skipped rebuild = a fresh rebuild, heights, mesh and the frame's drape: tests/brick-colour-skip-identity.test.js)
   it('every such key is a real P key, and no code after the heights stage reads one (the thicken, the preview, the top view, the ghosts)', () => {
     for (const k of BUILD_VIA_MASKS_KEYS) expect(k in DEFAULT, k).toBe(true);
     const dir = (d) => readdirSync(path.join(HTML, d)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`);
