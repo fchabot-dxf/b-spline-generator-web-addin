@@ -150,6 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         panelEl:  document.getElementById('filterTweaksPanel'),
         bodyEl:   document.getElementById('filterTweaksBody'),
         resetBtnEl: document.getElementById('filterTweaksReset'),
+        terrainEl: document.getElementById('filterTerrainBody'), // TERRAIN TEXTURE > Filter Terrain (core/noise/filter-terrain.js)
         getActiveFilterId: () => noiseSelect?.value || 'simplex',
         onChange: () => scheduleRebuild(
             () => rebuild(preview, updateStampMasks, updatePreviewSculptMode),

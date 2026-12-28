@@ -11,6 +11,7 @@ import { bandActive, bandWeightGrid, bandStrengthOf, bandLevelIn, BAND_APPLIES_T
 import { textureReliefOf } from './texture-relief.js';
 import { withAnatomy } from './noise/anatomy.js';
 import { withPlant } from './noise/leaf-veins.js';
+import { withFilterTerrain } from './noise/filter-terrain.js';
 
 // The board -> sample mapping generateHeightmap uses (Map Zoom + Map Offset, then the Symmetry fold): core/fold.js, ONE
 // foldUV for both sides -- the SHAPE's fold (P.symmetry) and the TEXTURE's (P.textureSymmetry; 'shape' / absent = the shape's).
@@ -128,6 +129,9 @@ function makeTerrainSampler(params) {
   // hands back the filter's own fn, so the heights are exactly as before
   // PLANT (Fred 2026-12-26, core/noise/leaf-veins.js): a leaf laid on top, after the body; P.plant 'none' / absent hands
   // back the same fn, so the heights are exactly as before
+  // FILTER TERRAIN (Fred 2026-12-26 / 28, core/noise/filter-terrain.js): the filter's own landforms, at the amount its
+  // tweaks hold (TERRAIN TEXTURE > Filter Terrain); absent = the filter's declared default, which hands back the
+  // filter's own fn, so the heights are exactly as before
   const cMultiplier = (NoiseMetadata[noiseType] || NoiseMetadata['simplex']).cMultiplier;
   // TEXTURE SYMMETRY (Fred 2026-12-26, core/fold.js): the texture side -- Pass 1, its Detail Coverage mask, the Anatomy body's
   // reads of the map, the Plant -- folds by P.textureSymmetry; the shape side (Pass 2, the Macro hills Anatomy / Plant
@@ -140,7 +144,7 @@ function makeTerrainSampler(params) {
   const textureFold = texSame ? shapeFold : (u, v, out) => foldUV(u, v, modeParams, out, 'texture');
   const modeFunc = params.isolateSkeleton
       ? () => 0.5
-      : withPlant(withAnatomy(NoiseModes[noiseType] || NoiseModes['simplex'], params, {
+      : withPlant(withAnatomy(withFilterTerrain(NoiseModes[noiseType] || NoiseModes['simplex'], NoiseModes[noiseType] ? noiseType : 'simplex', tweaks), params, {
           cMultiplier,
           fold: shapeFold,
           textureFold,
@@ -157,6 +161,7 @@ function makeTerrainSampler(params) {
   // height (and the Flatten band's flat from its height); a hills board never reads it
   const carved = shapeFlat && textureReliefOf(params) === 'carved';
   const LOW = 0.22, PEAK_BASE = 0.58, PEAK_RNG = 0.42; // the valley / peak shares of the fine value (Pass 2 below)
+  const shapeAmount = (typeof params.shapeAmount === 'number' && Number.isFinite(params.shapeAmount)) ? params.shapeAmount : 1;
 
   const folded = { zu: 0, zv: 0, su: 0, sv: 0 }; // foldUV's output, one object for the whole heightmap
   const texFolded = texSame ? folded : { zu: 0, zv: 0, su: 0, sv: 0 }; // the texture's fold (the same object when alike)
@@ -314,6 +319,9 @@ function makeTerrainSampler(params) {
             const mask = smoothstep(threshold - band, threshold + band, coarse);
             coarse = mask * coarse;
         }
+
+        // SHAPE AMOUNT (Fred 2026-12-26 / 28, with Filter Terrain): how much of the panel's hills; 1 / absent = untouched
+        if (shapeAmount !== 1) coarse *= shapeAmount;
 
         let h = lerp(fine * LOW,  PEAK_BASE + fine * PEAK_RNG,  coarse);
 

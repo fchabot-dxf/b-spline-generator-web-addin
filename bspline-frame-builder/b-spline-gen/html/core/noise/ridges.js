@@ -526,7 +526,7 @@ function buildErosionDem(cfg, noiseRefs) {
     }
   }
 
-  return { W, H, u0, u1, v0, v1, g: h, cellSize, padU, padV, f0, low: null, gu: null, gv: null };
+  return { W, H, u0, u1, v0, v1, g: h, cellSize, padU, padV, f0, low: null, lowMean: null, gu: null, gv: null };
 }
 
 const reflect01 = (t) => {
@@ -739,6 +739,37 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const s = getState(aspect, params, noiseRefs);
   if (s.fast) return sampleDem(s.dem, su, sv);
   return detailedSample(s, su, sv, noiseRefs);
+};
+
+/** The mean of the DEM's big shape (its low-pass) over the grid: the level the detail sits on. Lazy. */
+function lowMeanOf(dem) {
+  if (dem.lowMean == null) {
+    const low = lowOf(dem);
+    let sum = 0;
+    for (let k = 0; k < low.length; k++) sum += low[k];
+    dem.lowMean = sum / low.length;
+  }
+  return dem.lowMean;
+}
+
+/**
+ * FILTER TERRAIN (core/noise/filter-terrain.js FILTER_TERRAINS.ridges): the filter with its landscape level -- the ridges,
+ * spurs and channels alone, on ground at the big shape's mean. The landscape is the big shape Mirror Detail already
+ * splits off (the DEM's low-pass: the massifs and main valleys), read where fn reads it (through the soft seam on a
+ * mirrored board with Mirror Detail < 1). fn = detail + (big shape - its mean).
+ */
+export const detail = (su, sv, aspect, params, noiseRefs) => {
+  const s = getState(aspect, params, noiseRefs);
+  const F = s.dem, lowF = lowOf(F);
+  const v = s.fast ? sampleDem(F, su, sv) : detailedSample(s, su, sv, noiseRefs);
+  let bu = su, bv = sv;
+  const e = s.demU ? SEAM_SOFT * (1 - s.mirror) : 0;
+  if (e > 0) {
+    const zu = 0.5 + (noiseRefs.rawU - 0.5 + s.ox) / s.zoom, zv = 0.5 + (noiseRefs.rawV - 0.5 + s.oy) / s.zoom;
+    if (s.fx) bu = softAbs((zu - s.mx) * 2, e);
+    if (s.fy) bv = softAbs((zv - s.my) * 2, e);
+  }
+  return v - sampleGrid(F, lowF, bu, bv) + lowMeanOf(F);
 };
 
 /** Dev / test hook: drop the cached DEMs (timing runs). */
