@@ -68,7 +68,8 @@ export const GREY_BY_HEIGHT = {
   // accent: Checkerboard, a Stretcher wall's own preset (0b04ee2: a pattern offers its own; Course bands is not one)
   template: 'template_1', accent: 'brickAccent_checker', wallTool: 'region:wall', frameTool: 'region:frame', generate: 'brickGenerate',
   // Fred 2026-10-15: a NEW board opens in the Colour look -- the download is checked in it first, then in Height grey
-  // (General's 2D look switch, the real control) for the greys below
+  // (General's 2D look switch, the real control) for the greys below. The 2D look retired 2026-12-28: its row shows only on
+  // a saved Height grey board, so the board is made one first (as a loaded board: stored, then re-read), then the row is tapped
   heightLook: 'brickLook_height',
   repaintBudgetMs: 250, // MEASURED unthrottled at 1366 on the mock (3 layers, 141 x 181): 24-187 ms with a full re-encode
 };
@@ -295,6 +296,7 @@ async function runGreyByHeight() {
   checkRow('lay', 'Colour look: a new board\u2019s SVG download paints each brick its element\u2019s palette colour (by role, the accents the accent), the grout its own paths',
     c.look === 'colour' && c.n > 0 && c.known === c.n && c.off === 0 && c.colours > 1 && c.grout > 0,
     `look ${c.look}; ${c.n} brick paths, ${c.known} matched to a brick, ${c.off} off the palette ${JSON.stringify(c.sample)}; ${c.colours} colours; ${c.grout} grout paths`);
+  await js(`import('./core/state.js').then(({ P }) => { P.brickSettings.lookMode = 'height'; document.dispatchEvent(new CustomEvent('brickSettingsRestored')); return 1; })`);
   await js(`import('./main/brick-panel.js').then((m) => (m.revealBrickControl ? m.revealBrickControl(${JSON.stringify(G.heightLook)}) : 0, 1), () => 1)`);
   await click(G.heightLook, 800);
   const d = await jsJSON(`(async () => { const ed = window.svgEditor; const svg = await ed.saveSvgDownload(); const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');

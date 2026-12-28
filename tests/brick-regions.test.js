@@ -120,7 +120,7 @@ describe('point 2 (Editor): the tool bar holds actions only', () => {
     const shownRegionTools = () => [...document.querySelectorAll('#editorToolbarBrick [id^="brickTool_"]')]
       .filter((b) => b.style.display !== 'none').slice(3).map((b) => b.title.split(' -- ')[0]);
     selectBrickRegion('wall');
-    expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick bricks']);
+    expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick accent bricks']); // owner 2026-12-28 (naming)
     selectBrickRegion('frame');
     expect(shownRegionTools()).toEqual(['Select', 'Heights', 'Blocks']);
     selectBrickRegion('strokes');

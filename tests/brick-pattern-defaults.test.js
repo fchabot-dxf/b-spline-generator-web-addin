@@ -155,12 +155,14 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
     expect(elementSize(P.brickSettings, 'wall')).toBe(1.25); // the Wall never moved
   });
 
-  it('the joint depth and Recessed / Flush are per element: the Wall\u2019s edit leaves the Frame on its default', () => {
+  it('the joint depth (0 = flush) is per element: the Wall\u2019s edit leaves the Frame on its default', () => {
     setup();
-    $('brickBtnGroutFlush').click();
-    $('brickGroutDepth').value = '0.08';
+    $('brickGroutDepth').value = '0';
     $('brickGroutDepth').dispatchEvent(new Event('change'));
     expect(elementGroutProfile(P.brickSettings, 'wall')).toBe('flush');
+    $('brickGroutDepth').value = '0.08';
+    $('brickGroutDepth').dispatchEvent(new Event('change'));
+    expect(elementGroutProfile(P.brickSettings, 'wall')).toBe('recessed');
     expect(elementGroutDepth(P.brickSettings, 'wall')).toBe(0.08);
     expect(elementGroutProfile(P.brickSettings, 'frame')).toBe('recessed');
     expect(elementGroutDepth(P.brickSettings, 'frame')).toBe(BRICK_PATTERN_DEFAULTS.groutDepthIn);

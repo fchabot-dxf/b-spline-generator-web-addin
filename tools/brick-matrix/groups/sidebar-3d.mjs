@@ -32,13 +32,15 @@ export const rows = [
   { name: 'Card: Z offset 0.1 in', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Z offset 0', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Z offset 0.1 in (saved board)', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
-  { name: 'Card: Soften edges 0.1 in', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0.1), expect: SURFACE },
-  { name: 'Card: Soften edges 0', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0), expect: SURFACE },
+  // Soften outline retired (owner 2026-12-28: it blurs the joints away): its row shows only on a saved board with a softness
+  { name: 'Card: Soften outline 0.1 in (saved board at 0.2)', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0.1), expect: SURFACE, board: { softness: 0.2 } },
+  { name: 'Card: Soften outline back to 0 (saved board)', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0), expect: SURFACE, board: { softness: 0.2 } },
   { name: 'Card: Ground under it 100 %', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Ground under it 100 % (saved board)', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
   // (the card's Relief row is gone with the regroup: "Bricks are" Raised | Carved is the On-the-surface panel row -- the
   // 'Relief: Carved / Raised' rows above drive it in the card)
-  { name: 'Finish: Ruin', kind: 'sidebar', do: click('brickFinish_ruin'), expect: SURFACE },
+  // (Finish: Ruin retired 2026-12-28 with Missing bricks: Finish is New | Weathered; a saved Ruin board keeps its chip)
+  { name: 'Finish: Weathered', kind: 'sidebar', do: click('brickFinish_weathered'), expect: SURFACE },
   { name: 'Finish: New', kind: 'sidebar', do: click('brickFinish_new'), expect: SURFACE },
   { name: 'Over features below: Add', kind: 'sidebar', do: click('brickBtnCoverAdd'), expect: SURFACE },
   { name: 'Over features below: Cover', kind: 'sidebar', do: click('brickBtnCoverCover'), expect: SURFACE },

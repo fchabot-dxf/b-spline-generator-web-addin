@@ -87,20 +87,21 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
 
   // Easy's "N more settings - N changed" (main/easy-mode.js controlChanged; the review 2026-12-27: the Wall's Level and the Crumble
   // changed, nothing marked): a hidden brick control reads its P.brickSettings path against the declared DEFAULT.brickSettings
-  it('a hidden brick setting off its default is counted changed, back at its default it is not (the Wall\'s Level, the Crumble)', () => {
+  // (the Wall's Level row retired, owner 2026-12-28: the Frame's own Lift stands in)
+  it('a hidden brick setting off its default is counted changed, back at its default it is not (the Frame\'s Lift, the Crumble)', () => {
     const saved = JSON.parse(JSON.stringify(P.brickSettings));
     const typed = (id, v) => { const e = $(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
     try {
       // a new board's brickSettings is its OWN copy (core/state.js deep-copies DEFAULT since fix-default-aliasing): an edit never
       // writes into DEFAULT, and easy-mode compares with its frozen copy of the declared defaults either way
       expect(P.brickSettings).not.toBe(DEFAULT.brickSettings);
-      applyBrickTabSections('wall');
-      const wall = () => hiddenSettings($('brickWallSection')), general = () => hiddenSettings($('brickSharedLayout'));
+      applyBrickTabSections('frame');
+      const wall = () => hiddenSettings($('brickFrameSection')), general = () => hiddenSettings($('brickSharedLayout'));
       expect(wall().changed).toBe(0);
       expect(general().changed).toBe(0);
-      typed('brickLevel_wall', 0.0625); // the panel's own handler writes it
-      expect(P.brickSettings.elementLevelIn.wall).toBe(0.0625);
-      expect(wall().keys).toContain('brick:elementLevelIn.wall');
+      typed('brickLevel_frame', 0.0625); // the panel's own handler writes it
+      expect(P.brickSettings.elementLevelIn.frame).toBe(0.0625);
+      expect(wall().keys).toContain('brick:elementLevelIn.frame');
       expect(wall().changed).toBe(1);
       typed('brickSuppression', 0.4);
       expect(general().changed).toBe(1);
@@ -109,7 +110,7 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
       expect(general().changed).toBe(2);
       typed('brickTopBias', TOP_BIAS_DEFAULT);
       expect(general().changed).toBe(1);
-      typed('brickLevel_wall', 0);
+      typed('brickLevel_frame', 0);
       expect(wall().changed).toBe(0);
     } finally {
       for (const k of Object.keys(P.brickSettings)) delete P.brickSettings[k];
@@ -117,11 +118,22 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     }
   });
 
+  // (the 2D look and Missing bricks retired 2026-12-28: their rows show only on a saved board that uses them -- one here)
   it('the controls of one brick setting count once: Look\'s two buttons, a slider and its number box', () => {
-    applyBrickTabSections('wall');
-    const { keys } = hiddenSettings($('brickSharedLayout'));
-    expect(keys.filter((k) => k === 'brick:lookMode' || /^brickLook_/.test(k))).toEqual(['brick:lookMode']);
-    expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
+    const saved = JSON.parse(JSON.stringify(P.brickSettings));
+    try {
+      applyBrickTabSections('wall');
+      document.dispatchEvent(new CustomEvent('brickSettingsRestored')); // the panel re-reads the board (the test above wrote it back)
+      expect(hiddenSettings($('brickSharedLayout')).keys.filter((k) => /lookMode|suppression/i.test(k))).toEqual([]); // a new board: not there
+      $('brickLook_height').click(); // a saved Height grey board ...
+      const e = $('brickSuppression'); e.value = '0.2'; e.dispatchEvent(new Event('change', { bubbles: true })); // ... that crumbles
+      const { keys } = hiddenSettings($('brickSharedLayout'));
+      expect(keys.filter((k) => k === 'brick:lookMode' || /^brickLook_/.test(k))).toEqual(['brick:lookMode']);
+      expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
+    } finally {
+      for (const k of Object.keys(P.brickSettings)) delete P.brickSettings[k];
+      Object.assign(P.brickSettings, saved);
+    }
   });
 
   it('the regroup\'s Easy: Finish, Raised | Carved and the Height show; Wall sits, Surface and Wear in are Full (Finish sets them)', () => {
@@ -161,13 +173,14 @@ describe('the Bricks card in the main app: its rows and groups', () => {
   });
   afterEach(() => { P.brickSettings = saved; window.svgEditor = null; _resetLayerStackForTests(); });
 
-  it('the regroup: Lift, Soften outline and Smooth ground sit in the card\'s More group, Full; no card row of its own outside the sections', () => {
+  it('the regroup: Lift and Smooth ground sit in the card\'s More group, Full (Soften outline retired 2026-12-28); no card row of its own outside the sections', () => {
     openLayerStackItem('bricks');
     const tierOfRow = (id) => tierOf(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`));
-    expect(['zOffset', 'soften', 'ground'].map(tierOfRow)).toEqual(['full', 'full', 'full']);
+    expect(['zOffset', 'ground'].map(tierOfRow)).toEqual(['full', 'full']);
+    expect(document.querySelector('#layerStackCard [data-card-row-wrap="soften"]')).toBeNull();
     // Overall % retired (owner 2026-12-28): no row at 100 % (tests/bricks-regroup.test.js: a saved board's other value keeps it)
     expect(document.querySelector('#layerStackCard [data-card-row-wrap="strength"]')).toBeNull();
-    for (const id of ['zOffset', 'soften', 'ground']) expect(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`).closest('[data-card-group]').dataset.cardGroup, id).toBe('general_more');
+    for (const id of ['zOffset', 'ground']) expect(document.querySelector(`#layerStackCard [data-card-row-wrap="${id}"]`).closest('[data-card-group]').dataset.cardGroup, id).toBe('general_more');
     expect(document.querySelector('#layerStackCard [data-card-row-wrap="relief"]')).toBeNull(); // Bricks are: the On-the-surface panel row
     expect(document.querySelector('#layerStackCard [data-card-row-wrap="over"]')).toBeNull();
     // a one-layer Vector card (the owner's "Ok" 2026-12-27: Relief + the hosted Height in Easy, the rest Full -- plus the seating
@@ -186,20 +199,20 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     expect(look.getAttribute('data-tier')).toBe('full');
     expect(tierOf(look.querySelector('.layer-card-group-head'))).toBe('full');
     expect(tierOf(board.querySelector('.layer-card-group-head'))).toBe('easy');
-    // the three Full card rows in More (a slider, its number box and its help '?' are ONE setting) + More's Look control
+    // the two Full card rows in More (a slider, its number box and its help '?' are ONE setting) + More's Look control
     const { count, keys } = hiddenSettings(document.querySelector('.panel-layers'));
-    expect(keys.sort()).toEqual(['card:ground', 'card:soften', 'card:zOffset', 'lookMode']);
-    expect(count).toBe(4);
+    expect(keys.sort()).toEqual(['card:ground', 'card:zOffset', 'lookMode']);
+    expect(count).toBe(3);
   });
 
-  it('Soften edges and Lift (Full rows of the Bricks card) read as changed off their default, not at it', () => {
+  it('Lift (a Full row of the Bricks card) reads as changed off its default, not at it; a saved Soften outline has no row to count on', () => {
     openLayerStackItem('bricks');
     const panel = document.querySelector('.panel-layers');
     expect(hiddenSettings(panel).changed).toBe(0);
-    P.brickSettings.softness = 0.05; // the review's case: Soften edges 0.05
-    expect(hiddenSettings(panel).changed).toBe(1);
+    P.brickSettings.softness = 0.05; // Soften outline retired (owner 2026-12-28): a saved value still carves, no row shows it
+    expect(hiddenSettings(panel).changed).toBe(0);
     P.brickSettings.zOffset = -0.1;
-    expect(hiddenSettings(panel).changed).toBe(2);
+    expect(hiddenSettings(panel).changed).toBe(1);
     delete P.brickSettings.softness; delete P.brickSettings.zOffset; // the rows' writes at default
     expect(hiddenSettings(panel).changed).toBe(0);
   });
@@ -215,13 +228,13 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     openLayerStackItem('thicken');
     openEasySection('panel-layers');
     const before = $('easyMore').textContent;
-    P.brickSettings.softness = 0.05;
+    P.brickSettings.zOffset = -0.1;
     openLayerStackItem('bricks'); // the Bricks card fills under the open sheet (a tap on its row: no new sheet render)
     await new Promise((r) => setTimeout(r, 0));
-    // the card's blocks carry their own foot (main/easy-view.js mountMoreFoot): Soften edges counts and is marked in ITS block's foot,
+    // the card's blocks carry their own foot (main/easy-view.js mountMoreFoot): Lift counts and is marked in ITS block's foot,
     // and the sheet's line counts the rest of the panel (the same own-foot-adjusted count it compares on a rebuild)
     const panel = document.querySelector('.panel-layers');
-    const fold = panel.querySelector('[data-card-row-wrap="soften"]').closest('[data-easy-own-foot]');
+    const fold = panel.querySelector('[data-card-row-wrap="zOffset"]').closest('[data-easy-own-foot]');
     const own = hiddenSettings(fold), all = hiddenSettings(panel);
     expect(own.count).toBeGreaterThan(1);
     expect(fold.querySelector('.easy-more-own').textContent).toMatch(new RegExp(`^${own.count} more settings \u2022 1 changed`));
@@ -229,10 +242,9 @@ describe('the Bricks card in the main app: its rows and groups', () => {
     expect($('easyMore').textContent).not.toBe(before);
     expect($('easyMore').textContent).toBe(rest ? `${rest} more setting${rest === 1 ? '' : 's'}Show \u25B8` : '');
     expect($('easyMoreChanged')).toBeNull(); // the changed setting is counted once, in its block's foot
-    P.brickSettings.zOffset = -0.1; // a value written under the open sheet: the block's foot re-counts on the panel's change
+    delete P.brickSettings.zOffset; // a value cleared under the open sheet: the block's foot re-counts on the panel's change
     panel.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(fold.querySelector('.easy-more-own').textContent).toMatch(/\u2022 2 changed/);
-    delete P.brickSettings.softness; delete P.brickSettings.zOffset;
+    expect(fold.querySelector('.easy-more-own').textContent).not.toMatch(/changed/);
     localStorage.clear(); _resetEasyModeForTests(); _resetEasyViewForTests();
   });
 });

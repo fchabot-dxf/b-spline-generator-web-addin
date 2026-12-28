@@ -27,7 +27,7 @@
  * Thicken panel retired into the Thicken line (its settings, #thickenSettings, open from it).
  */
 import { surfaceFollowView, surfaceFollowWrite, TEXTURE_NEEDS_FOLLOW, TEXTURE_INERT_WHY, OVER_INERT_WHY, SEAT_CHIPS, seatChipOf, seatChipWrite, getSeatReport, seatShortfall, SEAT_REPORT_EVENT } from '../core/stamp/pass-fields.js'; // Organic <-> Flat + Texture, Sits on the board
-import { requirementMet, greyWithWhy } from './brick-control-requires.js'; // the controls' one `requires` rule form (a card row's `requires`)
+import { requirementMet, greyWithWhy, KEPT_FACT, keptRowFacts } from './brick-control-requires.js'; // the controls' one `requires` rule form (a card row's `requires`)
 import { P, scheduleSessionSave } from '../core/state.js';
 import { heightModelOf } from '../core/bricks/library.js'; // the bricks' height model (Lift / Smooth ground hidden on 'stand')
 import { scheduleUndoSnapshot, isEditorOpen, recordBoardStep } from '../core/history.js';
@@ -193,7 +193,10 @@ const BRICK_ROWS = Object.freeze({
   // and 'Wall sits' what they stand on -- Lift and Smooth ground are not shown (their stored values are not read there)
   zOffset: Object.freeze({ setting: 'zOffset', get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)),
     hidden: () => heightModelOf(brickSettings()) === 'stand' }),
-  soften: Object.freeze({ setting: 'softness', get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined) }),
+  // soften, the whole-outline blur: retired (owner 2026-12-28: it blurs the joints away) -- shown only on a saved board that has
+  // a softness (main/brick-control-requires.js KEPT_FACT, the Overall % rule), which carves with it as before; at 0 the row goes
+  soften: Object.freeze({ setting: 'softness', get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined),
+    hidden: () => !keptRowFacts(brickSettings())[KEPT_FACT.softness] }),
   ground: Object.freeze({
     hidden: () => heightModelOf(brickSettings()) === 'stand',
     get: (item) => Math.round(num((item.ref[0] || {}).suppression) * 100),
@@ -641,7 +644,7 @@ export const FEATURE_CARD_ROWS = Object.freeze([
     help: 'Shifts the layer up from where it would sit, over its own area (down when Carved); not scaled by Strength.',
     note: ZOFFSET_NOTE, // per seat (Organic: lifts it evenly; Flat: moves the flat top) + the Flat readout
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
-  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: FULL_ON('brick', 'draw', 'lattice', 'height', 'stl'), byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline), // Full on every card (a Mesh's Easy card keeps Relief only, 2026-12-27)
+  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: FULL_ON('brick', 'draw', 'lattice', 'height', 'stl'), byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline), // Full on every card (a Mesh's Easy card keeps Relief only, 2026-12-27; the Bricks' Soften outline: a saved board's only, BRICK_ROWS.soften)
     help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
   // COVER (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features!"; "Yes, Cover for all new

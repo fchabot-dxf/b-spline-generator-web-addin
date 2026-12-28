@@ -1,0 +1,1481 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Wall pattern: Herringbone",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "310#5gxa0s",
+    "z0": "25521#yoqdfn",
+    "z1": "25521#jfjwpi"
+   },
+   "elapsedMs": 32260
+  },
+  {
+   "name": "Wall pattern: Basketweave",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "310#rzxtag",
+    "c1": "275#1mx4816",
+    "z0": "25521#jfjwpi",
+    "z1": "25521#14j19ij"
+   },
+   "elapsedMs": 10198
+  },
+  {
+   "name": "Wall pattern: Stacked horizontal",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "275#ete6yi",
+    "c1": "281#jltqt6",
+    "z0": "25521#14j19ij",
+    "z1": "25521#82uuf9"
+   },
+   "elapsedMs": 10228
+  },
+  {
+   "name": "Wall pattern: Chevron",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "281#1qcld4m",
+    "c1": "290#x5rx80",
+    "z0": "25521#82uuf9",
+    "z1": "25521#4cq7xc"
+   },
+   "elapsedMs": 10244
+  },
+  {
+   "name": "Wall pattern: Stacked variation",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#233nk0",
+    "c1": "278#1dj3dw7",
+    "z0": "25521#4cq7xc",
+    "z1": "25521#vyphop"
+   },
+   "elapsedMs": 10278
+  },
+  {
+   "name": "Wall pattern: Basketweave variation",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "278#1kmm54f",
+    "c1": "279#trpy4f",
+    "z0": "25521#vyphop",
+    "z1": "25521#9bexvi"
+   },
+   "elapsedMs": 10256
+  },
+  {
+   "name": "Wall pattern: Basketweave + stacked",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "279#9m1odf",
+    "c1": "275#zh4tan",
+    "z0": "25521#9bexvi",
+    "z1": "25521#mz5grd"
+   },
+   "elapsedMs": 10313
+  },
+  {
+   "name": "Wall pattern: Square grid",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "275#35411n",
+    "c1": "220#gnkkup",
+    "z0": "25521#mz5grd",
+    "z1": "25521#1mu93k8"
+   },
+   "elapsedMs": 10341
+  },
+  {
+   "name": "Wall pattern: Square + diamond",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "220#pz2fx5",
+    "c1": "247#1g2i34d",
+    "z0": "25521#1mu93k8",
+    "z1": "25521#1cox3k0"
+   },
+   "elapsedMs": 10268
+  },
+  {
+   "name": "Wall pattern: Hexagon",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "247#19g3dy1",
+    "c1": "229#8mlnmk",
+    "z0": "25521#1cox3k0",
+    "z1": "25521#dp193p"
+   },
+   "elapsedMs": 10273
+  },
+  {
+   "name": "Wall pattern: Lozenge",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "229#wceaf8",
+    "c1": "234#o0gqg6",
+    "z0": "25521#dp193p",
+    "z1": "25521#1bcxna4"
+   },
+   "elapsedMs": 10234
+  },
+  {
+   "name": "Wall pattern: Framed square",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "234#1kcq9ja",
+    "c1": "251#g3eil5",
+    "z0": "25521#1bcxna4",
+    "z1": "25521#7107zo"
+   },
+   "elapsedMs": 10383
+  },
+  {
+   "name": "Wall pattern: Octagon + square",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "251#t46ku1",
+    "c1": "251#1ucbcl0",
+    "z0": "25521#7107zo",
+    "z1": "25521#3tv12j"
+   },
+   "elapsedMs": 10254
+  },
+  {
+   "name": "Octagon + square: ratio S",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "251#ip3688",
+    "c1": "259#1yr27nr",
+    "z0": "25521#3tv12j",
+    "z1": "25521#df4bqh"
+   },
+   "elapsedMs": 10204
+  },
+  {
+   "name": "Octagon + square: ratio L",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "259#1fvh6ij",
+    "c1": "251#qclxkb",
+    "z0": "25521#df4bqh",
+    "z1": "25521#s0ratn"
+   },
+   "elapsedMs": 10292
+  },
+  {
+   "name": "Wall pattern: Fieldstone",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "wall": [
+      "3"
+     ]
+    },
+    "reads": {
+     "brickGroutWidth": 0.08
+    }
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "wall": 3
+    },
+    "reads": {
+     "brickGroutWidth": 0.08
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS",
+    "reads": "PASS"
+   },
+   "hashes": {
+    "c0": "251#1y40qir",
+    "c1": "290#l8vjms",
+    "z0": "25521#s0ratn",
+    "z1": "25521#z6xf69"
+   },
+   "elapsedMs": 10697
+  },
+  {
+   "name": "Frame tool shows its own joint",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": false,
+    "sets": null,
+    "reads": {
+     "brickGroutWidth": 0.034
+    }
+   },
+   "expect": {
+    "pending": false,
+    "canvas": false,
+    "threeD": false,
+    "commit": "at once",
+    "reads": {
+     "brickGroutWidth": 0.034
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "reads": "PASS"
+   },
+   "hashes": {
+    "c0": "290#hn9jv4",
+    "c1": "290#hn9jv4",
+    "z0": "25521#z6xf69",
+    "z1": "25521#z6xf69"
+   },
+   "elapsedMs": 25649
+  },
+  {
+   "name": "Back to the Wall tool",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": false,
+    "sets": null,
+    "reads": {
+     "brickGroutWidth": 0.08
+    }
+   },
+   "expect": {
+    "pending": false,
+    "canvas": false,
+    "threeD": false,
+    "commit": "at once",
+    "reads": {
+     "brickGroutWidth": 0.08
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "reads": "PASS"
+   },
+   "hashes": {
+    "c0": "290#hn9jv4",
+    "c1": "290#hn9jv4",
+    "z0": "25521#z6xf69",
+    "z1": "25521#z6xf69"
+   },
+   "elapsedMs": 24106
+  },
+  {
+   "name": "Large stones 0.6 (Fieldstone)",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#hn9jv4",
+    "c1": "277#isk5cn",
+    "z0": "25521#z6xf69",
+    "z1": "25521#1v6dujk"
+   },
+   "elapsedMs": 10256
+  },
+  {
+   "name": "Wall pattern: Coursed rubble",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "wall": [
+      "5"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "wall": 5
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "277#hv7ijb",
+    "c1": "221#12yqi3y",
+    "z0": "25521#1v6dujk",
+    "z1": "25521#6uyaqx"
+   },
+   "elapsedMs": 10499
+  },
+  {
+   "name": "Wall pattern: None",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "221#1glt3ve",
+    "c1": "189#1la003",
+    "z0": "25521#6uyaqx",
+    "z1": "25521#1pzgxqr"
+   },
+   "elapsedMs": 10310
+  },
+  {
+   "name": "Wall pattern: Stretcher",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "189#rgzxob",
+    "c1": "290#88b1hn",
+    "z0": "25521#1pzgxqr",
+    "z1": "25521#yoqdfn"
+   },
+   "elapsedMs": 11158
+  },
+  {
+   "name": "Wall rotation 45",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "302#7g1zwe",
+    "z0": "25521#yoqdfn",
+    "z1": "25521#1cgahs6"
+   },
+   "elapsedMs": 10336
+  },
+  {
+   "name": "Wall rotation 0 (back)",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "backTo": "Wall rotation 45"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "back": "PASS"
+   },
+   "hashes": {
+    "c0": "302#9e52yi",
+    "c1": "290#88b1hn",
+    "z0": "25521#1cgahs6",
+    "z1": "25521#yoqdfn"
+   },
+   "elapsedMs": 10251
+  },
+  {
+   "name": "Raised accents: Checkerboard",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "290#yfjrdj",
+    "z0": "25521#yoqdfn",
+    "z1": "25521#7pe4xs"
+   },
+   "elapsedMs": 9616
+  },
+  {
+   "name": "Accent level -1/16",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#yfjrdj",
+    "c1": "290#yfjrdj",
+    "z0": "25521#7pe4xs",
+    "z1": "25521#v8b73v"
+   },
+   "elapsedMs": 9267
+  },
+  {
+   "name": "Raised accents: None",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#yfjrdj",
+    "c1": "290#1qqqlav",
+    "z0": "25521#v8b73v",
+    "z1": "25521#yoqdfn"
+   },
+   "elapsedMs": 9671
+  },
+  {
+   "name": "Joint depth 0 (Wall: flush)",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "290#1qqqlav",
+    "z0": "25521#yoqdfn",
+    "z1": "25521#6y2ho5"
+   },
+   "elapsedMs": 9452
+  },
+  {
+   "name": "Joint depth 0.05 (Wall: recessed again)",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "290#1qqqlav",
+    "z0": "25521#6y2ho5",
+    "z1": "25521#yoqdfn"
+   },
+   "elapsedMs": 9180
+  },
+  {
+   "name": "Joint depth 0.1 (Wall)",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "290#1qqqlav",
+    "z0": "25521#yoqdfn",
+    "z1": "25521#wreqsp"
+   },
+   "elapsedMs": 9202
+  },
+  {
+   "name": "Pattern builder: open (Custom...)",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": false,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": null
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "n/a"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "290#1qqqlav",
+    "z0": "25521#wreqsp",
+    "z1": "25521#wreqsp"
+   },
+   "elapsedMs": 13877
+  },
+  {
+   "name": "Pattern builder: start from Checker (unit 1)",
+   "kind": "editor3d",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "290#yfjrdj",
+    "z0": "25521#wreqsp",
+    "z1": "25521#hkk6mh"
+   },
+   "elapsedMs": 9272
+  },
+  {
+   "name": "Pattern builder unit 1/2 (cuts at the cell)",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#yfjrdj",
+    "c1": "369#xd3p2n",
+    "z0": "25521#hkk6mh",
+    "z1": "25521#ypzz8g"
+   },
+   "elapsedMs": 10314
+  },
+  {
+   "name": "Pattern builder base Custom (blank grid)",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": false,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": null,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "n/a"
+   },
+   "hashes": {
+    "c0": "369#1n733pj",
+    "c1": "369#1pv2kzu",
+    "z0": "25521#ypzz8g",
+    "z1": "25521#ypzz8g"
+   },
+   "elapsedMs": 14901
+  },
+  {
+   "name": "Pattern builder: offset course 1",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "369#1m0xk0i",
+    "c1": "369#uu5e1",
+    "z0": "25521#ypzz8g",
+    "z1": "25521#eirv1a"
+   },
+   "elapsedMs": 10257
+  },
+  {
+   "name": "Wall pattern: Stretcher (drops the custom bond)",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "369#1uvhilp",
+    "c1": "290#88b1hn",
+    "z0": "25521#eirv1a",
+    "z1": "25521#wreqsp"
+   },
+   "elapsedMs": 10242
+  },
+  {
+   "name": "Brick size 1-1/2",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "290#1qqqlav",
+    "c1": "266#1stdmkq",
+    "z0": "25521#wreqsp",
+    "z1": "25521#1jo1e4r"
+   },
+   "elapsedMs": 10331
+  },
+  {
+   "name": "Brick size stepper 1.0",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "266#jdotra",
+    "c1": "332#1vd2xyk",
+    "z0": "25521#1jo1e4r",
+    "z1": "25521#1vo3sgh"
+   },
+   "elapsedMs": 10980
+  },
+  {
+   "name": "Brick size 2.0",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "332#1nkamh4",
+    "c1": "237#1eo0s6b",
+    "z0": "25521#1vo3sgh",
+    "z1": "25521#1bmgdtm"
+   },
+   "elapsedMs": 10632
+  },
+  {
+   "name": "Brick size 3/4",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "237#1mk4idv",
+    "c1": "416#1lcotlv",
+    "z0": "25521#1bmgdtm",
+    "z1": "25521#11zg26g"
+   },
+   "elapsedMs": 10844
+  },
+  {
+   "name": "Joint width 0: the bricks touch",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "416#17qsxcv",
+    "c1": "477#1umg9o1",
+    "z0": "25521#11zg26g",
+    "z1": "25521#1eyjyk0"
+   },
+   "elapsedMs": 10632
+  },
+  {
+   "name": "Grout width 0.08",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "477#14zbet9",
+    "c1": "379#m7ed25",
+    "z0": "25521#1eyjyk0",
+    "z1": "25521#xhfctz"
+   },
+   "elapsedMs": 11823
+  },
+  {
+   "name": "Grout edge 0.03 (paint only)",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "requires unmet",
+   "requires": {
+    "control": "brickGroutColorNone",
+    "satisfied": {
+     "active": false
+    }
+   },
+   "requiresSource": "app",
+   "observed": {
+    "disabled": true
+   },
+   "expect": {
+    "disabled": true
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "greyedOut": "PASS"
+   },
+   "elapsedMs": 6021
+  },
+  {
+   "name": "Brick seed 7919",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "379#hymfhp",
+    "c1": "379#t4l83i",
+    "z0": "25521#1urfany",
+    "z1": "25521#1xe0csl"
+   },
+   "elapsedMs": 15844
+  },
+  {
+   "name": "Seed 77",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "379#1q644od",
+    "c1": "379#8hu2qa",
+    "z0": "25521#1xe0csl",
+    "z1": "25521#qb1iy2"
+   },
+   "elapsedMs": 17493
+  },
+  {
+   "name": "Random seed",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "379#8hu2qa",
+    "c1": "379#b99e2p",
+    "z0": "25521#qb1iy2",
+    "z1": "25521#1g0h086"
+   },
+   "elapsedMs": 16638
+  },
+  {
+   "name": "Generate re-lays now, a new seed (wall)",
+   "kind": "relay",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "removed": true,
+    "disturbed": true,
+    "restored": true
+   },
+   "expect": {
+    "restores": true,
+    "newSeed": true
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "PASS",
+    "threeD": "n/a"
+   },
+   "hashes": {
+    "c0": "379#c1frrw",
+    "cGap": "378#14oo4zg",
+    "c1": "379#d1m0k7"
+   },
+   "elapsedMs": 10468
+  }
+ ],
+ "pageErrors": []
+}

@@ -10,13 +10,15 @@
 // row names its `model`; the runner sets brickSettings.heightModel to it first (a saved board = 'legacy' on this same wall).
 // `topMinusJoint` (stand): brick median - joint median = `near` (Recessed: the wall's Grout depth; Flush: 0) within `tolIn`.
 // Measured (stand, T1 7x9, Smooth, Grout depth 0.05): brick 0.1113 vs joint 0.0590 = 0.0523.
+// Owner 2026-12-28 ("make the joint depth the single setting"): the Recessed / Flush pair retired -- each row TYPES the one
+// Joint depth field (`depth`): 0 = flush, > 0 = recessed by it (main/brick-panel.js setJointDepth).
 export const GROUT_JOINTS = {
-  template: 'template_1', wallTool: 'region:wall',
+  template: 'template_1', wallTool: 'region:wall', control: 'brickGroutDepth',
   profiles: [
-    { button: 'brickBtnGroutFlush', model: 'stand', name: 'Flush sets the joints at the brick tops', topMinusJoint: { near: 'zero', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
-    { button: 'brickBtnGroutRecessed', model: 'stand', name: 'Recessed sits the joints Grout depth below the brick tops', topMinusJoint: { near: 'groutDepth', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
-    { button: 'brickBtnGroutFlush', model: 'legacy', name: 'Flush fills the joints to the brick face (saved board)', jointOverBrickAtLeast: 0.75 },
-    { button: 'brickBtnGroutRecessed', model: 'legacy', name: 'Recessed sinks the joints below the ground (saved board)', jointBelow: 0 },
+    { depth: 0, model: 'stand', name: 'Joint depth 0 (flush) sets the joints at the brick tops', topMinusJoint: { near: 'zero', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
+    { depth: 0.05, model: 'stand', name: 'Joint depth 0.05 sits the joints that far below the brick tops', topMinusJoint: { near: 'groutDepth', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
+    { depth: 0, model: 'legacy', name: 'Joint depth 0 (flush) fills the joints to the brick face (saved board)', jointOverBrickAtLeast: 0.75 },
+    { depth: 0.05, model: 'legacy', name: 'Joint depth 0.05 sinks the joints below the ground (saved board)', jointBelow: 0 },
   ],
   restoreModel: 'stand', // the board's own model again for the rows after (EDGE_BAND)
   introducedBy: 'a972287',
@@ -96,7 +98,7 @@ async function runGroutJoints() {
   let Z = null;
   const hasModel = await js(`import('./core/bricks/library.js').then((m) => Array.isArray(m.HEIGHT_MODELS), () => false)`);
   for (const pr of G.profiles) {
-    if (!(await exists(pr.button))) { checkRow('grout', `Grout: ${pr.name}`, false, 'control missing', G.introducedBy); continue; }
+    if (!(await exists(G.control))) { checkRow('grout', `Grout: ${pr.name}`, false, 'control missing', G.introducedBy); continue; }
     // a build before the height model: its boards are all 'legacy' -- the stand rows are skipped (introducedBy), the legacy ones run
     if (pr.model === 'stand' && !hasModel) { checkRow('grout', `Grout: ${pr.name}`, false, '', pr.introducedBy); continue; }
     if (!(await editorOpen())) await openEditorTab('row:brick');
@@ -106,7 +108,7 @@ async function runGroutJoints() {
   if (hasModel && G.restoreModel) { if (!(await editorOpen())) await openEditorTab('row:brick'); await js(setModel(G.restoreModel)); await apply(); await heightsSettled(Z); }
 }
 async function runProfile(pr, Z) {
-  await click(pr.button, 1200); await apply(); Z = await heightsSettled(Z);
+  await setValue(GROUT_JOINTS.control, pr.depth, 'change'); await new Promise((r) => setTimeout(r, 1200)); await apply(); Z = await heightsSettled(Z);
   const m = await jsJSON(jointProbe());
   let ok, why = '';
   if (pr.topMinusJoint) {

@@ -138,7 +138,7 @@ describe('items 9 + 10: the accent rows', () => {
   const restore = () => document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
   it('item 9: "Pick bricks" (not "Click bricks") is a Wall sub-tool now, no button in the Accent section (brick regions, Fred 2026-12-25)', () => {
     const pick = $('brickTool_pick'); // Fred 2026-12-28: a Wall tool in the top bar's tools row
-    expect(pick.title.split(' -- ')[0]).toBe('Pick bricks');
+    expect(pick.title.split(' -- ')[0]).toBe('Pick accent bricks'); // owner 2026-12-28 (naming): was 'Pick bricks'
     expect($('editorToolbarBrick').contains(pick)).toBe(true);
     expect($('brickAccentClick')).toBeNull(); // the old Accent-section button is deleted
   });
@@ -150,7 +150,7 @@ describe('items 9 + 10: the accent rows', () => {
     expect(chip.querySelector('svg')).not.toBeNull(); // the None tile drawn (the Wall's plain wall icon), not the word
     expect($('brickAccentTriggerName_brush').textContent).toBe('None');
     expect(row.textContent).not.toMatch(/Accent/); // the section title says it ('Accent relief')
-    expect($('brickAccentClick_brush').textContent).toBe('Pick bricks');
+    expect($('brickAccentClick_brush').textContent).toBe('Pick accent bricks');
     expect($('brickAccentTriggerWrap_brush').style.flex).toBe('1 1 100%'); // chip + name on one line
     // a Frame band's row keeps its word (it sits beside the band's pattern picker)
     const band = document.querySelector('[data-accent-for="band0"]');

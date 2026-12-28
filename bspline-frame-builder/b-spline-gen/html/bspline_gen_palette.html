@@ -2914,7 +2914,7 @@
               <div id="brickBrushAccentRow"></div>
               <!-- F35 item 29 (a): RUSTIC for the strokes drawn from now on (frozen into each stroke) -->
               <div id="brickRusticRow_brush" style="display:none;">
-                <label class="cad-label">Rustic</label>
+                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
                 <div class="cad-slider-row" style="margin-bottom:12px;">
                   <input type="range" id="brickRusticSlider_brush" class="cad-slider" min="0" max="1" step="0.05" value="0">
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_brush" value="0" min="0" max="1" step="0.05"></div>
@@ -3008,21 +3008,22 @@
               <!-- F35 item 29 (a): RUSTIC for a running bond (main/brick-panel.js syncRusticRows; hidden until the
                    engine lists 'rustic') -->
               <div id="brickRusticRow_wall" style="display:none;">
-                <label class="cad-label">Rustic</label>
+                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
                 <div class="cad-slider-row" style="margin-bottom:12px;">
                   <input type="range" id="brickRusticSlider_wall" class="cad-slider" min="0" max="1" step="0.05" value="0">
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_wall" value="0" min="0" max="1" step="0.05"></div>
                 </div>
               </div>
-              <!-- F35 item 16: LEVEL, this element's height offset (+ proud / - recessed), 3D only -->
-              <!-- F35 item 50: the Level row owns its line + bottom margin (the stepper wraps the input, so a margin on
-                   the input stayed INSIDE the wrapper and the section edge cut the stepper box, measured flush) -->
+              <!-- F35 item 16: LEVEL, this element's height offset (+ proud / - recessed), 3D only. Retired 2026-12-28 (it does
+                   what Height does; the Brick frame's own Lift stays): shown only on a saved board whose Wall lift is not 0
+                   (main/brick-control-requires.js KEPT_FACT) -->
               <div id="brickLevelRow_wall" class="brick-level-row" style="margin-bottom:12px;">
-                <label class="cad-label"><span data-ui-label="liftIn">Lift (in)</span></label>
+                <label class="cad-label"><span data-ui-label="wallLift">Wall lift (in)</span></label>
                 <input type="number" id="brickLevel_wall" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
               </div>
-              <!-- Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width -- one row the Wall / Frame / Brush Height
-                   sections share (main/brick-tab-sections.js); range from core/bricks/library.js EDGE_TAPER, 3D only -->
+              <!-- Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width -- one row the Wall / Frame / Brush sections
+                   share (main/brick-tab-sections.js); range from core/bricks/library.js EDGE_TAPER, 3D only. Retired 2026-12-28
+                   (invisible on screen): shown only on a saved board with its own Edge rounding (KEPT_FACT) -->
               <div id="brickEdgeTaperRow">
                 <label class="cad-label"><span data-ui-label="softenEdge">Edge rounding (in)</span> <span style="opacity:0.65; font-weight:400;">(0 = sharp, more = softer)</span></label>
                 <div class="cad-slider-row" style="margin-bottom:12px;">
@@ -3037,8 +3038,9 @@
                  Brush's (main/brick-panel.js BRUSH_RAISED), on the Brick stroke tool's bar (Fred 2026-12-27: its mode is the
                  Grout cut TOOL now) -->
             <div id="brickRaisedLevelRow">
-            <label class="cad-label"><span data-ui-label="strokeLift">Lift (in)</span></label>
-            <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickRaisedLevel" value="0" min="-0.25" max="0.25" step="0.015625"></div>
+            <label class="cad-label"><span data-ui-label="strokeLift">Stroke lift (in)</span></label>
+            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRaisedLevel" value="0" min="-0.25" max="0.25" step="0.015625" title="How far the stroke's bricks sit proud of the other bricks; 0 = a plain stroke"></div>
+            <div id="brickRaisedLevelHint" style="font-size:11px; opacity:0.7; margin:2px 0 12px;" data-ui-label="strokeLiftHint">0 = a plain stroke</div>
             </div>
 
             <!-- turn 195: the Stripe tool's own section -- main/editor-tabs.js (modeHosts) moves the stripe
@@ -3115,7 +3117,7 @@
                 </div>
               </div>
               <div id="brickLevelRow_frame" class="brick-level-row" style="margin-bottom:12px;">
-                <label class="cad-label"><span data-ui-label="liftIn">Lift (in)</span></label>
+                <label class="cad-label"><span data-ui-label="liftIn">Frame lift (in)</span></label>
                 <input type="number" id="brickLevel_frame" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
               </div>
 
@@ -3171,19 +3173,14 @@
             </div>
             <!-- Fred 2026-10-11 (per-pattern defaults): the joint DEPTH + profile, per element (was the sidebar's 3D block).
                  BRICK audit A7 + A11's layout kept: the Recessed / Flush toggle, then the depth in the compact stepper. -->
-            <!-- the regroup (owner 2026-12-28): the Recessed / Flush pair is its own row (the More fold, main/brick-tab-sections.js); the depth stays in Grout -->
-            <div id="brickGroutProfileRow">
-              <label class="cad-label" style="font-size:11px;"><span data-ui-label="groutProfile">Grout joints</span></label>
-              <div class="relief-toggle" id="brickGroutProfileToggle" style="margin-bottom:8px;">
-                <button type="button" class="relief-toggle-btn" id="brickBtnGroutRecessed" title="Joints carved below the surrounding surface by the joint depth"><span>Recessed</span></button>
-                <button type="button" class="relief-toggle-btn active" id="brickBtnGroutFlush" title="Joints sit flush with the base surface"><span>Flush</span></button>
+            <!-- owner 2026-12-28 ("make the joint depth the single setting"): the Recessed / Flush pair retired; Joint depth is the one
+                 joint control, 0 = flush (main/brick-panel.js setJointDepth: the stored profile follows the depth) -->
+            <div id="brickGroutDepthRow" style="margin-bottom:12px;">
+              <div class="cad-slider-row" style="justify-content:space-between;">
+                <label id="brickGroutDepthLabel" class="cad-label" for="brickGroutDepth" style="margin:0;"><span data-ui-label="groutDepth">Joint depth (in)</span></label>
+                <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickGroutDepth" value="0.05" min="0" max="0.25" step="0.005" title="How deep the joints are carved below the brick tops; 0 = flush (for paint)"></div>
               </div>
-            </div>
-            <div id="brickGroutDepthRow">
-              <div class="cad-slider-row" style="justify-content:space-between; margin-bottom:12px;">
-                <label id="brickGroutDepthLabel" class="cad-label" for="brickGroutDepth" style="margin:0;"><span data-ui-label="groutDepth">Grout depth (in)</span></label>
-                <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickGroutDepth" value="0.05" min="0" max="0.25" step="0.005"></div>
-              </div>
+              <div id="brickGroutDepthHint" style="font-size:11px; opacity:0.7; margin-top:2px;" data-ui-label="groutDepthHint">0 = flush (for paint)</div>
             </div>
             <!-- F35 item 55: the grout PAINT (main/brick-panel.js setGroutPaint): colour (None = the board shows through) +
                  Edge (each brick's painted face inset; paint only). Edits the element Select picked, else every element. -->

@@ -24,7 +24,7 @@ describe('what-is-laid comes first', () => {
     expect(r.indexOf('brickFramePresetRow')).toBeLessThan(r.indexOf('brickSizeBlock'));
   });
   it('the other blocks keep the same order (the feature block has no Grout: it is per layer)', () => {
-    expect(ids('brush')).toEqual(['top', 'bricks', 'grout', 'more']);
+    expect(ids('brush')).toEqual(['top', 'bricks', 'grout']); // (no More since Recessed / Flush retired, 2026-12-28)
     expect(ids('general')).toEqual(['top', 'bricks', 'surface', 'more']);
   });
 });

@@ -60,7 +60,7 @@ describe('the declaration', () => {
     for (const [r, tabs] of tabsOf) if (tabs.length > 1) expect(SHARED_ROWS, r).toContain(r);
     // the Bricks regroup (owner 2026-12-28, the feature / layer split kept): the board-wide rows are General's alone; each
     // element's own rows are shared by the three regions (one node, moved into the active one)
-    expect([...SHARED_ROWS].sort()).toEqual(['brickColourRow', 'brickEdgeTaperRow', 'brickGroutDepthRow', 'brickGroutPaintRow', 'brickGroutProfileRow',
+    expect([...SHARED_ROWS].sort()).toEqual(['brickColourRow', 'brickEdgeTaperRow', 'brickGroutDepthRow', 'brickGroutPaintRow',
       'brickGroutSpacingHint', 'brickGroutWidthRow', 'brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint']);
     expect(tabsOf.get('brickSharedSet')).not.toContain('general');
   });
@@ -74,10 +74,10 @@ describe('the declaration', () => {
     for (const r of ['brickBoardSetRow', 'brickBoardColourRow', 'brickBoardGroutRow']) expect(tabsWith(r), r).toEqual([]);
     expect(tabsWith('brickSharedSet')).toEqual(['wall', 'frame', 'brush']);
     for (const r of ['brickTopBiasRow', 'brickClumpingRow', 'brickLookModeRow', 'brickSeedRow']) { expect(secOf('general', r), r).toBe('more'); expect(tabsWith(r), r).toEqual(['general']); }
-    for (const tab of Object.keys(BRICK_TAB_SECTIONS)) expect(secOf(tab, 'brickGroutProfileRow') || 'more', tab).toBe('more');
+    for (const tab of Object.keys(BRICK_TAB_SECTIONS)) expect(secOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // retired 2026-12-28 (Joint depth 0 = flush)
   });
   it('the five sections in the feature block, the same order in a layer\'s (less On the surface); Fred\'s Frame rows (preset, crumble, window surround) in its Bricks / More', () => {
-    for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) expect(def.sections.map((s) => s.title), tab).toEqual(['Brick top', 'Bricks', ...(tab === 'general' ? ['On the surface'] : ['Grout']), 'More']);
+    for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) expect(def.sections.map((s) => s.title), tab).toEqual(['Brick top', 'Bricks', ...(tab === 'general' ? ['On the surface'] : ['Grout']), ...(tab === 'brush' ? [] : ['More'])]); // Strokes: no More since its one row (Recessed / Flush) retired, 2026-12-28
     const frame = BRICK_TAB_SECTIONS.frame.sections;
     expect(frame.find((s) => s.id === 'bricks').rows).toEqual(expect.arrayContaining(['brickFramePresetRow', 'brickFrameCrumbleRow']));
     expect(frame.find((s) => s.id === 'more').rows).toEqual(expect.arrayContaining(['brickWindowSurroundRow', 'brickFrameFanCentreRow', 'brickFrameOffsetRow']));
@@ -91,7 +91,8 @@ describe('in the panel', () => {
   });
   it('the Wall tab shows its own sections, in order, each themed by its kind; General\'s live in their own branch', () => {
     expect(activeBrickTab()).toBe('wall');
-    expect(shownSections('wall')).toEqual(['top', 'bricks', 'grout', 'more']);
+    // (a layer's Brick top holds only Edge rounding, retired 2026-12-28: a saved board's only -- a new board's section hides)
+    expect(shownSections('wall')).toEqual(['bricks', 'grout', 'more']);
     // phase 4: General's sections are always there, inside the General branch (its fold hides them)
     for (const id of ['top', 'bricks', 'more']) expect($('brickBranch_general').contains($(sectionDomId('general', id))), id).toBe(true);
     const shells = [...$('brickWallSection').querySelectorAll(':scope > .brick-sec')].map((s) => s.querySelector('.panel-header').textContent);

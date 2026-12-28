@@ -74,8 +74,8 @@ describe('1. the Brick stroke bar fits: Stripes is one picker chip, Lift a short
     expect(chip.title).toBe('Stripes: 3 stripes');
     $('brickBrushStripes_1').click();
   });
-  it('Lift: "Lift (in)" (its "0 = a plain stroke" is in its help sentence), the Width / pattern chip has its id', async () => {
-    expect($('brickRaisedLevelRow').querySelector('[data-ui-label]').textContent).toBe('Lift (in)');
+  it('Lift: "Stroke lift (in)", short (the naming, owner 2026-12-28; its "0 = a plain stroke" is in its help sentence and a hint under it), the Width / pattern chip has its id', async () => {
+    expect($('brickRaisedLevelRow').querySelector('[data-ui-label]').textContent).toBe('Stroke lift (in)');
     const { CONTROL_HELP } = await import('../bspline-frame-builder/b-spline-gen/html/main/control-help.js');
     expect(CONTROL_HELP.brickRaisedLevel).toMatch(/0 = a plain stroke/);
     expect($('brickBrushPresetChip')?.classList.contains('icon-select-button')).toBe(true);

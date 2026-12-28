@@ -66,7 +66,7 @@ describe('the Brick rows', () => {
       expect(inBar('brickWallAreaRow')).toBe(true);
     }
     // the Wall's own settings stay in its panel sections
-    for (const id of ['brickWallPatternRow', 'brickWallAccentRow', 'brickLevelRow_wall']) expect(inPanel(id), id).toBe(true);
+    for (const id of ['brickWallPatternRow', 'brickWallAccentRow', 'brickRusticRow_wall']) expect(inPanel(id), id).toBe(true); // (the Wall's Lift retired 2026-12-28)
   });
   it('Frame: its tools in the tools row; Blocks: the Blocks row; Heights: its own Heights row', () => {
     selectBrickRegion('frame');
@@ -119,17 +119,19 @@ describe('the Brick rows', () => {
     expect($('editorGridGroup').style.display).toBe('none');
   });
   // (the regroup, 2026-12-28: Window surround is a row of the Frame's More now, beside the offset / bands -- the rule is checked on
-  // the Frame's Brick top, whose one row is the Edge rounding)
-  it('a section with no control on screen hides (the Frame\'s Brick top while its Edge rounding row is hidden)', async () => {
+  // the Wall's More, whose one row is Rustic since the Wall's Lift and the layers' Edge rounding retired, 2026-12-28)
+  it('a section with no control on screen hides (the Wall\'s More while its Rustic row is hidden)', async () => {
     const { syncBrickSectionVisibility, sectionDomId } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js');
-    selectBrickRegion('frame');
-    const row = $('brickEdgeTaperRow');
+    selectBrickRegion('wall');
+    const row = $('brickRusticRow_wall');
+    const was = row.style.display;
     row.style.display = 'none';
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'top')).style.display).toBe('none');
+    expect($(sectionDomId('wall', 'more')).style.display).toBe('none');
     row.style.display = '';
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'top')).style.display).toBe('');
+    expect($(sectionDomId('wall', 'more')).style.display).toBe('');
+    row.style.display = was;
   });
   it('no SHARED_ROWS node is hosted by the bar (they stay in the element sections)', () => {
     const hosted = new Set(toolBarHostIds());
