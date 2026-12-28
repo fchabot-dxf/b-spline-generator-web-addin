@@ -81,7 +81,7 @@ describe('declared data', () => {
     expect([BAND_MOTIFS.dogtooth.top, BAND_MOTIFS.dogtooth.topAxis, BAND_MOTIFS.bullnose.top, BAND_MOTIFS.bullnose.topAxis]).toEqual(['turned', 'across', 'bullnose', 'along']);
     expect(FRAME_PICKER.filter((e) => ['dogtooth', 'bullnose'].includes(e.id)).map((e) => e.options.map((o) => o.preset))).toEqual([['dogtooth_band'], ['bullnose_band']]);
     expect(accentPresetsForPattern('stretcher').map((p) => p.id)).toContain('dogtoothPanel');
-    expect(ACCENT_PANELS.map((p) => [p.id, p.panel, p.params.units, p.params.unitPitch])).toEqual([['dogtoothPanel', 'turned', 8, TURNED_UNIT_PITCH]]);
+    expect(ACCENT_PANELS.map((p) => [p.id, p.panel, p.params.units, p.params.unitPitch])).toEqual([['dogtoothPanel', 'turned', 8, TURNED_UNIT_PITCH], ['diamondBand', 'turned', 8, TURNED_UNIT_PITCH]]);
   });
 });
 
@@ -182,8 +182,8 @@ describe('the Ridge angle is per element: a flatter band, a flatter panel', () =
     expect(at(u.cx, u.cy)).toBeCloseTo(max, 2);
     expect((at(u.cx, u.cy) - at(u.cx + half / 2, u.cy)) / (half / 2)).toBeCloseTo(Math.tan((10 * Math.PI) / 180), 1);
   });
-  it('a panel at 20 deg (accent.params.ridgeAngle); absent = 90', () => {
-    const flat = lay(newBoard({ frameBandPreset: 'none', accent: { preset: 'dogtoothPanel', levelIn: 0.0625, clicks: [], params: { ridgeAngle: 20 } } }));
+  it('a panel at 20 deg (accent.params.dogtoothPanel.ridgeAngle); absent = 90', () => {
+    const flat = lay(newBoard({ frameBandPreset: 'none', accent: { preset: 'dogtoothPanel', levelIn: 0.0625, clicks: [], params: { dogtoothPanel: { ridgeAngle: 20 } } } }));
     expect([...new Set(flat.bricks.filter((b) => b.top).map((b) => b.top.angleDeg))]).toEqual([20]);
     const real = lay(newBoard({ frameBandPreset: 'none', accent: { preset: 'dogtoothPanel', levelIn: 0.0625, clicks: [] } }));
     expect([...new Set(real.bricks.filter((b) => b.top).map((b) => b.top.angleDeg))]).toEqual([90]);
@@ -272,7 +272,7 @@ describe('Diamond dogtooth panel', () => {
     const wall = r.bricks.filter((b) => !b.top);
     const L = Math.max(...wall.map((b) => box(b).x1 - box(b).x0));
     // the same panel with its small-cut flag off: the pieces as the step cuts them (smallCuts names the rule, SMALL_CUT_RULES)
-    const raw = lay(newBoard({ frameBandPreset: 'none', accent: { preset: 'dogtoothPanel', levelIn: 0.0625, clicks: [], params: { smallCuts: null } } }));
+    const raw = lay(newBoard({ frameBandPreset: 'none', accent: { preset: 'dogtoothPanel', levelIn: 0.0625, clicks: [], params: { dogtoothPanel: { smallCuts: null } } } }));
     const besides = (res, cy) => {
       const row = res.bricks.filter((b) => b.top && Math.abs(box(b).cy - cy) < 1e-4).map(box);
       const left = Math.min(...row.map((k) => k.x0)), right = Math.max(...row.map((k) => k.x1));

@@ -156,3 +156,51 @@ describe('Wall presets (Fred 2026-12-28): Banded running bond + European fan in 
     expect($('brickAccentOption_zoneFrom_0').classList.contains('active')).toBe(true);
   });
 });
+
+describe('diamond-band (owner 2026-12-28): the Diamond band\'s declared chips and its Ridge angle, kept per preset', () => {
+  beforeEach(() => { P.brickSettings.patternParams = {}; P.brickSettings.pattern = 'stretcher'; P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] }; });
+  it('Bands 1 / 2 / 3 (2 active) and Centre panel Off / Diamond (Off active), the Ridge angle row, no Level row', () => {
+    setup('wall');
+    $('brickAccent_diamondBand').click();
+    expect(P.brickSettings.accent.preset).toBe('diamondBand');
+    expect($('brickAccentOptionsRow').style.display).toBe('');
+    const count = [0, 1, 2].map((i) => $(`brickAccentOption_count_${i}`));
+    expect(count.map((c) => c.textContent)).toEqual(['1', '2', '3']);
+    expect(count.map((c) => c.classList.contains('active'))).toEqual([false, true, false]);
+    const centre = [0, 1].map((i) => $(`brickAccentOption_centrePanel_${i}`));
+    expect(centre.map((c) => c.textContent)).toEqual(['Off', 'Diamond']);
+    expect(centre.map((c) => c.classList.contains('active'))).toEqual([true, false]);
+    expect($('brickAccentRidgeRow').style.display).toBe('');
+    expect($('brickAccentRidge').value).toBe('90');
+    expect($('brickAccentLevelRow').style.display).toBe('none');
+  });
+  it('a chip stores the pick under accent.params.diamondBand and re-lays the wall (the lay reads it)', () => {
+    setup('wall');
+    $('brickAccent_diamondBand').click();
+    runBricks.mockClear();
+    $('brickAccentOption_centrePanel_1').click();
+    expect(P.brickSettings.accent.params).toEqual({ diamondBand: { centrePanel: 'diamond' } });
+    expect(runBricks).toHaveBeenCalled();
+    expect($('brickAccentOption_centrePanel_1').classList.contains('active')).toBe(true);
+    runBricks.mockClear();
+    $('brickAccentOption_count_2').click();
+    expect(P.brickSettings.accent.params).toEqual({ diamondBand: { centrePanel: 'diamond', count: 3 } });
+    expect(runBricks).toHaveBeenCalled();
+  });
+  it('the Ridge angle is kept per preset: the band\'s and the Diamond dogtooth panel\'s apart', () => {
+    setup('wall');
+    $('brickAccent_diamondBand').click();
+    runBricks.mockClear();
+    $('brickAccentRidge').value = '30';
+    $('brickAccentRidge').dispatchEvent(new Event('change'));
+    expect(P.brickSettings.accent.params).toEqual({ diamondBand: { ridgeAngle: 30 } });
+    expect(runBricks).toHaveBeenCalled();
+    $('brickAccent_dogtoothPanel').click();
+    expect($('brickAccentRidge').value).toBe('90');
+    $('brickAccentRidge').value = '50';
+    $('brickAccentRidge').dispatchEvent(new Event('change'));
+    expect(P.brickSettings.accent.params).toEqual({ diamondBand: { ridgeAngle: 30 }, dogtoothPanel: { ridgeAngle: 50 } });
+    $('brickAccent_diamondBand').click();
+    expect($('brickAccentRidge').value).toBe('30');
+  });
+});
