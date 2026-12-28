@@ -144,6 +144,11 @@ export const EDITOR_TOOL_BAR = Object.freeze({
     frame: row(),
     'frame.heights': row(h('brickHeightPickRow_frame', 5)),
     'frame.blocks': row(h('brickBlocksRow_frame', 2)),
+    // the Remove tool (Fred 2026-12-28), on every region: the removed count, a stale-records note and Clear removals (one row,
+    // hosted by each region's key); on the Strokes its Draw / Select stay first, the way back to drawing
+    'wall.remove': row(h('brickRemoveRow', 2)),
+    'frame.remove': row(h('brickRemoveRow', 2)),
+    'brush.remove': row(h('brickSubTools_brush'), h('brickRemoveRow', 2)),
     // the Brick stroke's next stroke (or the selected stroke): Profile, Width / pattern (its picker chip), Stripes (Fred
     // 2026-12-27), Lift; Orientation (Continuous only) and Rustic (one slider) in the '⋯'. Its Accent row (a grid of accent
     // icons + its level) is too big for the bar: its panel section stays

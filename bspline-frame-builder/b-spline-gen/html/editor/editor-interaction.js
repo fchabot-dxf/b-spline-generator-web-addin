@@ -17,7 +17,7 @@ import { fitCurve, ramerDouglasPeucker } from './editor-curves.js';
 import { cutHandler } from './editor-cut-tool.js'; // SE16 ✂
 import { primitiveFromContourD, nearestOnContourPrimitive } from './editor-contour-cut.js';
 import { stripeHandler } from './editor-stripe-tool.js'; // F27 item 3
-import { brickBrushHandler, brickAccentClickHandler, brickElementSelectHandler, brickWallAreaHandler, brickHeightPickHandler, brickBlocksHandler } from './editor-brick-tool.js'; // F35 item 1, item 15, item 22
+import { brickBrushHandler, brickAccentClickHandler, brickElementSelectHandler, brickWallAreaHandler, brickHeightPickHandler, brickBlocksHandler, brickRemoveHandler } from './editor-brick-tool.js'; // F35 item 1, item 15, item 22
 import { heightBrushHandler } from './editor-height-tool.js'; // HEIGHT-PAINTER
 import { withChain, writeChainRow, writeChainTranslate, updateJointSlide, pushTieJoints, tieEndNodes, minPieceLength } from './editor-lattice-chains.js'; // SE16
 import { startTextAt, beginTextEdit } from './editor-text-session.js';
@@ -3264,6 +3264,7 @@ const modeHandlers = {
     brickWallArea: brickWallAreaHandler, // F35 item 22 slice 2: paint a wall area
     brickHeightPick: brickHeightPickHandler, // Fred 2026-10-11: Select bricks to raise / lower them
     brickBlocks: brickBlocksHandler, // Fred 2026-10-18: tap the frame's run to place / remove a mid-course block
+    brickRemove: brickRemoveHandler, // Fred 2026-12-28: tap a brick to remove it, a removed spot to bring it back
     heightBrush: heightBrushHandler, // HEIGHT-PAINTER: the Height tab's brush (editor-height-tool.js)
 };
 

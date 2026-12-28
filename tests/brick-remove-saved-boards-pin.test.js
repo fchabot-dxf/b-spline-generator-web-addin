@@ -1,0 +1,33 @@
+/**
+ * Fred 2026-12-28 (the Remove tool; AGENTS.md §3): a SAVED board -- no removal records -- draws byte-identical. The Remove tool
+ * filters each element's bricks by its records at draw time (core/bricks/height-records.js splitRemoved) and keeps the removed
+ * polygons on the element's grout node (data-grout-removed); with no record nothing of that may change: the same pieces, the
+ * same grout paths, no new attribute. The digests were taken on the code BEFORE the tool (origin/batch-1228a 4a610152, PIN=1
+ * there writes them) through the editor's own lay (runBricks) and the strokes' own redraw (forceRegenerateOwnedBrickElements),
+ * over the drawn SVG with the random element ids replaced by their order of appearance.
+ */
+import { describe, it, expect, vi } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
+
+import { PIN_BOARDS, layBoard, canonSvg, fnv } from './brick-remove-boards.js';
+
+const FIXTURE = 'tests/fixtures/brick-remove-saved-boards.json';
+
+describe('the Remove tool: a saved board (no removal records) draws byte-identical', () => {
+  it('Wall + Frame, arch, wall-only and strokes boards: the drawn SVG digests taken before the tool', () => {
+    const now = {};
+    for (const id of Object.keys(PIN_BOARDS)) {
+      const { ed } = layBoard(id);
+      const svg = canonSvg(ed);
+      expect(svg).not.toContain('data-grout-removed');
+      now[id] = `${ed._sketchLayer.node.querySelectorAll('[data-brick-gen="1"]').length}#${fnv(svg)}`;
+    }
+    if (process.env.PIN === '1') { writeFileSync(FIXTURE, JSON.stringify(now, null, 1)); return; }
+    const pinned = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+    expect(Object.keys(pinned)).toEqual(Object.keys(PIN_BOARDS));
+    expect(now).toEqual(pinned);
+  }, HEAVY_TEST_MS);
+});

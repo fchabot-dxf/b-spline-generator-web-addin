@@ -56,7 +56,7 @@ export const EDITOR_TABS = [
     tools: [...SHARED_ART_TOOLS, 'toolLattice'] },
   // F35 item 43: no left rail -- the Brick tools are a tab strip (#editorToolbarBrick), in the top bar since owner 2026-12-23
   { id: 'brick', feature: 'brick', clears: 'bricks', label: 'Brick', buttonId: 'editorTabBrick', panelId: 'editorBrickPanel',
-    modes: ['select', 'brickBrush', 'cut', 'stripe', 'brickAccentClick', 'brickElementSelect', 'brickWallArea', 'brickHeightPick', 'brickBlocks'],
+    modes: ['select', 'brickBrush', 'cut', 'stripe', 'brickAccentClick', 'brickElementSelect', 'brickWallArea', 'brickHeightPick', 'brickBlocks', 'brickRemove'],
     // `peekEssentials` (Fred, live: "Wall is missing the generate button"): what must show IN FULL when the
     // phone / narrow-palette drawer sits at peek height (editor/editor-drawer.js measures them into its peek
     // floor). The Brick panel's pinned Generate -- at peek only 10 of its 32 px showed.

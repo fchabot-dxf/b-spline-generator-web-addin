@@ -126,3 +126,61 @@ export function heightedCount(records, bricks) {
   for (const v of heightLevelsFor(records, bricks).values()) if (v !== 0) n++;
   return n;
 }
+
+/* ---- REMOVED bricks (Fred 2026-12-28: the Remove tool; the automatic "Missing bricks" retired, hand removal replaces it).
+ * The same records and the same pick rule as the heights above, so a re-lay (a setting change, Generate's new seed, Undo, a
+ * reload) honours them exactly as it honours a height: P.brickSettings.removals = [{ id, kind, pick: 'points', points }] --
+ * each point takes out the brick of element `kind` ('wall' | 'frame' | 'brush') that contains it on THIS lay. `kind` keeps a
+ * removal on its own element (a Frame removal never takes a Wall brick that comes to lie under its point). No record, or no
+ * record of a kind = that element lays exactly as before (the same array back). ---- */
+export const REMOVAL_KINDS = Object.freeze(['wall', 'frame', 'brush']);
+const removalsOf = (records, kind) => (records || []).filter((r) => r && r.kind === kind);
+
+/** `bricks` (each { polygon }) split by the removal records of `kind`: { kept, removed } (both in lay order). No record of
+ *  that kind: `kept` IS `bricks` and `removed` is empty. */
+export function splitRemoved(bricks, records, kind) {
+  const mine = removalsOf(records, kind);
+  if (!mine.length || !bricks || !bricks.length) return { kept: bricks, removed: [] };
+  const out = new Set();
+  for (const r of mine) for (const k of bricksPickedBy(r, bricks)) out.add(k);
+  if (!out.size) return { kept: bricks, removed: [] };
+  return { kept: bricks.filter((_, k) => !out.has(k)), removed: bricks.filter((_, k) => out.has(k)) };
+}
+
+/** The point a removal stores for a brick tapped at `pt`: its centroid (the middle of the brick, so a re-lay that shifts
+ *  the joints a little still finds a brick there), or `pt` itself when the centroid falls outside the piece. */
+export function removalPoint(polygon, pt) {
+  const c = polygonCentroid(polygon);
+  const p = pointInPolygon(c.x, c.y, polygon) ? c : pt;
+  return { x: Math.round(p.x * 10000) / 10000, y: Math.round(p.y * 10000) / 10000 };
+}
+
+/** A tap of the Remove tool. `hit` = { kind, polygon, removed }: a laid brick (removed false) gains a record; a removed spot
+ *  (removed true: the polygon of a brick taken out) loses every record point of its kind inside it -- the brick comes back.
+ *  `newId` makes the record ids. Returns the next records (the same array when nothing changed). */
+export function toggleRemoval(records, pt, hit, newId) {
+  const list = records || [];
+  if (!hit || !hit.polygon || hit.polygon.length < 3 || !REMOVAL_KINDS.includes(hit.kind)) return list;
+  if (!hit.removed) return [...list, { id: newId(), kind: hit.kind, pick: 'points', points: [removalPoint(hit.polygon, pt)] }];
+  let changed = false;
+  const out = [];
+  for (const r of list) {
+    if (!r || r.kind !== hit.kind) { out.push(r); continue; }
+    const pts = (r.points || []).filter((q) => !pointInPolygon(q.x, q.y, hit.polygon));
+    if (pts.length === (r.points || []).length) { out.push(r); continue; }
+    changed = true;
+    if (pts.length) out.push({ ...r, points: pts });
+  }
+  return changed ? out : list;
+}
+
+/** The records whose points match no removed brick of their kind on this lay (`removedByKind[kind]` = the polygons of the
+ *  bricks this lay took out): the layout changed under them (a pattern, a size, the element gone). Detection only -- the
+ *  caller shows them; nothing is dropped or moved. */
+export function staleRemovals(records, removedByKind) {
+  return (records || []).filter((r) => {
+    if (!r || !REMOVAL_KINDS.includes(r.kind)) return true;
+    const polys = (removedByKind && removedByKind[r.kind]) || [];
+    return !(r.points || []).some((q) => polys.some((poly) => pointInPolygon(q.x, q.y, poly)));
+  });
+}
