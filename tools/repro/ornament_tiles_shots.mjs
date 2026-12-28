@@ -64,8 +64,8 @@ const maskReadBack = () => ev(`(async()=>{ const M=await import('/b-spline-gen/h
   const pts=(n)=>n.getAttribute('points').trim().split(/\\s+/).map((p)=>p.split(',').map(Number));
   const spread=(n)=>{ const P2=pts(n), xs=P2.map((p)=>p[0]), ys=P2.map((p)=>p[1]); const v=[]; for(let i=3;i<17;i++) for(let j=3;j<17;j++){ v.push(at(Math.min(...xs)+i/20*(Math.max(...xs)-Math.min(...xs)), Math.min(...ys)+j/20*(Math.max(...ys)-Math.min(...ys)))); } return Math.max(...v)-Math.min(...v); };
   const orn=[...node.querySelectorAll('[data-brick="frame"][data-brick-ornament]')], plain=[...node.querySelectorAll('[data-brick="frame"]:not([data-brick-ornament])')].filter((n)=>pts(n).length===4);
-  const s=orn.slice(0,12).map(spread), p=plain.slice(0,12).map(spread), depth=Number(layer.depth)||0.125;
-  return JSON.stringify({ layerDepth: depth, ornamentSpreadIn: s.map((v)=>+(v*depth).toFixed(4)), plainSpreadIn: p.map((v)=>+(v*depth).toFixed(4)) }); })()`);
+  const s=orn.slice(0,12).map(spread), p=plain.slice(0,12).map(spread), rel=Number(P.brickSettings && P.brickSettings.reliefIn)||0.125; // body = inches / the set's reliefIn (rasterizeBrickHeightMask)
+  return JSON.stringify({ reliefIn: rel, ornamentSpreadIn: s.map((v)=>+(v*rel).toFixed(4)), plainSpreadIn: p.map((v)=>+(v*rel).toFixed(4)) }); })()`);
 const resolution = (v) => setValue('spacing', v, 'change', 2500);
 const closeCam3d = async (W, H, ySign, x, y, r) => J(await ev(`(async()=>{ const p=window.__preview, o=p._orbit, T=window.THREE;
   o._targetOrb.q.setFromEuler(new T.Euler(0.5, 0, 0.3, 'ZXY')); o._targetOrb.r = ${r};

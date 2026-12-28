@@ -1,0 +1,297 @@
+{
+  "facts": {
+    "presets": {
+      "ornamental": {
+        "preset": "ornamental_band",
+        "quoin": null,
+        "frameBricks": 224,
+        "ornamentPieces": 152,
+        "ids": {
+          "five_petal": 104,
+          "rosette": 28,
+          "leaf_cross": 20
+        },
+        "look": [],
+        "note": "Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+        "quoinNote": "",
+        "mask": {
+          "reliefIn": 0.125,
+          "ornamentSpreadIn": [
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624,
+            0.0624
+          ],
+          "plainSpreadIn": [
+            0.0883,
+            0.1236,
+            0.0868,
+            0.081,
+            0.0766,
+            0.0896,
+            0.027,
+            0.0283,
+            0.0231,
+            0.0259,
+            0.0283,
+            0.0355
+          ],
+          "note": "mask body x the set reliefIn (0.125) = inches (rasterizeBrickHeightMask)"
+        }
+      },
+      "ornamental_bold": {
+        "preset": "ornamental_band_bold",
+        "quoin": null,
+        "frameBricks": 204,
+        "ornamentPieces": 136,
+        "ids": {
+          "sawtooth": 68,
+          "tudor_rose": 20,
+          "bold_rosette": 12,
+          "egg_dart:beveled": 36
+        },
+        "look": [],
+        "note": "Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+        "quoinNote": "",
+        "mask": {
+          "reliefIn": 0.125,
+          "ornamentSpreadIn": [
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449,
+            0.0449
+          ],
+          "plainSpreadIn": [
+            0.0828,
+            0.0798,
+            0.0832,
+            0.1154,
+            0.0863,
+            0.0915,
+            0.0271,
+            0.025,
+            0.0245,
+            0.0905,
+            0.0294,
+            0.0251
+          ],
+          "note": "mask body x the set reliefIn (0.125) = inches (rasterizeBrickHeightMask)"
+        }
+      },
+      "ornamental_beveled": {
+        "preset": "ornamental_band_beveled",
+        "quoin": null,
+        "frameBricks": 260,
+        "ornamentPieces": 192,
+        "ids": {
+          "sawtooth:beveled": 92,
+          "tudor_rose:beveled": 28,
+          "bold_rosette:beveled": 20,
+          "egg_dart:beveled": 52
+        },
+        "look": [],
+        "note": "Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+        "quoinNote": "",
+        "mask": {
+          "reliefIn": 0.125,
+          "ornamentSpreadIn": [
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563,
+            0.0563
+          ],
+          "plainSpreadIn": [
+            0.093,
+            0.1305,
+            0.0873,
+            0.1134,
+            0.0213,
+            0.0329,
+            0.0283,
+            0.027,
+            0.0282,
+            0.0268,
+            0.0232,
+            0.0297
+          ],
+          "note": "mask body x the set reliefIn (0.125) = inches (rasterizeBrickHeightMask)"
+        }
+      }
+    },
+    "quoins": {
+      "rosette": {
+        "preset": "plain_soldier_2",
+        "quoin": "rosette",
+        "frameBricks": 328,
+        "ornamentPieces": 0,
+        "ids": {},
+        "look": [
+          "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+        ],
+        "note": "",
+        "quoinNote": ""
+      },
+      "fleur_1in": {
+        "preset": "plain_soldier_2",
+        "quoin": {
+          "size": 1.25,
+          "shape": "square",
+          "longShare": 1.5,
+          "longArm": "horizontal",
+          "stones": 0,
+          "course": 1,
+          "alternation": "none",
+          "ratio": 2,
+          "wrap": "none",
+          "relief": "flush",
+          "edge": "square",
+          "edgeIn": 0.04,
+          "face": "motif",
+          "motif": "fleur_cross",
+          "motifProfile": null,
+          "motifRelief": null,
+          "type": "custom"
+        },
+        "frameBricks": 372,
+        "ornamentPieces": 0,
+        "ids": {},
+        "look": [
+          "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"fleur_cross\"}"
+        ],
+        "note": "",
+        "quoinNote": ""
+      },
+      "fleur_small_note": {
+        "preset": "plain_soldier_2",
+        "quoin": {
+          "size": 1,
+          "shape": "square",
+          "longShare": 1.5,
+          "longArm": "horizontal",
+          "stones": 0,
+          "course": 1,
+          "alternation": "none",
+          "ratio": 2,
+          "wrap": "none",
+          "relief": "flush",
+          "edge": "square",
+          "edgeIn": 0.04,
+          "face": "motif",
+          "motif": "fleur_cross",
+          "motifProfile": null,
+          "motifRelief": null,
+          "type": "custom"
+        },
+        "frameBricks": 392,
+        "ornamentPieces": 0,
+        "ids": {},
+        "look": [
+          "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"fleur_cross\"}"
+        ],
+        "note": "",
+        "quoinNote": "Fleur cross needs a 1 in corner beveled (its only profile) (this one is 0.95 in); use bigger bricks."
+      }
+    },
+    "card": {
+      "390-easy": {
+        "small": [],
+        "preset": "ornamental_band_bold",
+        "quoin": null,
+        "frameBricks": 102,
+        "ornamentPieces": 68,
+        "ids": {
+          "sawtooth:rounded": 34,
+          "tudor_rose:rounded": 10,
+          "bold_rosette:rounded": 6,
+          "egg_dart:rounded": 18
+        },
+        "look": [],
+        "note": "Egg-and-dart needs a 0.625 in rounded (this one is 0.47 in); try Beveled. Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+        "quoinNote": ""
+      },
+      "390-full": {
+        "small": [],
+        "preset": "ornamental_band_bold",
+        "quoin": null,
+        "frameBricks": 102,
+        "ornamentPieces": 68,
+        "ids": {
+          "sawtooth:rounded": 34,
+          "tudor_rose:rounded": 10,
+          "bold_rosette:rounded": 6,
+          "egg_dart:rounded": 18
+        },
+        "look": [],
+        "note": "Egg-and-dart needs a 0.625 in rounded (this one is 0.47 in); try Beveled. Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+        "quoinNote": ""
+      },
+      "pickerOpen": {
+        "small": []
+      },
+      "customMotif": {
+        "small": [],
+        "preset": "ornamental_band_bold",
+        "quoin": {
+          "size": 1.25,
+          "shape": "square",
+          "longShare": 1.5,
+          "longArm": "horizontal",
+          "stones": 0,
+          "course": 1,
+          "alternation": "none",
+          "ratio": 2,
+          "wrap": "none",
+          "relief": "flush",
+          "edge": "set",
+          "edgeIn": 0.04,
+          "face": "motif",
+          "motif": "bold_rosette",
+          "motifProfile": null,
+          "motifRelief": null,
+          "type": "custom"
+        },
+        "frameBricks": 62,
+        "ornamentPieces": 38,
+        "ids": {
+          "sawtooth:rounded": 14,
+          "bold_rosette:rounded": 6,
+          "tudor_rose:rounded": 2,
+          "egg_dart:rounded": 16
+        },
+        "look": [
+          "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+        ],
+        "note": "Egg-and-dart needs a 0.625 in rounded (this one is 0.47 in); try Beveled. Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+        "quoinNote": ""
+      },
+      "motifGrid": {
+        "small": []
+      }
+    }
+  },
+  "errors": []
+}
